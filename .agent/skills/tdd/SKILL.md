@@ -17,6 +17,8 @@ Nenhuma linha de código de produção sem um teste falhando que a exija. As spe
 
 1. **Listar** os casos da spec ativa (tabela "Casos de teste" + "Critérios de aceite" que sejam testáveis). Escolha o próximo caso: o mais simples que ainda não passa.
 2. **Red** — escreva **um** teste para esse caso. Rode e **confirme que falha pelo motivo certo** (asserção, não erro de import ou de sintaxe). Teste que passa de primeira é suspeito: revise.
+   - **Erro de coleta, import ou `ValidationError` na importação não conta como Red.** Se o teste não chega a rodar porque o símbolo ainda não existe (ou o módulo antigo quebra ao ser importado), crie antes o **esqueleto mínimo**: assinaturas, classes e campos vazios, sem comportamento. Aí rode de novo e veja a falha por asserção.
+   - Não escreva a tabela inteira de casos de uma vez. Um teste por ciclo; no máximo, agrupe casos que exercitam **a mesma** linha de código (ex.: vários valores fora de faixa do mesmo campo, via `parametrize`).
 3. **Green** — escreva o **mínimo** de código para o teste passar. Sem antecipar casos futuros.
 4. **Refactor** — com tudo verde, melhore nomes, remova duplicação e ajuste às regras de arquitetura. Rode a suíte de novo.
 5. Repita até esgotar a lista. No final, rode a suíte **completa** do lado afetado.
@@ -68,6 +70,6 @@ Nunca altere um teste para fazê-lo passar, a não ser que ele esteja errado em 
 ## 5. Checklist de saída
 
 - [ ] Cada linha de "Casos de teste" da spec tem teste correspondente.
-- [ ] Vi cada teste falhar antes de passar.
+- [ ] Vi cada teste falhar **por asserção** antes de passar (erro de coleta ou import não conta).
 - [ ] Suíte completa do lado afetado passando (cole o resumo da saída no relatório final).
 - [ ] Nenhum teste pulado (`skip`, `xfail`, `.only`) sem justificativa combinada com o usuário.

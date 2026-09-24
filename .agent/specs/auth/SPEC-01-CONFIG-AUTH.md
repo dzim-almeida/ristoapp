@@ -2,7 +2,7 @@
 
 | Campo        | Valor                                      |
 |--------------|--------------------------------------------|
-| Status       | Rascunho (revisão 3 — "lembrar de mim")    |
+| Status       | Rascunho (revisão 4 — eval 05)             |
 | Camada       | Backend (FastAPI)                          |
 | Dependências | Nenhuma                                    |
 | Bloqueia     | Specs 02 a 08                              |
@@ -21,6 +21,8 @@
 | Testes          | pytest                                           |
 | Execução local  | Docker Compose ou `fastapi dev ./src/main.py`    |
 
+> **Revisão 4 (2026-09-24):** ajustes a partir do eval 05. Mensagens de erro e docstrings dos exemplos passaram para inglês (só texto exibido ao usuário final fica em PT-BR, `AGENT.md` §7). Entraram na lista de arquivos dois arquivos que quebram sem esta spec: `alembic/env.py` (lia `DATABASE_URL_DEVELOP`) e `docker-compose.yml` (o backend não sobe sem `SECRET_KEY` e `CORS_ORIGINS`). O `src/__init__.py`, que o `fastapi dev` exige para os imports `from src...`, já foi criado pela [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md). A engine ganhou `connect_timeout`, para que o `/health` falhe rápido sem banco em vez de travar.
+>
 > **Revisão 3:** adicionada `REFRESH_TOKEN_REMEMBER_DAYS`, usada pela opção "Lembrar de mim neste dispositivo" da tela de login.
 >
 > **Mudanças da revisão 2 em relação à revisão 1:** driver trocado de `asyncpg` para `psycopg3`, Python 3.9 → 3.14, caminhos ajustados para `src/core/...`, nomes de variáveis alinhados ao `.env` existente (`ENVIRONMENT`, `SECRET_KEY`) e `DATABASE_URL_MIGRATIONS` incorporada aqui (antes estava na Spec 02).
@@ -41,6 +43,8 @@ Ao final desta spec, a aplicação sobe, conecta no banco e aceita requisições
 - Atualizar `backend/.env.example`.
 - Registrar o middleware CORS em `src/main.py`.
 - Endpoint `GET /health`.
+- Ajustar `alembic/env.py` para ler `get_settings().migrations_database_url`.
+- Adicionar ao serviço `backend` do `docker-compose.yml` os valores de desenvolvimento das variáveis obrigatórias (§5).
 
 **Fora do escopo**
 - `src/core/database/base.py` e os models (Spec 02).
@@ -54,8 +58,12 @@ Ao final desta spec, a aplicação sobe, conecta no banco e aceita requisições
 ## 3. Arquivos afetados
 
 ```
+docker-compose.yml                 # ALTERAR — variáveis obrigatórias do backend (dev)
 backend/
+├── alembic/
+│   └── env.py                     # ALTERAR — usar migrations_database_url
 ├── src/
+│   ├── __init__.py                # sem mudança (já criado pela CORE-01; não apagar)
 │   ├── main.py                    # ALTERAR — CORS, docs em produção, router /health
 │   ├── core/
 │   │   ├── config.py              # ALTERAR — Settings completo
@@ -132,6 +140,23 @@ REFRESH_COOKIE_DOMAIN=
 
 **Atenção ao Docker Compose:** dentro do container do backend, `localhost` aponta para o próprio container, não para o Postgres. Se o compose não sobrescrever a `DATABASE_URL`, o host precisa ser o nome do serviço do banco (ex.: `db`).
 
+### `docker-compose.yml` (serviço `backend`)
+
+Sem as variáveis obrigatórias o container não sobe. Valores só de desenvolvimento, sobrescrevíveis pelo ambiente:
+
+```yaml
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://ristoapp:ristoapp_dev_password@db:5432/ristoapp}
+      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-change-me-0123456789}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
+      REFRESH_COOKIE_SAMESITE: ${REFRESH_COOKIE_SAMESITE:-lax}
+```
+
+### `alembic/env.py`
+
+Trocar `from src.core.config import settings` / `settings.DATABASE_URL_DEVELOP` por `get_settings().migrations_database_url`. O restante do arquivo fica para a Spec 02.
+
 ---
 
 ## 6. Especificação técnica
@@ -182,12 +207,12 @@ class Settings(BaseSettings):
 
     @property
     def refresh_cookie_params(self) -> dict:
-        """Parâmetros usados pela Spec 03 para gravar e apagar o cookie."""
+        """Cookie parameters used by Spec 03 to set and delete the refresh cookie."""
         return {
             "key": self.REFRESH_COOKIE_NAME,
             "path": self.REFRESH_COOKIE_PATH,
             "secure": self.REFRESH_COOKIE_SECURE,
-            "httponly": True,  # fixo, nunca configurável
+            "httponly": True,  # fixed, never configurable
             "samesite": self.REFRESH_COOKIE_SAMESITE,
             "domain": self.REFRESH_COOKIE_DOMAIN or None,
         }
@@ -197,25 +222,25 @@ class Settings(BaseSettings):
         self.REFRESH_COOKIE_SAMESITE = self.REFRESH_COOKIE_SAMESITE.lower()
 
         if not self.DATABASE_URL.startswith("postgresql+psycopg://"):
-            raise ValueError("DATABASE_URL deve usar o driver psycopg (postgresql+psycopg://).")
+            raise ValueError("DATABASE_URL must use the psycopg driver (postgresql+psycopg://).")
 
         if self.REFRESH_COOKIE_SAMESITE not in ("lax", "strict", "none"):
-            raise ValueError("REFRESH_COOKIE_SAMESITE deve ser lax, strict ou none.")
+            raise ValueError("REFRESH_COOKIE_SAMESITE must be lax, strict or none.")
 
         if self.REFRESH_COOKIE_SAMESITE == "none" and not self.REFRESH_COOKIE_SECURE:
-            raise ValueError("SameSite=None exige REFRESH_COOKIE_SECURE=true.")
+            raise ValueError("SameSite=None requires REFRESH_COOKIE_SECURE=true.")
 
         if self.REFRESH_TOKEN_REMEMBER_DAYS < self.REFRESH_TOKEN_EXPIRE_DAYS:
-            raise ValueError("REFRESH_TOKEN_REMEMBER_DAYS não pode ser menor que REFRESH_TOKEN_EXPIRE_DAYS.")
+            raise ValueError("REFRESH_TOKEN_REMEMBER_DAYS must not be lower than REFRESH_TOKEN_EXPIRE_DAYS.")
 
         if "*" in self.cors_origins_list:
-            raise ValueError("CORS_ORIGINS não pode ser '*' quando há envio de credenciais.")
+            raise ValueError("CORS_ORIGINS must not contain '*' when credentials are allowed.")
 
         if self.is_production:
             if len(self.SECRET_KEY) < 32:
-                raise ValueError("SECRET_KEY precisa ter no mínimo 32 caracteres em produção.")
+                raise ValueError("SECRET_KEY must be at least 32 characters long in production.")
             if not self.REFRESH_COOKIE_SECURE:
-                raise ValueError("REFRESH_COOKIE_SECURE deve ser true em produção.")
+                raise ValueError("REFRESH_COOKIE_SECURE must be true in production.")
 
         return self
 
@@ -226,6 +251,7 @@ def get_settings() -> Settings:
 ```
 
 **Regras:**
+- Mensagens de erro em inglês: são para quem configura o ambiente, não para o usuário final.
 - A aplicação **não sobe** se alguma validação falhar. É melhor quebrar no deploy do que rodar com configuração insegura.
 - `httponly` é fixo em `True` no código. Não existe variável para desligar.
 - Nenhum outro módulo lê `os.environ` diretamente. Tudo passa por `get_settings()`.
@@ -246,7 +272,7 @@ engine = create_async_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,
     pool_recycle=300,
-    connect_args={"prepare_threshold": None},
+    connect_args={"prepare_threshold": None, "connect_timeout": 5},
 )
 
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
@@ -261,6 +287,7 @@ async def get_db() -> AsyncGenerator[AsyncSession]:
 - O mesmo prefixo `postgresql+psycopg://` serve para modo síncrono e assíncrono. O SQLAlchemy usa a versão async do psycopg automaticamente quando a engine é criada com `create_async_engine`.
 - A URL que o Neon fornece (`?sslmode=require&channel_binding=require`) funciona **sem alteração** com psycopg3. Só é preciso trocar o prefixo `postgresql://` por `postgresql+psycopg://`.
 - `prepare_threshold: None` desliga os *prepared statements* automáticos do psycopg3. Eles podem falhar com o pooler do Neon (PgBouncer em modo transação), porque a conexão física muda entre uma transação e outra.
+- `connect_timeout: 5` (segundos) faz a conexão falhar rápido quando o banco está fora do ar. Sem ele, o `/health` e o teste 13 ficam travados esperando.
 - `pool_pre_ping` e `pool_recycle=300` evitam erro de conexão morta quando o Neon suspende o banco por inatividade (o padrão do Neon é suspender após 5 minutos).
 - O extra `[pool]` do psycopg instala o `psycopg_pool`, mas o SQLAlchemy usa o pool próprio dele. Não há conflito.
 
@@ -420,5 +447,6 @@ Arquivos: `tests/core/test_config.py` e `tests/core/test_app.py`. Executar com `
 
 **Notas para os testes:**
 - Nos testes de `Settings`, instanciar com `Settings(_env_file=None, ...)` para ignorar o `.env` local, e chamar `get_settings.cache_clear()` entre os testes por causa do `lru_cache`.
+- O teste 13 precisa de um PostgreSQL acessível (`docker compose up -d db`). Sem banco, ele deve **falhar** (graças ao `connect_timeout`), nunca travar. Se falhar por falta de banco, a spec não pode ser concluída (skill `doc` §6).
 - O teste 16 precisa recriar o app depois de mudar o ambiente, porque `docs_url` é definido na criação do `FastAPI`. Uma saída simples é mover a criação do app para uma função `create_app()` no `main.py` e manter `app = create_app()` no final do arquivo.
 - Os testes 13 a 16 usam o `TestClient` do FastAPI, que já vem no `fastapi[standard]`.
