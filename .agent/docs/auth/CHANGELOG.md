@@ -1,5 +1,20 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-03 Utilitários de segurança, validadores e seed
+**Módulos afetados:** core, auth
+### Adicionado
+- Dependências `pyjwt` e `pwdlib[argon2]`.
+- `src/modules/auth/security/` (`password.py`, `tokens.py`, `cookies.py`).
+- `src/core/validators/` (`cnpj.py`, `phone.py`, `password.py`, `types.py`, `__init__.py`).
+- `scripts/seed.py` e `scripts/__init__.py`.
+- Testes: `tests/modules/auth/test_security.py`, `tests/core/validators/test_{cnpj,phone,types}.py`, `tests/scripts/test_seed.py` (casos 01–47 e extras).
+### Alterado
+- `docker-compose.yml`: volume `./backend/scripts:/app/scripts`.
+### Decisões
+- Limites de senha em `core/validators/password.py`, para `core` não importar de `modules` (usuário).
+- Arquivos de teste de tipos e seed espelhando `src/` e `scripts/` (usuário).
+- Erros do seed impressos sem o valor digitado, para não ecoar a senha.
+
 ## 2026-09-24 — SPEC-02 Modelagem e migrações
 **Módulos afetados:** core, auth
 ### Adicionado

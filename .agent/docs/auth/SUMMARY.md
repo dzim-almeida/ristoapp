@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-24 (SPEC-02)_
+_Última atualização: 2026-09-24 (SPEC-03)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -11,6 +11,11 @@ _Última atualização: 2026-09-24 (SPEC-02)_
 | Backend | `Base` com `NAMING_CONVENTION`, `UUIDPrimaryKeyMixin`, `TimestampMixin` | 02 |
 | Backend | Models `User`, `Company`, `CompanyMember`, `RefreshToken` e enum `CompanyRole`; migração `337a542d3fe4` | 02 |
 | Backend | `alembic/env.py` síncrono, URL via `migrations_database_url`, `compare_type=True` | 02 |
+| Backend | Senha Argon2id fora do event loop (`hash_password`, `verify_password` com rehash, `verify_dummy_password`) | 03 |
+| Backend | Access token JWT (`create_access_token`, `decode_access_token` → `AccessTokenClaims` / `TokenError`) e refresh token opaco (SHA-256) | 03 |
+| Backend | Cookie do refresh token (`set_refresh_cookie`, `clear_refresh_cookie`, `read_refresh_cookie`), de sessão ou persistente | 03 |
+| Backend | Validadores `core/validators` (CNPJ alfanumérico, telefone, limites de senha) e tipos Pydantic `CNPJ`, `BRPhone`, `Password`, `NormalizedEmail`, `PersonName`, `TradeName` | 03 |
+| Backend | `scripts/seed.py`: empresa + admin, idempotente, bloqueado em produção | 03 |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
 ## Arquivos principais
@@ -20,6 +25,9 @@ _Última atualização: 2026-09-24 (SPEC-02)_
 - `backend/src/core/database/base.py`: `Base`, convenção de nomes e mixins
 - `backend/src/modules/auth/database/model.py`: os 4 models de autenticação
 - `backend/alembic/versions/337a542d3fe4_auth_create_auth_schema.py`: schema de autenticação
+- `backend/src/modules/auth/security/`: `password.py`, `tokens.py`, `cookies.py`
+- `backend/src/core/validators/`: `cnpj.py`, `phone.py`, `password.py`, `types.py`
+- `backend/scripts/seed.py`: seed de desenvolvimento
 - `backend/src/main.py`: `create_app()`, CORS, handlers e routers
 - `backend/tests/conftest.py`: variáveis de teste, modos de banco e fixtures compartilhadas
 
@@ -27,10 +35,14 @@ _Última atualização: 2026-09-24 (SPEC-02)_
 - Configuração: sempre `get_settings()`; nunca `os.environ`.
 - Banco numa rota: `db: AsyncSession = Depends(get_db)`.
 - Model novo: herdar `UUIDPrimaryKeyMixin, TimestampMixin, Base` e importar o módulo no `alembic/env.py`.
+- Schemas de entrada: tipos de `src.core.validators` (normalizam e validam; mensagens em PT-BR para a tela).
+- Seed local: `docker compose exec backend uv run python -m scripts.seed --name ... --email ... --company ... [--cnpj ...]` (senha pedida sem eco).
 - Relacionamentos são `lazy="raise"`: carregar com `selectinload`.
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
+- E-mails em domínios de uso especial (`.local`, `.test`, `localhost`) são recusados pelo `NormalizedEmail`; o exemplo da Spec 03 §10 aguarda confirmação.
+- Rate limiting de login e cadastro (03 §9): spec futura.
 - O `backend/.env` de cada desenvolvedor precisa de `DATABASE_URL`, `SECRET_KEY` e `CORS_ORIGINS` (ver `.env.example`). O `DATABASE_URL_DEVELOP*` antigo não é mais lido.
 - Modelo de domínio em produção (01 §7): decisão pendente antes do deploy.
 - `alembic/models.py` ficou sem uso (o `env.py` importa os models direto). Remoção aguarda o usuário.

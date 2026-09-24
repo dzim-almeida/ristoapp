@@ -2,11 +2,13 @@
 
 | Campo        | Valor                                                  |
 |--------------|--------------------------------------------------------|
-| Status       | Rascunho                                               |
+| Status       | Concluída (2026-09-24) — revisão 1                     |
 | Camada       | Backend (FastAPI)                                      |
 | Dependências | Specs 01 e 02                                          |
 | Bloqueia     | Specs 04 a 08                                          |
 | Referência   | RFC — Seções 2.1 (`password_hash`), 3 (Duplo Token)    |
+
+> **Revisão 1 (2026-09-24) — decisões do usuário na implementação:** (1) os limites de senha (`PASSWORD_MIN_LENGTH`/`MAX`) vão para `src/core/validators/password.py`, porque a regra de backend §3.2 proíbe `core` importar de `modules`; o `auth/security/password.py` passa a importá-los de lá; (2) os casos 37–42 ficam em `tests/core/validators/test_types.py` e os casos 43–47 em `tests/scripts/test_seed.py`; (3) o `docker-compose.yml` monta `./backend/scripts:/app/scripts`, para o seed rodar no container. Além disso, as mensagens de exceções internas, as docstrings e a saída do seed ficam em inglês (`AGENT.md` §7). Só as mensagens dos validadores Pydantic (vão para o `error.details` exibido na tela) ficam em PT-BR. O seed recebe a sessão por parâmetro (testável com a sessão de teste) e usa `SelectorEventLoop` no Windows. Erros de validação do seed são impressos sem o valor digitado (`include_input=False`), porque a mensagem padrão do Pydantic repetiria a senha. **Pendente de confirmação do usuário:** o exemplo `admin@ristoapp.local` da §10 é recusado pelo `NormalizedEmail` (o `email-validator` rejeita domínios de uso especial como `.local`, `.test` e `localhost`); os testes e a docstring do seed usam `admin@ristoapp.com.br`.
 
 ---
 
@@ -58,6 +60,7 @@ uv add pyjwt "pwdlib[argon2]"
 ## 4. Arquivos afetados
 
 ```
+docker-compose.yml                         # ALTERAR — volume de scripts/ (Revisão 1)
 backend/
 ├── pyproject.toml                         # ALTERAR — pyjwt, pwdlib[argon2]
 ├── scripts/
@@ -68,6 +71,7 @@ backend/
 │   │   └── validators/
 │   │       ├── __init__.py                # CRIAR — reexporta os tipos
 │   │       ├── cnpj.py                    # CRIAR
+│   │       ├── password.py                # CRIAR — limites de senha (Revisão 1)
 │   │       ├── phone.py                   # CRIAR
 │   │       └── types.py                   # CRIAR — tipos Annotated do Pydantic
 │   └── modules/
@@ -80,7 +84,10 @@ backend/
 └── tests/
     ├── core/validators/
     │   ├── test_cnpj.py                   # CRIAR
-    │   └── test_phone.py                  # CRIAR
+    │   ├── test_phone.py                  # CRIAR
+    │   └── test_types.py                  # CRIAR — casos 37–42 (Revisão 1)
+    ├── scripts/
+    │   └── test_seed.py                   # CRIAR — casos 43–47 (Revisão 1)
     └── modules/auth/
         └── test_security.py               # CRIAR
 ```
@@ -577,17 +584,17 @@ if __name__ == "__main__":
 
 ## 11. Critérios de aceite
 
-- [ ] `pyjwt` e `pwdlib[argon2]` adicionados ao `pyproject.toml` via `uv add`.
-- [ ] `hash_password` gera hashes Argon2id (prefixo `$argon2id$`) e dois hashes da mesma senha são diferentes.
-- [ ] `hash_password`, `verify_password` e `verify_dummy_password` não bloqueiam o event loop.
-- [ ] `create_access_token` gera um JWT com exatamente as claims da RFC (`sub`, `cid`, `role`, `name`, `type`, `iat`, `exp`).
-- [ ] `decode_access_token` lança `TokenError` para token expirado, assinatura inválida, algoritmo diferente, claim faltando, `type` diferente de `access`, UUID inválido ou papel desconhecido.
-- [ ] `generate_refresh_token` gera valores diferentes a cada chamada, e o hash tem 64 caracteres hexadecimais.
-- [ ] O cookie gravado tem `HttpOnly`, `Path` e `SameSite` conforme o `.env`, e só tem `Max-Age` quando `persistent=True`.
-- [ ] `clear_refresh_cookie` remove de fato o cookie gravado por `set_refresh_cookie`.
-- [ ] Os validadores aceitam CNPJ numérico e alfanumérico válidos e recusam DV errado, repetições e formatos inválidos.
-- [ ] O seed cria empresa, usuário e vínculo, é idempotente e se recusa a rodar em produção.
-- [ ] Nenhum log, mensagem de erro ou saída do seed contém senha, hash, refresh token em texto ou o JWT completo.
+- [x] `pyjwt` e `pwdlib[argon2]` adicionados ao `pyproject.toml` via `uv add`.
+- [x] `hash_password` gera hashes Argon2id (prefixo `$argon2id$`) e dois hashes da mesma senha são diferentes.
+- [x] `hash_password`, `verify_password` e `verify_dummy_password` não bloqueiam o event loop.
+- [x] `create_access_token` gera um JWT com exatamente as claims da RFC (`sub`, `cid`, `role`, `name`, `type`, `iat`, `exp`).
+- [x] `decode_access_token` lança `TokenError` para token expirado, assinatura inválida, algoritmo diferente, claim faltando, `type` diferente de `access`, UUID inválido ou papel desconhecido.
+- [x] `generate_refresh_token` gera valores diferentes a cada chamada, e o hash tem 64 caracteres hexadecimais.
+- [x] O cookie gravado tem `HttpOnly`, `Path` e `SameSite` conforme o `.env`, e só tem `Max-Age` quando `persistent=True`.
+- [x] `clear_refresh_cookie` remove de fato o cookie gravado por `set_refresh_cookie`.
+- [x] Os validadores aceitam CNPJ numérico e alfanumérico válidos e recusam DV errado, repetições e formatos inválidos.
+- [x] O seed cria empresa, usuário e vínculo, é idempotente e se recusa a rodar em produção.
+- [x] Nenhum log, mensagem de erro ou saída do seed contém senha, hash, refresh token em texto ou o JWT completo.
 
 ## 12. Casos de teste
 
