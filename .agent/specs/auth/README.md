@@ -27,7 +27,7 @@
 
 | Spec | Arquivo | Camada | O que entrega |
 |------|---------|--------|---------------|
-| 01 | [`SPEC-01-CONFIG-AUTH.md`](./SPEC-01-CONFIG-AUTH.md) | Backend | Variáveis de ambiente validadas, conexão async com o PostgreSQL (psycopg3/Neon), CORS, parâmetros do cookie, `/health` |
+| 01 | [`SPEC-01-CONFIG-AUTH.md`](./completed/SPEC-01-CONFIG-AUTH.md) | Backend | Variáveis de ambiente validadas, conexão async com o PostgreSQL (psycopg3/Neon), CORS, parâmetros do cookie, `/health` |
 | 02 | [`SPEC-02-MODELS-AUTH.md`](./SPEC-02-MODELS-AUTH.md) | Backend | Tabelas `users`, `companies`, `company_members`, `refresh_tokens`; convenção de nomes; Alembic |
 | 03 | [`SPEC-03-UTILS-AUTH.md`](./SPEC-03-UTILS-AUTH.md) | Backend | Hash Argon2id, JWT, refresh token opaco, cookie, validadores (CNPJ alfanumérico, telefone, senha), seed |
 | 04 | [`SPEC-04-TENANT-AUTH.md`](./SPEC-04-TENANT-AUTH.md) | Backend | `POST /auth/register`, padrão de erro `AppError`, `AuthResponse`, `start_session` |

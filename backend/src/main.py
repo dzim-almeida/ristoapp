@@ -1,28 +1,56 @@
-from fastapi import FastAPI
-import uvicorn
-
 import logging
-from src.core.logging import setup_logging
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from src.core.config import get_settings
 from src.core.errors import register_error_handlers
+from src.core.health import router as health_router
+from src.core.logging import setup_logging
 from src.core.schemas import ErrorResponse
 
 setup_logging()
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(
-    title="RistoApp Backend",
-    version="1.0.0",
-    responses={
-        422: {"model": ErrorResponse, "description": "Validation Error"},
-        500: {"model": ErrorResponse, "description": "Internal Server Error"},
-    },
-)
 
-register_error_handlers(app)
+def create_app() -> FastAPI:
+    settings = get_settings()
+
+    app = FastAPI(
+        title="RistoApp API",
+        version="1.0.0",
+        docs_url=None if settings.is_production else "/docs",
+        redoc_url=None if settings.is_production else "/redoc",
+        openapi_url=None if settings.is_production else "/openapi.json",
+        responses={
+            422: {"model": ErrorResponse, "description": "Validation Error"},
+            500: {"model": ErrorResponse, "description": "Internal Server Error"},
+        },
+    )
+
+    # With credentials allowed, origins must be explicit (never "*")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins_list,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    register_error_handlers(app)
+
+    app.include_router(health_router)
+
+    return app
+
+
+app = create_app()
+
 
 def main():
     logger.info("Starting the RistoApp backend application...")
+
 
 if __name__ == "__main__":
     main()

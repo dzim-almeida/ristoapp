@@ -2,7 +2,7 @@
 
 | Campo        | Valor                                      |
 |--------------|--------------------------------------------|
-| Status       | Rascunho (revisão 4 — eval 05)             |
+| Status       | Concluída (2026-09-24) — revisão 5         |
 | Camada       | Backend (FastAPI)                          |
 | Dependências | Nenhuma                                    |
 | Bloqueia     | Specs 02 a 08                              |
@@ -21,7 +21,9 @@
 | Testes          | pytest                                           |
 | Execução local  | Docker Compose ou `fastapi dev ./src/main.py`    |
 
-> **Revisão 4 (2026-09-24):** ajustes a partir do eval 05. Mensagens de erro e docstrings dos exemplos passaram para inglês (só texto exibido ao usuário final fica em PT-BR, `AGENT.md` §7). Entraram na lista de arquivos dois arquivos que quebram sem esta spec: `alembic/env.py` (lia `DATABASE_URL_DEVELOP`) e `docker-compose.yml` (o backend não sobe sem `SECRET_KEY` e `CORS_ORIGINS`). O `src/__init__.py`, que o `fastapi dev` exige para os imports `from src...`, já foi criado pela [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md). A engine ganhou `connect_timeout`, para que o `/health` falhe rápido sem banco em vez de travar. O critério de aceite do `fastapi dev` fora do Docker vira N/A em host Windows sem WSL. Os testes de app passam a usar `httpx.AsyncClient` em vez do `TestClient` (alinhado à regra de backend e à skill `tdd`), e o `tests/conftest.py` entra na lista para ajustar o `anyio_backend` no Windows. O `docker-compose.yml` não tem mais `container_name`, e as portas do host são configuráveis.
+> **Revisão 5 (2026-09-24) — banco de testes (decisão do usuário):** a suíte roda em dois modos, escolhidos pela variável `TEST_DB`: `neon` (padrão, uma branch efêmera `schema-only` por sessão, via `.env.test`) e `local` (banco `ristoapp_test` no Postgres do Docker Compose, criado pelo conftest se não existir). O `tests/conftest.py` passa a: (1) fixar as variáveis de ambiente de teste antes de importar `src`, para o `backend/.env` nunca influenciar os testes; (2) carregar o `.env.test` só no modo `neon`; (3) oferecer a `AsyncSession` de teste e sobrescrever o `get_db` do app. No modo `neon`, o schema `public` da branch efêmera (e só dela) é recriado antes do `alembic upgrade head` (Spec 02), porque a branch `schema-only` herda as tabelas da pai sem a linha do `alembic_version`. Fluxo combinado: `TEST_DB=local` nos ciclos de TDD e suíte completa no modo `neon` ao concluir cada spec. O `tests/test_db_manager.py` entra na lista (ajuste para o modo `neon`), e o `tests/modules/auth/test_user.py` (model antigo, engine síncrona) foi removido com aprovação do usuário. O alias global `settings` do `config.py` antigo **não** foi mantido (§6.1): seus dois únicos usos (`session.py` e `alembic/env.py`) foram migrados para `get_settings()` nesta spec, e o alias instanciaria o `Settings` na importação.
+>
+> **Revisão 4 (2026-09-24):** ajustes a partir do eval 05. Mensagens de erro e docstrings dos exemplos passaram para inglês (só texto exibido ao usuário final fica em PT-BR, `AGENT.md` §7). Entraram na lista de arquivos dois arquivos que quebram sem esta spec: `alembic/env.py` (lia `DATABASE_URL_DEVELOP`) e `docker-compose.yml` (o backend não sobe sem `SECRET_KEY` e `CORS_ORIGINS`). O `src/__init__.py`, que o `fastapi dev` exige para os imports `from src...`, já foi criado pela [CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md). A engine ganhou `connect_timeout`, para que o `/health` falhe rápido sem banco em vez de travar. O critério de aceite do `fastapi dev` fora do Docker vira N/A em host Windows sem WSL. Os testes de app passam a usar `httpx.AsyncClient` em vez do `TestClient` (alinhado à regra de backend e à skill `tdd`), e o `tests/conftest.py` entra na lista para ajustar o `anyio_backend` no Windows. O `docker-compose.yml` não tem mais `container_name`, e as portas do host são configuráveis.
 >
 > **Revisão 3:** adicionada `REFRESH_TOKEN_REMEMBER_DAYS`, usada pela opção "Lembrar de mim neste dispositivo" da tela de login.
 >
@@ -75,7 +77,8 @@ backend/
 │   └── modules/
 │       └── auth/                  # sem mudança nesta spec
 ├── tests/
-│   ├── conftest.py                # ALTERAR — anyio_backend com SelectorEventLoop no Windows
+│   ├── conftest.py                # ALTERAR — anyio_backend com SelectorEventLoop no Windows; modos neon/local (Revisão 5)
+│   ├── test_db_manager.py         # ALTERAR — usado só no modo neon (Revisão 5)
 │   └── core/
 │       ├── test_config.py         # CRIAR
 │       └── test_app.py            # CRIAR
@@ -404,23 +407,23 @@ As specs seguintes funcionam com qualquer opção. Só muda o `.env`.
 
 ## 8. Critérios de aceite
 
-- [ ] `docker compose up --build` sobe o backend e `GET http://localhost:8000/health` retorna `200 {"status": "ok"}`.
-- [ ] `fastapi dev ./src/main.py` (fora do Docker, em Linux/macOS/WSL) também sobe e responde ao `/health`. Em host Windows sem WSL, este critério **não se aplica**: o critério anterior (Docker) cobre a subida da aplicação. Registre "N/A (Windows sem WSL)" no resumo da conclusão.
-- [ ] A aplicação **não sobe** e mostra mensagem clara quando:
-  - [ ] `DATABASE_URL`, `SECRET_KEY` ou `CORS_ORIGINS` está ausente;
-  - [ ] `DATABASE_URL` não usa o prefixo `postgresql+psycopg://`;
-  - [ ] `ENVIRONMENT` tem valor diferente de `development`, `test` ou `production`;
-  - [ ] `ACCESS_TOKEN_EXPIRE_MINUTES` está fora de 15–30;
-  - [ ] `REFRESH_TOKEN_EXPIRE_DAYS` ou `REFRESH_TOKEN_REMEMBER_DAYS` está fora de 7–30;
-  - [ ] `REFRESH_TOKEN_REMEMBER_DAYS` é menor que `REFRESH_TOKEN_EXPIRE_DAYS`;
-  - [ ] `SAMESITE=none` com `SECURE=false`;
-  - [ ] `CORS_ORIGINS` contém `*`;
-  - [ ] em produção, a chave tem menos de 32 caracteres ou `SECURE=false`.
-- [ ] Preflight (`OPTIONS`) de uma origem permitida retorna `Access-Control-Allow-Credentials: true` e a origem em `Access-Control-Allow-Origin`.
-- [ ] Preflight de uma origem não permitida **não** retorna `Access-Control-Allow-Origin`.
-- [ ] `/docs` e `/openapi.json` retornam `404` com `ENVIRONMENT=production`.
-- [ ] Nenhum arquivo fora de `src/core/config.py` lê `os.environ`.
-- [ ] `backend/.env` está no `.gitignore` e `backend/.env.example` está versionado.
+- [x] `docker compose up --build` sobe o backend e `GET http://localhost:8000/health` retorna `200 {"status": "ok"}`.
+- [x] `fastapi dev ./src/main.py` (fora do Docker, em Linux/macOS/WSL) também sobe e responde ao `/health`. Em host Windows sem WSL, este critério **não se aplica**: o critério anterior (Docker) cobre a subida da aplicação. Registre "N/A (Windows sem WSL)" no resumo da conclusão. **N/A (Windows sem WSL)** na conclusão de 2026-09-24.
+- [x] A aplicação **não sobe** e mostra mensagem clara quando:
+  - [x] `DATABASE_URL`, `SECRET_KEY` ou `CORS_ORIGINS` está ausente;
+  - [x] `DATABASE_URL` não usa o prefixo `postgresql+psycopg://`;
+  - [x] `ENVIRONMENT` tem valor diferente de `development`, `test` ou `production`;
+  - [x] `ACCESS_TOKEN_EXPIRE_MINUTES` está fora de 15–30;
+  - [x] `REFRESH_TOKEN_EXPIRE_DAYS` ou `REFRESH_TOKEN_REMEMBER_DAYS` está fora de 7–30;
+  - [x] `REFRESH_TOKEN_REMEMBER_DAYS` é menor que `REFRESH_TOKEN_EXPIRE_DAYS`;
+  - [x] `SAMESITE=none` com `SECURE=false`;
+  - [x] `CORS_ORIGINS` contém `*`;
+  - [x] em produção, a chave tem menos de 32 caracteres ou `SECURE=false`.
+- [x] Preflight (`OPTIONS`) de uma origem permitida retorna `Access-Control-Allow-Credentials: true` e a origem em `Access-Control-Allow-Origin`.
+- [x] Preflight de uma origem não permitida **não** retorna `Access-Control-Allow-Origin`.
+- [x] `/docs` e `/openapi.json` retornam `404` com `ENVIRONMENT=production`.
+- [x] Nenhum arquivo fora de `src/core/config.py` lê `os.environ`.
+- [x] `backend/.env` está no `.gitignore` e `backend/.env.example` está versionado.
 
 ## 9. Casos de teste
 

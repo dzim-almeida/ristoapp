@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 
-from src.core.config import settings
+from src.core.config import get_settings
 from .models import Base # Import your models to ensure they are registered with SQLAlchemy
 
 # this is the Alembic Config object, which provides
@@ -22,7 +22,7 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-database_url = settings.DATABASE_URL_DEVELOP
+database_url = get_settings().migrations_database_url
 config.set_main_option("sqlalchemy.url", database_url)
 
 
