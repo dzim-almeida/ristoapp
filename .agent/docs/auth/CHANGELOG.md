@@ -1,5 +1,15 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — Contrato público `public.py`
+**Módulos afetados:** auth (regra de backend)
+### Adicionado
+- `src/modules/auth/public.py`: reexporta `SecurityContext`, `CurrentContext`, `AdminContext`, `get_security_context`, `require_roles` e `CompanyRole`.
+- `tests/test_architecture.py`: `core` nunca importa `modules`; módulos só se importam pelo `public.py`; superfície do contrato do `auth`.
+### Alterado
+- `rules/backend-architecture.md` §1, §2, §4 e §7; `AGENT.md` §5; Spec 08 (Revisão 4).
+### Decisões
+- Nome `public.py` (e não `api.py`, que se confundiria com o cliente HTTP do frontend e com as rotas). Sem models do ORM e sem `commit` no contrato (usuário, 2026-09-24).
+
 ## 2026-09-24 — SPEC-08 SecurityContext, RBAC e isolamento
 **Módulos afetados:** core, auth
 ### Adicionado

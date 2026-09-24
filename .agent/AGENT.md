@@ -103,10 +103,10 @@ main.py                            composição: routers, handlers, middlewares
 core/                              infraestrutura transversal; NUNCA importa de modules/
   config.py logging.py errors.py database/{base,session}.py
 modules/{module}/                  um módulo por domínio (auth, inventory...)
-  router.py schema.py service.py dependencies.py errors.py database/{model,repository}.py
+  public.py router.py schema.py service.py dependencies.py errors.py database/{model,repository}.py
 ```
 
-Dependência em uma direção só: `router → service → repository → model`. Todo dado de negócio é filtrado por `company_id` vindo do `SecurityContext`, nunca do cliente.
+Dependência em uma direção só: `router → service → repository → model`. Entre módulos, só pelo `public.py` do outro módulo. Todo dado de negócio é filtrado por `company_id` vindo do `SecurityContext`, nunca do cliente.
 
 ---
 

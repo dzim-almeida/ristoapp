@@ -1,6 +1,6 @@
 # Regra — Arquitetura do Backend (monolito modular)
 
-**Status:** obrigatória · **Escopo:** `backend/` · **Origem:** Specs 01 §3, 02 §5–6, 04 §3 e 08 §4–5.
+**Status:** obrigatória · **Escopo:** `backend/` · **Origem:** Specs 01 §3, 02 §5–6, 04 §3 e 08 §4–5; contrato `public.py` por decisão do usuário (2026-09-24).
 
 Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e pergunte se a regra deve ser atualizada.
 
@@ -24,6 +24,7 @@ backend/
 │   │       └── session.py       # Engine async, sessão, dependência get_db
 │   └── modules/
 │       └── {module}/            # auth, inventory...
+│           ├── public.py        # Contrato público: o ÚNICO arquivo que outros módulos importam
 │           ├── router.py        # Endpoints HTTP
 │           ├── schema.py        # DTOs Pydantic de entrada e saída
 │           ├── service.py       # Casos de uso / regra de negócio
@@ -52,6 +53,7 @@ Mesma regra do frontend: camada com um arquivo é arquivo; com mais de um, vira 
 | `service.py` | Regra de negócio, orquestração de repositórios, **controle da transação** (`commit`/`rollback`), lançamento de `AppError`. Recebe o `SecurityContext` quando o caso de uso é de um tenant. | Montar SQL, conhecer `Request`/`Response` do FastAPI, retornar respostas HTTP |
 | `database/repository.py` | Consultas e escritas com SQLAlchemy 2.0 (`select`, `insert`, `update`). **Todo filtro de tenant** (`company_id == ctx.company_id`). | `commit`, regra de negócio, lançar erro HTTP |
 | `database/model.py` | Models com `Base` + mixins (`UUIDPrimaryKeyMixin`, `TimestampMixin`, `TenantMixin`, `AuditMixin`), constraints, índices e relacionamentos (`lazy="raise"`). | Lógica de negócio, consultas |
+| `public.py` | Contrato público do módulo: reexporta tipos e dependências e expõe funções para outros módulos. Devolve DTOs (dataclass/Pydantic). | Expor models do ORM, fazer `commit` (a transação é de quem chama), conter regra de negócio própria |
 | `dependencies.py` | Funções `Depends` reutilizáveis do módulo. | Regra de negócio |
 | `errors.py` | Códigos de erro do módulo e fábricas de `AppError`. | Tratamento HTTP (feito pelo handler em `core/errors.py`) |
 | `core/*` | Configuração, conexão, base de models, erros, logging, validadores genéricos. | Importar qualquer coisa de `modules/` |
@@ -74,10 +76,17 @@ router → service → repository → model
 
 ## 4. Fronteiras entre módulos (o "modular" do monolito)
 
-1. Um módulo **não importa** `database/model.py`, `database/repository.py` ou `service.py` de outro módulo.
-2. **Contrato público permitido:** outros módulos podem importar `modules/auth/dependencies.py` (`SecurityContext`, `get_security_context`, `require_roles`) e os tipos que ele expõe. Se surgir outra necessidade de comunicação entre módulos, pare e pergunte: ela vira um contrato público explícito, documentado em `@/docs/{module}/`.
-3. Chave estrangeira para tabela de outro módulo usa **o nome da tabela como string**: `ForeignKey("companies.id")`, sem importar a classe do model.
-4. Cada módulo registra seus models no Alembic (skill `migration`). Módulo esquecido ali = autogenerate tentando **apagar** as tabelas dele.
+1. **Outro módulo só importa `src.modules.<module>.public`** (ou nomes dele: `from src.modules.auth.public import CurrentContext`). Nada abaixo disso: nem `database/`, nem `service.py`, nem `dependencies.py`, nem `schema.py`. O teste `tests/test_architecture.py` falha se a regra for quebrada.
+2. **O `public.py` é a única porta de entrada do módulo.** Ele:
+   - expõe **funções e tipos**, nunca models do ORM (devolve DTOs);
+   - não faz `commit`: quando outro módulo chama uma função dele, a transação é do caso de uso de quem chamou;
+   - cresce sob demanda (YAGNI): só entra o que outro módulo realmente usa. Nova necessidade de comunicação entre módulos → pare e pergunte, e documente em `@/docs/{module}/`.
+3. **Direção única entre módulos.** Ex.: `inventory → auth` pode; `auth → inventory` não. Evita import circular entre dois `public.py`.
+4. Chave estrangeira para tabela de outro módulo usa **o nome da tabela como string**: `ForeignKey("companies.id")`, sem importar a classe do model.
+5. Cada módulo registra seus models no Alembic (skill `migration`). Módulo esquecido ali = autogenerate tentando **apagar** as tabelas dele.
+6. Ficam fora da regra, por serem composição: `src/main.py` (registra routers), `alembic/env.py` (registra models), `scripts/` e `tests/`.
+
+Contrato atual do `auth` (`src/modules/auth/public.py`): `SecurityContext`, `CurrentContext`, `AdminContext`, `get_security_context`, `require_roles`, `CompanyRole`.
 
 ---
 
@@ -114,5 +123,5 @@ Resumo da Spec 08 §5.2. A spec é a referência completa.
 
 - [ ] Isso é infraestrutura (`core/`) ou domínio (`modules/{module}/`)?
 - [ ] Qual camada da tabela da seção 2 faz exatamente isso?
-- [ ] Estou importando algo interno de outro módulo? (proibido, ver seção 4)
+- [ ] Estou importando algo de outro módulo que não seja o `public.py` dele? (proibido, ver seção 4)
 - [ ] Se toca uma tabela de negócio, o filtro por `company_id` está no repository?

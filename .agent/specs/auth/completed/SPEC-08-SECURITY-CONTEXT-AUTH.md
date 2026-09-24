@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-09-24) — testes:** o model de teste com `TenantMixin` + `AuditMixin` (casos 13–15) usa uma `DeclarativeBase` própria, com tabelas-stub para as FKs, para não entrar no `Base.metadata` (senão o teste de sincronia da Spec 02 veria uma tabela a mais). A tabela é criada dentro da transação do teste e desfeita no rollback. As rotas protegidas de teste ficam num app criado com `create_app()` só para o teste.
 
+> **Revisão 4 (2026-09-24) — contrato `public.py` (decisão do usuário, após a conclusão):** outros módulos importam `SecurityContext`, `CurrentContext`, `AdminContext`, `get_security_context`, `require_roles` e `CompanyRole` de `src.modules.auth.public`, e não mais de `dependencies.py` (§4.2). O `dependencies.py` continua sendo onde essas peças são implementadas. Regra em `rules/backend-architecture.md` §4, verificada por `tests/test_architecture.py`.
+
 ---
 
 ## 1. Objetivo
@@ -143,8 +145,7 @@ AdminContext = Annotated[SecurityContext, Depends(require_roles(CompanyRole.ADMI
 ### 4.2. Uso nas rotas
 
 ```python
-from src.modules.auth.dependencies import AdminContext, CurrentContext, require_roles
-from src.modules.auth.database.model import CompanyRole
+from src.modules.auth.public import AdminContext, CompanyRole, CurrentContext, require_roles
 
 # Qualquer usuário logado
 @router.get("/items")
