@@ -1,5 +1,16 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-08 SecurityContext, RBAC e isolamento
+**Módulos afetados:** core, auth
+### Adicionado
+- `SecurityContext`, `get_security_context`, `require_roles`, `CurrentContext`, `AdminContext` em `src/modules/auth/dependencies.py`.
+- Erros `ACCESS_TOKEN_INVALID` e `FORBIDDEN_ROLE`.
+- `TenantMixin` e `AuditMixin` em `src/core/database/base.py`.
+- `tests/modules/auth/test_dependencies.py` (casos 01–17, mais combinações de papéis e o esquema Bearer no OpenAPI).
+### Decisões
+- Middleware `no-store` já existia desde a Spec 04 (Revisão 2).
+- Model de teste com metadata própria, criado dentro da transação do teste (Revisão 3).
+
 ## 2026-09-24 — SPEC-07 Logout
 **Módulos afetados:** auth
 ### Adicionado

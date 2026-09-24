@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-24 (SPEC-07)_
+_Última atualização: 2026-09-24 (SPEC-08)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -21,6 +21,8 @@ _Última atualização: 2026-09-24 (SPEC-07)_
 | Backend | `POST /api/v1/auth/login` com "Lembrar de mim", proteção contra enumeração (tempo e resposta iguais), empresa ativa mais antiga, rehash transparente, revogação do cookie anterior e limpeza de tokens expirados | 05 |
 | Backend | `POST /api/v1/auth/refresh`: rotação com lock de linha, `409 REFRESH_RACE` (30 s entre abas), reuso revoga todas as sessões do usuário (log `refresh_token_reuse_detected`), revalidação de usuário/vínculo/empresa, sessão deslizante, `verify_origin` | 06 |
 | Backend | `POST /api/v1/auth/logout`: `204` idempotente, revoga só o token do cookie, apaga o cookie, não exige access token | 07 |
+| Backend | `SecurityContext` (JWT, sem consulta ao banco), `get_security_context`, `require_roles`, `CurrentContext`, `AdminContext`; erros `ACCESS_TOKEN_INVALID` (401 + `WWW-Authenticate`) e `FORBIDDEN_ROLE` (403) | 08 |
+| Backend | `TenantMixin` e `AuditMixin` (FK `RESTRICT`, índice em `company_id`) para tabelas de negócio | 08 |
 | Backend | `Cache-Control: no-store` em `/api/v1/auth/*` (middleware) e em todo `500` | 04 (antecipa 08 §6) |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
@@ -37,7 +39,7 @@ _Última atualização: 2026-09-24 (SPEC-07)_
 - `backend/src/modules/auth/router.py`: rotas `/api/v1/auth/*`; grava e apaga o cookie
 - `backend/src/modules/auth/service.py`: casos de uso de sessão (`register`, `login`, `refresh`, `logout`, `start_session`)
 - `backend/src/modules/auth/database/repository.py`: consultas e inserts de auth
-- `backend/src/modules/auth/dependencies.py`: `verify_origin`
+- `backend/src/modules/auth/dependencies.py`: contrato público do módulo (`SecurityContext`, `get_security_context`, `require_roles`, aliases) e `verify_origin`
 - `backend/src/modules/auth/{schema,errors,constants}.py`
 - `backend/src/main.py`: `create_app()`, CORS, handlers e routers
 - `backend/tests/conftest.py`: variáveis de teste, modos de banco e fixtures compartilhadas
@@ -49,10 +51,14 @@ _Última atualização: 2026-09-24 (SPEC-07)_
 - Schemas de entrada: tipos de `src.core.validators` (normalizam e validam; mensagens em PT-BR para a tela).
 - Cookies: o service devolve `IssuedSession`, e o router grava o cookie com `_session_response` (regra de backend §2; decisão do usuário, Revisão 2 das Specs 04–07).
 - Seed local: `docker compose exec backend uv run python -m scripts.seed --name ... --email ... --company ... [--cnpj ...]` (senha pedida sem eco).
+- **Rota protegida (outros módulos):** `ctx: CurrentContext` (qualquer logado), `ctx: AdminContext`, ou `Depends(require_roles(CompanyRole.ADMIN, CompanyRole.STOCKIST))`. Aliases de combinação de papéis ficam no `dependencies.py` do módulo que os usa.
+- **Tabela de negócio:** `class X(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base)`; toda consulta filtra por `ctx.company_id`, registro de outra empresa responde `404`, escrita grava `company_id`/`created_by` do contexto (08 §5.2).
 - Relacionamentos são `lazy="raise"`: carregar com `selectinload`.
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
+- Mudança de papel ou desativação vale no próximo refresh (até 15–30 min): o contexto não consulta o banco (08 §4.1).
+- Validar a matriz de permissões (08 §7) com quem opera o restaurante; RLS no Postgres é defesa futura (08 §8).
 - O access token continua válido até expirar depois do logout (07 §6); o aviso às outras abas é da Spec 09.
 - "Sair de todos os dispositivos" fica fora do MVP (07 §6).
 - E-mails em domínios de uso especial (`.local`, `.test`, `localhost`) são recusados pelo `NormalizedEmail`. Use domínios comuns em testes e exemplos.

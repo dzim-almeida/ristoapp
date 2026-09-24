@@ -54,3 +54,20 @@ def refresh_race() -> AppError:
 
 def origin_not_allowed() -> AppError:
     return ForbiddenError(code="ORIGIN_NOT_ALLOWED", message="Origem da requisição não permitida.")
+
+
+def access_token_invalid() -> AppError:
+    # A single 401 for missing, malformed, expired or tampered tokens: the
+    # frontend reacts the same way to all of them (it tries the refresh).
+    return UnauthorizedError(
+        code="ACCESS_TOKEN_INVALID",
+        message="Sessão inválida ou expirada.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def forbidden_role() -> AppError:
+    # 403 never triggers a refresh: a new token would not change the role
+    return ForbiddenError(
+        code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso."
+    )

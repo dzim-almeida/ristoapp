@@ -2,15 +2,17 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho                                                  |
+| Status       | Concluída (2026-09-24) — revisão 3                        |
 | Camada       | Backend (FastAPI / SQLAlchemy)                            |
 | Dependências | Specs 01 a 03 (e 06, para o `dependencies.py`)            |
 | Bloqueia     | Todos os módulos de negócio (`inventory` e seguintes)     |
 | Referência   | RFC — Seção 5 (Injeção de Dependências e Segurança)       |
 
-> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** `ACCESS_TOKEN_INVALID` e `FORBIDDEN_ROLE` saem no envelope `{"success": false, "error": {...}}`. O header `WWW-Authenticate` passado em `AppError(headers=...)` continua sendo preservado pelo handler. Rotas de negócio devolvem `SuccessResponse[T]` e as listagens devolvem `PaginatedResponse[T]` com `PaginationParams` (CORE-01 §6). O repository de listagem retorna `(items, total)`, sempre filtrado por `company_id`. Nos testes, ler `body["error"]["code"]`.
+> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** `ACCESS_TOKEN_INVALID` e `FORBIDDEN_ROLE` saem no envelope `{"success": false, "error": {...}}`. O header `WWW-Authenticate` passado em `AppError(headers=...)` continua sendo preservado pelo handler. Rotas de negócio devolvem `SuccessResponse[T]` e as listagens devolvem `PaginatedResponse[T]` com `PaginationParams` (CORE-01 §6). O repository de listagem retorna `(items, total)`, sempre filtrado por `company_id`. Nos testes, ler `body["error"]["code"]`.
 
 > **Revisão 2 (2026-09-24):** o middleware `Cache-Control: no-store` da §6 já foi implementado na Spec 04 (`create_app()` em `src/main.py`). Nesta spec, só o critério correspondente é conferido.
+
+> **Revisão 3 (2026-09-24) — testes:** o model de teste com `TenantMixin` + `AuditMixin` (casos 13–15) usa uma `DeclarativeBase` própria, com tabelas-stub para as FKs, para não entrar no `Base.metadata` (senão o teste de sincronia da Spec 02 veria uma tabela a mais). A tabela é criada dentro da transação do teste e desfeita no rollback. As rotas protegidas de teste ficam num app criado com `create_app()` só para o teste.
 
 ---
 
@@ -357,15 +359,15 @@ Não entra no MVP, porque exige definir a empresa da sessão em cada conexão (`
 
 ## 9. Critérios de aceite
 
-- [ ] Rota com `CurrentContext` responde normalmente com um access token válido.
-- [ ] Sem header `Authorization`, com esquema diferente de `Bearer`, com token expirado, adulterado ou de tipo errado: `401 ACCESS_TOKEN_INVALID` com header `WWW-Authenticate: Bearer`.
-- [ ] Rota com `require_roles(ADMIN)` responde `403 FORBIDDEN_ROLE` para `stockist` e `cook`.
-- [ ] Rota com `require_roles(ADMIN, STOCKIST)` aceita os dois e recusa `cook`.
-- [ ] `get_security_context` não executa nenhuma consulta ao banco.
-- [ ] O Swagger (`/docs`, fora de produção) mostra o botão "Authorize" e as rotas protegidas com cadeado.
-- [ ] Um model com `TenantMixin` e `AuditMixin` gera `company_id` e `created_by` com FK `ON DELETE RESTRICT` e índice em `company_id`.
-- [ ] Excluir uma empresa que tem registros em tabela com `TenantMixin` falha no banco.
-- [ ] Todas as respostas de `/api/v1/auth/*`, inclusive erros, têm `Cache-Control: no-store`.
+- [x] Rota com `CurrentContext` responde normalmente com um access token válido.
+- [x] Sem header `Authorization`, com esquema diferente de `Bearer`, com token expirado, adulterado ou de tipo errado: `401 ACCESS_TOKEN_INVALID` com header `WWW-Authenticate: Bearer`.
+- [x] Rota com `require_roles(ADMIN)` responde `403 FORBIDDEN_ROLE` para `stockist` e `cook`.
+- [x] Rota com `require_roles(ADMIN, STOCKIST)` aceita os dois e recusa `cook`.
+- [x] `get_security_context` não executa nenhuma consulta ao banco.
+- [x] O Swagger (`/docs`, fora de produção) mostra o botão "Authorize" e as rotas protegidas com cadeado.
+- [x] Um model com `TenantMixin` e `AuditMixin` gera `company_id` e `created_by` com FK `ON DELETE RESTRICT` e índice em `company_id`.
+- [x] Excluir uma empresa que tem registros em tabela com `TenantMixin` falha no banco.
+- [x] Todas as respostas de `/api/v1/auth/*`, inclusive erros, têm `Cache-Control: no-store`.
 
 ## 10. Casos de teste
 
