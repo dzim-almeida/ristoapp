@@ -1,5 +1,5 @@
-import asyncio
 import re
+import threading
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -9,6 +9,7 @@ from fastapi import Request, Response
 
 from src.core.config import get_settings
 from src.modules.auth.database.model import CompanyRole
+from src.modules.auth.security import password as password_module
 from src.modules.auth.security.cookies import (
     clear_refresh_cookie,
     read_refresh_cookie,
@@ -71,28 +72,28 @@ async def test_verify_dummy_password_returns_none():
 
 
 @pytest.mark.anyio
-async def test_password_hashing_does_not_block_the_event_loop():
-    ticks = 0
+async def test_password_hashing_runs_outside_the_event_loop_thread(monkeypatch):
+    loop_thread = threading.get_ident()
+    threads: list[int] = []
 
-    async def ticker() -> None:
-        nonlocal ticks
-        while True:
-            await asyncio.sleep(0.001)
-            ticks += 1
+    def recording(func):
+        def wrapper(*args):
+            threads.append(threading.get_ident())
+            return func(*args)
 
-    task = asyncio.create_task(ticker())
-    await asyncio.sleep(0)
-    try:
-        password_hash = await hash_password("senha-segura")
-        after_hash = ticks
-        await verify_password("senha-segura", password_hash)
-        await verify_dummy_password("senha-segura")
-    finally:
-        task.cancel()
+        return wrapper
 
-    # A blocking call would freeze the loop and the ticker would not advance
-    assert after_hash > 3
-    assert ticks > after_hash + 3
+    monkeypatch.setattr(password_module, "_hash", recording(password_module._hash))
+    monkeypatch.setattr(
+        password_module, "_verify_and_update", recording(password_module._verify_and_update)
+    )
+
+    password_hash = await hash_password("senha-segura")
+    await verify_password("senha-segura", password_hash)
+    await verify_dummy_password("senha-segura")
+
+    assert len(threads) >= 3
+    assert loop_thread not in threads
 
 
 # --- access token ----------------------------------------------------------
