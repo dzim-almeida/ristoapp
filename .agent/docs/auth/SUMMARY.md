@@ -41,8 +41,7 @@ _Última atualização: 2026-09-24 (SPEC-03)_
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
-- E-mails em domínios de uso especial (`.local`, `.test`, `localhost`) são recusados pelo `NormalizedEmail`; o exemplo da Spec 03 §10 aguarda confirmação.
+- E-mails em domínios de uso especial (`.local`, `.test`, `localhost`) são recusados pelo `NormalizedEmail`. Use domínios comuns em testes e exemplos.
 - Rate limiting de login e cadastro (03 §9): spec futura.
 - O `backend/.env` de cada desenvolvedor precisa de `DATABASE_URL`, `SECRET_KEY` e `CORS_ORIGINS` (ver `.env.example`). O `DATABASE_URL_DEVELOP*` antigo não é mais lido.
 - Modelo de domínio em produção (01 §7): decisão pendente antes do deploy.
-- `alembic/models.py` ficou sem uso (o `env.py` importa os models direto). Remoção aguarda o usuário.

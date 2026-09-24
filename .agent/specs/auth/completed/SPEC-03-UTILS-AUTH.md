@@ -8,7 +8,7 @@
 | Bloqueia     | Specs 04 a 08                                          |
 | Referência   | RFC — Seções 2.1 (`password_hash`), 3 (Duplo Token)    |
 
-> **Revisão 1 (2026-09-24) — decisões do usuário na implementação:** (1) os limites de senha (`PASSWORD_MIN_LENGTH`/`MAX`) vão para `src/core/validators/password.py`, porque a regra de backend §3.2 proíbe `core` importar de `modules`; o `auth/security/password.py` passa a importá-los de lá; (2) os casos 37–42 ficam em `tests/core/validators/test_types.py` e os casos 43–47 em `tests/scripts/test_seed.py`; (3) o `docker-compose.yml` monta `./backend/scripts:/app/scripts`, para o seed rodar no container. Além disso, as mensagens de exceções internas, as docstrings e a saída do seed ficam em inglês (`AGENT.md` §7). Só as mensagens dos validadores Pydantic (vão para o `error.details` exibido na tela) ficam em PT-BR. O seed recebe a sessão por parâmetro (testável com a sessão de teste) e usa `SelectorEventLoop` no Windows. Erros de validação do seed são impressos sem o valor digitado (`include_input=False`), porque a mensagem padrão do Pydantic repetiria a senha. **Pendente de confirmação do usuário:** o exemplo `admin@ristoapp.local` da §10 é recusado pelo `NormalizedEmail` (o `email-validator` rejeita domínios de uso especial como `.local`, `.test` e `localhost`); os testes e a docstring do seed usam `admin@ristoapp.com.br`.
+> **Revisão 1 (2026-09-24) — decisões do usuário na implementação:** (1) os limites de senha (`PASSWORD_MIN_LENGTH`/`MAX`) vão para `src/core/validators/password.py`, porque a regra de backend §3.2 proíbe `core` importar de `modules`; o `auth/security/password.py` passa a importá-los de lá; (2) os casos 37–42 ficam em `tests/core/validators/test_types.py` e os casos 43–47 em `tests/scripts/test_seed.py`; (3) o `docker-compose.yml` monta `./backend/scripts:/app/scripts`, para o seed rodar no container. Além disso, as mensagens de exceções internas, as docstrings e a saída do seed ficam em inglês (`AGENT.md` §7). Só as mensagens dos validadores Pydantic (vão para o `error.details` exibido na tela) ficam em PT-BR. O seed recebe a sessão por parâmetro (testável com a sessão de teste) e usa `SelectorEventLoop` no Windows. Erros de validação do seed são impressos sem o valor digitado (`include_input=False`), porque a mensagem padrão do Pydantic repetiria a senha. O exemplo da §10 passou de `admin@ristoapp.local` para `admin@ristoapp.com.br` (aprovado pelo usuário): o `NormalizedEmail` recusa domínios de uso especial (`.local`, `.test`, `localhost`).
 
 ---
 
@@ -496,7 +496,7 @@ Cria uma empresa, um usuário e o vínculo `admin` entre eles. Serve para ter um
 # Docker Compose
 docker compose exec backend uv run python -m scripts.seed \
   --name "Carlos Almeida" \
-  --email admin@ristoapp.local \
+  --email admin@ristoapp.com.br \
   --company "RistoApp Matriz" \
   --cnpj 11.222.333/0001-81
 

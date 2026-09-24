@@ -73,5 +73,5 @@ LOGGING_CONFIG = {
 }
 
 def setup_logging():
-    """Inicializa as configurações de log da aplicação."""
+    """Initialize the application logging configuration."""
     logging.config.dictConfig(LOGGING_CONFIG)
