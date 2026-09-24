@@ -8,6 +8,8 @@
 | Bloqueia     | Spec 05 (reaproveita a abertura de sessão), Spec 11       |
 | Referência   | Design "Cadastro de Restaurante (Light)" — não previsto na RFC |
 
+> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** a seção 5 foi **substituída** pela CORE-01. `AppError`, `app_error_handler` e `register_error_handlers` já existem em `src/core/errors.py` (mesma assinatura, com `details` a mais) e já estão registrados no `main.py`: não recriar. Mudanças nesta spec: (1) o erro vira `{"success": false, "error": {"code", "message", "field", "details"}}` no lugar de `{"detail": {...}}`; (2) o `422` sai no mesmo envelope com `code = VALIDATION_ERROR` e erros por campo em `error.details[]`; (3) o `POST /register` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. O service continua devolvendo `AuthResponse`. Nos critérios de aceite e nos casos de teste, "corpo de `AuthResponse`" passa a significar `body["data"]`, e o código do erro fica em `body["error"]["code"]`.
+
 ---
 
 ## 1. Objetivo

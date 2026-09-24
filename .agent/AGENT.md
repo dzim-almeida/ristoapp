@@ -12,6 +12,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 
 | Módulo | Situação | Docs | Specs |
 |--------|----------|------|-------|
+| `core` (infra do backend) | Em implementação | `@/docs/core/` | `@/specs/core/` |
 | `auth` | Em implementação | `@/docs/auth/` | `@/specs/auth/` |
 | `components` (UI base) | Especificado | — | `@/specs/components/` |
 | `inventory` | Planejado | — | — |

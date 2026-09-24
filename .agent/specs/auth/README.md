@@ -150,7 +150,8 @@ flowchart LR
 | `src/core/database/session.py` | 01 §6.2 |
 | `src/core/database/base.py` | 02 §5.1 · 08 §5.1 |
 | `src/core/health.py` | 01 §6.3 |
-| `src/core/errors.py` | 04 §5 |
+| `src/core/errors.py` | [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md) (substitui 04 §5) |
+| `src/core/schemas.py` | [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md) |
 | `src/core/validators/` | 03 §8 |
 | `src/main.py` | 01 §6.4 · 04 §6.6 · 08 §6 |
 | `src/modules/auth/database/model.py` | 02 §5.2 |
@@ -209,7 +210,7 @@ flowchart LR
 
 ## 5. Endpoints da API
 
-Todos sob `/api/v1/auth`. Respostas com `Cache-Control: no-store` (08 §6).
+Todos sob `/api/v1/auth`. Respostas com `Cache-Control: no-store` (08 §6). Todo corpo segue o envelope da [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md): sucesso `{ "success": true, "data": ... }` e erro `{ "success": false, "error": {...} }`.
 
 | Método e rota | Autenticação | Resposta de sucesso | Spec |
 |---------------|--------------|---------------------|------|
@@ -218,7 +219,7 @@ Todos sob `/api/v1/auth`. Respostas com `Cache-Control: no-store` (08 §6).
 | `POST /refresh` | Cookie + `Origin` | `200` `AuthResponse` + novo cookie | 06 §5 |
 | `POST /logout` | Cookie + `Origin` | `204` + cookie removido | 07 §4 |
 
-`AuthResponse` (mesmo formato nos três primeiros): `access_token`, `token_type`, `user { id, name, email }`, `company { id, trade_name, role }` — 04 §6.2 · validado no frontend em 09 §7.1.
+`AuthResponse` (mesmo formato nos três primeiros, dentro de `data`): `access_token`, `token_type`, `user { id, name, email }`, `company { id, trade_name, role }` — 04 §6.2 · validado no frontend em 09 §7.1.
 
 Rotas de negócio usam o header `Authorization: Bearer <access_token>` e as dependências da 08 §4.
 
@@ -226,7 +227,7 @@ Rotas de negócio usam o header `Authorization: Bearer <access_token>` e as depe
 
 ## 6. Códigos de erro
 
-Formato dos erros de negócio: `{ "detail": { "code", "message", "field" } }` — 04 §5.
+Formato de todos os erros: `{ "success": false, "error": { "code", "message", "field", "details" } }` — [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md) §4.
 
 ### Emitidos pelo backend
 
@@ -242,13 +243,12 @@ Formato dos erros de negócio: `{ "detail": { "code", "message", "field" } }` �
 | `ORIGIN_NOT_ALLOWED` | 403 | `Origin` fora de `CORS_ORIGINS` | 06 §6.7 | — (indica configuração errada ou ataque) |
 | `ACCESS_TOKEN_INVALID` | 401 | Access token ausente, expirado ou inválido | 08 §4.3 | Refresh transparente e repete a requisição (09 §6.3) |
 | `FORBIDDEN_ROLE` | 403 | Papel sem permissão | 08 §4.3 | Mostra o erro; **não** tenta refresh |
-| — (formato FastAPI) | 422 | Corpo inválido | — | Erros por campo (09 §6.2) |
+| `VALIDATION_ERROR` | 422 | Corpo ou query inválidos (erros por campo em `error.details`) | [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md) §4.4 | Erros por campo (09 §6.2) |
 
 ### Gerados só no frontend (`toApiError`, 09 §6.2)
 
 | Código | Quando |
 |--------|--------|
-| `VALIDATION_ERROR` | Resposta `422` do FastAPI convertida em erros por campo |
 | `NETWORK_ERROR` | Sem resposta do servidor |
 | `INVALID_RESPONSE` | Resposta de sucesso fora do contrato (falha no schema zod) |
 | `UNKNOWN` | Qualquer outro caso |
@@ -309,7 +309,8 @@ Regras que valem para o sistema inteiro, não só para a autenticação.
 | Registro de outra empresa responde `404`, não `403` | 08 §5.2 (Regra 3) |
 | Histórico de negócio usa `ON DELETE RESTRICT`: empresas e usuários são desativados, nunca excluídos | 08 §5.1 (I1, I2) |
 | Todos os models têm `created_at` e `updated_at` | 02 §4 (D13) |
-| Erros de negócio com `code` estável | 04 §5 |
+| Erros de negócio com `code` estável | [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md) §4.6 |
+| Toda resposta usa o envelope `success` / `data` / `error` (e `meta` na paginação) | [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md) |
 | Access token só em memória; nunca em `localStorage` | 09 §7.4 (F1) |
 | Cache do vue-query limpo ao sair | 09 §7.4 (F3) |
 | Zod só em fronteiras de entrada (formulários, respostas da API, URL) | 09 §4 |

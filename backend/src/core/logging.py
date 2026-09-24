@@ -44,22 +44,22 @@ LOGGING_CONFIG = {
     },
     
     'loggers': {
-        # Config for everything inside src/modules/auth/
-        'modules.auth': {
+        # Config for everything inside src/modules/auth/ (logger names follow __name__)
+        'src.modules.auth': {
             'handlers': ['console', 'auth_file'],
             'level': 'DEBUG',
             'propagate': False 
         },
         
         # Config for everything inside src/modules/inventory/
-        'modules.inventory': {
+        'src.modules.inventory': {
             'handlers': ['console', 'inventory_file'],
             'level': 'INFO',
             'propagate': False
         },
         
         # Config for everything inside src/core/
-        'core': {
+        'src.core': {
             'handlers': ['console', 'main_file'],
             'level': 'INFO',
             'propagate': False

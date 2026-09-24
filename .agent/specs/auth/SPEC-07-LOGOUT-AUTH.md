@@ -8,6 +8,8 @@
 | Bloqueia     | Spec 09                                                   |
 | Referência   | RFC — Seção 4 (`POST /auth/logout`)                       |
 
+> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `204` continua sem corpo. Erros (ex.: `ORIGIN_NOT_ALLOWED`) saem no envelope `{"success": false, "error": {...}}`; nos testes, ler `body["error"]["code"]`.
+
 ---
 
 ## 1. Objetivo

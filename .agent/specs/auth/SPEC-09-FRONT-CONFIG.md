@@ -2,13 +2,15 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho (revisão 2 — política do zod)                    |
+| Status       | Rascunho (revisão 3 — envelope de respostas)              |
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Specs 04 a 08 (contratos da API)                          |
 | Bloqueia     | Specs 10, 11, 12                                          |
 | Referência   | RFC — Seções 3.1 (access token em memória), 6 (checklist do frontend), 7.2 (fila de refresh) |
 
 > **Revisão 2:** respostas da API e corpos de erro passam a ser validados com zod antes de entrar no estado da aplicação. Os tipos de resposta são derivados dos schemas (`z.infer`). Criada a camada `features/auth/schemas/`. Nova seção 4 com a política de uso do zod no frontend.
+
+> **Revisão 3 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** toda resposta da API passa a vir em envelope. Ajustes nesta spec: (1) §6.2: o `appErrorBodySchema` passa a validar `{ success: false, error: { code, message, field: string | null, details: { field: string | null, message }[] } }`, e `readErrorCode` lê `error.code`; (2) o `validationErrorBodySchema` (formato `loc`/`msg` do FastAPI) **sai**: o `422` chega no mesmo envelope, com `code = VALIDATION_ERROR`, e o `toApiError` monta `fields` a partir de `error.details` (o backend já remove o prefixo `"Value error, "`, então o `replace` também sai); (3) §7.1/§7.3: as respostas de sucesso são validadas com um helper `successEnvelope(schema)` em `shared/api/` (`z.object({ success: z.literal(true), data: schema })`), e o service devolve só o `data`. As listas paginadas usam `paginatedEnvelope(schema)` (com `meta`). Os casos de teste 12 e 14 passam a usar `error.code` no lugar de `detail.code`.
 
 ---
 

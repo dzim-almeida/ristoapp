@@ -8,6 +8,8 @@
 | Bloqueia     | Specs 07, 09, 12                                          |
 | Referência   | RFC — Seções 3.2 (RTR), 4 (`POST /auth/refresh`), 7 (F5 e concorrência) |
 
+> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `POST /refresh` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. Os erros (`SESSION_INVALID`, `REFRESH_RACE`, `ORIGIN_NOT_ALLOWED`) saem no envelope `{"success": false, "error": {...}}`. A chamada direta a `app_error_handler(request, exc)` da seção 6.8 continua válida (mesmo nome e assinatura em `src/core/errors.py`). Nos testes, ler `body["data"]` e `body["error"]["code"]`.
+
 ---
 
 ## 1. Objetivo

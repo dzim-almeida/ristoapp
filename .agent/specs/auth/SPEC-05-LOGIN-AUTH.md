@@ -8,6 +8,8 @@
 | Bloqueia     | Specs 06, 10                                              |
 | Referência   | RFC — Seção 4 (`POST /auth/login`); design "Login Administrativo (Light)" |
 
+> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `POST /login` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`, com o `AuthResponse` em `data`. Os erros (`INVALID_CREDENTIALS`, `ACCOUNT_DISABLED`, `NO_ACTIVE_COMPANY`) saem no envelope `{"success": false, "error": {...}}`, e o `422` com `code = VALIDATION_ERROR`. Nos testes, ler `body["data"]` e `body["error"]["code"]`.
+
 ---
 
 ## 1. Objetivo

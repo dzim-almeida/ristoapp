@@ -1,0 +1,31 @@
+# Specs do Core — RistoApp
+
+Specs da infraestrutura transversal do backend (`backend/src/core/`). O que está aqui vale para **todos** os módulos (`auth`, `inventory`...).
+
+## 1. Mapa das specs
+
+| Spec | Arquivo | Camada | O que entrega |
+|------|---------|--------|---------------|
+| CORE-01 | [`SPEC-01-API-RESPONSES-CORE.md`](./completed/SPEC-01-API-RESPONSES-CORE.md) | Backend | Envelope de respostas (`SuccessResponse`, `PaginatedResponse`, `ErrorResponse`), `AppError` e subclasses, handlers globais (422, 404, 405, 500) |
+
+## 2. Dependências
+
+CORE-01 não depende de nada. Ela **altera** o formato de resposta das specs de auth 04 a 09 (notas de revisão nessas specs).
+
+## 3. Roteamento por tarefa
+
+| Preciso... | Onde |
+|------------|------|
+| Saber o formato de uma resposta de sucesso, paginada ou de erro | CORE-01 §4 |
+| Lançar um erro de negócio | CORE-01 §5.2 · §6 |
+| Paginar uma listagem | CORE-01 §4.2 · §6 |
+| Entender por que todos os imports usam `src.` | CORE-01 Revisão 1 · §8 |
+
+## 4. Roteamento por arquivo
+
+| Arquivo | Spec |
+|---------|------|
+| `backend/src/core/schemas.py` | CORE-01 §5.1 |
+| `backend/src/core/errors.py` | CORE-01 §5.2 |
+| `backend/src/main.py` (handlers e `responses`) | CORE-01 §5.3 |
+| `backend/src/__init__.py` | CORE-01 Revisão 1 |
