@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** `ACCESS_TOKEN_INVALID` e `FORBIDDEN_ROLE` saem no envelope `{"success": false, "error": {...}}`. O header `WWW-Authenticate` passado em `AppError(headers=...)` continua sendo preservado pelo handler. Rotas de negócio devolvem `SuccessResponse[T]` e as listagens devolvem `PaginatedResponse[T]` com `PaginationParams` (CORE-01 §6). O repository de listagem retorna `(items, total)`, sempre filtrado por `company_id`. Nos testes, ler `body["error"]["code"]`.
 
+> **Revisão 2 (2026-09-24):** o middleware `Cache-Control: no-store` da §6 já foi implementado na Spec 04 (`create_app()` em `src/main.py`). Nesta spec, só o critério correspondente é conferido.
+
 ---
 
 ## 1. Objetivo

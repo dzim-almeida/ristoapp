@@ -2,13 +2,15 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho                                                  |
+| Status       | Concluída (2026-09-24) — revisão 2                        |
 | Camada       | Backend (FastAPI)                                         |
 | Dependências | Specs 01, 02 e 03                                         |
 | Bloqueia     | Spec 05 (reaproveita a abertura de sessão), Spec 11       |
 | Referência   | Design "Cadastro de Restaurante (Light)" — não previsto na RFC |
 
-> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** a seção 5 foi **substituída** pela CORE-01. `AppError`, `app_error_handler` e `register_error_handlers` já existem em `src/core/errors.py` (mesma assinatura, com `details` a mais) e já estão registrados no `main.py`: não recriar. Mudanças nesta spec: (1) o erro vira `{"success": false, "error": {"code", "message", "field", "details"}}` no lugar de `{"detail": {...}}`; (2) o `422` sai no mesmo envelope com `code = VALIDATION_ERROR` e erros por campo em `error.details[]`; (3) o `POST /register` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. O service continua devolvendo `AuthResponse`. Nos critérios de aceite e nos casos de teste, "corpo de `AuthResponse`" passa a significar `body["data"]`, e o código do erro fica em `body["error"]["code"]`.
+> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** a seção 5 foi **substituída** pela CORE-01. `AppError`, `app_error_handler` e `register_error_handlers` já existem em `src/core/errors.py` (mesma assinatura, com `details` a mais) e já estão registrados no `main.py`: não recriar. Mudanças nesta spec: (1) o erro vira `{"success": false, "error": {"code", "message", "field", "details"}}` no lugar de `{"detail": {...}}`; (2) o `422` sai no mesmo envelope com `code = VALIDATION_ERROR` e erros por campo em `error.details[]`; (3) o `POST /register` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. O service continua devolvendo `AuthResponse`. Nos critérios de aceite e nos casos de teste, "corpo de `AuthResponse`" passa a significar `body["data"]`, e o código do erro fica em `body["error"]["code"]`.
+
+> **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** para cumprir a regra de backend §2, o service **não** recebe `Request` nem `Response`. O router lê o cookie (`read_refresh_cookie`) e passa o valor cru ao service; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`), e o router grava o cookie (`set_refresh_cookie`) ou o apaga (`clear_refresh_cookie`). O contrato HTTP não muda. Os trechos de código desta spec que passam `request`/`response` ao service valem como referência de comportamento, não de assinatura. O middleware `Cache-Control: no-store` da Spec 08 §6 foi antecipado para esta spec (critério e caso 23), com aprovação do usuário. Como o handler de `500` roda fora dos middlewares do app (`ServerErrorMiddleware` do Starlette), o `unhandled_exception_handler` de `src/core/errors.py` passou a enviar `Cache-Control: no-store` em todo `500`. O caso 21 força a falha com uma violação de `CHECK` no vínculo e confere `500 INTERNAL_ERROR`, sem cookie e sem registros. A concorrência real (dois `POST` simultâneos contra o backend no Docker) também foi conferida: um `201` e um `409`.
 
 ---
 
@@ -454,18 +456,18 @@ app.include_router(auth_router)
 
 ## 8. Critérios de aceite
 
-- [ ] Cadastro válido retorna `201` com o corpo no formato de `AuthResponse` e o header `Set-Cookie` do refresh token.
-- [ ] Depois do cadastro, o banco tem exatamente 1 usuário, 1 empresa, 1 vínculo `admin` e 1 refresh token novos.
-- [ ] O usuário é gravado com e-mail em minúsculas, telefone e CNPJ só com caracteres válidos (sem máscara), `terms_accepted_at` preenchido e `terms_version` igual a `TERMS_VERSION`.
-- [ ] O refresh token é gravado com `is_persistent = False`, e o cookie não tem `Max-Age`.
-- [ ] O access token retornado decodifica com `sub` do novo usuário, `cid` da nova empresa e `role = admin`.
-- [ ] E-mail repetido (em qualquer combinação de maiúsculas) retorna `409 EMAIL_ALREADY_REGISTERED`.
-- [ ] CNPJ repetido (com ou sem máscara) retorna `409 CNPJ_ALREADY_REGISTERED`.
-- [ ] Dois cadastros simultâneos com o mesmo e-mail resultam em um `201` e um `409`, nunca em `500`.
-- [ ] Se qualquer insert falhar, nenhum registro fica no banco.
-- [ ] Campos desconhecidos no corpo retornam `422`.
-- [ ] A resposta nunca contém `password_hash`, telefone ou CNPJ.
-- [ ] Respostas de sucesso e de erro têm `Cache-Control: no-store` (middleware da Spec 08, seção 6).
+- [x] Cadastro válido retorna `201` com o corpo no formato de `AuthResponse` e o header `Set-Cookie` do refresh token.
+- [x] Depois do cadastro, o banco tem exatamente 1 usuário, 1 empresa, 1 vínculo `admin` e 1 refresh token novos.
+- [x] O usuário é gravado com e-mail em minúsculas, telefone e CNPJ só com caracteres válidos (sem máscara), `terms_accepted_at` preenchido e `terms_version` igual a `TERMS_VERSION`.
+- [x] O refresh token é gravado com `is_persistent = False`, e o cookie não tem `Max-Age`.
+- [x] O access token retornado decodifica com `sub` do novo usuário, `cid` da nova empresa e `role = admin`.
+- [x] E-mail repetido (em qualquer combinação de maiúsculas) retorna `409 EMAIL_ALREADY_REGISTERED`.
+- [x] CNPJ repetido (com ou sem máscara) retorna `409 CNPJ_ALREADY_REGISTERED`.
+- [x] Dois cadastros simultâneos com o mesmo e-mail resultam em um `201` e um `409`, nunca em `500`.
+- [x] Se qualquer insert falhar, nenhum registro fica no banco.
+- [x] Campos desconhecidos no corpo retornam `422`.
+- [x] A resposta nunca contém `password_hash`, telefone ou CNPJ.
+- [x] Respostas de sucesso e de erro têm `Cache-Control: no-store` (middleware da Spec 08, seção 6).
 
 ## 9. Casos de teste
 

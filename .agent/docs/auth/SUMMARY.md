@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-24 (SPEC-03)_
+_Última atualização: 2026-09-24 (SPEC-04)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -16,6 +16,9 @@ _Última atualização: 2026-09-24 (SPEC-03)_
 | Backend | Cookie do refresh token (`set_refresh_cookie`, `clear_refresh_cookie`, `read_refresh_cookie`), de sessão ou persistente | 03 |
 | Backend | Validadores `core/validators` (CNPJ alfanumérico, telefone, limites de senha) e tipos Pydantic `CNPJ`, `BRPhone`, `Password`, `NormalizedEmail`, `PersonName`, `TradeName` | 03 |
 | Backend | `scripts/seed.py`: empresa + admin, idempotente, bloqueado em produção | 03 |
+| Backend | `POST /api/v1/auth/register` (201 + cookie de sessão), `start_session` e `IssuedSession`, `AuthResponse` | 04 |
+| Backend | Erros `EMAIL_ALREADY_REGISTERED` e `CNPJ_ALREADY_REGISTERED`, inclusive em cadastros simultâneos (nome da constraint) | 04 |
+| Backend | `Cache-Control: no-store` em `/api/v1/auth/*` (middleware) e em todo `500` | 04 (antecipa 08 §6) |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
 ## Arquivos principais
@@ -28,6 +31,10 @@ _Última atualização: 2026-09-24 (SPEC-03)_
 - `backend/src/modules/auth/security/`: `password.py`, `tokens.py`, `cookies.py`
 - `backend/src/core/validators/`: `cnpj.py`, `phone.py`, `password.py`, `types.py`
 - `backend/scripts/seed.py`: seed de desenvolvimento
+- `backend/src/modules/auth/router.py`: rotas `/api/v1/auth/*`; grava e apaga o cookie
+- `backend/src/modules/auth/service.py`: casos de uso de sessão (`register`, `start_session`)
+- `backend/src/modules/auth/database/repository.py`: consultas e inserts de auth
+- `backend/src/modules/auth/{schema,errors,constants}.py`
 - `backend/src/main.py`: `create_app()`, CORS, handlers e routers
 - `backend/tests/conftest.py`: variáveis de teste, modos de banco e fixtures compartilhadas
 
@@ -36,6 +43,7 @@ _Última atualização: 2026-09-24 (SPEC-03)_
 - Banco numa rota: `db: AsyncSession = Depends(get_db)`.
 - Model novo: herdar `UUIDPrimaryKeyMixin, TimestampMixin, Base` e importar o módulo no `alembic/env.py`.
 - Schemas de entrada: tipos de `src.core.validators` (normalizam e validam; mensagens em PT-BR para a tela).
+- Cookies: o service devolve `IssuedSession`, e o router grava o cookie com `_session_response` (regra de backend §2; decisão do usuário, Revisão 2 das Specs 04–07).
 - Seed local: `docker compose exec backend uv run python -m scripts.seed --name ... --email ... --company ... [--cnpj ...]` (senha pedida sem eco).
 - Relacionamentos são `lazy="raise"`: carregar com `selectinload`.
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.

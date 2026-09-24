@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `POST /login` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`, com o `AuthResponse` em `data`. Os erros (`INVALID_CREDENTIALS`, `ACCOUNT_DISABLED`, `NO_ACTIVE_COMPANY`) saem no envelope `{"success": false, "error": {...}}`, e o `422` com `code = VALIDATION_ERROR`. Nos testes, ler `body["data"]` e `body["error"]["code"]`.
 
+> **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** para cumprir a regra de backend §2, o service **não** recebe `Request` nem `Response`. O router lê o cookie (`read_refresh_cookie`) e passa o valor cru ao service; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`), e o router grava o cookie (`set_refresh_cookie`) ou o apaga (`clear_refresh_cookie`). O contrato HTTP não muda. Os trechos de código desta spec que passam `request`/`response` ao service valem como referência de comportamento, não de assinatura.
+
 ---
 
 ## 1. Objetivo

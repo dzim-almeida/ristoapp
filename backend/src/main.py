@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.core.config import get_settings
@@ -8,6 +8,7 @@ from src.core.errors import register_error_handlers
 from src.core.health import router as health_router
 from src.core.logging import setup_logging
 from src.core.schemas import ErrorResponse
+from src.modules.auth.router import router as auth_router
 
 setup_logging()
 
@@ -40,7 +41,16 @@ def create_app() -> FastAPI:
 
     register_error_handlers(app)
 
+    # Auth responses carry tokens: never cache them, errors included (Spec 08 §6)
+    @app.middleware("http")
+    async def no_store_auth_responses(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/api/v1/auth"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     app.include_router(health_router)
+    app.include_router(auth_router)
 
     return app
 

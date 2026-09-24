@@ -1,5 +1,19 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-04 Cadastro de restaurante
+**Módulos afetados:** core, auth
+### Adicionado
+- `POST /api/v1/auth/register`, com `RegisterRequest`, `AuthResponse`, `start_session` e `IssuedSession`.
+- `src/modules/auth/{constants,errors}.py`, `repository.py` (checagens e inserts).
+- Middleware `Cache-Control: no-store` para `/api/v1/auth/*` em `create_app()`.
+- `tests/modules/auth/test_register.py` (casos 01–23, mais a corrida no CNPJ).
+### Alterado
+- `src/core/errors.py`: o `500` genérico envia `Cache-Control: no-store`.
+- `src/main.py`: router de auth registrado.
+### Decisões
+- O service não conhece `Request`/`Response`: o router lê e grava o cookie (usuário; Revisão 2 das Specs 04–07).
+- Middleware da Spec 08 §6 antecipado (usuário).
+
 ## 2026-09-24 — SPEC-03 Utilitários de segurança, validadores e seed
 **Módulos afetados:** core, auth
 ### Adicionado

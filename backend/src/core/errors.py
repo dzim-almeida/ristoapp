@@ -143,7 +143,11 @@ async def http_exception_handler(_: Request, exc: StarletteHTTPException) -> JSO
 async def unhandled_exception_handler(request: Request, _: Exception) -> JSONResponse:
     logger.exception("Unhandled error on %s %s", request.method, request.url.path)
     body = ErrorBody(code="INTERNAL_ERROR", message=INTERNAL_ERROR_MESSAGE)
-    return _error_response(status.HTTP_500_INTERNAL_SERVER_ERROR, body)
+    # This handler runs outside the app middlewares, so the no-store rule for
+    # auth routes (main.py) never reaches it. A 500 is never worth caching anyway.
+    return _error_response(
+        status.HTTP_500_INTERNAL_SERVER_ERROR, body, headers={"Cache-Control": "no-store"}
+    )
 
 
 def register_error_handlers(app: FastAPI) -> None:
