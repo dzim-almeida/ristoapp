@@ -8,12 +8,29 @@ from src.core.errors import AppError
 from src.modules.auth.constants import TERMS_VERSION
 from src.modules.auth.database import repository
 from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
-from src.modules.auth.errors import cnpj_already_registered, email_already_registered
-from src.modules.auth.schema import AuthCompany, AuthResponse, AuthUser, RegisterRequest
-from src.modules.auth.security.password import hash_password
+from src.modules.auth.errors import (
+    account_disabled,
+    cnpj_already_registered,
+    email_already_registered,
+    invalid_credentials,
+    no_active_company,
+)
+from src.modules.auth.schema import (
+    AuthCompany,
+    AuthResponse,
+    AuthUser,
+    LoginRequest,
+    RegisterRequest,
+)
+from src.modules.auth.security.password import (
+    hash_password,
+    verify_dummy_password,
+    verify_password,
+)
 from src.modules.auth.security.tokens import (
     create_access_token,
     generate_refresh_token,
+    hash_refresh_token,
     refresh_token_expires_at,
 )
 
@@ -124,3 +141,55 @@ def _map_integrity_error(exc: IntegrityError) -> AppError:
             return cnpj_already_registered()
     # Any other violation is a bug, not duplicated data: let it become a 500
     raise exc
+
+
+async def login(
+    session: AsyncSession,
+    data: LoginRequest,
+    device_info: str | None,
+    previous_refresh_token: str | None,
+) -> IssuedSession:
+    user = await repository.get_user_by_email(session, data.email)
+
+    # 1. Unknown e-mail: spend the time of a real verification, so response
+    #    time does not reveal which e-mails are registered.
+    if user is None:
+        await verify_dummy_password(data.password)
+        raise invalid_credentials()
+
+    # 2. Wrong password: same response as step 1.
+    ok, new_hash = await verify_password(data.password, user.password_hash)
+    if not ok:
+        raise invalid_credentials()
+
+    # 3. Account state is revealed only after the right password.
+    if not user.is_active:
+        raise account_disabled()
+
+    membership = await repository.get_first_active_membership(session, user.id)
+    if membership is None:
+        raise no_active_company()
+    member, company = membership
+
+    # 4. Transparent rehash when the Argon2 parameters changed.
+    if new_hash:
+        user.password_hash = new_hash
+
+    # 5. Session maintenance: the browser's previous session is replaced.
+    if previous_refresh_token:
+        await repository.revoke_refresh_token_by_hash(
+            session, hash_refresh_token(previous_refresh_token)
+        )
+    await repository.delete_expired_refresh_tokens(session, user.id)
+
+    # 6. New session.
+    issued = await start_session(
+        session,
+        user=user,
+        company=company,
+        role=CompanyRole(member.role),
+        persistent=data.remember_me,
+        device_info=device_info,
+    )
+    await session.commit()
+    return issued

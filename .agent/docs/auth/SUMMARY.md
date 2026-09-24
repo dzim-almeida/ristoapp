@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-24 (SPEC-04)_
+_Última atualização: 2026-09-24 (SPEC-05)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -18,6 +18,7 @@ _Última atualização: 2026-09-24 (SPEC-04)_
 | Backend | `scripts/seed.py`: empresa + admin, idempotente, bloqueado em produção | 03 |
 | Backend | `POST /api/v1/auth/register` (201 + cookie de sessão), `start_session` e `IssuedSession`, `AuthResponse` | 04 |
 | Backend | Erros `EMAIL_ALREADY_REGISTERED` e `CNPJ_ALREADY_REGISTERED`, inclusive em cadastros simultâneos (nome da constraint) | 04 |
+| Backend | `POST /api/v1/auth/login` com "Lembrar de mim", proteção contra enumeração (tempo e resposta iguais), empresa ativa mais antiga, rehash transparente, revogação do cookie anterior e limpeza de tokens expirados | 05 |
 | Backend | `Cache-Control: no-store` em `/api/v1/auth/*` (middleware) e em todo `500` | 04 (antecipa 08 §6) |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
@@ -32,7 +33,7 @@ _Última atualização: 2026-09-24 (SPEC-04)_
 - `backend/src/core/validators/`: `cnpj.py`, `phone.py`, `password.py`, `types.py`
 - `backend/scripts/seed.py`: seed de desenvolvimento
 - `backend/src/modules/auth/router.py`: rotas `/api/v1/auth/*`; grava e apaga o cookie
-- `backend/src/modules/auth/service.py`: casos de uso de sessão (`register`, `start_session`)
+- `backend/src/modules/auth/service.py`: casos de uso de sessão (`register`, `login`, `start_session`)
 - `backend/src/modules/auth/database/repository.py`: consultas e inserts de auth
 - `backend/src/modules/auth/{schema,errors,constants}.py`
 - `backend/src/main.py`: `create_app()`, CORS, handlers e routers

@@ -1,4 +1,6 @@
-from sqlalchemy import exists, select
+import uuid
+
+from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.database.model import Company, CompanyMember, RefreshToken, User
@@ -37,3 +39,48 @@ async def add_refresh_token(session: AsyncSession, token: RefreshToken) -> Refre
     session.add(token)
     await session.flush()
     return token
+
+
+async def get_user_by_email(session: AsyncSession, email: str) -> User | None:
+    return await session.scalar(select(User).where(User.email == email))
+
+
+async def get_first_active_membership(
+    session: AsyncSession, user_id: uuid.UUID
+) -> tuple[CompanyMember, Company] | None:
+    """MVP rule: the oldest active link to an active company.
+
+    The id tiebreaker keeps the same user always landing in the same company.
+    """
+    stmt = (
+        select(CompanyMember, Company)
+        .join(Company, Company.id == CompanyMember.company_id)
+        .where(
+            CompanyMember.user_id == user_id,
+            CompanyMember.is_active.is_(True),
+            Company.is_active.is_(True),
+        )
+        .order_by(CompanyMember.joined_at, CompanyMember.id)
+        .limit(1)
+    )
+    row = (await session.execute(stmt)).first()
+    return (row[0], row[1]) if row else None
+
+
+async def revoke_refresh_token_by_hash(session: AsyncSession, token_hash: str) -> None:
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.token_hash == token_hash, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=func.now())
+    )
+
+
+async def delete_expired_refresh_tokens(session: AsyncSession, user_id: uuid.UUID) -> None:
+    # Only expired ones: revoked tokens still within validity are needed to
+    # detect refresh token reuse (Spec 06).
+    await session.execute(
+        delete(RefreshToken).where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.expires_at < func.now(),
+        )
+    )

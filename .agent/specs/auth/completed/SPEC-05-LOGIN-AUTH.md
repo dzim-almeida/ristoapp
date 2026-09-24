@@ -2,13 +2,13 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho                                                  |
+| Status       | Concluída (2026-09-24) — revisão 2                        |
 | Camada       | Backend (FastAPI)                                         |
 | Dependências | Specs 01 a 04                                             |
 | Bloqueia     | Specs 06, 10                                              |
 | Referência   | RFC — Seção 4 (`POST /auth/login`); design "Login Administrativo (Light)" |
 
-> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `POST /login` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`, com o `AuthResponse` em `data`. Os erros (`INVALID_CREDENTIALS`, `ACCOUNT_DISABLED`, `NO_ACTIVE_COMPANY`) saem no envelope `{"success": false, "error": {...}}`, e o `422` com `code = VALIDATION_ERROR`. Nos testes, ler `body["data"]` e `body["error"]["code"]`.
+> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `POST /login` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`, com o `AuthResponse` em `data`. Os erros (`INVALID_CREDENTIALS`, `ACCOUNT_DISABLED`, `NO_ACTIVE_COMPANY`) saem no envelope `{"success": false, "error": {...}}`, e o `422` com `code = VALIDATION_ERROR`. Nos testes, ler `body["data"]` e `body["error"]["code"]`.
 
 > **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** para cumprir a regra de backend §2, o service **não** recebe `Request` nem `Response`. O router lê o cookie (`read_refresh_cookie`) e passa o valor cru ao service; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`), e o router grava o cookie (`set_refresh_cookie`) ou o apaga (`clear_refresh_cookie`). O contrato HTTP não muda. Os trechos de código desta spec que passam `request`/`response` ao service valem como referência de comportamento, não de assinatura.
 
@@ -293,21 +293,21 @@ O `401` do login significa "credenciais erradas", e não "token expirado". O int
 
 ## 7. Critérios de aceite
 
-- [ ] Login válido retorna `200` com `AuthResponse` e `Set-Cookie`.
-- [ ] Com `remember_me = true`, o cookie tem `Max-Age` de 30 dias e o token é gravado com `is_persistent = true`.
-- [ ] Com `remember_me = false` ou ausente, o cookie não tem `Max-Age` e o token é gravado com `is_persistent = false`.
-- [ ] E-mail com maiúsculas ou espaços nas pontas encontra o usuário normalmente.
-- [ ] E-mail inexistente e senha errada retornam a mesma resposta (`401 INVALID_CREDENTIALS`, `field = null`).
-- [ ] Com e-mail inexistente, a verificação de senha falsa é executada.
-- [ ] Conta desativada retorna `403 ACCOUNT_DISABLED` só quando a senha está correta.
-- [ ] Usuário sem vínculo ativo, ou só com empresas desativadas, recebe `403 NO_ACTIVE_COMPANY`.
-- [ ] Usuário com várias empresas entra sempre na empresa ativa de `joined_at` mais antigo.
-- [ ] O `role` do access token é o do vínculo escolhido.
-- [ ] Hash com parâmetros antigos é substituído no banco após login bem-sucedido.
-- [ ] Um cookie de refresh já presente na requisição tem o token correspondente revogado.
-- [ ] Tokens expirados do usuário são apagados; tokens revogados ainda válidos são mantidos.
-- [ ] Nenhuma resposta de erro deixa `Set-Cookie`.
-- [ ] Respostas de sucesso e de erro têm `Cache-Control: no-store` (middleware da Spec 08, seção 6).
+- [x] Login válido retorna `200` com `AuthResponse` e `Set-Cookie`.
+- [x] Com `remember_me = true`, o cookie tem `Max-Age` de 30 dias e o token é gravado com `is_persistent = true`.
+- [x] Com `remember_me = false` ou ausente, o cookie não tem `Max-Age` e o token é gravado com `is_persistent = false`.
+- [x] E-mail com maiúsculas ou espaços nas pontas encontra o usuário normalmente.
+- [x] E-mail inexistente e senha errada retornam a mesma resposta (`401 INVALID_CREDENTIALS`, `field = null`).
+- [x] Com e-mail inexistente, a verificação de senha falsa é executada.
+- [x] Conta desativada retorna `403 ACCOUNT_DISABLED` só quando a senha está correta.
+- [x] Usuário sem vínculo ativo, ou só com empresas desativadas, recebe `403 NO_ACTIVE_COMPANY`.
+- [x] Usuário com várias empresas entra sempre na empresa ativa de `joined_at` mais antigo.
+- [x] O `role` do access token é o do vínculo escolhido.
+- [x] Hash com parâmetros antigos é substituído no banco após login bem-sucedido.
+- [x] Um cookie de refresh já presente na requisição tem o token correspondente revogado.
+- [x] Tokens expirados do usuário são apagados; tokens revogados ainda válidos são mantidos.
+- [x] Nenhuma resposta de erro deixa `Set-Cookie`.
+- [x] Respostas de sucesso e de erro têm `Cache-Control: no-store` (middleware da Spec 08, seção 6).
 
 ## 8. Casos de teste
 

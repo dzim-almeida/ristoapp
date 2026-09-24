@@ -1,5 +1,15 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-05 Login
+**Módulos afetados:** auth
+### Adicionado
+- `POST /api/v1/auth/login` (`LoginRequest`, `service.login`).
+- Erros `INVALID_CREDENTIALS`, `ACCOUNT_DISABLED`, `NO_ACTIVE_COMPANY`.
+- Repository: `get_user_by_email`, `get_first_active_membership`, `revoke_refresh_token_by_hash`, `delete_expired_refresh_tokens`.
+- `tests/modules/auth/test_login.py` (casos 01–23, mais senha ausente).
+### Decisões
+- O router lê o cookie anterior e o passa ao service (Revisão 2).
+
 ## 2026-09-24 — SPEC-04 Cadastro de restaurante
 **Módulos afetados:** core, auth
 ### Adicionado

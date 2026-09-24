@@ -5,8 +5,8 @@ from src.core.database.session import get_db
 from src.core.schemas import SuccessResponse
 from src.modules.auth import service
 from src.modules.auth.constants import USER_AGENT_MAX_LENGTH
-from src.modules.auth.schema import AuthResponse, RegisterRequest
-from src.modules.auth.security.cookies import set_refresh_cookie
+from src.modules.auth.schema import AuthResponse, LoginRequest, RegisterRequest
+from src.modules.auth.security.cookies import read_refresh_cookie, set_refresh_cookie
 from src.modules.auth.service import IssuedSession
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -39,4 +39,17 @@ async def register(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[AuthResponse]:
     issued = await service.register(session, data, get_device_info(request))
+    return _session_response(response, issued)
+
+
+@router.post("/login", response_model=SuccessResponse[AuthResponse])
+async def login(
+    data: LoginRequest,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[AuthResponse]:
+    issued = await service.login(
+        session, data, get_device_info(request), read_refresh_cookie(request)
+    )
     return _session_response(response, issued)
