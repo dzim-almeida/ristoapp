@@ -8,14 +8,18 @@ import asyncio
 import os
 import sys
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 
 import psycopg
 import pytest
+from alembic import command
+from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 TEST_DB = os.environ.get("TEST_DB", "neon").lower()
+ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
 LOCAL_TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
     "postgresql+psycopg://ristoapp:ristoapp_dev_password@localhost:5432/ristoapp_test",
@@ -52,24 +56,50 @@ def anyio_backend():
     return "asyncio"
 
 
+def _admin_dsn(url: str, database: str | None = None) -> str:
+    """Plain psycopg DSN for the same server (optionally another database)."""
+    target = make_url(url).set(drivername="postgresql")
+    if database:
+        target = target.set(database=database)
+    return target.render_as_string(hide_password=False)
+
+
 def _ensure_local_database(url: str) -> None:
     """Create the local test database when it does not exist yet."""
-    target = make_url(url)
-    admin_dsn = target.set(drivername="postgresql", database="postgres").render_as_string(
-        hide_password=False
-    )
-    with psycopg.connect(admin_dsn, autocommit=True) as conn:
-        exists = conn.execute(
-            "SELECT 1 FROM pg_database WHERE datname = %s", (target.database,)
-        ).fetchone()
+    name = make_url(url).database
+    with psycopg.connect(_admin_dsn(url, "postgres"), autocommit=True) as conn:
+        exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone()
         if not exists:
-            conn.execute(f'CREATE DATABASE "{target.database}"')
+            conn.execute(f'CREATE DATABASE "{name}"')
+
+
+def _reset_ephemeral_schema(url: str) -> None:
+    """Recreate `public` in the ephemeral Neon branch created by this session.
+
+    A schema-only branch inherits the parent's tables but not the row in
+    alembic_version, so `upgrade head` would try to create them again.
+    Never call this with any other URL: the parent branch must stay untouched.
+    """
+    with psycopg.connect(_admin_dsn(url), autocommit=True) as conn:
+        conn.execute("DROP SCHEMA public CASCADE")
+        conn.execute("CREATE SCHEMA public")
+
+
+def _migrate(url: str) -> None:
+    """Build the test schema with `alembic upgrade head`, which also validates the migrations."""
+    from src.core.config import get_settings
+
+    os.environ["DATABASE_URL"] = url
+    os.environ["DATABASE_URL_MIGRATIONS"] = url
+    get_settings.cache_clear()
+    command.upgrade(Config(str(ALEMBIC_INI)), "head")
 
 
 @pytest.fixture(scope="session")
 def test_database_url() -> Iterator[str]:
     if TEST_DB == "local":
         _ensure_local_database(LOCAL_TEST_DATABASE_URL)
+        _migrate(LOCAL_TEST_DATABASE_URL)
         yield LOCAL_TEST_DATABASE_URL
         return
 
@@ -80,7 +110,10 @@ def test_database_url() -> Iterator[str]:
 
     manager = TestDatabaseManager(TestSettings())
     try:
-        yield manager.provide_test_branch()
+        branch_url = manager.provide_test_branch()
+        _reset_ephemeral_schema(branch_url)
+        _migrate(branch_url)
+        yield branch_url
     finally:
         manager.teardown_test_branch()
 

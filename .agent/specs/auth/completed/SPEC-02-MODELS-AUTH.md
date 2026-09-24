@@ -2,12 +2,14 @@
 
 | Campo        | Valor                                      |
 |--------------|--------------------------------------------|
-| Status       | Rascunho (revisão 4 — timestamps)          |
+| Status       | Concluída (2026-09-24) — revisão 5         |
 | Camada       | Backend (SQLAlchemy 2.0 / Alembic)         |
 | Dependências | Spec 01                                    |
 | Bloqueia     | Specs 03 a 08                              |
 | Referência   | RFC — Seção 2 (Modelagem Relacional)       |
 
+> **Revisão 5 (2026-09-24) — implementação sobre a migração existente:** a migração desta spec é a `337a542d3fe4` (`auth: create auth schema`), que revisa a `4622fa727f96` (`users` com `id`, `email` e `created_at`). Ajustes manuais sobre o autogenerate: (1) os três `CHECK` de `users` e o `server_default gen_random_uuid()` de `users.id`, que o autogenerate não detecta em tabela existente; (2) a PK de `users` é renomeada para `pk_users` **só se** ainda se chamar `users_pkey`, porque a `4622fa727f96` não nomeia a PK e, rodada hoje, já recebe o nome da convenção; o downgrade mantém `pk_users`; (3) `name` e `password_hash` entram direto como `NOT NULL`: o usuário confirmou que `users` não tem dados em nenhum ambiente. A linha `sqlalchemy.url` do `alembic.ini` ficou vazia (§6.2). O schema de testes é criado por `alembic upgrade head` no `tests/conftest.py` (Revisão 5 da Spec 01). Os casos 14, 14a e 14b gravam os timestamps no passado, porque dentro da transação do teste o `now()` é constante.
+>
 > **Revisão 4:** todos os models passam a ter `created_at` e `updated_at` pelo `TimestampMixin`, incluindo `company_members` e `refresh_tokens`. Em `company_members`, o `joined_at` da RFC foi mantido como data de admissão.
 >
 > **Revisão 3 (designs do Figma):** `users` ganha `phone`, `terms_accepted_at` e `terms_version` (tela de cadastro); `refresh_tokens` ganha `is_persistent` (opção "Lembrar de mim"); o `CHECK` de `document` passa a aceitar o **CNPJ alfanumérico**, emitido pela Receita desde julho de 2026.
@@ -438,26 +440,26 @@ Este SQL é só para leitura e revisão. A fonte da verdade é a migração do A
 
 ## 8. Critérios de aceite
 
-- [ ] `alembic upgrade head` cria as 4 tabelas sem erros, tanto no Postgres do Docker quanto em uma branch do Neon.
-- [ ] `alembic downgrade -1` remove as tabelas desta migração sem erros.
-- [ ] Rodar `upgrade → downgrade -1 → upgrade` funciona sem erros.
-- [ ] Depois do `upgrade`, um novo `alembic revision --autogenerate` gera migração **vazia** (models e banco sincronizados).
-- [ ] Todas as constraints e índices seguem a convenção de nomes da seção 5.1.
-- [ ] As 4 tabelas têm `created_at` e `updated_at` do tipo `TIMESTAMPTZ NOT NULL DEFAULT now()`.
-- [ ] O banco aceita CNPJ numérico (`12345678000195`) e alfanumérico (`12ABC34501DE35`).
-- [ ] O banco rejeita:
-  - [ ] e-mail duplicado;
-  - [ ] e-mail com letras maiúsculas;
-  - [ ] CNPJ duplicado, com pontuação, com letra minúscula ou com letra nos dígitos verificadores;
-  - [ ] telefone com pontuação ou fora de 10–11 dígitos;
-  - [ ] `terms_accepted_at` preenchido sem `terms_version` (ou o contrário);
-  - [ ] `role` fora de `admin`, `stockist`, `cook`;
-  - [ ] o mesmo usuário vinculado duas vezes à mesma empresa;
-  - [ ] `token_hash` duplicado.
-- [ ] Excluir um usuário remove seus vínculos e refresh tokens (cascade).
-- [ ] Excluir uma empresa remove seus vínculos e refresh tokens (cascade).
-- [ ] Acessar `user.memberships` sem `selectinload` lança erro imediato (`lazy="raise"`).
-- [ ] A URL do banco não aparece no `alembic.ini` nem em nenhum arquivo versionado.
+- [x] `alembic upgrade head` cria as 4 tabelas sem erros, tanto no Postgres do Docker quanto em uma branch do Neon.
+- [x] `alembic downgrade -1` remove as tabelas desta migração sem erros.
+- [x] Rodar `upgrade → downgrade -1 → upgrade` funciona sem erros.
+- [x] Depois do `upgrade`, um novo `alembic revision --autogenerate` gera migração **vazia** (models e banco sincronizados).
+- [x] Todas as constraints e índices seguem a convenção de nomes da seção 5.1.
+- [x] As 4 tabelas têm `created_at` e `updated_at` do tipo `TIMESTAMPTZ NOT NULL DEFAULT now()`.
+- [x] O banco aceita CNPJ numérico (`12345678000195`) e alfanumérico (`12ABC34501DE35`).
+- [x] O banco rejeita:
+  - [x] e-mail duplicado;
+  - [x] e-mail com letras maiúsculas;
+  - [x] CNPJ duplicado, com pontuação, com letra minúscula ou com letra nos dígitos verificadores;
+  - [x] telefone com pontuação ou fora de 10–11 dígitos;
+  - [x] `terms_accepted_at` preenchido sem `terms_version` (ou o contrário);
+  - [x] `role` fora de `admin`, `stockist`, `cook`;
+  - [x] o mesmo usuário vinculado duas vezes à mesma empresa;
+  - [x] `token_hash` duplicado.
+- [x] Excluir um usuário remove seus vínculos e refresh tokens (cascade).
+- [x] Excluir uma empresa remove seus vínculos e refresh tokens (cascade).
+- [x] Acessar `user.memberships` sem `selectinload` lança erro imediato (`lazy="raise"`).
+- [x] A URL do banco não aparece no `alembic.ini` nem em nenhum arquivo versionado.
 
 ## 9. Casos de teste
 

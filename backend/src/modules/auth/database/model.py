@@ -1,28 +1,150 @@
+import enum
 import uuid
-
-from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy import DateTime, String, func
 from datetime import datetime
 
-from src.core.database.base import Base
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+    false,
+    func,
+    true,
+)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-class User(Base):
+from src.core.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+
+# ---------------------------------------------------------------------------
+# Enum
+# ---------------------------------------------------------------------------
+
+class CompanyRole(str, enum.Enum):
+    ADMIN = "admin"
+    STOCKIST = "stockist"
+    COOK = "cook"
+
+
+ROLE_VALUES = ", ".join(f"'{r.value}'" for r in CompanyRole)
+
+
+# ---------------------------------------------------------------------------
+# users — global identity
+# ---------------------------------------------------------------------------
+
+class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "users"
-    
-    id: Mapped[uuid.UUID] = mapped_column(
+    __table_args__ = (
+        CheckConstraint("email = lower(email)", name="email_lowercase"),
+        CheckConstraint("phone ~ '^[0-9]{10,11}$'", name="phone_digits"),
+        CheckConstraint(
+            "(terms_accepted_at IS NULL) = (terms_version IS NULL)",
+            name="terms_consistency",
+        ),
+    )
+
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(20))
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    terms_version: Mapped[str | None] = mapped_column(String(20))
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
+    )
+
+    memberships: Mapped[list[CompanyMember]] = relationship(
+        back_populates="user", lazy="raise", passive_deletes=True
+    )
+
+
+# ---------------------------------------------------------------------------
+# companies — restaurants
+# ---------------------------------------------------------------------------
+
+class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "companies"
+    __table_args__ = (
+        # Alphanumeric CNPJ (IN RFB 2.229/2024): 12 chars 0-9A-Z + 2 numeric check digits.
+        # The check digits themselves are validated by the application (Spec 03).
+        CheckConstraint("document ~ '^[0-9A-Z]{12}[0-9]{2}$'", name="document_format"),
+    )
+
+    trade_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    corporate_name: Mapped[str | None] = mapped_column(String(200))
+    document: Mapped[str | None] = mapped_column(String(20), unique=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
+    )
+
+    members: Mapped[list[CompanyMember]] = relationship(
+        back_populates="company", lazy="raise", passive_deletes=True
+    )
+
+
+# ---------------------------------------------------------------------------
+# company_members — N:N link with role
+# ---------------------------------------------------------------------------
+
+class CompanyMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "company_members"
+    __table_args__ = (
+        # Explicit name: the convention would only use the first column
+        UniqueConstraint("user_id", "company_id", name="uq_company_members_user_company"),
+        CheckConstraint(f"role IN ({ROLE_VALUES})", name="role_valid"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    company_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4
-    )
-    email: Mapped[str] = mapped_column(
-        String(100),
-        unique=True,
-        index=True,
-        nullable=False
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
+        ForeignKey("companies.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
     )
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
+    )
+    # Hiring date (business data), distinct from created_at
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    user: Mapped[User] = relationship(back_populates="memberships", lazy="raise")
+    company: Mapped[Company] = relationship(back_populates="members", lazy="raise")
+
+
+# ---------------------------------------------------------------------------
+# refresh_tokens — active sessions
+# ---------------------------------------------------------------------------
+
+class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "refresh_tokens"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    device_info: Mapped[str | None] = mapped_column(String(255))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "Remember me": the rotated token inherits it (Spec 06)
+    is_persistent: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+
+    @property
+    def is_revoked(self) -> bool:
+        return self.revoked_at is not None

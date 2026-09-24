@@ -1,5 +1,20 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-02 Modelagem e migrações
+**Módulos afetados:** core, auth
+### Adicionado
+- Models `User`, `Company`, `CompanyMember`, `RefreshToken` e `CompanyRole` em `src/modules/auth/database/model.py` (substituem o `User` inicial).
+- Migração `337a542d3fe4` (revisa `4622fa727f96`).
+- `tests/modules/auth/test_models.py` (casos 01–20, mais o default do `id` no banco e o aceite dos termos sem data).
+### Alterado
+- `src/core/database/base.py`: `NAMING_CONVENTION`, `UUIDPrimaryKeyMixin`, `TimestampMixin`.
+- `alembic/env.py`: síncrono, models importados direto, `compare_type=True`, loggers preservados em execução in-process.
+- `alembic.ini`: `sqlalchemy.url` vazia.
+- `tests/conftest.py`: `alembic upgrade head` por sessão; no modo `neon`, recriação do `public` da branch efêmera.
+### Decisões
+- `users` sem dados em todos os ambientes: colunas `NOT NULL` adicionadas direto (usuário).
+- Rename condicional da PK `users_pkey` → `pk_users`, mantido no downgrade.
+
 ## 2026-09-24 — SPEC-01 Configuração e estrutura base
 **Módulos afetados:** core, auth
 ### Adicionado
