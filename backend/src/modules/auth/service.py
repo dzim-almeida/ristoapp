@@ -1,11 +1,12 @@
+import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.errors import AppError
-from src.modules.auth.constants import TERMS_VERSION
+from src.modules.auth.constants import REFRESH_REUSE_GRACE_SECONDS, TERMS_VERSION
 from src.modules.auth.database import repository
 from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
 from src.modules.auth.errors import (
@@ -14,6 +15,8 @@ from src.modules.auth.errors import (
     email_already_registered,
     invalid_credentials,
     no_active_company,
+    refresh_race,
+    session_invalid,
 )
 from src.modules.auth.schema import (
     AuthCompany,
@@ -33,6 +36,8 @@ from src.modules.auth.security.tokens import (
     hash_refresh_token,
     refresh_token_expires_at,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,3 +198,69 @@ async def login(
     )
     await session.commit()
     return issued
+
+
+async def refresh(
+    session: AsyncSession,
+    raw_token: str | None,
+    device_info: str | None,
+    client_ip: str | None,
+) -> IssuedSession:
+    """Rotate the refresh token (RTR) and return a full auth response."""
+    if not raw_token:
+        raise session_invalid()
+
+    token = await repository.get_refresh_token_for_update(session, hash_refresh_token(raw_token))
+    if token is None:
+        raise session_invalid()
+
+    now = datetime.now(UTC)
+
+    # Already revoked: another tab has just rotated it, or it was stolen
+    if token.revoked_at is not None:
+        if now - token.revoked_at <= timedelta(seconds=REFRESH_REUSE_GRACE_SECONDS):
+            raise refresh_race()
+        await _handle_reuse(session, token, client_ip)
+        raise session_invalid()
+
+    if token.expires_at <= now:
+        raise session_invalid()
+
+    # The session stays in the company stored in the token, re-validated now
+    context = await repository.get_session_context(session, token.user_id, token.company_id)
+    if context is None:
+        token.revoked_at = now
+        await session.commit()
+        raise session_invalid()
+    user, member, company = context
+
+    # Rotation: revoke the current token and issue a new one with a full,
+    # sliding validity that keeps the "remember me" choice
+    token.revoked_at = now
+    issued = await start_session(
+        session,
+        user=user,
+        company=company,
+        role=CompanyRole(member.role),
+        persistent=token.is_persistent,
+        device_info=device_info,
+    )
+    await session.commit()
+    return issued
+
+
+async def _handle_reuse(session: AsyncSession, token: RefreshToken, client_ip: str | None) -> None:
+    """A revoked token came back: end every session of the user, everywhere."""
+    await repository.revoke_all_user_tokens(session, token.user_id)
+    # Commit before the error is raised, or the revocation is rolled back with it
+    await session.commit()
+    # The only signal of a possibly stolen token. Never log the token or its hash.
+    logger.warning(
+        "refresh_token_reuse_detected",
+        extra={
+            "user_id": str(token.user_id),
+            "token_id": str(token.id),
+            "device_info": token.device_info,
+            "client_ip": client_ip,
+        },
+    )

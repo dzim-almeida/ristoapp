@@ -4,3 +4,7 @@ TERMS_VERSION = "2026-09"
 
 # Matches refresh_tokens.device_info (VARCHAR(255))
 USER_AGENT_MAX_LENGTH = 255
+
+# A token revoked less than this many seconds ago is treated as another tab
+# that has just rotated it (409 REFRESH_RACE), not as a stolen token.
+REFRESH_REUSE_GRACE_SECONDS = 30

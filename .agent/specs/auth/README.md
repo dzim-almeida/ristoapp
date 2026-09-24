@@ -32,7 +32,7 @@
 | 03 | [`SPEC-03-UTILS-AUTH.md`](./completed/SPEC-03-UTILS-AUTH.md) | Backend | Hash Argon2id, JWT, refresh token opaco, cookie, validadores (CNPJ alfanumérico, telefone, senha), seed |
 | 04 | [`SPEC-04-TENANT-AUTH.md`](./completed/SPEC-04-TENANT-AUTH.md) | Backend | `POST /auth/register`, padrão de erro `AppError`, `AuthResponse`, `start_session` |
 | 05 | [`SPEC-05-LOGIN-AUTH.md`](./completed/SPEC-05-LOGIN-AUTH.md) | Backend | `POST /auth/login`, "Lembrar de mim", proteção contra enumeração, escolha da empresa |
-| 06 | [`SPEC-06-REFRESH-AUTH.md`](./SPEC-06-REFRESH-AUTH.md) | Backend | `POST /auth/refresh` com rotação, detecção de reuso, tolerância entre abas, verificação de `Origin` |
+| 06 | [`SPEC-06-REFRESH-AUTH.md`](./completed/SPEC-06-REFRESH-AUTH.md) | Backend | `POST /auth/refresh` com rotação, detecção de reuso, tolerância entre abas, verificação de `Origin` |
 | 07 | [`SPEC-07-LOGOUT-AUTH.md`](./SPEC-07-LOGOUT-AUTH.md) | Backend | `POST /auth/logout` idempotente |
 | 08 | [`SPEC-08-SECURITY-CONTEXT-AUTH.md`](./SPEC-08-SECURITY-CONTEXT-AUTH.md) | Backend | `SecurityContext`, `require_roles`, `TenantMixin`/`AuditMixin`, regras de isolamento por `company_id` |
 | 09 | [`SPEC-09-FRONT-CONFIG.md`](./SPEC-09-FRONT-CONFIG.md) | Frontend | Cliente Axios, interceptor com fila de refresh, store Pinia, política do zod, camadas do frontend |

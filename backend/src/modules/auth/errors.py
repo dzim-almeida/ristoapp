@@ -38,3 +38,19 @@ def no_active_company() -> AppError:
             "Fale com o administrador do restaurante."
         ),
     )
+
+
+def session_invalid() -> AppError:
+    return UnauthorizedError(
+        code="SESSION_INVALID", message="Sua sessão expirou. Faça login novamente."
+    )
+
+
+def refresh_race() -> AppError:
+    return ConflictError(
+        code="REFRESH_RACE", message="A sessão foi renovada em outra aba. Tente novamente."
+    )
+
+
+def origin_not_allowed() -> AppError:
+    return ForbiddenError(code="ORIGIN_NOT_ALLOWED", message="Origem da requisição não permitida.")

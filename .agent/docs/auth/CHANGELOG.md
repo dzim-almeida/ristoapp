@@ -1,5 +1,16 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-06 Refresh com rotação (RTR)
+**Módulos afetados:** auth
+### Adicionado
+- `POST /api/v1/auth/refresh` (`service.refresh`, `_handle_reuse`), com `AuthResponse` completo.
+- `dependencies.py` com `verify_origin`; `REFRESH_REUSE_GRACE_SECONDS`.
+- Erros `SESSION_INVALID`, `REFRESH_RACE`, `ORIGIN_NOT_ALLOWED`.
+- Repository: `get_refresh_token_for_update`, `get_session_context`, `revoke_all_user_tokens`.
+- `tests/modules/auth/test_refresh.py` (casos 01–22). O caso 16 usa sessões reais e uma pausa após a leitura do token: sem o `FOR UPDATE` ele falha (`[200, 200]`).
+### Decisões
+- O router passa o `client_ip` ao service e apaga o cookie só em `SESSION_INVALID` (Revisões 2 e 3).
+
 ## 2026-09-24 — SPEC-05 Login
 **Módulos afetados:** auth
 ### Adicionado

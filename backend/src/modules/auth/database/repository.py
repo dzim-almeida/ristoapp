@@ -84,3 +84,40 @@ async def delete_expired_refresh_tokens(session: AsyncSession, user_id: uuid.UUI
             RefreshToken.expires_at < func.now(),
         )
     )
+
+
+async def get_refresh_token_for_update(
+    session: AsyncSession, token_hash: str
+) -> RefreshToken | None:
+    # Row lock: a concurrent request with the same token waits for this
+    # transaction and then sees the token already revoked.
+    stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash).with_for_update()
+    return await session.scalar(stmt)
+
+
+async def get_session_context(
+    session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID
+) -> tuple[User, CompanyMember, Company] | None:
+    """User, link and company of the session, only if all three are still active."""
+    stmt = (
+        select(User, CompanyMember, Company)
+        .join(CompanyMember, CompanyMember.user_id == User.id)
+        .join(Company, Company.id == CompanyMember.company_id)
+        .where(
+            User.id == user_id,
+            Company.id == company_id,
+            User.is_active.is_(True),
+            CompanyMember.is_active.is_(True),
+            Company.is_active.is_(True),
+        )
+    )
+    row = (await session.execute(stmt)).first()
+    return (row[0], row[1], row[2]) if row else None
+
+
+async def revoke_all_user_tokens(session: AsyncSession, user_id: uuid.UUID) -> None:
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=func.now(), updated_at=func.now())
+    )

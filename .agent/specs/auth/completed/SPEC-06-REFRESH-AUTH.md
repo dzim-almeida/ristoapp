@@ -2,16 +2,18 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho                                                  |
+| Status       | Concluída (2026-09-24) — revisão 3                        |
 | Camada       | Backend (FastAPI)                                         |
 | Dependências | Specs 01 a 05                                             |
 | Bloqueia     | Specs 07, 09, 12                                          |
 | Referência   | RFC — Seções 3.2 (RTR), 4 (`POST /auth/refresh`), 7 (F5 e concorrência) |
 
-> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `POST /refresh` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. Os erros (`SESSION_INVALID`, `REFRESH_RACE`, `ORIGIN_NOT_ALLOWED`) saem no envelope `{"success": false, "error": {...}}`. A chamada direta a `app_error_handler(request, exc)` da seção 6.8 continua válida (mesmo nome e assinatura em `src/core/errors.py`). Nos testes, ler `body["data"]` e `body["error"]["code"]`.
+> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `POST /refresh` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. Os erros (`SESSION_INVALID`, `REFRESH_RACE`, `ORIGIN_NOT_ALLOWED`) saem no envelope `{"success": false, "error": {...}}`. A chamada direta a `app_error_handler(request, exc)` da seção 6.8 continua válida (mesmo nome e assinatura em `src/core/errors.py`). Nos testes, ler `body["data"]` e `body["error"]["code"]`.
 
 > **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** para cumprir a regra de backend §2, o service **não** recebe `Request` nem `Response`. O router lê o cookie (`read_refresh_cookie`) e passa o valor cru ao service; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`), e o router grava o cookie (`set_refresh_cookie`) ou o apaga (`clear_refresh_cookie`). O contrato HTTP não muda. Os trechos de código desta spec que passam `request`/`response` ao service valem como referência de comportamento, não de assinatura.
 
+
+> **Revisão 3 (2026-09-24) — implementação:** consequências da Revisão 2: o service recebe o token cru e o `client_ip` (o router lê `X-Forwarded-For` ou o IP da conexão) e devolve `IssuedSession`; o router captura o `AppError`, monta a resposta de erro com `app_error_handler` e apaga o cookie em `SESSION_INVALID`. Os `Cache-Control` manuais da §6.8 não foram escritos: o middleware antecipado na Spec 04 já cobre `/api/v1/auth/*`. O caso 16 usa sessões reais (com commit) no banco de testes, porque a conexão única com rollback não permite exercitar o `FOR UPDATE` entre duas requisições; os registros criados são removidos ao final.
 ---
 
 ## 1. Objetivo
@@ -321,19 +323,19 @@ def origin_not_allowed() -> AppError:
 
 ## 7. Critérios de aceite
 
-- [ ] Refresh com cookie válido retorna `200`, `AuthResponse` completo e `Set-Cookie` com um token **diferente** do enviado.
-- [ ] Depois do refresh, o token antigo tem `revoked_at` preenchido e o novo existe no banco.
-- [ ] O token novo herda `is_persistent` e `company_id` do antigo.
-- [ ] Com `is_persistent = true`, o cookie novo tem `Max-Age`; com `false`, continua sem `Max-Age`.
-- [ ] O `role` retornado é o atual do banco, mesmo que tenha mudado depois do login.
-- [ ] Sem cookie, com token desconhecido ou expirado: `401 SESSION_INVALID` e cookie removido.
-- [ ] Token revogado há até 30 segundos: `409 REFRESH_RACE`, cookie mantido, nenhuma sessão revogada.
-- [ ] Token revogado há mais de 30 segundos: todas as sessões do usuário revogadas, `401 SESSION_INVALID`, cookie removido e evento registrado no log.
-- [ ] Usuário, vínculo ou empresa desativados: token revogado, `401 SESSION_INVALID`, cookie removido.
-- [ ] Duas requisições simultâneas com o mesmo token resultam em um `200` e um `409`, nunca em dois `200`.
-- [ ] `Origin` fora da lista: `403 ORIGIN_NOT_ALLOWED`, nada alterado no banco.
-- [ ] Todas as respostas têm `Cache-Control: no-store`.
-- [ ] Nenhum log contém o refresh token em texto ou o hash dele.
+- [x] Refresh com cookie válido retorna `200`, `AuthResponse` completo e `Set-Cookie` com um token **diferente** do enviado.
+- [x] Depois do refresh, o token antigo tem `revoked_at` preenchido e o novo existe no banco.
+- [x] O token novo herda `is_persistent` e `company_id` do antigo.
+- [x] Com `is_persistent = true`, o cookie novo tem `Max-Age`; com `false`, continua sem `Max-Age`.
+- [x] O `role` retornado é o atual do banco, mesmo que tenha mudado depois do login.
+- [x] Sem cookie, com token desconhecido ou expirado: `401 SESSION_INVALID` e cookie removido.
+- [x] Token revogado há até 30 segundos: `409 REFRESH_RACE`, cookie mantido, nenhuma sessão revogada.
+- [x] Token revogado há mais de 30 segundos: todas as sessões do usuário revogadas, `401 SESSION_INVALID`, cookie removido e evento registrado no log.
+- [x] Usuário, vínculo ou empresa desativados: token revogado, `401 SESSION_INVALID`, cookie removido.
+- [x] Duas requisições simultâneas com o mesmo token resultam em um `200` e um `409`, nunca em dois `200`.
+- [x] `Origin` fora da lista: `403 ORIGIN_NOT_ALLOWED`, nada alterado no banco.
+- [x] Todas as respostas têm `Cache-Control: no-store`.
+- [x] Nenhum log contém o refresh token em texto ou o hash dele.
 
 ## 8. Casos de teste
 
