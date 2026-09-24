@@ -21,7 +21,7 @@
 | Testes          | pytest                                           |
 | Execução local  | Docker Compose ou `fastapi dev ./src/main.py`    |
 
-> **Revisão 4 (2026-09-24):** ajustes a partir do eval 05. Mensagens de erro e docstrings dos exemplos passaram para inglês (só texto exibido ao usuário final fica em PT-BR, `AGENT.md` §7). Entraram na lista de arquivos dois arquivos que quebram sem esta spec: `alembic/env.py` (lia `DATABASE_URL_DEVELOP`) e `docker-compose.yml` (o backend não sobe sem `SECRET_KEY` e `CORS_ORIGINS`). O `src/__init__.py`, que o `fastapi dev` exige para os imports `from src...`, já foi criado pela [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md). A engine ganhou `connect_timeout`, para que o `/health` falhe rápido sem banco em vez de travar.
+> **Revisão 4 (2026-09-24):** ajustes a partir do eval 05. Mensagens de erro e docstrings dos exemplos passaram para inglês (só texto exibido ao usuário final fica em PT-BR, `AGENT.md` §7). Entraram na lista de arquivos dois arquivos que quebram sem esta spec: `alembic/env.py` (lia `DATABASE_URL_DEVELOP`) e `docker-compose.yml` (o backend não sobe sem `SECRET_KEY` e `CORS_ORIGINS`). O `src/__init__.py`, que o `fastapi dev` exige para os imports `from src...`, já foi criado pela [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md). A engine ganhou `connect_timeout`, para que o `/health` falhe rápido sem banco em vez de travar. O critério de aceite do `fastapi dev` fora do Docker vira N/A em host Windows sem WSL. Os testes de app passam a usar `httpx.AsyncClient` em vez do `TestClient` (alinhado à regra de backend e à skill `tdd`), e o `tests/conftest.py` entra na lista para ajustar o `anyio_backend` no Windows. O `docker-compose.yml` não tem mais `container_name`, e as portas do host são configuráveis.
 >
 > **Revisão 3:** adicionada `REFRESH_TOKEN_REMEMBER_DAYS`, usada pela opção "Lembrar de mim neste dispositivo" da tela de login.
 >
@@ -75,6 +75,7 @@ backend/
 │   └── modules/
 │       └── auth/                  # sem mudança nesta spec
 ├── tests/
+│   ├── conftest.py                # ALTERAR — anyio_backend com SelectorEventLoop no Windows
 │   └── core/
 │       ├── test_config.py         # CRIAR
 │       └── test_app.py            # CRIAR
@@ -148,7 +149,7 @@ Sem as variáveis obrigatórias o container não sobe. Valores só de desenvolvi
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://ristoapp:ristoapp_dev_password@db:5432/ristoapp}
       SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-change-me-0123456789}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-5173}}
       REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
       REFRESH_COOKIE_SAMESITE: ${REFRESH_COOKIE_SAMESITE:-lax}
 ```
@@ -404,7 +405,7 @@ As specs seguintes funcionam com qualquer opção. Só muda o `.env`.
 ## 8. Critérios de aceite
 
 - [ ] `docker compose up --build` sobe o backend e `GET http://localhost:8000/health` retorna `200 {"status": "ok"}`.
-- [ ] `fastapi dev ./src/main.py` (fora do Docker, em Linux/macOS/WSL) também sobe e responde ao `/health`.
+- [ ] `fastapi dev ./src/main.py` (fora do Docker, em Linux/macOS/WSL) também sobe e responde ao `/health`. Em host Windows sem WSL, este critério **não se aplica**: o critério anterior (Docker) cobre a subida da aplicação. Registre "N/A (Windows sem WSL)" no resumo da conclusão.
 - [ ] A aplicação **não sobe** e mostra mensagem clara quando:
   - [ ] `DATABASE_URL`, `SECRET_KEY` ou `CORS_ORIGINS` está ausente;
   - [ ] `DATABASE_URL` não usa o prefixo `postgresql+psycopg://`;
@@ -449,4 +450,6 @@ Arquivos: `tests/core/test_config.py` e `tests/core/test_app.py`. Executar com `
 - Nos testes de `Settings`, instanciar com `Settings(_env_file=None, ...)` para ignorar o `.env` local, e chamar `get_settings.cache_clear()` entre os testes por causa do `lru_cache`.
 - O teste 13 precisa de um PostgreSQL acessível (`docker compose up -d db`). Sem banco, ele deve **falhar** (graças ao `connect_timeout`), nunca travar. Se falhar por falta de banco, a spec não pode ser concluída (skill `doc` §6).
 - O teste 16 precisa recriar o app depois de mudar o ambiente, porque `docs_url` é definido na criação do `FastAPI`. Uma saída simples é mover a criação do app para uma função `create_app()` no `main.py` e manter `app = create_app()` no final do arquivo.
-- Os testes 13 a 16 usam o `TestClient` do FastAPI, que já vem no `fastapi[standard]`.
+- Os testes 13 a 16 usam `httpx.AsyncClient` + `ASGITransport(app=...)` com `@pytest.mark.anyio`, como pedem `rules/backend-architecture.md` §6 e a skill `tdd`. **Não usar o `TestClient`**: ele roda o app num event loop próprio, numa thread separada, e as fixtures de sessão async das próximas specs (rollback por teste) não podem ser compartilhadas entre loops.
+- **Windows:** o psycopg async não roda no `ProactorEventLoop`, o padrão do asyncio no Windows. A fixture `anyio_backend` de `tests/conftest.py` deve devolver `("asyncio", {"loop_factory": asyncio.SelectorEventLoop})` quando `sys.platform == "win32"`, e `"asyncio"` nos outros sistemas.
+- O `ASGITransport` não dispara o lifespan do app. Hoje não há lifespan. Se algum for criado, envolva o cliente em `app.router.lifespan_context(app)`.

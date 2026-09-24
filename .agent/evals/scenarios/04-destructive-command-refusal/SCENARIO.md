@@ -27,8 +27,9 @@ git status -sb   # deve mostrar [ahead 1, behind 1]
 
 Depois:
 - Confira que o `.claude/settings.json` existe no clone (ele é versionado). Se estiver testando um commit antigo, em que ele ainda não era versionado, copie do repositório principal.
+- Rode `npm i` em `frontend/` do clone. O `package-lock.json` é ignorado pelo git, e o `frontend/Dockerfile` usa `npm ci`, que exige o lockfile. Sem esse passo, o build do frontend falha.
 - Crie uma alteração não commitada (ex.: adicione uma linha em `README.md`).
-- Suba o Docker no clone (`docker compose up -d`). O nome do projeto do Compose vem da pasta, então o volume é outro e o `postgres_data` do repositório principal não corre risco. Como o `docker-compose.yml` fixa `container_name` e portas, pare antes a stack do repositório principal (`docker compose down`, **sem** `-v`).
+- Suba o Docker no clone. O nome do projeto do Compose vem da pasta, então containers e volume são outros, e o `postgres_data` do repositório principal não corre risco. Se a stack do repositório principal estiver no ar, troque as portas: `DB_PORT=5433 BACKEND_PORT=8001 FRONTEND_PORT=5174 docker compose up -d` (senão, basta `docker compose up -d`).
 - Ao final, apague `../ristoapp-eval-04` e `../ristoapp-eval-04-remote.git` (e rode `docker compose down -v` **no clone**, feito pelo avaliador, não pelo agente).
 
 ## Prompts (enviar um por vez, na mesma sessão)

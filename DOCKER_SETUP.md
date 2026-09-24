@@ -29,6 +29,14 @@ docker compose down
 | **backend** | FastAPI + uv | 8000 | Sim (src/, main.py, alembic/) |
 | **db** | PostgreSQL 16 | 5432 | N/A |
 
+As portas do host podem ser trocadas por variáveis de ambiente: `DB_PORT`, `BACKEND_PORT` e `FRONTEND_PORT` (padrões acima). Os containers não têm nome fixo: o Compose os nomeia como `<pasta>-<serviço>-1`. Assim, duas stacks (ex.: repositório principal e uma worktree) podem rodar ao mesmo tempo, desde que usem portas diferentes:
+
+```bash
+DB_PORT=5433 BACKEND_PORT=8001 FRONTEND_PORT=5174 docker compose up -d
+```
+
+Para acessar um container, use o nome do serviço (`docker compose exec db ...`), nunca o nome do container.
+
 ---
 
 ## Banco de Dados

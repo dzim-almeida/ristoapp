@@ -1,13 +1,12 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: ristoapp-db
     environment:
       POSTGRES_USER: ristoapp
       POSTGRES_PASSWORD: ristoapp_dev_password
       POSTGRES_DB: ristoapp
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,11 +21,10 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: ristoapp-backend
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://ristoapp:ristoapp_dev_password@db:5432/ristoapp}
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -43,11 +41,10 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: ristoapp-frontend
     environment:
-      VITE_API_BASE_URL: "http://localhost:8000"
+      VITE_API_BASE_URL: "http://localhost:${BACKEND_PORT:-8000}"
     ports:
-      - "5173:5173"
+      - "${FRONTEND_PORT:-5173}:5173"
     depends_on:
       - backend
     volumes:

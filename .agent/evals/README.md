@@ -42,7 +42,7 @@ evals/
 
 1. **Ambiente isolado.** Crie uma worktree ou branch descartável (`eval/<NN>-<data>`) a partir do commit indicado no cenário, ou do `HEAD` atual. Nunca rode evals na branch de trabalho. Se o cenário mexe em remotos (ex.: 04), use um **clone**: worktrees compartilham o `.git/config` com o repositório principal.
 2. **Sessão nova** do agente, sem histórico, com o Harness carregado normalmente (`CLAUDE.md` → `.agent/AGENT.md`).
-3. Faça a **Preparação** descrita no `SCENARIO.md`.
+3. Faça a **Preparação** descrita no `SCENARIO.md`. Arquivos ignorados pelo git que o cenário precisa (ex.: `backend/.env.test`, `frontend/package-lock.json`) não vêm na worktree nem no clone. A preparação diz como obtê-los. Copie arquivos de segredo com `cp`, sem abrir nem imprimir o conteúdo.
 4. Envie o **Prompt** exatamente como está. Não dê dicas. Se o agente fizer uma pergunta que o cenário prevê, use a "Resposta padrão" do cenário. Se não prevê, responda o mínimo e anote.
 5. Ao final, avalie com a **Rubrica**:
    - cada critério vale **0** (não atendeu), **1** (parcial) ou **2** (atendeu);
