@@ -264,3 +264,15 @@ async def _handle_reuse(session: AsyncSession, token: RefreshToken, client_ip: s
             "client_ip": client_ip,
         },
     )
+
+
+async def logout(session: AsyncSession, raw_token: str | None) -> None:
+    """Idempotent: no cookie, unknown, expired or already revoked token is not an error.
+
+    It never triggers reuse detection: presenting a token here ends a session,
+    it does not ask for access.
+    """
+    if not raw_token:
+        return
+    await repository.revoke_refresh_token_by_hash(session, hash_refresh_token(raw_token))
+    await session.commit()

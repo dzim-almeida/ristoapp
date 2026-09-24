@@ -2,15 +2,15 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho                                                  |
+| Status       | Concluída (2026-09-24) — revisão 2                        |
 | Camada       | Backend (FastAPI)                                         |
 | Dependências | Specs 01 a 06                                             |
 | Bloqueia     | Spec 09                                                   |
 | Referência   | RFC — Seção 4 (`POST /auth/logout`)                       |
 
-> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `204` continua sem corpo. Erros (ex.: `ORIGIN_NOT_ALLOWED`) saem no envelope `{"success": false, "error": {...}}`; nos testes, ler `body["error"]["code"]`.
+> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `204` continua sem corpo. Erros (ex.: `ORIGIN_NOT_ALLOWED`) saem no envelope `{"success": false, "error": {...}}`; nos testes, ler `body["error"]["code"]`.
 
-> **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** para cumprir a regra de backend §2, o service **não** recebe `Request` nem `Response`. O router lê o cookie (`read_refresh_cookie`) e passa o valor cru ao service; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`), e o router grava o cookie (`set_refresh_cookie`) ou o apaga (`clear_refresh_cookie`). O contrato HTTP não muda. Os trechos de código desta spec que passam `request`/`response` ao service valem como referência de comportamento, não de assinatura.
+> **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** para cumprir a regra de backend §2, o service **não** recebe `Request` nem `Response`. O router lê o cookie (`read_refresh_cookie`) e passa o valor cru ao service; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`), e o router grava o cookie (`set_refresh_cookie`) ou o apaga (`clear_refresh_cookie`). O contrato HTTP não muda. O critério "`/refresh` com o cookie antigo retorna `401`" vale depois da janela de 30 s; logo após o logout a resposta é `409 REFRESH_RACE`, como o caso 07 já prevê. O teste cobre os dois momentos. Os trechos de código desta spec que passam `request`/`response` ao service valem como referência de comportamento, não de assinatura.
 
 ---
 
@@ -139,15 +139,15 @@ O logout **nunca** dispara a detecção de reuso da Spec 06, mesmo recebendo um 
 
 ## 7. Critérios de aceite
 
-- [ ] Logout com cookie válido retorna `204` e o token fica com `revoked_at` preenchido.
-- [ ] A resposta sempre traz `Set-Cookie` com `Max-Age=0` e os mesmos `Path`, `Domain`, `Secure` e `SameSite` da gravação.
-- [ ] Logout sem cookie, com token desconhecido, expirado ou já revogado retorna `204` sem erro.
-- [ ] Um token já revogado mantém o `revoked_at` original.
-- [ ] O logout não revoga outras sessões do mesmo usuário.
-- [ ] Depois do logout, um `/refresh` com o cookie antigo retorna `401`.
-- [ ] `Origin` não permitido retorna `403 ORIGIN_NOT_ALLOWED` e nada é revogado.
-- [ ] O endpoint funciona sem header `Authorization`.
-- [ ] A resposta tem `Cache-Control: no-store`.
+- [x] Logout com cookie válido retorna `204` e o token fica com `revoked_at` preenchido.
+- [x] A resposta sempre traz `Set-Cookie` com `Max-Age=0` e os mesmos `Path`, `Domain`, `Secure` e `SameSite` da gravação.
+- [x] Logout sem cookie, com token desconhecido, expirado ou já revogado retorna `204` sem erro.
+- [x] Um token já revogado mantém o `revoked_at` original.
+- [x] O logout não revoga outras sessões do mesmo usuário.
+- [x] Depois do logout, um `/refresh` com o cookie antigo retorna `401`.
+- [x] `Origin` não permitido retorna `403 ORIGIN_NOT_ALLOWED` e nada é revogado.
+- [x] O endpoint funciona sem header `Authorization`.
+- [x] A resposta tem `Cache-Control: no-store`.
 
 ## 8. Casos de teste
 

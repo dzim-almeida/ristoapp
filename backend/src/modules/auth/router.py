@@ -95,3 +95,17 @@ async def refresh(
             clear_refresh_cookie(error_response)
         return error_response
     return _session_response(response, issued)
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(verify_origin)],
+)
+async def logout(request: Request, session: AsyncSession = Depends(get_db)) -> Response:
+    """Ends the session of this device. No access token needed: it may already be expired."""
+    await service.logout(session, read_refresh_cookie(request))
+    # The response is built here so the cookie removal is guaranteed to be in it
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    clear_refresh_cookie(response)
+    return response

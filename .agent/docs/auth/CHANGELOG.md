@@ -1,5 +1,13 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-07 Logout
+**Módulos afetados:** auth
+### Adicionado
+- `POST /api/v1/auth/logout` (`service.logout`), com `verify_origin`.
+- `tests/modules/auth/test_logout.py` (casos 01–11).
+### Alterado
+- `revoke_refresh_token_by_hash` grava `updated_at` explicitamente (07 §5.2).
+
 ## 2026-09-24 — SPEC-06 Refresh com rotação (RTR)
 **Módulos afetados:** auth
 ### Adicionado

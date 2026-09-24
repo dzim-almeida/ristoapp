@@ -68,10 +68,12 @@ async def get_first_active_membership(
 
 
 async def revoke_refresh_token_by_hash(session: AsyncSession, token_hash: str) -> None:
+    # Only unrevoked tokens: the original revoked_at decides between REFRESH_RACE
+    # and reuse (Spec 06). Validity and owner are not checked on purpose.
     await session.execute(
         update(RefreshToken)
         .where(RefreshToken.token_hash == token_hash, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=func.now())
+        .values(revoked_at=func.now(), updated_at=func.now())
     )
 
 

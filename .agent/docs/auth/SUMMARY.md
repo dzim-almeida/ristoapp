@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-24 (SPEC-06)_
+_Última atualização: 2026-09-24 (SPEC-07)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -20,6 +20,7 @@ _Última atualização: 2026-09-24 (SPEC-06)_
 | Backend | Erros `EMAIL_ALREADY_REGISTERED` e `CNPJ_ALREADY_REGISTERED`, inclusive em cadastros simultâneos (nome da constraint) | 04 |
 | Backend | `POST /api/v1/auth/login` com "Lembrar de mim", proteção contra enumeração (tempo e resposta iguais), empresa ativa mais antiga, rehash transparente, revogação do cookie anterior e limpeza de tokens expirados | 05 |
 | Backend | `POST /api/v1/auth/refresh`: rotação com lock de linha, `409 REFRESH_RACE` (30 s entre abas), reuso revoga todas as sessões do usuário (log `refresh_token_reuse_detected`), revalidação de usuário/vínculo/empresa, sessão deslizante, `verify_origin` | 06 |
+| Backend | `POST /api/v1/auth/logout`: `204` idempotente, revoga só o token do cookie, apaga o cookie, não exige access token | 07 |
 | Backend | `Cache-Control: no-store` em `/api/v1/auth/*` (middleware) e em todo `500` | 04 (antecipa 08 §6) |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
@@ -34,7 +35,7 @@ _Última atualização: 2026-09-24 (SPEC-06)_
 - `backend/src/core/validators/`: `cnpj.py`, `phone.py`, `password.py`, `types.py`
 - `backend/scripts/seed.py`: seed de desenvolvimento
 - `backend/src/modules/auth/router.py`: rotas `/api/v1/auth/*`; grava e apaga o cookie
-- `backend/src/modules/auth/service.py`: casos de uso de sessão (`register`, `login`, `refresh`, `start_session`)
+- `backend/src/modules/auth/service.py`: casos de uso de sessão (`register`, `login`, `refresh`, `logout`, `start_session`)
 - `backend/src/modules/auth/database/repository.py`: consultas e inserts de auth
 - `backend/src/modules/auth/dependencies.py`: `verify_origin`
 - `backend/src/modules/auth/{schema,errors,constants}.py`
@@ -52,6 +53,8 @@ _Última atualização: 2026-09-24 (SPEC-06)_
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
+- O access token continua válido até expirar depois do logout (07 §6); o aviso às outras abas é da Spec 09.
+- "Sair de todos os dispositivos" fica fora do MVP (07 §6).
 - E-mails em domínios de uso especial (`.local`, `.test`, `localhost`) são recusados pelo `NormalizedEmail`. Use domínios comuns em testes e exemplos.
 - Rate limiting de login e cadastro (03 §9): spec futura.
 - O `backend/.env` de cada desenvolvedor precisa de `DATABASE_URL`, `SECRET_KEY` e `CORS_ORIGINS` (ver `.env.example`). O `DATABASE_URL_DEVELOP*` antigo não é mais lido.
