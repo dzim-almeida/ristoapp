@@ -8,9 +8,6 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Ambiente teste
-tests/
-
 # Ambientes virtuais
 .venv/
 venv/
