@@ -1,0 +1,116 @@
+# Regra — Arquitetura do Backend (monolito modular)
+
+**Status:** obrigatória · **Escopo:** `backend/` · **Origem:** Specs 01 §3, 02 §5–6, 04 §3 e 08 §4–5.
+
+Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e pergunte se a regra deve ser atualizada.
+
+---
+
+## 1. Estrutura
+
+```
+backend/
+├── src/
+│   ├── main.py                  # Composição: cria o app, registra routers, handlers e middlewares
+│   ├── core/                    # Infraestrutura transversal (sem regra de negócio)
+│   │   ├── config.py            # Settings (pydantic-settings), get_settings()
+│   │   ├── logging.py           # Configuração de logs
+│   │   ├── errors.py            # AppError + handler global
+│   │   ├── health.py            # GET /health
+│   │   ├── validators/          # Validadores genéricos (cnpj, phone...)
+│   │   └── database/
+│   │       ├── base.py          # Base declarativa, NAMING_CONVENTION, mixins
+│   │       └── session.py       # Engine async, sessão, dependência get_db
+│   └── modules/
+│       └── {module}/            # auth, inventory...
+│           ├── router.py        # Endpoints HTTP
+│           ├── schema.py        # DTOs Pydantic de entrada e saída
+│           ├── service.py       # Casos de uso / regra de negócio
+│           ├── dependencies.py  # Depends do FastAPI (SecurityContext, require_roles...)
+│           ├── errors.py        # Códigos de erro do módulo (fábricas de AppError)
+│           ├── constants.py     # Constantes do módulo
+│           └── database/
+│               ├── model.py     # Models SQLAlchemy do módulo
+│               └── repository.py# Consultas e escritas
+├── alembic/                     # env.py + versions/ (ver skill migration)
+└── tests/
+    ├── core/                    # Espelha src/core
+    └── modules/{module}/        # Espelha src/modules/{module}
+```
+
+Mesma regra do frontend: camada com um arquivo é arquivo; com mais de um, vira pasta (ex.: `schema.py` → `schemas/`).
+
+---
+
+## 2. Responsabilidade estrita de cada camada
+
+| Camada | Faz | **Não faz** |
+|--------|-----|-------------|
+| `router.py` | Declara a rota, recebe e valida a entrada (via schema), injeta dependências (`get_db`, `SecurityContext`), extrai dados da requisição (headers, cookies, `User-Agent`), chama **um** método do service e devolve o schema de resposta. Grava/apaga cookies. | Regra de negócio, acesso ao banco, `commit`, montar SQL |
+| `schema.py` | DTOs Pydantic. Entradas com `extra="forbid"`. Validações de formato. | Acessar banco, conter `company_id` ou `created_by` em entradas de módulos de negócio |
+| `service.py` | Regra de negócio, orquestração de repositórios, **controle da transação** (`commit`/`rollback`), lançamento de `AppError`. Recebe o `SecurityContext` quando o caso de uso é de um tenant. | Montar SQL, conhecer `Request`/`Response` do FastAPI, retornar respostas HTTP |
+| `database/repository.py` | Consultas e escritas com SQLAlchemy 2.0 (`select`, `insert`, `update`). **Todo filtro de tenant** (`company_id == ctx.company_id`). | `commit`, regra de negócio, lançar erro HTTP |
+| `database/model.py` | Models com `Base` + mixins (`UUIDPrimaryKeyMixin`, `TimestampMixin`, `TenantMixin`, `AuditMixin`), constraints, índices e relacionamentos (`lazy="raise"`). | Lógica de negócio, consultas |
+| `dependencies.py` | Funções `Depends` reutilizáveis do módulo. | Regra de negócio |
+| `errors.py` | Códigos de erro do módulo e fábricas de `AppError`. | Tratamento HTTP (feito pelo handler em `core/errors.py`) |
+| `core/*` | Configuração, conexão, base de models, erros, logging, validadores genéricos. | Importar qualquer coisa de `modules/` |
+| `main.py` | Compor o app: routers, handlers, CORS, middlewares. | Endpoints de negócio |
+
+---
+
+## 3. Regras de dependência entre camadas
+
+```
+router → service → repository → model
+   └────────→ schema ←───────┘
+```
+
+1. Uma camada nunca importa a camada acima dela (repository não importa service; service não importa router).
+2. **`core/` nunca importa de `modules/`.**
+3. Imports absolutos a partir de `src` (`from src.core.config import get_settings`).
+
+---
+
+## 4. Fronteiras entre módulos (o "modular" do monolito)
+
+1. Um módulo **não importa** `database/model.py`, `database/repository.py` ou `service.py` de outro módulo.
+2. **Contrato público permitido:** outros módulos podem importar `modules/auth/dependencies.py` (`SecurityContext`, `get_security_context`, `require_roles`) e os tipos que ele expõe. Se surgir outra necessidade de comunicação entre módulos, pare e pergunte: ela vira um contrato público explícito, documentado em `@/docs/{module}/`.
+3. Chave estrangeira para tabela de outro módulo usa **o nome da tabela como string**: `ForeignKey("companies.id")`, sem importar a classe do model.
+4. Cada módulo registra seus models no Alembic (skill `migration`). Módulo esquecido ali = autogenerate tentando **apagar** as tabelas dele.
+
+---
+
+## 5. Isolamento multi-tenant (inegociável)
+
+Resumo da Spec 08 §5.2. A spec é a referência completa.
+
+1. `company_id` vem **sempre** do `SecurityContext`. Nunca de query string, path ou corpo.
+2. Toda leitura por id filtra também por `company_id`. `session.get(Model, id)` é **proibido** em tabelas de negócio.
+3. Registro de outra empresa responde **404**, nunca 403.
+4. Toda escrita grava `company_id` e `created_by` a partir do contexto.
+5. `UPDATE`/`DELETE` em massa também filtram por `company_id`.
+6. IDs de outras tabelas recebidos no corpo são conferidos contra a empresa do contexto antes de gravar.
+
+---
+
+## 6. Convenções
+
+| Item | Padrão |
+|------|--------|
+| Tipagem | Estilo Python 3.14: `X \| None`, `list[str]`, `Mapped[...]`. Toda função pública tipada |
+| Async | Rotas, services e repositories `async`. Sessão `AsyncSession` injetada |
+| Erros | Sempre `AppError` com código do `errors.py` do módulo. Nunca `HTTPException` solta no service |
+| Nomes | `snake_case` para funções, variáveis e módulos. `PascalCase` para classes. Tabelas no plural (`users`) |
+| Constraints | Seguem `NAMING_CONVENTION` da `Base` (`uq_`, `ck_`, `fk_`, `ix_`, `pk_`) |
+| Config | Nunca ler `os.environ` direto; usar `get_settings()` |
+| Testes | `tests/` espelha `src/`. PostgreSQL real (nunca SQLite). `httpx.AsyncClient` + `ASGITransport` + `@pytest.mark.anyio` |
+| Logs | Nunca logar senha, token, hash ou dados pessoais completos |
+
+---
+
+## 7. Checklist rápido antes de criar um arquivo
+
+- [ ] Isso é infraestrutura (`core/`) ou domínio (`modules/{module}/`)?
+- [ ] Qual camada da tabela da seção 2 faz exatamente isso?
+- [ ] Estou importando algo interno de outro módulo? (proibido, ver seção 4)
+- [ ] Se toca uma tabela de negócio, o filtro por `company_id` está no repository?
