@@ -1,0 +1,38 @@
+# `specs/` — O que implementar
+
+Especificações técnicas numeradas, agrupadas por módulo. Cada spec é autocontida no seu tema e traz objetivo, escopo, arquivos afetados, especificação técnica, **critérios de aceite** e **casos de teste**.
+
+## Estrutura e ciclo de vida
+
+```
+specs/
+├── active/                    # Spec EM ANDAMENTO (no máximo uma por vez)
+└── {module}/                  # auth, components, inventory...
+    ├── README.md              # Índice: mapa, dependências, roteamento por tarefa e por arquivo
+    ├── SPEC-NN-....md         # Backlog: specs ainda não iniciadas
+    └── completed/             # Specs concluídas
+```
+
+```
+specs/{module}/SPEC-NN.md  ──ativar──►  specs/active/SPEC-NN.md  ──concluir──►  specs/{module}/completed/SPEC-NN.md
+       (backlog)                           Status: Em andamento                     Status: Concluída (data)
+```
+
+A movimentação é feita pela skill `doc`, que também:
+- atualiza o campo `Status` no cabeçalho da spec;
+- **corrige os links** no `README.md` do módulo (e em outras specs) para o novo caminho;
+- só conclui a spec com todos os critérios de aceite verificados e os testes passando.
+
+## Módulos
+
+| Módulo | Índice | Observação |
+|--------|--------|------------|
+| `auth` | [`auth/README.md`](./auth/README.md) | Specs 01–12 (backend 01–08, frontend 09–12) |
+| `components` | — | Série UI (`SPEC-01-BASE-COMPONENTS.md` = UI-01), componentes base usados por todas as telas |
+
+## Contrato
+
+- Nome do arquivo: `SPEC-NN-TEMA-MODULO.md` (ex.: `SPEC-05-LOGIN-AUTH.md`).
+- Cabeçalho com tabela `Status / Camada / Dependências / Bloqueia / Referência`.
+- Mudanças em specs aprovadas entram como **nota de revisão** no topo (`> **Revisão N (data):** ...`), nunca como edição silenciosa.
+- O agente **não altera o escopo** de uma spec sem aprovação do usuário.
