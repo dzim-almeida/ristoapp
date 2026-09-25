@@ -2,11 +2,15 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho                                                  |
+| Status       | Concluída (2026-09-24) — revisão 2; um critério aguarda conferência manual |
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Spec 05 (API de login), Spec 09 (sessão), UI-01 (componentes) |
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
 | Referência   | `.agent/docs/auth/figma/Login Administrativo (Light).svg` |
+
+> **Revisão 2 (2026-09-24) — fidelidade e textos:** (1) **Textos** que a spec não trazia, transcritos do Figma e aprovados pelo usuário: citação, texto de apoio e rodapé de suporte (em `constants.ts`). (2) **Foto:** servida por `<picture>` com `<source media="(min-width: 1024px)">`; o `loading="lazy"` dentro de `display:none` ainda baixava a foto no Chrome (conferido pela Performance API). (3) **Medidas do Figma** (comparação numérica em 1280×1024): subtítulo da página em 16 px, título do cartão em 18 px semibold, subtítulo do cartão em 14 px, rodapé de suporte em 12 px; o checkbox recebe margens negativas para voltar ao espaçamento do Figma sem reduzir a área de toque de 44 px; estrela do selo preenchida. (4) Ajustes nos componentes base aprovados pelo usuário (UI-01, Revisão 5): padding do `BaseCard` md, divisória do cabeçalho em `slate-100`, `BaseBadge` com `size` (`sm`/`md`) e selo neutro sem borda. As diferenças restantes (cartão 6 px mais baixo, checkbox e botão 4 px acima) vêm dos campos de 44 px (UI-01 D1).
+>
+> **Revisão 1 (2026-09-24) — decisões do usuário na implementação:** (1) **Foto do painel:** o usuário forneceu o original (`shared/assets/brand/login-panel.svg`, um SVG de 18 MB com um PNG de 3948×2151 dentro). O `login-panel.webp` foi gerado a partir dele: recorte da faixa central que o Figma mostra no painel (*cover*, 33%–67% da largura), em 1280×2048, WebP qualidade 0,8 (96 KB). O original não é importado pelo código. A licença de uso continua pendente (§7). (2) **"Esqueci minha senha":** nova variável opcional `VITE_PASSWORD_HELP_URL`, com o link completo já com a mensagem pronta. Sem ela, usa o `VITE_SUPPORT_URL`; sem as duas, o link some. (3) **Storybook:** o router do `.storybook/preview.ts` ganha rotas vazias com os nomes `login`, `register` e `home`, para as stories da tela renderizarem os links. Além disso: o preenchimento do e-mail pelo estado do histórico (Spec 12 §9.2, citado no §4.1.1) é implementado nesta spec; as mensagens do `redirectSchema` (nunca exibidas) passam para inglês (`AGENT.md` §7); os campos recebem `name="email"` e `name="password"`, usados para levar o foco ao campo com erro; a interface `BrandStat` fica em `types.ts` (e não no `AuthBrandPanel.vue`), porque o `constants.ts` a usa e não pode importar de um componente (regra de frontend §3).
 
 ---
 
@@ -39,7 +43,7 @@ Regra do projeto: camada com um arquivo vira arquivo; com mais de um, vira pasta
 
 ```
 frontend/src/
-├── env.d.ts                               # ALTERAR — VITE_SUPPORT_URL
+├── env.d.ts                               # ALTERAR — VITE_SUPPORT_URL, VITE_PASSWORD_HELP_URL (Revisão 1)
 ├── shared/
 │   ├── assets/
 │   │   └── login-panel.webp               # CRIAR — foto do painel, exportada do Figma
@@ -519,21 +523,21 @@ Testes ponta a ponta no navegador real (Playwright) não fazem parte desta spec.
 
 ## 12. Critérios de aceite
 
-- [ ] A tela reproduz o Figma em 1280 px, com as correções da UI-01 (altura de campo, contraste, ícone do cadeado).
-- [ ] Abaixo de 1024 px, só o formulário aparece, sem rolagem horizontal, e a foto do painel não é baixada.
-- [ ] Clicar em "Entrar" com campos vazios mostra os erros e foca o primeiro campo inválido, sem chamar a API.
-- [ ] Erros de campo só aparecem depois de o campo ser tocado ou de uma tentativa de envio.
-- [ ] Enquanto envia, o botão mostra carregamento e um segundo clique não gera outra requisição.
-- [ ] Cada erro da API aparece como descrito na seção 6.3, com a senha apagada ou mantida conforme a tabela.
-- [ ] Após sucesso, a sessão é gravada na store e a navegação usa `replace`.
-- [ ] O `redirect` da URL só é seguido se passar no `redirectSchema`; caso contrário, vai para `home`.
-- [ ] A senha não permanece no cache do vue-query após o envio (conferir nas DevTools).
-- [ ] O campo de senha volta a ficar oculto a cada envio.
-- [ ] Gerenciadores de senha (Chrome, Safari, Bitwarden) preenchem e salvam e-mail e senha corretamente.
-- [ ] Os links de suporte só aparecem com `VITE_SUPPORT_URL` configurada.
-- [ ] As estatísticas do painel só aparecem se `LOGIN_STATS` tiver itens.
-- [ ] O formulário funciona inteiro pelo teclado (Tab, Espaço no checkbox, Enter para enviar).
-- [ ] `@storybook/addon-a11y` sem violações nas stories do `LoginForm`.
+- [x] A tela reproduz o Figma em 1280 px, com as correções da UI-01 (altura de campo, contraste, ícone do cadeado).
+- [x] Abaixo de 1024 px, só o formulário aparece, sem rolagem horizontal, e a foto do painel não é baixada.
+- [x] Clicar em "Entrar" com campos vazios mostra os erros e foca o primeiro campo inválido, sem chamar a API.
+- [x] Erros de campo só aparecem depois de o campo ser tocado ou de uma tentativa de envio.
+- [x] Enquanto envia, o botão mostra carregamento e um segundo clique não gera outra requisição.
+- [x] Cada erro da API aparece como descrito na seção 6.3, com a senha apagada ou mantida conforme a tabela.
+- [x] Após sucesso, a sessão é gravada na store e a navegação usa `replace`.
+- [x] O `redirect` da URL só é seguido se passar no `redirectSchema`; caso contrário, vai para `home`.
+- [x] A senha não permanece no cache do vue-query após o envio (caso 24 lê o `MutationCache` e falha sem o `gcTime: 0` + `reset()`).
+- [x] O campo de senha volta a ficar oculto a cada envio.
+- [ ] Gerenciadores de senha (Chrome, Safari, Bitwarden) preenchem e salvam e-mail e senha corretamente. **Aguarda conferência manual do usuário:** os atributos (`autocomplete="username"`/`"current-password"`, `name`, `type="email"`) estão testados (caso 34), mas o preenchimento real depende do gerenciador instalado.
+- [x] Os links de suporte só aparecem com `VITE_SUPPORT_URL` configurada.
+- [x] As estatísticas do painel só aparecem se `LOGIN_STATS` tiver itens.
+- [x] O formulário funciona inteiro pelo teclado (Tab, Espaço no checkbox, Enter para enviar).
+- [x] `@storybook/addon-a11y` sem violações nas stories do `LoginForm`.
 
 ## 13. Casos de teste
 

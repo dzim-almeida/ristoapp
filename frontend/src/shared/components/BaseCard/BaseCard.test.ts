@@ -9,7 +9,9 @@ describe('BaseCard', () => {
       slots: { header: 'Login Administrativo', default: 'Corpo', footer: 'Rodapé' },
     })
 
-    expect(wrapper.get('[data-part="header"]').classes()).toContain('border-b')
+    expect(wrapper.get('[data-part="header"]').classes()).toEqual(
+      expect.arrayContaining(['border-b', 'border-divider', 'px-7', 'py-6']),
+    )
     expect(wrapper.text()).toContain('Corpo')
     expect(wrapper.get('[data-part="footer"]').text()).toBe('Rodapé')
   })

@@ -18,7 +18,7 @@ defineSlots<{
 }>()
 
 const sizes: Record<CardSize, { card: string; section: string }> = {
-  md: { card: 'rounded-2xl', section: 'px-6 py-5' },
+  md: { card: 'rounded-2xl', section: 'px-7 py-6' },
   lg: { card: 'rounded-3xl', section: 'px-8 py-7' },
 }
 </script>
@@ -28,13 +28,13 @@ const sizes: Record<CardSize, { card: string; section: string }> = {
     :is="as"
     :class="['border border-border/90 bg-surface shadow-card', sizes[size].card]"
   >
-    <div v-if="$slots.header" data-part="header" :class="['border-b border-border', sizes[size].section]">
+    <div v-if="$slots.header" data-part="header" :class="['border-b border-divider', sizes[size].section]">
       <slot name="header" />
     </div>
     <div :class="sizes[size].section">
       <slot />
     </div>
-    <div v-if="$slots.footer" data-part="footer" :class="['border-t border-border', sizes[size].section]">
+    <div v-if="$slots.footer" data-part="footer" :class="['border-t border-divider', sizes[size].section]">
       <slot name="footer" />
     </div>
   </component>

@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-24 (SPEC-09)_
+_Última atualização: 2026-09-24 (SPEC-10)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -27,6 +27,7 @@ _Última atualização: 2026-09-24 (SPEC-09)_
 | Backend | `Cache-Control: no-store` em `/api/v1/auth/*` (middleware) e em todo `500` | 04 (antecipa 08 §6) |
 | Frontend | `shared/api/`: cliente Axios (`withCredentials`, Bearer, refresh transparente com uma única promessa compartilhada), ponte de sessão, `ApiError`/`toApiError`, `successEnvelope`/`paginatedEnvelope`, `queryClient` (retry só em rede e 5xx) | 09 |
 | Frontend | `features/auth`: schemas zod das respostas, tipos derivados, `authService`, `useAuthStore` (sessão só em memória, lock entre abas, repetição no `REFRESH_RACE`, logout avisado às outras abas) | 09 |
+| Frontend | Tela de login: `LoginView`, `LoginForm` (TanStack Form + zod, foco no primeiro erro, alerta anunciado), `useLogin` (senha fora do cache, `redirect` validado, `replace`), `AuthBrandPanel`, `AuthSplitLayout` | 10 |
 | Frontend | Vitest + @vue/test-utils + jsdom + axios-mock-adapter (`npm run test`) | 09 |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
@@ -34,6 +35,8 @@ _Última atualização: 2026-09-24 (SPEC-09)_
 - `frontend/src/shared/api/`: `client.ts`, `session.ts`, `errors.ts`, `envelope.ts`, `query-client.ts`
 - `frontend/src/features/auth/`: `schemas/session.schema.ts`, `types.ts`, `service.ts`, `store.ts`
 - `frontend/src/main.ts`: composição e ponte de sessão
+- `frontend/src/features/auth/{views,components,composables}/`: telas, blocos e casos de uso de autenticação
+- `frontend/src/shared/layout/AuthSplitLayout.vue`: layout de duas colunas das telas públicas
 - `backend/src/core/config.py`: `Settings` e `get_settings()`
 - `backend/src/core/database/session.py`: `engine`, `AsyncSessionLocal`, `get_db`
 - `backend/src/core/health.py`: `GET /health`
@@ -67,6 +70,9 @@ _Última atualização: 2026-09-24 (SPEC-09)_
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
+- Login: conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12). Rotas `login`/`register`/`home` ainda não existem no app (Spec 12).
+- Foto do painel: licença de uso a confirmar; original de 18 MB (`shared/assets/brand/login-panel.svg`) fora do Git, aguardando destino.
+- Textos a revisar: "Login Administrativo" (Spec 10 §10.1); estatísticas do painel só com números confirmados.
 - Mudança de papel ou desativação vale no próximo refresh (até 15–30 min): o contexto não consulta o banco (08 §4.1).
 - Validar a matriz de permissões (08 §7) com quem opera o restaurante; RLS no Postgres é defesa futura (08 §8).
 - O access token continua válido até expirar depois do logout (07 §6); o aviso às outras abas é da Spec 09.

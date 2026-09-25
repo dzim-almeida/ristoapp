@@ -29,3 +29,10 @@ export interface RegisterPayload {
 }
 
 export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous'
+
+// --- TypeScript only (screen data) --------------------------------------------------
+/** A statistic of the login brand panel ("+1.200 / Restaurantes ativos"). */
+export interface BrandStat {
+  value: string
+  label: string
+}

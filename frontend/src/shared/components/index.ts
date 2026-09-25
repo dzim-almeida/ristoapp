@@ -4,7 +4,7 @@
 export { default as BaseAlert } from './BaseAlert/BaseAlert.vue'
 export type { AlertTone } from './BaseAlert/BaseAlert.vue'
 export { default as BaseBadge } from './BaseBadge/BaseBadge.vue'
-export type { BadgeShape, BadgeTone } from './BaseBadge/BaseBadge.vue'
+export type { BadgeShape, BadgeSize, BadgeTone } from './BaseBadge/BaseBadge.vue'
 export { default as BaseButton } from './BaseButton/BaseButton.vue'
 export type { ButtonSize, ButtonVariant } from './BaseButton/BaseButton.vue'
 export { default as BaseCard } from './BaseCard/BaseCard.vue'

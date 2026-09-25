@@ -1,5 +1,14 @@
 # Componentes — Histórico de alterações
 
+## 2026-09-24 — UI-01 Revisão 5 (fidelidade do login)
+**Módulos afetados:** components, auth
+### Alterado
+- `BaseCard` `md`: padding 28/24 px; divisórias com o token `divider`.
+- `BaseBadge`: prop `size` (`sm`/`md`); tom `neutral` sem borda.
+- `style.css`: tokens `divider` e `text-2xs` (11 px).
+### Decisões
+- Ajustes aprovados pelo usuário para reproduzir o Figma da tela de login (Spec 10).
+
 ## 2026-09-24 — UI-01 Componentes primitivos
 **Módulos afetados:** components, auth (logotipo em `shared/assets/brand/`)
 ### Adicionado

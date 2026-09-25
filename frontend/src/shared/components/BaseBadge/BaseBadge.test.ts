@@ -22,4 +22,19 @@ describe('BaseBadge', () => {
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['rounded-full', 'uppercase']))
     expect(wrapper.get('svg').attributes('aria-hidden')).toBe('true')
   })
+
+  it.each([
+    ['sm', ['px-2', 'py-0.5', 'text-2xs', 'rounded-md']],
+    ['md', ['px-3', 'py-1.5', 'text-xs', 'rounded-lg']],
+  ] as const)('renders the %s size', (size, classes) => {
+    const wrapper = mount(BaseBadge, { props: { size }, slots: { default: 'Selo' } })
+
+    expect(wrapper.classes()).toEqual(expect.arrayContaining([...classes]))
+  })
+
+  it('has no visible border in the neutral tone', () => {
+    const wrapper = mount(BaseBadge, { slots: { default: 'Acesso Seguro' } })
+
+    expect(wrapper.classes()).toContain('border-transparent')
+  })
 })

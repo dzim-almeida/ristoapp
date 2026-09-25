@@ -1,6 +1,6 @@
 # Componentes — Resumo da implementação
 
-_Última atualização: 2026-09-24 (UI-01)_
+_Última atualização: 2026-09-24 (UI-01, revisão 5)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -22,6 +22,7 @@ _Última atualização: 2026-09-24 (UI-01)_
 - Campo de formulário: `<BaseField label error hint><BaseInput v-model ... /></BaseField>`. O `BaseField` liga rótulo, dica e erro ao campo sozinho.
 - Botão de envio: `type="submit"` explícito (o padrão é `button`) e `:loading` durante a requisição.
 - Storybook: `npm run storybook` (porta 6006).
+- Selo: `size="sm"` (padrão, 21 px) ou `size="md"` (30 px, painel escuro).
 
 ## Pendências conhecidas
 - Validar com o design as divergências D1–D13 da UI-01 §9 (placeholder D5 e borda do checkbox D6 em meio-termo de contraste).

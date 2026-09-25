@@ -7,10 +7,16 @@ import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/playfair-display'
 import '../src/shared/assets/style.css'
 
-// BaseLink renders RouterLink for internal routes
+// BaseLink renders RouterLink for internal routes; the screens link to named routes
+const empty = { render: () => null }
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
+  routes: [
+    { path: '/', name: 'home', component: empty },
+    { path: '/login', name: 'login', component: empty },
+    { path: '/cadastro', name: 'register', component: empty },
+    { path: '/:pathMatch(.*)*', component: empty },
+  ],
 })
 
 setup((app) => {

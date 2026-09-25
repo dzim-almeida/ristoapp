@@ -3,21 +3,30 @@ import type { Component } from 'vue'
 
 export type BadgeTone = 'neutral' | 'brand' | 'success' | 'danger' | 'inverse'
 export type BadgeShape = 'rounded' | 'pill'
+export type BadgeSize = 'sm' | 'md'
 
 withDefaults(
   defineProps<{
     tone?: BadgeTone
     shape?: BadgeShape
+    /** sm: 21 px ("Acesso Seguro", "Fiscal"); md: 30 px (badge of the login panel). */
+    size?: BadgeSize
     /** Uppercase with letter spacing ("ISOLADO"). */
     uppercase?: boolean
     /** Decorative icon at the left. */
     icon?: Component
   }>(),
-  { tone: 'neutral', shape: 'rounded', uppercase: false },
+  { tone: 'neutral', shape: 'rounded', size: 'sm', uppercase: false },
 )
 
+const sizes: Record<BadgeSize, { badge: string; rounded: string; icon: string }> = {
+  sm: { badge: 'px-2 py-0.5 text-2xs', rounded: 'rounded-md', icon: 'size-3' },
+  md: { badge: 'px-3 py-1.5 text-xs', rounded: 'rounded-lg', icon: 'size-3.5' },
+}
+
 const tones: Record<BadgeTone, string> = {
-  neutral: 'border-border bg-surface-subtle text-text-body',
+  // No visible border, as in the Figma
+  neutral: 'border-transparent bg-surface-subtle text-text-body',
   // primary-hover text: primary (#DC2626) on primary-soft is below 4.5:1 at 12 px
   brand: 'border-primary-soft-border bg-primary-soft text-primary-hover',
   success: 'border-success-border bg-success-soft text-success-text',
@@ -30,14 +39,15 @@ const tones: Record<BadgeTone, string> = {
 <template>
   <span
     :class="[
-      'inline-flex items-center gap-1.5 border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-      shape === 'pill' ? 'rounded-full' : 'rounded-md',
+      'inline-flex items-center gap-1.5 border font-medium whitespace-nowrap',
+      sizes[size].badge,
+      shape === 'pill' ? 'rounded-full' : sizes[size].rounded,
       uppercase && 'tracking-wider uppercase',
       tones[tone],
     ]"
   >
     <!-- Informative text: no focus, no role -->
-    <component :is="icon" v-if="icon" class="size-3.5 shrink-0" aria-hidden="true" />
+    <component :is="icon" v-if="icon" :class="[sizes[size].icon, 'shrink-0']" aria-hidden="true" />
     <slot />
   </span>
 </template>

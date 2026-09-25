@@ -22,6 +22,7 @@
 
   --rs-border: #e2e8f0;                        /* slate-200 */
   --rs-border-strong: #cbd5e1;                 /* slate-300 */
+  --rs-divider: #f1f5f9;                       /* slate-100 — lines inside cards */
 
   --rs-text: #0f172a;                          /* slate-900 — titles, typed values */
   --rs-text-body: #475569;                     /* slate-600 — labels, supporting text */
@@ -63,6 +64,7 @@
   --color-background: var(--rs-background);
   --color-border: var(--rs-border);
   --color-border-strong: var(--rs-border-strong);
+  --color-divider: var(--rs-divider);
   --color-text: var(--rs-text);
   --color-text-body: var(--rs-text-body);
   --color-text-muted: var(--rs-text-muted);
@@ -89,7 +91,9 @@
   --font-heading: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif; /* titles */
   --font-display: 'Playfair Display Variable', ui-serif, Georgia, serif;             /* login quote */
 
-  /* 13 px (BaseLink size sm); not in the default scale */
+  /* 11 px (BaseBadge size sm) and 13 px (BaseLink size sm); not in the default scale */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.25rem;
 

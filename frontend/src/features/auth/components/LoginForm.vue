@@ -1,0 +1,189 @@
+<script setup lang="ts">
+import { ArrowRight, Mail } from '@lucide/vue'
+import { useForm } from '@tanstack/vue-form'
+import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
+
+import {
+  BaseAlert,
+  BaseBadge,
+  BaseButton,
+  BaseCard,
+  BaseCheckbox,
+  BaseField,
+  BaseInput,
+  BaseLink,
+  BasePasswordInput,
+} from '@/shared/components'
+
+import type { LoginFeedback } from '../composables/useLogin'
+import { PASSWORD_HELP_URL } from '../constants'
+import {
+  loginFormDefaults,
+  loginFormSchema,
+  readLoginPrefill,
+  type LoginFormValues,
+} from '../schemas/login.schema'
+
+const props = defineProps<{
+  isPending: boolean
+  submit: (values: LoginFormValues) => Promise<LoginFeedback | null>
+}>()
+
+type FieldName = keyof LoginFormValues
+const FIELD_ORDER: FieldName[] = ['email', 'password']
+
+const formElement = useTemplateRef<HTMLFormElement>('formElement')
+const passwordInput = useTemplateRef<{ hide: () => void }>('passwordInput')
+
+const alert = ref<string | null>(null)
+const serverErrors = ref<LoginFeedback['fields']>({})
+
+// E-mail brought from the registration screen through history.state (Spec 12 §9.2)
+const prefilledEmail = readLoginPrefill(history.state)
+
+const form = useForm({
+  defaultValues: { ...loginFormDefaults, email: prefilledEmail ?? '' },
+  // Zod 4 is a Standard Schema: no adapter needed
+  validators: { onBlur: loginFormSchema, onSubmit: loginFormSchema },
+  onSubmit: async ({ value }) => {
+    if (props.isPending) return
+    alert.value = null
+    serverErrors.value = {}
+    passwordInput.value?.hide()
+
+    const feedback = await props.submit(value)
+    if (!feedback) return
+
+    alert.value = feedback.alert
+    serverErrors.value = feedback.fields
+    if (feedback.clearPassword) form.setFieldValue('password', '')
+    if (feedback.focus) focusField(feedback.focus)
+  },
+  onSubmitInvalid: () => {
+    const firstInvalid = FIELD_ORDER.find((name) => form.getFieldMeta(name)?.errors.length)
+    if (firstInvalid) focusField(firstInvalid)
+  },
+})
+
+const submissionAttempts = form.useStore((state) => state.submissionAttempts)
+
+async function focusField(name: FieldName): Promise<void> {
+  await nextTick()
+  formElement.value?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.focus()
+}
+
+interface FieldState {
+  state: { meta: { isTouched: boolean; errors: unknown[] } }
+}
+
+/** Client errors show only after the field was touched or a submit was tried. */
+function fieldError(field: FieldState, name: FieldName): string | undefined {
+  const { isTouched, errors } = field.state.meta
+  if (isTouched || submissionAttempts.value > 0) {
+    const first = errors[0] as { message?: string } | string | undefined
+    const message = typeof first === 'string' ? first : first?.message
+    if (message) return message
+  }
+  return serverErrors.value[name]
+}
+
+function onFieldInput(
+  field: { handleChange: (value: string) => void },
+  name: FieldName,
+  value: string | undefined,
+): void {
+  field.handleChange(value ?? '')
+  // A server error of a field disappears as soon as the user edits it
+  if (serverErrors.value[name]) serverErrors.value = { ...serverErrors.value, [name]: undefined }
+}
+
+onMounted(() => {
+  if (prefilledEmail) focusField('password')
+})
+</script>
+
+<template>
+  <!-- novalidate: the browser's own error bubbles have another look and language -->
+  <form
+    ref="formElement"
+    novalidate
+    aria-labelledby="login-title"
+    @submit.prevent="form.handleSubmit()"
+  >
+    <BaseCard size="md">
+      <template #header>
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="login-title" class="text-lg font-semibold text-text">Login Administrativo</h2>
+            <p class="mt-0.5 text-sm text-text-muted">Informe suas credenciais para continuar.</p>
+          </div>
+          <BaseBadge>Acesso Seguro</BaseBadge>
+        </div>
+      </template>
+
+      <div class="flex flex-col gap-5">
+        <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
+
+        <form.Field name="email">
+          <template #default="{ field }">
+            <BaseField label="E-mail" :error="fieldError(field, 'email')" required>
+              <BaseInput
+                :model-value="field.state.value"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="nome@exemplo.com"
+                :leading-icon="Mail"
+                @update:model-value="onFieldInput(field, 'email', $event)"
+                @blur="field.handleBlur"
+              />
+            </BaseField>
+          </template>
+        </form.Field>
+
+        <form.Field name="password">
+          <template #default="{ field }">
+            <BaseField label="Senha" :error="fieldError(field, 'password')" required>
+              <template v-if="PASSWORD_HELP_URL" #action>
+                <BaseLink :href="PASSWORD_HELP_URL" size="sm">Esqueci minha senha</BaseLink>
+              </template>
+              <BasePasswordInput
+                ref="passwordInput"
+                :model-value="field.state.value"
+                name="password"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                @update:model-value="onFieldInput(field, 'password', $event)"
+                @blur="field.handleBlur"
+              />
+            </BaseField>
+          </template>
+        </form.Field>
+
+        <!-- "Remember me" has no invalid state. The negative margins give back the
+             spacing of the Figma without shrinking the 44 px touch area. -->
+        <div class="-mt-2 -mb-1">
+          <form.Field name="rememberMe">
+            <template #default="{ field }">
+              <BaseCheckbox :model-value="field.state.value" @update:model-value="field.handleChange">
+                Lembrar de mim neste dispositivo
+              </BaseCheckbox>
+            </template>
+          </form.Field>
+        </div>
+
+        <BaseButton type="submit" size="lg" block :loading="isPending" :trailing-icon="ArrowRight">
+          Entrar no sistema
+        </BaseButton>
+
+        <p class="pt-3 text-center text-sm text-text-body">
+          Ainda não tem uma conta?
+          <BaseLink :to="{ name: 'register' }">Cadastre seu restaurante</BaseLink>
+        </p>
+      </div>
+    </BaseCard>
+  </form>
+</template>

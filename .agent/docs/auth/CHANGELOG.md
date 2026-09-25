@@ -1,5 +1,18 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-10 Tela de login
+**Módulos afetados:** auth (frontend), components
+### Adicionado
+- `views/LoginView.vue`, `components/{LoginForm,AuthBrandPanel}.vue`, `composables/useLogin.ts`, `schemas/{login,redirect}.schema.ts`, `constants.ts`; `shared/layout/AuthSplitLayout.vue`; `shared/assets/login-panel.webp` (1280×2048, 96 KB).
+- Stories do `LoginForm` (estados da §6.3), do `AuthBrandPanel` e da página inteira; 56 testes novos.
+- `VITE_SUPPORT_URL` e `VITE_PASSWORD_HELP_URL` no `env.d.ts`.
+### Alterado
+- `.storybook/preview.ts`: rotas nomeadas `login`, `register`, `home`.
+- `types.ts`: `BrandStat`.
+### Decisões
+- Foto a partir do original do usuário, recortada como no Figma; `<picture>` para não baixar no celular.
+- Textos do painel e do rodapé transcritos do Figma (usuário). "Esqueci minha senha" via `VITE_PASSWORD_HELP_URL` (usuário).
+
 ## 2026-09-24 — SPEC-09 Base do frontend
 **Módulos afetados:** auth (frontend)
 ### Adicionado

@@ -9,6 +9,7 @@ const meta = {
   argTypes: {
     tone: { control: 'inline-radio', options: ['neutral', 'brand', 'success', 'danger', 'inverse'] },
     shape: { control: 'inline-radio', options: ['rounded', 'pill'] },
+    size: { control: 'inline-radio', options: ['sm', 'md'] },
   },
 } satisfies Meta<typeof BaseBadge>
 
@@ -38,6 +39,6 @@ export const Success = withText('Ativo', { tone: 'success' })
 export const Danger = withText('Vencido', { tone: 'danger' })
 export const InverseOnDark = withText(
   'Alto padrão de mercado',
-  { tone: 'inverse', uppercase: true, icon: Star },
+  { tone: 'inverse', uppercase: true, icon: Star, size: 'md' },
   true,
 )
