@@ -5,7 +5,8 @@
 ### Alterado
 - `BaseCard` `md`: padding 28/24 px; divisórias com o token `divider`.
 - `BaseBadge`: prop `size` (`sm`/`md`); tom `neutral` sem borda.
-- `style.css`: tokens `divider` e `text-2xs` (11 px).
+- `style.css`: tokens `divider` e `text-2xs` (11 px); `strength-weak`, `strength-fair` e `glow` (Spec 11).
+- `BaseCard` `lg`: padding 32 px. `BaseSectionHeader`: texto no topo do ícone, divisória `divider` com 10 px (Spec 11).
 ### Decisões
 - Ajustes aprovados pelo usuário para reproduzir o Figma da tela de login (Spec 10).
 

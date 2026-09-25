@@ -39,6 +39,10 @@
   --rs-success-border: #a7f3d0;                /* emerald-200 */
   --rs-success-text: #065f46;                  /* emerald-800 */
 
+  --rs-strength-weak: #ef4444;                 /* red-500 — password meter, level 1 */
+  --rs-strength-fair: #f59e0b;                 /* amber-500 — password meter, level 2 */
+  --rs-glow: #e11d48;                          /* rose-600 — radial glow of the public pages */
+
   --rs-inverse-soft: rgb(69 10 10 / 0.6);      /* red-950 at 60% — badge over the dark panel */
   --rs-inverse-border: rgb(239 68 68 / 0.3);   /* red-500 at 30% */
   --rs-inverse-text: #f87171;                  /* red-400 */
@@ -78,6 +82,9 @@
   --color-success-soft: var(--rs-success-soft);
   --color-success-border: var(--rs-success-border);
   --color-success-text: var(--rs-success-text);
+  --color-strength-weak: var(--rs-strength-weak);
+  --color-strength-fair: var(--rs-strength-fair);
+  --color-glow: var(--rs-glow);
   --color-inverse-soft: var(--rs-inverse-soft);
   --color-inverse-border: var(--rs-inverse-border);
   --color-inverse-text: var(--rs-inverse-text);

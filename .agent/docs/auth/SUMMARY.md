@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-24 (SPEC-10)_
+_Última atualização: 2026-09-24 (SPEC-11)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -28,6 +28,7 @@ _Última atualização: 2026-09-24 (SPEC-10)_
 | Frontend | `shared/api/`: cliente Axios (`withCredentials`, Bearer, refresh transparente com uma única promessa compartilhada), ponte de sessão, `ApiError`/`toApiError`, `successEnvelope`/`paginatedEnvelope`, `queryClient` (retry só em rede e 5xx) | 09 |
 | Frontend | `features/auth`: schemas zod das respostas, tipos derivados, `authService`, `useAuthStore` (sessão só em memória, lock entre abas, repetição no `REFRESH_RACE`, logout avisado às outras abas) | 09 |
 | Frontend | Tela de login: `LoginView`, `LoginForm` (TanStack Form + zod, foco no primeiro erro, alerta anunciado), `useLogin` (senha fora do cache, `redirect` validado, `replace`), `AuthBrandPanel`, `AuthSplitLayout` | 10 |
+| Frontend | Tela de cadastro: `RegisterView`, `RegisterForm` (máscaras de telefone e CNPJ alfanumérico, atalho "Fazer login" com o e-mail no estado do histórico), `PasswordStrengthMeter`, `useRegister`, `PublicLayout`; validadores `shared/utils/{cnpj,phone}` iguais aos do backend; build de produção exige `VITE_TERMS_URL`/`VITE_PRIVACY_URL` | 11 |
 | Frontend | Vitest + @vue/test-utils + jsdom + axios-mock-adapter (`npm run test`) | 09 |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
@@ -36,7 +37,8 @@ _Última atualização: 2026-09-24 (SPEC-10)_
 - `frontend/src/features/auth/`: `schemas/session.schema.ts`, `types.ts`, `service.ts`, `store.ts`
 - `frontend/src/main.ts`: composição e ponte de sessão
 - `frontend/src/features/auth/{views,components,composables}/`: telas, blocos e casos de uso de autenticação
-- `frontend/src/shared/layout/AuthSplitLayout.vue`: layout de duas colunas das telas públicas
+- `frontend/src/shared/layout/AuthSplitLayout.vue` e `PublicLayout.vue`: layouts das telas públicas
+- `frontend/src/shared/utils/{cnpj,phone}.ts`: validação igual à do backend (Spec 03)
 - `backend/src/core/config.py`: `Settings` e `get_settings()`
 - `backend/src/core/database/session.py`: `engine`, `AsyncSessionLocal`, `get_db`
 - `backend/src/core/health.py`: `GET /health`
@@ -72,6 +74,8 @@ _Última atualização: 2026-09-24 (SPEC-10)_
 ## Pendências conhecidas
 - Login: conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12). Rotas `login`/`register`/`home` ainda não existem no app (Spec 12).
 - Foto do painel: licença de uso a confirmar; original de 18 MB (`shared/assets/brand/login-panel.svg`) fora do Git, aguardando destino.
+- Termos de Uso e Política de Privacidade: publicar e configurar `VITE_TERMS_URL`/`VITE_PRIVACY_URL` (o build de produção falha sem elas) e alinhar com `TERMS_VERSION`.
+- `cpf-cnpj-validator` segue no `package.json` sem uso (pode ser removido).
 - Textos a revisar: "Login Administrativo" (Spec 10 §10.1); estatísticas do painel só com números confirmados.
 - Mudança de papel ou desativação vale no próximo refresh (até 15–30 min): o contexto não consulta o banco (08 §4.1).
 - Validar a matriz de permissões (08 §7) com quem opera o restaurante; RLS no Postgres é defesa futura (08 §8).

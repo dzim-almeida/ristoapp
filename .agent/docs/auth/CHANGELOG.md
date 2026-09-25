@@ -1,5 +1,16 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-11 Tela de cadastro
+**Módulos afetados:** auth (frontend), components
+### Adicionado
+- `views/RegisterView.vue`, `components/{RegisterForm,PasswordStrengthMeter}.vue`, `composables/useRegister.ts`, `schemas/register.schema.ts`, `utils.ts` (força da senha); `shared/layout/PublicLayout.vue`; `shared/utils/{cnpj,phone}.ts` (substituem o marcador `shared/utils.ts`).
+- Constantes de registro (`REGISTER_FIELD_ORDER`, máscaras, links dos termos); `VITE_TERMS_URL`/`VITE_PRIVACY_URL`.
+- Checagem no `vite.config.ts`: build de produção falha sem os links dos termos.
+- Stories do formulário, do medidor e da página; 70 testes novos.
+### Decisões
+- Texto novo do quadro de ambiente, textos transcritos do Figma e tokens do medidor e do degradê (usuário).
+- `RegisterFeedback.code` para o atalho "Fazer login" (Revisão 2).
+
 ## 2026-09-24 — SPEC-10 Tela de login
 **Módulos afetados:** auth (frontend), components
 ### Adicionado

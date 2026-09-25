@@ -7,6 +7,10 @@ interface ImportMetaEnv {
   readonly VITE_SUPPORT_URL?: string
   /** "Esqueci minha senha" link with a ready message. Optional: falls back to VITE_SUPPORT_URL. */
   readonly VITE_PASSWORD_HELP_URL?: string
+  /** Terms of Use. Required in production: the build fails without it (vite.config.ts). */
+  readonly VITE_TERMS_URL?: string
+  /** Privacy Policy. Required in production: the build fails without it (vite.config.ts). */
+  readonly VITE_PRIVACY_URL?: string
 }
 
 interface ImportMeta {

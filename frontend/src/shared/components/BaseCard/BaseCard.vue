@@ -19,7 +19,7 @@ defineSlots<{
 
 const sizes: Record<CardSize, { card: string; section: string }> = {
   md: { card: 'rounded-2xl', section: 'px-7 py-6' },
-  lg: { card: 'rounded-3xl', section: 'px-8 py-7' },
+  lg: { card: 'rounded-3xl', section: 'p-8' },
 }
 </script>
 

@@ -22,7 +22,7 @@ defineSlots<{
 </script>
 
 <template>
-  <div class="flex items-center gap-3 border-b border-border pb-4">
+  <div class="flex items-start gap-3 border-b border-divider pb-2.5">
     <BaseIconTile v-if="icon" :icon="icon" size="sm" />
     <div class="min-w-0 flex-1">
       <component :is="as" class="font-heading text-sm font-bold text-text">{{ title }}</component>

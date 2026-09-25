@@ -2,11 +2,15 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho                                                  |
+| Status       | Concluída (2026-09-24) — revisão 2                        |
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Spec 04 (API de cadastro), Spec 09 (sessão), Spec 10 (padrões de formulário), UI-01 (componentes) |
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
 | Referência   | `.agent/docs/auth/figma/Cadastro de Restaurante (Light).svg` |
+
+> **Revisão 2 (2026-09-24) — implementação:** (1) `RegisterFeedback` ganha o campo `code` (código da API): o formulário mostra o atalho "Fazer login" só em `EMAIL_ALREADY_REGISTERED`, sem depender do texto da mensagem. (2) `PHONE_MASK` vai como opções do `maska` (`{ mask: [...] }`): a diretiva não aceita um array direto. (3) **Medidas do Figma** (1280×1171, comparação numérica): cartão `lg` com padding de 32 px, cabeçalho de seção com o texto alinhado ao topo do ícone e divisória 10 px abaixo (`BaseSectionHeader`, token `divider`), 20 px entre a divisória e o primeiro rótulo, 16 px entre os campos, 44 px entre as seções, nome fantasia e CNPJ em 10:7; o checkbox recebe margens negativas, como no login. Com isso, o topo do cartão, o ícone da seção e o primeiro campo coincidem com o Figma (Δ ≤ 1 px); o desvio restante (até +18 px no botão) vem dos campos de 44 px (UI-01 D1, +3 px por linha) e do quadro de ambiente, 5 px mais alto porque o texto aprovado é outro e usa 14 px. (4) A tela é montada na story `Auth/RegisterView` (a rota vem na Spec 12).
+>
+> **Revisão 1 (2026-09-24) — decisões do usuário na implementação:** (1) **Quadro de ambiente:** texto proposto na §10 aprovado ("Ambiente exclusivo do seu restaurante", selo `ISOLADO`). (2) **Textos transcritos do Figma** e aprovados: placeholders (`Ex: Carlos André Silveira`, `carlos@seurestaurante.com`, `(11) 98765-4321`, `Ex: Bistrô & Trattoria Bella`, `00.000.000/0001-00`) e o rótulo do aceite ("Eu aceito expressamente os Termos de uso e a Política de privacidade do RistoApp."). (3) **Tokens** novos no `style.css`: `strength-weak` (`#EF4444`), `strength-fair` (`#F59E0B`) e `glow` (`#E11D48`, degradê do fundo); o nível forte usa `success`. Além disso: sem `VITE_TERMS_URL`/`VITE_PRIVACY_URL` (desenvolvimento e testes), os nomes dos documentos aparecem como texto, sem link; o build de produção falha sem elas (`vite.config.ts`, previsto na §9). As constantes de máscara e o mapa de campos da API ficam em `constants.ts`.
 
 ---
 
@@ -36,11 +40,13 @@ Implementar a tela "Comece sua jornada digital": cadastro do responsável e do r
 
 ```
 frontend/src/
+├── vite.config.ts                         # ALTERAR — build de produção falha sem os links dos termos (§9)
 ├── env.d.ts                               # ALTERAR — VITE_TERMS_URL, VITE_PRIVACY_URL
 ├── shared/
 │   ├── layout/
 │   │   ├── AuthSplitLayout.vue            # existente (Spec 10)
 │   │   └── PublicLayout.vue               # CRIAR
+│   ├── assets/style.css                   # ALTERAR — tokens do medidor e do degradê (Revisão 1)
 │   └── utils/                             # pasta: substitui o marcador utils.ts
 │       ├── cnpj.ts                        # CRIAR
 │       └── phone.ts                       # CRIAR
@@ -491,23 +497,23 @@ Barra superior branca com o logo à esquerda e um slot à direita; conteúdo cen
 
 ## 13. Critérios de aceite
 
-- [ ] A tela reproduz o Figma em 1280 px, com as correções da UI-01 e o texto novo do quadro de ambiente (após aprovação).
-- [ ] Abaixo de 640 px, os campos em duas colunas viram uma, sem rolagem horizontal.
-- [ ] Todas as regras do schema batem com a tabela de paridade da seção 5.
-- [ ] CNPJ numérico e alfanumérico são aceitos; CNPJ com dígito verificador errado mostra "CNPJ inválido." ao sair do campo.
-- [ ] A máscara do CNPJ aceita letras nas 12 primeiras posições, converte para maiúsculas e só aceita números nos 2 últimos.
-- [ ] A máscara do telefone se adapta a fixo e celular.
-- [ ] O payload enviado tem telefone e CNPJ sem máscara e os nomes de campo da API.
-- [ ] O medidor mostra o nível e o texto correspondente; senhas com nome, e-mail ou nome fantasia aparecem como "Fraca".
-- [ ] O medidor anuncia a mudança de nível sem repetir a cada tecla.
-- [ ] E-mail já cadastrado mostra o erro no campo e o atalho "Fazer login", que leva o e-mail pelo estado do histórico (não pela URL).
-- [ ] CNPJ já cadastrado mostra o erro no campo.
-- [ ] Após qualquer erro, o foco vai para o primeiro campo com erro, e a senha é mantida.
-- [ ] Os links dos termos abrem em nova aba; o build de produção falha sem `VITE_TERMS_URL` e `VITE_PRIVACY_URL`.
-- [ ] Após sucesso, a sessão é gravada e a navegação vai para `home` com `replace`.
-- [ ] A senha não permanece no cache do vue-query.
-- [ ] O `cpf-cnpj-validator` não é usado para validar CNPJ.
-- [ ] `@storybook/addon-a11y` sem violações nas stories do `RegisterForm` e do `PasswordStrengthMeter`.
+- [x] A tela reproduz o Figma em 1280 px, com as correções da UI-01 e o texto novo do quadro de ambiente (após aprovação).
+- [x] Abaixo de 640 px, os campos em duas colunas viram uma, sem rolagem horizontal.
+- [x] Todas as regras do schema batem com a tabela de paridade da seção 5.
+- [x] CNPJ numérico e alfanumérico são aceitos; CNPJ com dígito verificador errado mostra "CNPJ inválido." ao sair do campo.
+- [x] A máscara do CNPJ aceita letras nas 12 primeiras posições, converte para maiúsculas e só aceita números nos 2 últimos.
+- [x] A máscara do telefone se adapta a fixo e celular.
+- [x] O payload enviado tem telefone e CNPJ sem máscara e os nomes de campo da API.
+- [x] O medidor mostra o nível e o texto correspondente; senhas com nome, e-mail ou nome fantasia aparecem como "Fraca".
+- [x] O medidor anuncia a mudança de nível sem repetir a cada tecla.
+- [x] E-mail já cadastrado mostra o erro no campo e o atalho "Fazer login", que leva o e-mail pelo estado do histórico (não pela URL).
+- [x] CNPJ já cadastrado mostra o erro no campo.
+- [x] Após qualquer erro, o foco vai para o primeiro campo com erro, e a senha é mantida.
+- [x] Os links dos termos abrem em nova aba; o build de produção falha sem `VITE_TERMS_URL` e `VITE_PRIVACY_URL`.
+- [x] Após sucesso, a sessão é gravada e a navegação vai para `home` com `replace`.
+- [x] A senha não permanece no cache do vue-query.
+- [x] O `cpf-cnpj-validator` não é usado para validar CNPJ.
+- [x] `@storybook/addon-a11y` sem violações nas stories do `RegisterForm` e do `PasswordStrengthMeter`.
 
 ## 14. Casos de teste
 

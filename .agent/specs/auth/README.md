@@ -37,7 +37,7 @@
 | 08 | [`SPEC-08-SECURITY-CONTEXT-AUTH.md`](./completed/SPEC-08-SECURITY-CONTEXT-AUTH.md) | Backend | `SecurityContext`, `require_roles`, `TenantMixin`/`AuditMixin`, regras de isolamento por `company_id` |
 | 09 | [`SPEC-09-FRONT-CONFIG.md`](./completed/SPEC-09-FRONT-CONFIG.md) | Frontend | Cliente Axios, interceptor com fila de refresh, store Pinia, política do zod, camadas do frontend |
 | 10 | [`SPEC-10-FRONT-LOGIN-SCREEN-AUTH.md`](./completed/SPEC-10-FRONT-LOGIN-SCREEN-AUTH.md) | Frontend | Tela de login, `useLogin`, validação do `redirect` |
-| 11 | [`SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md`](./SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md) | Frontend | Tela de cadastro, máscaras, medidor de força da senha, termos |
+| 11 | [`SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md`](./completed/SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md) | Frontend | Tela de cadastro, máscaras, medidor de força da senha, termos |
 | 12 | [`SPEC-12-FRONT-GUARDS-SESSION-AUTH.md`](./SPEC-12-FRONT-GUARDS-SESSION-AUTH.md) | Frontend | Rotas, guardas, restauração da sessão no F5, sem conexão, acesso negado |
 
 ---
