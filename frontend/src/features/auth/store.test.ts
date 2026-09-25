@@ -182,3 +182,77 @@ describe('useAuthStore', () => {
     expect(sessionStorage.length).toBe(0)
   })
 })
+
+describe('useAuthStore.bootstrap (Spec 12)', () => {
+  const networkError = () => new AxiosError('Network Error', 'ERR_NETWORK')
+
+  it('restores a valid session', async () => {
+    // case 01
+    vi.spyOn(authService, 'refresh').mockResolvedValue(authResponse())
+    const store = useAuthStore()
+
+    await store.bootstrap()
+
+    expect(store.status).toBe('authenticated')
+    expect(store.bootstrapError).toBeNull()
+  })
+
+  it('ends anonymous when there is no session', async () => {
+    // case 02
+    vi.spyOn(authService, 'refresh').mockRejectedValue(apiError(401, 'SESSION_INVALID'))
+    const store = useAuthStore()
+
+    await store.bootstrap()
+
+    expect(store.status).toBe('anonymous')
+    expect(store.bootstrapError).toBeNull()
+  })
+
+  it('stays unknown and flags offline on a network error', async () => {
+    // case 03
+    vi.spyOn(authService, 'refresh').mockRejectedValue(networkError())
+    const store = useAuthStore()
+
+    await store.bootstrap()
+
+    expect(store.status).toBe('unknown')
+    expect(store.bootstrapError).toBe('offline')
+  })
+
+  it('shares one refresh between simultaneous calls', async () => {
+    // case 04
+    const refresh = vi.spyOn(authService, 'refresh').mockResolvedValue(authResponse())
+    const store = useAuthStore()
+
+    await Promise.all([store.bootstrap(), store.bootstrap(), store.bootstrap()])
+
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('does nothing once the session is known', async () => {
+    // case 05
+    const refresh = vi.spyOn(authService, 'refresh')
+    const store = useAuthStore()
+    store.setSession(authResponse())
+
+    await store.bootstrap()
+
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('tries again after being offline', async () => {
+    // case 06
+    const refresh = vi
+      .spyOn(authService, 'refresh')
+      .mockRejectedValueOnce(networkError())
+      .mockResolvedValueOnce(authResponse())
+    const store = useAuthStore()
+    await store.bootstrap()
+
+    await store.bootstrap()
+
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(store.status).toBe('authenticated')
+    expect(store.bootstrapError).toBeNull()
+  })
+})

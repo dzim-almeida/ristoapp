@@ -1,5 +1,19 @@
 # Auth — Histórico de alterações
 
+## 2026-09-25 — SPEC-12 Rotas, guardas e inicialização da sessão
+**Módulos afetados:** auth (frontend)
+### Adicionado
+- `route.ts` (`authRoutes`, `installAuthGuard`), `bootstrap()`/`bootstrapError` na store; `components/{SessionSplash,SessionOfflineNotice}.vue`; `views/{ForbiddenView,SessionPreviewView}.vue` (esta provisória).
+- 47 testes novos (casos 01–31 da §11, mais retry do `App.vue`, rota desconhecida e logout na `home`).
+### Alterado
+- `router.ts`: rotas compostas explicitamente (sai o `import.meta.glob`), `RouteMeta` tipado, `export default`.
+- `main.ts`: guarda instalada depois do Pinia e antes do `app.use(router)`.
+- `App.vue`: carregamento, sem conexão e região `aria-live`.
+### Decisões
+- `watch` da guarda só reage a sessão que cai (`authenticated → anonymous`); retry com `force: true` e aviso visível até decidir (Revisão 1).
+### Verificado
+- Ponta a ponta no navegador com o backend local: cadastro → `/`, F5 mantém a sessão, rota protegida sem sessão → login com `redirect` → volta após entrar (e-mail, Tab, senha, Enter), redirecionamentos com sessão, logout em uma aba leva a outra ao login, axe sem violações nas telas novas.
+
 ## 2026-09-25 — Correção: validação dos formulários de login e cadastro (SPEC-10 e SPEC-11, Revisão 3)
 **Módulos afetados:** auth (frontend)
 ### Corrigido

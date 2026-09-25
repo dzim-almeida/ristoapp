@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-24 (SPEC-11)_
+_Última atualização: 2026-09-25 (SPEC-12)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -29,13 +29,18 @@ _Última atualização: 2026-09-24 (SPEC-11)_
 | Frontend | `features/auth`: schemas zod das respostas, tipos derivados, `authService`, `useAuthStore` (sessão só em memória, lock entre abas, repetição no `REFRESH_RACE`, logout avisado às outras abas) | 09 |
 | Frontend | Tela de login: `LoginView`, `LoginForm` (TanStack Form + zod, foco no primeiro erro, alerta anunciado), `useLogin` (senha fora do cache, `redirect` validado, `replace`), `AuthBrandPanel`, `AuthSplitLayout` | 10 |
 | Frontend | Tela de cadastro: `RegisterView`, `RegisterForm` (máscaras de telefone e CNPJ alfanumérico, atalho "Fazer login" com o e-mail no estado do histórico), `PasswordStrengthMeter`, `useRegister`, `PublicLayout`; validadores `shared/utils/{cnpj,phone}` iguais aos do backend; build de produção exige `VITE_TERMS_URL`/`VITE_PRIVACY_URL` | 11 |
+| Frontend | Rotas e guarda: `authRoutes` (`/login`, `/cadastro`, `/acesso-negado`, carregadas sob demanda), `router.ts` com `RouteMeta` tipado (`public`, `guestOnly`, `roles` herdado pelas filhas, `title`), rotas **protegidas por padrão**, `installAuthGuard` (sessão restaurada no F5 por `bootstrap()`, `redirect` validado, acesso negado por papel, login quando a sessão cai em qualquer aba, título da aba) | 12 |
+| Frontend | `App.vue` com `SessionSplash` (após 150 ms), `SessionOfflineNotice` (tenta de novo sozinho no evento `online`) e anúncio da página para leitores de tela; `ForbiddenView`; `SessionPreviewView` **provisória** como `home` | 12 |
 | Frontend | Vitest + @vue/test-utils + jsdom + axios-mock-adapter (`npm run test`) | 09 |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
 ## Arquivos principais
 - `frontend/src/shared/api/`: `client.ts`, `session.ts`, `errors.ts`, `envelope.ts`, `query-client.ts`
 - `frontend/src/features/auth/`: `schemas/session.schema.ts`, `types.ts`, `service.ts`, `store.ts`
-- `frontend/src/main.ts`: composição e ponte de sessão
+- `frontend/src/main.ts`: composição, ponte de sessão e instalação da guarda (depois do Pinia, antes do `app.use(router)`)
+- `frontend/src/router.ts`: cria o router, junta as rotas das features e tipa o `RouteMeta`
+- `frontend/src/App.vue`: carregamento, sem conexão e anúncio de navegação
+- `frontend/src/features/auth/route.ts`: rotas da feature e `installAuthGuard`
 - `frontend/src/features/auth/{views,components,composables}/`: telas, blocos e casos de uso de autenticação
 - `frontend/src/shared/layout/AuthSplitLayout.vue` e `PublicLayout.vue`: layouts das telas públicas
 - `frontend/src/shared/utils/{cnpj,phone}.ts`: validação igual à do backend (Spec 03)
@@ -59,7 +64,9 @@ _Última atualização: 2026-09-24 (SPEC-11)_
 
 ## Como usar / integrar
 - **Frontend, chamar a API:** um `service.ts` por feature usa `http` de `@/shared/api/client` com `http.post<unknown>` e valida com `successEnvelope(schema).parse(data).data`. Erro na tela: `toApiError(error)` → `code`, `message`, `fields`.
-- **Frontend, sessão:** `useAuthStore()` (`user`, `company`, `role`, `hasRole`, `isAuthenticated`, `logout`). A store não navega: isso é da Spec 12.
+- **Frontend, sessão:** `useAuthStore()` (`user`, `company`, `role`, `hasRole`, `isAuthenticated`, `logout`). A store não navega: quem leva ao login quando a sessão cai é o `watch` da guarda.
+- **Frontend, rota nova:** exportar as rotas da feature no `route.ts` dela e juntar no `router.ts`. Sem `meta`, a rota exige login; `meta.roles` restringe por papel (vale para as filhas); `meta.guestOnly` só para quem não está logado; `meta.title` vira "Título | RistoApp". A guarda de papéis é conveniência: a permissão real é do backend.
+- **Frontend, formulários:** schema do TanStack Form em `onChange` + `onSubmit`, erro exibido com `meta.isBlurred` ou após tentativa de envio (Specs 10 e 11, Revisão 3).
 - Configuração: sempre `get_settings()`; nunca `os.environ`.
 - Banco numa rota: `db: AsyncSession = Depends(get_db)`.
 - Model novo: herdar `UUIDPrimaryKeyMixin, TimestampMixin, Base` e importar o módulo no `alembic/env.py`.
@@ -72,8 +79,10 @@ _Última atualização: 2026-09-24 (SPEC-11)_
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
-- Login: conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12). Rotas `login`/`register`/`home` ainda não existem no app (Spec 12).
-- Foto do painel: licença de uso a confirmar; original de 18 MB (`shared/assets/brand/login-panel.svg`) fora do Git, aguardando destino.
+- Login: conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12).
+- Deploy: `vercel.json` com rewrite de todas as rotas para `/index.html` (Spec 12 §5.1), senão o F5 em `/cadastro` dá 404 na Vercel.
+- Trocar a `SessionPreviewView` pela home do `inventory` (Spec 12 §8.5); o import no `router.ts` está marcado como `PROVISÓRIO`.
+- Foto do painel: licença de uso a confirmar; o original de 18 MB saiu de `src` e não vai para o Git.
 - Termos de Uso e Política de Privacidade: publicar e configurar `VITE_TERMS_URL`/`VITE_PRIVACY_URL` (o build de produção falha sem elas) e alinhar com `TERMS_VERSION`.
 - `cpf-cnpj-validator` segue no `package.json` sem uso (pode ser removido).
 - Textos a revisar: "Login Administrativo" (Spec 10 §10.1); estatísticas do painel só com números confirmados.

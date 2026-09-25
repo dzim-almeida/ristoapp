@@ -2,11 +2,13 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho                                                  |
+| Status       | Concluída (2026-09-25) — revisão 1; rewrite da Vercel pendente |
 | Camada       | Frontend (Vue 3 + Vue Router)                             |
 | Dependências | Specs 06 (refresh), 09 (sessão), 10 (login), 11 (cadastro), UI-01 |
 | Bloqueia     | Todas as telas protegidas (`inventory` e seguintes)       |
 | Referência   | RFC — Seção 7.1 (Silent Refresh no F5); checklist do frontend (guardas por `role`) |
+
+> **Revisão 1 (2026-09-25) — implementação:** (1) **`watch` da guarda só reage a `authenticated → anonymous`.** O código da §7 também reagia ao primeiro refresh (`unknown → anonymous`, e `unknown → anonymous → unknown` sem rede). Nesse momento a rota atual ainda é a inicial do Vue Router, sem `matched`, e parece protegida: um F5 em `/cadastro` sem sessão ia para o login, e o aviso de sem conexão não aparecia (casos 09 e 17). (2) O `watch` usa a mesma regra da guarda para a `home`: login **sem** `redirect` (`loginFor`). (3) **"Tentar novamente"** (`App.vue`): `router.replace({ path, query, hash, force: true })`. Sem `force`, navegar para a rota atual é ignorado e a guarda não roda: um retry que termina sem sessão deixaria o usuário numa tela protegida. O aviso continua na tela, com o botão carregando (prop `retrying` do `SessionOfflineNotice`), até o retry decidir o destino; sem isso a tela ficava em branco entre o clique e a resposta. (4) `router.ts` exporta o router como `default`, deixa de descobrir rotas por `import.meta.glob` e mantém `createWebHistory(import.meta.env.BASE_URL)`. (5) As §9.2 e §9.3 já tinham sido implementadas nas Specs 10 e 11. (6) A `SessionPreviewView` mostra o papel em PT-BR (Administrador, Estoquista, Cozinheiro). (7) Testes além da §11: `router.test.ts` (rota desconhecida), `App.test.ts` (carregamento, sem conexão, retry com e sem sessão). (8) O teste de ponta a ponta revelou um bug de validação nos formulários de login e cadastro, corrigido em commit separado (Specs 10 e 11, Revisão 3). (9) O `vercel.json` continua nas pendências do README (§9).
 
 ---
 
@@ -433,25 +435,25 @@ Referências a `/login?email=...` passam a valer como `router.push({ name: 'logi
 
 ## 10. Critérios de aceite
 
-- [ ] F5 numa rota protegida com sessão válida: a tela de carregamento aparece (se passar de 150 ms) e a rota volta a ser exibida, sem passar pelo login.
-- [ ] F5 sem sessão numa rota protegida: vai para o login com `redirect`; após entrar, volta para a rota original.
-- [ ] Acessar `/` sem sessão: vai para o login sem `redirect`.
-- [ ] Acessar `/login` ou `/cadastro` com sessão: vai para `home`.
-- [ ] Acessar `/login?redirect=//site-falso.com` com sessão: vai para `home`.
-- [ ] Rota com `roles: ['admin']` acessada por `cook`: tela "Acesso negado".
-- [ ] Rota sem `meta` exige login.
-- [ ] `roles` de uma rota pai valem para as filhas.
-- [ ] F5 sem internet: aviso de sem conexão; ao voltar a internet, a sessão é restaurada sozinha, sem pedir login.
-- [ ] Refresh falhando durante o uso leva ao login com `redirect` da tela atual.
-- [ ] Logout em uma aba leva as outras abas abertas em rotas protegidas para o login.
-- [ ] Muitas navegações seguidas logo após abrir a página geram **uma** chamada a `/auth/refresh`.
-- [ ] O título da aba muda a cada tela, no formato "Título | RistoApp".
-- [ ] Leitores de tela anunciam o título a cada navegação.
-- [ ] F5 em `/cadastro` na Vercel abre a tela de cadastro (rewrite configurado).
-- [ ] Nenhuma guarda usa `next()`.
-- [ ] A guarda é instalada no `main.ts`, depois do Pinia e antes do `app.use(router)`.
-- [ ] O e-mail vindo do cadastro chega ao login pelo estado do histórico, e não pela URL.
-- [ ] O fluxo cadastro → login → F5 → logout funciona de ponta a ponta com a `SessionPreviewView`.
+- [x] F5 numa rota protegida com sessão válida: a tela de carregamento aparece (se passar de 150 ms) e a rota volta a ser exibida, sem passar pelo login.
+- [x] F5 sem sessão numa rota protegida: vai para o login com `redirect`; após entrar, volta para a rota original.
+- [x] Acessar `/` sem sessão: vai para o login sem `redirect`.
+- [x] Acessar `/login` ou `/cadastro` com sessão: vai para `home`.
+- [x] Acessar `/login?redirect=//site-falso.com` com sessão: vai para `home`.
+- [x] Rota com `roles: ['admin']` acessada por `cook`: tela "Acesso negado".
+- [x] Rota sem `meta` exige login.
+- [x] `roles` de uma rota pai valem para as filhas.
+- [x] F5 sem internet: aviso de sem conexão; ao voltar a internet, a sessão é restaurada sozinha, sem pedir login. (Conferido pelos testes do `App.vue`; não reproduzido no navegador.)
+- [x] Refresh falhando durante o uso leva ao login com `redirect` da tela atual.
+- [x] Logout em uma aba leva as outras abas abertas em rotas protegidas para o login.
+- [x] Muitas navegações seguidas logo após abrir a página geram **uma** chamada a `/auth/refresh`.
+- [x] O título da aba muda a cada tela, no formato "Título | RistoApp".
+- [x] Leitores de tela anunciam o título a cada navegação. (Conferido por teste; o painel do navegador usado no teste estava oculto e não roda `requestAnimationFrame`.)
+- [ ] F5 em `/cadastro` na Vercel abre a tela de cadastro (rewrite configurado). **Pendente:** o `vercel.json` entra com o deploy (README §9).
+- [x] Nenhuma guarda usa `next()`.
+- [x] A guarda é instalada no `main.ts`, depois do Pinia e antes do `app.use(router)`.
+- [x] O e-mail vindo do cadastro chega ao login pelo estado do histórico, e não pela URL.
+- [x] O fluxo cadastro → login → F5 → logout funciona de ponta a ponta com a `SessionPreviewView`.
 
 ## 11. Casos de teste
 

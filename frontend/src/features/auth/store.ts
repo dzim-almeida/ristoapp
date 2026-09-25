@@ -73,6 +73,37 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // --- Bootstrap (Spec 12 §6) ----------------------------------------------------------
+  const bootstrapError = ref<'offline' | null>(null)
+  let bootstrapInFlight: Promise<void> | null = null
+
+  /**
+   * Finds out whether there is a session, once per page load.
+   * Called by the guard before every navigation; only acts while status = 'unknown'.
+   */
+  function bootstrap(): Promise<void> {
+    if (status.value !== 'unknown') return Promise.resolve()
+
+    bootstrapInFlight ??= (async () => {
+      bootstrapError.value = null
+      try {
+        await refresh()
+      } catch (error) {
+        if (toApiError(error).code === 'NETWORK_ERROR') {
+          // The session may still be valid: only the network is down
+          status.value = 'unknown'
+          bootstrapError.value = 'offline'
+        }
+        // Other errors (401 SESSION_INVALID etc.): refresh() already cleared the
+        // session and the status is 'anonymous'.
+      } finally {
+        bootstrapInFlight = null
+      }
+    })()
+
+    return bootstrapInFlight
+  }
+
   // --- Logout -------------------------------------------------------------------------
   const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null
 
@@ -96,12 +127,14 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     company,
     status,
+    bootstrapError,
     isAuthenticated,
     role,
     hasRole,
     setSession,
     clearSession,
     refresh,
+    bootstrap,
     logout,
   }
 })
