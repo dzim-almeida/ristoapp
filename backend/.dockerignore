@@ -1,6 +1,15 @@
+# Environment files hold secrets: they must never be copied into the image
+.env
+.env.*
+!.env.example
+
 .venv
 __pycache__
 *.pyc
+.pytest_cache
 .git
 .gitignore
-.env
+
+# Not needed to run the app
+tests
+logs
