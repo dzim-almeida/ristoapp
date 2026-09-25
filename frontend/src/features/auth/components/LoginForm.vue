@@ -44,7 +44,10 @@ const prefilledEmail = readLoginPrefill(history.state)
 const form = useForm({
   defaultValues: { ...loginFormDefaults, email: prefilledEmail ?? '' },
   // Zod 4 is a Standard Schema: no adapter needed
-  validators: { onBlur: loginFormSchema, onSubmit: loginFormSchema },
+  // onChange keeps every error current. A form-level onBlur would store errors on
+  // all fields at the first blur and keep them after they are fixed, blocking the
+  // submit (canSubmit) until each field is blurred again.
+  validators: { onChange: loginFormSchema, onSubmit: loginFormSchema },
   onSubmit: async ({ value }) => {
     if (props.isPending) return
     alert.value = null
@@ -73,13 +76,13 @@ async function focusField(name: FieldName): Promise<void> {
 }
 
 interface FieldState {
-  state: { meta: { isTouched: boolean; errors: unknown[] } }
+  state: { meta: { isBlurred: boolean; errors: unknown[] } }
 }
 
-/** Client errors show only after the field was touched or a submit was tried. */
+/** Client errors show only after leaving the field or trying to submit: never while typing it the first time. */
 function fieldError(field: FieldState, name: FieldName): string | undefined {
-  const { isTouched, errors } = field.state.meta
-  if (isTouched || submissionAttempts.value > 0) {
+  const { isBlurred, errors } = field.state.meta
+  if (isBlurred || submissionAttempts.value > 0) {
     const first = errors[0] as { message?: string } | string | undefined
     const message = typeof first === 'string' ? first : first?.message
     if (message) return message

@@ -1,5 +1,11 @@
 # Auth — Histórico de alterações
 
+## 2026-09-25 — Correção: validação dos formulários de login e cadastro (SPEC-10 e SPEC-11, Revisão 3)
+**Módulos afetados:** auth (frontend)
+### Corrigido
+- Login e cadastro não enviavam no preenchimento real: o `onBlur` no nível do formulário gravava erros em todos os campos, que ficavam mesmo depois de corrigidos e bloqueavam o envio. Agora `onChange` + `onSubmit`, com o erro exibido depois de sair do campo ou tentar enviar.
+- 4 testes novos simulando o preenchimento real (com `blur`).
+
 ## 2026-09-24 — SPEC-11 Tela de cadastro
 **Módulos afetados:** auth (frontend), components
 ### Adicionado

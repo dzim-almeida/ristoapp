@@ -2,12 +2,14 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-24) — revisão 2                        |
+| Status       | Concluída (2026-09-24) — revisão 3                        |
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Spec 04 (API de cadastro), Spec 09 (sessão), Spec 10 (padrões de formulário), UI-01 (componentes) |
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
 | Referência   | `.agent/docs/auth/figma/Cadastro de Restaurante (Light).svg` |
 
+> **Revisão 3 (2026-09-25) — validação do formulário:** mesma correção da Spec 10, Revisão 3 (`onChange` + `onSubmit`, erro exibido após sair do campo ou tentar enviar). No cadastro, o efeito era mais grave: o checkbox dos termos não chama `handleBlur`, então o erro gravado enquanto ele estava desmarcado nunca saía, e o botão "Concluir cadastro" não enviava mais, mesmo com a caixa marcada.
+>
 > **Revisão 2 (2026-09-24) — implementação:** (1) `RegisterFeedback` ganha o campo `code` (código da API): o formulário mostra o atalho "Fazer login" só em `EMAIL_ALREADY_REGISTERED`, sem depender do texto da mensagem. (2) `PHONE_MASK` vai como opções do `maska` (`{ mask: [...] }`): a diretiva não aceita um array direto. (3) **Medidas do Figma** (1280×1171, comparação numérica): cartão `lg` com padding de 32 px, cabeçalho de seção com o texto alinhado ao topo do ícone e divisória 10 px abaixo (`BaseSectionHeader`, token `divider`), 20 px entre a divisória e o primeiro rótulo, 16 px entre os campos, 44 px entre as seções, nome fantasia e CNPJ em 10:7; o checkbox recebe margens negativas, como no login. Com isso, o topo do cartão, o ícone da seção e o primeiro campo coincidem com o Figma (Δ ≤ 1 px); o desvio restante (até +18 px no botão) vem dos campos de 44 px (UI-01 D1, +3 px por linha) e do quadro de ambiente, 5 px mais alto porque o texto aprovado é outro e usa 14 px. (4) A tela é montada na story `Auth/RegisterView` (a rota vem na Spec 12).
 >
 > **Revisão 1 (2026-09-24) — decisões do usuário na implementação:** (1) **Quadro de ambiente:** texto proposto na §10 aprovado ("Ambiente exclusivo do seu restaurante", selo `ISOLADO`). (2) **Textos transcritos do Figma** e aprovados: placeholders (`Ex: Carlos André Silveira`, `carlos@seurestaurante.com`, `(11) 98765-4321`, `Ex: Bistrô & Trattoria Bella`, `00.000.000/0001-00`) e o rótulo do aceite ("Eu aceito expressamente os Termos de uso e a Política de privacidade do RistoApp."). (3) **Tokens** novos no `style.css`: `strength-weak` (`#EF4444`), `strength-fair` (`#F59E0B`) e `glow` (`#E11D48`, degradê do fundo); o nível forte usa `success`. Além disso: sem `VITE_TERMS_URL`/`VITE_PRIVACY_URL` (desenvolvimento e testes), os nomes dos documentos aparecem como texto, sem link; o build de produção falha sem elas (`vite.config.ts`, previsto na §9). As constantes de máscara e o mapa de campos da API ficam em `constants.ts`.

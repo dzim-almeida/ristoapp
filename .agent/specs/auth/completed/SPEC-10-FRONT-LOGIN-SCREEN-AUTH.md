@@ -2,12 +2,14 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-24) — revisão 2; um critério aguarda conferência manual |
+| Status       | Concluída (2026-09-24) — revisão 3; um critério aguarda conferência manual |
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Spec 05 (API de login), Spec 09 (sessão), UI-01 (componentes) |
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
 | Referência   | `.agent/docs/auth/figma/Login Administrativo (Light).svg` |
 
+> **Revisão 3 (2026-09-25) — validação do formulário (bug encontrado no teste de ponta a ponta da Spec 12, correção aprovada pelo usuário):** com `validators: { onBlur, onSubmit }` no nível do formulário, sair de um campo valida o formulário inteiro e grava erro em **todos** os campos (ex.: "Informe sua senha." enquanto a senha ainda está vazia). O erro não sai quando o campo é corrigido, só quando ele perde o foco de novo, e o TanStack Form bloqueia o envio (`canSubmit`) enquanto houver erro. No fluxo mais comum (e-mail, Tab, senha, Enter), o login não enviava. **Agora:** `validators: { onChange, onSubmit }` (os erros estão sempre atualizados) e a mensagem só aparece depois que o campo perdeu o foco (`isBlurred`) ou houve tentativa de envio. O comportamento visto pelo usuário é o descrito abaixo; muda só o mecanismo. Os testes de componente passaram a simular o preenchimento real (com `blur`), que é o que revelou o problema.
+>
 > **Revisão 2 (2026-09-24) — fidelidade e textos:** (1) **Textos** que a spec não trazia, transcritos do Figma e aprovados pelo usuário: citação, texto de apoio e rodapé de suporte (em `constants.ts`). (2) **Foto:** servida por `<picture>` com `<source media="(min-width: 1024px)">`; o `loading="lazy"` dentro de `display:none` ainda baixava a foto no Chrome (conferido pela Performance API). (3) **Medidas do Figma** (comparação numérica em 1280×1024): subtítulo da página em 16 px, título do cartão em 18 px semibold, subtítulo do cartão em 14 px, rodapé de suporte em 12 px; o checkbox recebe margens negativas para voltar ao espaçamento do Figma sem reduzir a área de toque de 44 px; estrela do selo preenchida. (4) Ajustes nos componentes base aprovados pelo usuário (UI-01, Revisão 5): padding do `BaseCard` md, divisória do cabeçalho em `slate-100`, `BaseBadge` com `size` (`sm`/`md`) e selo neutro sem borda. As diferenças restantes (cartão 6 px mais baixo, checkbox e botão 4 px acima) vêm dos campos de 44 px (UI-01 D1).
 >
 > **Revisão 1 (2026-09-24) — decisões do usuário na implementação:** (1) **Foto do painel:** o usuário forneceu o original (`shared/assets/brand/login-panel.svg`, um SVG de 18 MB com um PNG de 3948×2151 dentro). O `login-panel.webp` foi gerado a partir dele: recorte da faixa central que o Figma mostra no painel (*cover*, 33%–67% da largura), em 1280×2048, WebP qualidade 0,8 (96 KB). O original não é importado pelo código. A licença de uso continua pendente (§7). (2) **"Esqueci minha senha":** nova variável opcional `VITE_PASSWORD_HELP_URL`, com o link completo já com a mensagem pronta. Sem ela, usa o `VITE_SUPPORT_URL`; sem as duas, o link some. (3) **Storybook:** o router do `.storybook/preview.ts` ganha rotas vazias com os nomes `login`, `register` e `home`, para as stories da tela renderizarem os links. Além disso: o preenchimento do e-mail pelo estado do histórico (Spec 12 §9.2, citado no §4.1.1) é implementado nesta spec; as mensagens do `redirectSchema` (nunca exibidas) passam para inglês (`AGENT.md` §7); os campos recebem `name="email"` e `name="password"`, usados para levar o foco ao campo com erro; a interface `BrandStat` fica em `types.ts` (e não no `AuthBrandPanel.vue`), porque o `constants.ts` a usa e não pode importar de um componente (regra de frontend §3).
@@ -256,7 +258,7 @@ const serverErrors = ref<LoginFeedback['fields']>({})
 
 const form = useForm({
   defaultValues: loginFormDefaults,
-  validators: { onBlur: loginFormSchema, onSubmit: loginFormSchema },
+  validators: { onChange: loginFormSchema, onSubmit: loginFormSchema }, // Revisão 3
   onSubmit: async ({ value }) => {
     alert.value = null
     serverErrors.value = {}
@@ -275,7 +277,7 @@ const form = useForm({
 ```
 
 - O TanStack Form aceita o schema zod 4 diretamente (padrão *Standard Schema*), sem adaptador.
-- **Quando os erros aparecem:** a validação roda ao sair de cada campo (`onBlur`) e no envio. A mensagem só é exibida se o campo já foi tocado ou se já houve tentativa de envio. Assim, a tela não abre cheia de erros.
+- **Quando os erros aparecem:** a validação roda a cada mudança e no envio, mas a mensagem só é exibida depois que o campo perdeu o foco ou se já houve tentativa de envio (Revisão 3). Assim, a tela não abre cheia de erros, o erro não aparece enquanto o usuário digita pela primeira vez e some assim que o valor fica válido.
 - **Erros do servidor por campo** (`serverErrors`) somem assim que o usuário edita aquele campo.
 - As props do componente são tipadas só com TypeScript (política do zod, Spec 09).
 

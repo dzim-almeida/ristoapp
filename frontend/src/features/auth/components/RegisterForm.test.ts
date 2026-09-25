@@ -140,6 +140,52 @@ describe('RegisterForm', () => {
     })
   })
 
+  it('submits after real filling: each field blurred, terms checked last', async () => {
+    // Leaving each field validates the whole form while the terms are still unchecked
+    const submit = vi.fn<Submit>().mockResolvedValue(null)
+    const wrapper = mountForm(submit)
+    for (const [name, value] of [
+      ['name', 'Carlos André Silveira'],
+      ['email', 'carlos@seurestaurante.com'],
+      ['phone', '11987654321'],
+      ['password', 'uma-senha-longa'],
+      ['tradeName', 'Bistrô & Trattoria Bella'],
+      ['cnpj', '12ABC34501DE35'],
+    ] as const) {
+      await input(wrapper, name).setValue(value)
+      await input(wrapper, name).trigger('blur')
+      await flushPromises()
+    }
+
+    await wrapper.get('input[type="checkbox"]').setValue(true)
+    expect(errorTexts(wrapper)).toEqual([])
+    await submitForm(wrapper)
+
+    expect(submit).toHaveBeenCalledOnce()
+  })
+
+  it('submits with Enter right after typing the CNPJ (no blur on it)', async () => {
+    const submit = vi.fn<Submit>().mockResolvedValue(null)
+    const wrapper = mountForm(submit)
+    await wrapper.get('input[type="checkbox"]').setValue(true)
+    for (const [name, value] of [
+      ['name', 'Carlos André Silveira'],
+      ['email', 'carlos@seurestaurante.com'],
+      ['phone', '11987654321'],
+      ['password', 'uma-senha-longa'],
+      ['tradeName', 'Bistrô & Trattoria Bella'],
+    ] as const) {
+      await input(wrapper, name).setValue(value)
+      await input(wrapper, name).trigger('blur')
+      await flushPromises()
+    }
+
+    await input(wrapper, 'cnpj').setValue('12ABC34501DE35')
+    await submitForm(wrapper)
+
+    expect(submit).toHaveBeenCalledOnce()
+  })
+
   it('offers "Fazer login" with the e-mail in the history state on a duplicated e-mail', async () => {
     // case 44
     const submit = vi.fn<Submit>().mockResolvedValue({

@@ -53,6 +53,38 @@ const errorTexts = (wrapper: ReturnType<typeof mountForm>) =>
   wrapper.findAll('[data-part="error"]').map((error) => error.text())
 
 describe('LoginForm', () => {
+  it('shows no error while the e-mail is typed for the first time, only after leaving it', async () => {
+    const wrapper = mountForm()
+
+    await emailInput(wrapper).setValue('carlos')
+    await flushPromises()
+    expect(errorTexts(wrapper)).toEqual([])
+
+    await emailInput(wrapper).trigger('blur')
+    await flushPromises()
+    expect(errorTexts(wrapper)).toEqual(['Informe um e-mail válido.'])
+
+    // Once shown, it follows the typing and disappears as soon as the value is fixed
+    await emailInput(wrapper).setValue('carlos@restaurante.com')
+    await flushPromises()
+    expect(errorTexts(wrapper)).toEqual([])
+  })
+
+  it('submits with Enter right after typing the password (no blur on it)', async () => {
+    // Real typing: leaving the e-mail validates the whole form while the password is empty
+    const submit = vi.fn<Submit>().mockResolvedValue(null)
+    const wrapper = mountForm(submit)
+    await emailInput(wrapper).setValue('carlos@restaurante.com')
+    await emailInput(wrapper).trigger('blur')
+    await flushPromises()
+
+    await passwordInput(wrapper).setValue('uma-senha')
+    expect(errorTexts(wrapper)).toEqual([])
+    await submitForm(wrapper)
+
+    expect(submit).toHaveBeenCalledOnce()
+  })
+
   it('shows the errors, does not submit and focuses the first field when empty', async () => {
     // case 25
     const submit = vi.fn()
