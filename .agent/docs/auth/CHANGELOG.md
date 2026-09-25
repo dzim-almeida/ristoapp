@@ -1,5 +1,21 @@
 # Auth — Histórico de alterações
 
+## 2026-09-24 — SPEC-09 Base do frontend
+**Módulos afetados:** auth (frontend)
+### Adicionado
+- `shared/api/`: `client.ts`, `session.ts`, `errors.ts`, `envelope.ts`, `query-client.ts`.
+- `features/auth/`: `schemas/session.schema.ts`, `types.ts`, `service.ts`, `store.ts`; `src/env.d.ts`.
+- Vitest, @vue/test-utils, jsdom, axios-mock-adapter; script `test`; bloco `test` no `vite.config.ts`.
+- 61 testes (casos 01–44, mais envelope, rejeição de 409/422/5xx e `skipAuthRefresh` em todo o `authService`).
+### Alterado
+- `main.ts`: composição com a ponte de sessão.
+### Removido
+- Marcadores `shared/api.ts` e `features/auth/schemas.ts`.
+### Corrigido
+- `index.html` apontava para `/src/app/main.ts` (build e dev server quebrados desde a estrutura inicial).
+### Decisões
+- `envelope.ts` próprio e bloco `test` no `vite.config.ts` (usuário). `installAuthGuard` fica para a Spec 12.
+
 ## 2026-09-24 — Contrato público `public.py`
 **Módulos afetados:** auth (regra de backend)
 ### Adicionado

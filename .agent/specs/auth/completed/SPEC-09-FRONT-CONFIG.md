@@ -2,7 +2,7 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho (revisão 3 — envelope de respostas)              |
+| Status       | Concluída (2026-09-24) — revisão 4                        |
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Specs 04 a 08 (contratos da API)                          |
 | Bloqueia     | Specs 10, 11, 12                                          |
@@ -10,7 +10,9 @@
 
 > **Revisão 2:** respostas da API e corpos de erro passam a ser validados com zod antes de entrar no estado da aplicação. Os tipos de resposta são derivados dos schemas (`z.infer`). Criada a camada `features/auth/schemas/`. Nova seção 4 com a política de uso do zod no frontend.
 
-> **Revisão 3 (2026-09-24) — envelope de respostas ([Spec CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** toda resposta da API passa a vir em envelope. Ajustes nesta spec: (1) §6.2: o `appErrorBodySchema` passa a validar `{ success: false, error: { code, message, field: string | null, details: { field: string | null, message }[] } }`, e `readErrorCode` lê `error.code`; (2) o `validationErrorBodySchema` (formato `loc`/`msg` do FastAPI) **sai**: o `422` chega no mesmo envelope, com `code = VALIDATION_ERROR`, e o `toApiError` monta `fields` a partir de `error.details` (o backend já remove o prefixo `"Value error, "`, então o `replace` também sai); (3) §7.1/§7.3: as respostas de sucesso são validadas com um helper `successEnvelope(schema)` em `shared/api/` (`z.object({ success: z.literal(true), data: schema })`), e o service devolve só o `data`. As listas paginadas usam `paginatedEnvelope(schema)` (com `meta`). Os casos de teste 12 e 14 passam a usar `error.code` no lugar de `detail.code`.
+> **Revisão 3 (2026-09-24) — envelope de respostas ([Spec CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** toda resposta da API passa a vir em envelope. Ajustes nesta spec: (1) §6.2: o `appErrorBodySchema` passa a validar `{ success: false, error: { code, message, field: string | null, details: { field: string | null, message }[] } }`, e `readErrorCode` lê `error.code`; (2) o `validationErrorBodySchema` (formato `loc`/`msg` do FastAPI) **sai**: o `422` chega no mesmo envelope, com `code = VALIDATION_ERROR`, e o `toApiError` monta `fields` a partir de `error.details` (o backend já remove o prefixo `"Value error, "`, então o `replace` também sai); (3) §7.1/§7.3: as respostas de sucesso são validadas com um helper `successEnvelope(schema)` em `shared/api/` (`z.object({ success: z.literal(true), data: schema })`), e o service devolve só o `data`. As listas paginadas usam `paginatedEnvelope(schema)` (com `meta`). Os casos de teste 12 e 14 passam a usar `error.code` no lugar de `detail.code`.
+
+> **Revisão 4 (2026-09-24) — implementação (decisões do usuário):** (1) `successEnvelope` e `paginatedEnvelope` ficam em `shared/api/envelope.ts` (arquivo novo, com teste); (2) o `vite.config.ts` ganha o bloco `test: { environment: 'jsdom' }`; (3) mensagens internas passam para inglês (`AGENT.md` §7): o erro do `getSessionHandlers()` e o log de resposta fora do contrato. As mensagens do `ApiError` exibidas na tela continuam em PT-BR; (4) o `installAuthGuard` do §8 fica para a Spec 12, e o `router.ts` mantém o export nomeado atual até lá. No `422`, `fields` recebe o primeiro erro de cada campo de `error.details`; em qualquer outro erro, `field` + `message` do envelope. (5) O `ApiError` declara os campos explicitamente, em vez de *parameter properties* no construtor: o `tsconfig` usa `erasableSyntaxOnly`. (6) O `frontend/index.html` apontava para `/src/app/main.ts`, que não existe desde a estrutura inicial; corrigido para `/src/main.ts`, com aprovação do usuário, para o build e o `npm run dev` voltarem a funcionar.
 
 ---
 
@@ -667,23 +669,23 @@ E o script `"test": "vitest"` no `package.json`.
 
 ## 10. Critérios de aceite
 
-- [ ] Toda requisição do `http` sai com `withCredentials` e, havendo sessão, com `Authorization: Bearer <token>`.
-- [ ] Um `401 ACCESS_TOKEN_INVALID` dispara refresh e repete a requisição original com o token novo.
-- [ ] Várias requisições com `401` ao mesmo tempo geram **uma única** chamada a `/auth/refresh`.
-- [ ] `401 INVALID_CREDENTIALS`, `401` com corpo fora do contrato, `403`, `409`, `422` e `5xx` **não** disparam refresh.
-- [ ] Requisições com `skipAuthRefresh` não disparam refresh.
-- [ ] Uma requisição repetida que volta a receber `401` não gera novo refresh (sem loop).
-- [ ] Refresh que falha limpa a sessão, chama `onSessionExpired` e rejeita todas as requisições que aguardavam.
-- [ ] `409 REFRESH_RACE` no refresh é repetido uma vez; um segundo `409` encerra a sessão.
-- [ ] Toda resposta de `login`, `register` e `refresh` passa por `authResponseSchema.parse` antes de chegar à store.
-- [ ] Resposta de sucesso fora do contrato vira `ApiError` com `code = INVALID_RESPONSE` e **não** altera a store.
-- [ ] Corpos de erro são lidos só via schemas, em `errors.ts`.
-- [ ] `toApiError` converte `AppError`, erros `422` do FastAPI, `ZodError`, erros de rede e respostas inesperadas.
-- [ ] Os tipos `Role`, `AuthUser`, `AuthCompany` e `AuthResponse` são derivados dos schemas (`z.infer`), sem `interface` duplicada.
-- [ ] Nenhum dado de sessão é gravado em `localStorage`, `sessionStorage` ou cookie acessível por JavaScript.
-- [ ] `clearSession()` zera a store e limpa o cache do vue-query.
-- [ ] Logout em uma aba limpa a sessão das outras abas abertas; mensagens desconhecidas no canal são ignoradas.
-- [ ] Nenhum arquivo em `shared/` importa de `features/`.
+- [x] Toda requisição do `http` sai com `withCredentials` e, havendo sessão, com `Authorization: Bearer <token>`.
+- [x] Um `401 ACCESS_TOKEN_INVALID` dispara refresh e repete a requisição original com o token novo.
+- [x] Várias requisições com `401` ao mesmo tempo geram **uma única** chamada a `/auth/refresh`.
+- [x] `401 INVALID_CREDENTIALS`, `401` com corpo fora do contrato, `403`, `409`, `422` e `5xx` **não** disparam refresh.
+- [x] Requisições com `skipAuthRefresh` não disparam refresh.
+- [x] Uma requisição repetida que volta a receber `401` não gera novo refresh (sem loop).
+- [x] Refresh que falha limpa a sessão, chama `onSessionExpired` e rejeita todas as requisições que aguardavam.
+- [x] `409 REFRESH_RACE` no refresh é repetido uma vez; um segundo `409` encerra a sessão.
+- [x] Toda resposta de `login`, `register` e `refresh` passa por `authResponseSchema.parse` antes de chegar à store.
+- [x] Resposta de sucesso fora do contrato vira `ApiError` com `code = INVALID_RESPONSE` e **não** altera a store.
+- [x] Corpos de erro são lidos só via schemas, em `errors.ts`.
+- [x] `toApiError` converte `AppError`, erros `422` do FastAPI, `ZodError`, erros de rede e respostas inesperadas.
+- [x] Os tipos `Role`, `AuthUser`, `AuthCompany` e `AuthResponse` são derivados dos schemas (`z.infer`), sem `interface` duplicada.
+- [x] Nenhum dado de sessão é gravado em `localStorage`, `sessionStorage` ou cookie acessível por JavaScript.
+- [x] `clearSession()` zera a store e limpa o cache do vue-query.
+- [x] Logout em uma aba limpa a sessão das outras abas abertas; mensagens desconhecidas no canal são ignoradas.
+- [x] Nenhum arquivo em `shared/` importa de `features/`.
 
 ## 11. Casos de teste
 

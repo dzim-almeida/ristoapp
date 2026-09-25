@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
@@ -11,5 +12,8 @@ export default defineConfig({
   ],
   resolve: {
     alias: { '@': resolve(import.meta.dirname, 'src') },
+  },
+  test: {
+    environment: 'jsdom',
   },
 })

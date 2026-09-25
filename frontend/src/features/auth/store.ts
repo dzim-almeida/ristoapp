@@ -1,0 +1,107 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import { z } from 'zod'
+
+import { toApiError } from '@/shared/api/errors'
+import { queryClient } from '@/shared/api/query-client'
+
+import { authService } from './service'
+import type { AuthCompany, AuthResponse, AuthUser, Role, SessionStatus } from './types'
+
+const CHANNEL_NAME = 'ristoapp-auth'
+const REFRESH_LOCK = 'ristoapp-refresh'
+const RACE_RETRY_DELAY_MS = 400
+
+/** Messages from other tabs come from outside this tab: validated like any input. */
+const channelMessageSchema = z.object({ type: z.literal('logout') })
+
+export const useAuthStore = defineStore('auth', () => {
+  // --- State (memory only: never localStorage/sessionStorage, see Spec 09 F1) -----
+  const accessToken = ref<string | null>(null)
+  const user = ref<AuthUser | null>(null)
+  const company = ref<AuthCompany | null>(null)
+  // 'unknown' until the first refresh answers (after F5 the app does not know yet)
+  const status = ref<SessionStatus>('unknown')
+
+  // --- Derived ------------------------------------------------------------------------
+  const isAuthenticated = computed(() => status.value === 'authenticated')
+  const role = computed<Role | null>(() => company.value?.role ?? null)
+  const hasRole = (...roles: Role[]) => role.value !== null && roles.includes(role.value)
+
+  // --- State changes ----------------------------------------------------------------
+  /** Receives only data already validated by authService. */
+  function setSession(response: AuthResponse): void {
+    accessToken.value = response.access_token
+    user.value = response.user
+    company.value = response.company
+    status.value = 'authenticated'
+  }
+
+  function clearSession(): void {
+    accessToken.value = null
+    user.value = null
+    company.value = null
+    status.value = 'anonymous'
+    // Cached data of the previous restaurant must not survive the session
+    queryClient.clear()
+  }
+
+  // --- Refresh ------------------------------------------------------------------------
+  async function requestRefresh(): Promise<AuthResponse> {
+    try {
+      return await authService.refresh()
+    } catch (error) {
+      if (toApiError(error).code !== 'REFRESH_RACE') throw error
+      // Another tab has just rotated the cookie: retry once, with jitter
+      await new Promise((resolve) => setTimeout(resolve, RACE_RETRY_DELAY_MS + Math.random() * 200))
+      return authService.refresh()
+    }
+  }
+
+  async function refresh(): Promise<string> {
+    const run = async () => {
+      const response = await requestRefresh()
+      setSession(response)
+      return response.access_token
+    }
+    try {
+      // Web Locks serialize the refresh across tabs, when available
+      return navigator.locks ? await navigator.locks.request(REFRESH_LOCK, run) : await run()
+    } catch (error) {
+      clearSession()
+      throw error
+    }
+  }
+
+  // --- Logout -------------------------------------------------------------------------
+  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null
+
+  async function logout(): Promise<void> {
+    try {
+      await authService.logout()
+    } catch {
+      // Local state is cleared even if the server fails (Spec 07 §5.4)
+    } finally {
+      clearSession()
+      channel?.postMessage({ type: 'logout' })
+    }
+  }
+
+  channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
+    if (channelMessageSchema.safeParse(event.data).success) clearSession()
+  })
+
+  return {
+    accessToken,
+    user,
+    company,
+    status,
+    isAuthenticated,
+    role,
+    hasRole,
+    setSession,
+    clearSession,
+    refresh,
+    logout,
+  }
+})

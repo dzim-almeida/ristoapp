@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-24 (SPEC-08)_
+_Última atualização: 2026-09-24 (SPEC-09)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -25,9 +25,15 @@ _Última atualização: 2026-09-24 (SPEC-08)_
 | Backend | Contrato público `public.py` e teste de arquitetura (`core` não importa `modules`; módulos só se importam pelo `public.py`) | decisão do usuário |
 | Backend | `TenantMixin` e `AuditMixin` (FK `RESTRICT`, índice em `company_id`) para tabelas de negócio | 08 |
 | Backend | `Cache-Control: no-store` em `/api/v1/auth/*` (middleware) e em todo `500` | 04 (antecipa 08 §6) |
+| Frontend | `shared/api/`: cliente Axios (`withCredentials`, Bearer, refresh transparente com uma única promessa compartilhada), ponte de sessão, `ApiError`/`toApiError`, `successEnvelope`/`paginatedEnvelope`, `queryClient` (retry só em rede e 5xx) | 09 |
+| Frontend | `features/auth`: schemas zod das respostas, tipos derivados, `authService`, `useAuthStore` (sessão só em memória, lock entre abas, repetição no `REFRESH_RACE`, logout avisado às outras abas) | 09 |
+| Frontend | Vitest + @vue/test-utils + jsdom + axios-mock-adapter (`npm run test`) | 09 |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
 ## Arquivos principais
+- `frontend/src/shared/api/`: `client.ts`, `session.ts`, `errors.ts`, `envelope.ts`, `query-client.ts`
+- `frontend/src/features/auth/`: `schemas/session.schema.ts`, `types.ts`, `service.ts`, `store.ts`
+- `frontend/src/main.ts`: composição e ponte de sessão
 - `backend/src/core/config.py`: `Settings` e `get_settings()`
 - `backend/src/core/database/session.py`: `engine`, `AsyncSessionLocal`, `get_db`
 - `backend/src/core/health.py`: `GET /health`
@@ -47,6 +53,8 @@ _Última atualização: 2026-09-24 (SPEC-08)_
 - `backend/tests/conftest.py`: variáveis de teste, modos de banco e fixtures compartilhadas
 
 ## Como usar / integrar
+- **Frontend, chamar a API:** um `service.ts` por feature usa `http` de `@/shared/api/client` com `http.post<unknown>` e valida com `successEnvelope(schema).parse(data).data`. Erro na tela: `toApiError(error)` → `code`, `message`, `fields`.
+- **Frontend, sessão:** `useAuthStore()` (`user`, `company`, `role`, `hasRole`, `isAuthenticated`, `logout`). A store não navega: isso é da Spec 12.
 - Configuração: sempre `get_settings()`; nunca `os.environ`.
 - Banco numa rota: `db: AsyncSession = Depends(get_db)`.
 - Model novo: herdar `UUIDPrimaryKeyMixin, TimestampMixin, Base` e importar o módulo no `alembic/env.py`.

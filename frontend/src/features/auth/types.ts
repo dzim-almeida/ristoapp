@@ -1,0 +1,31 @@
+import type { z } from 'zod'
+
+import type {
+  authCompanySchema,
+  authResponseSchema,
+  authUserSchema,
+  roleSchema,
+} from './schemas/session.schema'
+
+export type Role = z.infer<typeof roleSchema>
+export type AuthUser = z.infer<typeof authUserSchema>
+export type AuthCompany = z.infer<typeof authCompanySchema>
+export type AuthResponse = z.infer<typeof authResponseSchema>
+
+export interface LoginPayload {
+  email: string
+  password: string
+  remember_me: boolean
+}
+
+export interface RegisterPayload {
+  name: string
+  email: string
+  phone: string
+  password: string
+  trade_name: string
+  cnpj: string
+  accept_terms: true
+}
+
+export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous'
