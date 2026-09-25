@@ -80,10 +80,10 @@ _Última atualização: 2026-09-25 (SPEC-12)_
 
 ## Pendências conhecidas
 - Login: conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12).
-- Deploy: `vercel.json` com rewrite de todas as rotas para `/index.html` (Spec 12 §5.1), senão o F5 em `/cadastro` dá 404 na Vercel.
+- Deploy: `frontend/vercel.json` criado (proxy `/api/*` para o Render e rewrite das rotas para `/index.html`). **Trocar `https://backend.invalid` pela URL do backend no Render** antes do deploy; o endereço reservado garante que nada vá para um servidor alheio enquanto isso.
 - Trocar a `SessionPreviewView` pela home do `inventory` (Spec 12 §8.5); o import no `router.ts` está marcado como `PROVISÓRIO`.
 - Foto do painel: licença de uso a confirmar; o original de 18 MB saiu de `src` e não vai para o Git.
-- Termos de Uso e Política de Privacidade: publicar e configurar `VITE_TERMS_URL`/`VITE_PRIVACY_URL` (o build de produção falha sem elas) e alinhar com `TERMS_VERSION`.
+- Termos de Uso e Política de Privacidade: publicar e configurar `VITE_TERMS_URL`/`VITE_PRIVACY_URL` (o build de produção falha sem elas) e alinhar com `TERMS_VERSION`. Até lá, deploys **só de teste** usam as páginas provisórias `frontend/public/{termos,privacidade}.html` ("em elaboração"); não abrir para clientes com elas.
 - `cpf-cnpj-validator` segue no `package.json` sem uso (pode ser removido).
 - Textos a revisar: "Login Administrativo" (Spec 10 §10.1); estatísticas do painel só com números confirmados.
 - Mudança de papel ou desativação vale no próximo refresh (até 15–30 min): o contexto não consulta o banco (08 §4.1).
@@ -93,4 +93,4 @@ _Última atualização: 2026-09-25 (SPEC-12)_
 - E-mails em domínios de uso especial (`.local`, `.test`, `localhost`) são recusados pelo `NormalizedEmail`. Use domínios comuns em testes e exemplos.
 - Rate limiting de login e cadastro (03 §9): spec futura.
 - O `backend/.env` de cada desenvolvedor precisa de `DATABASE_URL`, `SECRET_KEY` e `CORS_ORIGINS` (ver `.env.example`). O `DATABASE_URL_DEVELOP*` antigo não é mais lido.
-- Modelo de domínio em produção (01 §7): decisão pendente antes do deploy.
+- Modelo de domínio em produção (01 §7): **opção C** escolhida pelo usuário em 2026-09-25 (proxy na Vercel; `VITE_API_BASE_URL` indefinida, `REFRESH_COOKIE_SAMESITE=lax`, `REFRESH_COOKIE_SECURE=true`, `CORS_ORIGINS` com o domínio da Vercel). Migrar para a B quando houver domínio próprio. Valores comentados nos `.env.example`.

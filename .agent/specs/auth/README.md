@@ -328,7 +328,7 @@ Regras que valem para o sistema inteiro, não só para a autenticação.
 
 | Pendência | Responsável | Spec |
 |-----------|-------------|------|
-| Escolher o modelo de domínio em produção (A, B ou C) | Técnico | 01 §7 |
+| ~~Escolher o modelo de domínio em produção (A, B ou C)~~ Opção C escolhida (2026-09-25) | Técnico | 01 §7 |
 | Publicar Termos de Uso e Política de Privacidade e alinhar com `TERMS_VERSION` | Jurídico / produto | 11 §9 · 04 §6.1 |
 | Aprovar o novo texto do quadro "Ambiente exclusivo" | Produto | 11 §10 |
 | Confirmar (ou manter ocultas) as estatísticas do painel de login | Negócio | 10 §7 |
@@ -336,7 +336,7 @@ Regras que valem para o sistema inteiro, não só para a autenticação.
 | Definir o canal de suporte (`VITE_SUPPORT_URL`) | Operação | 10 §9 |
 | Revisar o título "Login Administrativo" | Produto | 10 §10.1 |
 | Validar a matriz de permissões com quem opera o restaurante | Negócio | 08 §7 |
-| Configurar o rewrite do `vercel.json` | Técnico | 12 §5.1 |
+| Trocar `backend.invalid` pela URL do Render no `frontend/vercel.json` (rewrites já criados) | Técnico | 12 §5.1 · 01 §7 |
 | Trocar a `SessionPreviewView` pela home do `inventory` | Técnico | 12 §8.5 |
 
 ### Fora do MVP (registrado para depois)
