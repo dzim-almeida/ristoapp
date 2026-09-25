@@ -2,12 +2,16 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Rascunho (revisão 2 — fontes e logotipo)                  |
+| Status       | Concluída (2026-09-24) — revisão 4                        |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec 09 (ferramentas de teste)                            |
 | Bloqueia     | Specs 10 (login), 11 (cadastro), 12 (inicialização) e todas as telas futuras |
 | Referência   | `.agent/docs/auth/figma/` — "Login Administrativo (Light)" e "Cadastro de Restaurante (Light)" |
 
+> **Revisão 4 (2026-09-24) — implementação:** (1) **Cores (decisão do usuário):** o projeto usa **Tailwind 4**, cuja paleta foi redefinida em OKLCH (`red-600` virou `#E7000B`). Os tokens `--rs-*` da §7 passam a receber o **hex exato do Figma** (paleta do Tailwind 3: `#DC2626`, `#64748B`...) em vez de `var(--color-*)`. (2) **Tokens a mais**, pela regra do critério de aceite (cor usada em mais de um componente vira token): `focus-border` e `focus-ring` (foco de todos os interativos), `border-control` (borda do checkbox, D6), `danger-border`/`danger-text`/`danger-ring` e `success-soft`/`success-border`/`success-text` (BaseBadge e BaseAlert), `inverse-*` (selo sobre o painel escuro) e `text-caption` (13 px do `BaseLink` `sm`, fora da escala padrão). (3) **BaseButton carregando:** o spinner ocupa o lugar do `leadingIcon`; sem ele, o do `trailingIcon`; sem ícones, fica sobreposto ao conteúdo invisível. Assim a largura nunca muda (conferido no navegador). (4) **BaseLink:** props com default desestruturado (`withDefaults` desfazia a união discriminada `to`/`href`, e passar os dois deixava de ser erro de tipo; conferido com `vue-tsc`). (5) **Selo `brand`:** texto em `primary-hover`, porque `#DC2626` sobre `#FFF1F2` fica abaixo de 4,5:1 em 12 px (ver D13). (6) As histórias de composição ficam em `shared/components/Compositions.stories.ts`. (7) Caso 18: o jsdom não simula o espaço num checkbox nativo; o teste confere o checkbox nativo e focável, e o espaço foi verificado no navegador (Storybook). (8) `index.test.ts` garante que os 13 componentes têm um único elemento raiz (as classes de posicionamento chegam a ele). O marcador `shared/components/Component.vue` não existia.
+>
+> **Revisão 3 (2026-09-24) — decisões do usuário na ativação:** (1) **Logotipo:** o repositório já tinha o logotipo **vetorial** (166×40, sem fundo e sem PNG embutido) em `shared/assets/brand/RistoApp-Logo-Light.svg` e `RistoApp-Logo-Dark.svg`. Eles foram renomeados para os nomes desta spec (`logo.svg` e `logo-on-dark.svg`, este com "App" em branco), e os problemas L1–L4 da §10.13 ficam resolvidos: não há cópia provisória. (2) **Storybook:** o projeto não tinha configuração; entram `.storybook/main.ts`, `.storybook/preview.ts` e o script `storybook` no `package.json`.
+>
 > **Revisão 2:** fontes definidas pelo time (Plus Jakarta Sans nos títulos, Inter nos textos, Playfair Display na citação do login). Logotipo oficial recebido e analisado (seção 10.13), com versões provisórias para uso até a exportação vetorial.
 >
 > **Numeração:** esta spec abre a série **UI**, separada da série de autenticação. Os componentes servem o sistema inteiro, não só o login. Futuros componentes (Select, Modal, Toast, Tabela) entram como UI-02, UI-03 etc. As specs de autenticação mantêm a numeração atual.
@@ -285,6 +289,7 @@ Encontradas comparando as duas telas e medindo contraste. A spec já adota uma d
 | D10 | Dois vermelhos | Logotipo `#D40505`; interface `#DC2626` | Mantidos separados: `brand` só no logotipo, `primary` na interface |
 | D11 | Raio do cartão | Login: 16 px. Cadastro: 24 px | Mantidos os dois, como tamanhos `md` e `lg` do `BaseCard` |
 | D12 | Fonte do CNPJ | O placeholder do CNPJ usa fonte monoespaçada | `font-mono` do sistema (sem fonte nova), aplicada pela tela de cadastro via prop do `BaseInput` |
+| D13 | Contraste do selo `brand` (não usado no Figma) | `#DC2626` sobre `#FFF1F2`: abaixo de 4,5:1 em 12 px (axe) | Texto em `primary-hover` (`#B91C1C`) |
 
 ---
 
@@ -619,23 +624,23 @@ Entregues junto com esta revisão, para as Specs 10 e 11 não ficarem bloqueadas
 
 ## 12. Critérios de aceite
 
-- [ ] `style.css` contém os tokens da seção 7, e os componentes usam os tokens semânticos. As únicas cores cruas permitidas são as citadas nominalmente na seção 10 (foco `slate-400`, tons do `BaseAlert`, selo `inverse`); ao implementar, cada uma vira token no `style.css` se for usada em mais de um componente.
-- [ ] Fontes carregadas do próprio domínio (nenhuma requisição a `fonts.googleapis.com`).
-- [ ] Títulos (`h1` a `h4`) em Plus Jakarta Sans; demais textos em Inter; Playfair Display só na citação do login.
-- [ ] Logotipo usado a partir de `shared/assets/brand/`, nunca da pasta `.agent/`.
-- [ ] Os 13 componentes existem em `shared/components/`, exportados por `index.ts`.
-- [ ] Cada componente tem story com todos os estados e teste unitário.
-- [ ] `@storybook/addon-a11y` sem violações nas stories (exceto D5, se o design mantiver o placeholder atual).
-- [ ] `BaseButton` tem `type="button"` por padrão e não muda de largura ao entrar em carregamento.
-- [ ] `BaseField` liga rótulo, dica e erro ao campo (`for`, `aria-describedby`, `aria-invalid`) sem configuração na tela.
-- [ ] `BaseInput` repassa `autocomplete`, `inputmode`, `name` e `placeholder` ao `<input>`.
-- [ ] `BaseInput` aplica a máscara no `<input>` quando recebe `mask`.
-- [ ] Texto digitado nos campos em 16 px.
-- [ ] `BaseCheckbox` usa `<input type="checkbox">` nativo e tem área clicável de 44 px de altura.
-- [ ] `BaseLink` externo abre em nova aba com `rel="noopener noreferrer"`.
-- [ ] Todos os elementos interativos têm foco visível só com teclado.
-- [ ] Nenhum arquivo em `shared/components/` importa de `features/`.
-- [ ] O marcador `shared/components/Component.vue` foi removido.
+- [x] `style.css` contém os tokens da seção 7, e os componentes usam os tokens semânticos. As únicas cores cruas permitidas são as citadas nominalmente na seção 10 (foco `slate-400`, tons do `BaseAlert`, selo `inverse`); ao implementar, cada uma vira token no `style.css` se for usada em mais de um componente.
+- [x] Fontes carregadas do próprio domínio (nenhuma requisição a `fonts.googleapis.com`).
+- [x] Títulos (`h1` a `h4`) em Plus Jakarta Sans; demais textos em Inter; Playfair Display só na citação do login.
+- [x] Logotipo usado a partir de `shared/assets/brand/`, nunca da pasta `.agent/`.
+- [x] Os 13 componentes existem em `shared/components/`, exportados por `index.ts`.
+- [x] Cada componente tem story com todos os estados e teste unitário.
+- [x] `@storybook/addon-a11y` sem violações nas stories (exceto D5, se o design mantiver o placeholder atual).
+- [x] `BaseButton` tem `type="button"` por padrão e não muda de largura ao entrar em carregamento.
+- [x] `BaseField` liga rótulo, dica e erro ao campo (`for`, `aria-describedby`, `aria-invalid`) sem configuração na tela.
+- [x] `BaseInput` repassa `autocomplete`, `inputmode`, `name` e `placeholder` ao `<input>`.
+- [x] `BaseInput` aplica a máscara no `<input>` quando recebe `mask`.
+- [x] Texto digitado nos campos em 16 px.
+- [x] `BaseCheckbox` usa `<input type="checkbox">` nativo e tem área clicável de 44 px de altura.
+- [x] `BaseLink` externo abre em nova aba com `rel="noopener noreferrer"`.
+- [x] Todos os elementos interativos têm foco visível só com teclado.
+- [x] Nenhum arquivo em `shared/components/` importa de `features/`.
+- [x] O marcador `shared/components/Component.vue` foi removido.
 
 ## 13. Casos de teste
 

@@ -1,0 +1,90 @@
+import { mount } from '@vue/test-utils'
+import { Mail } from '@lucide/vue'
+import { describe, expect, it } from 'vitest'
+import { nextTick, ref } from 'vue'
+
+import BaseInput from './BaseInput.vue'
+
+describe('BaseInput', () => {
+  it('works with v-model in both directions', async () => {
+    // case 10
+    const value = ref('inicial')
+    const wrapper = mount({
+      components: { BaseInput },
+      setup: () => ({ value }),
+      template: '<BaseInput v-model="value" />',
+    })
+
+    await wrapper.get('input').setValue('digitado')
+    expect(value.value).toBe('digitado')
+
+    value.value = 'externo'
+    await nextTick()
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('externo')
+  })
+
+  it('forwards native attributes to the input, not to the wrapper', () => {
+    // case 11
+    const wrapper = mount(BaseInput, {
+      attrs: {
+        autocomplete: 'email',
+        inputmode: 'email',
+        name: 'email',
+        placeholder: 'nome@exemplo.com',
+      },
+    })
+
+    expect(wrapper.get('input').attributes()).toMatchObject({
+      autocomplete: 'email',
+      inputmode: 'email',
+      name: 'email',
+      placeholder: 'nome@exemplo.com',
+    })
+    expect(wrapper.element.getAttribute('autocomplete')).toBeNull()
+  })
+
+  it('applies the mask to the input', async () => {
+    // case 12
+    const value = ref('')
+    const wrapper = mount({
+      components: { BaseInput },
+      setup: () => ({ value }),
+      template: '<BaseInput v-model="value" mask="(##) #####-####" />',
+    })
+
+    await wrapper.get('input').setValue('11987654321')
+
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('(11) 98765-4321')
+    expect(value.value).toBe('(11) 98765-4321')
+  })
+
+  it('works outside a BaseField', () => {
+    // case 13
+    const wrapper = mount(BaseInput, { props: { invalid: true } })
+
+    expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get('input').attributes('id')).toBeUndefined()
+  })
+
+  it('types text in 16 px and hides the decorative icon', () => {
+    const wrapper = mount(BaseInput, { props: { leadingIcon: Mail } })
+
+    expect(wrapper.get('input').classes()).toContain('text-base')
+    expect(wrapper.get('svg').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('uses a monospace font on demand', () => {
+    const wrapper = mount(BaseInput, { props: { monospace: true } })
+
+    expect(wrapper.get('input').classes()).toContain('font-mono')
+  })
+
+  it('passes native type, disabled and readonly', () => {
+    const wrapper = mount(BaseInput, { props: { type: 'email', disabled: true, readonly: true } })
+
+    const input = wrapper.get('input')
+    expect(input.attributes('type')).toBe('email')
+    expect(input.attributes()).toHaveProperty('disabled')
+    expect(input.attributes()).toHaveProperty('readonly')
+  })
+})

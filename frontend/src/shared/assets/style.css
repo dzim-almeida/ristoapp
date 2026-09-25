@@ -1,1 +1,108 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------------------
+ * Light theme values. A future dark theme only redefines these variables in
+ * a .dark { ... } block.
+ * ------------------------------------------------------------------------- */
+:root {
+  /* Exact Figma colors (Tailwind 3 palette). Tailwind 4 redefined its palette in
+     OKLCH (red-600 became #E7000B), so tokens do not point to --color-* vars. */
+  --rs-brand: #d40505;                         /* logo red */
+
+  --rs-primary: #dc2626;                       /* red-600 — buttons, links */
+  --rs-primary-hover: #b91c1c;                 /* red-700 */
+  --rs-primary-active: #991b1b;                /* red-800 */
+  --rs-primary-soft: #fff1f2;                  /* rose-50 — IconTile background */
+  --rs-primary-soft-border: #ffe4e6;           /* rose-100 */
+
+  --rs-surface: #ffffff;                       /* cards */
+  --rs-surface-muted: #f8fafc;                 /* slate-50 — fields and panels */
+  --rs-surface-subtle: #f1f5f9;                /* slate-100 — badges */
+  --rs-background: #f8fafc;                    /* slate-50 — page */
+
+  --rs-border: #e2e8f0;                        /* slate-200 */
+  --rs-border-strong: #cbd5e1;                 /* slate-300 */
+
+  --rs-text: #0f172a;                          /* slate-900 — titles, typed values */
+  --rs-text-body: #475569;                     /* slate-600 — labels, supporting text */
+  --rs-text-muted: #64748b;                    /* slate-500 — hints, captions (UI-01 D4) */
+  --rs-placeholder: #94a3b8;                   /* slate-400 (UI-01 D5) */
+
+  --rs-danger: #dc2626;                        /* red-600 */
+  --rs-danger-soft: #fef2f2;                   /* red-50 */
+  --rs-danger-border: #fecaca;                 /* red-200 */
+  --rs-danger-text: #991b1b;                   /* red-800 */
+  --rs-danger-ring: rgb(220 38 38 / 0.15);     /* focus ring of a field in error */
+  --rs-success: #10b981;                       /* emerald-500 */
+  --rs-success-soft: #ecfdf5;                  /* emerald-50 */
+  --rs-success-border: #a7f3d0;                /* emerald-200 */
+  --rs-success-text: #065f46;                  /* emerald-800 */
+
+  --rs-inverse-soft: rgb(69 10 10 / 0.6);      /* red-950 at 60% — badge over the dark panel */
+  --rs-inverse-border: rgb(239 68 68 / 0.3);   /* red-500 at 30% */
+  --rs-inverse-text: #f87171;                  /* red-400 */
+
+  --rs-border-control: #94a3b8;                /* slate-400 — checkbox border (D6) */
+  --rs-focus-border: #94a3b8;                  /* slate-400 — focus border (D7) */
+  --rs-focus-ring: rgb(15 23 42 / 0.12);       /* slate-900 at 12% (D7) */
+}
+
+/* ---------------------------------------------------------------------------
+ * Tokens exposed to Tailwind: bg-primary, text-text-muted, border-border...
+ * ------------------------------------------------------------------------- */
+@theme inline {
+  --color-brand: var(--rs-brand);
+  --color-primary: var(--rs-primary);
+  --color-primary-hover: var(--rs-primary-hover);
+  --color-primary-active: var(--rs-primary-active);
+  --color-primary-soft: var(--rs-primary-soft);
+  --color-primary-soft-border: var(--rs-primary-soft-border);
+  --color-surface: var(--rs-surface);
+  --color-surface-muted: var(--rs-surface-muted);
+  --color-surface-subtle: var(--rs-surface-subtle);
+  --color-background: var(--rs-background);
+  --color-border: var(--rs-border);
+  --color-border-strong: var(--rs-border-strong);
+  --color-text: var(--rs-text);
+  --color-text-body: var(--rs-text-body);
+  --color-text-muted: var(--rs-text-muted);
+  --color-placeholder: var(--rs-placeholder);
+  --color-danger: var(--rs-danger);
+  --color-danger-soft: var(--rs-danger-soft);
+  --color-danger-border: var(--rs-danger-border);
+  --color-danger-text: var(--rs-danger-text);
+  --color-danger-ring: var(--rs-danger-ring);
+  --color-success: var(--rs-success);
+  --color-success-soft: var(--rs-success-soft);
+  --color-success-border: var(--rs-success-border);
+  --color-success-text: var(--rs-success-text);
+  --color-inverse-soft: var(--rs-inverse-soft);
+  --color-inverse-border: var(--rs-inverse-border);
+  --color-inverse-text: var(--rs-inverse-text);
+  --color-border-control: var(--rs-border-control);
+  --color-focus-border: var(--rs-focus-border);
+  --color-focus-ring: var(--rs-focus-ring);
+}
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;               /* text */
+  --font-heading: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif; /* titles */
+  --font-display: 'Playfair Display Variable', ui-serif, Georgia, serif;             /* login quote */
+
+  /* 13 px (BaseLink size sm); not in the default scale */
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.25rem;
+
+  /* Shadows measured in Figma, unified (D2) */
+  --shadow-field: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-card: 0 10px 25px -4px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.03);
+  --shadow-primary: 0 8px 24px -6px rgb(220 38 38 / 0.35);
+}
+
+body {
+  @apply bg-background font-sans text-text antialiased;
+}
+
+h1, h2, h3, h4 {
+  @apply font-heading;
+}
