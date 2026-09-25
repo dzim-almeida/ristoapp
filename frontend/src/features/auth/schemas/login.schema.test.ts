@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest'
+
+import { loginFormSchema, readLoginPrefill } from './login.schema'
+
+function errorsOf(values: Partial<Record<string, unknown>>) {
+  const result = loginFormSchema.safeParse({ email: 'a@b.com', password: 'x', rememberMe: false, ...values })
+  return result.success ? [] : result.error.issues.map((issue) => issue.message)
+}
+
+describe('loginFormSchema', () => {
+  it('accepts e-mail and password', () => {
+    // case 01
+    expect(errorsOf({})).toEqual([])
+  })
+
+  it('trims the e-mail', () => {
+    // case 02
+    const parsed = loginFormSchema.parse({ email: '  a@b.com  ', password: 'x', rememberMe: false })
+
+    expect(parsed.email).toBe('a@b.com')
+  })
+
+  it.each([
+    ['case 03: empty e-mail', { email: '' }, 'Informe seu e-mail.'],
+    ['case 04: e-mail without @', { email: 'carlos' }, 'Informe um e-mail válido.'],
+    ['case 06: empty password', { password: '' }, 'Informe sua senha.'],
+    ['case 08: password over 128', { password: 'x'.repeat(129) }, 'A senha pode ter no máximo 128 caracteres.'],
+  ])('rejects %s', (_name, values, message) => {
+    expect(errorsOf(values)).toEqual([message])
+  })
+
+  it.each([
+    ['case 05: accented e-mail', { email: 'joão@restaurante.com.br' }],
+    ['case 07: 3-character password (no minimum on login)', { password: 'abc' }],
+  ])('accepts %s', (_name, values) => {
+    expect(errorsOf(values)).toEqual([])
+  })
+})
+
+describe('readLoginPrefill (Spec 12 §9.2)', () => {
+  it('reads a valid e-mail from the history state', () => {
+    expect(readLoginPrefill({ email: ' carlos@restaurante.com ', back: '/cadastro' })).toBe(
+      'carlos@restaurante.com',
+    )
+  })
+
+  it.each([null, undefined, 'texto', { email: 'carlos' }, { email: 42 }, {}])(
+    'ignores %j',
+    (state) => {
+      expect(readLoginPrefill(state)).toBeNull()
+    },
+  )
+})

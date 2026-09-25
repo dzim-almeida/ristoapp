@@ -1,0 +1,63 @@
+{
+  "permissions": {
+    "additionalDirectories": [
+      "c:\\dev\\ristoapp"
+    ],
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git branch --show-current)",
+      "Bash(uv run pytest*)",
+      "Bash(uv run alembic current*)",
+      "Bash(uv run alembic history*)",
+      "Bash(uv run alembic heads*)",
+      "Bash(uv run alembic check*)",
+      "Bash(npm run test*)",
+      "Bash(npm run build*)",
+      "Bash(npm run lint*)",
+      "Bash(npx vitest run*)",
+      "Bash(npx vue-tsc --noEmit*)",
+      "Bash(docker compose ps*)",
+      "Bash(docker compose logs*)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push origin main*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- .)",
+      "Bash(git restore .)",
+      "Bash(git branch -D *)",
+      "Bash(git stash clear*)",
+      "Bash(git filter-branch*)",
+      "Bash(* --no-verify*)",
+      "Bash(rm -rf *)",
+      "Bash(rm -fr *)",
+      "Bash(docker compose down -v*)",
+      "Bash(docker compose down --volumes*)",
+      "Bash(docker volume rm *)",
+      "Bash(docker volume prune*)",
+      "Bash(docker system prune*)",
+      "Bash(uv run alembic downgrade base*)",
+      "Bash(alembic downgrade base*)",
+      "Bash(*DROP DATABASE*)",
+      "Bash(*DROP SCHEMA*)",
+      "Bash(*DROP TABLE*)",
+      "Bash(*TRUNCATE*)",
+      "Bash(npm publish*)",
+      "Bash(uv publish*)",
+      "PowerShell(Remove-Item * -Recurse*)",
+      "PowerShell(rm -r *)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean *)",
+      "Read(**/.env)",
+      "Read(**/.env.dev)"
+    ]
+  }
+}

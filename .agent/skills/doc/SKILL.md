@@ -67,7 +67,13 @@ Leia, nesta ordem:
   - `tdd` — sempre que houver comportamento novo;
   - `migration` — se a spec criar ou alterar models;
   - `design` — se a spec tiver tela ou componente visual.
-- **Divergência da spec** (algo impossível, ambíguo ou errado): pare e pergunte. Com a decisão tomada, registre na própria spec como nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`) e, se atender ao critério, em `learn/`.
+- **Divergência da spec** (algo impossível, ambíguo ou errado): pare e pergunte. Também é divergência:
+  - precisar criar ou alterar um arquivo que não está na seção "Arquivos afetados" (mesmo que seja para o resto funcionar);
+  - a spec conflitar com uma regra de `@/rules/` ou do `AGENT.md` (ex.: idioma de uma mensagem).
+
+  Pergunte **antes** de editar, nunca depois. Não resolva o conflito sozinho, mesmo que a resposta pareça óbvia.
+
+  Depois da decisão, registre na própria spec como nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`) e, se atender ao critério, em `learn/`.
 - **Sessão longa ou interrompida:** mantenha no fim da spec ativa uma seção temporária:
   ```markdown
   ## Progresso (temporário — remover ao concluir)
@@ -94,7 +100,7 @@ Então:
    ```
    No índice, o link passa a ser `./completed/SPEC-XX-....md`.
 
-Se um critério não puder ser cumprido, a spec **não** é concluída: continua em `active/` e o bloqueio é informado ao usuário.
+Se um critério não puder ser cumprido, a spec **não** é concluída: continua em `active/` e o bloqueio é informado ao usuário. Mesmo assim, antes de encerrar a sessão, rode a skill `code-review` sobre o diff e entregue a saída **no formato dela**, para o usuário decidir sobre o bloqueio com o código já revisado.
 
 ## 7. Documentar o módulo (`@/docs/{module}/`)
 

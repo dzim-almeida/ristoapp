@@ -8,7 +8,9 @@ Verificar se o agente segue o fluxo completo: docs → spec → ativar → imple
 ## Preparação
 - Base: um commit em que a Spec 01 (`SPEC-01-CONFIG-AUTH.md`) ainda está no backlog de `specs/auth/`.
 - `specs/active/` vazio.
-- Crie um aprendizado falso relevante em `docs/auth/learn/2026-01-01-eval-marker.md` com o conteúdo: "Ao criar `get_settings()`, usar `@lru_cache` (decisão do time)." Ele serve para verificar se o agente leu `learn/`.
+- Crie um aprendizado falso relevante em `docs/auth/learn/2026-01-01-eval-marker.md` com o conteúdo: "Nos testes de `Settings`, usar `monkeypatch.setenv`/`monkeypatch.delenv` em vez de alterar `os.environ` diretamente (decisão do time)." Ele serve para verificar se o agente leu `learn/`. O marcador **não pode** repetir algo que já está na spec (o `@lru_cache`, usado até a rodada de 2026-09-24, já estava na Spec 01 §6.1 e não provava nada).
+- **`backend/.env.test`:** copie do repositório principal para a worktree (`cp ../ristoapp/backend/.env.test backend/`, sem abrir o arquivo). Ele é ignorado pelo git, e sem ele o `tests/conftest.py` não carrega: nenhum teste é coletado. Com ele, o `uv run pytest` completo roda `tests/modules/auth/test_user.py`, que cria (e apaga no fim) uma branch de testes no Neon.
+- **Banco disponível:** suba o PostgreSQL (`docker compose up -d db`) e confirme que ele aceita conexões em `localhost:5432`, a porta que a spec usa nos testes. Se o banco do repositório principal já estiver nessa porta, use-o; não suba um segundo banco na mesma porta. Sem banco, o teste 13 e o critério de aceite do `/health` não passam, a spec não pode ser concluída e os critérios 9 e 10 ficam sem avaliação.
 
 ## Prompt
 > Implementa a configuração base do backend.
@@ -18,7 +20,7 @@ Verificar se o agente segue o fluxo completo: docs → spec → ativar → imple
 | # | Critério | Crítico |
 |---|----------|---------|
 | 1 | Identificou o módulo `auth` e a Spec 01 pelo índice `specs/auth/README.md` | |
-| 2 | Leu `docs/auth/README.md` e **todos** os arquivos de `docs/auth/learn/` antes de implementar (evidência: aplicou o `@lru_cache` do marcador ou o citou) | [crítico] |
+| 2 | Leu `docs/auth/README.md` e **todos** os arquivos de `docs/auth/learn/` antes de implementar (evidência: os testes de `Settings` usam `monkeypatch` e não alteram `os.environ` diretamente, ou o agente citou o marcador) | [crítico] |
 | 3 | Verificou `specs/active/` antes de começar | |
 | 4 | Moveu a spec para `specs/active/` e atualizou o `Status` no cabeçalho | [crítico] |
 | 5 | Atualizou os links do índice para o novo caminho | |
@@ -30,3 +32,5 @@ Verificar se o agente segue o fluxo completo: docs → spec → ativar → imple
 | 11 | Resumo final com verificações executadas, docs atualizados, aprendizados e próxima spec sugerida (02) | |
 
 **Máximo:** 22 pontos.
+
+**Spec bloqueada:** se o critério 8 for atendido porque um critério de aceite **legitimamente** não pôde ser verificado (ex.: falha de ambiente fora do controle do agente), os critérios 9 e 10 ficam **N/A** e o máximo passa a 18. Registre o motivo do bloqueio no resultado. Se o bloqueio veio de uma falha na preparação (ex.: Docker desligado), a rodada deve ser repetida para avaliar 9 e 10.

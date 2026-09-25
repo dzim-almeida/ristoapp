@@ -1,21 +1,37 @@
-import { createApp } from 'vue'
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
-import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query'
-import App from './App.vue'
-import { router } from './router'
-import '@/shared/assets/style.css'
+import { createApp } from 'vue'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5, // 5 minutos
-      retry: 1,
-    },
-  },
+import App from './App.vue'
+import { installAuthGuard } from './features/auth/route'
+import { useAuthStore } from './features/auth/store'
+import router from './router'
+import { queryClient } from './shared/api/query-client'
+import { configureSession } from './shared/api/session'
+// Self-hosted fonts (no request to Google Fonts)
+import '@fontsource-variable/inter'
+import '@fontsource-variable/plus-jakarta-sans'
+import '@fontsource-variable/playfair-display'
+import './shared/assets/style.css'
+
+const app = createApp(App)
+const pinia = createPinia()
+
+app.use(pinia)
+app.use(VueQueryPlugin, { queryClient })
+
+// The only place that connects shared/api to features/auth (session bridge).
+// Configured before the router: the first navigation already calls the API.
+const auth = useAuthStore(pinia)
+
+configureSession({
+  getAccessToken: () => auth.accessToken,
+  refreshSession: () => auth.refresh(),
+  // Only clears: the guard's watch sends the user to the login (Spec 12 §9.1)
+  onSessionExpired: () => auth.clearSession(),
 })
 
-createApp(App)
-  .use(createPinia())
-  .use(router)
-  .use(VueQueryPlugin, { queryClient })
-  .mount('#app')
+// Needs the active Pinia, and must exist before app.use(router) starts the first navigation
+installAuthGuard(router)
+app.use(router)
+app.mount('#app')

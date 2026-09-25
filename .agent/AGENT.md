@@ -12,8 +12,9 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 
 | Módulo | Situação | Docs | Specs |
 |--------|----------|------|-------|
+| `core` (infra do backend) | Em implementação | `@/docs/core/` | `@/specs/core/` |
 | `auth` | Em implementação | `@/docs/auth/` | `@/specs/auth/` |
-| `components` (UI base) | Especificado | — | `@/specs/components/` |
+| `components` (UI base) | Implementado (UI-01) | `@/docs/components/` | `@/specs/components/` |
 | `inventory` | Planejado | — | — |
 
 ### Stack
@@ -102,10 +103,10 @@ main.py                            composição: routers, handlers, middlewares
 core/                              infraestrutura transversal; NUNCA importa de modules/
   config.py logging.py errors.py database/{base,session}.py
 modules/{module}/                  um módulo por domínio (auth, inventory...)
-  router.py schema.py service.py dependencies.py errors.py database/{model,repository}.py
+  public.py router.py schema.py service.py dependencies.py errors.py database/{model,repository}.py
 ```
 
-Dependência em uma direção só: `router → service → repository → model`. Todo dado de negócio é filtrado por `company_id` vindo do `SecurityContext`, nunca do cliente.
+Dependência em uma direção só: `router → service → repository → model`. Entre módulos, só pelo `public.py` do outro módulo. Todo dado de negócio é filtrado por `company_id` vindo do `SecurityContext`, nunca do cliente.
 
 ---
 
@@ -151,9 +152,9 @@ O `.claude/settings.json` bloqueia de fato os comandos proibidos. A lista abaixo
 
 ## 7. Convenções globais
 
-- **Idioma:** documentação e specs em **PT-BR**. **Código 100% em inglês**: identificadores, comentários, docstrings, mensagens de log, nomes de testes e mensagens de commit. Textos exibidos ao usuário final seguem o que está na spec e no Figma (PT-BR).
+- **Idioma:** documentação e specs em **PT-BR**. **Código 100% em inglês**: identificadores, comentários, docstrings, mensagens de log, mensagens de exceção e de validação (ex.: erros do `Settings`), nomes de testes e mensagens de commit. **Só o texto exibido ao usuário final fica em PT-BR** (telas, mensagens de erro da API mostradas na interface), como está na spec e no Figma. Se um exemplo de código da spec trouxer texto que não é para o usuário final em PT-BR, traduza para inglês e registre como revisão da spec.
 - **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`.
-- **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar.
+- **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar. Precisar criar ou alterar um arquivo que não está em "Arquivos afetados" da spec é **divergência**: pare e pergunte **antes** de editar (skill `doc` §5).
 - **Testes:** nenhuma spec é concluída com teste falhando ou sem os casos de teste listados nela.
 - **Arquivos provisórios:** arquivos como `features/auth/Component.vue`, `composable.ts`, `View.vue`, `schemas.ts` e `shared/api.ts` são **marcadores** da estrutura inicial. As specs dizem quando substituí-los. Não os use como exemplo de padrão.
 

@@ -8,24 +8,16 @@ description: Como criar, revisar, aplicar e testar migrações Alembic no backen
 > Caminhos com `@/` são relativos a `.agent/`. Comandos rodam em `backend/`.
 > Referência completa: Spec 02 §5–6 (`@/specs/auth/`).
 
-## 0. Antes de tudo: confira a configuração atual
+## 0. Configuração atual (Spec 02, concluída)
 
-A configuração do Alembic está em transição. Leia os arquivos antes de agir e **não presuma**:
-
-| Arquivo | O que conferir |
-|---------|----------------|
-| `backend/alembic/env.py` | Síncrono ou async? De onde vem a URL (`settings.DATABASE_URL_DEVELOP` ou `get_settings().migrations_database_url`)? Tem `compare_type=True`? |
-| `backend/alembic/models.py` | Hoje registra os models importando-os (`User`). A Spec 02 §6.2 move esse registro para imports diretos no `env.py` |
-| `backend/src/core/database/base.py` | A `Base` já tem `NAMING_CONVENTION`? Os mixins existem? |
-| `backend/alembic/versions/` | Quais revisões existem e qual é o head |
-
-**Alvo definido pela Spec 02** (se ainda não foi aplicado, é trabalho da Spec 02, não de outra spec):
-
-- `env.py` **síncrono** (psycopg3 aceita), o que evita o problema de event loop no Windows;
+- `alembic/env.py` **síncrono** (psycopg3 aceita), o que evita o problema de event loop no Windows;
 - URL via `get_settings().migrations_database_url` (usa `DATABASE_URL_MIGRATIONS`, sem pooler, quando definida);
 - `compare_type=True` no `context.configure(...)` online e offline;
 - nenhuma URL no `alembic.ini`;
-- cada módulo com models importado no `env.py` (`import src.modules.<module>.database.model  # noqa: F401`).
+- cada módulo com models importado no `env.py` (`import src.modules.<module>.database.model  # noqa: F401`). Esse é o único ponto de registro;
+- a suíte de testes cria o schema com `alembic upgrade head` (`tests/conftest.py`).
+
+Antes de agir, confira `alembic/versions/` (revisões e head) e leia `@/docs/_shared/learn/` (há armadilhas registradas sobre migrações).
 
 ---
 
@@ -42,7 +34,7 @@ A configuração do Alembic está em transição. Leia os arquivos antes de agir
 
 ### 1.2. Registrar o módulo
 
-Se o módulo é novo, adicione o import dos models dele no ponto de registro (`env.py` ou `alembic/models.py`, conforme a configuração atual). **Módulo não registrado = o autogenerate propõe `drop_table` das tabelas dele.**
+Se o módulo é novo, adicione o import dos models dele no `alembic/env.py`. **Módulo não registrado = o autogenerate propõe `drop_table` das tabelas dele.**
 
 ### 1.3. Conferir o estado do banco
 
