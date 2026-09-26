@@ -40,7 +40,7 @@ Leia, nesta ordem:
 
 ## 3. Escolher a spec (`@/specs/{module}/`)
 
-1. **Olhe `@/specs/active/` primeiro.** Se houver uma spec lá:
+1. **Olhe `@/specs/active/` primeiro**, listando a pasta de forma explícita (ex.: `ls .agent/specs/active`). Um Glob amplo em `specs/**` não conta. Diga ao usuário o resultado antes de escolher a spec: "`specs/active/` está vazia" ou "`specs/active/` tem a SPEC-XX". Se houver uma spec lá:
    - Se for a da tarefa, retome-a (leia a seção "Progresso" que você mesmo deixou, ver passo 5).
    - Se for outra, **pare e pergunte** ao usuário: concluir a ativa, pausar (voltar para o backlog) ou manter as duas. A regra padrão é **uma spec ativa por vez**.
 2. Abra `@/specs/{module}/README.md` (índice). Use as tabelas de roteamento para achar a spec e a seção certas, e a seção "Dependências e ordem de implementação".
