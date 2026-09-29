@@ -7,6 +7,7 @@ import * as components from './index'
 
 // Props each component needs to render; the rest renders with defaults
 const requiredProps: Record<string, Record<string, unknown>> = {
+  BaseBreadcrumb: { items: [{ label: 'Início' }] },
   BaseField: { label: 'Campo' },
   BaseIconTile: { icon: Star },
   BaseLink: { href: '/termos' },
@@ -18,6 +19,14 @@ const noRootElement: Record<string, string> = {
   // reka-ui renders only the trigger from the slot and the teleported content:
   // positioning classes go on the trigger itself (UI-02 §10.1)
   BaseDropdownMenu: 'renders the trigger slot and teleported content',
+  // The tooltip is teleported; the provider only gives context (UI-03 §10.4)
+  BaseTooltip: 'renders its trigger slot and teleported content',
+  BaseTooltipProvider: 'renders only its slot',
+  // Wraps the <button> in a BaseTooltip; classes reach the button through $attrs
+  // (checked in BaseIconButton.test.ts)
+  BaseIconButton: 'root is the tooltip around the button',
+  // The panel and the overlay are teleported (UI-03 §10.5)
+  BaseDrawer: 'renders only teleported content',
 }
 
 // Parts that only render inside an open BaseDropdownMenu (they inject its context);
@@ -34,8 +43,8 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 19 base components', () => {
-    expect(allNames).toHaveLength(19)
+  it('exports the 25 base components', () => {
+    expect(allNames).toHaveLength(25)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

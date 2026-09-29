@@ -2,7 +2,7 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Proposta (2026-09-29) — revisão 3                         |
+| Status       | Em andamento (desde 2026-09-29) — revisão 3               |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec UI-01 (componentes primitivos e tokens), Spec UI-02 (menu suspenso e `reka-ui`), Spec 12 (sessão do usuário autenticado), rota de logout existente |
 | Bloqueia     | Spec NAV-01 (rotas dos módulos) e todas as telas internas do sistema |
@@ -675,3 +675,11 @@ Com `vitest` e `@vue/test-utils` (Spec 09), usando os complementos do jsdom da U
 | 32 | `AppSidebarContent` | `collapsed` | Mostra o `BrandLogo` com `variant="mark"` (32 × 32) e não mostra o logotipo completo |
 | 33 | `AppSidebarContent` | Expandida | Mostra o logotipo completo e não mostra o símbolo |
 | 34 | `index.html` | Ler o arquivo | Contém os três `<link>` da §10.14 e nenhuma referência a `vite.svg` |
+## Progresso (temporário — remover ao concluir)
+- [x] 3a — Tokens da §7 (com a revisão 3: `avatar-text`, sem `text-nav`) e primitivos: `BaseAvatar` + `initials.ts`, `BaseLink` `subtle` e `xs`, `BaseBreadcrumb`, `BaseTooltip` + `BaseTooltipProvider`, `BaseIconButton`, `BaseDrawer`. Casos 01–11 + testes extras (dica `decorative`, fechar pelo botão, classes no botão). Axe sem violações nas 21 stories.
+  - `decorative` da `BaseTooltip` funciona: o slot é clonado com `aria-describedby: undefined`, que vence no `as-child`.
+  - `BaseIconButton` não tem elemento raiz próprio (a raiz é a `BaseTooltip`): classes e atributos vão ao `<button>` por `$attrs`; exceção registrada no `index.test.ts`. Precisa de um `BaseTooltipProvider` acima (o `MainLayout` dá um).
+  - `BaseDrawer`: o botão de fechar vem depois do conteúdo no DOM, para o foco inicial ir ao primeiro item (e não ao "Fechar"); visualmente fica no canto superior.
+- [ ] 3b — `navigation.ts`, `use-navigation.ts`, `use-current-user.ts` (`provide`/`inject`), `use-sidebar.ts`; casos 12–18.
+- [ ] 3c — Peças do layout (aguarda a validação do design do "Menu do usuário", V1 do plano).
+- [ ] 3d — `MainLayout`, stories e testes restantes.

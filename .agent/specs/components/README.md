@@ -12,7 +12,7 @@ Specs dos componentes base do frontend (`frontend/src/shared/components/`), dos 
 |------|---------|----------|---------------|
 | UI-01 | [`SPEC-01-BASE-COMPONENTS-UI.md`](./completed/SPEC-01-BASE-COMPONENTS-UI.md) | Concluída (revisão 6) | Tokens de design, fontes, 13 componentes `Base*`, Storybook; `BrandLogo` com a variante `mark` (revisão 6) |
 | UI-02 | [`SPEC-02-BASE-DROPDOWN-MENU-UI.md`](./completed/SPEC-02-BASE-DROPDOWN-MENU-UI.md) | Concluída | `reka-ui`, menu suspenso (seis peças), regra de lint, complementos do jsdom |
-| UI-03 | [`SPEC-03-BASE-MAIN-LAYOUT-UI.md`](./SPEC-03-BASE-MAIN-LAYOUT-UI.md) | Backlog | `BaseAvatar`, `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip`, `BaseDrawer`, `MainLayout` responsivo, contrato de navegação, favicon |
+| UI-03 | [`SPEC-03-BASE-MAIN-LAYOUT-UI.md`](../active/SPEC-03-BASE-MAIN-LAYOUT-UI.md) | Em andamento | `BaseAvatar`, `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip`, `BaseDrawer`, `MainLayout` responsivo, contrato de navegação, favicon |
 
 **Numeração:** componentes futuros continuam a série (Select passa a UI-04, ver UI-02). A navegação entre módulos tem série própria: [`../nav/README.md`](../nav/README.md).
 

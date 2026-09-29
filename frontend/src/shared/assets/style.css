@@ -50,6 +50,15 @@
   --rs-border-control: #94a3b8;                /* slate-400 — checkbox border (D6) */
   --rs-focus-border: #94a3b8;                  /* slate-400 — focus border (D7) */
   --rs-focus-ring: rgb(15 23 42 / 0.12);       /* slate-900 at 12% (D7) */
+
+  /* Signed-in area (Figma "Layout (Light)", UI-03 §7). --rs-background stays the
+     background of the public pages (login, registration); see UI-03 D1. */
+  --rs-app-background: #f8f9fa;                /* content area */
+  --rs-sidebar: #edf0f2;                       /* sidebar background */
+  --rs-surface-strong: #e2e8f0;                /* slate-200 — neutral avatar background */
+  --rs-avatar-text: #334155;                   /* slate-700 — neutral avatar initials (UI-03 revision 3) */
+  --rs-primary-ring: #fee2e2;                  /* red-100 — ring of the red avatar */
+  --rs-overlay: rgb(15 23 42 / 0.4);           /* dimmed background behind the drawer */
 }
 
 /* ---------------------------------------------------------------------------
@@ -91,6 +100,12 @@
   --color-border-control: var(--rs-border-control);
   --color-focus-border: var(--rs-focus-border);
   --color-focus-ring: var(--rs-focus-ring);
+  --color-app-background: var(--rs-app-background);
+  --color-sidebar: var(--rs-sidebar);
+  --color-surface-strong: var(--rs-surface-strong);
+  --color-avatar-text: var(--rs-avatar-text);
+  --color-primary-ring: var(--rs-primary-ring);
+  --color-overlay: var(--rs-overlay);
 }
 
 @theme {
@@ -124,6 +139,21 @@
     from { opacity: 1; transform: scale(1); }
     to   { opacity: 0; transform: scale(0.96); }
   }
+
+  /* Drawer (UI-03 §7): slides from its side; the overlay fades */
+  --animate-drawer-in: drawer-in 200ms ease-out;
+  --animate-drawer-out: drawer-out 160ms ease-in;
+  --animate-drawer-right-in: drawer-right-in 200ms ease-out;
+  --animate-drawer-right-out: drawer-right-out 160ms ease-in;
+  --animate-overlay-in: overlay-in 200ms ease-out;
+  --animate-overlay-out: overlay-out 160ms ease-in;
+
+  @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  @keyframes drawer-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+  @keyframes drawer-right-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @keyframes drawer-right-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+  @keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes overlay-out { from { opacity: 1; } to { opacity: 0; } }
 }
 
 body {
