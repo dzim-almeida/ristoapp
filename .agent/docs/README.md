@@ -13,7 +13,7 @@ docs/
     ├── SUMMARY.md             # Estado ATUAL da implementação (reescrito a cada spec concluída)
     ├── CHANGELOG.md           # Histórico de alterações (acumulado, mais recente no topo)
     ├── learn/                 # Aprendizados da sessão: YYYY-MM-DD-slug.md
-    └── figma/                 # Exportações do Figma (SVG) e assets de marca
+    └── figma/                 # Exportações do Figma (SVG), assets de marca e LINKS.md (links dos frames com node-id)
 ```
 
 ## Quem escreve o quê

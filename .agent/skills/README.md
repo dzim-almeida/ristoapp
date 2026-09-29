@@ -26,7 +26,7 @@ Arquivos de apoio (modelos, scripts, exemplos) ficam na mesma pasta da skill.
 | [`doc`](./doc/SKILL.md) | Início e fim de **toda** tarefa: módulo → docs → spec → ativar → concluir → documentar |
 | [`tdd`](./tdd/SKILL.md) | Qualquer código novo ou mudança de comportamento |
 | [`migration`](./migration/SKILL.md) | Criar ou alterar models; gerar, revisar e aplicar migrações Alembic |
-| [`design`](./design/SKILL.md) | Telas e componentes visuais a partir de `docs/{module}/figma/` |
+| [`design`](./design/SKILL.md) | Telas e componentes visuais a partir do Figma (MCP; SVGs de `docs/{module}/figma/` como plano B) |
 | [`code-review`](./code-review/SKILL.md) | Antes de concluir uma spec e quando o usuário pedir revisão |
 
 ## Contrato
