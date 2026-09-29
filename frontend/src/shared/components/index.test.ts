@@ -13,11 +13,29 @@ const requiredProps: Record<string, Record<string, unknown>> = {
   BaseSectionHeader: { title: 'Seção' },
 }
 
-const names = Object.keys(components) as (keyof typeof components)[]
+// Components without a root element of their own, with the reason
+const noRootElement: Record<string, string> = {
+  // reka-ui renders only the trigger from the slot and the teleported content:
+  // positioning classes go on the trigger itself (UI-02 §10.1)
+  BaseDropdownMenu: 'renders the trigger slot and teleported content',
+}
+
+// Parts that only render inside an open BaseDropdownMenu (they inject its context);
+// their single root is checked in BaseDropdownMenu.test.ts
+const menuParts = [
+  'BaseDropdownMenuItem',
+  'BaseDropdownMenuLabel',
+  'BaseDropdownMenuRadioGroup',
+  'BaseDropdownMenuRadioItem',
+  'BaseDropdownMenuSeparator',
+]
+
+const allNames = Object.keys(components) as (keyof typeof components)[]
+const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 13 base components', () => {
-    expect(names).toHaveLength(13)
+  it('exports the 19 base components', () => {
+    expect(allNames).toHaveLength(19)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

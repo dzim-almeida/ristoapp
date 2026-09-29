@@ -1,4 +1,4 @@
-// Base components of the design system (UI-01). Screens import from here:
+// Base components of the design system (UI-01, UI-02). Screens import from here:
 // import { BaseButton, BaseField, BaseInput } from '@/shared/components'
 
 export { default as BaseAlert } from './BaseAlert/BaseAlert.vue'
@@ -10,6 +10,18 @@ export type { ButtonSize, ButtonVariant } from './BaseButton/BaseButton.vue'
 export { default as BaseCard } from './BaseCard/BaseCard.vue'
 export type { CardSize } from './BaseCard/BaseCard.vue'
 export { default as BaseCheckbox } from './BaseCheckbox/BaseCheckbox.vue'
+export { default as BaseDropdownMenu } from './BaseDropdownMenu/BaseDropdownMenu.vue'
+export type {
+  DropdownMenuAlign,
+  DropdownMenuSide,
+  DropdownMenuWidth,
+} from './BaseDropdownMenu/BaseDropdownMenu.vue'
+export { default as BaseDropdownMenuItem } from './BaseDropdownMenu/BaseDropdownMenuItem.vue'
+export type { DropdownMenuItemTo } from './BaseDropdownMenu/BaseDropdownMenuItem.vue'
+export { default as BaseDropdownMenuLabel } from './BaseDropdownMenu/BaseDropdownMenuLabel.vue'
+export { default as BaseDropdownMenuRadioGroup } from './BaseDropdownMenu/BaseDropdownMenuRadioGroup.vue'
+export { default as BaseDropdownMenuRadioItem } from './BaseDropdownMenu/BaseDropdownMenuRadioItem.vue'
+export { default as BaseDropdownMenuSeparator } from './BaseDropdownMenu/BaseDropdownMenuSeparator.vue'
 export { default as BaseField } from './BaseField/BaseField.vue'
 export { default as BaseIconTile } from './BaseIconTile/BaseIconTile.vue'
 export type { IconTileSize, IconTileTone } from './BaseIconTile/BaseIconTile.vue'

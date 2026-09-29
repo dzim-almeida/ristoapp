@@ -108,6 +108,22 @@
   --shadow-field: 0 1px 2px rgb(15 23 42 / 0.05);
   --shadow-card: 0 10px 25px -4px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.03);
   --shadow-primary: 0 8px 24px -6px rgb(220 38 38 / 0.35);
+  /* Floating content (menu; later tooltip and drawer): stronger than the card,
+     because it sits over the content and must stand out from it (UI-02 §7) */
+  --shadow-popover: 0 12px 32px -8px rgb(15 23 42 / 0.16), 0 2px 6px rgb(15 23 42 / 0.06);
+
+  /* Menu opening and closing */
+  --animate-popover-in: popover-in 120ms ease-out;
+  --animate-popover-out: popover-out 90ms ease-in;
+
+  @keyframes popover-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  @keyframes popover-out {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0; transform: scale(0.96); }
+  }
 }
 
 body {

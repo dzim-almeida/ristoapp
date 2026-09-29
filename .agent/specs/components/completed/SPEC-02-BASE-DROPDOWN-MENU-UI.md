@@ -2,12 +2,21 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Proposta (2026-09-29)                                     |
+| Status       | Concluída (2026-09-29) — revisão 3                        |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec UI-01 (componentes primitivos e tokens), Spec 09 (ferramentas de teste) |
 | Bloqueia     | Spec UI-03 (layout principal: menu do usuário no header) e os menus de ação das tabelas do `inventory` |
 | Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Layout (Light)" e "Header - TopBar (Light)". O Figma mostra só o **gatilho** (avatar vermelho do header); o menu aberto não foi desenhado (ver D1) |
 
+> **Revisão 3 (2026-09-29) — implementação:**
+> (1) **Item desabilitado (D2), conferido no navegador:** o item usa `as-child` da Reka sobre o próprio elemento (`div`, `RouterLink` ou `a`), que recebe `aria-disabled="true"`; no `as-child`, os atributos do elemento vencem os da Reka. O item **não** recebe `data-disabled`: a Reka usa esse atributo para pular itens nas setas. O estilo de desabilitado usa `aria-disabled:` do Tailwind. O `select` é cancelado com `preventDefault()`, e o menu continua aberto. Um item desabilitado com `to`/`href` é renderizado como `div`, para nunca navegar.
+> (2) **Grupo de opções:** o `DropdownMenuRadioItem` da Reka troca o valor mesmo com o `select` cancelado. Por isso, cada opção desabilitada se registra no grupo (`menu-context.ts`), e o grupo ignora a mudança para essas opções, além de ignorar tudo quando está `disabled`. Caso de teste a mais: opção desabilitada num grupo habilitado.
+> (3) **`index.test.ts`:** além da exceção do `BaseDropdownMenu` (sem raiz própria), as cinco peças internas saem do teste genérico porque só renderizam dentro de um menu aberto (injetam o contexto da Reka). O `BaseDropdownMenu.test.ts` confere que elas repassam classes à raiz. A contagem passa de 13 para 19 exportações.
+> (4) **Complementos do jsdom (§11):** nenhum dos quatro se mostrou necessário (os testes abrem o menu pelo teclado e a Reka confere a existência das APIs). Foram removidos, e com eles o arquivo de setup (a revisão 2, item 2, fica sem efeito). A Reka devolve o foco ao gatilho num `setTimeout`: o caso 04 espera com `vi.waitFor`.
+> (5) **Lint:** a mensagem da regra fica em inglês (texto para quem desenvolve, `AGENT.md` §7).
+> (6) **Stories:** o addon de acessibilidade analisa o `body` sem as regras de página (`region`, `landmark-one-main`, `page-has-heading-one`). Na "Lista longa", `scrollable-region-focusable` é desligada: falso positivo, porque as setas movem o foco e a Reka rola o item focado (conferido: `End` foca o último item e rola a lista). Axe sem violações nas nove stories.
+> (7) **Testes a mais:** abertura com `Espaço` e `↓` (critério de aceite). Conferidos no navegador: altura de 44 px, largura de 256 px, página sem trava de rolagem, abertura por clique, fechamento com clique fora, `Tab` e clique no item. O movimento reduzido foi conferido pela classe `motion-reduce:animate-none` no conteúdo; o teste com a preferência ativada no sistema fica no roteiro manual da Etapa 5 do plano.
+>
 > **Revisão 2 (2026-09-29) — confirmações da Etapa 0 (decisões do usuário):** (1) **ESLint:** o projeto não tinha configuração do ESLint nem script `lint` (as dependências estavam instaladas). Entram um `frontend/eslint.config.js` **mínimo** (parser de Vue e TypeScript e só a regra `no-restricted-imports` da §6) e o script `"lint": "eslint ."`. Regras gerais de estilo ficam fora do escopo: ligá-las acusaria o código existente. (2) **Setup do Vitest:** não existia arquivo de setup; a configuração de teste está no `vite.config.ts`. Entram `frontend/src/test-setup.ts` com os complementos da §11 e `setupFiles` no `vite.config.ts`. (3) A `reka-ui@2.10.5` já estava no `package.json` e instalada.
 >
 > **Revisão 1 (2026-09-29) — caminho das referências (usuário):** os frames do Figma ficam em `.agent/docs/components/figma/`, e não em `.agent/docs/layout/figma/` (pasta que não existe). Corrigido na linha "Referência".
@@ -356,21 +365,21 @@ Se algum complemento se mostrar desnecessário na implementação, ele é removi
 
 ## 13. Critérios de aceite
 
-- [ ] `reka-ui` instalada na versão `^2.10.5`.
-- [ ] Nenhum arquivo fora de `shared/components/` importa de `reka-ui` (regra de lint ativa e passando).
-- [ ] As seis peças existem em `shared/components/BaseDropdownMenu/`, exportadas por `index.ts`.
-- [ ] `style.css` contém `--shadow-popover` e as animações da §7; os componentes não usam cores cruas.
-- [ ] O menu abre por clique, `Enter`, `Espaço` e `↓`, e fecha com `Esc` (foco volta ao gatilho), com `Tab`, com clique fora e ao acionar um item.
-- [ ] Setas, `Home`/`End` e busca por letra funcionam.
-- [ ] Itens desabilitados são alcançados pelas setas, têm `aria-disabled="true"`, não emitem `select` e não fecham o menu.
-- [ ] Grupo de opções desabilitado nunca altera o `v-model`.
-- [ ] Itens com `to` navegam pela rota; itens com `href` externo abrem em nova aba com `rel="noopener noreferrer"`.
-- [ ] Itens com 44 px de altura mínima.
-- [ ] Foco por teclado visível nos itens (D4).
-- [ ] Menu não modal por padrão: abrir o menu não trava a rolagem nem desloca o layout.
-- [ ] Animação desligada com `prefers-reduced-motion`.
-- [ ] Stories com todos os estados e `@storybook/addon-a11y` sem violações, analisando o documento inteiro.
-- [ ] `index.test.ts` registra a exceção do `BaseDropdownMenu` (sem elemento raiz próprio).
+- [x] `reka-ui` instalada na versão `^2.10.5`.
+- [x] Nenhum arquivo fora de `shared/components/` importa de `reka-ui` (regra de lint ativa e passando).
+- [x] As seis peças existem em `shared/components/BaseDropdownMenu/`, exportadas por `index.ts`.
+- [x] `style.css` contém `--shadow-popover` e as animações da §7; os componentes não usam cores cruas.
+- [x] O menu abre por clique, `Enter`, `Espaço` e `↓`, e fecha com `Esc` (foco volta ao gatilho), com `Tab`, com clique fora e ao acionar um item.
+- [x] Setas, `Home`/`End` e busca por letra funcionam.
+- [x] Itens desabilitados são alcançados pelas setas, têm `aria-disabled="true"`, não emitem `select` e não fecham o menu.
+- [x] Grupo de opções desabilitado nunca altera o `v-model`.
+- [x] Itens com `to` navegam pela rota; itens com `href` externo abrem em nova aba com `rel="noopener noreferrer"`.
+- [x] Itens com 44 px de altura mínima.
+- [x] Foco por teclado visível nos itens (D4).
+- [x] Menu não modal por padrão: abrir o menu não trava a rolagem nem desloca o layout.
+- [x] Animação desligada com `prefers-reduced-motion`.
+- [x] Stories com todos os estados e `@storybook/addon-a11y` sem violações, analisando o documento inteiro.
+- [x] `index.test.ts` registra a exceção do `BaseDropdownMenu` (sem elemento raiz próprio).
 
 ## 14. Casos de teste
 

@@ -1,5 +1,20 @@
 # Componentes — Histórico de alterações
 
+## 2026-09-29 — UI-02 Menu suspenso
+**Módulos afetados:** components
+### Adicionado
+- `BaseDropdownMenu`, `BaseDropdownMenuItem`, `BaseDropdownMenuLabel`, `BaseDropdownMenuSeparator`, `BaseDropdownMenuRadioGroup` e `BaseDropdownMenuRadioItem`, com `menu-styles.ts` e `menu-context.ts`.
+- Tokens `shadow-popover`, `animate-popover-in` e `animate-popover-out`.
+- `eslint.config.js` mínimo e script `lint`, com a regra que restringe `reka-ui` a `shared/components/`.
+- Nove stories (com "Menu do usuário") e 23 testes.
+### Alterado
+- `index.ts` exporta as seis peças; `index.test.ts` conta 19 exportações e lista as exceções de elemento raiz.
+- Dependência `reka-ui@^2.10.5`.
+### Decisões
+- ESLint mínimo, sem regras de estilo (usuário, Etapa 0).
+- Complementos do jsdom da §11 não foram necessários e não entraram (revisão 3).
+- Item desabilitado sem `data-disabled`, com `aria-disabled` pelo `as-child` (revisão 3, conferido no navegador).
+
 ## 2026-09-29 — UI-01 Revisão 6 (símbolo do logotipo) + favicon da UI-03
 **Módulos afetados:** components
 ### Adicionado
