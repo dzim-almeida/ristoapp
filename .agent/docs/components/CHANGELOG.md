@@ -1,5 +1,14 @@
 # Componentes — Histórico de alterações
 
+## 2026-09-29 — UI-02 Revisão 4 (destaque na cor da marca e cursor)
+**Módulos afetados:** components
+### Alterado
+- Destaque dos itens do menu: fundo `highlight` (`primary` a 8%), borda `highlight-border` (`primary` a 20%), texto e ícone em `brand` (4,86:1).
+- `style.css`: tokens `highlight` e `highlight-border`; regra de base que devolve `cursor: pointer` aos botões habilitados (o Tailwind 4 usa a seta).
+- Itens do menu com `cursor-pointer`.
+### Decisões
+- Validação do design V1 feita pelo usuário; `brand` fora do logotipo como exceção à D10 da UI-01, por pedido e por contraste.
+
 ## 2026-09-29 — UI-02 Menu suspenso
 **Módulos afetados:** components
 ### Adicionado

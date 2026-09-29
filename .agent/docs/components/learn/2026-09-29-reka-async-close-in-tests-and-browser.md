@@ -15,3 +15,4 @@ O teste do `Esc` falhava 1 vez em cada 6 execuções. No navegador do app, o men
 ## Como aplicar
 - Nos testes, espere o foco com `await vi.waitFor(() => expect(document.activeElement).toBe(...))`.
 - Na verificação no navegador, leia o estado por `data-state` ou `aria-expanded`, não pela presença do `[role="menu"]`. Meça tamanhos com `offsetWidth`/`offsetHeight`, que ignoram o `transform`.
+- As `transition-*` também congelam com o painel em segundo plano: para ler a cor final de um estado, aplique `style.transition = 'none'` no elemento antes do `getComputedStyle`.

@@ -2,12 +2,14 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-29) — revisão 3                        |
+| Status       | Concluída (2026-09-29) — revisão 4                        |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec UI-01 (componentes primitivos e tokens), Spec 09 (ferramentas de teste) |
 | Bloqueia     | Spec UI-03 (layout principal: menu do usuário no header) e os menus de ação das tabelas do `inventory` |
 | Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Layout (Light)" e "Header - TopBar (Light)". O Figma mostra só o **gatilho** (avatar vermelho do header); o menu aberto não foi desenhado (ver D1) |
 
+> **Revisão 4 (2026-09-29) — destaque dos itens e cursor (validação do design V1, decisões do usuário):** (1) O destaque do item (mouse e teclado, `data-highlighted`) passa de `surface-subtle` para o vermelho da marca com opacidade baixa: fundo `highlight` (`primary` a 8%) e borda `highlight-border` (`primary` a 20%), tokens novos em `style.css`; o texto e o ícone passam à cor `brand` (`#D40505`), com transição de cor (desligada com movimento reduzido). O item tem borda transparente fora do destaque, para não mudar de tamanho (continua com 44 px). (2) **Exceção à D10 da UI-01** (`brand` só no logotipo): a pedido do usuário, e porque é a cor que passa no contraste: `brand` sobre o fundo a 8% dá 4,86:1; `primary` daria 4,27:1, abaixo de 4,5:1 para 14 px (conferido no navegador). (3) O contorno de foco por teclado (D4) continua. (4) **Cursor:** itens com `cursor-pointer` (`not-allowed` quando desabilitados). O Tailwind 4 dá aos botões o cursor de seta; uma regra de base no `style.css` devolve o `pointer` a todo `button` habilitado (vale para `BaseButton`, `BaseIconButton`, o olho do `BasePasswordInput` e os gatilhos de menu); os utilitários `cursor-not-allowed` e `cursor-wait` continuam vencendo. (5) Os mesmos tokens valem para os itens de navegação da UI-03 (revisão 4).
+>
 > **Revisão 3 (2026-09-29) — implementação:**
 > (1) **Item desabilitado (D2), conferido no navegador:** o item usa `as-child` da Reka sobre o próprio elemento (`div`, `RouterLink` ou `a`), que recebe `aria-disabled="true"`; no `as-child`, os atributos do elemento vencem os da Reka. O item **não** recebe `data-disabled`: a Reka usa esse atributo para pular itens nas setas. O estilo de desabilitado usa `aria-disabled:` do Tailwind. O `select` é cancelado com `preventDefault()`, e o menu continua aberto. Um item desabilitado com `to`/`href` é renderizado como `div`, para nunca navegar.
 > (2) **Grupo de opções:** o `DropdownMenuRadioItem` da Reka troca o valor mesmo com o `select` cancelado. Por isso, cada opção desabilitada se registra no grupo (`menu-context.ts`), e o grupo ignora a mudança para essas opções, além de ignorar tudo quando está `disabled`. Caso de teste a mais: opção desabilitada num grupo habilitado.

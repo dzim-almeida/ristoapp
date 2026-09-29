@@ -2,12 +2,16 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Em andamento (desde 2026-09-29) — revisão 3               |
+| Status       | Em andamento (desde 2026-09-29) — revisão 4               |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec UI-01 (componentes primitivos e tokens), Spec UI-02 (menu suspenso e `reka-ui`), Spec 12 (sessão do usuário autenticado), rota de logout existente |
 | Bloqueia     | Spec NAV-01 (rotas dos módulos) e todas as telas internas do sistema |
 | Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Layout (Light)", "Aside - LeftSidebar (Light)", "Header - TopBar (Light)" e "GlobalFooter (Light)", todos em 1280 × 1024; símbolo em `.agent/docs/auth/figma/logo/RistoAppIcon.svg` |
 
+> **Revisão 4 (2026-09-29) — decisões do usuário na implementação:**
+> (1) **Nome dos composables:** `useSidebar.ts`, `useNavigation.ts` e `useCurrentUser.ts`, como pede `rules/frontend-architecture.md` §4 (e como o `useLogin.ts`). Onde esta spec diz `use-sidebar.ts`, `use-navigation.ts` e `use-current-user.ts`, leia-se o nome em camelCase.
+> (2) **Hover dos itens de navegação (D5):** o mesmo destaque do menu suspenso (UI-02, revisão 4): fundo `highlight` (`primary` a 8%), borda `highlight-border` (`primary` a 20%) e texto e ícone em `brand` (4,86:1), no lugar de `surface` a 60% e texto `text`. Vale para a sidebar fixa e para a gaveta, que mostram o mesmo `AppSidebarNav`. O item ativo não muda (fundo branco, borda `border/60`, texto `primary`). Cursor `pointer` nos itens e botões (UI-02, revisão 4, item 4).
+>
 > **Revisão 3 (2026-09-29) — confirmações da Etapa 0 (decisões do usuário):**
 > (1) **Logout (§10.12):** não existia rota de logout; o logout era só a ação `auth.logout()` da store. Passa a existir a rota `/sair` (nome `logout`) em `features/auth/route.ts`, sem tela: o `beforeEnter` chama `auth.logout()` e leva ao login. A rota tem `meta: { public: true }`, senão quem abrisse `/sair` sem sessão iria ao login com volta para `/sair` e seria desconectado ao entrar. A constante `LOGOUT_ROUTE_NAME = 'logout'` fica em `shared/layout/MainLayout/navigation.ts`, ao lado do `HOME_ROUTE_NAME`, e a rota de `auth` a importa: `shared/` não pode importar de `features/` (`rules/frontend-architecture.md` §3.2). O item "Sair" continua com `to` (caso 28 sem mudança). Arquivos afetados a mais: `features/auth/route.ts` e `route.test.ts`.
 > (2) **Usuário atual (§10.9):** o `use-current-user.ts` não lê a store de `auth` (mesma regra §3.2). Ele declara a chave `CURRENT_USER` (`InjectionKey<ComputedRef<CurrentUser | null>>`) e o `useCurrentUser()`; o `main.ts` faz `app.provide(CURRENT_USER, computed(...))` a partir da sessão, com `role: null`. Testes e stories fornecem o usuário fictício por `provide`. O ponto de mudança do cargo continua sendo um só: o `computed` do `main.ts`, marcado com o `TODO(cargos)`. Arquivo afetado a mais: `main.ts`.
@@ -680,6 +684,6 @@ Com `vitest` e `@vue/test-utils` (Spec 09), usando os complementos do jsdom da U
   - `decorative` da `BaseTooltip` funciona: o slot é clonado com `aria-describedby: undefined`, que vence no `as-child`.
   - `BaseIconButton` não tem elemento raiz próprio (a raiz é a `BaseTooltip`): classes e atributos vão ao `<button>` por `$attrs`; exceção registrada no `index.test.ts`. Precisa de um `BaseTooltipProvider` acima (o `MainLayout` dá um).
   - `BaseDrawer`: o botão de fechar vem depois do conteúdo no DOM, para o foco inicial ir ao primeiro item (e não ao "Fechar"); visualmente fica no canto superior.
-- [ ] 3b — `navigation.ts`, `use-navigation.ts`, `use-current-user.ts` (`provide`/`inject`), `use-sidebar.ts`; casos 12–18.
-- [ ] 3c — Peças do layout (aguarda a validação do design do "Menu do usuário", V1 do plano).
+- [x] 3b — `navigation.ts` (com `LOGOUT_ROUTE_NAME`), `useNavigation.ts`, `useCurrentUser.ts` (`CURRENT_USER` + `toCurrentUser`, fornecido pelo `main.ts`), `useSidebar.ts` (`createSidebar` + `useSidebar`); casos 12–15, 17 e 18 + testes do adaptador, da gaveta e do `matchMedia`. O caso 16 (`AppSidebarNav`) fica para a 3c.
+- [ ] 3c — Peças do layout. V1: o usuário pediu o destaque na cor da marca, texto em `brand` e cursor (UI-02 revisão 4); aplicado no menu, falta a aprovação final.
 - [ ] 3d — `MainLayout`, stories e testes restantes.

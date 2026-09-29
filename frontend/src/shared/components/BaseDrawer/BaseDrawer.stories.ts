@@ -42,9 +42,9 @@ function drawer(props: string): Story {
           <BaseButton variant="secondary" @click="open = true">Abrir</BaseButton>
           <BaseDrawer v-model:open="open" v-bind="args" ${props}>
             <nav aria-label="Exemplo" class="flex flex-col gap-1 p-6 pt-16 text-sm">
-              <a href="#painel" class="rounded-md px-3 py-2 hover:bg-surface-subtle">Painel</a>
-              <a href="#estoque" class="rounded-md px-3 py-2 hover:bg-surface-subtle">Estoque</a>
-              <a href="#compras" class="rounded-md px-3 py-2 hover:bg-surface-subtle">Compras</a>
+              <a href="#painel" class="rounded-md border border-transparent px-3 py-2 hover:border-highlight-border hover:bg-highlight hover:text-brand">Painel</a>
+              <a href="#estoque" class="rounded-md border border-transparent px-3 py-2 hover:border-highlight-border hover:bg-highlight hover:text-brand">Estoque</a>
+              <a href="#compras" class="rounded-md border border-transparent px-3 py-2 hover:border-highlight-border hover:bg-highlight hover:text-brand">Compras</a>
             </nav>
           </BaseDrawer>
         </div>`,

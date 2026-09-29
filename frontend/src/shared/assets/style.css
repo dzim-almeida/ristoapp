@@ -59,6 +59,12 @@
   --rs-avatar-text: #334155;                   /* slate-700 — neutral avatar initials (UI-03 revision 3) */
   --rs-primary-ring: #fee2e2;                  /* red-100 — ring of the red avatar */
   --rs-overlay: rgb(15 23 42 / 0.4);           /* dimmed background behind the drawer */
+
+  /* Hover and highlight of menu and navigation items: the brand red at a low
+     opacity, with a matching border; the text turns --rs-brand (4.86:1 on this
+     background, AA) (user, UI-02 revision 4 and UI-03 revision 4) */
+  --rs-highlight: rgb(220 38 38 / 0.08);       /* primary at 8% */
+  --rs-highlight-border: rgb(220 38 38 / 0.2); /* primary at 20% */
 }
 
 /* ---------------------------------------------------------------------------
@@ -106,6 +112,8 @@
   --color-avatar-text: var(--rs-avatar-text);
   --color-primary-ring: var(--rs-primary-ring);
   --color-overlay: var(--rs-overlay);
+  --color-highlight: var(--rs-highlight);
+  --color-highlight-border: var(--rs-highlight-border);
 }
 
 @theme {
@@ -162,4 +170,14 @@ body {
 
 h1, h2, h3, h4 {
   @apply font-heading;
+}
+
+/* Tailwind 4 gives buttons the default arrow cursor. Enabled buttons show the
+   pointer again (the fix the Tailwind docs suggest); utilities such as
+   cursor-not-allowed and cursor-wait still win, since they come later */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 }
