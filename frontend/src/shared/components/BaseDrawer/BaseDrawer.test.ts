@@ -65,4 +65,26 @@ describe('BaseDrawer', () => {
 
     expect(open.value).toBe(false)
   })
+
+  it('puts the visible title and the close button on one header line', async () => {
+    // UI-03 revision 5: the close button no longer collides with the title
+    mountDrawer()
+    await flushPromises()
+
+    const title = document.getElementById(dialog()!.getAttribute('aria-labelledby')!)!
+    const header = title.parentElement!
+    expect(header.classList.contains('h-11')).toBe(true)
+    // Room for the 44 px close button on the right of a left drawer
+    expect(header.classList.contains('pr-16')).toBe(true)
+    expect(title.classList.contains('truncate')).toBe(true)
+  })
+
+  it('turns the close icon red on hover', async () => {
+    mountDrawer()
+    await flushPromises()
+
+    const close = document.querySelector<HTMLButtonElement>('button[aria-label="Fechar"]')!
+    expect(close.classList.contains('hover:text-brand')).toBe(true)
+  })
 })
+

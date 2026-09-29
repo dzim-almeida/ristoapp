@@ -30,7 +30,7 @@ export { default as BaseDropdownMenuRadioItem } from './BaseDropdownMenu/BaseDro
 export { default as BaseDropdownMenuSeparator } from './BaseDropdownMenu/BaseDropdownMenuSeparator.vue'
 export { default as BaseField } from './BaseField/BaseField.vue'
 export { default as BaseIconButton } from './BaseIconButton/BaseIconButton.vue'
-export type { IconButtonShape } from './BaseIconButton/BaseIconButton.vue'
+export type { IconButtonHoverTone, IconButtonShape } from './BaseIconButton/BaseIconButton.vue'
 export { default as BaseIconTile } from './BaseIconTile/BaseIconTile.vue'
 export type { IconTileSize, IconTileTone } from './BaseIconTile/BaseIconTile.vue'
 export { default as BaseInput } from './BaseInput/BaseInput.vue'

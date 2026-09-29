@@ -2,12 +2,14 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Em andamento (desde 2026-09-29) — revisão 4               |
+| Status       | Em andamento (desde 2026-09-29) — revisão 5               |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec UI-01 (componentes primitivos e tokens), Spec UI-02 (menu suspenso e `reka-ui`), Spec 12 (sessão do usuário autenticado), rota de logout existente |
 | Bloqueia     | Spec NAV-01 (rotas dos módulos) e todas as telas internas do sistema |
 | Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Layout (Light)", "Aside - LeftSidebar (Light)", "Header - TopBar (Light)" e "GlobalFooter (Light)", todos em 1280 × 1024; símbolo em `.agent/docs/auth/figma/logo/RistoAppIcon.svg` |
 
+> **Revisão 5 (2026-09-29) — cabeçalho da gaveta e botão de fechar (pedido do usuário):** (1) Na gaveta pela direita, o X (do lado oposto à borda da tela) ficava em cima do título, que também começa à esquerda; pela esquerda, o X não se alinhava ao título. Agora o título visível fica numa faixa de 44 px no topo (`mt-4 h-11`, com `truncate`), que reserva 64 px do lado do botão (`pr-16` pela esquerda, `pl-16` pela direita), e o X fica centralizado verticalmente nessa faixa (`top-4`, a 12 px da borda). Conferido no navegador: centros na mesma altura e sem sobreposição nos dois lados. Com `hideTitle` (a gaveta do menu), não há faixa e o X fica no mesmo lugar. (2) O `BaseIconButton` ganha a prop `hoverTone` (`neutral`, padrão, ou `brand`): com `brand`, o ícone fica em `brand` no hover. O X da gaveta usa `brand`. É uma variante do componente, e não uma classe de cor de fora (UI-01, R7).
+>
 > **Revisão 4 (2026-09-29) — decisões do usuário na implementação:**
 > (1) **Nome dos composables:** `useSidebar.ts`, `useNavigation.ts` e `useCurrentUser.ts`, como pede `rules/frontend-architecture.md` §4 (e como o `useLogin.ts`). Onde esta spec diz `use-sidebar.ts`, `use-navigation.ts` e `use-current-user.ts`, leia-se o nome em camelCase.
 > (2) **Hover dos itens de navegação (D5):** o mesmo destaque do menu suspenso (UI-02, revisão 4): fundo `highlight` (`primary` a 8%), borda `highlight-border` (`primary` a 20%) e texto e ícone em `brand` (4,86:1), no lugar de `surface` a 60% e texto `text`. Vale para a sidebar fixa e para a gaveta, que mostram o mesmo `AppSidebarNav`. O item ativo não muda (fundo branco, borda `border/60`, texto `primary`). Cursor `pointer` nos itens e botões (UI-02, revisão 4, item 4).
@@ -683,7 +685,7 @@ Com `vitest` e `@vue/test-utils` (Spec 09), usando os complementos do jsdom da U
 - [x] 3a — Tokens da §7 (com a revisão 3: `avatar-text`, sem `text-nav`) e primitivos: `BaseAvatar` + `initials.ts`, `BaseLink` `subtle` e `xs`, `BaseBreadcrumb`, `BaseTooltip` + `BaseTooltipProvider`, `BaseIconButton`, `BaseDrawer`. Casos 01–11 + testes extras (dica `decorative`, fechar pelo botão, classes no botão). Axe sem violações nas 21 stories.
   - `decorative` da `BaseTooltip` funciona: o slot é clonado com `aria-describedby: undefined`, que vence no `as-child`.
   - `BaseIconButton` não tem elemento raiz próprio (a raiz é a `BaseTooltip`): classes e atributos vão ao `<button>` por `$attrs`; exceção registrada no `index.test.ts`. Precisa de um `BaseTooltipProvider` acima (o `MainLayout` dá um).
-  - `BaseDrawer`: o botão de fechar vem depois do conteúdo no DOM, para o foco inicial ir ao primeiro item (e não ao "Fechar"); visualmente fica no canto superior.
+  - `BaseDrawer`: o botão de fechar vem depois do conteúdo no DOM, para o foco inicial ir ao primeiro item (e não ao "Fechar"); visualmente fica no canto superior, alinhado ao título (revisão 5), com hover em `brand`.
 - [x] 3b — `navigation.ts` (com `LOGOUT_ROUTE_NAME`), `useNavigation.ts`, `useCurrentUser.ts` (`CURRENT_USER` + `toCurrentUser`, fornecido pelo `main.ts`), `useSidebar.ts` (`createSidebar` + `useSidebar`); casos 12–15, 17 e 18 + testes do adaptador, da gaveta e do `matchMedia`. O caso 16 (`AppSidebarNav`) fica para a 3c.
 - [ ] 3c — Peças do layout. V1: o usuário pediu o destaque na cor da marca, texto em `brand` e cursor (UI-02 revisão 4); aplicado no menu, falta a aprovação final.
 - [ ] 3d — `MainLayout`, stories e testes restantes.

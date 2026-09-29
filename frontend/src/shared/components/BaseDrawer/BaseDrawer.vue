@@ -51,9 +51,15 @@ const widths: Record<DrawerWidth, string> = { sm: 'w-64', md: 'w-80' }
         ]"
         @close-auto-focus="emit('closeAutoFocus', $event)"
       >
-        <DialogTitle :class="hideTitle ? 'sr-only' : 'px-6 pt-6 font-heading text-lg font-semibold text-text'">
-          {{ title }}
-        </DialogTitle>
+        <DialogTitle v-if="hideTitle" class="sr-only">{{ title }}</DialogTitle>
+        <!-- The visible title sits on a 44 px line at the top, with room left for the
+             close button, which is centered on the same line (UI-03 revision 5) -->
+        <div
+          v-else
+          :class="['mt-4 flex h-11 shrink-0 items-center', side === 'left' ? 'pr-16 pl-6' : 'pr-6 pl-16']"
+        >
+          <DialogTitle class="truncate font-heading text-lg font-semibold text-text">{{ title }}</DialogTitle>
+        </div>
         <slot />
         <!-- After the content: the initial focus goes to the first element of the
              content (e.g. the first menu item), not to "close" -->
@@ -61,7 +67,8 @@ const widths: Record<DrawerWidth, string> = { sm: 'w-64', md: 'w-80' }
           <BaseIconButton
             :icon="X"
             :label="closeLabel"
-            :class="['absolute top-2.5', side === 'left' ? 'right-2.5' : 'left-2.5']"
+            hover-tone="brand"
+            :class="['absolute top-4', side === 'left' ? 'right-3' : 'left-3']"
           />
         </DialogClose>
       </DialogContent>

@@ -4,6 +4,7 @@ import type { Component } from 'vue'
 import BaseTooltip from '../BaseTooltip/BaseTooltip.vue'
 
 export type IconButtonShape = 'rounded' | 'circle'
+export type IconButtonHoverTone = 'neutral' | 'brand'
 
 // The root is the tooltip (no element of its own): attributes, classes and the
 // listeners of a menu trigger (UI-02 as-child) go to the <button>
@@ -20,11 +21,18 @@ const props = withDefaults(
     disabled?: boolean
     /** Shows the label in a tooltip on hover and keyboard focus. */
     tooltip?: boolean
+    /** Icon color on hover: neutral (text) or brand red, e.g. the drawer's close button. */
+    hoverTone?: IconButtonHoverTone
   }>(),
-  { shape: 'rounded', disabled: false, tooltip: true },
+  { shape: 'rounded', disabled: false, tooltip: true, hoverTone: 'neutral' },
 )
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
+
+const hoverTones: Record<IconButtonHoverTone, string> = {
+  neutral: 'hover:text-text',
+  brand: 'hover:text-brand',
+}
 
 // aria-disabled instead of the native attribute: an icon-only button has no visible
 // text to explain why it does nothing, so it stays focusable, keeps its tooltip
@@ -47,7 +55,8 @@ function onClick(event: MouseEvent): void {
       :aria-disabled="disabled || undefined"
       :class="[
         'inline-flex size-11 shrink-0 items-center justify-center text-text-muted transition-colors',
-        'hover:bg-surface-subtle hover:text-text motion-reduce:transition-none',
+        'hover:bg-surface-subtle motion-reduce:transition-none',
+        hoverTones[hoverTone],
         'focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none',
         'aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-transparent aria-disabled:hover:text-text-muted',
         shape === 'circle' ? 'rounded-full' : 'rounded-xl',

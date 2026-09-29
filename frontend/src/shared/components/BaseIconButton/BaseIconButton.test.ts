@@ -66,4 +66,20 @@ describe('BaseIconButton', () => {
 
     expect(button.classList.contains('ml-2')).toBe(true)
   })
+
+  it('turns the icon neutral on hover by default', () => {
+    const { button } = mountButton({ label: 'Abrir menu' })
+
+    expect(button.classList.contains('hover:text-text')).toBe(true)
+    expect(button.classList.contains('hover:text-brand')).toBe(false)
+  })
+
+  it('turns the icon red on hover with the brand hover tone', () => {
+    // UI-03 revision 5: the close button of the drawer
+    const { button } = mountButton({ label: 'Fechar', hoverTone: 'brand' })
+
+    expect(button.classList.contains('hover:text-brand')).toBe(true)
+    expect(button.classList.contains('hover:text-text')).toBe(false)
+  })
 })
+
