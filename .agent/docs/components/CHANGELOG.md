@@ -1,5 +1,18 @@
 # Componentes — Histórico de alterações
 
+## 2026-09-29 — UI-01 Revisão 6 (símbolo do logotipo) + favicon da UI-03
+**Módulos afetados:** components
+### Adicionado
+- `BrandLogo` com `variant="mark"` (quadrado; 24, 32 e 40 px), stories `Mark` e `MarkSizes`, caso de teste 28.
+- `shared/assets/brand/logo-mark.svg`.
+- `index.html`: `favicon.ico`, `favicon.svg` e `apple-touch-icon.png` (UI-03 §10.14) e o caso de teste 34 em `shared/layout/MainLayout/MainLayout.test.ts`.
+### Alterado
+- `logo-mark.svg` e `favicon.svg`: removido o bloco `<metadata>` C2PA (10 KB → 2,5 KB); o desenho não muda.
+- A UI-01 com a revisão 6 substituiu a versão anterior em `specs/components/completed/`.
+### Decisões
+- Remoção dos metadados C2PA (usuário, Etapa 0 do plano do layout).
+- O caso 28 compara o `src` com a URL importada, porque o Vite embute o SVG de 2,5 KB como `data:`.
+
 ## 2026-09-24 — UI-01 Revisão 5 (fidelidade do login)
 **Módulos afetados:** components, auth
 ### Alterado

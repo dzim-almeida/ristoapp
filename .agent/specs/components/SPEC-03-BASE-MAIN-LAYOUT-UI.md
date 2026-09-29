@@ -630,7 +630,7 @@ Os três arquivos são entregues junto com esta revisão, gerados a partir do s�
 - [ ] Footer sem "Servidor Online", com o ano atual e o texto em `text-muted`.
 - [ ] Link "Pular para o conteúdo" funcionando; foco vai para o `<main>` a cada troca de página.
 - [ ] Sidebar recolhida mostra o símbolo (`BrandLogo variant="mark"`) na altura do "o" do logotipo, sem mudar a posição vertical dos itens (revisão 1).
-- [ ] `favicon.svg`, `favicon.ico` e `apple-touch-icon.png` em `frontend/public/`, ligados no `index.html`, sem ícones antigos (revisão 1).
+- [x] `favicon.svg`, `favicon.ico` e `apple-touch-icon.png` em `frontend/public/`, ligados no `index.html`, sem ícones antigos (revisão 1). Feito na Etapa 1 do plano, junto com a UI-01 rev. 6 (caso 34 em `MainLayout.test.ts`).
 - [ ] Todas as áreas clicáveis com pelo menos 44 × 44 px.
 - [ ] Transições desligadas com `prefers-reduced-motion`.
 - [ ] `@storybook/addon-a11y` sem violações em todas as stories.

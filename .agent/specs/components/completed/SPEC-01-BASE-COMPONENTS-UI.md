@@ -2,12 +2,14 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-24) — revisão 5                        |
+| Status       | Concluída (2026-09-24) — revisão 6 (2026-09-29)           |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec 09 (ferramentas de teste)                            |
 | Bloqueia     | Specs 10 (login), 11 (cadastro), 12 (inicialização) e todas as telas futuras |
 | Referência   | `.agent/docs/auth/figma/` — "Login Administrativo (Light)" e "Cadastro de Restaurante (Light)" |
 
+> **Revisão 6 (2026-09-29) — símbolo do logotipo (pedido da Spec UI-03, D11):** o design entregou o símbolo do prato com a colher em SVG 100% vetorial (32 × 32, 2,5 KB, sem fundo e sem imagem embutida). (1) O `BrandLogo` ganha a variante `mark`, quadrada, usada na sidebar recolhida (UI-03). (2) Novo arquivo `shared/assets/brand/logo-mark.svg`, cópia fiel do original, sem alterações no desenho. (3) O favicon e os ícones do navegador derivam deste símbolo e estão especificados na UI-03 (§10.14). (4) Pendência registrada para o tema escuro: o brilho da colher é preto puro (`fill="black"`), como o "App" do logotipo original (L3); a versão para fundo escuro será pedida junto com o tema escuro. (5) **Metadados (decisão do usuário na Etapa 0):** a cópia em `shared/assets/brand/logo-mark.svg` tinha 10 KB, e não 2,5 KB, por causa de um bloco `<metadata>` com um manifesto C2PA (~7,8 KB) acrescentado na cópia, que seria baixado por todo usuário. O bloco (e o `xmlns:c2pa`) é removido do `logo-mark.svg` e do `favicon.svg` (UI-03 §10.14). Conferido: sem ele, o `logo-mark.svg` fica idêntico, byte a byte, ao original `.agent/docs/auth/figma/logo/RistoAppIcon.svg` (2.570 bytes). (6) **Implementação:** com 2,5 KB, o `logo-mark.svg` fica abaixo do limite de 4 KB do Vite e é embutido no JavaScript como `data:` (uma requisição a menos na sidebar). Por isso o caso 28 compara o `src` com a URL importada do próprio arquivo, e não com o nome do arquivo. Story `MarkSizes` com os três tamanhos; axe sem violações no `#storybook-root`.
+>
 > **Revisão 5 (2026-09-24) — fidelidade da tela de login (Spec 10, aprovado pelo usuário):** medidas do Figma comparadas numericamente em 1280×1024. (1) `BaseCard` `md`: padding de 28 px na horizontal e 24 px na vertical (era 24/20), e divisórias do cabeçalho e do rodapé no token novo `divider` (`#F1F5F9`), como no Figma. (2) `BaseBadge` ganha `size`: `sm` (padrão, 21 px, texto de 11 px, token novo `text-2xs`, raio 6 px) e `md` (30 px, `px-3 py-1.5`, raio 8 px, o selo do painel escuro). (3) O tom `neutral` do `BaseBadge` fica sem borda visível. (4) Tela de cadastro (Spec 11): `BaseCard` `lg` com padding de 32 px (`p-8`) e `BaseSectionHeader` com o texto alinhado ao topo do ícone, divisória no token `divider` e 10 px abaixo do texto (`items-start pb-2.5`).
 >
 > **Revisão 4 (2026-09-24) — implementação:** (1) **Cores (decisão do usuário):** o projeto usa **Tailwind 4**, cuja paleta foi redefinida em OKLCH (`red-600` virou `#E7000B`). Os tokens `--rs-*` da §7 passam a receber o **hex exato do Figma** (paleta do Tailwind 3: `#DC2626`, `#64748B`...) em vez de `var(--color-*)`. (2) **Tokens a mais**, pela regra do critério de aceite (cor usada em mais de um componente vira token): `focus-border` e `focus-ring` (foco de todos os interativos), `border-control` (borda do checkbox, D6), `danger-border`/`danger-text`/`danger-ring` e `success-soft`/`success-border`/`success-text` (BaseBadge e BaseAlert), `inverse-*` (selo sobre o painel escuro) e `text-caption` (13 px do `BaseLink` `sm`, fora da escala padrão). (3) **BaseButton carregando:** o spinner ocupa o lugar do `leadingIcon`; sem ele, o do `trailingIcon`; sem ícones, fica sobreposto ao conteúdo invisível. Assim a largura nunca muda (conferido no navegador). (4) **BaseLink:** props com default desestruturado (`withDefaults` desfazia a união discriminada `to`/`href`, e passar os dois deixava de ser erro de tipo; conferido com `vue-tsc`). (5) **Selo `brand`:** texto em `primary-hover`, porque `#DC2626` sobre `#FFF1F2` fica abaixo de 4,5:1 em 12 px (ver D13). (6) As histórias de composição ficam em `shared/components/Compositions.stories.ts`. (7) Caso 18: o jsdom não simula o espaço num checkbox nativo; o teste confere o checkbox nativo e focável, e o espaço foi verificado no navegador (Storybook). (8) `index.test.ts` garante que os 13 componentes têm um único elemento raiz (as classes de posicionamento chegam a ele). O marcador `shared/components/Component.vue` não existia.
@@ -110,7 +112,8 @@ frontend/src/
     │   ├── style.css                     # ALTERAR — tokens de design
     │   └── brand/
     │       ├── logo.svg                  # CRIAR — cópia otimizada (ver 10.13)
-    │       └── logo-on-dark.svg          # CRIAR — cópia otimizada (ver 10.13)
+    │       ├── logo-on-dark.svg          # CRIAR — cópia otimizada (ver 10.13)
+    │       └── logo-mark.svg             # CRIAR — símbolo, revisão 6 (ver 10.13)
     └── components/
         ├── index.ts                      # CRIAR — exporta todos os componentes
         ├── BaseAlert/
@@ -582,8 +585,11 @@ Quadro de aviso ("Ambiente Multi-tenant Dedicado") e, principalmente, **mensagem
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `variant` | `'default' \| 'on-dark'` | `'default'` | "App" em preto ou em branco |
+| `variant` | `'default' \| 'on-dark' \| 'mark'` | `'default'` | "App" em preto, "App" em branco, ou só o símbolo (revisão 6) |
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | Altura de 24, 32 e 40 px |
+
+- **Variante `mark`:** quadrada (`width` igual a `height`): 24, 32 ou 40 px. O desenho foi feito numa grade de 32 px, então `md` é o tamanho mais nítido e o recomendado. Mesmo `alt="RistoApp"`, porque o símbolo sozinho continua representando a marca.
+- **O símbolo tem a colher vazada:** ela mostra a cor do fundo, como no logotipo completo. Sobre fundos claros (`surface`, `sidebar`, `background`) funciona sem ajuste; sobre fundo escuro, não usar até existir a versão `on-dark` (revisão 6, item 4).
 
 - Renderizado como `<img>` com `alt="RistoApp"`, `width` e `height` declarados (evita o salto de layout enquanto a imagem carrega). Quando for o link para a página inicial, quem usa envolve o logo num `BaseLink`.
 
@@ -594,6 +600,8 @@ Quadro de aviso ("Ambiente Multi-tenant Dedicado") e, principalmente, **mensagem
 | `.agent/docs/auth/figma/logo/RistoAppLogo.svg` | **Original de referência**, como veio do design. Não é importado pelo código |
 | `frontend/src/shared/assets/brand/logo.svg` | Cópia usada pela aplicação, fundo claro |
 | `frontend/src/shared/assets/brand/logo-on-dark.svg` | Cópia usada pela aplicação, fundo escuro (painel do login) |
+| `.agent/docs/auth/figma/logo/RistoAppIcon.svg` | **Original de referência do símbolo** (revisão 6). Não é importado pelo código |
+| `frontend/src/shared/assets/brand/logo-mark.svg` | Cópia usada pela aplicação: símbolo, fundo claro (sidebar recolhida) |
 
 A aplicação não importa direto da pasta `.agent/`: ela fica fora do `src/` do frontend, o Vite não serve arquivos de fora da raiz do projeto sem configuração extra, e a pasta pode nem existir dentro da imagem Docker do frontend.
 
@@ -643,6 +651,7 @@ Entregues junto com esta revisão, para as Specs 10 e 11 não ficarem bloqueadas
 - [x] Todos os elementos interativos têm foco visível só com teclado.
 - [x] Nenhum arquivo em `shared/components/` importa de `features/`.
 - [x] O marcador `shared/components/Component.vue` foi removido.
+- [x] `BrandLogo` com a variante `mark`, usando `shared/assets/brand/logo-mark.svg` (revisão 6).
 
 ## 13. Casos de teste
 
@@ -677,3 +686,4 @@ Arquivo `*.test.ts` na pasta de cada componente, com `vitest` e `@vue/test-utils
 | 25 | `BaseSpinner` | Padrão | `role="status"` e texto "Carregando" oculto visualmente |
 | 26 | `BrandLogo` | Padrão | `<img alt="RistoApp">` com `width` e `height` |
 | 27 | `BrandLogo` | `variant="on-dark"` | Usa o arquivo `logo-on-dark.svg` |
+| 28 | `BrandLogo` | `variant="mark"`, `size="md"` | Usa o arquivo `logo-mark.svg`, com `width` e `height` iguais a 32 e `alt="RistoApp"` (revisão 6) |

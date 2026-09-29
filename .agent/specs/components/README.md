@@ -10,8 +10,7 @@ Specs dos componentes base do frontend (`frontend/src/shared/components/`), dos 
 
 | Spec | Arquivo | Situação | O que entrega |
 |------|---------|----------|---------------|
-| UI-01 | [`SPEC-01-BASE-COMPONENTS-UI.md`](./completed/SPEC-01-BASE-COMPONENTS-UI.md) | Concluída (revisão 5) | Tokens de design, fontes, 13 componentes `Base*`, Storybook |
-| UI-01 rev. 6 | [`SPEC-01-BASE-COMPONENTS-PATCH-01-UI.md`](./SPEC-01-BASE-COMPONENTS-PATCH-01-UI.md) | Backlog | `BrandLogo` com a variante `mark` (símbolo). Cópia completa da UI-01 com a revisão 6: ao ser concluída, **substitui** o arquivo de `completed/` |
+| UI-01 | [`SPEC-01-BASE-COMPONENTS-UI.md`](./completed/SPEC-01-BASE-COMPONENTS-UI.md) | Concluída (revisão 6) | Tokens de design, fontes, 13 componentes `Base*`, Storybook; `BrandLogo` com a variante `mark` (revisão 6) |
 | UI-02 | [`SPEC-02-BASE-DROPDOWN-MENU-UI.md`](./SPEC-02-BASE-DROPDOWN-MENU-UI.md) | Backlog | `reka-ui`, menu suspenso (seis peças), regra de lint, complementos do jsdom |
 | UI-03 | [`SPEC-03-BASE-MAIN-LAYOUT-UI.md`](./SPEC-03-BASE-MAIN-LAYOUT-UI.md) | Backlog | `BaseAvatar`, `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip`, `BaseDrawer`, `MainLayout` responsivo, contrato de navegação, favicon |
 
@@ -23,9 +22,8 @@ Specs dos componentes base do frontend (`frontend/src/shared/components/`), dos 
 
 ```mermaid
 flowchart LR
-  UI01["UI-01 (concluída)"] --> P01["UI-01 rev. 6<br/>BrandLogo mark"]
-  UI01 --> UI02["UI-02<br/>Menu suspenso"]
-  P01 --> UI03["UI-03<br/>Layout principal"]
+  UI01["UI-01 (concluída, rev. 6)"] --> UI02["UI-02<br/>Menu suspenso"]
+  UI01 --> UI03["UI-03<br/>Layout principal"]
   UI02 --> UI03
   S12["Auth: Specs 10 e 12<br/>login e sessão"] --> UI03
   UI03 --> NAV01["NAV-01<br/>Rotas dos módulos"]
@@ -33,9 +31,8 @@ flowchart LR
 
 | Spec | Depende de | Por quê |
 |------|------------|---------|
-| UI-01 rev. 6 | UI-01 | Altera o `BrandLogo` existente |
 | UI-02 | UI-01 | Tokens, `BaseBadge`, `BaseButton` e a convenção de componentes |
-| UI-03 | UI-01 rev. 6, UI-02, Specs 10 e 12 (auth) | Símbolo na sidebar recolhida; menu do usuário; `reka-ui`; sessão e logout |
+| UI-03 | UI-01 (rev. 6), UI-02, Specs 10 e 12 (auth) | Símbolo na sidebar recolhida; menu do usuário; `reka-ui`; sessão e logout |
 
 ---
 
