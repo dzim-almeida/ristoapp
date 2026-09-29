@@ -1,5 +1,13 @@
 # Componentes — Histórico de alterações
 
+## 2026-09-29 — UI-02 Revisão 5 (destaque único para teclado e mouse)
+**Módulos afetados:** components
+### Alterado
+- Sai o contorno cinza de foco por teclado dos itens do menu: teclado e mouse usam o mesmo destaque (fundo, borda e texto na cor da marca).
+- `BaseDrawer`: título e botão de fechar na mesma faixa de 44 px no topo; X com hover em `brand` (`BaseIconButton` com `hoverTone`) (UI-03 revisão 5).
+### Decisões
+- Pedido do usuário: a borda do destaque pelo teclado estava inconsistente com a do mouse.
+
 ## 2026-09-29 — UI-02 Revisão 4 (destaque na cor da marca e cursor)
 **Módulos afetados:** components
 ### Alterado
