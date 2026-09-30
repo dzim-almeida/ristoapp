@@ -3,6 +3,8 @@
 import { watch } from 'vue'
 import type { RouteLocationNormalized, RouteRecordRaw, Router } from 'vue-router'
 
+import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+
 import { parseRedirect } from './schemas/redirect.schema'
 import { useAuthStore } from './store'
 
@@ -25,6 +27,19 @@ export const authRoutes: RouteRecordRaw[] = [
     component: () => import('./views/ForbiddenView.vue'),
     meta: { title: 'Acesso negado' },
   },
+  {
+    // "Sair" of the user menu (UI-03 revision 3). No screen: it ends the session and
+    // goes to the login. Public, or opening it without a session would send the user
+    // to the login with a redirect back here, and signing in would sign out again
+    path: '/sair',
+    name: LOGOUT_ROUTE_NAME,
+    component: { render: () => null },
+    meta: { public: true },
+    beforeEnter: async () => {
+      await useAuthStore().logout()
+      return { name: 'login', replace: true }
+    },
+  },
 ]
 
 // Guards read the meta of every route in the path: a parent's meta applies to its children
@@ -40,9 +55,9 @@ function requiredRoles(to: RouteLocationNormalized) {
   return to.matched.flatMap((record) => record.meta.roles ?? [])
 }
 
-/** Login that brings the user back to `to`. Home needs no redirect: "/" is already the default. */
+/** Login that brings the user back to `to`. The dashboard needs no redirect: it is already the default. */
 function loginFor(to: RouteLocationNormalized) {
-  return to.name === 'home' ? { name: 'login' } : { name: 'login', query: { redirect: to.fullPath } }
+  return to.name === HOME_ROUTE_NAME ? { name: 'login' } : { name: 'login', query: { redirect: to.fullPath } }
 }
 
 /**
@@ -52,7 +67,11 @@ function loginFor(to: RouteLocationNormalized) {
  * The role check is a convenience: the backend enforces permissions (Spec 08).
  */
 export function installAuthGuard(router: Router): void {
+  // Navigation in progress, if any: the session watch below must not fight it
+  let pending: RouteLocationNormalized | null = null
+
   router.beforeEach(async (to) => {
+    pending = to
     const auth = useAuthStore()
     await auth.bootstrap()
 
@@ -60,7 +79,7 @@ export function installAuthGuard(router: Router): void {
     if (auth.bootstrapError === 'offline') return true
 
     if (isGuestOnly(to) && auth.isAuthenticated) {
-      return parseRedirect(to.query.redirect) ?? { name: 'home' }
+      return parseRedirect(to.query.redirect) ?? { name: HOME_ROUTE_NAME }
     }
 
     if (!isPublic(to) && !auth.isAuthenticated) return loginFor(to)
@@ -73,19 +92,23 @@ export function installAuthGuard(router: Router): void {
     return true
   })
 
-  router.afterEach((to) => {
-    const title = [...to.matched].reverse().find((record) => record.meta.title)?.meta.title
-    document.title = title ? `${title} | RistoApp` : 'RistoApp'
+  // The tab title is set by the router (NAV-01 §10.7)
+  router.afterEach(() => {
+    pending = null
   })
 
   // Session that drops after the navigation (refresh failed, logout in another tab).
   // Only authenticated → anonymous: the first check (unknown → anonymous) runs
   // before any route is resolved and is already decided by the guard above.
+  // A navigation already heading to a public route (e.g. /sair, which ends the
+  // session itself) is left alone: redirecting here would race with it and could
+  // land on /login?redirect=<page the user just left>.
   const auth = useAuthStore()
   watch(
     () => auth.status,
     (status, previous) => {
       const current = router.currentRoute.value
+      if (pending && isPublic(pending)) return
       if (previous === 'authenticated' && status === 'anonymous' && !isPublic(current)) {
         router.replace(loginFor(current))
       }

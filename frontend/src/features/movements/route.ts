@@ -1,0 +1,12 @@
+// Routes of the movements module, children of the MainLayout (NAV-01 §10.1)
+import { ArrowLeftRight } from '@lucide/vue'
+import type { RouteRecordRaw } from 'vue-router'
+
+export const movementsRoutes: RouteRecordRaw[] = [
+  {
+    path: 'movimentacoes', // relative: child of the MainLayout
+    name: 'movimentacoes',
+    component: () => import('./views/MovementsView.vue'),
+    meta: { title: 'Movimentações', nav: { icon: ArrowLeftRight, order: 30 } },
+  },
+]

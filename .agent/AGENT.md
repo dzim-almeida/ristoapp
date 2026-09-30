@@ -75,7 +75,7 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 | `doc` | `@/skills/doc/SKILL.md` | **Início e fim de toda tarefa** de implementação |
 | `tdd` | `@/skills/tdd/SKILL.md` | Qualquer código novo ou alteração de comportamento (backend ou frontend) |
 | `migration` | `@/skills/migration/SKILL.md` | Criar ou alterar models SQLAlchemy, gerar ou aplicar migrações Alembic |
-| `design` | `@/skills/design/SKILL.md` | Implementar ou ajustar telas e componentes visuais a partir de `@/docs/{module}/figma/` |
+| `design` | `@/skills/design/SKILL.md` | Implementar ou ajustar telas e componentes visuais a partir do Figma (frame lido pelo Figma MCP; SVGs de `@/docs/{module}/figma/` como snapshot e plano B) |
 | `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec e quando o usuário pedir revisão |
 
 ---

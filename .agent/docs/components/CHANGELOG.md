@@ -1,5 +1,67 @@
 # Componentes — Histórico de alterações
 
+## 2026-09-29 — UI-03 Layout principal
+**Módulos afetados:** components, auth (rota de logout e guarda)
+### Adicionado
+- `BaseAvatar` (+ `initials.ts`), `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip` + `BaseTooltipProvider`, `BaseDrawer`, com stories e testes.
+- `shared/layout/MainLayout/`: `MainLayout`, `AppSidebar`, `AppSidebarDrawer`, `AppSidebarContent`, `AppSidebarNav`, `AppSidebarUserCard`, `AppHeader`, `AppUserMenu`, `AppFooter`, `navigation.ts`, `useNavigation.ts`, `useSidebar.ts`, `useCurrentUser.ts`, stories e testes (casos 01–34).
+- Tokens da área interna, animações da gaveta e tokens de destaque.
+- Rota `/sair` (`LOGOUT_ROUTE_NAME`) em `features/auth/route.ts`.
+### Alterado
+- `BaseLink`: variante `subtle` e tamanho `xs`.
+- `main.ts` fornece `CURRENT_USER`.
+- Guarda de autenticação: o `watch` da sessão não interfere numa navegação pendente para rota pública (evita `/login?redirect=` depois de sair).
+### Decisões
+- Composables em `useXxx.ts` (regra do projeto) e usuário atual por `provide`/`inject` (usuário, Etapa 0).
+- Medidas do Figma pelo MCP no lugar das estimadas (texto 14 px, sem o token `text-nav`).
+- Hover e foco dos itens de navegação e do menu na cor da marca; X da gaveta com hover em `brand` (usuário).
+- Avatar do header com `-mr-1.5`, para bater com a margem do Figma.
+
+## 2026-09-29 — UI-02 Revisão 5 (destaque único para teclado e mouse)
+**Módulos afetados:** components
+### Alterado
+- Sai o contorno cinza de foco por teclado dos itens do menu: teclado e mouse usam o mesmo destaque (fundo, borda e texto na cor da marca).
+- `BaseDrawer`: título e botão de fechar na mesma faixa de 44 px no topo; X com hover em `brand` (`BaseIconButton` com `hoverTone`) (UI-03 revisão 5).
+### Decisões
+- Pedido do usuário: a borda do destaque pelo teclado estava inconsistente com a do mouse.
+
+## 2026-09-29 — UI-02 Revisão 4 (destaque na cor da marca e cursor)
+**Módulos afetados:** components
+### Alterado
+- Destaque dos itens do menu: fundo `highlight` (`primary` a 8%), borda `highlight-border` (`primary` a 20%), texto e ícone em `brand` (4,86:1).
+- `style.css`: tokens `highlight` e `highlight-border`; regra de base que devolve `cursor: pointer` aos botões habilitados (o Tailwind 4 usa a seta).
+- Itens do menu com `cursor-pointer`.
+### Decisões
+- Validação do design V1 feita pelo usuário; `brand` fora do logotipo como exceção à D10 da UI-01, por pedido e por contraste.
+
+## 2026-09-29 — UI-02 Menu suspenso
+**Módulos afetados:** components
+### Adicionado
+- `BaseDropdownMenu`, `BaseDropdownMenuItem`, `BaseDropdownMenuLabel`, `BaseDropdownMenuSeparator`, `BaseDropdownMenuRadioGroup` e `BaseDropdownMenuRadioItem`, com `menu-styles.ts` e `menu-context.ts`.
+- Tokens `shadow-popover`, `animate-popover-in` e `animate-popover-out`.
+- `eslint.config.js` mínimo e script `lint`, com a regra que restringe `reka-ui` a `shared/components/`.
+- Nove stories (com "Menu do usuário") e 23 testes.
+### Alterado
+- `index.ts` exporta as seis peças; `index.test.ts` conta 19 exportações e lista as exceções de elemento raiz.
+- Dependência `reka-ui@^2.10.5`.
+### Decisões
+- ESLint mínimo, sem regras de estilo (usuário, Etapa 0).
+- Complementos do jsdom da §11 não foram necessários e não entraram (revisão 3).
+- Item desabilitado sem `data-disabled`, com `aria-disabled` pelo `as-child` (revisão 3, conferido no navegador).
+
+## 2026-09-29 — UI-01 Revisão 6 (símbolo do logotipo) + favicon da UI-03
+**Módulos afetados:** components
+### Adicionado
+- `BrandLogo` com `variant="mark"` (quadrado; 24, 32 e 40 px), stories `Mark` e `MarkSizes`, caso de teste 28.
+- `shared/assets/brand/logo-mark.svg`.
+- `index.html`: `favicon.ico`, `favicon.svg` e `apple-touch-icon.png` (UI-03 §10.14) e o caso de teste 34 em `shared/layout/MainLayout/MainLayout.test.ts`.
+### Alterado
+- `logo-mark.svg` e `favicon.svg`: removido o bloco `<metadata>` C2PA (10 KB → 2,5 KB); o desenho não muda.
+- A UI-01 com a revisão 6 substituiu a versão anterior em `specs/components/completed/`.
+### Decisões
+- Remoção dos metadados C2PA (usuário, Etapa 0 do plano do layout).
+- O caso 28 compara o `src` com a URL importada, porque o Vite embute o SVG de 2,5 KB como `data:`.
+
 ## 2026-09-24 — UI-01 Revisão 5 (fidelidade do login)
 **Módulos afetados:** components, auth
 ### Alterado

@@ -29,7 +29,8 @@ A movimentação é feita pela skill `doc`, que também:
 |--------|--------|------------|
 | `core` | [`core/README.md`](./core/README.md) | Infraestrutura transversal do backend (CORE-01: padrão de respostas da API) |
 | `auth` | [`auth/README.md`](./auth/README.md) | Specs 01–12 (backend 01–08, frontend 09–12) |
-| `components` | — | Série UI ([`completed/SPEC-01-BASE-COMPONENTS.md`](./components/completed/SPEC-01-BASE-COMPONENTS.md) = UI-01, concluída), componentes base usados por todas as telas |
+| `components` | [`components/README.md`](./components/README.md) | Série **UI**: componentes base (`shared/components/`) e layouts (`shared/layout/`) usados por todas as telas |
+| `nav` | [`nav/README.md`](./nav/README.md) | Série **NAV**: rotas da área autenticada e navegação entre os módulos |
 
 ## Contrato
 

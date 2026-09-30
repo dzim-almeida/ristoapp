@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { toApiError, type ApiError } from '@/shared/api/errors'
+import { HOME_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
 import type { LoginFormValues } from '../schemas/login.schema'
 import { parseRedirect } from '../schemas/redirect.schema'
@@ -65,7 +66,8 @@ export function useLogin() {
       const response = await mutation.mutateAsync(toPayload(values))
       auth.setSession(response)
       // replace: "Back" must not return to the login screen after signing in
-      await router.replace(parseRedirect(route.query.redirect) ?? { name: 'home' })
+      // Without a way back, the dashboard (NAV-01 §10.6)
+      await router.replace(parseRedirect(route.query.redirect) ?? { name: HOME_ROUTE_NAME })
       return null
     } catch (error) {
       return toFeedback(toApiError(error))

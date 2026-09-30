@@ -4,6 +4,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
+import { LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+
 import { authRoutes, installAuthGuard } from './route'
 import { authService } from './service'
 import { useAuthStore } from './store'
@@ -15,10 +17,11 @@ function makeRouter(): Router {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'home', component: stub },
+      { path: '/', name: 'painel', component: stub },
       { path: '/login', name: 'login', component: stub, meta: { guestOnly: true, title: 'Entrar' } },
       { path: '/cadastro', name: 'register', component: stub, meta: { guestOnly: true } },
       { path: '/acesso-negado', name: 'forbidden', component: stub },
+      authRoutes.find((route) => route.name === LOGOUT_ROUTE_NAME)!,
       { path: '/estoque', name: 'stock', component: stub, meta: { title: 'Estoque' } },
       { path: '/admin', name: 'admin', component: stub, meta: { roles: ['admin'] } },
       {
@@ -75,6 +78,59 @@ describe('authRoutes', () => {
     expect(meta.login).toMatchObject({ guestOnly: true, title: 'Entrar' })
     expect(meta.register).toMatchObject({ guestOnly: true, title: 'Cadastro' })
     expect(meta.forbidden).toEqual({ title: 'Acesso negado' })
+  })
+
+  it('has a public logout route for the user menu (UI-03 revision 3)', () => {
+    const logout = authRoutes.find((route) => route.name === LOGOUT_ROUTE_NAME)
+
+    expect(logout?.path).toBe('/sair')
+    expect(logout?.meta).toMatchObject({ public: true })
+  })
+})
+
+describe('logout route', () => {
+  it('ends the session and goes to the login without a redirect', async () => {
+    withSession()
+    const logout = vi.spyOn(authService, 'logout').mockResolvedValue()
+    await router.push('/estoque')
+    expect(current().name).toBe('stock')
+
+    await router.push({ name: LOGOUT_ROUTE_NAME })
+    await flushPromises()
+
+    expect(logout).toHaveBeenCalledOnce()
+    expect(useAuthStore().isAuthenticated).toBe(false)
+    expect(current().name).toBe('login')
+    expect(current().query).toEqual({})
+  })
+
+  it('does not let the session watch send the user back to the page they left', async () => {
+    // The session drops while the navigation to /sair is still pending: the guard's
+    // watch must not turn it into /login?redirect=/estoque
+    withSession()
+    vi.spyOn(authService, 'logout').mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    await router.push('/estoque')
+    const replace = vi.spyOn(router, 'replace')
+
+    await router.push({ name: LOGOUT_ROUTE_NAME })
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(replace).not.toHaveBeenCalled()
+    await flushPromises()
+
+    expect(current().name).toBe('login')
+    expect(current().query).toEqual({})
+  })
+
+  it('goes to the login without a session, with no redirect back to the logout', async () => {
+    withoutSession()
+    vi.spyOn(authService, 'logout').mockResolvedValue()
+
+    await router.push('/sair')
+    await flushPromises()
+
+    expect(current().name).toBe('login')
+    expect(current().query).toEqual({})
   })
 })
 
@@ -203,17 +259,6 @@ describe('installAuthGuard', () => {
     await flushPromises()
 
     expect(current().name).toBe('register')
-  })
-
-  it('sets the tab title', async () => {
-    // case 20
-    withoutSession()
-
-    await router.push('/login')
-    expect(document.title).toBe('Entrar | RistoApp')
-
-    await router.push('/cadastro')
-    expect(document.title).toBe('RistoApp')
   })
 
   it('makes one refresh call for many navigations right after the page opens', async () => {

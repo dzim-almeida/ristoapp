@@ -11,7 +11,7 @@ describe('ForbiddenView', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/', name: 'home', component: stub },
+        { path: '/', name: 'painel', component: stub },
         { path: '/login', name: 'login', component: stub },
         { path: '/acesso-negado', name: 'forbidden', component: ForbiddenView },
       ],
@@ -27,6 +27,6 @@ describe('ForbiddenView', () => {
     await wrapper.get('main button').trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.name).toBe('home')
+    expect(router.currentRoute.value.name).toBe('painel')
   })
 })

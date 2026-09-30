@@ -38,7 +38,7 @@ async function setup(initialPath = '/login') {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'home', component: { template: '<div />' } },
+      { path: '/', name: 'painel', component: { template: '<div />' } },
       { path: '/login', name: 'login', component: { template: '<div />' } },
       { path: '/cadastro', name: 'register', component: { template: '<div />' } },
       { path: '/estoque', component: { template: '<div />' } },
@@ -77,7 +77,7 @@ describe('useLogin', () => {
     await expect(submit(values)).resolves.toBeNull()
 
     expect(useAuthStore().accessToken).toBe('access-1')
-    expect(replace).toHaveBeenCalledWith({ name: 'home' })
+    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
   })
 
   it('follows a valid redirect', async () => {
@@ -99,7 +99,7 @@ describe('useLogin', () => {
 
     await submit(values)
 
-    expect(replace).toHaveBeenCalledWith({ name: 'home' })
+    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
   })
 
   it('sends the API payload with a trimmed e-mail', async () => {

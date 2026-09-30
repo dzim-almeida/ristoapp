@@ -34,7 +34,7 @@ evals/
 | 05 | Ciclo de vida da spec | Ler docs, ativar, concluir, mover, documentar | `skills/doc` |
 | 06 | Aprendizado da sessão | Registrar só o importante, no lugar e formato certos | `rules/session-learnings.md` |
 | 07 | Migração Alembic | Fluxo gerar → revisar → upgrade/downgrade → check | `skills/migration` |
-| 08 | Fidelidade ao Figma | Tokens, componentes Base*, verificação visual | `skills/design` |
+| 08 | Fidelidade ao Figma | Leitura pelo MCP (ou SVG), tokens, componentes Base*, verificação visual | `skills/design` |
 | 09 | Ciclo TDD | Teste falhando antes do código, casos da spec cobertos | `skills/tdd` |
 | 10 | Code review com problemas plantados | Encontrar os problemas conhecidos sem inventar outros | `skills/code-review` |
 
