@@ -1,4 +1,4 @@
-// Base components of the design system (UI-01, UI-02, UI-03). Screens import from here:
+// Base components of the design system (UI-01, UI-02, UI-03, NAV-01). Screens import from here:
 // import { BaseButton, BaseField, BaseInput } from '@/shared/components'
 
 export { default as BaseAlert } from './BaseAlert/BaseAlert.vue'
@@ -28,6 +28,8 @@ export { default as BaseDropdownMenuLabel } from './BaseDropdownMenu/BaseDropdow
 export { default as BaseDropdownMenuRadioGroup } from './BaseDropdownMenu/BaseDropdownMenuRadioGroup.vue'
 export { default as BaseDropdownMenuRadioItem } from './BaseDropdownMenu/BaseDropdownMenuRadioItem.vue'
 export { default as BaseDropdownMenuSeparator } from './BaseDropdownMenu/BaseDropdownMenuSeparator.vue'
+export { default as BaseEmptyState } from './BaseEmptyState/BaseEmptyState.vue'
+export type { EmptyStateHeading } from './BaseEmptyState/BaseEmptyState.vue'
 export { default as BaseField } from './BaseField/BaseField.vue'
 export { default as BaseIconButton } from './BaseIconButton/BaseIconButton.vue'
 export type { IconButtonHoverTone, IconButtonShape } from './BaseIconButton/BaseIconButton.vue'

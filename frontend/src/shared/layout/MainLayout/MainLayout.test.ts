@@ -12,6 +12,8 @@ import AppFooter from './AppFooter.vue'
 import AppSidebarContent from './AppSidebarContent.vue'
 import AppSidebarUserCard from './AppSidebarUserCard.vue'
 import MainLayout from './MainLayout.vue'
+import ModuleUnderConstruction from './ModuleUnderConstruction.vue'
+import NotFoundView from './NotFoundView.vue'
 import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from './navigation'
 import { CURRENT_USER, toCurrentUser, type CurrentUser } from './useCurrentUser'
 import { useNavigation } from './useNavigation'
@@ -510,6 +512,49 @@ describe('AppSidebarContent', () => {
     expect(logos()).toHaveLength(1)
     expect(logos()[0]!.getAttribute('src')).not.toBe(logoMarkUrl)
     expect(logos()[0]!.getAttribute('width')).toBe('166')
+  })
+})
+
+describe('ModuleUnderConstruction', () => {
+  it('names the module in an h1 and leads back to the dashboard', async () => {
+    // NAV-01 case 14
+    const router = await mountWithLayoutContext(ModuleUnderConstruction, { path: '/estoque' })
+
+    expect(document.querySelector('h1')?.textContent?.trim()).toBe('Estoque em desenvolvimento')
+    // The module icon, the same as the sidebar's
+    expect(document.querySelector('[aria-hidden="true"] svg')?.classList.toString()).toContain('lucide-box')
+    byText('button', 'Voltar ao Painel')!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(HOME_ROUTE_NAME)
+  })
+
+  it('has no way back on the dashboard itself', async () => {
+    // NAV-01 case 15
+    await mountWithLayoutContext(ModuleUnderConstruction, { path: '/painel' })
+
+    expect(document.querySelector('h1')?.textContent?.trim()).toBe('Painel em desenvolvimento')
+    expect(byText('button', 'Voltar ao Painel')).toBeUndefined()
+  })
+
+  it('falls back to a generic title and warns without meta.title', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await mountWithLayoutContext(ModuleUnderConstruction, { path: '/sem-titulo' })
+
+    expect(document.querySelector('h1')?.textContent?.trim()).toBe('Módulo em desenvolvimento')
+    expect(warn).toHaveBeenCalled()
+  })
+})
+
+describe('NotFoundView', () => {
+  it('says the page was not found and leads back to the dashboard', async () => {
+    // NAV-01 case 16
+    const router = await mountWithLayoutContext(NotFoundView, { path: '/estoque' })
+
+    expect(document.querySelector('h1')?.textContent?.trim()).toBe('Página não encontrada')
+    expect(document.body.textContent).toContain('O endereço acessado não existe ou foi alterado.')
+    byText('button', 'Voltar ao Painel')!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(HOME_ROUTE_NAME)
   })
 })
 

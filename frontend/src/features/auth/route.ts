@@ -3,7 +3,7 @@
 import { watch } from 'vue'
 import type { RouteLocationNormalized, RouteRecordRaw, Router } from 'vue-router'
 
-import { LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
 import { parseRedirect } from './schemas/redirect.schema'
 import { useAuthStore } from './store'
@@ -55,9 +55,9 @@ function requiredRoles(to: RouteLocationNormalized) {
   return to.matched.flatMap((record) => record.meta.roles ?? [])
 }
 
-/** Login that brings the user back to `to`. Home needs no redirect: "/" is already the default. */
+/** Login that brings the user back to `to`. The dashboard needs no redirect: it is already the default. */
 function loginFor(to: RouteLocationNormalized) {
-  return to.name === 'home' ? { name: 'login' } : { name: 'login', query: { redirect: to.fullPath } }
+  return to.name === HOME_ROUTE_NAME ? { name: 'login' } : { name: 'login', query: { redirect: to.fullPath } }
 }
 
 /**
@@ -79,7 +79,7 @@ export function installAuthGuard(router: Router): void {
     if (auth.bootstrapError === 'offline') return true
 
     if (isGuestOnly(to) && auth.isAuthenticated) {
-      return parseRedirect(to.query.redirect) ?? { name: 'home' }
+      return parseRedirect(to.query.redirect) ?? { name: HOME_ROUTE_NAME }
     }
 
     if (!isPublic(to) && !auth.isAuthenticated) return loginFor(to)
@@ -92,10 +92,9 @@ export function installAuthGuard(router: Router): void {
     return true
   })
 
-  router.afterEach((to) => {
+  // The tab title is set by the router (NAV-01 §10.7)
+  router.afterEach(() => {
     pending = null
-    const title = [...to.matched].reverse().find((record) => record.meta.title)?.meta.title
-    document.title = title ? `${title} | RistoApp` : 'RistoApp'
   })
 
   // Session that drops after the navigation (refresh failed, logout in another tab).

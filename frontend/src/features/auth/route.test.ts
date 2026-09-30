@@ -17,7 +17,7 @@ function makeRouter(): Router {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'home', component: stub },
+      { path: '/', name: 'painel', component: stub },
       { path: '/login', name: 'login', component: stub, meta: { guestOnly: true, title: 'Entrar' } },
       { path: '/cadastro', name: 'register', component: stub, meta: { guestOnly: true } },
       { path: '/acesso-negado', name: 'forbidden', component: stub },
@@ -259,17 +259,6 @@ describe('installAuthGuard', () => {
     await flushPromises()
 
     expect(current().name).toBe('register')
-  })
-
-  it('sets the tab title', async () => {
-    // case 20
-    withoutSession()
-
-    await router.push('/login')
-    expect(document.title).toBe('Entrar | RistoApp')
-
-    await router.push('/cadastro')
-    expect(document.title).toBe('RistoApp')
   })
 
   it('makes one refresh call for many navigations right after the page opens', async () => {

@@ -36,9 +36,8 @@ _Última atualização: 2026-09-29 (UI-03)_
 - Botão só de ícone: `BaseIconButton` com `label` (nome e dica); desabilitado continua focável.
 
 ## Pendências conhecidas
-- NAV-01: rotas reais dos seis módulos; as stories e os testes do layout usam rotas fictícias até lá.
+- As stories e os testes do `MainLayout` usam rotas fictícias; as rotas reais estão em "Layout/AppShell" e em `src/router.test.ts` (NAV-01).
 - Roteiro manual da Etapa 5 do plano: favicon em abas claras e escuras e no iPad real, leitor de tela, movimento reduzido ativado no sistema.
 - Versão do símbolo e do logotipo para fundo escuro (junto com o tema escuro).
 - Cargo do usuário: `toCurrentUser` devolve `role: null` até o módulo de cargos (`TODO(cargos)`).
 - Validar com o design as divergências D1–D13 da UI-01 §9 (placeholder D5 e borda do checkbox D6).
-- `src/router.test.ts` ("sends unknown paths home...") passou de 5 s em 1 de 6 rodadas da suíte; é o comportamento que a NAV-01 substitui.

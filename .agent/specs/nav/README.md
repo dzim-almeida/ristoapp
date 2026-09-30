@@ -10,7 +10,7 @@ Specs das rotas da área autenticada: a rota-mãe com o `MainLayout`, uma rota p
 
 | Spec | Arquivo | Situação | O que entrega |
 |------|---------|----------|---------------|
-| NAV-01 | [`SPEC-01-MODULES-NAV.md`](./SPEC-01-MODULES-NAV.md) | Backlog | Rotas dos seis módulos, `BaseEmptyState`, tela "em desenvolvimento", página não encontrada, destino pós-login, título da aba, rolagem e recuperação de arquivo ausente |
+| NAV-01 | [`SPEC-01-MODULES-NAV.md`](./completed/SPEC-01-MODULES-NAV.md) | Concluída | Rotas dos seis módulos, `BaseEmptyState`, tela "em desenvolvimento", página não encontrada, destino pós-login, título da aba, rolagem e recuperação de arquivo ausente |
 
 **Numeração:** mudanças futuras na estrutura de rotas (permissões por perfil, submenus) entram como NAV-02, NAV-03 etc.
 
@@ -47,10 +47,10 @@ Cada spec de módulo futura troca **só a view** do seu módulo (NAV-01, R1).
 
 | Arquivo | Spec |
 |---------|------|
-| `frontend/src/router.ts` | NAV-01 §10.2, §10.7 |
-| `frontend/src/features/auth/route.ts`, `composables/useLogin.ts` (destino pós-login) | NAV-01 §10.6 |
-| `frontend/src/features/{dashboard,inventory,movements,stock-count,purchasing,settings}/` | NAV-01 §3, §10.1 |
-| `frontend/src/shared/layout/MainLayout/app-shell-routes.ts` | NAV-01 §10.2 |
+| `frontend/src/features/auth/route.ts`, `composables/useLogin.ts`, `useRegister.ts`, `views/ForbiddenView.vue` (destino = Painel) | NAV-01 §10.6 (revisão 3) |
+| `frontend/src/features/{dashboard,inventory,movements,stock-count,purchasing,settings}/` (`route.ts` + `views/`) | NAV-01 §3, §10.1 |
+| `frontend/src/AppShell.stories.ts` | NAV-01 §11 (revisão 3) |
+| `frontend/src/router.ts` (rota-mãe, `createAppRouter`) | NAV-01 §10.2, §10.7 (revisão 3) |
 | `frontend/src/shared/layout/MainLayout/ModuleUnderConstruction.vue`, `NotFoundView.vue` | NAV-01 §10.4, §10.5 |
 | `frontend/src/shared/components/BaseEmptyState/` | NAV-01 §10.3 |
 

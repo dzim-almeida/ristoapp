@@ -2,12 +2,22 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Proposta (2026-09-29)                                     |
+| Status       | Concluída (2026-09-29) — revisão 3                        |
 | Camada       | Frontend (Vue 3 + TypeScript + Vue Router)                |
 | Dependências | Spec UI-03 (layout principal e contrato de navegação), Spec UI-01 (componentes primitivos), Specs 10 e 12 (login, proteção de rotas e sessão) |
 | Bloqueia     | As specs de cada módulo (Painel, Estoque, Movimentações, Contagem, Compras, Configurações): cada uma substitui a view "em desenvolvimento" do seu módulo |
 | Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Aside - LeftSidebar (Light)" (itens e ícones da navegação). A tela "em desenvolvimento" não tem Figma (ver D1) |
 
+> **Revisão 3 (2026-09-29) — implementação (decisões do usuário e achados):**
+> (1) **Composição das rotas no `router.ts` (decisão do usuário):** `app-shell-routes.ts` em `shared/layout/` importaria de `features/`, o que a regra proíbe. A rota-mãe fica no `router.ts`, que exporta `routes`, `createAppRouter(history, { reload })`, `scrollBehavior`, `tabTitle`, `NOT_FOUND_ROUTE_NAME` e `CHUNK_RELOAD_KEY`, sem export padrão. O `main.ts` cria o router do navegador; testes e stories criam um em memória com as mesmas rotas. O `reload` é injetável porque o jsdom não navega (padrão: `window.location.assign`).
+> (2) **Stories com as rotas reais** em `src/AppShell.stories.ts` ("Layout/AppShell", sob `/app`, porque o router do Storybook já tem `/`). O `MainLayout.stories.ts` continua com rotas fictícias. Axe sem violações.
+> (3) **Testes:** casos 01–13, 17 e 18 em `src/router.test.ts`, que substitui o teste antigo (curinga → `home`, instável). Casos 14–16 em `MainLayout.test.ts`; 19–20 em `BaseEmptyState.test.ts`; 07 também em `useLogin.test.ts`. Mutações conferidas: recarga única, formato do título e `/` sem sessão.
+> (4) **Título:** o `afterEach` sai de `features/auth/route.ts` e vai para o `createAppRouter`, no formato "· RistoApp"; o teste do título da guarda passou para `router.test.ts`, e o `App.test.ts` registra o mesmo formato no seu router de teste.
+> (5) **`home` → `HOME_ROUTE_NAME`** também no `useRegister.ts` (após o cadastro), na `ForbiddenView.vue` ("Voltar ao início"), nos testes e na rota `/` do Storybook (`.storybook/preview.ts`), que agora se chama `painel`. Sem essa troca, esses pontos apontariam para uma rota que não existe mais.
+> (6) `SessionPreviewView.vue` e o teste dela removidos (decisão da Etapa 0).
+> (7) Erro de arquivo ausente reconhece também a mensagem do Firefox ("error loading dynamically imported module").
+> (8) **Não verificado de ponta a ponta com o backend** (Docker parado nesta sessão): login → Painel, "Sair" e `/compras` sem sessão ficam no roteiro manual da Etapa 5; os três fluxos estão cobertos pelos testes do router e da guarda.
+>
 > **Revisão 2 (2026-09-29) — confirmações da Etapa 0 (decisões do usuário):**
 > (1) **Arquivo de rotas por módulo:** `features/<módulo>/route.ts` (singular), como manda `rules/frontend-architecture.md` §1 e como já é em `features/auth/route.ts`. Onde esta spec diz `routes.ts`, leia-se `route.ts`.
 > (2) **Pastas (D2):** as seis da §3 ficam como estão. O módulo `inventory` do backend ainda está vazio e não define o recorte.
@@ -310,18 +320,18 @@ Usa o `meta.title` da rota mais específica (`to.meta` já junta os `meta` de `t
 
 ## 12. Critérios de aceite
 
-- [ ] As seis rotas da §3 existem, filhas do `MainLayout`, com `meta.title` e `meta.nav` (ícone e `order`) conforme a tabela.
-- [ ] Cada módulo tem `routes.ts` e uma view própria em `features/<módulo>/`; o router central não lista rotas de módulo uma a uma.
-- [ ] Todas as views e o `MainLayout` são carregados sob demanda.
-- [ ] A sidebar mostra os seis itens na ordem do Figma, e o item ativo e o breadcrumb sempre coincidem com a rota aberta.
-- [ ] `/` leva ao Painel; após o login sem endereço de volta, o usuário chega ao Painel.
-- [ ] Sem sessão, qualquer rota da área interna leva ao login, e depois do login o usuário volta ao endereço pedido.
-- [ ] Cada módulo mostra "{Módulo} em desenvolvimento" num `<h1>`, com o ícone do módulo; todos, exceto o Painel, têm "Voltar ao Painel".
-- [ ] Endereço inexistente na área interna mostra "Página não encontrada" dentro do layout; `/login` e `/cadastro` continuam funcionando.
-- [ ] O título da aba muda a cada página ("Estoque · RistoApp").
-- [ ] A troca de página rola ao topo; voltar no navegador restaura a posição.
-- [ ] Falha ao carregar o arquivo de uma página provoca no máximo uma recarga por sessão.
-- [ ] `BaseEmptyState` exportado por `@/shared/components`, com story e teste.
+- [x] As seis rotas da §3 existem, filhas do `MainLayout`, com `meta.title` e `meta.nav` (ícone e `order`) conforme a tabela.
+- [x] Cada módulo tem `routes.ts` e uma view própria em `features/<módulo>/`; o router central não lista rotas de módulo uma a uma.
+- [x] Todas as views e o `MainLayout` são carregados sob demanda.
+- [x] A sidebar mostra os seis itens na ordem do Figma, e o item ativo e o breadcrumb sempre coincidem com a rota aberta.
+- [x] `/` leva ao Painel; após o login sem endereço de volta, o usuário chega ao Painel.
+- [x] Sem sessão, qualquer rota da área interna leva ao login, e depois do login o usuário volta ao endereço pedido.
+- [x] Cada módulo mostra "{Módulo} em desenvolvimento" num `<h1>`, com o ícone do módulo; todos, exceto o Painel, têm "Voltar ao Painel".
+- [x] Endereço inexistente na área interna mostra "Página não encontrada" dentro do layout; `/login` e `/cadastro` continuam funcionando.
+- [x] O título da aba muda a cada página ("Estoque · RistoApp").
+- [x] A troca de página rola ao topo; voltar no navegador restaura a posição.
+- [x] Falha ao carregar o arquivo de uma página provoca no máximo uma recarga por sessão.
+- [x] `BaseEmptyState` exportado por `@/shared/components`, com story e teste.
 
 ## 13. Casos de teste
 

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { toApiError, type ApiError } from '@/shared/api/errors'
+import { HOME_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 import { normalizeCnpj } from '@/shared/utils/cnpj'
 import { normalizePhone } from '@/shared/utils/phone'
 
@@ -80,7 +81,7 @@ export function useRegister() {
     try {
       auth.setSession(await mutation.mutateAsync(toPayload(values)))
       // replace: "Back" must not reopen the filled-in form
-      await router.replace({ name: 'home' })
+      await router.replace({ name: HOME_ROUTE_NAME })
       return null
     } catch (error) {
       return toFeedback(toApiError(error))

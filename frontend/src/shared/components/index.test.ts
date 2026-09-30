@@ -8,6 +8,7 @@ import * as components from './index'
 // Props each component needs to render; the rest renders with defaults
 const requiredProps: Record<string, Record<string, unknown>> = {
   BaseBreadcrumb: { items: [{ label: 'Início' }] },
+  BaseEmptyState: { title: 'Nada por aqui' },
   BaseField: { label: 'Campo' },
   BaseIconTile: { icon: Star },
   BaseLink: { href: '/termos' },
@@ -43,8 +44,8 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 25 base components', () => {
-    expect(allNames).toHaveLength(25)
+  it('exports the 26 base components', () => {
+    expect(allNames).toHaveLength(26)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

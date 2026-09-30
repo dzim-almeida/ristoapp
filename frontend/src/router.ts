@@ -1,9 +1,23 @@
-// Composition point: creates the router and joins the routes of each feature.
-// The auth guard is installed in main.ts, after Pinia (Spec 12 §5.1).
-import { createRouter, createWebHistory } from 'vue-router'
+// Composition point: joins the routes of each feature under the MainLayout and
+// creates the router. The auth guard is installed in main.ts, after Pinia (Spec 12 §5.1).
+import {
+  createRouter,
+  isNavigationFailure,
+  type Router,
+  type RouterHistory,
+  type RouteRecordRaw,
+  type RouterScrollBehavior,
+} from 'vue-router'
 
 import { authRoutes } from '@/features/auth/route'
 import type { Role } from '@/features/auth/types'
+import { dashboardRoutes } from '@/features/dashboard/route'
+import { inventoryRoutes } from '@/features/inventory/route'
+import { movementsRoutes } from '@/features/movements/route'
+import { purchasingRoutes } from '@/features/purchasing/route'
+import { settingsRoutes } from '@/features/settings/route'
+import { stockCountRoutes } from '@/features/stock-count/route'
+import { HOME_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -13,26 +27,115 @@ declare module 'vue-router' {
     guestOnly?: boolean
     /** Allowed roles. Absent = any logged-in user. Applies to child routes. */
     roles?: Role[]
-    /** Browser tab title. */
+    /** Page name: tab title, breadcrumb and sidebar label (UI-03 §10.7). */
     title?: string
   }
 }
 
-const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    ...authRoutes,
-    {
-      path: '/',
-      name: 'home',
-      // PROVISÓRIO: swap for the inventory home screen once it exists (Spec 12 §8.5)
-      component: () => import('@/features/auth/views/SessionPreviewView.vue'),
-      meta: { title: 'Início' },
-    },
-    // Unknown routes go home; the guard decides the rest
-    { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
-  ],
-  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
-})
+export const NOT_FOUND_ROUTE_NAME = 'nao-encontrada'
 
-export default router
+/**
+ * Signed-in area (NAV-01 §10.2): the MainLayout with one child route per module.
+ * Protected by the auth guard like every route without `public`/`guestOnly` (Spec 12).
+ * Each module declares its own routes; this file only joins them (NAV-01 R2).
+ */
+const appShellRoute: RouteRecordRaw = {
+  path: '/',
+  component: () => import('@/shared/layout/MainLayout/MainLayout.vue'),
+  children: [
+    { path: '', redirect: { name: HOME_ROUTE_NAME } },
+    ...dashboardRoutes,
+    ...inventoryRoutes,
+    ...movementsRoutes,
+    ...stockCountRoutes,
+    ...purchasingRoutes,
+    ...settingsRoutes,
+    {
+      path: ':pathMatch(.*)*',
+      name: NOT_FOUND_ROUTE_NAME,
+      component: () => import('@/shared/layout/MainLayout/NotFoundView.vue'),
+      meta: { title: 'Página não encontrada' },
+    },
+  ],
+}
+
+// Public routes first: the not-found route of the signed-in area must not catch /login
+export const routes: RouteRecordRaw[] = [...authRoutes, appShellRoute]
+
+/** Back/forward keeps the position; an anchor scrolls to it; any other page starts at the top. */
+export const scrollBehavior: RouterScrollBehavior = (to, _from, savedPosition) => {
+  if (savedPosition) return savedPosition
+  if (to.hash) return { el: to.hash }
+  return { top: 0 }
+}
+
+/** "{title} · RistoApp", or only "RistoApp" (NAV-01 D7). */
+export function tabTitle(title: string | undefined): string {
+  return title ? `${title} · RistoApp` : 'RistoApp'
+}
+
+// --- Page file missing after a deploy (NAV-01 R6) -------------------------------------
+
+export const CHUNK_RELOAD_KEY = 'ristoapp:chunk-reload'
+
+const CHUNK_ERROR_MESSAGES = [
+  'Failed to fetch dynamically imported module',
+  'Importing a module script failed',
+  'error loading dynamically imported module',
+]
+
+function isChunkLoadError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  return error.name === 'ChunkLoadError' || CHUNK_ERROR_MESSAGES.some((text) => error.message.includes(text))
+}
+
+/** Marks the reload; false when it was already done (or there is no storage). */
+function claimReload(): boolean {
+  try {
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY)) return false
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+    return true
+  } catch {
+    return false
+  }
+}
+
+function releaseReload(): void {
+  try {
+    sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+  } catch {
+    // No storage: nothing was marked
+  }
+}
+
+export interface AppRouterOptions {
+  /** Loads an address from the server; tests replace it (jsdom cannot navigate). */
+  reload?: (path: string) => void
+}
+
+/**
+ * Creates the application router. main.ts passes the browser history; tests and
+ * stories pass a memory history and get the same routes and behavior.
+ */
+export function createAppRouter(
+  history: RouterHistory,
+  { reload = (path) => window.location.assign(path) }: AppRouterOptions = {},
+): Router {
+  const router = createRouter({ history, routes, scrollBehavior })
+
+  // The most specific title: to.meta merges the meta of to.matched
+  router.afterEach((to, _from, failure) => {
+    if (isNavigationFailure(failure)) return
+    document.title = tabTitle(to.meta.title)
+    // A page loaded: a future deploy may use the one reload again
+    releaseReload()
+  })
+
+  // Whoever has the app open during a deploy may ask for a file that no longer
+  // exists: the click "does nothing". Reload once; the key prevents a loop
+  router.onError((error, to) => {
+    if (isChunkLoadError(error) && claimReload()) reload(to.fullPath)
+  })
+
+  return router
+}

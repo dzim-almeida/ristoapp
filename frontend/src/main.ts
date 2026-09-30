@@ -1,11 +1,12 @@
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 import { computed, createApp } from 'vue'
+import { createWebHistory } from 'vue-router'
 
 import App from './App.vue'
 import { installAuthGuard } from './features/auth/route'
 import { useAuthStore } from './features/auth/store'
-import router from './router'
+import { createAppRouter } from './router'
 import { queryClient } from './shared/api/query-client'
 import { configureSession } from './shared/api/session'
 import { CURRENT_USER, toCurrentUser } from './shared/layout/MainLayout/useCurrentUser'
@@ -16,6 +17,7 @@ import '@fontsource-variable/playfair-display'
 import './shared/assets/style.css'
 
 const app = createApp(App)
+const router = createAppRouter(createWebHistory(import.meta.env.BASE_URL))
 const pinia = createPinia()
 
 app.use(pinia)
