@@ -2,16 +2,14 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-# Copia package.json e lock
+# Install dependencies first so this layer is cached until package.json or the lock changes
 COPY package.json package-lock.json ./
-
-# Instala dependências
 RUN npm ci
 
-# Copia código
+# Copy the rest of the project (src/ is excluded by .dockerignore and mounted by compose in dev)
 COPY . .
 
 EXPOSE 5173
 
-# Executa Vite dev server
+# Run the Vite dev server
 CMD ["npm", "run", "dev", "--", "--host"]
