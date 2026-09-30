@@ -153,7 +153,7 @@ O `.claude/settings.json` bloqueia de fato os comandos proibidos. A lista abaixo
 ## 7. Convenções globais
 
 - **Idioma:** documentação e specs em **PT-BR**. **Código 100% em inglês**: identificadores, comentários, docstrings, mensagens de log, mensagens de exceção e de validação (ex.: erros do `Settings`), nomes de testes e mensagens de commit. **Só o texto exibido ao usuário final fica em PT-BR** (telas, mensagens de erro da API mostradas na interface), como está na spec e no Figma. Se um exemplo de código da spec trouxer texto que não é para o usuário final em PT-BR, traduza para inglês e registre como revisão da spec.
-- **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`.
+- **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`. Fluxo: **feature → `develop` → `main`**. Branches saem da `develop`, e os PRs de trabalho têm base `develop` (`gh pr create --base develop`). A `main` só recebe a `develop`, num PR próprio.
 - **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar. Precisar criar ou alterar um arquivo que não está em "Arquivos afetados" da spec é **divergência**: pare e pergunte **antes** de editar (skill `doc` §5).
 - **Testes:** nenhuma spec é concluída com teste falhando ou sem os casos de teste listados nela.
 - **Arquivos provisórios:** arquivos como `features/auth/Component.vue`, `composable.ts`, `View.vue`, `schemas.ts` e `shared/api.ts` são **marcadores** da estrutura inicial. As specs dizem quando substituí-los. Não os use como exemplo de padrão.
