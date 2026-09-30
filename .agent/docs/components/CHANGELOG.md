@@ -1,5 +1,22 @@
 # Componentes — Histórico de alterações
 
+## 2026-09-29 — UI-03 Layout principal
+**Módulos afetados:** components, auth (rota de logout e guarda)
+### Adicionado
+- `BaseAvatar` (+ `initials.ts`), `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip` + `BaseTooltipProvider`, `BaseDrawer`, com stories e testes.
+- `shared/layout/MainLayout/`: `MainLayout`, `AppSidebar`, `AppSidebarDrawer`, `AppSidebarContent`, `AppSidebarNav`, `AppSidebarUserCard`, `AppHeader`, `AppUserMenu`, `AppFooter`, `navigation.ts`, `useNavigation.ts`, `useSidebar.ts`, `useCurrentUser.ts`, stories e testes (casos 01–34).
+- Tokens da área interna, animações da gaveta e tokens de destaque.
+- Rota `/sair` (`LOGOUT_ROUTE_NAME`) em `features/auth/route.ts`.
+### Alterado
+- `BaseLink`: variante `subtle` e tamanho `xs`.
+- `main.ts` fornece `CURRENT_USER`.
+- Guarda de autenticação: o `watch` da sessão não interfere numa navegação pendente para rota pública (evita `/login?redirect=` depois de sair).
+### Decisões
+- Composables em `useXxx.ts` (regra do projeto) e usuário atual por `provide`/`inject` (usuário, Etapa 0).
+- Medidas do Figma pelo MCP no lugar das estimadas (texto 14 px, sem o token `text-nav`).
+- Hover e foco dos itens de navegação e do menu na cor da marca; X da gaveta com hover em `brand` (usuário).
+- Avatar do header com `-mr-1.5`, para bater com a margem do Figma.
+
 ## 2026-09-29 — UI-02 Revisão 5 (destaque único para teclado e mouse)
 **Módulos afetados:** components
 ### Alterado

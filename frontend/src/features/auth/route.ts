@@ -3,6 +3,8 @@
 import { watch } from 'vue'
 import type { RouteLocationNormalized, RouteRecordRaw, Router } from 'vue-router'
 
+import { LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+
 import { parseRedirect } from './schemas/redirect.schema'
 import { useAuthStore } from './store'
 
@@ -24,6 +26,19 @@ export const authRoutes: RouteRecordRaw[] = [
     name: 'forbidden',
     component: () => import('./views/ForbiddenView.vue'),
     meta: { title: 'Acesso negado' },
+  },
+  {
+    // "Sair" of the user menu (UI-03 revision 3). No screen: it ends the session and
+    // goes to the login. Public, or opening it without a session would send the user
+    // to the login with a redirect back here, and signing in would sign out again
+    path: '/sair',
+    name: LOGOUT_ROUTE_NAME,
+    component: { render: () => null },
+    meta: { public: true },
+    beforeEnter: async () => {
+      await useAuthStore().logout()
+      return { name: 'login', replace: true }
+    },
   },
 ]
 
@@ -52,7 +67,11 @@ function loginFor(to: RouteLocationNormalized) {
  * The role check is a convenience: the backend enforces permissions (Spec 08).
  */
 export function installAuthGuard(router: Router): void {
+  // Navigation in progress, if any: the session watch below must not fight it
+  let pending: RouteLocationNormalized | null = null
+
   router.beforeEach(async (to) => {
+    pending = to
     const auth = useAuthStore()
     await auth.bootstrap()
 
@@ -74,6 +93,7 @@ export function installAuthGuard(router: Router): void {
   })
 
   router.afterEach((to) => {
+    pending = null
     const title = [...to.matched].reverse().find((record) => record.meta.title)?.meta.title
     document.title = title ? `${title} | RistoApp` : 'RistoApp'
   })
@@ -81,11 +101,15 @@ export function installAuthGuard(router: Router): void {
   // Session that drops after the navigation (refresh failed, logout in another tab).
   // Only authenticated → anonymous: the first check (unknown → anonymous) runs
   // before any route is resolved and is already decided by the guard above.
+  // A navigation already heading to a public route (e.g. /sair, which ends the
+  // session itself) is left alone: redirecting here would race with it and could
+  // land on /login?redirect=<page the user just left>.
   const auth = useAuthStore()
   watch(
     () => auth.status,
     (status, previous) => {
       const current = router.currentRoute.value
+      if (pending && isPublic(pending)) return
       if (previous === 'authenticated' && status === 'anonymous' && !isPublic(current)) {
         router.replace(loginFor(current))
       }

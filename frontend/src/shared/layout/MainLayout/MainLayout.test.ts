@@ -1,12 +1,19 @@
 import { ArrowLeftRight, Box, LayoutGrid, ShoppingCart } from '@lucide/vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, nextTick, provide } from 'vue'
+import { computed, defineComponent, h, nextTick, provide, type Component } from 'vue'
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router'
 
+import logoMarkUrl from '@/shared/assets/brand/logo-mark.svg'
+import { BaseTooltipProvider } from '@/shared/components'
+
 import indexHtml from '../../../../index.html?raw'
-import { HOME_ROUTE_NAME } from './navigation'
-import { toCurrentUser } from './useCurrentUser'
+import AppFooter from './AppFooter.vue'
+import AppSidebarContent from './AppSidebarContent.vue'
+import AppSidebarUserCard from './AppSidebarUserCard.vue'
+import MainLayout from './MainLayout.vue'
+import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from './navigation'
+import { CURRENT_USER, toCurrentUser, type CurrentUser } from './useCurrentUser'
 import { useNavigation } from './useNavigation'
 import { createSidebar, SIDEBAR_CONTEXT, SIDEBAR_STORAGE_KEY, useSidebar, type SidebarContext } from './useSidebar'
 
@@ -32,17 +39,39 @@ const FAKE_ROUTES: RouteRecordRaw[] = [
     ],
   },
   { path: '/login', name: 'login', component: empty, meta: { title: 'Entrar' } },
+  { path: '/sair', name: LOGOUT_ROUTE_NAME, component: empty, meta: { public: true } },
 ]
 
 function fakeRouter(): Router {
   return createRouter({ history: createMemoryHistory(), routes: FAKE_ROUTES })
 }
 
+let listeners: ((event: { matches: boolean }) => void)[] = []
+
+/** jsdom has no matchMedia: each test says whether the screen is a desktop (UI-03 §13). */
+function mockScreen(desktop: boolean): void {
+  listeners = []
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: desktop,
+    media: query,
+    addEventListener: (_: string, listener: (event: { matches: boolean }) => void) => listeners.push(listener),
+    removeEventListener: (_: string, listener: (event: { matches: boolean }) => void) => {
+      listeners = listeners.filter((item) => item !== listener)
+    },
+  }))
+}
+
+function resizeTo(desktop: boolean): void {
+  for (const listener of listeners) listener({ matches: desktop })
+}
+
 let mounted: VueWrapper | undefined
 
 afterEach(() => {
+  // Unmount before clearing the body: Vue needs the nodes to remove them
   mounted?.unmount()
   mounted = undefined
+  document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
 
@@ -135,25 +164,6 @@ describe('toCurrentUser', () => {
 })
 
 describe('useSidebar', () => {
-  let listeners: ((event: { matches: boolean }) => void)[]
-
-  /** jsdom has no matchMedia: each test says whether the screen is a desktop (UI-03 §13). */
-  function mockScreen(desktop: boolean): void {
-    listeners = []
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: desktop,
-      media: query,
-      addEventListener: (_: string, listener: (event: { matches: boolean }) => void) => listeners.push(listener),
-      removeEventListener: (_: string, listener: (event: { matches: boolean }) => void) => {
-        listeners = listeners.filter((item) => item !== listener)
-      },
-    }))
-  }
-
-  function resizeTo(desktop: boolean): void {
-    for (const listener of listeners) listener({ matches: desktop })
-  }
-
   beforeEach(() => {
     localStorage.clear()
     mockScreen(true)
@@ -273,6 +283,233 @@ describe('useSidebar', () => {
     )
 
     expect(injected).toBe(created)
+  })
+})
+
+const USER: CurrentUser = { name: 'Carlos André', email: 'carlos@ristoapp.com.br', role: null }
+
+/** Mounts a component with the router, the tooltip provider and the signed-in user, as the app does. */
+async function mountWithLayoutContext(
+  component: Component,
+  { path = '/painel', user = USER, props = {} }: { path?: string; user?: CurrentUser | null; props?: object } = {},
+): Promise<Router> {
+  const router = fakeRouter()
+  await router.push(path)
+  const Wrapper = defineComponent(() => () => h(BaseTooltipProvider, null, () => h(component, props)))
+  mounted = mount(Wrapper, {
+    attachTo: document.body,
+    global: { plugins: [router], provide: { [CURRENT_USER as symbol]: computed(() => user) } },
+  })
+  await flushPromises()
+  return router
+}
+
+const byText = (selector: string, text: string) =>
+  [...document.querySelectorAll<HTMLElement>(selector)].find((element) => element.textContent?.trim() === text)
+const navLinks = () => [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Principal"] a')]
+const button = (name: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)
+const main = () => document.getElementById('conteudo')
+
+describe('MainLayout', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    mockScreen(true)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('marks only the current module as active', async () => {
+    // UI-03 case 16 (AppSidebarNav)
+    await mountWithLayoutContext(MainLayout, { path: '/compras' })
+
+    const current = navLinks().filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current.map((link) => link.textContent?.trim())).toEqual(['Compras'])
+  })
+
+  it('shows the fixed sidebar and a single main navigation on desktop', async () => {
+    // UI-03 case 19
+    await mountWithLayoutContext(MainLayout)
+
+    expect(document.querySelector('aside[aria-label="Menu lateral"]')).not.toBeNull()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.querySelectorAll('nav[aria-label="Principal"]')).toHaveLength(1)
+  })
+
+  it('collapses the sidebar, with tooltips on the items', async () => {
+    // UI-03 case 20
+    await mountWithLayoutContext(MainLayout)
+
+    button('Recolher menu')!.click()
+    await flushPromises()
+
+    const toggle = button('Expandir menu')!
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(document.querySelector('aside')!.classList.contains('w-18')).toBe(true)
+    navLinks()[1]!.focus()
+    await flushPromises()
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Estoque')
+  })
+
+  it('uses the drawer below 1024 px', async () => {
+    // UI-03 case 21
+    mockScreen(false)
+    await mountWithLayoutContext(MainLayout)
+
+    expect(document.querySelector('aside')).toBeNull()
+    expect(navLinks()).toHaveLength(0)
+    const open = button('Abrir menu')!
+    expect(open.getAttribute('aria-expanded')).toBe('false')
+
+    open.click()
+    await flushPromises()
+
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(navLinks()).toHaveLength(4)
+    expect(open.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('closes the drawer after choosing an item and focuses the content', async () => {
+    // UI-03 case 22
+    mockScreen(false)
+    const router = await mountWithLayoutContext(MainLayout)
+    // Focused first, as with the keyboard: the drawer would give the focus back to it
+    button('Abrir menu')!.focus()
+    button('Abrir menu')!.click()
+    await flushPromises()
+
+    byText('nav[aria-label="Principal"] a', 'Compras')!.click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('compras')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+    await vi.waitFor(() => expect(document.activeElement).toBe(main()))
+    // Reka gives the focus back in a setTimeout: it must not leave the content
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(document.activeElement).toBe(main())
+  })
+
+  it('swaps the drawer for the fixed sidebar at 1024 px', async () => {
+    // UI-03 case 23
+    mockScreen(false)
+    await mountWithLayoutContext(MainLayout)
+    button('Abrir menu')!.click()
+    await flushPromises()
+
+    resizeTo(true)
+    await flushPromises()
+
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+    expect(document.querySelector('aside[aria-label="Menu lateral"]')).not.toBeNull()
+  })
+
+  it('moves the focus to the content on every page change', async () => {
+    // UI-03 case 24
+    const router = await mountWithLayoutContext(MainLayout)
+
+    await router.push('/estoque')
+    await flushPromises()
+
+    expect(document.activeElement).toBe(main())
+  })
+
+  it('does not move the focus on the first load', async () => {
+    // UI-03 case 25
+    await mountWithLayoutContext(MainLayout)
+
+    expect(document.activeElement).not.toBe(main())
+  })
+
+  it('starts with the skip link', async () => {
+    // UI-03 case 26
+    await mountWithLayoutContext(MainLayout)
+
+    const first = document.querySelector('a[href], button, [tabindex]:not([tabindex="-1"])')!
+    expect(first.textContent?.trim()).toBe('Pular para o conteúdo')
+    expect(first.getAttribute('href')).toBe('#conteudo')
+  })
+
+  it('has a disabled bell without a notification dot', async () => {
+    // UI-03 case 27 (AppHeader)
+    await mountWithLayoutContext(MainLayout)
+
+    const bell = button('Notificações (em breve)')!
+    expect(bell.getAttribute('aria-disabled')).toBe('true')
+    expect(bell.children).toHaveLength(1) // only the icon
+  })
+
+  it('opens the user menu with the name, the disabled theme and "Sair"', async () => {
+    // UI-03 case 28 (AppUserMenu)
+    await mountWithLayoutContext(MainLayout)
+    const trigger = button('Menu do usuário: Carlos André')!
+
+    trigger.focus()
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await flushPromises()
+
+    const menu = document.querySelector('[role="menu"]')!
+    expect(menu.textContent).toContain('Carlos André')
+    expect(menu.textContent).toContain('carlos@ristoapp.com.br')
+    const themes = [...menu.querySelectorAll('[role="menuitemradio"]')]
+    expect(themes).toHaveLength(3)
+    for (const theme of themes) expect(theme.getAttribute('aria-disabled')).toBe('true')
+    expect(byText('[role="menuitem"]', 'Sair')!.getAttribute('href')).toBe('/sair')
+  })
+
+  it('shows the fixed footer', async () => {
+    // UI-03 case 31 (AppFooter)
+    vi.stubEnv('VITE_TERMS_URL', '/termos.html')
+    vi.stubEnv('VITE_SUPPORT_URL', 'https://example.com/suporte')
+    await mountWithLayoutContext(AppFooter)
+
+    const footer = document.querySelector('footer')!
+    expect(footer.textContent).toContain(`RistoApp Management System © ${new Date().getFullYear()}`)
+    expect(byText('footer a', 'Termos')?.getAttribute('href')).toBe('/termos.html')
+    expect(footer.textContent).toContain('Ajuda')
+    expect(footer.textContent).not.toContain('Servidor Online')
+    vi.unstubAllEnvs()
+  })
+})
+
+describe('AppSidebarUserCard', () => {
+  it('shows the e-mail while there is no role', async () => {
+    // UI-03 case 29
+    await mountWithLayoutContext(AppSidebarUserCard)
+
+    expect(document.body.textContent).toContain('Carlos André')
+    expect(document.body.textContent).toContain('carlos@ristoapp.com.br')
+  })
+
+  it('shows the role when there is one', async () => {
+    // UI-03 case 30
+    await mountWithLayoutContext(AppSidebarUserCard, { user: { ...USER, role: 'Chef Executivo' } })
+
+    expect(document.body.textContent).toContain('Chef Executivo')
+    expect(document.body.textContent).not.toContain('carlos@ristoapp.com.br')
+  })
+})
+
+describe('AppSidebarContent', () => {
+  const logos = () => [...document.querySelectorAll('img[alt="RistoApp"]')]
+
+  it('shows the mark instead of the logo when collapsed', async () => {
+    // UI-03 case 32
+    await mountWithLayoutContext(AppSidebarContent, { props: { collapsed: true } })
+
+    expect(logos()).toHaveLength(1)
+    expect(logos()[0]!.getAttribute('src')).toBe(logoMarkUrl)
+    expect(logos()[0]!.getAttribute('width')).toBe('32')
+    expect(logos()[0]!.getAttribute('height')).toBe('32')
+  })
+
+  it('shows the full logo when expanded', async () => {
+    // UI-03 case 33
+    await mountWithLayoutContext(AppSidebarContent)
+
+    expect(logos()).toHaveLength(1)
+    expect(logos()[0]!.getAttribute('src')).not.toBe(logoMarkUrl)
+    expect(logos()[0]!.getAttribute('width')).toBe('166')
   })
 })
 

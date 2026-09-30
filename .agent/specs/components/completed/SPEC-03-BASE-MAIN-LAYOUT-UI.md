@@ -2,12 +2,23 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Em andamento (desde 2026-09-29) — revisão 5               |
+| Status       | Concluída (2026-09-29) — revisão 6                        |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec UI-01 (componentes primitivos e tokens), Spec UI-02 (menu suspenso e `reka-ui`), Spec 12 (sessão do usuário autenticado), rota de logout existente |
 | Bloqueia     | Spec NAV-01 (rotas dos módulos) e todas as telas internas do sistema |
 | Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Layout (Light)", "Aside - LeftSidebar (Light)", "Header - TopBar (Light)" e "GlobalFooter (Light)", todos em 1280 × 1024; símbolo em `.agent/docs/auth/figma/logo/RistoAppIcon.svg` |
 
+> **Revisão 6 (2026-09-29) — implementação das partes 3c e 3d:**
+> (1) **Rota de logout:** `/sair` com `beforeEnter` que chama `auth.logout()` e vai ao login. Achado: o `watch` da guarda (Spec 12), que manda ao login quando a sessão cai, disparava durante a navegação para `/sair` e podia terminar em `/login?redirect=<página que o usuário deixou>`, dependendo de qual navegação acabasse por último. A guarda passa a guardar a navegação pendente e o `watch` não interfere quando ela vai para uma rota pública. Testes novos em `features/auth/route.test.ts` (incluindo logout lento).
+> (2) **Foco por teclado na navegação:** itens não ativos usam o mesmo destaque do hover (revisão 4), pedido do usuário para o menu; o item ativo mantém o anel neutro da UI-01 (D7).
+> (3) **Cartão recolhido:** o avatar fica num `span` com `role="img"`, `tabindex="0"` e `aria-label` com o nome (axe sem violações).
+> (4) **Fundo da gaveta:** o `BaseDrawer` não tem prop de fundo; o `AppSidebarDrawer` põe o conteúdo num bloco `bg-sidebar` que ocupa o painel.
+> (5) **Avatar do header:** o grupo da direita tem `-mr-1.5`, para o avatar de 32 px (centrado no botão de 44 px) ficar na margem de 32 px do Figma (medido: x 1216, igual ao Figma).
+> (6) **Stories:** rotas fictícias em `/app/...` (o router do Storybook já tem `/`), definidas no próprio arquivo até a NAV-01 trazer as reais; tamanhos de tela 1280 × 1024, 768 × 1024 e 375 × 812 no arquivo; `play` abre a gaveta e o menu. Axe sem violações nas 10 stories, com as regras de página ligadas (exceto `region`).
+> (7) **Fidelidade (1280 × 1024), medida no navegador:** sidebar 256 px `#EDF0F2`; logotipo em (45, 76), 166 × 40; primeiro item em (24, 174), 207 × 44, ícone em x 39 e texto em x 73; cartão em (16, 935), 223 × 73; header 64 px; footer 48 px; avatar em (1216, 16). Recolhida: 72 px, símbolo 32 × 32 em y 80, itens em y 174. Tablet: gaveta de 256 px, foco no primeiro item. Celular: header só com o título, footer empilhado, gaveta ≤ 85%, sem rolagem horizontal.
+> (8) **Testes:** casos 16 e 19–33 em `MainLayout.test.ts`, com o componente dentro de um `BaseTooltipProvider`. O caso 22 foca o botão de menu antes de abrir a gaveta (uma mutação mostrou que, sem isso, a devolução de foco não era exercitada).
+> (9) **Movimento reduzido:** conferido pelas classes `motion-reduce:`; o teste com a preferência do sistema fica no roteiro manual da Etapa 5 do plano.
+>
 > **Revisão 5 (2026-09-29) — cabeçalho da gaveta e botão de fechar (pedido do usuário):** (1) Na gaveta pela direita, o X (do lado oposto à borda da tela) ficava em cima do título, que também começa à esquerda; pela esquerda, o X não se alinhava ao título. Agora o título visível fica numa faixa de 44 px no topo (`mt-4 h-11`, com `truncate`), que reserva 64 px do lado do botão (`pr-16` pela esquerda, `pl-16` pela direita), e o X fica centralizado verticalmente nessa faixa (`top-4`, a 12 px da borda). Conferido no navegador: centros na mesma altura e sem sobreposição nos dois lados. Com `hideTitle` (a gaveta do menu), não há faixa e o X fica no mesmo lugar. (2) O `BaseIconButton` ganha a prop `hoverTone` (`neutral`, padrão, ou `brand`): com `brand`, o ícone fica em `brand` no hover. O X da gaveta usa `brand`. É uma variante do componente, e não uma classe de cor de fora (UI-01, R7).
 >
 > **Revisão 4 (2026-09-29) — decisões do usuário na implementação:**
@@ -618,28 +629,28 @@ Os três arquivos são entregues junto com esta revisão, gerados a partir do s�
 
 ## 12. Critérios de aceite
 
-- [ ] Tokens da §7 no `style.css`; `--rs-background` sem alteração; nenhuma cor crua nos componentes.
-- [ ] `BaseAvatar`, `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip`, `BaseTooltipProvider` e `BaseDrawer` exportados por `@/shared/components`, com story e teste.
-- [ ] `BaseLink` com a variante `subtle`.
-- [ ] Nenhum arquivo de `shared/layout/` importa de `reka-ui` (regra de lint da UI-02).
-- [ ] Em 1280 × 1024, o layout bate com o Figma nas medidas da §3.1, exceto as divergências da §9.
-- [ ] A sidebar e o breadcrumb são calculados só a partir do `meta` das rotas; nenhum dos dois tem lista fixa de itens.
-- [ ] O item ativo tem `aria-current="page"` e continua ativo em rotas filhas do módulo.
-- [ ] No Painel, o breadcrumb mostra só "Início"; nos demais, "Início › Módulo", com "Início" levando ao Painel.
-- [ ] A partir de 1024 px: sidebar fixa, recolhível para 72 px, com dicas nos itens quando recolhida e a preferência mantida ao recarregar a página.
-- [ ] Abaixo de 1024 px: gaveta com foco preso, fechando com `Esc`, com clique fora, com o botão de fechar, ao escolher um item e ao passar para 1024 px ou mais.
-- [ ] Nunca existem duas navegações principais no DOM ao mesmo tempo.
-- [ ] Abaixo de 640 px, o header mostra só o título da página.
-- [ ] Sino desabilitado, focável, sem ponto vermelho, com o nome "Notificações (em breve)".
-- [ ] Menu do usuário com cabeçalho, tema desabilitado com "Em breve" e "Sair" levando à rota de logout existente.
-- [ ] Cartão e menu mostram o cargo quando existir e o e-mail enquanto não existir; o cargo depende só do `use-current-user.ts`.
-- [ ] Footer sem "Servidor Online", com o ano atual e o texto em `text-muted`.
-- [ ] Link "Pular para o conteúdo" funcionando; foco vai para o `<main>` a cada troca de página.
-- [ ] Sidebar recolhida mostra o símbolo (`BrandLogo variant="mark"`) na altura do "o" do logotipo, sem mudar a posição vertical dos itens (revisão 1).
+- [x] Tokens da §7 no `style.css`; `--rs-background` sem alteração; nenhuma cor crua nos componentes.
+- [x] `BaseAvatar`, `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip`, `BaseTooltipProvider` e `BaseDrawer` exportados por `@/shared/components`, com story e teste.
+- [x] `BaseLink` com a variante `subtle`.
+- [x] Nenhum arquivo de `shared/layout/` importa de `reka-ui` (regra de lint da UI-02).
+- [x] Em 1280 × 1024, o layout bate com o Figma nas medidas da §3.1, exceto as divergências da §9.
+- [x] A sidebar e o breadcrumb são calculados só a partir do `meta` das rotas; nenhum dos dois tem lista fixa de itens.
+- [x] O item ativo tem `aria-current="page"` e continua ativo em rotas filhas do módulo.
+- [x] No Painel, o breadcrumb mostra só "Início"; nos demais, "Início › Módulo", com "Início" levando ao Painel.
+- [x] A partir de 1024 px: sidebar fixa, recolhível para 72 px, com dicas nos itens quando recolhida e a preferência mantida ao recarregar a página.
+- [x] Abaixo de 1024 px: gaveta com foco preso, fechando com `Esc`, com clique fora, com o botão de fechar, ao escolher um item e ao passar para 1024 px ou mais.
+- [x] Nunca existem duas navegações principais no DOM ao mesmo tempo.
+- [x] Abaixo de 640 px, o header mostra só o título da página.
+- [x] Sino desabilitado, focável, sem ponto vermelho, com o nome "Notificações (em breve)".
+- [x] Menu do usuário com cabeçalho, tema desabilitado com "Em breve" e "Sair" levando à rota de logout existente.
+- [x] Cartão e menu mostram o cargo quando existir e o e-mail enquanto não existir; o cargo depende só do `use-current-user.ts`.
+- [x] Footer sem "Servidor Online", com o ano atual e o texto em `text-muted`.
+- [x] Link "Pular para o conteúdo" funcionando; foco vai para o `<main>` a cada troca de página.
+- [x] Sidebar recolhida mostra o símbolo (`BrandLogo variant="mark"`) na altura do "o" do logotipo, sem mudar a posição vertical dos itens (revisão 1).
 - [x] `favicon.svg`, `favicon.ico` e `apple-touch-icon.png` em `frontend/public/`, ligados no `index.html`, sem ícones antigos (revisão 1). Feito na Etapa 1 do plano, junto com a UI-01 rev. 6 (caso 34 em `MainLayout.test.ts`).
-- [ ] Todas as áreas clicáveis com pelo menos 44 × 44 px.
-- [ ] Transições desligadas com `prefers-reduced-motion`.
-- [ ] `@storybook/addon-a11y` sem violações em todas as stories.
+- [x] Todas as áreas clicáveis com pelo menos 44 × 44 px.
+- [x] Transições desligadas com `prefers-reduced-motion`.
+- [x] `@storybook/addon-a11y` sem violações em todas as stories.
 
 ## 13. Casos de teste
 
@@ -681,11 +692,3 @@ Com `vitest` e `@vue/test-utils` (Spec 09), usando os complementos do jsdom da U
 | 32 | `AppSidebarContent` | `collapsed` | Mostra o `BrandLogo` com `variant="mark"` (32 × 32) e não mostra o logotipo completo |
 | 33 | `AppSidebarContent` | Expandida | Mostra o logotipo completo e não mostra o símbolo |
 | 34 | `index.html` | Ler o arquivo | Contém os três `<link>` da §10.14 e nenhuma referência a `vite.svg` |
-## Progresso (temporário — remover ao concluir)
-- [x] 3a — Tokens da §7 (com a revisão 3: `avatar-text`, sem `text-nav`) e primitivos: `BaseAvatar` + `initials.ts`, `BaseLink` `subtle` e `xs`, `BaseBreadcrumb`, `BaseTooltip` + `BaseTooltipProvider`, `BaseIconButton`, `BaseDrawer`. Casos 01–11 + testes extras (dica `decorative`, fechar pelo botão, classes no botão). Axe sem violações nas 21 stories.
-  - `decorative` da `BaseTooltip` funciona: o slot é clonado com `aria-describedby: undefined`, que vence no `as-child`.
-  - `BaseIconButton` não tem elemento raiz próprio (a raiz é a `BaseTooltip`): classes e atributos vão ao `<button>` por `$attrs`; exceção registrada no `index.test.ts`. Precisa de um `BaseTooltipProvider` acima (o `MainLayout` dá um).
-  - `BaseDrawer`: o botão de fechar vem depois do conteúdo no DOM, para o foco inicial ir ao primeiro item (e não ao "Fechar"); visualmente fica no canto superior, alinhado ao título (revisão 5), com hover em `brand`.
-- [x] 3b — `navigation.ts` (com `LOGOUT_ROUTE_NAME`), `useNavigation.ts`, `useCurrentUser.ts` (`CURRENT_USER` + `toCurrentUser`, fornecido pelo `main.ts`), `useSidebar.ts` (`createSidebar` + `useSidebar`); casos 12–15, 17 e 18 + testes do adaptador, da gaveta e do `matchMedia`. O caso 16 (`AppSidebarNav`) fica para a 3c.
-- [ ] 3c — Peças do layout. V1: o usuário pediu o destaque na cor da marca, texto em `brand` e cursor (UI-02 revisão 4); aplicado no menu, falta a aprovação final.
-- [ ] 3d — `MainLayout`, stories e testes restantes.
