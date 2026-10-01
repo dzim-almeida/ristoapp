@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-10-01 (SPEC-13)_
+_Última atualização: 2026-10-01 (SPEC-14)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -28,6 +28,7 @@ _Última atualização: 2026-10-01 (SPEC-13)_
 | Backend | `users` com senha provisória (`must_change_password`, `temporary_password_expires_at`, `temporary_password_issued_at`, `temporary_password_issued_by`) e `uq_company_members_user_id` (um vínculo por usuário, ADR-001); migração `e74af3e26703` com conferência de duplicados | 13 |
 | Backend | `generate_temporary_password()` (`XXXX-XXXX-XXXX`, alfabeto sem ambíguos, cerca de 59 bits) e validade de 7 dias | 13 |
 | Backend | Contrato de membros para o `team` no `public.py` (implementação em `members.py`): DTOs, exceções de domínio e 12 funções sem `commit`, sempre filtradas por `company_id` | 13 |
+| Backend | Login com etapa de troca de senha: `next_step` (`session` ou `change_password`), token de etapa (JWT `type: challenge`, 10 min, `purpose`, `rm`, `tpi`), `POST /api/v1/auth/change-password` com aceite dos termos, `TEMPORARY_PASSWORD_EXPIRED`, `STEP_TOKEN_INVALID`, `PASSWORD_REUSED` | 14 |
 | Frontend | `shared/api/`: cliente Axios (`withCredentials`, Bearer, refresh transparente com uma única promessa compartilhada), ponte de sessão, `ApiError`/`toApiError`, `successEnvelope`/`paginatedEnvelope`, `queryClient` (retry só em rede e 5xx) | 09 |
 | Frontend | `features/auth`: schemas zod das respostas, tipos derivados, `authService`, `useAuthStore` (sessão só em memória, lock entre abas, repetição no `REFRESH_RACE`, logout avisado às outras abas) | 09 |
 | Frontend | Tela de login: `LoginView`, `LoginForm` (TanStack Form + zod, foco no primeiro erro, alerta anunciado), `useLogin` (senha fora do cache, `redirect` validado, `replace`), `AuthBrandPanel`, `AuthSplitLayout` | 10 |
@@ -97,6 +98,6 @@ _Última atualização: 2026-10-01 (SPEC-13)_
 - "Sair de todos os dispositivos" fica fora do MVP (07 §6).
 - E-mails em domínios de uso especial (`.local`, `.test`, `localhost`) são recusados pelo `NormalizedEmail`. Use domínios comuns em testes e exemplos.
 - Rate limiting de login e cadastro (03 §9): spec futura.
-- Entre a Spec 13 e a Spec 14, um usuário com `must_change_password = true` ainda entraria pelo login atual. Na prática não acontece: ninguém cria esse usuário antes da Team 02.
+- Até a Spec 15, o frontend não entende `next_step = change_password`: um funcionário pendente cairia em `INVALID_RESPONSE`. Na prática não acontece, porque ninguém cria funcionários antes da Team 02.
 - O `backend/.env` de cada desenvolvedor precisa de `DATABASE_URL`, `SECRET_KEY` e `CORS_ORIGINS` (ver `.env.example`). O `DATABASE_URL_DEVELOP*` antigo não é mais lido.
 - Modelo de domínio em produção (01 §7): **opção C** escolhida pelo usuário em 2026-09-25 (proxy na Vercel; `VITE_API_BASE_URL` indefinida, `REFRESH_COOKIE_SAMESITE=lax`, `REFRESH_COOKIE_SECURE=true`, `CORS_ORIGINS` com o domínio da Vercel). Migrar para a B quando houver domínio próprio. Valores comentados nos `.env.example`.

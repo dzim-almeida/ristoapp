@@ -1,5 +1,18 @@
 # Auth — Histórico de alterações
 
+## 2026-10-01 — SPEC-14 Troca de senha no login
+**Módulos afetados:** auth (backend)
+### Adicionado
+- Token de etapa em `security/tokens.py` (`ChallengePurpose`, `ChallengeClaims`, `create_challenge_token`, `decode_challenge_token`); `CHALLENGE_TOKEN_TTL_MINUTES` e `LoginStep`.
+- `LoginSessionResponse`, `LoginChallengeResponse`, `LoginResponse` (união por `next_step`) e `ChangePasswordRequest`.
+- `POST /api/v1/auth/change-password` (`service.change_password`, `repository.get_user_for_update`); erros `TEMPORARY_PASSWORD_EXPIRED`, `STEP_TOKEN_INVALID` e `PASSWORD_REUSED`.
+- 41 testes: `test_challenge_token.py`, `test_change_password.py` e casos 09 a 19 em `test_login.py`.
+### Alterado
+- `/login`: com senha provisória pendente, devolve o token de etapa sem cookie; sem pendência, o `AuthResponse` ganha `next_step = "session"`. O cadastro continua sem `next_step`.
+- Spec 05 (Revisão 4), `specs/auth/README.md` (§5, §6, §7) e `docs/auth/README.md`.
+### Verificado
+- Caso 39 provado: sem o `FOR UPDATE` do usuário, a troca e a exclusão simultâneas falham.
+
 ## 2026-10-01 — SPEC-13 Contrato de membros
 **Módulos afetados:** auth (backend), team (consumidor do contrato)
 ### Adicionado

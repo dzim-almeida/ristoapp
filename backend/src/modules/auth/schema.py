@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from src.core.validators import CNPJ, BRPhone, NormalizedEmail, Password, PersonName, TradeName
 from src.core.validators.password import PASSWORD_MAX_LENGTH
@@ -54,3 +54,34 @@ class AuthResponse(BaseModel):
     token_type: Literal["bearer"] = "bearer"
     user: AuthUser
     company: AuthCompany
+
+
+# --- login step (Spec 14 §5) ------------------------------------------------------------------
+
+
+class LoginSessionResponse(AuthResponse):
+    """The AuthResponse plus `next_step`: a flat body keeps the current frontend working."""
+
+    next_step: Literal["session"] = "session"
+
+
+class LoginChallengeResponse(BaseModel):
+    """Temporary password pending: no session, only the step token."""
+
+    next_step: Literal["change_password"] = "change_password"
+    challenge_token: str
+    expires_in: int
+
+
+LoginResponse = Annotated[
+    LoginSessionResponse | LoginChallengeResponse,
+    Field(discriminator="next_step"),
+]
+
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    challenge_token: Annotated[str, StringConstraints(min_length=1, max_length=2048)]
+    new_password: Password
+    accept_terms: Literal[True]

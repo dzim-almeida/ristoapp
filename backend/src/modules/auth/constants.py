@@ -1,3 +1,5 @@
+from enum import StrEnum
+
 # Version of the Terms of Use and Privacy Policy in force. Change it whenever
 # their text changes, so users who accepted an older version can be found.
 TERMS_VERSION = "2026-09"
@@ -15,3 +17,14 @@ TEMPORARY_PASSWORD_TTL_DAYS = 7
 TEMPORARY_PASSWORD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 TEMPORARY_PASSWORD_GROUPS = 3
 TEMPORARY_PASSWORD_GROUP_SIZE = 4
+
+# Step token of the login while a temporary password is pending (Spec 14):
+# time to think of a password and read the terms on a tablet.
+CHALLENGE_TOKEN_TTL_MINUTES = 10
+
+
+class LoginStep(StrEnum):
+    """`next_step` of the login response (Spec 14 §5)."""
+
+    SESSION = "session"
+    CHANGE_PASSWORD = "change_password"

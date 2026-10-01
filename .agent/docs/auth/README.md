@@ -132,24 +132,48 @@ Toda vez que `/auth/refresh` é chamado, o refresh token atual é **revogado** e
 }
 ```
 
-**Response `200`**
+**Response `200`, sem pendência** (`next_step = "session"`, Spec 14 §4.1)
 ```json
 {
-  "access_token": "eyJhbGciOi...",
-  "token_type": "bearer",
-  "user": {
-    "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-    "name": "Carlos Almeida",
-    "email": "operador@ristoapp.com"
-  },
-  "company": {
-    "id": "7d9b6264-b522-4ef8-a28a-8141443f8c85",
-    "trade_name": "RistoApp Matriz",
-    "role": "admin"
+  "success": true,
+  "data": {
+    "next_step": "session",
+    "access_token": "eyJhbGciOi...",
+    "token_type": "bearer",
+    "user": {
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "name": "Carlos Almeida",
+      "email": "operador@ristoapp.com"
+    },
+    "company": {
+      "id": "7d9b6264-b522-4ef8-a28a-8141443f8c85",
+      "trade_name": "RistoApp Matriz",
+      "role": "admin"
+    }
   }
 }
 ```
 O refresh token vem no header `Set-Cookie`.
+
+**Response `200`, senha provisória pendente** (`next_step = "change_password"`): funcionário cadastrado pelo admin que ainda não trocou a senha. **Sem** cookie e sem access token; o token de etapa vale 10 minutos e só serve para o `/auth/change-password`.
+```json
+{
+  "success": true,
+  "data": { "next_step": "change_password", "challenge_token": "eyJhbGciOi...", "expires_in": 600 }
+}
+```
+Senha provisória vencida (7 dias) e correta: `403 TEMPORARY_PASSWORD_EXPIRED`.
+
+### `POST /api/v1/auth/change-password`
+
+Fim da etapa de troca de senha (Spec 14 §4.2). O token de etapa vai no corpo, nunca como Bearer.
+
+**Request**
+```json
+{ "challenge_token": "eyJhbGciOi...", "new_password": "minha-senha-nova", "accept_terms": true }
+```
+
+**Response `200`:** o mesmo da sessão do login (`next_step = "session"` + `AuthResponse`), com `Set-Cookie`. Erros: `401 STEP_TOKEN_INVALID`, `403 TEMPORARY_PASSWORD_EXPIRED`, `403 ACCOUNT_DISABLED`, `403 NO_ACTIVE_COMPANY`, `422 PASSWORD_REUSED`, `422 VALIDATION_ERROR`.
 
 ### `POST /api/v1/auth/refresh`
 

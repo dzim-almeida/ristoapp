@@ -45,6 +45,12 @@ async def get_user_by_email(session: AsyncSession, email: str) -> User | None:
     return await session.scalar(select(User).where(User.email == email))
 
 
+async def get_user_for_update(session: AsyncSession, user_id: uuid.UUID) -> User | None:
+    """Lock the user: the password change waits for a deletion or a new temporary password."""
+    stmt = select(User).where(User.id == user_id).with_for_update()
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
 async def get_first_active_membership(
     session: AsyncSession, user_id: uuid.UUID
 ) -> tuple[CompanyMember, Company] | None:

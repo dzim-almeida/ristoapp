@@ -6,7 +6,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.errors import AppError
-from src.modules.auth.constants import REFRESH_REUSE_GRACE_SECONDS, TERMS_VERSION
+from src.modules.auth.constants import (
+    CHALLENGE_TOKEN_TTL_MINUTES,
+    REFRESH_REUSE_GRACE_SECONDS,
+    TERMS_VERSION,
+)
 from src.modules.auth.database import repository
 from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
 from src.modules.auth.errors import (
@@ -15,13 +19,18 @@ from src.modules.auth.errors import (
     email_already_registered,
     invalid_credentials,
     no_active_company,
+    password_reused,
     refresh_race,
     session_invalid,
+    step_token_invalid,
+    temporary_password_expired,
 )
 from src.modules.auth.schema import (
     AuthCompany,
     AuthResponse,
     AuthUser,
+    ChangePasswordRequest,
+    LoginChallengeResponse,
     LoginRequest,
     RegisterRequest,
 )
@@ -31,7 +40,11 @@ from src.modules.auth.security.password import (
     verify_password,
 )
 from src.modules.auth.security.tokens import (
+    ChallengePurpose,
+    TokenError,
     create_access_token,
+    create_challenge_token,
+    decode_challenge_token,
     generate_refresh_token,
     hash_refresh_token,
     refresh_token_expires_at,
@@ -153,7 +166,7 @@ async def login(
     data: LoginRequest,
     device_info: str | None,
     previous_refresh_token: str | None,
-) -> IssuedSession:
+) -> IssuedSession | LoginChallengeResponse:
     user = await repository.get_user_by_email(session, data.email)
 
     # 1. Unknown e-mail: spend the time of a real verification, so response
@@ -176,6 +189,24 @@ async def login(
         raise no_active_company()
     member, company = membership
 
+    # 3b. Temporary password pending: no session, only the step token (Spec 14).
+    #     No cookie is revoked either: no session is born on this path.
+    if user.must_change_password:
+        if user.temporary_password_expires_at <= datetime.now(UTC):
+            raise temporary_password_expired()
+        if new_hash:
+            user.password_hash = new_hash
+        await session.commit()
+        return LoginChallengeResponse(
+            challenge_token=create_challenge_token(
+                user_id=user.id,
+                purpose=ChallengePurpose.CHANGE_PASSWORD,
+                remember_me=data.remember_me,
+                temporary_password_issued_at=user.temporary_password_issued_at,
+            ),
+            expires_in=CHALLENGE_TOKEN_TTL_MINUTES * 60,
+        )
+
     # 4. Transparent rehash when the Argon2 parameters changed.
     if new_hash:
         user.password_hash = new_hash
@@ -197,6 +228,69 @@ async def login(
         device_info=device_info,
     )
     await session.commit()
+    return issued
+
+
+async def change_password(
+    session: AsyncSession, data: ChangePasswordRequest, device_info: str | None
+) -> IssuedSession:
+    """End of the temporary password step: new password, terms, then a normal session."""
+    # 1. Token first: no database access with an invalid token.
+    try:
+        claims = decode_challenge_token(data.challenge_token, purpose=ChallengePurpose.CHANGE_PASSWORD)
+    except TokenError:
+        raise step_token_invalid() from None
+
+    # 2. Hash before any lock (Argon2 is slow).
+    new_hash = await hash_password(data.new_password)
+
+    # 3. Lock the user and check the step still matches its state: a deleted user,
+    #    a finished step or a temporary password issued again all end here.
+    user = await repository.get_user_for_update(session, claims.user_id)
+    if (
+        user is None
+        or not user.must_change_password
+        or user.temporary_password_issued_at is None
+        # The JWT keeps whole seconds; the database keeps microseconds
+        or int(user.temporary_password_issued_at.timestamp())
+        != int(claims.temporary_password_issued_at.timestamp())
+    ):
+        raise step_token_invalid()
+    if not user.is_active:
+        raise account_disabled()
+    if user.temporary_password_expires_at <= datetime.now(UTC):
+        raise temporary_password_expired()
+
+    membership = await repository.get_first_active_membership(session, user.id)
+    if membership is None:
+        raise no_active_company()
+    member, company = membership
+
+    # 4. The new password must not be the temporary one, which the admin knows.
+    same, _ = await verify_password(data.new_password, user.password_hash)
+    if same:
+        raise password_reused()
+
+    # 5. Password, pending flag and terms. issued_at and issued_by stay as history.
+    now = datetime.now(UTC)
+    user.password_hash = new_hash
+    user.must_change_password = False
+    user.temporary_password_expires_at = None
+    user.terms_accepted_at = now
+    user.terms_version = TERMS_VERSION
+
+    # 6. Old sessions out, new session in.
+    await repository.revoke_all_user_tokens(session, user.id)
+    issued = await start_session(
+        session,
+        user=user,
+        company=company,
+        role=CompanyRole(member.role),
+        persistent=claims.remember_me,
+        device_info=device_info,
+    )
+    await session.commit()
+    logger.info("password_changed_first_access", extra={"user_id": str(user.id)})
     return issued
 
 

@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-01) — um vínculo por usuário ([Spec 13](./SPEC-13-MEMBERS-CONTRACT-AUTH.md), [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)):** com `uq_company_members_user_id`, um usuário não tem mais dois vínculos. A regra do §6.2 (vínculo ativo mais antigo, de empresa ativa) continua no código, porque é o ponto que o multiempresa vai reaproveitar (ADR-001 §4.3). Os casos 13 e 14 continuam: removem a constraint dentro da transação do próprio teste, que é desfeita no fim (fixture `multi_company`). Decisão do usuário.
 
+> **Revisão 4 (2026-10-01) — etapa de troca de senha ([Spec 14](./SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md)):** o `200` do login passa a trazer `next_step`. Com `session`, o corpo é o `AuthResponse` mais `next_step`; com `change_password`, vem o token de etapa e nenhum cookie. Nova ordem das checagens em 14 §6.2.
+
 ---
 
 ## 1. Objetivo

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog — proposta em revisão (2026-10-01) |
+| Status       | Concluída (2026-10-01) — revisão 1 |
 | Camada       | Backend (FastAPI) |
 | Dependências | Specs 01 a 08, Spec 13 |
 | Bloqueia     | Spec 15, Team 02 |
-| Referência   | [ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../docs/team/claude/MEMORY.md) decisões 5, 16, 17, 19; Spec 05 (login) |
+| Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 5, 16, 17, 19; Spec 05 (login) |
+
+> **Revisão 1 (2026-10-01) — implementação:** (1) a nota da §8 entrou na Spec 05 como **Revisão 4**, porque a Revisão 3 ficou com a mudança de testes da Spec 13; (2) o router ganhou o auxiliar `_login_session_response`, usado pelo `/login` e pelo `/change-password`, ao lado do `_session_response` do cadastro (que continua sem `next_step`, §5); (3) no caso 27, o teste recua em 1 minuto a emissão da primeira senha, porque o `tpi` tem resolução de segundos e o teste emite as duas senhas no mesmo segundo.
 
 ---
 
@@ -384,21 +386,21 @@ Mensagens na §4. O nome provisório "token de etapa inválido" do acordo (§4.3
 
 ## 9. Critérios de aceite
 
-- [ ] Login de usuário sem pendência responde `200` com `next_step = "session"`, o mesmo `AuthResponse` de antes e o mesmo cookie.
-- [ ] O frontend atual (sem a Spec 15) continua entrando normalmente com um usuário sem pendência.
-- [ ] Login de pendente com a senha certa responde `200` com `next_step = "change_password"`, `challenge_token` e `expires_in = 600`, **sem** `Set-Cookie` e sem nenhum refresh token novo no banco.
-- [ ] Login de pendente com a senha errada responde `401 INVALID_CREDENTIALS`, com o mesmo tempo de resposta dos outros `401`.
-- [ ] Senha provisória vencida e correta responde `403 TEMPORARY_PASSWORD_EXPIRED`; vencida e errada responde `401`.
-- [ ] O token de etapa é recusado como Bearer em qualquer rota protegida (`401 ACCESS_TOKEN_INVALID`).
-- [ ] Um access token é recusado no `/change-password` (`401 STEP_TOKEN_INVALID`).
-- [ ] `/change-password` válido grava o hash novo, zera a pendência e a validade, grava os termos, revoga sessões antigas e abre a sessão com o "Lembrar de mim" do login.
-- [ ] O mesmo token de etapa usado duas vezes: a segunda vez responde `401 STEP_TOKEN_INVALID`.
-- [ ] Token de etapa emitido antes de o admin gerar outra senha responde `401 STEP_TOKEN_INVALID`.
-- [ ] Nova senha igual à provisória responde `422 PASSWORD_REUSED` e nada muda no banco.
-- [ ] Conta, vínculo ou empresa desativados durante a etapa geram `403` com o código certo, e nada muda.
-- [ ] Respostas das duas rotas têm `Cache-Control: no-store`.
-- [ ] Nenhum log contém senha, token de etapa ou access token.
-- [ ] Os casos de teste da Spec 05 continuam passando, lendo `data.next_step` onde for preciso.
+- [x] Login de usuário sem pendência responde `200` com `next_step = "session"`, o mesmo `AuthResponse` de antes e o mesmo cookie.
+- [x] O frontend atual (sem a Spec 15) continua entrando normalmente com um usuário sem pendência.
+- [x] Login de pendente com a senha certa responde `200` com `next_step = "change_password"`, `challenge_token` e `expires_in = 600`, **sem** `Set-Cookie` e sem nenhum refresh token novo no banco.
+- [x] Login de pendente com a senha errada responde `401 INVALID_CREDENTIALS`, com o mesmo tempo de resposta dos outros `401`.
+- [x] Senha provisória vencida e correta responde `403 TEMPORARY_PASSWORD_EXPIRED`; vencida e errada responde `401`.
+- [x] O token de etapa é recusado como Bearer em qualquer rota protegida (`401 ACCESS_TOKEN_INVALID`).
+- [x] Um access token é recusado no `/change-password` (`401 STEP_TOKEN_INVALID`).
+- [x] `/change-password` válido grava o hash novo, zera a pendência e a validade, grava os termos, revoga sessões antigas e abre a sessão com o "Lembrar de mim" do login.
+- [x] O mesmo token de etapa usado duas vezes: a segunda vez responde `401 STEP_TOKEN_INVALID`.
+- [x] Token de etapa emitido antes de o admin gerar outra senha responde `401 STEP_TOKEN_INVALID`.
+- [x] Nova senha igual à provisória responde `422 PASSWORD_REUSED` e nada muda no banco.
+- [x] Conta, vínculo ou empresa desativados durante a etapa geram `403` com o código certo, e nada muda.
+- [x] Respostas das duas rotas têm `Cache-Control: no-store`.
+- [x] Nenhum log contém senha, token de etapa ou access token.
+- [x] Os casos de teste da Spec 05 continuam passando, lendo `data.next_step` onde for preciso.
 
 ## 10. Casos de teste
 
