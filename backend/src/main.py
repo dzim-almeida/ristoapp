@@ -9,10 +9,14 @@ from src.core.health import router as health_router
 from src.core.logging import setup_logging
 from src.core.schemas import ErrorResponse
 from src.modules.auth.router import router as auth_router
+from src.modules.team.router import router as team_router
 
 setup_logging()
 
 logger = logging.getLogger(__name__)
+
+
+NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/team")
 
 
 def create_app() -> FastAPI:
@@ -41,16 +45,18 @@ def create_app() -> FastAPI:
 
     register_error_handlers(app)
 
-    # Auth responses carry tokens: never cache them, errors included (Spec 08 §6)
+    # Auth responses carry tokens and team responses carry personal data and
+    # temporary passwords: never cache them, errors included (Spec 08 §6, Team 01 §6.4)
     @app.middleware("http")
-    async def no_store_auth_responses(request: Request, call_next):
+    async def no_store_sensitive_responses(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith("/api/v1/auth"):
+        if request.url.path.startswith(NO_STORE_PREFIXES):
             response.headers["Cache-Control"] = "no-store"
         return response
 
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(team_router)
 
     return app
 

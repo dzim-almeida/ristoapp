@@ -2,7 +2,7 @@
 
 Índice das specs do módulo `team`: cadastro e gestão dos funcionários de um restaurante. Cada funcionário pertence a uma única empresa ([ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)). O planejamento completo e as decisões numeradas estão no [acordo do `team`](../../docs/team/claude/MEMORY.md).
 
-**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As specs são escritas e aprovadas **uma por vez**.
+**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela.
 
 ---
 
@@ -10,11 +10,13 @@
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Team 01 | [`SPEC-01-STRUCTURE-LIST-TEAM.md`](./SPEC-01-STRUCTURE-LIST-TEAM.md) | Backend | Backlog (em revisão) | Estrutura do módulo, `GET /team/members` (filtros, busca, paginação, status derivado), `GET /team/members/summary`, `no-store` |
-| Team 02 | _a escrever_ | Backend | — | `check-email` e cadastro com senha provisória |
-| Team 03 | _a escrever_ | Backend | — | Cargo, status, edição de nome e telefone, nova senha, exclusão de pendente |
-| Team 04 | _a escrever_ | Frontend | — | Tela de equipe: contadores, filtros, lista e ações |
-| Team 05 | _a escrever_ | Frontend | — | Cadastro na tela e diálogo da senha provisória |
+| Team 01 | [`SPEC-01-STRUCTURE-LIST-TEAM.md`](./completed/SPEC-01-STRUCTURE-LIST-TEAM.md) | Backend | Concluída | Estrutura do módulo, `GET /team/members` (filtros, busca, paginação, status derivado), `GET /team/members/summary`, `no-store` |
+| Team 02 | [`SPEC-02-ADD-MEMBER-TEAM.md`](./SPEC-02-ADD-MEMBER-TEAM.md) | Backend | Backlog (aprovada) | `check-email` e cadastro com senha provisória |
+| Team 03 | [`SPEC-03-MEMBER-LIFECYCLE-TEAM.md`](./SPEC-03-MEMBER-LIFECYCLE-TEAM.md) | Backend | Backlog (aprovada) | Cargo, status, edição de nome e telefone, nova senha, exclusão de pendente |
+| Team 04 | [`SPEC-04-FRONT-LIST-TEAM.md`](./SPEC-04-FRONT-LIST-TEAM.md) | Frontend | Backlog (aprovada) | Tela de equipe: contadores, filtros, lista e ações |
+| Team 05 | [`SPEC-05-FRONT-ADD-MEMBER-TEAM.md`](./SPEC-05-FRONT-ADD-MEMBER-TEAM.md) | Frontend | Backlog (aprovada) | Cadastro na tela e diálogo da senha provisória |
+
+Ordem de implementação da série inteira (auth, components e team): [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
 ## 2. Dependências
 
@@ -26,6 +28,7 @@ flowchart LR
   T01 --> T03["Team 03<br/>ciclo de vida"]
   UI04["UI-04<br/>componentes"] --> T04
   T01 & T03 --> T04["Team 04<br/>tela de equipe"]
+  A15["Auth 15<br/>tela de troca de senha"] --> T05
   T02 & T03 & T04 --> T05["Team 05<br/>cadastro na tela"]
 ```
 

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog — proposta em revisão (2026-10-01) |
+| Status       | Concluída (2026-10-01) — revisão 1 |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 13 (contrato de membros), CORE-01 |
 | Bloqueia     | Team 02, Team 03, Team 04 |
-| Referência   | [ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../docs/team/claude/MEMORY.md) decisões 1, 8, 20, 21; Figma "Gestão de Equipe - RistoApp (Light)" (`225-2`, [`LINKS.md`](../../docs/team/figma/LINKS.md)) |
+| Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 1, 8, 20, 21; Figma "Gestão de Equipe - RistoApp (Light)" (`225-2`, [`LINKS.md`](../../../docs/team/figma/LINKS.md)) |
+
+> **Revisão 1 (2026-10-01) — implementação:** (1) **um só query model:** o FastAPI 0.141 não aceita dois `Annotated[..., Query()]` na mesma rota (os dois viram campos obrigatórios), então o `ListMembersQuery` herda do `PaginationParams` e é passado como `params` ao `auth.list_members` e ao `PaginatedResponse.build`; o `extra="forbid"` continua recusando parâmetros desconhecidos (caso 21). (2) O router usa `prefix="/api/v1/team"` e é registrado sem prefixo, como o do `auth`. (3) Sem `__init__.py` em `src/modules/team/` e em `tests/modules/team/`, seguindo o padrão atual (os pacotes do `auth` também não têm). (4) `NO_STORE_PREFIXES` fica no nível do módulo em `main.py`.
 
 ---
 
@@ -283,15 +285,15 @@ A listagem traz e-mail e telefone, e a Team 02 devolve a senha provisória. Nada
 
 ## 8. Critérios de aceite
 
-- [ ] O módulo `team` existe com `router.py`, `schema.py` e `service.py`, registrado no `main.py`, e importa do `auth` só o `public.py`.
-- [ ] As duas rotas exigem admin: sem token `401`, estoquista ou cozinheiro `403`.
-- [ ] A lista só traz membros da empresa do token.
-- [ ] O status de cada membro segue a tabela da §6.2.
-- [ ] Os filtros `role`, `status` e `search` funcionam sozinhos e combinados; `%` e `_` na busca são literais.
-- [ ] A ordenação segue a §4.1 e a paginação segue a CORE-01 (`meta` certo, página além do fim devolve lista vazia).
-- [ ] Parâmetros inválidos e parâmetros extras geram `422 VALIDATION_ERROR`.
-- [ ] O resumo conta só vínculos ativos (pendentes incluídos), sempre com os quatro campos.
-- [ ] Respostas de `/api/v1/team/*`, inclusive erros, têm `Cache-Control: no-store`; as de `/api/v1/auth/*` continuam com o header.
+- [x] O módulo `team` existe com `router.py`, `schema.py` e `service.py`, registrado no `main.py`, e importa do `auth` só o `public.py`.
+- [x] As duas rotas exigem admin: sem token `401`, estoquista ou cozinheiro `403`.
+- [x] A lista só traz membros da empresa do token.
+- [x] O status de cada membro segue a tabela da §6.2.
+- [x] Os filtros `role`, `status` e `search` funcionam sozinhos e combinados; `%` e `_` na busca são literais.
+- [x] A ordenação segue a §4.1 e a paginação segue a CORE-01 (`meta` certo, página além do fim devolve lista vazia).
+- [x] Parâmetros inválidos e parâmetros extras geram `422 VALIDATION_ERROR`.
+- [x] O resumo conta só vínculos ativos (pendentes incluídos), sempre com os quatro campos.
+- [x] Respostas de `/api/v1/team/*`, inclusive erros, têm `Cache-Control: no-store`; as de `/api/v1/auth/*` continuam com o header.
 
 ## 9. Casos de teste
 
