@@ -2,11 +2,25 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog — proposta em revisão (2026-10-01) |
+| Status       | Concluída (2026-10-01) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | UI-01 (tokens e primitivos), UI-02 (`reka-ui` e convenções do menu), UI-03 (`BaseIconButton`, `BaseTooltip`, camadas) |
 | Bloqueia     | Team 04, Team 05 |
-| Referência   | `docs/team/figma/` ([`LINKS.md`](../../docs/team/figma/LINKS.md)): "Gestão de Equipe" (`225-2`), "Cadastro de Membro da Equipe" (`225-458`), "Modal de Senha Provisória" (`225-762`); [acordo do `team`](../../docs/team/claude/MEMORY.md) decisões 23, 26 e 28 |
+| Referência   | `docs/team/figma/` ([`LINKS.md`](../../../docs/team/figma/LINKS.md)): "Gestão de Equipe" (`225-2`), "Cadastro de Membro da Equipe" (`225-458`), "Modal de Senha Provisória" (`225-762`); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 23, 26 e 28 |
+
+> **Revisão 1 (2026-10-01) — implementação e medidas do Figma MCP** (frames `225-2`, `225-458`, `225-762`; a spec delega as medidas finas ao MCP, §3):
+> 1. **Tom violeta** com o hex do Figma: texto `#4f46e5`, fundo `#f6edff`, borda `#c2a8e6` (a §7 sugeria `#7c3aed`). Contrastes: violeta 4,7:1, âmbar 4,8:1, info 5,6:1 sobre o fundo suave.
+> 2. **`BaseBadge` `brand` (§10.10, ponto a relatar):** o selo "Administrador" do Figma tem borda `#fb7185` e texto `#ef4444`, que fica em cerca de 3,6:1 sobre o fundo (abaixo de AA). O tom `brand` atual (borda `primary-soft-border`, texto `primary-hover`, cerca de 6:1) foi **mantido**, como a §10.10 pede ("nenhum tom existente muda"). O mesmo vale para o selo "ATIVO": texto `#059669` no Figma (cerca de 3,6:1 em 10 px), tom `success` atual mantido.
+> 3. **`BaseStatCard`:** raio 12, padding 16, rótulo 12 px `text-muted` e valor 24 px bold em Inter, como no Figma (a §10.7 falava em raio 16, 13 px e `font-heading text-3xl`). O valor fica em `text-text`; o Figma pinta cada número com um tom muito escuro do cargo.
+> 4. **`BaseOptionCard`:** raio 12 e `gap` de 14 px do Figma; o selecionado tem borda de 1 px mais um `ring-1 ring-inset` no tom (2 px no total, §10.6); a descrição do cartão selecionado usa `text-body`, porque `text-muted` sobre o fundo colorido fica abaixo de 4,5:1 (axe). O ícone usa o `BaseIconTile` de 40 px (o Figma tem 36).
+> 5. **`BaseSelect`:** 44 px e o visual do `BaseInput` (§10.4, área de toque), não os 34 px brancos da barra de filtros do Figma. O placeholder é texto real e usa `text-muted` (o `placeholder` passaria abaixo de 4,5:1). A raiz é uma `div` em volta da `SelectRoot` da Reka, que não tem elemento próprio.
+> 6. **`BaseTable`:** cabeçalho com 11 px, `tracking-wider`, fundo `surface-muted` (Figma) e texto `text-muted` (o `#94a3b8` do Figma fica em cerca de 2,6:1).
+> 7. **`BaseDialog`:** `shadow-popover` (§10.1; o Figma usa uma sombra mais forte), ícone no `BaseIconTile` de 40 px (o Figma tem 48 com borda vermelha), título no `font-heading` das regras de base e descrição em 14 px. No lugar de uma prop `initialFocus`, o evento `openAutoFocus` (como o `closeAutoFocus` do `BaseDrawer`).
+> 8. **`BaseCopyButton` `on-dark`:** fundo `white/5` e borda `white/20` (§10.8, "borda clara e texto branco"), sem tokens novos para o `#1e293b`/`#334155` do Figma; 36 px de altura.
+> 9. **`BaseConfirmDialog` `neutral`:** sem o ícone; o confirmar é o primário vermelho nos dois tons, porque o `BaseButton` não tem outra ênfase.
+> 10. **`BasePagination`:** anterior e próximo são `BaseIconButton` (focáveis com `aria-disabled` nas pontas), e não os `PaginationPrev`/`PaginationNext` da Reka, que usam o `disabled` nativo. Precisa de um `BaseTooltipProvider` acima, como todo `BaseIconButton`.
+> 11. **Testes:** o jsdom não move o foco da `RovingFocus` da Reka; os casos 18 e 22 movem o foco no teste e a navegação por setas foi conferida no navegador. O `index.test.ts` trata o `BaseOptionCard` como parte de grupo e a `BasePagination` como exceção (raiz conferida no próprio teste). A story `BaseSelect/Open` desliga a regra `aria-hidden-focus`: com a lista aberta, a Reka esconde a página e mantém o foco na lista.
+> 12. **D4, a validar com o design pelas stories:** paginação, select aberto, carregamento e vazio.
 
 ---
 
@@ -405,17 +419,17 @@ Os textos de exemplo das stories não usam nomes de domínio fixos no componente
 
 ## 12. Critérios de aceite
 
-- [ ] Os nove componentes novos exportados pelo `index.ts`; `index.test.ts` com as exceções de elemento raiz justificadas.
-- [ ] Só `shared/components/` importa `reka-ui` (`npm run lint`).
-- [ ] Diálogos prendem e devolvem o foco, travam a rolagem e respeitam `dismissible`; o `BaseConfirmDialog` foca "Cancelar", não fecha clicando fora nem enquanto `loading`, e não fecha sozinho no `confirm`.
-- [ ] `BaseSelect` aceita `null` como valor de opção e devolve `null` no `v-model`; abre e navega pelo teclado.
-- [ ] `BaseOptionCardGroup` funciona com setas, mostra o estado selecionado no tom da opção e expõe `aria-invalid`/`aria-required`.
-- [ ] `BasePagination` some com uma página, desabilita anterior e próximo nas pontas e marca a atual com `aria-current`.
-- [ ] `BaseTable` renderiza colunas e slots, estados de carregamento (`aria-busy`) e vazio, e rola na horizontal com a primeira coluna fixa.
-- [ ] `BaseCopyButton` copia, confirma por 2 s e anuncia; na falha, avisa e emite `error`, sem fingir sucesso.
-- [ ] Contraste de 4,5:1 em todos os textos dos tons novos.
-- [ ] Axe sem violações em todas as stories.
-- [ ] Animações desligadas com movimento reduzido.
+- [x] Os nove componentes novos exportados pelo `index.ts`; `index.test.ts` com as exceções de elemento raiz justificadas.
+- [x] Só `shared/components/` importa `reka-ui` (`npm run lint`).
+- [x] Diálogos prendem e devolvem o foco, travam a rolagem e respeitam `dismissible`; o `BaseConfirmDialog` foca "Cancelar", não fecha clicando fora nem enquanto `loading`, e não fecha sozinho no `confirm`.
+- [x] `BaseSelect` aceita `null` como valor de opção e devolve `null` no `v-model`; abre e navega pelo teclado.
+- [x] `BaseOptionCardGroup` funciona com setas, mostra o estado selecionado no tom da opção e expõe `aria-invalid`/`aria-required`.
+- [x] `BasePagination` some com uma página, desabilita anterior e próximo nas pontas e marca a atual com `aria-current`.
+- [x] `BaseTable` renderiza colunas e slots, estados de carregamento (`aria-busy`) e vazio, e rola na horizontal com a primeira coluna fixa.
+- [x] `BaseCopyButton` copia, confirma por 2 s e anuncia; na falha, avisa e emite `error`, sem fingir sucesso.
+- [x] Contraste de 4,5:1 em todos os textos dos tons novos.
+- [x] Axe sem violações em todas as stories.
+- [x] Animações desligadas com movimento reduzido.
 
 ## 13. Casos de teste
 

@@ -1,5 +1,17 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-01 — UI-04 Diálogo, seleção e dados
+**Módulos afetados:** components (base da série do `team`)
+### Adicionado
+- `BaseDialog`, `BaseConfirmDialog`, `BaseSelect`, `BaseTable` (+ `types.ts`), `BasePagination`, `BaseOptionCardGroup` + `BaseOptionCard`, `BaseStatCard`, `BaseCopyButton`, `BaseSkeleton`, com stories e testes (casos 01–38).
+- Tokens `violet`, `amber`, `info`, `secret`, `secret-text` e animações `dialog-in`/`dialog-out`.
+### Alterado
+- `BaseBadge`: tons `violet`, `amber`, `info` e prop `dot`. `BaseIconTile`: tons `violet` e `amber`. `index.ts`: 36 exportações.
+### Decisões
+- Medidas e cores pelo Figma MCP; divergências por acessibilidade e por spec registradas na Revisão 1 da UI-04 (selo `brand` mantido).
+### Verificado
+- Axe sem violações nas 37 stories novas (lote em iframes); setas do grupo de cartões e medidas do diálogo conferidas no navegador.
+
 ## 2026-09-29 — UI-03 Layout principal
 **Módulos afetados:** components, auth (rota de logout e guarda)
 ### Adicionado

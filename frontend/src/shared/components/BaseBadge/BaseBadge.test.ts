@@ -38,3 +38,25 @@ describe('BaseBadge', () => {
     expect(wrapper.classes()).toContain('border-transparent')
   })
 })
+
+describe('BaseBadge tones of the team screens (UI-04)', () => {
+  it.each([
+    ['violet', ['bg-violet-soft', 'border-violet-border', 'text-violet']],
+    ['amber', ['bg-amber-soft', 'border-amber-border', 'text-amber']],
+    ['info', ['bg-info-soft', 'border-info-border', 'text-info']],
+  ] as const)('renders the %s tone', (tone, classes) => {
+    // case 35
+    const wrapper = mount(BaseBadge, { props: { tone }, slots: { default: 'Estoquista' } })
+
+    expect(wrapper.classes()).toEqual(expect.arrayContaining([...classes]))
+  })
+
+  it('shows a decorative status dot', () => {
+    // case 35
+    const wrapper = mount(BaseBadge, { props: { tone: 'success', dot: true }, slots: { default: 'Ativo' } })
+
+    const dot = wrapper.get('[data-part="dot"]')
+    expect(dot.attributes('aria-hidden')).toBe('true')
+    expect(wrapper.text()).toBe('Ativo')
+  })
+})

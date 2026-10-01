@@ -1,6 +1,6 @@
 # Componentes — Resumo da implementação
 
-_Última atualização: 2026-09-29 (UI-03)_
+_Última atualização: 2026-10-01 (UI-04)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -15,8 +15,12 @@ _Última atualização: 2026-09-29 (UI-03)_
 | Logout | Rota `/sair` em `features/auth/route.ts`; a guarda não interfere numa navegação pendente para rota pública | UI-03 |
 | Ícones do navegador | `favicon.svg`, `favicon.ico` (16/32/48) e `apple-touch-icon.png` (180), ligados no `index.html` | UI-03 |
 | Lint | `eslint.config.js` mínimo e `npm run lint`: só `shared/components/` importa `reka-ui` | UI-02 |
+| Diálogos | `BaseDialog` (foco no corpo, `dismissible`, rodapé cinza, evento `close`) e `BaseConfirmDialog` (`alertdialog`, foco em "Cancelar", `loading`, não fecha no `confirm`) | UI-04 |
+| Dados | `BaseSelect` (opção `null`, opção desabilitada focável, `BaseField`), `BaseTable` (genérica, slots `cell-{key}`, carregando, vazio, linha atenuada, primeira coluna fixa), `BasePagination` (some com uma página, reticências, "Página X de Y") | UI-04 |
+| Formulário e indicadores | `BaseOptionCardGroup` + `BaseOptionCard` (rádio em cartões, tom por opção), `BaseStatCard`, `BaseCopyButton` (confirmação e falha honesta), `BaseSkeleton` | UI-04 |
+| Tons | `violet`, `amber`, `info` (`BaseBadge`, com `dot`) e `violet`, `amber` (`BaseIconTile`); tokens `secret` e `secret-text`; animações de diálogo | UI-04 |
 | Storybook | Stories de todos os componentes; layout em "Layout/MainLayout" (desktop, recolhida, tablet, celular, gaveta e menu abertos) | UI-01 a UI-03 |
-| Testes | 394 no frontend; `index.test.ts` confere o elemento raiz dos 25 componentes exportados (com as exceções justificadas) | UI-01 a UI-03 |
+| Testes | 474 no frontend; `index.test.ts` confere o elemento raiz dos 36 componentes exportados (com as exceções justificadas) | UI-01 a UI-04 |
 
 ## Arquivos principais
 - `frontend/src/shared/assets/style.css`: tokens (e a regra que devolve o cursor `pointer` aos botões)
@@ -34,6 +38,8 @@ _Última atualização: 2026-09-29 (UI-03)_
 - Menu: `<BaseDropdownMenu>` com o gatilho no slot `trigger` (um único elemento focável). Testes abrem pelo teclado, com `attachTo: document.body`.
 - `reka-ui` só dentro de `shared/components/` (`npm run lint`).
 - Botão só de ícone: `BaseIconButton` com `label` (nome e dica); desabilitado continua focável.
+- `BasePagination` e `BaseDialog` usam `BaseIconButton`: precisam de um `BaseTooltipProvider` acima (o `MainLayout` já tem).
+- Tabela: `<BaseTable :columns :rows :row-key>` com `#cell-<key>="{ row }"`; a ordem e os filtros são da tela.
 
 ## Pendências conhecidas
 - As stories e os testes do `MainLayout` usam rotas fictícias; as rotas reais estão em "Layout/AppShell" e em `src/router.test.ts` (NAV-01).
@@ -41,3 +47,4 @@ _Última atualização: 2026-09-29 (UI-03)_
 - Versão do símbolo e do logotipo para fundo escuro (junto com o tema escuro).
 - Cargo do usuário: `toCurrentUser` devolve `role: null` até o módulo de cargos (`TODO(cargos)`).
 - Validar com o design as divergências D1–D13 da UI-01 §9 (placeholder D5 e borda do checkbox D6).
+- UI-04: validar pelas stories os estados não desenhados (paginação, select aberto, carregamento, vazio) e as divergências da Revisão 1 (selo `brand` e "ATIVO" mantidos por contraste).

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 
-export type BadgeTone = 'neutral' | 'brand' | 'success' | 'danger' | 'inverse'
+export type BadgeTone = 'neutral' | 'brand' | 'success' | 'danger' | 'inverse' | 'violet' | 'amber' | 'info'
 export type BadgeShape = 'rounded' | 'pill'
 export type BadgeSize = 'sm' | 'md'
 
@@ -15,8 +15,10 @@ withDefaults(
     uppercase?: boolean
     /** Decorative icon at the left. */
     icon?: Component
+    /** 6 px status dot in the text color, decorative: the text carries the meaning (UI-04 D2). */
+    dot?: boolean
   }>(),
-  { tone: 'neutral', shape: 'rounded', size: 'sm', uppercase: false },
+  { tone: 'neutral', shape: 'rounded', size: 'sm', uppercase: false, dot: false },
 )
 
 const sizes: Record<BadgeSize, { badge: string; rounded: string; icon: string }> = {
@@ -33,6 +35,10 @@ const tones: Record<BadgeTone, string> = {
   danger: 'border-danger-border bg-danger-soft text-danger-text',
   // Over the dark login panel (UI-01 §10.8)
   inverse: 'border-inverse-border bg-inverse-soft text-inverse-text',
+  // Role and status tones of the team screens (UI-04 §10.10)
+  violet: 'border-violet-border bg-violet-soft text-violet',
+  amber: 'border-amber-border bg-amber-soft text-amber',
+  info: 'border-info-border bg-info-soft text-info',
 }
 </script>
 
@@ -47,6 +53,7 @@ const tones: Record<BadgeTone, string> = {
     ]"
   >
     <!-- Informative text: no focus, no role -->
+    <span v-if="dot" data-part="dot" class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
     <component :is="icon" v-if="icon" :class="[sizes[size].icon, 'shrink-0']" aria-hidden="true" />
     <slot />
   </span>

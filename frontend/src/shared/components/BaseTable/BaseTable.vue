@@ -1,0 +1,113 @@
+<script setup lang="ts" generic="Row">
+import BaseSkeleton from '../BaseSkeleton/BaseSkeleton.vue'
+import type { TableColumn } from './types'
+
+const {
+  columns,
+  rows,
+  rowKey,
+  caption,
+  loading = false,
+  skeletonRows = 5,
+  rowMuted,
+  stickyFirstColumn = true,
+} = defineProps<{
+  columns: TableColumn[]
+  rows: Row[]
+  /** Stable key of each row. */
+  rowKey: (row: Row) => string
+  /** Name of the table for screen readers. */
+  caption?: string
+  /** Skeleton rows without data; with data, the current rows stay dimmed and busy. */
+  loading?: boolean
+  skeletonRows?: number
+  /** Dimmed row (the Figma dims inactive members); the semantics do not change. */
+  rowMuted?: (row: Row) => boolean
+  /** First column fixed while the table scrolls sideways (UI-04 D7). */
+  stickyFirstColumn?: boolean
+}>()
+
+defineSlots<
+  {
+    /** Content of a cell; without it the cell shows row[key] as text. */
+    [cell: `cell-${string}`]: ((props: { row: Row }) => unknown) | undefined
+  } & {
+    /** Shown when there are no rows and nothing is loading. */
+    empty?: () => unknown
+  }
+>()
+
+const aligns: Record<NonNullable<TableColumn['align']>, string> = {
+  start: 'text-left',
+  center: 'text-center',
+  end: 'text-right',
+}
+
+function cellClasses(column: TableColumn, index: number): string[] {
+  return [
+    'px-6',
+    aligns[column.align ?? 'start'],
+    column.width ?? '',
+    // The fixed cell needs its own background, or the scrolled cells show through
+    stickyFirstColumn && index === 0 ? 'sticky left-0 z-10 bg-inherit' : '',
+  ]
+}
+
+function text(row: Row, key: string): unknown {
+  return (row as Record<string, unknown>)[key]
+}
+</script>
+
+<template>
+  <div class="overflow-x-auto rounded-2xl border border-border bg-surface">
+    <!-- Measures of the team list (Figma 225:209): 11 px uppercase header, 64 px rows, 24 px gutters -->
+    <table class="w-full border-collapse text-sm" :aria-busy="loading || undefined">
+      <caption v-if="caption" class="sr-only">{{ caption }}</caption>
+      <thead>
+        <tr class="bg-surface-muted">
+          <th
+            v-for="(column, index) in columns"
+            :key="column.key"
+            scope="col"
+            :class="[...cellClasses(column, index), 'py-3 text-2xs font-semibold tracking-wider whitespace-nowrap text-text-muted uppercase']"
+          >
+            <span v-if="column.hideLabel" class="sr-only">{{ column.label }}</span>
+            <template v-else>{{ column.label }}</template>
+          </th>
+        </tr>
+      </thead>
+
+      <tbody v-if="loading && rows.length === 0">
+        <tr v-for="index in skeletonRows" :key="index" class="h-16 border-t border-divider bg-surface">
+          <td v-for="(column, columnIndex) in columns" :key="column.key" :class="cellClasses(column, columnIndex)">
+            <BaseSkeleton :width="columnIndex === 0 ? 'w-40' : 'w-20'" />
+          </td>
+        </tr>
+      </tbody>
+
+      <tbody v-else-if="rows.length === 0">
+        <tr class="border-t border-divider bg-surface">
+          <td :colspan="columns.length" class="px-6 py-10">
+            <slot name="empty" />
+          </td>
+        </tr>
+      </tbody>
+
+      <tbody v-else :class="['transition-opacity motion-reduce:transition-none', loading && 'opacity-60']">
+        <tr
+          v-for="row in rows"
+          :key="rowKey(row)"
+          :data-key="rowKey(row)"
+          :class="[
+            'h-16 border-t border-divider bg-surface hover:bg-surface-muted',
+            rowMuted?.(row) && 'text-text-muted',
+          ]"
+        >
+          <td v-for="(column, index) in columns" :key="column.key" :class="[...cellClasses(column, index), 'py-3']">
+            <slot :name="`cell-${column.key}`" :row="row">{{ text(row, column.key) }}</slot>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>

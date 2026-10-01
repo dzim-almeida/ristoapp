@@ -18,3 +18,15 @@ describe('BaseIconTile', () => {
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['bg-surface', 'size-10']))
   })
 })
+
+describe('BaseIconTile tones of the team screens (UI-04)', () => {
+  it.each([
+    ['violet', ['bg-violet-soft', 'border-violet-border', 'text-violet']],
+    ['amber', ['bg-amber-soft', 'border-amber-border', 'text-amber']],
+  ] as const)('renders the %s tone', (tone, classes) => {
+    // case 36
+    const wrapper = mount(BaseIconTile, { props: { icon: Star, tone } })
+
+    expect(wrapper.classes()).toEqual(expect.arrayContaining([...classes]))
+  })
+})
