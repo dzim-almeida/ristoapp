@@ -625,10 +625,16 @@ async def test_no_contract_function_commits(db_session, company, admin, monkeypa
 async def test_temporary_password_never_reaches_the_logs(db_session, company, admin, caplog):
     """Spec 13 · case 38."""
     caplog.set_level(logging.DEBUG)
-    issued = await create(db_session, company, admin[0])
-    reset = await auth.reset_temporary_password(
-        db_session, company_id=company.id, member_id=issued.member.member_id, issued_by=admin[0].id
-    )
+    # The auth loggers do not propagate to the root handler used by caplog
+    auth_logger = logging.getLogger("src.modules.auth")
+    auth_logger.addHandler(caplog.handler)
+    try:
+        issued = await create(db_session, company, admin[0])
+        reset = await auth.reset_temporary_password(
+            db_session, company_id=company.id, member_id=issued.member.member_id, issued_by=admin[0].id
+        )
+    finally:
+        auth_logger.removeHandler(caplog.handler)
 
     assert issued.temporary_password not in caplog.text
     assert reset.temporary_password not in caplog.text

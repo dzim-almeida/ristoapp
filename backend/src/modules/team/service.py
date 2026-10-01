@@ -2,21 +2,33 @@
 through the auth public contract (Spec 13); the company always comes from the token."""
 
 import logging
+import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth import public as auth
-from src.modules.team.errors import email_already_registered, member_already_exists
+from src.modules.team.errors import (
+    cannot_modify_self,
+    email_already_registered,
+    last_admin_cannot_be_removed,
+    member_already_exists,
+    member_already_verified,
+    member_not_found,
+)
 from src.modules.team.schema import (
     CheckEmailOut,
     CheckEmailRequest,
     CreatedMemberOut,
     CreateMemberRequest,
     EmailAvailability,
+    IssuedPasswordOut,
     ListMembersQuery,
     MemberStatus,
     TeamMemberOut,
     TeamSummaryOut,
+    UpdateProfileRequest,
+    UpdateRoleRequest,
+    UpdateStatusRequest,
 )
 
 logger = logging.getLogger(__name__)
@@ -110,6 +122,143 @@ async def create_member(
     return CreatedMemberOut(
         member=to_member_out(issued.member), temporary_password=issued.temporary_password
     )
+
+
+# --- member lifecycle (Team 03) ---------------------------------------------------------------
+# Checks always in the same order: 404 (other company or unknown) -> 403 (self) -> 409.
+
+
+async def _load_target(
+    session: AsyncSession,
+    ctx: auth.SecurityContext,
+    member_id: uuid.UUID,
+    *,
+    lock_admins: bool,
+) -> tuple[auth.MemberInfo, list[uuid.UUID]]:
+    """Lock and read the member. Same lock order everywhere (company admins, then the
+    member), so two concurrent actions never deadlock."""
+    admins = await auth.lock_active_admins(session, company_id=ctx.company_id) if lock_admins else []
+    member = await auth.get_member(
+        session, company_id=ctx.company_id, member_id=member_id, for_update=True
+    )
+    if member is None:
+        raise member_not_found()
+    return member, admins
+
+
+def _forbid_self(ctx: auth.SecurityContext, member: auth.MemberInfo) -> None:
+    # The token carries the user id, not the member id
+    if member.user_id == ctx.user_id:
+        raise cannot_modify_self()
+
+
+def _guard_last_admin(member: auth.MemberInfo, admins: list[uuid.UUID]) -> None:
+    """The count comes from the locked rows, not from the token: an admin demoted a moment
+    ago still holds an admin token for up to 15 minutes."""
+    if member.member_id in admins and len(admins) <= 1:
+        raise last_admin_cannot_be_removed()
+
+
+def _log(event: str, ctx: auth.SecurityContext, member: auth.MemberInfo, **extra: str) -> None:
+    # Ids only: never the name, the e-mail, the phone or a password
+    logger.info(
+        event,
+        extra={
+            "company_id": str(ctx.company_id),
+            "member_id": str(member.member_id),
+            "actor_id": str(ctx.user_id),
+            **extra,
+        },
+    )
+
+
+async def change_role(
+    session: AsyncSession, ctx: auth.SecurityContext, member_id: uuid.UUID, data: UpdateRoleRequest
+) -> TeamMemberOut:
+    """Sessions are kept: the new role is read on the member's next refresh (decision 4)."""
+    member, admins = await _load_target(session, ctx, member_id, lock_admins=True)
+    _forbid_self(ctx, member)
+    if member.role == data.role:
+        return to_member_out(member)  # idempotent: no write
+    if member.role == auth.CompanyRole.ADMIN:
+        _guard_last_admin(member, admins)
+    updated = await auth.update_member_role(
+        session, company_id=ctx.company_id, member_id=member_id, role=data.role
+    )
+    await session.commit()
+    _log("team_member_role_changed", ctx, updated, old_role=member.role.value, new_role=data.role.value)
+    return to_member_out(updated)
+
+
+async def change_status(
+    session: AsyncSession, ctx: auth.SecurityContext, member_id: uuid.UUID, data: UpdateStatusRequest
+) -> TeamMemberOut:
+    """Deactivating revokes the member's sessions in this company (decision 3)."""
+    member, admins = await _load_target(session, ctx, member_id, lock_admins=True)
+    _forbid_self(ctx, member)
+    if member.is_active == data.is_active:
+        return to_member_out(member)  # idempotent: no write, no second revocation
+    if not data.is_active:
+        _guard_last_admin(member, admins)
+    updated = await auth.set_member_active(
+        session, company_id=ctx.company_id, member_id=member_id, is_active=data.is_active
+    )
+    await session.commit()
+    _log("team_member_status_changed", ctx, updated, is_active=str(data.is_active).lower())
+    return to_member_out(updated)
+
+
+async def update_profile(
+    session: AsyncSession, ctx: auth.SecurityContext, member_id: uuid.UUID, data: UpdateProfileRequest
+) -> TeamMemberOut:
+    """Name and phone. Allowed on the admin's own row: it does not touch the access (decision 12)."""
+    await _load_target(session, ctx, member_id, lock_admins=False)
+    updated = await auth.update_member_profile(
+        session, company_id=ctx.company_id, member_id=member_id, name=data.name, phone=data.phone
+    )
+    await session.commit()
+    _log("team_member_profile_updated", ctx, updated)
+    return to_member_out(updated)
+
+
+async def reset_password(
+    session: AsyncSession, ctx: auth.SecurityContext, member_id: uuid.UUID
+) -> IssuedPasswordOut:
+    """New temporary password for anyone of the team but the admin (decision 15).
+
+    The member row is locked before the hash (Team 03 §6.4, user's decision): one row
+    held for one Argon2, so the 404 and 403 checks share the locked read.
+    """
+    member, _ = await _load_target(session, ctx, member_id, lock_admins=False)
+    _forbid_self(ctx, member)
+    issued = await auth.reset_temporary_password(
+        session, company_id=ctx.company_id, member_id=member_id, issued_by=ctx.user_id
+    )
+    await session.commit()
+    _log("team_member_password_reset", ctx, issued.member)
+    return IssuedPasswordOut(
+        member=to_member_out(issued.member), temporary_password=issued.temporary_password
+    )
+
+
+async def delete_member(session: AsyncSession, ctx: auth.SecurityContext, member_id: uuid.UUID) -> None:
+    """Only a member who never did the first access; anyone else is deactivated instead."""
+    member, admins = await _load_target(session, ctx, member_id, lock_admins=True)
+    _forbid_self(ctx, member)
+    if not member.must_change_password:
+        raise member_already_verified()
+    if member.role == auth.CompanyRole.ADMIN:
+        _guard_last_admin(member, admins)
+    try:
+        deleted = await auth.delete_pending_member(
+            session, company_id=ctx.company_id, member_id=member_id
+        )
+    except auth.MemberAlreadyVerifiedError:
+        raise member_already_verified() from None
+    if not deleted:
+        raise member_not_found()
+    await session.commit()
+    _log("team_member_deleted", ctx, member)
 
 
 def to_member_out(info: auth.MemberInfo) -> TeamMemberOut:

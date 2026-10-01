@@ -1,6 +1,7 @@
+import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
@@ -12,9 +13,13 @@ from src.modules.team.schema import (
     CheckEmailRequest,
     CreatedMemberOut,
     CreateMemberRequest,
+    IssuedPasswordOut,
     ListMembersQuery,
     TeamMemberOut,
     TeamSummaryOut,
+    UpdateProfileRequest,
+    UpdateRoleRequest,
+    UpdateStatusRequest,
 )
 
 # Every route is for admins of the token's company (AdminContext)
@@ -56,3 +61,53 @@ async def create_member(
     data: CreateMemberRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[CreatedMemberOut]:
     return SuccessResponse(data=await service.create_member(session, ctx, data))
+
+
+# --- routes with {member_id}: after every static /members/... path ---------------------------
+
+
+@router.patch("/members/{member_id}/role", response_model=SuccessResponse[TeamMemberOut])
+async def change_role(
+    member_id: uuid.UUID,
+    data: UpdateRoleRequest,
+    ctx: AdminContext,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[TeamMemberOut]:
+    return SuccessResponse(data=await service.change_role(session, ctx, member_id, data))
+
+
+@router.patch("/members/{member_id}/status", response_model=SuccessResponse[TeamMemberOut])
+async def change_status(
+    member_id: uuid.UUID,
+    data: UpdateStatusRequest,
+    ctx: AdminContext,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[TeamMemberOut]:
+    return SuccessResponse(data=await service.change_status(session, ctx, member_id, data))
+
+
+@router.patch("/members/{member_id}", response_model=SuccessResponse[TeamMemberOut])
+async def update_profile(
+    member_id: uuid.UUID,
+    data: UpdateProfileRequest,
+    ctx: AdminContext,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[TeamMemberOut]:
+    return SuccessResponse(data=await service.update_profile(session, ctx, member_id, data))
+
+
+@router.post(
+    "/members/{member_id}/temporary-password", response_model=SuccessResponse[IssuedPasswordOut]
+)
+async def reset_password(
+    member_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[IssuedPasswordOut]:
+    return SuccessResponse(data=await service.reset_password(session, ctx, member_id))
+
+
+@router.delete("/members/{member_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_member(
+    member_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> Response:
+    await service.delete_member(session, ctx, member_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

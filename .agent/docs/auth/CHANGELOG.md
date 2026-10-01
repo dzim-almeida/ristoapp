@@ -1,5 +1,11 @@
 # Auth — Histórico de alterações
 
+## 2026-10-01 — Spec 06 Revisão 4 (pedida pela Team 03)
+**Módulos afetados:** auth (backend), team
+### Alterado
+- `/auth/refresh`: token já revogado cujo usuário, vínculo ou empresa não estão mais ativos responde `401 SESSION_INVALID` direto, sem `REFRESH_RACE` nem alarme de reuso. Teste novo em `test_refresh.py` (dentro e fora da janela de 30 s).
+- `test_members_contract.py` (caso 38) e `test_change_password.py` (caso 41) capturam o logger `src.modules.auth`, que tem `propagate: False`.
+
 ## 2026-10-01 — SPEC-14 Troca de senha no login
 **Módulos afetados:** auth (backend)
 ### Adicionado

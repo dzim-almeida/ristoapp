@@ -12,7 +12,7 @@
 |------|---------|--------|----------|---------------|
 | Team 01 | [`SPEC-01-STRUCTURE-LIST-TEAM.md`](./completed/SPEC-01-STRUCTURE-LIST-TEAM.md) | Backend | Concluída | Estrutura do módulo, `GET /team/members` (filtros, busca, paginação, status derivado), `GET /team/members/summary`, `no-store` |
 | Team 02 | [`SPEC-02-ADD-MEMBER-TEAM.md`](./completed/SPEC-02-ADD-MEMBER-TEAM.md) | Backend | Concluída | `check-email` e cadastro com senha provisória |
-| Team 03 | [`SPEC-03-MEMBER-LIFECYCLE-TEAM.md`](./SPEC-03-MEMBER-LIFECYCLE-TEAM.md) | Backend | Backlog (aprovada) | Cargo, status, edição de nome e telefone, nova senha, exclusão de pendente |
+| Team 03 | [`SPEC-03-MEMBER-LIFECYCLE-TEAM.md`](./completed/SPEC-03-MEMBER-LIFECYCLE-TEAM.md) | Backend | Concluída | Cargo, status, edição de nome e telefone, nova senha, exclusão de pendente |
 | Team 04 | [`SPEC-04-FRONT-LIST-TEAM.md`](./SPEC-04-FRONT-LIST-TEAM.md) | Frontend | Backlog (aprovada) | Tela de equipe: contadores, filtros, lista e ações |
 | Team 05 | [`SPEC-05-FRONT-ADD-MEMBER-TEAM.md`](./SPEC-05-FRONT-ADD-MEMBER-TEAM.md) | Frontend | Backlog (aprovada) | Cadastro na tela e diálogo da senha provisória |
 
@@ -42,6 +42,13 @@ Prefixo `/api/v1/team`, todas com `AdminContext` e `Cache-Control: no-store`.
 |---------------|------|
 | `GET /members` | Team 01 §4.1 |
 | `GET /members/summary` | Team 01 §4.2 |
+| `POST /members/check-email` | Team 02 §4.1 |
+| `POST /members` | Team 02 §4.2 |
+| `PATCH /members/{member_id}/role` | Team 03 §4.2 |
+| `PATCH /members/{member_id}/status` | Team 03 §4.2 |
+| `PATCH /members/{member_id}` | Team 03 §4.2 |
+| `POST /members/{member_id}/temporary-password` | Team 03 §4.1 |
+| `DELETE /members/{member_id}` | Team 03 §6.5 |
 
 ## 4. Referências
 

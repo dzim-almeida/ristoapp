@@ -425,9 +425,15 @@ async def test_step_never_logs_passwords_nor_tokens(client, pending, caplog):
     """Spec 14 · case 41."""
     _, _, issued = pending
     caplog.set_level(logging.DEBUG)
-    token = await start_step(client, issued.temporary_password)
+    # The auth loggers do not propagate to the root handler used by caplog
+    auth_logger = logging.getLogger("src.modules.auth")
+    auth_logger.addHandler(caplog.handler)
+    try:
+        token = await start_step(client, issued.temporary_password)
+        response = await change(client, token)
+    finally:
+        auth_logger.removeHandler(caplog.handler)
 
-    response = await change(client, token)
-
+    assert "password_changed_first_access" in caplog.text
     secrets = [issued.temporary_password, NEW_PASSWORD, token, response.json()["data"]["access_token"]]
     assert all(secret not in caplog.text for secret in secrets)

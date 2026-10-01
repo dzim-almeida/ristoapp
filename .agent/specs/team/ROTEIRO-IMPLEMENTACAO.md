@@ -58,7 +58,7 @@ A ordem numerada é a do acordo (§5) e respeita todas as setas. A UI-04 não de
 | 2 | [Auth 14](../auth/completed/SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md) — troca de senha no login | `auth` | Backend | Auth 13 | `tdd` |
 | 3 | [Team 01](./completed/SPEC-01-STRUCTURE-LIST-TEAM.md) — estrutura e lista | `team` | Backend | Auth 13 | `tdd` |
 | 4 | [Team 02](./completed/SPEC-02-ADD-MEMBER-TEAM.md) — cadastro | `team` | Backend | Team 01, Auth 14 | `tdd` |
-| 5 | [Team 03](./SPEC-03-MEMBER-LIFECYCLE-TEAM.md) — ciclo de vida | `team` | Backend | Team 01 | `tdd` |
+| 5 | [Team 03](./completed/SPEC-03-MEMBER-LIFECYCLE-TEAM.md) — ciclo de vida | `team` | Backend | Team 01 | `tdd` |
 | 6 | [UI-04](../components/SPEC-04-BASE-DIALOG-DATA-UI.md) — diálogo, seleção e dados | `components` | Frontend | UI-01 a UI-03 | `tdd`, `design` |
 | 7 | [Auth 15](../auth/SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md) — tela de troca de senha | `auth` | Frontend | Auth 14, Specs 09–12, NAV-01 | `tdd`, `design` |
 | 8 | [Team 04](./SPEC-04-FRONT-LIST-TEAM.md) — tela de equipe | `team` | Frontend | Team 01, Team 03, UI-04, NAV-01 | `tdd`, `design` |

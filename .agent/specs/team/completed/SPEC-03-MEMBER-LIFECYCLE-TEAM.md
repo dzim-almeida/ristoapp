@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog — proposta em revisão (2026-10-01) |
+| Status       | Concluída (2026-10-01) — revisão 1 |
 | Camada       | Backend (FastAPI) |
 | Dependências | Team 01, Auth 13 |
 | Bloqueia     | Team 04, Team 05 |
-| Referência   | [ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../docs/team/claude/MEMORY.md) decisões 3, 4, 10, 11, 12, 13, 15 e §3.2; [preocupações operacionais](../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4 |
+| Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 3, 4, 10, 11, 12, 13, 15 e §3.2; [preocupações operacionais](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4 |
+
+> **Revisão 1 (2026-10-01) — implementação:** (1) **§6.4 decidida pelo usuário:** o membro é travado antes do hash (`_load_target` antes do `reset_temporary_password`). (2) **Refresh depois da desativação (caso 15), decisão do usuário:** a desativação revoga os refresh tokens, e o `/auth/refresh` tratava esse token revogado como corrida entre abas (`409 REFRESH_RACE` nos primeiros 30 s) ou como roubo (alarme `refresh_token_reuse_detected`). Agora, um token revogado cujo usuário, vínculo ou empresa não estão mais ativos responde `401 SESSION_INVALID` direto. Mudança no `auth/service.py`, fora dos arquivos afetados, registrada como Revisão 4 da Spec 06, com teste em `test_refresh.py`. (3) O caso "admin não se exclui" tem teste próprio em `test_member_password_delete.py`. (4) Os casos 08 e 16 gravam um `updated_at` no passado antes da requisição, porque dentro da transação do teste o `now()` é constante. (5) Os casos 43 a 45 foram provados sem o `FOR UPDATE` do `lock_active_admins`: os três falham.
 
 ---
 
@@ -33,8 +35,8 @@ Com três proteções: o admin não mexe no próprio acesso, a empresa nunca fic
 **Fora do escopo**
 - Telas e diálogos de confirmação (Team 04 e Team 05).
 - Troca do e-mail do funcionário (o e-mail é o login; decisão 12).
-- "Remover da equipe" liberando o e-mail de ex-funcionário ([preocupações](../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §3, ainda em discussão).
-- Avisar o funcionário de que a senha foi redefinida ([preocupações](../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4, solução B, ainda em discussão). O `issued_by` já é gravado pela Auth 13.
+- "Remover da equipe" liberando o e-mail de ex-funcionário ([preocupações](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §3, ainda em discussão).
+- Avisar o funcionário de que a senha foi redefinida ([preocupações](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4, solução B, ainda em discussão). O `issued_by` já é gravado pela Auth 13.
 - Corte imediato do access token ao desativar (decisão 3, limitação conhecida).
 
 ---
@@ -311,17 +313,17 @@ Mensagens na §4.3. `field = null` em todos: não são erros de campo.
 
 ## 8. Critérios de aceite
 
-- [ ] As cinco rotas exigem admin e só alcançam membros da empresa do token; membro de outra empresa responde `404 MEMBER_NOT_FOUND` em todas, sem alterar nada.
-- [ ] O admin não troca o próprio cargo, não se desativa, não gera senha para si nem se exclui (`403 CANNOT_MODIFY_SELF`), mas edita o próprio nome e telefone.
-- [ ] Rebaixar ou desativar o único admin ativo responde `409 LAST_ADMIN_CANNOT_BE_REMOVED`.
-- [ ] Dois admins rebaixando um ao outro ao mesmo tempo: uma ação passa e a outra recebe `409`; a empresa termina com um admin ativo.
-- [ ] Trocar cargo não revoga sessões; desativar revoga as sessões do membro nesta empresa; reativar não cria sessão.
-- [ ] Repetir cargo ou status atual responde `200` sem escrever.
-- [ ] Editar substitui nome e telefone; `phone: null` apaga; e-mail não muda.
-- [ ] Nova senha devolve a senha uma vez, deixa o membro `pending`, invalida a senha anterior e revoga todas as sessões dele.
-- [ ] Exclusão apaga o pendente (usuário, vínculo e sessões) com `204`; com membro verificado responde `409 MEMBER_ALREADY_VERIFIED` e nada muda.
-- [ ] Nenhum log contém senha, nome, e-mail ou telefone.
-- [ ] Respostas com `Cache-Control: no-store`.
+- [x] As cinco rotas exigem admin e só alcançam membros da empresa do token; membro de outra empresa responde `404 MEMBER_NOT_FOUND` em todas, sem alterar nada.
+- [x] O admin não troca o próprio cargo, não se desativa, não gera senha para si nem se exclui (`403 CANNOT_MODIFY_SELF`), mas edita o próprio nome e telefone.
+- [x] Rebaixar ou desativar o único admin ativo responde `409 LAST_ADMIN_CANNOT_BE_REMOVED`.
+- [x] Dois admins rebaixando um ao outro ao mesmo tempo: uma ação passa e a outra recebe `409`; a empresa termina com um admin ativo.
+- [x] Trocar cargo não revoga sessões; desativar revoga as sessões do membro nesta empresa; reativar não cria sessão.
+- [x] Repetir cargo ou status atual responde `200` sem escrever.
+- [x] Editar substitui nome e telefone; `phone: null` apaga; e-mail não muda.
+- [x] Nova senha devolve a senha uma vez, deixa o membro `pending`, invalida a senha anterior e revoga todas as sessões dele.
+- [x] Exclusão apaga o pendente (usuário, vínculo e sessões) com `204`; com membro verificado responde `409 MEMBER_ALREADY_VERIFIED` e nada muda.
+- [x] Nenhum log contém senha, nome, e-mail ou telefone.
+- [x] Respostas com `Cache-Control: no-store`.
 
 ## 9. Casos de teste
 

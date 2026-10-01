@@ -71,6 +71,11 @@ class CheckEmailOut(BaseModel):
     status: EmailAvailability
 
 
+def _blank_to_none(value: object) -> object:
+    # An empty optional field of the form means "no phone", as in the sign-up (Spec 11)
+    return None if isinstance(value, str) and not value.strip() else value
+
+
 class CreateMemberRequest(BaseModel):
     # No company_id, is_active nor password: they come from the token and from auth
     model_config = ConfigDict(extra="forbid")
@@ -80,13 +85,38 @@ class CreateMemberRequest(BaseModel):
     phone: BRPhone | None = None
     role: CompanyRole
 
-    @field_validator("phone", mode="before")
-    @classmethod
-    def blank_phone_to_none(cls, value: object) -> object:
-        # An empty optional field of the form means "no phone", as in the sign-up (Spec 11)
-        return None if isinstance(value, str) and not value.strip() else value
+    _blank_phone = field_validator("phone", mode="before")(_blank_to_none)
 
 
 class CreatedMemberOut(BaseModel):
     member: TeamMemberOut
     temporary_password: str
+
+
+# --- member lifecycle (Team 03) ---------------------------------------------------------------
+
+
+class UpdateRoleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: CompanyRole
+
+
+class UpdateStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: bool
+
+
+class UpdateProfileRequest(BaseModel):
+    """Both keys required: the screen sends the whole form, and phone null clears it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: PersonName
+    phone: BRPhone | None
+
+    _blank_phone = field_validator("phone", mode="before")(_blank_to_none)
+
+
+IssuedPasswordOut = CreatedMemberOut  # same shape as the Team 02 response

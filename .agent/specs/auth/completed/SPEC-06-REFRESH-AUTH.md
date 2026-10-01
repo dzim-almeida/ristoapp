@@ -14,6 +14,8 @@
 
 
 > **Revisão 3 (2026-09-24) — implementação:** consequências da Revisão 2: o service recebe o token cru e o `client_ip` (o router lê `X-Forwarded-For` ou o IP da conexão) e devolve `IssuedSession`; o router captura o `AppError`, monta a resposta de erro com `app_error_handler` e apaga o cookie em `SESSION_INVALID`. Os `Cache-Control` manuais da §6.8 não foram escritos: o middleware antecipado na Spec 04 já cobre `/api/v1/auth/*`. O caso 16 usa sessões reais (com commit) no banco de testes, porque a conexão única com rollback não permite exercitar o `FOR UPDATE` entre duas requisições; os registros criados são removidos ao final.
+
+> **Revisão 4 (2026-10-01) — acesso encerrado não é corrida nem roubo ([Team 03](../../team/completed/SPEC-03-MEMBER-LIFECYCLE-TEAM.md), decisão do usuário):** quando o token apresentado já está revogado, o refresh confere antes o contexto da sessão (`get_session_context`). Se o usuário, o vínculo ou a empresa não estão mais ativos, responde `401 SESSION_INVALID` direto, sem `REFRESH_RACE` e sem o tratamento de reuso. Motivo: a desativação de um membro (Team 03) revoga as sessões dele de propósito.
 ---
 
 ## 1. Objetivo

@@ -1,6 +1,6 @@
 # Team — Resumo da implementação
 
-_Última atualização: 2026-10-01 (Team 02)_
+_Última atualização: 2026-10-01 (Team 03)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -10,12 +10,14 @@ _Última atualização: 2026-10-01 (Team 02)_
 | Backend | `GET /api/v1/team/members/summary`: ativos (pendentes incluídos) por cargo e total | Team 01 |
 | Backend | `POST /api/v1/team/members/check-email`: `available`, `already_member` ou `email_in_use`, sem nenhum dado do dono do e-mail | Team 02 |
 | Backend | `POST /api/v1/team/members`: cria o funcionário pendente e devolve `member` + `temporary_password` uma única vez; `409 MEMBER_ALREADY_EXISTS` / `EMAIL_ALREADY_REGISTERED` (inclusive em cadastros simultâneos) | Team 02 |
+| Backend | Ciclo de vida: `PATCH …/role`, `PATCH …/status` (desativar revoga as sessões na empresa), `PATCH …/{member_id}` (nome e telefone), `POST …/temporary-password` (revoga todas as sessões), `DELETE …/{member_id}` (só pendente) | Team 03 |
+| Backend | Proteções: `404 MEMBER_NOT_FOUND` antes de `403 CANNOT_MODIFY_SELF` antes de `409`; regra do último admin com `SELECT … FOR UPDATE` nos admins ativos e depois no membro; ações repetidas não escrevem | Team 03 |
 | Backend | `Cache-Control: no-store` em `/api/v1/team/*` (`NO_STORE_PREFIXES` no `main.py`) | Team 01 |
 
 ## Arquivos principais
 - `backend/src/modules/team/service.py`: casos de uso e `to_member_out` (status derivado)
 - `backend/src/modules/team/router.py`: rotas `/api/v1/team/*`, todas com `AdminContext`
-- `backend/src/modules/team/errors.py`: `MEMBER_ALREADY_EXISTS`, `EMAIL_ALREADY_REGISTERED`
+- `backend/src/modules/team/errors.py`: `MEMBER_ALREADY_EXISTS`, `EMAIL_ALREADY_REGISTERED`, `MEMBER_NOT_FOUND`, `CANNOT_MODIFY_SELF`, `LAST_ADMIN_CANNOT_BE_REMOVED`, `MEMBER_ALREADY_VERIFIED`
 - `backend/src/modules/team/schema.py`: `ListMembersQuery`, `TeamMemberOut`, `TeamSummaryOut`, `MemberStatus`
 - `backend/tests/modules/team/conftest.py`: fábricas de empresa e membro, `bearer`, admin A
 
@@ -23,8 +25,10 @@ _Última atualização: 2026-10-01 (Team 02)_
 - O `team` importa do `auth` só o `public.py` (`from src.modules.auth import public as auth`). O `company_id` vem sempre do `SecurityContext`.
 - Status na API: `inactive` vence `pending` (vínculo desativado), `pending` = vínculo ativo com `must_change_password`.
 - Rotas novas com caminho fixo (`/members/summary`, `/members/check-email`) ficam antes das rotas com `{member_id}`.
+- Ação nova que pode tirar um admin: `_load_target(..., lock_admins=True)` e `_guard_last_admin`, sempre nessa ordem de locks.
 
 ## Pendências conhecidas
-- Ciclo de vida (Team 03) e telas (Team 04 e 05).
+- Telas (Team 04 e 05).
+- O corte do access token ao desativar leva até 15 minutos (decisão 3, limitação conhecida).
 - O `core/logging.py` não registra o logger `src.modules.team`: o evento `team_member_created` (`info`) não vai para console nem arquivo até alguém registrá-lo (logs de `warning` sobem pelo raiz). Proposta ao usuário no fim da série.
 - O `docs/team/README.md` (do time) ainda descreve o modelo multiempresa nas seções que a ADR-001 substituiu: proposta de revisão pendente com o usuário.

@@ -272,6 +272,24 @@ async def test_reused_token_revokes_every_session_of_the_user(
     assert hash_refresh_token(stolen) not in logged
 
 
+@pytest.mark.parametrize("revoked_ago", [timedelta(seconds=5), timedelta(minutes=5)], ids=["in-grace", "after-grace"])
+async def test_token_revoked_because_the_access_ended_is_not_a_race_nor_a_theft(
+    client, db_session, account, auth_logs, revoked_ago
+):
+    """Spec 06 revision 4 (Team 03): a deactivated member's sessions just end."""
+    user, company, member = account
+    raw = await issue_token(db_session, user, company, revoked_at=datetime.now(UTC) - revoked_ago)
+    member.is_active = False  # what PATCH /team/members/{id}/status does with the revocation
+    await db_session.flush()
+
+    response = await refresh(client, raw)
+
+    assert response.status_code == 401
+    assert error_code(response) == "SESSION_INVALID"
+    assert_cookie_cleared(response)
+    assert "refresh_token_reuse_detected" not in [r.getMessage() for r in auth_logs.records]
+
+
 async def test_replaying_an_old_token_after_rotations_revokes_the_chain(client, db_session, account):
     """Spec 06 · case 18."""
     user, company, _ = account

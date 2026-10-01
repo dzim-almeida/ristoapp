@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
-from src.modules.auth.security.tokens import create_access_token
+from src.modules.auth.security.tokens import create_access_token, generate_refresh_token
 
 MemberFactory = Callable[..., Awaitable[tuple[User, CompanyMember]]]
 
@@ -74,6 +74,21 @@ async def create_session_token(session: AsyncSession, user: User, company: Compa
     session.add(token)
     await session.flush()
     return token
+
+
+async def issue_refresh_token(session: AsyncSession, user: User, company: Company) -> str:
+    """A real session of the member: returns the raw cookie value for /auth/refresh."""
+    raw, token_hash = generate_refresh_token()
+    session.add(
+        RefreshToken(
+            user_id=user.id,
+            company_id=company.id,
+            token_hash=token_hash,
+            expires_at=datetime.now(UTC) + timedelta(days=7),
+        )
+    )
+    await session.flush()
+    return raw
 
 
 @pytest.fixture

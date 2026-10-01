@@ -312,6 +312,10 @@ async def refresh(
 
     # Already revoked: another tab has just rotated it, or it was stolen
     if token.revoked_at is not None:
+        # ...unless the access itself ended (member deactivated, account or company
+        # disabled): the revocation was on purpose, not a race nor a theft (Spec 06 rev. 4)
+        if await repository.get_session_context(session, token.user_id, token.company_id) is None:
+            raise session_invalid()
         if now - token.revoked_at <= timedelta(seconds=REFRESH_REUSE_GRACE_SECONDS):
             raise refresh_race()
         await _handle_reuse(session, token, client_ip)
