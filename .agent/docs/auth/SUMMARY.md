@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-10-01 (SPEC-14)_
+_Última atualização: 2026-10-01 (SPEC-15)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -35,6 +35,7 @@ _Última atualização: 2026-10-01 (SPEC-14)_
 | Frontend | Tela de cadastro: `RegisterView`, `RegisterForm` (máscaras de telefone e CNPJ alfanumérico, atalho "Fazer login" com o e-mail no estado do histórico), `PasswordStrengthMeter`, `useRegister`, `PublicLayout`; validadores `shared/utils/{cnpj,phone}` iguais aos do backend; build de produção exige `VITE_TERMS_URL`/`VITE_PRIVACY_URL` | 11 |
 | Frontend | Rotas e guarda: `authRoutes` (`/login`, `/cadastro`, `/acesso-negado`, carregadas sob demanda), `router.ts` com `RouteMeta` tipado (`public`, `guestOnly`, `roles` herdado pelas filhas, `title`), rotas **protegidas por padrão**, `installAuthGuard` (sessão restaurada no F5 por `bootstrap()`, `redirect` validado, acesso negado por papel, login quando a sessão cai em qualquer aba, título da aba) | 12 |
 | Frontend | `App.vue` com `SessionSplash` (após 150 ms), `SessionOfflineNotice` (tenta de novo sozinho no evento `online`) e anúncio da página para leitores de tela; `ForbiddenView`; `SessionPreviewView` **provisória** como `home` | 12 |
+| Frontend | Etapa de troca de senha: `loginResponseSchema` (união por `next_step`), `authService.changePassword`, `passwordChallenge` só em memória na store, rota `/nova-senha` (`change-password`, `guestOnly` + `beforeEnter`), `useChangePassword` (aviso 60 s antes, volta ao login no fim), `ChangePasswordForm`, `ChangePasswordView`, aviso do histórico no login (`notice`), `password.schema.ts` e `TermsConsentLabel` compartilhados com o cadastro | 15 |
 | Frontend | Vitest + @vue/test-utils + jsdom + axios-mock-adapter (`npm run test`) | 09 |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
@@ -85,7 +86,7 @@ _Última atualização: 2026-10-01 (SPEC-14)_
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
-- Login: conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12).
+- Login e "Crie sua senha": conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12, Spec 15 §11).
 - Deploy: `frontend/vercel.json` criado (proxy `/api/*` para o Render e rewrite das rotas para `/index.html`). **Trocar `https://backend.invalid` pela URL do backend no Render** antes do deploy; o endereço reservado garante que nada vá para um servidor alheio enquanto isso.
 - Trocar a `SessionPreviewView` pela home do `inventory` (Spec 12 §8.5); o import no `router.ts` está marcado como `PROVISÓRIO`.
 - Foto do painel: licença de uso a confirmar; o original de 18 MB saiu de `src` e não vai para o Git.
@@ -98,6 +99,5 @@ _Última atualização: 2026-10-01 (SPEC-14)_
 - "Sair de todos os dispositivos" fica fora do MVP (07 §6).
 - E-mails em domínios de uso especial (`.local`, `.test`, `localhost`) são recusados pelo `NormalizedEmail`. Use domínios comuns em testes e exemplos.
 - Rate limiting de login e cadastro (03 §9): spec futura.
-- Até a Spec 15, o frontend não entende `next_step = change_password`: um funcionário pendente cairia em `INVALID_RESPONSE`. Na prática não acontece, porque ninguém cria funcionários antes da Team 02.
 - O `backend/.env` de cada desenvolvedor precisa de `DATABASE_URL`, `SECRET_KEY` e `CORS_ORIGINS` (ver `.env.example`). O `DATABASE_URL_DEVELOP*` antigo não é mais lido.
 - Modelo de domínio em produção (01 §7): **opção C** escolhida pelo usuário em 2026-09-25 (proxy na Vercel; `VITE_API_BASE_URL` indefinida, `REFRESH_COOKIE_SAMESITE=lax`, `REFRESH_COOKIE_SECURE=true`, `CORS_ORIGINS` com o domínio da Vercel). Migrar para a B quando houver domínio próprio. Valores comentados nos `.env.example`.

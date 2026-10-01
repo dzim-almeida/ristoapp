@@ -229,3 +229,19 @@ describe('LoginForm', () => {
     expect(document.activeElement).toBe(passwordInput(wrapper).element)
   })
 })
+
+describe('LoginForm — notice from the password step (Spec 15 §7.3)', () => {
+  it('shows the notice once and removes it from the history state', async () => {
+    // case 46
+    history.replaceState({ ...history.state, email: 'f@ristoapp.com.br', notice: 'Sua etapa de acesso expirou. Entre novamente.' }, '')
+
+    const wrapper = mountForm()
+    await flushPromises()
+
+    const alert = wrapper.get('[data-part="notice"]')
+    expect(alert.text()).toContain('Sua etapa de acesso expirou. Entre novamente.')
+    expect(history.state.notice).toBeUndefined()
+    expect(history.state.email).toBe('f@ristoapp.com.br')
+    expect((wrapper.get('input[name="email"]').element as HTMLInputElement).value).toBe('f@ristoapp.com.br')
+  })
+})

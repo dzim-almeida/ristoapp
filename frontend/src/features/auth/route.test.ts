@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router'
 
 import { LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
@@ -22,6 +22,8 @@ function makeRouter(): Router {
       { path: '/cadastro', name: 'register', component: stub, meta: { guestOnly: true } },
       { path: '/acesso-negado', name: 'forbidden', component: stub },
       authRoutes.find((route) => route.name === LOGOUT_ROUTE_NAME)!,
+      // The real route with its beforeEnter; the lazy view would load the whole screen
+      { ...authRoutes.find((route) => route.name === 'change-password')!, component: stub } as RouteRecordRaw,
       { path: '/estoque', name: 'stock', component: stub, meta: { title: 'Estoque' } },
       { path: '/admin', name: 'admin', component: stub, meta: { roles: ['admin'] } },
       {
@@ -281,5 +283,50 @@ describe('installAuthGuard', () => {
     installAuthGuard(router)
 
     expect(guards.map((guard) => guard.length)).toEqual([1])
+  })
+})
+
+describe('change-password route (Spec 15 §8.1)', () => {
+  const step = { next_step: 'change_password' as const, challenge_token: 'step-token', expires_in: 600 }
+
+  it('sends to the login without a step', async () => {
+    // case 37
+    withoutSession()
+
+    await router.push('/nova-senha')
+
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('passes the redirect on to the login', async () => {
+    // case 38
+    withoutSession()
+
+    await router.push('/nova-senha?redirect=/estoque')
+
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query).toEqual({ redirect: '/estoque' })
+  })
+
+  it('opens with a valid step and no session', async () => {
+    // case 39
+    withoutSession()
+    await router.push('/login')
+    useAuthStore().startPasswordChallenge(step, 'f@ristoapp.com.br')
+
+    await router.push('/nova-senha')
+
+    expect(router.currentRoute.value.name).toBe('change-password')
+    expect(router.currentRoute.value.meta.title).toBe('Crie sua senha')
+  })
+
+  it('sends a signed-in user to the dashboard', async () => {
+    // case 40
+    withSession()
+
+    await router.push('/nova-senha')
+
+    expect(router.currentRoute.value.name).toBe('painel')
   })
 })

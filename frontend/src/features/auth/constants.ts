@@ -61,3 +61,12 @@ export const CNPJ_MASK = {
  */
 export const TERMS_URL: string | null = import.meta.env.VITE_TERMS_URL || null
 export const PRIVACY_URL: string | null = import.meta.env.VITE_PRIVACY_URL || null
+
+// --- Password step of the first access (Spec 15 §6, §8.4) ---------------------------------
+
+/** The step counts as over this long before the backend's end, so the request still arrives. */
+export const CHALLENGE_SAFETY_MARGIN_MS = 5_000
+/** "Expires in less than a minute" notice. */
+export const CHALLENGE_WARNING_MS = 60_000
+/** Same text as the backend's STEP_TOKEN_INVALID (Spec 14 §4.2). */
+export const STEP_EXPIRED_MESSAGE = 'Sua etapa de acesso expirou. Entre novamente.'

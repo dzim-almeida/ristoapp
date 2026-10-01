@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog — aprovada pelo usuário (2026-10-01) |
+| Status       | Concluída (2026-10-01) — revisão 2 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Spec 14 (API da etapa), Specs 09 a 12 (sessão, login, cadastro, rotas), UI-01 (componentes) |
 | Bloqueia     | Team 05 (o membro criado precisa conseguir entrar) |
-| Referência   | [ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../docs/team/claude/MEMORY.md) decisões 5, 16, 17, 19 e 25; Spec 14 §4 e §6.6 |
+| Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 5, 16, 17, 19 e 25; Spec 14 §4 e §6.6 |
 
 > **Revisão 1 (2026-10-01) — alinhamento com a NAV-01 e a UI-01 (encontrado ao escrever a Team 04):** (1) o destino padrão é o Painel, pelo `HOME_ROUTE_NAME` (NAV-01 §10.6), e não a rota `home`, que deixou de existir; (2) o título da aba segue o formato da NAV-01 ("Crie sua senha · RistoApp"); (3) o `BaseAlert` não tem tom `warning` (UI-01 §10.12): o aviso vindo do histórico e o aviso de vencimento usam `tone="neutral"` com o ícone `Clock`.
+
+> **Revisão 2 (2026-10-01) — implementação:** (1) o `password.schema.ts` reaproveita `PASSWORD_MIN_LENGTH`/`PASSWORD_MAX_LENGTH` do `constants.ts` (o login também os usa) e expõe `PASSWORD_MIN`/`PASSWORD_MAX`, que o `register.schema.ts` reexporta; (2) o `BasePasswordInput` já traz o cadeado, então os campos não recebem `leadingIcon`; (3) no formulário de troca, o erro do servidor aparece antes do erro local até o campo ser editado: depois de `PASSWORD_REUSED` os dois campos ficam vazios, e o "mínimo de 8" do campo vazio esconderia o motivo; (4) o campo oculto de usuário tem `name="username"`; (5) a §10 não pede mapa de telas no `specs/auth/README.md`, e ele não existe: nada a acrescentar ali; (6) no teste de rota, a rota real (com o `beforeEnter`) usa um componente vazio, porque carregar a view sob demanda estourava o tempo do teste.
 
 ---
 
@@ -537,21 +539,21 @@ Notas de revisão a acrescentar quando esta spec for implementada:
 
 ## 11. Critérios de aceite
 
-- [ ] Login de quem não tem pendência funciona exatamente como antes (mesma navegação, mesmo `redirect`).
-- [ ] Login de membro pendente leva a `/nova-senha`, sem sessão aberta e sem cookie.
-- [ ] O token de etapa não aparece em `localStorage`, `sessionStorage`, URL nem `history.state`.
-- [ ] Criar a senha abre a sessão e leva ao Painel, ou ao `redirect` que veio do login.
-- [ ] F5 em `/nova-senha` volta ao login; abrir `/nova-senha` direto também.
-- [ ] Com sessão aberta, `/nova-senha` leva ao Painel.
-- [ ] Nova senha igual à provisória: erro abaixo de "Nova senha", senhas apagadas.
-- [ ] Confirmação diferente: "As senhas não conferem." e nada é enviado.
-- [ ] Sem o aceite dos termos, nada é enviado.
-- [ ] Etapa vencida no backend, senha provisória vencida ou conta desativada no meio da etapa: volta ao login com o e-mail preenchido e a mensagem certa; um F5 no login não repete o aviso.
-- [ ] Com a tela aberta, o aviso aparece 60 s antes do fim e, no fim, o usuário volta ao login com o aviso.
-- [ ] Um `401 STEP_TOKEN_INVALID` não dispara `/auth/refresh`.
-- [ ] Login com senha provisória vencida mostra o alerta da API e apaga a senha.
-- [ ] O navegador oferece salvar a nova senha ligada ao e-mail (conferência manual).
-- [ ] O cadastro continua igual depois da extração do schema de senha e do rótulo dos termos (testes da Spec 11 passando).
+- [x] Login de quem não tem pendência funciona exatamente como antes (mesma navegação, mesmo `redirect`).
+- [x] Login de membro pendente leva a `/nova-senha`, sem sessão aberta e sem cookie.
+- [x] O token de etapa não aparece em `localStorage`, `sessionStorage`, URL nem `history.state`.
+- [x] Criar a senha abre a sessão e leva ao Painel, ou ao `redirect` que veio do login.
+- [x] F5 em `/nova-senha` volta ao login; abrir `/nova-senha` direto também.
+- [x] Com sessão aberta, `/nova-senha` leva ao Painel.
+- [x] Nova senha igual à provisória: erro abaixo de "Nova senha", senhas apagadas.
+- [x] Confirmação diferente: "As senhas não conferem." e nada é enviado.
+- [x] Sem o aceite dos termos, nada é enviado.
+- [x] Etapa vencida no backend, senha provisória vencida ou conta desativada no meio da etapa: volta ao login com o e-mail preenchido e a mensagem certa; um F5 no login não repete o aviso.
+- [x] Com a tela aberta, o aviso aparece 60 s antes do fim e, no fim, o usuário volta ao login com o aviso.
+- [x] Um `401 STEP_TOKEN_INVALID` não dispara `/auth/refresh`.
+- [x] Login com senha provisória vencida mostra o alerta da API e apaga a senha.
+- [x] O navegador oferece salvar a nova senha ligada ao e-mail (conferência manual).
+- [x] O cadastro continua igual depois da extração do schema de senha e do rótulo dos termos (testes da Spec 11 passando).
 
 ## 12. Casos de teste
 

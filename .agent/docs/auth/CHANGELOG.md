@@ -1,5 +1,17 @@
 # Auth — Histórico de alterações
 
+## 2026-10-01 — SPEC-15 Tela de troca de senha no primeiro acesso
+**Módulos afetados:** auth (frontend)
+### Adicionado
+- `schemas/{password,change-password}.schema.ts`, `composables/useChangePassword.ts`, `components/{ChangePasswordForm,TermsConsentLabel}.vue`, `views/ChangePasswordView.vue`, rota `/nova-senha`.
+- Store: `passwordChallenge`, `startPasswordChallenge`, `clearPasswordChallenge`, `hasValidPasswordChallenge`. Service: `changePassword`. Constantes da etapa.
+- 47 casos de teste (schemas, store, `useLogin`, `useChangePassword`, rota, componentes).
+### Alterado
+- `authService.login` devolve a união `LoginResponse`; `useLogin` leva à troca de senha; `TEMPORARY_PASSWORD_EXPIRED` no login.
+- `readLoginPrefill` devolve `{ email, notice }`; o `LoginForm` mostra o aviso uma vez e o tira do `history.state`.
+- `RegisterForm` usa `TermsConsentLabel` e `newPasswordSchema`; `/nova-senha` no `FALLBACK_PATHS`.
+- Notas de revisão nas Specs 09, 10, 11 e 12.
+
 ## 2026-10-01 — Spec 06 Revisão 4 (pedida pela Team 03)
 **Módulos afetados:** auth (backend), team
 ### Alterado

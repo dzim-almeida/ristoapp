@@ -43,7 +43,7 @@
 | 12 | [`SPEC-12-FRONT-GUARDS-SESSION-AUTH.md`](./completed/SPEC-12-FRONT-GUARDS-SESSION-AUTH.md) | Frontend | Rotas, guardas, restauração da sessão no F5, sem conexão, acesso negado |
 | 13 | [`SPEC-13-MEMBERS-CONTRACT-AUTH.md`](./completed/SPEC-13-MEMBERS-CONTRACT-AUTH.md) | Backend | **Concluída.** Colunas de senha provisória, um vínculo por usuário, senha provisória e funções do `public.py` para o módulo `team` ([ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)) |
 | 14 | [`SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md`](./completed/SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md) | Backend | **Concluída.** Login com `next_step`, token de etapa, `POST /auth/change-password` com termos, senha provisória vencida |
-| 15 | [`SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md`](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md) | Frontend | **Backlog (aprovada).** Login com `next_step`, token de etapa em memória, tela "Crie sua senha" (`/nova-senha`) com confirmação e termos |
+| 15 | [`SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md`](./completed/SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md) | Frontend | **Concluída.** Login com `next_step`, token de etapa em memória, tela "Crie sua senha" (`/nova-senha`) com confirmação e termos |
 
 ---
 

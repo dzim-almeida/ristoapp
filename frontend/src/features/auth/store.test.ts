@@ -256,3 +256,47 @@ describe('useAuthStore.bootstrap (Spec 12)', () => {
     expect(store.bootstrapError).toBeNull()
   })
 })
+
+describe('useAuthStore — password step (Spec 15 §6)', () => {
+  const step = { next_step: 'change_password' as const, challenge_token: 'step-token', expires_in: 600 }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps the step until its validity, counted from expires_in', () => {
+    // case 14
+    vi.useFakeTimers({ now: new Date('2026-10-01T12:00:00Z') })
+    const auth = useAuthStore()
+
+    auth.startPasswordChallenge(step, 'funcionario@ristoapp.com.br')
+
+    expect(auth.passwordChallenge).toEqual({
+      token: 'step-token',
+      email: 'funcionario@ristoapp.com.br',
+      expiresAt: Date.now() + 600_000,
+    })
+  })
+
+  it('treats the step as expired within the 5 s safety margin', () => {
+    // case 15
+    vi.useFakeTimers({ now: new Date('2026-10-01T12:00:00Z') })
+    const auth = useAuthStore()
+    auth.startPasswordChallenge(step, 'f@ristoapp.com.br')
+
+    expect(auth.hasValidPasswordChallenge(Date.now() + 594_000)).toBe(true)
+    expect(auth.hasValidPasswordChallenge(Date.now() + 596_000)).toBe(false)
+  })
+
+  it.each([
+    ['setSession (case 16)', (auth: ReturnType<typeof useAuthStore>) => auth.setSession(authResponse())],
+    ['clearSession (case 17)', (auth: ReturnType<typeof useAuthStore>) => auth.clearSession()],
+  ])('%s ends the step', (_, action) => {
+    const auth = useAuthStore()
+    auth.startPasswordChallenge(step, 'f@ristoapp.com.br')
+
+    action(auth)
+
+    expect(auth.passwordChallenge).toBeNull()
+  })
+})

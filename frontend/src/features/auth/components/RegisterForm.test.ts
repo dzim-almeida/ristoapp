@@ -252,3 +252,17 @@ describe('RegisterForm', () => {
     expect(wrapper.get('[aria-live="polite"]').text()).toBe('Força da senha: Forte')
   })
 })
+
+describe('RegisterForm — terms label shared with the password screen (Spec 15)', () => {
+  it('keeps the same terms text after the extraction', () => {
+    // case 47
+    const wrapper = mountForm()
+
+    const label = wrapper.get('input[type="checkbox"]').element.closest('label')!.cloneNode(true) as HTMLElement
+    // "(abre em nova aba)" is screen reader text of the links, when the URLs are configured
+    label.querySelectorAll('.sr-only').forEach((node) => node.remove())
+    expect(label.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Eu aceito expressamente os Termos de uso e a Política de privacidade do RistoApp.',
+    )
+  })
+})
