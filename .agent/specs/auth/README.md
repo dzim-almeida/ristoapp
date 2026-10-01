@@ -25,6 +25,8 @@
 
 ## 1. Mapa das specs
 
+> As Specs 13, 14 e 15 fazem parte da série da gestão de equipe. Ordem de implementação: [roteiro do `team`](../team/ROTEIRO-IMPLEMENTACAO.md).
+
 | Spec | Arquivo | Camada | O que entrega |
 |------|---------|--------|---------------|
 | 01 | [`SPEC-01-CONFIG-AUTH.md`](./completed/SPEC-01-CONFIG-AUTH.md) | Backend | Variáveis de ambiente validadas, conexão async com o PostgreSQL (psycopg3/Neon), CORS, parâmetros do cookie, `/health` |
@@ -39,6 +41,9 @@
 | 10 | [`SPEC-10-FRONT-LOGIN-SCREEN-AUTH.md`](./completed/SPEC-10-FRONT-LOGIN-SCREEN-AUTH.md) | Frontend | Tela de login, `useLogin`, validação do `redirect` |
 | 11 | [`SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md`](./completed/SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md) | Frontend | Tela de cadastro, máscaras, medidor de força da senha, termos |
 | 12 | [`SPEC-12-FRONT-GUARDS-SESSION-AUTH.md`](./completed/SPEC-12-FRONT-GUARDS-SESSION-AUTH.md) | Frontend | Rotas, guardas, restauração da sessão no F5, sem conexão, acesso negado |
+| 13 | [`SPEC-13-MEMBERS-CONTRACT-AUTH.md`](./SPEC-13-MEMBERS-CONTRACT-AUTH.md) | Backend | **Backlog (aprovada).** Colunas de senha provisória, um vínculo por usuário, senha provisória e funções do `public.py` para o módulo `team` ([ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)) |
+| 14 | [`SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md`](./SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md) | Backend | **Backlog (aprovada).** Login com `next_step`, token de etapa, `POST /auth/change-password` com termos, senha provisória vencida |
+| 15 | [`SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md`](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md) | Frontend | **Backlog (aprovada).** Login com `next_step`, token de etapa em memória, tela "Crie sua senha" (`/nova-senha`) com confirmação e termos |
 
 ---
 
