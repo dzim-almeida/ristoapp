@@ -15,6 +15,7 @@ import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 // lazy views on the first navigation went past the 5 s timeout with the whole suite
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/TeamView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/AddMemberView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
 function session(role: Role): AuthResponse {
@@ -100,6 +101,28 @@ describe('team route', () => {
     const { breadcrumb, activeName } = navigation('admin')
 
     expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Configurações', 'Equipe'])
+    expect(activeName.value).toBe('configuracoes')
+  })
+
+  it('shows "access denied" to a stockist on the registration page (Team 05)', async () => {
+    // Team 05, case 31
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
+
+    await router.push('/configuracoes/equipe/novo')
+
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it('builds the registration breadcrumb with a link back to the list (Team 05)', async () => {
+    // Team 05, case 32
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+    await router.push('/configuracoes/equipe/novo')
+
+    const { breadcrumb, activeName } = navigation('admin')
+
+    expect(router.currentRoute.value.name).toBe('equipe-novo')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Configurações', 'Equipe', 'Novo Membro'])
+    expect(router.resolve(breadcrumb.value[2]!.to!).fullPath).toBe('/configuracoes/equipe')
     expect(activeName.value).toBe('configuracoes')
   })
 })

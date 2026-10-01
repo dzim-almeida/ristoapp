@@ -1,25 +1,47 @@
 <script setup lang="ts">
+import { UserPlus } from '@lucide/vue'
 import { computed, nextTick, watch } from 'vue'
+import { onBeforeRouteLeave, RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseConfirmDialog, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BasePagination } from '@/shared/components'
 
 import EditMemberDialog from '../components/EditMemberDialog.vue'
 import TeamFilters from '../components/TeamFilters.vue'
 import TeamMembersTable from '../components/TeamMembersTable.vue'
 import TeamSummaryCards from '../components/TeamSummaryCards.vue'
+import TemporaryPasswordDialog from '../components/TemporaryPasswordDialog.vue'
 import { useMemberActions } from '../composables/useMemberActions'
 import { useTeamFilters } from '../composables/useTeamFilters'
 import { useTeamMembers } from '../composables/useTeamMembers'
 import { useTeamSummary } from '../composables/useTeamSummary'
-import { TEAM_PAGE_SIZE } from '../constants'
+import { PASSWORD_SAFE_EXITS, TEAM_PAGE_SIZE } from '../constants'
+import { readTeamNotice } from '../schemas/add-member.schema'
 
 const auth = useAuthStore()
 const { filters, searchText, hasActiveFilters, applySearch, setRole, setStatus, setPage, clear } = useTeamFilters()
 const members = useTeamMembers(filters)
 const summary = useTeamSummary()
 const actions = useMemberActions()
+
+// Notice of the registration, brought by history.state: read once and removed, so an
+// F5 or a "Back" does not show it again (Team 05 §9.1, as the login in Auth 15 §7.3)
+const teamNotice = readTeamNotice(history.state)
+if (teamNotice) {
+  actions.announce(teamNotice)
+  history.replaceState({ ...history.state, teamNotice: undefined }, '')
+}
+
+// A new temporary password on screen holds the page, as in the registration (Team 05 D6)
+onBeforeRouteLeave((to) => {
+  if (!actions.issued.value) return true
+  if (PASSWORD_SAFE_EXITS.includes(String(to.name))) {
+    actions.discardPassword()
+    return true
+  }
+  return false
+})
 
 const page = computed(() => members.data.value)
 const loadError = computed(() => (members.error.value ? toApiError(members.error.value).message : null))
@@ -64,6 +86,10 @@ const editOpen = computed({
         <h1 id="team-title" class="text-2xl font-bold tracking-tight text-text">Gestão de Equipe</h1>
         <p class="mt-1 text-sm text-text-muted">Gerenciamento de membros, acessos e cargos da unidade atual.</p>
       </div>
+      <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
+      <RouterLink v-slot="{ navigate }" :to="{ name: 'equipe-novo' }" custom>
+        <BaseButton :leading-icon="UserPlus" class="w-full sm:w-auto" @click="navigate">Adicionar Membro</BaseButton>
+      </RouterLink>
     </header>
 
     <BaseAlert v-if="actions.notice.value" tone="success" live>{{ actions.notice.value }}</BaseAlert>
@@ -128,6 +154,15 @@ const editOpen = computed({
       :error="actions.dialogError.value"
       :pending="actions.busy.value"
       @save="actions.saveProfile"
+    />
+
+    <TemporaryPasswordDialog
+      :open="actions.issued.value !== null"
+      variant="reset"
+      :name="actions.issued.value?.member.name ?? ''"
+      :email="actions.issued.value?.member.email ?? ''"
+      :password="actions.issued.value?.temporary_password ?? ''"
+      @finish="actions.finishPassword"
     />
   </section>
 </template>

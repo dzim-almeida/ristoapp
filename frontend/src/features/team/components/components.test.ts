@@ -144,6 +144,23 @@ describe('TeamMembersTable', () => {
   })
 })
 
+describe('MemberActionsMenu — new temporary password (Team 05)', () => {
+  it.each(['active', 'pending', 'inactive'] as const)('offers it to a %s member, right after "Editar dados"', async (status) => {
+    // Team 05, cases 36 and D7
+    mountTable([member({ name: 'Marcos Silva', status })])
+
+    const items = await openMenu('Marcos Silva')
+    expect(items.indexOf('Gerar nova senha provisória')).toBe(items.indexOf('Editar dados') + 1)
+  })
+
+  it('never shows it on the own row, which has no menu', () => {
+    // Team 05, case 36
+    mountTable([member({ user_id: ME, name: 'Carlos André', role: 'admin' })])
+
+    expect(row('Carlos André').querySelector('button[aria-label^="Ações para"]')).toBeNull()
+  })
+})
+
 describe('TeamFilters', () => {
   function mountFilters(props: Record<string, unknown> = {}) {
     wrapper = mount(TeamFilters, {

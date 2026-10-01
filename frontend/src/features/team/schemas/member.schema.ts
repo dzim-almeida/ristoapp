@@ -24,3 +24,16 @@ export const teamSummarySchema = z.object({
   stockist: z.number().int().nonnegative(),
   cook: z.number().int().nonnegative(),
 })
+
+// --- Registration and temporary password (Team 05 §6) ---------------------------------
+
+export const emailCheckSchema = z.object({
+  status: z.enum(['available', 'already_member', 'email_in_use']),
+})
+
+// The password goes through zod and nowhere else: no refine here, since a custom
+// message could carry the value into the logged issues (Team 05 §6)
+export const issuedPasswordSchema = z.object({
+  member: teamMemberSchema,
+  temporary_password: z.string().min(8).max(128),
+})

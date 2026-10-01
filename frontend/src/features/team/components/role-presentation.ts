@@ -7,10 +7,33 @@ import type { BadgeTone, IconTileTone, SelectOption } from '@/shared/components'
 import { ROLE_LABELS, STATUS_LABELS } from '../constants'
 import type { MemberRole, MemberStatus } from '../types'
 
-export const ROLE_PRESENTATION: Record<MemberRole, { label: string; icon: LucideIcon; tone: BadgeTone & IconTileTone }> = {
-  admin: { label: ROLE_LABELS.admin, icon: Shield, tone: 'brand' },
-  stockist: { label: ROLE_LABELS.stockist, icon: Boxes, tone: 'violet' },
-  cook: { label: ROLE_LABELS.cook, icon: ChefHat, tone: 'amber' },
+interface RolePresentation {
+  label: string
+  icon: LucideIcon
+  tone: BadgeTone & IconTileTone
+  /** What the role will do, as approved in the Figma (Team 05 §7.2). */
+  description: string
+}
+
+export const ROLE_PRESENTATION: Record<MemberRole, RolePresentation> = {
+  admin: {
+    label: ROLE_LABELS.admin,
+    icon: Shield,
+    tone: 'brand',
+    description: 'Acesso irrestrito a relatórios fiscais, estoque, compras e gestão de equipe.',
+  },
+  stockist: {
+    label: ROLE_LABELS.stockist,
+    icon: Boxes,
+    tone: 'violet',
+    description: 'Acesso a entradas, saídas, contagem cíclica e valoração de inventário.',
+  },
+  cook: {
+    label: ROLE_LABELS.cook,
+    icon: ChefHat,
+    tone: 'amber',
+    description: 'Acesso a fichas técnicas, fracionamento e baixa de insumos em tempo real.',
+  },
 }
 
 // The pending tone is info, a state the Figma does not show (Team 04 D3)

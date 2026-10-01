@@ -14,7 +14,7 @@
 | Team 02 | [`SPEC-02-ADD-MEMBER-TEAM.md`](./completed/SPEC-02-ADD-MEMBER-TEAM.md) | Backend | Concluída | `check-email` e cadastro com senha provisória |
 | Team 03 | [`SPEC-03-MEMBER-LIFECYCLE-TEAM.md`](./completed/SPEC-03-MEMBER-LIFECYCLE-TEAM.md) | Backend | Concluída | Cargo, status, edição de nome e telefone, nova senha, exclusão de pendente |
 | Team 04 | [`SPEC-04-FRONT-LIST-TEAM.md`](./completed/SPEC-04-FRONT-LIST-TEAM.md) | Frontend | Concluída | Tela de equipe: contadores, filtros, lista e ações |
-| Team 05 | [`SPEC-05-FRONT-ADD-MEMBER-TEAM.md`](./SPEC-05-FRONT-ADD-MEMBER-TEAM.md) | Frontend | Backlog (aprovada) | Cadastro na tela e diálogo da senha provisória |
+| Team 05 | [`SPEC-05-FRONT-ADD-MEMBER-TEAM.md`](./completed/SPEC-05-FRONT-ADD-MEMBER-TEAM.md) | Frontend | Concluída | Cadastro na tela e diálogo da senha provisória |
 
 Ordem de implementação da série inteira (auth, components e team): [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

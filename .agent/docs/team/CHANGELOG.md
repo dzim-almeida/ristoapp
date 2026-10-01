@@ -1,5 +1,19 @@
 # Team — Histórico de alterações
 
+## 2026-10-01 — Team 05 Cadastro de membro e senha provisória na tela
+**Módulos afetados:** team (frontend)
+### Adicionado
+- `AddMemberView`, `AddMemberForm`, `EmailCheckStatus`, `TemporaryPasswordDialog`, `useEmailCheck`, `useAddMember`, `schemas/add-member.schema.ts`; `checkEmail`, `createMember` e `resetPassword` no service.
+- "Adicionar Membro" na lista; "Gerar nova senha provisória" no menu de cada linha.
+- Stories `Team/AddMemberView` e `Team/TemporaryPasswordDialog`; 65 testes novos (frontend: 646 no total).
+### Alterado
+- `teamRoutes`: rota pai `equipe` com as filhas `equipe` e `equipe-novo`.
+- `useMemberActions`: ação `reset-password`, aviso vindo do cadastro e mutação com `gcTime: 0`.
+### Decisões
+- Erro do `check-email` no campo sem validador do TanStack Form, dicas abaixo dos campos (Figma) e bloqueio de saída também na lista (Revisão 1).
+### Verificação
+- Os oito fluxos do §4 do roteiro, no navegador com `docker compose up` e banco local.
+
 ## 2026-10-01 — Team 04 Tela de Gestão de Equipe
 **Módulos afetados:** team (frontend), settings, layout (`useNavigation`, `useCurrentUser`), auth (`constants.ts`), `shared/utils/phone.ts`
 ### Adicionado

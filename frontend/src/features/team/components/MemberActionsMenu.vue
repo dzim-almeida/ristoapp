@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical, Pencil, Trash2, UserCheck, UserX } from '@lucide/vue'
+import { EllipsisVertical, KeyRound, Pencil, Trash2, UserCheck, UserX } from '@lucide/vue'
 
 import {
   BaseDropdownMenu,
@@ -34,6 +34,10 @@ function changeRole(role: string | undefined): void {
     </template>
 
     <BaseDropdownMenuItem :icon="Pencil" @select="emit('request', { kind: 'edit' }, member)">Editar dados</BaseDropdownMenuItem>
+    <!-- Also for inactive members: the password is ready when they come back (Team 05 D7) -->
+    <BaseDropdownMenuItem :icon="KeyRound" @select="emit('request', { kind: 'reset-password' }, member)">
+      Gerar nova senha provisória
+    </BaseDropdownMenuItem>
 
     <!-- An inactive member is reactivated before changing the role (Team 04 D7) -->
     <template v-if="member.status !== 'inactive'">

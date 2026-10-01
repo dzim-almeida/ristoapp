@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog — proposta em revisão (2026-10-01) |
+| Status       | Concluída (2026-10-01) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Team 02 (cadastro), Team 03 (nova senha), Team 04 (tela de equipe), UI-04 (componentes), Auth 15 (o membro criado consegue entrar) |
 | Bloqueia     | — (fecha a série do `team`) |
-| Referência   | [ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../docs/team/claude/MEMORY.md) decisões 6, 7, 15, 16, 22, 26, 28 e §3.1; Figma "Cadastro de Membro da Equipe (Light)" (`225-458`) e "Modal de Senha Provisória (Light)" (`225-762`), [`LINKS.md`](../../docs/team/figma/LINKS.md) |
+| Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 6, 7, 15, 16, 22, 26, 28 e §3.1; Figma "Cadastro de Membro da Equipe (Light)" (`225-458`) e "Modal de Senha Provisória (Light)" (`225-762`), [`LINKS.md`](../../../docs/team/figma/LINKS.md) |
+
+> **Revisão 1 (2026-10-01) — implementação:** (1) **`refDebounced` do `@vueuse/core`** (decisão do usuário, a mesma da Team 04), em vez do utilitário próprio da §8. (2) **Erro do `check-email` no campo:** o validador do TanStack Form só roda em eventos do campo e não rodaria de novo quando a resposta chega; o `useEmailCheck` devolve `error`/`blocked`, o `fieldError` do formulário mostra o erro assim que a resposta chega (não é erro de digitação), e o envio é barrado no `onSubmit` com foco no e-mail. No envio inválido, o e-mail bloqueado conta como o primeiro campo inválido (ordem da tela). (3) **Estado `idle` enquanto o e-mail no campo é diferente do último conferido:** a resposta do e-mail anterior nunca aparece nem bloqueia o e-mail corrigido. (4) **Invalidação com `refetchType: 'none'`** depois do cadastro: a lista recarrega quando monta de novo, e o `check-email` da própria página não vira "já faz parte da equipe" atrás do diálogo. (5) **`AddMemberFormValues = z.input`:** o `refine` do cargo estreita a saída para não nulo, mas o formulário começa com `null`. (6) **Dicas abaixo do campo**, como no Figma (225:589), num `p` ligado ao campo por `aria-describedby`; o `hint` do `BaseField` fica à direita do rótulo e não caberia na meia coluna. (7) **Título da página como nome do formulário** (`aria-labelledby="add-member-title"` no `h1`): o `BaseSectionHeader` não aceita `id` no título. O grupo de cargos usa `legend` (nome acessível), e o erro do cargo repete o visual do `BaseField` (ícone e texto), ligado por `aria-describedby`. Os asteriscos vermelhos do Figma não aparecem, como nos outros formulários (`required` só para leitor de tela). (8) **Senha fora da mutação:** no `useMemberActions`, o trabalho da nova senha grava o resultado direto no `issued`; a mutação compartilhada passa a ter `gcTime: 0`. No cadastro, `gcTime: 0` + `reset()`, e o teste espera o ciclo do coletor para conferir o cache vazio. (9) **Saída da página com a senha na tela:** `onBeforeRouteLeave` na `AddMemberView` **e na `TeamView`** (diálogo da nova senha), com as saídas liberadas em `PASSWORD_SAFE_EXITS` (`login`, `logout`, `forbidden`), que descartam a senha. (10) **Diálogo:** guarda o último nome e e-mail enquanto fecha (a view limpa o membro junto com a senha e o texto virava "para  ()" na animação de saída); senha em `text-xl` (20 px do Figma, não `text-2xl`); o painel só existe com `open`. (11) **Aviso da lista:** `readTeamNotice` em `add-member.schema.ts`, lido uma vez pela `TeamView` e removido do `history.state`; o `useMemberActions` ganha `announce`. (12) **`FORBIDDEN_ROLE` no cadastro:** mesma lógica da Team 04 §10.4, repetida no `useAddMember` (segunda ocorrência; extrair na terceira). (13) **Breadcrumb:** o `useNavigation` já usa o `path` do registro sem nome; o ajuste da §12 na UI-03 não foi necessário. (14) **Stories** `Team/AddMemberView` (respostas do `check-email` no cache: `fernanda.santos@exemplo.com` elegível, `marcos.silva@ristoapp.com` já da equipe) e `Team/TemporaryPasswordDialog` (`Created`, `Reset`); as stories registram no router do Storybook as rotas que usam. Axe sem violações: página vazia, com o aviso verde, com o e-mail bloqueado e o cargo faltando, e no diálogo (foco em "Copiar Senha"). (15) **Testes:** 01–06 em `schemas/add-member.schema.test.ts`; 07–10, 12–14 em `composables/useEmailCheck.test.ts`; 15–22 em `composables/useAddMember.test.ts`; 23–30 em `components/TemporaryPasswordDialog.test.ts`; 11–14, 17, 19, 20, 33 e 34 na tela em `views/AddMemberView.test.ts`; 31 e 32 em `route.test.ts`; 35 e a nova senha na tela em `views/TeamView.test.ts`; 36 em `components/components.test.ts`; 37–40 em `composables/useMemberActions.test.ts`. (16) **Verificação ponta a ponta** (§4 do roteiro, `docker compose up`, banco local): os oito fluxos passaram. Achado no fluxo 5, fora desta spec: depois da nova senha, o refresh do funcionário responde `409 REFRESH_RACE` por 30 s e, depois, `401` com o alarme `refresh_token_reuse_detected` (falso); proposta ao usuário.
 
 ---
 
@@ -29,7 +31,7 @@ Fechar o fluxo do `team` na tela:
 
 **Fora do escopo**
 - Envio da senha ao funcionário por e-mail ou WhatsApp: o admin repassa (ADR-001).
-- Aviso ao funcionário quando o admin gera uma nova senha ([preocupações operacionais](../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4.2, pendente).
+- Aviso ao funcionário quando o admin gera uma nova senha ([preocupações operacionais](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4.2, pendente).
 - Cadastro sem e-mail ou por PIN (preocupações §1 e §2).
 - Sobras do Figma do modal (decisão 28): busca "Buscar itens ou lotes", impressora, legenda "Badge Verde", selo "Nova Admissão".
 
@@ -405,19 +407,19 @@ Fica entre "Editar dados" e a seção de cargo. Vale para ativos, pendentes e **
 
 ## 13. Critérios de aceite
 
-- [ ] "Adicionar Membro" leva a `/configuracoes/equipe/novo`, com o breadcrumb "Início › Configurações › Equipe › Novo Membro".
-- [ ] Um e-mail novo mostra o ícone verde e o aviso "Novo usuário elegível" depois de uma pausa na digitação, com **uma** requisição.
-- [ ] E-mail da própria equipe ou de outro restaurante mostra o erro no campo e bloqueia o envio.
-- [ ] Sem conexão no `check-email`, o envio continua possível e o backend decide.
-- [ ] Sem escolher o cargo, o envio mostra "Escolha o cargo do colaborador."
-- [ ] Cadastro bem-sucedido abre o diálogo com a senha, que só fecha por "Concluir e Fechar".
-- [ ] "Copiar Senha" copia e mostra "Copiado!"; com a Clipboard API bloqueada, a senha continua visível e selecionável.
-- [ ] "Concluir e Fechar" volta à lista, com o novo membro como "Aguardando primeiro acesso" e o aviso de sucesso.
-- [ ] A senha não aparece no cache do vue-query, na store, no armazenamento do navegador, na URL nem no histórico (conferido nos testes).
-- [ ] Com o diálogo aberto, o "Voltar" do navegador não sai da página.
-- [ ] "Gerar nova senha provisória" pede confirmação, mostra a nova senha e não aparece na própria linha.
-- [ ] O funcionário cadastrado entra com a senha provisória, cai em "Crie sua senha" (Auth 15) e depois no Painel.
-- [ ] Axe sem violações na página e no diálogo (stories `Team/AddMemberView` e `Team/TemporaryPasswordDialog`).
+- [x] "Adicionar Membro" leva a `/configuracoes/equipe/novo`, com o breadcrumb "Início › Configurações › Equipe › Novo Membro".
+- [x] Um e-mail novo mostra o ícone verde e o aviso "Novo usuário elegível" depois de uma pausa na digitação, com **uma** requisição.
+- [x] E-mail da própria equipe ou de outro restaurante mostra o erro no campo e bloqueia o envio.
+- [x] Sem conexão no `check-email`, o envio continua possível e o backend decide.
+- [x] Sem escolher o cargo, o envio mostra "Escolha o cargo do colaborador."
+- [x] Cadastro bem-sucedido abre o diálogo com a senha, que só fecha por "Concluir e Fechar".
+- [x] "Copiar Senha" copia e mostra "Copiado!"; com a Clipboard API bloqueada, a senha continua visível e selecionável.
+- [x] "Concluir e Fechar" volta à lista, com o novo membro como "Aguardando primeiro acesso" e o aviso de sucesso.
+- [x] A senha não aparece no cache do vue-query, na store, no armazenamento do navegador, na URL nem no histórico (conferido nos testes).
+- [x] Com o diálogo aberto, o "Voltar" do navegador não sai da página.
+- [x] "Gerar nova senha provisória" pede confirmação, mostra a nova senha e não aparece na própria linha.
+- [x] O funcionário cadastrado entra com a senha provisória, cai em "Crie sua senha" (Auth 15) e depois no Painel.
+- [x] Axe sem violações na página e no diálogo (stories `Team/AddMemberView` e `Team/TemporaryPasswordDialog`).
 
 ## 14. Casos de teste
 

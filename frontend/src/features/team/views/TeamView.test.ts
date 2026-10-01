@@ -2,7 +2,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
@@ -34,7 +34,10 @@ let wrapper: VueWrapper | undefined
 async function mountView(path: string) {
   router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/configuracoes/equipe', name: 'equipe', component: { render: () => null } }],
+    routes: [
+      { path: '/configuracoes/equipe', name: 'equipe', component: { render: () => null } },
+      { path: '/configuracoes/equipe/novo', name: 'equipe-novo', component: { render: () => null } },
+    ],
   })
   await router.push(path)
   wrapper = mount(
@@ -56,6 +59,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  history.replaceState(null, '')
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''
@@ -99,5 +103,59 @@ describe('TeamView', () => {
 
     expect(document.querySelector('h1')?.textContent).toBe('Gestão de Equipe')
     expect(document.querySelectorAll('[data-part="summary"] li')).toHaveLength(4)
+  })
+
+  it('shows the notice brought from the registration once and removes it from the history', async () => {
+    // Team 05, case 35
+    vi.spyOn(teamService, 'listMembers').mockResolvedValue(page(['Fernanda Santos']))
+    history.replaceState({ teamNotice: 'Cadastro de Fernanda Santos concluído. No primeiro acesso, será pedida uma senha nova.' }, '')
+
+    await mountView('/configuracoes/equipe')
+
+    expect(document.querySelector('[role="status"]')?.textContent).toContain('Cadastro de Fernanda Santos concluído.')
+    expect(history.state.teamNotice).toBeUndefined()
+  })
+
+  it('goes to the registration from "Adicionar Membro"', async () => {
+    // Team 05 §10.1
+    vi.spyOn(teamService, 'listMembers').mockResolvedValue(page(['Pessoa Um']))
+    await mountView('/configuracoes/equipe')
+
+    const add = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Adicionar Membro'))!
+    add.click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('equipe-novo')
+  })
+
+  it('shows the new password of a member in the reset dialog (Team 05)', async () => {
+    // Team 05, cases 37 and 40 on the screen
+    const list = page(['Marcos Silva'])
+    vi.spyOn(teamService, 'listMembers').mockResolvedValue(list)
+    vi.spyOn(teamService, 'resetPassword').mockResolvedValue({ member: list.data[0]!, temporary_password: 'K7QM-9XRT-4HWZ' })
+    await mountView('/configuracoes/equipe')
+
+    const trigger = document.querySelector<HTMLButtonElement>('button[aria-label="Ações para Marcos Silva"]')!
+    trigger.focus()
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await flushPromises()
+    await nextTick()
+    const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent?.includes('Gerar nova senha provisória'))!
+    item.click()
+    await flushPromises()
+    const confirm = [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Gerar senha')!
+    confirm.click()
+    await flushPromises()
+
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.textContent).toContain('A senha anterior deixou de funcionar.')
+    expect(dialog.textContent).toContain('K7QM-9XRT-4HWZ')
+
+    const finish = [...dialog.querySelectorAll('button')].find((button) => button.textContent?.includes('Concluir e Fechar'))!
+    finish.click()
+    await flushPromises()
+
+    expect(document.body.textContent).not.toContain('K7QM-9XRT-4HWZ')
+    expect(document.body.textContent).toContain('Nova senha provisória de Marcos Silva emitida.')
   })
 })

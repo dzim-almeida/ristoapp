@@ -55,7 +55,7 @@ async function setup() {
     }),
     { global: { plugins: [router, [VueQueryPlugin, { queryClient }]] } },
   )
-  return { api, invalidate }
+  return { api, invalidate, queryClient }
 }
 
 beforeEach(() => {
@@ -243,5 +243,67 @@ describe('useMemberActions — Editar dados', () => {
 
     expect(api.profileErrors.value).toEqual({ phone: 'Mensagem de VALIDATION_ERROR.' })
     expect(api.editing.value).toEqual(MARCOS)
+  })
+
+  // --- Team 05 §10: "Gerar nova senha provisória" ----------------------------------------
+
+  const ISSUED = { member: MARCOS, temporary_password: 'K7QM-9XRT-4HWZ' }
+
+  it('confirms, issues a new password and opens its dialog (Team 05)', async () => {
+    // Team 05, case 37
+    const reset = vi.spyOn(teamService, 'resetPassword').mockResolvedValue(ISSUED)
+    const { api, invalidate } = await setup()
+    api.request({ kind: 'reset-password' }, MARCOS)
+
+    expect(api.confirmation.value).toEqual({
+      title: 'Gerar nova senha provisória para Marcos Silva?',
+      body: 'A senha atual deixa de funcionar e Marcos Silva sai do sistema em todos os aparelhos. No próximo acesso, será preciso criar uma senha nova.',
+      confirmLabel: 'Gerar senha',
+      tone: 'danger',
+    })
+
+    await api.confirm()
+
+    expect(reset).toHaveBeenCalledWith(MARCOS.id)
+    expect(api.confirmOpen.value).toBe(false)
+    expect(api.issued.value).toEqual(ISSUED)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['team'] })
+  })
+
+  it('tells that an inactive member stays inactive (Team 05)', async () => {
+    // Team 05, case 38
+    const { api } = await setup()
+
+    api.request({ kind: 'reset-password' }, { ...MARCOS, status: 'inactive' })
+
+    expect(api.confirmation.value?.body).toContain('O acesso continua desativado até você reativá-lo.')
+  })
+
+  it('closes the confirmation on MEMBER_NOT_FOUND (Team 05)', async () => {
+    // Team 05, case 39
+    vi.spyOn(teamService, 'resetPassword').mockRejectedValue(apiError(404, 'MEMBER_NOT_FOUND'))
+    const { api } = await setup()
+    api.request({ kind: 'reset-password' }, MARCOS)
+
+    await api.confirm()
+
+    expect(api.confirmOpen.value).toBe(false)
+    expect(api.issued.value).toBeNull()
+    expect(api.notice.value).toBe('Este colaborador não está mais na equipe. A lista foi atualizada.')
+  })
+
+  it('drops the password on "Concluir e Fechar" and says it (Team 05)', async () => {
+    // Team 05, case 40
+    vi.spyOn(teamService, 'resetPassword').mockResolvedValue(ISSUED)
+    const { api, queryClient: client } = await setup()
+    api.request({ kind: 'reset-password' }, MARCOS)
+    await api.confirm()
+
+    api.finishPassword()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(api.issued.value).toBeNull()
+    expect(api.notice.value).toBe('Nova senha provisória de Marcos Silva emitida.')
+    expect(client.getMutationCache().getAll()).toHaveLength(0)
   })
 })

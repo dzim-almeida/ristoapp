@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { QueryClient, VUE_QUERY_CLIENT } from '@tanstack/vue-query'
 import { createPinia, setActivePinia } from 'pinia'
+import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
@@ -65,7 +66,14 @@ function screen(members: TeamMember[]): Story {
         withSession()
         return {
           components: { BaseTooltipProvider },
-          setup: () => ({}),
+          setup: () => {
+            // "Adicionar Membro" links to the registration: the Storybook router needs the route
+            const router = useRouter()
+            if (!router.hasRoute('equipe-novo')) {
+              router.addRoute({ path: '/configuracoes/equipe/novo', name: 'equipe-novo', component: { render: () => null } })
+            }
+            return {}
+          },
           provide: { [VUE_QUERY_CLIENT]: filledClient(members) },
           template: '<BaseTooltipProvider><div class="mx-auto max-w-[1024px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',
         }

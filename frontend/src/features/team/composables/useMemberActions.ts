@@ -9,7 +9,7 @@ import { normalizePhone } from '@/shared/utils/phone'
 import { MEMBER_GONE_NOTICE, NOTICE_MS, ROLE_LABELS, SESSION_CUTOFF_TEXT, teamKeys } from '../constants'
 import type { MemberProfileFormValues } from '../schemas/profile.schema'
 import { teamService } from '../service'
-import type { MemberAction, TeamMember } from '../types'
+import type { IssuedPassword, MemberAction, TeamMember } from '../types'
 
 /** Action waiting for the confirmation dialog. */
 interface PendingAction {
@@ -42,10 +42,14 @@ export function useMemberActions() {
   const dialogError = ref<string | null>(null)
   const profileErrors = ref<ProfileErrors>({})
   const notice = ref<string | null>(null)
+  /** New temporary password, only while its dialog is open (Team 05 §9.3). */
+  const issued = shallowRef<IssuedPassword | null>(null)
   /** Counts the deletions: the view moves the focus, a composable never touches the DOM. */
   const removals = ref(0)
 
-  const mutation = useMutation({ mutationFn: (run: () => Promise<unknown>) => run() })
+  // gcTime 0 and reset() after each action: nothing of an action stays in the cache.
+  // The new password is not even the mutation data: the work stores it in `issued`
+  const mutation = useMutation({ mutationFn: (run: () => Promise<unknown>) => run(), gcTime: 0 })
   const busy = computed(() => mutation.isPending.value)
 
   // --- success notice ----------------------------------------------------------------
@@ -89,6 +93,16 @@ export function useMemberActions() {
           confirmLabel: 'Excluir',
           tone: 'danger',
         }
+      case 'reset-password': {
+        // The backend allows it for an inactive member, who still cannot enter (Team 05 D7)
+        const stillInactive = member.status === 'inactive' ? ' O acesso continua desativado até você reativá-lo.' : ''
+        return {
+          title: `Gerar nova senha provisória para ${member.name}?`,
+          body: `A senha atual deixa de funcionar e ${member.name} sai do sistema em todos os aparelhos. No próximo acesso, será preciso criar uma senha nova.${stillInactive}`,
+          confirmLabel: 'Gerar senha',
+          tone: 'danger',
+        }
+      }
     }
     return null
   })
@@ -171,6 +185,9 @@ export function useMemberActions() {
       'change-role': () => teamService.changeRole(member.id, action.kind === 'change-role' ? action.role : member.role),
       deactivate: () => teamService.changeStatus(member.id, false),
       delete: () => teamService.deleteMember(member.id),
+      'reset-password': async () => {
+        issued.value = await teamService.resetPassword(member.id)
+      },
     }[action.kind]
 
     if (!(await run(work))) return
@@ -182,6 +199,18 @@ export function useMemberActions() {
       removals.value += 1
     }
     await reload()
+  }
+
+  /** "Concluir e Fechar" of the new password: the password goes away, only the name stays. */
+  function finishPassword(): void {
+    const name = issued.value?.member.name
+    issued.value = null
+    if (name) say(`Nova senha provisória de ${name} emitida.`)
+  }
+
+  /** The session dropped or the role changed with the dialog open. */
+  function discardPassword(): void {
+    issued.value = null
   }
 
   function cancel(): void {
@@ -237,8 +266,14 @@ export function useMemberActions() {
     profileErrors,
     saveProfile,
     closeEdit,
+    // new temporary password (Team 05 §10)
+    issued,
+    finishPassword,
+    discardPassword,
     // shared
     request,
+    /** Success notice brought from another page (the registration, Team 05 §9.1). */
+    announce: say,
     busy,
     dialogError,
     notice,
