@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog — proposta em revisão (2026-10-01) |
+| Status       | Concluída (2026-10-01) — revisão 1 |
 | Camada       | Backend (FastAPI) |
 | Dependências | Team 01, Auth 13, Auth 14 |
 | Bloqueia     | Team 05 |
-| Referência   | [ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../docs/team/claude/MEMORY.md) decisões 6, 7, 12, 14, 22 e §3.1; Figma "Cadastro de Membro da Equipe (Light)" (`225-458`, [`LINKS.md`](../../docs/team/figma/LINKS.md)) |
+| Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 6, 7, 12, 14, 22 e §3.1; Figma "Cadastro de Membro da Equipe (Light)" (`225-458`, [`LINKS.md`](../../../docs/team/figma/LINKS.md)) |
+
+> **Revisão 1 (2026-10-01) — implementação:** (1) o `BRPhone` recusa `""`, então o `CreateMemberRequest` tem um `field_validator(mode="before")` que transforma texto vazio ou só com espaços em `None` (§5); (2) o caso 21 força a sobreposição envolvendo o `auth.create_member_user` do contrato: a primeira criação segura a transação aberta depois do insert, e a segunda passa pela checagem prévia e espera o `uq_users_email`; (3) o caso 27 confere também que o evento `team_member_created` foi logado.
 
 ---
 
@@ -31,7 +33,7 @@ O funcionário nasce pendente (`must_change_password = true`) e troca a senha no
 - Tela de cadastro, debounce do `check-email` e diálogo da senha (Team 05).
 - Nova senha provisória para quem já existe (Team 03).
 - Rate limiting do `check-email` e do cadastro (acordo §7).
-- Cadastro sem e-mail ou por PIN ([preocupações operacionais](../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §1 e §2).
+- Cadastro sem e-mail ou por PIN ([preocupações operacionais](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §1 e §2).
 
 ---
 
@@ -238,7 +240,7 @@ async def create_member(
 |-------|-------|
 | Checagem prévia + constraint | Mesmo padrão do cadastro de restaurante (Spec 04 §6.4). A checagem dá o erro certo no caso comum; o `uq_users_email` resolve a corrida |
 | Corrida | Dois cadastros com o mesmo e-mail ao mesmo tempo: o segundo cai em `EmailAlreadyInUseError` e vira `EMAIL_ALREADY_REGISTERED`, mesmo que os dois sejam da mesma empresa. A mensagem continua correta ("já está em uso"), e a lista mostra o membro criado (decisão 14) |
-| `issued_by` | O admin que cadastrou (`ctx.user_id`), gravado pela Auth 13 para responder "quem gerou essa senha" ([preocupações](../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4) |
+| `issued_by` | O admin que cadastrou (`ctx.user_id`), gravado pela Auth 13 para responder "quem gerou essa senha" ([preocupações](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4) |
 | Commit | Uma transação: usuário e vínculo entram juntos ou nada entra |
 | Log | Evento `team_member_created` com ids e cargo. **Nunca** senha, e-mail, nome ou telefone (regra de backend §6) |
 | `to_member_out` | A mesma conversão da Team 01 (`MemberInfo` → `TeamMemberOut`, com o status derivado). Fica num lugar só do `service.py` |
@@ -297,16 +299,16 @@ async def create_member(data: CreateMemberRequest, ctx: AdminContext, db: AsyncS
 
 ## 8. Critérios de aceite
 
-- [ ] As duas rotas exigem admin (`401` sem token, `403` para estoquista e cozinheiro).
-- [ ] `check-email` devolve `available`, `already_member` (ativo, inativo ou pendente desta empresa) ou `email_in_use` (outra empresa), sem nenhum dado do dono do e-mail.
-- [ ] `check-email` normaliza o e-mail (maiúsculas e espaços) e responde `422` para formato inválido.
-- [ ] O cadastro cria usuário pendente e vínculo ativo na empresa do token, com o cargo pedido, e responde `201` com o membro (`status = pending`) e a senha provisória.
-- [ ] A senha devolvida entra no login e cai na etapa de troca de senha (Auth 14).
-- [ ] E-mail desta empresa → `409 MEMBER_ALREADY_EXISTS`; de outra empresa → `409 EMAIL_ALREADY_REGISTERED`; nada é gravado.
-- [ ] Dois cadastros simultâneos com o mesmo e-mail: um `201` e um `409 EMAIL_ALREADY_REGISTERED`, e um único usuário no banco.
-- [ ] Campos extras, cargo inválido, nome ou telefone inválidos geram `422` com o campo certo.
-- [ ] A senha provisória não aparece em nenhum log.
-- [ ] As respostas têm `Cache-Control: no-store`.
+- [x] As duas rotas exigem admin (`401` sem token, `403` para estoquista e cozinheiro).
+- [x] `check-email` devolve `available`, `already_member` (ativo, inativo ou pendente desta empresa) ou `email_in_use` (outra empresa), sem nenhum dado do dono do e-mail.
+- [x] `check-email` normaliza o e-mail (maiúsculas e espaços) e responde `422` para formato inválido.
+- [x] O cadastro cria usuário pendente e vínculo ativo na empresa do token, com o cargo pedido, e responde `201` com o membro (`status = pending`) e a senha provisória.
+- [x] A senha devolvida entra no login e cai na etapa de troca de senha (Auth 14).
+- [x] E-mail desta empresa → `409 MEMBER_ALREADY_EXISTS`; de outra empresa → `409 EMAIL_ALREADY_REGISTERED`; nada é gravado.
+- [x] Dois cadastros simultâneos com o mesmo e-mail: um `201` e um `409 EMAIL_ALREADY_REGISTERED`, e um único usuário no banco.
+- [x] Campos extras, cargo inválido, nome ou telefone inválidos geram `422` com o campo certo.
+- [x] A senha provisória não aparece em nenhum log.
+- [x] As respostas têm `Cache-Control: no-store`.
 
 ## 9. Casos de teste
 

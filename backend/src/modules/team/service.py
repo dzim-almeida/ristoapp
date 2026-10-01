@@ -1,10 +1,25 @@
 """Use cases of the team module. Members live in the auth tables and are reached only
 through the auth public contract (Spec 13); the company always comes from the token."""
 
+import logging
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth import public as auth
-from src.modules.team.schema import ListMembersQuery, MemberStatus, TeamMemberOut, TeamSummaryOut
+from src.modules.team.errors import email_already_registered, member_already_exists
+from src.modules.team.schema import (
+    CheckEmailOut,
+    CheckEmailRequest,
+    CreatedMemberOut,
+    CreateMemberRequest,
+    EmailAvailability,
+    ListMembersQuery,
+    MemberStatus,
+    TeamMemberOut,
+    TeamSummaryOut,
+)
+
+logger = logging.getLogger(__name__)
 
 _STATUS_FILTER = {
     MemberStatus.ACTIVE: auth.MemberStatusFilter.ACTIVE,
@@ -38,6 +53,62 @@ async def get_summary(session: AsyncSession, ctx: auth.SecurityContext) -> TeamS
         admin=by_role[auth.CompanyRole.ADMIN],
         stockist=by_role[auth.CompanyRole.STOCKIST],
         cook=by_role[auth.CompanyRole.COOK],
+    )
+
+
+_AVAILABILITY = {
+    auth.EmailStatus.AVAILABLE: EmailAvailability.AVAILABLE,
+    auth.EmailStatus.SAME_COMPANY: EmailAvailability.ALREADY_MEMBER,
+    auth.EmailStatus.OTHER_COMPANY: EmailAvailability.EMAIL_IN_USE,
+}
+
+
+async def check_email(
+    session: AsyncSession, ctx: auth.SecurityContext, data: CheckEmailRequest
+) -> CheckEmailOut:
+    status = await auth.get_email_status(session, email=data.email, company_id=ctx.company_id)
+    return CheckEmailOut(status=_AVAILABILITY[status])
+
+
+async def create_member(
+    session: AsyncSession, ctx: auth.SecurityContext, data: CreateMemberRequest
+) -> CreatedMemberOut:
+    """New employee with a temporary password, shown to the admin only in this response."""
+    # 1. Common case: the right error before spending an Argon2 hash. The unique
+    #    e-mail in the database still decides a race between two creations.
+    match await auth.get_email_status(session, email=data.email, company_id=ctx.company_id):
+        case auth.EmailStatus.SAME_COMPANY:
+            raise member_already_exists()
+        case auth.EmailStatus.OTHER_COMPANY:
+            raise email_already_registered()
+
+    # 2. User + membership in one transaction.
+    try:
+        issued = await auth.create_member_user(
+            session,
+            company_id=ctx.company_id,
+            name=data.name,
+            email=data.email,
+            phone=data.phone,
+            role=data.role,
+            issued_by=ctx.user_id,
+        )
+    except auth.EmailAlreadyInUseError:
+        raise email_already_registered() from None
+
+    await session.commit()
+    # Ids only: never the password, the e-mail, the name or the phone
+    logger.info(
+        "team_member_created",
+        extra={
+            "company_id": str(ctx.company_id),
+            "member_id": str(issued.member.member_id),
+            "actor_id": str(ctx.user_id),
+            "role": data.role.value,
+        },
+    )
+    return CreatedMemberOut(
+        member=to_member_out(issued.member), temporary_password=issued.temporary_password
     )
 
 

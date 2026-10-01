@@ -11,7 +11,7 @@
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Team 01 | [`SPEC-01-STRUCTURE-LIST-TEAM.md`](./completed/SPEC-01-STRUCTURE-LIST-TEAM.md) | Backend | Concluída | Estrutura do módulo, `GET /team/members` (filtros, busca, paginação, status derivado), `GET /team/members/summary`, `no-store` |
-| Team 02 | [`SPEC-02-ADD-MEMBER-TEAM.md`](./SPEC-02-ADD-MEMBER-TEAM.md) | Backend | Backlog (aprovada) | `check-email` e cadastro com senha provisória |
+| Team 02 | [`SPEC-02-ADD-MEMBER-TEAM.md`](./completed/SPEC-02-ADD-MEMBER-TEAM.md) | Backend | Concluída | `check-email` e cadastro com senha provisória |
 | Team 03 | [`SPEC-03-MEMBER-LIFECYCLE-TEAM.md`](./SPEC-03-MEMBER-LIFECYCLE-TEAM.md) | Backend | Backlog (aprovada) | Cargo, status, edição de nome e telefone, nova senha, exclusão de pendente |
 | Team 04 | [`SPEC-04-FRONT-LIST-TEAM.md`](./SPEC-04-FRONT-LIST-TEAM.md) | Frontend | Backlog (aprovada) | Tela de equipe: contadores, filtros, lista e ações |
 | Team 05 | [`SPEC-05-FRONT-ADD-MEMBER-TEAM.md`](./SPEC-05-FRONT-ADD-MEMBER-TEAM.md) | Frontend | Backlog (aprovada) | Cadastro na tela e diálogo da senha provisória |

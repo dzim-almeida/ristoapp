@@ -6,6 +6,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
 from src.core.schemas import PaginationParams
+from src.core.validators import BRPhone, NormalizedEmail, PersonName
 from src.modules.auth.public import CompanyRole
 
 
@@ -48,3 +49,44 @@ class TeamSummaryOut(BaseModel):
     admin: int
     stockist: int
     cook: int
+
+
+# --- registration (Team 02) -------------------------------------------------------------------
+
+
+class EmailAvailability(StrEnum):
+    AVAILABLE = "available"
+    ALREADY_MEMBER = "already_member"  # someone of this team (active, inactive or pending)
+    EMAIL_IN_USE = "email_in_use"  # someone of another restaurant
+
+
+class CheckEmailRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: NormalizedEmail
+
+
+class CheckEmailOut(BaseModel):
+    # Only the status: never the name or the company of the e-mail owner (decision 6)
+    status: EmailAvailability
+
+
+class CreateMemberRequest(BaseModel):
+    # No company_id, is_active nor password: they come from the token and from auth
+    model_config = ConfigDict(extra="forbid")
+
+    email: NormalizedEmail
+    name: PersonName
+    phone: BRPhone | None = None
+    role: CompanyRole
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def blank_phone_to_none(cls, value: object) -> object:
+        # An empty optional field of the form means "no phone", as in the sign-up (Spec 11)
+        return None if isinstance(value, str) and not value.strip() else value
+
+
+class CreatedMemberOut(BaseModel):
+    member: TeamMemberOut
+    temporary_password: str

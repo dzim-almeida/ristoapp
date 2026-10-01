@@ -1,5 +1,13 @@
 # Team — Histórico de alterações
 
+## 2026-10-01 — Team 02 Cadastro de membro
+**Módulos afetados:** team (backend)
+### Adicionado
+- `team/errors.py`; `POST /api/v1/team/members/check-email` e `POST /api/v1/team/members`.
+- `test_check_email.py` e `test_create_member.py` (28 casos).
+### Decisões
+- Telefone vazio vira `null` antes do `BRPhone`, como no cadastro de restaurante (Revisão 1).
+
 ## 2026-10-01 — Team 01 Estrutura do módulo e listagem
 **Módulos afetados:** team (backend), core (`main.py`)
 ### Adicionado
