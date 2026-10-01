@@ -1,5 +1,22 @@
 # Auth — Histórico de alterações
 
+## 2026-10-01 — SPEC-13 Contrato de membros
+**Módulos afetados:** auth (backend), team (consumidor do contrato)
+### Adicionado
+- Colunas de senha provisória em `users`, com `ck_users_temporary_password_expiry`, `ck_users_temporary_password_issued` e FK `fk_users_temporary_password_issued_by_users` (`SET NULL`); `uq_company_members_user_id`.
+- Migração `e74af3e26703` (`auth: add member onboarding`), que para com mensagem clara se algum usuário tiver dois vínculos.
+- `generate_temporary_password()` e `temporary_password_expires_at()` em `security/password.py`; constantes da senha provisória.
+- `members.py` (DTOs, exceções e funções de membros) e consultas de membros no repository; reexportados pelo `public.py`.
+- 50 testes: `test_temporary_password.py`, `test_members_contract.py` e casos novos em `test_models.py` e `test_architecture.py`.
+### Alterado
+- Spec 02 caso 10 invertido (vira a Spec 13 caso 05). Spec 05 casos 13 e 14 continuam, com a fixture `multi_company`, que remove a constraint dentro da transação do teste.
+- `docs/auth/README.md`: resposta do `/auth/refresh` (`AuthResponse` no envelope). `rules/backend-architecture.md` §4: contrato atual do `auth`.
+### Decisões
+- Implementação em `members.py`, com o `public.py` só como vitrine (opção recomendada pela spec).
+- Testes antigos de dois vínculos: inverter o da Spec 02 e manter os da Spec 05 com a constraint removida no teste (usuário).
+### Verificado
+- Migração: `upgrade`, `downgrade -1`, `upgrade` e `alembic check` no banco local, que estava no head anterior; o bloco de duplicados parou a migração com a mensagem da §4.3. Testes de lock provados (falham sem `FOR UPDATE`).
+
 ## 2026-09-25 — SPEC-12 Rotas, guardas e inicialização da sessão
 **Módulos afetados:** auth (frontend)
 ### Adicionado

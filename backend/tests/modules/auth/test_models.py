@@ -120,6 +120,72 @@ async def test_terms_version_without_date_is_rejected(db_session):
     )
 
 
+# --- users: temporary password (Spec 13) ------------------------------------
+
+
+def pending(**overrides) -> dict:
+    """Columns of a user waiting for the first access."""
+    now = datetime.now(UTC)
+    return {
+        "must_change_password": True,
+        "temporary_password_expires_at": now + timedelta(days=7),
+        "temporary_password_issued_at": now,
+        **overrides,
+    }
+
+
+async def test_new_user_has_no_pending_temporary_password(db_session):
+    """Spec 13 · case 01."""
+    user = make_user()
+    await add(db_session, user)
+    await db_session.refresh(user)
+
+    assert user.must_change_password is False
+    assert user.temporary_password_expires_at is None
+    assert user.temporary_password_issued_at is None
+    assert user.temporary_password_issued_by is None
+
+
+async def test_pending_user_without_expiry_is_rejected(db_session):
+    """Spec 13 · case 02."""
+    await assert_violates(
+        db_session,
+        "ck_users_temporary_password_expiry",
+        make_user(**pending(temporary_password_expires_at=None)),
+    )
+
+
+async def test_expiry_without_pending_password_is_rejected(db_session):
+    """Spec 13 · case 03."""
+    await assert_violates(
+        db_session,
+        "ck_users_temporary_password_expiry",
+        make_user(temporary_password_expires_at=datetime.now(UTC)),
+    )
+
+
+async def test_pending_user_without_issue_date_is_rejected(db_session):
+    """Spec 13 · case 04."""
+    await assert_violates(
+        db_session,
+        "ck_users_temporary_password_issued",
+        make_user(**pending(temporary_password_issued_at=None)),
+    )
+
+
+async def test_deleting_issuer_keeps_the_issued_user(db_session):
+    """Spec 13 · case 06."""
+    admin = make_user()
+    await add(db_session, admin)
+    employee = make_user(**pending(temporary_password_issued_by=admin.id))
+    await add(db_session, employee)
+
+    await db_session.execute(delete(User).where(User.id == admin.id))
+    await db_session.refresh(employee)
+
+    assert employee.temporary_password_issued_by is None
+
+
 # --- companies -------------------------------------------------------------
 
 
@@ -188,18 +254,17 @@ async def test_same_user_twice_in_same_company_is_rejected(db_session):
     )
 
 
-async def test_same_user_in_two_companies_is_accepted(db_session):
-    """Spec 02 · case 10."""
+async def test_same_user_in_two_companies_is_rejected(db_session):
+    """Spec 13 · case 05 (replaces Spec 02 · case 10: one company per employee, ADR-001)."""
     user, first, second = make_user(), make_company(), make_company()
     await add(db_session, user, first, second)
+    await add(db_session, CompanyMember(user_id=user.id, company_id=first.id, role="admin"))
 
-    await add(
+    await assert_violates(
         db_session,
-        CompanyMember(user_id=user.id, company_id=first.id, role="admin"),
+        "uq_company_members_user_id",
         CompanyMember(user_id=user.id, company_id=second.id, role="cook"),
     )
-
-    assert await count(db_session, CompanyMember, user_id=user.id) == 2
 
 
 # --- refresh_tokens --------------------------------------------------------

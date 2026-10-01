@@ -155,11 +155,24 @@ O refresh token vem no header `Set-Cookie`.
 
 Chamado pelo frontend quando o access token expira (erro `401`). Não precisa de body: o refresh token vai no cookie.
 
-**Response `200`**
+**Response `200`:** o mesmo `AuthResponse` do `/login`, dentro do envelope da CORE-01 (Spec 06 §2). O usuário, a empresa e o cargo são relidos do banco a cada refresh.
 ```json
 {
-  "access_token": "eyJhbGciOi...",
-  "token_type": "bearer"
+  "success": true,
+  "data": {
+    "access_token": "eyJhbGciOi...",
+    "token_type": "bearer",
+    "user": {
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "name": "Carlos Almeida",
+      "email": "operador@ristoapp.com"
+    },
+    "company": {
+      "id": "7d9b6264-b522-4ef8-a28a-8141443f8c85",
+      "trade_name": "RistoApp Matriz",
+      "role": "admin"
+    }
+  }
 }
 ```
 Um novo refresh token é devolvido via `Set-Cookie` (rotação).

@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-25 (SPEC-12)_
+_Última atualização: 2026-10-01 (SPEC-13)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -25,6 +25,9 @@ _Última atualização: 2026-09-25 (SPEC-12)_
 | Backend | Contrato público `public.py` e teste de arquitetura (`core` não importa `modules`; módulos só se importam pelo `public.py`) | decisão do usuário |
 | Backend | `TenantMixin` e `AuditMixin` (FK `RESTRICT`, índice em `company_id`) para tabelas de negócio | 08 |
 | Backend | `Cache-Control: no-store` em `/api/v1/auth/*` (middleware) e em todo `500` | 04 (antecipa 08 §6) |
+| Backend | `users` com senha provisória (`must_change_password`, `temporary_password_expires_at`, `temporary_password_issued_at`, `temporary_password_issued_by`) e `uq_company_members_user_id` (um vínculo por usuário, ADR-001); migração `e74af3e26703` com conferência de duplicados | 13 |
+| Backend | `generate_temporary_password()` (`XXXX-XXXX-XXXX`, alfabeto sem ambíguos, cerca de 59 bits) e validade de 7 dias | 13 |
+| Backend | Contrato de membros para o `team` no `public.py` (implementação em `members.py`): DTOs, exceções de domínio e 12 funções sem `commit`, sempre filtradas por `company_id` | 13 |
 | Frontend | `shared/api/`: cliente Axios (`withCredentials`, Bearer, refresh transparente com uma única promessa compartilhada), ponte de sessão, `ApiError`/`toApiError`, `successEnvelope`/`paginatedEnvelope`, `queryClient` (retry só em rede e 5xx) | 09 |
 | Frontend | `features/auth`: schemas zod das respostas, tipos derivados, `authService`, `useAuthStore` (sessão só em memória, lock entre abas, repetição no `REFRESH_RACE`, logout avisado às outras abas) | 09 |
 | Frontend | Tela de login: `LoginView`, `LoginForm` (TanStack Form + zod, foco no primeiro erro, alerta anunciado), `useLogin` (senha fora do cache, `redirect` validado, `replace`), `AuthBrandPanel`, `AuthSplitLayout` | 10 |
@@ -57,6 +60,7 @@ _Última atualização: 2026-09-25 (SPEC-12)_
 - `backend/src/modules/auth/service.py`: casos de uso de sessão (`register`, `login`, `refresh`, `logout`, `start_session`)
 - `backend/src/modules/auth/database/repository.py`: consultas e inserts de auth
 - `backend/src/modules/auth/public.py`: **contrato público** do módulo, o único arquivo que outros módulos importam
+- `backend/src/modules/auth/members.py`: funções de membros do contrato (Spec 13), usadas pelo `team`
 - `backend/src/modules/auth/dependencies.py`: implementação de `SecurityContext`, `get_security_context`, `require_roles`, aliases e `verify_origin`
 - `backend/src/modules/auth/{schema,errors,constants}.py`
 - `backend/src/main.py`: `create_app()`, CORS, handlers e routers
@@ -73,6 +77,7 @@ _Última atualização: 2026-09-25 (SPEC-12)_
 - Schemas de entrada: tipos de `src.core.validators` (normalizam e validam; mensagens em PT-BR para a tela).
 - Cookies: o service devolve `IssuedSession`, e o router grava o cookie com `_session_response` (regra de backend §2; decisão do usuário, Revisão 2 das Specs 04–07).
 - Seed local: `docker compose exec backend uv run python -m scripts.seed --name ... --email ... --company ... [--cnpj ...]` (senha pedida sem eco).
+- **Membros (módulo `team`):** `from src.modules.auth import public as auth` e as funções de membros. Elas recebem a `AsyncSession`, não fazem `commit` (o service do `team` controla a transação) e devolvem `MemberInfo`/`IssuedTemporaryPassword`. Membro de outra empresa → `None`/`False`. Erros esperados saem como `EmailAlreadyInUseError` e `MemberAlreadyVerifiedError`, que o `team` converte em `AppError`.
 - **Rota protegida (outros módulos):** importar de `src.modules.auth.public`. `ctx: CurrentContext` (qualquer logado), `ctx: AdminContext`, ou `Depends(require_roles(CompanyRole.ADMIN, CompanyRole.STOCKIST))`. Aliases de combinação de papéis ficam no `dependencies.py` do módulo que os usa.
 - **Tabela de negócio:** `class X(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base)`; toda consulta filtra por `ctx.company_id`, registro de outra empresa responde `404`, escrita grava `company_id`/`created_by` do contexto (08 §5.2).
 - Relacionamentos são `lazy="raise"`: carregar com `selectinload`.
@@ -92,5 +97,6 @@ _Última atualização: 2026-09-25 (SPEC-12)_
 - "Sair de todos os dispositivos" fica fora do MVP (07 §6).
 - E-mails em domínios de uso especial (`.local`, `.test`, `localhost`) são recusados pelo `NormalizedEmail`. Use domínios comuns em testes e exemplos.
 - Rate limiting de login e cadastro (03 §9): spec futura.
+- Entre a Spec 13 e a Spec 14, um usuário com `must_change_password = true` ainda entraria pelo login atual. Na prática não acontece: ninguém cria esse usuário antes da Team 02.
 - O `backend/.env` de cada desenvolvedor precisa de `DATABASE_URL`, `SECRET_KEY` e `CORS_ORIGINS` (ver `.env.example`). O `DATABASE_URL_DEVELOP*` antigo não é mais lido.
 - Modelo de domínio em produção (01 §7): **opção C** escolhida pelo usuário em 2026-09-25 (proxy na Vercel; `VITE_API_BASE_URL` indefinida, `REFRESH_COOKIE_SAMESITE=lax`, `REFRESH_COOKIE_SECURE=true`, `CORS_ORIGINS` com o domínio da Vercel). Migrar para a B quando houver domínio próprio. Valores comentados nos `.env.example`.

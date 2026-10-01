@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog — proposta em revisão (2026-10-01) |
+| Status       | Concluída (2026-10-01) — revisão 1 |
 | Camada       | Backend (FastAPI) |
 | Dependências | Specs 01 a 08 |
 | Bloqueia     | Spec 14, Team 01, Team 02, Team 03 |
-| Referência   | [ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../docs/team/claude/MEMORY.md) decisões 1, 2, 3, 9, 12, 13, 15, 16, 29; [preocupações operacionais](../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4 |
+| Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 1, 2, 3, 9, 12, 13, 15, 16, 29; [preocupações operacionais](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §4 |
+
+> **Revisão 1 (2026-10-01) — implementação:** (1) a implementação ficou em `members.py`, com o `public.py` só reexportando (opção recomendada na §3). (2) A `uq_company_members_user_id` tornou impossíveis três testes existentes, que esta spec não listava: o caso 10 da Spec 02 (dois vínculos aceitos) foi invertido e virou o caso 05 desta spec; os casos 13 e 14 da Spec 05 (escolha do vínculo mais antigo) continuam rodando com a fixture `multi_company`, que remove a constraint dentro da transação do teste. Por isso o critério "login continua passando sem mudança" vale com essa ressalva. Decisão do usuário. (3) Funções internas novas no repository: `get_email_company_link`, `get_member`, `list_members`, `count_active_members_by_role`, `lock_active_admins`, `revoke_company_user_tokens` e `delete_user`.
 
 ---
 
@@ -34,7 +36,7 @@ Nenhum endpoint novo. Nenhuma mudança de comportamento no cadastro, login, refr
 **Fora do escopo**
 - Login com etapa de troca de senha, `/auth/change-password`, recusa de senha provisória vencida (Spec 14).
 - Endpoints `/api/v1/team/*`, regras do último admin e da autoedição, códigos de erro HTTP do `team` (Team 01 a 03).
-- Aparelho da cozinha com PIN, login sem e-mail, liberação do e-mail de ex-funcionário ([preocupações operacionais](../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §1 a §3).
+- Aparelho da cozinha com PIN, login sem e-mail, liberação do e-mail de ex-funcionário ([preocupações operacionais](../../../docs/team/PREOCUPACOES-OPERACIONAIS.md) §1 a §3).
 
 **Janela entre esta spec e a Spec 14:** um usuário com `must_change_password = true` ainda conseguiria entrar pelo login atual. Na prática isso não acontece, porque ninguém cria esse usuário antes da Team 02, que depende da Spec 14 pela ordem do acordo.
 
@@ -99,7 +101,7 @@ rules/backend-architecture.md         # ALTERAR — §4, lista do contrato atual
 UniqueConstraint("user_id", name="uq_company_members_user_id"),
 ```
 
-- Regra da [ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) §2.5. Fecha a corrida entre dois cadastros e protege contra um vínculo extra criado por qualquer outro caminho.
+- Regra da [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) §2.5. Fecha a corrida entre dois cadastros e protege contra um vínculo extra criado por qualquer outro caminho.
 - A constraint composta `uq_company_members_user_company` **continua**. Fica redundante enquanto a nova existir, e volta a ser a regra quando o multiempresa for retomado (ADR-001 §4.3: basta remover `uq_company_members_user_id`).
 - A Spec 02 evitou esse nome porque ele "confunde" com a composta. Agora ele descreve exatamente a regra.
 - O `UNIQUE` cria um índice em `user_id`, o que também acelera as buscas por usuário.
@@ -387,23 +389,23 @@ O README é do time (o agente só propõe, `docs/README.md`). A aprovação dest
 
 ## 9. Critérios de aceite
 
-- [ ] A migração aplica num banco novo e num banco que já estava no head anterior; `downgrade -1` e `upgrade head` voltam ao mesmo estado; `alembic check` não acusa diferença.
-- [ ] A migração para com a mensagem da §4.3 quando há usuário com dois vínculos.
-- [ ] Usuários existentes ficam com `must_change_password = false` e as outras colunas nulas.
-- [ ] As duas `CheckConstraint`s e o `uq_company_members_user_id` rejeitam os casos inválidos com o nome certo.
-- [ ] `generate_temporary_password()` sempre devolve o formato `XXXX-XXXX-XXXX` com o alfabeto da §5 e passa na política de senha.
-- [ ] `create_member_user` grava usuário pendente + vínculo ativo, devolve a senha em texto e o hash confere com ela.
-- [ ] Cadastro simultâneo do mesmo e-mail → um sucesso e um `EmailAlreadyInUseError`, e a sessão do segundo continua utilizável.
-- [ ] Nenhuma função faz `commit`.
-- [ ] Toda função com `member_id` devolve `None` (ou `False`) para membro de outra empresa, sem alterar nada.
-- [ ] `list_members` respeita filtros, busca com `%`/`_` escapados, ordenação e paginação.
-- [ ] `set_member_active(False)` revoga só os tokens daquele usuário naquela empresa.
-- [ ] `reset_temporary_password` troca o hash, marca pendente, renova a validade, grava `issued_by`/`issued_at` e revoga todas as sessões do usuário.
-- [ ] `delete_pending_member` apaga usuário, vínculo e tokens; com usuário verificado, lança `MemberAlreadyVerifiedError` e não apaga nada.
-- [ ] A senha provisória não aparece no `repr` do DTO nem em nenhum log da suíte.
-- [ ] `tests/test_architecture.py` confere a nova superfície; `hash_password` e `generate_temporary_password` continuam fora do `public.py`.
-- [ ] `rules/backend-architecture.md` §4 e `docs/auth/README.md` atualizados.
-- [ ] Cadastro, login, refresh e logout continuam passando sem mudança.
+- [x] A migração aplica num banco novo e num banco que já estava no head anterior; `downgrade -1` e `upgrade head` voltam ao mesmo estado; `alembic check` não acusa diferença.
+- [x] A migração para com a mensagem da §4.3 quando há usuário com dois vínculos.
+- [x] Usuários existentes ficam com `must_change_password = false` e as outras colunas nulas.
+- [x] As duas `CheckConstraint`s e o `uq_company_members_user_id` rejeitam os casos inválidos com o nome certo.
+- [x] `generate_temporary_password()` sempre devolve o formato `XXXX-XXXX-XXXX` com o alfabeto da §5 e passa na política de senha.
+- [x] `create_member_user` grava usuário pendente + vínculo ativo, devolve a senha em texto e o hash confere com ela.
+- [x] Cadastro simultâneo do mesmo e-mail → um sucesso e um `EmailAlreadyInUseError`, e a sessão do segundo continua utilizável.
+- [x] Nenhuma função faz `commit`.
+- [x] Toda função com `member_id` devolve `None` (ou `False`) para membro de outra empresa, sem alterar nada.
+- [x] `list_members` respeita filtros, busca com `%`/`_` escapados, ordenação e paginação.
+- [x] `set_member_active(False)` revoga só os tokens daquele usuário naquela empresa.
+- [x] `reset_temporary_password` troca o hash, marca pendente, renova a validade, grava `issued_by`/`issued_at` e revoga todas as sessões do usuário.
+- [x] `delete_pending_member` apaga usuário, vínculo e tokens; com usuário verificado, lança `MemberAlreadyVerifiedError` e não apaga nada.
+- [x] A senha provisória não aparece no `repr` do DTO nem em nenhum log da suíte.
+- [x] `tests/test_architecture.py` confere a nova superfície; `hash_password` e `generate_temporary_password` continuam fora do `public.py`.
+- [x] `rules/backend-architecture.md` §4 e `docs/auth/README.md` atualizados.
+- [x] Cadastro, login, refresh e logout continuam passando sem mudança.
 
 ## 10. Casos de teste
 

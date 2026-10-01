@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from pwdlib import PasswordHash
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from src.modules.auth import service
 from src.modules.auth.database.model import Company, CompanyMember, RefreshToken, User
@@ -55,6 +55,18 @@ def link(db_session):
         return member
 
     return factory
+
+
+@pytest.fixture
+async def multi_company(db_session) -> None:
+    """Lift the one-company rule inside this test's transaction (rolled back at the end).
+
+    ADR-001 allows one membership per user, but the login still picks the oldest
+    active one: the code path the multi-company model will reuse (ADR-001 §4.3).
+    """
+    await db_session.execute(
+        text("ALTER TABLE company_members DROP CONSTRAINT uq_company_members_user_id")
+    )
 
 
 @pytest.fixture
@@ -220,7 +232,9 @@ async def test_user_without_membership_has_no_active_company(client, make_user):
     assert error(response)["code"] == "NO_ACTIVE_COMPANY"
 
 
-async def test_login_picks_the_oldest_active_membership(client, make_user, make_company, link):
+async def test_login_picks_the_oldest_active_membership(
+    client, make_user, make_company, link, multi_company
+):
     """Spec 05 · case 13."""
     user = await make_user()
     newer, older = await make_company("Filial Nova"), await make_company("Matriz Antiga")
@@ -232,7 +246,9 @@ async def test_login_picks_the_oldest_active_membership(client, make_user, make_
     assert response.json()["data"]["company"]["id"] == str(older.id)
 
 
-async def test_login_skips_inactive_older_company(client, make_user, make_company, link):
+async def test_login_skips_inactive_older_company(
+    client, make_user, make_company, link, multi_company
+):
     """Spec 05 · case 14."""
     user = await make_user()
     older = await make_company("Matriz Fechada", is_active=False)

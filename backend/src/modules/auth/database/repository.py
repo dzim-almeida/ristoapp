@@ -1,9 +1,9 @@
 import uuid
 
-from sqlalchemy import delete, exists, func, select, update
+from sqlalchemy import Select, and_, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.auth.database.model import Company, CompanyMember, RefreshToken, User
+from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
 
 # add_* functions flush so ids and database defaults become available.
 # None of them commits: the service owns the transaction.
@@ -123,3 +123,127 @@ async def revoke_all_user_tokens(session: AsyncSession, user_id: uuid.UUID) -> N
         .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=func.now(), updated_at=func.now())
     )
+
+
+# --- members (Spec 13 §6.5) ------------------------------------------------------------------
+# Every query below filters by company_id: a member of another company does not exist.
+
+
+async def get_email_company_link(
+    session: AsyncSession, email: str, company_id: uuid.UUID
+) -> tuple[uuid.UUID, uuid.UUID | None] | None:
+    """(user id, membership id in this company or None), or None for an unknown e-mail."""
+    stmt = (
+        select(User.id, CompanyMember.id)
+        .outerjoin(
+            CompanyMember,
+            and_(CompanyMember.user_id == User.id, CompanyMember.company_id == company_id),
+        )
+        .where(User.email == email)
+    )
+    row = (await session.execute(stmt)).first()
+    return (row[0], row[1]) if row else None
+
+
+def _members_of(company_id: uuid.UUID) -> Select[tuple[CompanyMember, User]]:
+    return (
+        select(CompanyMember, User)
+        .join(User, User.id == CompanyMember.user_id)
+        .where(CompanyMember.company_id == company_id)
+    )
+
+
+async def get_member(
+    session: AsyncSession, company_id: uuid.UUID, member_id: uuid.UUID, *, for_update: bool = False
+) -> tuple[CompanyMember, User] | None:
+    stmt = _members_of(company_id).where(CompanyMember.id == member_id)
+    if for_update:
+        # Both rows: the callers change the link (role, status) or the user (password, profile)
+        stmt = stmt.with_for_update(of=[CompanyMember, User])
+    # populate_existing: a row re-read under the lock must replace a stale copy in the session
+    row = (await session.execute(stmt.execution_options(populate_existing=True))).first()
+    return (row[0], row[1]) if row else None
+
+
+def _escape_like(value: str) -> str:
+    """Make % and _ literal in an ILIKE pattern (escape character: backslash)."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+async def list_members(
+    session: AsyncSession,
+    company_id: uuid.UUID,
+    *,
+    role: CompanyRole | None,
+    status: str | None,
+    search: str | None,
+    offset: int,
+    limit: int,
+) -> tuple[list[tuple[CompanyMember, User]], int]:
+    stmt = _members_of(company_id)
+    if role is not None:
+        stmt = stmt.where(CompanyMember.role == role.value)
+    match status:
+        case "active":
+            stmt = stmt.where(CompanyMember.is_active.is_(True), User.must_change_password.is_(False))
+        case "pending":
+            stmt = stmt.where(CompanyMember.is_active.is_(True), User.must_change_password.is_(True))
+        case "inactive":
+            stmt = stmt.where(CompanyMember.is_active.is_(False))
+    if search:
+        pattern = f"%{_escape_like(search)}%"
+        stmt = stmt.where(
+            or_(User.name.ilike(pattern, escape="\\"), User.email.ilike(pattern, escape="\\"))
+        )
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
+    page = stmt.order_by(
+        CompanyMember.is_active.desc(), CompanyMember.joined_at, CompanyMember.id
+    ).offset(offset).limit(limit)
+    rows = (await session.execute(page)).all()
+    return [(row[0], row[1]) for row in rows], total or 0
+
+
+async def count_active_members_by_role(
+    session: AsyncSession, company_id: uuid.UUID
+) -> dict[str, int]:
+    stmt = (
+        select(CompanyMember.role, func.count())
+        .where(CompanyMember.company_id == company_id, CompanyMember.is_active.is_(True))
+        .group_by(CompanyMember.role)
+    )
+    return {role: total for role, total in (await session.execute(stmt)).all()}
+
+
+async def lock_active_admins(session: AsyncSession, company_id: uuid.UUID) -> list[uuid.UUID]:
+    # Ordered by id: concurrent transactions take the locks in the same order
+    stmt = (
+        select(CompanyMember.id)
+        .where(
+            CompanyMember.company_id == company_id,
+            CompanyMember.role == CompanyRole.ADMIN.value,
+            CompanyMember.is_active.is_(True),
+        )
+        .order_by(CompanyMember.id)
+        .with_for_update()
+    )
+    return list(await session.scalars(stmt))
+
+
+async def revoke_company_user_tokens(
+    session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID
+) -> None:
+    await session.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.company_id == company_id,
+            RefreshToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=func.now(), updated_at=func.now())
+    )
+
+
+async def delete_user(session: AsyncSession, user_id: uuid.UUID) -> None:
+    # The database cascades remove the memberships and the refresh tokens
+    await session.execute(delete(User).where(User.id == user_id))
