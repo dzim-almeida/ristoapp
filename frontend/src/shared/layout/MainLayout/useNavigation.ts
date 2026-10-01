@@ -4,6 +4,7 @@ import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import type { BreadcrumbItem } from '@/shared/components'
 
 import { HOME_ROUTE_NAME } from './navigation'
+import { useCurrentUser } from './useCurrentUser'
 
 export interface NavItem {
   name: string
@@ -18,6 +19,7 @@ const HOME_LABEL = 'Início'
 export function useNavigation() {
   const router = useRouter()
   const route = useRoute()
+  const { accessRole } = useCurrentUser()
 
   const items = computed<NavItem[]>(() =>
     router
@@ -27,6 +29,9 @@ export function useNavigation() {
           ? [{ record, nav: record.meta.nav, name: record.name }]
           : [],
       )
+      // A route that declares roles shows only to them (Team 04 §5.3); without a
+      // session, none. The backend still decides the permission
+      .filter(({ record }) => !record.meta.roles || (accessRole.value !== null && (record.meta.roles as string[]).includes(accessRole.value)))
       .sort((a, b) => a.nav.order - b.nav.order)
       .map(({ record, nav, name }) => ({
         name,

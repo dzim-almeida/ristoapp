@@ -41,8 +41,8 @@ export const REGISTER_FIELD_ORDER = [
   'acceptTerms',
 ] as const
 
-/** Landline (85) 3412-5678 or mobile (11) 98765-4321: maska picks the one that fits. */
-export const PHONE_MASK = { mask: ['(##) ####-####', '(##) #####-####'] }
+/** The phone mask lives in shared/ since the team feature uses it too (Team 04 §8.4). */
+export { PHONE_MASK } from '@/shared/utils/phone'
 
 /**
  * Alphanumeric CNPJ: the first 12 positions take letters and digits (uppercased),

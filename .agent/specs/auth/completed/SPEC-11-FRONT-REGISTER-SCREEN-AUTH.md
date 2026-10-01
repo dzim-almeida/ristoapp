@@ -2,11 +2,13 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-24) — revisão 3                        |
+| Status       | Concluída (2026-09-24) — revisão 5                        |
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Spec 04 (API de cadastro), Spec 09 (sessão), Spec 10 (padrões de formulário), UI-01 (componentes) |
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
 | Referência   | `.agent/docs/auth/figma/Cadastro de Restaurante (Light).svg` |
+
+> **Revisão 5 (2026-10-01) — [Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md):** `PHONE_MASK` passa para `shared/utils/phone.ts` (com `formatPhone`); o `constants.ts` do `auth` reexporta, sem mudança no cadastro.
 
 > **Revisão 4 (2026-10-01) — reuso ([Spec 15](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md)):** a regra de senha vai para `password.schema.ts` e o rótulo dos termos para `TermsConsentLabel.vue`, sem mudança visível.
 

@@ -1,5 +1,19 @@
 # Team — Histórico de alterações
 
+## 2026-10-01 — Team 04 Tela de Gestão de Equipe
+**Módulos afetados:** team (frontend), settings, layout (`useNavigation`, `useCurrentUser`), auth (`constants.ts`), `shared/utils/phone.ts`
+### Adicionado
+- `features/team/` com schemas, service, composables (`useTeamFilters`, `useTeamMembers`, `useTeamSummary`, `useMemberActions`), componentes, `TeamView.vue` e a story `Team/TeamView`.
+- `formatPhone` em `shared/utils/phone.ts`; `accessRole` no `CurrentUser`.
+- 58 testes (frontend: 581 no total).
+### Alterado
+- `settingsRoutes` → `createSettingsRoutes(pages)`, rota-mãe com `roles: ['admin']`; a sidebar esconde itens pelo `meta.roles`.
+- `PHONE_MASK` sai do `auth` para `shared/utils/phone.ts` (o `auth` reexporta).
+### Removido
+- `features/settings/views/SettingsView.vue`.
+### Decisões
+- Nomes reais dos composables, `accessRole` pelo `main.ts`, `refDebounced` do `@vueuse/core` e remoção da `SettingsView` (usuário); largura da tabela registrada como achado (Revisão 1).
+
 ## 2026-10-01 — Team 03 Ciclo de vida do membro
 **Módulos afetados:** team (backend), auth (refresh)
 ### Adicionado

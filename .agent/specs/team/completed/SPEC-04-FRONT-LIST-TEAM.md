@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog — proposta em revisão (2026-10-01) |
+| Status       | Concluída (2026-10-01) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Team 01 (lista e resumo), Team 03 (ciclo de vida), UI-04 (componentes), UI-01 a UI-03, NAV-01 (rotas), Spec 12 (guarda) |
 | Bloqueia     | Team 05 (cadastro na tela e nova senha provisória) |
-| Referência   | [ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../docs/team/claude/MEMORY.md) decisões 3, 4, 10 a 13, 20, 21, 24, 27 e §3.2; Figma "Gestão de Equipe - RistoApp (Light)" (`225-2`, [`LINKS.md`](../../docs/team/figma/LINKS.md)) |
+| Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 3, 4, 10 a 13, 20, 21, 24, 27 e §3.2; Figma "Gestão de Equipe - RistoApp (Light)" (`225-2`, [`LINKS.md`](../../../docs/team/figma/LINKS.md)) |
+
+> **Revisão 1 (2026-10-01) — implementação:** (1) **Nomes reais (decisão do usuário):** `useNavigation.ts` e `useCurrentUser.ts` (no lugar de `use-navigation` e `use-current-user`); o `main.ts` passa `auth.role` ao `toCurrentUser`, que preenche o `accessRole`; a espera da busca usa `refDebounced` do `@vueuse/core`. (2) `SettingsView.vue` removida (autorizado pelo usuário; não tinha teste). (3) Os rótulos dos cargos ficam em `constants.ts` (`ROLE_LABELS`): o `useMemberActions` monta os títulos das confirmações e não pode importar de `components/`. (4) A tabela fica dentro do cartão da tela: o `TeamMembersTable` tira a borda e o raio do `BaseTable` com `[&>div]:rounded-none [&>div]:border-0`, sem prop nova no primitivo. (5) Foco depois da exclusão: o `useMemberActions` conta as exclusões (`removals`) e a view move o foco para o título da tabela (`h2` só para leitor de tela, `tabindex="-1"`); o composable não mexe no DOM. (6) Nome e e-mail longos são cortados (`max-w-60`, texto completo no `title`), para não alargar a tabela. (7) **Largura (achado):** com o selo "AGUARDANDO PRIMEIRO ACESSO" (D3), a tabela precisa de cerca de 990 px. Com a sidebar aberta, cabe a partir de ~1330 px de janela (em 1440 px: 1118 px, sem rolagem); entre 1024 e ~1330 px, rola ~30 px na horizontal com a coluna do colaborador fixa (comportamento do `BaseTable`); com a sidebar recolhida, cabe em 1280 px. Proposta ao usuário: densidade no `BaseTable` ou rótulo curto para o pendente. (8) Story `Team/TeamView` com o `QueryClient` já preenchido e a sessão no Pinia, sem chamar a API; axe sem violações na tela, com o menu de uma linha aberto e com a confirmação de exclusão aberta (foco em "Cancelar"). (9) Textos das confirmações exatamente como na §10.1. (10) Testes: casos 01–12 em `schemas/schemas.test.ts`, 13–17 em `route.test.ts`, 18–22 em `composables/useTeamFilters.test.ts`, 36–45 e 47–49 em `composables/useMemberActions.test.ts`, 26–35 e 46 em `components/components.test.ts`, 23–25 e a tela montada em `views/TeamView.test.ts`. (11) Notas da §12 aplicadas em NAV-01 (revisão 4), UI-03 (revisão 7) e Spec 11 (revisão 5).
 
 ---
 
@@ -561,21 +563,21 @@ Notas de revisão a acrescentar na implementação:
 
 ## 13. Critérios de aceite
 
-- [ ] Admin abre "Configurações" na sidebar e cai em `/configuracoes/equipe`, com o breadcrumb "Início › Configurações › Equipe".
-- [ ] Estoquista e cozinheiro não veem "Configurações" na sidebar; pelo endereço, veem "Acesso negado".
-- [ ] Os indicadores mostram total e cargos só de membros ativos (pendentes incluídos) e não mudam com os filtros.
-- [ ] Busca, cargo, status e página ficam na URL; F5 e "Voltar" mantêm a lista que estava na tela.
-- [ ] Digitar na busca faz uma requisição só depois de 300 ms parado.
-- [ ] Qualquer filtro ativo mostra o selo "Filtro ativo"; "Limpar filtros" volta à lista completa.
-- [ ] Inativos aparecem atenuados, pendentes com o selo "Aguardando primeiro acesso".
-- [ ] A própria linha tem o selo "Você" e o cadeado, sem menu.
-- [ ] "Excluir" só aparece para pendentes; "Reativar" só para inativos.
-- [ ] Trocar cargo, desativar e excluir pedem confirmação, com foco inicial em "Cancelar".
-- [ ] Tentar tirar o último admin mostra o erro dentro do diálogo e nada muda.
-- [ ] Depois de cada ação, a lista e os indicadores refletem o servidor e o aviso de sucesso aparece.
-- [ ] Editar dados mostra o e-mail sem permitir alterá-lo e salva nome e telefone (telefone vazio apaga).
-- [ ] Abaixo de 768 px, a tabela rola na horizontal com a coluna do colaborador fixa.
-- [ ] Axe sem violações na tela montada (story `Team/TeamView`).
+- [x] Admin abre "Configurações" na sidebar e cai em `/configuracoes/equipe`, com o breadcrumb "Início › Configurações › Equipe".
+- [x] Estoquista e cozinheiro não veem "Configurações" na sidebar; pelo endereço, veem "Acesso negado".
+- [x] Os indicadores mostram total e cargos só de membros ativos (pendentes incluídos) e não mudam com os filtros.
+- [x] Busca, cargo, status e página ficam na URL; F5 e "Voltar" mantêm a lista que estava na tela.
+- [x] Digitar na busca faz uma requisição só depois de 300 ms parado.
+- [x] Qualquer filtro ativo mostra o selo "Filtro ativo"; "Limpar filtros" volta à lista completa.
+- [x] Inativos aparecem atenuados, pendentes com o selo "Aguardando primeiro acesso".
+- [x] A própria linha tem o selo "Você" e o cadeado, sem menu.
+- [x] "Excluir" só aparece para pendentes; "Reativar" só para inativos.
+- [x] Trocar cargo, desativar e excluir pedem confirmação, com foco inicial em "Cancelar".
+- [x] Tentar tirar o último admin mostra o erro dentro do diálogo e nada muda.
+- [x] Depois de cada ação, a lista e os indicadores refletem o servidor e o aviso de sucesso aparece.
+- [x] Editar dados mostra o e-mail sem permitir alterá-lo e salva nome e telefone (telefone vazio apaga).
+- [x] Abaixo de 768 px, a tabela rola na horizontal com a coluna do colaborador fixa.
+- [x] Axe sem violações na tela montada (story `Team/TeamView`).
 
 ## 14. Casos de teste
 

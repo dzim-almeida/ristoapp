@@ -2,11 +2,13 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-29) — revisão 6                        |
+| Status       | Concluída (2026-09-29) — revisão 7                        |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec UI-01 (componentes primitivos e tokens), Spec UI-02 (menu suspenso e `reka-ui`), Spec 12 (sessão do usuário autenticado), rota de logout existente |
 | Bloqueia     | Spec NAV-01 (rotas dos módulos) e todas as telas internas do sistema |
 | Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Layout (Light)", "Aside - LeftSidebar (Light)", "Header - TopBar (Light)" e "GlobalFooter (Light)", todos em 1280 × 1024; símbolo em `.agent/docs/auth/figma/logo/RistoAppIcon.svg` |
+
+> **Revisão 7 (2026-10-01) — itens por cargo ([Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md)):** o `CurrentUser` (`useCurrentUser.ts`) ganha `accessRole`, preenchido pelo `main.ts` com o cargo da sessão; o `useNavigation.ts` esconde os itens cuja rota declara `meta.roles` sem esse cargo (sem sessão, nenhum).
 
 > **Revisão 6 (2026-09-29) — implementação das partes 3c e 3d:**
 > (1) **Rota de logout:** `/sair` com `beforeEnter` que chama `auth.logout()` e vai ao login. Achado: o `watch` da guarda (Spec 12), que manda ao login quando a sessão cai, disparava durante a navegação para `/sair` e podia terminar em `/login?redirect=<página que o usuário deixou>`, dependendo de qual navegação acabasse por último. A guarda passa a guardar a navegação pendente e o `watch` não interfere quando ela vai para uma rota pública. Testes novos em `features/auth/route.test.ts` (incluindo logout lento).

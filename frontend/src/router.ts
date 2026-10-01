@@ -15,8 +15,9 @@ import { dashboardRoutes } from '@/features/dashboard/route'
 import { inventoryRoutes } from '@/features/inventory/route'
 import { movementsRoutes } from '@/features/movements/route'
 import { purchasingRoutes } from '@/features/purchasing/route'
-import { settingsRoutes } from '@/features/settings/route'
+import { createSettingsRoutes } from '@/features/settings/route'
 import { stockCountRoutes } from '@/features/stock-count/route'
+import { teamRoutes } from '@/features/team/route'
 import { HOME_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
 declare module 'vue-router' {
@@ -49,7 +50,7 @@ const appShellRoute: RouteRecordRaw = {
     ...movementsRoutes,
     ...stockCountRoutes,
     ...purchasingRoutes,
-    ...settingsRoutes,
+    ...createSettingsRoutes(teamRoutes),
     {
       path: ':pathMatch(.*)*',
       name: NOT_FOUND_ROUTE_NAME,

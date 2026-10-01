@@ -157,10 +157,11 @@ describe('useNavigation', () => {
 
 describe('toCurrentUser', () => {
   it('maps the session user, without a role until the roles module exists', () => {
-    expect(toCurrentUser({ name: 'Carlos André', email: 'carlos@ristoapp.com.br' })).toEqual({
+    expect(toCurrentUser({ name: 'Carlos André', email: 'carlos@ristoapp.com.br' }, 'admin')).toEqual({
       name: 'Carlos André',
       email: 'carlos@ristoapp.com.br',
       role: null,
+      accessRole: 'admin',
     })
   })
 })
@@ -288,7 +289,7 @@ describe('useSidebar', () => {
   })
 })
 
-const USER: CurrentUser = { name: 'Carlos André', email: 'carlos@ristoapp.com.br', role: null }
+const USER: CurrentUser = { name: 'Carlos André', email: 'carlos@ristoapp.com.br', role: null, accessRole: 'admin' }
 
 /** Mounts a component with the router, the tooltip provider and the signed-in user, as the app does. */
 async function mountWithLayoutContext(

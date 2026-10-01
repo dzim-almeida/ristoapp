@@ -32,7 +32,7 @@ const FAKE_ROUTES: RouteRecordRaw[] = [
   { path: '/sair', name: LOGOUT_ROUTE_NAME, component: FakePage },
 ]
 
-const USER: CurrentUser = { name: 'Carlos André', email: 'carlos@ristoapp.com.br', role: 'Chef Executivo' }
+const USER: CurrentUser = { name: 'Carlos André', email: 'carlos@ristoapp.com.br', role: 'Chef Executivo', accessRole: 'admin' }
 
 // Frame sizes of the plan: Figma desktop, tablet (iPad) and phone
 const VIEWPORTS = {
@@ -120,6 +120,7 @@ export const LongName: Story = {
       name: 'Maria Aparecida dos Santos Figueiredo Albuquerque',
       email: 'maria.aparecida.figueiredo.albuquerque@restaurante-exemplo.com.br',
       role: null,
+      accessRole: 'admin',
     },
   },
 }

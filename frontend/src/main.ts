@@ -37,7 +37,7 @@ configureSession({
 // The layout shows the signed-in user without reading the auth store (UI-03 revision 3)
 app.provide(
   CURRENT_USER,
-  computed(() => (auth.user ? toCurrentUser(auth.user) : null)),
+  computed(() => (auth.user ? toCurrentUser(auth.user, auth.role) : null)),
 )
 
 // Needs the active Pinia, and must exist before app.use(router) starts the first navigation

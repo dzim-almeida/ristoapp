@@ -2,11 +2,13 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-29) — revisão 3                        |
+| Status       | Concluída (2026-09-29) — revisão 4                        |
 | Camada       | Frontend (Vue 3 + TypeScript + Vue Router)                |
 | Dependências | Spec UI-03 (layout principal e contrato de navegação), Spec UI-01 (componentes primitivos), Specs 10 e 12 (login, proteção de rotas e sessão) |
 | Bloqueia     | As specs de cada módulo (Painel, Estoque, Movimentações, Contagem, Compras, Configurações): cada uma substitui a view "em desenvolvimento" do seu módulo |
 | Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Aside - LeftSidebar (Light)" (itens e ícones da navegação). A tela "em desenvolvimento" não tem Figma (ver D1) |
+
+> **Revisão 4 (2026-10-01) — Configurações ([Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md)):** `settingsRoutes` vira `createSettingsRoutes(pages)`, rota-mãe com `roles: ['admin']` que redireciona para `/configuracoes/equipe`; o `router.ts` passa as rotas do `team` como filhas. `SettingsView.vue` removida.
 
 > **Revisão 3 (2026-09-29) — implementação (decisões do usuário e achados):**
 > (1) **Composição das rotas no `router.ts` (decisão do usuário):** `app-shell-routes.ts` em `shared/layout/` importaria de `features/`, o que a regra proíbe. A rota-mãe fica no `router.ts`, que exporta `routes`, `createAppRouter(history, { reload })`, `scrollBehavior`, `tabTitle`, `NOT_FOUND_ROUTE_NAME` e `CHUNK_RELOAD_KEY`, sem export padrão. O `main.ts` cria o router do navegador; testes e stories criam um em memória com as mesmas rotas. O `reload` é injetável porque o jsdom não navega (padrão: `window.location.assign`).
