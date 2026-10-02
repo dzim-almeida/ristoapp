@@ -1,5 +1,22 @@
 # Especificação Técnica — Módulo de Equipe (`team`)
 
+> **Estado (2026-10-01) — atualização pedida pelo usuário:** este documento é o plano original do time (RFC). Depois dele, a [ADR-001](./adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) trocou o modelo multiempresa por **um funcionário em uma única empresa**, e a série foi implementada (Auth 13–15, Team 01–05, UI-04; [`SUMMARY.md`](./SUMMARY.md)). O texto abaixo foi mantido como registro do plano; **onde ele diverge do que está implementado, valem as specs concluídas** (`specs/team/completed/`, `specs/auth/completed/`). As seções marcadas com "Substituída pela ADR-001" descrevem um comportamento que não existe.
+>
+> | Seção do plano | O que vale hoje |
+> |----------------|-----------------|
+> | §1, §32 (itens 2 e 4), §34 | Não há vínculo de usuário existente nem usuário em várias empresas: o cadastro **sempre cria um usuário novo** com senha provisória (`UNIQUE(user_id)` em `company_members`). |
+> | §4.1, §4.2 | `must_change_password`, `temporary_password_expires_at`, `temporary_password_issued_at` e `temporary_password_issued_by` ficam em `users` (Auth 13 / Spec 13). |
+> | §5.1, §12, §25 | `POST /api/v1/team/members/check-email` com o e-mail **no corpo** (nunca na URL); responde só `status`: `available`, `already_member` ou `email_in_use`, sem nenhum dado do dono do e-mail (Team 02). |
+> | §6, §7, §9, §13, §28 | `POST /api/v1/team/members` cria o pendente e devolve `member` + `temporary_password` uma única vez; e-mail da própria equipe → `409 MEMBER_ALREADY_EXISTS`, de outro restaurante → `409 EMAIL_ALREADY_REGISTERED` (Team 02). |
+> | §8, §18, §19, §29, §32 (item 18) | Sem seleção de empresa: o login responde `next_step = session` ou `change_password` (Auth 14). |
+> | §10, §20, §26 | Quem tem senha provisória recebe só um token de etapa no login; a sessão começa depois de `POST /api/v1/auth/change-password` (`challenge_token`, `new_password`, `accept_terms`), na tela "Crie sua senha" (Auth 14 e 15). Uma senha provisória vencida responde `TEMPORARY_PASSWORD_EXPIRED`. |
+> | §14 | Filtros `role`, `status` (`active`, `pending`, `inactive`) e `search`; ativos primeiro (Team 01). |
+> | §15, §16, §21 | Além de cargo e status: `PATCH …/{member_id}` (nome e telefone), `POST …/{member_id}/temporary-password` (nova senha provisória) e `DELETE …/{member_id}` (só pendente). O admin não altera o próprio acesso (`403 CANNOT_MODIFY_SELF`) e o último admin ativo é protegido com `SELECT … FOR UPDATE` (Team 03). |
+> | §23 | Desativar e gerar nova senha revogam os refresh tokens, e o próximo refresh responde `401 SESSION_INVALID` sem alarme de roubo (Spec 06, revisões 4 e 5). O access token já emitido vale até expirar (até 15 minutos): limitação aceita no acordo, decisão 3. |
+> | Telas | `/configuracoes/equipe` (lista e ações) e `/configuracoes/equipe/novo` (cadastro), só para admin (Team 04 e 05). |
+>
+> As decisões e o porquê de cada uma estão no [acordo do `team`](./claude/MEMORY.md); os riscos ainda abertos, em [`PREOCUPACOES-OPERACIONAIS.md`](./PREOCUPACOES-OPERACIONAIS.md).
+
 ## 1. Visão Geral
 
 O módulo `team` é responsável pelo gerenciamento dos colaboradores vinculados a uma empresa/restaurante.
@@ -317,6 +334,8 @@ O botão de envio deve permanecer bloqueado enquanto o estado for considerado in
 
 # 7. Cenário 2 — Usuário Existente em Outra Empresa
 
+> **Substituída pela [ADR-001](./adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md):** um e-mail de outro restaurante não é vinculado; o cadastro responde `409 EMAIL_ALREADY_REGISTERED`. Veja o estado no topo deste documento.
+
 ## 7.1 Condição
 
 O e-mail informado existe na tabela global `users`, porém o usuário não possui vínculo com a empresa atualmente selecionada.
@@ -368,6 +387,8 @@ A resposta deverá indicar:
 ---
 
 # 8. Seleção de Empresa no Login
+
+> **Substituída pela [ADR-001](./adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md):** cada funcionário tem uma única empresa, e o login não tem seleção de empresa. Veja o estado no topo deste documento.
 
 Quando um usuário possuir mais de um vínculo ativo:
 
@@ -796,6 +817,8 @@ Essas alterações devem respeitar a separação de responsabilidades entre `aut
 
 # 18. Login com Múltiplas Empresas
 
+> **Substituída pela [ADR-001](./adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md):** o login responde `next_step = session` ou `change_password`. Veja o estado no topo deste documento.
+
 ## POST `/api/v1/auth/login`
 
 Durante o login, depois que as credenciais forem validadas, o sistema deve consultar os vínculos ativos do usuário.
@@ -828,6 +851,8 @@ O token temporário não deve representar uma sessão definitiva em uma empresa.
 ---
 
 # 19. Seleção de Empresa
+
+> **Substituída pela [ADR-001](./adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md):** não existe `/api/v1/auth/select-company`. Veja o estado no topo deste documento.
 
 ## POST `/api/v1/auth/select-company`
 
@@ -1151,6 +1176,8 @@ Acesso normal
 
 # 28. Fluxo Completo — Usuário Existente em Outra Empresa
 
+> **Substituída pela [ADR-001](./adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md):** não há vínculo de usuário existente. Veja o estado no topo deste documento.
+
 ```text
 Administrador abre cadastro
         ↓
@@ -1180,6 +1207,8 @@ Cadastro concluído
 ---
 
 # 29. Fluxo Completo — Usuário com Múltiplas Empresas
+
+> **Substituída pela [ADR-001](./adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md):** um usuário pertence a uma única empresa. Veja o estado no topo deste documento.
 
 ```text
 Usuário informa e-mail + senha

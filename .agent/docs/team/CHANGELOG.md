@@ -1,5 +1,16 @@
 # Team — Histórico de alterações
 
+## 2026-10-01 — Decisões pendentes da série e documentação
+**Módulos afetados:** team, auth (refresh), components (`BaseTable`), nav (testes), core (logging)
+### Alterado
+- Refresh depois de nova senha provisória: `401` na hora, sem alarme falso (Spec 06, Revisão 5; Team 05, Revisão 2).
+- Tabela sem rolagem horizontal a partir de 1280 px com a sidebar aberta (UI-04, Revisão 2; Team 04, Revisão 3).
+- Logger `src.modules.team` registrado no `core/logging.py` (`logs/team.log`).
+### Documentação
+- `docs/team/README.md` (plano do time) ganha o bloco de estado com o que vale hoje depois da ADR-001, e avisos nas seções substituídas (pedido do usuário).
+- ADR-001 e acordo: nota de que o `archive/MEMORY-2026-09-30.md` nunca foi versionado.
+- `AGENT.md` §1: módulos `nav` e `team` e o modelo de empresa única.
+
 ## 2026-10-01 — Team 05 Cadastro de membro e senha provisória na tela
 **Módulos afetados:** team (frontend)
 ### Adicionado

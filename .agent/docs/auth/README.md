@@ -26,6 +26,8 @@ users  1 ──── N  company_members  N ──── 1  companies
 
 > **MVP:** a estrutura já suporta múltiplas empresas, mas no login o sistema seleciona **automaticamente a primeira empresa** do usuário. Não existe tela de seleção de empresa por enquanto.
 
+> **Estado (2026-10-01) — atualização pedida pelo usuário:** a [ADR-001](../team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) fechou o modelo em **um vínculo por usuário**: `UNIQUE(user_id)` em `company_members` (`uq_company_members_user_id`, Spec 13). O diagrama N:N acima continua sendo a forma das tabelas, mas hoje cada usuário tem um único vínculo, e contas multiempresa ficaram para depois (ADR-001 §5). Funcionários são criados pelo admin com senha provisória (`users.must_change_password` e `temporary_password_*`); o login deles responde `next_step = change_password` e a sessão só começa em `POST /api/v1/auth/change-password` (Specs 13 a 15).
+
 ## 2. Tabelas
 
 ### `users`

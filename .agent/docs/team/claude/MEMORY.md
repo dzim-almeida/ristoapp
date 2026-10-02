@@ -1,9 +1,11 @@
 # Acordo — Feature `team` (Gestão de Equipe)
 
 _Última atualização: 2026-10-01_
-_Status: **acordo fechado** (2026-10-01), remodelado pela [ADR-001](../adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md). Specs 13, 14, 15, Team 01 a 05 e UI-04 aprovadas. Série completa; falta implementar._
+_Status: **acordo fechado** (2026-10-01), remodelado pela [ADR-001](../adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md). Specs 13, 14, 15, Team 01 a 05 e UI-04 **implementadas** (2026-10-01, branch `feat/team`); estado em [`SUMMARY.md`](../SUMMARY.md)._
 
 Este documento registra tudo o que foi decidido no planejamento da feature `team`. Serve para retomar o trabalho de onde parou, sem reler a conversa. A versão de 2026-09-30, com o modelo multiempresa, está em [`archive/MEMORY-2026-09-30.md`](./archive/MEMORY-2026-09-30.md).
+
+> **Nota (2026-10-01):** o arquivo `docs/team/claude/archive/MEMORY-2026-09-30.md` citado aqui nunca foi versionado e não existe no repositório nem nas pastas locais. O modelo multiempresa daquele planejamento continua descrito no plano original do time ([`docs/team/README.md`](../README.md), §7, §8, §18, §19, §28 e §29); o efeito sobre cada decisão está na §0 abaixo.
 
 ---
 

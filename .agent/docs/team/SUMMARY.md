@@ -1,6 +1,6 @@
 # Team — Resumo da implementação
 
-_Última atualização: 2026-10-01 (Team 05)_
+_Última atualização: 2026-10-01 (decisões pendentes da série)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -33,6 +33,7 @@ _Última atualização: 2026-10-01 (Team 05)_
 - `frontend/src/features/team/components/TemporaryPasswordDialog.vue`: diálogo da senha, usado pelo cadastro e pela lista
 
 ## Como usar / integrar
+- Logs do módulo vão para `logs/team.log` (`src.modules.team`, só ids); nos testes, use a fixture `team_logs`.
 - O `team` importa do `auth` só o `public.py` (`from src.modules.auth import public as auth`). O `company_id` vem sempre do `SecurityContext`.
 - Status na API: `inactive` vence `pending` (vínculo desativado), `pending` = vínculo ativo com `must_change_password`.
 - Rotas novas com caminho fixo (`/members/summary`, `/members/check-email`) ficam antes das rotas com `{member_id}`.
@@ -40,8 +41,5 @@ _Última atualização: 2026-10-01 (Team 05)_
 - Ação nova que pode tirar um admin: `_load_target(..., lock_admins=True)` e `_guard_last_admin`, sempre nessa ordem de locks.
 
 ## Pendências conhecidas
-- Depois de "Gerar nova senha provisória", o refresh do funcionário responde `409 REFRESH_RACE` por 30 s e depois `401` com um alarme `refresh_token_reuse_detected` falso (Team 05, Revisão 1 item 16): proposta ao usuário.
-- Entre 1024 e ~1330 px de janela, com a sidebar aberta, a tabela rola ~30 px na horizontal (Team 04, Revisão 1 item 7): proposta ao usuário.
 - O corte do access token ao desativar leva até 15 minutos (decisão 3, limitação conhecida).
-- O `core/logging.py` não registra o logger `src.modules.team`: o evento `team_member_created` (`info`) não vai para console nem arquivo até alguém registrá-lo (logs de `warning` sobem pelo raiz). Proposta ao usuário no fim da série.
-- O `docs/team/README.md` (do time) ainda descreve o modelo multiempresa nas seções que a ADR-001 substituiu: proposta de revisão pendente com o usuário.
+- O `docs/team/README.md` é o plano original do time: o bloco de estado no topo diz o que vale hoje (ADR-001 e specs concluídas).
