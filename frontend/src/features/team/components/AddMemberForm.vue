@@ -134,7 +134,8 @@ const roleOptions = ROLES.map((role) => ({ role, ...ROLE_PRESENTATION[role] }))
             <template #default="{ field }">
               <div class="flex flex-col gap-1.5">
                 <BaseField label="E-mail Corporativo ou Pessoal" :error="fieldError(field, 'email')" required>
-                  <!-- autocomplete off everywhere: the browser would offer the admin's own data (D8) -->
+                  <!-- autocomplete off everywhere: the browser would offer the admin's own data (D8).
+                       Fictitious examples, the same restaurant domain as the sign-up ones -->
                   <BaseInput
                     :model-value="field.state.value"
                     name="email"
@@ -143,6 +144,7 @@ const roleOptions = ROLES.map((role) => ({ role, ...ROLE_PRESENTATION[role] }))
                     autocapitalize="none"
                     spellcheck="false"
                     autocomplete="off"
+                    placeholder="rafael.souza@seurestaurante.com"
                     :leading-icon="Mail"
                     @update:model-value="onFieldInput(field, 'email', $event ?? '')"
                     @blur="field.handleBlur"
@@ -166,6 +168,7 @@ const roleOptions = ROLES.map((role) => ({ role, ...ROLE_PRESENTATION[role] }))
                     name="name"
                     autocomplete="off"
                     autocapitalize="words"
+                    placeholder="Ex: Rafael Souza"
                     :aria-describedby="nameHintId"
                     :leading-icon="UserRound"
                     @update:model-value="onFieldInput(field, 'name', $event ?? '')"
@@ -189,6 +192,7 @@ const roleOptions = ROLES.map((role) => ({ role, ...ROLE_PRESENTATION[role] }))
                     inputmode="tel"
                     autocomplete="off"
                     :mask="PHONE_MASK"
+                    placeholder="(11) 91234-5678"
                     :aria-describedby="phoneHintId"
                     :leading-icon="Phone"
                     @update:model-value="onFieldInput(field, 'phone', $event ?? '')"

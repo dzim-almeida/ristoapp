@@ -1,5 +1,10 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-02 — UI-01 Revisão 7 (`BaseInput`)
+**Módulos afetados:** components (`BaseInput`), team (busca da lista)
+### Adicionado
+- Prop `trailingSpace` (`icon` 48 px, `wide` 112 px): o texto digitado não passa por baixo de um selo no slot `trailing`.
+
 ## 2026-10-01 — UI-04 Revisão 2 (densidade do `BaseTable`)
 **Módulos afetados:** components (`BaseTable`), team (tabela da equipe)
 ### Alterado

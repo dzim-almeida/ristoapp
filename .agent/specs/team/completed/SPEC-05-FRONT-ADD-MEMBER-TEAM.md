@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-10-01) — revisão 2 |
+| Status       | Concluída (2026-10-02) — revisão 3 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Team 02 (cadastro), Team 03 (nova senha), Team 04 (tela de equipe), UI-04 (componentes), Auth 15 (o membro criado consegue entrar) |
 | Bloqueia     | — (fecha a série do `team`) |
 | Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 6, 7, 15, 16, 22, 26, 28 e §3.1; Figma "Cadastro de Membro da Equipe (Light)" (`225-458`) e "Modal de Senha Provisória (Light)" (`225-762`), [`LINKS.md`](../../../docs/team/figma/LINKS.md) |
+
+> **Revisão 3 (2026-10-02) — exemplos nos campos (pedido do usuário):** placeholders fictícios, sem dados de ninguém real: e-mail `rafael.souza@seurestaurante.com`, nome `Ex: Rafael Souza`, telefone `(11) 91234-5678`. Usam o mesmo restaurante de exemplo do cadastro de restaurante (Spec 11, Revisão 6, no `feat/auth`: dona `Helena Martins`, `helena@seurestaurante.com`): domínio `@seurestaurante.com`, o do Figma; aqui o e-mail é `nome.sobrenome`, porque o campo ocupa a linha inteira.
 
 > **Revisão 2 (2026-10-01) — achado da verificação ponta a ponta resolvido (decisão do usuário):** o refresh depois de "Gerar nova senha provisória" (Revisão 1, item 16) foi corrigido na [Spec 06, Revisão 5](../../auth/completed/SPEC-06-REFRESH-AUTH.md): agora responde `401 SESSION_INVALID` na hora, sem alarme. Conferido de novo no `docker compose`: refresh logo depois da nova senha → `401`, nenhum `refresh_token_reuse_detected` no log, login com a nova senha provisória → `next_step = change_password`.
 

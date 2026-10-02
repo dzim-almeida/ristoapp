@@ -87,4 +87,15 @@ describe('BaseInput', () => {
     expect(input.attributes()).toHaveProperty('disabled')
     expect(input.attributes()).toHaveProperty('readonly')
   })
+
+  it('keeps the typed text clear of what sits at the right', () => {
+    // An icon takes 48 px; a badge ("Filtro ativo") needs the wide space
+    const icon = mount(BaseInput, { slots: { trailing: '<button>ver</button>' } })
+    const badge = mount(BaseInput, { props: { trailingSpace: 'wide' }, slots: { trailing: '<span>Filtro ativo</span>' } })
+    const empty = mount(BaseInput, { props: { trailingSpace: 'wide' } })
+
+    expect(icon.get('input').classes()).toContain('pr-12')
+    expect(badge.get('input').classes()).toContain('pr-28')
+    expect(empty.get('input').classes()).toContain('pr-3.5')
+  })
 })

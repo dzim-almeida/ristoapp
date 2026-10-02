@@ -2,11 +2,13 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-24) — revisão 6 (2026-09-29)           |
+| Status       | Concluída (2026-09-24) — revisão 7 (2026-10-02)           |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4)                |
 | Dependências | Spec 09 (ferramentas de teste)                            |
 | Bloqueia     | Specs 10 (login), 11 (cadastro), 12 (inicialização) e todas as telas futuras |
 | Referência   | `.agent/docs/auth/figma/` — "Login Administrativo (Light)" e "Cadastro de Restaurante (Light)" |
+
+> **Revisão 7 (2026-10-02) — espaço do slot `trailing` do `BaseInput` (pedido do usuário na [Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md)):** a prop `trailingSpace` (`'icon'`, padrão, 48 px; `'wide'`, 112 px) reserva à direita o espaço do que fica no slot. Com um selo ("Filtro ativo"), o texto digitado passava por baixo dele, porque o campo só reservava os 48 px do ícone do `BasePasswordInput`. Teste em `BaseInput.test.ts`.
 
 > **Revisão 6 (2026-09-29) — símbolo do logotipo (pedido da Spec UI-03, D11):** o design entregou o símbolo do prato com a colher em SVG 100% vetorial (32 × 32, 2,5 KB, sem fundo e sem imagem embutida). (1) O `BrandLogo` ganha a variante `mark`, quadrada, usada na sidebar recolhida (UI-03). (2) Novo arquivo `shared/assets/brand/logo-mark.svg`, cópia fiel do original, sem alterações no desenho. (3) O favicon e os ícones do navegador derivam deste símbolo e estão especificados na UI-03 (§10.14). (4) Pendência registrada para o tema escuro: o brilho da colher é preto puro (`fill="black"`), como o "App" do logotipo original (L3); a versão para fundo escuro será pedida junto com o tema escuro. (5) **Metadados (decisão do usuário na Etapa 0):** a cópia em `shared/assets/brand/logo-mark.svg` tinha 10 KB, e não 2,5 KB, por causa de um bloco `<metadata>` com um manifesto C2PA (~7,8 KB) acrescentado na cópia, que seria baixado por todo usuário. O bloco (e o `xmlns:c2pa`) é removido do `logo-mark.svg` e do `favicon.svg` (UI-03 §10.14). Conferido: sem ele, o `logo-mark.svg` fica idêntico, byte a byte, ao original `.agent/docs/auth/figma/logo/RistoAppIcon.svg` (2.570 bytes). (6) **Implementação:** com 2,5 KB, o `logo-mark.svg` fica abaixo do limite de 4 KB do Vite e é embutido no JavaScript como `data:` (uma requisição a menos na sidebar). Por isso o caso 28 compara o `src` com a URL importada do próprio arquivo, e não com o nome do arquivo. Story `MarkSizes` com os três tamanhos; axe sem violações no `#storybook-root`.
 >

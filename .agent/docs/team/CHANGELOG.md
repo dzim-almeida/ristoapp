@@ -1,5 +1,11 @@
 # Team — Histórico de alterações
 
+## 2026-10-02 — Ajustes de tela pedidos pelo usuário
+**Módulos afetados:** team (frontend), components (`BaseInput`)
+### Alterado
+- Busca da lista mais larga (392 px a 1280 px), com espaço para o selo "Filtro ativo" (Team 04, Revisão 4).
+- Placeholders fictícios no cadastro de membro: `rafael.souza@seurestaurante.com`, `Ex: Rafael Souza`, `(11) 91234-5678` (Team 05, Revisão 3).
+
 ## 2026-10-01 — Decisões pendentes da série e documentação
 **Módulos afetados:** team, auth (refresh), components (`BaseTable`), nav (testes), core (logging)
 ### Alterado

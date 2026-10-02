@@ -119,6 +119,14 @@ afterEach(() => {
 })
 
 describe('AddMemberView', () => {
+  it('shows generic examples in the fields, with no real person in them', async () => {
+    await mountView()
+
+    expect(input('email').placeholder).toBe('rafael.souza@seurestaurante.com')
+    expect(input('name').placeholder).toBe('Ex: Rafael Souza')
+    expect(input('phone').placeholder).toBe('(11) 91234-5678')
+  })
+
   it('shows the green notice for a new e-mail after a pause, with one request', async () => {
     // case 11 and criterion "uma requisição"
     const check = vi.spyOn(teamService, 'checkEmail').mockResolvedValue('available')

@@ -27,8 +27,9 @@ const emit = defineEmits<{
 
 <template>
   <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-    <!-- Measures of the Figma toolbar (225:179): 20 px padding, 12 px gaps -->
-    <div class="flex flex-col gap-3 md:max-w-[672px] md:flex-1 md:flex-row md:items-center">
+    <!-- Measures of the Figma toolbar (225:179): 20 px padding, 12 px gaps. The search is
+         wider than in the Figma, so the "Filtro ativo" badge fits beside the text (user) -->
+    <div class="flex flex-col gap-3 md:max-w-[800px] md:flex-1 md:flex-row md:items-center">
       <BaseInput
         v-model="searchText"
         type="search"
@@ -36,6 +37,7 @@ const emit = defineEmits<{
         maxlength="100"
         placeholder="Buscar por nome ou e-mail..."
         aria-label="Buscar colaborador"
+        trailing-space="wide"
         class="md:min-w-0 md:flex-1"
         @keydown.enter.prevent="emit('applySearch')"
       >

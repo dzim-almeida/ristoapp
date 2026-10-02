@@ -22,8 +22,13 @@ const props = withDefaults(
     invalid?: boolean
     disabled?: boolean
     readonly?: boolean
+    /**
+     * Room kept at the right for the trailing slot, so the typed text never runs under
+     * it: icon (48 px, the eye of BasePasswordInput) or wide (112 px, a badge).
+     */
+    trailingSpace?: 'icon' | 'wide'
   }>(),
-  { type: 'text', monospace: false, invalid: false, disabled: false, readonly: false },
+  { type: 'text', monospace: false, invalid: false, disabled: false, readonly: false, trailingSpace: 'icon' },
 )
 
 const model = defineModel<string>()
@@ -80,7 +85,7 @@ const describedBy = computed(
         'placeholder:text-placeholder focus-visible:bg-surface focus-visible:ring-4',
         'disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-text-muted',
         leadingIcon ? 'pl-10' : 'pl-3.5',
-        $slots.trailing ? 'pr-12' : 'pr-3.5',
+        $slots.trailing ? { icon: 'pr-12', wide: 'pr-28' }[trailingSpace] : 'pr-3.5',
         isInvalid
           ? 'border-danger focus-visible:ring-danger-ring'
           : 'border-border hover:border-border-strong focus-visible:border-focus-border focus-visible:ring-focus-ring disabled:hover:border-border',

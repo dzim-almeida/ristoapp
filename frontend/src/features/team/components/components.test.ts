@@ -177,6 +177,8 @@ describe('TeamFilters', () => {
 
     await wrapper!.setProps({ active: true })
     expect(wrapper!.text()).toContain('Filtro ativo')
+    // The typed search does not run under the badge
+    expect(wrapper!.get('input[type="search"]').classes()).toContain('pr-28')
   })
 
   it('counts in the singular and the plural', async () => {
