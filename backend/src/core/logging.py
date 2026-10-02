@@ -35,6 +35,12 @@ LOGGING_CONFIG = {
             'formatter': 'details',
             'level': 'INFO',
         },
+        'team_file': {
+            'class': 'logging.FileHandler',
+            'filename': 'logs/team.log',
+            'formatter': 'details',
+            'level': 'INFO', # Team events: ids only, never names, e-mails or passwords
+        },
         'main_file': {
             'class': 'logging.FileHandler',
             'filename': 'logs/main.log',
@@ -51,6 +57,13 @@ LOGGING_CONFIG = {
             'propagate': False 
         },
         
+        # Config for everything inside src/modules/team/
+        'src.modules.team': {
+            'handlers': ['console', 'team_file'],
+            'level': 'INFO',
+            'propagate': False
+        },
+
         # Config for everything inside src/modules/inventory/
         'src.modules.inventory': {
             'handlers': ['console', 'inventory_file'],

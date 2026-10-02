@@ -18,3 +18,10 @@ describe('parseRedirect', () => {
     expect(parseRedirect(raw)).toBe(expected)
   })
 })
+
+describe('parseRedirect and the password step (Spec 15)', () => {
+  it('never returns to /nova-senha', () => {
+    // case 13
+    expect(parseRedirect('/nova-senha')).toBeNull()
+  })
+})

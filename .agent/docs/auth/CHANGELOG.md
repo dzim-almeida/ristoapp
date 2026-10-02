@@ -1,5 +1,68 @@
 # Auth — Histórico de alterações
 
+## 2026-10-02 — Spec 11 Revisão 6 (exemplos do cadastro)
+**Módulos afetados:** auth (frontend), components (stories)
+### Alterado
+- Placeholders do cadastro de restaurante sem dados pessoais: `Ex: Helena Martins` e `helena@seurestaurante.com`, o mesmo restaurante de exemplo do cadastro de membro.
+- Dados de teste, stories (`RegisterForm`, `BaseInput`, `Compositions`) e o exemplo de resposta do `README.md` trocados do mesmo jeito.
+
+## 2026-10-01 — Spec 06 Revisão 5 (achado da verificação da Team 05)
+**Módulos afetados:** auth (refresh)
+### Alterado
+- `repository.get_session_context` exige `must_change_password = false`: depois de uma nova senha provisória, o refresh responde `401 SESSION_INVALID` na hora, sem `409 REFRESH_RACE` e sem o alarme falso `refresh_token_reuse_detected`.
+### Testes
+- Três casos em `test_refresh.py` (token revogado dentro e fora dos 30 s; token válido de quem precisa trocar a senha).
+### Documentação
+- `docs/auth/README.md` §1: bloco de estado com o vínculo único da ADR-001 e o primeiro acesso com senha provisória (pedido do usuário).
+
+## 2026-10-01 — SPEC-15 Tela de troca de senha no primeiro acesso
+**Módulos afetados:** auth (frontend)
+### Adicionado
+- `schemas/{password,change-password}.schema.ts`, `composables/useChangePassword.ts`, `components/{ChangePasswordForm,TermsConsentLabel}.vue`, `views/ChangePasswordView.vue`, rota `/nova-senha`.
+- Store: `passwordChallenge`, `startPasswordChallenge`, `clearPasswordChallenge`, `hasValidPasswordChallenge`. Service: `changePassword`. Constantes da etapa.
+- 47 casos de teste (schemas, store, `useLogin`, `useChangePassword`, rota, componentes).
+### Alterado
+- `authService.login` devolve a união `LoginResponse`; `useLogin` leva à troca de senha; `TEMPORARY_PASSWORD_EXPIRED` no login.
+- `readLoginPrefill` devolve `{ email, notice }`; o `LoginForm` mostra o aviso uma vez e o tira do `history.state`.
+- `RegisterForm` usa `TermsConsentLabel` e `newPasswordSchema`; `/nova-senha` no `FALLBACK_PATHS`.
+- Notas de revisão nas Specs 09, 10, 11 e 12.
+
+## 2026-10-01 — Spec 06 Revisão 4 (pedida pela Team 03)
+**Módulos afetados:** auth (backend), team
+### Alterado
+- `/auth/refresh`: token já revogado cujo usuário, vínculo ou empresa não estão mais ativos responde `401 SESSION_INVALID` direto, sem `REFRESH_RACE` nem alarme de reuso. Teste novo em `test_refresh.py` (dentro e fora da janela de 30 s).
+- `test_members_contract.py` (caso 38) e `test_change_password.py` (caso 41) capturam o logger `src.modules.auth`, que tem `propagate: False`.
+
+## 2026-10-01 — SPEC-14 Troca de senha no login
+**Módulos afetados:** auth (backend)
+### Adicionado
+- Token de etapa em `security/tokens.py` (`ChallengePurpose`, `ChallengeClaims`, `create_challenge_token`, `decode_challenge_token`); `CHALLENGE_TOKEN_TTL_MINUTES` e `LoginStep`.
+- `LoginSessionResponse`, `LoginChallengeResponse`, `LoginResponse` (união por `next_step`) e `ChangePasswordRequest`.
+- `POST /api/v1/auth/change-password` (`service.change_password`, `repository.get_user_for_update`); erros `TEMPORARY_PASSWORD_EXPIRED`, `STEP_TOKEN_INVALID` e `PASSWORD_REUSED`.
+- 41 testes: `test_challenge_token.py`, `test_change_password.py` e casos 09 a 19 em `test_login.py`.
+### Alterado
+- `/login`: com senha provisória pendente, devolve o token de etapa sem cookie; sem pendência, o `AuthResponse` ganha `next_step = "session"`. O cadastro continua sem `next_step`.
+- Spec 05 (Revisão 4), `specs/auth/README.md` (§5, §6, §7) e `docs/auth/README.md`.
+### Verificado
+- Caso 39 provado: sem o `FOR UPDATE` do usuário, a troca e a exclusão simultâneas falham.
+
+## 2026-10-01 — SPEC-13 Contrato de membros
+**Módulos afetados:** auth (backend), team (consumidor do contrato)
+### Adicionado
+- Colunas de senha provisória em `users`, com `ck_users_temporary_password_expiry`, `ck_users_temporary_password_issued` e FK `fk_users_temporary_password_issued_by_users` (`SET NULL`); `uq_company_members_user_id`.
+- Migração `e74af3e26703` (`auth: add member onboarding`), que para com mensagem clara se algum usuário tiver dois vínculos.
+- `generate_temporary_password()` e `temporary_password_expires_at()` em `security/password.py`; constantes da senha provisória.
+- `members.py` (DTOs, exceções e funções de membros) e consultas de membros no repository; reexportados pelo `public.py`.
+- 50 testes: `test_temporary_password.py`, `test_members_contract.py` e casos novos em `test_models.py` e `test_architecture.py`.
+### Alterado
+- Spec 02 caso 10 invertido (vira a Spec 13 caso 05). Spec 05 casos 13 e 14 continuam, com a fixture `multi_company`, que remove a constraint dentro da transação do teste.
+- `docs/auth/README.md`: resposta do `/auth/refresh` (`AuthResponse` no envelope). `rules/backend-architecture.md` §4: contrato atual do `auth`.
+### Decisões
+- Implementação em `members.py`, com o `public.py` só como vitrine (opção recomendada pela spec).
+- Testes antigos de dois vínculos: inverter o da Spec 02 e manter os da Spec 05 com a constraint removida no teste (usuário).
+### Verificado
+- Migração: `upgrade`, `downgrade -1`, `upgrade` e `alembic check` no banco local, que estava no head anterior; o bloco de duplicados parou a migração com a mensagem da §4.3. Testes de lock provados (falham sem `FOR UPDATE`).
+
 ## 2026-09-25 — SPEC-12 Rotas, guardas e inicialização da sessão
 **Módulos afetados:** auth (frontend)
 ### Adicionado

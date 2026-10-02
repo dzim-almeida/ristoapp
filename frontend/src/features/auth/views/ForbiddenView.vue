@@ -3,6 +3,7 @@ import { House, ShieldX } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 
 import { BaseButton, BaseCard, BaseIconTile, BrandLogo } from '@/shared/components'
+import { HOME_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
 const router = useRouter()
 </script>
@@ -18,7 +19,7 @@ const router = useRouter()
           Seu perfil não tem permissão para acessar esta página. Se precisar desse acesso, fale com o
           administrador do restaurante.
         </p>
-        <BaseButton :leading-icon="House" @click="router.push({ name: 'home' })">
+        <BaseButton :leading-icon="House" @click="router.push({ name: HOME_ROUTE_NAME })">
           Voltar ao início
         </BaseButton>
       </div>

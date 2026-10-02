@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Mail } from '@lucide/vue'
+import { ArrowRight, Clock, Mail } from '@lucide/vue'
 import { useForm } from '@tanstack/vue-form'
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 
@@ -38,8 +38,16 @@ const passwordInput = useTemplateRef<{ hide: () => void }>('passwordInput')
 const alert = ref<string | null>(null)
 const serverErrors = ref<LoginFeedback['fields']>({})
 
-// E-mail brought from the registration screen through history.state (Spec 12 §9.2)
-const prefilledEmail = readLoginPrefill(history.state)
+// E-mail and notice brought through history.state: from the registration (Spec 12 §9.2)
+// or from a password step that ended (Spec 15 §7.3)
+const prefill = readLoginPrefill(history.state)
+const prefilledEmail = prefill.email
+// Shown until the first submit
+const notice = ref<string | null>(prefill.notice)
+
+// Read once: an F5 on the login must not show it again. The Vue Router keys of the
+// state are kept
+if (prefill.notice) history.replaceState({ ...history.state, notice: undefined }, '')
 
 const form = useForm({
   defaultValues: { ...loginFormDefaults, email: prefilledEmail ?? '' },
@@ -50,6 +58,7 @@ const form = useForm({
   validators: { onChange: loginFormSchema, onSubmit: loginFormSchema },
   onSubmit: async ({ value }) => {
     if (props.isPending) return
+    notice.value = null
     alert.value = null
     serverErrors.value = {}
     passwordInput.value?.hide()
@@ -125,6 +134,8 @@ onMounted(() => {
       </template>
 
       <div class="flex flex-col gap-5">
+        <!-- Interpolated text, never v-html: it comes from history.state -->
+        <BaseAlert v-if="notice" data-part="notice" tone="neutral" :icon="Clock" live>{{ notice }}</BaseAlert>
         <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
 
         <form.Field name="email">

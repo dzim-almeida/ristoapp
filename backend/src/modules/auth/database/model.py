@@ -45,6 +45,16 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "(terms_accepted_at IS NULL) = (terms_version IS NULL)",
             name="terms_consistency",
         ),
+        # A pending temporary password always has an expiry, and the expiry
+        # goes away when the user picks a password (Spec 13 §4.1)
+        CheckConstraint(
+            "must_change_password = (temporary_password_expires_at IS NOT NULL)",
+            name="temporary_password_expiry",
+        ),
+        CheckConstraint(
+            "NOT must_change_password OR temporary_password_issued_at IS NOT NULL",
+            name="temporary_password_issued",
+        ),
     )
 
     name: Mapped[str] = mapped_column(String(150), nullable=False)
@@ -55,6 +65,21 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     terms_version: Mapped[str | None] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=true(), nullable=False
+    )
+    # Temporary password issued by an admin (team module); the user must
+    # replace it on the first access (Spec 13 §4.1)
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    temporary_password_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    # Last issue only, kept after the password change as history
+    temporary_password_issued_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    temporary_password_issued_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
 
     memberships: Mapped[list[CompanyMember]] = relationship(
@@ -95,6 +120,9 @@ class CompanyMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         # Explicit name: the convention would only use the first column
         UniqueConstraint("user_id", "company_id", name="uq_company_members_user_company"),
+        # One company per employee (ADR-001). Removing it brings back the
+        # multi-company model, still guarded by the composite constraint above
+        UniqueConstraint("user_id", name="uq_company_members_user_id"),
         CheckConstraint(f"role IN ({ROLE_VALUES})", name="role_valid"),
     )
 

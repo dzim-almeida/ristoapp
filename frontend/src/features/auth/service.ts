@@ -1,14 +1,23 @@
 import { http } from '@/shared/api/client'
 import { successEnvelope } from '@/shared/api/envelope'
 
-import { authResponseSchema } from './schemas/session.schema'
-import type { AuthResponse, LoginPayload, RegisterPayload } from './types'
+import { authResponseSchema, loginResponseSchema, sessionStepSchema } from './schemas/session.schema'
+import type {
+  AuthResponse,
+  ChangePasswordPayload,
+  LoginPayload,
+  LoginResponse,
+  RegisterPayload,
+  SessionStep,
+} from './types'
 
-// A 401 from an auth route means wrong credentials or a dead session, never an
-// expired access token: the interceptor must not try a refresh.
+// A 401 from an auth route means wrong credentials, a dead session or an expired
+// password step, never an expired access token: the interceptor must not try a refresh.
 const AUTH = { skipAuthRefresh: true } as const
 
 const authEnvelope = successEnvelope(authResponseSchema)
+const loginEnvelope = successEnvelope(loginResponseSchema)
+const sessionStepEnvelope = successEnvelope(sessionStepSchema)
 
 // `unknown` until parsed: the only way to get an AuthResponse is through the schema.
 function parseAuth(body: unknown): AuthResponse {
@@ -16,9 +25,16 @@ function parseAuth(body: unknown): AuthResponse {
 }
 
 export const authService = {
-  async login(payload: LoginPayload): Promise<AuthResponse> {
+  /** A session, or the password step of a temporary password (Spec 14 §4.1). */
+  async login(payload: LoginPayload): Promise<LoginResponse> {
     const { data } = await http.post<unknown>('/auth/login', payload, AUTH)
-    return parseAuth(data)
+    return loginEnvelope.parse(data).data
+  },
+
+  /** End of the password step. The step token goes in the body, never as a Bearer (Spec 14 §4.2). */
+  async changePassword(payload: ChangePasswordPayload): Promise<SessionStep> {
+    const { data } = await http.post<unknown>('/auth/change-password', payload, AUTH)
+    return sessionStepEnvelope.parse(data).data
   },
 
   async register(payload: RegisterPayload): Promise<AuthResponse> {

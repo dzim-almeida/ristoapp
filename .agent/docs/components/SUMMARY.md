@@ -1,30 +1,50 @@
 # Componentes — Resumo da implementação
 
-_Última atualização: 2026-09-24 (UI-01, revisão 5)_
+_Última atualização: 2026-10-01 (UI-04, Revisão 2)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
 |------|---------|------|
-| Tokens | `style.css`: cores com o hex exato do Figma, fontes (Inter, Plus Jakarta Sans, Playfair Display, auto-hospedadas), sombras e `text-caption` | UI-01 |
-| Componentes | `BaseAlert`, `BaseBadge`, `BaseButton`, `BaseCard`, `BaseCheckbox`, `BaseField`, `BaseIconTile`, `BaseInput`, `BaseLink`, `BasePasswordInput`, `BaseSectionHeader`, `BaseSpinner`, `BrandLogo` | UI-01 |
-| Storybook | `.storybook/` (fontes, tokens, router em memória, addon a11y), 55 histórias, incluindo as composições "Formulário de login" e "Seção de cadastro" | UI-01 |
-| Testes | 68 testes de componente, incluindo a guarda de elemento raiz único (`index.test.ts`) | UI-01 |
+| Tokens | `style.css`: cores com o hex exato do Figma, fontes (Inter, Plus Jakarta Sans, Playfair Display, auto-hospedadas), sombras, `text-caption` e `text-2xs` | UI-01 |
+| Tokens | `shadow-popover`, animações de menu e gaveta, área interna (`app-background`, `sidebar`, `surface-strong`, `avatar-text`, `primary-ring`, `overlay`) e destaque (`highlight`, `highlight-border`) | UI-02, UI-03 |
+| Componentes | `BaseAlert`, `BaseBadge`, `BaseButton`, `BaseCard`, `BaseCheckbox`, `BaseField`, `BaseIconTile`, `BaseInput`, `BaseLink` (com `subtle` e `xs`), `BasePasswordInput`, `BaseSectionHeader`, `BaseSpinner`, `BrandLogo` (com `mark`) | UI-01 |
+| Menu suspenso | `BaseDropdownMenu` + `Item`, `Label`, `Separator`, `RadioGroup`, `RadioItem` (Reka UI), item desabilitado focável (D2), um só destaque para teclado e mouse | UI-02 |
+| Primitivos do layout | `BaseAvatar` (+ `getInitials`), `BaseIconButton` (`hoverTone`), `BaseBreadcrumb`, `BaseTooltip` (`decorative`) + `BaseTooltipProvider`, `BaseDrawer` | UI-03 |
+| Layout principal | `shared/layout/MainLayout/`: sidebar fixa (recolhível, preferência no navegador), gaveta abaixo de 1024 px, header com breadcrumb, sino desabilitado e menu do usuário, footer, "Pular para o conteúdo" e foco no conteúdo a cada navegação | UI-03 |
+| Navegação | Contrato de `meta` (`title`, `nav`), `HOME_ROUTE_NAME`, `LOGOUT_ROUTE_NAME`, `useNavigation`, `useSidebar`, `useCurrentUser` (fornecido pelo `main.ts`) | UI-03 |
+| Logout | Rota `/sair` em `features/auth/route.ts`; a guarda não interfere numa navegação pendente para rota pública | UI-03 |
+| Ícones do navegador | `favicon.svg`, `favicon.ico` (16/32/48) e `apple-touch-icon.png` (180), ligados no `index.html` | UI-03 |
+| Lint | `eslint.config.js` mínimo e `npm run lint`: só `shared/components/` importa `reka-ui` | UI-02 |
+| Diálogos | `BaseDialog` (foco no corpo, `dismissible`, rodapé cinza, evento `close`) e `BaseConfirmDialog` (`alertdialog`, foco em "Cancelar", `loading`, não fecha no `confirm`) | UI-04 |
+| Dados | `BaseSelect` (opção `null`, opção desabilitada focável, `BaseField`), `BaseTable` (genérica, slots `cell-{key}`, carregando, vazio, linha atenuada, primeira coluna fixa), `BasePagination` (some com uma página, reticências, "Página X de Y") | UI-04 |
+| Formulário e indicadores | `BaseOptionCardGroup` + `BaseOptionCard` (rádio em cartões, tom por opção), `BaseStatCard`, `BaseCopyButton` (confirmação e falha honesta), `BaseSkeleton` | UI-04 |
+| Tons | `violet`, `amber`, `info` (`BaseBadge`, com `dot`) e `violet`, `amber` (`BaseIconTile`); tokens `secret` e `secret-text`; animações de diálogo | UI-04 |
+| Storybook | Stories de todos os componentes; layout em "Layout/MainLayout" (desktop, recolhida, tablet, celular, gaveta e menu abertos) | UI-01 a UI-03 |
+| Testes | 474 no frontend; `index.test.ts` confere o elemento raiz dos 36 componentes exportados (com as exceções justificadas) | UI-01 a UI-04 |
 
 ## Arquivos principais
-- `frontend/src/shared/assets/style.css`: tokens
+- `frontend/src/shared/assets/style.css`: tokens (e a regra que devolve o cursor `pointer` aos botões)
 - `frontend/src/shared/components/index.ts`: barril de exportação
 - `frontend/src/shared/components/Base*/`: componente, teste e história por pasta
-- `frontend/src/shared/assets/brand/logo.svg` e `logo-on-dark.svg`: logotipo vetorial
-- `frontend/.storybook/`: configuração do Storybook
+- `frontend/src/shared/components/BaseDropdownMenu/menu-styles.ts`: classes comuns dos itens do menu
+- `frontend/src/shared/layout/MainLayout/`: `MainLayout.vue`, peças `App*.vue`, `navigation.ts`, `useNavigation.ts`, `useSidebar.ts`, `useCurrentUser.ts`
+- `frontend/src/shared/assets/brand/`: `logo.svg`, `logo-on-dark.svg`, `logo-mark.svg`
+- `frontend/eslint.config.js`, `frontend/.storybook/`, `.claude/launch.json` (Storybook e frontend no navegador do app)
 
 ## Como usar / integrar
 - `import { BaseButton, BaseField, BaseInput } from '@/shared/components'`.
-- Campo de formulário: `<BaseField label error hint><BaseInput v-model ... /></BaseField>`. O `BaseField` liga rótulo, dica e erro ao campo sozinho.
-- Botão de envio: `type="submit"` explícito (o padrão é `button`) e `:loading` durante a requisição.
-- Storybook: `npm run storybook` (porta 6006).
-- Selo: `size="sm"` (padrão, 21 px) ou `size="md"` (30 px, painel escuro).
+- Tela interna: rota filha do `MainLayout` com `meta: { title, nav: { icon, order } }` (só as de primeiro nível têm `nav`). A sidebar, o breadcrumb e o título vêm do `meta` (NAV-01 cria as rotas).
+- O `MainLayout` precisa de `CURRENT_USER` fornecido (o `main.ts` já fornece); fora dele, os componentes com dica precisam de um `BaseTooltipProvider` acima.
+- Menu: `<BaseDropdownMenu>` com o gatilho no slot `trigger` (um único elemento focável). Testes abrem pelo teclado, com `attachTo: document.body`.
+- `reka-ui` só dentro de `shared/components/` (`npm run lint`).
+- Botão só de ícone: `BaseIconButton` com `label` (nome e dica); desabilitado continua focável.
+- `BasePagination` e `BaseDialog` usam `BaseIconButton`: precisam de um `BaseTooltipProvider` acima (o `MainLayout` já tem).
+- Tabela: `<BaseTable :columns :rows :row-key>` com `#cell-<key>="{ row }"`; a ordem e os filtros são da tela.
 
 ## Pendências conhecidas
-- Validar com o design as divergências D1–D13 da UI-01 §9 (placeholder D5 e borda do checkbox D6 em meio-termo de contraste).
-- Estados de hover/foco nas histórias dependem de interação: o addon `pseudo-states` não está instalado.
-- Texto do quadro "Ambiente Multi-tenant Dedicado" em revisão (UI-01 §10.12, Spec 11 §10).
+- As stories e os testes do `MainLayout` usam rotas fictícias; as rotas reais estão em "Layout/AppShell" e em `src/router.test.ts` (NAV-01).
+- Roteiro manual da Etapa 5 do plano: favicon em abas claras e escuras e no iPad real, leitor de tela, movimento reduzido ativado no sistema.
+- Versão do símbolo e do logotipo para fundo escuro (junto com o tema escuro).
+- Cargo do usuário: `toCurrentUser` devolve `role: null` até o módulo de cargos (`TODO(cargos)`).
+- Validar com o design as divergências D1–D13 da UI-01 §9 (placeholder D5 e borda do checkbox D6).
+- UI-04: validar pelas stories os estados não desenhados (paginação, select aberto, carregamento, vazio) e as divergências da Revisão 1 (selo `brand` e "ATIVO" mantidos por contraste).

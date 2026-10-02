@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { toApiError, type ApiError } from '@/shared/api/errors'
+import { HOME_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
 import type { LoginFormValues } from '../schemas/login.schema'
 import { parseRedirect } from '../schemas/redirect.schema'
@@ -33,6 +34,7 @@ function toFeedback(error: ApiError): LoginFeedback {
       return { alert: error.message, fields: {}, focus: 'password', clearPassword: true }
     case 'ACCOUNT_DISABLED':
     case 'NO_ACTIVE_COMPANY':
+    case 'TEMPORARY_PASSWORD_EXPIRED':
       // Do not leave a rejected password in the field (shared computers)
       return { alert: error.message, fields: {}, focus: null, clearPassword: true }
     case 'VALIDATION_ERROR':
@@ -62,10 +64,22 @@ export function useLogin() {
 
   async function submit(values: LoginFormValues): Promise<LoginFeedback | null> {
     try {
-      const response = await mutation.mutateAsync(toPayload(values))
+      const payload = toPayload(values)
+      const response = await mutation.mutateAsync(payload)
+
+      // Temporary password pending (Spec 14): no session yet, only the step
+      if (response.next_step === 'change_password') {
+        auth.startPasswordChallenge(response, payload.email)
+        // The validated redirect goes along and is used at the end of the step
+        const redirect = parseRedirect(route.query.redirect)
+        await router.replace({ name: 'change-password', query: redirect ? { redirect } : {} })
+        return null
+      }
+
       auth.setSession(response)
       // replace: "Back" must not return to the login screen after signing in
-      await router.replace(parseRedirect(route.query.redirect) ?? { name: 'home' })
+      // Without a way back, the dashboard (NAV-01 §10.6)
+      await router.replace(parseRedirect(route.query.redirect) ?? { name: HOME_ROUTE_NAME })
       return null
     } catch (error) {
       return toFeedback(toApiError(error))

@@ -8,13 +8,15 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 
 ## 1. O projeto em 30 segundos
 
-**RistoApp** é um SaaS **multi-tenant** de gestão de estoque e CMV (custo da mercadoria vendida) para restaurantes. Cada restaurante é uma `company`. Um usuário pode pertencer a várias empresas, com um papel em cada uma (`admin`, `stockist`, `cook`). **Nenhum dado de negócio pode vazar entre empresas.**
+**RistoApp** é um SaaS **multi-tenant** de gestão de estoque e CMV (custo da mercadoria vendida) para restaurantes. Cada restaurante é uma `company`. Cada usuário pertence a **uma única empresa**, com um papel (`admin`, `stockist`, `cook`): o admin cadastra os funcionários com senha provisória, e contas multiempresa foram adiadas ([ADR-001](./docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)). **Nenhum dado de negócio pode vazar entre empresas.**
 
 | Módulo | Situação | Docs | Specs |
 |--------|----------|------|-------|
-| `core` (infra do backend) | Em implementação | `@/docs/core/` | `@/specs/core/` |
-| `auth` | Em implementação | `@/docs/auth/` | `@/specs/auth/` |
-| `components` (UI base) | Implementado (UI-01) | `@/docs/components/` | `@/specs/components/` |
+| `core` (infra do backend) | Implementado (CORE-01; logging por módulo) | `@/docs/core/` | `@/specs/core/` |
+| `auth` | Implementado (Specs 01–15) | `@/docs/auth/` | `@/specs/auth/` |
+| `components` (UI base e layout) | Implementado (UI-01 a UI-04) | `@/docs/components/` | `@/specs/components/` |
+| `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
+| `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
 | `inventory` | Planejado | — | — |
 
 ### Stack
@@ -75,7 +77,7 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 | `doc` | `@/skills/doc/SKILL.md` | **Início e fim de toda tarefa** de implementação |
 | `tdd` | `@/skills/tdd/SKILL.md` | Qualquer código novo ou alteração de comportamento (backend ou frontend) |
 | `migration` | `@/skills/migration/SKILL.md` | Criar ou alterar models SQLAlchemy, gerar ou aplicar migrações Alembic |
-| `design` | `@/skills/design/SKILL.md` | Implementar ou ajustar telas e componentes visuais a partir de `@/docs/{module}/figma/` |
+| `design` | `@/skills/design/SKILL.md` | Implementar ou ajustar telas e componentes visuais a partir do Figma (frame lido pelo Figma MCP; SVGs de `@/docs/{module}/figma/` como snapshot e plano B) |
 | `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec e quando o usuário pedir revisão |
 
 ---
@@ -153,7 +155,7 @@ O `.claude/settings.json` bloqueia de fato os comandos proibidos. A lista abaixo
 ## 7. Convenções globais
 
 - **Idioma:** documentação e specs em **PT-BR**. **Código 100% em inglês**: identificadores, comentários, docstrings, mensagens de log, mensagens de exceção e de validação (ex.: erros do `Settings`), nomes de testes e mensagens de commit. **Só o texto exibido ao usuário final fica em PT-BR** (telas, mensagens de erro da API mostradas na interface), como está na spec e no Figma. Se um exemplo de código da spec trouxer texto que não é para o usuário final em PT-BR, traduza para inglês e registre como revisão da spec.
-- **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`.
+- **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`. Fluxo: **feature → `develop` → `main`**. Branches saem da `develop`, e os PRs de trabalho têm base `develop` (`gh pr create --base develop`). A `main` só recebe a `develop`, num PR próprio.
 - **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar. Precisar criar ou alterar um arquivo que não está em "Arquivos afetados" da spec é **divergência**: pare e pergunte **antes** de editar (skill `doc` §5).
 - **Testes:** nenhuma spec é concluída com teste falhando ou sem os casos de teste listados nela.
 - **Arquivos provisórios:** arquivos como `features/auth/Component.vue`, `composable.ts`, `View.vue`, `schemas.ts` e `shared/api.ts` são **marcadores** da estrutura inicial. As specs dizem quando substituí-los. Não os use como exemplo de padrão.

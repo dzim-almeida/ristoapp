@@ -5,7 +5,9 @@ import { z } from 'zod'
 import { isValidCnpj, normalizeCnpj } from '@/shared/utils/cnpj'
 import { isValidPhone, normalizePhone } from '@/shared/utils/phone'
 
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../constants'
+import { newPasswordSchema } from './password.schema'
+
+export { PASSWORD_MAX, PASSWORD_MIN } from './password.schema'
 
 // abort on the "required" checks: an empty field shows only "Informe...",
 // not the format error as well
@@ -26,11 +28,7 @@ export const registerFormSchema = z.object({
     .string()
     .min(1, { message: 'Informe o telefone do responsável.', abort: true })
     .refine((v) => isValidPhone(normalizePhone(v)), 'Telefone inválido. Informe DDD e número.'),
-  password: z
-    .string()
-    .min(PASSWORD_MIN_LENGTH, `A senha precisa ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`)
-    .max(PASSWORD_MAX_LENGTH, `A senha pode ter no máximo ${PASSWORD_MAX_LENGTH} caracteres.`)
-    .refine((v) => v.trim().length > 0, 'A senha não pode ser composta só de espaços.'),
+  password: newPasswordSchema,
   tradeName: z
     .string()
     .trim()

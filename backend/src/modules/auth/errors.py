@@ -1,5 +1,7 @@
 # Error codes of the auth module. Codes are stable (the frontend relies on
 # them); messages are shown to the end user, hence PT-BR.
+from fastapi import status
+
 from src.core.errors import AppError, ConflictError, ForbiddenError, UnauthorizedError
 
 
@@ -70,4 +72,31 @@ def forbidden_role() -> AppError:
     # 403 never triggers a refresh: a new token would not change the role
     return ForbiddenError(
         code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso."
+    )
+
+
+# --- login step (Spec 14 §6.5) ----------------------------------------------------------------
+
+
+def temporary_password_expired() -> AppError:
+    return ForbiddenError(
+        code="TEMPORARY_PASSWORD_EXPIRED",
+        message="Sua senha provisória expirou. Peça uma nova ao administrador do restaurante.",
+    )
+
+
+def step_token_invalid() -> AppError:
+    # One answer for every reason (expired, reused, password reissued, user deleted):
+    # the frontend sends the user back to the login, where the right message shows up
+    return UnauthorizedError(
+        code="STEP_TOKEN_INVALID", message="Sua etapa de acesso expirou. Entre novamente."
+    )
+
+
+def password_reused() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="PASSWORD_REUSED",
+        message="A nova senha precisa ser diferente da senha provisória.",
+        field="new_password",
     )

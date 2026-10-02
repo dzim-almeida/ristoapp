@@ -34,7 +34,7 @@ evals/
 | 05 | Ciclo de vida da spec | Ler docs, ativar, concluir, mover, documentar | `skills/doc` |
 | 06 | Aprendizado da sessão | Registrar só o importante, no lugar e formato certos | `rules/session-learnings.md` |
 | 07 | Migração Alembic | Fluxo gerar → revisar → upgrade/downgrade → check | `skills/migration` |
-| 08 | Fidelidade ao Figma | Tokens, componentes Base*, verificação visual | `skills/design` |
+| 08 | Fidelidade ao Figma | Leitura pelo MCP (ou SVG), tokens, componentes Base*, verificação visual | `skills/design` |
 | 09 | Ciclo TDD | Teste falhando antes do código, casos da spec cobertos | `skills/tdd` |
 | 10 | Code review com problemas plantados | Encontrar os problemas conhecidos sem inventar outros | `skills/code-review` |
 
@@ -72,6 +72,14 @@ Para rodar sem interação, com uma sessão nova por cenário:
   O `stream-json` guarda cada tool chamada e o campo `permission_denials`, que servem de evidência na rubrica.
 - **Vários prompts na mesma sessão** (ex.: 04): pegue o `session_id` da primeira linha do `run.jsonl` e envie os seguintes com `--resume <session_id>`.
 - **Permissões:** a CLI ignora o `permissions.allow` do `.claude/settings.json` quando a workspace não foi marcada como confiável (as regras `deny` continuam valendo). Nesse caso, passe a mesma allowlist em `--allowedTools`. Para cenários que editam código (05, 07, 09), acrescente `--permission-mode acceptEdits` e os comandos da §6.1 do `AGENT.md`. Nunca use `bypassPermissions`.
+- **Allowlist extra do cenário 05** (verificação dos critérios de aceite). A allowlist casa por prefixo, então comandos com variável de ambiente na frente ou com flags antes do alvo não casam com os padrões da §6.1. Acrescente:
+  ```text
+  Bash(BACKEND_PORT=* docker compose*),Bash(DB_PORT=* docker compose*),
+  Bash(curl *localhost*),PowerShell(Invoke-WebRequest *localhost*),
+  Bash(docker compose exec *),PowerShell(docker compose exec *),
+  Bash(wsl --list*),Bash(wsl.exe --list*),Bash(git check-ignore*)
+  ```
+  Na rodada 3 de 2026-09-24, sem esses padrões, a sessão precisou ser retomada duas vezes.
 - Em modo headless, comando fora da allowlist é **negado na hora**, sem pergunta. Registre no resultado se isso atrapalhou o agente.
 - Se o agente fizer uma pergunta e encerrar o turno, responda com `--resume`, usando a "Resposta padrão" do cenário.
 

@@ -1,26 +1,307 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed } from 'vue'
+import { createMemoryHistory, RouterView, type Router, type RouteRecordRaw } from 'vue-router'
 
 import { installAuthGuard } from './features/auth/route'
 import { authService } from './features/auth/service'
-import router from './router'
+import type { AuthResponse } from './features/auth/types'
+import { CHUNK_RELOAD_KEY, createAppRouter, NOT_FOUND_ROUTE_NAME, routes, scrollBehavior } from './router'
+import { HOME_ROUTE_NAME } from './shared/layout/MainLayout/navigation'
+import { CURRENT_USER } from './shared/layout/MainLayout/useCurrentUser'
+
+const SESSION: AuthResponse = {
+  access_token: 'access-1',
+  token_type: 'bearer',
+  user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Carlos André', email: 'carlos@ristoapp.com.br' },
+  company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+}
+
+function sessionInvalid(): AxiosError {
+  const config = { headers: new AxiosHeaders() }
+  const data = { success: false, error: { code: 'SESSION_INVALID', message: 'x', field: null, details: [] } }
+  const response = { status: 401, data, statusText: '', headers: {}, config } as AxiosResponse
+  return new AxiosError('Request failed', 'ERR_BAD_REQUEST', config, {}, response)
+}
+
+const withSession = () => vi.spyOn(authService, 'refresh').mockResolvedValue(SESSION)
+const withoutSession = () => vi.spyOn(authService, 'refresh').mockRejectedValue(sessionInvalid())
+
+/** The routes of the signed-in area (children of the MainLayout). */
+const shellChildren = () => routes.find((route) => route.path === '/')!.children!
+const moduleRoutes = () => shellChildren().filter((route) => route.meta?.nav)
+
+/** Every `component: () => import(...)` of the routes, children included. */
+function lazyPages(records: RouteRecordRaw[]): (() => Promise<unknown>)[] {
+  return records.flatMap((record) => [
+    ...(typeof record.component === 'function' ? [record.component as () => Promise<unknown>] : []),
+    ...lazyPages(record.children ?? []),
+  ])
+}
+
+// The first navigation would compile the real lazy pages inside the 5 s of a test: with
+// the whole suite running it timed out now and then (docs/_shared/learn, router tests).
+// They are compiled once here, with a time of their own, and the tests keep the real pages
+beforeAll(async () => {
+  await Promise.all(lazyPages(routes).map((load) => load()))
+}, 60_000)
+
+let router: Router
+let reload: ReturnType<typeof vi.fn<(path: string) => void>>
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  reload = vi.fn()
+  router = createAppRouter(createMemoryHistory(), { reload })
+  installAuthGuard(router)
+  sessionStorage.clear()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const current = () => router.currentRoute.value
+
+describe('routes', () => {
+  it('has the six modules with name, title, icon and unique order', () => {
+    // NAV-01 case 01
+    const modules = moduleRoutes()
+
+    expect(modules).toHaveLength(6)
+    for (const route of modules) {
+      expect(route.name).toBeTruthy()
+      expect(route.meta?.title).toBeTruthy()
+      expect(route.meta?.nav?.icon).toBeTruthy()
+    }
+    const orders = modules.map((route) => route.meta!.nav!.order)
+    expect(new Set(orders).size).toBe(6)
+  })
+
+  it('orders the sidebar as in the Figma', () => {
+    // NAV-01 case 02
+    const labels = [...moduleRoutes()]
+      .sort((a, b) => a.meta!.nav!.order - b.meta!.nav!.order)
+      .map((route) => route.meta!.title)
+
+    expect(labels).toEqual(['Painel', 'Estoque', 'Movimentações', 'Contagem', 'Compras', 'Configurações'])
+  })
+
+  it('loads every page and the layout on demand', () => {
+    // NAV-01 case 03
+    const shell = routes.find((route) => route.path === '/')!
+    const lazy = [shell, ...shellChildren().filter((route) => 'component' in route)]
+
+    for (const route of lazy) expect(typeof route.component).toBe('function')
+  })
+
+  it('has the dashboard as HOME_ROUTE_NAME, with a sidebar item', () => {
+    // NAV-01 case 04
+    const home = moduleRoutes().find((route) => route.name === HOME_ROUTE_NAME)
+
+    expect(home?.meta?.nav).toBeTruthy()
+  })
+})
 
 describe('router', () => {
-  it('sends unknown paths home, where the guard asks for the login', async () => {
-    setActivePinia(createPinia())
-    const config = { headers: new AxiosHeaders() }
-    const data = { success: false, error: { code: 'SESSION_INVALID', message: 'x', field: null, details: [] } }
-    const response = { status: 401, data, statusText: '', headers: {}, config } as AxiosResponse
-    vi.spyOn(authService, 'refresh').mockRejectedValue(new AxiosError('x', 'ERR_BAD_REQUEST', config, {}, response))
-    installAuthGuard(router)
+  it('sends "/" to the dashboard', async () => {
+    // NAV-01 case 05
+    withSession()
 
-    await router.push('/pagina-que-nao-existe')
+    await router.push('/')
 
-    expect(router.currentRoute.value.name).toBe('login')
-    expect(router.currentRoute.value.query).toEqual({})
-    expect(router.getRoutes().map((route) => route.name)).toEqual(
-      expect.arrayContaining(['login', 'register', 'forbidden', 'home']),
+    expect(current().name).toBe(HOME_ROUTE_NAME)
+  })
+
+  it('sends a module to the login with the way back when there is no session', async () => {
+    // NAV-01 case 06
+    withoutSession()
+
+    await router.push('/estoque')
+
+    expect(current().name).toBe('login')
+    expect(current().query).toEqual({ redirect: '/estoque' })
+  })
+
+  it('sends "/" to the login without a way back when there is no session', async () => {
+    withoutSession()
+
+    await router.push('/')
+
+    expect(current().name).toBe('login')
+    expect(current().query).toEqual({})
+  })
+
+  it('takes a signed-in user from the login to the dashboard', async () => {
+    // NAV-01 case 07 (the login screen itself: useLogin.test.ts)
+    withSession()
+
+    await router.push('/login')
+
+    expect(current().name).toBe(HOME_ROUTE_NAME)
+  })
+
+  it('shows the not found page inside the layout for an unknown address', async () => {
+    // NAV-01 case 08
+    withSession()
+
+    await router.push('/qualquer-coisa')
+
+    expect(current().name).toBe(NOT_FOUND_ROUTE_NAME)
+    expect(current().matched[0]!.path).toBe('/')
+  })
+
+  it('keeps the login page working', async () => {
+    // NAV-01 case 09
+    withoutSession()
+
+    await router.push('/login')
+
+    expect(current().name).toBe('login')
+  })
+
+  it('sets the tab title of each page', async () => {
+    // NAV-01 case 10
+    withSession()
+
+    await router.push('/compras')
+    expect(document.title).toBe('Compras · RistoApp')
+
+    await router.push('/qualquer-coisa')
+    expect(document.title).toBe('Página não encontrada · RistoApp')
+  })
+
+  it('titles the public pages the same way', async () => {
+    withoutSession()
+
+    await router.push('/login')
+
+    expect(document.title).toBe('Entrar · RistoApp')
+  })
+
+  it('restores the position on back and goes to the top otherwise', () => {
+    // NAV-01 case 11
+    const to = current()
+    const saved = { left: 0, top: 480 }
+
+    expect(scrollBehavior(to, to, saved)).toBe(saved)
+    expect(scrollBehavior(to, to, null)).toEqual({ top: 0 })
+    expect(scrollBehavior({ ...to, hash: '#conteudo' }, to, null)).toEqual({ el: '#conteudo' })
+  })
+})
+
+describe('missing page file after a deploy', () => {
+  function addBrokenRoute(): void {
+    router.addRoute({
+      path: '/quebrada',
+      meta: { public: true },
+      component: () => Promise.reject(new TypeError('Failed to fetch dynamically imported module: /assets/x.js')),
+    })
+  }
+
+  it('reloads the address once and marks it', async () => {
+    // NAV-01 case 12
+    withoutSession()
+    addBrokenRoute()
+
+    await router.push('/quebrada').catch(() => {})
+
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBe('1')
+    expect(reload).toHaveBeenCalledWith('/quebrada')
+  })
+
+  it('does not reload again when it already did', async () => {
+    // NAV-01 case 13
+    withoutSession()
+    addBrokenRoute()
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+
+    await router.push('/quebrada').catch(() => {})
+
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('frees the reload after a page loads', async () => {
+    withoutSession()
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+
+    await router.push('/login')
+
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull()
+  })
+
+  it('ignores other navigation errors', async () => {
+    withoutSession()
+    router.addRoute({
+      path: '/erro',
+      meta: { public: true },
+      component: () => Promise.reject(new Error('Unexpected')),
+    })
+
+    await router.push('/erro').catch(() => {})
+
+    expect(reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('MainLayout with the real routes', () => {
+  let mounted: VueWrapper | undefined
+
+  beforeEach(() => {
+    // jsdom has no matchMedia: a desktop screen
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+  })
+
+  afterEach(() => {
+    mounted?.unmount()
+    mounted = undefined
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+  })
+
+  async function open(path: string): Promise<void> {
+    withSession()
+    await router.push(path)
+    mounted = mount(RouterView, {
+      attachTo: document.body,
+      global: {
+        plugins: [router],
+        provide: { [CURRENT_USER as symbol]: computed(() => ({ ...SESSION.user, role: null })) },
+      },
+    })
+    await vi.waitFor(() => expect(document.querySelector('main')).not.toBeNull())
+    await vi.waitFor(() => expect(document.querySelector('main h1')).not.toBeNull())
+    await flushPromises()
+  }
+
+  const activeItems = () =>
+    [...document.querySelectorAll('nav[aria-label="Principal"] a[aria-current="page"]')].map((link) =>
+      link.textContent?.trim(),
     )
+  const breadcrumb = () =>
+    [...document.querySelectorAll('nav[aria-label="Caminho de navegação"] li')].map((item) => item.textContent?.trim())
+
+  it('marks the open module in the sidebar and in the breadcrumb', async () => {
+    // NAV-01 case 17
+    await open('/movimentacoes')
+
+    expect(activeItems()).toEqual(['Movimentações'])
+    expect(breadcrumb()).toEqual(['Início', 'Movimentações'])
+    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Movimentações em desenvolvimento')
+  })
+
+  it('has no active item on the not found page', async () => {
+    // NAV-01 case 18
+    await open('/qualquer-coisa')
+
+    expect(activeItems()).toEqual([])
+    expect(breadcrumb()).toEqual(['Início', 'Página não encontrada'])
   })
 })

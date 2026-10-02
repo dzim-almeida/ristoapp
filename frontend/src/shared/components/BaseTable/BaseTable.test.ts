@@ -1,0 +1,120 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
+
+import BaseTable from './BaseTable.vue'
+import type { TableColumn } from './types'
+
+interface Person {
+  id: string
+  name: string
+  role: string
+  active: boolean
+}
+
+const COLUMNS: TableColumn[] = [
+  { key: 'name', label: 'Colaborador' },
+  { key: 'role', label: 'Cargo' },
+  { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
+]
+
+const ROWS: Person[] = [
+  { id: 'a', name: 'Beatriz Lima', role: 'Administrador', active: true },
+  { id: 'b', name: 'Gabriel Toledo', role: 'Estoquista', active: false },
+]
+
+function mountTable(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
+  return mount(BaseTable, {
+    props: { columns: COLUMNS, rows: ROWS, rowKey: (row: Person) => row.id, ...props },
+    slots,
+  } as never)
+}
+
+describe('BaseTable', () => {
+  it('renders the column headers and one row per item', () => {
+    // case 28
+    const wrapper = mountTable()
+
+    const headers = wrapper.findAll('th')
+    expect(headers.map((th) => th.attributes('scope'))).toEqual(['col', 'col', 'col'])
+    expect(headers[0]!.text()).toBe('Colaborador')
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.attributes('data-key')).toBe('a')
+    expect(rows[1]!.find('td').text()).toBe('Gabriel Toledo')
+  })
+
+  it('renders a cell slot with its row', () => {
+    // case 29
+    const wrapper = mountTable({}, { 'cell-name': ({ row }: { row: Person }) => h('strong', row.name.toUpperCase()) })
+
+    expect(wrapper.find('tbody tr td strong').text()).toBe('BEATRIZ LIMA')
+  })
+
+  it('keeps a hidden header for screen readers', () => {
+    // case 30
+    const wrapper = mountTable()
+
+    const actions = wrapper.findAll('th')[2]!
+    expect(actions.find('.sr-only').text()).toBe('Ações')
+  })
+
+  it('shows skeleton rows and aria-busy while loading', () => {
+    // case 31
+    const wrapper = mountTable({ rows: [], loading: true, skeletonRows: 3 })
+
+    expect(wrapper.find('table').attributes('aria-busy')).toBe('true')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+    expect(wrapper.find('tbody .animate-pulse').exists()).toBe(true)
+  })
+
+  it('keeps the rows, dimmed and busy, while a new page loads', () => {
+    const wrapper = mountTable({ loading: true })
+
+    expect(wrapper.find('table').attributes('aria-busy')).toBe('true')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+    expect(wrapper.find('tbody').classes()).toContain('opacity-60')
+  })
+
+  it('renders the empty slot without rows', () => {
+    // case 32
+    const wrapper = mountTable({ rows: [] }, { empty: () => h('p', 'Nenhum colaborador encontrado') })
+
+    expect(wrapper.find('tbody').text()).toBe('Nenhum colaborador encontrado')
+    expect(wrapper.find('tbody td').attributes('colspan')).toBe('3')
+  })
+
+  it('mutes only the rows marked by rowMuted', () => {
+    // case 33
+    const wrapper = mountTable({ rowMuted: (row: Person) => !row.active })
+
+    const [first, second] = wrapper.findAll('tbody tr')
+    expect(first!.classes()).not.toContain('text-text-muted')
+    expect(second!.classes()).toContain('text-text-muted')
+  })
+
+  it('names the table with a caption', () => {
+    // case 34
+    const wrapper = mountTable({ caption: 'Membros da equipe' })
+
+    expect(wrapper.find('caption').text()).toBe('Membros da equipe')
+  })
+
+  it('keeps the first column fixed while scrolling sideways', () => {
+    const wrapper = mountTable()
+
+    expect(wrapper.find('th').classes()).toContain('sticky')
+    expect(wrapper.find('tbody td').classes()).toContain('sticky')
+  })
+
+  it('tightens the cells while the table is narrower than 1024 px (UI-04 revision 2)', () => {
+    // The width is the one of the table, not of the window: the sidebar takes 256 px
+    const wrapper = mountTable()
+
+    expect(wrapper.classes()).toContain('@container')
+    for (const cell of [...wrapper.findAll('th'), ...wrapper.findAll('td')]) {
+      expect(cell.classes()).toEqual(expect.arrayContaining(['px-4', '@5xl:px-6']))
+      expect(cell.classes()).not.toContain('px-6')
+    }
+  })
+})

@@ -7,17 +7,57 @@ import * as components from './index'
 
 // Props each component needs to render; the rest renders with defaults
 const requiredProps: Record<string, Record<string, unknown>> = {
+  BaseBreadcrumb: { items: [{ label: 'Início' }] },
+  BaseEmptyState: { title: 'Nada por aqui' },
   BaseField: { label: 'Campo' },
   BaseIconTile: { icon: Star },
   BaseLink: { href: '/termos' },
   BaseSectionHeader: { title: 'Seção' },
+  BaseSelect: { options: [{ value: null, label: 'Todos' }], label: 'Filtro' },
+  BaseStatCard: { label: 'Total', value: 8, icon: Star },
+  BaseCopyButton: { value: 'K7QM-9XRT-4HWZ' },
+  BaseTable: { columns: [{ key: 'name', label: 'Nome' }], rows: [], rowKey: () => 'x' },
 }
 
-const names = Object.keys(components) as (keyof typeof components)[]
+// Components without a root element of their own, with the reason
+const noRootElement: Record<string, string> = {
+  // reka-ui renders only the trigger from the slot and the teleported content:
+  // positioning classes go on the trigger itself (UI-02 §10.1)
+  BaseDropdownMenu: 'renders the trigger slot and teleported content',
+  // The tooltip is teleported; the provider only gives context (UI-03 §10.4)
+  BaseTooltip: 'renders its trigger slot and teleported content',
+  BaseTooltipProvider: 'renders only its slot',
+  // Wraps the <button> in a BaseTooltip; classes reach the button through $attrs
+  // (checked in BaseIconButton.test.ts)
+  BaseIconButton: 'root is the tooltip around the button',
+  // The panel and the overlay are teleported (UI-03 §10.5)
+  BaseDrawer: 'renders only teleported content',
+  // Panel and overlay teleported to the body, like the drawer (UI-04 §8)
+  BaseDialog: 'renders only teleported content',
+  BaseConfirmDialog: 'renders only teleported content',
+  // Its BaseIconButtons need a BaseTooltipProvider above (the layout has one); the
+  // single root is checked in BasePagination.test.ts
+  BasePagination: 'needs a BaseTooltipProvider above',
+}
+
+// Parts that only render inside their group (they inject its context): the menu
+// items (BaseDropdownMenu.test.ts) and the option card (BaseOptionCardGroup.test.ts)
+const menuParts = [
+  'BaseOptionCard',
+  'BaseDropdownMenuItem',
+  'BaseDropdownMenuLabel',
+  'BaseDropdownMenuRadioGroup',
+  'BaseDropdownMenuRadioItem',
+  'BaseDropdownMenuSeparator',
+]
+
+const allNames = Object.keys(components) as (keyof typeof components)[]
+const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 13 base components', () => {
-    expect(names).toHaveLength(13)
+  it('exports the 36 base components', () => {
+    // case 38 of UI-04: 26 + 10 new ones
+    expect(allNames).toHaveLength(36)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

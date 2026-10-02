@@ -2,7 +2,7 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-24) — revisão 3                        |
+| Status       | Concluída (2026-09-24) — revisão 5                        |
 | Camada       | Backend (FastAPI)                                         |
 | Dependências | Specs 01 a 05                                             |
 | Bloqueia     | Specs 07, 09, 12                                          |
@@ -14,7 +14,11 @@
 
 
 > **Revisão 3 (2026-09-24) — implementação:** consequências da Revisão 2: o service recebe o token cru e o `client_ip` (o router lê `X-Forwarded-For` ou o IP da conexão) e devolve `IssuedSession`; o router captura o `AppError`, monta a resposta de erro com `app_error_handler` e apaga o cookie em `SESSION_INVALID`. Os `Cache-Control` manuais da §6.8 não foram escritos: o middleware antecipado na Spec 04 já cobre `/api/v1/auth/*`. O caso 16 usa sessões reais (com commit) no banco de testes, porque a conexão única com rollback não permite exercitar o `FOR UPDATE` entre duas requisições; os registros criados são removidos ao final.
+
+> **Revisão 4 (2026-10-01) — acesso encerrado não é corrida nem roubo ([Team 03](../../team/completed/SPEC-03-MEMBER-LIFECYCLE-TEAM.md), decisão do usuário):** quando o token apresentado já está revogado, o refresh confere antes o contexto da sessão (`get_session_context`). Se o usuário, o vínculo ou a empresa não estão mais ativos, responde `401 SESSION_INVALID` direto, sem `REFRESH_RACE` e sem o tratamento de reuso. Motivo: a desativação de um membro (Team 03) revoga as sessões dele de propósito.
 ---
+
+> **Revisão 5 (2026-10-01) — nova senha provisória encerra a sessão ([Team 05](../../team/completed/SPEC-05-FRONT-ADD-MEMBER-TEAM.md), verificação ponta a ponta; decisão do usuário):** depois de `POST /team/members/{id}/temporary-password`, o refresh do funcionário respondia `409 REFRESH_RACE` por 30 s e, depois, `401` com o alarme `refresh_token_reuse_detected`, falso: o vínculo continuava ativo, e a Revisão 4 não se aplicava. O `get_session_context` passa a exigir `users.must_change_password = false`: quem espera trocar a senha provisória não tem sessão (o login só dá a etapa de troca, Spec 14). Efeito nos dois caminhos do refresh: token revogado → `401 SESSION_INVALID` sem alarme; token ainda válido → revogado e `401`. Testes em `test_refresh.py`.
 
 ## 1. Objetivo
 

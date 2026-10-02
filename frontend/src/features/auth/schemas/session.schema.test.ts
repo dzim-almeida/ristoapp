@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { authResponseSchema } from './session.schema'
+import { authResponseSchema, loginResponseSchema } from './session.schema'
 
 const validResponse = {
   access_token: 'eyJhbGciOiJIUzI1NiJ9.payload.signature',
   token_type: 'bearer',
   user: {
     id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
-    name: 'Carlos Almeida',
+    name: 'Helena Martins',
     email: 'operador@ristoapp.com',
   },
   company: {
@@ -47,5 +47,29 @@ describe('authResponseSchema', () => {
     ['wrong token type', { token_type: 'mac' }],
   ])('rejects %s', (_name, override) => {
     expect(authResponseSchema.safeParse({ ...validResponse, ...override }).success).toBe(false)
+  })
+})
+
+describe('loginResponseSchema (Spec 15)', () => {
+  it('accepts the session step', () => {
+    // case 01
+    const parsed = loginResponseSchema.parse({ next_step: 'session', ...validResponse })
+
+    expect(parsed.next_step).toBe('session')
+  })
+
+  it('accepts the change_password step', () => {
+    // case 02
+    const parsed = loginResponseSchema.parse({ next_step: 'change_password', challenge_token: 'tok', expires_in: 600 })
+
+    expect(parsed).toEqual({ next_step: 'change_password', challenge_token: 'tok', expires_in: 600 })
+  })
+
+  it.each([
+    ['without challenge_token (case 03)', { next_step: 'change_password', expires_in: 600 }],
+    ['with a day of validity (case 04)', { next_step: 'change_password', challenge_token: 'tok', expires_in: 86400 }],
+    ['in the old format, without next_step (case 05)', validResponse],
+  ])('refuses a response %s', (_, body) => {
+    expect(loginResponseSchema.safeParse(body).success).toBe(false)
   })
 })

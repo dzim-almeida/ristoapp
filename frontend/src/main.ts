@@ -1,13 +1,15 @@
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
-import { createApp } from 'vue'
+import { computed, createApp } from 'vue'
+import { createWebHistory } from 'vue-router'
 
 import App from './App.vue'
 import { installAuthGuard } from './features/auth/route'
 import { useAuthStore } from './features/auth/store'
-import router from './router'
+import { createAppRouter } from './router'
 import { queryClient } from './shared/api/query-client'
 import { configureSession } from './shared/api/session'
+import { CURRENT_USER, toCurrentUser } from './shared/layout/MainLayout/useCurrentUser'
 // Self-hosted fonts (no request to Google Fonts)
 import '@fontsource-variable/inter'
 import '@fontsource-variable/plus-jakarta-sans'
@@ -15,6 +17,7 @@ import '@fontsource-variable/playfair-display'
 import './shared/assets/style.css'
 
 const app = createApp(App)
+const router = createAppRouter(createWebHistory(import.meta.env.BASE_URL))
 const pinia = createPinia()
 
 app.use(pinia)
@@ -30,6 +33,12 @@ configureSession({
   // Only clears: the guard's watch sends the user to the login (Spec 12 §9.1)
   onSessionExpired: () => auth.clearSession(),
 })
+
+// The layout shows the signed-in user without reading the auth store (UI-03 revision 3)
+app.provide(
+  CURRENT_USER,
+  computed(() => (auth.user ? toCurrentUser(auth.user, auth.role) : null)),
+)
 
 // Needs the active Pinia, and must exist before app.use(router) starts the first navigation
 installAuthGuard(router)

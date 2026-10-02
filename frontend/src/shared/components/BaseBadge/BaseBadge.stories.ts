@@ -7,7 +7,7 @@ const meta = {
   title: 'Base/BaseBadge',
   component: BaseBadge,
   argTypes: {
-    tone: { control: 'inline-radio', options: ['neutral', 'brand', 'success', 'danger', 'inverse'] },
+    tone: { control: 'inline-radio', options: ['neutral', 'brand', 'success', 'danger', 'inverse', 'violet', 'amber', 'info'] },
     shape: { control: 'inline-radio', options: ['rounded', 'pill'] },
     size: { control: 'inline-radio', options: ['sm', 'md'] },
   },
@@ -42,3 +42,10 @@ export const InverseOnDark = withText(
   { tone: 'inverse', uppercase: true, icon: Star, size: 'md' },
   true,
 )
+
+// UI-04: role and status tones of the team screens, with and without the dot
+export const Violet = withText('Tipo B', { tone: 'violet', size: 'md' })
+export const Amber = withText('Tipo C', { tone: 'amber', size: 'md' })
+export const Info = withText('Aguardando primeiro acesso', { tone: 'info', shape: 'pill', uppercase: true, dot: true })
+export const SuccessDot = withText('Ativo', { tone: 'success', shape: 'pill', uppercase: true, dot: true })
+export const NeutralDot = withText('Inativo', { shape: 'pill', uppercase: true, dot: true })

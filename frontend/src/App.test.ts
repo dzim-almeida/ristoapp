@@ -8,6 +8,7 @@ import App from './App.vue'
 import { installAuthGuard } from './features/auth/route'
 import { authService } from './features/auth/service'
 import type { AuthResponse } from './features/auth/types'
+import { tabTitle } from './router'
 
 const page = (text: string) => ({ template: `<p data-part="page">${text}</p>` })
 
@@ -38,12 +39,16 @@ beforeEach(() => {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'home', component: page('Início') },
+      { path: '/', name: 'painel', component: page('Início') },
       { path: '/login', name: 'login', component: page('Login'), meta: { guestOnly: true, title: 'Entrar' } },
       { path: '/estoque', name: 'stock', component: page('Estoque'), meta: { title: 'Estoque' } },
     ],
   })
   installAuthGuard(router)
+  // The app router sets the tab title (router.ts); App.vue announces it
+  router.afterEach((to) => {
+    document.title = tabTitle(to.meta.title)
+  })
 })
 
 afterEach(() => {
@@ -86,7 +91,7 @@ describe('App', () => {
 
     const wrapper = await openApp('/login')
     await vi.waitFor(() =>
-      expect(wrapper.get('[aria-live="polite"]').text()).toBe('Entrar | RistoApp'),
+      expect(wrapper.get('[aria-live="polite"]').text()).toBe('Entrar · RistoApp'),
     )
   })
 

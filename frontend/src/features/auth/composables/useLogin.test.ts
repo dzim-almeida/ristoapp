@@ -8,10 +8,11 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import { authService } from '../service'
 import { useAuthStore } from '../store'
-import type { AuthResponse } from '../types'
+import type { SessionStep } from '../types'
 import { useLogin } from './useLogin'
 
-const authResponse: AuthResponse = {
+const authResponse: SessionStep = {
+  next_step: 'session',
   access_token: 'access-1',
   token_type: 'bearer',
   user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Carlos', email: 'c@ristoapp.com' },
@@ -38,10 +39,11 @@ async function setup(initialPath = '/login') {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'home', component: { template: '<div />' } },
+      { path: '/', name: 'painel', component: { template: '<div />' } },
       { path: '/login', name: 'login', component: { template: '<div />' } },
       { path: '/cadastro', name: 'register', component: { template: '<div />' } },
       { path: '/estoque', component: { template: '<div />' } },
+      { path: '/nova-senha', name: 'change-password', component: { template: '<div />' } },
     ],
   })
   await router.push(initialPath)
@@ -77,7 +79,7 @@ describe('useLogin', () => {
     await expect(submit(values)).resolves.toBeNull()
 
     expect(useAuthStore().accessToken).toBe('access-1')
-    expect(replace).toHaveBeenCalledWith({ name: 'home' })
+    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
   })
 
   it('follows a valid redirect', async () => {
@@ -99,7 +101,7 @@ describe('useLogin', () => {
 
     await submit(values)
 
-    expect(replace).toHaveBeenCalledWith({ name: 'home' })
+    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
   })
 
   it('sends the API payload with a trimmed e-mail', async () => {
@@ -185,7 +187,7 @@ describe('useLogin', () => {
   })
 
   it('exposes the pending state', async () => {
-    let resolve!: (value: AuthResponse) => void
+    let resolve!: (value: SessionStep) => void
     vi.spyOn(authService, 'login').mockReturnValue(new Promise((r) => (resolve = r)))
     const { submit, isPending } = await setup()
 
@@ -196,5 +198,73 @@ describe('useLogin', () => {
     resolve(authResponse)
     await pending
     expect(isPending.value).toBe(false)
+  })
+
+  describe('password step (Spec 15 §7.2)', () => {
+    const step = { next_step: 'change_password' as const, challenge_token: 'step-token', expires_in: 600 }
+
+    it('opens the session on the session step', async () => {
+      // Spec 15 case 18
+      vi.spyOn(authService, 'login').mockResolvedValue(authResponse)
+      const { submit } = await setup()
+      const replace = vi.spyOn(router, 'replace')
+
+      await submit(values)
+
+      expect(useAuthStore().isAuthenticated).toBe(true)
+      expect(replace).toHaveBeenCalledWith({ name: 'painel' })
+    })
+
+    it('starts the step without a session and goes to the password screen', async () => {
+      // Spec 15 case 19
+      vi.spyOn(authService, 'login').mockResolvedValue(step)
+      const { submit } = await setup()
+      const auth = useAuthStore()
+      const setSession = vi.spyOn(auth, 'setSession')
+      const replace = vi.spyOn(router, 'replace')
+
+      await expect(submit(values)).resolves.toBeNull()
+
+      expect(auth.passwordChallenge?.token).toBe('step-token')
+      expect(auth.passwordChallenge?.email).toBe('c@ristoapp.com')
+      expect(setSession).not.toHaveBeenCalled()
+      expect(auth.isAuthenticated).toBe(false)
+      expect(replace).toHaveBeenCalledWith({ name: 'change-password', query: {} })
+    })
+
+    it('takes a valid redirect to the password screen', async () => {
+      // Spec 15 case 20
+      vi.spyOn(authService, 'login').mockResolvedValue(step)
+      const { submit } = await setup('/login?redirect=/estoque')
+      const replace = vi.spyOn(router, 'replace')
+
+      await submit(values)
+
+      expect(replace).toHaveBeenCalledWith({ name: 'change-password', query: { redirect: '/estoque' } })
+    })
+
+    it('drops an external redirect', async () => {
+      // Spec 15 case 21
+      vi.spyOn(authService, 'login').mockResolvedValue(step)
+      const { submit } = await setup('/login?redirect=//x.com')
+      const replace = vi.spyOn(router, 'replace')
+
+      await submit(values)
+
+      expect(replace).toHaveBeenCalledWith({ name: 'change-password', query: {} })
+    })
+
+    it('shows the API message and clears the password on an expired temporary password', async () => {
+      // Spec 15 case 22
+      vi.spyOn(authService, 'login').mockRejectedValue(apiError(403, 'TEMPORARY_PASSWORD_EXPIRED'))
+      const { submit } = await setup()
+
+      await expect(submit(values)).resolves.toEqual({
+        alert: 'Mensagem da API.',
+        fields: {},
+        focus: null,
+        clearPassword: true,
+      })
+    })
   })
 })

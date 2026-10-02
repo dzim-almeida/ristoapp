@@ -20,10 +20,8 @@ import type { RegisterFeedback } from '../composables/useRegister'
 import {
   CNPJ_MASK,
   PHONE_MASK,
-  PRIVACY_URL,
   REGISTER_FIELD_ORDER,
   SUPPORT_URL,
-  TERMS_URL,
 } from '../constants'
 import {
   registerFormDefaults,
@@ -31,6 +29,7 @@ import {
   type RegisterFormValues,
 } from '../schemas/register.schema'
 import PasswordStrengthMeter from './PasswordStrengthMeter.vue'
+import TermsConsentLabel from './TermsConsentLabel.vue'
 
 const props = defineProps<{
   isPending: boolean
@@ -141,7 +140,7 @@ function onFieldInput<T>(field: { handleChange: (value: T) => void }, name: Fiel
                     name="name"
                     autocomplete="name"
                     autocapitalize="words"
-                    placeholder="Ex: Carlos Almeida"
+                    placeholder="Ex: Helena Martins"
                     :leading-icon="IdCard"
                     @update:model-value="onFieldInput(field, 'name', $event ?? '')"
                     @blur="field.handleBlur"
@@ -163,7 +162,7 @@ function onFieldInput<T>(field: { handleChange: (value: T) => void }, name: Fiel
                         autocomplete="email"
                         autocapitalize="none"
                         spellcheck="false"
-                        placeholder="carlos@seurestaurante.com"
+                        placeholder="helena@seurestaurante.com"
                         :leading-icon="Mail"
                         @update:model-value="onFieldInput(field, 'email', $event ?? '')"
                         @blur="field.handleBlur"
@@ -298,14 +297,7 @@ function onFieldInput<T>(field: { handleChange: (value: T) => void }, name: Fiel
                 :error="fieldError(field, 'acceptTerms')"
                 @update:model-value="onFieldInput(field, 'acceptTerms', $event)"
               >
-                <!-- New tab: in the same tab the user would lose what was filled in -->
-                Eu aceito expressamente os
-                <BaseLink v-if="TERMS_URL" :href="TERMS_URL" variant="inline" size="sm" external>Termos de uso</BaseLink>
-                <template v-else>Termos de uso</template>
-                e a
-                <BaseLink v-if="PRIVACY_URL" :href="PRIVACY_URL" variant="inline" size="sm" external>Política de privacidade</BaseLink>
-                <template v-else>Política de privacidade</template>
-                do RistoApp.
+                <TermsConsentLabel />
               </BaseCheckbox>
             </template>
           </form.Field>

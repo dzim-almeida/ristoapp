@@ -33,3 +33,14 @@ export const InlineInText: Story = {
       '<p class="text-sm text-text-body">Leia os <BaseLink href="#termos" variant="inline">Termos de uso</BaseLink> antes de continuar.</p>',
   }),
 }
+// Footer links (UI-03 §10.6 and revision 3): muted, underlined only on hover, 12 px
+export const Subtle: Story = {
+  render: () => ({
+    components: { BaseLink },
+    template: `
+      <div class="flex gap-5">
+        <BaseLink href="#termos" variant="subtle" size="xs">Termos</BaseLink>
+        <BaseLink href="#ajuda" variant="subtle" size="xs">Ajuda</BaseLink>
+      </div>`,
+  }),
+}

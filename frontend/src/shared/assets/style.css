@@ -50,6 +50,36 @@
   --rs-border-control: #94a3b8;                /* slate-400 — checkbox border (D6) */
   --rs-focus-border: #94a3b8;                  /* slate-400 — focus border (D7) */
   --rs-focus-ring: rgb(15 23 42 / 0.12);       /* slate-900 at 12% (D7) */
+
+  /* Signed-in area (Figma "Layout (Light)", UI-03 §7). --rs-background stays the
+     background of the public pages (login, registration); see UI-03 D1. */
+  --rs-app-background: #f8f9fa;                /* content area */
+  --rs-sidebar: #edf0f2;                       /* sidebar background */
+  --rs-surface-strong: #e2e8f0;                /* slate-200 — neutral avatar background */
+  --rs-avatar-text: #334155;                   /* slate-700 — neutral avatar initials (UI-03 revision 3) */
+  --rs-primary-ring: #fee2e2;                  /* red-100 — ring of the red avatar */
+  --rs-overlay: rgb(15 23 42 / 0.4);           /* dimmed background behind the drawer */
+
+  /* Hover and highlight of menu and navigation items: the brand red at a low
+     opacity, with a matching border; the text turns --rs-brand (4.86:1 on this
+     background, AA) (user, UI-02 revision 4 and UI-03 revision 4) */
+  --rs-highlight: rgb(220 38 38 / 0.08);       /* primary at 8% */
+  --rs-highlight-border: rgb(220 38 38 / 0.2); /* primary at 20% */
+
+  /* Support tones of roles, statuses and indicators (UI-04 §7), exact Figma hex
+     ("Gestão de Equipe" 225-2, "Cadastro de Membro" 225-458). Text on the soft
+     background stays at 4.5:1 or more */
+  --rs-violet: #4f46e5;                        /* indigo-600 in the Figma — "Estoquista" (4.7:1 on the soft background) */
+  --rs-violet-soft: #f6edff;
+  --rs-violet-border: #c2a8e6;
+  --rs-amber: #b45309;                         /* amber-700 — "Cozinheiro" (UI-04 D3, 4.8:1) */
+  --rs-amber-soft: #fffbeb;                    /* amber-50 */
+  --rs-amber-border: #fde68a;                  /* amber-200 */
+  --rs-info: #0369a1;                          /* sky-700 — "Aguardando primeiro acesso", not in the Figma (5.6:1) */
+  --rs-info-soft: #f0f9ff;                     /* sky-50 */
+  --rs-info-border: #bae6fd;                   /* sky-200 */
+  --rs-secret: #0f172a;                        /* slate-900 — panel of a secret shown once */
+  --rs-secret-text: #34d399;                   /* emerald-400 — the secret on that panel (about 9:1) */
 }
 
 /* ---------------------------------------------------------------------------
@@ -91,6 +121,25 @@
   --color-border-control: var(--rs-border-control);
   --color-focus-border: var(--rs-focus-border);
   --color-focus-ring: var(--rs-focus-ring);
+  --color-app-background: var(--rs-app-background);
+  --color-sidebar: var(--rs-sidebar);
+  --color-surface-strong: var(--rs-surface-strong);
+  --color-avatar-text: var(--rs-avatar-text);
+  --color-primary-ring: var(--rs-primary-ring);
+  --color-overlay: var(--rs-overlay);
+  --color-highlight: var(--rs-highlight);
+  --color-highlight-border: var(--rs-highlight-border);
+  --color-violet: var(--rs-violet);
+  --color-violet-soft: var(--rs-violet-soft);
+  --color-violet-border: var(--rs-violet-border);
+  --color-amber: var(--rs-amber);
+  --color-amber-soft: var(--rs-amber-soft);
+  --color-amber-border: var(--rs-amber-border);
+  --color-info: var(--rs-info);
+  --color-info-soft: var(--rs-info-soft);
+  --color-info-border: var(--rs-info-border);
+  --color-secret: var(--rs-secret);
+  --color-secret-text: var(--rs-secret-text);
 }
 
 @theme {
@@ -108,6 +157,44 @@
   --shadow-field: 0 1px 2px rgb(15 23 42 / 0.05);
   --shadow-card: 0 10px 25px -4px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.03);
   --shadow-primary: 0 8px 24px -6px rgb(220 38 38 / 0.35);
+  /* Floating content (menu; later tooltip and drawer): stronger than the card,
+     because it sits over the content and must stand out from it (UI-02 §7) */
+  --shadow-popover: 0 12px 32px -8px rgb(15 23 42 / 0.16), 0 2px 6px rgb(15 23 42 / 0.06);
+
+  /* Menu opening and closing */
+  --animate-popover-in: popover-in 120ms ease-out;
+  --animate-popover-out: popover-out 90ms ease-in;
+
+  @keyframes popover-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  @keyframes popover-out {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0; transform: scale(0.96); }
+  }
+
+  /* Drawer (UI-03 §7): slides from its side; the overlay fades */
+  --animate-drawer-in: drawer-in 200ms ease-out;
+  --animate-drawer-out: drawer-out 160ms ease-in;
+  --animate-drawer-right-in: drawer-right-in 200ms ease-out;
+  --animate-drawer-right-out: drawer-right-out 160ms ease-in;
+  --animate-overlay-in: overlay-in 200ms ease-out;
+  --animate-overlay-out: overlay-out 160ms ease-in;
+
+  @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  @keyframes drawer-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+  @keyframes drawer-right-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @keyframes drawer-right-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+  @keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes overlay-out { from { opacity: 1; } to { opacity: 0; } }
+
+  /* Dialogs (UI-04 §7) */
+  --animate-dialog-in: dialog-in 180ms ease-out;
+  --animate-dialog-out: dialog-out 140ms ease-in;
+
+  @keyframes dialog-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+  @keyframes dialog-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.96); } }
 }
 
 body {
@@ -116,4 +203,14 @@ body {
 
 h1, h2, h3, h4 {
   @apply font-heading;
+}
+
+/* Tailwind 4 gives buttons the default arrow cursor. Enabled buttons show the
+   pointer again (the fix the Tailwind docs suggest); utilities such as
+   cursor-not-allowed and cursor-wait still win, since they come later */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 }

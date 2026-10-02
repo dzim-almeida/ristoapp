@@ -2,11 +2,16 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from pwdlib import PasswordHash
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from src.modules.auth import service
 from src.modules.auth.database.model import Company, CompanyMember, RefreshToken, User
-from src.modules.auth.security.tokens import decode_access_token, hash_refresh_token
+from src.modules.auth.security.tokens import (
+    ChallengePurpose,
+    decode_access_token,
+    decode_challenge_token,
+    hash_refresh_token,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -58,6 +63,18 @@ def link(db_session):
 
 
 @pytest.fixture
+async def multi_company(db_session) -> None:
+    """Lift the one-company rule inside this test's transaction (rolled back at the end).
+
+    ADR-001 allows one membership per user, but the login still picks the oldest
+    active one: the code path the multi-company model will reuse (ADR-001 §4.3).
+    """
+    await db_session.execute(
+        text("ALTER TABLE company_members DROP CONSTRAINT uq_company_members_user_id")
+    )
+
+
+@pytest.fixture
 async def account(make_user, make_company, link) -> tuple[User, Company]:
     """Active user with one active admin link, the common login scenario."""
     user, company = await make_user(), await make_company()
@@ -96,6 +113,7 @@ async def test_login_returns_auth_response_and_cookie(client, account):
 
     assert response.status_code == 200
     data = response.json()["data"]
+    assert data["next_step"] == "session"
     assert data["user"] == {"id": str(user.id), "name": "Carlos Almeida", "email": EMAIL}
     assert data["company"] == {"id": str(company.id), "trade_name": "RistoApp Matriz", "role": "admin"}
     assert response.headers["set-cookie"].startswith("refresh_token=")
@@ -220,7 +238,9 @@ async def test_user_without_membership_has_no_active_company(client, make_user):
     assert error(response)["code"] == "NO_ACTIVE_COMPANY"
 
 
-async def test_login_picks_the_oldest_active_membership(client, make_user, make_company, link):
+async def test_login_picks_the_oldest_active_membership(
+    client, make_user, make_company, link, multi_company
+):
     """Spec 05 · case 13."""
     user = await make_user()
     newer, older = await make_company("Filial Nova"), await make_company("Matriz Antiga")
@@ -232,7 +252,9 @@ async def test_login_picks_the_oldest_active_membership(client, make_user, make_
     assert response.json()["data"]["company"]["id"] == str(older.id)
 
 
-async def test_login_skips_inactive_older_company(client, make_user, make_company, link):
+async def test_login_skips_inactive_older_company(
+    client, make_user, make_company, link, multi_company
+):
     """Spec 05 · case 14."""
     user = await make_user()
     older = await make_company("Matriz Fechada", is_active=False)
@@ -363,3 +385,186 @@ async def test_login_responses_are_never_cached(client, account):
     assert [r.status_code for r in responses] == [200, 401, 422]
     for response in responses:
         assert response.headers.get("cache-control") == "no-store"
+
+
+# --- temporary password step (Spec 14) ------------------------------------------------
+
+
+@pytest.fixture
+async def pending(db_session, make_company, link, password_hash):
+    """Employee created by an admin (Spec 13), waiting for the first access."""
+    from src.modules.auth import public as auth
+
+    company = await make_company()
+    admin = User(name="Admin", email="admin@ristoapp.com", password_hash=password_hash)
+    db_session.add(admin)
+    await db_session.flush()
+    await link(admin, company)
+    issued = await auth.create_member_user(
+        db_session,
+        company_id=company.id,
+        name="Funcionario Novo",
+        email=EMAIL,
+        phone=None,
+        role=auth.CompanyRole.COOK,
+        issued_by=admin.id,
+    )
+    return issued, company
+
+
+async def user_by_email(db_session, email: str = EMAIL) -> User:
+    db_session.expunge_all()
+    return await db_session.scalar(select(User).where(User.email == email))
+
+
+async def test_login_without_pending_step_returns_the_session_step(client, account):
+    """Spec 14 · case 09."""
+    response = await login(client)
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["next_step"] == "session"
+    assert set(data) == {"next_step", "access_token", "token_type", "user", "company"}
+    assert response.headers["set-cookie"].startswith("refresh_token=")
+
+
+async def test_pending_user_gets_the_change_password_step(client, db_session, pending):
+    """Spec 14 · cases 10 and 11."""
+    issued, _ = pending
+
+    response = await login(client, password=issued.temporary_password)
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["next_step"] == "change_password"
+    assert data["expires_in"] == 600
+    assert set(data) == {"next_step", "challenge_token", "expires_in"}
+    assert "set-cookie" not in response.headers
+    assert await tokens_of(db_session, await user_by_email(db_session)) == []
+
+
+async def test_pending_login_keeps_the_session_of_the_browser_cookie(
+    client, db_session, pending, password_hash, link, make_company
+):
+    """Spec 14 · case 12."""
+    issued, _ = pending
+    other = User(name="Outra Pessoa", email="outra@ristoapp.com", password_hash=password_hash)
+    db_session.add(other)
+    await db_session.flush()
+    await link(other, await make_company("Outro Restaurante"))
+    raw = (await login(client, email="outra@ristoapp.com")).cookies["refresh_token"]
+
+    await login(client, password=issued.temporary_password, headers={"Cookie": f"refresh_token={raw}"})
+
+    token = await db_session.scalar(
+        select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(raw))
+    )
+    await db_session.refresh(token)
+    assert token.revoked_at is None
+
+
+async def test_pending_user_with_wrong_password_gets_invalid_credentials(client, pending):
+    """Spec 14 · case 13."""
+    response = await login(client, password="senha-errada")
+
+    assert response.status_code == 401
+    assert error(response)["code"] == "INVALID_CREDENTIALS"
+
+
+async def expire_temporary_password(db_session) -> None:
+    user = await user_by_email(db_session)
+    user.temporary_password_expires_at = datetime.now(UTC) - timedelta(minutes=1)
+    await db_session.flush()
+
+
+async def test_expired_temporary_password_is_refused_after_the_check(client, db_session, pending):
+    """Spec 14 · case 14."""
+    issued, _ = pending
+    await expire_temporary_password(db_session)
+
+    response = await login(client, password=issued.temporary_password)
+
+    assert response.status_code == 403
+    assert error(response)["code"] == "TEMPORARY_PASSWORD_EXPIRED"
+    assert "set-cookie" not in response.headers
+
+
+async def test_expired_temporary_password_with_wrong_password_is_invalid(client, db_session, pending):
+    """Spec 14 · case 15."""
+    await expire_temporary_password(db_session)
+
+    response = await login(client, password="senha-errada")
+
+    assert response.status_code == 401
+    assert error(response)["code"] == "INVALID_CREDENTIALS"
+
+
+async def test_pending_user_with_inactive_membership_has_no_active_company(
+    client, db_session, pending
+):
+    """Spec 14 · case 16."""
+    issued, _ = pending
+    member = await db_session.scalar(
+        select(CompanyMember).where(CompanyMember.id == issued.member.member_id)
+    )
+    member.is_active = False
+    await db_session.flush()
+
+    response = await login(client, password=issued.temporary_password)
+
+    assert response.status_code == 403
+    assert error(response)["code"] == "NO_ACTIVE_COMPANY"
+
+
+async def test_pending_user_with_disabled_account_is_forbidden(client, db_session, pending):
+    """Spec 14 · case 17."""
+    issued, _ = pending
+    user = await user_by_email(db_session)
+    user.is_active = False
+    await db_session.flush()
+
+    response = await login(client, password=issued.temporary_password)
+
+    assert response.status_code == 403
+    assert error(response)["code"] == "ACCOUNT_DISABLED"
+
+
+async def test_step_token_keeps_remember_me(client, pending):
+    """Spec 14 · case 18."""
+    issued, _ = pending
+
+    response = await login(client, password=issued.temporary_password, remember_me=True)
+
+    token = response.json()["data"]["challenge_token"]
+    assert decode_challenge_token(token, purpose=ChallengePurpose.CHANGE_PASSWORD).remember_me is True
+
+
+async def test_step_token_is_refused_as_bearer(client, db_session, pending):
+    """Spec 14 · case 19."""
+    from fastapi import APIRouter
+    from httpx import ASGITransport, AsyncClient
+
+    from src.core.database.session import get_db
+    from src.main import create_app
+    from src.modules.auth.public import CurrentContext
+
+    issued, _ = pending
+    token = (await login(client, password=issued.temporary_password)).json()["data"]["challenge_token"]
+    router = APIRouter()
+
+    @router.get("/test-protected/me")
+    async def me(ctx: CurrentContext) -> dict:
+        return {"user_id": str(ctx.user_id)}
+
+    app = create_app()
+    app.include_router(router)
+
+    async def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as protected:
+        response = await protected.get("/test-protected/me", headers={"Authorization": f"Bearer {token}"})
+
+    assert response.status_code == 401
+    assert error(response)["code"] == "ACCESS_TOKEN_INVALID"

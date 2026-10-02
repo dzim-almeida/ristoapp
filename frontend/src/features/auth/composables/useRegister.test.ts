@@ -21,7 +21,7 @@ const authResponse: AuthResponse = {
 
 const values: RegisterFormValues = {
   name: '  Carlos André Silveira ',
-  email: ' carlos@seurestaurante.com ',
+  email: ' helena@seurestaurante.com ',
   phone: '(11) 98765-4321',
   password: 'uma-senha-longa',
   tradeName: ' Bistrô & Trattoria Bella ',
@@ -43,7 +43,7 @@ async function setup() {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'home', component: { template: '<div />' } },
+      { path: '/', name: 'painel', component: { template: '<div />' } },
       { path: '/cadastro', name: 'register', component: { template: '<div />' } },
     ],
   })
@@ -80,7 +80,7 @@ describe('useRegister', () => {
     await expect(submit(values)).resolves.toBeNull()
 
     expect(useAuthStore().accessToken).toBe('access-1')
-    expect(replace).toHaveBeenCalledWith({ name: 'home' })
+    expect(replace).toHaveBeenCalledWith({ name: 'painel' })
   })
 
   it('sends the API payload without masks and with API field names', async () => {
@@ -92,7 +92,7 @@ describe('useRegister', () => {
 
     expect(register.mock.calls[0][0]).toEqual({
       name: 'Carlos André Silveira',
-      email: 'carlos@seurestaurante.com',
+      email: 'helena@seurestaurante.com',
       phone: '11987654321',
       password: 'uma-senha-longa',
       trade_name: 'Bistrô & Trattoria Bella',

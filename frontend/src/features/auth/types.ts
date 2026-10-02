@@ -4,18 +4,31 @@ import type {
   authCompanySchema,
   authResponseSchema,
   authUserSchema,
+  changePasswordStepSchema,
+  loginResponseSchema,
   roleSchema,
+  sessionStepSchema,
 } from './schemas/session.schema'
 
 export type Role = z.infer<typeof roleSchema>
 export type AuthUser = z.infer<typeof authUserSchema>
 export type AuthCompany = z.infer<typeof authCompanySchema>
 export type AuthResponse = z.infer<typeof authResponseSchema>
+/** Login (or password change) that opens a session: AuthResponse plus next_step. */
+export type SessionStep = z.infer<typeof sessionStepSchema>
+export type ChangePasswordStep = z.infer<typeof changePasswordStepSchema>
+export type LoginResponse = z.infer<typeof loginResponseSchema>
 
 export interface LoginPayload {
   email: string
   password: string
   remember_me: boolean
+}
+
+export interface ChangePasswordPayload {
+  challenge_token: string
+  new_password: string
+  accept_terms: true
 }
 
 export interface RegisterPayload {

@@ -1,0 +1,73 @@
+# Specs de Componentes (série UI) — RistoApp
+
+Specs dos componentes base do frontend (`frontend/src/shared/components/`), dos tokens de design (`shared/assets/style.css`) e dos layouts compartilhados (`shared/layout/`). Servem o sistema inteiro, não só uma feature.
+
+**Como usar este índice:** encontre a tarefa ou o arquivo nas tabelas abaixo e abra **só a spec e a seção indicadas**.
+
+---
+
+## 1. Mapa das specs
+
+> A UI-04 faz parte da série da gestão de equipe. Ordem de implementação: [roteiro do `team`](../team/ROTEIRO-IMPLEMENTACAO.md).
+
+| Spec | Arquivo | Situação | O que entrega |
+|------|---------|----------|---------------|
+| UI-01 | [`SPEC-01-BASE-COMPONENTS-UI.md`](./completed/SPEC-01-BASE-COMPONENTS-UI.md) | Concluída (revisão 6) | Tokens de design, fontes, 13 componentes `Base*`, Storybook; `BrandLogo` com a variante `mark` (revisão 6) |
+| UI-02 | [`SPEC-02-BASE-DROPDOWN-MENU-UI.md`](./completed/SPEC-02-BASE-DROPDOWN-MENU-UI.md) | Concluída | `reka-ui`, menu suspenso (seis peças), regra de lint, complementos do jsdom |
+| UI-03 | [`SPEC-03-BASE-MAIN-LAYOUT-UI.md`](./completed/SPEC-03-BASE-MAIN-LAYOUT-UI.md) | Concluída | `BaseAvatar`, `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip`, `BaseDrawer`, `MainLayout` responsivo, contrato de navegação, favicon |
+| UI-04 | [`SPEC-04-BASE-DIALOG-DATA-UI.md`](./completed/SPEC-04-BASE-DIALOG-DATA-UI.md) | Concluída (revisão 1) | `BaseDialog`, `BaseConfirmDialog`, `BaseSelect`, `BaseTable`, `BasePagination`, `BaseOptionCardGroup`, `BaseStatCard`, `BaseCopyButton`, `BaseSkeleton`; tons novos em `BaseBadge` e `BaseIconTile` |
+
+**Numeração:** componentes futuros continuam a série (Select passa a UI-04, ver UI-02). A navegação entre módulos tem série própria: [`../nav/README.md`](../nav/README.md).
+
+---
+
+## 2. Dependências e ordem de implementação
+
+```mermaid
+flowchart LR
+  UI01["UI-01 (concluída, rev. 6)"] --> UI02["UI-02<br/>Menu suspenso"]
+  UI01 --> UI03["UI-03<br/>Layout principal"]
+  UI02 --> UI03
+  S12["Auth: Specs 10 e 12<br/>login e sessão"] --> UI03
+  UI03 --> NAV01["NAV-01<br/>Rotas dos módulos"]
+```
+
+| Spec | Depende de | Por quê |
+|------|------------|---------|
+| UI-02 | UI-01 | Tokens, `BaseBadge`, `BaseButton` e a convenção de componentes |
+| UI-03 | UI-01 (rev. 6), UI-02, Specs 10 e 12 (auth) | Símbolo na sidebar recolhida; menu do usuário; `reka-ui`; sessão e logout |
+
+---
+
+## 3. Roteamento por tarefa
+
+| Preciso... | Onde |
+|------------|------|
+| Saber qual token de cor, fonte, sombra ou raio usar | UI-01 §7 (revisões 4 e 5); UI-02 §7; UI-03 §7 |
+| Conhecer as convenções dos componentes (props, acessibilidade, estilo) | UI-01 §8; UI-02 §8; UI-03 §8 |
+| Ver divergências do Figma já decididas | UI-01 §9; UI-02 §9; UI-03 §9 |
+| Usar o logotipo ou o símbolo | UI-01 §10.13 (revisão 6) |
+| Criar um menu de ações ou de opções | UI-02 §10 |
+| Escrever testes que abrem menus, dicas ou gavetas | UI-02 §11 |
+| Montar uma tela interna dentro do layout | UI-03 §10.7, §10.13; NAV-01 |
+| Mudar a sidebar, o header ou o footer | UI-03 §10.10 a §10.12 |
+| Trocar o favicon | UI-03 §10.14 |
+
+## 4. Roteamento por arquivo
+
+| Arquivo | Spec |
+|---------|------|
+| `frontend/src/shared/assets/style.css` | UI-01 §7; UI-02 §7; UI-03 §7 |
+| `frontend/src/shared/components/index.ts` e `index.test.ts` | UI-01; UI-02 §10.1; UI-03 §10.4, §10.5 |
+| `frontend/src/shared/components/Base*/` (UI-01) | UI-01 §10 |
+| `frontend/src/shared/components/BrandLogo/`, `shared/assets/brand/logo-mark.svg` | UI-01 §10.13 (revisão 6) |
+| `frontend/src/shared/components/BaseDropdownMenu/` | UI-02 §10 |
+| `frontend/src/shared/components/Base{Avatar,IconButton,Breadcrumb,Tooltip,Drawer}/` | UI-03 §10.1 a §10.5 |
+| `frontend/src/shared/components/BaseLink/` (variante `subtle`) | UI-03 §10.6 |
+| `frontend/src/shared/layout/MainLayout/` | UI-03 §10.7 a §10.13 |
+| `frontend/index.html`, `frontend/public/favicon.*`, `apple-touch-icon.png` | UI-03 §10.14 |
+| `frontend/.storybook/` | UI-01 (revisão 3) |
+
+## 5. Referências de design
+
+Frames do Figma e SVGs versionados em [`../../docs/components/figma/`](../../docs/components/figma/) (links com `node-id` em `LINKS.md`). Telas públicas (login, cadastro) e o logotipo em [`../../docs/auth/figma/`](../../docs/auth/figma/).

@@ -8,7 +8,14 @@ from src.core.schemas import SuccessResponse
 from src.modules.auth import service
 from src.modules.auth.constants import USER_AGENT_MAX_LENGTH
 from src.modules.auth.dependencies import verify_origin
-from src.modules.auth.schema import AuthResponse, LoginRequest, RegisterRequest
+from src.modules.auth.schema import (
+    AuthResponse,
+    ChangePasswordRequest,
+    LoginRequest,
+    LoginResponse,
+    LoginSessionResponse,
+    RegisterRequest,
+)
 from src.modules.auth.security.cookies import (
     clear_refresh_cookie,
     read_refresh_cookie,
@@ -57,17 +64,45 @@ async def register(
     return _session_response(response, issued)
 
 
-@router.post("/login", response_model=SuccessResponse[AuthResponse])
+def _login_session_response(
+    response: Response, issued: IssuedSession
+) -> SuccessResponse[LoginSessionResponse]:
+    """Session at the end of a login or of the password step (Spec 14): AuthResponse + next_step."""
+    set_refresh_cookie(
+        response,
+        issued.refresh_token,
+        persistent=issued.persistent,
+        expires_at=issued.refresh_expires_at,
+    )
+    return SuccessResponse(data=LoginSessionResponse(**issued.auth.model_dump()))
+
+
+@router.post("/login", response_model=SuccessResponse[LoginResponse])
 async def login(
     data: LoginRequest,
     request: Request,
     response: Response,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[AuthResponse]:
-    issued = await service.login(
+) -> SuccessResponse[LoginResponse]:
+    result = await service.login(
         session, data, get_device_info(request), read_refresh_cookie(request)
     )
-    return _session_response(response, issued)
+    if isinstance(result, IssuedSession):
+        return _login_session_response(response, result)
+    # Temporary password pending: the step token only, never a cookie
+    return SuccessResponse(data=result)
+
+
+@router.post("/change-password", response_model=SuccessResponse[LoginSessionResponse])
+async def change_password(
+    data: ChangePasswordRequest,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[LoginSessionResponse]:
+    """No Origin check: the credential is the step token in the body, not a cookie (Spec 14 §6.3)."""
+    issued = await service.change_password(session, data, get_device_info(request))
+    return _login_session_response(response, issued)
 
 
 @router.post(

@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
-export type LinkVariant = 'primary' | 'muted' | 'inline'
-export type LinkSize = 'sm' | 'md'
+export type LinkVariant = 'primary' | 'muted' | 'inline' | 'subtle'
+export type LinkSize = 'xs' | 'sm' | 'md'
 
 // Exactly one of `to` (internal route) and `href` (address): passing both is a type error.
 type Target = { to: RouteLocationRaw; href?: never } | { href: string; to?: never }
@@ -26,9 +26,13 @@ const variants: Record<LinkVariant, string> = {
   // perceived by everyone (UI-01 §10.7)
   muted: 'text-text-body underline hover:text-text',
   inline: 'text-primary underline hover:text-primary-hover',
+  // Links outside running text, in secondary areas (footer). Links inside a
+  // sentence keep using inline (UI-03 §10.6)
+  subtle: 'text-text-muted hover:text-text hover:underline',
 }
 
-const sizes: Record<LinkSize, string> = { sm: 'text-caption', md: 'text-sm' }
+// xs: 12 px footer links (UI-03 revision 3)
+const sizes: Record<LinkSize, string> = { xs: 'text-xs', sm: 'text-caption', md: 'text-sm' }
 
 const isExternal = computed(() => {
   if (external !== undefined) return external

@@ -54,4 +54,26 @@ describe('BaseLink', () => {
 
     expect(wrapper.get('a').classes()).toContain('underline')
   })
+
+  it('has the subtle look: muted, underlined only on hover', () => {
+    // UI-03 case 11
+    const wrapper = mount(BaseLink, {
+      props: { href: '/termos', variant: 'subtle' },
+      slots: { default: 'Termos' },
+    })
+
+    const classes = wrapper.get('a').classes()
+    expect(classes).toEqual(expect.arrayContaining(['text-text-muted', 'hover:text-text', 'hover:underline']))
+    expect(classes).not.toContain('underline')
+  })
+
+  it('has a 12 px size for the footer', () => {
+    // UI-03 revision 3: the footer links are 12 px in the Figma
+    const wrapper = mount(BaseLink, {
+      props: { href: '/termos', size: 'xs' },
+      slots: { default: 'Termos' },
+    })
+
+    expect(wrapper.get('a').classes()).toContain('text-xs')
+  })
 })
