@@ -1,9 +1,9 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed } from 'vue'
-import { createMemoryHistory, RouterView, type Router } from 'vue-router'
+import { createMemoryHistory, RouterView, type Router, type RouteRecordRaw } from 'vue-router'
 
 import { installAuthGuard } from './features/auth/route'
 import { authService } from './features/auth/service'
@@ -32,6 +32,21 @@ const withoutSession = () => vi.spyOn(authService, 'refresh').mockRejectedValue(
 /** The routes of the signed-in area (children of the MainLayout). */
 const shellChildren = () => routes.find((route) => route.path === '/')!.children!
 const moduleRoutes = () => shellChildren().filter((route) => route.meta?.nav)
+
+/** Every `component: () => import(...)` of the routes, children included. */
+function lazyPages(records: RouteRecordRaw[]): (() => Promise<unknown>)[] {
+  return records.flatMap((record) => [
+    ...(typeof record.component === 'function' ? [record.component as () => Promise<unknown>] : []),
+    ...lazyPages(record.children ?? []),
+  ])
+}
+
+// The first navigation would compile the real lazy pages inside the 5 s of a test: with
+// the whole suite running it timed out now and then (docs/_shared/learn, router tests).
+// They are compiled once here, with a time of their own, and the tests keep the real pages
+beforeAll(async () => {
+  await Promise.all(lazyPages(routes).map((load) => load()))
+}, 60_000)
 
 let router: Router
 let reload: ReturnType<typeof vi.fn<(path: string) => void>>

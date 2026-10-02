@@ -1,6 +1,6 @@
 # Navegação — Resumo da implementação
 
-_Última atualização: 2026-09-29 (NAV-01)_
+_Última atualização: 2026-10-01 (NAV-01, Revisões 4 e 5)_
 
 ## O que está pronto
 | Área | Entrega | Spec |

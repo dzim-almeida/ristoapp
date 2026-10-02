@@ -19,4 +19,4 @@ vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render:
 vi.mock('./views/TeamView.vue', () => ({ default: { render: () => null } }))
 ```
 
-Para montar a tela de verdade, use o teste da view, não o da rota. O `src/router.test.ts` ainda tem o problema: proposta ao usuário, fora do escopo da Team 04.
+Quando o arquivo também monta as páginas reais (como o `src/router.test.ts`, que monta o `MainLayout`), não troque por stub: compile-as uma vez num `beforeAll` com prazo próprio, percorrendo as rotas e chamando cada `component` que for função (`beforeAll(async () => { await Promise.all(lazyPages(routes).map((load) => load())) }, 60_000)`). Para montar a tela de verdade, prefira o teste da view.
