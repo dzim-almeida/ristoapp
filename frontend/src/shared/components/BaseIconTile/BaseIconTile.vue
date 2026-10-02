@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 
-export type IconTileTone = 'brand' | 'neutral'
+export type IconTileTone = 'brand' | 'neutral' | 'violet' | 'amber'
 export type IconTileSize = 'sm' | 'md'
 
 withDefaults(
@@ -16,6 +16,9 @@ withDefaults(
 const tones: Record<IconTileTone, string> = {
   brand: 'border-primary-soft-border bg-primary-soft text-primary',
   neutral: 'border-border bg-surface text-text',
+  // Indicators and role options of the team screens (UI-04 §10.11)
+  violet: 'border-violet-border bg-violet-soft text-violet',
+  amber: 'border-amber-border bg-amber-soft text-amber',
 }
 
 const sizes: Record<IconTileSize, { tile: string; icon: string }> = {

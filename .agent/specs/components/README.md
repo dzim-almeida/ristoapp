@@ -8,11 +8,14 @@ Specs dos componentes base do frontend (`frontend/src/shared/components/`), dos 
 
 ## 1. Mapa das specs
 
+> A UI-04 faz parte da série da gestão de equipe. Ordem de implementação: [roteiro do `team`](../team/ROTEIRO-IMPLEMENTACAO.md).
+
 | Spec | Arquivo | Situação | O que entrega |
 |------|---------|----------|---------------|
 | UI-01 | [`SPEC-01-BASE-COMPONENTS-UI.md`](./completed/SPEC-01-BASE-COMPONENTS-UI.md) | Concluída (revisão 6) | Tokens de design, fontes, 13 componentes `Base*`, Storybook; `BrandLogo` com a variante `mark` (revisão 6) |
 | UI-02 | [`SPEC-02-BASE-DROPDOWN-MENU-UI.md`](./completed/SPEC-02-BASE-DROPDOWN-MENU-UI.md) | Concluída | `reka-ui`, menu suspenso (seis peças), regra de lint, complementos do jsdom |
 | UI-03 | [`SPEC-03-BASE-MAIN-LAYOUT-UI.md`](./completed/SPEC-03-BASE-MAIN-LAYOUT-UI.md) | Concluída | `BaseAvatar`, `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip`, `BaseDrawer`, `MainLayout` responsivo, contrato de navegação, favicon |
+| UI-04 | [`SPEC-04-BASE-DIALOG-DATA-UI.md`](./completed/SPEC-04-BASE-DIALOG-DATA-UI.md) | Concluída (revisão 1) | `BaseDialog`, `BaseConfirmDialog`, `BaseSelect`, `BaseTable`, `BasePagination`, `BaseOptionCardGroup`, `BaseStatCard`, `BaseCopyButton`, `BaseSkeleton`; tons novos em `BaseBadge` e `BaseIconTile` |
 
 **Numeração:** componentes futuros continuam a série (Select passa a UI-04, ver UI-02). A navegação entre módulos tem série própria: [`../nav/README.md`](../nav/README.md).
 

@@ -14,6 +14,8 @@
 
 > **Revisão 4 (2026-09-24) — implementação (decisões do usuário):** (1) `successEnvelope` e `paginatedEnvelope` ficam em `shared/api/envelope.ts` (arquivo novo, com teste); (2) o `vite.config.ts` ganha o bloco `test: { environment: 'jsdom' }`; (3) mensagens internas passam para inglês (`AGENT.md` §7): o erro do `getSessionHandlers()` e o log de resposta fora do contrato. As mensagens do `ApiError` exibidas na tela continuam em PT-BR; (4) o `installAuthGuard` do §8 fica para a Spec 12, e o `router.ts` mantém o export nomeado atual até lá. No `422`, `fields` recebe o primeiro erro de cada campo de `error.details`; em qualquer outro erro, `field` + `message` do envelope. (5) O `ApiError` declara os campos explicitamente, em vez de *parameter properties* no construtor: o `tsconfig` usa `erasableSyntaxOnly`. (6) O `frontend/index.html` apontava para `/src/app/main.ts`, que não existe desde a estrutura inicial; corrigido para `/src/main.ts`, com aprovação do usuário, para o build e o `npm run dev` voltarem a funcionar.
 
+> **Revisão 5 (2026-10-01) — etapa de troca de senha ([Spec 15](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md)):** `authService.login` devolve `LoginResponse` (união por `next_step`); novo `authService.changePassword`, com `skipAuthRefresh`; a store ganha `passwordChallenge`, limpo por `setSession` e `clearSession`.
+
 ---
 
 ## 1. Objetivo

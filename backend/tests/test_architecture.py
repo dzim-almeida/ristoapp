@@ -59,16 +59,57 @@ def test_modules_import_each_other_only_through_public(module):
     assert violations == []
 
 
-def test_auth_public_contract_exposes_the_security_api():
+AUTH_SECURITY_API = {
+    "AdminContext",
+    "CompanyRole",
+    "CurrentContext",
+    "SecurityContext",
+    "get_security_context",
+    "require_roles",
+}
+
+# Spec 13 §6.6: what the team module uses to manage members
+AUTH_MEMBERS_API = {
+    "MemberInfo",
+    "IssuedTemporaryPassword",
+    "EmailStatus",
+    "MemberStatusFilter",
+    "MemberFilters",
+    "MemberContractError",
+    "EmailAlreadyInUseError",
+    "MemberAlreadyVerifiedError",
+    "get_email_status",
+    "create_member_user",
+    "get_member",
+    "list_members",
+    "count_active_members_by_role",
+    "lock_active_admins",
+    "update_member_role",
+    "set_member_active",
+    "update_member_profile",
+    "reset_temporary_password",
+    "delete_pending_member",
+    "revoke_member_sessions",
+}
+
+
+def test_auth_public_contract_exposes_the_security_and_members_api():
+    """Spec 13 · case 39."""
     public = importlib.import_module("src.modules.auth.public")
 
-    assert set(public.__all__) == {
-        "AdminContext",
-        "CompanyRole",
-        "CurrentContext",
-        "SecurityContext",
-        "get_security_context",
-        "require_roles",
-    }
+    assert set(public.__all__) == AUTH_SECURITY_API | AUTH_MEMBERS_API
     for name in public.__all__:
         assert getattr(public, name) is not None
+
+
+def test_auth_public_contract_exposes_no_model_nor_password_function():
+    """Spec 13 · case 40: the team module never handles ORM models nor passwords (decision 2)."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.auth.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+    for forbidden in ("hash_password", "verify_password", "generate_temporary_password"):
+        assert forbidden not in public.__all__
+        assert not hasattr(public, forbidden)

@@ -22,6 +22,23 @@ export const authRoutes: RouteRecordRaw[] = [
     meta: { guestOnly: true, title: 'Cadastro' },
   },
   {
+    // First access, or a new temporary password issued by the admin: same screen,
+    // hence not "/primeiro-acesso" (Spec 15 §8.1)
+    path: '/nova-senha',
+    name: 'change-password',
+    component: () => import('./views/ChangePasswordView.vue'),
+    // guestOnly: a signed-in user goes to the dashboard before beforeEnter runs
+    meta: { guestOnly: true, title: 'Crie sua senha' },
+    beforeEnter: (to) => {
+      const auth = useAuthStore()
+      if (auth.hasValidPasswordChallenge()) return true
+      // F5, a pasted link or an expired step: back to the login, the redirect untouched
+      // (the login validates it)
+      auth.clearPasswordChallenge()
+      return { name: 'login', query: to.query.redirect ? { redirect: to.query.redirect } : {} }
+    },
+  },
+  {
     path: '/acesso-negado',
     name: 'forbidden',
     component: () => import('./views/ForbiddenView.vue'),

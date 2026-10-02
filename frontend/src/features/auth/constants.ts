@@ -41,8 +41,8 @@ export const REGISTER_FIELD_ORDER = [
   'acceptTerms',
 ] as const
 
-/** Landline (85) 3412-5678 or mobile (11) 98765-4321: maska picks the one that fits. */
-export const PHONE_MASK = { mask: ['(##) ####-####', '(##) #####-####'] }
+/** The phone mask lives in shared/ since the team feature uses it too (Team 04 §8.4). */
+export { PHONE_MASK } from '@/shared/utils/phone'
 
 /**
  * Alphanumeric CNPJ: the first 12 positions take letters and digits (uppercased),
@@ -61,3 +61,12 @@ export const CNPJ_MASK = {
  */
 export const TERMS_URL: string | null = import.meta.env.VITE_TERMS_URL || null
 export const PRIVACY_URL: string | null = import.meta.env.VITE_PRIVACY_URL || null
+
+// --- Password step of the first access (Spec 15 §6, §8.4) ---------------------------------
+
+/** The step counts as over this long before the backend's end, so the request still arrives. */
+export const CHALLENGE_SAFETY_MARGIN_MS = 5_000
+/** "Expires in less than a minute" notice. */
+export const CHALLENGE_WARNING_MS = 60_000
+/** Same text as the backend's STEP_TOKEN_INVALID (Spec 14 §4.2). */
+export const STEP_EXPIRED_MESSAGE = 'Sua etapa de acesso expirou. Entre novamente.'

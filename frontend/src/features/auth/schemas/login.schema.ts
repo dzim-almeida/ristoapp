@@ -30,14 +30,25 @@ export const loginFormDefaults: LoginFormValues = {
   rememberMe: false,
 }
 
-// --- E-mail brought from the registration screen (Spec 12 §9.2) ---------------------
-// Travels in history.state, not in the URL (history, shared links, access logs).
+// --- E-mail and notice brought by history.state (Spec 12 §9.2, Spec 15 §7.3) -------------
+// They travel in history.state, not in the URL (history, shared links, access logs).
+// Each field is validated alone: an invalid notice does not drop the e-mail.
 
 export const loginPrefillSchema = z.object({
-  email: z.string().trim().max(255).regex(EMAIL_SHAPE),
+  email: z.string().trim().max(255).regex(EMAIL_SHAPE).optional().catch(undefined),
+  notice: z.string().trim().min(1).max(300).optional().catch(undefined),
 })
 
-export function readLoginPrefill(state: unknown): string | null {
-  const parsed = loginPrefillSchema.safeParse(state)
-  return parsed.success ? parsed.data.email : null
+export interface LoginPrefill {
+  email: string | null
+  /** Why the password step ended (expired step, temporary password expired...). */
+  notice: string | null
+}
+
+export function readLoginPrefill(state: unknown): LoginPrefill {
+  const parsed = loginPrefillSchema.safeParse(state ?? {})
+  return {
+    email: parsed.success ? (parsed.data.email ?? null) : null,
+    notice: parsed.success ? (parsed.data.notice ?? null) : null,
+  }
 }

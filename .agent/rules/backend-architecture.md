@@ -86,7 +86,11 @@ router → service → repository → model
 5. Cada módulo registra seus models no Alembic (skill `migration`). Módulo esquecido ali = autogenerate tentando **apagar** as tabelas dele.
 6. Ficam fora da regra, por serem composição: `src/main.py` (registra routers), `alembic/env.py` (registra models), `scripts/` e `tests/`.
 
-Contrato atual do `auth` (`src/modules/auth/public.py`): `SecurityContext`, `CurrentContext`, `AdminContext`, `get_security_context`, `require_roles`, `CompanyRole`.
+Contrato atual do `auth` (`src/modules/auth/public.py`):
+
+- **Segurança (Spec 08):** `SecurityContext`, `CurrentContext`, `AdminContext`, `get_security_context`, `require_roles`, `CompanyRole`.
+- **Membros, para o `team` (Spec 13 §6):** DTOs `MemberInfo`, `IssuedTemporaryPassword`, `MemberFilters`; enums `EmailStatus`, `MemberStatusFilter`; exceções `MemberContractError`, `EmailAlreadyInUseError`, `MemberAlreadyVerifiedError`; funções `get_email_status`, `create_member_user`, `get_member`, `list_members`, `count_active_members_by_role`, `lock_active_admins`, `update_member_role`, `set_member_active`, `update_member_profile`, `reset_temporary_password`, `delete_pending_member`, `revoke_member_sessions`. Implementação em `members.py`; o `public.py` só reexporta.
+- **Fora do contrato de propósito:** `hash_password`, `verify_password` e `generate_temporary_password`. Senha é só do `auth` (acordo do `team`, decisão 2). O `tests/test_architecture.py` confere a lista.
 
 ---
 

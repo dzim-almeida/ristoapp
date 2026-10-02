@@ -3,16 +3,21 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 
 import jwt
 
 from src.core.config import get_settings
+from src.modules.auth.constants import CHALLENGE_TOKEN_TTL_MINUTES
 from src.modules.auth.database.model import CompanyRole
 
 settings = get_settings()
 
 ACCESS_TOKEN_TYPE = "access"
 REQUIRED_CLAIMS = ["sub", "cid", "role", "name", "type", "iat", "exp"]
+
+CHALLENGE_TOKEN_TYPE = "challenge"
+CHALLENGE_REQUIRED_CLAIMS = ["sub", "type", "purpose", "rm", "tpi", "iat", "exp"]
 
 
 class TokenError(Exception):
@@ -96,3 +101,70 @@ def refresh_token_expires_at(*, persistent: bool) -> datetime:
         else settings.REFRESH_TOKEN_EXPIRE_DAYS
     )
     return datetime.now(UTC) + timedelta(days=days)
+
+
+# ---------------------------------------------------------------------------
+# Step token (JWT, Spec 14)
+# ---------------------------------------------------------------------------
+
+class ChallengePurpose(StrEnum):
+    CHANGE_PASSWORD = "change_password"
+
+
+@dataclass(frozen=True, slots=True)
+class ChallengeClaims:
+    user_id: uuid.UUID
+    purpose: ChallengePurpose
+    remember_me: bool
+    temporary_password_issued_at: datetime
+
+
+def create_challenge_token(
+    *,
+    user_id: uuid.UUID,
+    purpose: ChallengePurpose,
+    remember_me: bool,
+    temporary_password_issued_at: datetime,
+) -> str:
+    """Token of an unfinished login step. Never a session: no company, no role, no name.
+
+    `tpi` ties it to the current temporary password, so issuing another one kills it.
+    """
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(user_id),
+        "type": CHALLENGE_TOKEN_TYPE,
+        "purpose": purpose.value,
+        "rm": remember_me,
+        "tpi": int(temporary_password_issued_at.timestamp()),
+        "iat": now,
+        "exp": now + timedelta(minutes=CHALLENGE_TOKEN_TTL_MINUTES),
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
+def decode_challenge_token(token: str, *, purpose: ChallengePurpose) -> ChallengeClaims:
+    try:
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM],
+            options={"require": CHALLENGE_REQUIRED_CLAIMS},
+            leeway=10,
+        )
+    except jwt.InvalidTokenError as exc:
+        raise TokenError(str(exc)) from exc
+
+    # An access token fails here, and a challenge token fails decode_access_token
+    if payload["type"] != CHALLENGE_TOKEN_TYPE or payload["purpose"] != purpose.value:
+        raise TokenError("Invalid token type.")
+
+    try:
+        return ChallengeClaims(
+            user_id=uuid.UUID(payload["sub"]),
+            purpose=ChallengePurpose(payload["purpose"]),
+            remember_me=bool(payload["rm"]),
+            temporary_password_issued_at=datetime.fromtimestamp(int(payload["tpi"]), UTC),
+        )
+    except (TypeError, ValueError) as exc:
+        raise TokenError("Invalid claims.") from exc

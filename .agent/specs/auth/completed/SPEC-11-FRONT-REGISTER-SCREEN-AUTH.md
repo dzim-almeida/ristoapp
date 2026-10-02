@@ -8,7 +8,11 @@
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
 | Referência   | `.agent/docs/auth/figma/Cadastro de Restaurante (Light).svg` |
 
-> **Revisão 6 (2026-10-02) — exemplos sem dados pessoais (pedido do usuário, branch `feat/auth`):** os placeholders do nome e do e-mail usavam o nome do usuário (`Ex: Carlos Almeida`, `carlos@seurestaurante.com`). Passam a `Ex: Helena Martins` e `helena@seurestaurante.com`, dona fictícia do mesmo restaurante de exemplo do cadastro de membro (Team 05, Revisão 3, `@seurestaurante.com`). O e-mail usa só o primeiro nome porque divide a linha com o telefone: `nome.sobrenome` não caberia (298 px de texto em 239 px livres a 1280 px). Os dados de teste e as stories que repetiam o nome e o e-mail foram trocados também. As revisões 4 e 5 estão no `feat/team` (Auth 15 e Team 04), ainda não mergeado na `develop`.
+> **Revisão 6 (2026-10-02) — exemplos sem dados pessoais (pedido do usuário, branch `feat/auth`):** os placeholders do nome e do e-mail usavam o nome do usuário (`Ex: Carlos Almeida`, `carlos@seurestaurante.com`). Passam a `Ex: Helena Martins` e `helena@seurestaurante.com`, dona fictícia do mesmo restaurante de exemplo do cadastro de membro (Team 05, Revisão 3, `@seurestaurante.com`). O e-mail usa só o primeiro nome porque divide a linha com o telefone: `nome.sobrenome` não caberia (298 px de texto em 239 px livres a 1280 px). Os dados de teste e as stories que repetiam o nome e o e-mail foram trocados também. As revisões 4 e 5 vieram do `feat/team` (Auth 15 e Team 04).
+
+> **Revisão 5 (2026-10-01) — [Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md):** `PHONE_MASK` passa para `shared/utils/phone.ts` (com `formatPhone`); o `constants.ts` do `auth` reexporta, sem mudança no cadastro.
+
+> **Revisão 4 (2026-10-01) — reuso ([Spec 15](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md)):** a regra de senha vai para `password.schema.ts` e o rótulo dos termos para `TermsConsentLabel.vue`, sem mudança visível.
 
 > **Revisão 3 (2026-09-25) — validação do formulário:** mesma correção da Spec 10, Revisão 3 (`onChange` + `onSubmit`, erro exibido após sair do campo ou tentar enviar). No cadastro, o efeito era mais grave: o checkbox dos termos não chama `handleBlur`, então o erro gravado enquanto ele estava desmarcado nunca saía, e o botão "Concluir cadastro" não enviava mais, mesmo com a caixa marcada.
 >

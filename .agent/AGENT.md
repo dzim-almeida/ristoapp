@@ -8,13 +8,15 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 
 ## 1. O projeto em 30 segundos
 
-**RistoApp** é um SaaS **multi-tenant** de gestão de estoque e CMV (custo da mercadoria vendida) para restaurantes. Cada restaurante é uma `company`. Um usuário pode pertencer a várias empresas, com um papel em cada uma (`admin`, `stockist`, `cook`). **Nenhum dado de negócio pode vazar entre empresas.**
+**RistoApp** é um SaaS **multi-tenant** de gestão de estoque e CMV (custo da mercadoria vendida) para restaurantes. Cada restaurante é uma `company`. Cada usuário pertence a **uma única empresa**, com um papel (`admin`, `stockist`, `cook`): o admin cadastra os funcionários com senha provisória, e contas multiempresa foram adiadas ([ADR-001](./docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)). **Nenhum dado de negócio pode vazar entre empresas.**
 
 | Módulo | Situação | Docs | Specs |
 |--------|----------|------|-------|
-| `core` (infra do backend) | Em implementação | `@/docs/core/` | `@/specs/core/` |
-| `auth` | Em implementação | `@/docs/auth/` | `@/specs/auth/` |
-| `components` (UI base) | Implementado (UI-01) | `@/docs/components/` | `@/specs/components/` |
+| `core` (infra do backend) | Implementado (CORE-01; logging por módulo) | `@/docs/core/` | `@/specs/core/` |
+| `auth` | Implementado (Specs 01–15) | `@/docs/auth/` | `@/specs/auth/` |
+| `components` (UI base e layout) | Implementado (UI-01 a UI-04) | `@/docs/components/` | `@/specs/components/` |
+| `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
+| `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
 | `inventory` | Planejado | — | — |
 
 ### Stack

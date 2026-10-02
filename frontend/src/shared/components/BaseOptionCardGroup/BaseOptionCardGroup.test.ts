@@ -1,0 +1,107 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { Boxes, ChefHat, Shield } from '@lucide/vue'
+import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick, ref } from 'vue'
+
+import BaseOptionCard from './BaseOptionCard.vue'
+import BaseOptionCardGroup from './BaseOptionCardGroup.vue'
+
+let mounted: VueWrapper | undefined
+
+afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
+  document.body.innerHTML = ''
+})
+
+function mountGroup(groupProps = '', model = ref<string | null>(null), cookProps = '') {
+  mounted = mount(
+    {
+      components: { BaseOptionCardGroup, BaseOptionCard },
+      setup: () => ({ model, Shield, Boxes, ChefHat }),
+      template: `
+        <BaseOptionCardGroup v-model="model" legend="Cargo" ${groupProps}>
+          <BaseOptionCard value="admin" title="Administrador" description="Acesso irrestrito." :icon="Shield" tone="brand" />
+          <BaseOptionCard value="stockist" title="Estoquista" description="Entradas e saídas." :icon="Boxes" tone="violet" />
+          <BaseOptionCard value="cook" title="Cozinheiro" description="Fichas técnicas." :icon="ChefHat" tone="amber" ${cookProps} />
+        </BaseOptionCardGroup>`,
+    },
+    { attachTo: document.body },
+  )
+  return model
+}
+
+const radios = () => [...document.querySelectorAll<HTMLElement>('[role="radio"]')]
+const radio = (title: string) => radios().find((r) => r.textContent?.includes(title))!
+
+/**
+ * What reka-ui does after an arrow key: the roving focus moves to the next radio, and
+ * the radio focused while an arrow is held gets checked (in a setTimeout). jsdom does
+ * not move the roving focus, so the test moves it; the browser check covers the rest.
+ */
+async function arrowTo(target: HTMLElement): Promise<void> {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  target.focus()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await flushPromises()
+  await nextTick()
+  document.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true }))
+}
+
+describe('BaseOptionCardGroup', () => {
+  it('moves the selection with the arrow keys', async () => {
+    // case 18
+    const model = mountGroup('', ref('admin'))
+    radio('Administrador').focus()
+
+    await arrowTo(radio('Estoquista'))
+
+    expect(model.value).toBe('stockist')
+    expect(radio('Estoquista').getAttribute('aria-checked')).toBe('true')
+    expect(radio('Administrador').getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('paints the selected card in its own tone', async () => {
+    // case 19
+    mountGroup('', ref('stockist'))
+    await flushPromises()
+
+    const card = radio('Estoquista')
+    expect(card.className).toContain('bg-violet-soft')
+    expect(card.className).toContain('border-violet-border')
+    expect(radio('Cozinheiro').className).not.toContain('bg-amber-soft')
+  })
+
+  it('exposes aria-invalid and aria-required on the group', () => {
+    // case 20
+    mountGroup(':invalid="true" :required="true"')
+
+    const group = document.querySelector('[role="radiogroup"]')!
+    expect(group.getAttribute('aria-invalid')).toBe('true')
+    expect(group.getAttribute('aria-required')).toBe('true')
+    expect(group.getAttribute('aria-label')).toBe('Cargo')
+  })
+
+  it('links each card to its description', () => {
+    // case 21
+    mountGroup()
+
+    const describedBy = radio('Estoquista').getAttribute('aria-describedby')!
+    expect(document.getElementById(describedBy)?.textContent).toBe('Entradas e saídas.')
+  })
+
+  it('keeps a disabled card focusable but never selected', async () => {
+    // case 22
+    const model = mountGroup('', ref('stockist'), ':disabled="true"')
+    const cook = radio('Cozinheiro')
+    radio('Estoquista').focus()
+
+    await arrowTo(cook)
+    cook.click()
+    await flushPromises()
+
+    expect(cook.getAttribute('aria-disabled')).toBe('true')
+    expect(document.activeElement).toBe(cook)
+    expect(model.value).toBe('stockist')
+  })
+})

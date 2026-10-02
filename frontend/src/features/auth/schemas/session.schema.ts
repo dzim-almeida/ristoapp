@@ -23,3 +23,22 @@ export const authResponseSchema = z.object({
   user: authUserSchema,
   company: authCompanySchema,
 })
+
+// --- Login with the password step (Spec 14 §4.1, Spec 15 §5.1) -----------------------------
+
+export const sessionStepSchema = authResponseSchema.extend({
+  next_step: z.literal('session'),
+})
+
+export const changePasswordStepSchema = z.object({
+  next_step: z.literal('change_password'),
+  challenge_token: z.string().min(1).max(2048),
+  // The backend sends 600: an absurd value is a response outside the contract, not
+  // a token "valid" for days in memory
+  expires_in: z.number().int().positive().max(3600),
+})
+
+export const loginResponseSchema = z.discriminatedUnion('next_step', [
+  sessionStepSchema,
+  changePasswordStepSchema,
+])

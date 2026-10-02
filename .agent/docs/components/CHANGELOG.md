@@ -1,5 +1,27 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-02 — UI-01 Revisão 7 (`BaseInput`)
+**Módulos afetados:** components (`BaseInput`), team (busca da lista)
+### Adicionado
+- Prop `trailingSpace` (`icon` 48 px, `wide` 112 px): o texto digitado não passa por baixo de um selo no slot `trailing`.
+
+## 2026-10-01 — UI-04 Revisão 2 (densidade do `BaseTable`)
+**Módulos afetados:** components (`BaseTable`), team (tabela da equipe)
+### Alterado
+- `BaseTable` com `@container` e células `px-4 @5xl:px-6`: 16 px enquanto a tabela tem menos de 1024 px, 24 px (Figma) a partir daí.
+
+## 2026-10-01 — UI-04 Diálogo, seleção e dados
+**Módulos afetados:** components (base da série do `team`)
+### Adicionado
+- `BaseDialog`, `BaseConfirmDialog`, `BaseSelect`, `BaseTable` (+ `types.ts`), `BasePagination`, `BaseOptionCardGroup` + `BaseOptionCard`, `BaseStatCard`, `BaseCopyButton`, `BaseSkeleton`, com stories e testes (casos 01–38).
+- Tokens `violet`, `amber`, `info`, `secret`, `secret-text` e animações `dialog-in`/`dialog-out`.
+### Alterado
+- `BaseBadge`: tons `violet`, `amber`, `info` e prop `dot`. `BaseIconTile`: tons `violet` e `amber`. `index.ts`: 36 exportações.
+### Decisões
+- Medidas e cores pelo Figma MCP; divergências por acessibilidade e por spec registradas na Revisão 1 da UI-04 (selo `brand` mantido).
+### Verificado
+- Axe sem violações nas 37 stories novas (lote em iframes); setas do grupo de cartões e medidas do diálogo conferidas no navegador.
+
 ## 2026-09-29 — UI-03 Layout principal
 **Módulos afetados:** components, auth (rota de logout e guarda)
 ### Adicionado

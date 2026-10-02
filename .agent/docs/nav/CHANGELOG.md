@@ -1,5 +1,11 @@
 # Navegação — Histórico de alterações
 
+## 2026-10-01 — NAV-01 Revisões 4 e 5
+**Módulos afetados:** nav (rotas e testes), settings, team
+### Alterado
+- Revisão 4 (Team 04): `settingsRoutes` vira `createSettingsRoutes(pages)`, rota-mãe só para admin que redireciona para `/configuracoes/equipe`; `SettingsView.vue` removida.
+- Revisão 5: `src/router.test.ts` compila as páginas preguiçosas num `beforeAll`, sem a falha intermitente por tempo no caso 05.
+
 ## 2026-09-29 — NAV-01 Rotas dos módulos e tela "em desenvolvimento"
 **Módulos afetados:** nav, components (`BaseEmptyState`, `MainLayout`), auth (destinos, guarda e título)
 ### Adicionado

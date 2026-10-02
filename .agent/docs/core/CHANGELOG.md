@@ -1,5 +1,11 @@
 # Core — Histórico de alterações
 
+## 2026-10-01 — Logger do módulo `team`
+**Módulos afetados:** core (`logging.py`), team (testes de log)
+### Adicionado
+- Logger `src.modules.team` com `logs/team.log` (`INFO`, sem propagar, como o `auth`). Antes, os eventos `team_member_*` de nível `info` não chegavam a nenhum handler.
+- `tests/core/test_logging.py`; fixture `team_logs` no `conftest.py` do `team`, que liga o `caplog` ao logger do módulo.
+
 ## 2026-09-24 — CORE-01 Padrão de respostas da API
 **Módulos afetados:** core, auth (specs 04–09 revisadas)
 ### Adicionado

@@ -25,6 +25,8 @@
 
 ## 1. Mapa das specs
 
+> As Specs 13, 14 e 15 fazem parte da série da gestão de equipe. Ordem de implementação: [roteiro do `team`](../team/ROTEIRO-IMPLEMENTACAO.md).
+
 | Spec | Arquivo | Camada | O que entrega |
 |------|---------|--------|---------------|
 | 01 | [`SPEC-01-CONFIG-AUTH.md`](./completed/SPEC-01-CONFIG-AUTH.md) | Backend | Variáveis de ambiente validadas, conexão async com o PostgreSQL (psycopg3/Neon), CORS, parâmetros do cookie, `/health` |
@@ -39,6 +41,9 @@
 | 10 | [`SPEC-10-FRONT-LOGIN-SCREEN-AUTH.md`](./completed/SPEC-10-FRONT-LOGIN-SCREEN-AUTH.md) | Frontend | Tela de login, `useLogin`, validação do `redirect` |
 | 11 | [`SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md`](./completed/SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md) | Frontend | Tela de cadastro, máscaras, medidor de força da senha, termos |
 | 12 | [`SPEC-12-FRONT-GUARDS-SESSION-AUTH.md`](./completed/SPEC-12-FRONT-GUARDS-SESSION-AUTH.md) | Frontend | Rotas, guardas, restauração da sessão no F5, sem conexão, acesso negado |
+| 13 | [`SPEC-13-MEMBERS-CONTRACT-AUTH.md`](./completed/SPEC-13-MEMBERS-CONTRACT-AUTH.md) | Backend | **Concluída.** Colunas de senha provisória, um vínculo por usuário, senha provisória e funções do `public.py` para o módulo `team` ([ADR-001](../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)) |
+| 14 | [`SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md`](./completed/SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md) | Backend | **Concluída.** Login com `next_step`, token de etapa, `POST /auth/change-password` com termos, senha provisória vencida |
+| 15 | [`SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md`](./completed/SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md) | Frontend | **Concluída.** Login com `next_step`, token de etapa em memória, tela "Crie sua senha" (`/nova-senha`) com confirmação e termos |
 
 ---
 
@@ -215,11 +220,12 @@ Todos sob `/api/v1/auth`. Respostas com `Cache-Control: no-store` (08 §6). Todo
 | Método e rota | Autenticação | Resposta de sucesso | Spec |
 |---------------|--------------|---------------------|------|
 | `POST /register` | Nenhuma | `201` `AuthResponse` + cookie | 04 §4 |
-| `POST /login` | Nenhuma | `200` `AuthResponse` + cookie | 05 §4 |
+| `POST /login` | Nenhuma | `200` com `next_step`: `session` = `AuthResponse` + cookie; `change_password` = `challenge_token` + `expires_in`, sem cookie | 05 §4 · 14 §4.1 |
+| `POST /change-password` | Token de etapa no corpo | `200` `next_step = session` + `AuthResponse` + cookie | 14 §4.2 |
 | `POST /refresh` | Cookie + `Origin` | `200` `AuthResponse` + novo cookie | 06 §5 |
 | `POST /logout` | Cookie + `Origin` | `204` + cookie removido | 07 §4 |
 
-`AuthResponse` (mesmo formato nos três primeiros, dentro de `data`): `access_token`, `token_type`, `user { id, name, email }`, `company { id, trade_name, role }` — 04 §6.2 · validado no frontend em 09 §7.1.
+`AuthResponse` (mesmo formato no cadastro, no login com `next_step = session`, na troca de senha e no refresh, dentro de `data`): `access_token`, `token_type`, `user { id, name, email }`, `company { id, trade_name, role }` — 04 §6.2 · validado no frontend em 09 §7.1.
 
 Rotas de negócio usam o header `Authorization: Bearer <access_token>` e as dependências da 08 §4.
 
@@ -238,6 +244,9 @@ Formato de todos os erros: `{ "success": false, "error": { "code", "message", "f
 | `INVALID_CREDENTIALS` | 401 | E-mail inexistente ou senha errada | 05 §6.5 | Alerta, apaga a senha, **não** tenta refresh (10 §5) |
 | `ACCOUNT_DISABLED` | 403 | Conta desativada (senha correta) | 05 §6.5 | Alerta (10 §5) |
 | `NO_ACTIVE_COMPANY` | 403 | Sem vínculo ativo com empresa ativa | 05 §6.5 | Alerta (10 §5) |
+| `TEMPORARY_PASSWORD_EXPIRED` | 403 | Senha provisória correta, mas vencida (login ou troca) | 14 §6.5 | Alerta com a mensagem; na troca, volta ao login (15 §8.2) |
+| `STEP_TOKEN_INVALID` | 401 | Token de etapa ausente, vencido, de outro propósito, já usado ou de senha provisória regerada | 14 §6.3 | Volta ao login; **não** tenta refresh (15 §7.1) |
+| `PASSWORD_REUSED` | 422 | Nova senha igual à provisória (`field = new_password`) | 14 §6.5 | Erro no campo (15 §8.2) |
 | `SESSION_INVALID` | 401 | Refresh impossível (sem cookie, expirado, reuso, conta ou empresa desativada) | 06 §6.9 | Limpa a sessão e vai para o login (09 §7.4 · 12 §7) |
 | `REFRESH_RACE` | 409 | Token rotacionado por outra aba há menos de 30 s | 06 §6.3 | Repete o refresh uma vez (09 §7.4) |
 | `ORIGIN_NOT_ALLOWED` | 403 | `Origin` fora de `CORS_ORIGINS` | 06 §6.7 | — (indica configuração errada ou ataque) |
@@ -287,6 +296,8 @@ Formato de todos os erros: `{ "success": false, "error": { "code", "message", "f
 |-----------|-------|------|-------|
 | `TERMS_VERSION` | `"2026-09"` | 04 §6.1 | Muda sempre que o texto dos termos mudar |
 | `REFRESH_REUSE_GRACE_SECONDS` | `30` | 06 §6.3 | Janela de tolerância entre abas |
+| `CHALLENGE_TOKEN_TTL_MINUTES` | `10` | 14 §6.1 | Validade do token de etapa da troca de senha |
+| `TEMPORARY_PASSWORD_TTL_DAYS` | `7` | 13 §5 | Validade da senha provisória |
 | `USER_AGENT_MAX_LENGTH` | `255` | 04 §6.1 | Igual à coluna `device_info` |
 | `PASSWORD_MIN_LENGTH` / `MAX` | `8` / `128` | 03 §5 · 11 §5 | Backend e frontend devem ser iguais |
 

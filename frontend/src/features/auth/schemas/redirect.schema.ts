@@ -4,7 +4,7 @@
 import { z } from 'zod'
 
 /** Pages that would loop back to the authentication screens. */
-const FALLBACK_PATHS = ['/login', '/cadastro']
+const FALLBACK_PATHS = ['/login', '/cadastro', '/nova-senha']
 
 export const redirectSchema = z
   .string()

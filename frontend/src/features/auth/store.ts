@@ -1,12 +1,22 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { z } from 'zod'
 
 import { toApiError } from '@/shared/api/errors'
 import { queryClient } from '@/shared/api/query-client'
 
+import { CHALLENGE_SAFETY_MARGIN_MS } from './constants'
 import { authService } from './service'
-import type { AuthCompany, AuthResponse, AuthUser, Role, SessionStatus } from './types'
+import type { AuthCompany, AuthResponse, AuthUser, ChangePasswordStep, Role, SessionStatus } from './types'
+
+/** Password step of a temporary password (Spec 15 §6). Memory only, like the access token. */
+export interface PasswordChallenge {
+  token: string
+  /** E-mail typed on the login: shown on the screen and used by the password manager. */
+  email: string
+  /** Date.now() at which the backend stops accepting the token. */
+  expiresAt: number
+}
 
 const CHANNEL_NAME = 'ristoapp-auth'
 const REFRESH_LOCK = 'ristoapp-refresh'
@@ -28,6 +38,27 @@ export const useAuthStore = defineStore('auth', () => {
   const role = computed<Role | null>(() => company.value?.role ?? null)
   const hasRole = (...roles: Role[]) => role.value !== null && roles.includes(role.value)
 
+  // --- Password step (Spec 15 §6) ---------------------------------------------------------
+  // Never in localStorage, sessionStorage, the URL or history.state: an F5 in the
+  // middle of the step goes back to the login (team agreement, decision 5)
+  const passwordChallenge = shallowRef<PasswordChallenge | null>(null)
+
+  function startPasswordChallenge(step: ChangePasswordStep, email: string): void {
+    // Counted from expires_in with the browser clock, not from the JWT exp: the
+    // frontend does not read tokens and the device clock may be wrong (D2)
+    passwordChallenge.value = { token: step.challenge_token, email, expiresAt: Date.now() + step.expires_in * 1000 }
+  }
+
+  function clearPasswordChallenge(): void {
+    passwordChallenge.value = null
+  }
+
+  /** A step exists and is still valid, with a margin for the request to arrive. */
+  function hasValidPasswordChallenge(now = Date.now()): boolean {
+    const challenge = passwordChallenge.value
+    return challenge !== null && now < challenge.expiresAt - CHALLENGE_SAFETY_MARGIN_MS
+  }
+
   // --- State changes ----------------------------------------------------------------
   /** Receives only data already validated by authService. */
   function setSession(response: AuthResponse): void {
@@ -35,9 +66,12 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = response.user
     company.value = response.company
     status.value = 'authenticated'
+    // Opening or ending a session ends any pending password step
+    clearPasswordChallenge()
   }
 
   function clearSession(): void {
+    clearPasswordChallenge()
     accessToken.value = null
     user.value = null
     company.value = null
@@ -128,11 +162,15 @@ export const useAuthStore = defineStore('auth', () => {
     company,
     status,
     bootstrapError,
+    passwordChallenge,
     isAuthenticated,
     role,
     hasRole,
     setSession,
     clearSession,
+    startPasswordChallenge,
+    clearPasswordChallenge,
+    hasValidPasswordChallenge,
     refresh,
     bootstrap,
     logout,

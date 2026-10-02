@@ -272,6 +272,64 @@ async def test_reused_token_revokes_every_session_of_the_user(
     assert hash_refresh_token(stolen) not in logged
 
 
+@pytest.mark.parametrize("revoked_ago", [timedelta(seconds=5), timedelta(minutes=5)], ids=["in-grace", "after-grace"])
+async def test_token_revoked_because_the_access_ended_is_not_a_race_nor_a_theft(
+    client, db_session, account, auth_logs, revoked_ago
+):
+    """Spec 06 revision 4 (Team 03): a deactivated member's sessions just end."""
+    user, company, member = account
+    raw = await issue_token(db_session, user, company, revoked_at=datetime.now(UTC) - revoked_ago)
+    member.is_active = False  # what PATCH /team/members/{id}/status does with the revocation
+    await db_session.flush()
+
+    response = await refresh(client, raw)
+
+    assert response.status_code == 401
+    assert error_code(response) == "SESSION_INVALID"
+    assert_cookie_cleared(response)
+    assert "refresh_token_reuse_detected" not in [r.getMessage() for r in auth_logs.records]
+
+
+def wait_for_new_password(user: User) -> None:
+    """What POST /team/members/{id}/temporary-password does besides revoking the tokens."""
+    now = datetime.now(UTC)
+    user.must_change_password = True
+    user.temporary_password_issued_at = now
+    user.temporary_password_expires_at = now + timedelta(days=7)
+
+
+@pytest.mark.parametrize("revoked_ago", [timedelta(seconds=5), timedelta(minutes=5)], ids=["in-grace", "after-grace"])
+async def test_token_revoked_by_a_new_temporary_password_is_not_a_race_nor_a_theft(
+    client, db_session, account, auth_logs, revoked_ago
+):
+    """Spec 06 revision 5 (Team 05 E2E): the sessions of who must pick a new password just end."""
+    user, company, _ = account
+    raw = await issue_token(db_session, user, company, revoked_at=datetime.now(UTC) - revoked_ago)
+    wait_for_new_password(user)
+    await db_session.flush()
+
+    response = await refresh(client, raw)
+
+    assert response.status_code == 401
+    assert error_code(response) == "SESSION_INVALID"
+    assert_cookie_cleared(response)
+    assert "refresh_token_reuse_detected" not in [r.getMessage() for r in auth_logs.records]
+
+
+async def test_valid_token_of_who_must_pick_a_new_password_does_not_rotate(client, db_session, account):
+    """Spec 06 revision 5: no session lives while a temporary password is pending."""
+    user, company, _ = account
+    raw = await issue_token(db_session, user, company)
+    wait_for_new_password(user)
+    await db_session.flush()
+
+    response = await refresh(client, raw)
+
+    assert response.status_code == 401
+    assert error_code(response) == "SESSION_INVALID"
+    assert (await token_by_raw(db_session, raw)).revoked_at is not None
+
+
 async def test_replaying_an_old_token_after_rotations_revokes_the_chain(client, db_session, account):
     """Spec 06 · case 18."""
     user, company, _ = account

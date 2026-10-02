@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-09-25 (SPEC-12)_
+_Última atualização: 2026-10-01 (Spec 06, Revisão 5)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -19,18 +19,23 @@ _Última atualização: 2026-09-25 (SPEC-12)_
 | Backend | `POST /api/v1/auth/register` (201 + cookie de sessão), `start_session` e `IssuedSession`, `AuthResponse` | 04 |
 | Backend | Erros `EMAIL_ALREADY_REGISTERED` e `CNPJ_ALREADY_REGISTERED`, inclusive em cadastros simultâneos (nome da constraint) | 04 |
 | Backend | `POST /api/v1/auth/login` com "Lembrar de mim", proteção contra enumeração (tempo e resposta iguais), empresa ativa mais antiga, rehash transparente, revogação do cookie anterior e limpeza de tokens expirados | 05 |
-| Backend | `POST /api/v1/auth/refresh`: rotação com lock de linha, `409 REFRESH_RACE` (30 s entre abas), reuso revoga todas as sessões do usuário (log `refresh_token_reuse_detected`), revalidação de usuário/vínculo/empresa, sessão deslizante, `verify_origin` | 06 |
+| Backend | `POST /api/v1/auth/refresh`: rotação com lock de linha, `409 REFRESH_RACE` (30 s entre abas), reuso revoga todas as sessões do usuário (log `refresh_token_reuse_detected`), revalidação de usuário/vínculo/empresa, sessão deslizante, `verify_origin` | 06 |; quem tem senha provisória pendente não renova a sessão (Revisão 5)
 | Backend | `POST /api/v1/auth/logout`: `204` idempotente, revoga só o token do cookie, apaga o cookie, não exige access token | 07 |
 | Backend | `SecurityContext` (JWT, sem consulta ao banco), `get_security_context`, `require_roles`, `CurrentContext`, `AdminContext`; erros `ACCESS_TOKEN_INVALID` (401 + `WWW-Authenticate`) e `FORBIDDEN_ROLE` (403) | 08 |
 | Backend | Contrato público `public.py` e teste de arquitetura (`core` não importa `modules`; módulos só se importam pelo `public.py`) | decisão do usuário |
 | Backend | `TenantMixin` e `AuditMixin` (FK `RESTRICT`, índice em `company_id`) para tabelas de negócio | 08 |
 | Backend | `Cache-Control: no-store` em `/api/v1/auth/*` (middleware) e em todo `500` | 04 (antecipa 08 §6) |
+| Backend | `users` com senha provisória (`must_change_password`, `temporary_password_expires_at`, `temporary_password_issued_at`, `temporary_password_issued_by`) e `uq_company_members_user_id` (um vínculo por usuário, ADR-001); migração `e74af3e26703` com conferência de duplicados | 13 |
+| Backend | `generate_temporary_password()` (`XXXX-XXXX-XXXX`, alfabeto sem ambíguos, cerca de 59 bits) e validade de 7 dias | 13 |
+| Backend | Contrato de membros para o `team` no `public.py` (implementação em `members.py`): DTOs, exceções de domínio e 12 funções sem `commit`, sempre filtradas por `company_id` | 13 |
+| Backend | Login com etapa de troca de senha: `next_step` (`session` ou `change_password`), token de etapa (JWT `type: challenge`, 10 min, `purpose`, `rm`, `tpi`), `POST /api/v1/auth/change-password` com aceite dos termos, `TEMPORARY_PASSWORD_EXPIRED`, `STEP_TOKEN_INVALID`, `PASSWORD_REUSED` | 14 |
 | Frontend | `shared/api/`: cliente Axios (`withCredentials`, Bearer, refresh transparente com uma única promessa compartilhada), ponte de sessão, `ApiError`/`toApiError`, `successEnvelope`/`paginatedEnvelope`, `queryClient` (retry só em rede e 5xx) | 09 |
 | Frontend | `features/auth`: schemas zod das respostas, tipos derivados, `authService`, `useAuthStore` (sessão só em memória, lock entre abas, repetição no `REFRESH_RACE`, logout avisado às outras abas) | 09 |
 | Frontend | Tela de login: `LoginView`, `LoginForm` (TanStack Form + zod, foco no primeiro erro, alerta anunciado), `useLogin` (senha fora do cache, `redirect` validado, `replace`), `AuthBrandPanel`, `AuthSplitLayout` | 10 |
 | Frontend | Tela de cadastro: `RegisterView`, `RegisterForm` (máscaras de telefone e CNPJ alfanumérico, atalho "Fazer login" com o e-mail no estado do histórico), `PasswordStrengthMeter`, `useRegister`, `PublicLayout`; validadores `shared/utils/{cnpj,phone}` iguais aos do backend; build de produção exige `VITE_TERMS_URL`/`VITE_PRIVACY_URL` | 11 |
 | Frontend | Rotas e guarda: `authRoutes` (`/login`, `/cadastro`, `/acesso-negado`, carregadas sob demanda), `router.ts` com `RouteMeta` tipado (`public`, `guestOnly`, `roles` herdado pelas filhas, `title`), rotas **protegidas por padrão**, `installAuthGuard` (sessão restaurada no F5 por `bootstrap()`, `redirect` validado, acesso negado por papel, login quando a sessão cai em qualquer aba, título da aba) | 12 |
 | Frontend | `App.vue` com `SessionSplash` (após 150 ms), `SessionOfflineNotice` (tenta de novo sozinho no evento `online`) e anúncio da página para leitores de tela; `ForbiddenView`; `SessionPreviewView` **provisória** como `home` | 12 |
+| Frontend | Etapa de troca de senha: `loginResponseSchema` (união por `next_step`), `authService.changePassword`, `passwordChallenge` só em memória na store, rota `/nova-senha` (`change-password`, `guestOnly` + `beforeEnter`), `useChangePassword` (aviso 60 s antes, volta ao login no fim), `ChangePasswordForm`, `ChangePasswordView`, aviso do histórico no login (`notice`), `password.schema.ts` e `TermsConsentLabel` compartilhados com o cadastro | 15 |
 | Frontend | Vitest + @vue/test-utils + jsdom + axios-mock-adapter (`npm run test`) | 09 |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
 
@@ -57,6 +62,7 @@ _Última atualização: 2026-09-25 (SPEC-12)_
 - `backend/src/modules/auth/service.py`: casos de uso de sessão (`register`, `login`, `refresh`, `logout`, `start_session`)
 - `backend/src/modules/auth/database/repository.py`: consultas e inserts de auth
 - `backend/src/modules/auth/public.py`: **contrato público** do módulo, o único arquivo que outros módulos importam
+- `backend/src/modules/auth/members.py`: funções de membros do contrato (Spec 13), usadas pelo `team`
 - `backend/src/modules/auth/dependencies.py`: implementação de `SecurityContext`, `get_security_context`, `require_roles`, aliases e `verify_origin`
 - `backend/src/modules/auth/{schema,errors,constants}.py`
 - `backend/src/main.py`: `create_app()`, CORS, handlers e routers
@@ -73,13 +79,14 @@ _Última atualização: 2026-09-25 (SPEC-12)_
 - Schemas de entrada: tipos de `src.core.validators` (normalizam e validam; mensagens em PT-BR para a tela).
 - Cookies: o service devolve `IssuedSession`, e o router grava o cookie com `_session_response` (regra de backend §2; decisão do usuário, Revisão 2 das Specs 04–07).
 - Seed local: `docker compose exec backend uv run python -m scripts.seed --name ... --email ... --company ... [--cnpj ...]` (senha pedida sem eco).
+- **Membros (módulo `team`):** `from src.modules.auth import public as auth` e as funções de membros. Elas recebem a `AsyncSession`, não fazem `commit` (o service do `team` controla a transação) e devolvem `MemberInfo`/`IssuedTemporaryPassword`. Membro de outra empresa → `None`/`False`. Erros esperados saem como `EmailAlreadyInUseError` e `MemberAlreadyVerifiedError`, que o `team` converte em `AppError`.
 - **Rota protegida (outros módulos):** importar de `src.modules.auth.public`. `ctx: CurrentContext` (qualquer logado), `ctx: AdminContext`, ou `Depends(require_roles(CompanyRole.ADMIN, CompanyRole.STOCKIST))`. Aliases de combinação de papéis ficam no `dependencies.py` do módulo que os usa.
 - **Tabela de negócio:** `class X(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base)`; toda consulta filtra por `ctx.company_id`, registro de outra empresa responde `404`, escrita grava `company_id`/`created_by` do contexto (08 §5.2).
 - Relacionamentos são `lazy="raise"`: carregar com `selectinload`.
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
-- Login: conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12).
+- Login e "Crie sua senha": conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12, Spec 15 §11).
 - Deploy: `frontend/vercel.json` criado (proxy `/api/*` para o Render e rewrite das rotas para `/index.html`). **Trocar `https://backend.invalid` pela URL do backend no Render** antes do deploy; o endereço reservado garante que nada vá para um servidor alheio enquanto isso.
 - Trocar a `SessionPreviewView` pela home do `inventory` (Spec 12 §8.5); o import no `router.ts` está marcado como `PROVISÓRIO`.
 - Foto do painel: licença de uso a confirmar; o original de 18 MB saiu de `src` e não vai para o Git.

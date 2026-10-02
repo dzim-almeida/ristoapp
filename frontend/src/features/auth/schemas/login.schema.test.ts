@@ -37,17 +37,28 @@ describe('loginFormSchema', () => {
   })
 })
 
-describe('readLoginPrefill (Spec 12 §9.2)', () => {
+describe('readLoginPrefill (Spec 12 §9.2, Spec 15 §7.3)', () => {
   it('reads a valid e-mail from the history state', () => {
-    expect(readLoginPrefill({ email: ' carlos@restaurante.com ', back: '/cadastro' })).toBe(
-      'carlos@restaurante.com',
-    )
+    expect(readLoginPrefill({ email: ' carlos@restaurante.com ', back: '/cadastro' })).toEqual({
+      email: 'carlos@restaurante.com',
+      notice: null,
+    })
   })
 
   it.each([null, undefined, 'texto', { email: 'carlos' }, { email: 42 }, {}])(
     'ignores %j',
     (state) => {
-      expect(readLoginPrefill(state)).toBeNull()
+      expect(readLoginPrefill(state)).toEqual({ email: null, notice: null })
     },
   )
+
+  it('reads the e-mail and the notice', () => {
+    // case 11
+    expect(readLoginPrefill({ email: 'a@b.com', notice: 'Texto' })).toEqual({ email: 'a@b.com', notice: 'Texto' })
+  })
+
+  it('drops an invalid notice and keeps the e-mail', () => {
+    // case 12
+    expect(readLoginPrefill({ email: 'a@b.com', notice: 'x'.repeat(301) })).toEqual({ email: 'a@b.com', notice: null })
+  })
 })

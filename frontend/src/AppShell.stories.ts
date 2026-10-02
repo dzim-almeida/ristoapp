@@ -12,7 +12,7 @@ import { SIDEBAR_STORAGE_KEY } from './shared/layout/MainLayout/useSidebar'
 // join shared/ and features/ (decision of NAV-01 revision 3)
 const shellChildren = routes.find((route) => route.path === '/')!.children!
 
-const USER: CurrentUser = { name: 'Carlos André', email: 'carlos@ristoapp.com.br', role: null }
+const USER: CurrentUser = { name: 'Carlos André', email: 'carlos@ristoapp.com.br', role: null, accessRole: 'admin' }
 
 const VIEWPORTS = {
   desktop: { name: 'Desktop 1280 × 1024', styles: { width: '1280px', height: '1024px' }, type: 'desktop' },

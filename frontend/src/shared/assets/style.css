@@ -65,6 +65,21 @@
      background, AA) (user, UI-02 revision 4 and UI-03 revision 4) */
   --rs-highlight: rgb(220 38 38 / 0.08);       /* primary at 8% */
   --rs-highlight-border: rgb(220 38 38 / 0.2); /* primary at 20% */
+
+  /* Support tones of roles, statuses and indicators (UI-04 §7), exact Figma hex
+     ("Gestão de Equipe" 225-2, "Cadastro de Membro" 225-458). Text on the soft
+     background stays at 4.5:1 or more */
+  --rs-violet: #4f46e5;                        /* indigo-600 in the Figma — "Estoquista" (4.7:1 on the soft background) */
+  --rs-violet-soft: #f6edff;
+  --rs-violet-border: #c2a8e6;
+  --rs-amber: #b45309;                         /* amber-700 — "Cozinheiro" (UI-04 D3, 4.8:1) */
+  --rs-amber-soft: #fffbeb;                    /* amber-50 */
+  --rs-amber-border: #fde68a;                  /* amber-200 */
+  --rs-info: #0369a1;                          /* sky-700 — "Aguardando primeiro acesso", not in the Figma (5.6:1) */
+  --rs-info-soft: #f0f9ff;                     /* sky-50 */
+  --rs-info-border: #bae6fd;                   /* sky-200 */
+  --rs-secret: #0f172a;                        /* slate-900 — panel of a secret shown once */
+  --rs-secret-text: #34d399;                   /* emerald-400 — the secret on that panel (about 9:1) */
 }
 
 /* ---------------------------------------------------------------------------
@@ -114,6 +129,17 @@
   --color-overlay: var(--rs-overlay);
   --color-highlight: var(--rs-highlight);
   --color-highlight-border: var(--rs-highlight-border);
+  --color-violet: var(--rs-violet);
+  --color-violet-soft: var(--rs-violet-soft);
+  --color-violet-border: var(--rs-violet-border);
+  --color-amber: var(--rs-amber);
+  --color-amber-soft: var(--rs-amber-soft);
+  --color-amber-border: var(--rs-amber-border);
+  --color-info: var(--rs-info);
+  --color-info-soft: var(--rs-info-soft);
+  --color-info-border: var(--rs-info-border);
+  --color-secret: var(--rs-secret);
+  --color-secret-text: var(--rs-secret-text);
 }
 
 @theme {
@@ -162,6 +188,13 @@
   @keyframes drawer-right-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
   @keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes overlay-out { from { opacity: 1; } to { opacity: 0; } }
+
+  /* Dialogs (UI-04 §7) */
+  --animate-dialog-in: dialog-in 180ms ease-out;
+  --animate-dialog-out: dialog-out 140ms ease-in;
+
+  @keyframes dialog-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+  @keyframes dialog-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.96); } }
 }
 
 body {
