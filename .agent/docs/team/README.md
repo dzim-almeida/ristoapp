@@ -538,7 +538,7 @@ O e-mail deve ser normalizado antes da consulta.
 ```json
 {
   "status": "exists_same_company",
-  "existing_name": "Carlos Almeida"
+  "existing_name": "Helena Martins"
 }
 ```
 
@@ -547,7 +547,7 @@ O e-mail deve ser normalizado antes da consulta.
 ```json
 {
   "status": "exists_other_company",
-  "existing_name": "Carlos Almeida"
+  "existing_name": "Helena Martins"
 }
 ```
 

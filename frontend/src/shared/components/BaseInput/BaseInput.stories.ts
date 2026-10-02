@@ -30,7 +30,7 @@ function input(args: Story['args'], placeholder = '', initial = ''): Story {
 }
 
 export const Default = input({ leadingIcon: Mail }, 'nome@exemplo.com')
-export const Filled = input({ leadingIcon: Mail }, '', 'carlos@seurestaurante.com')
+export const Filled = input({ leadingIcon: Mail }, '', 'helena@seurestaurante.com')
 export const PhoneMask = input(
   { leadingIcon: Phone, type: 'tel', mask: '(##) #####-####' },
   '(11) 98765-4321',

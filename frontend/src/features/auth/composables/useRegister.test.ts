@@ -21,7 +21,7 @@ const authResponse: AuthResponse = {
 
 const values: RegisterFormValues = {
   name: '  Carlos André Silveira ',
-  email: ' carlos@seurestaurante.com ',
+  email: ' helena@seurestaurante.com ',
   phone: '(11) 98765-4321',
   password: 'uma-senha-longa',
   tradeName: ' Bistrô & Trattoria Bella ',
@@ -92,7 +92,7 @@ describe('useRegister', () => {
 
     expect(register.mock.calls[0][0]).toEqual({
       name: 'Carlos André Silveira',
-      email: 'carlos@seurestaurante.com',
+      email: 'helena@seurestaurante.com',
       phone: '11987654321',
       password: 'uma-senha-longa',
       trade_name: 'Bistrô & Trattoria Bella',

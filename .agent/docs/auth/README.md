@@ -144,7 +144,7 @@ Toda vez que `/auth/refresh` é chamado, o refresh token atual é **revogado** e
     "token_type": "bearer",
     "user": {
       "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-      "name": "Carlos Almeida",
+      "name": "Helena Martins",
       "email": "operador@ristoapp.com"
     },
     "company": {
@@ -190,7 +190,7 @@ Chamado pelo frontend quando o access token expira (erro `401`). Não precisa de
     "token_type": "bearer",
     "user": {
       "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-      "name": "Carlos Almeida",
+      "name": "Helena Martins",
       "email": "operador@ristoapp.com"
     },
     "company": {

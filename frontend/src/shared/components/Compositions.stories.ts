@@ -92,7 +92,7 @@ export const SecaoDeCadastro: Story = {
             </BaseField>
             <div class="grid gap-5 sm:grid-cols-2">
               <BaseField label="E-mail de contato">
-                <BaseInput v-model="email" type="email" :leading-icon="Mail" placeholder="carlos@seurestaurante.com" autocomplete="email" />
+                <BaseInput v-model="email" type="email" :leading-icon="Mail" placeholder="helena@seurestaurante.com" autocomplete="email" />
               </BaseField>
               <BaseField label="Telefone do responsável">
                 <BaseInput v-model="phone" type="tel" inputmode="tel" :leading-icon="Phone" mask="(##) #####-####" placeholder="(11) 98765-4321" autocomplete="tel-national" />

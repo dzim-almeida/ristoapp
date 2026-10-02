@@ -2,11 +2,13 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-24) — revisão 5                        |
+| Status       | Concluída (2026-09-24) — revisão 6                        |
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Spec 04 (API de cadastro), Spec 09 (sessão), Spec 10 (padrões de formulário), UI-01 (componentes) |
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
 | Referência   | `.agent/docs/auth/figma/Cadastro de Restaurante (Light).svg` |
+
+> **Revisão 6 (2026-10-02) — exemplos sem dados pessoais (pedido do usuário, branch `feat/auth`):** os placeholders do nome e do e-mail usavam o nome do usuário (`Ex: Carlos Almeida`, `carlos@seurestaurante.com`). Passam a `Ex: Helena Martins` e `helena@seurestaurante.com`, dona fictícia do mesmo restaurante de exemplo do cadastro de membro (Team 05, Revisão 3, `@seurestaurante.com`). O e-mail usa só o primeiro nome porque divide a linha com o telefone: `nome.sobrenome` não caberia (298 px de texto em 239 px livres a 1280 px). Os dados de teste e as stories que repetiam o nome e o e-mail foram trocados também. As revisões 4 e 5 vieram do `feat/team` (Auth 15 e Team 04).
 
 > **Revisão 5 (2026-10-01) — [Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md):** `PHONE_MASK` passa para `shared/utils/phone.ts` (com `formatPhone`); o `constants.ts` do `auth` reexporta, sem mudança no cadastro.
 
