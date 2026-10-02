@@ -49,7 +49,7 @@ const errorTexts = (wrapper: Wrapper) => wrapper.findAll('[data-part="error"]').
 
 async function fillValid(wrapper: Wrapper) {
   await input(wrapper, 'name').setValue('Carlos André Silveira')
-  await input(wrapper, 'email').setValue('carlos@seurestaurante.com')
+  await input(wrapper, 'email').setValue('helena@seurestaurante.com')
   await input(wrapper, 'phone').setValue('11987654321')
   await input(wrapper, 'password').setValue('uma-senha-longa')
   await input(wrapper, 'tradeName').setValue('Bistrô & Trattoria Bella')
@@ -63,6 +63,13 @@ async function submitForm(wrapper: Wrapper) {
 }
 
 describe('RegisterForm', () => {
+  it('shows fictitious examples, with no real person in them', () => {
+    const wrapper = mountForm()
+
+    expect(input(wrapper, 'name').attributes('placeholder')).toBe('Ex: Helena Martins')
+    expect(input(wrapper, 'email').attributes('placeholder')).toBe('helena@seurestaurante.com')
+  })
+
   it('shows every required error, focuses the name and does not submit', async () => {
     // case 37
     const submit = vi.fn()
@@ -131,7 +138,7 @@ describe('RegisterForm', () => {
 
     expect(submit).toHaveBeenCalledWith({
       name: 'Carlos André Silveira',
-      email: 'carlos@seurestaurante.com',
+      email: 'helena@seurestaurante.com',
       phone: '(11) 98765-4321',
       password: 'uma-senha-longa',
       tradeName: 'Bistrô & Trattoria Bella',
@@ -146,7 +153,7 @@ describe('RegisterForm', () => {
     const wrapper = mountForm(submit)
     for (const [name, value] of [
       ['name', 'Carlos André Silveira'],
-      ['email', 'carlos@seurestaurante.com'],
+      ['email', 'helena@seurestaurante.com'],
       ['phone', '11987654321'],
       ['password', 'uma-senha-longa'],
       ['tradeName', 'Bistrô & Trattoria Bella'],
@@ -170,7 +177,7 @@ describe('RegisterForm', () => {
     await wrapper.get('input[type="checkbox"]').setValue(true)
     for (const [name, value] of [
       ['name', 'Carlos André Silveira'],
-      ['email', 'carlos@seurestaurante.com'],
+      ['email', 'helena@seurestaurante.com'],
       ['phone', '11987654321'],
       ['password', 'uma-senha-longa'],
       ['tradeName', 'Bistrô & Trattoria Bella'],
@@ -208,7 +215,7 @@ describe('RegisterForm', () => {
     expect(login.attributes('href')).toBe('/login')
     await login.trigger('click')
 
-    expect(push).toHaveBeenCalledWith({ name: 'login', state: { email: 'carlos@seurestaurante.com' } })
+    expect(push).toHaveBeenCalledWith({ name: 'login', state: { email: 'helena@seurestaurante.com' } })
   })
 
   it('opens the terms in a new tab when configured', async () => {

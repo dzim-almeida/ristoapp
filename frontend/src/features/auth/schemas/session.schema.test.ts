@@ -7,7 +7,7 @@ const validResponse = {
   token_type: 'bearer',
   user: {
     id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
-    name: 'Carlos Almeida',
+    name: 'Helena Martins',
     email: 'operador@ristoapp.com',
   },
   company: {

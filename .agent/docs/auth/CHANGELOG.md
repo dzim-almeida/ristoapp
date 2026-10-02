@@ -1,5 +1,11 @@
 # Auth — Histórico de alterações
 
+## 2026-10-02 — Spec 11 Revisão 6 (exemplos do cadastro)
+**Módulos afetados:** auth (frontend), components (stories)
+### Alterado
+- Placeholders do cadastro de restaurante sem dados pessoais: `Ex: Helena Martins` e `helena@seurestaurante.com`, o mesmo restaurante de exemplo do cadastro de membro.
+- Dados de teste, stories (`RegisterForm`, `BaseInput`, `Compositions`) e o exemplo de resposta do `README.md` trocados do mesmo jeito.
+
 ## 2026-09-25 — SPEC-12 Rotas, guardas e inicialização da sessão
 **Módulos afetados:** auth (frontend)
 ### Adicionado
