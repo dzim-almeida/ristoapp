@@ -33,7 +33,7 @@ export const Sending: Story = { args: { isPending: true } }
 async function fillAndSubmit(canvasElement: HTMLElement) {
   const canvas = within(canvasElement)
   await userEvent.type(canvas.getByLabelText('Nome completo'), 'Carlos André Silveira')
-  await userEvent.type(canvas.getByLabelText('E-mail de contato'), 'carlos@seurestaurante.com')
+  await userEvent.type(canvas.getByLabelText('E-mail de contato'), 'helena@seurestaurante.com')
   await userEvent.type(canvas.getByLabelText('Telefone do responsável'), '11987654321')
   await userEvent.type(canvas.getByLabelText('Senha de acesso'), 'Mesa-Azul-42')
   await userEvent.type(canvas.getByLabelText('Nome fantasia do restaurante'), 'Bistrô & Trattoria Bella')
