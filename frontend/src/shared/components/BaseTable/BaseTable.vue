@@ -45,7 +45,9 @@ const aligns: Record<NonNullable<TableColumn['align']>, string> = {
 
 function cellClasses(column: TableColumn, index: number): string[] {
   return [
-    'px-6',
+    // 24 px of the Figma from 1024 px of table; narrower, 16 px, so a table of five
+    // columns fits a 1280 px window with the sidebar open (UI-04 revision 2)
+    'px-4 @5xl:px-6',
     aligns[column.align ?? 'start'],
     column.width ?? '',
     // The fixed cell needs its own background, or the scrolled cells show through
@@ -59,7 +61,7 @@ function text(row: Row, key: string): unknown {
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-2xl border border-border bg-surface">
+  <div class="@container overflow-x-auto rounded-2xl border border-border bg-surface">
     <!-- Measures of the team list (Figma 225:209): 11 px uppercase header, 64 px rows, 24 px gutters -->
     <table class="w-full border-collapse text-sm" :aria-busy="loading || undefined">
       <caption v-if="caption" class="sr-only">{{ caption }}</caption>

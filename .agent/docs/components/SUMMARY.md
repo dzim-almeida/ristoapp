@@ -1,6 +1,6 @@
 # Componentes — Resumo da implementação
 
-_Última atualização: 2026-10-01 (UI-04)_
+_Última atualização: 2026-10-01 (UI-04, Revisão 2)_
 
 ## O que está pronto
 | Área | Entrega | Spec |

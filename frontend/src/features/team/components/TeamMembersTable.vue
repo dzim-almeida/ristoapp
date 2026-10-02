@@ -65,7 +65,7 @@ const isMe = (member: TeamMember) => member.user_id === currentUserId
           <!-- Two tones: the primitive has no color per person (Team 04 D4) -->
           <BaseAvatar :name="row.name" size="sm" :tone="isMe(row) ? 'brand' : 'neutral'" />
           <!-- Long names and e-mails are cut (full text in the title): they would widen the whole table -->
-          <div class="max-w-60 min-w-0">
+          <div class="max-w-56 min-w-0">
             <p class="flex items-center gap-2">
               <span class="truncate font-semibold" :title="row.name" :class="row.status === 'inactive' ? 'text-text-body' : 'text-text'">{{ row.name }}</span>
               <BaseBadge v-if="isMe(row)" size="sm">Você</BaseBadge>

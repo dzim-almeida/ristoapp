@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-10-01) — revisão 1 |
+| Status       | Concluída (2026-10-01) — revisão 2 |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | UI-01 (tokens e primitivos), UI-02 (`reka-ui` e convenções do menu), UI-03 (`BaseIconButton`, `BaseTooltip`, camadas) |
 | Bloqueia     | Team 04, Team 05 |
 | Referência   | `docs/team/figma/` ([`LINKS.md`](../../../docs/team/figma/LINKS.md)): "Gestão de Equipe" (`225-2`), "Cadastro de Membro da Equipe" (`225-458`), "Modal de Senha Provisória" (`225-762`); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 23, 26 e 28 |
+
+> **Revisão 2 (2026-10-01) — densidade do `BaseTable` ([Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md), decisão do usuário):** a tabela da equipe rolava ~30 px na horizontal numa janela de 1280 px com a sidebar aberta (cartão de 958 px). O `BaseTable` vira um *container* (`@container`) e as células usam `px-4 @5xl:px-6`: 16 px enquanto a tabela tem menos de 1024 px e os 24 px do Figma a partir daí. Depende da largura da tabela, não da janela, porque a sidebar ocupa 256 px ou 72 px. Medido no navegador: sem rolagem com cartão de 958, 1024 e 1118 px. Abaixo disso, continua a rolagem com a coluna fixa (R5, D7). Teste em `BaseTable.test.ts`.
 
 > **Revisão 1 (2026-10-01) — implementação e medidas do Figma MCP** (frames `225-2`, `225-458`, `225-762`; a spec delega as medidas finas ao MCP, §3):
 > 1. **Tom violeta** com o hex do Figma: texto `#4f46e5`, fundo `#f6edff`, borda `#c2a8e6` (a §7 sugeria `#7c3aed`). Contrastes: violeta 4,7:1, âmbar 4,8:1, info 5,6:1 sobre o fundo suave.

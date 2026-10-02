@@ -106,4 +106,15 @@ describe('BaseTable', () => {
     expect(wrapper.find('th').classes()).toContain('sticky')
     expect(wrapper.find('tbody td').classes()).toContain('sticky')
   })
+
+  it('tightens the cells while the table is narrower than 1024 px (UI-04 revision 2)', () => {
+    // The width is the one of the table, not of the window: the sidebar takes 256 px
+    const wrapper = mountTable()
+
+    expect(wrapper.classes()).toContain('@container')
+    for (const cell of [...wrapper.findAll('th'), ...wrapper.findAll('td')]) {
+      expect(cell.classes()).toEqual(expect.arrayContaining(['px-4', '@5xl:px-6']))
+      expect(cell.classes()).not.toContain('px-6')
+    }
+  })
 })

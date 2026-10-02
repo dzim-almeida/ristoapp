@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-10-01) — revisão 2 |
+| Status       | Concluída (2026-10-01) — revisão 3 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Team 01 (lista e resumo), Team 03 (ciclo de vida), UI-04 (componentes), UI-01 a UI-03, NAV-01 (rotas), Spec 12 (guarda) |
 | Bloqueia     | Team 05 (cadastro na tela e nova senha provisória) |
 | Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 3, 4, 10 a 13, 20, 21, 24, 27 e §3.2; Figma "Gestão de Equipe - RistoApp (Light)" (`225-2`, [`LINKS.md`](../../../docs/team/figma/LINKS.md)) |
+
+> **Revisão 3 (2026-10-01) — largura da tabela (decisão do usuário sobre o achado da Revisão 1, item 7):** resolvido pela densidade do `BaseTable` (UI-04, Revisão 2), e o corte do nome e do e-mail passa de `max-w-60` para `max-w-56`, para a tabela caber também no limite de 1024 px com um nome longo. Sem rolagem horizontal a partir de 1280 px de janela com a sidebar aberta.
 
 > **Revisão 2 (2026-10-01) — [Team 05](./SPEC-05-FRONT-ADD-MEMBER-TEAM.md):** `teamRoutes` passa a ter a rota pai `equipe` (sem nome) com as filhas `''` (`name: 'equipe'`) e `novo` (`name: 'equipe-novo'`); o menu ganha "Gerar nova senha provisória" logo depois de "Editar dados"; o cabeçalho ganha "Adicionar Membro"; a `TeamView` lê o `teamNotice` do histórico e abre o diálogo da nova senha; o `useMemberActions` ganha a ação `reset-password`, `issued`, `finishPassword`, `discardPassword` e `announce`, e a mutação passa a ter `gcTime: 0`.
 

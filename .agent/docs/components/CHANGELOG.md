@@ -1,5 +1,10 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-01 — UI-04 Revisão 2 (densidade do `BaseTable`)
+**Módulos afetados:** components (`BaseTable`), team (tabela da equipe)
+### Alterado
+- `BaseTable` com `@container` e células `px-4 @5xl:px-6`: 16 px enquanto a tabela tem menos de 1024 px, 24 px (Figma) a partir daí.
+
 ## 2026-10-01 — UI-04 Diálogo, seleção e dados
 **Módulos afetados:** components (base da série do `team`)
 ### Adicionado
