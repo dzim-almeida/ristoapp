@@ -1,5 +1,14 @@
 # Auth — Histórico de alterações
 
+## 2026-10-01 — Spec 06 Revisão 5 (achado da verificação da Team 05)
+**Módulos afetados:** auth (refresh)
+### Alterado
+- `repository.get_session_context` exige `must_change_password = false`: depois de uma nova senha provisória, o refresh responde `401 SESSION_INVALID` na hora, sem `409 REFRESH_RACE` e sem o alarme falso `refresh_token_reuse_detected`.
+### Testes
+- Três casos em `test_refresh.py` (token revogado dentro e fora dos 30 s; token válido de quem precisa trocar a senha).
+### Documentação
+- `docs/auth/README.md` §1: bloco de estado com o vínculo único da ADR-001 e o primeiro acesso com senha provisória (pedido do usuário).
+
 ## 2026-10-01 — SPEC-15 Tela de troca de senha no primeiro acesso
 **Módulos afetados:** auth (frontend)
 ### Adicionado

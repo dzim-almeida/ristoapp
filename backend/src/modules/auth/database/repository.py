@@ -106,7 +106,12 @@ async def get_refresh_token_for_update(
 async def get_session_context(
     session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID
 ) -> tuple[User, CompanyMember, Company] | None:
-    """User, link and company of the session, only if all three are still active."""
+    """User, link and company of the session, only if all three are still active.
+
+    A user waiting to replace a temporary password has no session either: login only
+    gives them the password step, and a new temporary password ends the ones they had
+    (Spec 06 revision 5).
+    """
     stmt = (
         select(User, CompanyMember, Company)
         .join(CompanyMember, CompanyMember.user_id == User.id)
@@ -115,6 +120,7 @@ async def get_session_context(
             User.id == user_id,
             Company.id == company_id,
             User.is_active.is_(True),
+            User.must_change_password.is_(False),
             CompanyMember.is_active.is_(True),
             Company.is_active.is_(True),
         )

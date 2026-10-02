@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-10-01 (SPEC-15)_
+_Última atualização: 2026-10-01 (Spec 06, Revisão 5)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -19,7 +19,7 @@ _Última atualização: 2026-10-01 (SPEC-15)_
 | Backend | `POST /api/v1/auth/register` (201 + cookie de sessão), `start_session` e `IssuedSession`, `AuthResponse` | 04 |
 | Backend | Erros `EMAIL_ALREADY_REGISTERED` e `CNPJ_ALREADY_REGISTERED`, inclusive em cadastros simultâneos (nome da constraint) | 04 |
 | Backend | `POST /api/v1/auth/login` com "Lembrar de mim", proteção contra enumeração (tempo e resposta iguais), empresa ativa mais antiga, rehash transparente, revogação do cookie anterior e limpeza de tokens expirados | 05 |
-| Backend | `POST /api/v1/auth/refresh`: rotação com lock de linha, `409 REFRESH_RACE` (30 s entre abas), reuso revoga todas as sessões do usuário (log `refresh_token_reuse_detected`), revalidação de usuário/vínculo/empresa, sessão deslizante, `verify_origin` | 06 |
+| Backend | `POST /api/v1/auth/refresh`: rotação com lock de linha, `409 REFRESH_RACE` (30 s entre abas), reuso revoga todas as sessões do usuário (log `refresh_token_reuse_detected`), revalidação de usuário/vínculo/empresa, sessão deslizante, `verify_origin` | 06 |; quem tem senha provisória pendente não renova a sessão (Revisão 5)
 | Backend | `POST /api/v1/auth/logout`: `204` idempotente, revoga só o token do cookie, apaga o cookie, não exige access token | 07 |
 | Backend | `SecurityContext` (JWT, sem consulta ao banco), `get_security_context`, `require_roles`, `CurrentContext`, `AdminContext`; erros `ACCESS_TOKEN_INVALID` (401 + `WWW-Authenticate`) e `FORBIDDEN_ROLE` (403) | 08 |
 | Backend | Contrato público `public.py` e teste de arquitetura (`core` não importa `modules`; módulos só se importam pelo `public.py`) | decisão do usuário |
