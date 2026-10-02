@@ -1,7 +1,6 @@
 """Team 02: POST /api/v1/team/members."""
 
 import asyncio
-import logging
 import re
 import uuid
 
@@ -256,16 +255,15 @@ async def test_extra_fields_are_refused(client, db_session, as_admin, company_b,
 # --- logs and headers ------------------------------------------------------------------------
 
 
-async def test_creation_logs_ids_only(client, as_admin, caplog):
+async def test_creation_logs_ids_only(client, as_admin, team_logs):
     """Team 02 · case 27."""
-    caplog.set_level(logging.DEBUG)
 
     response = await create(client, as_admin)
 
     password = response.json()["data"]["temporary_password"]
-    assert "team_member_created" in caplog.text
+    assert "team_member_created" in team_logs.text
     for secret in (password, EMAIL, "Fernanda Santos", "11984529011"):
-        assert secret not in caplog.text
+        assert secret not in team_logs.text
 
 
 async def test_creation_responses_are_never_cached(client, as_admin, make_member, company_a):

@@ -4,6 +4,7 @@ Members are inserted directly (fast, no Argon2); tests that need the real
 creation path use the Spec 13 contract.
 """
 
+import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
@@ -124,3 +125,13 @@ def as_admin(admin_a, company_a) -> dict[str, str]:
 
 def error(response) -> dict:
     return response.json()["error"]
+
+
+@pytest.fixture
+def team_logs(caplog):
+    """The team logger does not propagate to the root handler used by caplog."""
+    caplog.set_level(logging.DEBUG)
+    logger = logging.getLogger("src.modules.team")
+    logger.addHandler(caplog.handler)
+    yield caplog
+    logger.removeHandler(caplog.handler)

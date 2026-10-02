@@ -1,6 +1,5 @@
 """Team 03: new temporary password and deletion of a pending member."""
 
-import logging
 import re
 
 import pytest
@@ -194,19 +193,18 @@ async def test_deleted_email_is_available_again(client, as_admin, make_member, c
 # --- logs and headers ------------------------------------------------------------------------
 
 
-async def test_logs_have_ids_only(client, as_admin, make_member, company_a, verified, caplog):
+async def test_logs_have_ids_only(client, as_admin, make_member, company_a, verified, team_logs):
     """Team 03 · case 41."""
     user, member = verified
     _, pending = await make_member(company_a, pending=True, name="Pendente Unico")
-    caplog.set_level(logging.DEBUG)
 
     password = (await reset(client, as_admin, member.id)).json()["data"]["temporary_password"]
     await remove(client, as_admin, pending.id)
 
-    assert "team_member_password_reset" in caplog.text
-    assert "team_member_deleted" in caplog.text
+    assert "team_member_password_reset" in team_logs.text
+    assert "team_member_deleted" in team_logs.text
     for secret in (password, user.email, "Marcos Silva", "11987654321", "Pendente Unico"):
-        assert secret not in caplog.text
+        assert secret not in team_logs.text
 
 
 async def test_lifecycle_responses_are_never_cached(client, as_admin, verified):

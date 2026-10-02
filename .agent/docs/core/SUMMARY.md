@@ -1,6 +1,6 @@
 # Core — Resumo da implementação
 
-_Última atualização: 2026-09-24 (CORE-01)_
+_Última atualização: 2026-10-01 (logger do `team`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
