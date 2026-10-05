@@ -67,9 +67,36 @@ Nunca altere um teste para fazê-lo passar, a não ser que ele esteja errado em 
 - **Casos de borda da spec** (limites de tamanho, formatos inválidos, duplicidade) valem mais que muitos casos felizes.
 - **Mocks só na fronteira** (HTTP no frontend, relógio, serviços externos). No backend, o banco é real.
 
-## 5. Checklist de saída
+## 5. Armadilhas conhecidas
+
+Aprendizados de sessões anteriores que viraram padrão (promovidos de `docs/_shared/learn/`, 2026-10-05).
+
+### 5.1. Backend
+
+| Situação | O que fazer |
+|----------|-------------|
+| Banco dos testes | `uv run pytest` usa uma branch efêmera do Neon (precisa do `.env.test` e de internet). `TEST_DB=local` usa o banco `ristoapp_test` do compose, criado sozinho se não existir. **Ciclos de TDD com `TEST_DB=local`; ao concluir a spec, a suíte completa sem `TEST_DB`.** Com a 5432 ocupada, suba o banco com `DB_PORT=5433 docker compose up -d db` e passe `TEST_DATABASE_URL` com a mesma URL do compose na porta 5433 |
+| Event loop no Windows | O psycopg async não roda no `ProactorEventLoop`. A fixture `anyio_backend` (escopo `session`) do `tests/conftest.py` já devolve `("asyncio", {"loop_factory": asyncio.SelectorEventLoop})` no Windows: não mexa nela. Evite `TestClient` (roda o app em outro loop); se for inevitável, `backend_options={"loop_factory": asyncio.SelectorEventLoop}` |
+| Teste de concorrência | `asyncio.gather` não garante sobreposição, e a sessão de teste compartilhada (conexão única com rollback) nunca mostra lock. Use sessões reais (`async_sessionmaker(db_engine)`, limpeza por `DELETE` direcionado) e um wrapper no repository com `await asyncio.sleep(...)` logo após a leitura crítica. **Prove o teste:** remova a proteção (lock, constraint) e veja falhar |
+| "Não bloqueia o event loop" | Não conte ticks de `asyncio.sleep` curto: no Windows o timer tem ~15 ms. Registre `threading.get_ident()` dentro da função e compare com a thread do loop. Rode testes que envolvem tempo várias vezes antes de concluir |
+| E-mails em testes, fixtures, seeds e exemplos | Domínios comuns (`@ristoapp.com.br`, `@example.com`). O `EmailStr` recusa `.local`, `.test` e `localhost` |
+
+### 5.2. Frontend
+
+| Situação | O que fazer |
+|----------|-------------|
+| Tipos | O Vitest não checa tipos. Antes de concluir, rode `npx vue-tsc --noEmit -p tsconfig.app.json` junto com os testes (pega `erasableSyntaxOnly`, uniões de props, `z.input`) |
+| Formulário (TanStack Form) | `setValue` não dispara `blur`. Simule o preenchimento real: `setValue` seguido de `trigger('blur')` em cada campo. Só assim o teste reproduz erros que dependem do blur |
+| Navegação real (`window.location`) | No jsdom, `location` não pode ser espionado nem trocado. Receba a função como opção com padrão real (como `createAppRouter(history, { reload })`) e passe um `vi.fn()` |
+| Teste de rota com o router real | A primeira navegação compila as views preguiçosas dentro do tempo do teste e estoura os 5 s sob carga. Se o teste só confere destino e guarda, troque as views por stub no topo (`vi.mock('./views/XView.vue', () => ({ default: { render: () => null } }))`). Se o arquivo monta páginas reais, compile-as uma vez num `beforeAll` com prazo de 60 s |
+| Cache do vue-query com `gcTime: 0` | A mutação só sai do `MutationCache` no próximo ciclo. Espere `await new Promise((resolve) => setTimeout(resolve, 0))` antes de conferir. Para um segredo nem chegar ao estado da mutação, grave o resultado direto numa ref e não devolva nada (como o `useMemberActions`) |
+| Asset importado | Arquivo com menos de 4 KB vira `data:` no Vite (e no Vitest). Compare com a URL importada do próprio asset (`toBe(url)`), nunca com `toContain('<nome>.svg')` |
+
+Armadilhas dos componentes Reka UI (foco devolvido num `setTimeout`, setas no jsdom) estão em `@/docs/components/learn/`, lidas nas tarefas do módulo `components`.
+
+## 6. Checklist de saída
 
 - [ ] Cada linha de "Casos de teste" da spec tem teste correspondente.
 - [ ] Vi cada teste falhar **por asserção** antes de passar (erro de coleta ou import não conta).
-- [ ] Suíte completa do lado afetado passando (cole o resumo da saída no relatório final).
+- [ ] Suíte completa do lado afetado passando (cole o resumo da saída no relatório final). No backend, a rodada final é sem `TEST_DB` (§5.1); no frontend, inclui o `vue-tsc` (§5.2).
 - [ ] Nenhum teste pulado (`skip`, `xfail`, `.only`) sem justificativa combinada com o usuário.

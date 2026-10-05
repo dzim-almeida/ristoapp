@@ -51,6 +51,7 @@ description: Revisão de código do RistoApp baseada em arquitetura do projeto, 
 - [ ] Direção das dependências respeitada (`shared`/`core` não importam features/modules; camada não importa camada acima)?
 - [ ] Nenhum import interno entre módulos/features fora dos contratos públicos permitidos?
 - [ ] Regra "um arquivo = arquivo; vários = pasta" respeitada?
+- [ ] Endpoints novos ou alterados seguem `@/rules/api-contract.md` (checklist da §8)?
 
 ### 2.5. Design e princípios
 

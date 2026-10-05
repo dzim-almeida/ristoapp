@@ -49,7 +49,7 @@ Se o `get_design_context` avisar que a resposta está resumida (frame grande), c
 Ao ler a resposta:
 - **Posição absoluta** no código (`absolute`, `top-[935px]`) só diz onde o bloco caiu no frame. Na implementação, vira layout de fluxo (`flex`/`grid` + `gap`), a não ser que a spec peça posição fixa.
 - **Padding + borda:** `px-[15px]` com `border` de 1 px ocupa 16 px. Some os dois antes de escolher o token.
-- **Variáveis vazias** (`{}`) significam que o arquivo usa hex solto. O mapeamento para tokens é manual, pelo hex exato (ver `@/docs/_shared/learn/2026-09-24-tailwind4-palette-differs-from-figma.md`).
+- **Variáveis vazias** (`{}`) significam que o arquivo usa hex solto. O mapeamento para tokens é manual, pelo hex exato (§2.1).
 - **Textos** do Figma devem bater com a spec. Se forem diferentes, a spec vence. Se a diferença parecer erro da spec, pergunte.
 
 ### 1.3. Ver a tela
@@ -103,6 +103,12 @@ Se a spec traz medidas (ex.: uma tabela "Medidas extraídas do Figma") e elas di
 5. **Fontes:** as definidas na UI-01 (auto-hospedadas). Confira que carregaram (sem fallback no screenshot).
 6. **Estados que o Figma não mostra** (hover, foco, erro, desabilitado, carregando, vazio): siga a UI-01 §8 e a spec da tela. Se nenhuma define, pergunte.
 7. **Responsividade:** o Figma é desktop, tema claro. O comportamento abaixo de 1280 px vem da spec (ex.: `AuthSplitLayout` com uma coluna no celular). **Não invente dark mode** nem variações sem design.
+8. **Textos de exemplo** (placeholders, dados de demonstração nas stories): sempre fictícios, nunca de uma pessoa real (`@/rules/frontend-architecture.md` §4).
+
+### 2.1. Tailwind 4: cores e cursor
+
+- **Cores:** o Figma usa a paleta do Tailwind 3 (`#DC2626`, `#64748B`...), e o Tailwind 4 redefiniu a paleta em OKLCH (`red-600` virou `#E7000B`). `bg-red-600` e `var(--color-red-600)` **não** reproduzem o Figma. Cor nova é sempre um token `--rs-*` em `style.css`, com o hex exato do Figma (MCP ou `grep -oE 'fill="#[0-9A-Fa-f]{6}"'` no SVG), exposto no `@theme inline`. Nunca use a paleta crua do Tailwind nos componentes, nem para "aproximar" uma cor.
+- **Cursor:** o preflight do Tailwind 4 dá `cursor: default` aos botões. O `style.css` devolve o `pointer` a `button` e `[role='button']` habilitados numa regra de `@layer base`, então não repita `cursor-pointer` em cada `<button>`. Elemento clicável que não é botão nem link (item de menu, `role="menuitem"`) declara `cursor-pointer`, e `cursor-not-allowed` quando desabilitado.
 
 ## 3. Verificação visual (obrigatória)
 

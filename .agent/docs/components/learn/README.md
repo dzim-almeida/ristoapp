@@ -1,0 +1,11 @@
+# Índice — aprendizados do módulo `components`
+
+Leia este índice nas tarefas do módulo `components` (skill `doc` §2) e abra só os aprendizados que a tarefa toca. Regra de manutenção: `@/rules/session-learnings.md` §4.
+
+| Aprendizado | Área | Quando abrir |
+|-------------|------|--------------|
+| [Reka UI: o foco volta num `setTimeout` e o conteúdo só sai no `animationend`](./2026-09-29-reka-async-close-in-tests-and-browser.md) | testes · navegador | Testes ou verificação de menus, diálogos e selects que abrem e fecham |
+| [Reka UI: item desabilitado e focável exige `as-child`, sem `data-disabled`](./2026-09-29-reka-disabled-focusable-item.md) | componente | Item ou opção desabilitada que precisa continuar alcançável pelas setas |
+| [Itens da Reka: não estilizar `:focus-visible` à parte do destaque](./2026-09-29-reka-roving-focus-no-focus-visible-style.md) | estilo | Estado de foco ou destaque de itens com foco móvel (menu, select, grupo de opções) |
+| [Axe em lote nas stories: `axe-core` servido pelo Storybook](./2026-10-01-axe-in-storybook-iframes.md) | acessibilidade | Critério de "axe sem violações" das specs de UI |
+| [Reka RadioGroup: setas não andam no jsdom e o keyup sintético cancela a seleção](./2026-10-01-reka-radio-arrows-jsdom-and-automation.md) | testes · navegador | Testes ou verificação de navegação por setas em grupos de opção |

@@ -2,7 +2,7 @@
 
 **Status:** obrigatória · **Quando:** ao final de toda sessão de implementação, e na hora em que um aprendizado importante acontecer (não deixe para o fim se a sessão puder ser interrompida).
 
-O objetivo é que a **próxima sessão não repita o mesmo erro nem refaça a mesma investigação**. A skill `doc` obriga a leitura de `learn/` no início de toda tarefa. Por isso, cada entrada precisa valer o custo de ser lida sempre.
+O objetivo é que a **próxima sessão não repita o mesmo erro nem refaça a mesma investigação**. A skill `doc` obriga a leitura do índice de `learn/` (`learn/README.md`) no início de toda tarefa, e a dos aprendizados que a tarefa toca. Por isso, cada entrada precisa valer o custo de ser lida, e a linha dela no índice precisa dizer quando abri-la.
 
 ---
 
@@ -60,13 +60,16 @@ O que a próxima sessão deve fazer (ou evitar) na prática.
 
 Tamanho alvo: menos de 20 linhas.
 
+**Índice obrigatório.** Todo aprendizado novo ganha uma linha em `learn/README.md` da mesma pasta (crie o índice, se não existir, no formato de `@/docs/_shared/learn/README.md`): título com link, **área** (backend, frontend, testes, Docker, ambiente do agente...) e **quando abrir** (a situação concreta em que ele importa). Aprendizado fora do índice não é lido.
+
 ---
 
 ## 4. Manutenção
 
 - Antes de criar, **procure** em `learn/` por um aprendizado parecido. Se existir, atualize esse arquivo em vez de duplicar.
 - Se um aprendizado ficar errado ou obsoleto (ex.: a biblioteca corrigiu o bug), **atualize ou apague** o arquivo e mencione isso no resumo final ao usuário.
-- Se um aprendizado virar regra permanente, proponha ao usuário movê-lo para `@/rules/` ou para a spec, e apague o arquivo de `learn/`.
+- Se um aprendizado virar regra permanente, proponha ao usuário movê-lo para `@/rules/`, para a skill do assunto (ex.: armadilhas de teste na `tdd` §5) ou para a spec. Aprovado: apague o arquivo, tire a linha do índice, registre o destino na tabela "Promovidos" do índice e corrija as referências ao arquivo (`grep -rn "<nome-do-arquivo>" .agent`).
+- Ao atualizar ou apagar um aprendizado, atualize também a linha dele no índice.
 
 ---
 

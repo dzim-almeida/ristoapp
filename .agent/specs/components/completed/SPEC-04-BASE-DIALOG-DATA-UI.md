@@ -129,7 +129,7 @@ Cada pasta segue a UI-01: componente, story e teste lado a lado.
 ```css
 :root {
   /* Tons de apoio (cargos, status, indicadores). Hex exatos do Figma na implementação:
-     a paleta do Tailwind 4 difere do Figma (docs/_shared/learn/2026-09-24-tailwind4-palette-differs-from-figma.md). */
+     a paleta do Tailwind 4 difere do Figma (skill `design` §2.1). */
   --rs-violet: #7c3aed;           --rs-violet-soft: #f5f3ff;  --rs-violet-border: #ddd6fe;
   --rs-amber: #b45309;            --rs-amber-soft: #fffbeb;   --rs-amber-border: #fde68a;
   --rs-info: #0369a1;             --rs-info-soft: #f0f9ff;    --rs-info-border: #bae6fd;
