@@ -17,7 +17,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `components` (UI base e layout) | Implementado (UI-01 a UI-04) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
-| `inventory` | Planejado | — | — |
+| `inventory` | Especificado (fase 1: Inventory 01–08 e UI-05 aprovadas; implementação pelo roteiro) | `@/docs/inventory/` | `@/specs/inventory/` |
 
 ### Stack
 

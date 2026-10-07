@@ -6,6 +6,7 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 |-------------|------|--------------|
 | [Imagem do backend: código dentro da imagem, sem root e `UV_NO_SYNC`](./2026-09-25-backend-image-prod-and-uv-run.md) | deploy · Docker | Ao mexer no `backend/Dockerfile`, no `.dockerignore` ou no deploy do Render |
 | [Ferramenta Bash do agente: heredoc longo com aspas simples quebra](./2026-10-01-agent-bash-heredoc-with-quotes.md) | ambiente do agente | Antes de rodar um script de edição com mais de algumas linhas |
+| [Sandbox do terminal do agente esconde o Docker e o Postgres local](./2026-10-07-agent-sandbox-hides-docker.md) | ambiente do agente · Docker | Quando `docker` ou uma conexão em `localhost:5432` falha com o Docker Desktop aberto |
 
 ## Promovidos em 2026-10-05
 

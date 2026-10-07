@@ -1,0 +1,80 @@
+# Specs do Estoque (`inventory`) — RistoApp
+
+Índice das specs do módulo `inventory`, fase 1: cadastro de insumos e categorias apoiado num livro-razão de movimentações, com estoque valorado desde o primeiro registro. O planejamento e as decisões numeradas estão no [acordo do `inventory`](../../docs/inventory/ACORDO.md); o plano do time, em [`docs/inventory/README.md`](../../docs/inventory/README.md).
+
+**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As nove specs da fase 1 estão aprovadas (2026-10-07) e em backlog; a ordem de implementação está no roteiro.
+
+---
+
+## 1. Mapa das specs
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 01 | [`SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md`](./SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) | Backend | Aprovada (backlog) | Estrutura do módulo, normalização de nomes, categorias (7 rotas), log de auditoria somente-inserção |
+| Inventory 02 | [`SPEC-02-ITEMS-LEDGER-INVENTORY.md`](./SPEC-02-ITEMS-LEDGER-INVENTORY.md) | Backend | Aprovada (backlog) | Insumos, embalagens e livro-razão; cadastro com saldo inicial; custo médio móvel; nome parecido |
+| Inventory 03 | [`SPEC-03-LIST-SUMMARY-INVENTORY.md`](./SPEC-03-LIST-SUMMARY-INVENTORY.md) | Backend | Aprovada (backlog) | Lista de insumos (saldo, valor, faixas, filtros, ordenação) e resumo dos cards |
+| Inventory 04 | [`SPEC-04-ITEM-LIFECYCLE-INVENTORY.md`](./SPEC-04-ITEM-LIFECYCLE-INVENTORY.md) | Backend | Aprovada (backlog) | Edição, regra de valoração, status, troca de unidade base, exclusão, embalagens, histórico |
+| UI-05 | [`../components/SPEC-05-FORM-INPUTS-UI.md`](../components/SPEC-05-FORM-INPUTS-UI.md) | Frontend | Aprovada (backlog) | Área de texto, campo decimal, alternador, card clicável, `decimal.ts` |
+| Inventory 05 | [`SPEC-05-FRONT-OVERVIEW-INVENTORY.md`](./SPEC-05-FRONT-OVERVIEW-INVENTORY.md) | Frontend | Aprovada (backlog) | Tela `/estoque` |
+| Inventory 06 | [`SPEC-06-FRONT-CATEGORIES-INVENTORY.md`](./SPEC-06-FRONT-CATEGORIES-INVENTORY.md) | Frontend | Aprovada (backlog) | Tela `/estoque/categorias` e diálogo de categoria |
+| Inventory 07 | [`SPEC-07-FRONT-ADD-ITEM-INVENTORY.md`](./SPEC-07-FRONT-ADD-ITEM-INVENTORY.md) | Frontend | Aprovada (backlog) | Tela `/estoque/insumos/novo` |
+| Inventory 08 | [`SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md`](./SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) | Frontend | Aprovada (backlog) | Tela `/estoque/insumos/:itemId` |
+
+Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+
+## 2. Dependências
+
+```mermaid
+flowchart LR
+  A08["Auth 08<br/>SecurityContext"] --> I01["Inventory 01<br/>estrutura e categorias"]
+  I01 --> I02["Inventory 02<br/>insumos e livro-razão"]
+  I02 --> I03["Inventory 03<br/>lista e resumo"]
+  I02 --> I04["Inventory 04<br/>ciclo de vida"]
+  UI05["UI-05<br/>campos de formulário"] --> I05 & I06 & I07
+  I03 & I04 --> I05["Inventory 05<br/>visão geral"]
+  I01 & I02 --> I06["Inventory 06<br/>categorias"]
+  I02 & I06 --> I07["Inventory 07<br/>cadastro"]
+  I04 & I07 --> I08["Inventory 08<br/>detalhe"]
+```
+
+## 3. Endpoints
+
+Prefixo `/api/v1/inventory`, todos com `Cache-Control: no-store`. Papéis pela decisão 16 do acordo.
+
+| Método e rota | Spec |
+|---------------|------|
+| `GET /categories` | Inventory 01 §4.1 |
+| `GET /categories/options` | Inventory 01 §4.2 |
+| `POST /categories` | Inventory 01 §4.3 |
+| `POST /categories/suggested` | Inventory 01 §4.4 |
+| `PATCH /categories/{category_id}` | Inventory 01 §4.5 |
+| `PATCH /categories/{category_id}/status` | Inventory 01 §4.6 |
+| `DELETE /categories/{category_id}` | Inventory 01 §4.7; bloqueio com insumos: Inventory 02 §4.6 |
+| `GET /items/similar` | Inventory 02 §4.4 |
+| `POST /items` | Inventory 02 §4.2 |
+| `GET /items/{item_id}` | Inventory 02 §4.3 |
+| `GET /items` | Inventory 03 §4.1 |
+| `GET /items/summary` | Inventory 03 §4.2 |
+| `PATCH /items/{item_id}` | Inventory 04 §4.2 |
+| `PATCH /items/{item_id}/valuation-method` | Inventory 04 §4.3 |
+| `PATCH /items/{item_id}/status` | Inventory 04 §4.4 |
+| `POST /items/{item_id}/base-unit-change` | Inventory 04 §4.5 |
+| `DELETE /items/{item_id}` | Inventory 04 §4.6 |
+| `POST /items/{item_id}/packages`, `PATCH`/`DELETE /items/{item_id}/packages/{package_id}`, `PATCH .../status` | Inventory 04 §4.7 |
+| `GET /items/{item_id}/history` | Inventory 04 §4.8 |
+
+### Rotas do frontend
+
+| Rota | Tela | Papéis | Spec |
+|------|------|--------|------|
+| `/estoque` | Visão Geral | Todos | Inventory 05 |
+| `/estoque/categorias` | Categorias | admin | Inventory 06 |
+| `/estoque/insumos/novo` | Cadastro de insumo | admin, stockist | Inventory 07 |
+| `/estoque/insumos/:itemId` | Detalhe | Todos (cook só lê) | Inventory 08 |
+| `/estoque/insumos/:itemId/unidade-base` | Troca de unidade base | admin, stockist | Inventory 08 |
+
+## 4. Referências
+
+- Acordo: [`../../docs/inventory/ACORDO.md`](../../docs/inventory/ACORDO.md)
+- Objetivos da fase: [`../../docs/inventory/OBJECTIVE.md`](../../docs/inventory/OBJECTIVE.md)
+- Figma: [`../../docs/inventory/figma/LINKS.md`](../../docs/inventory/figma/LINKS.md)
