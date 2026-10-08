@@ -1,5 +1,17 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-08 — Inventory 04 Ciclo de vida do insumo, embalagens e histórico
+**Módulos afetados:** inventory
+### Adicionado
+- Rotas de edição, regra de valoração (admin), status, troca de unidade base, exclusão e histórico do insumo; `routers/packages.py` com as quatro rotas de embalagem.
+- `services/packages.py`, `services/history.py`, `schemas/packages.py`, `schemas/history.py`; `is_newly_created` no `ItemOut`.
+- 82 testes (casos 01 a 62): `test_items_update.py`, `test_items_base_unit.py`, `test_items_delete.py`, `test_packages.py`, `test_items_history.py`, `test_items_concurrency.py`; fixtures `created_item`, `committed_company` e `purge_company`.
+### Corrigido
+- `null` explícito em `sku` e `description` respondia `500` (Inventory 02): restrições só no ramo `str` da união.
+### Decisões
+- `PackageOut` fica em `schemas/items.py` para evitar import circular (aprovado pelo usuário); demais ajustes na Revisão 1 da spec.
+- Prova do caso 63: sem o `FOR UPDATE`, os três testes de concorrência falham; com ele, 5 rodadas estáveis.
+
 ## 2026-10-07 — Inventory 03 Lista de insumos e resumo
 **Módulos afetados:** inventory
 ### Adicionado

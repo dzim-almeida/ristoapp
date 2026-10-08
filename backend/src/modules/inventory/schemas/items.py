@@ -12,6 +12,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    StrictBool,
     StringConstraints,
     ValidationError,
     field_validator,
@@ -51,11 +52,14 @@ def blank_to_none(value: object) -> object:
     return value
 
 
-Sku = Annotated[
-    str | None, BeforeValidator(blank_to_none), StringConstraints(max_length=SKU_MAX_LENGTH, pattern=SKU_PATTERN)
+# The constraints sit on the str branch only: an explicit null must reach the union as None
+SkuText = Annotated[
+    Annotated[str, StringConstraints(max_length=SKU_MAX_LENGTH, pattern=SKU_PATTERN)] | None,
+    BeforeValidator(blank_to_none),
 ]
-Description = Annotated[
-    str | None, BeforeValidator(blank_to_none), StringConstraints(max_length=DESCRIPTION_MAX_LENGTH)
+DescriptionText = Annotated[
+    Annotated[str, StringConstraints(max_length=DESCRIPTION_MAX_LENGTH)] | None,
+    BeforeValidator(blank_to_none),
 ]
 
 
@@ -135,16 +139,13 @@ class InitialCostRequest(BaseModel):
         return self
 
 
-class CreateItemRequest(BaseModel):
-    # No company_id, base_unit nor stock: they come from the token or are derived
+class UnitDependentRequest(BaseModel):
+    """The part of an item that depends on its unit: shared by the registration and the base
+    unit change (Inventory 04 §5), with the same cross-field rules."""
+
     model_config = ConfigDict(extra="forbid")
 
-    name: ItemName
-    sku: Sku = None
-    category_id: uuid.UUID
-    description: Description = None
     unit: Unit
-    valuation_method: ValuationMethod
     min_stock: Quantity
     max_stock: Quantity
     packages: Annotated[list[PackageRequest], Field(max_length=PACKAGES_PER_ITEM_MAX)] = []
@@ -171,6 +172,63 @@ class CreateItemRequest(BaseModel):
                 title, ("initial_cost",), "Sem estoque inicial, não informe o custo.", None
             )
         return self
+
+
+class CreateItemRequest(UnitDependentRequest):
+    # No company_id, base_unit nor stock: they come from the token or are derived
+    name: ItemName
+    sku: SkuText = None
+    category_id: uuid.UUID
+    description: DescriptionText = None
+    valuation_method: ValuationMethod
+
+
+class BaseUnitChangeRequest(UnitDependentRequest):
+    """Quantity, cost and packages are typed again: the old ones lose their meaning (plan §7)."""
+
+
+class UpdateItemRequest(BaseModel):
+    """Partial: only the keys sent change. sku and description accept null to clear them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: ItemName | None = None
+    sku: SkuText = None
+    category_id: uuid.UUID | None = None
+    description: DescriptionText = None
+    unit: Unit | None = None
+    min_stock: Quantity | None = None
+    max_stock: Quantity | None = None
+
+    @model_validator(mode="after")
+    def partial_rules(self) -> Self:
+        title = type(self).__name__
+        sent = self.model_fields_set
+        if not sent:
+            raise ValueError("Informe ao menos um campo para alterar.")
+        for field in ("name", "category_id"):
+            if field in sent and getattr(self, field) is None:
+                raise field_error(title, (field,), "Este campo não pode ficar vazio.", None)
+        # Always together: the schema checks the range without reading the database (D1)
+        if (self.min_stock is None) != (self.max_stock is None):
+            raise field_error(title, ("max_stock",), "Informe o estoque mínimo e o máximo juntos.", None)
+        if self.min_stock is not None and self.max_stock is not None and self.max_stock <= self.min_stock:
+            raise field_error(
+                title, ("max_stock",), "O estoque máximo deve ser maior que o mínimo.", str(self.max_stock)
+            )
+        return self
+
+
+class UpdateValuationMethodRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    valuation_method: ValuationMethod
+
+
+class UpdateItemStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: StrictBool
 
 
 class CategoryRefOut(BaseModel):
@@ -204,6 +262,7 @@ class ItemOut(BaseModel):
     current_cost: Decimal | None  # null for cooks (decision 16)
     stock_value: Decimal | None
     is_active: bool
+    is_newly_created: bool  # only initial balances and reversals: delete and base change allowed
     packages: list[PackageOut]
     created_at: datetime
     updated_at: datetime

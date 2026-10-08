@@ -3,7 +3,7 @@
 from fastapi import status
 
 from src.core.errors import AppError, ConflictError, NotFoundError
-from src.modules.inventory.constants import CATEGORY_LIMIT_PER_COMPANY
+from src.modules.inventory.constants import CATEGORY_LIMIT_PER_COMPANY, PACKAGES_PER_ITEM_MAX
 
 def _unprocessable(code: str, message: str, field: str) -> AppError:
     # Business rule tied to one form field (api-contract §5.3), as auth's password_reused
@@ -80,11 +80,56 @@ def sku_already_exists() -> AppError:
     )
 
 
-def unit_not_allowed(field: str) -> AppError:
-    return _unprocessable(
-        "UNIT_NOT_ALLOWED", "Esta unidade não combina com a unidade de medida do insumo.", field
-    )
+UNIT_NOT_ALLOWED_MESSAGE = "Esta unidade não combina com a unidade de medida do insumo."
+OTHER_QUANTITY_MESSAGE = "Para mudar de grandeza, use a troca de unidade base."
+SAME_QUANTITY_MESSAGE = "A unidade nova é da mesma grandeza. Use a edição do insumo."
+
+
+def unit_not_allowed(field: str, message: str = UNIT_NOT_ALLOWED_MESSAGE) -> AppError:
+    return _unprocessable("UNIT_NOT_ALLOWED", message, field)
 
 
 def initial_cost_required() -> AppError:
     return _unprocessable("INITIAL_COST_REQUIRED", "Informe o custo do estoque inicial.", "initial_cost")
+
+
+# --- item lifecycle and packages (Inventory 04) -----------------------------------------------
+
+
+def item_not_newly_created() -> AppError:
+    return ConflictError(
+        code="ITEM_NOT_NEWLY_CREATED",
+        message="Este insumo já tem movimentações. Ele só pode ser inativado.",
+    )
+
+
+def item_inactive() -> AppError:
+    return ConflictError(
+        code="ITEM_INACTIVE", message="Este insumo está inativo. Reative-o antes de continuar."
+    )
+
+
+def package_not_found() -> AppError:
+    # Also for a package of another item or company
+    return NotFoundError(code="PACKAGE_NOT_FOUND", message="Embalagem não encontrada.")
+
+
+def package_already_exists(field: str = "name") -> AppError:
+    return ConflictError(
+        code="PACKAGE_ALREADY_EXISTS",
+        message="Este insumo já tem uma embalagem com este nome.",
+        field=field,
+    )
+
+
+def package_in_use() -> AppError:
+    return ConflictError(
+        code="PACKAGE_IN_USE", message="Esta embalagem já foi usada em lançamentos. Inative-a."
+    )
+
+
+def package_limit_reached() -> AppError:
+    return ConflictError(
+        code="PACKAGE_LIMIT_REACHED",
+        message=f"Limite de {PACKAGES_PER_ITEM_MAX} embalagens por insumo atingido.",
+    )

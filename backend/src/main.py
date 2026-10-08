@@ -11,6 +11,7 @@ from src.core.schemas import ErrorResponse
 from src.modules.auth.router import router as auth_router
 from src.modules.inventory.routers.categories import router as inventory_categories_router
 from src.modules.inventory.routers.items import router as inventory_items_router
+from src.modules.inventory.routers.packages import router as inventory_packages_router
 from src.modules.team.router import router as team_router
 
 setup_logging()
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
     app.include_router(team_router)
     app.include_router(inventory_categories_router)
     app.include_router(inventory_items_router)
+    app.include_router(inventory_packages_router)
 
     return app
 

@@ -6,7 +6,7 @@ Companies and members come from the team test helpers (imported, not changed).
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.database.model import Company
@@ -272,3 +272,87 @@ async def level_scenario(make_item, add_balance) -> dict[str, InventoryItem]:
         await add_balance(item, grams)
         items[name] = item
     return items
+
+
+ITEMS_URL = "/api/v1/inventory/items"
+
+# Inventory 04 §4.5: from grams to units, two boxes of 12 for R$ 96.00
+TO_UNITS = {
+    "unit": "un",
+    "min_stock": "10",
+    "max_stock": "60",
+    "packages": [{"name": "Caixa", "factor": {"quantity": "12", "unit": "un"}}],
+    "initial_stock": {"quantity": "2", "package_index": 0},
+    "initial_cost": {"total_value": "96.00"},
+}
+
+
+@pytest.fixture
+async def created_item(client, as_admin, item_payload) -> dict:
+    """Milho em conserva registered through the route: Lata 1.2 kg, Caixa 14.4 kg and
+    10 cans for R$ 129.00 (Inventory 02 §4.2). Returns the ItemOut."""
+    response = await client.post(ITEMS_URL, json=item_payload(), headers=as_admin)
+    assert response.status_code == 201, response.text
+    return response.json()["data"]
+
+
+def package_id(item: dict, name: str) -> str:
+    return next(package["id"] for package in item["packages"] if package["name"] == name)
+
+
+async def purge_company(session: AsyncSession, company_id) -> None:
+    """Remove the inventory data of a company committed by a test (Inventory 04 §10).
+
+    The audit log refuses DELETE, so its user triggers are switched off inside this
+    transaction only (the table owner may do it). Test code only, never the app.
+    """
+    await session.execute(text("ALTER TABLE inventory_audit_logs DISABLE TRIGGER USER"))
+    await session.execute(delete(InventoryAuditLog).where(InventoryAuditLog.company_id == company_id))
+    await session.execute(text("ALTER TABLE inventory_audit_logs ENABLE TRIGGER USER"))
+    # Items cascade to packages and ledger lines (the ledger guard lets the cascade through)
+    await session.execute(delete(InventoryItem).where(InventoryItem.company_id == company_id))
+    await session.execute(delete(InventoryCategory).where(InventoryCategory.company_id == company_id))
+
+
+@pytest.fixture
+async def committed_company(db_engine):
+    """A company whose requests run in real sessions with real commits: concurrency tests,
+    and history order (now() ties inside the single transaction of db_session).
+
+    Yields the session factory, the company, headers by role and an active category;
+    purge_company and the deletion of users and company clean everything afterwards.
+    """
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from src.core.database.session import get_db
+    from src.main import app
+    from src.modules.auth.database.model import User
+
+    factory = async_sessionmaker(db_engine, expire_on_commit=False)
+
+    async def get_real_db():
+        async with factory() as session:
+            yield session
+
+    async with factory() as session:
+        company = await create_company(session, "Commits Reais")
+        admin, _ = await create_member(session, company, name="Admin C", role="admin")
+        cook, _ = await create_member(session, company, name="Cozinheiro C", role="cook")
+        category = await insert_category(session, company, admin.id, name="Secos")
+        await session.commit()
+    app.dependency_overrides[get_db] = get_real_db
+    try:
+        yield {
+            "factory": factory,
+            "company": company,
+            "category": category,
+            "admin": bearer(admin, company, "admin"),
+            "cook": bearer(cook, company, "cook"),
+        }
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        async with factory() as session:
+            await purge_company(session, company.id)
+            await session.execute(delete(User).where(User.id.in_([admin.id, cook.id])))
+            await session.execute(delete(Company).where(Company.id == company.id))
+            await session.commit()

@@ -35,7 +35,7 @@ async def test_detail_hides_costs_only_from_the_cook(client, headers_of, make_it
 
     assert response.status_code == 200
     data = response.json()["data"]
-    assert data["stock"] == "20.000"
+    assert (data["stock"], data["is_newly_created"]) == ("20.000", True)
     if sees_costs:
         assert (data["current_cost"], data["stock_value"]) == ("45.0000", "900.00")
     else:

@@ -68,6 +68,7 @@ async def test_create_returns_the_item_with_the_initial_balance(client, as_admin
         "current_cost": "10.7500",
         "stock_value": "129.00",
         "is_active": True,
+        "is_newly_created": True,  # Inventory 04 §4.1 (Inventory 02, revision 1)
     }
     assert [{k: v for k, v in p.items() if k != "id"} for p in packages] == [
         {"name": "Caixa", "factor": "14400.0000", "factor_display": "14.400", "is_active": True, "in_use": False},
@@ -384,3 +385,12 @@ async def test_same_item_name_in_two_companies(client, as_admin, as_admin_b, ite
     in_b = await client.post(URL, json=item_payload(category_id=str(category_b.id)), headers=as_admin_b)
 
     assert (in_a.status_code, in_b.status_code) == (201, 201)
+
+
+async def test_create_accepts_explicit_null_sku_and_description(client, as_admin, item_payload):
+    """Regression (Inventory 04): null in the optional texts used to answer 500."""
+    response = await client.post(URL, json=item_payload(sku=None, description=None), headers=as_admin)
+
+    assert response.status_code == 201
+    data = response.json()["data"]
+    assert (data["sku"], data["description"]) == (None, None)

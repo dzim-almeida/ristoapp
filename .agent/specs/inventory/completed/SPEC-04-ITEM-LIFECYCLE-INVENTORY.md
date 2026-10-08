@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-08) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 02 |
 | Bloqueia     | Inventory 08 |
 | Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 3, 9, 12, 16, 17, 19, 20; plano do time ([`README.md`](../../docs/inventory/README.md)) §4, §7 e §8 |
+
+> **Revisão 1 (2026-10-08) — implementação:** (1) **`PackageOut` fica em `schemas/items.py`** (aprovado pelo usuário): movê-lo para `schemas/packages.py` criaria import circular, porque o `packages.py` usa `Unit`, `UnitQuantity` e `PackageName` do `items.py`. O `packages.py` nasce só com os requests. (2) A base comum do cadastro e da troca de unidade é a classe `UnitDependentRequest` (§5: "mixin ou funções compartilhadas"). (3) `repository.delete_item` usa `DELETE` direto em vez de `session.delete`: com as embalagens carregadas, o ORM tentaria mexer nelas antes do insumo. (4) Na troca de unidade base, embalagem nova com o nome de uma antiga mantida inativa responde `409 PACKAGE_ALREADY_EXISTS` com `field: "packages.{i}.name"` (caso não previsto; mesmo código do §4.7). (5) Os casos 55 e 56 rodam com `commit` real (fixture `committed_company`, também usada na concorrência): dentro da transação única do `db_session` todos os registros têm o mesmo `created_at` e a ordem "mais recentes primeiro" não aparece. (6) **Bug da Inventory 02 corrigido aqui:** `sku` e `description` com `null` explícito respondiam `500`, porque o `StringConstraints` valia para a união com `None`; a restrição ficou só no ramo `str`, com teste de regressão em `test_items_create.py`.
 
 ---
 
@@ -438,15 +440,15 @@ Notas de revisão a aplicar **antes** de implementar a Inventory 01 (as três sp
 
 ## 9. Critérios de aceite
 
-- [ ] As 9 rotas seguem o §4: papéis, `404` por empresa, validações, códigos e respostas.
-- [ ] Toda escrita trava o insumo antes de ler o estado do livro-razão ou das embalagens.
-- [ ] A troca de unidade base deixa a linha original intacta, grava o estorno e o novo saldo, trata as embalagens antigas e devolve saldo, custo e nível certos na unidade nova; uma segunda troca funciona igual.
-- [ ] A exclusão só vale para recém-criado e deixa o snapshot completo no log; nada sobra de embalagens e lançamentos.
-- [ ] O histórico traz insumo e embalagens (inclusive excluídas), mais recentes primeiro, para os três papéis.
-- [ ] Alterações sem mudança não gravam nem auditam.
-- [ ] O teste de concorrência passa com a trava e **falha sem ela** (prova da skill `tdd` §5.1).
-- [ ] A limpeza dos testes com `commit` não deixa dados no banco de testes.
-- [ ] Suíte completa verde.
+- [x] As 9 rotas seguem o §4: papéis, `404` por empresa, validações, códigos e respostas.
+- [x] Toda escrita trava o insumo antes de ler o estado do livro-razão ou das embalagens.
+- [x] A troca de unidade base deixa a linha original intacta, grava o estorno e o novo saldo, trata as embalagens antigas e devolve saldo, custo e nível certos na unidade nova; uma segunda troca funciona igual.
+- [x] A exclusão só vale para recém-criado e deixa o snapshot completo no log; nada sobra de embalagens e lançamentos.
+- [x] O histórico traz insumo e embalagens (inclusive excluídas), mais recentes primeiro, para os três papéis.
+- [x] Alterações sem mudança não gravam nem auditam.
+- [x] O teste de concorrência passa com a trava e **falha sem ela** (prova da skill `tdd` §5.1).
+- [x] A limpeza dos testes com `commit` não deixa dados no banco de testes.
+- [x] Suíte completa verde.
 
 ## 10. Casos de teste
 

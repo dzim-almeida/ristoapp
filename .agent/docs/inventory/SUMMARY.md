@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-10-07 (Inventory 03)_
+_Última atualização: 2026-10-08 (Inventory 04)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -14,10 +14,16 @@ _Última atualização: 2026-10-07 (Inventory 03)_
 | Backend | `GET /items/similar`: até 5 nomes parecidos por `pg_trgm` (`similarity ≥ 0,4` ou `word_similarity ≥ 0,8`), idêntico primeiro, inativos incluídos | 02 |
 | Backend | `GET /items` (todos): lista paginada com saldo, mínimo, nível, custo e valor; busca por nome (sem acento) e SKU; filtros `category_id`, `status` (`active` padrão, `inactive`, `all`) e `stock_level` (com `below_minimum`); `sort=name` ou `sort=stock_level` (gravidade, depois saldo ÷ mínimo); filtro e ordem de nível no SQL | 03 |
 | Backend | `GET /items/summary` (todos): `total_stock_value` (ativos e inativos com saldo; `null` para o cozinheiro), `active_items`, `below_minimum` (ativos), `active_categories` | 03 |
+| Backend | Ciclo de vida (admin e estoquista): `PATCH /items/{id}` (dados, mínimo/máximo, unidade de exibição na mesma grandeza), `PATCH .../status`, `POST .../base-unit-change` (só recém-criado e ativo: estorno do saldo inicial vigente + novo saldo; embalagens antigas apagadas ou inativadas), `DELETE /items/{id}` (só recém-criado, snapshot completo na auditoria); `PATCH .../valuation-method` só admin | 04 |
+| Backend | Embalagens: `POST /items/{id}/packages`, `PATCH`, `PATCH .../status`, `DELETE` (só sem uso; `409 PACKAGE_IN_USE` também pela FK); até 20 por insumo; respostas com o `ItemOut` inteiro | 04 |
+| Backend | `GET /items/{id}/history` (todos): auditoria do insumo e das embalagens, inclusive excluídas, mais recentes primeiro; `is_newly_created` no `ItemOut` | 04 |
+| Backend | Toda escrita de insumo e embalagem trava o insumo (`FOR UPDATE`) antes de ler livro-razão ou embalagens; teste de concorrência real (exclusão × troca de unidade) | 04 |
 | Core | `DecimalText` (`core/validators`): decimais como string em ponto fixo, número JSON recusado | 02 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/items.py` — `create_item`, `get_item_out`, `build_item_out`, `find_similar`, `list_items`, `get_summary`, `can_view_costs`, helpers de auditoria de insumo e embalagem
+- `backend/src/modules/inventory/services/items.py` (ciclo de vida) — `lock_item`, `update_item`, `set_valuation_method`, `set_item_status`, `change_base_unit`, `delete_item`, `is_newly_created`
+- `backend/src/modules/inventory/services/packages.py` e `services/history.py` — embalagens e histórico
 - `backend/src/modules/inventory/services/categories.py` — casos de uso das categorias
 - `backend/src/modules/inventory/services/audit.py` — `diff` e `record`
 - `backend/src/modules/inventory/units.py` — `base_unit_of`, `is_compatible`, `factor_to_base`, `to_base` (4 casas), `to_display` (3 casas)
@@ -25,7 +31,7 @@ _Última atualização: 2026-10-07 (Inventory 03)_
 - `backend/src/modules/inventory/database/repository.py` — consultas por `company_id`; `get_stock_snapshots` em lote, `list_items` (nível em SQL), `list_item_states`, `count_active_categories`, `packages_in_use`, `find_similar_items`, `count_items_by_category`
 - `backend/src/modules/inventory/schemas/items.py` — `CreateItemRequest`, `ItemOut`, enums `Unit`, `BaseUnit`, `ValuationMethod`, `StockLevel`
 - `backend/alembic/versions/1a52fb0fd55f_...` (categorias e auditoria) e `405ad29d39af_...` (`pg_trgm`, insumos, embalagens, livro-razão)
-- `backend/tests/modules/inventory/conftest.py` — empresas A e B, papéis, `headers_of`, `make_category`, `make_item`, `make_package`, `add_movement`, `add_balance`, `level_scenario`, `item_payload`, `audit_rows`
+- `backend/tests/modules/inventory/conftest.py` — empresas A e B, papéis, `headers_of`, `make_category`, `make_item`, `make_package`, `add_movement`, `add_balance`, `level_scenario`, `item_payload`, `created_item`, `TO_UNITS`, `audit_rows`, `committed_company` e `purge_company` (testes com `commit` real)
 
 ## Como usar / integrar
 - Nenhum outro módulo importa o `inventory`. Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole` e `require_roles`.
@@ -35,7 +41,9 @@ _Última atualização: 2026-10-07 (Inventory 03)_
 - Ordem do livro-razão: `entry_number`, nunca `created_at` (empata na mesma transação).
 - O nível tem duas implementações que precisam concordar: `valuation.stock_level` (Python) e a `severity` do `repository.list_items` (SQL). Mudou uma, mude a outra; o caso 22 de `test_items_list.py` acusa a diferença.
 - Testes que esperam erro do banco usam `begin_nested()`. Os triggers levantam `ProgrammingError`.
+- Teste com `commit` real: use `committed_company`. A limpeza (`purge_company`) desliga os triggers do log só na própria transação de teste; nunca faça isso no código da aplicação.
+- Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
-- Edição, regra, status, troca de unidade, exclusão, embalagens e histórico: Inventory 04.
+- Telas: Inventory 05 a 08 (frontend).
 - Sem índice GIN para a similaridade (volume por empresa pequeno, Inventory 02 §6.7.4) e sem saldo consolidado por trigger (o `SUM` basta no volume de um restaurante, Inventory 03 §2).

@@ -21,6 +21,7 @@ from src.modules.inventory.constants import (
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import (
     ITEM_CATEGORY_FK_CONSTRAINT,
+    PACKAGE_UNIQUE_NAME_CONSTRAINT,
     ITEM_UNIQUE_NAME_CONSTRAINT,
     ITEM_UNIQUE_SKU_CONSTRAINT,
     AuditAction,
@@ -33,6 +34,7 @@ from src.modules.inventory.database.model import (
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import (
     BaseUnit,
+    BaseUnitChangeRequest,
     CategoryRefOut,
     CreateItemRequest,
     ItemListOut,
@@ -43,6 +45,10 @@ from src.modules.inventory.schemas.items import (
     SimilarItemOut,
     SimilarItemsQuery,
     Unit,
+    UnitDependentRequest,
+    UpdateItemRequest,
+    UpdateItemStatusRequest,
+    UpdateValuationMethodRequest,
     ValuationMethod,
 )
 from src.modules.inventory.services import audit
@@ -60,6 +66,16 @@ from src.modules.inventory.valuation import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+_NEWLY_CREATED_TYPES = frozenset({MovementType.INITIAL_BALANCE, MovementType.REVERSAL})
+
+
+async def is_newly_created(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> bool:
+    """Only initial balances and reversals, or no line at all (decision 12): the item may
+    still be deleted or have its base unit changed."""
+    types = await repository.movement_types(session, company_id=ctx.company_id, item_id=item_id)
+    return types <= _NEWLY_CREATED_TYPES
 
 
 def can_view_costs(ctx: SecurityContext) -> bool:
@@ -122,7 +138,7 @@ async def audit_package(
     )
 
 
-def _check_units(payload: CreateItemRequest, base: BaseUnit) -> None:
+def _check_units(payload: UnitDependentRequest, base: BaseUnit) -> None:
     for index, package in enumerate(payload.packages):
         if not is_compatible(package.factor.unit, base):
             raise errors.unit_not_allowed(f"packages.{index}.factor.unit")
@@ -211,40 +227,12 @@ async def create_item(session: AsyncSession, ctx: SecurityContext, payload: Crea
     except IntegrityError as exc:
         raise item_integrity_error(exc) from None
 
-    packages: list[InventoryItemPackage] = []
-    for request in payload.packages:
-        package = InventoryItemPackage(
-            company_id=ctx.company_id,
-            created_by=ctx.user_id,
-            item_id=item.id,
-            name=request.name,
-            normalized_name=normalize_name(request.name),
-            factor=to_base(request.factor.quantity, factor_to_base(request.factor.unit)),
-            is_active=True,
-        )
-        packages.append(await repository.add_package(session, package))
-
-    if has_stock:
-        assert payload.initial_cost is not None  # checked above
-        stock = payload.initial_stock
-        # The schema guarantees exactly one of package_index and unit
-        package = packages[stock.package_index] if stock.package_index is not None else None
-        input_unit = None if package else stock.unit
-        applied_factor = package.factor if package else factor_to_base(Unit(input_unit))
-        await add_initial_balance(
-            session,
-            ctx,
-            item,
-            input_quantity=stock.quantity,
-            input_unit=input_unit,
-            package=package,
-            applied_factor=applied_factor,
-            total_value=entry_total(payload.initial_cost, stock.quantity),
-        )
-
+    # Item first in the audit, then its packages
     await audit_item(session, ctx, item, AuditAction.CREATE, audit.diff({}, item_snapshot(item)))
-    for package in packages:
-        await audit_package(session, ctx, package, AuditAction.CREATE, audit.diff({}, package_snapshot(package)))
+    packages = await _add_packages(session, ctx, item, payload)
+    if has_stock:
+        await _add_requested_balance(session, ctx, item, payload, packages)
+
     await session.commit()
     logger.info(
         "inventory_item_created",
@@ -305,6 +293,7 @@ def build_item_out(
     in_use: set[uuid.UUID],
     *,
     show_costs: bool,
+    newly_created: bool,
 ) -> ItemOut:
     unit = Unit(item.unit)
     cost = current_cost(ValuationMethod(item.valuation_method), snapshot)
@@ -324,6 +313,7 @@ def build_item_out(
         current_cost=display_cost(cost, unit) if show_costs else None,
         stock_value=stock_value(snapshot.balance, cost) if show_costs else None,
         is_active=item.is_active,
+        is_newly_created=newly_created,
         packages=[
             PackageOut(
                 id=package.id,
@@ -348,7 +338,13 @@ async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uui
     in_use = await repository.packages_in_use(
         session, company_id=ctx.company_id, package_ids=[package.id for package in item.packages]
     )
-    return build_item_out(item, snapshots[item.id], in_use, show_costs=can_view_costs(ctx))
+    return build_item_out(
+        item,
+        snapshots[item.id],
+        in_use,
+        show_costs=can_view_costs(ctx),
+        newly_created=await is_newly_created(session, ctx, item.id),
+    )
 
 
 async def find_similar(session: AsyncSession, ctx: SecurityContext, query: SimilarItemsQuery) -> list[SimilarItemOut]:
@@ -438,3 +434,279 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext) -> ItemsSumma
         below_minimum=below_minimum,
         active_categories=await repository.count_active_categories(session, company_id=ctx.company_id),
     )
+
+
+# --- item lifecycle (Inventory 04) ------------------------------------------------------------
+# Every write locks the item first (decision 20): deletion, base unit change and package
+# changes read the ledger and the packages only with the lock held.
+
+_UPDATE_FIELDS = ("name", "sku", "category_id", "description", "unit", "min_stock", "max_stock")
+
+
+def _log(event: str, ctx: SecurityContext, item_id: uuid.UUID, **extra: object) -> None:
+    logger.info(
+        event,
+        extra={"company_id": str(ctx.company_id), "item_id": str(item_id), "actor_id": str(ctx.user_id), **extra},
+    )
+
+
+async def lock_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> InventoryItem:
+    item = await repository.get_item(session, company_id=ctx.company_id, item_id=item_id, for_update=True)
+    if item is None:
+        raise errors.item_not_found()
+    return item
+
+
+async def update_item(
+    session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, payload: UpdateItemRequest
+) -> ItemOut:
+    """Registration data; the base unit never changes here (§6.2)."""
+    item = await lock_item(session, ctx, item_id)
+    sent = payload.model_fields_set
+    unit = payload.unit if payload.unit is not None else Unit(item.unit)
+    if base_unit_of(unit) != BaseUnit(item.base_unit):
+        raise errors.unit_not_allowed("unit", errors.OTHER_QUANTITY_MESSAGE)
+    if payload.category_id is not None and payload.category_id != item.category_id:
+        await check_item_category(session, ctx, payload.category_id)
+
+    proposed: dict[str, object] = {
+        "name": payload.name if payload.name is not None else item.name,
+        "sku": payload.sku if "sku" in sent else item.sku,
+        "category_id": payload.category_id or item.category_id,
+        "description": payload.description if "description" in sent else item.description,
+        "unit": unit.value,
+        "min_stock": item.min_stock,
+        "max_stock": item.max_stock,
+    }
+    if payload.min_stock is not None and payload.max_stock is not None:
+        factor = factor_to_base(unit)
+        proposed["min_stock"] = to_base(payload.min_stock, factor)
+        proposed["max_stock"] = to_base(payload.max_stock, factor)
+    before = {field: _text(getattr(item, field)) for field in _UPDATE_FIELDS}
+    changes = audit.diff(before, {field: _text(value) for field, value in proposed.items()})
+    if not changes:
+        return await get_item_out(session, ctx, item.id)  # nothing changed: no write, no audit
+
+    new_name = payload.name if payload.name is not None else item.name
+    new_sku = payload.sku if "sku" in sent else item.sku
+    await check_item_uniqueness(
+        session,
+        ctx,
+        normalized_name=normalize_name(new_name) if "name" in changes else None,
+        normalized_sku=normalize_sku(new_sku) if "sku" in changes else None,
+        item_id=item.id,
+    )
+    for field, value in proposed.items():
+        setattr(item, field, value)
+    item.normalized_name = normalize_name(item.name)
+    item.normalized_sku = normalize_sku(item.sku)
+    try:
+        async with session.begin_nested():
+            await session.flush()
+    except IntegrityError as exc:
+        raise item_integrity_error(exc) from None
+    await audit_item(session, ctx, item, AuditAction.UPDATE, changes)
+    await session.commit()
+    _log("inventory_item_updated", ctx, item.id, fields=sorted(changes))
+    return await get_item_out(session, ctx, item.id)
+
+
+async def set_valuation_method(
+    session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, payload: UpdateValuationMethodRequest
+) -> ItemOut:
+    """Changes the stock value at once, with no ledger line: the value is derived (plan §5)."""
+    item = await lock_item(session, ctx, item_id)
+    if item.valuation_method == payload.valuation_method:
+        return await get_item_out(session, ctx, item.id)
+    changes = audit.diff(
+        {"valuation_method": item.valuation_method}, {"valuation_method": payload.valuation_method.value}
+    )
+    item.valuation_method = payload.valuation_method
+    await session.flush()
+    await audit_item(session, ctx, item, AuditAction.UPDATE, changes)
+    await session.commit()
+    _log("inventory_item_valuation_method_changed", ctx, item.id, method=payload.valuation_method.value)
+    return await get_item_out(session, ctx, item.id)
+
+
+async def set_item_status(
+    session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, payload: UpdateItemStatusRequest
+) -> ItemOut:
+    """Balance and history stay as they are (plan §7)."""
+    item = await lock_item(session, ctx, item_id)
+    if item.is_active == payload.is_active:
+        return await get_item_out(session, ctx, item.id)
+    changes = audit.diff({"is_active": item.is_active}, {"is_active": payload.is_active})
+    item.is_active = payload.is_active
+    await session.flush()
+    action = AuditAction.REACTIVATE if payload.is_active else AuditAction.DEACTIVATE
+    await audit_item(session, ctx, item, action, changes)
+    await session.commit()
+    _log("inventory_item_status_changed", ctx, item.id, is_active=payload.is_active)
+    return await get_item_out(session, ctx, item.id)
+
+
+def _reversal_of(original: StockMovement, ctx: SecurityContext) -> StockMovement:
+    """Opposite line of an initial balance; the original stays untouched (plan §7). The balance
+    in the old base goes back to zero, so there is no average cost after it."""
+    return StockMovement(
+        company_id=ctx.company_id,
+        created_by=ctx.user_id,
+        item_id=original.item_id,
+        movement_type=MovementType.REVERSAL,
+        reversal_of_id=original.id,
+        input_quantity=-original.input_quantity,
+        input_unit=original.input_unit,
+        package_id=original.package_id,
+        applied_factor=original.applied_factor,
+        quantity=-original.quantity,
+        total_value=-original.total_value if original.total_value is not None else None,
+        unit_cost=original.unit_cost,
+        average_cost_after=None,
+    )
+
+
+async def change_base_unit(
+    session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, payload: BaseUnitChangeRequest
+) -> ItemOut:
+    """Reversal of the current initial balance and a new one in the new base, with the item
+    locked from start to end (decision 12, §6.4)."""
+    item = await lock_item(session, ctx, item_id)
+    if not item.is_active:
+        raise errors.item_inactive()
+    if not await is_newly_created(session, ctx, item.id):
+        raise errors.item_not_newly_created()
+    new_base = base_unit_of(payload.unit)
+    if new_base == BaseUnit(item.base_unit):
+        raise errors.unit_not_allowed("unit", errors.SAME_QUANTITY_MESSAGE)
+    _check_units(payload, new_base)
+    has_stock = payload.initial_stock.quantity > 0
+    if has_stock and payload.initial_cost is None:
+        raise errors.initial_cost_required()
+    old_base = item.base_unit
+
+    # 1. Reverse the current initial balance (pair original + reversal sums zero)
+    original = await repository.current_initial_balance(session, company_id=ctx.company_id, item_id=item.id)
+    if original is not None:
+        await repository.add_movement(session, _reversal_of(original, ctx))
+
+    # 2. Old packages: factors lose their meaning. Used ones are kept inactive, the others go
+    old_packages = list(item.packages)
+    in_use = await repository.packages_in_use(
+        session, company_id=ctx.company_id, package_ids=[package.id for package in old_packages]
+    )
+    for package in old_packages:
+        if package.id in in_use:
+            if package.is_active:
+                await audit_package(
+                    session, ctx, package, AuditAction.DEACTIVATE, audit.diff({"is_active": True}, {"is_active": False})
+                )
+                package.is_active = False
+                await session.flush()
+        else:
+            await audit_package(session, ctx, package, AuditAction.DELETE, audit.diff(package_snapshot(package), {}))
+            await repository.delete_package(session, package)
+
+    # 3. The item in the new base
+    display_factor = factor_to_base(payload.unit)
+    before = {field: _text(getattr(item, field)) for field in ("base_unit", "unit", "min_stock", "max_stock")}
+    item.base_unit = new_base
+    item.unit = payload.unit
+    item.min_stock = to_base(payload.min_stock, display_factor)
+    item.max_stock = to_base(payload.max_stock, display_factor)
+    await session.flush()
+    after = {field: _text(getattr(item, field)) for field in ("base_unit", "unit", "min_stock", "max_stock")}
+    await audit_item(session, ctx, item, AuditAction.UPDATE, audit.diff(before, after))
+
+    # 4. New packages and the new initial balance, as in the registration
+    packages = await _add_packages(session, ctx, item, payload)
+    if has_stock:
+        await _add_requested_balance(session, ctx, item, payload, packages)
+
+    await session.commit()
+    _log("inventory_item_base_unit_changed", ctx, item.id, from_base=old_base, to_base=new_base.value)
+    return await get_item_out(session, ctx, item.id)
+
+
+async def _add_packages(
+    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, payload: UnitDependentRequest
+) -> list[InventoryItemPackage]:
+    packages: list[InventoryItemPackage] = []
+    for index, request in enumerate(payload.packages):
+        package = InventoryItemPackage(
+            company_id=ctx.company_id,
+            created_by=ctx.user_id,
+            item_id=item.id,
+            name=request.name,
+            normalized_name=normalize_name(request.name),
+            factor=to_base(request.factor.quantity, factor_to_base(request.factor.unit)),
+            is_active=True,
+        )
+        try:
+            async with session.begin_nested():
+                await repository.add_package(session, package)
+        except IntegrityError as exc:
+            # Same name as an old package kept inactive by a base unit change
+            if constraint_name(exc) == PACKAGE_UNIQUE_NAME_CONSTRAINT:
+                raise errors.package_already_exists(f"packages.{index}.name") from None
+            raise
+        await audit_package(session, ctx, package, AuditAction.CREATE, audit.diff({}, package_snapshot(package)))
+        packages.append(package)
+    return packages
+
+
+async def _add_requested_balance(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    item: InventoryItem,
+    payload: UnitDependentRequest,
+    packages: list[InventoryItemPackage],
+) -> None:
+    assert payload.initial_cost is not None  # checked by the caller
+    stock = payload.initial_stock
+    # The schema guarantees exactly one of package_index and unit
+    package = packages[stock.package_index] if stock.package_index is not None else None
+    input_unit = None if package else stock.unit
+    applied_factor = package.factor if package else factor_to_base(Unit(input_unit))
+    await add_initial_balance(
+        session,
+        ctx,
+        item,
+        input_quantity=stock.quantity,
+        input_unit=input_unit,
+        package=package,
+        applied_factor=applied_factor,
+        total_value=entry_total(payload.initial_cost, stock.quantity),
+    )
+
+
+def _movement_snapshot(movement: StockMovement) -> dict[str, object]:
+    fields = (
+        "id", "movement_type", "input_quantity", "input_unit", "package_id",
+        "applied_factor", "quantity", "total_value", "unit_cost",
+    )  # fmt: skip
+    return {field: _text(getattr(movement, field)) for field in fields}
+
+
+async def delete_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> None:
+    """Physical deletion of a newly created item, the only exception to the ledger
+    immutability (plan §7). One audit entry keeps the full snapshot (§6.5)."""
+    item = await lock_item(session, ctx, item_id)
+    if not await is_newly_created(session, ctx, item.id):
+        raise errors.item_not_newly_created()
+    movements = await repository.list_movements(session, company_id=ctx.company_id, item_id=item.id)
+    snapshot: dict[str, object] = item_snapshot(item) | {
+        "packages": [
+            {key: value for key, value in package_snapshot(package).items() if key != "item_id"}
+            | {"id": str(package.id)}
+            for package in item.packages
+        ],
+        "movements": [_movement_snapshot(movement) for movement in movements],
+    }
+    # Snapshot first: the entry outlives the rows (no foreign key on entity_id)
+    await audit_item(
+        session, ctx, item, AuditAction.DELETE, {key: {"from": value, "to": None} for key, value in snapshot.items()}
+    )
+    await repository.delete_item(session, item)
+    await session.commit()
+    _log("inventory_item_deleted", ctx, item_id)

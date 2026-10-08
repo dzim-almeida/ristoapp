@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import and_, case, exists, func, literal, or_, select
+from sqlalchemy import and_, case, delete, exists, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -300,6 +300,104 @@ async def packages_in_use(
         .distinct()
     )
     return {package_id for package_id in (await session.scalars(stmt)).all() if package_id is not None}
+
+
+async def movement_types(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> set[str]:
+    """Distinct ledger types of an item: "newly created" when within initial balance and reversal."""
+    stmt = (
+        select(StockMovement.movement_type)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .distinct()
+    )
+    return set((await session.scalars(stmt)).all())
+
+
+async def list_movements(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> list[StockMovement]:
+    """Ledger of one item in ledger order (deletion snapshot)."""
+    stmt = (
+        select(StockMovement)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .order_by(StockMovement.entry_number)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def current_initial_balance(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
+) -> StockMovement | None:
+    """The latest initial balance of the item that no reversal points to."""
+    reversal = aliased(StockMovement)
+    stmt = (
+        select(StockMovement)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id == item_id,
+            StockMovement.movement_type == MovementType.INITIAL_BALANCE,
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+    )
+    return await session.scalar(stmt)
+
+
+async def get_package(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, package_id: uuid.UUID
+) -> InventoryItemPackage | None:
+    stmt = select(InventoryItemPackage).where(
+        InventoryItemPackage.id == package_id,
+        InventoryItemPackage.item_id == item_id,
+        InventoryItemPackage.company_id == company_id,
+    )
+    return await session.scalar(stmt)
+
+
+async def find_package_by_normalized_name(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, normalized_name: str
+) -> InventoryItemPackage | None:
+    stmt = select(InventoryItemPackage).where(
+        InventoryItemPackage.company_id == company_id,
+        InventoryItemPackage.item_id == item_id,
+        InventoryItemPackage.normalized_name == normalized_name,
+    )
+    return await session.scalar(stmt)
+
+
+async def count_packages(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> int:
+    stmt = (
+        select(func.count())
+        .select_from(InventoryItemPackage)
+        .where(InventoryItemPackage.company_id == company_id, InventoryItemPackage.item_id == item_id)
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def delete_package(session: AsyncSession, package: InventoryItemPackage) -> None:
+    await session.delete(package)
+    await session.flush()
+
+
+async def delete_item(session: AsyncSession, item: InventoryItem) -> None:
+    """Packages and ledger lines go by the database cascade: the ledger guard lets it
+    through only because the item is already gone (Inventory 02 §6.4). A plain DELETE,
+    so the ORM never touches the loaded packages first."""
+    await session.execute(
+        delete(InventoryItem).where(InventoryItem.id == item.id, InventoryItem.company_id == item.company_id)
+    )
+    session.expunge(item)
+
+
+async def list_item_history(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, params: PaginationParams
+) -> tuple[list[InventoryAuditLog], int]:
+    """Entries of the item and of its packages, deleted ones included, newest first."""
+    stmt = select(InventoryAuditLog).where(
+        InventoryAuditLog.company_id == company_id, InventoryAuditLog.item_id == item_id
+    )
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(InventoryAuditLog.created_at.desc(), InventoryAuditLog.id.desc())
+    result = await session.scalars(page.limit(params.page_size).offset(params.offset))
+    return list(result), total
 
 
 async def find_similar_items(
