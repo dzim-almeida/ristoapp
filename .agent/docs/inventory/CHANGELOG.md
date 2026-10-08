@@ -1,5 +1,15 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-08 — Inventory 06 Tela de categorias
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `CategoriesView`, `CategoriesTable`, `CategoryFilters`, `CategoryActionsMenu`, `CategoryFormDialog`; composables `useCategories`, `useCategoryFilters`, `useSaveCategory`, `useSuggestedCategories`, `useCategoryActions`; seis funções de categoria no `service.ts`; story `Inventory/CategoriesView`.
+- Rota filha `estoque-categorias` (`roles: ['admin']`) e o botão "Categorias" na Visão Geral.
+- 37 testes (34 casos).
+### Verificado
+- Axe sem violações (cheia, vazia, diálogo aberto).
+- Ponta a ponta com a API local: sugeridas numa empresa nova, nome repetido no campo, exclusão sem insumos (aviso e foco), com insumos (explicação com "Inativar categoria"), estoquista sem botão e com acesso negado, empresa B sem ver nada da A.
+
 ## 2026-10-08 — Inventory 05 Tela da Visão Geral do Estoque
 **Módulos afetados:** inventory (frontend)
 ### Adicionado

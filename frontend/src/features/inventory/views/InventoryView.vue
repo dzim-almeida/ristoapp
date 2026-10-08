@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Box } from '@lucide/vue'
+import { Box, Tags } from '@lucide/vue'
 import { computed, nextTick, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseConfirmDialog, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BasePagination } from '@/shared/components'
 
 import InventoryFilters from '../components/InventoryFilters.vue'
 import InventoryItemsTable from '../components/InventoryItemsTable.vue'
@@ -15,10 +16,12 @@ import { useInventoryItems } from '../composables/useInventoryItems'
 import { useInventorySummary } from '../composables/useInventorySummary'
 import { useItemStatusActions } from '../composables/useItemStatusActions'
 import { INVENTORY_PAGE_SIZE } from '../constants'
+import { CATEGORIES_ROUTE_NAME } from '../route'
 
 const auth = useAuthStore()
 // The API also answers null values and 403: the role here is a convenience (decision 16)
 const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
+const isAdmin = computed(() => auth.hasRole('admin'))
 const canViewCosts = computed(() => !auth.hasRole('cook'))
 
 const {
@@ -88,7 +91,12 @@ const confirmOpen = computed({
         <p class="mt-1 text-sm text-text-muted">Saldo, valor e nível de estoque dos insumos do restaurante.</p>
       </div>
       <!-- "Categorias" (admin, Inventory 06) and "Novo Insumo" (admin and stockist, Inventory 07) -->
-      <div data-part="header-actions" class="flex flex-wrap gap-3" />
+      <div data-part="header-actions" class="flex flex-wrap gap-3">
+        <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
+        <RouterLink v-if="isAdmin" v-slot="{ navigate }" :to="{ name: CATEGORIES_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" :leading-icon="Tags" class="w-full sm:w-auto" @click="navigate">Categorias</BaseButton>
+        </RouterLink>
+      </div>
     </header>
 
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>

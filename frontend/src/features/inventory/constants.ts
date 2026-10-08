@@ -1,4 +1,4 @@
-import type { InventoryFilters, StockLevel, Unit, ValuationMethod } from './types'
+import type { CategoryFilters, InventoryFilters, StockLevel, Unit, ValuationMethod } from './types'
 
 export const INVENTORY_PAGE_SIZE = 20
 
@@ -19,6 +19,7 @@ export const inventoryKeys = {
   items: (filters: InventoryFilters) => ['inventory', 'items', filters] as const,
   summary: ['inventory', 'summary'] as const,
   categoryOptions: ['inventory', 'category-options'] as const,
+  categories: (filters: CategoryFilters) => ['inventory', 'categories', filters] as const,
 }
 
 export const ITEM_GONE_NOTICE = 'Este insumo não existe mais. A lista foi atualizada.'
@@ -39,3 +40,7 @@ export const VALUATION_COST_LABELS: Record<ValuationMethod, string> = {
   moving_average: 'Custo médio',
   last_purchase: 'Última compra',
 }
+
+export const CATEGORIES_PAGE_SIZE = 20
+
+export const CATEGORY_GONE_NOTICE = 'Esta categoria não existe mais. A lista foi atualizada.'

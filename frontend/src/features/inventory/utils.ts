@@ -1,7 +1,7 @@
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from './constants'
-import type { Unit } from './types'
+import type { SuggestedCategories, Unit } from './types'
 
 /** "45.500" + kg → "45,5 kg" (no trailing zeros). */
 export function formatQuantity(value: string, unit: Unit): string {
@@ -20,4 +20,26 @@ export function formatUnitCost(value: string | null, unit: Unit): string | null 
 /** "insumo" or "insumos" after the count of "Exibindo N ...". */
 export function itemsNoun(count: number): string {
   return count === 1 ? 'insumo' : 'insumos'
+}
+
+const DATE = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+/** "2026-10-07T13:00:00Z" → "07/10/2026", in the browser's time zone. */
+export function formatDate(iso: string): string {
+  return DATE.format(new Date(iso))
+}
+
+/** "categoria" or "categorias" after the count of "Exibindo N ...". */
+export function categoriesNoun(count: number): string {
+  return count === 1 ? 'categoria' : 'categorias'
+}
+
+/** Notice after "Usar categorias sugeridas" (Inventory 06 §9.5). */
+export function suggestedNotice(result: SuggestedCategories): string {
+  const created = result.created.length
+  const skipped = result.skipped.length
+  if (created === 0) return 'Todas as categorias sugeridas já existem.'
+  const head = created === 1 ? '1 categoria sugerida foi criada.' : `${created} categorias sugeridas foram criadas.`
+  if (skipped === 0) return head
+  return `${head} ${skipped} já ${skipped === 1 ? 'existia' : 'existiam'}.`
 }

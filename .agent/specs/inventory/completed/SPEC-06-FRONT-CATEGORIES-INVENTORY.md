@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-08) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 01 (rotas de categoria), Inventory 02 (`item_count`, `CATEGORY_IN_USE`), Inventory 05 (feature e rota-mãe), UI-01 a UI-05, Spec 12 (guarda por papel) |
 | Bloqueia     | Inventory 07 (reaproveita o diálogo e as sugeridas) |
 | Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 8, 13, 16, 22, 26; sem frame no Figma (decisão 8: tela desenhada pelo agente, no padrão da [Team 04](../team/completed/SPEC-04-FRONT-LIST-TEAM.md)) |
+
+> **Revisão 1 (2026-10-08) — implementação:** (1) Depois de renomear pelo diálogo, a tela avisa "{nome} foi renomeada." (a §9 só define o aviso de criação). (2) O `409 CATEGORY_IN_USE` no `DELETE` usa o título "{nome} tem insumos vinculados" quando a lista ainda mostrava 0 insumos. (3) O estado "Nenhuma categoria cadastrada" só aparece na primeira página sem filtros; numa página além do fim vale "Nenhuma categoria encontrada" até o `replace` para a última página. (4) O `id` do formulário do `CategoryFormDialog` usa `useId()`, porque o diálogo aparece em mais de uma tela (Inventory 07). (5) O erro das sugeridas e o da reativação usam o aviso em tom `danger`, como na Inventory 05.
 
 ---
 
@@ -377,16 +379,16 @@ Uma ação por vez, com os menus desabilitados enquanto ela roda.
 
 ## 13. Critérios de aceite
 
-- [ ] `/estoque/categorias` abre para o admin e leva estoquista e cozinheiro ao acesso negado; breadcrumb "Início › Estoque › Categorias", com a sidebar em "Estoque".
-- [ ] O botão "Categorias" aparece na Visão Geral só para o admin.
-- [ ] Lista, busca sem acento, filtro de status, paginação e contador funcionam e ficam na URL.
-- [ ] O diálogo cadastra e renomeia, mostra o `409` de nome repetido no campo e o de limite no alerta.
-- [ ] Inativar pede confirmação; reativar não; excluir sem insumos confirma e exclui; com insumos, explica e oferece inativar.
-- [ ] Empresa sem categorias vê o estado vazio com "Usar categorias sugeridas"; o aviso conta criadas e já existentes.
-- [ ] Toda escrita atualiza a lista, as opções do select e o card "Categorias ativas".
-- [ ] Story da tela (cheia, vazia e com o diálogo aberto); axe sem violações.
-- [ ] Verificação no navegador (skill `verify`): os três papéis, sugeridas numa empresa nova, cadastro com nome repetido e exclusão com e sem insumos.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes.
+- [x] `/estoque/categorias` abre para o admin e leva estoquista e cozinheiro ao acesso negado; breadcrumb "Início › Estoque › Categorias", com a sidebar em "Estoque".
+- [x] O botão "Categorias" aparece na Visão Geral só para o admin.
+- [x] Lista, busca sem acento, filtro de status, paginação e contador funcionam e ficam na URL.
+- [x] O diálogo cadastra e renomeia, mostra o `409` de nome repetido no campo e o de limite no alerta.
+- [x] Inativar pede confirmação; reativar não; excluir sem insumos confirma e exclui; com insumos, explica e oferece inativar.
+- [x] Empresa sem categorias vê o estado vazio com "Usar categorias sugeridas"; o aviso conta criadas e já existentes.
+- [x] Toda escrita atualiza a lista, as opções do select e o card "Categorias ativas".
+- [x] Story da tela (cheia, vazia e com o diálogo aberto); axe sem violações.
+- [x] Verificação no navegador (skill `verify`): os três papéis, sugeridas numa empresa nova, cadastro com nome repetido e exclusão com e sem insumos.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes.
 
 ## 14. Casos de teste
 

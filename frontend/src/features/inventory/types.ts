@@ -1,6 +1,12 @@
 import type { z } from 'zod'
 
-import type { categoryOptionSchema, categoryRefSchema } from './schemas/category.schema'
+import type {
+  categoryFormSchema,
+  categoryOptionSchema,
+  categoryRefSchema,
+  categorySchema,
+  suggestedCategoriesSchema,
+} from './schemas/category.schema'
 import type { stockLevelFilterSchema, stockLevelSchema, unitSchema, valuationMethodSchema } from './schemas/common.schema'
 import type { itemListSchema, itemsSummarySchema } from './schemas/item.schema'
 
@@ -39,3 +45,24 @@ export interface Paginated<T> {
 
 /** Actions of a row of the item table (Inventory 05 §10). */
 export type ItemAction = { kind: 'deactivate' } | { kind: 'reactivate' }
+
+// --- categories (Inventory 06) -------------------------------------------------------------
+
+export type Category = z.infer<typeof categorySchema>
+export type SuggestedCategories = z.infer<typeof suggestedCategoriesSchema>
+export type CategoryFormValues = z.input<typeof categoryFormSchema>
+
+export interface CategoryFilters {
+  /** '' = no search */
+  search: string
+  /** null = every category (the API default) */
+  status: 'active' | 'inactive' | null
+  page: number
+}
+
+/** Actions of a row of the category table (Inventory 06 §9.3). */
+export type CategoryAction =
+  | { kind: 'rename' }
+  | { kind: 'deactivate' }
+  | { kind: 'reactivate' }
+  | { kind: 'delete' }

@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-10-08 (Inventory 05)_
+_Última atualização: 2026-10-08 (Inventory 06)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -20,6 +20,7 @@ _Última atualização: 2026-10-08 (Inventory 05)_
 | Backend | Toda escrita de insumo e embalagem trava o insumo (`FOR UPDATE`) antes de ler livro-razão ou embalagens; teste de concorrência real (exclusão × troca de unidade) | 04 |
 | Frontend | Feature `features/inventory/`: schemas zod (decimais como string), `service.ts`, filtros na URL (`busca`, `categoria`, `status`, `nivel`, `pagina`), consultas com `inventoryKeys` | 05 |
 | Frontend | Tela **Visão Geral de Estoque** em `/estoque` (rota-mãe `estoque` → filha `estoque-visao-geral`, todos os papéis): cards (valor escondido do cozinheiro, "Abaixo do mínimo" clicável), filtros, tabela no padrão da Equipe com custo abaixo do valor, paginação, inativar (com confirmação) e reativar | 05 |
+| Frontend | Tela **Categorias de Insumo** em `/estoque/categorias` (só admin): lista com busca, status, insumos e data; diálogo de nova categoria e renomear; inativar, reativar e excluir (com insumos, explica e oferece inativar); "Usar categorias sugeridas" no estado vazio; botão "Categorias" na Visão Geral para o admin | 06 |
 | Core | `DecimalText` (`core/validators`): decimais como string em ponto fixo, número JSON recusado | 02 |
 
 ## Arquivos principais
@@ -37,6 +38,7 @@ _Última atualização: 2026-10-08 (Inventory 05)_
 
 ## Como usar / integrar
 - Frontend: `formatQuantity`, `formatUnitCost` (`features/inventory/utils.ts`) e `formatMoney`/`formatDecimal` (`shared/utils/decimal.ts`) formatam a partir da string da API. Depois de qualquer escrita, invalidar `inventoryKeys.all`.
+- `CategoryFormDialog` (autônomo: salva e emite `saved`/`gone`) e `useSuggestedCategories` (devolve o aviso) servem também ao cadastro de insumo.
 - Página nova do estoque entra como filha da rota `estoque` (`features/inventory/route.ts`), com `meta.title` para o breadcrumb.
 - Nenhum outro módulo importa o `inventory`. Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole` e `require_roles`.
 - Escrita de insumo e embalagem: `InventoryWriterContext` (`dependencies.py`).
@@ -49,5 +51,5 @@ _Última atualização: 2026-10-08 (Inventory 05)_
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
-- Telas restantes: categorias (06), cadastro (07) e detalhe (08). Os botões "Categorias" e "Novo Insumo" entram no `div` de ações do cabeçalho da Visão geral.
+- Telas restantes: cadastro (07) e detalhe (08). O botão "Novo Insumo" entra no `div` de ações do cabeçalho da Visão geral, depois de "Categorias".
 - Sem índice GIN para a similaridade (volume por empresa pequeno, Inventory 02 §6.7.4) e sem saldo consolidado por trigger (o `SUM` basta no volume de um restaurante, Inventory 03 §2).

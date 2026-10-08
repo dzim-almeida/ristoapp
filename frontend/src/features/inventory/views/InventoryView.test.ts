@@ -49,7 +49,10 @@ async function mountView(path = '/estoque', role: Role = 'admin') {
   })
   router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } }],
+    routes: [
+      { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
+      { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
+    ],
   })
   await router.push(path)
   wrapper = mount(
@@ -151,5 +154,24 @@ describe('InventoryView', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ nivel: 'low' })
+  })
+
+  it.each([
+    ['admin', true],
+    ['stockist', false],
+    ['cook', false],
+  ] as const)('shows the "Categorias" button to %s: %s', async (role, visible) => {
+    // Inventory 06 · case 34
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+
+    await mountView('/estoque', role)
+
+    const button = wrapper!.findAll('[data-part="header-actions"] button').find((b) => b.text() === 'Categorias')
+    expect(Boolean(button)).toBe(visible)
+    if (button) {
+      await button.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.fullPath).toBe('/estoque/categorias')
+    }
   })
 })
