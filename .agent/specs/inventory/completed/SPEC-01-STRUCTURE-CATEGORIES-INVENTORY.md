@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 08 (`SecurityContext`, mixins de tenant), CORE-01 |
 | Bloqueia     | Inventory 02, Inventory 06 |
@@ -11,6 +11,8 @@
 > **Revisão 1 (2026-10-07) — exceção do trigger (verificação ao escrever a Inventory 02):** o `RAISE` do PL/pgSQL (SQLSTATE `P0001`) chega pelo psycopg 3 como `psycopg.errors.RaiseException`, subclasse de `ProgrammingError`, e o SQLAlchemy o entrega como `sqlalchemy.exc.ProgrammingError`, **não** `InternalError`. Onde esta spec diz `InternalError` (§6.3, D10 e casos 10 a 12), leia-se `ProgrammingError`. A conclusão não muda: não é `IntegrityError`, então nunca é confundido com duplicidade e sobe como `500`.
 
 > **Revisão 2 (2026-10-07) — log de auditoria ligado ao insumo (Inventory 04 §8, aprovada pelo usuário):** (1) `InventoryAuditLog` ganha `item_id: Mapped[uuid.UUID | None]` (`UUID`, sem FK, como `entity_id`): o próprio insumo quando `entity_type = item`, o insumo dono quando `package`, `NULL` para categoria; e `entity_name: Mapped[str]` (`String(120)`, `NOT NULL`): o nome da entidade no momento da ação, para o histórico mostrar o nome mesmo depois de exclusão ou renomeação. (2) O índice `ix_inventory_audit_logs_entity` sai; entra `Index("ix_inventory_audit_logs_item", "company_id", "item_id", "created_at")`, o único usado por uma leitura (histórico do insumo, Inventory 04). (3) `audit.record(...)` ganha os parâmetros obrigatórios `item_id: uuid.UUID | None` e `entity_name: str`. As categorias passam `item_id=None` e `entity_name` com o nome depois da ação (no `update`, o nome novo; no `delete`, o nome apagado). (4) Casos 08 e 09 inserem os dois campos; os casos 34, 38, 45 e 48 conferem `entity_name` e `item_id = null` nos registros de categoria.
+
+> **Revisão 3 (2026-10-07) — implementação:** (1) `tests/modules/inventory/test_models.py` passa a ser `test_category_models.py`: o pytest (modo de import padrão, pastas sem `__init__.py`) recusa dois arquivos de teste com o mesmo nome, e já existe `tests/modules/auth/test_models.py` (aprovado pelo usuário). (2) `repository.list_categories` recebe `is_active: bool | None` em vez do `status`: o service traduz o enum, e o repository não depende do schema.
 
 ---
 
@@ -66,7 +68,7 @@ backend/
 └── tests/modules/inventory/
     ├── conftest.py                                    # CRIAR — empresas, papéis, tokens (§9)
     ├── test_normalization.py                          # CRIAR
-    ├── test_models.py                                 # CRIAR — constraints e triggers
+    ├── test_category_models.py                        # CRIAR — constraints e triggers (Revisão 3)
     └── test_categories.py                             # CRIAR — rotas
 .agent/rules/api-contract.md                           # ALTERAR — §4 e §9 (§6.10)
 ```
@@ -610,17 +612,17 @@ A aplicar quando as specs forem escritas (já registrado no acordo §5):
 
 ## 9. Critérios de aceite
 
-- [ ] O módulo `inventory` existe com a estrutura do §3, registrado no `main.py`, e importa do `auth` só o `public.py` (`tests/test_architecture.py` verde).
-- [ ] A migração cria as duas tabelas, a função e os dois triggers; `upgrade head` → `downgrade -1` → `upgrade head` funciona no banco local, e `uv run alembic check` não acusa diferença.
-- [ ] `UPDATE`, `DELETE` e `TRUNCATE` em `inventory_audit_logs` falham no banco.
-- [ ] Leituras de categoria funcionam para os três papéis; escritas recusam estoquista e cozinheiro com `403 FORBIDDEN_ROLE`; sem token, `401`.
-- [ ] Nenhuma rota lê ou altera categoria de outra empresa: leitura não a lista, escrita responde `404 CATEGORY_NOT_FOUND`.
-- [ ] Nomes duplicados são barrados sem diferenciar maiúsculas, acentos e espaços, com a mensagem de ativa ou inativa; a corrida também vira `409` (constraint).
-- [ ] As sugeridas criam só as que faltam, são idempotentes e respeitam o limite.
-- [ ] Toda escrita efetiva gera exatamente um registro de auditoria por categoria afetada, com `created_by`, `actor_name`, `entity_type`, `action` e `changes` no formato do §6.6; escritas sem mudança não geram registro.
-- [ ] Respostas de `/api/v1/inventory/*`, inclusive erros, têm `Cache-Control: no-store`.
-- [ ] A regra `api-contract.md` foi atualizada conforme o §6.10.
-- [ ] Suíte completa verde (ciclos com `TEST_DB=local`, conclusão sem `TEST_DB`, skill `tdd` §5.1).
+- [x] O módulo `inventory` existe com a estrutura do §3, registrado no `main.py`, e importa do `auth` só o `public.py` (`tests/test_architecture.py` verde).
+- [x] A migração cria as duas tabelas, a função e os dois triggers; `upgrade head` → `downgrade -1` → `upgrade head` funciona no banco local, e `uv run alembic check` não acusa diferença.
+- [x] `UPDATE`, `DELETE` e `TRUNCATE` em `inventory_audit_logs` falham no banco.
+- [x] Leituras de categoria funcionam para os três papéis; escritas recusam estoquista e cozinheiro com `403 FORBIDDEN_ROLE`; sem token, `401`.
+- [x] Nenhuma rota lê ou altera categoria de outra empresa: leitura não a lista, escrita responde `404 CATEGORY_NOT_FOUND`.
+- [x] Nomes duplicados são barrados sem diferenciar maiúsculas, acentos e espaços, com a mensagem de ativa ou inativa; a corrida também vira `409` (constraint).
+- [x] As sugeridas criam só as que faltam, são idempotentes e respeitam o limite.
+- [x] Toda escrita efetiva gera exatamente um registro de auditoria por categoria afetada, com `created_by`, `actor_name`, `entity_type`, `action` e `changes` no formato do §6.6; escritas sem mudança não geram registro.
+- [x] Respostas de `/api/v1/inventory/*`, inclusive erros, têm `Cache-Control: no-store`.
+- [x] A regra `api-contract.md` foi atualizada conforme o §6.10.
+- [x] Suíte completa verde (ciclos com `TEST_DB=local`, conclusão sem `TEST_DB`, skill `tdd` §5.1).
 
 ## 10. Casos de teste
 
@@ -637,7 +639,7 @@ A aplicar quando as specs forem escritas (já registrado no acordo §5):
 | 03 | `normalize_name("Ação")` e `normalize_name("ACAO")` | Iguais (`"acao"`) |
 | 04 | `clean_name(123)` | Devolve `123` sem mudar (a validação de tipo reclama depois) |
 
-### 10.2. `test_models.py`
+### 10.2. `test_category_models.py`
 
 | # | Cenário | Esperado |
 |---|---------|----------|

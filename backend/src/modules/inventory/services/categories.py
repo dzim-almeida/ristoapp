@@ -1,0 +1,217 @@
+"""Use cases of the inventory categories (Inventory 01 §6.7). The company always comes
+from the token; every effective write leaves one audit entry per category."""
+
+import logging
+import uuid
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.auth.public import SecurityContext
+from src.modules.inventory import errors
+from src.modules.inventory.constants import CATEGORY_LIMIT_PER_COMPANY, SUGGESTED_CATEGORIES
+from src.modules.inventory.database import repository
+from src.modules.inventory.database.model import (
+    CATEGORY_UNIQUE_NAME_CONSTRAINT,
+    AuditAction,
+    AuditEntityType,
+    InventoryCategory,
+)
+from src.modules.inventory.normalization import normalize_name
+from src.modules.inventory.schema import (
+    CategoryOptionOut,
+    CategoryOut,
+    CategoryStatus,
+    CreateCategoryRequest,
+    ListCategoriesQuery,
+    SuggestedCategoriesOut,
+    UpdateCategoryRequest,
+    UpdateCategoryStatusRequest,
+)
+from src.modules.inventory.services import audit
+
+logger = logging.getLogger(__name__)
+
+_STATUS_FILTER = {CategoryStatus.ACTIVE: True, CategoryStatus.INACTIVE: False}
+
+
+def constraint_name(exc: IntegrityError) -> str | None:
+    return getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+
+
+def _snapshot(category: InventoryCategory) -> dict[str, object]:
+    return {"name": category.name, "is_active": category.is_active}
+
+
+def _log(event: str, ctx: SecurityContext, **extra: object) -> None:
+    # Ids and counts only, never names of people
+    logger.info(event, extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), **extra})
+
+
+async def _audit(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    category: InventoryCategory,
+    action: AuditAction,
+    changes: audit.Changes,
+) -> None:
+    await audit.record(
+        session,
+        ctx,
+        entity_type=AuditEntityType.CATEGORY,
+        entity_id=category.id,
+        item_id=None,
+        entity_name=category.name,
+        action=action,
+        changes=changes,
+    )
+
+
+async def _get_locked(session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID) -> InventoryCategory:
+    category = await repository.get_category(
+        session, company_id=ctx.company_id, category_id=category_id, for_update=True
+    )
+    if category is None:
+        raise errors.category_not_found()
+    return category
+
+
+async def _flush_name(session: AsyncSession, write) -> None:
+    """Savepoint around a write that may hit the unique name: after a duplicate the session
+    stays usable, and a lost race becomes the same 409 as the check made before."""
+    try:
+        async with session.begin_nested():
+            await write()
+    except IntegrityError as exc:
+        if constraint_name(exc) == CATEGORY_UNIQUE_NAME_CONSTRAINT:
+            raise errors.category_already_exists(inactive=False) from None
+        raise
+
+
+async def list_categories(
+    session: AsyncSession, ctx: SecurityContext, query: ListCategoriesQuery
+) -> tuple[list[CategoryOut], int]:
+    rows, total = await repository.list_categories(
+        session,
+        company_id=ctx.company_id,
+        search=query.search,
+        is_active=_STATUS_FILTER[query.status] if query.status else None,
+        params=query,
+    )
+    return [CategoryOut.model_validate(row) for row in rows], total
+
+
+async def list_category_options(session: AsyncSession, ctx: SecurityContext) -> list[CategoryOptionOut]:
+    rows = await repository.list_active_categories(session, company_id=ctx.company_id)
+    return [CategoryOptionOut.model_validate(row) for row in rows]
+
+
+async def create_category(
+    session: AsyncSession, ctx: SecurityContext, payload: CreateCategoryRequest
+) -> CategoryOut:
+    normalized = normalize_name(payload.name)
+    existing = await repository.find_category_by_normalized_name(
+        session, company_id=ctx.company_id, normalized_name=normalized
+    )
+    if existing is not None:
+        raise errors.category_already_exists(inactive=not existing.is_active)
+    if await repository.count_categories(session, company_id=ctx.company_id) >= CATEGORY_LIMIT_PER_COMPANY:
+        raise errors.category_limit_reached()
+
+    category = InventoryCategory(
+        company_id=ctx.company_id, created_by=ctx.user_id, name=payload.name, normalized_name=normalized
+    )
+    await _flush_name(session, lambda: repository.add_category(session, category))
+    await _audit(session, ctx, category, AuditAction.CREATE, audit.diff({}, _snapshot(category)))
+    await session.commit()
+    _log("inventory_category_created", ctx, category_id=str(category.id))
+    return CategoryOut.model_validate(category)
+
+
+async def create_suggested_categories(session: AsyncSession, ctx: SecurityContext) -> SuggestedCategoriesOut:
+    """Only the missing ones, all or nothing against the limit (decision 13)."""
+    existing = [
+        name
+        for name in SUGGESTED_CATEGORIES
+        if await repository.find_category_by_normalized_name(
+            session, company_id=ctx.company_id, normalized_name=normalize_name(name)
+        )
+        is not None
+    ]
+    missing = [name for name in SUGGESTED_CATEGORIES if name not in existing]
+    total = await repository.count_categories(session, company_id=ctx.company_id)
+    if missing and total + len(missing) > CATEGORY_LIMIT_PER_COMPANY:
+        raise errors.category_limit_reached()
+
+    inserted = await repository.insert_categories_skipping_existing(
+        session, company_id=ctx.company_id, created_by=ctx.user_id, names=missing
+    )
+    by_name = {category.name: category for category in inserted}
+    created = [by_name[name] for name in SUGGESTED_CATEGORIES if name in by_name]
+    for category in created:
+        await _audit(session, ctx, category, AuditAction.CREATE, audit.diff({}, _snapshot(category)))
+    await session.commit()
+    if created:
+        _log("inventory_suggested_categories_created", ctx, created_count=len(created))
+    return SuggestedCategoriesOut(
+        created=[CategoryOut.model_validate(category) for category in created],
+        skipped=[name for name in SUGGESTED_CATEGORIES if name not in by_name],
+    )
+
+
+async def rename_category(
+    session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID, payload: UpdateCategoryRequest
+) -> CategoryOut:
+    category = await _get_locked(session, ctx, category_id)
+    if category.name == payload.name:
+        return CategoryOut.model_validate(category)  # no change, no audit
+
+    normalized = normalize_name(payload.name)
+    other = await repository.find_category_by_normalized_name(
+        session, company_id=ctx.company_id, normalized_name=normalized
+    )
+    if other is not None and other.id != category.id:
+        raise errors.category_already_exists(inactive=not other.is_active)
+
+    before = _snapshot(category)
+
+    async def write() -> None:
+        category.name = payload.name
+        category.normalized_name = normalized
+        await session.flush()
+
+    await _flush_name(session, write)
+    await _audit(session, ctx, category, AuditAction.UPDATE, audit.diff(before, _snapshot(category)))
+    await session.commit()
+    # onupdate leaves updated_at expired; reading it lazily would fail in async
+    await session.refresh(category, ["updated_at"])
+    _log("inventory_category_renamed", ctx, category_id=str(category.id))
+    return CategoryOut.model_validate(category)
+
+
+async def set_category_status(
+    session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID, payload: UpdateCategoryStatusRequest
+) -> CategoryOut:
+    """Deactivating keeps the category on the items already using it (plan §2)."""
+    category = await _get_locked(session, ctx, category_id)
+    if category.is_active == payload.is_active:
+        return CategoryOut.model_validate(category)
+
+    before = _snapshot(category)
+    category.is_active = payload.is_active
+    await session.flush()
+    action = AuditAction.REACTIVATE if payload.is_active else AuditAction.DEACTIVATE
+    await _audit(session, ctx, category, action, audit.diff(before, _snapshot(category)))
+    await session.commit()
+    await session.refresh(category, ["updated_at"])
+    _log("inventory_category_status_changed", ctx, category_id=str(category.id), is_active=payload.is_active)
+    return CategoryOut.model_validate(category)
+
+
+async def delete_category(session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID) -> None:
+    category = await _get_locked(session, ctx, category_id)
+    # Snapshot first: the entry outlives the row (no foreign key on entity_id)
+    await _audit(session, ctx, category, AuditAction.DELETE, audit.diff(_snapshot(category), {}))
+    await repository.delete_category(session, category)
+    await session.commit()
+    _log("inventory_category_deleted", ctx, category_id=str(category_id))

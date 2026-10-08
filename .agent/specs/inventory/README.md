@@ -10,7 +10,7 @@
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Inventory 01 | [`SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md`](./SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) | Backend | Aprovada (backlog) | Estrutura do módulo, normalização de nomes, categorias (7 rotas), log de auditoria somente-inserção |
+| Inventory 01 | [`SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md`](./completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) | Backend | Concluída | Estrutura do módulo, normalização de nomes, categorias (7 rotas), log de auditoria somente-inserção |
 | Inventory 02 | [`SPEC-02-ITEMS-LEDGER-INVENTORY.md`](./SPEC-02-ITEMS-LEDGER-INVENTORY.md) | Backend | Aprovada (backlog) | Insumos, embalagens e livro-razão; cadastro com saldo inicial; custo médio móvel; nome parecido |
 | Inventory 03 | [`SPEC-03-LIST-SUMMARY-INVENTORY.md`](./SPEC-03-LIST-SUMMARY-INVENTORY.md) | Backend | Aprovada (backlog) | Lista de insumos (saldo, valor, faixas, filtros, ordenação) e resumo dos cards |
 | Inventory 04 | [`SPEC-04-ITEM-LIFECYCLE-INVENTORY.md`](./SPEC-04-ITEM-LIFECYCLE-INVENTORY.md) | Backend | Aprovada (backlog) | Edição, regra de valoração, status, troca de unidade base, exclusão, embalagens, histórico |

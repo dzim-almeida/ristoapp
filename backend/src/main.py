@@ -9,6 +9,7 @@ from src.core.health import router as health_router
 from src.core.logging import setup_logging
 from src.core.schemas import ErrorResponse
 from src.modules.auth.router import router as auth_router
+from src.modules.inventory.router import router as inventory_router
 from src.modules.team.router import router as team_router
 
 setup_logging()
@@ -16,7 +17,7 @@ setup_logging()
 logger = logging.getLogger(__name__)
 
 
-NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/team")
+NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/team", "/api/v1/inventory")
 
 
 def create_app() -> FastAPI:
@@ -45,8 +46,10 @@ def create_app() -> FastAPI:
 
     register_error_handlers(app)
 
-    # Auth responses carry tokens and team responses carry personal data and
-    # temporary passwords: never cache them, errors included (Spec 08 §6, Team 01 §6.4)
+    # Auth responses carry tokens, team responses carry personal data and temporary
+    # passwords, and inventory responses carry the restaurant costs and employee names
+    # in the history: never cache them, errors included (Spec 08 §6, Team 01 §6.4,
+    # Inventory 01 §6.9)
     @app.middleware("http")
     async def no_store_sensitive_responses(request: Request, call_next):
         response = await call_next(request)
@@ -57,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(team_router)
+    app.include_router(inventory_router)
 
     return app
 

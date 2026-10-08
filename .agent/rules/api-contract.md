@@ -1,6 +1,6 @@
 # Regra — Contrato da API (backend ↔ frontend)
 
-**Status:** obrigatória · **Escopo:** `backend/src/**/router.py`, `schema.py`, `errors.py`; `frontend/src/shared/api/`, `features/*/service.ts`, `schemas/`, `composables/` · **Origem:** Spec CORE-01; padrões consolidados das specs `auth` (04–08, 13–15) e `team` (01–05); decisão do usuário (2026-10-05).
+**Status:** obrigatória · **Escopo:** `backend/src/**/router.py`, `schema.py`, `errors.py`; `frontend/src/shared/api/`, `features/*/service.ts`, `schemas/`, `composables/` · **Origem:** Spec CORE-01; padrões consolidados das specs `auth` (04–08, 13–15) e `team` (01–05); decisão do usuário (2026-10-05); acordo do `inventory`, decisão 18 (2026-10-07).
 
 Esta regra cobre o **formato** da conversa entre frontend e backend: URLs, métodos, códigos HTTP, corpo de sucesso e de erro. Onde cada arquivo fica e o que cada camada faz estão em `backend-architecture.md` e `frontend-architecture.md`.
 
@@ -50,6 +50,8 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 3. Filtros são opcionais. Texto em branco vira `None` (validator no schema), e a busca textual se chama `search`, com `max_length`.
 4. A resposta é montada com `PaginatedResponse.build(items, total, query)`.
 5. O frontend só envia os filtros preenchidos.
+6. **Ordenação.** Quando a lista aceita ordenação, o parâmetro é `sort`, com o campo em `snake_case` (crescente) ou precedido de `-` (decrescente). Os valores aceitos ficam num enum do schema de query de cada rota; valor fora dele é `422`. Sem `sort`, a lista tem ordem fixa documentada na spec, sempre com `id` como último desempate.
+7. **Lista sem paginação.** Só para opções de seleção com tamanho limitado por uma regra de negócio da spec (ex.: até 200 categorias por empresa, Inventory 01). Resposta `SuccessResponse[list[T]]`, em rota própria (`/{recursos}/options`).
 
 ## 5. Erros
 
@@ -123,5 +125,3 @@ Ainda não há caso no código. Decidir quando a primeira spec precisar (provave
 | Tema | Pergunta | Proposta |
 |------|----------|----------|
 | Números decimais | Quantidade, custo e CMV vão no JSON como número ou como string? | String decimal (`"12.500"`): é o padrão do Pydantic para `Decimal` e evita erro de arredondamento do `float` no JavaScript |
-| Ordenação de listas | Qual o nome e o formato do parâmetro? | `sort=campo` (crescente) ou `sort=-campo` (decrescente), com os campos aceitos fechados num enum por endpoint |
-| Lista sem paginação | Opções de select (unidades, categorias) podem vir sem paginação? | Só quando a spec garante um limite pequeno. Nesse caso, `SuccessResponse[list[T]]` |
