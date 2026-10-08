@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
@@ -33,10 +34,19 @@ function mountCards(props: Partial<InstanceType<typeof InventorySummaryCards>['$
   })
 }
 
+// The item name and "Ver detalhes" link to the detail (Inventory 08 §9.8)
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [
+    { path: '/', component: { render: () => null } },
+    { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
+  ],
+})
+
 function mountTable(items: ItemListEntry[], props: Record<string, unknown> = {}) {
   return mount(
-    { render: () => h(BaseTooltipProvider, () => h(InventoryItemsTable, { items, showValues: true, showActions: true, ...props })) },
-    { attachTo: document.body },
+    { render: () => h(BaseTooltipProvider, () => h(InventoryItemsTable, { items, showValues: true, canEdit: true, ...props })) },
+    { attachTo: document.body, global: { plugins: [router] } },
   )
 }
 
@@ -108,15 +118,17 @@ describe('InventoryItemsTable', () => {
     wrapper.unmount()
   })
 
-  it('hides the value and actions columns from a cook', () => {
-    // case 29
-    const wrapper = mountTable([ITEM], { showValues: false, showActions: false })
+  it('hides the value column from a cook and leaves only "Ver detalhes" in the menu', async () => {
+    // case 29, changed by Inventory 08 §9.8 (case 42 there)
+    const wrapper = mountTable([ITEM], { showValues: false, canEdit: false })
 
     const headers = wrapper.findAll('th').map((cell) => cell.text())
     expect(headers).not.toContain('Valor em estoque')
-    expect(headers).not.toContain('Ações')
     expect(wrapper.text()).not.toContain('R$')
-    expect(wrapper.find('button[aria-label^="Ações para"]').exists()).toBe(false)
+    await wrapper.get('button[aria-label="Ações para Peito de frango"]').trigger('keydown', { key: 'Enter' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map((node) => node.textContent?.trim())
+    expect(items).toEqual(['Ver detalhes'])
     wrapper.unmount()
   })
 
@@ -140,8 +152,17 @@ describe('InventoryItemsTable', () => {
     expect(row(wrapper).classes().join(' ')).toMatch(/opacity|muted|text-text-muted/)
     await row(wrapper).get('button[aria-label="Ações para Peito de frango"]').trigger('keydown', { key: 'Enter' })
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(document.body.textContent).toContain('Reativar')
-    expect(document.body.textContent).not.toContain('Inativar')
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map((node) => node.textContent?.trim())
+    expect(items).toEqual(['Ver detalhes', 'Reativar'])
+    wrapper.unmount()
+  })
+
+  it('links the item name to the detail', () => {
+    // Inventory 08 case 41
+    const wrapper = mountTable([ITEM])
+
+    expect(row(wrapper).get('a').attributes('href')).toBe('/estoque/insumos/3fa85f64-5717-4562-b3fc-2c963f66afa6')
+    expect(row(wrapper).get('a').text()).toBe('Peito de frango')
     wrapper.unmount()
   })
 

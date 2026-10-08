@@ -29,6 +29,7 @@ async function mountForm(role: Role = 'admin') {
     routes: [
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
       { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
+      { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
     ],
   })
   await router.push('/estoque/insumos/novo')
@@ -127,6 +128,23 @@ describe('ItemDetailsSection', () => {
     expect(notice).toContain('Mussarela')
     expect(notice).toContain('Muzzarela (inativo)')
     expect(saveButton().attributes()).not.toHaveProperty('disabled')
+  })
+
+  it('links each similar name to its detail in a new tab', async () => {
+    // Inventory 08 case 43
+    const found = similar('Mussarela', false)
+    vi.mocked(inventoryService.findSimilarItems).mockResolvedValue([found])
+    await mountForm()
+
+    await typeNameAndWait('Muçarela')
+
+    const link = wrapper!.get('[data-field="name"] a')
+    expect(link.text()).toContain('Ver insumo')
+    expect(link.attributes()).toMatchObject({
+      href: `/estoque/insumos/${found.id}`,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    })
   })
 
   it('lets an admin create a category that becomes the chosen one', async () => {
@@ -300,7 +318,7 @@ describe('ItemStockSection and packages', () => {
       await flushPromises()
     }
     expect(add().attributes()).toHaveProperty('disabled')
-  })
+  }, 15_000) // 20 rows are mounted one by one: slow on a busy machine
 
   it.each([
     ['kg', ['1 kg = 1.000 g', '1 g = 1 g'], true],

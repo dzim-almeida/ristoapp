@@ -5,6 +5,8 @@ import type { RouteRecordRaw } from 'vue-router'
 export const INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'
 export const CATEGORIES_ROUTE_NAME = 'estoque-categorias'
 export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
+export const ITEM_DETAIL_ROUTE_NAME = 'estoque-insumo'
+export const BASE_UNIT_CHANGE_ROUTE_NAME = 'estoque-insumo-unidade-base'
 
 export const inventoryRoutes: RouteRecordRaw[] = [
   {
@@ -31,6 +33,22 @@ export const inventoryRoutes: RouteRecordRaw[] = [
         name: ADD_ITEM_ROUTE_NAME,
         component: () => import('./views/AddItemView.vue'),
         meta: { title: 'Novo Insumo', roles: ['admin', 'stockist'] },
+      },
+      {
+        // Every role opens it; the cook reads only (Inventory 08 §5). No dynamic title: the
+        // navigation contract reads a static meta.title (D1)
+        path: 'insumos/:itemId',
+        name: ITEM_DETAIL_ROUTE_NAME,
+        component: () => import('./views/ItemDetailView.vue'),
+        props: true,
+        meta: { title: 'Insumo' },
+      },
+      {
+        path: 'insumos/:itemId/unidade-base',
+        name: BASE_UNIT_CHANGE_ROUTE_NAME,
+        component: () => import('./views/BaseUnitChangeView.vue'),
+        props: true,
+        meta: { title: 'Trocar unidade base', roles: ['admin', 'stockist'] },
       },
     ],
   },

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 
 import { inventoryService } from '../service'
-import type { ItemListEntry } from '../types'
+import type { Item, ItemListEntry } from '../types'
 import { useItemStatusActions } from './useItemStatusActions'
 
 const ITEM: ItemListEntry = {
@@ -74,7 +74,7 @@ describe('useItemStatusActions', () => {
 
   it('deactivates on confirm, announces and reloads the inventory queries', async () => {
     // case 37
-    const setStatus = vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue()
+    const setStatus = vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue({} as Item)
     const { api, invalidate } = setup()
 
     api.request({ kind: 'deactivate' }, ITEM)
@@ -88,7 +88,7 @@ describe('useItemStatusActions', () => {
 
   it('reactivates without confirmation', async () => {
     // case 38
-    const setStatus = vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue()
+    const setStatus = vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue({} as Item)
     const { api } = setup()
 
     api.request({ kind: 'reactivate' }, { ...ITEM, is_active: false })
@@ -127,10 +127,10 @@ describe('useItemStatusActions', () => {
 
   it('is busy while an action runs and ignores another request', async () => {
     // case 41
-    let finish!: () => void
+    let finish!: (item: Item) => void
     const setStatus = vi
       .spyOn(inventoryService, 'setItemStatus')
-      .mockReturnValue(new Promise<void>((resolve) => (finish = resolve)))
+      .mockReturnValue(new Promise<Item>((resolve) => (finish = resolve)))
     const { api } = setup()
 
     api.request({ kind: 'reactivate' }, ITEM)
@@ -139,7 +139,7 @@ describe('useItemStatusActions', () => {
     api.request({ kind: 'deactivate' }, ITEM)
     expect(api.confirmOpen.value).toBe(false)
 
-    finish()
+    finish({} as Item)
     await flushPromises()
     expect(api.busy.value).toBe(false)
     expect(setStatus).toHaveBeenCalledTimes(1)

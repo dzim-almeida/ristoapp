@@ -55,6 +55,8 @@ export const itemSchema = z.object({
   current_cost: decimalTextSchema.nullable(),
   stock_value: decimalTextSchema.nullable(),
   is_active: z.boolean(),
+  /** Only initial balances and reversals: may be deleted or change its base unit (decision 12). */
+  is_newly_created: z.boolean(),
   packages: z.array(packageSchema),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
@@ -65,4 +67,20 @@ export const similarItemSchema = z.object({
   name: z.string().min(1),
   is_active: z.boolean(),
   is_exact: z.boolean(),
+})
+
+// --- history (Inventory 04 §4.8, Inventory 08 §9.6) ------------------------------------------
+
+/** {"field": {"from": old, "to": new}}: strings, numbers, booleans or null, as the audit saves. */
+const changeSchema = z.object({ from: z.unknown(), to: z.unknown() })
+
+export const historyEntrySchema = z.object({
+  id: z.uuid(),
+  entity_type: z.enum(['category', 'item', 'package']),
+  entity_id: z.uuid(),
+  entity_name: z.string(),
+  action: z.enum(['create', 'update', 'deactivate', 'reactivate', 'delete']),
+  changes: z.record(z.string(), changeSchema).nullable(),
+  actor_name: z.string(),
+  created_at: z.iso.datetime({ offset: true }),
 })

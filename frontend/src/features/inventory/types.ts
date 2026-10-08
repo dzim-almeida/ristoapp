@@ -15,6 +15,7 @@ import type {
   valuationMethodSchema,
 } from './schemas/common.schema'
 import type {
+  historyEntrySchema,
   itemListSchema,
   itemSchema,
   itemsSummarySchema,
@@ -127,4 +128,39 @@ export interface CreateItemPayload {
   packages: { name: string; factor: { quantity: string; unit: Unit } }[]
   initial_stock: { quantity: string; unit?: Unit; package_index?: number }
   initial_cost?: { total_value: string } | { unit_price: string }
+}
+
+// --- item detail (Inventory 08) --------------------------------------------------------------
+
+export type HistoryEntry = z.infer<typeof historyEntrySchema>
+
+/** Body of PATCH /inventory/items/{id}: only what changed (Inventory 04 §4.2). */
+export interface UpdateItemPayload {
+  name?: string
+  sku?: string | null
+  category_id?: string
+  description?: string | null
+  unit?: Unit
+  min_stock?: string
+  max_stock?: string
+}
+
+/** Body of POST /inventory/items/{id}/base-unit-change (Inventory 04 §4.5). */
+export type BaseUnitChangePayload = Pick<
+  CreateItemPayload,
+  'unit' | 'min_stock' | 'max_stock' | 'packages' | 'initial_stock' | 'initial_cost'
+>
+
+/** Body of the package routes (Inventory 04 §4.7). */
+export interface PackagePayload {
+  name: string
+  factor: { quantity: string; unit: Unit }
+}
+
+/** What a history entry needs besides itself to be read (Inventory 08 §9.6). */
+export interface HistoryContext {
+  /** Current base unit of the item: quantities of entries that did not change it. */
+  baseUnit: BaseUnit
+  /** Name of a category id, or null when it is not among the options (inactive, deleted). */
+  categoryName: (categoryId: string) => string | null
 }

@@ -1,0 +1,493 @@
+<script setup lang="ts">
+import { ArrowLeft, Box, Save, TrendingUp } from '@lucide/vue'
+import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import { toApiError } from '@/shared/api/errors'
+import {
+  BaseAlert,
+  BaseBadge,
+  BaseButton,
+  BaseCard,
+  BaseConfirmDialog,
+  BaseEmptyState,
+  BaseOptionCard,
+  BaseOptionCardGroup,
+  BaseSectionHeader,
+  BaseSkeleton,
+} from '@/shared/components'
+
+import ItemActionsButton from '../components/ItemActionsButton.vue'
+import ItemDetailsSection from '../components/ItemDetailsSection.vue'
+import ItemHistoryList from '../components/ItemHistoryList.vue'
+import ItemPackagesList from '../components/ItemPackagesList.vue'
+import ItemSummaryCards from '../components/ItemSummaryCards.vue'
+import PackageFormDialog from '../components/PackageFormDialog.vue'
+import StockRangeFields from '../components/StockRangeFields.vue'
+import { useCategoryOptions } from '../composables/useCategoryOptions'
+import { useItem } from '../composables/useItem'
+import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
+import { useItemHistory } from '../composables/useItemHistory'
+import { useItemLifecycle, type LifecycleOutcome } from '../composables/useItemLifecycle'
+import { usePackageActions, type PackageOutcome } from '../composables/usePackageActions'
+import { useSimilarItems } from '../composables/useSimilarItems'
+import { useUpdateItem } from '../composables/useUpdateItem'
+import {
+  ITEM_FORM_FIELD_ORDER,
+  NOTICE_MS,
+  UNIT_CHANGE_HINT,
+  UNIT_OPTIONS,
+  VALUATION_ADMIN_HINT,
+  VALUATION_COST_LABELS,
+} from '../constants'
+import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
+import { itemEditSchema, itemEditValues, toUpdateItemPayload } from '../schemas/item-edit.schema'
+import { itemFormDefaults, readInventoryNotice, sameQuantity } from '../schemas/item-form.schema'
+import type { HistoryContext, Item, ItemPackage, Unit, ValuationMethod } from '../types'
+import { convertDisplayQuantity, normalizeName } from '../utils'
+
+const { itemId } = defineProps<{ itemId: string }>()
+
+const router = useRouter()
+const auth = useAuthStore()
+// The API also answers 403 and null values: the role here is a convenience (decision 16)
+const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
+const isAdmin = computed(() => auth.hasRole('admin'))
+const showCosts = computed(() => !auth.hasRole('cook'))
+
+const id = computed(() => itemId)
+const { query, item, notFound, loadError } = useItem(id)
+const categoryOptions = useCategoryOptions()
+
+// --- notice (§9.1) -------------------------------------------------------------------------
+const notice = ref<{ message: string; tone: 'success' | 'danger' } | null>(null)
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
+
+function say(message: string, tone: 'success' | 'danger' = 'success'): void {
+  clearTimeout(noticeTimer)
+  notice.value = { message, tone }
+  noticeTimer = setTimeout(() => (notice.value = null), NOTICE_MS)
+}
+onScopeDispose(() => clearTimeout(noticeTimer))
+
+// Brought by the base unit change: read once and removed (as Inventory 07 §9.8)
+const brought = readInventoryNotice(history.state)
+if (brought) {
+  say(brought)
+  history.replaceState({ ...history.state, inventoryNotice: undefined }, '')
+}
+
+// --- edition (§9.3, §10.1) -----------------------------------------------------------------
+const formElement = useTemplateRef<HTMLFormElement>('formElement')
+const { save, setValuationMethod, isPending } = useUpdateItem()
+const alert = ref<string | null>(null)
+const serverErrors = ref<ItemFieldErrors>({})
+
+const form = useItemForm({
+  schema: itemEditSchema,
+  defaultValues: itemFormDefaults(),
+  onSubmit: async (values) => {
+    const current = item.value
+    if (!current || !dirty.value || isPending.value || exact.value) return
+    alert.value = null
+    serverErrors.value = {}
+    const result = await save(current, values)
+    if (!result || 'gone' in result) return
+    if ('item' in result) {
+      startFrom(result.item)
+      say('Alterações salvas.')
+      return
+    }
+    alert.value = result.feedback.alert
+    serverErrors.value = result.feedback.fields
+    if (result.feedback.focus) await focusField(result.feedback.focus)
+  },
+  onSubmitInvalid: () => void focusFirstError(),
+})
+
+const values = form.useStore((state) => state.values)
+const submissionAttempts = form.useStore((state) => state.submissionAttempts)
+const submitted = computed(() => submissionAttempts.value > 0)
+
+/** The unit shown before the last change: kg ↔ g converts the range on screen (D8). */
+let shownUnit: Unit | null = null
+
+function startFrom(saved: Item): void {
+  form.reset(itemEditValues(saved))
+  shownUnit = saved.unit
+  serverErrors.value = {}
+  alert.value = null
+}
+
+// The form starts from the item when it arrives; later answers of other actions (packages,
+// rule) do not wipe what is being typed
+let loadedFor: string | null = null
+watch(
+  item,
+  (current) => {
+    if (!current || loadedFor === current.id) return
+    loadedFor = current.id
+    startFrom(current)
+  },
+  { immediate: true },
+)
+
+const dirty = computed(() => (item.value ? Object.keys(toUpdateItemPayload(item.value, values.value)).length > 0 : false))
+
+function onEdited(field: string): void {
+  if (field in serverErrors.value) {
+    const { [field]: _removed, ...rest } = serverErrors.value
+    serverErrors.value = rest
+  }
+  if (field !== 'unit') return
+  const next = form.getFieldValue('unit')
+  if (shownUnit && next && next !== shownUnit) {
+    for (const name of ['minStock', 'maxStock'] as const) {
+      const value = form.getFieldValue(name)
+      if (value !== null) form.setFieldValue(name, convertDisplayQuantity(value, shownUnit, next))
+    }
+  }
+  shownUnit = next
+}
+
+function discard(): void {
+  if (item.value) startFrom(item.value)
+}
+
+// Similar names only after the name changes, never the item itself (§9.3)
+const name = computed(() => values.value.name)
+const nameChanged = computed(() => Boolean(item.value) && normalizeName(name.value) !== normalizeName(item.value!.name))
+const { exact, similar } = useSimilarItems(name, { excludeItemId: id, enabled: nameChanged })
+
+const sameQuantityUnits = computed<Unit[]>(() =>
+  item.value ? UNIT_OPTIONS.map((option) => option.value).filter((unit) => sameQuantity(unit, item.value!.unit)) : [],
+)
+const unitHint = computed(() => (canEdit.value && item.value?.is_newly_created && item.value.is_active ? UNIT_CHANGE_HINT : undefined))
+
+async function focusField(field: string): Promise<void> {
+  await nextTick()
+  const container = formElement.value?.querySelector<HTMLElement>(`[data-field="${field}"]`)
+  container?.querySelector<HTMLElement>('input, textarea, button, [tabindex]:not([tabindex="-1"])')?.focus()
+}
+
+async function focusFirstError(): Promise<void> {
+  const meta = form.state.fieldMeta as Record<string, { errors?: unknown[] } | undefined>
+  const first = ITEM_FORM_FIELD_ORDER.find((field) => (meta[field]?.errors?.length ?? 0) > 0)
+  if (first) await focusField(first)
+}
+
+function onSubmit(): void {
+  void form.handleSubmit()
+}
+
+// --- valuation rule (§10.2) ----------------------------------------------------------------
+const VALUATION_OPTIONS: { value: ValuationMethod; description: string }[] = [
+  { value: 'moving_average', description: 'Média do custo das entradas, ponderada pelo saldo' },
+  { value: 'last_purchase', description: 'Custo da entrada mais recente' },
+]
+
+const pendingMethod = ref<ValuationMethod | null>(null)
+const shownMethod = computed(() => pendingMethod.value ?? item.value?.valuation_method ?? null)
+
+function chooseMethod(value: string | null): void {
+  if (!isAdmin.value || !value || value === item.value?.valuation_method) return
+  pendingMethod.value = value as ValuationMethod
+}
+
+const methodOpen = computed({
+  get: () => pendingMethod.value !== null,
+  set: (open) => {
+    // Cancel puts the card back on the current rule
+    if (!open && !isPending.value) pendingMethod.value = null
+  },
+})
+
+async function confirmMethod(): Promise<void> {
+  const current = item.value
+  const method = pendingMethod.value
+  if (!current || !method) return
+  const result = await setValuationMethod(current, method)
+  pendingMethod.value = null
+  if (result && 'item' in result) say(`Regra de valoração trocada para ${VALUATION_COST_LABELS[method]}.`)
+  else if (result && 'feedback' in result) say(result.feedback.alert ?? Object.values(result.feedback.fields)[0] ?? '', 'danger')
+}
+
+// --- item actions (§9.4, §10.3, §10.4) -----------------------------------------------------
+const lifecycle = useItemLifecycle()
+
+async function handleOutcome(outcome: LifecycleOutcome): Promise<void> {
+  if (!outcome || 'gone' in outcome) return
+  if ('deleted' in outcome) {
+    await router.push({ name: INVENTORY_OVERVIEW_ROUTE_NAME, state: { inventoryNotice: `${outcome.deleted} foi excluído.` } })
+    return
+  }
+  say(outcome.notice, outcome.tone)
+}
+
+async function onAction(action: 'deactivate' | 'reactivate' | 'delete'): Promise<void> {
+  const current = item.value
+  if (!current) return
+  if (action === 'reactivate') await handleOutcome(await lifecycle.reactivate(current))
+  else lifecycle.request(action, current)
+}
+
+const lifecycleOpen = computed({
+  get: () => lifecycle.confirmOpen.value,
+  set: (open) => {
+    if (!open) lifecycle.cancel()
+  },
+})
+
+async function confirmLifecycle(): Promise<void> {
+  await handleOutcome(await lifecycle.confirm())
+}
+
+// --- packages (§9.5) -----------------------------------------------------------------------
+const packages = usePackageActions()
+const packageDialogOpen = ref(false)
+const editingPackage = ref<ItemPackage | null>(null)
+
+function openPackage(current: ItemPackage | null): void {
+  editingPackage.value = current
+  packageDialogOpen.value = true
+}
+
+function onPackageOutcome(outcome: PackageOutcome): void {
+  if (outcome) say(outcome.notice, outcome.tone)
+}
+
+async function togglePackage(current: ItemPackage): Promise<void> {
+  if (item.value) onPackageOutcome(await packages.setStatus(item.value, current, !current.is_active))
+}
+
+const deleteOpen = computed({
+  get: () => packages.deleteOpen.value,
+  set: (open) => {
+    if (!open) packages.cancelDelete()
+  },
+})
+
+async function confirmPackageDelete(): Promise<void> {
+  onPackageOutcome(await packages.confirmDelete())
+}
+
+// --- history (§9.6) ------------------------------------------------------------------------
+const historyPage = ref(1)
+const historyQuery = useItemHistory(id, historyPage)
+const historyError = computed(() => (historyQuery.error.value ? toApiError(historyQuery.error.value).message : null))
+
+const historyContext = computed<HistoryContext>(() => ({
+  baseUnit: item.value?.base_unit ?? 'g',
+  categoryName: (categoryId) =>
+    categoryOptions.data.value?.find((option) => option.id === categoryId)?.name ??
+    (item.value?.category.id === categoryId ? item.value.category.name : null),
+}))
+
+const supportLine = computed(() => {
+  const current = item.value
+  if (!current) return ''
+  const category = current.category.is_active ? current.category.name : `${current.category.name} (inativa)`
+  return current.sku ? `${category} · SKU ${current.sku}` : category
+})
+</script>
+
+<template>
+  <section aria-labelledby="item-detail-title" class="mx-auto flex max-w-5xl flex-col gap-6">
+    <div>
+      <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
+      <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
+        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Visão Geral</BaseButton>
+      </RouterLink>
+    </div>
+
+    <BaseEmptyState
+      v-if="notFound"
+      id="item-detail-title"
+      title="Insumo não encontrado"
+      description="Ele pode ter sido excluído."
+      as="h1"
+    >
+      <template #actions>
+        <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" @click="navigate">Voltar para Visão Geral</BaseButton>
+        </RouterLink>
+      </template>
+    </BaseEmptyState>
+
+    <BaseEmptyState
+      v-else-if="loadError && !item"
+      id="item-detail-title"
+      title="Não foi possível carregar o insumo"
+      :description="loadError"
+      as="h1"
+    >
+      <template #actions>
+        <BaseButton variant="secondary" @click="query.refetch()">Tentar novamente</BaseButton>
+      </template>
+    </BaseEmptyState>
+
+    <div v-else-if="!item" class="flex flex-col gap-4" aria-busy="true">
+      <h1 id="item-detail-title" class="sr-only">Carregando insumo</h1>
+      <BaseSkeleton width="w-64" height="h-8" />
+      <BaseSkeleton width="w-40" height="h-4" />
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <BaseSkeleton v-for="index in 4" :key="index" width="w-full" height="h-20" />
+      </div>
+    </div>
+
+    <template v-else>
+      <header class="flex flex-wrap items-start justify-between gap-4">
+        <div class="min-w-0">
+          <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
+            <Box class="size-3.5" aria-hidden="true" />
+            Módulo de suprimentos
+          </p>
+          <div class="mt-1 flex flex-wrap items-center gap-3">
+            <h1 id="item-detail-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ item.name }}</h1>
+            <BaseBadge v-if="!item.is_active" size="sm" uppercase>Inativo</BaseBadge>
+          </div>
+          <p data-part="support-line" class="mt-1 text-sm text-text-muted">{{ supportLine }}</p>
+        </div>
+        <ItemActionsButton v-if="canEdit" :item="item" :disabled="lifecycle.busy.value" @request="onAction" />
+      </header>
+
+      <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
+
+      <ItemSummaryCards :item="item" :show-costs="showCosts" />
+
+      <form ref="formElement" novalidate aria-labelledby="item-detail-title" @submit.prevent="onSubmit">
+        <BaseCard size="lg" as="div">
+          <div class="flex flex-col gap-8">
+            <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
+
+            <ItemDetailsSection
+              :form="form"
+              :server-errors="serverErrors"
+              :submitted="submitted"
+              :exact="exact"
+              :similar="similar"
+              :can-manage-categories="isAdmin"
+              :units="sameQuantityUnits"
+              :readonly="!canEdit"
+              :current-category="item.category"
+              :unit-hint="unitHint"
+              @edited="onEdited"
+            />
+            <hr class="border-divider" />
+
+            <section class="flex flex-col gap-5" aria-labelledby="item-stock-title">
+              <BaseSectionHeader
+                id="item-stock-title"
+                title="Estoque & Valoração"
+                description="Regra de valoração e limites de reposição."
+                :icon="TrendingUp"
+              />
+              <div data-field="valuationMethod">
+                <p id="valuation-legend" class="mb-2 text-xs font-semibold tracking-wider text-text-body uppercase">
+                  Método de valoração
+                </p>
+                <BaseOptionCardGroup
+                  :model-value="shownMethod"
+                  :columns="2"
+                  aria-labelledby="valuation-legend"
+                  @update:model-value="chooseMethod"
+                >
+                  <BaseOptionCard
+                    v-for="option in VALUATION_OPTIONS"
+                    :key="option.value"
+                    :value="option.value"
+                    :title="VALUATION_COST_LABELS[option.value]"
+                    :description="option.description"
+                    tone="brand"
+                    :disabled="!isAdmin && option.value !== item.valuation_method"
+                  />
+                </BaseOptionCardGroup>
+                <p v-if="!isAdmin" data-part="valuation-hint" class="mt-2 text-xs text-text-muted">{{ VALUATION_ADMIN_HINT }}</p>
+              </div>
+              <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" :readonly="!canEdit" @edited="onEdited" />
+            </section>
+
+            <footer v-if="canEdit" class="flex flex-col-reverse gap-3 border-t border-divider pt-6 sm:flex-row sm:justify-end">
+              <BaseButton variant="secondary" :disabled="!dirty || isPending" @click="discard">Descartar alterações</BaseButton>
+              <BaseButton type="submit" :leading-icon="Save" :loading="isPending" :disabled="!dirty || exact !== null">
+                Salvar alterações
+              </BaseButton>
+            </footer>
+          </div>
+        </BaseCard>
+      </form>
+
+      <BaseCard size="lg" as="div">
+        <ItemPackagesList
+          :item="item"
+          :can-edit="canEdit"
+          :disabled="packages.busy.value"
+          @add="openPackage(null)"
+          @edit="openPackage"
+          @toggle="togglePackage"
+          @remove="(current) => packages.requestDelete(item!, current)"
+        />
+      </BaseCard>
+
+      <BaseCard size="lg" as="div">
+        <ItemHistoryList
+          v-model:page="historyPage"
+          :entries="historyQuery.data.value?.data ?? []"
+          :meta="historyQuery.data.value?.meta ?? null"
+          :context="historyContext"
+          :loading="historyQuery.isPending.value"
+          :error="historyError"
+          @retry="historyQuery.refetch()"
+        />
+      </BaseCard>
+
+      <PackageFormDialog
+        v-if="canEdit"
+        v-model:open="packageDialogOpen"
+        :item="item"
+        :current="editingPackage"
+        @saved="(message) => say(message)"
+        @ended="onPackageOutcome"
+      />
+
+      <BaseConfirmDialog
+        v-model:open="methodOpen"
+        title="Trocar a regra de valoração?"
+        confirm-label="Trocar regra"
+        tone="neutral"
+        :loading="isPending"
+        @confirm="confirmMethod"
+      >
+        <p>
+          O valor do estoque de {{ item.name }} passa a usar
+          {{ pendingMethod ? VALUATION_COST_LABELS[pendingMethod] : '' }} na hora. Nada é lançado, e a troca fica no histórico.
+        </p>
+      </BaseConfirmDialog>
+
+      <BaseConfirmDialog
+        v-model:open="lifecycleOpen"
+        :title="lifecycle.confirmation.value?.title ?? ''"
+        :confirm-label="lifecycle.confirmation.value?.confirmLabel ?? ''"
+        :tone="lifecycle.confirmation.value?.tone"
+        :loading="lifecycle.busy.value"
+        @confirm="confirmLifecycle"
+      >
+        <p>{{ lifecycle.confirmation.value?.body }}</p>
+        <BaseAlert v-if="lifecycle.dialogError.value" tone="danger" live class="mt-4">{{ lifecycle.dialogError.value }}</BaseAlert>
+      </BaseConfirmDialog>
+
+      <BaseConfirmDialog
+        v-model:open="deleteOpen"
+        :title="packages.confirmation.value?.title ?? ''"
+        :confirm-label="packages.confirmation.value?.confirmLabel ?? ''"
+        :tone="packages.confirmation.value?.tone"
+        :loading="packages.busy.value"
+        @confirm="confirmPackageDelete"
+      >
+        <p>{{ packages.confirmation.value?.body }}</p>
+        <BaseAlert v-if="packages.deleteError.value" tone="danger" live class="mt-4">{{ packages.deleteError.value }}</BaseAlert>
+      </BaseConfirmDialog>
+    </template>
+  </section>
+</template>

@@ -11,12 +11,14 @@ import { createAppRouter } from '@/router'
 import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
-import { CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from './route'
+import { BASE_UNIT_CHANGE_ROUTE_NAME, CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
 
 // The tests check where the router goes, not what it renders (tdd §5.2)
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/InventoryView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/CategoriesView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/ItemDetailView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/BaseUnitChangeView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
 function session(role: Role): AuthResponse {
@@ -112,6 +114,32 @@ describe('inventory route', () => {
 
     await router.push('/estoque/categorias')
 
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it('opens the item detail for a cook, as "Insumo" in the breadcrumb', async () => {
+    // Inventory 08 §5
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+    await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b')
+
+    const { breadcrumb } = navigation('cook')
+
+    expect(router.currentRoute.value.name).toBe(ITEM_DETAIL_ROUTE_NAME)
+    expect(router.currentRoute.value.params.itemId).toBe('65fe7946-bb26-4a36-9c59-322acdeb072b')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Insumo'])
+  })
+
+  it('opens the base unit change for a stockist and denies it to a cook', async () => {
+    // Inventory 08 · case 40
+    const refresh = vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
+    await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b/unidade-base')
+    expect(router.currentRoute.value.name).toBe(BASE_UNIT_CHANGE_ROUTE_NAME)
+
+    setActivePinia(createPinia())
+    router = createAppRouter(createMemoryHistory(), { reload: vi.fn() })
+    installAuthGuard(router)
+    refresh.mockResolvedValue(session('cook'))
+    await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b/unidade-base')
     expect(router.currentRoute.value.name).toBe('forbidden')
   })
 })

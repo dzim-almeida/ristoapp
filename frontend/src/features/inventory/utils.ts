@@ -1,6 +1,6 @@
 import { formatDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { UNIT_LABELS } from './constants'
+import { UNIT_LABELS, UNIT_TO_BASE } from './constants'
 import type { BaseUnit, SuggestedCategories, Unit } from './types'
 
 /** "45.500" + kg → "45,5 kg" (no trailing zeros). */
@@ -57,4 +57,28 @@ export function normalizeName(value: string): string {
 /** "10" × "1200" in the base unit: "12.000 g". Rounded half up to 4 places, as the API. */
 export function basePreview(quantity: string, factorBase: string, base: BaseUnit): string {
   return `${formatDecimal(multiplyDecimal(quantity, factorBase, 4))} ${base}`
+}
+
+const DATE_TIME = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** "2026-10-08T17:00:37Z" → "08/10/2026, 14:00" → "08/10/2026 14:00", in the browser's time zone. */
+export function formatDateTime(iso: string): string {
+  return DATE_TIME.format(new Date(iso)).replace(',', '')
+}
+
+/**
+ * A quantity of one unit in another of the same quantity, as the edition shows it after
+ * kg ↔ g (Inventory 08 D8): "5" kg → "5000.000" g; 3 places, rounded half up as the API.
+ */
+export function convertDisplayQuantity(value: string, from: Unit, to: Unit): string {
+  const source = UNIT_TO_BASE[from].factor
+  const target = UNIT_TO_BASE[to].factor
+  const ratio = source === target ? '1' : source === '1000' ? '1000' : '0.001'
+  return multiplyDecimal(value, ratio, 3)
 }

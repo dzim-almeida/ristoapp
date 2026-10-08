@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { CircleAlert, TrendingUp } from '@lucide/vue'
+import { TrendingUp } from '@lucide/vue'
 import { computed } from 'vue'
 
 import {
-  BaseAlert,
   BaseDecimalInput,
   BaseField,
   BaseOptionCard,
@@ -16,10 +15,11 @@ import {
 import { compareDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { fieldMessage, type ItemFieldErrors, type ItemForm } from '../composables/useItemForm'
-import { STOCK_LEVELS_HINT, UNIT_LABELS, UNIT_OPTIONS, UNIT_TO_BASE } from '../constants'
+import { UNIT_LABELS, UNIT_OPTIONS, UNIT_TO_BASE } from '../constants'
 import { sameQuantity } from '../schemas/item-form.schema'
 import type { InitialUnitChoice, ValuationMethod } from '../types'
 import { basePreview } from '../utils'
+import StockRangeFields from './StockRangeFields.vue'
 
 const { form, serverErrors, submitted, showValuation = true } = defineProps<{
   form: ItemForm
@@ -111,9 +111,6 @@ function setCostMode(mode: string): void {
   form.setFieldValue('costMode', mode as 'total' | 'unit_price')
   form.setFieldValue('initialCost', null)
 }
-
-const unitLabel = computed(() => (unit.value ? UNIT_LABELS[unit.value] : null))
-const rangeLabel = (text: string) => (unitLabel.value ? `${text} (${unitLabel.value})` : text)
 
 const VALUATION_OPTIONS: { value: ValuationMethod; title: string; description: string }[] = [
   { value: 'moving_average', title: 'Custo médio', description: 'Média do custo das entradas, ponderada pelo saldo' },
@@ -239,53 +236,6 @@ const VALUATION_OPTIONS: { value: ValuationMethod; title: string; description: s
       </form.Field>
     </div>
 
-    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-      <form.Field name="minStock">
-        <template #default="{ field }">
-          <div data-field="minStock">
-            <BaseField :label="rangeLabel('Estoque mínimo')" :error="message(field.state.meta, 'minStock')" required>
-              <BaseDecimalInput
-                :model-value="field.state.value"
-                name="minStock"
-                :places="3"
-                :suffix="unitLabel ?? undefined"
-                placeholder="0"
-                @update:model-value="
-                  (value) => {
-                    field.handleChange(value)
-                    emit('edited', 'minStock')
-                  }
-                "
-                @blur="field.handleBlur"
-              />
-            </BaseField>
-          </div>
-        </template>
-      </form.Field>
-      <form.Field name="maxStock">
-        <template #default="{ field }">
-          <div data-field="maxStock">
-            <BaseField :label="rangeLabel('Estoque máximo')" :error="message(field.state.meta, 'maxStock')" required>
-              <BaseDecimalInput
-                :model-value="field.state.value"
-                name="maxStock"
-                :places="3"
-                :suffix="unitLabel ?? undefined"
-                placeholder="0"
-                @update:model-value="
-                  (value) => {
-                    field.handleChange(value)
-                    emit('edited', 'maxStock')
-                  }
-                "
-                @blur="field.handleBlur"
-              />
-            </BaseField>
-          </div>
-        </template>
-      </form.Field>
-    </div>
-
-    <BaseAlert tone="neutral" title="Níveis de estoque" :icon="CircleAlert">{{ STOCK_LEVELS_HINT }}</BaseAlert>
+    <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" @edited="(field) => emit('edited', field)" />
   </section>
 </template>

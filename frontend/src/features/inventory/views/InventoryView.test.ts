@@ -10,7 +10,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { inventoryService } from '../service'
-import type { ItemListEntry, Paginated } from '../types'
+import type { Item, ItemListEntry, Paginated } from '../types'
 import InventoryView from './InventoryView.vue'
 
 const CATEGORY_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
@@ -53,6 +53,7 @@ async function mountView(path = '/estoque', role: Role = 'admin') {
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
       { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
       { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
+      { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
     ],
   })
   await router.push(path)
@@ -119,7 +120,7 @@ describe('InventoryView', () => {
   it('moves the focus to the table title when the deactivated item leaves the list', async () => {
     // case 44
     vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
-    vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue()
+    vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue({} as Item)
     await mountView()
 
     await wrapper!.get('button[aria-label="Ações para Insumo 1"]').trigger('keydown', { key: 'Enter' })

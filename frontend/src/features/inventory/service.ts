@@ -1,13 +1,15 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { CATEGORIES_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
+import { CATEGORIES_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
-import { itemListSchema, itemSchema, itemsSummarySchema, similarItemSchema } from './schemas/item.schema'
+import { historyEntrySchema, itemListSchema, itemSchema, itemsSummarySchema, similarItemSchema } from './schemas/item.schema'
 import type {
+  BaseUnitChangePayload,
   Category,
   CategoryFilters,
   CreateItemPayload,
+  HistoryEntry,
   Item,
   SimilarItem,
   CategoryOption,
@@ -15,7 +17,10 @@ import type {
   ItemListEntry,
   ItemsSummary,
   Paginated,
+  PackagePayload,
   SuggestedCategories,
+  UpdateItemPayload,
+  ValuationMethod,
 } from './types'
 
 const listEnvelope = paginatedEnvelope(itemListSchema)
@@ -26,6 +31,7 @@ const categoryListEnvelope = paginatedEnvelope(categorySchema)
 const suggestedEnvelope = successEnvelope(suggestedCategoriesSchema)
 const itemEnvelope = successEnvelope(itemSchema)
 const similarEnvelope = successEnvelope(similarItemSchema.array())
+const historyEnvelope = paginatedEnvelope(historyEntrySchema)
 
 /** Only the filled filters go to the API; with a level, the most critical comes first (D1). */
 export function toListParams(filters: InventoryFilters): Record<string, string | number> {
@@ -43,6 +49,7 @@ export function toListParams(filters: InventoryFilters): Record<string, string |
 
 // The id is a validated UUID; encoded anyway, by habit
 export const itemUrl = (itemId: string) => `/inventory/items/${encodeURIComponent(itemId)}`
+const packageUrl = (itemId: string, packageId: string) => `${itemUrl(itemId)}/packages/${encodeURIComponent(packageId)}`
 const categoryUrl = (categoryId: string) => `/inventory/categories/${encodeURIComponent(categoryId)}`
 
 function toCategoryParams(filters: CategoryFilters): Record<string, string | number> {
@@ -121,8 +128,63 @@ export const inventoryService = {
     return similarEnvelope.parse(data).data
   },
 
-  async setItemStatus(itemId: string, isActive: boolean): Promise<void> {
-    // The body (ItemOut) is not used here: the queries are invalidated (Inventory 05 §6)
-    await http.patch(`${itemUrl(itemId)}/status`, { is_active: isActive })
+  /** The list only invalidates; the detail puts the answer in its cache (Inventory 08 §12). */
+  async setItemStatus(itemId: string, isActive: boolean): Promise<Item> {
+    const { data } = await http.patch<unknown>(`${itemUrl(itemId)}/status`, { is_active: isActive })
+    return itemEnvelope.parse(data).data
+  },
+
+  // --- item detail (Inventory 08) ----------------------------------------------------------
+
+  async getItem(itemId: string): Promise<Item> {
+    const { data } = await http.get<unknown>(itemUrl(itemId))
+    return itemEnvelope.parse(data).data
+  },
+
+  async updateItem(itemId: string, body: UpdateItemPayload): Promise<Item> {
+    const { data } = await http.patch<unknown>(itemUrl(itemId), body)
+    return itemEnvelope.parse(data).data
+  },
+
+  async setValuationMethod(itemId: string, method: ValuationMethod): Promise<Item> {
+    const { data } = await http.patch<unknown>(`${itemUrl(itemId)}/valuation-method`, { valuation_method: method })
+    return itemEnvelope.parse(data).data
+  },
+
+  async changeBaseUnit(itemId: string, body: BaseUnitChangePayload): Promise<Item> {
+    const { data } = await http.post<unknown>(`${itemUrl(itemId)}/base-unit-change`, body)
+    return itemEnvelope.parse(data).data
+  },
+
+  async deleteItem(itemId: string): Promise<void> {
+    // 204 without body: nothing to validate
+    await http.delete(itemUrl(itemId))
+  },
+
+  async createPackage(itemId: string, body: PackagePayload): Promise<Item> {
+    const { data } = await http.post<unknown>(`${itemUrl(itemId)}/packages`, body)
+    return itemEnvelope.parse(data).data
+  },
+
+  async updatePackage(itemId: string, packageId: string, body: Partial<PackagePayload>): Promise<Item> {
+    const { data } = await http.patch<unknown>(packageUrl(itemId, packageId), body)
+    return itemEnvelope.parse(data).data
+  },
+
+  async setPackageStatus(itemId: string, packageId: string, isActive: boolean): Promise<Item> {
+    const { data } = await http.patch<unknown>(`${packageUrl(itemId, packageId)}/status`, { is_active: isActive })
+    return itemEnvelope.parse(data).data
+  },
+
+  async deletePackage(itemId: string, packageId: string): Promise<void> {
+    await http.delete(packageUrl(itemId, packageId))
+  },
+
+  async getItemHistory(itemId: string, page: number): Promise<Paginated<HistoryEntry>> {
+    const { data } = await http.get<unknown>(`${itemUrl(itemId)}/history`, {
+      params: { page, page_size: HISTORY_PAGE_SIZE },
+    })
+    const parsed = historyEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
   },
 }

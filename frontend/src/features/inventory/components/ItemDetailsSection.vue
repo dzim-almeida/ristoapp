@@ -6,7 +6,7 @@ import { BaseField, BaseInput, BaseSectionHeader, BaseSelect, BaseTextarea, type
 
 import { fieldMessage, type ItemFieldErrors, type ItemForm } from '../composables/useItemForm'
 import { ITEM_LIMITS, UNIT_OPTIONS } from '../constants'
-import type { SimilarItem, Unit } from '../types'
+import type { CategoryRef, SimilarItem, Unit } from '../types'
 import CategoryField from './CategoryField.vue'
 import SimilarItemsNotice from './SimilarItemsNotice.vue'
 
@@ -18,6 +18,9 @@ const {
   similar = [],
   canManageCategories,
   units = UNIT_OPTIONS.map((option) => option.value),
+  readonly = false,
+  currentCategory = null,
+  unitHint,
 } = defineProps<{
   form: ItemForm
   serverErrors: ItemFieldErrors
@@ -29,6 +32,12 @@ const {
   canManageCategories: boolean
   /** Units offered (the edition restricts them to the same quantity, Inventory 08). */
   units?: Unit[]
+  /** The cook reads the detail only: fields read-only, selects disabled (Inventory 08 §9.3). */
+  readonly?: boolean
+  /** Category of the saved item: still shown while chosen, even inactive (Inventory 08 §9.3). */
+  currentCategory?: CategoryRef | null
+  /** Help under the unit (the edition points to the base unit change). */
+  unitHint?: string
 }>()
 
 const emit = defineEmits<{ edited: [field: string] }>()
@@ -69,6 +78,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
                 autocomplete="off"
                 :maxlength="ITEM_LIMITS.nameMax"
                 placeholder="Ex: Filé Mignon Grill"
+                :readonly="readonly"
                 :aria-describedby="similar.length ? similarId : undefined"
                 @update:model-value="
                   (value) => {
@@ -95,6 +105,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
                 monospace
                 :maxlength="ITEM_LIMITS.skuMax"
                 placeholder="Ex: PRD-00124"
+                :readonly="readonly"
                 @update:model-value="
                   (value) => {
                     field.handleChange(value ?? '')
@@ -119,6 +130,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
               counter
               :maxlength="ITEM_LIMITS.descriptionMax"
               placeholder="Detalhes adicionais, marca preferencial ou especificações técnicas..."
+              :readonly="readonly"
               @update:model-value="
                 (value) => {
                   field.handleChange(value ?? '')
@@ -138,7 +150,9 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
           <CategoryField
             :model-value="field.state.value"
             :error="message(field.state.meta, 'categoryId')"
-            :can-manage="canManageCategories"
+            :can-manage="canManageCategories && !readonly"
+            :disabled="readonly"
+            :current="currentCategory"
             @update:model-value="
               (value) => {
                 field.handleChange(value)
@@ -159,6 +173,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
                 :options="unitOptions"
                 placeholder="Escolha a unidade"
                 :invalid="Boolean(message(field.state.meta, 'unit'))"
+                :disabled="readonly"
                 @update:model-value="
                   (value) => {
                     field.handleChange(value as Unit | null)
@@ -168,6 +183,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
                 "
               />
             </BaseField>
+            <p v-if="unitHint" data-part="unit-hint" class="mt-1.5 text-xs text-text-muted">{{ unitHint }}</p>
           </div>
         </template>
       </form.Field>

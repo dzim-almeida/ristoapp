@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-08) — implementação:** (1) **Cards por *container query*** (`@xl` 2 colunas, `@5xl` 4, ou `@3xl` 3 para o cozinheiro) em vez de "4 colunas a partir de `lg`": a 1280 px com a sidebar aberta, a área útil tem 960 px, e "R$ 72.480,50" quebrava em quatro colunas. (2) **Tabela sem rolagem a 960 px:** código em `text-2xs`, nome com `max-w-36` e categoria com `max-w-32` (os dois truncam com `title`), e a linha do custo pode quebrar entre o rótulo e o valor ("Custo médio:" / "R$ 0,0198 / g"). (3) O aviso tem tom: o erro da reativação, que não tem diálogo, aparece no aviso em `danger` (§10 diz "no aviso"). (4) O cabeçalho deixa um `div` de ações vazio, sem `slot` (a view é rota e não recebe slots). (5) `Paginated` e `PaginationMeta` repetidos em `types.ts` (uma feature não importa outra). (6) Verificação ponta a ponta com o frontend no compose (opção B da skill `verify`): o Vite do host não tem `VITE_API_BASE_URL` nesta máquina (aprendizado de 2026-10-08).
 
+> **Revisão 2 (2026-10-08) — Inventory 08 §12:** `setItemStatus` devolve o `Item` (a lista continua só invalidando). A prop `showActions` da `InventoryItemsTable` virou `canEdit`: a coluna de ações aparece para todos, e o menu da linha tem "Ver detalhes" primeiro (para o cozinheiro, só ele). O nome do insumo é link para o detalhe. Os casos 29 e 31 mudaram com isso.
+
 ---
 
 ## 1. Objetivo

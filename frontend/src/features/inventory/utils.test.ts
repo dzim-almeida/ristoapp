@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatQuantity, formatUnitCost } from './utils'
+import { convertDisplayQuantity, formatQuantity, formatUnitCost } from './utils'
 
 describe('inventory utils', () => {
   it('formats quantities in the display unit', () => {
@@ -16,5 +16,12 @@ describe('inventory utils', () => {
     expect(formatUnitCost('10.7500', 'kg')).toBe('R$ 10,75 / kg')
     expect(formatUnitCost('0.0108', 'g')).toBe('R$ 0,0108 / g')
     expect(formatUnitCost(null, 'kg')).toBeNull()
+  })
+
+  it('converts the range between units of the same quantity', () => {
+    // Inventory 08 case 04
+    expect(convertDisplayQuantity('5', 'kg', 'g')).toBe('5000.000')
+    expect(convertDisplayQuantity('1500', 'g', 'kg')).toBe('1.500')
+    expect(convertDisplayQuantity('1234.567', 'g', 'kg')).toBe('1.235')
   })
 })

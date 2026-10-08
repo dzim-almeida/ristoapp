@@ -1,5 +1,32 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-08 — Verificação final do roteiro (V1–V9)
+**Módulos afetados:** inventory
+### Verificado (stack local no compose, navegador, contas de teste das empresas A, B e C)
+- V1: empresa C sem categorias → "Usar categorias sugeridas" cria as 6 (o botão só existe no estado vazio; a idempotência está nos testes da Inventory 01).
+- V2: "Milho em conserva", Lata 1,2 kg, 10 latas, R$ 129,00 → 12 kg, R$ 129,00, custo médio R$ 10,75/kg na lista; 12.000 g no livro-razão.
+- V3: nome parecido avisa com "Ver insumo"; o idêntico (em minúsculas) bloqueia o salvar.
+- V4: "Abaixo do mínimo" mostra Sem estoque, Crítico e Baixo nessa ordem; clicar de novo desfaz.
+- V5: exclusão de recém-criado some da lista e fica no log; troca de base g → un com embalagem, estoque e custo novos, refletida no detalhe e no histórico.
+- V6: estoquista sem "Categorias", sem "+ Nova categoria", com regra somente leitura no detalhe; cadastra escolhendo "Última compra".
+- V7: cozinheiro sem R$, sem card de valor, sem "Novo Insumo" e sem ações; detalhe somente leitura; cadastro e troca de base dão "Acesso negado".
+- V8: admin da empresa B vê lista vazia e "Insumo não encontrado" (404) pela URL de um insumo da A.
+- V9: os sete critérios do `OBJECTIVE.md`, inclusive `UPDATE` e `DELETE` barrados no livro-razão (testado em transação desfeita).
+
+## 2026-10-08 — Inventory 08 Detalhe do insumo
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `ItemDetailView` e `BaseUnitChangeView` (rotas `estoque-insumo` e `estoque-insumo-unidade-base`); componentes `ItemSummaryCards`, `ItemActionsButton`, `ItemPackagesList`, `PackageFormDialog`, `ItemHistoryList`, `StockRangeFields`; composables `useItem` (com `useItemCache`), `useItemHistory`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`; schemas de edição, troca de base e embalagem; `history.ts`; nove funções no `service.ts`; stories `Inventory/ItemDetailView` e `Inventory/BaseUnitChangeView`.
+- 44 testes novos (os 43 casos e o achado do histórico).
+### Alterado
+- Visão Geral: nome como link, "Ver detalhes" no menu e coluna de ações para todos; `setItemStatus` devolve o insumo (Revisão 2 da Inventory 05).
+- Cadastro: `StockRangeFields`, `readonly`/`currentCategory`/`unitHint` nas seções, "Ver insumo" nos parecidos (Revisão 2 da Inventory 07).
+### Corrigido
+- Histórico mostrava a quantidade de uma embalagem antiga na base nova ("Contém 5.000 un"); agora usa a base da época.
+### Verificado
+- Axe sem violações nas 7 stories, com o menu, a confirmação de exclusão e o diálogo de embalagem abertos.
+- Ponta a ponta: fluxos V2, V5, V6 e V7 do roteiro (ver a entrada acima).
+
 ## 2026-10-08 — Inventory 07 Tela de cadastro de insumo
 **Módulos afetados:** inventory (frontend)
 ### Adicionado

@@ -141,7 +141,7 @@ const confirmOpen = computed({
       <InventoryItemsTable
         :items="loadError ? [] : (page?.data ?? [])"
         :show-values="canViewCosts"
-        :show-actions="canEdit"
+        :can-edit="canEdit"
         :loading="items.isPending.value"
         :busy="items.isPlaceholderData.value"
         :actions-disabled="actions.busy.value"

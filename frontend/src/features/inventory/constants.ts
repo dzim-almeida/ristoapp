@@ -22,6 +22,8 @@ export const inventoryKeys = {
   categories: (filters: CategoryFilters) => ['inventory', 'categories', filters] as const,
   similar: (normalizedName: string, excludeItemId: string | null) =>
     ['inventory', 'similar', normalizedName, excludeItemId] as const,
+  item: (itemId: string) => ['inventory', 'item', itemId] as const,
+  history: (itemId: string, page: number) => ['inventory', 'item', itemId, 'history', page] as const,
 }
 
 export const ITEM_GONE_NOTICE = 'Este insumo não existe mais. A lista foi atualizada.'
@@ -105,3 +107,14 @@ export const DRAINED_WEIGHT_HINT =
 export const SIMILAR_DEBOUNCE_MS = 300
 export const SIMILAR_STALE_MS = 30_000
 export const SIMILAR_MIN_LENGTH = 3
+
+// --- item detail (Inventory 08) --------------------------------------------------------------
+
+/** The history is a section of the page, not the whole screen (D5). */
+export const HISTORY_PAGE_SIZE = 10
+
+export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para unidades), use Ações › Trocar unidade base.'
+export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo.'
+export const VALUATION_ADMIN_HINT = 'Só um administrador pode trocar a regra de valoração.'
+export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
+export const PACKAGE_GONE_NOTICE = 'Esta embalagem não existe mais.'

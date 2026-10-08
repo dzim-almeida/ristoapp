@@ -6,14 +6,16 @@ import { BaseAlert, BaseButton, BaseField, BaseSelect, BaseSkeleton, type Select
 
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useSuggestedCategories } from '../composables/useSuggestedCategories'
-import type { Category } from '../types'
+import type { Category, CategoryRef } from '../types'
 import CategoryFormDialog from './CategoryFormDialog.vue'
 
-const { error, canManage, disabled = false } = defineProps<{
+const { error, canManage, disabled = false, current = null } = defineProps<{
   error?: string
   /** Admins create categories without leaving the form (decision 16). */
   canManage: boolean
   disabled?: boolean
+  /** Category of the saved item: an inactive one stays an option while chosen (Inventory 08 §9.3). */
+  current?: CategoryRef | null
 }>()
 
 const model = defineModel<string | null>({ required: true })
@@ -23,9 +25,12 @@ const suggested = useSuggestedCategories()
 const dialogOpen = ref(false)
 const notice = ref<{ message: string; tone: 'success' | 'danger' } | null>(null)
 
-const selectOptions = computed<SelectOption[]>(() =>
-  (options.data.value ?? []).map((option) => ({ value: option.id, label: option.name })),
-)
+const selectOptions = computed<SelectOption[]>(() => {
+  const active = (options.data.value ?? []).map((option) => ({ value: option.id, label: option.name }))
+  // The API lets the item keep an inactive category (Inventory 04): it is not among the options
+  const keepsInactive = current && model.value === current.id && !active.some((option) => option.value === current.id)
+  return keepsInactive ? [...active, { value: current.id, label: `${current.name} (inativa)` }] : active
+})
 const empty = computed(() => options.isSuccess.value && selectOptions.value.length === 0)
 
 function onSaved(category: Category): void {

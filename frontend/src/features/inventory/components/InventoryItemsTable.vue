@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Tag } from '@lucide/vue'
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import { VALUATION_COST_LABELS } from '../constants'
+import { ITEM_DETAIL_ROUTE_NAME } from '../route'
 import type { ItemAction, ItemListEntry } from '../types'
 import { formatQuantity, formatUnitCost } from '../utils'
 import ItemActionsMenu from './ItemActionsMenu.vue'
@@ -14,7 +16,7 @@ import StockLevelBadge from './StockLevelBadge.vue'
 const {
   items,
   showValues,
-  showActions,
+  canEdit,
   loading = false,
   busy = false,
   actionsDisabled = false,
@@ -24,8 +26,8 @@ const {
   items: ItemListEntry[]
   /** Value column: hidden from cooks (decision 16). */
   showValues: boolean
-  /** Actions column: only for who can edit (Inventory 05 D7). */
-  showActions: boolean
+  /** Status actions in the row menu; "Ver detalhes" is there for every role (Inventory 08 §9.8). */
+  canEdit: boolean
   /** First load: skeleton rows. */
   loading?: boolean
   /** A new page or filter is loading: the current rows stay, busy. */
@@ -51,7 +53,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'minStock', label: 'Mínimo', align: 'end' },
   ...(showValues ? [{ key: 'value', label: 'Valor em estoque', align: 'end' } satisfies TableColumn] : []),
   { key: 'level', label: 'Nível' },
-  ...(showActions ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' } satisfies TableColumn] : []),
+  { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ])
 
 // Out of stock and critical show the balance in red, as the Figma critical row
@@ -75,9 +77,14 @@ const isAlarming = (item: ItemListEntry) => item.stock_level === 'out_of_stock' 
       <template #cell-name="{ row }">
         <!-- Long names are cut (full text in the title): they would widen the whole table -->
         <p class="flex max-w-36 min-w-0 items-center gap-2">
-          <span class="truncate font-semibold" :class="row.is_active ? 'text-text' : 'text-text-body'" :title="row.name">
+          <RouterLink
+            :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: row.id } }"
+            class="truncate font-semibold hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            :class="row.is_active ? 'text-text' : 'text-text-body'"
+            :title="row.name"
+          >
             {{ row.name }}
-          </span>
+          </RouterLink>
           <BaseBadge v-if="!row.is_active" size="sm">Inativo</BaseBadge>
         </p>
       </template>
@@ -114,7 +121,12 @@ const isAlarming = (item: ItemListEntry) => item.stock_level === 'out_of_stock' 
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end">
-          <ItemActionsMenu :item="row" :disabled="actionsDisabled" @request="(action, item) => emit('request', action, item)" />
+          <ItemActionsMenu
+            :item="row"
+            :can-edit="canEdit"
+            :disabled="actionsDisabled"
+            @request="(action, item) => emit('request', action, item)"
+          />
         </div>
       </template>
       <template #empty>

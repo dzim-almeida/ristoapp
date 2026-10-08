@@ -1,6 +1,6 @@
 # Roteiro de implementação — Estoque (`inventory`), fase 1
 
-_Criado em 2026-10-07. As nove specs abaixo foram aprovadas pelo usuário (2026-10-07) e estão em backlog._
+_Criado em 2026-10-07. As nove specs abaixo foram aprovadas pelo usuário (2026-10-07) e implementadas em 2026-10-08, com a verificação final do §4 feita (resultado no [`CHANGELOG`](../../docs/inventory/CHANGELOG.md))._
 
 Este roteiro diz ao agente **em que ordem** implementar as nove specs da fase 1, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
@@ -55,7 +55,7 @@ A UI-05 não depende do backend e pode subir antes, se o usuário pedir.
 | 6 | [Inventory 05](./completed/SPEC-05-FRONT-OVERVIEW-INVENTORY.md) — visão geral | `inventory` | Frontend | Inventory 01, 03, 04, UI-05 | `tdd`, `design` |
 | 7 | [Inventory 06](./completed/SPEC-06-FRONT-CATEGORIES-INVENTORY.md) — categorias | `inventory` | Frontend | Inventory 01, 02, 05, UI-05 | `tdd`, `design` |
 | 8 | [Inventory 07](./completed/SPEC-07-FRONT-ADD-ITEM-INVENTORY.md) — cadastro | `inventory` | Frontend | Inventory 02, 06, UI-05 | `tdd`, `design` |
-| 9 | [Inventory 08](./SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) — detalhe | `inventory` | Frontend | Inventory 04, 07 | `tdd`, `design` |
+| 9 | [Inventory 08](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) — detalhe | `inventory` | Frontend | Inventory 04, 07 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela.
 

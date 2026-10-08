@@ -18,7 +18,7 @@
 | Inventory 05 | [`SPEC-05-FRONT-OVERVIEW-INVENTORY.md`](./completed/SPEC-05-FRONT-OVERVIEW-INVENTORY.md) | Frontend | Concluída | Tela `/estoque` |
 | Inventory 06 | [`SPEC-06-FRONT-CATEGORIES-INVENTORY.md`](./completed/SPEC-06-FRONT-CATEGORIES-INVENTORY.md) | Frontend | Concluída | Tela `/estoque/categorias` e diálogo de categoria |
 | Inventory 07 | [`SPEC-07-FRONT-ADD-ITEM-INVENTORY.md`](./completed/SPEC-07-FRONT-ADD-ITEM-INVENTORY.md) | Frontend | Concluída | Tela `/estoque/insumos/novo` |
-| Inventory 08 | [`SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md`](./SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) | Frontend | Aprovada (backlog) | Tela `/estoque/insumos/:itemId` |
+| Inventory 08 | [`SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md`](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) | Frontend | Concluída | Tela `/estoque/insumos/:itemId` |
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

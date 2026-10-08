@@ -1,0 +1,49 @@
+// Edition of a saved item (Inventory 08 §7.1): the registration rules that do not touch the
+// stock, composed from item-form.schema, and a body with only what changed.
+import { compareDecimal } from '@/shared/utils/decimal'
+
+import type { Item, ItemFormValues, UpdateItemPayload } from '../types'
+import { checkDetails, checkRange, itemFormDefaults, itemSchemaOf } from './item-form.schema'
+
+export const itemEditSchema = itemSchemaOf(checkDetails, checkRange)
+
+/** The form starts from the item as the API answers it (range in the display unit). */
+export function itemEditValues(item: Item): ItemFormValues {
+  return {
+    ...itemFormDefaults(),
+    name: item.name,
+    sku: item.sku ?? '',
+    description: item.description ?? '',
+    categoryId: item.category.id,
+    unit: item.unit,
+    valuationMethod: item.valuation_method,
+    minStock: item.min_stock,
+    maxStock: item.max_stock,
+  }
+}
+
+const blankToNull = (value: string): string | null => value.trim() || null
+const sameDecimal = (value: string | null, saved: string) => value !== null && compareDecimal(value, saved) === 0
+
+/** {} when nothing changed: the save stays disabled (§7.1). */
+export function toUpdateItemPayload(item: Item, values: ItemFormValues): UpdateItemPayload {
+  const payload: UpdateItemPayload = {}
+  const name = values.name.trim()
+  if (name !== item.name) payload.name = name
+  const sku = blankToNull(values.sku)
+  if (sku !== item.sku) payload.sku = sku
+  const description = blankToNull(values.description)
+  if (description !== item.description) payload.description = description
+  if (values.categoryId && values.categoryId !== item.category.id) payload.category_id = values.categoryId
+
+  const unitChanged = values.unit !== null && values.unit !== item.unit
+  if (unitChanged) payload.unit = values.unit!
+  // The range goes whole (the API checks max > min without reading the database), and with
+  // the unit, because the screen already converted it (D8)
+  const rangeChanged = !sameDecimal(values.minStock, item.min_stock) || !sameDecimal(values.maxStock, item.max_stock)
+  if ((unitChanged || rangeChanged) && values.minStock !== null && values.maxStock !== null) {
+    payload.min_stock = values.minStock
+    payload.max_stock = values.maxStock
+  }
+  return payload
+}

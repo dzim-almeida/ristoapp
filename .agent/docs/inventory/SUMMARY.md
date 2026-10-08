@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-10-08 (Inventory 07)_
+_Última atualização: 2026-10-08 (Inventory 08 e verificação final do roteiro)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -22,6 +22,8 @@ _Última atualização: 2026-10-08 (Inventory 07)_
 | Frontend | Tela **Visão Geral de Estoque** em `/estoque` (rota-mãe `estoque` → filha `estoque-visao-geral`, todos os papéis): cards (valor escondido do cozinheiro, "Abaixo do mínimo" clicável), filtros, tabela no padrão da Equipe com custo abaixo do valor, paginação, inativar (com confirmação) e reativar | 05 |
 | Frontend | Tela **Categorias de Insumo** em `/estoque/categorias` (só admin): lista com busca, status, insumos e data; diálogo de nova categoria e renomear; inativar, reativar e excluir (com insumos, explica e oferece inativar); "Usar categorias sugeridas" no estado vazio; botão "Categorias" na Visão Geral para o admin | 06 |
 | Frontend | Tela **Criar Novo Insumo** em `/estoque/insumos/novo` (admin e estoquista): dados (nomes parecidos com aviso, idêntico bloqueia), categoria com "+ Nova categoria" e sugeridas, estoque inicial em unidade ou embalagem com prévia na base, custo por valor total ou preço, mínimo e máximo, embalagens (até 20, prévia "= 1.200 g no estoque"); erros da API no campo certo; diálogo "Insumo cadastrado" e aviso na Visão Geral; botão "Novo Insumo" | 07 |
+| Frontend | Tela **Detalhe do insumo** em `/estoque/insumos/:itemId` (todos; o cozinheiro só lê): resumo (saldo, nível, custo e valor), edição dos dados com só o que mudou (kg ↔ g converte mínimo e máximo na tela), regra de valoração trocada pelo admin com confirmação, embalagens (diálogo, inativar, reativar, excluir as sem uso), menu "Ações" (inativar, reativar, trocar base e excluir só recém-criado) e histórico paginado e legível | 08 |
+| Frontend | Página **Trocar unidade base** em `/estoque/insumos/:itemId/unidade-base` (admin e estoquista); nome na Visão Geral como link, "Ver detalhes" no menu da linha (para todos) e "Ver insumo" nos parecidos do cadastro | 08 |
 | Core | `DecimalText` (`core/validators`): decimais como string em ponto fixo, número JSON recusado | 02 |
 
 ## Arquivos principais
@@ -42,6 +44,8 @@ _Última atualização: 2026-10-08 (Inventory 07)_
 - `CategoryFormDialog` (autônomo: salva e emite `saved`/`gone`) e `useSuggestedCategories` (devolve o aviso) servem também ao cadastro de insumo.
 - Formulário de insumo: `useItemForm` (`composables/useItemForm.ts`) com um schema de `itemSchemaOf(...regras)` (`schemas/item-form.schema.ts`); as seções `ItemDetailsSection`, `ItemStockSection` (`showValuation`) e `ItemPackagesSection` recebem o `form`, os erros do servidor e `submitted`. Erro da API → campo do formulário: `toFormField`/`toFeedback` (`useCreateItem.ts`).
 - Aviso levado para a Visão Geral: `router.push({ ..., state: { inventoryNotice } })`, lido uma vez por `readInventoryNotice`.
+- Escritas do detalhe passam pelo `useItemCache` (`composables/useItem.ts`): `apply(item)` quando a API devolve o insumo (cache direto, listas `refetchType: 'none'`, histórico recarregado), `refresh(id)` para `204` ou estado que mudou, `forget(id)` na exclusão.
+- Textos do histórico: `describeHistoryEntry` e `historyBaseUnits` (`history.ts`), funções puras; campo novo no `changes` da auditoria aparece como "{campo} alterado" até ganhar texto.
 - Página nova do estoque entra como filha da rota `estoque` (`features/inventory/route.ts`), com `meta.title` para o breadcrumb.
 - Nenhum outro módulo importa o `inventory`. Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole` e `require_roles`.
 - Escrita de insumo e embalagem: `InventoryWriterContext` (`dependencies.py`).
@@ -54,5 +58,6 @@ _Última atualização: 2026-10-08 (Inventory 07)_
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
-- Tela restante: detalhe do insumo (08), que reaproveita as seções do formulário e acrescenta "Ver insumo" no aviso de parecidos.
+- Histórico: a unidade base "da época" só considera a página na tela (Inventory 08, Revisão 1). Mesmo `created_at` numa transação desempata por `id` (aleatório) no backend.
+- Duplicações pequenas a unificar quando aparecer a terceira: `lostTheRole` (`useCreateItem` e `useItemCache`), as conversões fixas (`ItemPackagesSection` e `ItemPackagesList`) e o watcher de unidade (`AddItemView` e `BaseUnitChangeView`).
 - Sem índice GIN para a similaridade (volume por empresa pequeno, Inventory 02 §6.7.4) e sem saldo consolidado por trigger (o `SUM` basta no volume de um restaurante, Inventory 03 §2).

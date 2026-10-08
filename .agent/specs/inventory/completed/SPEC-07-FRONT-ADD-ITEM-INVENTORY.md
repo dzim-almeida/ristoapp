@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-08) — implementação:** (1) O formulário do TanStack fica em `composables/useItemForm.ts` (arquivo novo, aprovado pelo usuário): `useItemForm`, os tipos `ItemForm` e `ItemFieldErrors` e o `fieldMessage`, que as três seções e a Inventory 08 usam. (2) O select da unidade do estoque inicial junta unidades e embalagens com valores codificados (`unit:kg`, `package:0`), porque o `BaseSelect` só aceita texto; o formulário guarda o `InitialUnitChoice`. (3) O `ItemStockSection` recebe a prop `showValuation` (padrão `true`), para a Inventory 08 reaproveitar só o estoque inicial e os limites. (4) Remover uma embalagem ainda sem nome tem o rótulo "Remover embalagem {número}". (5) Com o diálogo "Insumo cadastrado" aberto, o axe aponta contraste baixo em três campos do formulário: eles ficam atrás da camada do modal (`bg-overlay`, corpo inerte), então não é defeito; o diálogo sozinho passa sem violações.
 
+> **Revisão 2 (2026-10-08) — Inventory 08 §12:** o `ItemStockSection` usa o `StockRangeFields` (mínimo, máximo e o quadro das faixas); o `ItemDetailsSection` ganha `readonly`, `currentCategory` e `unitHint`; o `CategoryField`, a prop `current` (categoria atual inativa como opção); o `SimilarItemsNotice`, o link "Ver insumo" em nova aba. O caso 30 tem timeout de 15 s: monta 20 linhas e passou de 5 s com a máquina carregada. Nenhum comportamento do cadastro mudou.
+
 ---
 
 ## 1. Objetivo
