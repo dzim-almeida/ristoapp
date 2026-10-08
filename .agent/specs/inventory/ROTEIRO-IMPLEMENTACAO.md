@@ -52,7 +52,7 @@ A UI-05 não depende do backend e pode subir antes, se o usuário pedir.
 | 3 | [Inventory 03](./completed/SPEC-03-LIST-SUMMARY-INVENTORY.md) — lista e resumo | `inventory` | Backend | Inventory 02 | `tdd` |
 | 4 | [Inventory 04](./completed/SPEC-04-ITEM-LIFECYCLE-INVENTORY.md) — ciclo de vida | `inventory` | Backend | Inventory 02 | `tdd` |
 | 5 | [UI-05](../components/completed/SPEC-05-FORM-INPUTS-UI.md) — campos de formulário | `components` | Frontend | UI-01 a UI-04 | `tdd`, `design` |
-| 6 | [Inventory 05](./SPEC-05-FRONT-OVERVIEW-INVENTORY.md) — visão geral | `inventory` | Frontend | Inventory 01, 03, 04, UI-05 | `tdd`, `design` |
+| 6 | [Inventory 05](./completed/SPEC-05-FRONT-OVERVIEW-INVENTORY.md) — visão geral | `inventory` | Frontend | Inventory 01, 03, 04, UI-05 | `tdd`, `design` |
 | 7 | [Inventory 06](./SPEC-06-FRONT-CATEGORIES-INVENTORY.md) — categorias | `inventory` | Frontend | Inventory 01, 02, 05, UI-05 | `tdd`, `design` |
 | 8 | [Inventory 07](./SPEC-07-FRONT-ADD-ITEM-INVENTORY.md) — cadastro | `inventory` | Frontend | Inventory 02, 06, UI-05 | `tdd`, `design` |
 | 9 | [Inventory 08](./SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) — detalhe | `inventory` | Frontend | Inventory 04, 07 | `tdd`, `design` |

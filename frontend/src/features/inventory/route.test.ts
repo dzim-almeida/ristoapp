@@ -1,0 +1,93 @@
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, defineComponent } from 'vue'
+import { createMemoryHistory, type Router } from 'vue-router'
+
+import { installAuthGuard } from '@/features/auth/route'
+import { authService } from '@/features/auth/service'
+import type { AuthResponse, Role } from '@/features/auth/types'
+import { createAppRouter } from '@/router'
+import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
+import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
+
+import { INVENTORY_OVERVIEW_ROUTE_NAME } from './route'
+
+// The tests check where the router goes, not what it renders (tdd §5.2)
+vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/InventoryView.vue', () => ({ default: { render: () => null } }))
+
+function session(role: Role): AuthResponse {
+  return {
+    access_token: 'access-1',
+    token_type: 'bearer',
+    user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  }
+}
+
+let router: Router
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  router = createAppRouter(createMemoryHistory(), { reload: vi.fn() })
+  installAuthGuard(router)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+function navigation(accessRole: string) {
+  let result!: ReturnType<typeof useNavigation>
+  mount(
+    defineComponent({
+      setup() {
+        result = useNavigation()
+        return () => null
+      },
+    }),
+    {
+      global: {
+        plugins: [router],
+        provide: { [CURRENT_USER as symbol]: computed(() => ({ name: 'Rafael', email: 'r@r.com', role: null, accessRole })) },
+      },
+    },
+  )
+  return result
+}
+
+describe('inventory route', () => {
+  it('reaches the overview by path and by the parent name', async () => {
+    // case 12
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+
+    await router.push('/estoque')
+    expect(router.currentRoute.value.name).toBe(INVENTORY_OVERVIEW_ROUTE_NAME)
+
+    await router.push('/')
+    await router.push({ name: 'estoque' })
+    expect(router.currentRoute.value.name).toBe(INVENTORY_OVERVIEW_ROUTE_NAME)
+  })
+
+  it('marks Estoque in the sidebar, the breadcrumb and the tab title', async () => {
+    // case 13
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+    await router.push('/estoque')
+
+    const { breadcrumb, activeName } = navigation('admin')
+
+    expect(activeName.value).toBe('estoque')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque'])
+    expect(document.title).toBe('Estoque · RistoApp')
+  })
+
+  it('opens for a cook', async () => {
+    // case 14
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+
+    await router.push('/estoque')
+
+    expect(router.currentRoute.value.name).toBe(INVENTORY_OVERVIEW_ROUTE_NAME)
+  })
+})

@@ -1,0 +1,155 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import type { Role } from '@/features/auth/types'
+import { BaseTooltipProvider } from '@/shared/components'
+
+import { inventoryService } from '../service'
+import type { ItemListEntry, Paginated } from '../types'
+import InventoryView from './InventoryView.vue'
+
+const CATEGORY_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
+
+function item(index: number, overrides: Partial<ItemListEntry> = {}): ItemListEntry {
+  return {
+    id: `3fa85f64-5717-4562-b3fc-2c963f66afa${index}`,
+    name: `Insumo ${index}`,
+    sku: null,
+    category: { id: CATEGORY_ID, name: 'Secos', is_active: true },
+    unit: 'kg',
+    valuation_method: 'moving_average',
+    stock: '12.000',
+    min_stock: '5.000',
+    stock_level: 'ideal',
+    current_cost: '10.7500',
+    stock_value: '129.00',
+    is_active: true,
+    ...overrides,
+  }
+}
+
+function page(items: ItemListEntry[], meta: Partial<Paginated<ItemListEntry>['meta']> = {}): Paginated<ItemListEntry> {
+  return { data: items, meta: { page: 1, page_size: 20, total_items: items.length, total_pages: 1, ...meta } }
+}
+
+let router: Router
+let wrapper: VueWrapper | undefined
+
+async function mountView(path = '/estoque', role: Role = 'admin') {
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  })
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } }],
+  })
+  await router.push(path)
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(InventoryView)) },
+    {
+      attachTo: document.body,
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+    },
+  )
+  await flushPromises()
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.spyOn(inventoryService, 'getSummary').mockResolvedValue({
+    total_stock_value: '129.00',
+    active_items: 1,
+    below_minimum: 0,
+    active_categories: 1,
+  })
+  vi.spyOn(inventoryService, 'listCategoryOptions').mockResolvedValue([{ id: CATEGORY_ID, name: 'Secos' }])
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+describe('InventoryView', () => {
+  it('renders the header, cards, table and pagination', async () => {
+    // case 42
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)], { total_items: 25, total_pages: 2 }))
+
+    await mountView()
+
+    expect(wrapper!.get('h1').text()).toBe('Visão Geral de Estoque')
+    expect(wrapper!.text()).toContain('Módulo de suprimentos')
+    expect(wrapper!.text()).toContain('Saldo, valor e nível de estoque dos insumos do restaurante.')
+    expect(wrapper!.findAll('[data-part="summary"] li')).toHaveLength(4)
+    expect(wrapper!.find('tbody tr').text()).toContain('Insumo 1')
+    expect(wrapper!.text()).toContain('Página 1 de 2')
+  })
+
+  it('shows a load error once, with dashes in the cards, and retries both', async () => {
+    // case 43
+    const listItems = vi.spyOn(inventoryService, 'listItems').mockRejectedValue(new Error('Falha'))
+    const getSummary = vi.mocked(inventoryService.getSummary).mockRejectedValue(new Error('Falha'))
+
+    await mountView()
+
+    expect(wrapper!.findAll('h3').filter((title) => title.text() === 'Não foi possível carregar os insumos')).toHaveLength(1)
+    expect(wrapper!.get('[data-part="summary"]').text()).toContain('—')
+    listItems.mockClear()
+    getSummary.mockClear()
+    await wrapper!.findAll('button').find((button) => button.text() === 'Tentar novamente')!.trigger('click')
+    await flushPromises()
+    expect(listItems).toHaveBeenCalled()
+    expect(getSummary).toHaveBeenCalled()
+  })
+
+  it('moves the focus to the table title when the deactivated item leaves the list', async () => {
+    // case 44
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+    vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue()
+    await mountView()
+
+    await wrapper!.get('button[aria-label="Ações para Insumo 1"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const deactivate = [...document.querySelectorAll('[role="menuitem"]')].find((node) => node.textContent?.includes('Inativar'))
+    ;(deactivate as HTMLElement).click()
+    await flushPromises()
+    const confirm = [...document.querySelectorAll('[role="alertdialog"] button')].find(
+      (node) => node.textContent?.trim() === 'Inativar',
+    )
+    ;(confirm as HTMLElement).click()
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(document.activeElement?.id).toBe('inventory-items-title')
+  })
+
+  it('moves to the last page when the page asked is past the end', async () => {
+    // case 21
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([], { page: 4, total_items: 50, total_pages: 3 }))
+
+    await mountView('/estoque?pagina=4')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ pagina: '3' })
+  })
+
+  it('drops a category of the URL that is not an option anymore', async () => {
+    // case 22
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([]))
+
+    await mountView('/estoque?categoria=0f0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d70&nivel=low')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ nivel: 'low' })
+  })
+})

@@ -1,5 +1,18 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-08 — Inventory 05 Tela da Visão Geral do Estoque
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `features/inventory/`: schemas, tipos, constantes, utilitários, `service.ts`, cinco composables, cinco componentes, `InventoryView` e a story `Inventory/InventoryView` (admin e cozinheiro).
+- 48 testes (44 casos): schemas, utilitários, rota, filtros, ações, componentes e tela.
+### Alterado
+- `route.ts`: `estoque` vira rota-mãe com `redirect` para `estoque-visao-geral`; a `InventoryView` provisória sai.
+### Verificado
+- Axe sem violações na story (também com o menu e a confirmação abertos); tabela sem rolagem a 960 px.
+- Ponta a ponta com a API local (frontend no compose): admin (cards, filtro pelo card, inativar e reativar), estoquista (valores e ações) e cozinheiro (sem R$ e sem ações).
+### Decisões
+- Cards por *container query* e ajustes de largura da tabela; aviso com tom de erro na reativação (Revisão 1 da spec).
+
 ## 2026-10-08 — Inventory 04 Ciclo de vida do insumo, embalagens e histórico
 **Módulos afetados:** inventory
 ### Adicionado

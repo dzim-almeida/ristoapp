@@ -1,0 +1,136 @@
+import { mount } from '@vue/test-utils'
+import MockAdapter from 'axios-mock-adapter'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent } from 'vue'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+
+import { http } from '@/shared/api/client'
+import { configureSession } from '@/shared/api/session'
+
+import { inventoryService } from '../service'
+import type { InventoryFilters } from '../types'
+import { useInventoryFilters } from './useInventoryFilters'
+
+const UUID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
+
+let router: Router
+
+async function setup(path = '/estoque') {
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } }],
+  })
+  await router.push(path)
+  let api!: ReturnType<typeof useInventoryFilters>
+  mount(
+    defineComponent({
+      setup() {
+        api = useInventoryFilters()
+        return () => null
+      },
+    }),
+    { global: { plugins: [router] } },
+  )
+  const replace = vi.spyOn(router, 'replace')
+  return { api, replace }
+}
+
+describe('useInventoryFilters', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('waits 300 ms before the search reaches the URL, and Enter applies at once', async () => {
+    // case 15
+    const { api, replace } = await setup('/estoque?pagina=3')
+
+    api.setSearch('tomate')
+    await vi.advanceTimersByTimeAsync(299)
+    expect(replace).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(replace).toHaveBeenLastCalledWith({ query: { busca: 'tomate' } })
+
+    api.setSearch('milho')
+    await api.applySearch()
+    expect(replace).toHaveBeenLastCalledWith({ query: { busca: 'milho' } })
+  })
+
+  it('applies the selects at once and goes back to page 1', async () => {
+    // case 16
+    const { api, replace } = await setup('/estoque?pagina=2')
+
+    await api.setCategory(UUID)
+    await api.setStatus('all')
+    await api.setLevel('critical')
+
+    expect(replace).toHaveBeenLastCalledWith({ query: { categoria: UUID, status: 'all', nivel: 'critical' } })
+  })
+
+  it('toggles "below minimum" showing active items only', async () => {
+    // case 17
+    const { api, replace } = await setup('/estoque?status=inactive')
+
+    await api.toggleBelowMinimum()
+    expect(replace).toHaveBeenLastCalledWith({ query: { nivel: 'below_minimum' } })
+
+    await api.toggleBelowMinimum()
+    expect(replace).toHaveBeenLastCalledWith({ query: {} })
+  })
+
+  it('clears every filter', async () => {
+    // case 18
+    const { api, replace } = await setup(`/estoque?busca=a&categoria=${UUID}&status=all&nivel=low&pagina=2`)
+
+    await api.clear()
+
+    expect(replace).toHaveBeenLastCalledWith({ query: {} })
+    expect(api.hasActiveFilters.value).toBe(false)
+  })
+})
+
+describe('inventoryService.listItems', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+    mock.onGet('/inventory/items').reply(200, {
+      success: true,
+      data: [],
+      meta: { page: 1, page_size: 20, total_items: 0, total_pages: 0 },
+    })
+  })
+
+  afterEach(() => {
+    mock.restore()
+  })
+
+  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'active', level: null, page: 1 }
+
+  it('sorts by severity only with a level', async () => {
+    // case 19
+    await inventoryService.listItems({ ...DEFAULTS, level: 'below_minimum' })
+    await inventoryService.listItems(DEFAULTS)
+
+    expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 20, stock_level: 'below_minimum', sort: 'stock_level' })
+    expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20 })
+  })
+
+  it('sends only the filled filters, never the default status', async () => {
+    // case 20
+    await inventoryService.listItems({ ...DEFAULTS, search: '  milho ', categoryId: UUID, status: 'inactive', page: 2 })
+
+    expect(mock.history.get[0]!.params).toEqual({
+      page: 2,
+      page_size: 20,
+      search: 'milho',
+      category_id: UUID,
+      status: 'inactive',
+    })
+  })
+})

@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-10-08 (Inventory 04)_
+_Última atualização: 2026-10-08 (Inventory 05)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -18,6 +18,8 @@ _Última atualização: 2026-10-08 (Inventory 04)_
 | Backend | Embalagens: `POST /items/{id}/packages`, `PATCH`, `PATCH .../status`, `DELETE` (só sem uso; `409 PACKAGE_IN_USE` também pela FK); até 20 por insumo; respostas com o `ItemOut` inteiro | 04 |
 | Backend | `GET /items/{id}/history` (todos): auditoria do insumo e das embalagens, inclusive excluídas, mais recentes primeiro; `is_newly_created` no `ItemOut` | 04 |
 | Backend | Toda escrita de insumo e embalagem trava o insumo (`FOR UPDATE`) antes de ler livro-razão ou embalagens; teste de concorrência real (exclusão × troca de unidade) | 04 |
+| Frontend | Feature `features/inventory/`: schemas zod (decimais como string), `service.ts`, filtros na URL (`busca`, `categoria`, `status`, `nivel`, `pagina`), consultas com `inventoryKeys` | 05 |
+| Frontend | Tela **Visão Geral de Estoque** em `/estoque` (rota-mãe `estoque` → filha `estoque-visao-geral`, todos os papéis): cards (valor escondido do cozinheiro, "Abaixo do mínimo" clicável), filtros, tabela no padrão da Equipe com custo abaixo do valor, paginação, inativar (com confirmação) e reativar | 05 |
 | Core | `DecimalText` (`core/validators`): decimais como string em ponto fixo, número JSON recusado | 02 |
 
 ## Arquivos principais
@@ -34,6 +36,8 @@ _Última atualização: 2026-10-08 (Inventory 04)_
 - `backend/tests/modules/inventory/conftest.py` — empresas A e B, papéis, `headers_of`, `make_category`, `make_item`, `make_package`, `add_movement`, `add_balance`, `level_scenario`, `item_payload`, `created_item`, `TO_UNITS`, `audit_rows`, `committed_company` e `purge_company` (testes com `commit` real)
 
 ## Como usar / integrar
+- Frontend: `formatQuantity`, `formatUnitCost` (`features/inventory/utils.ts`) e `formatMoney`/`formatDecimal` (`shared/utils/decimal.ts`) formatam a partir da string da API. Depois de qualquer escrita, invalidar `inventoryKeys.all`.
+- Página nova do estoque entra como filha da rota `estoque` (`features/inventory/route.ts`), com `meta.title` para o breadcrumb.
 - Nenhum outro módulo importa o `inventory`. Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole` e `require_roles`.
 - Escrita de insumo e embalagem: `InventoryWriterContext` (`dependencies.py`).
 - Saldo e custo vêm de `repository.get_stock_snapshots` (lote); a resposta se monta com `build_item_out(..., show_costs=can_view_costs(ctx))`.
@@ -45,5 +49,5 @@ _Última atualização: 2026-10-08 (Inventory 04)_
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
-- Telas: Inventory 05 a 08 (frontend).
+- Telas restantes: categorias (06), cadastro (07) e detalhe (08). Os botões "Categorias" e "Novo Insumo" entram no `div` de ações do cabeçalho da Visão geral.
 - Sem índice GIN para a similaridade (volume por empresa pequeno, Inventory 02 §6.7.4) e sem saldo consolidado por trigger (o `SUM` basta no volume de um restaurante, Inventory 03 §2).

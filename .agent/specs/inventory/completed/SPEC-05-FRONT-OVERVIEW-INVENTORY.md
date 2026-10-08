@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-08) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 03 (lista e resumo), Inventory 01 (opções de categoria), Inventory 04 (status do insumo), UI-05, UI-01 a UI-04, NAV-01, Spec 12 (guarda) |
 | Bloqueia     | Inventory 06, Inventory 07, Inventory 08 |
 | Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 11, 16, 21, 22, 25, 26; Figma "Visão Geral de Estoque (Light)" (`259-2`, [`LINKS.md`](../../docs/inventory/figma/LINKS.md)); padrão da [Team 04](../team/completed/SPEC-04-FRONT-LIST-TEAM.md) (decisão 26) |
+
+> **Revisão 1 (2026-10-08) — implementação:** (1) **Cards por *container query*** (`@xl` 2 colunas, `@5xl` 4, ou `@3xl` 3 para o cozinheiro) em vez de "4 colunas a partir de `lg`": a 1280 px com a sidebar aberta, a área útil tem 960 px, e "R$ 72.480,50" quebrava em quatro colunas. (2) **Tabela sem rolagem a 960 px:** código em `text-2xs`, nome com `max-w-36` e categoria com `max-w-32` (os dois truncam com `title`), e a linha do custo pode quebrar entre o rótulo e o valor ("Custo médio:" / "R$ 0,0198 / g"). (3) O aviso tem tom: o erro da reativação, que não tem diálogo, aparece no aviso em `danger` (§10 diz "no aviso"). (4) O cabeçalho deixa um `div` de ações vazio, sem `slot` (a view é rota e não recebe slots). (5) `Paginated` e `PaginationMeta` repetidos em `types.ts` (uma feature não importa outra). (6) Verificação ponta a ponta com o frontend no compose (opção B da skill `verify`): o Vite do host não tem `VITE_API_BASE_URL` nesta máquina (aprendizado de 2026-10-08).
 
 ---
 
@@ -447,16 +449,16 @@ Mesmo desenho do `useMemberActions` (Team 04 §10), só com status:
 
 ## 13. Critérios de aceite
 
-- [ ] `/estoque` abre a Visão geral para os três papéis; a sidebar marca "Estoque"; o breadcrumb é "Início › Estoque".
-- [ ] Os cards mostram o resumo; o de valor some para o cozinheiro; "Abaixo do mínimo" alterna o filtro e fica pressionado enquanto ele vale.
-- [ ] Busca, categoria, status, nível e página ficam na URL e sobrevivem ao F5; filtros vazios não aparecem na URL.
-- [ ] A tabela segue a §9.4, com o custo abaixo do valor, e esconde valor e ações do cozinheiro.
-- [ ] Com nível escolhido, a lista vem do mais crítico para o menos.
-- [ ] Inativar pede confirmação, reativar não; os dois avisam, atualizam lista e cards e tratam o `404`.
-- [ ] Todo decimal é formatado a partir da string da API, sem `Number`.
-- [ ] Story da tela (dados prontos no `QueryClient`, sem API) em admin e cozinheiro; axe sem violações com o menu e a confirmação abertos.
-- [ ] Verificação no navegador (skill `verify`): os três papéis, filtro pelo card e inativar/reativar com a API local.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes.
+- [x] `/estoque` abre a Visão geral para os três papéis; a sidebar marca "Estoque"; o breadcrumb é "Início › Estoque".
+- [x] Os cards mostram o resumo; o de valor some para o cozinheiro; "Abaixo do mínimo" alterna o filtro e fica pressionado enquanto ele vale.
+- [x] Busca, categoria, status, nível e página ficam na URL e sobrevivem ao F5; filtros vazios não aparecem na URL.
+- [x] A tabela segue a §9.4, com o custo abaixo do valor, e esconde valor e ações do cozinheiro.
+- [x] Com nível escolhido, a lista vem do mais crítico para o menos.
+- [x] Inativar pede confirmação, reativar não; os dois avisam, atualizam lista e cards e tratam o `404`.
+- [x] Todo decimal é formatado a partir da string da API, sem `Number`.
+- [x] Story da tela (dados prontos no `QueryClient`, sem API) em admin e cozinheiro; axe sem violações com o menu e a confirmação abertos.
+- [x] Verificação no navegador (skill `verify`): os três papéis, filtro pelo card e inativar/reativar com a API local.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes.
 
 ## 14. Casos de teste
 

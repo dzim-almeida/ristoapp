@@ -2,11 +2,20 @@
 import { Box } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
+export const INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'
+
 export const inventoryRoutes: RouteRecordRaw[] = [
   {
     path: 'estoque', // relative: child of the MainLayout
+    // Named parent with the sidebar item: it stays active in every page below it
+    // (/estoque/categorias, /estoque/insumos/...), like Configurações (Team 04 §5.1).
+    // Links to { name: 'estoque' } keep working through the redirect (Inventory 05 D2)
     name: 'estoque',
-    component: () => import('./views/InventoryView.vue'),
+    redirect: { name: INVENTORY_OVERVIEW_ROUTE_NAME },
     meta: { title: 'Estoque', nav: { icon: Box, order: 20 } },
+    children: [
+      // No title: the breadcrumb stays "Início › Estoque"; no roles: every role opens it
+      { path: '', name: INVENTORY_OVERVIEW_ROUTE_NAME, component: () => import('./views/InventoryView.vue') },
+    ],
   },
 ]
