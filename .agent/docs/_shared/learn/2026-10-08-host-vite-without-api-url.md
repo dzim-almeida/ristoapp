@@ -13,3 +13,5 @@ O `shared/api/client.ts` monta a URL com `VITE_API_BASE_URL`. O compose define e
 
 ## Como aplicar
 Para verificar com a API local, use a opção B: `docker compose up -d --build frontend` (confira o código servido com `curl http://localhost:5173/src/<arquivo>`; depois de editar no host, `docker compose up -d --force-recreate --no-deps frontend`). O Storybook pelo `preview_start` continua bom para telas com dados prontos.
+
+Sintoma de código velho no container (Inventory 07): o arquivo dentro do container já está atualizado (`docker compose exec frontend cat ...`), mas o Vite serve a versão antiga, porque o watcher não percebe a edição feita no host pelo bind mount do Windows. Uma rota nova some (`router.hasRoute(...)` falso) e o `RouterLink` dela não renderiza nada. `docker compose restart frontend` resolve.

@@ -52,6 +52,7 @@ async function mountView(path = '/estoque', role: Role = 'admin') {
     routes: [
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
       { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
+      { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
     ],
   })
   await router.push(path)
@@ -173,5 +174,31 @@ describe('InventoryView', () => {
       await flushPromises()
       expect(router.currentRoute.value.fullPath).toBe('/estoque/categorias')
     }
+  })
+
+  it('shows the notice of the registration once and removes it from the history', async () => {
+    // Inventory 07 · case 44
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+    history.replaceState({ inventoryNotice: 'Milho em conserva foi cadastrado.' }, '')
+
+    await mountView()
+
+    expect(wrapper!.text()).toContain('Milho em conserva foi cadastrado.')
+    expect(history.state.inventoryNotice).toBeUndefined()
+  })
+
+  it.each([
+    ['admin', true],
+    ['stockist', true],
+    ['cook', false],
+  ] as const)('shows "Novo Insumo" to %s: %s, also in the empty state', async (role, visible) => {
+    // Inventory 07 · case 45
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([]))
+
+    await mountView('/estoque', role)
+
+    const header = wrapper!.findAll('[data-part="header-actions"] button').some((b) => b.text() === 'Novo Insumo')
+    const empty = wrapper!.findAll('tbody button').some((b) => b.text() === 'Novo Insumo')
+    expect([header, empty]).toEqual([visible, visible])
   })
 })

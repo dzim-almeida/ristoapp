@@ -1,7 +1,7 @@
-import { formatDecimal } from '@/shared/utils/decimal'
+import { formatDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from './constants'
-import type { SuggestedCategories, Unit } from './types'
+import type { BaseUnit, SuggestedCategories, Unit } from './types'
 
 /** "45.500" + kg → "45,5 kg" (no trailing zeros). */
 export function formatQuantity(value: string, unit: Unit): string {
@@ -42,4 +42,19 @@ export function suggestedNotice(result: SuggestedCategories): string {
   const head = created === 1 ? '1 categoria sugerida foi criada.' : `${created} categorias sugeridas foram criadas.`
   if (skipped === 0) return head
   return `${head} ${skipped} já ${skipped === 1 ? 'existia' : 'existiam'}.`
+}
+
+/** Same rule as the backend normalize_name: no accents, case-folded, collapsed spaces. */
+export function normalizeName(value: string): string {
+  return value
+    .replace(/\s+/g, ' ')
+    .trim()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+/** "10" × "1200" in the base unit: "12.000 g". Rounded half up to 4 places, as the API. */
+export function basePreview(quantity: string, factorBase: string, base: BaseUnit): string {
+  return `${formatDecimal(multiplyDecimal(quantity, factorBase, 4))} ${base}`
 }

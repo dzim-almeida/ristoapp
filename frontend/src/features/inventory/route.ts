@@ -4,6 +4,7 @@ import type { RouteRecordRaw } from 'vue-router'
 
 export const INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'
 export const CATEGORIES_ROUTE_NAME = 'estoque-categorias'
+export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
 
 export const inventoryRoutes: RouteRecordRaw[] = [
   {
@@ -23,6 +24,13 @@ export const inventoryRoutes: RouteRecordRaw[] = [
         name: CATEGORIES_ROUTE_NAME,
         component: () => import('./views/CategoriesView.vue'),
         meta: { title: 'Categorias', roles: ['admin'] },
+      },
+      {
+        // Before insumos/:itemId (Inventory 08); cooks only read (decision 16)
+        path: 'insumos/novo',
+        name: ADD_ITEM_ROUTE_NAME,
+        component: () => import('./views/AddItemView.vue'),
+        meta: { title: 'Novo Insumo', roles: ['admin', 'stockist'] },
       },
     ],
   },

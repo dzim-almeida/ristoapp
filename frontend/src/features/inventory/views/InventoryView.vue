@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Box, Tags } from '@lucide/vue'
+import { Box, Plus, Tags } from '@lucide/vue'
 import { computed, nextTick, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -16,7 +16,8 @@ import { useInventoryItems } from '../composables/useInventoryItems'
 import { useInventorySummary } from '../composables/useInventorySummary'
 import { useItemStatusActions } from '../composables/useItemStatusActions'
 import { INVENTORY_PAGE_SIZE } from '../constants'
-import { CATEGORIES_ROUTE_NAME } from '../route'
+import { ADD_ITEM_ROUTE_NAME, CATEGORIES_ROUTE_NAME } from '../route'
+import { readInventoryNotice } from '../schemas/item-form.schema'
 
 const auth = useAuthStore()
 // The API also answers null values and 403: the role here is a convenience (decision 16)
@@ -40,6 +41,14 @@ const items = useInventoryItems(filters)
 const summary = useInventorySummary()
 const categoryOptions = useCategoryOptions()
 const actions = useItemStatusActions()
+
+// Notice of the page left behind (registration), brought by history.state: read once and
+// removed, so an F5 or a "Back" does not show it again (as Team 05 §9.1)
+const inventoryNotice = readInventoryNotice(history.state)
+if (inventoryNotice) {
+  actions.announce(inventoryNotice)
+  history.replaceState({ ...history.state, inventoryNotice: undefined }, '')
+}
 
 const page = computed(() => items.data.value)
 const loadError = computed(() => (items.error.value ? toApiError(items.error.value).message : null))
@@ -96,6 +105,9 @@ const confirmOpen = computed({
         <RouterLink v-if="isAdmin" v-slot="{ navigate }" :to="{ name: CATEGORIES_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="Tags" class="w-full sm:w-auto" @click="navigate">Categorias</BaseButton>
         </RouterLink>
+        <RouterLink v-if="canEdit" v-slot="{ navigate }" :to="{ name: ADD_ITEM_ROUTE_NAME }" custom>
+          <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="navigate">Novo Insumo</BaseButton>
+        </RouterLink>
       </div>
     </header>
 
@@ -138,7 +150,13 @@ const confirmOpen = computed({
         @request="actions.request"
         @clear-filters="clear"
         @retry="retry"
-      />
+      >
+        <template v-if="canEdit" #empty-actions>
+          <RouterLink v-slot="{ navigate }" :to="{ name: ADD_ITEM_ROUTE_NAME }" custom>
+            <BaseButton :leading-icon="Plus" @click="navigate">Novo Insumo</BaseButton>
+          </RouterLink>
+        </template>
+      </InventoryItemsTable>
       <BasePagination
         v-if="page && !loadError"
         :page="filters.page"

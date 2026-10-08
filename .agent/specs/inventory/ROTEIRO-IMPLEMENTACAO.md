@@ -54,7 +54,7 @@ A UI-05 não depende do backend e pode subir antes, se o usuário pedir.
 | 5 | [UI-05](../components/completed/SPEC-05-FORM-INPUTS-UI.md) — campos de formulário | `components` | Frontend | UI-01 a UI-04 | `tdd`, `design` |
 | 6 | [Inventory 05](./completed/SPEC-05-FRONT-OVERVIEW-INVENTORY.md) — visão geral | `inventory` | Frontend | Inventory 01, 03, 04, UI-05 | `tdd`, `design` |
 | 7 | [Inventory 06](./completed/SPEC-06-FRONT-CATEGORIES-INVENTORY.md) — categorias | `inventory` | Frontend | Inventory 01, 02, 05, UI-05 | `tdd`, `design` |
-| 8 | [Inventory 07](./SPEC-07-FRONT-ADD-ITEM-INVENTORY.md) — cadastro | `inventory` | Frontend | Inventory 02, 06, UI-05 | `tdd`, `design` |
+| 8 | [Inventory 07](./completed/SPEC-07-FRONT-ADD-ITEM-INVENTORY.md) — cadastro | `inventory` | Frontend | Inventory 02, 06, UI-05 | `tdd`, `design` |
 | 9 | [Inventory 08](./SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) — detalhe | `inventory` | Frontend | Inventory 04, 07 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela.

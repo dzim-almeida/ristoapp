@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { BaseAlert } from '@/shared/components'
+
+import type { SimilarItem } from '../types'
+
+const { similar } = defineProps<{
+  /** Similar names, not identical (the identical one is an error of the field). */
+  similar: SimilarItem[]
+}>()
+</script>
+
+<template>
+  <!-- Announced once per change; linked to the name field by aria-describedby -->
+  <div aria-live="polite">
+    <BaseAlert v-if="similar.length" tone="neutral">
+      <p>Encontramos insumos com nome parecido:</p>
+      <ul class="mt-1 list-disc pl-5">
+        <li v-for="item in similar" :key="item.id">
+          {{ item.name }}<template v-if="!item.is_active"> (inativo)</template>
+        </li>
+      </ul>
+    </BaseAlert>
+  </div>
+</template>

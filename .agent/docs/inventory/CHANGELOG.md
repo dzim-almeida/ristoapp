@@ -1,5 +1,17 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-08 — Inventory 07 Tela de cadastro de insumo
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `AddItemView` em `/estoque/insumos/novo` (rota `estoque-insumo-novo`, admin e estoquista); componentes `ItemDetailsSection`, `CategoryField`, `SimilarItemsNotice`, `ItemStockSection`, `ItemPackagesSection`, `PackageRow`; composables `useItemForm`, `useSimilarItems`, `useCreateItem`; schemas do formulário e do insumo; `createItem` e `findSimilarItems` no `service.ts`; story `Inventory/AddItemView` (vazia, com erros, preenchida, diálogo).
+- Botão "Novo Insumo" no cabeçalho e no estado vazio da Visão Geral, e o aviso "{nome} foi cadastrado." na volta.
+- 45 testes (45 casos).
+### Verificado
+- Axe sem violações nos quatro estados da story (no estado com o diálogo, só o diálogo: o resto fica atrás do modal).
+- Ponta a ponta com a API local como estoquista: nome idêntico bloqueia o salvar, "Lata" de 1,2 kg mostra "= 1.200 g", 10 latas por R$ 129,00 viram 12 kg a R$ 10,75/kg, diálogo e aviso na lista.
+### Decisões
+- `useItemForm.ts` como arquivo novo, select do estoque inicial com valores codificados, `showValuation` para a Inventory 08 e rótulo "Remover embalagem {número}" (Revisão 1 da spec).
+
 ## 2026-10-08 — Inventory 06 Tela de categorias
 **Módulos afetados:** inventory (frontend)
 ### Adicionado

@@ -7,10 +7,23 @@ import type {
   categorySchema,
   suggestedCategoriesSchema,
 } from './schemas/category.schema'
-import type { stockLevelFilterSchema, stockLevelSchema, unitSchema, valuationMethodSchema } from './schemas/common.schema'
-import type { itemListSchema, itemsSummarySchema } from './schemas/item.schema'
+import type {
+  baseUnitSchema,
+  stockLevelFilterSchema,
+  stockLevelSchema,
+  unitSchema,
+  valuationMethodSchema,
+} from './schemas/common.schema'
+import type {
+  itemListSchema,
+  itemSchema,
+  itemsSummarySchema,
+  packageSchema,
+  similarItemSchema,
+} from './schemas/item.schema'
 
 export type Unit = z.infer<typeof unitSchema>
+export type BaseUnit = z.infer<typeof baseUnitSchema>
 export type ValuationMethod = z.infer<typeof valuationMethodSchema>
 export type StockLevel = z.infer<typeof stockLevelSchema>
 export type StockLevelFilter = z.infer<typeof stockLevelFilterSchema>
@@ -66,3 +79,52 @@ export type CategoryAction =
   | { kind: 'deactivate' }
   | { kind: 'reactivate' }
   | { kind: 'delete' }
+
+// --- item registration (Inventory 07) ------------------------------------------------------
+
+export type Item = z.infer<typeof itemSchema>
+export type ItemPackage = z.infer<typeof packageSchema>
+export type SimilarItem = z.infer<typeof similarItemSchema>
+
+/** Unit of the initial stock: a unit of the same quantity or a package of the form list. */
+export type InitialUnitChoice = { kind: 'unit'; unit: Unit } | { kind: 'package'; index: number }
+
+export interface PackageFormRow {
+  name: string
+  /** BaseDecimalInput text, 3 places. */
+  factorQuantity: string | null
+  factorUnit: Unit | null
+}
+
+/** Values of the item form; the same shape serves the registration, the edition and the
+ * base unit change (Inventory 07 §7.3, Inventory 08 §7). Decimals as fixed-point text. */
+export interface ItemFormValues {
+  name: string
+  sku: string
+  description: string
+  categoryId: string | null
+  unit: Unit | null
+  valuationMethod: ValuationMethod
+  initialQuantity: string | null
+  initialUnit: InitialUnitChoice | null
+  costMode: 'total' | 'unit_price'
+  initialCost: string | null
+  minStock: string | null
+  maxStock: string | null
+  packages: PackageFormRow[]
+}
+
+/** Body of POST /inventory/items (Inventory 02 §4.2). */
+export interface CreateItemPayload {
+  name: string
+  sku: string | null
+  category_id: string
+  description: string | null
+  unit: Unit
+  valuation_method: ValuationMethod
+  min_stock: string
+  max_stock: string
+  packages: { name: string; factor: { quantity: string; unit: Unit } }[]
+  initial_stock: { quantity: string; unit?: Unit; package_index?: number }
+  initial_cost?: { total_value: string } | { unit_price: string }
+}

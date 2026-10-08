@@ -3,10 +3,13 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { CATEGORIES_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
-import { itemListSchema, itemsSummarySchema } from './schemas/item.schema'
+import { itemListSchema, itemSchema, itemsSummarySchema, similarItemSchema } from './schemas/item.schema'
 import type {
   Category,
   CategoryFilters,
+  CreateItemPayload,
+  Item,
+  SimilarItem,
   CategoryOption,
   InventoryFilters,
   ItemListEntry,
@@ -21,6 +24,8 @@ const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const categoryEnvelope = successEnvelope(categorySchema)
 const categoryListEnvelope = paginatedEnvelope(categorySchema)
 const suggestedEnvelope = successEnvelope(suggestedCategoriesSchema)
+const itemEnvelope = successEnvelope(itemSchema)
+const similarEnvelope = successEnvelope(similarItemSchema.array())
 
 /** Only the filled filters go to the API; with a level, the most critical comes first (D1). */
 export function toListParams(filters: InventoryFilters): Record<string, string | number> {
@@ -96,6 +101,24 @@ export const inventoryService = {
   async deleteCategory(categoryId: string): Promise<void> {
     // 204 without body: nothing to validate
     await http.delete(categoryUrl(categoryId))
+  },
+
+  // --- items (Inventory 07) ----------------------------------------------------------------
+
+  async createItem(payload: CreateItemPayload): Promise<Item> {
+    const { data } = await http.post<unknown>('/inventory/items', payload)
+    return itemEnvelope.parse(data).data
+  },
+
+  /** The name goes in the query: it is not personal data (api-contract §1.5). */
+  async findSimilarItems(
+    name: string,
+    options: { excludeItemId?: string | null; signal?: AbortSignal } = {},
+  ): Promise<SimilarItem[]> {
+    const params: Record<string, string> = { name }
+    if (options.excludeItemId) params.exclude_item_id = options.excludeItemId
+    const { data } = await http.get<unknown>('/inventory/items/similar', { params, signal: options.signal })
+    return similarEnvelope.parse(data).data
   },
 
   async setItemStatus(itemId: string, isActive: boolean): Promise<void> {

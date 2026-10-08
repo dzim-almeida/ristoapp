@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-10-08 (Inventory 06)_
+_Última atualização: 2026-10-08 (Inventory 07)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -21,6 +21,7 @@ _Última atualização: 2026-10-08 (Inventory 06)_
 | Frontend | Feature `features/inventory/`: schemas zod (decimais como string), `service.ts`, filtros na URL (`busca`, `categoria`, `status`, `nivel`, `pagina`), consultas com `inventoryKeys` | 05 |
 | Frontend | Tela **Visão Geral de Estoque** em `/estoque` (rota-mãe `estoque` → filha `estoque-visao-geral`, todos os papéis): cards (valor escondido do cozinheiro, "Abaixo do mínimo" clicável), filtros, tabela no padrão da Equipe com custo abaixo do valor, paginação, inativar (com confirmação) e reativar | 05 |
 | Frontend | Tela **Categorias de Insumo** em `/estoque/categorias` (só admin): lista com busca, status, insumos e data; diálogo de nova categoria e renomear; inativar, reativar e excluir (com insumos, explica e oferece inativar); "Usar categorias sugeridas" no estado vazio; botão "Categorias" na Visão Geral para o admin | 06 |
+| Frontend | Tela **Criar Novo Insumo** em `/estoque/insumos/novo` (admin e estoquista): dados (nomes parecidos com aviso, idêntico bloqueia), categoria com "+ Nova categoria" e sugeridas, estoque inicial em unidade ou embalagem com prévia na base, custo por valor total ou preço, mínimo e máximo, embalagens (até 20, prévia "= 1.200 g no estoque"); erros da API no campo certo; diálogo "Insumo cadastrado" e aviso na Visão Geral; botão "Novo Insumo" | 07 |
 | Core | `DecimalText` (`core/validators`): decimais como string em ponto fixo, número JSON recusado | 02 |
 
 ## Arquivos principais
@@ -39,6 +40,8 @@ _Última atualização: 2026-10-08 (Inventory 06)_
 ## Como usar / integrar
 - Frontend: `formatQuantity`, `formatUnitCost` (`features/inventory/utils.ts`) e `formatMoney`/`formatDecimal` (`shared/utils/decimal.ts`) formatam a partir da string da API. Depois de qualquer escrita, invalidar `inventoryKeys.all`.
 - `CategoryFormDialog` (autônomo: salva e emite `saved`/`gone`) e `useSuggestedCategories` (devolve o aviso) servem também ao cadastro de insumo.
+- Formulário de insumo: `useItemForm` (`composables/useItemForm.ts`) com um schema de `itemSchemaOf(...regras)` (`schemas/item-form.schema.ts`); as seções `ItemDetailsSection`, `ItemStockSection` (`showValuation`) e `ItemPackagesSection` recebem o `form`, os erros do servidor e `submitted`. Erro da API → campo do formulário: `toFormField`/`toFeedback` (`useCreateItem.ts`).
+- Aviso levado para a Visão Geral: `router.push({ ..., state: { inventoryNotice } })`, lido uma vez por `readInventoryNotice`.
 - Página nova do estoque entra como filha da rota `estoque` (`features/inventory/route.ts`), com `meta.title` para o breadcrumb.
 - Nenhum outro módulo importa o `inventory`. Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole` e `require_roles`.
 - Escrita de insumo e embalagem: `InventoryWriterContext` (`dependencies.py`).
@@ -51,5 +54,5 @@ _Última atualização: 2026-10-08 (Inventory 06)_
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
-- Telas restantes: cadastro (07) e detalhe (08). O botão "Novo Insumo" entra no `div` de ações do cabeçalho da Visão geral, depois de "Categorias".
+- Tela restante: detalhe do insumo (08), que reaproveita as seções do formulário e acrescenta "Ver insumo" no aviso de parecidos.
 - Sem índice GIN para a similaridade (volume por empresa pequeno, Inventory 02 §6.7.4) e sem saldo consolidado por trigger (o `SUM` basta no volume de um restaurante, Inventory 03 §2).
