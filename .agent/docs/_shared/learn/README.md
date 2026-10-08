@@ -10,6 +10,7 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [Arquivos de teste do backend precisam de nome único em toda a pasta `tests/`](./2026-10-07-pytest-unique-test-basenames.md) | testes · backend | Ao criar um arquivo de teste no backend, ou quando a suíte completa falha na coleta com "import file mismatch" |
 | [Pydantic: `StringConstraints` numa união com `None` quebra com `null` explícito](./2026-10-08-pydantic-optional-string-constraints.md) | backend · schemas | Ao declarar um campo de texto opcional com limite de tamanho ou padrão num schema Pydantic |
 | [O `alembic` rodado do host usa o `backend/.env`, que aponta para o Neon de desenvolvimento](./2026-10-08-host-alembic-uses-neon.md) | migrações · ambiente | **Antes de qualquer comando do Alembic** fora da suíte de testes (validar migração, `check`, `autogenerate`) |
+| [Story com "Cannot read properties of undefined" no render: o erro real é do setup](./2026-10-08-storybook-setup-error-hidden-by-render.md) | Storybook · frontend | Quando uma story quebra no render com "reading X of undefined", ou ao criar uma story que monta views reais (rotas ou composição) |
 | [Vite do host sem `VITE_API_BASE_URL`: a API responde 404 em `localhost:5173/api/v1`](./2026-10-08-host-vite-without-api-url.md) | verificação · frontend | Ao subir o frontend no host para a skill `verify` (opção A) ou quando o login local falha com 404 |
 
 ## Promovidos em 2026-10-05
