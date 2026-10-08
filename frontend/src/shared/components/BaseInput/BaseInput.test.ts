@@ -98,4 +98,9 @@ describe('BaseInput', () => {
     expect(badge.get('input').classes()).toContain('pr-28')
     expect(empty.get('input').classes()).toContain('pr-3.5')
   })
+
+  it('aligns the text to the end with align="end" (UI-05)', () => {
+    expect(mount(BaseInput, { props: { align: 'end' } }).get('input').classes()).toContain('text-right')
+    expect(mount(BaseInput).get('input').classes()).not.toContain('text-right')
+  })
 })

@@ -1,0 +1,50 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import BaseSegmentedControl from './BaseSegmentedControl.vue'
+
+const options = [
+  { value: 'total', label: 'Valor total' },
+  { value: 'unit', label: 'Preço por kg' },
+]
+
+describe('BaseSegmentedControl', () => {
+  it('is a radio group with the checked option marked', () => {
+    // case 18
+    const wrapper = mount(BaseSegmentedControl, {
+      props: { options, modelValue: 'total', legend: 'Forma do custo' },
+    })
+
+    const group = wrapper.get('[role="radiogroup"]')
+    expect(group.attributes('aria-label')).toBe('Forma do custo')
+    const radios = wrapper.findAll('[role="radio"]')
+    expect(radios.map((radio) => radio.text())).toEqual(['Valor total', 'Preço por kg'])
+    expect(radios[0]!.attributes('aria-checked')).toBe('true')
+    expect(radios[0]!.classes()).toContain('bg-surface')
+    expect(radios[1]!.attributes('aria-checked')).toBe('false')
+  })
+
+  it('emits the value of the clicked option', async () => {
+    // case 19
+    const wrapper = mount(BaseSegmentedControl, { props: { options, modelValue: 'total' } })
+
+    await wrapper.findAll('[role="radio"]')[1]!.trigger('click')
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['unit'])
+  })
+
+  it('stretches with block', () => {
+    // case 20
+    const wrapper = mount(BaseSegmentedControl, { props: { options, modelValue: 'total', block: true } })
+
+    expect(wrapper.classes()).toContain('w-full')
+    expect(wrapper.findAll('[role="radio"]').every((radio) => radio.classes().includes('flex-1'))).toBe(true)
+  })
+
+  it('is horizontal for the arrow keys', () => {
+    // case 21: the arrows themselves are checked in the browser (docs/components/learn)
+    const wrapper = mount(BaseSegmentedControl, { props: { options, modelValue: 'total' } })
+
+    expect(wrapper.get('[role="radiogroup"]').attributes('aria-orientation')).toBe('horizontal')
+  })
+})

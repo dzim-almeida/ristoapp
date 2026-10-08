@@ -27,8 +27,18 @@ const props = withDefaults(
      * it: icon (48 px, the eye of BasePasswordInput) or wide (112 px, a badge).
      */
     trailingSpace?: 'icon' | 'wide'
+    /** Text alignment inside the field: end for short numeric fields (UI-05, BaseDecimalInput). */
+    align?: 'start' | 'end'
   }>(),
-  { type: 'text', monospace: false, invalid: false, disabled: false, readonly: false, trailingSpace: 'icon' },
+  {
+    type: 'text',
+    monospace: false,
+    invalid: false,
+    disabled: false,
+    readonly: false,
+    trailingSpace: 'icon',
+    align: 'start',
+  },
 )
 
 const model = defineModel<string>()
@@ -90,6 +100,7 @@ const describedBy = computed(
           ? 'border-danger focus-visible:ring-danger-ring'
           : 'border-border hover:border-border-strong focus-visible:border-focus-border focus-visible:ring-focus-ring disabled:hover:border-border',
         monospace && 'font-mono',
+        align === 'end' && 'text-right',
       ]"
     />
 

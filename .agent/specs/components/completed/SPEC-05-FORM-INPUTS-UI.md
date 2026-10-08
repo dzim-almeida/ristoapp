@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-08) |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | UI-01 (`BaseInput`, `BaseField`, tokens), UI-02 (`reka-ui` e convenções), UI-04 (`BaseStatCard`, `BaseOptionCardGroup` como referência de grupo de rádio) |
 | Bloqueia     | Inventory 05, Inventory 06, Inventory 07 |
@@ -11,6 +11,8 @@
 > **Revisão 1 (2026-10-07) — zeros à direita (Inventory 05 §12, aprovada pelo usuário):** o `formatDecimal` remove os zeros à direita **além do `minPlaces`** também com opções, como já faz sem elas: `formatDecimal("45.8300", { minPlaces: 2, maxPlaces: 4 })` → "45,83"; `("0.0108", { minPlaces: 2, maxPlaces: 4 })` → "0,0108"; `("10.0000", { minPlaces: 2, maxPlaces: 4 })` → "10,00". O caso 27 ganha esses três exemplos.
 
 > **Revisão 2 (2026-10-07) — `compareDecimal` (Inventory 07 §12, aprovada pelo usuário):** o `shared/utils/decimal.ts` ganha `export function compareDecimal(a: string, b: string): -1 | 0 | 1`, exato e sem `Number` (mesma validação de entrada das outras funções: ponto fixo, senão `Error`). Serve ao formulário de insumo para validar mínimo < máximo e os limites. Casos novos: `("10", "9.999")` → `1`; `("0.5", "0.50")` → `0`; `("-1", "0")` → `-1`; `("1,5", "1")` lança `Error`.
+
+> **Revisão 3 (2026-10-08) — implementação:** (1) **`BaseInput` ganha a prop `align: 'start' | 'end'`** (padrão `start`, nada muda nos usos atuais): o `class` do `BaseInput` vai para o wrapper, e o caso 16 pede `text-right` no próprio `<input>`. O `BaseDecimalInput` passa `align="end"` com `alignEnd`. (2) **Contraste (axe):** o sufixo do `BaseDecimalInput` desabilitado e o rótulo do `BaseStatCard` pressionado usam `text-text-body`, porque `text-text-muted` fica abaixo de 4,5:1 sobre o fundo desabilitado e sobre o `primary-soft` (mesma solução do `BaseOptionCard` selecionado, UI-04). (3) **Figma (MCP, `277:2752` e `277:2683`):** o frame do cadastro desenha campos brancos de 38 px com raio 8 px e sufixo `#9CA3AF` com 12 px de folga. A moldura segue o `BaseInput` (R1 desta spec, UI-01), e o sufixo segue o §6.2 (`text-text-muted`, `pr-3.5`), porque `#9CA3AF` sobre branco tem contraste de cerca de 2,5:1. (4) O `BaseDecimalInput` entrega o componente à biblioteca por *function ref* (`bindInput`), porque o `vue-tsc` acusava o `inputRef` como não lido com `ref="inputRef"`.
 
 ---
 
@@ -246,13 +248,13 @@ Nenhum. As telas do estoque (Inventory 05 a 08) passam a citar estes componentes
 
 ## 9. Critérios de aceite
 
-- [ ] Os três componentes e o `decimal.ts` existem, são exportados (`index.ts` para os componentes) e seguem o §6.
-- [ ] O `BaseStatCard` sem `interactive` não muda; com `interactive`, é um botão de alternar acessível.
-- [ ] O `BaseDecimalInput` entrega strings no formato da API e mostra pt-BR; o texto sobrevive a re-render sem foco.
-- [ ] Stories de cada estado (vazio, preenchido, erro dentro do `BaseField`, desabilitado; o card normal, interativo, pressionado e carregando) e axe sem violações nelas (learn `axe-in-storybook-iframes`).
-- [ ] O `index.test.ts` confere o elemento raiz dos componentes novos.
-- [ ] Digitação, setas do segmentado e o card pressionado conferidos no navegador pelas stories (skill `verify`/`design`), porque o jsdom não move o foco da Reka (learn `reka-radio-arrows-jsdom-and-automation`).
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes.
+- [x] Os três componentes e o `decimal.ts` existem, são exportados (`index.ts` para os componentes) e seguem o §6.
+- [x] O `BaseStatCard` sem `interactive` não muda; com `interactive`, é um botão de alternar acessível.
+- [x] O `BaseDecimalInput` entrega strings no formato da API e mostra pt-BR; o texto sobrevive a re-render sem foco.
+- [x] Stories de cada estado (vazio, preenchido, erro dentro do `BaseField`, desabilitado; o card normal, interativo, pressionado e carregando) e axe sem violações nelas (learn `axe-in-storybook-iframes`).
+- [x] O `index.test.ts` confere o elemento raiz dos componentes novos.
+- [x] Digitação, setas do segmentado e o card pressionado conferidos no navegador pelas stories (skill `verify`/`design`), porque o jsdom não move o foco da Reka (learn `reka-radio-arrows-jsdom-and-automation`).
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes.
 
 ## 10. Casos de teste
 

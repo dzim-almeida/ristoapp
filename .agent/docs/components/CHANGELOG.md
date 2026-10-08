@@ -1,5 +1,16 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-08 — UI-05 Campos numéricos, área de texto e indicador clicável
+**Módulos afetados:** components (base da série do `inventory`)
+### Adicionado
+- `BaseTextarea`, `BaseDecimalInput`, `BaseSegmentedControl`, com stories e testes; `shared/utils/decimal.ts` (`formatDecimal`, `formatMoney`, `multiplyDecimal`, `compareDecimal`). `index.ts`: 39 exportações.
+- `BaseStatCard`: `interactive` e `pressed` (botão de alternar com `aria-pressed`).
+- `BaseInput`: prop `align` (Revisão 3).
+### Verificado
+- 33 casos da spec (+ revisões 1 e 2); frontend com 688 testes, `vue-tsc` e `lint` verdes.
+- No navegador (Storybook): digitação real "1234,5678" → campo "1.234,567" e `v-model` `"1234.567"`; seta para a direita no segmentado move foco e seleção; card pressionado.
+- Axe sem violações nas 16 stories novas (depois do ajuste de contraste da Revisão 3).
+
 ## 2026-10-02 — UI-01 Revisão 7 (`BaseInput`)
 **Módulos afetados:** components (`BaseInput`), team (busca da lista)
 ### Adicionado
