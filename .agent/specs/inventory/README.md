@@ -12,7 +12,7 @@
 |------|---------|--------|----------|---------------|
 | Inventory 01 | [`SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md`](./completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) | Backend | Concluída | Estrutura do módulo, normalização de nomes, categorias (7 rotas), log de auditoria somente-inserção |
 | Inventory 02 | [`SPEC-02-ITEMS-LEDGER-INVENTORY.md`](./completed/SPEC-02-ITEMS-LEDGER-INVENTORY.md) | Backend | Concluída | Insumos, embalagens e livro-razão; cadastro com saldo inicial; custo médio móvel; nome parecido |
-| Inventory 03 | [`SPEC-03-LIST-SUMMARY-INVENTORY.md`](./SPEC-03-LIST-SUMMARY-INVENTORY.md) | Backend | Aprovada (backlog) | Lista de insumos (saldo, valor, faixas, filtros, ordenação) e resumo dos cards |
+| Inventory 03 | [`SPEC-03-LIST-SUMMARY-INVENTORY.md`](./completed/SPEC-03-LIST-SUMMARY-INVENTORY.md) | Backend | Concluída | Lista de insumos (saldo, valor, faixas, filtros, ordenação) e resumo dos cards |
 | Inventory 04 | [`SPEC-04-ITEM-LIFECYCLE-INVENTORY.md`](./SPEC-04-ITEM-LIFECYCLE-INVENTORY.md) | Backend | Aprovada (backlog) | Edição, regra de valoração, status, troca de unidade base, exclusão, embalagens, histórico |
 | UI-05 | [`../components/SPEC-05-FORM-INPUTS-UI.md`](../components/SPEC-05-FORM-INPUTS-UI.md) | Frontend | Aprovada (backlog) | Área de texto, campo decimal, alternador, card clicável, `decimal.ts` |
 | Inventory 05 | [`SPEC-05-FRONT-OVERVIEW-INVENTORY.md`](./SPEC-05-FRONT-OVERVIEW-INVENTORY.md) | Frontend | Aprovada (backlog) | Tela `/estoque` |

@@ -5,17 +5,42 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
-from src.core.schemas import SuccessResponse
+from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import CurrentContext
 from src.modules.inventory.dependencies import InventoryWriterContext
-from src.modules.inventory.schemas.items import CreateItemRequest, ItemOut, SimilarItemOut, SimilarItemsQuery
+from src.modules.inventory.schemas.items import (
+    CreateItemRequest,
+    ItemListOut,
+    ItemOut,
+    ItemsSummaryOut,
+    ListItemsQuery,
+    SimilarItemOut,
+    SimilarItemsQuery,
+)
 from src.modules.inventory.services import items
 
 # Reads for every role (cooks without values in R$); writes for admins and stockists (decision 16)
 router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
 
 
+@router.get("/items", response_model=PaginatedResponse[ItemListOut])
+async def list_items(
+    ctx: CurrentContext,
+    query: Annotated[ListItemsQuery, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[ItemListOut]:
+    page, total = await items.list_items(session, ctx, query)
+    return PaginatedResponse.build(page, total, query)
+
+
 # Static paths come before any /items/{item_id} route
+@router.get("/items/summary", response_model=SuccessResponse[ItemsSummaryOut])
+async def get_items_summary(
+    ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ItemsSummaryOut]:
+    return SuccessResponse(data=await items.get_summary(session, ctx))
+
+
 @router.get("/items/similar", response_model=SuccessResponse[list[SimilarItemOut]])
 async def find_similar_items(
     ctx: CurrentContext,

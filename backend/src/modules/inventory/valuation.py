@@ -57,3 +57,14 @@ def stock_level(balance: Decimal, minimum: Decimal, maximum: Decimal) -> StockLe
     if balance > maximum:
         return StockLevel.EXCESS
     return StockLevel.IDEAL
+
+
+# Order of GET /items?sort=stock_level and the "below minimum" card (decision 21)
+STOCK_LEVEL_SEVERITY: dict[StockLevel, int] = {
+    StockLevel.OUT_OF_STOCK: 0,
+    StockLevel.CRITICAL: 1,
+    StockLevel.LOW: 2,
+    StockLevel.IDEAL: 3,
+    StockLevel.EXCESS: 4,
+}
+BELOW_MINIMUM_LEVELS = frozenset({StockLevel.OUT_OF_STOCK, StockLevel.CRITICAL, StockLevel.LOW})

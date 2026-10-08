@@ -20,7 +20,14 @@ from src.modules.inventory.database.model import (
     MovementType,
     StockMovement,
 )
+from src.modules.inventory.constants import CRITICAL_RATIO
 from src.modules.inventory.normalization import normalize_name
+from src.modules.inventory.schemas.items import (
+    ItemSort,
+    ItemStatusFilter,
+    ListItemsQuery,
+    StockLevelFilter,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +37,26 @@ class StockSnapshot:
     balance: Decimal
     average_cost: Decimal | None
     last_purchase_cost: Decimal | None
+
+
+@dataclass(frozen=True, slots=True)
+class ItemRow:
+    """An item of the list page with its category and ledger balance (base unit)."""
+
+    item: InventoryItem
+    category: InventoryCategory
+    balance: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class ItemState:
+    """What the summary needs of an item (min_stock and max_stock in the base unit)."""
+
+    id: uuid.UUID
+    is_active: bool
+    valuation_method: str
+    min_stock: Decimal
+    max_stock: Decimal
 
 
 def escape_like(value: str) -> str:
@@ -315,6 +342,102 @@ async def find_similar_items(
     if exclude_item_id is not None:
         stmt = stmt.where(InventoryItem.id != exclude_item_id)
     return [(item, exact) for item, exact in (await session.execute(stmt)).tuples().all()]
+
+
+# Severity of each stock level in SQL, in the same order as valuation.stock_level
+# (decision 11); test_items_list case 22 keeps both in agreement.
+_LEVEL_SEVERITY_FILTER = {
+    StockLevelFilter.OUT_OF_STOCK: 0,
+    StockLevelFilter.CRITICAL: 1,
+    StockLevelFilter.LOW: 2,
+    StockLevelFilter.IDEAL: 3,
+    StockLevelFilter.EXCESS: 4,
+}
+_BELOW_MINIMUM_MAX_SEVERITY = 2
+
+
+async def list_items(
+    session: AsyncSession, *, company_id: uuid.UUID, query: ListItemsQuery
+) -> tuple[list[ItemRow], int]:
+    """Filter, order and paginate in the database, so the level filter pages correctly."""
+    balances = (
+        select(StockMovement.item_id, func.sum(StockMovement.quantity).label("balance"))
+        .where(StockMovement.company_id == company_id)
+        .group_by(StockMovement.item_id)
+        .subquery()
+    )
+    balance = func.coalesce(balances.c.balance, 0)
+    severity = case(
+        (balance <= 0, 0),
+        (balance <= InventoryItem.min_stock * CRITICAL_RATIO, 1),
+        (balance < InventoryItem.min_stock, 2),
+        (balance > InventoryItem.max_stock, 4),
+        else_=3,
+    )
+
+    stmt = (
+        select(InventoryItem, InventoryCategory, balance)
+        .join(
+            InventoryCategory,
+            and_(
+                InventoryCategory.id == InventoryItem.category_id,
+                InventoryCategory.company_id == company_id,
+            ),
+        )
+        .outerjoin(balances, balances.c.item_id == InventoryItem.id)
+        .where(InventoryItem.company_id == company_id)
+    )
+    if query.search:
+        name_pattern = f"%{escape_like(normalize_name(query.search))}%"
+        sku_pattern = f"%{escape_like(query.search.casefold())}%"
+        stmt = stmt.where(
+            or_(
+                InventoryItem.normalized_name.ilike(name_pattern, escape="\\"),
+                InventoryItem.normalized_sku.ilike(sku_pattern, escape="\\"),
+            )
+        )
+    if query.category_id is not None:
+        stmt = stmt.where(InventoryItem.category_id == query.category_id)
+    if query.status is ItemStatusFilter.ACTIVE:
+        stmt = stmt.where(InventoryItem.is_active.is_(True))
+    elif query.status is ItemStatusFilter.INACTIVE:
+        stmt = stmt.where(InventoryItem.is_active.is_(False))
+    if query.stock_level is StockLevelFilter.BELOW_MINIMUM:
+        stmt = stmt.where(severity <= _BELOW_MINIMUM_MAX_SEVERITY)
+    elif query.stock_level is not None:
+        stmt = stmt.where(severity == _LEVEL_SEVERITY_FILTER[query.stock_level])
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    if query.sort is ItemSort.STOCK_LEVEL:
+        # Within a level, the lowest balance / minimum first; a zero minimum goes last
+        ratio = balance / func.nullif(InventoryItem.min_stock, 0)
+        order = (severity, ratio.asc().nulls_last(), InventoryItem.normalized_name, InventoryItem.id)
+    else:
+        order = (InventoryItem.normalized_name, InventoryItem.id)
+    page = stmt.order_by(*order).limit(query.page_size).offset(query.offset)
+    rows = (await session.execute(page)).tuples().all()
+    return [ItemRow(item=item, category=category, balance=Decimal(value)) for item, category, value in rows], total
+
+
+async def list_item_states(session: AsyncSession, *, company_id: uuid.UUID) -> list[ItemState]:
+    """Every item of the company, active and inactive, for the summary."""
+    stmt = select(
+        InventoryItem.id,
+        InventoryItem.is_active,
+        InventoryItem.valuation_method,
+        InventoryItem.min_stock,
+        InventoryItem.max_stock,
+    ).where(InventoryItem.company_id == company_id)
+    return [ItemState(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
+async def count_active_categories(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    stmt = (
+        select(func.count())
+        .select_from(InventoryCategory)
+        .where(InventoryCategory.company_id == company_id, InventoryCategory.is_active.is_(True))
+    )
+    return await session.scalar(stmt) or 0
 
 
 # --- audit log --------------------------------------------------------------------------------

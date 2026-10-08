@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 02 |
 | Bloqueia     | Inventory 05 |
@@ -308,13 +308,13 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] `GET /items` e `GET /items/summary` respondem aos três papéis; sem token, `401`.
-- [ ] Nenhum dado de outra empresa aparece na lista, no resumo nem na contagem.
-- [ ] Busca, filtros, ordem e paginação seguem o §4.1; `below_minimum` com `sort=stock_level` traz do mais crítico para o menos.
-- [ ] O nível calculado no SQL é igual ao da função `stock_level` em todos os casos de borda.
-- [ ] Custo e valor seguem a Inventory 02 e são `null` para o cozinheiro (lista e resumo).
-- [ ] O valor do resumo inclui inativos com saldo; as contagens, só ativos; nada muda com filtros.
-- [ ] Suíte completa verde.
+- [x] `GET /items` e `GET /items/summary` respondem aos três papéis; sem token, `401`.
+- [x] Nenhum dado de outra empresa aparece na lista, no resumo nem na contagem.
+- [x] Busca, filtros, ordem e paginação seguem o §4.1; `below_minimum` com `sort=stock_level` traz do mais crítico para o menos.
+- [x] O nível calculado no SQL é igual ao da função `stock_level` em todos os casos de borda.
+- [x] Custo e valor seguem a Inventory 02 e são `null` para o cozinheiro (lista e resumo).
+- [x] O valor do resumo inclui inativos com saldo; as contagens, só ativos; nada muda com filtros.
+- [x] Suíte completa verde.
 
 ## 10. Casos de teste
 

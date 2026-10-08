@@ -35,7 +35,10 @@ from src.modules.inventory.schemas.items import (
     BaseUnit,
     CategoryRefOut,
     CreateItemRequest,
+    ItemListOut,
     ItemOut,
+    ItemsSummaryOut,
+    ListItemsQuery,
     PackageOut,
     SimilarItemOut,
     SimilarItemsQuery,
@@ -46,6 +49,7 @@ from src.modules.inventory.services import audit
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
 from src.modules.inventory.valuation import (
+    BELOW_MINIMUM_LEVELS,
     current_cost,
     entry_total,
     moving_average_after,
@@ -365,3 +369,72 @@ async def find_similar(session: AsyncSession, ctx: SecurityContext, query: Simil
         SimilarItemOut(id=item.id, name=item.name, is_active=item.is_active, is_exact=is_exact)
         for item, is_exact in rows
     ]
+
+
+# --- list and summary (Inventory 03) ----------------------------------------------------------
+
+
+def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, show_costs: bool) -> ItemListOut:
+    item = row.item
+    unit = Unit(item.unit)
+    cost = current_cost(ValuationMethod(item.valuation_method), snapshot)
+    return ItemListOut(
+        id=item.id,
+        name=item.name,
+        sku=item.sku,
+        category=CategoryRefOut(id=row.category.id, name=row.category.name, is_active=row.category.is_active),
+        unit=unit,
+        valuation_method=ValuationMethod(item.valuation_method),
+        stock=to_display(row.balance, unit),
+        min_stock=to_display(item.min_stock, unit),
+        stock_level=stock_level(row.balance, item.min_stock, item.max_stock),
+        current_cost=display_cost(cost, unit) if show_costs else None,
+        stock_value=stock_value(row.balance, cost) if show_costs else None,
+        is_active=item.is_active,
+    )
+
+
+async def list_items(
+    session: AsyncSession, ctx: SecurityContext, query: ListItemsQuery
+) -> tuple[list[ItemListOut], int]:
+    rows, total = await repository.list_items(session, company_id=ctx.company_id, query=query)
+    # One query for the costs of the whole page, never one per row
+    snapshots = await repository.get_stock_snapshots(
+        session, company_id=ctx.company_id, item_ids=[row.item.id for row in rows]
+    )
+    show_costs = can_view_costs(ctx)
+    return [_to_list_out(row, snapshots[row.item.id], show_costs) for row in rows], total
+
+
+async def get_summary(session: AsyncSession, ctx: SecurityContext) -> ItemsSummaryOut:
+    """Numbers of the whole company; the list filters never apply. The value counts every
+    item with stock, inactive ones included (inactivating keeps the goods in stock); the
+    counts consider active items only (Inventory 03 D4)."""
+    states = await repository.list_item_states(session, company_id=ctx.company_id)
+    snapshots = await repository.get_stock_snapshots(
+        session, company_id=ctx.company_id, item_ids=[state.id for state in states]
+    )
+    active = [state for state in states if state.is_active]
+    below_minimum = sum(
+        1
+        for state in active
+        if stock_level(snapshots[state.id].balance, state.min_stock, state.max_stock) in BELOW_MINIMUM_LEVELS
+    )
+    total_value: Decimal | None = None
+    if can_view_costs(ctx):
+        total_value = sum(
+            (
+                stock_value(
+                    snapshots[state.id].balance,
+                    current_cost(ValuationMethod(state.valuation_method), snapshots[state.id]),
+                )
+                for state in states
+            ),
+            Decimal("0.00"),
+        )
+    return ItemsSummaryOut(
+        total_stock_value=total_value,
+        active_items=len(active),
+        below_minimum=below_minimum,
+        active_categories=await repository.count_active_categories(session, company_id=ctx.company_id),
+    )

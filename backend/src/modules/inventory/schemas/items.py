@@ -7,13 +7,24 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Self
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from pydantic_core import InitErrorDetails, PydanticCustomError
 
+from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
 from src.modules.inventory.constants import (
     DESCRIPTION_MAX_LENGTH,
     ITEM_NAME_MAX_LENGTH,
+    ITEM_SEARCH_MAX_LENGTH,
     PACKAGE_NAME_MAX_LENGTH,
     PACKAGES_PER_ITEM_MAX,
     SKU_MAX_LENGTH,
@@ -212,3 +223,67 @@ class SimilarItemOut(BaseModel):
     name: str
     is_active: bool
     is_exact: bool
+
+
+# --- list and summary (Inventory 03) ----------------------------------------------------------
+
+
+class ItemStatusFilter(StrEnum):
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    ALL = "all"
+
+
+class StockLevelFilter(StrEnum):
+    OUT_OF_STOCK = "out_of_stock"
+    CRITICAL = "critical"
+    LOW = "low"
+    IDEAL = "ideal"
+    EXCESS = "excess"
+    BELOW_MINIMUM = "below_minimum"  # out_of_stock + critical + low
+
+
+class ItemSort(StrEnum):
+    NAME = "name"
+    STOCK_LEVEL = "stock_level"  # most critical first
+
+
+class ListItemsQuery(PaginationParams):
+    """Filters of GET /items. FastAPI takes a single query model, so it carries the page too."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    search: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, max_length=ITEM_SEARCH_MAX_LENGTH)
+    ] = None
+    category_id: uuid.UUID | None = None
+    status: ItemStatusFilter = ItemStatusFilter.ACTIVE  # plan §3: active by default
+    stock_level: StockLevelFilter | None = None
+    sort: ItemSort = ItemSort.NAME
+
+    @field_validator("search")
+    @classmethod
+    def blank_to_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class ItemListOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    sku: str | None
+    category: CategoryRefOut
+    unit: Unit
+    valuation_method: ValuationMethod
+    stock: Decimal
+    min_stock: Decimal
+    stock_level: StockLevel
+    current_cost: Decimal | None  # null for cooks (decision 16)
+    stock_value: Decimal | None
+    is_active: bool
+
+
+class ItemsSummaryOut(BaseModel):
+    total_stock_value: Decimal | None  # null for cooks
+    active_items: int
+    below_minimum: int
+    active_categories: int

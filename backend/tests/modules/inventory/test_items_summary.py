@@ -1,0 +1,80 @@
+"""GET /api/v1/inventory/items/summary (Inventory 03 §4.2)."""
+
+import pytest
+
+pytestmark = pytest.mark.anyio
+
+URL = "/api/v1/inventory/items/summary"
+
+# Scenario value at R$ 0.01/g: 15 + 25 + 40 + 100 + 400 + 10 (inactive Gengibre)
+SCENARIO_VALUE = "590.00"
+
+
+async def test_summary_of_an_empty_company(client, as_admin):
+    """Inventory 03 · case 23."""
+    response = await client.get(URL, headers=as_admin)
+
+    assert response.status_code == 200
+    assert response.json()["data"] == {
+        "total_stock_value": "0.00",
+        "active_items": 0,
+        "below_minimum": 0,
+        "active_categories": 0,
+    }
+
+
+async def test_summary_of_the_scenario(client, as_admin, level_scenario, make_category):
+    """Inventory 03 · case 24 (category_a "Secos" plus one active and one inactive)."""
+    await make_category(name="Carnes")
+    await make_category(name="Antiga", is_active=False)
+
+    response = await client.get(URL, headers=as_admin)
+
+    assert response.json()["data"] == {
+        "total_stock_value": SCENARIO_VALUE,
+        "active_items": 6,
+        "below_minimum": 4,
+        "active_categories": 2,
+    }
+
+
+async def test_inactive_item_counts_in_value_but_not_in_counts(client, as_admin, make_item, add_balance):
+    """Inventory 03 · case 25."""
+    inactive = await make_item(name="Gengibre", is_active=False)
+    await add_balance(inactive, 1000)
+
+    data = (await client.get(URL, headers=as_admin)).json()["data"]
+
+    assert (data["total_stock_value"], data["active_items"], data["below_minimum"]) == ("10.00", 0, 0)
+
+
+async def test_cook_gets_counts_without_value(client, as_admin, as_cook, level_scenario):
+    """Inventory 03 · case 26."""
+    admin = (await client.get(URL, headers=as_admin)).json()["data"]
+    cook = (await client.get(URL, headers=as_cook)).json()["data"]
+
+    assert cook["total_stock_value"] is None
+    assert {k: v for k, v in cook.items() if k != "total_stock_value"} == {
+        k: v for k, v in admin.items() if k != "total_stock_value"
+    }
+
+
+async def test_other_company_data_does_not_count(
+    client, as_admin, level_scenario, make_item, make_category, company_b, add_balance
+):
+    """Inventory 03 · case 27."""
+    category_b = await make_category(company_b, name="Doces")
+    await add_balance(await make_item(company_b, category_b, name="Chocolate"), 1000)
+
+    data = (await client.get(URL, headers=as_admin)).json()["data"]
+
+    assert (data["total_stock_value"], data["active_items"], data["active_categories"]) == (SCENARIO_VALUE, 6, 1)
+
+
+async def test_summary_ignores_list_filters(client, as_admin, level_scenario):
+    """Inventory 03 · case 28."""
+    plain = await client.get(URL, headers=as_admin)
+    filtered = await client.get(URL, params={"status": "all"}, headers=as_admin)
+
+    assert filtered.status_code == 200
+    assert filtered.json() == plain.json()

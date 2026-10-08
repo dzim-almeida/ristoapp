@@ -1,5 +1,14 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-07 — Inventory 03 Lista de insumos e resumo
+**Módulos afetados:** inventory
+### Adicionado
+- `GET /items` (busca, filtros, nível e ordem por gravidade no SQL, paginação) e `GET /items/summary`.
+- `ListItemsQuery`, `ItemListOut`, `ItemsSummaryOut`, `STOCK_LEVEL_SEVERITY` e `BELOW_MINIMUM_LEVELS`.
+- 37 testes (28 casos): `test_items_list.py` e `test_items_summary.py`; fixtures `add_balance` e `level_scenario`.
+### Decisões
+- Valor do resumo com ativos e inativos com saldo; contagens só com ativos (D4 da spec, escolha do usuário no planejamento).
+
 ## 2026-10-07 — Inventory 02 Insumos, embalagens e livro-razão
 **Módulos afetados:** inventory, core (`DecimalText`, `main.py`), regras (`api-contract`)
 ### Adicionado

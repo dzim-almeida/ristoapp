@@ -231,3 +231,44 @@ def item_payload(category_a):
 
 def error(response) -> dict:
     return response.json()["error"]
+
+
+# Inventory 03 §10: one item per stock level (minimum 5,000 g, maximum 30,000 g), cost R$ 0.01/g
+LEVEL_SCENARIO = [
+    ("Açúcar", 0, True),
+    ("Batata", 1500, True),
+    ("Cebola", 2500, True),
+    ("Damasco", 4000, True),
+    ("Ervilha", 10000, True),
+    ("Farinha", 40000, True),
+    ("Gengibre", 1000, False),
+]
+SCENARIO_COST = Decimal("0.01")
+
+
+@pytest.fixture
+def add_balance(add_movement):
+    """Initial balance in grams at R$ 0.01/g (no line for a zero balance)."""
+
+    async def factory(item: InventoryItem, grams: int, cost: Decimal = SCENARIO_COST):
+        if grams == 0:
+            return None
+        return await add_movement(
+            item,
+            quantity=str(grams),
+            total_value=(Decimal(grams) * cost).quantize(Decimal("0.01")),
+            unit_cost=cost,
+            average_cost_after=cost,
+        )
+
+    return factory
+
+
+@pytest.fixture
+async def level_scenario(make_item, add_balance) -> dict[str, InventoryItem]:
+    items = {}
+    for name, grams, is_active in LEVEL_SCENARIO:
+        item = await make_item(name=name, is_active=is_active)
+        await add_balance(item, grams)
+        items[name] = item
+    return items
