@@ -1,31 +1,38 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-10-07 (Inventory 01)_
+_Última atualização: 2026-10-07 (Inventory 02)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
 |------|---------|------|
-| Backend | Módulo `src/modules/inventory/` (`router.py`, `schema.py`, `errors.py`, `constants.py`, `normalization.py`, `services/`, `database/`), router em `/api/v1/inventory` com `Cache-Control: no-store` | Inventory 01 |
-| Backend | Tabelas `inventory_categories` (nome único por empresa pelo `normalized_name`) e `inventory_audit_logs` (somente-inserção: trigger `inventory_block_mutation()` barra `UPDATE`, `DELETE` e `TRUNCATE`) | Inventory 01 |
-| Backend | Categorias: `GET /categories` (busca sem acento, `status`, paginação, ativas primeiro), `GET /categories/options` (ativas, sem paginação), `POST /categories`, `POST /categories/suggested` (as 6 do plano, idempotente), `PATCH /categories/{id}`, `PATCH /categories/{id}/status`, `DELETE /categories/{id}`; escrita só admin | Inventory 01 |
-| Backend | Auditoria de toda escrita efetiva de categoria (`create`, `update`, `deactivate`, `reactivate`, `delete`) com de/para, `actor_name`, `entity_name` e `item_id` | Inventory 01 |
+| Backend | Módulo `src/modules/inventory/` (`routers/`, `schemas/`, `services/`, `database/`, `errors.py`, `constants.py`, `normalization.py`, `units.py`, `valuation.py`, `dependencies.py`), rotas em `/api/v1/inventory` com `Cache-Control: no-store` | 01, 02 |
+| Backend | `inventory_categories` e `inventory_audit_logs` (somente-inserção: `inventory_block_mutation()` barra `UPDATE`, `DELETE` e `TRUNCATE`) | 01 |
+| Backend | Categorias: lista (busca sem acento, `status`, ativas primeiro), `/options`, cadastro, sugeridas (idempotente), renomear, status, excluir; escrita só admin; `item_count` e `409 CATEGORY_IN_USE` | 01, 02 |
+| Backend | `inventory_items` (nome e SKU únicos por empresa, unidade base + exibição, mínimo/máximo na base), `inventory_item_packages` (fator na base) e `stock_movements` (livro-razão: `entry_number` identity, `UPDATE`/`TRUNCATE` barrados, `DELETE` só pelo cascade do insumo) | 02 |
+| Backend | `POST /items` (admin e estoquista): insumo, embalagens, saldo inicial e auditoria numa transação; quantidades em kg/g/L/ml/un ou embalagem; custo por valor total ou preço unitário | 02 |
+| Backend | `GET /items/{item_id}` (todos): saldo, faixa, custo atual e valor do estoque na unidade de exibição; `null` em R$ para o cozinheiro; embalagens com `in_use` | 02 |
+| Backend | `GET /items/similar`: até 5 nomes parecidos por `pg_trgm` (`similarity ≥ 0,4` ou `word_similarity ≥ 0,8`), idêntico primeiro, inativos incluídos | 02 |
+| Core | `DecimalText` (`core/validators`): decimais como string em ponto fixo, número JSON recusado | 02 |
 
 ## Arquivos principais
+- `backend/src/modules/inventory/services/items.py` — `create_item`, `get_item_out`, `build_item_out`, `find_similar`, `can_view_costs`, helpers de auditoria de insumo e embalagem
 - `backend/src/modules/inventory/services/categories.py` — casos de uso das categorias
-- `backend/src/modules/inventory/services/audit.py` — `diff` e `record` (o registro entra na transação da alteração)
-- `backend/src/modules/inventory/database/model.py` — `InventoryCategory`, `InventoryAuditLog`, enums `AuditEntityType` e `AuditAction`
-- `backend/src/modules/inventory/database/repository.py` — consultas, todas filtradas por `company_id`; `escape_like`
-- `backend/src/modules/inventory/normalization.py` — `clean_name` (nome exibido) e `normalize_name` (chave de unicidade e busca)
-- `backend/alembic/versions/1a52fb0fd55f_inventory_create_categories_and_audit_logs.py` — tabelas, função e triggers
-- `backend/tests/modules/inventory/conftest.py` — empresas A e B, admin/estoquista/cozinheiro, `headers_of`, `make_category`, `audit_rows`
+- `backend/src/modules/inventory/services/audit.py` — `diff` e `record`
+- `backend/src/modules/inventory/units.py` — `base_unit_of`, `is_compatible`, `factor_to_base`, `to_base` (4 casas), `to_display` (3 casas)
+- `backend/src/modules/inventory/valuation.py` — `entry_total`, `unit_cost` (8 casas), `moving_average_after`, `current_cost`, `stock_value`, `stock_level`
+- `backend/src/modules/inventory/database/repository.py` — consultas por `company_id`; `get_stock_snapshots` em lote, `packages_in_use`, `find_similar_items`, `count_items_by_category`
+- `backend/src/modules/inventory/schemas/items.py` — `CreateItemRequest`, `ItemOut`, enums `Unit`, `BaseUnit`, `ValuationMethod`, `StockLevel`
+- `backend/alembic/versions/1a52fb0fd55f_...` (categorias e auditoria) e `405ad29d39af_...` (`pg_trgm`, insumos, embalagens, livro-razão)
+- `backend/tests/modules/inventory/conftest.py` — empresas A e B, papéis, `headers_of`, `make_category`, `make_item`, `make_package`, `add_movement`, `item_payload`, `audit_rows`
 
 ## Como usar / integrar
-- Nenhum outro módulo importa o `inventory` (não há `public.py`). Ele importa do `auth` só `CurrentContext`, `AdminContext` e `SecurityContext`.
-- Escrita auditada: chame `audit.record(...)` antes do `commit` do caso de uso, com `item_id` (insumo dono ou `None`) e `entity_name` (nome no momento da ação).
-- Duplicidade de nome: checagem prévia para a mensagem certa e captura da constraint (`uq_inventory_categories_company_normalized_name`) num savepoint para a corrida.
-- Testes que esperam erro do banco usam `async with db_session.begin_nested():`. O trigger levanta `ProgrammingError` (SQLSTATE `P0001`).
+- Nenhum outro módulo importa o `inventory`. Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole` e `require_roles`.
+- Escrita de insumo e embalagem: `InventoryWriterContext` (`dependencies.py`).
+- Saldo e custo vêm de `repository.get_stock_snapshots` (lote); a resposta se monta com `build_item_out(..., show_costs=can_view_costs(ctx))`.
+- Toda escrita auditada chama `audit.record` antes do `commit`, com `item_id` e `entity_name`. Valores do `changes` em string (decimais e UUIDs).
+- Ordem do livro-razão: `entry_number`, nunca `created_at` (empata na mesma transação).
+- Testes que esperam erro do banco usam `begin_nested()`. Os triggers levantam `ProgrammingError`.
 
 ## Pendências conhecidas
-- `CATEGORY_IN_USE` e `item_count` na categoria: Inventory 02.
-- Leitura do histórico: Inventory 04.
-- Decimais como string na regra `api-contract`: Inventory 02.
+- Lista e resumo de insumos: Inventory 03. Edição, regra, status, troca de unidade, exclusão, embalagens e histórico: Inventory 04.
+- Sem índice GIN para a similaridade (volume por empresa pequeno, §6.7.4).

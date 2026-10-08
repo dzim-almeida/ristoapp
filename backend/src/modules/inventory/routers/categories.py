@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import AdminContext, CurrentContext
-from src.modules.inventory.schema import (
+from src.modules.inventory.schemas.categories import (
     CategoryOptionOut,
     CategoryOut,
     CreateCategoryRequest,

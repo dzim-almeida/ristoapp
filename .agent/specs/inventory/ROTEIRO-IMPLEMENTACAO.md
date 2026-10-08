@@ -48,7 +48,7 @@ A UI-05 não depende do backend e pode subir antes, se o usuário pedir.
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |---|------|----------------------|--------|------------|--------|
 | 1 | [Inventory 01](./completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) — estrutura e categorias | `inventory` | Backend | Auth 08 | `tdd`, `migration` |
-| 2 | [Inventory 02](./SPEC-02-ITEMS-LEDGER-INVENTORY.md) — insumos e livro-razão | `inventory` | Backend | Inventory 01 | `tdd`, `migration` |
+| 2 | [Inventory 02](./completed/SPEC-02-ITEMS-LEDGER-INVENTORY.md) — insumos e livro-razão | `inventory` | Backend | Inventory 01 | `tdd`, `migration` |
 | 3 | [Inventory 03](./SPEC-03-LIST-SUMMARY-INVENTORY.md) — lista e resumo | `inventory` | Backend | Inventory 02 | `tdd` |
 | 4 | [Inventory 04](./SPEC-04-ITEM-LIFECYCLE-INVENTORY.md) — ciclo de vida | `inventory` | Backend | Inventory 02 | `tdd` |
 | 5 | [UI-05](../components/SPEC-05-FORM-INPUTS-UI.md) — campos de formulário | `components` | Frontend | UI-01 a UI-04 | `tdd`, `design` |

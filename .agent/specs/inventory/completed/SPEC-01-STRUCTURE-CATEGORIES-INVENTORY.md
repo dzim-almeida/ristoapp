@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-07) — implementação:** (1) `tests/modules/inventory/test_models.py` passa a ser `test_category_models.py`: o pytest (modo de import padrão, pastas sem `__init__.py`) recusa dois arquivos de teste com o mesmo nome, e já existe `tests/modules/auth/test_models.py` (aprovado pelo usuário). (2) `repository.list_categories` recebe `is_active: bool | None` em vez do `status`: o service traduz o enum, e o repository não depende do schema.
 
+> **Revisão 4 (2026-10-07) — `item_count` e `CATEGORY_IN_USE` entregues pela Inventory 02:** o `CategoryOut` tem `item_count` (insumos ativos e inativos) em todas as rotas, e `DELETE /categories/{category_id}` com insumos responde `409 CATEGORY_IN_USE` (§4.7 deixa de ser futuro). O caso 18 confere a lista exata de campos com `item_count`.
+
 ---
 
 ## 1. Objetivo

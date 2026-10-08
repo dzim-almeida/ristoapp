@@ -58,11 +58,10 @@ class UpdateCategoryStatusRequest(BaseModel):
 
 
 class CategoryOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: uuid.UUID
     name: str
     is_active: bool
+    item_count: int  # active and inactive items (Inventory 02)
     created_at: datetime
     updated_at: datetime
 

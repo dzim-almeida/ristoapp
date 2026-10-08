@@ -1,5 +1,20 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-07 — Inventory 02 Insumos, embalagens e livro-razão
+**Módulos afetados:** inventory, core (`DecimalText`, `main.py`), regras (`api-contract`)
+### Adicionado
+- Migração `405ad29d39af`: extensão `pg_trgm`, `inventory_items`, `inventory_item_packages`, `stock_movements`, função `stock_movements_guard_delete()` e três triggers do livro-razão.
+- `POST /items`, `GET /items/{item_id}` e `GET /items/similar`; `InventoryWriterContext`; `units.py` e `valuation.py`.
+- `DecimalText` e `parse_decimal_text` em `core/validators`.
+- 101 testes novos (65 casos): `test_decimal.py`, `test_units.py`, `test_valuation.py`, `test_item_models.py`, `test_items_create.py`, `test_items_read.py` e casos 63–65 em `test_categories.py`.
+### Alterado
+- `schema.py` → `schemas/categories.py` e `router.py` → `routers/categories.py` (`git mv`); `main.py` registra os dois routers.
+- Categorias: `item_count` em toda resposta e `409 CATEGORY_IN_USE` na exclusão com insumos (também na corrida, pela FK).
+- `api-contract.md`: decimais como string na §3, lista com limite fixo na §4.7, §9 sem pendências.
+### Decisões
+- Caso 55 com "Muzzarela" em vez de "Mussarela Búfala": os limites calibrados ficam (Revisão 2, aprovada pelo usuário).
+- Embalagens por nome na resposta (Caixa antes de Lata no caso 28); erros entre campos com o `field` certo; 422 de negócio via `AppError` (Revisão 2).
+
 ## 2026-10-07 — Inventory 01 Estrutura do módulo, categorias e log de auditoria
 **Módulos afetados:** inventory, core (`main.py`: router e `no-store`), regras (`api-contract`)
 ### Adicionado

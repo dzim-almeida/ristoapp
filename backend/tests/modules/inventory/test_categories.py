@@ -80,13 +80,12 @@ async def test_list_returns_only_the_company_categories(client, as_admin, compan
 
 
 async def test_list_item_exposes_only_the_public_fields(client, as_admin, make_category):
-    """Inventory 01 · case 18 (item_count arrives with Inventory 02)."""
+    """Inventory 01 · case 18 (revised by Inventory 02: item_count)."""
     await make_category(name="Carnes")
 
     item = (await client.get(BASE, headers=as_admin)).json()["data"][0]
 
-    assert set(item) >= {"id", "name", "is_active", "created_at", "updated_at"}
-    assert not set(item) & {"company_id", "normalized_name", "created_by"}
+    assert set(item) == {"id", "name", "is_active", "item_count", "created_at", "updated_at"}
 
 
 async def test_list_orders_active_first_then_by_name(client, as_admin, make_category):
@@ -496,3 +495,60 @@ async def test_inventory_responses_are_never_cached(client, as_admin, as_cook):
 
     for response in (ok, forbidden, not_found):
         assert response.headers["cache-control"] == "no-store"
+
+
+# --- item_count and CATEGORY_IN_USE (Inventory 02 §4.6) -------------------------------------
+
+
+async def test_item_count_in_every_category_response(client, as_admin, make_category, make_item):
+    """Inventory 02 · case 63."""
+    meats = await make_category(name="Carnes")
+    await make_category(name="Bebidas")
+    await make_item(category=meats, name="Picanha")
+    await make_item(category=meats, name="Alcatra", is_active=False)
+
+    listed = (await client.get(BASE, params={"search": "a"}, headers=as_admin)).json()["data"]
+    created = await client.post(BASE, json={"name": "Congelados"}, headers=as_admin)
+    suggested = await client.post(f"{BASE}/suggested", headers=as_admin)
+
+    counts = {item["name"]: item["item_count"] for item in listed}
+    assert (counts["Carnes"], counts["Bebidas"]) == (2, 0)
+    assert created.json()["data"]["item_count"] == 0
+    assert {item["item_count"] for item in suggested.json()["data"]["created"]} == {0}
+
+
+async def test_delete_category_with_items_returns_409(
+    client, as_admin, db_session, company_a, make_category, make_item, audit_rows
+):
+    """Inventory 02 · case 64."""
+    category = await make_category(name="Carnes")
+    await make_item(category=category, name="Picanha")
+
+    response = await client.delete(f"{BASE}/{category.id}", headers=as_admin)
+
+    assert response.status_code == 409
+    assert error(response)["code"] == "CATEGORY_IN_USE"
+    assert error(response)["message"] == (
+        "Esta categoria tem insumos vinculados e não pode ser excluída. Inative-a."
+    )
+    assert await _count_categories(db_session, company_a) == 2  # category_a of the fixture + this one
+    assert await audit_rows(company_a) == []
+
+
+async def test_delete_category_in_use_race_falls_on_the_foreign_key(
+    client, as_admin, make_category, make_item, audit_rows, company_a, monkeypatch
+):
+    """Inventory 02 · case 65."""
+    category = await make_category(name="Carnes")
+    await make_item(category=category, name="Picanha")
+
+    async def no_items(*_args, **_kwargs):
+        return {}
+
+    monkeypatch.setattr(repository, "count_items_by_category", no_items)
+
+    response = await client.delete(f"{BASE}/{category.id}", headers=as_admin)
+
+    assert response.status_code == 409
+    assert error(response)["code"] == "CATEGORY_IN_USE"
+    assert await audit_rows(company_a) == []

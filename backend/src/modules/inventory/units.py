@@ -1,0 +1,41 @@
+"""Units of measure and conversion to the base unit (decision 9, plan §4).
+
+There is no conversion between quantities (kg to ml, kg to un): it only exists through
+a package with an explicit factor.
+"""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+from src.modules.inventory.constants import BASE_PLACES, QUANTITY_PLACES
+from src.modules.inventory.schemas.items import BaseUnit, Unit
+
+# unit -> (base unit, factor to the base)
+UNIT_TO_BASE: dict[Unit, tuple[BaseUnit, Decimal]] = {
+    Unit.KG: (BaseUnit.G, Decimal(1000)),
+    Unit.G: (BaseUnit.G, Decimal(1)),
+    Unit.L: (BaseUnit.ML, Decimal(1000)),
+    Unit.ML: (BaseUnit.ML, Decimal(1)),
+    Unit.UN: (BaseUnit.UN, Decimal(1)),
+}
+
+
+def base_unit_of(unit: Unit) -> BaseUnit:
+    return UNIT_TO_BASE[unit][0]
+
+
+def is_compatible(unit: Unit, base: BaseUnit) -> bool:
+    return base_unit_of(unit) is base
+
+
+def factor_to_base(unit: Unit) -> Decimal:
+    return UNIT_TO_BASE[unit][1]
+
+
+def to_base(quantity: Decimal, factor: Decimal) -> Decimal:
+    """quantity × factor, rounded half up to 4 places (decision 10)."""
+    return (quantity * factor).quantize(BASE_PLACES, rounding=ROUND_HALF_UP)
+
+
+def to_display(base_quantity: Decimal, unit: Unit) -> Decimal:
+    """base ÷ unit factor, rounded half up to 3 places."""
+    return (base_quantity / factor_to_base(unit)).quantize(QUANTITY_PLACES, rounding=ROUND_HALF_UP)

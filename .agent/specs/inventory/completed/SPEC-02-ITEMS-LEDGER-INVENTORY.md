@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 01 |
 | Bloqueia     | Inventory 03, Inventory 04, Inventory 06, Inventory 07 |
 | Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 1, 3, 4, 5, 9, 10, 11, 12, 14, 15, 16, 18, 20, 23; plano do time ([`README.md`](../../docs/inventory/README.md)) §3 a §6 e §9 |
 
 > **Revisão 1 (2026-10-07) — auditoria e `is_newly_created` (Inventory 04 §8, aprovada pelo usuário):** (1) o `create_item` (§6.7.1, passo 8) passa `item_id` e `entity_name` ao `audit.record` (revisão 2 da Inventory 01): no registro do insumo, `item_id` = id do insumo e `entity_name` = nome do insumo; em cada embalagem, `item_id` = id do insumo e `entity_name` = nome da embalagem. O caso 30 confere os dois campos. (2) Os casos 28 e 49 passam a esperar o campo `is_newly_created` no `ItemOut`, acrescentado pela Inventory 04 (implementada depois desta; até lá, os casos seguem sem o campo).
+
+> **Revisão 2 (2026-10-07) — implementação:** (1) **Caso 55:** o insumo inativo passa a ser "Muzzarela". Pelos limites calibrados do §6.7.4, "Muçarela" × "Mussarela Búfala" dá `similarity` 0,32 e `word_similarity` 0,46 e não avisa; os limites ficam como estão (aprovado pelo usuário). (2) **Caso 28:** as embalagens vêm em ordem de nome normalizado (§4.3 e caso 54), então "Caixa" antes de "Lata"; o JSON de exemplo do §4.3 só ilustra os campos. (3) As regras entre campos do `CreateItemRequest` saem com o `field` do campo (`max_stock`, `packages`, `initial_stock.package_index`, `initial_cost`) por um `ValidationError` lançado no `model_validator`. (4) Os `422` de negócio (`CATEGORY_INACTIVE`, `UNIT_NOT_ALLOWED`, `INITIAL_COST_REQUIRED`) usam `AppError` com status 422, como o `password_reused` do `auth`, sem classe nova no `core`. (5) `InventoryItem` ganha os relacionamentos `category` e `packages` (`lazy="raise"`), usados pelo `selectinload` do `get_item`; nada muda no banco.
 
 ---
 
@@ -841,17 +843,17 @@ Os dois routers são registrados (`inventory_categories_router`, `inventory_item
 
 ## 9. Critérios de aceite
 
-- [ ] A migração cria a extensão, as três tabelas, a função e os três triggers do livro-razão; `upgrade` → `downgrade -1` → `upgrade` e `alembic check` passam no banco local.
-- [ ] `UPDATE`, `TRUNCATE` e `DELETE` direto em `stock_movements` falham; apagar o insumo apaga os lançamentos e as embalagens em cascata.
-- [ ] `POST /items` grava insumo, embalagens, saldo inicial e auditoria numa transação, com as conversões e arredondamentos do §6; qualquer erro não deixa nada gravado.
-- [ ] Estoquista cadastra; cozinheiro recebe `403`; cozinheiro lê o detalhe com `current_cost` e `stock_value` nulos.
-- [ ] Nenhuma rota lê, cita ou grava dado de outra empresa (insumo `404`; categoria de outra empresa no cadastro `404`).
-- [ ] Nome e SKU duplicados geram `409`, inclusive na corrida.
-- [ ] `GET /items/similar` segue o §6.7.4 nos pares calibrados.
-- [ ] Decimais entram e saem como string em casas fixas; número JSON é `422`.
-- [ ] Categoria com insumos não é excluída (`CATEGORY_IN_USE`) e o `item_count` aparece nas respostas de categoria.
-- [ ] A regra `api-contract.md` foi atualizada (§6.12).
-- [ ] Suíte completa verde, com a rodada final **sem** `TEST_DB` (migrações e `pg_trgm` no Neon).
+- [x] A migração cria a extensão, as três tabelas, a função e os três triggers do livro-razão; `upgrade` → `downgrade -1` → `upgrade` e `alembic check` passam no banco local.
+- [x] `UPDATE`, `TRUNCATE` e `DELETE` direto em `stock_movements` falham; apagar o insumo apaga os lançamentos e as embalagens em cascata.
+- [x] `POST /items` grava insumo, embalagens, saldo inicial e auditoria numa transação, com as conversões e arredondamentos do §6; qualquer erro não deixa nada gravado.
+- [x] Estoquista cadastra; cozinheiro recebe `403`; cozinheiro lê o detalhe com `current_cost` e `stock_value` nulos.
+- [x] Nenhuma rota lê, cita ou grava dado de outra empresa (insumo `404`; categoria de outra empresa no cadastro `404`).
+- [x] Nome e SKU duplicados geram `409`, inclusive na corrida.
+- [x] `GET /items/similar` segue o §6.7.4 nos pares calibrados.
+- [x] Decimais entram e saem como string em casas fixas; número JSON é `422`.
+- [x] Categoria com insumos não é excluída (`CATEGORY_IN_USE`) e o `item_count` aparece nas respostas de categoria.
+- [x] A regra `api-contract.md` foi atualizada (§6.12).
+- [x] Suíte completa verde, com a rodada final **sem** `TEST_DB` (migrações e `pg_trgm` no Neon).
 
 ## 10. Casos de teste
 

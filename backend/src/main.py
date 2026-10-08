@@ -9,7 +9,8 @@ from src.core.health import router as health_router
 from src.core.logging import setup_logging
 from src.core.schemas import ErrorResponse
 from src.modules.auth.router import router as auth_router
-from src.modules.inventory.router import router as inventory_router
+from src.modules.inventory.routers.categories import router as inventory_categories_router
+from src.modules.inventory.routers.items import router as inventory_items_router
 from src.modules.team.router import router as team_router
 
 setup_logging()
@@ -60,7 +61,8 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(team_router)
-    app.include_router(inventory_router)
+    app.include_router(inventory_categories_router)
+    app.include_router(inventory_items_router)
 
     return app
 

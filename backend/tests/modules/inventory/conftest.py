@@ -3,12 +3,20 @@
 Companies and members come from the team test helpers (imported, not changed).
 """
 
+from decimal import Decimal
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.database.model import Company
-from src.modules.inventory.database.model import InventoryAuditLog, InventoryCategory
+from src.modules.inventory.database.model import (
+    InventoryAuditLog,
+    InventoryCategory,
+    InventoryItem,
+    InventoryItemPackage,
+    StockMovement,
+)
 from src.modules.inventory.normalization import normalize_name
 from tests.modules.team.conftest import bearer, create_company, create_member
 
@@ -109,6 +117,116 @@ def audit_rows(db_session):
         return list(result)
 
     return read
+
+
+@pytest.fixture
+async def category_a(make_category) -> InventoryCategory:
+    """Active category of company A used by the item tests."""
+    return await make_category(name="Secos")
+
+
+def _creator_of(company: Company, company_a: Company, admin_a, admin_b):
+    return admin_a[0].id if company.id == company_a.id else admin_b[0].id
+
+
+@pytest.fixture
+def make_item(db_session, company_a, admin_a, admin_b, category_a):
+    """Insert an item straight into the database (company A, base g shown in kg by default).
+    min_stock and max_stock are in the base unit."""
+
+    async def factory(company: Company | None = None, category: InventoryCategory | None = None, **overrides):
+        company = company or company_a
+        name = overrides.pop("name", "Milho em conserva")
+        sku = overrides.pop("sku", None)
+        values = {
+            "company_id": company.id,
+            "created_by": _creator_of(company, company_a, admin_a, admin_b),
+            "category_id": (category or category_a).id,
+            "name": name,
+            "normalized_name": normalize_name(name),
+            "sku": sku,
+            "normalized_sku": sku.casefold() if sku else None,
+            "base_unit": "g",
+            "unit": "kg",
+            "valuation_method": "moving_average",
+            "min_stock": Decimal(5000),
+            "max_stock": Decimal(30000),
+        }
+        item = InventoryItem(**(values | overrides))
+        db_session.add(item)
+        await db_session.flush()
+        return item
+
+    return factory
+
+
+@pytest.fixture
+def make_package(db_session, company_a, admin_a, admin_b):
+    async def factory(item: InventoryItem, *, name: str = "Lata", factor: str = "1200", is_active: bool = True):
+        package = InventoryItemPackage(
+            company_id=item.company_id,
+            created_by=item.created_by,
+            item_id=item.id,
+            name=name,
+            normalized_name=normalize_name(name),
+            factor=Decimal(factor),
+            is_active=is_active,
+        )
+        db_session.add(package)
+        await db_session.flush()
+        return package
+
+    return factory
+
+
+@pytest.fixture
+def add_movement(db_session):
+    """Insert a ledger line straight into the database (quantities in the base unit)."""
+
+    async def factory(item: InventoryItem, **fields) -> StockMovement:
+        quantity = Decimal(str(fields.pop("quantity", "1000")))
+        values = {
+            "company_id": item.company_id,
+            "created_by": item.created_by,
+            "item_id": item.id,
+            "movement_type": "initial_balance",
+            "input_quantity": quantity,
+            "input_unit": "g",
+            "applied_factor": Decimal(1),
+            "quantity": quantity,
+        }
+        movement = StockMovement(**(values | fields))
+        db_session.add(movement)
+        await db_session.flush()
+        return movement
+
+    return factory
+
+
+@pytest.fixture
+def item_payload(category_a):
+    """The body of Inventory 02 §4.2 with an active category of company A."""
+
+    def build(**overrides) -> dict:
+        body = {
+            "name": "Milho em conserva",
+            "sku": "PRD-00124",
+            "category_id": str(category_a.id),
+            "description": "Peso drenado. Marca preferida: Exemplo.",
+            "unit": "kg",
+            "valuation_method": "moving_average",
+            "min_stock": "5",
+            "max_stock": "30",
+            "packages": [
+                {"name": "Lata", "factor": {"quantity": "1.2", "unit": "kg"}},
+                {"name": "Caixa", "factor": {"quantity": "14.4", "unit": "kg"}},
+            ],
+            "initial_stock": {"quantity": "10", "package_index": 0},
+            "initial_cost": {"total_value": "129.00"},
+        }
+        return body | overrides
+
+    return build
 
 
 def error(response) -> dict:
