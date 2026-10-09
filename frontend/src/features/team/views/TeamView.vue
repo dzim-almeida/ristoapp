@@ -107,7 +107,6 @@ const editOpen = computed({
         :role="filters.role"
         :status="filters.status"
         :total="page?.meta.total_items ?? null"
-        :active="hasActiveFilters"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:role="setRole"

@@ -1,0 +1,159 @@
+<script setup lang="ts">
+import { Tag } from '@lucide/vue'
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+
+import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
+import { formatMoney } from '@/shared/utils/decimal'
+
+import { VALUATION_COST_LABELS } from '../constants'
+import { ITEM_DETAIL_ROUTE_NAME } from '../route'
+import type { ItemAction, ItemListEntry } from '../types'
+import { formatQuantity, formatUnitCost } from '../utils'
+import ItemActionsMenu from './ItemActionsMenu.vue'
+import StockLevelBadge from './StockLevelBadge.vue'
+
+const {
+  items,
+  showValues,
+  canEdit,
+  loading = false,
+  busy = false,
+  actionsDisabled = false,
+  error = null,
+  hasFilters = false,
+} = defineProps<{
+  items: ItemListEntry[]
+  /** Value column: hidden from cooks (decision 16). */
+  showValues: boolean
+  /** Status actions in the row menu; "Ver detalhes" is there for every role (Inventory 08 §9.8). */
+  canEdit: boolean
+  /** First load: skeleton rows. */
+  loading?: boolean
+  /** A new page or filter is loading: the current rows stay, busy. */
+  busy?: boolean
+  /** Another action is running. */
+  actionsDisabled?: boolean
+  /** Message of the failed load. */
+  error?: string | null
+  hasFilters?: boolean
+}>()
+
+const emit = defineEmits<{
+  request: [action: ItemAction, item: ItemListEntry]
+  clearFilters: []
+  retry: []
+}>()
+
+const columns = computed<TableColumn[]>(() => [
+  { key: 'sku', label: 'Código' },
+  { key: 'name', label: 'Insumo' },
+  { key: 'category', label: 'Categoria' },
+  { key: 'stock', label: 'Saldo', align: 'end' },
+  { key: 'minStock', label: 'Mínimo', align: 'end' },
+  ...(showValues ? [{ key: 'value', label: 'Valor em estoque', align: 'end' } satisfies TableColumn] : []),
+  { key: 'level', label: 'Nível' },
+  { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
+])
+
+// Out of stock and critical show the balance in red, as the Figma critical row
+// An inactive item keeps no color, as an inactive member (revision 3): no red balance
+const isAlarming = (item: ItemListEntry) =>
+  item.is_active && (item.stock_level === 'out_of_stock' || item.stock_level === 'critical')
+const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'text-text-body')
+</script>
+
+<template>
+  <div class="[&>div]:rounded-none [&>div]:border-0">
+    <!-- The table sits inside the card of the screen: its own border and radius go away -->
+    <BaseTable
+      :columns="columns"
+      :rows="items"
+      :row-key="(item: ItemListEntry) => item.id"
+      caption="Insumos"
+      :loading="loading || busy"
+      :row-muted="(item: ItemListEntry) => !item.is_active"
+    >
+      <template #cell-sku="{ row }">
+        <span class="font-mono text-2xs whitespace-nowrap text-text-muted">{{ row.sku ?? '—' }}</span>
+      </template>
+      <template #cell-name="{ row }">
+        <!-- Long names are cut (full text in the title): they would widen the whole table -->
+        <p class="flex max-w-36 min-w-0 items-center gap-2">
+          <RouterLink
+            :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: row.id } }"
+            class="truncate font-semibold hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            :class="row.is_active ? 'text-text' : 'text-text-body'"
+            :title="row.name"
+          >
+            {{ row.name }}
+          </RouterLink>
+          <BaseBadge v-if="!row.is_active" size="sm">Inativo</BaseBadge>
+        </p>
+      </template>
+      <template #cell-category="{ row }">
+        <span
+          class="flex max-w-32 items-center gap-1.5 text-sm"
+          :class="row.category.is_active ? 'text-text-body' : 'text-text-muted'"
+          :title="row.category.is_active ? undefined : 'Categoria inativa'"
+        >
+          <Tag class="size-3.5 shrink-0" aria-hidden="true" />
+          <span class="truncate" :title="row.category.is_active ? row.category.name : undefined">{{ row.category.name }}</span>
+        </span>
+      </template>
+      <template #cell-stock="{ row }">
+        <span data-part="stock" class="font-semibold whitespace-nowrap tabular-nums" :class="isAlarming(row) ? 'text-danger' : strongText(row)">
+          {{ formatQuantity(row.stock, row.unit) }}
+        </span>
+      </template>
+      <template #cell-minStock="{ row }">
+        <span class="whitespace-nowrap text-text-muted tabular-nums">{{ formatQuantity(row.min_stock, row.unit) }}</span>
+      </template>
+      <template #cell-value="{ row }">
+        <!-- The cost goes under the value, not under the name (decision 21); it may wrap after
+             the label, so the table fits 960 px with the sidebar open (1280 px screen) -->
+        <span class="flex flex-col items-end gap-0.5">
+          <span class="font-semibold whitespace-nowrap tabular-nums" :class="strongText(row)">{{ formatMoney(row.stock_value) }}</span>
+          <span v-if="row.current_cost !== null" data-part="cost" class="text-right text-2xs text-text-muted uppercase">
+            <span class="whitespace-nowrap">{{ VALUATION_COST_LABELS[row.valuation_method] }}:</span> <span class="whitespace-nowrap">{{ formatUnitCost(row.current_cost, row.unit) }}</span>
+          </span>
+        </span>
+      </template>
+      <template #cell-level="{ row }">
+        <StockLevelBadge :level="row.stock_level" :muted="!row.is_active" />
+      </template>
+      <template #cell-actions="{ row }">
+        <div class="flex justify-end">
+          <ItemActionsMenu
+            :item="row"
+            :can-edit="canEdit"
+            :disabled="actionsDisabled"
+            @request="(action, item) => emit('request', action, item)"
+          />
+        </div>
+      </template>
+      <template #empty>
+        <BaseEmptyState v-if="error" title="Não foi possível carregar os insumos" :description="error" as="h3">
+          <template #actions>
+            <BaseButton variant="secondary" @click="emit('retry')">Tentar novamente</BaseButton>
+          </template>
+        </BaseEmptyState>
+        <BaseEmptyState v-else-if="hasFilters" title="Nenhum insumo encontrado" description="Ajuste a busca ou os filtros." as="h3">
+          <template #actions>
+            <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
+          </template>
+        </BaseEmptyState>
+        <BaseEmptyState
+          v-else
+          title="Nenhum insumo cadastrado"
+          description="Os insumos cadastrados aparecem aqui com saldo, valor e nível de estoque."
+          as="h3"
+        >
+          <template #actions>
+            <slot name="empty-actions" />
+          </template>
+        </BaseEmptyState>
+      </template>
+    </BaseTable>
+  </div>
+</template>

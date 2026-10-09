@@ -1,6 +1,6 @@
 # Componentes — Resumo da implementação
 
-_Última atualização: 2026-10-01 (UI-04, Revisão 2)_
+_Última atualização: 2026-10-08 (UI-05)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -16,11 +16,13 @@ _Última atualização: 2026-10-01 (UI-04, Revisão 2)_
 | Ícones do navegador | `favicon.svg`, `favicon.ico` (16/32/48) e `apple-touch-icon.png` (180), ligados no `index.html` | UI-03 |
 | Lint | `eslint.config.js` mínimo e `npm run lint`: só `shared/components/` importa `reka-ui` | UI-02 |
 | Diálogos | `BaseDialog` (foco no corpo, `dismissible`, rodapé cinza, evento `close`) e `BaseConfirmDialog` (`alertdialog`, foco em "Cancelar", `loading`, não fecha no `confirm`) | UI-04 |
-| Dados | `BaseSelect` (opção `null`, opção desabilitada focável, `BaseField`), `BaseTable` (genérica, slots `cell-{key}`, carregando, vazio, linha atenuada, primeira coluna fixa), `BasePagination` (some com uma página, reticências, "Página X de Y") | UI-04 |
+| Dados | `BaseSelect` (opção `null`, opção desabilitada focável, `BaseField`, ação no fim da lista), `BaseTable` (genérica, slots `cell-{key}`, carregando, vazio, linha atenuada, primeira coluna fixa), `BasePagination` (some com uma página, reticências, "Página X de Y") | UI-04 |
 | Formulário e indicadores | `BaseOptionCardGroup` + `BaseOptionCard` (rádio em cartões, tom por opção), `BaseStatCard`, `BaseCopyButton` (confirmação e falha honesta), `BaseSkeleton` | UI-04 |
+| Campos numéricos e texto | `BaseTextarea` (contador), `BaseDecimalInput` (pt-BR sobre `vue-currency-input`, `v-model` em string ponto fixo, sufixo decorativo, `alignEnd`), `BaseSegmentedControl` (Reka `RadioGroup`, `block`), `BaseStatCard` com `interactive`/`pressed` (botão de alternar), `BaseInput` com `align` | UI-05 |
+| Decimais | `shared/utils/decimal.ts`: `formatDecimal`, `formatMoney`, `multiplyDecimal` (BigInt), `compareDecimal`, sem `Number` | UI-05 |
 | Tons | `violet`, `amber`, `info` (`BaseBadge`, com `dot`) e `violet`, `amber` (`BaseIconTile`); tokens `secret` e `secret-text`; animações de diálogo | UI-04 |
 | Storybook | Stories de todos os componentes; layout em "Layout/MainLayout" (desktop, recolhida, tablet, celular, gaveta e menu abertos) | UI-01 a UI-03 |
-| Testes | 474 no frontend; `index.test.ts` confere o elemento raiz dos 36 componentes exportados (com as exceções justificadas) | UI-01 a UI-04 |
+| Testes | 474 no frontend; `index.test.ts` confere o elemento raiz dos 39 componentes exportados (com as exceções justificadas) | UI-01 a UI-04 |
 
 ## Arquivos principais
 - `frontend/src/shared/assets/style.css`: tokens (e a regra que devolve o cursor `pointer` aos botões)
@@ -40,6 +42,7 @@ _Última atualização: 2026-10-01 (UI-04, Revisão 2)_
 - Botão só de ícone: `BaseIconButton` com `label` (nome e dica); desabilitado continua focável.
 - `BasePagination` e `BaseDialog` usam `BaseIconButton`: precisam de um `BaseTooltipProvider` acima (o `MainLayout` já tem).
 - Tabela: `<BaseTable :columns :rows :row-key>` com `#cell-<key>="{ row }"`; a ordem e os filtros são da tela.
+- Decimais da API (string): `BaseDecimalInput` no formulário e `formatDecimal`/`formatMoney` na exibição. Nenhuma conta com `Number`; a única conta (prévia de conversão) é `multiplyDecimal`.
 
 ## Pendências conhecidas
 - As stories e os testes do `MainLayout` usam rotas fictícias; as rotas reais estão em "Layout/AppShell" e em `src/router.test.ts` (NAV-01).

@@ -1,5 +1,13 @@
 # Navegação — Histórico de alterações
 
+## 2026-10-08 — Stories da AppShell após o Inventory
+**Módulos afetados:** nav (stories), inventory (causa)
+### Corrigido
+- `src/AppShell.stories.ts`: as stories "em desenvolvimento" abriam `/app/estoque`, que desde o Inventory 05 renderiza o `InventoryView` real. Sem Pinia no Storybook, o setup falhava em `useAuthStore()` e o render quebrava com "Cannot read properties of undefined (reading 'notice')". Agora abrem `/app/movimentacoes`, e as stories viraram `ModuleUnderConstruction` e `ModuleUnderConstructionPhone`.
+- `src/AppShell.stories.ts`: pelo menu, Estoque (e subpáginas) e Configurações → Equipe quebravam do mesmo jeito. A story agora monta o contexto do `main.ts` sem dados: Pinia com sessão de admin, `CURRENT_USER` lido dessa sessão e um `QueryClient` sem retry. O Storybook não chama `configureSession`, então nenhuma requisição sai do navegador, e essas telas mostram o próprio erro de carga.
+### Decisões
+- A AppShell mostra o shell e deixa navegar por todo o menu (usuário). Ela não tem dados de exemplo: a tela de um módulo pronto com dados fica nas stories da própria feature. Sem spec (correção pequena, aprovada na conversa).
+
 ## 2026-10-01 — NAV-01 Revisões 4 e 5
 **Módulos afetados:** nav (rotas e testes), settings, team
 ### Alterado

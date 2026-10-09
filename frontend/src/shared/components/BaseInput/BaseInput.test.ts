@@ -23,6 +23,34 @@ describe('BaseInput', () => {
     expect((wrapper.get('input').element as HTMLInputElement).value).toBe('externo')
   })
 
+  it('clears a search with its own button and hides the native one', async () => {
+    // UI-01 revision 8: the blue X of the browser left; ours follows the design
+    const value = ref('')
+    const wrapper = mount(
+      {
+        components: { BaseInput },
+        setup: () => ({ value }),
+        template: '<BaseInput v-model="value" type="search" clearable clear-label="Limpar busca" />',
+      },
+      { attachTo: document.body },
+    )
+    const input = wrapper.get('input')
+    expect(input.classes()).toContain('[&::-webkit-search-cancel-button]:appearance-none')
+    // Nothing to clear yet
+    expect(wrapper.find('button[aria-label="Limpar busca"]').exists()).toBe(false)
+
+    value.value = 'azeitona'
+    await nextTick()
+    const clear = wrapper.get('button[aria-label="Limpar busca"]')
+    expect(clear.attributes('type')).toBe('button')
+    await clear.trigger('click')
+
+    expect(value.value).toBe('')
+    expect(wrapper.findComponent(BaseInput).emitted('clear')).toHaveLength(1)
+    expect(document.activeElement).toBe(input.element)
+    wrapper.unmount()
+  })
+
   it('forwards native attributes to the input, not to the wrapper', () => {
     // case 11
     const wrapper = mount(BaseInput, {
@@ -97,5 +125,10 @@ describe('BaseInput', () => {
     expect(icon.get('input').classes()).toContain('pr-12')
     expect(badge.get('input').classes()).toContain('pr-28')
     expect(empty.get('input').classes()).toContain('pr-3.5')
+  })
+
+  it('aligns the text to the end with align="end" (UI-05)', () => {
+    expect(mount(BaseInput, { props: { align: 'end' } }).get('input').classes()).toContain('text-right')
+    expect(mount(BaseInput).get('input').classes()).not.toContain('text-right')
   })
 })
