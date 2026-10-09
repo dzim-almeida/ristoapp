@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-10-08 (Inventory 08 e verificação final do roteiro)_
+_Última atualização: 2026-10-09 (correções de tela: Inventory 05 a 08 revisadas)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -19,10 +19,10 @@ _Última atualização: 2026-10-08 (Inventory 08 e verificação final do roteir
 | Backend | `GET /items/{id}/history` (todos): auditoria do insumo e das embalagens, inclusive excluídas, mais recentes primeiro; `is_newly_created` no `ItemOut` | 04 |
 | Backend | Toda escrita de insumo e embalagem trava o insumo (`FOR UPDATE`) antes de ler livro-razão ou embalagens; teste de concorrência real (exclusão × troca de unidade) | 04 |
 | Frontend | Feature `features/inventory/`: schemas zod (decimais como string), `service.ts`, filtros na URL (`busca`, `categoria`, `status`, `nivel`, `pagina`), consultas com `inventoryKeys` | 05 |
-| Frontend | Tela **Visão Geral de Estoque** em `/estoque` (rota-mãe `estoque` → filha `estoque-visao-geral`, todos os papéis): cards (valor escondido do cozinheiro, "Abaixo do mínimo" clicável), filtros, tabela no padrão da Equipe com custo abaixo do valor, paginação, inativar (com confirmação) e reativar | 05 |
+| Frontend | Tela **Visão Geral de Estoque** em `/estoque` (rota-mãe `estoque` → filha `estoque-visao-geral`, todos os papéis): cards indicadores (valor escondido do cozinheiro), filtros que começam em "Todos os status" e ficam destacados quando em uso, busca com X, tabela no padrão da Equipe com custo abaixo do valor e inativos sem cor, paginação, inativar (com confirmação) e reativar | 05 |
 | Frontend | Tela **Categorias de Insumo** em `/estoque/categorias` (só admin): lista com busca, status, insumos e data; diálogo de nova categoria e renomear; inativar, reativar e excluir (com insumos, explica e oferece inativar); "Usar categorias sugeridas" no estado vazio; botão "Categorias" na Visão Geral para o admin | 06 |
-| Frontend | Tela **Criar Novo Insumo** em `/estoque/insumos/novo` (admin e estoquista): dados (nomes parecidos com aviso, idêntico bloqueia), categoria com "+ Nova categoria" e sugeridas, estoque inicial em unidade ou embalagem com prévia na base, custo por valor total ou preço, mínimo e máximo, embalagens (até 20, prévia "= 1.200 g no estoque"); erros da API no campo certo; diálogo "Insumo cadastrado" e aviso na Visão Geral; botão "Novo Insumo" | 07 |
-| Frontend | Tela **Detalhe do insumo** em `/estoque/insumos/:itemId` (todos; o cozinheiro só lê): resumo (saldo, nível, custo e valor), edição dos dados com só o que mudou (kg ↔ g converte mínimo e máximo na tela), regra de valoração trocada pelo admin com confirmação, embalagens (diálogo, inativar, reativar, excluir as sem uso), menu "Ações" (inativar, reativar, trocar base e excluir só recém-criado) e histórico paginado e legível | 08 |
+| Frontend | Tela **Criar Novo Insumo** em `/estoque/insumos/novo` (admin e estoquista): dados (nomes parecidos com aviso, idêntico bloqueia), categoria com "+ Nova categoria" e sugeridas, estoque inicial em unidade ou embalagem com prévia na base, custo por valor total ou preço, mínimo e máximo, embalagens (até 20, prévia "= 1.200 g no estoque"); régua dos 5 níveis com as faixas do insumo (`StockLevelScale`); estoque, custo e limites bloqueados até escolher a unidade; erros da API no campo certo; diálogo "Insumo cadastrado" e aviso na Visão Geral; botão "Novo Insumo" | 07 |
+| Frontend | Tela **Detalhe do insumo** em `/estoque/insumos/:itemId` (todos; o cozinheiro só lê): nível ao lado do nome, três cards (saldo, custo e valor), edição dos dados com só o que mudou (kg ↔ g converte mínimo e máximo na tela), regra de valoração trocada pelo admin com confirmação, embalagens (diálogo, inativar, reativar, excluir as sem uso), menu "Ações" (inativar, reativar, trocar base e excluir só recém-criado) e histórico paginado e legível | 08 |
 | Frontend | Página **Trocar unidade base** em `/estoque/insumos/:itemId/unidade-base` (admin e estoquista); nome na Visão Geral como link, "Ver detalhes" no menu da linha (para todos) e "Ver insumo" nos parecidos do cadastro | 08 |
 | Core | `DecimalText` (`core/validators`): decimais como string em ponto fixo, número JSON recusado | 02 |
 
