@@ -54,7 +54,7 @@ export { default as BaseSectionHeader } from './BaseSectionHeader/BaseSectionHea
 export { default as BaseSegmentedControl } from './BaseSegmentedControl/BaseSegmentedControl.vue'
 export type { SegmentedOption } from './BaseSegmentedControl/BaseSegmentedControl.vue'
 export { default as BaseSelect } from './BaseSelect/BaseSelect.vue'
-export type { SelectOption } from './BaseSelect/BaseSelect.vue'
+export type { SelectAction, SelectOption } from './BaseSelect/BaseSelect.vue'
 export { default as BaseSkeleton } from './BaseSkeleton/BaseSkeleton.vue'
 export type { SkeletonShape } from './BaseSkeleton/BaseSkeleton.vue'
 export { default as BaseSpinner } from './BaseSpinner/BaseSpinner.vue'

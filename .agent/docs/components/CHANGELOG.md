@@ -1,5 +1,25 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-08 — UI-01 Revisão 8, UI-04 Revisão 6 e UI-05 Revisão 8 (filtros e cards)
+**Módulos afetados:** components, inventory, team
+### Adicionado
+- `BaseInput`: `clearable`, `clearLabel` e evento `clear` (X do design; o X nativo do `type="search"` some).
+- `BaseSelect`: prop `highlighted` (filtro em uso: borda e texto vermelhos).
+### Removido
+- `BaseStatCard`: modo botão (`interactive`, `pressed`, `click`) e suas stories.
+
+## 2026-10-08 — UI-04 Revisões 3 a 5 (`BaseSelect`, `BaseOptionCard` e `BaseBadge`)
+**Módulos afetados:** components (`BaseSelect`), inventory (categoria do cadastro)
+### Adicionado
+- `BaseSelect`: prop `action` e evento `action` (comando no fim da lista, que não vira valor); tipo `SelectAction` exportado no `index.ts`.
+- `BaseBadge`: tom `danger-solid` (vermelho sólido, texto branco), Revisão 5.
+- `BaseStatCard`: `h-full` (cards de uma linha com a mesma altura) e prop `suffix`, UI-05 Revisão 6.
+- `BaseDecimalInput`: abria vazio quando o formulário se preenchia durante a montagem (mínimo, máximo e fator da embalagem no detalhe do insumo), UI-05 Revisão 7.
+### Corrigido
+- `BaseOptionCard` sem ícone: o título sobe para a linha da marca do rádio, sem o espaço vazio acima dele (Revisão 4).
+### Alterado
+- `BaseSegmentedControl`: opções com 20 px de cada lado (`px-5`), UI-05 Revisão 4; prop `disabled`, UI-05 Revisão 5.
+
 ## 2026-10-08 — UI-05 Campos numéricos, área de texto e indicador clicável
 **Módulos afetados:** components (base da série do `inventory`)
 ### Adicionado

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CurrencyDisplay, useCurrencyInput } from 'vue-currency-input'
-import { watch } from 'vue'
+import { nextTick, onMounted, watch } from 'vue'
 
 import BaseInput from '../BaseInput/BaseInput.vue'
 
@@ -54,14 +54,31 @@ watch(numberValue, (value) => {
 // The library owns the text: BaseInput gets the formatted value and its own v-model events
 // are ignored, so a re-render without focus never clears the field (UI-05 D2, case 12).
 
-// A value from outside: Number only positions it in the field, no arithmetic
+// The <input> inside the BaseInput, once mounted
+const field = (): HTMLInputElement | null =>
+  (inputRef.value as { $el?: HTMLElement } | null)?.$el?.querySelector('input') ?? null
+
+// The library owns the text, but the v-model of BaseInput writes the text of its first render
+// in a late mounted hook: a form that fills itself while mounting (form.reset of a saved item)
+// had the right value and an empty field. The field is put back in line with the library,
+// never while the user types in it (UI-05 revision 7)
+function showFormatted(): void {
+  const input = field()
+  const text = formattedValue.value ?? ''
+  if (input && input !== document.activeElement && input.value !== text) input.value = text
+}
+
+// A value from outside: Number only positions it in the field, no arithmetic. setValue does
+// nothing until the library holds the <input>, so it goes again when the library takes it
 watch(
-  model,
-  (value) => {
+  [model, inputRef],
+  ([value]) => {
     if (value !== toText(numberValue.value)) setValue(value === null ? null : Number(value))
+    void nextTick(showFormatted)
   },
-  { immediate: true },
+  { immediate: true, flush: 'post' },
 )
+onMounted(() => void nextTick(showFormatted))
 </script>
 
 <template>

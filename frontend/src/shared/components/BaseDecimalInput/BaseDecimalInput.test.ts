@@ -23,6 +23,20 @@ function shown(wrapper: VueWrapper): string {
 }
 
 describe('BaseDecimalInput', () => {
+  it.each([
+    ['1.200', 3, false, '1,2'],
+    ['20.000', 3, false, '20'],
+    ['129.00', 2, true, '129,00'],
+  ])('shows the value it starts with (%s)', async (value, places, fixed, shown) => {
+    // UI-05 revision 7: the saved minimum, maximum and package factor came empty
+    const wrapper = mount(BaseDecimalInput, { props: { places, fixed, modelValue: value }, attachTo: document.body })
+    await flushPromises()
+
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe(shown)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('emits fixed-point text and shows pt-BR', async () => {
     // case 07
     const wrapper = mount(BaseDecimalInput, { props: { places: 3 }, attachTo: document.body })

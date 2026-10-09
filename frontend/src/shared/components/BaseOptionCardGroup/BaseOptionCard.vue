@@ -46,7 +46,9 @@ const radioTones: Record<IconTileTone, string> = {
   amber: 'border-amber bg-amber',
 }
 
-// Measures of the role cards (Figma 225:619): 12 px radius, 16 px padding
+// Measures of the role cards (Figma 225:619): 12 px radius, 16 px padding. Two columns:
+// the mark sits in the first row, right; without an icon the text shares that row,
+// so no empty row is left above the title (inventory valuation cards)
 const checked = computed(() => group?.selected.value === value)
 const invalid = computed(() => Boolean(group?.invalid.value))
 </script>
@@ -58,7 +60,7 @@ const invalid = computed(() => Boolean(group?.invalid.value))
       :aria-disabled="disabled || undefined"
       :aria-describedby="description ? descriptionId : undefined"
       :class="[
-        'relative flex h-full w-full flex-col items-start gap-3 rounded-xl border p-4 text-left transition-colors',
+        'relative grid h-full w-full grid-cols-[1fr_auto] content-start items-start gap-x-3 gap-y-3 rounded-xl border p-4 text-left transition-colors',
         'outline-none focus-visible:ring-4 focus-visible:ring-focus-ring motion-reduce:transition-none',
         checked
           ? ['ring-1 ring-inset', selectedTones[tone]]
@@ -69,20 +71,19 @@ const invalid = computed(() => Boolean(group?.invalid.value))
       ]"
       @click="disabled && $event.preventDefault()"
     >
-      <span class="flex w-full items-start justify-between gap-3">
-        <BaseIconTile v-if="icon" :icon="icon" :tone="tone" />
-        <!-- The radio mark: a filled circle besides the color, so the state is not color only -->
-        <span
-          aria-hidden="true"
-          :class="[
-            'ml-auto flex size-4.5 shrink-0 items-center justify-center rounded-full border',
-            checked ? radioTones[tone] : 'border-border-control bg-surface',
-          ]"
-        >
-          <span v-if="checked" class="size-1.5 rounded-full bg-white" />
-        </span>
+      <BaseIconTile v-if="icon" :icon="icon" :tone="tone" class="col-start-1 row-start-1" />
+      <!-- The radio mark: a filled circle besides the color, so the state is not color only -->
+      <span
+        data-part="mark"
+        aria-hidden="true"
+        :class="[
+          'col-start-2 row-start-1 flex size-4.5 shrink-0 items-center justify-center rounded-full border',
+          checked ? radioTones[tone] : 'border-border-control bg-surface',
+        ]"
+      >
+        <span v-if="checked" class="size-1.5 rounded-full bg-white" />
       </span>
-      <span class="flex flex-col gap-1.5">
+      <span data-part="text" :class="['flex min-w-0 flex-col gap-1.5', icon ? 'col-span-2' : 'col-start-1 row-start-1']">
         <span class="text-sm font-bold text-text">{{ title }}</span>
         <!-- text-muted (Figma) on white; text-body on the tinted selected background, where
              text-muted falls below 4.5:1 (axe) -->

@@ -14,6 +14,16 @@
 
 > **Revisão 3 (2026-10-08) — implementação:** (1) **`BaseInput` ganha a prop `align: 'start' | 'end'`** (padrão `start`, nada muda nos usos atuais): o `class` do `BaseInput` vai para o wrapper, e o caso 16 pede `text-right` no próprio `<input>`. O `BaseDecimalInput` passa `align="end"` com `alignEnd`. (2) **Contraste (axe):** o sufixo do `BaseDecimalInput` desabilitado e o rótulo do `BaseStatCard` pressionado usam `text-text-body`, porque `text-text-muted` fica abaixo de 4,5:1 sobre o fundo desabilitado e sobre o `primary-soft` (mesma solução do `BaseOptionCard` selecionado, UI-04). (3) **Figma (MCP, `277:2752` e `277:2683`):** o frame do cadastro desenha campos brancos de 38 px com raio 8 px e sufixo `#9CA3AF` com 12 px de folga. A moldura segue o `BaseInput` (R1 desta spec, UI-01), e o sufixo segue o §6.2 (`text-text-muted`, `pr-3.5`), porque `#9CA3AF` sobre branco tem contraste de cerca de 2,5:1. (4) O `BaseDecimalInput` entrega o componente à biblioteca por *function ref* (`bindInput`), porque o `vue-tsc` acusava o `inputRef` como não lido com `ref="inputRef"`.
 
+> **Revisão 4 (2026-10-08) — espaçamento do `BaseSegmentedControl` (decisão do usuário, Inventory 07 Revisão 4):** as opções passam de `px-3` para `px-5` (20 px de cada lado). O único uso é a forma do custo inicial no cadastro de insumo. (A seleção em vermelho-claro, `primary-soft`, foi testada e revertida pelo usuário: a selecionada continua branca.)
+
+> **Revisão 5 (2026-10-08) — `BaseSegmentedControl` desabilitado (Inventory 07 Revisão 4):** prop `disabled` (padrão `false`), repassada ao `RadioGroupRoot`: todas as opções bloqueadas, a escolha mantida, `opacity-60` e `cursor-not-allowed`. Teste em `BaseSegmentedControl.test.ts`.
+
+> **Revisão 6 (2026-10-08) — `BaseStatCard` com altura uniforme e sufixo (decisão do usuário, Inventory 08 Revisão 3):** (1) as duas raízes ganham `h-full`: os cards de uma linha ficam com a mesma altura, qualquer que seja o conteúdo (vale para a Visão Geral, a Equipe e o detalhe do insumo). (2) Prop `suffix` (opcional): texto menor (`text-sm`, `text-text-muted`) ao lado do valor, separado por um espaço real, para o leitor de tela ler "R$ 10,75 / kg"; a unidade deixa de fazer o valor quebrar em duas linhas. Testes em `BaseStatCard.test.ts`.
+
+> **Revisão 7 (2026-10-08) — valor inicial do `BaseDecimalInput` (bug, Inventory 08 Revisão 5):** com o formulário preenchido durante a montagem (`form.reset` do item salvo), o campo abria vazio: o `setValue` da biblioteca não age antes de ela segurar o `<input>`, e o gancho `mounted` do `v-model` do `BaseInput` reescrevia o texto vazio do primeiro render. O valor de fora passa a ser aplicado em `flush: 'post'` também quando a biblioteca recebe o input, e o `<input>` é alinhado com o `formattedValue` depois de um `nextTick` (nunca com foco). Testes em `BaseDecimalInput.test.ts` e no caso novo de `ItemDetailView.test.ts`; aprendizado em `docs/components/learn/`.
+
+> **Revisão 8 (2026-10-08) — `BaseStatCard` só indicador (decisão do usuário, Inventory 05 Revisão 3):** o modo botão (`interactive`, `pressed`, evento `click`, §6.4) sai junto com o card "Abaixo do mínimo" clicável, seu único uso; os casos 23 a 25 e as três stories `Interactive*` saem. O card é sempre a lista de descrição (caso 22).
+
 ---
 
 ## 1. Objetivo

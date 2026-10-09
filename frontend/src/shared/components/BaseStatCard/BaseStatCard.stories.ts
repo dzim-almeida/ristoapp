@@ -28,14 +28,3 @@ export const Tones: Story = {
 }
 
 export const Loading: Story = { args: { loading: true } }
-
-/** Toggle variant (UI-05): the "Abaixo do mínimo" card that filters the list. */
-export const Interactive: Story = {
-  args: { label: 'Abaixo do mínimo', value: 12, tone: 'amber', interactive: true, pressed: false },
-}
-export const InteractivePressed: Story = {
-  args: { label: 'Abaixo do mínimo', value: 12, tone: 'amber', interactive: true, pressed: true },
-}
-export const InteractiveLoading: Story = {
-  args: { label: 'Abaixo do mínimo', value: 12, tone: 'amber', interactive: true, loading: true },
-}

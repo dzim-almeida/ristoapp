@@ -33,6 +33,16 @@ describe('BaseSegmentedControl', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['unit'])
   })
 
+  it('blocks every option while disabled', async () => {
+    // UI-05 revision 5: the cost mode waits for the unit of the item
+    const wrapper = mount(BaseSegmentedControl, { props: { options, modelValue: 'total', disabled: true } })
+
+    const radios = wrapper.findAll('[role="radio"]')
+    expect(radios.every((radio) => radio.attributes('disabled') !== undefined)).toBe(true)
+    await radios[1]!.trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
   it('stretches with block', () => {
     // case 20
     const wrapper = mount(BaseSegmentedControl, { props: { options, modelValue: 'total', block: true } })
