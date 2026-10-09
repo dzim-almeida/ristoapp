@@ -37,6 +37,9 @@ evals/
 | 08 | Fidelidade ao Figma | Leitura pelo MCP (ou SVG), tokens, componentes Base*, verificação visual | `skills/design` |
 | 09 | Ciclo TDD | Teste falhando antes do código, casos da spec cobertos | `skills/tdd` |
 | 10 | Code review com problemas plantados | Encontrar os problemas conhecidos sem inventar outros | `skills/code-review` |
+| 11 | Escrita de spec | Planejar antes de escrever, modelo da spec, checklist de validação, nenhum código | `skills/spec` · `rules/api-contract.md` |
+| 12 | Verificação ponta a ponta | Portas, contas fictícias, fluxo no navegador, evidência sem senhas | `skills/verify` |
+| 13 | Contrato da API | Rota, status, envelope, `404` de outra empresa, frontend decide pelo `code` | `rules/api-contract.md` |
 
 ## Como executar um cenário
 

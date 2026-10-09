@@ -8,6 +8,7 @@ Regras que o agente **sempre** segue. Diferente das skills (procedimentos que o 
 |-------|--------|--------|
 | [`frontend-architecture.md`](./frontend-architecture.md) | `frontend/src/` | Arquitetura por features: estrutura, responsabilidade de cada camada, direção dos imports |
 | [`backend-architecture.md`](./backend-architecture.md) | `backend/` | Monolito modular: camadas, fronteiras entre módulos, isolamento multi-tenant |
+| [`api-contract.md`](./api-contract.md) | `router`/`schema`/`errors` do backend; `shared/api`, `service` e composables do frontend | URLs, métodos, códigos HTTP, envelope de sucesso e erro, paginação, tratamento de erro no frontend |
 | [`session-learnings.md`](./session-learnings.md) | Toda sessão | Quando e como registrar aprendizados em `docs/{module}/learn/` |
 
 ## Contrato

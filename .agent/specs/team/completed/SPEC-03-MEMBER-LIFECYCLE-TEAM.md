@@ -388,7 +388,7 @@ Mesmo setup da Team 01. Duas empresas em todos os casos de isolamento. "Admin A"
 
 ### `tests/modules/team/test_last_admin_concurrency.py`
 
-Sessões reais com interleaving forçado (`docs/_shared/learn/2026-09-24-concurrency-tests-need-forced-interleaving.md`). Provar cada teste removendo o lock e vendo-o falhar.
+Sessões reais com interleaving forçado (skill `tdd` §5.1). Provar cada teste removendo o lock e vendo-o falhar.
 
 | # | Cenário | Resultado esperado |
 |---|---------|--------------------|

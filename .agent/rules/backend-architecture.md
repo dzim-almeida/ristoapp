@@ -70,7 +70,7 @@ router → service → repository → model
 
 1. Uma camada nunca importa a camada acima dela (repository não importa service; service não importa router).
 2. **`core/` nunca importa de `modules/`.**
-3. Imports absolutos a partir de `src` (`from src.core.config import get_settings`). Nunca `from core...` sem o prefixo: gera duas cópias do mesmo módulo (ex.: dois `AppError`) e o handler deixa de capturar o erro.
+3. Imports absolutos a partir de `src` (`from src.core.config import get_settings`). Nunca `from core...` sem o prefixo: gera duas cópias do mesmo módulo (ex.: dois `AppError`) e o handler deixa de capturar o erro. O `src/__init__.py` é o que faz o `fastapi dev` importar `src.main:app`: não o apague. Loggers seguem o `__name__` (`src.core.errors`); logger novo em `core/logging.py` usa o prefixo `src.`.
 
 ---
 
@@ -113,8 +113,8 @@ Resumo da Spec 08 §5.2. A spec é a referência completa.
 |------|--------|
 | Tipagem | Estilo Python 3.14: `X \| None`, `list[str]`, `Mapped[...]`. Toda função pública tipada |
 | Async | Rotas, services e repositories `async`. Sessão `AsyncSession` injetada |
-| Erros | Sempre `AppError` (ou subclasses de `core/errors.py`) com código do `errors.py` do módulo. Nunca `HTTPException` solta no service |
-| Respostas | Router devolve `SuccessResponse[T]` ou `PaginatedResponse[T]` (`core/schemas.py`); service devolve DTO e não conhece o envelope. `204` sem corpo |
+| Erros | Sempre `AppError` (ou subclasses de `core/errors.py`) com código do `errors.py` do módulo. Nunca `HTTPException` solta no service. Status e códigos: `api-contract.md` §5 |
+| Respostas | Router devolve `SuccessResponse[T]` ou `PaginatedResponse[T]` (`core/schemas.py`); service devolve DTO e não conhece o envelope. `204` sem corpo. Rotas, métodos e paginação: `api-contract.md` |
 | Nomes | `snake_case` para funções, variáveis e módulos. `PascalCase` para classes. Tabelas no plural (`users`) |
 | Constraints | Seguem `NAMING_CONVENTION` da `Base` (`uq_`, `ck_`, `fk_`, `ix_`, `pk_`) |
 | Config | Nunca ler `os.environ` direto; usar `get_settings()` |

@@ -94,6 +94,7 @@ No Docker: prefixe com `docker compose exec backend` (o compose monta `alembic/`
 3. **Nada de ORM dentro de migração.** Migração de dados usa `op.execute(sa.text(...))` ou tabelas leves (`sa.table(...)`), porque o model muda com o tempo e a migração não.
 4. Nunca `alembic downgrade base`, `DROP` ou `TRUNCATE` fora do banco de testes (bloqueado no `settings.json`).
 5. Credenciais nunca no `alembic.ini` nem na migração.
+6. **Constraint sem nome em migração antiga tem nomes diferentes conforme o banco.** O `op.create_table` aplica a `NAMING_CONVENTION` do `target_metadata` no momento em que roda: a `4622fa727f96` (`users` com `PrimaryKeyConstraint('id')` sem nome) gerou `users_pkey` nos bancos migrados antes da convenção e `pk_users` nos bancos novos. Ao alterar uma constraint dessas, trate os dois nomes (`DO $$ ... IF EXISTS (SELECT 1 FROM pg_constraint ...) ... $$`) e valide a migração num banco novo (a suíte já faz isso) **e** num banco que já estava no head anterior.
 
 ## 3. Mudanças arriscadas (tabelas com dados)
 

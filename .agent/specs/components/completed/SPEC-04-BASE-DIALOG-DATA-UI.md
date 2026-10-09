@@ -8,6 +8,14 @@
 | Bloqueia     | Team 04, Team 05 |
 | Referência   | `docs/team/figma/` ([`LINKS.md`](../../../docs/team/figma/LINKS.md)): "Gestão de Equipe" (`225-2`), "Cadastro de Membro da Equipe" (`225-458`), "Modal de Senha Provisória" (`225-762`); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 23, 26 e 28 |
 
+> **Revisão 6 (2026-10-08) — `BaseSelect` destacado (decisão do usuário, Inventory 05 Revisão 3):** prop `highlighted`: um filtro em uso fica com borda e texto do valor no mesmo vermelho, `primary` (4,83:1 no branco), `font-medium` e fundo branco; o erro (`invalid`) tem prioridade. O `text-text` saiu da base do gatilho e vai com cada estado: no CSS gerado ele vencia o vermelho, e o texto do filtro destacado ficava escuro. `data-highlighted` no gatilho. Substitui o selo "Filtro ativo" das listas. Teste em `BaseSelect.test.ts`.
+
+> **Revisão 5 (2026-10-08) — tom `danger-solid` do `BaseBadge` (decisão do usuário, Inventory 07 Revisão 5):** fundo e borda `danger` (#DC2626) com texto branco (4,83:1). É o estado mais grave de uma escala; o primeiro uso é o nível "Sem estoque", que antes dividia o tom `danger` (vermelho-claro) com "Crítico". Teste em `BaseBadge.test.ts`.
+
+> **Revisão 4 (2026-10-08) — `BaseOptionCard` sem ícone (decisão do usuário):** o cartão vira uma grade de duas colunas (`1fr auto`). A marca do rádio fica sempre na primeira linha, à direita. Sem `icon`, o título e a descrição dividem essa linha com a marca, sem a linha vazia de 18 px + 12 px que empurrava o título para baixo (Método de valoração do `inventory`). Com `icon`, nada muda: ícone e marca na primeira linha, texto numa segunda linha de largura inteira. Teste em `BaseOptionCardGroup.test.ts`.
+
+> **Revisão 3 (2026-10-08) — ação no fim da lista do `BaseSelect` ([Inventory 07](../../inventory/completed/SPEC-07-FRONT-ADD-ITEM-INVENTORY.md) Revisão 3, decisão do usuário):** prop `action` (`SelectAction`: `label` e `icon` opcional) e evento `action`. A ação é o último item da lista, depois de um separador, em `font-semibold` e `text-brand` (4,86:1 também no destaque). Escolhê-la não muda o valor: a lista fecha e o evento sai só depois de o foco voltar ao gatilho, para um diálogo aberto por ela devolver o foco ao select. Testes em `BaseSelect.test.ts`.
+
 > **Revisão 2 (2026-10-01) — densidade do `BaseTable` ([Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md), decisão do usuário):** a tabela da equipe rolava ~30 px na horizontal numa janela de 1280 px com a sidebar aberta (cartão de 958 px). O `BaseTable` vira um *container* (`@container`) e as células usam `px-4 @5xl:px-6`: 16 px enquanto a tabela tem menos de 1024 px e os 24 px do Figma a partir daí. Depende da largura da tabela, não da janela, porque a sidebar ocupa 256 px ou 72 px. Medido no navegador: sem rolagem com cartão de 958, 1024 e 1118 px. Abaixo disso, continua a rolagem com a coluna fixa (R5, D7). Teste em `BaseTable.test.ts`.
 
 > **Revisão 1 (2026-10-01) — implementação e medidas do Figma MCP** (frames `225-2`, `225-458`, `225-762`; a spec delega as medidas finas ao MCP, §3):
@@ -129,7 +137,7 @@ Cada pasta segue a UI-01: componente, story e teste lado a lado.
 ```css
 :root {
   /* Tons de apoio (cargos, status, indicadores). Hex exatos do Figma na implementação:
-     a paleta do Tailwind 4 difere do Figma (docs/_shared/learn/2026-09-24-tailwind4-palette-differs-from-figma.md). */
+     a paleta do Tailwind 4 difere do Figma (skill `design` §2.1). */
   --rs-violet: #7c3aed;           --rs-violet-soft: #f5f3ff;  --rs-violet-border: #ddd6fe;
   --rs-amber: #b45309;            --rs-amber-soft: #fffbeb;   --rs-amber-border: #fde68a;
   --rs-info: #0369a1;             --rs-info-soft: #f0f9ff;    --rs-info-border: #bae6fd;

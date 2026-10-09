@@ -131,7 +131,7 @@ Mensagem: `auth: add member onboarding`. Seguir a skill `migration`.
 4. As duas `CheckConstraint`s e o `UniqueConstraint`.
 5. `downgrade()` remove tudo na ordem inversa.
 
-Validar num banco novo (a suíte já faz isso) **e** num banco que já estava no head anterior (`docs/_shared/learn/2026-09-24-alembic-old-migrations-naming-convention.md`).
+Validar num banco novo (a suíte já faz isso) **e** num banco que já estava no head anterior (skill `migration` §2, regra 6).
 
 ---
 
@@ -409,7 +409,7 @@ O README é do time (o agente só propõe, `docs/README.md`). A aprovação dest
 
 ## 10. Casos de teste
 
-Mesmo setup das specs anteriores (fixtures `db_session` e, para concorrência, sessões reais com interleaving forçado, conforme `docs/_shared/learn/2026-09-24-concurrency-tests-need-forced-interleaving.md`).
+Mesmo setup das specs anteriores (fixtures `db_session` e, para concorrência, sessões reais com interleaving forçado, conforme skill `tdd` §5.1).
 
 ### `tests/modules/auth/test_models.py` (acréscimos)
 

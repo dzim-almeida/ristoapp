@@ -1,0 +1,137 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { QueryClient, VUE_QUERY_CLIENT } from '@tanstack/vue-query'
+import { createPinia, setActivePinia } from 'pinia'
+import { useRouter } from 'vue-router'
+
+import type { Role } from '@/features/auth/types'
+import { useAuthStore } from '@/features/auth/store'
+import { BaseTooltipProvider } from '@/shared/components'
+
+import { inventoryKeys } from '../constants'
+import { inventoryService } from '../service'
+import type { HistoryEntry, Item } from '../types'
+import ItemDetailView from './ItemDetailView.vue'
+
+const SECOS = { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos' }
+
+const ITEM: Item = {
+  id: '65fe7946-bb26-4a36-9c59-322acdeb072b',
+  name: 'Milho em conserva',
+  sku: 'PRD-00124',
+  description: 'Lata de milho verde, peso drenado.',
+  category: { ...SECOS, is_active: true },
+  unit: 'kg',
+  base_unit: 'g',
+  valuation_method: 'moving_average',
+  min_stock: '5.000',
+  max_stock: '30.000',
+  stock: '12.000',
+  stock_level: 'ideal',
+  current_cost: '10.7500',
+  stock_value: '129.00',
+  is_active: true,
+  is_newly_created: true,
+  packages: [
+    { id: '11111111-1111-4111-8111-111111111111', name: 'Lata', factor: '1200.0000', factor_display: '1.200', is_active: true, in_use: true },
+    { id: '22222222-2222-4222-8222-222222222222', name: 'Caixa', factor: '14400.0000', factor_display: '14.400', is_active: true, in_use: false },
+    { id: '33333333-3333-4333-8333-333333333333', name: 'Saco', factor: '5000.0000', factor_display: '5.000', is_active: false, in_use: false },
+  ],
+  created_at: '2026-10-08T17:00:37Z',
+  updated_at: '2026-10-08T17:00:37Z',
+}
+
+const entry = (index: number, overrides: Partial<HistoryEntry>): HistoryEntry => ({
+  id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+  entity_type: 'item',
+  entity_id: ITEM.id,
+  entity_name: ITEM.name,
+  action: 'update',
+  changes: null,
+  actor_name: 'Rafael Souza',
+  created_at: `2026-10-0${8 - Math.min(index, 7)}T14:3${index}:00Z`,
+  ...overrides,
+})
+
+const HISTORY: HistoryEntry[] = [
+  entry(0, { entity_type: 'package', entity_name: 'Lata', changes: { factor: { from: '1250.0000', to: '1200.0000' } } }),
+  entry(1, { changes: { min_stock: { from: '4000.0000', to: '5000.0000' }, max_stock: { from: '20000.0000', to: '30000.0000' } } }),
+  entry(2, { entity_type: 'package', entity_name: 'Saco', action: 'deactivate' }),
+  entry(3, { action: 'create' }),
+]
+
+interface StoryParameters {
+  role?: Role
+  item?: Item
+}
+
+/** "Voltar para Estoque" and the actions go to the other inventory pages. */
+function useInventoryRoutes(): void {
+  const router = useRouter()
+  for (const [path, name] of [
+    ['/estoque', 'estoque-visao-geral'],
+    ['/estoque/insumos/:itemId', 'estoque-insumo'],
+    ['/estoque/insumos/:itemId/unidade-base', 'estoque-insumo-unidade-base'],
+  ] as const) {
+    if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
+  }
+}
+
+const meta = {
+  title: 'Inventory/ItemDetailView',
+  component: ItemDetailView,
+  args: { itemId: ITEM.id },
+  parameters: {
+    layout: 'padded',
+    // Menus and dialogs are teleported to <body>
+    a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } },
+  },
+  decorators: [
+    (_story, context) => {
+      const { role = 'admin', item = ITEM } = context.parameters as StoryParameters
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      useAuthStore(pinia).setSession({
+        access_token: 'story',
+        token_type: 'bearer',
+        user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Rafael Souza', email: 'rafael.souza@seurestaurante.com' },
+        company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role },
+      })
+      const shown = role === 'cook' ? { ...item, current_cost: null, stock_value: null } : item
+      // No API in the story: the cache already holds the item, the history and the options
+      const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
+      client.setQueryData(inventoryKeys.item(item.id), shown)
+      client.setQueryData(inventoryKeys.history(item.id, 1), {
+        data: HISTORY,
+        meta: { page: 1, page_size: 10, total_items: HISTORY.length, total_pages: 1 },
+      })
+      client.setQueryData(inventoryKeys.categoryOptions, [SECOS])
+      inventoryService.findSimilarItems = async () => []
+      return {
+        components: { BaseTooltipProvider },
+        setup: () => {
+          useInventoryRoutes()
+          return {}
+        },
+        provide: { [VUE_QUERY_CLIENT]: client },
+        template: '<BaseTooltipProvider><div class="bg-app-background p-8"><story /></div></BaseTooltipProvider>',
+      }
+    },
+  ],
+} satisfies Meta<typeof ItemDetailView>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** Newly created: the menu offers changing the base unit and deleting. */
+export const AdminNewlyCreated: Story = {}
+
+/** With movements: the menu explains why only deactivating is left. */
+export const AdminWithMovements: Story = { parameters: { item: { ...ITEM, is_newly_created: false, stock_level: 'low' } } }
+
+/** The rule cards are read-only, with the hint. */
+export const Stockist: Story = { parameters: { role: 'stockist' } }
+
+/** Two cards, read-only fields, no actions. */
+export const Cook: Story = { parameters: { role: 'cook' } }
+
+export const Inactive: Story = { parameters: { item: { ...ITEM, is_active: false } } }

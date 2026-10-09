@@ -44,6 +44,8 @@ describe('BaseBadge tones of the team screens (UI-04)', () => {
     ['violet', ['bg-violet-soft', 'border-violet-border', 'text-violet']],
     ['amber', ['bg-amber-soft', 'border-amber-border', 'text-amber']],
     ['info', ['bg-info-soft', 'border-info-border', 'text-info']],
+    // UI-04 revision 5: the strongest red, for "Sem estoque" (white on danger, 4.83:1)
+    ['danger-solid', ['bg-danger', 'border-danger', 'text-white']],
   ] as const)('renders the %s tone', (tone, classes) => {
     // case 35
     const wrapper = mount(BaseBadge, { props: { tone }, slots: { default: 'Estoquista' } })

@@ -1,0 +1,513 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { AxiosError, AxiosHeaders } from 'axios'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import type { Role } from '@/features/auth/types'
+import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
+
+import { MOVEMENTS_ONLY_DEACTIVATE, VALUATION_ADMIN_HINT } from '../constants'
+import { inventoryService } from '../service'
+import type { HistoryEntry, Item, ItemPackage } from '../types'
+import ItemDetailView from './ItemDetailView.vue'
+
+const SECOS = { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos' }
+
+const pkg = (id: string, name: string, overrides: Partial<ItemPackage> = {}): ItemPackage => ({
+  id,
+  name,
+  factor: '1200.0000',
+  factor_display: '1.200',
+  is_active: true,
+  in_use: false,
+  ...overrides,
+})
+
+const LATA = pkg('11111111-1111-4111-8111-111111111111', 'Lata', { in_use: true })
+const CAIXA = pkg('22222222-2222-4222-8222-222222222222', 'Caixa', { factor: '14400.0000', factor_display: '14.400' })
+const SACO = pkg('33333333-3333-4333-8333-333333333333', 'Saco', { is_active: false, factor: '5000.0000', factor_display: '5.000' })
+
+const ITEM: Item = {
+  id: '65fe7946-bb26-4a36-9c59-322acdeb072b',
+  name: 'Milho em conserva',
+  sku: 'PRD-00124',
+  description: null,
+  category: { ...SECOS, is_active: true },
+  unit: 'kg',
+  base_unit: 'g',
+  valuation_method: 'moving_average',
+  min_stock: '5.000',
+  max_stock: '30.000',
+  stock: '12.000',
+  stock_level: 'ideal',
+  current_cost: '10.7500',
+  stock_value: '129.00',
+  is_active: true,
+  is_newly_created: true,
+  packages: [LATA, CAIXA, SACO],
+  created_at: '2026-10-08T17:00:37Z',
+  updated_at: '2026-10-08T17:00:37Z',
+}
+
+function apiError(status: number, code: string, message: string, field: string | null = null): AxiosError {
+  const headers = new AxiosHeaders()
+  return new AxiosError(message, 'ERR', undefined, undefined, {
+    status,
+    statusText: '',
+    headers,
+    config: { headers },
+    data: { success: false, error: { code, message, field, details: [] } },
+  })
+}
+
+function historyPage(count: number, total = count) {
+  const data: HistoryEntry[] = Array.from({ length: count }, (_, index) => ({
+    id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+    entity_type: 'item',
+    entity_id: ITEM.id,
+    entity_name: ITEM.name,
+    action: 'update',
+    changes: { name: { from: `Nome ${index}`, to: ITEM.name } },
+    actor_name: 'Rafael Souza',
+    created_at: '2026-10-08T17:00:37Z',
+  }))
+  return { data, meta: { page: 1, page_size: 10, total_items: total, total_pages: Math.ceil(total / 10) } }
+}
+
+let wrapper: VueWrapper | undefined
+let router: Router
+
+async function mountView(role: Role = 'admin', itemId = ITEM.id) {
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  })
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
+      { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
+      { path: '/estoque/insumos/:itemId/unidade-base', name: 'estoque-insumo-unidade-base', component: { render: () => null } },
+      { path: '/acesso-negado', name: 'forbidden', component: { render: () => null } },
+    ],
+  })
+  await router.push(`/estoque/insumos/${itemId}`)
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(ItemDetailView, { itemId })) },
+    {
+      attachTo: document.body,
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+    },
+  )
+  await flushPromises()
+}
+
+const text = () => document.body.textContent ?? ''
+const button = (label: string) => wrapper!.findAll('button').find((candidate) => candidate.text().includes(label))
+/** A button of the open dialog (teleported to <body>), by its exact text. */
+const bodyButton = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="dialog"] button, [role="alertdialog"] button')].find(
+    (node) => node.textContent?.trim() === label,
+  )!
+
+async function openMenu() {
+  await button('Ações')!.trigger('keydown', { key: 'Enter' })
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  return [...document.querySelectorAll('[role="menuitem"]')].map((node) => node.textContent?.trim())
+}
+
+async function chooseMenu(label: string) {
+  await openMenu()
+  ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.includes(label))!.click()
+  await flushPromises()
+}
+
+async function typeDecimal(name: string, value: string) {
+  const input = document.querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+  input.dispatchEvent(new Event('focus'))
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await flushPromises()
+}
+
+const select = (placeholder: string) =>
+  wrapper!.findAllComponents(BaseSelect).find((component) => component.props('placeholder') === placeholder)!
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.spyOn(inventoryService, 'getItem').mockResolvedValue(ITEM)
+  vi.spyOn(inventoryService, 'getItemHistory').mockResolvedValue(historyPage(1))
+  vi.spyOn(inventoryService, 'listCategoryOptions').mockResolvedValue([SECOS])
+  vi.spyOn(inventoryService, 'findSimilarItems').mockResolvedValue([])
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+  history.replaceState(null, '')
+  vi.restoreAllMocks()
+})
+
+describe('ItemDetailView', () => {
+  it('shows a newly created item to an admin, with every applicable action', async () => {
+    // case 14
+    await mountView('admin')
+
+    expect(wrapper!.get('h1').text()).toBe('Milho em conserva')
+    expect(wrapper!.get('[data-part="support-line"]').text()).toBe('Secos · SKU PRD-00124')
+    // Revision 3: the level left the cards for the header, beside the name
+    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(3)
+    expect(wrapper!.get('[data-part="item-summary"]').text()).not.toContain('Nível')
+    expect(wrapper!.get('header').text()).toContain('Ideal')
+    expect(wrapper!.get('input[name="name"]').attributes()).not.toHaveProperty('readonly')
+    expect(await openMenu()).toEqual(['Inativar insumo', 'Trocar unidade base', 'Excluir insumo'])
+  })
+
+  it('explains why an item with movements can only be deactivated', async () => {
+    // case 15
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, is_newly_created: false })
+    await mountView('admin')
+
+    expect(await openMenu()).toEqual(['Inativar insumo'])
+    expect(text()).toContain(MOVEMENTS_ONLY_DEACTIVATE)
+  })
+
+  it('offers reactivating and deleting an inactive newly created item', async () => {
+    // case 16
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, is_active: false })
+    await mountView('admin')
+
+    expect(wrapper!.get('header').text()).toContain('Inativo')
+    expect(await openMenu()).toEqual(['Reativar insumo', 'Excluir insumo'])
+  })
+
+  it('shows the cook everything read-only, without values nor actions', async () => {
+    // case 17
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, current_cost: null, stock_value: null })
+    await mountView('cook')
+
+    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(1)
+    expect(wrapper!.get('input[name="name"]').attributes()).toHaveProperty('readonly')
+    expect(wrapper!.get('input[name="minStock"]').attributes()).toHaveProperty('readonly')
+    expect(button('Salvar alterações')).toBeUndefined()
+    expect(button('Ações')).toBeUndefined()
+    expect(button('Adicionar embalagem')).toBeUndefined()
+    expect(wrapper!.find('button[aria-label^="Editar embalagem"]').exists()).toBe(false)
+    expect(wrapper!.text()).toContain('Histórico de alterações')
+  })
+
+  it('keeps the rule cards read-only for a stockist', async () => {
+    // case 18
+    await mountView('stockist')
+
+    expect(wrapper!.text()).toContain(VALUATION_ADMIN_HINT)
+    const other = wrapper!.findAll('[role="radio"]').find((radio) => radio.text().includes('Última compra'))!
+    expect(other.attributes('aria-disabled')).toBe('true')
+  })
+
+  it('shows "Insumo não encontrado" for a deleted item and for an invalid id', async () => {
+    // case 19
+    vi.mocked(inventoryService.getItem).mockRejectedValue(apiError(404, 'ITEM_NOT_FOUND', 'Insumo não encontrado.'))
+    await mountView('admin')
+
+    expect(wrapper!.get('h1').text()).toBe('Insumo não encontrado')
+    expect(wrapper!.text()).toContain('Ele pode ter sido excluído.')
+    expect(button('Voltar para Estoque')).toBeTruthy()
+    wrapper!.unmount()
+    wrapper = undefined
+
+    vi.mocked(inventoryService.getItem).mockClear()
+    await mountView('admin', 'abc')
+    expect(wrapper!.get('h1').text()).toBe('Insumo não encontrado')
+    expect(inventoryService.getItem).not.toHaveBeenCalled()
+  })
+
+  it('saves only the name and reloads the history', async () => {
+    // case 20
+    const update = vi.spyOn(inventoryService, 'updateItem').mockResolvedValue({ ...ITEM, name: 'Milho verde' })
+    await mountView('admin')
+    const historyCalls = vi.mocked(inventoryService.getItemHistory).mock.calls.length
+
+    await wrapper!.get('input[name="name"]').setValue('Milho verde')
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledWith(ITEM.id, { name: 'Milho verde' })
+    expect(wrapper!.text()).toContain('Alterações salvas.')
+    expect(vi.mocked(inventoryService.getItemHistory).mock.calls.length).toBeGreaterThan(historyCalls)
+  })
+
+  it('converts the range on kg → g and sends the three fields', async () => {
+    // case 21
+    const update = vi.spyOn(inventoryService, 'updateItem').mockResolvedValue({ ...ITEM, unit: 'g' })
+    await mountView('admin')
+
+    select('Escolha a unidade').vm.$emit('update:modelValue', 'g')
+    await flushPromises()
+
+    expect((wrapper!.get('input[name="minStock"]').element as HTMLInputElement).value).toBe('5.000')
+    expect((wrapper!.get('input[name="maxStock"]').element as HTMLInputElement).value).toBe('30.000')
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+    expect(update).toHaveBeenCalledWith(ITEM.id, { unit: 'g', min_stock: '5000.000', max_stock: '30000.000' })
+  })
+
+  it('puts a repeated name on the name field', async () => {
+    // case 22
+    vi.spyOn(inventoryService, 'updateItem').mockRejectedValue(
+      apiError(409, 'ITEM_ALREADY_EXISTS', 'Já existe um insumo com este nome.', 'name'),
+    )
+    await mountView('admin')
+
+    await wrapper!.get('input[name="name"]').setValue('Ervilha em conserva')
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper!.get('[data-field="name"]').text()).toContain('Já existe um insumo com este nome.')
+  })
+
+  it('discards the changes back to the item', async () => {
+    // case 23
+    await mountView('admin')
+
+    await wrapper!.get('input[name="name"]').setValue('Milho verde')
+    expect(button('Descartar alterações')!.attributes()).not.toHaveProperty('disabled')
+    await button('Descartar alterações')!.trigger('click')
+    await flushPromises()
+
+    expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Milho em conserva')
+    expect(button('Descartar alterações')!.attributes()).toHaveProperty('disabled')
+    expect(button('Salvar alterações')!.attributes()).toHaveProperty('disabled')
+  })
+
+  it('keeps an inactive current category as the chosen option', async () => {
+    // case 24
+    const enlatados = { id: '44444444-4444-4444-8444-444444444444', name: 'Enlatados', is_active: false }
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, category: enlatados })
+    await mountView('admin')
+
+    const category = select('Escolha a categoria')
+    expect(category.props('modelValue')).toBe(enlatados.id)
+    expect(category.props('options')).toContainEqual({ value: enlatados.id, label: 'Enlatados (inativa)' })
+  })
+
+  it('asks for similar names only after the name changes, without the item itself', async () => {
+    // case 25
+    await mountView('admin')
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    expect(inventoryService.findSimilarItems).not.toHaveBeenCalled()
+
+    await wrapper!.get('input[name="name"]').setValue('Milho verde')
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    await flushPromises()
+
+    expect(inventoryService.findSimilarItems).toHaveBeenCalledWith('Milho verde', expect.objectContaining({ excludeItemId: ITEM.id }))
+  })
+
+  it('lets an admin change the rule after confirming, and cancel', async () => {
+    // case 26
+    const change = vi
+      .spyOn(inventoryService, 'setValuationMethod')
+      .mockResolvedValue({ ...ITEM, valuation_method: 'last_purchase', current_cost: '10.7500' })
+    await mountView('admin')
+    const card = (label: string) => wrapper!.findAll('[role="radio"]').find((radio) => radio.text().includes(label))!
+
+    await card('Última compra').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Trocar a regra de valoração?')
+    bodyButton('Trocar regra').click()
+    await flushPromises()
+
+    expect(change).toHaveBeenCalledWith(ITEM.id, 'last_purchase')
+    expect(wrapper!.get('[data-part="item-summary"]').text()).toContain('Última compra')
+
+    await card('Custo médio').trigger('click')
+    await flushPromises()
+    bodyButton('Cancelar').click()
+    await flushPromises()
+    expect(card('Última compra').attributes('aria-checked')).toBe('true')
+    expect(change).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the badges and actions of each package', async () => {
+    // case 27
+    await mountView('admin')
+
+    const lines = wrapper!.findAll('[data-part="package-line"]')
+    const [lata, caixa, saco] = lines
+    expect(lata!.text()).toContain('Em uso')
+    expect(lata!.find('button[aria-label="Excluir embalagem Lata"]').exists()).toBe(false)
+    expect(caixa!.find('button[aria-label="Excluir embalagem Caixa"]').exists()).toBe(true)
+    expect(caixa!.text()).toContain('Inativar')
+    expect(saco!.text()).toContain('Inativa')
+    expect(saco!.text()).toContain('Reativar')
+    // Revision 4: one space between every word, no "·" before the "="
+    expect(lata!.get('[data-part="package-conversion"]').text()).toBe('contém 1,2 kg = 1.200 g no estoque')
+  })
+
+  it('adds a package through the dialog', async () => {
+    // case 28
+    const create = vi.spyOn(inventoryService, 'createPackage').mockResolvedValue(ITEM)
+    await mountView('admin')
+
+    await button('Adicionar embalagem')!.trigger('click')
+    await flushPromises()
+    const name = document.querySelector<HTMLInputElement>('[role="dialog"] input[name="name"]')!
+    name.value = 'Fardo'
+    name.dispatchEvent(new Event('input', { bubbles: true }))
+    await typeDecimal('factorQuantity', '6')
+    bodyButton('Salvar').click()
+    await flushPromises()
+
+    expect(create).toHaveBeenCalledWith(ITEM.id, { name: 'Fardo', factor: { quantity: '6.000', unit: 'kg' } })
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('shows the saved minimum, maximum and package quantity in their fields', async () => {
+    // Revision 5: the decimal fields of a saved item opened empty
+    await mountView('admin')
+    const shown = (name: string) => (document.querySelector(`input[name="${name}"]`) as HTMLInputElement).value
+
+    expect(shown('minStock')).toBe('5')
+    expect(shown('maxStock')).toBe('30')
+
+    await wrapper!.get('button[aria-label="Editar embalagem Lata"]').trigger('click')
+    await flushPromises()
+    expect(shown('factorQuantity')).toBe('1,2')
+  })
+
+  it('explains the new factor of a used package', async () => {
+    // case 29
+    const update = vi.spyOn(inventoryService, 'updatePackage').mockResolvedValue(ITEM)
+    await mountView('admin')
+
+    await wrapper!.get('button[aria-label="Editar embalagem Lata"]').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('O novo fator vale para os próximos lançamentos.')
+    await typeDecimal('factorQuantity', '1,25')
+    bodyButton('Salvar').click()
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledWith(ITEM.id, LATA.id, { factor: { quantity: '1.250', unit: 'kg' } })
+  })
+
+  it('shows a repeated package name on the field and a used package on the dialog', async () => {
+    // case 30
+    vi.spyOn(inventoryService, 'createPackage').mockRejectedValue(
+      apiError(409, 'PACKAGE_ALREADY_EXISTS', 'Este insumo já tem uma embalagem com este nome.', 'name'),
+    )
+    vi.spyOn(inventoryService, 'deletePackage').mockRejectedValue(
+      apiError(409, 'PACKAGE_IN_USE', 'Esta embalagem já foi usada em lançamentos. Inative-a.'),
+    )
+    await mountView('admin')
+
+    await button('Adicionar embalagem')!.trigger('click')
+    await flushPromises()
+    const name = document.querySelector<HTMLInputElement>('[role="dialog"] input[name="name"]')!
+    name.value = 'Fardo'
+    name.dispatchEvent(new Event('input', { bubbles: true }))
+    await typeDecimal('factorQuantity', '6')
+    bodyButton('Salvar').click()
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Este insumo já tem uma embalagem com este nome.')
+    bodyButton('Cancelar').click()
+    await flushPromises()
+
+    const loads = vi.mocked(inventoryService.getItem).mock.calls.length
+    await wrapper!.get('button[aria-label="Excluir embalagem Caixa"]').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Excluir a embalagem Caixa?')
+    bodyButton('Excluir').click()
+    await flushPromises()
+
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Esta embalagem já foi usada em lançamentos.')
+    expect(vi.mocked(inventoryService.getItem).mock.calls.length).toBeGreaterThan(loads)
+  })
+
+  it('disables "Adicionar embalagem" with 20 packages', async () => {
+    // case 31
+    const twenty = Array.from({ length: 20 }, (_, index) =>
+      pkg(`55555555-5555-4555-8555-${String(index).padStart(12, '0')}`, `Embalagem ${index}`),
+    )
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, packages: twenty })
+    await mountView('admin')
+
+    expect(button('Adicionar embalagem')!.attributes()).toHaveProperty('disabled')
+  })
+
+  it('deactivates after confirming and reactivates directly', async () => {
+    // case 32
+    const setStatus = vi
+      .spyOn(inventoryService, 'setItemStatus')
+      .mockResolvedValueOnce({ ...ITEM, is_active: false })
+      .mockResolvedValueOnce(ITEM)
+    await mountView('admin')
+
+    await chooseMenu('Inativar insumo')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Inativar Milho em conserva?')
+    bodyButton('Inativar').click()
+    await flushPromises()
+    expect(setStatus).toHaveBeenLastCalledWith(ITEM.id, false)
+    expect(wrapper!.text()).toContain('Milho em conserva foi inativado.')
+    expect(wrapper!.get('header').text()).toContain('Inativo')
+
+    await chooseMenu('Reativar insumo')
+    expect(setStatus).toHaveBeenLastCalledWith(ITEM.id, true)
+    expect(wrapper!.text()).toContain('Milho em conserva foi reativado.')
+  })
+
+  it('deletes after confirming and goes back to the overview with the notice', async () => {
+    // case 33
+    const remove = vi.spyOn(inventoryService, 'deleteItem').mockResolvedValue()
+    await mountView('admin')
+
+    await chooseMenu('Excluir insumo')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Excluir Milho em conserva?')
+    bodyButton('Excluir').click()
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(remove).toHaveBeenCalledWith(ITEM.id)
+    expect(router.currentRoute.value.name).toBe('estoque-visao-geral')
+    expect(router.options.history.state.inventoryNotice).toBe('Milho em conserva foi excluído.')
+  })
+
+  it('explains a delete refused because the item got movements', async () => {
+    // case 34
+    vi.spyOn(inventoryService, 'deleteItem').mockRejectedValue(
+      apiError(409, 'ITEM_NOT_NEWLY_CREATED', 'Este insumo já tem movimentações. Ele só pode ser inativado.'),
+    )
+    await mountView('admin')
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, is_newly_created: false })
+
+    await chooseMenu('Excluir insumo')
+    bodyButton('Excluir').click()
+    await flushPromises()
+
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Este insumo já tem movimentações.')
+    bodyButton('Cancelar').click()
+    await flushPromises()
+    expect(await openMenu()).toEqual(['Inativar insumo'])
+    expect(text()).toContain(MOVEMENTS_ONLY_DEACTIVATE)
+  })
+
+  it('pages the history ten entries at a time', async () => {
+    // case 35
+    vi.mocked(inventoryService.getItemHistory).mockResolvedValue(historyPage(10, 12))
+    await mountView('admin')
+
+    expect(wrapper!.findAll('[data-part="history-entry"]')).toHaveLength(10)
+    const next = wrapper!.get('nav[aria-label="Paginação do histórico"]').findAll('button').find((candidate) => candidate.text() === '2')!
+    await next.trigger('click')
+    await flushPromises()
+
+    expect(inventoryService.getItemHistory).toHaveBeenLastCalledWith(ITEM.id, 2)
+  })
+})

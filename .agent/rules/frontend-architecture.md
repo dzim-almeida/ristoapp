@@ -1,6 +1,6 @@
 # Regra — Arquitetura do Frontend (por features)
 
-**Status:** obrigatória · **Escopo:** `frontend/src/` · **Origem:** Specs 09 §3, 10 §3, 11 §3, 12 §3 e UI-01 §6.
+**Status:** obrigatória · **Escopo:** `frontend/src/` · **Origem:** Specs 09 §3, 10 §3, 11 §3, 12 §3 e UI-01 §6; convenções da §4 promovidas de `docs/_shared/learn/` (2026-10-05).
 
 Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e pergunte se a regra deve ser atualizada.
 
@@ -76,16 +76,19 @@ views → components / composables → store / service → schemas / types → s
 
 | Item | Padrão |
 |------|--------|
-| SFC | `<script setup lang="ts">`, TypeScript estrito, sem `any` |
+| SFC | `<script setup lang="ts">`, TypeScript estrito, sem `any`. Nenhum comentário antes do elemento raiz do `<template>` (vira fragmento e os atributos do pai deixam de cair na raiz) |
+| TypeScript | O `tsconfig.app.json` liga `erasableSyntaxOnly`: sem *parameter properties*, `enum` e `namespace`. Campos de classe declarados e atribuídos no construtor; enums como união de literais ou `z.enum` |
+| Props | Props em união discriminada recebem defaults pela desestruturação (`const { x = 1 } = defineProps<A \| B>()`), nunca `withDefaults`, que desfaz a união. Booleana que precisa de um "automático" declara `x = undefined` (sem isso, ausente vira `false`) |
 | Nomes de componentes | `PascalCase.vue`. Primitivos compartilhados com prefixo `Base` (`BaseInput`); telas com sufixo `View` (`LoginView`) |
 | Composables | `useXxx.ts`, um caso de uso por arquivo |
 | Schemas | `kebab-or-camel.schema.ts` (`login.schema.ts`, `session.schema.ts`) |
 | Estado do servidor | TanStack Query. Nunca copiar resposta de API para Pinia sem motivo |
-| Formulários | TanStack Vue Form + schema zod (Spec 10 §6.1) |
-| Validação de resposta | Todo `service` valida o corpo com zod antes de devolver (Spec 09 §4) |
+| Formulários | TanStack Vue Form + schema zod (Spec 10 §6.1). Schema em `validators: { onChange, onSubmit }`, nunca `onBlur` no nível do formulário (grava erro em todos os campos e trava o envio). Mensagem exibida só com `meta.isBlurred` ou depois de uma tentativa de envio. Valores do formulário tipados com `z.input<typeof schema>` quando o schema usa `refine` (o `refine` estreita a saída) |
+| Validação de resposta | Todo `service` valida o corpo com zod antes de devolver (Spec 09 §4). Envelope e erros: `api-contract.md` §5.4 e §6 |
 | Estilo | Tailwind 4 com tokens de `shared/assets/style.css`. Sem cor/tamanho arbitrário (`text-[#123456]`) quando existe token |
 | Testes | `*.test.ts` ao lado do arquivo testado (Vitest + @vue/test-utils + jsdom) |
 | Textos de UI | PT-BR, exatamente como na spec/Figma. Código e identificadores em inglês |
+| Exemplos e placeholders | Sempre fictícios (`Ex: Rafael Souza`, `rafael.souza@seurestaurante.com`, `(11) 91234-5678`), nunca o nome, e-mail ou telefone de alguém real, nem do usuário do projeto (Spec 11 rev. 6, Team 05 rev. 3) |
 
 ---
 

@@ -1,0 +1,191 @@
+<script setup lang="ts">
+import { ArrowLeft, Save } from '@lucide/vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog } from '@/shared/components'
+
+import ItemDetailsSection from '../components/ItemDetailsSection.vue'
+import ItemPackagesSection from '../components/ItemPackagesSection.vue'
+import ItemStockSection from '../components/ItemStockSection.vue'
+import { useCategoryOptions } from '../composables/useCategoryOptions'
+import { useCreateItem } from '../composables/useCreateItem'
+import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
+import { useSimilarItems } from '../composables/useSimilarItems'
+import { ITEM_FORM_FIELD_ORDER } from '../constants'
+import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
+import { itemFormDefaults, itemFormSchema, sameQuantity } from '../schemas/item-form.schema'
+import type { ItemFormValues } from '../types'
+
+const router = useRouter()
+const auth = useAuthStore()
+const { submit, isPending } = useCreateItem()
+const categoryOptions = useCategoryOptions()
+
+const formElement = useTemplateRef<HTMLFormElement>('formElement')
+const alert = ref<string | null>(null)
+const serverErrors = ref<ItemFieldErrors>({})
+/** Name of the item just saved: the "Insumo cadastrado" dialog is open while there is one. */
+const savedName = ref<string | null>(null)
+
+const form = useItemForm({
+  schema: itemFormSchema,
+  defaultValues: itemFormDefaults(),
+  onSubmit: async (values) => {
+    if (isPending.value || blocked.value) return
+    alert.value = null
+    serverErrors.value = {}
+    const result = await submit(values)
+    if (!result) return
+    if ('item' in result) {
+      savedName.value = result.item.name
+      return
+    }
+    alert.value = result.feedback.alert
+    serverErrors.value = result.feedback.fields
+    if (result.feedback.focus) await focusField(result.feedback.focus)
+    else window.scrollTo({ top: 0 })
+  },
+  onSubmitInvalid: () => void focusFirstError(),
+})
+
+const submissionAttempts = form.useStore((state) => state.submissionAttempts)
+const submitted = computed(() => submissionAttempts.value > 0)
+const name = form.useStore((state) => state.values.name)
+const unit = form.useStore((state) => state.values.unit)
+
+const { exact, similar } = useSimilarItems(name)
+
+// The identical name or a list without active categories blocks the save (§9.1)
+const noCategories = computed(() => categoryOptions.isSuccess.value && (categoryOptions.data.value ?? []).length === 0)
+const blocked = computed(() => exact.value !== null || noCategories.value)
+
+const canManageCategories = computed(() => auth.hasRole('admin'))
+
+// --- unit of measure (§9.2) ----------------------------------------------------------------
+watch(unit, (current, previous) => {
+  if (!current) return
+  if (previous && sameQuantity(current, previous)) return // kg ↔ g: only the suffixes change
+  const choice = form.getFieldValue('initialUnit')
+  if (choice?.kind !== 'package') form.setFieldValue('initialUnit', { kind: 'unit', unit: current })
+  form.getFieldValue('packages').forEach((row: ItemFormValues['packages'][number], index: number) => {
+    if (row.factorUnit && !sameQuantity(row.factorUnit, current)) {
+      form.setFieldValue(`packages[${index}].factorUnit`, current)
+    }
+  })
+})
+
+// --- errors and focus ----------------------------------------------------------------------
+function clearServerError(field: string): void {
+  if (!(field in serverErrors.value)) return
+  const { [field]: _removed, ...rest } = serverErrors.value
+  serverErrors.value = rest
+}
+
+async function focusField(field: string): Promise<void> {
+  await nextTick()
+  const container = formElement.value?.querySelector<HTMLElement>(`[data-field="${field}"]`)
+  const target = container?.querySelector<HTMLElement>('input, textarea, button, [tabindex]:not([tabindex="-1"])')
+  target?.focus()
+}
+
+/** In screen order; a package row comes in its own position inside "packages". */
+async function focusFirstError(): Promise<void> {
+  const meta = form.state.fieldMeta as Record<string, { errors?: unknown[] } | undefined>
+  const failing = Object.keys(meta).filter((key) => (meta[key]?.errors?.length ?? 0) > 0)
+  const ordered = ITEM_FORM_FIELD_ORDER.flatMap((top) =>
+    top === 'packages'
+      ? failing.filter((key) => key.startsWith('packages')).sort()
+      : failing.filter((key) => key === top),
+  )
+  if (ordered[0]) await focusField(ordered[0])
+}
+
+function onSubmit(): void {
+  void form.handleSubmit()
+}
+
+// --- after saving (§9.7) -------------------------------------------------------------------
+async function registerAnother(): Promise<void> {
+  savedName.value = null
+  alert.value = null
+  serverErrors.value = {}
+  form.reset(itemFormDefaults())
+  window.scrollTo({ top: 0 })
+  await focusField('name')
+}
+
+async function backToList(): Promise<void> {
+  const nameSaved = savedName.value
+  savedName.value = null
+  await router.push({
+    name: INVENTORY_OVERVIEW_ROUTE_NAME,
+    state: { inventoryNotice: `${nameSaved} foi cadastrado.` },
+  })
+}
+
+// "Não", Esc and closing go back to the list: only "Sim" stays on the form (D6)
+const successOpen = computed({
+  get: () => savedName.value !== null,
+  set: (open) => {
+    if (!open && savedName.value !== null) void backToList()
+  },
+})
+</script>
+
+<template>
+  <section aria-labelledby="add-item-title" class="mx-auto flex max-w-5xl flex-col gap-6">
+    <header class="flex flex-col gap-1">
+      <div class="pb-3">
+        <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
+        <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Estoque</BaseButton>
+        </RouterLink>
+      </div>
+      <h1 id="add-item-title" class="text-2xl font-bold tracking-tight text-text">Criar Novo Insumo</h1>
+      <p class="text-sm text-text-muted">Preencha as informações técnicas para o controle de estoque.</p>
+    </header>
+
+    <form ref="formElement" novalidate aria-labelledby="add-item-title" @submit.prevent="onSubmit">
+      <BaseCard size="lg" as="div">
+        <div class="flex flex-col gap-8">
+          <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
+
+          <ItemDetailsSection
+            :form="form"
+            :server-errors="serverErrors"
+            :submitted="submitted"
+            :exact="exact"
+            :similar="similar"
+            :can-manage-categories="canManageCategories"
+            @edited="clearServerError"
+          />
+          <hr class="border-divider" />
+          <ItemStockSection :form="form" :server-errors="serverErrors" :submitted="submitted" @edited="clearServerError" />
+          <hr class="border-divider" />
+          <ItemPackagesSection :form="form" :server-errors="serverErrors" :submitted="submitted" @edited="clearServerError" />
+
+          <!-- Cancel loses only what was typed: no confirmation (Inventory 07 §2) -->
+          <footer class="flex flex-col-reverse gap-3 border-t border-divider pt-6 sm:flex-row sm:justify-between">
+            <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
+              <BaseButton variant="secondary" @click="navigate">Cancelar</BaseButton>
+            </RouterLink>
+            <BaseButton type="submit" :leading-icon="Save" :loading="isPending" :disabled="blocked">Salvar Insumo</BaseButton>
+          </footer>
+        </div>
+      </BaseCard>
+    </form>
+
+    <BaseConfirmDialog
+      v-model:open="successOpen"
+      title="Insumo cadastrado"
+      confirm-label="Sim, cadastrar outro"
+      cancel-label="Não, voltar para a lista"
+      tone="neutral"
+      @confirm="registerAnother"
+    >
+      <p>{{ savedName }} foi cadastrado. Deseja cadastrar outro?</p>
+    </BaseConfirmDialog>
+  </section>
+</template>

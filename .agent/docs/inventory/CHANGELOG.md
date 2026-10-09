@@ -1,0 +1,151 @@
+# Inventory — Histórico de alterações
+
+## 2026-10-08 — Inventory 05 Revisão 3 e Inventory 06 Revisão 3 (cards, filtros e inativos)
+**Módulos afetados:** inventory, team (filtros), components (`BaseStatCard`, `BaseSelect`, `BaseInput`)
+### Alterado
+- Visão Geral: "Abaixo do mínimo" é um card como os outros, não mais um botão; o filtro fica no seletor de nível.
+- Visão Geral: o status começa em "Todos os status" (opções "Todos os status", "Ativos", "Inativos").
+- Visão Geral e Categorias: sem o selo "Filtro ativo"; os seletores em uso ficam com borda e texto vermelhos.
+- Busca com o X do design no lugar do X azul do navegador; limpar aplica na hora.
+- Insumo inativo sem cor na lista: linha atenuada, saldo e valor sem destaque, nível em cinza.
+### Verificado
+- Rodada final das correções do dia (Inventory 05 a 08, Team 04, UI-01/04/05): `vue-tsc` e `eslint` sem erros; Vitest com 898 testes, todos verdes depois de ajustar o texto "Voltar para Estoque" no teste do cadastro. O `route.test.ts` passou de 10 s uma vez com a suíte inteira (compila as páginas sob demanda) e passa sozinho.
+- Sem verificação no navegador nesta rodada: o painel do navegador do agente ficou oculto.
+
+## 2026-10-08 — Inventory 08 Revisões 3 a 6 (cards, nível, embalagens, campos decimais e botão de voltar)
+**Módulos afetados:** inventory, components (`BaseStatCard`)
+### Alterado
+- Detalhe do insumo: três cards do mesmo componente e da mesma altura (Saldo, custo da regra com "/ kg" como sufixo, Valor em estoque); o selo de Nível vai para o cabeçalho, ao lado do nome.
+### Corrigido
+- Linha da embalagem no detalhe: "contém 1,2 kg = 1.200 g no estoque", sem o "·" e com um espaço entre cada palavra (Revisão 4).
+- Estoque mínimo, Estoque máximo e a Quantidade de editar embalagem abriam vazios no detalhe (Revisão 5; causa no `BaseDecimalInput`).
+- "Voltar para Estoque" em todas as telas do inventory (detalhe e troca de unidade base usavam "Voltar para Visão Geral"); a story da Visão Geral quebrava ao voltar de um filtro por falta da rota do detalhe (Revisão 6).
+
+## 2026-10-08 — Inventory 06 Revisão 2 ("Voltar para Estoque" nas Categorias)
+**Módulos afetados:** inventory
+### Adicionado
+- Categorias de Insumo: botão "Voltar para Estoque" quando a tela foi aberta a partir do módulo Estoque (`history.state.back`); volta para a mesma página, com os filtros. Sem botão quando aberta pelo endereço ou de outro módulo.
+
+## 2026-10-08 — Inventory 07 Revisões 3 a 6 (seções "Dados do Insumo", "Estoque & Valoração" e embalagens)
+**Módulos afetados:** inventory (cadastro e detalhe), components (`BaseSelect`)
+### Alterado
+- Rótulo "SKU / código interno (opcional)".
+- "+ Nova categoria" dentro da lista do select de categoria (último item, cor da marca), abrindo o mesmo diálogo; o select ocupa a largura toda. Só para o admin; o estado vazio não muda.
+- Cartões do Método de valoração (cadastro e detalhe) sem o espaço vazio acima do título (UI-04 Revisão 4).
+- Seção "Estoque & Valoração" (Revisão 4): valoração no topo como antes; Estoque inicial, Unidade (estreita) e Custo inicial com a forma do custo ao lado, tudo numa linha a partir de 1024 px; mínimo e máximo embaixo, como antes. A dica do custo some enquanto o Estoque inicial mostra erro, para não repetir a mesma mensagem lado a lado. Sem unidade de medida, Estoque inicial, Custo inicial, a forma do custo, Estoque mínimo e Estoque máximo ficam bloqueados, com a dica "Escolha a unidade de medida para informar o estoque e o custo."
+- Níveis de estoque (Revisão 5): o alerta fixo vira o `StockLevelScale`, com os 5 selos e as faixas calculadas do mínimo e do máximo; vale para cadastro, detalhe e troca de unidade base. O selo "Sem estoque" fica vermelho sólido em todas as telas (lista, filtros, detalhe e régua).
+- Embalagens do cadastro sem numeração: sem o número à esquerda e com o rótulo "Nome da embalagem"; os campos ocupam a linha em proporção (3:2:2, prévia 2) em vez de larguras fixas; a ajuda do peso drenado sai da seção (Revisão 6).
+### Verificado
+- `item-form.test.ts` (23) e `BaseSelect.test.ts` (9).
+- No Storybook (cadastro): a lista mostra "Nova categoria" depois de um separador, em `rgb(212, 5, 5)`; Enter nela abre o diálogo "Nova Categoria" com o foco no nome.
+
+## 2026-10-08 — Verificação final do roteiro (V1–V9)
+**Módulos afetados:** inventory
+### Verificado (stack local no compose, navegador, contas de teste das empresas A, B e C)
+- V1: empresa C sem categorias → "Usar categorias sugeridas" cria as 6 (o botão só existe no estado vazio; a idempotência está nos testes da Inventory 01).
+- V2: "Milho em conserva", Lata 1,2 kg, 10 latas, R$ 129,00 → 12 kg, R$ 129,00, custo médio R$ 10,75/kg na lista; 12.000 g no livro-razão.
+- V3: nome parecido avisa com "Ver insumo"; o idêntico (em minúsculas) bloqueia o salvar.
+- V4: "Abaixo do mínimo" mostra Sem estoque, Crítico e Baixo nessa ordem; clicar de novo desfaz.
+- V5: exclusão de recém-criado some da lista e fica no log; troca de base g → un com embalagem, estoque e custo novos, refletida no detalhe e no histórico.
+- V6: estoquista sem "Categorias", sem "+ Nova categoria", com regra somente leitura no detalhe; cadastra escolhendo "Última compra".
+- V7: cozinheiro sem R$, sem card de valor, sem "Novo Insumo" e sem ações; detalhe somente leitura; cadastro e troca de base dão "Acesso negado".
+- V8: admin da empresa B vê lista vazia e "Insumo não encontrado" (404) pela URL de um insumo da A.
+- V9: os sete critérios do `OBJECTIVE.md`, inclusive `UPDATE` e `DELETE` barrados no livro-razão (testado em transação desfeita).
+
+## 2026-10-08 — Inventory 08 Detalhe do insumo
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `ItemDetailView` e `BaseUnitChangeView` (rotas `estoque-insumo` e `estoque-insumo-unidade-base`); componentes `ItemSummaryCards`, `ItemActionsButton`, `ItemPackagesList`, `PackageFormDialog`, `ItemHistoryList`, `StockRangeFields`; composables `useItem` (com `useItemCache`), `useItemHistory`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`; schemas de edição, troca de base e embalagem; `history.ts`; nove funções no `service.ts`; stories `Inventory/ItemDetailView` e `Inventory/BaseUnitChangeView`.
+- 44 testes novos (os 43 casos e o achado do histórico).
+### Alterado
+- Visão Geral: nome como link, "Ver detalhes" no menu e coluna de ações para todos; `setItemStatus` devolve o insumo (Revisão 2 da Inventory 05).
+- Cadastro: `StockRangeFields`, `readonly`/`currentCategory`/`unitHint` nas seções, "Ver insumo" nos parecidos (Revisão 2 da Inventory 07).
+### Corrigido
+- Histórico mostrava a quantidade de uma embalagem antiga na base nova ("Contém 5.000 un"); agora usa a base da época.
+### Verificado
+- Axe sem violações nas 7 stories, com o menu, a confirmação de exclusão e o diálogo de embalagem abertos.
+- Ponta a ponta: fluxos V2, V5, V6 e V7 do roteiro (ver a entrada acima).
+
+## 2026-10-08 — Inventory 07 Tela de cadastro de insumo
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `AddItemView` em `/estoque/insumos/novo` (rota `estoque-insumo-novo`, admin e estoquista); componentes `ItemDetailsSection`, `CategoryField`, `SimilarItemsNotice`, `ItemStockSection`, `ItemPackagesSection`, `PackageRow`; composables `useItemForm`, `useSimilarItems`, `useCreateItem`; schemas do formulário e do insumo; `createItem` e `findSimilarItems` no `service.ts`; story `Inventory/AddItemView` (vazia, com erros, preenchida, diálogo).
+- Botão "Novo Insumo" no cabeçalho e no estado vazio da Visão Geral, e o aviso "{nome} foi cadastrado." na volta.
+- 45 testes (45 casos).
+### Verificado
+- Axe sem violações nos quatro estados da story (no estado com o diálogo, só o diálogo: o resto fica atrás do modal).
+- Ponta a ponta com a API local como estoquista: nome idêntico bloqueia o salvar, "Lata" de 1,2 kg mostra "= 1.200 g", 10 latas por R$ 129,00 viram 12 kg a R$ 10,75/kg, diálogo e aviso na lista.
+### Decisões
+- `useItemForm.ts` como arquivo novo, select do estoque inicial com valores codificados, `showValuation` para a Inventory 08 e rótulo "Remover embalagem {número}" (Revisão 1 da spec).
+
+## 2026-10-08 — Inventory 06 Tela de categorias
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `CategoriesView`, `CategoriesTable`, `CategoryFilters`, `CategoryActionsMenu`, `CategoryFormDialog`; composables `useCategories`, `useCategoryFilters`, `useSaveCategory`, `useSuggestedCategories`, `useCategoryActions`; seis funções de categoria no `service.ts`; story `Inventory/CategoriesView`.
+- Rota filha `estoque-categorias` (`roles: ['admin']`) e o botão "Categorias" na Visão Geral.
+- 37 testes (34 casos).
+### Verificado
+- Axe sem violações (cheia, vazia, diálogo aberto).
+- Ponta a ponta com a API local: sugeridas numa empresa nova, nome repetido no campo, exclusão sem insumos (aviso e foco), com insumos (explicação com "Inativar categoria"), estoquista sem botão e com acesso negado, empresa B sem ver nada da A.
+
+## 2026-10-08 — Inventory 05 Tela da Visão Geral do Estoque
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `features/inventory/`: schemas, tipos, constantes, utilitários, `service.ts`, cinco composables, cinco componentes, `InventoryView` e a story `Inventory/InventoryView` (admin e cozinheiro).
+- 48 testes (44 casos): schemas, utilitários, rota, filtros, ações, componentes e tela.
+### Alterado
+- `route.ts`: `estoque` vira rota-mãe com `redirect` para `estoque-visao-geral`; a `InventoryView` provisória sai.
+### Verificado
+- Axe sem violações na story (também com o menu e a confirmação abertos); tabela sem rolagem a 960 px.
+- Ponta a ponta com a API local (frontend no compose): admin (cards, filtro pelo card, inativar e reativar), estoquista (valores e ações) e cozinheiro (sem R$ e sem ações).
+### Decisões
+- Cards por *container query* e ajustes de largura da tabela; aviso com tom de erro na reativação (Revisão 1 da spec).
+
+## 2026-10-08 — Inventory 04 Ciclo de vida do insumo, embalagens e histórico
+**Módulos afetados:** inventory
+### Adicionado
+- Rotas de edição, regra de valoração (admin), status, troca de unidade base, exclusão e histórico do insumo; `routers/packages.py` com as quatro rotas de embalagem.
+- `services/packages.py`, `services/history.py`, `schemas/packages.py`, `schemas/history.py`; `is_newly_created` no `ItemOut`.
+- 82 testes (casos 01 a 62): `test_items_update.py`, `test_items_base_unit.py`, `test_items_delete.py`, `test_packages.py`, `test_items_history.py`, `test_items_concurrency.py`; fixtures `created_item`, `committed_company` e `purge_company`.
+### Corrigido
+- `null` explícito em `sku` e `description` respondia `500` (Inventory 02): restrições só no ramo `str` da união.
+### Decisões
+- `PackageOut` fica em `schemas/items.py` para evitar import circular (aprovado pelo usuário); demais ajustes na Revisão 1 da spec.
+- Prova do caso 63: sem o `FOR UPDATE`, os três testes de concorrência falham; com ele, 5 rodadas estáveis.
+
+## 2026-10-07 — Inventory 03 Lista de insumos e resumo
+**Módulos afetados:** inventory
+### Adicionado
+- `GET /items` (busca, filtros, nível e ordem por gravidade no SQL, paginação) e `GET /items/summary`.
+- `ListItemsQuery`, `ItemListOut`, `ItemsSummaryOut`, `STOCK_LEVEL_SEVERITY` e `BELOW_MINIMUM_LEVELS`.
+- 37 testes (28 casos): `test_items_list.py` e `test_items_summary.py`; fixtures `add_balance` e `level_scenario`.
+### Decisões
+- Valor do resumo com ativos e inativos com saldo; contagens só com ativos (D4 da spec, escolha do usuário no planejamento).
+
+## 2026-10-07 — Inventory 02 Insumos, embalagens e livro-razão
+**Módulos afetados:** inventory, core (`DecimalText`, `main.py`), regras (`api-contract`)
+### Adicionado
+- Migração `405ad29d39af`: extensão `pg_trgm`, `inventory_items`, `inventory_item_packages`, `stock_movements`, função `stock_movements_guard_delete()` e três triggers do livro-razão.
+- `POST /items`, `GET /items/{item_id}` e `GET /items/similar`; `InventoryWriterContext`; `units.py` e `valuation.py`.
+- `DecimalText` e `parse_decimal_text` em `core/validators`.
+- 101 testes novos (65 casos): `test_decimal.py`, `test_units.py`, `test_valuation.py`, `test_item_models.py`, `test_items_create.py`, `test_items_read.py` e casos 63–65 em `test_categories.py`.
+### Alterado
+- `schema.py` → `schemas/categories.py` e `router.py` → `routers/categories.py` (`git mv`); `main.py` registra os dois routers.
+- Categorias: `item_count` em toda resposta e `409 CATEGORY_IN_USE` na exclusão com insumos (também na corrida, pela FK).
+- `api-contract.md`: decimais como string na §3, lista com limite fixo na §4.7, §9 sem pendências.
+### Decisões
+- Caso 55 com "Muzzarela" em vez de "Mussarela Búfala": os limites calibrados ficam (Revisão 2, aprovada pelo usuário).
+- Embalagens por nome na resposta (Caixa antes de Lata no caso 28); erros entre campos com o `field` certo; 422 de negócio via `AppError` (Revisão 2).
+
+## 2026-10-07 — Inventory 01 Estrutura do módulo, categorias e log de auditoria
+**Módulos afetados:** inventory, core (`main.py`: router e `no-store`), regras (`api-contract`)
+### Adicionado
+- Módulo `backend/src/modules/inventory/` com as sete rotas de categorias, normalização de nomes e log de auditoria.
+- Migração `1a52fb0fd55f`: `inventory_categories`, `inventory_audit_logs`, função `inventory_block_mutation()` e triggers de somente-inserção.
+- 60 testes (49 casos da spec): `test_normalization.py`, `test_category_models.py`, `test_categories.py`.
+### Alterado
+- `api-contract.md` §4: itens 6 (ordenação `sort`) e 7 (lista sem paginação em `/options`); §9 fica só com os decimais.
+- `main.py`: `/api/v1/inventory` em `NO_STORE_PREFIXES`.
+### Decisões
+- `test_models.py` virou `test_category_models.py`: o nome colidia com `tests/modules/auth/test_models.py` no pytest (Revisão 3, aprovada pelo usuário).
+- `repository.list_categories` recebe `is_active` em vez do enum `status` do schema (Revisão 3).

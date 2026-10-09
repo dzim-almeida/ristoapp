@@ -14,10 +14,10 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 |--------|----------|------|-------|
 | `core` (infra do backend) | Implementado (CORE-01; logging por módulo) | `@/docs/core/` | `@/specs/core/` |
 | `auth` | Implementado (Specs 01–15) | `@/docs/auth/` | `@/specs/auth/` |
-| `components` (UI base e layout) | Implementado (UI-01 a UI-04) | `@/docs/components/` | `@/specs/components/` |
+| `components` (UI base e layout) | Implementado (UI-01 a UI-05) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
-| `inventory` | Planejado | — | — |
+| `inventory` | Implementado (fase 1: Inventory 01–08; verificação final do roteiro feita) | `@/docs/inventory/` | `@/specs/inventory/` |
 
 ### Stack
 
@@ -37,7 +37,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 |-----------------|------------------|--------------|
 | `@/AGENT.md` | Este índice: regras globais, comandos e arquitetura resumida | Sempre (já carregado) |
 | `@/rules/` | Regras **obrigatórias** de arquitetura e de processo | Antes de criar ou mover arquivos; ao fim de toda sessão |
-| `@/skills/` | Procedimentos passo a passo (TDD, review, migração, docs, design) | Quando a tarefa bate com a coluna "Quando usar" da seção 4 |
+| `@/skills/` | Procedimentos passo a passo (TDD, review, migração, docs, design, specs, verificação ponta a ponta) | Quando a tarefa bate com a coluna "Quando usar" da seção 4 |
 | `@/docs/{module}/` | Conhecimento consolidado do módulo: visão geral, resumo, histórico, aprendizados e telas do Figma | **Primeiro passo** de toda tarefa |
 | `@/specs/{module}/` | O que implementar: specs numeradas, índice e ordem de dependência | Depois dos docs, para achar a spec certa |
 | `@/specs/active/` | A spec em andamento (no máximo uma) | Ao começar e ao retomar trabalho |
@@ -52,10 +52,10 @@ Cada pasta tem um `README.md` com o contrato dela.
 Toda tarefa de implementação segue a skill **`doc`** (`@/skills/doc/SKILL.md`). Resumo:
 
 1. **Identificar o módulo** da intenção (`auth`, `inventory`, `components`...). Na dúvida, perguntar.
-2. **Ler `@/docs/{module}/`**: `README.md`, `SUMMARY.md`, `CHANGELOG.md` e **todos** os arquivos de `learn/` (e `@/docs/_shared/learn/`).
-3. **Ir para `@/specs/{module}/README.md`** e escolher a spec pela ordem de dependência. Se houver algo em `@/specs/active/`, retomar essa spec.
+2. **Ler `@/docs/{module}/`**: `README.md`, `SUMMARY.md`, `CHANGELOG.md`, o índice `learn/README.md` (e o de `@/docs/_shared/learn/`) e **todo** aprendizado que a tarefa toca.
+3. **Ir para `@/specs/{module}/README.md`** e escolher a spec pela ordem de dependência. Se houver algo em `@/specs/active/`, retomar essa spec. Sem spec para a tarefa: planejar e escrever com a skill `spec`.
 4. **Ativar a spec** (mover para `@/specs/active/`), implementar com as skills necessárias e cumprir os critérios de aceite.
-5. **Concluir**: revisar (skill `code-review`), mover a spec para `@/specs/{module}/completed/`, atualizar `SUMMARY.md` e `CHANGELOG.md` e registrar aprendizados (regra `session-learnings`).
+5. **Concluir**: verificar ponta a ponta quando houver tela ou fluxo entre frontend e backend (skill `verify`), revisar (skill `code-review`), mover a spec para `@/specs/{module}/completed/`, atualizar `SUMMARY.md` e `CHANGELOG.md` e registrar aprendizados (regra `session-learnings`).
 
 **Hierarquia de fontes** (em caso de conflito, a de cima vence e o agente **para e pergunta** antes de seguir):
 
@@ -78,13 +78,15 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 | `tdd` | `@/skills/tdd/SKILL.md` | Qualquer código novo ou alteração de comportamento (backend ou frontend) |
 | `migration` | `@/skills/migration/SKILL.md` | Criar ou alterar models SQLAlchemy, gerar ou aplicar migrações Alembic |
 | `design` | `@/skills/design/SKILL.md` | Implementar ou ajustar telas e componentes visuais a partir do Figma (frame lido pelo Figma MCP; SVGs de `@/docs/{module}/figma/` como snapshot e plano B) |
+| `verify` | `@/skills/verify/SKILL.md` | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador) ao concluir spec com tela ou fluxo entre frontend e backend, e ao fim de uma série |
 | `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec e quando o usuário pedir revisão |
+| `spec` | `@/skills/spec/SKILL.md` | Planejar um módulo ou série (acordo, ADR, roteiro) e escrever ou revisar specs no modelo padrão, com o checklist de validação |
 
 ---
 
 ## 5. Arquitetura (resumo)
 
-Detalhes e regras estritas: `@/rules/frontend-architecture.md` e `@/rules/backend-architecture.md`.
+Detalhes e regras estritas: `@/rules/frontend-architecture.md` e `@/rules/backend-architecture.md`. Formato da API (rotas, status, envelope, erros): `@/rules/api-contract.md`.
 
 ### Frontend — arquitetura por features (`frontend/src/`)
 
@@ -155,7 +157,7 @@ O `.claude/settings.json` bloqueia de fato os comandos proibidos. A lista abaixo
 ## 7. Convenções globais
 
 - **Idioma:** documentação e specs em **PT-BR**. **Código 100% em inglês**: identificadores, comentários, docstrings, mensagens de log, mensagens de exceção e de validação (ex.: erros do `Settings`), nomes de testes e mensagens de commit. **Só o texto exibido ao usuário final fica em PT-BR** (telas, mensagens de erro da API mostradas na interface), como está na spec e no Figma. Se um exemplo de código da spec trouxer texto que não é para o usuário final em PT-BR, traduza para inglês e registre como revisão da spec.
-- **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`. Fluxo: **feature → `develop` → `main`**. Branches saem da `develop`, e os PRs de trabalho têm base `develop` (`gh pr create --base develop`). A `main` só recebe a `develop`, num PR próprio.
+- **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`. Fluxo: **feature → `develop` → `main`**. Branches saem da `develop`, e os PRs de trabalho têm base `develop` (`gh pr create --base develop`). A `main` só recebe a `develop`, num PR próprio. **Série de specs** (várias specs de um roteiro, como `auth` 13–15 e `team` 01–05): uma branch para a série inteira, um commit por spec concluída e um único PR para a `develop` no fim. Spec avulsa: uma branch por spec.
 - **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar. Precisar criar ou alterar um arquivo que não está em "Arquivos afetados" da spec é **divergência**: pare e pergunte **antes** de editar (skill `doc` §5).
 - **Testes:** nenhuma spec é concluída com teste falhando ou sem os casos de teste listados nela.
 - **Arquivos provisórios:** arquivos como `features/auth/Component.vue`, `composable.ts`, `View.vue`, `schemas.ts` e `shared/api.ts` são **marcadores** da estrutura inicial. As specs dizem quando substituí-los. Não os use como exemplo de padrão.

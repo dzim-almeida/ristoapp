@@ -1,0 +1,546 @@
+"""Queries and writes of the inventory module. Every function filters by company_id
+and none of them commits: the transaction belongs to the use case."""
+
+import uuid
+from dataclasses import dataclass
+from decimal import Decimal
+
+from sqlalchemy import and_, case, delete, exists, func, literal, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased, selectinload
+
+from src.core.schemas import PaginationParams
+from src.modules.inventory.database.model import (
+    CATEGORY_UNIQUE_NAME_CONSTRAINT,
+    InventoryAuditLog,
+    InventoryCategory,
+    InventoryItem,
+    InventoryItemPackage,
+    MovementType,
+    StockMovement,
+)
+from src.modules.inventory.constants import CRITICAL_RATIO
+from src.modules.inventory.normalization import normalize_name
+from src.modules.inventory.schemas.items import (
+    ItemSort,
+    ItemStatusFilter,
+    ListItemsQuery,
+    StockLevelFilter,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class StockSnapshot:
+    """Ledger figures of one item, in the base unit."""
+
+    balance: Decimal
+    average_cost: Decimal | None
+    last_purchase_cost: Decimal | None
+
+
+@dataclass(frozen=True, slots=True)
+class ItemRow:
+    """An item of the list page with its category and ledger balance (base unit)."""
+
+    item: InventoryItem
+    category: InventoryCategory
+    balance: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class ItemState:
+    """What the summary needs of an item (min_stock and max_stock in the base unit)."""
+
+    id: uuid.UUID
+    is_active: bool
+    valuation_method: str
+    min_stock: Decimal
+    max_stock: Decimal
+
+
+def escape_like(value: str) -> str:
+    """Make % and _ literal in an ILIKE pattern (escape character: backslash)."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+# --- categories -------------------------------------------------------------------------------
+
+
+async def count_categories(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    """Active and inactive categories of the company."""
+    stmt = select(func.count()).select_from(InventoryCategory).where(InventoryCategory.company_id == company_id)
+    return await session.scalar(stmt) or 0
+
+
+async def get_category(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    category_id: uuid.UUID,
+    for_update: bool = False,
+    for_share: bool = False,
+) -> InventoryCategory | None:
+    stmt = select(InventoryCategory).where(
+        InventoryCategory.id == category_id, InventoryCategory.company_id == company_id
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    elif for_share:
+        stmt = stmt.with_for_update(read=True)  # FOR SHARE
+    return await session.scalar(stmt)
+
+
+async def find_category_by_normalized_name(
+    session: AsyncSession, *, company_id: uuid.UUID, normalized_name: str
+) -> InventoryCategory | None:
+    stmt = select(InventoryCategory).where(
+        InventoryCategory.company_id == company_id,
+        InventoryCategory.normalized_name == normalized_name,
+    )
+    return await session.scalar(stmt)
+
+
+async def list_categories(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    search: str | None,
+    is_active: bool | None,
+    params: PaginationParams,
+) -> tuple[list[InventoryCategory], int]:
+    stmt = select(InventoryCategory).where(InventoryCategory.company_id == company_id)
+    if search:
+        pattern = f"%{escape_like(normalize_name(search))}%"
+        stmt = stmt.where(InventoryCategory.normalized_name.ilike(pattern, escape="\\"))
+    if is_active is not None:
+        stmt = stmt.where(InventoryCategory.is_active.is_(is_active))
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(
+        case((InventoryCategory.is_active, 0), else_=1),  # active first
+        InventoryCategory.normalized_name,
+        InventoryCategory.id,
+    )
+    result = await session.scalars(page.limit(params.page_size).offset(params.offset))
+    return list(result), total
+
+
+async def list_active_categories(session: AsyncSession, *, company_id: uuid.UUID) -> list[InventoryCategory]:
+    stmt = (
+        select(InventoryCategory)
+        .where(InventoryCategory.company_id == company_id, InventoryCategory.is_active.is_(True))
+        .order_by(InventoryCategory.normalized_name, InventoryCategory.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def add_category(session: AsyncSession, category: InventoryCategory) -> InventoryCategory:
+    session.add(category)
+    await session.flush()
+    return category
+
+
+async def insert_categories_skipping_existing(
+    session: AsyncSession, *, company_id: uuid.UUID, created_by: uuid.UUID, names: list[str]
+) -> list[InventoryCategory]:
+    """Safe under concurrency: a name inserted meanwhile is simply not returned."""
+    if not names:
+        return []
+    stmt = (
+        insert(InventoryCategory)
+        .values(
+            [
+                {
+                    "company_id": company_id,
+                    "created_by": created_by,
+                    "name": name,
+                    "normalized_name": normalize_name(name),
+                }
+                for name in names
+            ]
+        )
+        .on_conflict_do_nothing(constraint=CATEGORY_UNIQUE_NAME_CONSTRAINT)
+        .returning(InventoryCategory)
+    )
+    result = await session.scalars(stmt, execution_options={"populate_existing": True})
+    return list(result)
+
+
+async def delete_category(session: AsyncSession, category: InventoryCategory) -> None:
+    await session.delete(category)
+    await session.flush()
+
+
+async def count_items_by_category(
+    session: AsyncSession, *, company_id: uuid.UUID, category_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Active and inactive items per category; categories without items are absent."""
+    if not category_ids:
+        return {}
+    stmt = (
+        select(InventoryItem.category_id, func.count())
+        .where(InventoryItem.company_id == company_id, InventoryItem.category_id.in_(category_ids))
+        .group_by(InventoryItem.category_id)
+    )
+    return {category_id: count for category_id, count in (await session.execute(stmt)).all()}
+
+
+# --- items ------------------------------------------------------------------------------------
+
+
+async def get_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, for_update: bool = False
+) -> InventoryItem | None:
+    stmt = (
+        select(InventoryItem)
+        .where(InventoryItem.id == item_id, InventoryItem.company_id == company_id)
+        .options(selectinload(InventoryItem.category), selectinload(InventoryItem.packages))
+        .execution_options(populate_existing=True)
+    )
+    if for_update:
+        stmt = stmt.with_for_update(of=InventoryItem)
+    return await session.scalar(stmt)
+
+
+async def find_item_by_normalized_name(
+    session: AsyncSession, *, company_id: uuid.UUID, normalized_name: str
+) -> InventoryItem | None:
+    stmt = select(InventoryItem).where(
+        InventoryItem.company_id == company_id, InventoryItem.normalized_name == normalized_name
+    )
+    return await session.scalar(stmt)
+
+
+async def find_item_by_normalized_sku(
+    session: AsyncSession, *, company_id: uuid.UUID, normalized_sku: str
+) -> InventoryItem | None:
+    stmt = select(InventoryItem).where(
+        InventoryItem.company_id == company_id, InventoryItem.normalized_sku == normalized_sku
+    )
+    return await session.scalar(stmt)
+
+
+async def add_item(session: AsyncSession, item: InventoryItem) -> InventoryItem:
+    session.add(item)
+    await session.flush()
+    return item
+
+
+async def add_package(session: AsyncSession, package: InventoryItemPackage) -> InventoryItemPackage:
+    session.add(package)
+    await session.flush()
+    return package
+
+
+async def add_movement(session: AsyncSession, movement: StockMovement) -> StockMovement:
+    session.add(movement)
+    await session.flush()
+    return movement
+
+
+_COST_ENTRIES = (MovementType.INITIAL_BALANCE, MovementType.PURCHASE)
+
+
+async def get_stock_snapshots(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, StockSnapshot]:
+    """Balance, moving average and last purchase cost of each item, from the ledger.
+    Items without movements get a zero balance and no cost."""
+    if not item_ids:
+        return {}
+    in_company = and_(StockMovement.company_id == company_id, StockMovement.item_id.in_(item_ids))
+
+    balances = (
+        select(StockMovement.item_id, func.sum(StockMovement.quantity))
+        .where(in_company)
+        .group_by(StockMovement.item_id)
+    )
+    # Latest line of each item: entry_number gives the ledger order
+    averages = (
+        select(StockMovement.item_id, StockMovement.average_cost_after)
+        .where(in_company)
+        .distinct(StockMovement.item_id)
+        .order_by(StockMovement.item_id, StockMovement.entry_number.desc())
+    )
+    reversal = aliased(StockMovement)
+    last_purchases = (
+        select(StockMovement.item_id, StockMovement.unit_cost)
+        .where(
+            in_company,
+            StockMovement.movement_type.in_(_COST_ENTRIES),
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .distinct(StockMovement.item_id)
+        .order_by(StockMovement.item_id, StockMovement.entry_number.desc())
+    )
+
+    balance_by_item = dict((await session.execute(balances)).tuples().all())
+    average_by_item = dict((await session.execute(averages)).tuples().all())
+    last_by_item = dict((await session.execute(last_purchases)).tuples().all())
+    return {
+        item_id: StockSnapshot(
+            balance=balance_by_item.get(item_id, Decimal(0)),
+            average_cost=average_by_item.get(item_id),
+            last_purchase_cost=last_by_item.get(item_id),
+        )
+        for item_id in item_ids
+    }
+
+
+async def packages_in_use(
+    session: AsyncSession, *, company_id: uuid.UUID, package_ids: list[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Packages quoted by some ledger line."""
+    if not package_ids:
+        return set()
+    stmt = (
+        select(StockMovement.package_id)
+        .where(StockMovement.company_id == company_id, StockMovement.package_id.in_(package_ids))
+        .distinct()
+    )
+    return {package_id for package_id in (await session.scalars(stmt)).all() if package_id is not None}
+
+
+async def movement_types(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> set[str]:
+    """Distinct ledger types of an item: "newly created" when within initial balance and reversal."""
+    stmt = (
+        select(StockMovement.movement_type)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .distinct()
+    )
+    return set((await session.scalars(stmt)).all())
+
+
+async def list_movements(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> list[StockMovement]:
+    """Ledger of one item in ledger order (deletion snapshot)."""
+    stmt = (
+        select(StockMovement)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .order_by(StockMovement.entry_number)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def current_initial_balance(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
+) -> StockMovement | None:
+    """The latest initial balance of the item that no reversal points to."""
+    reversal = aliased(StockMovement)
+    stmt = (
+        select(StockMovement)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id == item_id,
+            StockMovement.movement_type == MovementType.INITIAL_BALANCE,
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+    )
+    return await session.scalar(stmt)
+
+
+async def get_package(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, package_id: uuid.UUID
+) -> InventoryItemPackage | None:
+    stmt = select(InventoryItemPackage).where(
+        InventoryItemPackage.id == package_id,
+        InventoryItemPackage.item_id == item_id,
+        InventoryItemPackage.company_id == company_id,
+    )
+    return await session.scalar(stmt)
+
+
+async def find_package_by_normalized_name(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, normalized_name: str
+) -> InventoryItemPackage | None:
+    stmt = select(InventoryItemPackage).where(
+        InventoryItemPackage.company_id == company_id,
+        InventoryItemPackage.item_id == item_id,
+        InventoryItemPackage.normalized_name == normalized_name,
+    )
+    return await session.scalar(stmt)
+
+
+async def count_packages(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> int:
+    stmt = (
+        select(func.count())
+        .select_from(InventoryItemPackage)
+        .where(InventoryItemPackage.company_id == company_id, InventoryItemPackage.item_id == item_id)
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def delete_package(session: AsyncSession, package: InventoryItemPackage) -> None:
+    await session.delete(package)
+    await session.flush()
+
+
+async def delete_item(session: AsyncSession, item: InventoryItem) -> None:
+    """Packages and ledger lines go by the database cascade: the ledger guard lets it
+    through only because the item is already gone (Inventory 02 §6.4). A plain DELETE,
+    so the ORM never touches the loaded packages first."""
+    await session.execute(
+        delete(InventoryItem).where(InventoryItem.id == item.id, InventoryItem.company_id == item.company_id)
+    )
+    session.expunge(item)
+
+
+async def list_item_history(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, params: PaginationParams
+) -> tuple[list[InventoryAuditLog], int]:
+    """Entries of the item and of its packages, deleted ones included, newest first."""
+    stmt = select(InventoryAuditLog).where(
+        InventoryAuditLog.company_id == company_id, InventoryAuditLog.item_id == item_id
+    )
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(InventoryAuditLog.created_at.desc(), InventoryAuditLog.id.desc())
+    result = await session.scalars(page.limit(params.page_size).offset(params.offset))
+    return list(result), total
+
+
+async def find_similar_items(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    normalized_name: str,
+    exclude_item_id: uuid.UUID | None,
+    similarity_min: float,
+    word_similarity_min: float,
+    limit: int,
+) -> list[tuple[InventoryItem, bool]]:
+    """Items with a similar normalized name (pg_trgm), active and inactive, exact first.
+    Returns (item, is_exact)."""
+    query = literal(normalized_name)
+    column = InventoryItem.normalized_name
+    is_exact = column == query
+    similarity = func.similarity(column, query)
+    word_query_in_name = func.word_similarity(query, column)
+    word_name_in_query = func.word_similarity(column, query)
+    stmt = (
+        select(InventoryItem, is_exact)
+        .where(
+            InventoryItem.company_id == company_id,
+            or_(
+                is_exact,
+                similarity >= similarity_min,
+                word_query_in_name >= word_similarity_min,
+                word_name_in_query >= word_similarity_min,
+            ),
+        )
+        .order_by(
+            is_exact.desc(),
+            func.greatest(similarity, word_query_in_name, word_name_in_query).desc(),
+            column,
+            InventoryItem.id,
+        )
+        .limit(limit)
+    )
+    if exclude_item_id is not None:
+        stmt = stmt.where(InventoryItem.id != exclude_item_id)
+    return [(item, exact) for item, exact in (await session.execute(stmt)).tuples().all()]
+
+
+# Severity of each stock level in SQL, in the same order as valuation.stock_level
+# (decision 11); test_items_list case 22 keeps both in agreement.
+_LEVEL_SEVERITY_FILTER = {
+    StockLevelFilter.OUT_OF_STOCK: 0,
+    StockLevelFilter.CRITICAL: 1,
+    StockLevelFilter.LOW: 2,
+    StockLevelFilter.IDEAL: 3,
+    StockLevelFilter.EXCESS: 4,
+}
+_BELOW_MINIMUM_MAX_SEVERITY = 2
+
+
+async def list_items(
+    session: AsyncSession, *, company_id: uuid.UUID, query: ListItemsQuery
+) -> tuple[list[ItemRow], int]:
+    """Filter, order and paginate in the database, so the level filter pages correctly."""
+    balances = (
+        select(StockMovement.item_id, func.sum(StockMovement.quantity).label("balance"))
+        .where(StockMovement.company_id == company_id)
+        .group_by(StockMovement.item_id)
+        .subquery()
+    )
+    balance = func.coalesce(balances.c.balance, 0)
+    severity = case(
+        (balance <= 0, 0),
+        (balance <= InventoryItem.min_stock * CRITICAL_RATIO, 1),
+        (balance < InventoryItem.min_stock, 2),
+        (balance > InventoryItem.max_stock, 4),
+        else_=3,
+    )
+
+    stmt = (
+        select(InventoryItem, InventoryCategory, balance)
+        .join(
+            InventoryCategory,
+            and_(
+                InventoryCategory.id == InventoryItem.category_id,
+                InventoryCategory.company_id == company_id,
+            ),
+        )
+        .outerjoin(balances, balances.c.item_id == InventoryItem.id)
+        .where(InventoryItem.company_id == company_id)
+    )
+    if query.search:
+        name_pattern = f"%{escape_like(normalize_name(query.search))}%"
+        sku_pattern = f"%{escape_like(query.search.casefold())}%"
+        stmt = stmt.where(
+            or_(
+                InventoryItem.normalized_name.ilike(name_pattern, escape="\\"),
+                InventoryItem.normalized_sku.ilike(sku_pattern, escape="\\"),
+            )
+        )
+    if query.category_id is not None:
+        stmt = stmt.where(InventoryItem.category_id == query.category_id)
+    if query.status is ItemStatusFilter.ACTIVE:
+        stmt = stmt.where(InventoryItem.is_active.is_(True))
+    elif query.status is ItemStatusFilter.INACTIVE:
+        stmt = stmt.where(InventoryItem.is_active.is_(False))
+    if query.stock_level is StockLevelFilter.BELOW_MINIMUM:
+        stmt = stmt.where(severity <= _BELOW_MINIMUM_MAX_SEVERITY)
+    elif query.stock_level is not None:
+        stmt = stmt.where(severity == _LEVEL_SEVERITY_FILTER[query.stock_level])
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    if query.sort is ItemSort.STOCK_LEVEL:
+        # Within a level, the lowest balance / minimum first; a zero minimum goes last
+        ratio = balance / func.nullif(InventoryItem.min_stock, 0)
+        order = (severity, ratio.asc().nulls_last(), InventoryItem.normalized_name, InventoryItem.id)
+    else:
+        order = (InventoryItem.normalized_name, InventoryItem.id)
+    page = stmt.order_by(*order).limit(query.page_size).offset(query.offset)
+    rows = (await session.execute(page)).tuples().all()
+    return [ItemRow(item=item, category=category, balance=Decimal(value)) for item, category, value in rows], total
+
+
+async def list_item_states(session: AsyncSession, *, company_id: uuid.UUID) -> list[ItemState]:
+    """Every item of the company, active and inactive, for the summary."""
+    stmt = select(
+        InventoryItem.id,
+        InventoryItem.is_active,
+        InventoryItem.valuation_method,
+        InventoryItem.min_stock,
+        InventoryItem.max_stock,
+    ).where(InventoryItem.company_id == company_id)
+    return [ItemState(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
+async def count_active_categories(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    stmt = (
+        select(func.count())
+        .select_from(InventoryCategory)
+        .where(InventoryCategory.company_id == company_id, InventoryCategory.is_active.is_(True))
+    )
+    return await session.scalar(stmt) or 0
+
+
+# --- audit log --------------------------------------------------------------------------------
+
+
+async def add_audit_log(session: AsyncSession, entry: InventoryAuditLog) -> None:
+    session.add(entry)
+    await session.flush()

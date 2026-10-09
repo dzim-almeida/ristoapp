@@ -26,7 +26,7 @@ intenção do usuário
 - Mapeie a intenção para um módulo: `auth`, `components` (UI base), `inventory`...
 - Se a tarefa tocar mais de um módulo, o módulo **principal** é o da spec. Os outros entram como "módulos afetados" no CHANGELOG.
 - Se não der para decidir com segurança, **pergunte** antes de ler specs.
-- Se o módulo não existir em `@/docs/` nem em `@/specs/`, pare: não há spec. Pergunte se o usuário quer escrever uma spec primeiro ou seguir sem spec (e registre a decisão).
+- Se o módulo não existir em `@/docs/` nem em `@/specs/`, pare: não há spec. Pergunte se o usuário quer escrever uma spec primeiro (skill `spec`) ou seguir sem spec (e registre a decisão).
 
 ## 2. Carregar o contexto do módulo (`@/docs/{module}/`)
 
@@ -35,7 +35,7 @@ Leia, nesta ordem:
 1. `README.md` — visão geral e decisões de arquitetura do módulo.
 2. `SUMMARY.md` — o que já está implementado (se existir).
 3. `CHANGELOG.md` — as 3–5 entradas mais recentes (se existir).
-4. **Todos** os arquivos de `learn/` e de `@/docs/_shared/learn/`. Eles registram armadilhas já conhecidas. Ignorá-los é repetir erro.
+4. Os índices `learn/README.md` do módulo e de `@/docs/_shared/learn/`, **inteiros**, e depois **todo** aprendizado cuja coluna "Quando abrir" bate com a tarefa. Eles registram armadilhas já conhecidas: ignorá-los é repetir erro. Na dúvida se um aprendizado se aplica, abra. Pasta `learn/` sem índice: leia todos os arquivos dela e proponha criar o índice (`@/rules/session-learnings.md` §3).
 5. `figma/` — só liste os arquivos agora. Eles são abertos na skill `design`, se a spec tiver tela.
 
 ## 3. Escolher a spec (`@/specs/{module}/`)
@@ -66,7 +66,8 @@ Leia, nesta ordem:
 - Carregue as skills conforme a necessidade:
   - `tdd` — sempre que houver comportamento novo;
   - `migration` — se a spec criar ou alterar models;
-  - `design` — se a spec tiver tela ou componente visual.
+  - `design` — se a spec tiver tela ou componente visual;
+  - `verify` — se a spec tiver tela ou fluxo que cruza frontend e backend, ou um critério de aceite verificado no navegador.
 - **Divergência da spec** (algo impossível, ambíguo ou errado): pare e pergunte. Também é divergência:
   - precisar criar ou alterar um arquivo que não está na seção "Arquivos afetados" (mesmo que seja para o resto funcionar);
   - a spec conflitar com uma regra de `@/rules/` ou do `AGENT.md` (ex.: idioma de uma mensagem).
@@ -88,6 +89,7 @@ Uma spec só é concluída quando **todos** estes itens forem verdadeiros:
 
 - [ ] Todos os "Critérios de aceite" marcados, cada um verificado de fato (teste, comando ou inspeção).
 - [ ] Todos os "Casos de teste" da spec implementados e passando (`uv run pytest` / `npm run test`).
+- [ ] Verificação ponta a ponta (skill `verify`) feita e relatada, quando a spec tiver tela ou fluxo entre frontend e backend.
 - [ ] Skill `code-review` executada sobre o diff, sem achados bloqueantes abertos.
 - [ ] Seção "Progresso" temporária removida.
 

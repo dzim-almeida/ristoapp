@@ -1,6 +1,6 @@
 # Navegação — Resumo da implementação
 
-_Última atualização: 2026-10-01 (NAV-01, Revisões 4 e 5)_
+_Última atualização: 2026-10-08 (stories da AppShell após o Inventory)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -10,7 +10,7 @@ _Última atualização: 2026-10-01 (NAV-01, Revisões 4 e 5)_
 | Telas | `ModuleUnderConstruction` (título e ícone do `meta`, "Voltar ao Painel" fora do Painel) e `NotFoundView` ("Página não encontrada" dentro do layout) | NAV-01 |
 | Primitivo | `BaseEmptyState` em `@/shared/components` | NAV-01 |
 | Router | `/` → Painel; pós-login, pós-cadastro e "Voltar ao início" → Painel; título "{Página} · RistoApp"; rolagem (posição salva, âncora, topo); uma recarga por sessão quando falta o arquivo de uma página | NAV-01 |
-| Stories | "Layout/AppShell" com as rotas reais (Estoque e Painel em desenvolvimento, página não encontrada; desktop e celular) | NAV-01 |
+| Stories | "Layout/AppShell" com as rotas reais (Movimentações e Painel em desenvolvimento, página não encontrada; desktop e celular), navegável pelo menu: sessão de admin e QueryClient sem dados | NAV-01 |
 
 ## Arquivos principais
 - `frontend/src/router.ts`: `routes`, `createAppRouter(history, { reload })`, `scrollBehavior`, `tabTitle`
@@ -21,7 +21,7 @@ _Última atualização: 2026-10-01 (NAV-01, Revisões 4 e 5)_
 
 ## Como usar / integrar
 - **Módulo novo:** criar `features/<módulo>/route.ts` com a rota filha (caminho relativo, `name`, `meta.title`, `meta.nav` com `icon` e `order` de 10 em 10) e espalhá-la na rota-mãe do `router.ts`.
-- **Construir um módulo existente:** trocar só a view `features/<módulo>/views/<Módulo>View.vue`. Subrotas (`/estoque/itens/:id`) só com `meta.title`; o item do módulo continua ativo.
+- **Construir um módulo existente:** trocar só a view `features/<módulo>/views/<Módulo>View.vue`. Subrotas (`/estoque/itens/:id`) só com `meta.title`; o item do módulo continua ativo. A story "Layout/AppShell" tem a sessão e um QueryClient vazio, sem API: a view real abre pelo menu e mostra o erro de carga. Se a story abre a rota desse módulo, aponte-a para outro ainda em desenvolvimento; a tela com dados fica nas stories da feature.
 - **Router em testes e stories:** `createAppRouter(createMemoryHistory(), { reload: vi.fn() })` + `installAuthGuard(router)`.
 - Toda rota da área interna precisa de `meta.title` (breadcrumb e título da aba); cada página tem um único `<h1>`.
 
