@@ -64,7 +64,7 @@ interface StoryParameters {
   item?: Item
 }
 
-/** "Voltar para Visão Geral" and the actions go to the other inventory pages. */
+/** "Voltar para Estoque" and the actions go to the other inventory pages. */
 function useInventoryRoutes(): void {
   const router = useRouter()
   for (const [path, name] of [

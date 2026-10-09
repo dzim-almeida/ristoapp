@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import { Search } from '@lucide/vue'
 
-import { BaseBadge, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { CATEGORY_NAME_MAX } from '../schemas/category.schema'
 import type { CategoryFilters } from '../types'
 import { categoriesNoun } from '../utils'
 
-const { status, total, active } = defineProps<{
+const { status, total } = defineProps<{
   status: CategoryFilters['status']
   /** meta.total_items; null while the first page loads. */
   total: number | null
-  /** Some filter is on. */
-  active: boolean
 }>()
 
 const searchText = defineModel<string>('searchText', { required: true })
@@ -39,18 +37,17 @@ const STATUS_OPTIONS: SelectOption[] = [
         :maxlength="CATEGORY_NAME_MAX"
         placeholder="Buscar categoria..."
         aria-label="Buscar categoria"
-        trailing-space="wide"
+        clearable
+        clear-label="Limpar busca"
         class="md:min-w-0 md:flex-1"
         @keydown.enter.prevent="emit('applySearch')"
-      >
-        <template v-if="active" #trailing>
-          <BaseBadge tone="brand" size="sm" class="mr-2.5">Filtro ativo</BaseBadge>
-        </template>
-      </BaseInput>
+        @clear="emit('applySearch')"
+      />
       <BaseSelect
         :model-value="status"
         :options="STATUS_OPTIONS"
         label="Filtrar por status"
+        :highlighted="status !== null"
         class="md:w-44"
         @update:model-value="emit('update:status', $event as CategoryFilters['status'])"
       />

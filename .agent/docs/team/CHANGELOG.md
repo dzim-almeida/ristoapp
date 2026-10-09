@@ -1,5 +1,11 @@
 # Team — Histórico de alterações
 
+## 2026-10-08 — Team 04 Revisão 5 (filtros)
+**Módulos afetados:** team, components (`BaseSelect`, `BaseInput`), inventory (mesma mudança)
+### Alterado
+- Sem o selo "Filtro ativo": os seletores de cargo e de status em uso ficam com borda e texto vermelhos.
+- Busca com o X do design no lugar do X azul do navegador; limpar aplica na hora.
+
 ## 2026-10-02 — Ajustes de tela pedidos pelo usuário
 **Módulos afetados:** team (frontend), components (`BaseInput`)
 ### Alterado

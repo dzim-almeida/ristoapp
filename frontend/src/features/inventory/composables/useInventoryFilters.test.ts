@@ -65,21 +65,20 @@ describe('useInventoryFilters', () => {
     const { api, replace } = await setup('/estoque?pagina=2')
 
     await api.setCategory(UUID)
-    await api.setStatus('all')
+    await api.setStatus('inactive')
     await api.setLevel('critical')
 
-    expect(replace).toHaveBeenLastCalledWith({ query: { categoria: UUID, status: 'all', nivel: 'critical' } })
+    expect(replace).toHaveBeenLastCalledWith({ query: { categoria: UUID, status: 'inactive', nivel: 'critical' } })
   })
 
-  it('toggles "below minimum" showing active items only', async () => {
-    // case 17
-    const { api, replace } = await setup('/estoque?status=inactive')
+  it('starts with every status and keeps "active" in the URL when chosen', async () => {
+    // Revision 3: the status filter starts at "Todos os status"
+    const { api, replace } = await setup('/estoque')
+    expect(api.filters.value.status).toBe('all')
+    expect(api.hasActiveFilters.value).toBe(false)
 
-    await api.toggleBelowMinimum()
-    expect(replace).toHaveBeenLastCalledWith({ query: { nivel: 'below_minimum' } })
-
-    await api.toggleBelowMinimum()
-    expect(replace).toHaveBeenLastCalledWith({ query: {} })
+    await api.setStatus('active')
+    expect(replace).toHaveBeenLastCalledWith({ query: { status: 'active' } })
   })
 
   it('clears every filter', async () => {
@@ -110,15 +109,16 @@ describe('inventoryService.listItems', () => {
     mock.restore()
   })
 
-  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'active', level: null, page: 1 }
+  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, page: 1 }
 
   it('sorts by severity only with a level', async () => {
     // case 19
     await inventoryService.listItems({ ...DEFAULTS, level: 'below_minimum' })
     await inventoryService.listItems(DEFAULTS)
 
-    expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 20, stock_level: 'below_minimum', sort: 'stock_level' })
-    expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20 })
+    // "all" is sent: absent, the API lists the active items only
+    expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 20, status: 'all', stock_level: 'below_minimum', sort: 'stock_level' })
+    expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20, status: 'all' })
   })
 
   it('sends only the filled filters, never the default status', async () => {

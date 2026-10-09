@@ -6,7 +6,8 @@ import { SEARCH_DEBOUNCE_MS, SEARCH_MAX } from '../constants'
 import { readInventoryQuery, toInventoryQuery } from '../schemas/filters.schema'
 import type { InventoryFilters, ItemStatusFilter, StockLevelFilter } from '../types'
 
-const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'active', level: null, page: 1 }
+// Every status by default (revision 3): "Ativos" and "Inativos" are the filters
+const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, page: 1 }
 
 /**
  * Filters of the item list, kept in the URL (Inventory 05 §8.3, as useTeamFilters). Always
@@ -47,7 +48,7 @@ export function useInventoryFilters() {
     searchText,
     hasActiveFilters: computed(() => {
       const { search, categoryId, status, level } = filters.value
-      return Boolean(search || categoryId || level || status !== 'active')
+      return Boolean(search || categoryId || level || status !== 'all')
     }),
     setSearch: (text: string) => {
       searchText.value = text
@@ -57,14 +58,6 @@ export function useInventoryFilters() {
     setStatus: (status: ItemStatusFilter) => write({ ...filters.value, status, page: 1 }),
     setLevel: (level: StockLevelFilter | null) => write({ ...filters.value, level, page: 1 }),
     setPage: (page: number) => write({ ...filters.value, page }),
-    /**
-     * The "Abaixo do mínimo" card (decision 21): on, it also shows active items only, the
-     * ones its number counts (D4); off, it clears the level.
-     */
-    toggleBelowMinimum: () =>
-      filters.value.level === 'below_minimum'
-        ? write({ ...filters.value, level: null, page: 1 })
-        : write({ ...filters.value, level: 'below_minimum', status: 'active', page: 1 }),
     clear: async () => {
       searchText.value = ''
       await write(DEFAULTS)

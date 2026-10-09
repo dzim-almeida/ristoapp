@@ -140,7 +140,7 @@ const successOpen = computed({
       <div class="pb-3">
         <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
         <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
-          <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Visão Geral</BaseButton>
+          <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Estoque</BaseButton>
         </RouterLink>
       </div>
       <h1 id="add-item-title" class="text-2xl font-bold tracking-tight text-text">Criar Novo Insumo</h1>

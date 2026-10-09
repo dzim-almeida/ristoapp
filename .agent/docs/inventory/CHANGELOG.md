@@ -1,5 +1,44 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-08 — Inventory 05 Revisão 3 e Inventory 06 Revisão 3 (cards, filtros e inativos)
+**Módulos afetados:** inventory, team (filtros), components (`BaseStatCard`, `BaseSelect`, `BaseInput`)
+### Alterado
+- Visão Geral: "Abaixo do mínimo" é um card como os outros, não mais um botão; o filtro fica no seletor de nível.
+- Visão Geral: o status começa em "Todos os status" (opções "Todos os status", "Ativos", "Inativos").
+- Visão Geral e Categorias: sem o selo "Filtro ativo"; os seletores em uso ficam com borda e texto vermelhos.
+- Busca com o X do design no lugar do X azul do navegador; limpar aplica na hora.
+- Insumo inativo sem cor na lista: linha atenuada, saldo e valor sem destaque, nível em cinza.
+### Verificado
+- Rodada final das correções do dia (Inventory 05 a 08, Team 04, UI-01/04/05): `vue-tsc` e `eslint` sem erros; Vitest com 898 testes, todos verdes depois de ajustar o texto "Voltar para Estoque" no teste do cadastro. O `route.test.ts` passou de 10 s uma vez com a suíte inteira (compila as páginas sob demanda) e passa sozinho.
+- Sem verificação no navegador nesta rodada: o painel do navegador do agente ficou oculto.
+
+## 2026-10-08 — Inventory 08 Revisões 3 a 6 (cards, nível, embalagens, campos decimais e botão de voltar)
+**Módulos afetados:** inventory, components (`BaseStatCard`)
+### Alterado
+- Detalhe do insumo: três cards do mesmo componente e da mesma altura (Saldo, custo da regra com "/ kg" como sufixo, Valor em estoque); o selo de Nível vai para o cabeçalho, ao lado do nome.
+### Corrigido
+- Linha da embalagem no detalhe: "contém 1,2 kg = 1.200 g no estoque", sem o "·" e com um espaço entre cada palavra (Revisão 4).
+- Estoque mínimo, Estoque máximo e a Quantidade de editar embalagem abriam vazios no detalhe (Revisão 5; causa no `BaseDecimalInput`).
+- "Voltar para Estoque" em todas as telas do inventory (detalhe e troca de unidade base usavam "Voltar para Visão Geral"); a story da Visão Geral quebrava ao voltar de um filtro por falta da rota do detalhe (Revisão 6).
+
+## 2026-10-08 — Inventory 06 Revisão 2 ("Voltar para Estoque" nas Categorias)
+**Módulos afetados:** inventory
+### Adicionado
+- Categorias de Insumo: botão "Voltar para Estoque" quando a tela foi aberta a partir do módulo Estoque (`history.state.back`); volta para a mesma página, com os filtros. Sem botão quando aberta pelo endereço ou de outro módulo.
+
+## 2026-10-08 — Inventory 07 Revisões 3 a 6 (seções "Dados do Insumo", "Estoque & Valoração" e embalagens)
+**Módulos afetados:** inventory (cadastro e detalhe), components (`BaseSelect`)
+### Alterado
+- Rótulo "SKU / código interno (opcional)".
+- "+ Nova categoria" dentro da lista do select de categoria (último item, cor da marca), abrindo o mesmo diálogo; o select ocupa a largura toda. Só para o admin; o estado vazio não muda.
+- Cartões do Método de valoração (cadastro e detalhe) sem o espaço vazio acima do título (UI-04 Revisão 4).
+- Seção "Estoque & Valoração" (Revisão 4): valoração no topo como antes; Estoque inicial, Unidade (estreita) e Custo inicial com a forma do custo ao lado, tudo numa linha a partir de 1024 px; mínimo e máximo embaixo, como antes. A dica do custo some enquanto o Estoque inicial mostra erro, para não repetir a mesma mensagem lado a lado. Sem unidade de medida, Estoque inicial, Custo inicial, a forma do custo, Estoque mínimo e Estoque máximo ficam bloqueados, com a dica "Escolha a unidade de medida para informar o estoque e o custo."
+- Níveis de estoque (Revisão 5): o alerta fixo vira o `StockLevelScale`, com os 5 selos e as faixas calculadas do mínimo e do máximo; vale para cadastro, detalhe e troca de unidade base. O selo "Sem estoque" fica vermelho sólido em todas as telas (lista, filtros, detalhe e régua).
+- Embalagens do cadastro sem numeração: sem o número à esquerda e com o rótulo "Nome da embalagem"; os campos ocupam a linha em proporção (3:2:2, prévia 2) em vez de larguras fixas; a ajuda do peso drenado sai da seção (Revisão 6).
+### Verificado
+- `item-form.test.ts` (23) e `BaseSelect.test.ts` (9).
+- No Storybook (cadastro): a lista mostra "Nova categoria" depois de um separador, em `rgb(212, 5, 5)`; Enter nela abre o diálogo "Nova Categoria" com o foco no nome.
+
 ## 2026-10-08 — Verificação final do roteiro (V1–V9)
 **Módulos afetados:** inventory
 ### Verificado (stack local no compose, navegador, contas de teste das empresas A, B e C)

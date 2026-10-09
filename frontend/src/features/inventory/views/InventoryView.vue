@@ -34,7 +34,6 @@ const {
   setStatus,
   setLevel,
   setPage,
-  toggleBelowMinimum,
   clear,
 } = useInventoryFilters()
 const items = useInventoryItems(filters)
@@ -118,8 +117,6 @@ const confirmOpen = computed({
       :loading="summary.isPending.value"
       :error="summary.isError.value"
       :show-value="canViewCosts"
-      :below-minimum-active="filters.level === 'below_minimum'"
-      @toggle-below-minimum="toggleBelowMinimum"
     />
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
@@ -131,7 +128,6 @@ const confirmOpen = computed({
         :level="filters.level"
         :categories="categoryOptions.data.value ?? []"
         :total="page?.meta.total_items ?? null"
-        :active="hasActiveFilters"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:category-id="setCategory"

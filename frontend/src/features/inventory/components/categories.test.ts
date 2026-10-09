@@ -72,10 +72,20 @@ describe('CategoriesTable', () => {
 describe('CategoryFilters', () => {
   it('counts the categories', () => {
     // case 11
-    const one = mount(CategoryFilters, { props: { searchText: '', status: null, total: 1, active: false } })
-    const six = mount(CategoryFilters, { props: { searchText: '', status: null, total: 6, active: false } })
+    const one = mount(CategoryFilters, { props: { searchText: '', status: null, total: 1 } })
+    const six = mount(CategoryFilters, { props: { searchText: '', status: null, total: 6 } })
 
     expect(one.get('[data-part="count"]').text()).toBe('Exibindo 1 categoria')
     expect(six.get('[data-part="count"]').text()).toBe('Exibindo 6 categorias')
+  })
+
+  it('highlights the status in use instead of a badge', async () => {
+    // Inventory 06 revision 3
+    const wrapper = mount(CategoryFilters, { props: { searchText: 'carn', status: null, total: 1 } })
+
+    expect(wrapper.text()).not.toContain('Filtro ativo')
+    expect(wrapper.getComponent({ name: 'BaseSelect' }).props('highlighted')).toBe(false)
+    await wrapper.setProps({ status: 'inactive' })
+    expect(wrapper.getComponent({ name: 'BaseSelect' }).props('highlighted')).toBe(true)
   })
 })

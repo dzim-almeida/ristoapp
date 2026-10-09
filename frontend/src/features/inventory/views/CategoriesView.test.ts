@@ -31,7 +31,11 @@ let wrapper: VueWrapper | undefined
 async function mountView() {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } }],
+    routes: [
+      { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
+      { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
+      { path: '/painel', name: 'painel', component: { render: () => null } },
+    ],
   })
   await router.push('/estoque/categorias')
   wrapper = mount(
@@ -49,11 +53,39 @@ afterEach(() => {
   wrapper = undefined
   document.body.innerHTML = ''
   vi.restoreAllMocks()
+  history.replaceState({}, '')
 })
 
 const button = (text: string) => wrapper!.findAll('button').find((b) => b.text() === text)
 
 describe('CategoriesView', () => {
+  // vue-router keeps the page left behind in history.state.back (the memory history of the
+  // tests does not, so the test writes it as the web history would)
+  it('goes back to the inventory page it came from, filters included', async () => {
+    vi.spyOn(inventoryService, 'listCategories').mockResolvedValue(page([category(1)]))
+    history.replaceState({ back: '/estoque?status=inactive' }, '')
+    await mountView()
+
+    const back = button('Voltar para Estoque')!
+    expect(back).toBeDefined()
+    await back.trigger('click')
+    await flushPromises()
+
+    const router = wrapper!.vm.$router
+    expect(router.currentRoute.value.fullPath).toBe('/estoque?status=inactive')
+  })
+
+  it.each([
+    ['opened by its address', null],
+    ['opened from another module', '/painel'],
+  ])('has no way back to the inventory when %s', async (_, back) => {
+    vi.spyOn(inventoryService, 'listCategories').mockResolvedValue(page([category(1)]))
+    history.replaceState({ back }, '')
+    await mountView()
+
+    expect(button('Voltar para Estoque')).toBeUndefined()
+  })
+
   it('renders the header, the table and the pagination', async () => {
     // case 30
     vi.spyOn(inventoryService, 'listCategories').mockResolvedValue(page([category(1)], { total_items: 25, total_pages: 2 }))

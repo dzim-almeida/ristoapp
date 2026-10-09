@@ -7,18 +7,14 @@ import { formatMoney } from "@/shared/utils/decimal";
 
 import type { ItemsSummary } from "../types";
 
-const { summary, loading, error, showValue, belowMinimumActive } = defineProps<{
+const { summary, loading, error, showValue } = defineProps<{
   summary: ItemsSummary | null;
   loading: boolean;
   /** The error itself shows once, in place of the table: the cards only show "—". */
   error: boolean;
   /** The value card is hidden from cooks (decision 16). */
   showValue: boolean;
-  /** The list is filtered by "below minimum": the card is pressed (decision 21). */
-  belowMinimumActive: boolean;
 }>();
-
-const emit = defineEmits<{ toggleBelowMinimum: [] }>();
 
 const unavailable = computed(() => error || !summary);
 const value = <T,>(read: (data: ItemsSummary) => T): T | string =>
@@ -54,17 +50,13 @@ const value = <T,>(read: (data: ItemsSummary) => T): T | string =>
         />
       </li>
       <li>
-        <!-- Filtering is reading: clickable for every role (Inventory 05 D3) -->
+        <!-- An indicator as the others: the level filter has "Abaixo do mínimo" (revision 3) -->
         <BaseStatCard
           label="Abaixo do mínimo"
           :value="value((data) => data.below_minimum)"
           :icon="TriangleAlert"
           tone="amber"
           :loading="loading"
-          interactive
-          :pressed="belowMinimumActive"
-          class="w-full"
-          @click="emit('toggleBelowMinimum')"
         />
       </li>
       <li>

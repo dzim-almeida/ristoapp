@@ -162,7 +162,10 @@ describe('ItemDetailView', () => {
 
     expect(wrapper!.get('h1').text()).toBe('Milho em conserva')
     expect(wrapper!.get('[data-part="support-line"]').text()).toBe('Secos · SKU PRD-00124')
-    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(4)
+    // Revision 3: the level left the cards for the header, beside the name
+    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(3)
+    expect(wrapper!.get('[data-part="item-summary"]').text()).not.toContain('Nível')
+    expect(wrapper!.get('header').text()).toContain('Ideal')
     expect(wrapper!.get('input[name="name"]').attributes()).not.toHaveProperty('readonly')
     expect(await openMenu()).toEqual(['Inativar insumo', 'Trocar unidade base', 'Excluir insumo'])
   })
@@ -190,7 +193,7 @@ describe('ItemDetailView', () => {
     vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, current_cost: null, stock_value: null })
     await mountView('cook')
 
-    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(2)
+    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(1)
     expect(wrapper!.get('input[name="name"]').attributes()).toHaveProperty('readonly')
     expect(wrapper!.get('input[name="minStock"]').attributes()).toHaveProperty('readonly')
     expect(button('Salvar alterações')).toBeUndefined()
@@ -216,7 +219,7 @@ describe('ItemDetailView', () => {
 
     expect(wrapper!.get('h1').text()).toBe('Insumo não encontrado')
     expect(wrapper!.text()).toContain('Ele pode ter sido excluído.')
-    expect(button('Voltar para Visão Geral')).toBeTruthy()
+    expect(button('Voltar para Estoque')).toBeTruthy()
     wrapper!.unmount()
     wrapper = undefined
 
@@ -345,7 +348,8 @@ describe('ItemDetailView', () => {
     expect(caixa!.text()).toContain('Inativar')
     expect(saco!.text()).toContain('Inativa')
     expect(saco!.text()).toContain('Reativar')
-    expect(lata!.text()).toContain('= 1.200 g')
+    // Revision 4: one space between every word, no "·" before the "="
+    expect(lata!.get('[data-part="package-conversion"]').text()).toBe('contém 1,2 kg = 1.200 g no estoque')
   })
 
   it('adds a package through the dialog', async () => {
@@ -364,6 +368,19 @@ describe('ItemDetailView', () => {
 
     expect(create).toHaveBeenCalledWith(ITEM.id, { name: 'Fardo', factor: { quantity: '6.000', unit: 'kg' } })
     expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('shows the saved minimum, maximum and package quantity in their fields', async () => {
+    // Revision 5: the decimal fields of a saved item opened empty
+    await mountView('admin')
+    const shown = (name: string) => (document.querySelector(`input[name="${name}"]`) as HTMLInputElement).value
+
+    expect(shown('minStock')).toBe('5')
+    expect(shown('maxStock')).toBe('30')
+
+    await wrapper!.get('button[aria-label="Editar embalagem Lata"]').trigger('click')
+    await flushPromises()
+    expect(shown('factorQuantity')).toBe('1,2')
   })
 
   it('explains the new factor of a used package', async () => {

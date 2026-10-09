@@ -10,6 +10,10 @@
 
 > **Revisão 1 (2026-10-08) — implementação:** (1) Depois de renomear pelo diálogo, a tela avisa "{nome} foi renomeada." (a §9 só define o aviso de criação). (2) O `409 CATEGORY_IN_USE` no `DELETE` usa o título "{nome} tem insumos vinculados" quando a lista ainda mostrava 0 insumos. (3) O estado "Nenhuma categoria cadastrada" só aparece na primeira página sem filtros; numa página além do fim vale "Nenhuma categoria encontrada" até o `replace` para a última página. (4) O `id` do formulário do `CategoryFormDialog` usa `useId()`, porque o diálogo aparece em mais de uma tela (Inventory 07). (5) O erro das sugeridas e o da reativação usam o aviso em tom `danger`, como na Inventory 05.
 
+> **Revisão 2 (2026-10-08) — "Voltar para Estoque" (decisão do usuário):** quando o usuário chega às Categorias vindo do módulo Estoque, o cabeçalho mostra o botão secundário "Voltar para Estoque" (o mesmo do cadastro de insumo), acima de "Módulo de suprimentos". A origem vem de `history.state.back`, que o vue-router grava em cada navegação e que sobrevive ao F5; o botão leva exatamente a essa página, com os filtros da lista. Aberta pelo endereço ou vinda de outro módulo, a tela não mostra o botão. Testes em `CategoriesView.test.ts`.
+
+> **Revisão 3 (2026-10-08) — filtros (decisão do usuário, como a Inventory 05 Revisão 3):** sem o selo "Filtro ativo"; o seletor de status fica destacado quando em uso (`BaseSelect` `highlighted`) e a busca tem o X do design (`BaseInput` `clearable`), que limpa e aplica na hora. O status já começava em "Todos os status". Teste em `categories.test.ts`.
+
 ---
 
 ## 1. Objetivo

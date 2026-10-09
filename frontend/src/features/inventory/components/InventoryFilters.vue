@@ -2,14 +2,14 @@
 import { Search } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseBadge, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { SEARCH_MAX } from '../constants'
 import type { CategoryOption, ItemStatusFilter, StockLevelFilter } from '../types'
 import { itemsNoun } from '../utils'
 import { LEVEL_OPTIONS, STATUS_OPTIONS } from './stock-level-presentation'
 
-const { categoryId, status, level, categories, total, active } = defineProps<{
+const { categoryId, status, level, categories, total } = defineProps<{
   categoryId: string | null
   status: ItemStatusFilter
   level: StockLevelFilter | null
@@ -17,8 +17,6 @@ const { categoryId, status, level, categories, total, active } = defineProps<{
   categories: CategoryOption[]
   /** meta.total_items; null while the first page loads. */
   total: number | null
-  /** Some filter is on. */
-  active: boolean
 }>()
 
 const searchText = defineModel<string>('searchText', { required: true })
@@ -38,8 +36,8 @@ const categoryOptions = computed<SelectOption[]>(() => [
 
 <template>
   <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-    <!-- Same toolbar as the team list (decision 26): search with the "Filtro ativo" badge,
-         selects that apply at once and the count at the right -->
+    <!-- Same toolbar as the team list (decision 26): search with its X, selects that apply at
+         once and stand out while in use (revision 3), and the count at the right -->
     <div class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center xl:max-w-[900px] xl:flex-1 xl:flex-nowrap">
       <BaseInput
         v-model="searchText"
@@ -48,18 +46,17 @@ const categoryOptions = computed<SelectOption[]>(() => [
         :maxlength="SEARCH_MAX"
         placeholder="Buscar por nome ou SKU..."
         aria-label="Buscar insumo"
-        trailing-space="wide"
+        clearable
+        clear-label="Limpar busca"
         class="md:min-w-64 md:flex-1"
         @keydown.enter.prevent="emit('applySearch')"
-      >
-        <template v-if="active" #trailing>
-          <BaseBadge tone="brand" size="sm" class="mr-2.5">Filtro ativo</BaseBadge>
-        </template>
-      </BaseInput>
+        @clear="emit('applySearch')"
+      />
       <BaseSelect
         :model-value="categoryId"
         :options="categoryOptions"
         label="Filtrar por categoria"
+        :highlighted="categoryId !== null"
         class="md:w-48"
         @update:model-value="emit('update:categoryId', $event)"
       />
@@ -67,13 +64,15 @@ const categoryOptions = computed<SelectOption[]>(() => [
         :model-value="status"
         :options="STATUS_OPTIONS"
         label="Filtrar por status"
-        class="md:w-32"
-        @update:model-value="emit('update:status', ($event ?? 'active') as ItemStatusFilter)"
+        :highlighted="status !== 'all'"
+        class="md:w-44"
+        @update:model-value="emit('update:status', ($event ?? 'all') as ItemStatusFilter)"
       />
       <BaseSelect
         :model-value="level"
         :options="LEVEL_OPTIONS"
         label="Filtrar por nível"
+        :highlighted="level !== null"
         class="md:w-48"
         @update:model-value="emit('update:level', $event as StockLevelFilter | null)"
       />

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { CircleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseAlert, BaseDecimalInput, BaseField } from '@/shared/components'
+import { BaseDecimalInput, BaseField } from '@/shared/components'
 
 import { fieldMessage, type ItemFieldErrors, type ItemForm } from '../composables/useItemForm'
-import { STOCK_LEVELS_HINT, UNIT_LABELS } from '../constants'
+import { UNIT_LABELS } from '../constants'
+import StockLevelScale from './StockLevelScale.vue'
 
 // Minimum, maximum and the levels note: the registration, the edition and the base unit
 // change show the same block (Inventory 08 §9.3)
@@ -20,12 +20,16 @@ const { form, serverErrors, submitted, readonly = false } = defineProps<{
 const emit = defineEmits<{ edited: [field: string] }>()
 
 const unit = form.useStore((state) => state.values.unit)
+const minStock = form.useStore((state) => state.values.minStock)
+const maxStock = form.useStore((state) => state.values.maxStock)
 
 type Meta = Parameters<typeof fieldMessage>[0]
 const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[name], submitted)
 
 const unitLabel = computed(() => (unit.value ? UNIT_LABELS[unit.value] : null))
 const rangeLabel = (text: string) => (unitLabel.value ? `${text} (${unitLabel.value})` : text)
+// Without the unit of measure the range means nothing yet: the registration blocks it
+// (Inventory 07 revision 4); the detail and the base unit change always have one
 </script>
 
 <template>
@@ -42,6 +46,7 @@ const rangeLabel = (text: string) => (unitLabel.value ? `${text} (${unitLabel.va
                 :suffix="unitLabel ?? undefined"
                 placeholder="0"
                 :readonly="readonly"
+                :disabled="!unit"
                 @update:model-value="
                   (value) => {
                     field.handleChange(value)
@@ -65,6 +70,7 @@ const rangeLabel = (text: string) => (unitLabel.value ? `${text} (${unitLabel.va
                 :suffix="unitLabel ?? undefined"
                 placeholder="0"
                 :readonly="readonly"
+                :disabled="!unit"
                 @update:model-value="
                   (value) => {
                     field.handleChange(value)
@@ -79,6 +85,7 @@ const rangeLabel = (text: string) => (unitLabel.value ? `${text} (${unitLabel.va
       </form.Field>
     </div>
 
-    <BaseAlert tone="neutral" title="Níveis de estoque" :icon="CircleAlert">{{ STOCK_LEVELS_HINT }}</BaseAlert>
+    <!-- The levels with this item's numbers, not a fixed note (Inventory 07 revision 5) -->
+    <StockLevelScale :min="minStock" :max="maxStock" :unit="unit" />
   </div>
 </template>

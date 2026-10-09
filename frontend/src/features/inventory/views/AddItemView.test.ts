@@ -92,7 +92,7 @@ describe('AddItemView', () => {
     expect(wrapper!.get('h1').text()).toBe('Criar Novo Insumo')
     const text = wrapper!.text()
     for (const part of [
-      'Voltar para Visão Geral',
+      'Voltar para Estoque',
       'Preencha as informações técnicas para o controle de estoque.',
       'Dados do Insumo',
       'Estoque & Valoração',

@@ -57,7 +57,10 @@ const columns = computed<TableColumn[]>(() => [
 ])
 
 // Out of stock and critical show the balance in red, as the Figma critical row
-const isAlarming = (item: ItemListEntry) => item.stock_level === 'out_of_stock' || item.stock_level === 'critical'
+// An inactive item keeps no color, as an inactive member (revision 3): no red balance
+const isAlarming = (item: ItemListEntry) =>
+  item.is_active && (item.stock_level === 'out_of_stock' || item.stock_level === 'critical')
+const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'text-text-body')
 </script>
 
 <template>
@@ -99,7 +102,7 @@ const isAlarming = (item: ItemListEntry) => item.stock_level === 'out_of_stock' 
         </span>
       </template>
       <template #cell-stock="{ row }">
-        <span data-part="stock" class="font-semibold whitespace-nowrap tabular-nums" :class="isAlarming(row) ? 'text-danger' : 'text-text'">
+        <span data-part="stock" class="font-semibold whitespace-nowrap tabular-nums" :class="isAlarming(row) ? 'text-danger' : strongText(row)">
           {{ formatQuantity(row.stock, row.unit) }}
         </span>
       </template>
@@ -110,14 +113,14 @@ const isAlarming = (item: ItemListEntry) => item.stock_level === 'out_of_stock' 
         <!-- The cost goes under the value, not under the name (decision 21); it may wrap after
              the label, so the table fits 960 px with the sidebar open (1280 px screen) -->
         <span class="flex flex-col items-end gap-0.5">
-          <span class="font-semibold whitespace-nowrap text-text tabular-nums">{{ formatMoney(row.stock_value) }}</span>
+          <span class="font-semibold whitespace-nowrap tabular-nums" :class="strongText(row)">{{ formatMoney(row.stock_value) }}</span>
           <span v-if="row.current_cost !== null" data-part="cost" class="text-right text-2xs text-text-muted uppercase">
             <span class="whitespace-nowrap">{{ VALUATION_COST_LABELS[row.valuation_method] }}:</span> <span class="whitespace-nowrap">{{ formatUnitCost(row.current_cost, row.unit) }}</span>
           </span>
         </span>
       </template>
       <template #cell-level="{ row }">
-        <StockLevelBadge :level="row.stock_level" />
+        <StockLevelBadge :level="row.stock_level" :muted="!row.is_active" />
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end">

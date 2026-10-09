@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { BaseBadge, BaseButton, BaseIconButton, BaseSectionHeader } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
-import { BASE_UNIT_LABELS, DRAINED_WEIGHT_HINT, ITEM_LIMITS, UNIT_LABELS } from '../constants'
+import { BASE_UNIT_LABELS, ITEM_LIMITS, UNIT_LABELS } from '../constants'
 import type { BaseUnit, Item, ItemPackage } from '../types'
 
 const { item, canEdit, disabled = false } = defineProps<{
@@ -55,7 +55,6 @@ const countText = computed(() => (item.packages.length === 1 ? '1 embalagem' : `
         </span>
       </p>
     </div>
-    <p v-if="item.base_unit !== 'un'" class="text-xs text-text-muted">{{ DRAINED_WEIGHT_HINT }}</p>
 
     <div class="flex items-center justify-between">
       <p class="text-xs font-semibold tracking-wider text-text-body uppercase">Embalagens de compra</p>
@@ -75,10 +74,9 @@ const countText = computed(() => (item.packages.length === 1 ? '1 embalagem' : `
           <span class="truncate font-semibold" :class="current.is_active ? 'text-text' : 'text-text-body'">{{ current.name }}</span>
           <BaseBadge v-if="!current.is_active" size="sm">Inativa</BaseBadge>
         </p>
-        <p class="text-sm text-text-body md:flex-1">
-          contém {{ formatDecimal(current.factor_display) }} {{ UNIT_LABELS[item.unit] }}
-          <span class="text-text-muted">·</span>
-          <strong class="font-semibold text-text">= {{ formatDecimal(current.factor) }} {{ item.base_unit }}</strong> no estoque
+        <!-- One line, so Vue keeps every space: "contém 1,2 kg = 1.200 g no estoque" -->
+        <p data-part="package-conversion" class="text-sm text-text-body md:flex-1">
+          contém {{ formatDecimal(current.factor_display) }} {{ UNIT_LABELS[item.unit] }} <strong class="font-semibold text-text">= {{ formatDecimal(current.factor) }} {{ item.base_unit }}</strong> no estoque
         </p>
         <div class="flex items-center gap-2">
           <BaseBadge v-if="current.in_use" tone="neutral" size="sm">Em uso</BaseBadge>

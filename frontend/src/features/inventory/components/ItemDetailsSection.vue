@@ -97,7 +97,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
       <form.Field name="sku">
         <template #default="{ field }">
           <div data-field="sku">
-            <BaseField label="SKU / código interno" :error="message(field.state.meta, 'sku')">
+            <BaseField label="SKU / código interno (opcional)" :error="message(field.state.meta, 'sku')">
               <BaseInput
                 :model-value="field.state.value"
                 name="sku"

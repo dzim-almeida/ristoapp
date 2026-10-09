@@ -2,7 +2,15 @@
 import { Plus } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
-import { BaseAlert, BaseButton, BaseField, BaseSelect, BaseSkeleton, type SelectOption } from '@/shared/components'
+import {
+  BaseAlert,
+  BaseButton,
+  BaseField,
+  BaseSelect,
+  BaseSkeleton,
+  type SelectAction,
+  type SelectOption,
+} from '@/shared/components'
 
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useSuggestedCategories } from '../composables/useSuggestedCategories'
@@ -32,6 +40,9 @@ const selectOptions = computed<SelectOption[]>(() => {
   return keepsInactive ? [...active, { value: current.id, label: `${current.name} (inativa)` }] : active
 })
 const empty = computed(() => options.isSuccess.value && selectOptions.value.length === 0)
+const newCategory = computed<SelectAction | undefined>(() =>
+  canManage && !disabled ? { label: 'Nova categoria', icon: Plus } : undefined,
+)
 
 function onSaved(category: Category): void {
   // The new category is chosen at once; the options refetch after the invalidation
@@ -57,19 +68,17 @@ async function useSuggested(): Promise<void> {
         </template>
         <p v-else>Nenhuma categoria ativa. Peça a um administrador para cadastrar.</p>
       </div>
-      <div v-else class="flex gap-2">
-        <BaseSelect
-          v-model="model"
-          :options="selectOptions"
-          placeholder="Escolha a categoria"
-          :invalid="Boolean(error)"
-          :disabled="disabled"
-          class="min-w-0 flex-1"
-        />
-        <BaseButton v-if="canManage && !disabled" variant="ghost" :leading-icon="Plus" @click="dialogOpen = true">
-          Nova categoria
-        </BaseButton>
-      </div>
+      <!-- "+ Nova categoria" closes the list of the admin, so the select takes the whole width -->
+      <BaseSelect
+        v-else
+        v-model="model"
+        :options="selectOptions"
+        placeholder="Escolha a categoria"
+        :invalid="Boolean(error)"
+        :disabled="disabled"
+        :action="newCategory"
+        @action="dialogOpen = true"
+      />
     </BaseField>
     <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
     <CategoryFormDialog v-if="canManage" v-model:open="dialogOpen" @saved="onSaved" />

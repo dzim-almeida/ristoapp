@@ -5,7 +5,7 @@ import { computed, nextTick, useTemplateRef } from 'vue'
 import { BaseAlert, BaseSectionHeader } from '@/shared/components'
 
 import { fieldMessage, type ItemFieldErrors, type ItemForm } from '../composables/useItemForm'
-import { BASE_UNIT_LABELS, DRAINED_WEIGHT_HINT, ITEM_LIMITS, UNIT_TO_BASE } from '../constants'
+import { BASE_UNIT_LABELS, ITEM_LIMITS, UNIT_TO_BASE } from '../constants'
 import type { BaseUnit } from '../types'
 import PackageRow from './PackageRow.vue'
 
@@ -87,7 +87,6 @@ async function remove(index: number): Promise<void> {
           </span>
         </p>
       </div>
-      <p v-if="base !== 'un'" data-part="drained-hint" class="text-xs text-text-muted">{{ DRAINED_WEIGHT_HINT }}</p>
 
       <div class="flex items-center justify-between">
         <p class="text-xs font-semibold tracking-wider text-text-body uppercase">Embalagens de compra</p>

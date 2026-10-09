@@ -51,7 +51,7 @@ describe('itemsSummarySchema', () => {
 describe('inventory filters in the URL', () => {
   it('reads the defaults from an empty query', () => {
     // case 05
-    expect(readInventoryQuery({})).toEqual({ search: '', categoryId: null, status: 'active', level: null, page: 1 })
+    expect(readInventoryQuery({})).toEqual({ search: '', categoryId: null, status: 'all', level: null, page: 1 })
   })
 
   it('reads every filter, the search trimmed', () => {
@@ -71,7 +71,7 @@ describe('inventory filters in the URL', () => {
       busca: 'x'.repeat(130),
     })
 
-    expect(filters).toEqual({ search: 'x'.repeat(120), categoryId: null, status: 'active', level: null, page: 1 })
+    expect(filters).toEqual({ search: 'x'.repeat(120), categoryId: null, status: 'all', level: null, page: 1 })
   })
 
   it('takes the first value of a repeated parameter', () => {
@@ -83,6 +83,7 @@ describe('inventory filters in the URL', () => {
     // case 09
     const defaults = readInventoryQuery({})
     expect(toInventoryQuery(defaults)).toEqual({})
-    expect(toInventoryQuery({ ...defaults, status: 'active', page: 1 })).toEqual({})
+    expect(toInventoryQuery({ ...defaults, status: 'all', page: 1 })).toEqual({})
+    expect(toInventoryQuery({ ...defaults, status: 'active' })).toEqual({ status: 'active' })
   })
 })

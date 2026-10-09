@@ -120,14 +120,14 @@ function onSubmit(): void {
   <section aria-labelledby="base-unit-title" class="mx-auto flex max-w-5xl flex-col gap-6">
     <div>
       <RouterLink v-slot="{ navigate }" :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId } }" custom>
-        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para o insumo</BaseButton>
+        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para o Insumo</BaseButton>
       </RouterLink>
     </div>
 
     <BaseEmptyState v-if="notFound" id="base-unit-title" title="Insumo não encontrado" description="Ele pode ter sido excluído." as="h1">
       <template #actions>
         <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
-          <BaseButton variant="secondary" @click="navigate">Voltar para Visão Geral</BaseButton>
+          <BaseButton variant="secondary" @click="navigate">Voltar para Estoque</BaseButton>
         </RouterLink>
       </template>
     </BaseEmptyState>

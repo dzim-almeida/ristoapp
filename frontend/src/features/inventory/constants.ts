@@ -99,10 +99,6 @@ export const ITEM_FORM_FIELD_ORDER = [
   'packages',
 ] as const
 
-export const STOCK_LEVELS_HINT = 'Crítico com saldo até 50% do mínimo; Baixo abaixo do mínimo.'
-export const DRAINED_WEIGHT_HINT =
-  'Conserva: informe o peso que a cozinha aproveita (peso drenado), não o peso bruto da lata.'
-
 /** Pause after the last key before the similar names are asked (Inventory 07 §8.3). */
 export const SIMILAR_DEBOUNCE_MS = 300
 export const SIMILAR_STALE_MS = 30_000

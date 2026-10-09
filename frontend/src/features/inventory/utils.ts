@@ -14,7 +14,12 @@ export function formatQuantity(value: string, unit: Unit): string {
  */
 export function formatUnitCost(value: string | null, unit: Unit): string | null {
   if (value === null) return null
-  return `R$ ${formatDecimal(value, { minPlaces: 2, maxPlaces: 4 })} / ${UNIT_LABELS[unit]}`
+  return `${formatCostAmount(value)} / ${UNIT_LABELS[unit]}`
+}
+
+/** The amount of a unit cost, without the unit: "10.7500" → "R$ 10,75" (the detail cards). */
+export function formatCostAmount(value: string): string {
+  return `R$ ${formatDecimal(value, { minPlaces: 2, maxPlaces: 4 })}`
 }
 
 /** "insumo" or "insumos" after the count of "Exibindo N ...". */

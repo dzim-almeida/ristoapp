@@ -14,8 +14,8 @@ export const inventoryQuerySchema = z.object({
     .catch((ctx) => String(ctx.value ?? '').trim().slice(0, SEARCH_MAX))
     .default(''),
   categoria: z.uuid().nullable().catch(null).default(null),
-  // Absent = active items (plan §3)
-  status: z.enum(['active', 'inactive', 'all']).catch('active').default('active'),
+  // Absent = every status (Inventory 05 revision 3; the API itself defaults to active)
+  status: z.enum(['active', 'inactive', 'all']).catch('all').default('all'),
   nivel: stockLevelFilterSchema.nullable().catch(null).default(null),
   pagina: z.coerce.number().int().min(1).catch(1).default(1),
 })
@@ -39,12 +39,12 @@ export function readInventoryQuery(query: Record<string, unknown>): InventoryFil
   }
 }
 
-/** filters → route.query, without the defaults: /estoque alone is the list of active items. */
+/** filters → route.query, without the defaults: /estoque alone lists every item. */
 export function toInventoryQuery(filters: InventoryFilters): Record<string, string> {
   const query: Record<string, string> = {}
   if (filters.search) query.busca = filters.search
   if (filters.categoryId) query.categoria = filters.categoryId
-  if (filters.status !== 'active') query.status = filters.status
+  if (filters.status !== 'all') query.status = filters.status
   if (filters.level) query.nivel = filters.level
   if (filters.page > 1) query.pagina = String(filters.page)
   return query

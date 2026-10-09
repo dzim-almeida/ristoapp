@@ -48,11 +48,12 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
 
 <template>
   <li class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 md:flex-row md:items-start" data-part="package-row">
-    <span class="hidden w-4 pt-3 text-center text-sm text-text-muted md:block" aria-hidden="true">{{ index + 1 }}</span>
+    <!-- From 768 px the fields share the row 3:2:2 with the preview (2), instead of fixed
+         widths that left the row half empty (Inventory 07 revision 6) -->
     <form.Field :name="`packages[${index}].name`">
       <template #default="{ field }">
-        <div class="md:w-48" :data-field="`packages[${index}].name`">
-          <BaseField :label="`Nome da embalagem ${index + 1}`" :error="message(field.state.meta, `packages[${index}].name`)" required>
+        <div class="min-w-0 md:flex-3" :data-field="`packages[${index}].name`">
+          <BaseField label="Nome da embalagem" :error="message(field.state.meta, `packages[${index}].name`)" required>
             <BaseInput
               :model-value="field.state.value as string"
               :name="`packages[${index}].name`"
@@ -74,7 +75,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
     <span class="text-sm text-text-muted md:pt-9">contém</span>
     <form.Field :name="`packages[${index}].factorQuantity`">
       <template #default="{ field }">
-        <div class="md:w-28" :data-field="`packages[${index}].factorQuantity`">
+        <div class="min-w-0 md:flex-2" :data-field="`packages[${index}].factorQuantity`">
           <BaseField label="Quantidade" :error="message(field.state.meta, `packages[${index}].factorQuantity`)" required>
             <BaseDecimalInput
               :model-value="field.state.value as string | null"
@@ -96,7 +97,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
     </form.Field>
     <form.Field :name="`packages[${index}].factorUnit`">
       <template #default="{ field }">
-        <div class="md:w-24" :data-field="`packages[${index}].factorUnit`">
+        <div class="min-w-0 md:flex-2" :data-field="`packages[${index}].factorUnit`">
           <BaseField label="Unidade" :error="message(field.state.meta, `packages[${index}].factorUnit`)" required>
             <BaseSelect
               :model-value="field.state.value as string | null"
@@ -116,7 +117,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
         </div>
       </template>
     </form.Field>
-    <p data-part="package-preview" class="text-sm text-text-body md:flex-1 md:pt-9">
+    <p data-part="package-preview" class="min-w-0 text-sm text-text-body md:flex-2 md:pt-9">
       <strong v-if="preview" class="font-semibold text-text">{{ preview }}</strong>
     </p>
     <div class="md:pt-6">

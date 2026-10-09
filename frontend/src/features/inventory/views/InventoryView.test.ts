@@ -118,10 +118,11 @@ describe('InventoryView', () => {
   })
 
   it('moves the focus to the table title when the deactivated item leaves the list', async () => {
-    // case 44
+    // case 44: only the "Ativos" filter drops it; with every status (the default since
+    // revision 3) the item stays, muted
     vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
     vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue({} as Item)
-    await mountView()
+    await mountView('/estoque?status=active')
 
     await wrapper!.get('button[aria-label="Ações para Insumo 1"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()

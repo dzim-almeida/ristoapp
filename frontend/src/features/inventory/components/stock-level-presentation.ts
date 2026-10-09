@@ -5,9 +5,10 @@ import type { BadgeTone, SelectOption } from '@/shared/components'
 import { STOCK_LEVEL_LABELS } from '../constants'
 import type { StockLevel } from '../types'
 
-// Out of stock and critical share the red of the Figma: the text and the order tell them apart
+// Critical keeps the light red of the Figma; out of stock, the worst level, is solid red
+// (Inventory 07 revision 5, user's decision), so the two no longer look the same
 export const STOCK_LEVEL_TONES: Record<StockLevel, BadgeTone> = {
-  out_of_stock: 'danger',
+  out_of_stock: 'danger-solid',
   critical: 'danger',
   low: 'amber',
   ideal: 'success',
@@ -22,8 +23,9 @@ export const LEVEL_OPTIONS: SelectOption[] = [
   ...STOCK_LEVELS.map((level) => ({ value: level, label: STOCK_LEVEL_LABELS[level] })),
 ]
 
+// Every status first, as the team and the categories (Inventory 05 revision 3)
 export const STATUS_OPTIONS: SelectOption[] = [
+  { value: 'all', label: 'Todos os status' },
   { value: 'active', label: 'Ativos' },
   { value: 'inactive', label: 'Inativos' },
-  { value: 'all', label: 'Todos' },
 ]

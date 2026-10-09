@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Box, Plus } from '@lucide/vue'
+import { ArrowLeft, Box, Plus } from '@lucide/vue'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseConfirmDialog, BaseDialog, BasePagination } from '@/shared/components'
@@ -13,7 +14,21 @@ import { useCategoryActions } from '../composables/useCategoryActions'
 import { useCategoryFilters } from '../composables/useCategoryFilters'
 import { useSuggestedCategories } from '../composables/useSuggestedCategories'
 import { CATEGORIES_PAGE_SIZE, CATEGORY_GONE_NOTICE } from '../constants'
+import { CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 import type { Category, CategoryAction } from '../types'
+
+// "Voltar para Estoque" only when the user came from the inventory module: vue-router keeps
+// the page left behind in history.state.back (an F5 keeps it too). The button goes back to
+// that exact page, its filters included; opened by its address or from elsewhere, no button
+const router = useRouter()
+const inventoryPath = router.resolve({ name: INVENTORY_OVERVIEW_ROUTE_NAME }).path
+const backToInventory = ((): string | null => {
+  const back: unknown = history.state?.back
+  if (typeof back !== 'string') return null
+  const left = router.resolve(back)
+  const inInventory = left.path === inventoryPath || left.path.startsWith(`${inventoryPath}/`)
+  return inInventory && left.name !== CATEGORIES_ROUTE_NAME ? back : null
+})()
 
 const { filters, searchText, hasActiveFilters, applySearch, setStatus, setPage, clear } = useCategoryFilters()
 const categories = useCategories(filters)
@@ -85,6 +100,12 @@ const explanationOpen = computed({
   <section aria-labelledby="categories-page-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="max-w-2xl">
+        <div v-if="backToInventory" class="pb-3">
+          <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
+          <RouterLink v-slot="{ navigate }" :to="backToInventory" custom>
+            <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Estoque</BaseButton>
+          </RouterLink>
+        </div>
         <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
           <Box class="size-3.5" aria-hidden="true" />
           Módulo de suprimentos
@@ -105,7 +126,6 @@ const explanationOpen = computed({
         v-model:search-text="searchText"
         :status="filters.status"
         :total="page?.meta.total_items ?? null"
-        :active="hasActiveFilters"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:status="setStatus"

@@ -23,7 +23,7 @@ function filledClient(): QueryClient {
   return client
 }
 
-/** "Voltar para Visão Geral" and the success dialog go to the overview: the Storybook router needs the route. */
+/** "Voltar para Estoque" and the success dialog go to the overview: the Storybook router needs the route. */
 function useOverviewRoute(): void {
   const router = useRouter()
   if (!router.hasRoute('estoque-visao-geral')) {

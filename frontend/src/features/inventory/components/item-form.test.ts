@@ -147,6 +147,25 @@ describe('ItemDetailsSection', () => {
     })
   })
 
+  it('marks the SKU as optional, like the description', async () => {
+    // Revision 3
+    await mountForm()
+
+    expect(wrapper!.get('[data-field="sku"] label').text()).toBe('SKU / código interno (opcional)')
+  })
+
+  it.each([
+    ['admin', 'Nova categoria'],
+    ['stockist', undefined],
+  ] as const)('puts "Nova categoria" at the end of the category list (%s)', async (role, label) => {
+    // Revision 3: inside the select, which takes the whole width
+    await mountForm(role)
+
+    expect(select('Escolha a categoria').props('action')?.label).toBe(label)
+    // The only button left in the field is the select trigger
+    expect(wrapper!.get('[data-field="categoryId"]').findAll('button').map((b) => b.attributes('role'))).toEqual(['combobox'])
+  })
+
   it('lets an admin create a category that becomes the chosen one', async () => {
     // case 19
     const created: Category = {
@@ -161,7 +180,7 @@ describe('ItemDetailsSection', () => {
     vi.mocked(inventoryService.listCategoryOptions).mockResolvedValue([SECOS, { id: created.id, name: created.name }])
     await mountForm()
 
-    await wrapper!.get('[data-field="categoryId"]').findAll('button').find((b) => b.text().includes('Nova categoria'))!.trigger('click')
+    select('Escolha a categoria').vm.$emit('action')
     await flushPromises()
     const input = document.querySelector<HTMLInputElement>('[role="dialog"] input[name="name"]')!
     input.value = 'Congelados'
@@ -188,6 +207,31 @@ describe('ItemDetailsSection', () => {
 })
 
 describe('ItemStockSection and packages', () => {
+  it('puts the initial stock and the cost on one line, the range below', async () => {
+    // Revision 4: stock before cost, so the cost is already enabled when reached
+    await mountForm()
+
+    const order = [...wrapper!.element.querySelectorAll('[data-field]')].map((el) => el.getAttribute('data-field'))
+    const start = order.indexOf('valuationMethod')
+    expect(order.slice(start, start + 6)).toEqual([
+      'valuationMethod',
+      'initialQuantity',
+      'initialUnit',
+      'initialCost',
+      'minStock',
+      'maxStock',
+    ])
+    const fieldsIn = (part: string) =>
+      [...wrapper!.get(`[data-part="${part}"]`).element.querySelectorAll('[data-field]')].map((el) => el.getAttribute('data-field'))
+    expect(fieldsIn('stock-cost-row')).toEqual(['initialQuantity', 'initialUnit', 'initialCost'])
+    // The two valuation cards side by side, as before
+    expect(wrapper!.get('[data-field="valuationMethod"] [role="radiogroup"]').classes()).toContain('md:grid-cols-2')
+    // The cost input and the cost mode share one line
+    const line = wrapper!.get('[data-part="cost-line"]')
+    expect(line.find('input[name="initialCost"]').exists()).toBe(true)
+    expect(line.find('[role="radiogroup"][aria-label="Forma do custo inicial"]').exists()).toBe(true)
+  })
+
   it('moves the package units to the new quantity', async () => {
     // case 21
     await mountForm()
@@ -250,6 +294,39 @@ describe('ItemStockSection and packages', () => {
     expect(wrapper!.get('[data-field="initialCost"]').text()).toContain('Informe o estoque inicial para registrar o custo.')
   })
 
+  it('blocks the stock, the cost and the range until the unit is chosen', async () => {
+    // Revision 4: no quantity, cost, cost mode, minimum or maximum before the unit of measure
+    await mountForm()
+
+    const range = ['minStock', 'maxStock'].map((name) => () => wrapper!.get(`input[name="${name}"]`))
+    for (const input of range) expect(input().attributes()).toHaveProperty('disabled')
+
+    const costModes = () => wrapper!.findAll('[aria-label="Forma do custo inicial"] [role="radio"]')
+    expect(wrapper!.get('input[name="initialQuantity"]').attributes()).toHaveProperty('disabled')
+    expect(wrapper!.get('input[name="initialCost"]').attributes()).toHaveProperty('disabled')
+    expect(costModes().every((radio) => radio.attributes('disabled') !== undefined)).toBe(true)
+    expect(wrapper!.get('[data-part="stock-cost-row"]').text()).toContain('Escolha a unidade de medida para informar o estoque e o custo.')
+    expect(wrapper!.get('[data-field="initialCost"]').text()).not.toContain('Informe o estoque inicial para registrar o custo.')
+
+    await choose('Escolha a unidade', 'kg')
+
+    expect(wrapper!.get('input[name="initialQuantity"]').attributes()).not.toHaveProperty('disabled')
+    for (const input of range) expect(input().attributes()).not.toHaveProperty('disabled')
+    expect(costModes().every((radio) => radio.attributes('disabled') === undefined)).toBe(true)
+    expect(wrapper!.get('[data-part="stock-cost-row"]').text()).not.toContain('Escolha a unidade de medida')
+  })
+
+  it('hides the cost hint while the initial stock shows its error', async () => {
+    // Revision 4: the hint beside the error read as the same message twice
+    await mountForm()
+
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper!.get('[data-field="initialQuantity"]').text()).toContain('Informe o estoque inicial. Use 0 se não houver.')
+    expect(wrapper!.get('[data-field="initialCost"]').text()).not.toContain('Informe o estoque inicial para registrar o custo.')
+  })
+
   it('computes the total of a unit price as the API', async () => {
     // case 26
     await mountForm()
@@ -293,6 +370,19 @@ describe('ItemStockSection and packages', () => {
     expect(select('Unidade').props('disabled')).toBe(true)
   })
 
+  it('shows each new package without a number, only its name field', async () => {
+    // Revision 6: no "1" beside the row and no number in the label
+    await mountForm()
+    await choose('Escolha a unidade', 'kg')
+
+    await wrapper!.findAll('button').find((button) => button.text().includes('Adicionar embalagem'))!.trigger('click')
+    await flushPromises()
+
+    const row = wrapper!.get('[data-part="package-row"]')
+    expect(row.get('[data-field="packages[0].name"] label').text()).toBe('Nome da embalagem')
+    expect(row.findAll('span[aria-hidden="true"]').some((span) => span.text() === '1')).toBe(false)
+  })
+
   it('moves the focus when packages are added and removed, up to 20', async () => {
     // case 30
     await mountForm()
@@ -321,16 +411,16 @@ describe('ItemStockSection and packages', () => {
   }, 15_000) // 20 rows are mounted one by one: slow on a busy machine
 
   it.each([
-    ['kg', ['1 kg = 1.000 g', '1 g = 1 g'], true],
-    ['ml', ['1 L = 1.000 ml', '1 ml = 1 ml'], true],
-    ['un', ['1 un = 1 un'], false],
-  ])('shows the fixed conversions of %s', async (unit, conversions, drained) => {
-    // case 31
+    ['kg', ['1 kg = 1.000 g', '1 g = 1 g']],
+    ['ml', ['1 L = 1.000 ml', '1 ml = 1 ml']],
+    ['un', ['1 un = 1 un']],
+  ])('shows the fixed conversions of %s', async (unit, conversions) => {
+    // case 31 (revision 6: the drained weight hint left the section)
     await mountForm()
     await choose('Escolha a unidade', unit)
 
     const text = wrapper!.get('[data-part="fixed-conversions"]').text()
     for (const conversion of conversions) expect(text).toContain(conversion)
-    expect(wrapper!.find('[data-part="drained-hint"]').exists()).toBe(drained)
+    expect(wrapper!.text()).not.toContain('peso drenado')
   })
 })

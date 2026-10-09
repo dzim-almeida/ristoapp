@@ -10,6 +10,7 @@ import InventoryFilters from './InventoryFilters.vue'
 import InventoryItemsTable from './InventoryItemsTable.vue'
 import InventorySummaryCards from './InventorySummaryCards.vue'
 import StockLevelBadge from './StockLevelBadge.vue'
+import StockLevelScale from './StockLevelScale.vue'
 
 const SUMMARY: ItemsSummary = { total_stock_value: '72480.50', active_items: 482, below_minimum: 12, active_categories: 14 }
 
@@ -30,7 +31,7 @@ const ITEM: ItemListEntry = {
 
 function mountCards(props: Partial<InstanceType<typeof InventorySummaryCards>['$props']> = {}) {
   return mount(InventorySummaryCards, {
-    props: { summary: SUMMARY, loading: false, error: false, showValue: true, belowMinimumActive: false, ...props },
+    props: { summary: SUMMARY, loading: false, error: false, showValue: true, ...props },
   })
 }
 
@@ -53,15 +54,14 @@ function mountTable(items: ItemListEntry[], props: Record<string, unknown> = {})
 const row = (wrapper: ReturnType<typeof mountTable>) => wrapper.get('tbody tr')
 
 describe('InventorySummaryCards', () => {
-  it('shows four cards to an admin, the below minimum one as a toggle', () => {
-    // case 23
+  it('shows four indicator cards to an admin, none of them a button', () => {
+    // case 23 (revision 3: "Abaixo do mínimo" is no longer a toggle; the level filter has it)
     const wrapper = mountCards()
 
     expect(wrapper.findAll('li')).toHaveLength(4)
     expect(wrapper.text()).toContain('R$ 72.480,50')
-    const toggle = wrapper.get('button')
-    expect(toggle.text()).toContain('Abaixo do mínimo')
-    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(wrapper.text()).toContain('Abaixo do mínimo')
+    expect(wrapper.find('button').exists()).toBe(false)
   })
 
   it('hides the value card from a cook', () => {
@@ -70,16 +70,6 @@ describe('InventorySummaryCards', () => {
 
     expect(wrapper.findAll('li')).toHaveLength(3)
     expect(wrapper.text()).not.toContain('Valor total em estoque')
-  })
-
-  it('asks to toggle the filter and shows it pressed', async () => {
-    // case 25
-    const wrapper = mountCards({ belowMinimumActive: true })
-
-    await wrapper.get('button').trigger('click')
-
-    expect(wrapper.emitted('toggleBelowMinimum')).toHaveLength(1)
-    expect(wrapper.get('button').attributes('aria-pressed')).toBe('true')
   })
 })
 
@@ -150,6 +140,9 @@ describe('InventoryItemsTable', () => {
 
     expect(row(wrapper).text()).toContain('Inativo')
     expect(row(wrapper).classes().join(' ')).toMatch(/opacity|muted|text-text-muted/)
+    // Revision 3: no color left, as an inactive member (Team): the level in gray, no red balance
+    expect(row(wrapper).getComponent(StockLevelBadge).props('muted')).toBe(true)
+    expect(row(wrapper).get('[data-part="stock"]').classes()).not.toContain('text-danger')
     await row(wrapper).get('button[aria-label="Ações para Peito de frango"]').trigger('keydown', { key: 'Enter' })
     await new Promise((resolve) => setTimeout(resolve, 0))
     const items = [...document.querySelectorAll('[role="menuitem"]')].map((node) => node.textContent?.trim())
@@ -197,7 +190,7 @@ describe('InventoryItemsTable', () => {
 
 describe('StockLevelBadge', () => {
   it.each([
-    ['out_of_stock', 'Sem estoque', 'danger'],
+    ['out_of_stock', 'Sem estoque', 'danger-solid'],
     ['critical', 'Crítico', 'danger'],
     ['low', 'Baixo', 'amber'],
     ['ideal', 'Ideal', 'success'],
@@ -209,6 +202,53 @@ describe('StockLevelBadge', () => {
     expect(wrapper.text()).toBe(text)
     expect(wrapper.findComponent({ name: 'BaseBadge' }).props('tone')).toBe(tone)
   })
+
+  it('turns gray when muted, keeping its text', () => {
+    // Inventory 05 revision 3: the level of an inactive item
+    const wrapper = mount(StockLevelBadge, { props: { level: 'out_of_stock', muted: true } })
+
+    expect(wrapper.text()).toBe('Sem estoque')
+    expect(wrapper.findComponent({ name: 'BaseBadge' }).props('tone')).toBe('neutral')
+  })
+})
+
+describe('StockLevelScale', () => {
+  // Inventory 07 revision 5: the levels with the numbers of this item, instead of a fixed note
+  const rows = (wrapper: ReturnType<typeof mount>) =>
+    wrapper.findAll('li').map((li) => [...li.element.children].map((child) => child.textContent?.trim()).join(' '))
+
+  it('shows the five levels with the ranges of the minimum and the maximum', () => {
+    const wrapper = mount(StockLevelScale, { props: { min: '5.000', max: '30.000', unit: 'kg' } })
+
+    const title = wrapper.get(`#${wrapper.get('ul').attributes('aria-labelledby')}`)
+    expect(title.text()).toBe('Níveis de estoque')
+    expect(rows(wrapper)).toEqual([
+      'Sem estoque 0 kg',
+      'Crítico até 2,5 kg',
+      'Baixo abaixo de 5 kg',
+      'Ideal de 5 a 30 kg',
+      'Excesso acima de 30 kg',
+    ])
+  })
+
+  it('keeps the exact half of a minimum with decimals', () => {
+    const wrapper = mount(StockLevelScale, { props: { min: '0.125', max: '1', unit: 'l' } })
+
+    expect(rows(wrapper)[1]).toBe('Crítico até 0,0625 L')
+  })
+
+  it.each([
+    [null, '30', 'kg'],
+    ['5', null, 'kg'],
+    ['30', '30', 'kg'],
+    ['30', '5', 'kg'],
+    ['5', '30', null],
+  ] as const)('asks for the range while it is not valid (min %s, max %s, unit %s)', (min, max, unit) => {
+    const wrapper = mount(StockLevelScale, { props: { min, max, unit } })
+
+    expect(wrapper.findAll('li')).toHaveLength(0)
+    expect(wrapper.text()).toContain('Informe o mínimo e o máximo para ver os níveis de estoque.')
+  })
 })
 
 describe('InventoryFilters', () => {
@@ -217,15 +257,28 @@ describe('InventoryFilters', () => {
       props: {
         searchText: '',
         categoryId: null,
-        status: 'active',
+        status: 'all',
         level: null,
         categories: [{ id: ITEM.category.id, name: 'Carnes' }],
         total,
-        active: false,
       },
       attachTo: document.body,
     })
   }
+
+  it('highlights the selects in use instead of a badge', async () => {
+    // Revision 3: no "Filtro ativo"; the chosen filters stand out, the search does not
+    const wrapper = mount(InventoryFilters, {
+      props: { searchText: 'milho', categoryId: null, status: 'all', level: null, categories: [], total: 1 },
+    })
+    const highlighted = () => wrapper.findAllComponents({ name: 'BaseSelect' }).map((select) => select.props('highlighted'))
+
+    expect(wrapper.text()).not.toContain('Filtro ativo')
+    expect(highlighted()).toEqual([false, false, false])
+    await wrapper.setProps({ categoryId: ITEM.category.id, status: 'inactive', level: 'low' })
+    expect(highlighted()).toEqual([true, true, true])
+    wrapper.unmount()
+  })
 
   it('offers the select options and counts the items', () => {
     // case 35
@@ -242,7 +295,7 @@ describe('InventoryFilters', () => {
       'Todas as categorias',
       'Carnes',
     ])
-    expect(selects[1]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Ativos', 'Inativos', 'Todos'])
+    expect(selects[1]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os status', 'Ativos', 'Inativos'])
     expect(selects[2]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todos os níveis',
       'Abaixo do mínimo',

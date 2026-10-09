@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { QueryClient, VUE_QUERY_CLIENT } from '@tanstack/vue-query'
 import { createPinia, setActivePinia } from 'pinia'
+import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
@@ -33,7 +34,7 @@ function filledClient(role: Role): QueryClient {
   const isCook = role === 'cook'
   const items = ITEMS.map((item) => (isCook ? { ...item, current_cost: null, stock_value: null } : item))
   const page: Paginated<ItemListEntry> = { data: items, meta: { page: 1, page_size: 20, total_items: 124, total_pages: 7 } }
-  client.setQueryData(inventoryKeys.items({ search: '', categoryId: null, status: 'active', level: null, page: 1 }), page)
+  client.setQueryData(inventoryKeys.items({ search: '', categoryId: null, status: 'all', level: null, page: 1 }), page)
   client.setQueryData(inventoryKeys.summary, { ...SUMMARY, total_stock_value: isCook ? null : SUMMARY.total_stock_value })
   client.setQueryData(inventoryKeys.categoryOptions, [CARNES, HORTI, SECOS].map(({ id, name }) => ({ id, name })))
   return client
@@ -48,6 +49,22 @@ function withSession(role: Role): void {
     user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Rafael Souza', email: 'rafael.souza@seurestaurante.com' },
     company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role },
   })
+}
+
+/**
+ * The item names, "Ver detalhes", "Novo Insumo" and "Categorias" link to the other inventory
+ * pages: without these routes a page re-rendered after a filter change broke on "No match".
+ */
+function useInventoryRoutes(): void {
+  const router = useRouter()
+  for (const [path, name] of [
+    ['/estoque', 'estoque-visao-geral'],
+    ['/estoque/categorias', 'estoque-categorias'],
+    ['/estoque/insumos/novo', 'estoque-insumo-novo'],
+    ['/estoque/insumos/:itemId', 'estoque-insumo'],
+  ] as const) {
+    if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
+  }
 }
 
 const meta = {
@@ -70,6 +87,7 @@ function screen(role: Role): Story {
         withSession(role)
         return {
           components: { BaseTooltipProvider },
+          setup: useInventoryRoutes,
           provide: { [VUE_QUERY_CLIENT]: filledClient(role) },
           template:
             '<BaseTooltipProvider><div class="mx-auto max-w-[1024px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',

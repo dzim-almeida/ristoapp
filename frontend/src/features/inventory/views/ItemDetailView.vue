@@ -24,6 +24,7 @@ import ItemHistoryList from '../components/ItemHistoryList.vue'
 import ItemPackagesList from '../components/ItemPackagesList.vue'
 import ItemSummaryCards from '../components/ItemSummaryCards.vue'
 import PackageFormDialog from '../components/PackageFormDialog.vue'
+import StockLevelBadge from '../components/StockLevelBadge.vue'
 import StockRangeFields from '../components/StockRangeFields.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useItem } from '../composables/useItem'
@@ -297,7 +298,7 @@ const supportLine = computed(() => {
     <div>
       <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
       <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
-        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Visão Geral</BaseButton>
+        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Estoque</BaseButton>
       </RouterLink>
     </div>
 
@@ -310,7 +311,7 @@ const supportLine = computed(() => {
     >
       <template #actions>
         <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
-          <BaseButton variant="secondary" @click="navigate">Voltar para Visão Geral</BaseButton>
+          <BaseButton variant="secondary" @click="navigate">Voltar para Estoque</BaseButton>
         </RouterLink>
       </template>
     </BaseEmptyState>
@@ -345,6 +346,8 @@ const supportLine = computed(() => {
           </p>
           <div class="mt-1 flex flex-wrap items-center gap-3">
             <h1 id="item-detail-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ item.name }}</h1>
+            <!-- The level is a status, as "Inativo": by the name, not among the numbers -->
+            <StockLevelBadge :level="item.stock_level" />
             <BaseBadge v-if="!item.is_active" size="sm" uppercase>Inativo</BaseBadge>
           </div>
           <p data-part="support-line" class="mt-1 text-sm text-text-muted">{{ supportLine }}</p>
