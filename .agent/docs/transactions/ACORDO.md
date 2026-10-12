@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1 e 2 fechados, Lote 3A em discussão)_
+_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2 e 3A fechados, Lote 3B em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -110,6 +110,14 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 |---|---------|
 | 15 | **Identificador do dispositivo cortado nesta fase** (L5, decisão do usuário). `device_id` continua vazio no livro-razão e na auditoria (como na decisão 15 do `inventory`); o histórico não mostra dispositivo. |
 
+### F. Tipos, motivo e papéis (Lote 3A, fechado em 2026-10-12)
+
+| # | Decisão |
+|---|---------|
+| 16 | **O tipo é a categoria** (V4). Cartões do modal → tipos já aceitos pelo `CHECK`: Entrada → `purchase` (+); Saída → `production_use` (−); Perda → `waste` (−); Ajuste → `stock_adjustment` (+ ou −, decisão 2). Sem tipo não há lançamento. Motivo em texto livre, sem lista fixa. Descartadas: lista fixa de motivos de perda (relatórios ainda não existem) e motivos configuráveis por empresa. |
+| 17 | **Motivo e observações** (V5). `reason` obrigatório em Saída, Perda e Ajuste (inclusive positivo), de 3 a 200 caracteres após remover espaços das pontas; opcional na Entrada (até 200). `notes` opcional em todos, até 1.000. Estorno: justificativa da decisão 14 (10 a 500). |
+| 18 | **Lançam admin e estoquista; o cozinheiro não lança** (matriz do `inventory`, decisão 16 de lá). Descartados: cozinheiro lançando Saída e Perda (exigiria modal sem R$) e todos lançando tudo. |
+
 ## 3. Consequências
 
 _A preencher ao fim da etapa 2._
@@ -132,7 +140,7 @@ _A preencher na etapa 3._
 | ~~2A~~ | ~~Segurança: quem estorna~~ | Fechado em 2026-10-12: decisões 8 a 10 |
 | ~~2B~~ | ~~Regras do estorno~~ | Fechado em 2026-10-12: decisões 11 a 14 |
 | ~~2C~~ | ~~Dispositivo~~ | Fechado em 2026-10-12: decisão 15 (cortado) |
-| 3A | Tipos, motivo e papéis | Mapeamento tipo × categoria (V4); motivo × observação (V5); papéis que lançam |
+| ~~3A~~ | ~~Tipos, motivo e papéis~~ | Fechado em 2026-10-12: decisões 16 a 18 |
 | 3B | Quantidade, saldo e custo | Saldo negativo (L10); custo da saída e do ajuste (L9); custo da entrada; embalagem e unidade no lançamento |
 | 4 | Contrato da API e frontend | Rotas e erros; histórico, filtros e paginação (V7, V8); cards (V6); modal e fluxo de estorno sem Figma (V10); visibilidade de R$ |
 | 5 | Fechamento | Mapeamento das specs, roteiro e verificação ponta a ponta |
@@ -149,3 +157,5 @@ _A preencher na etapa 3._
 - Prazo para estorno e fechamento de período (decisão 12).
 - Recalcular o custo das saídas já gravadas entre o erro e o estorno (decisão 13).
 - Identificador do dispositivo no livro-razão e na auditoria (decisão 15).
+- Lista fixa ou configurável de motivos (decisão 16).
+- Cozinheiro lançando saídas e perdas (decisão 18).
