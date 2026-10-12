@@ -1,0 +1,100 @@
+# Acordo — `transactions` (motor transacional de movimentações)
+
+_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise concluída; etapa 2 — acordo, não iniciada)_
+
+Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
+
+---
+
+## 1. Contexto
+
+### 1.1. Material lido
+
+| Material | Conteúdo |
+|----------|----------|
+| Requisitos do usuário (conversa de 2026-10-12) | Motor transacional (modal rápido, saída manual, categorias obrigatórias, livro-razão imutável, histórico e cards) e estornos (perfil autorizador, reautenticação, reversão compensatória, justificativa ≥ 10 caracteres) |
+| [`../inventory/README.md`](../inventory/README.md) §6 e §7 | Plano do time: tipos de lançamento previstos, motor transacional "na próxima fase", desempenho por `SUM` |
+| [`../inventory/ACORDO.md`](../inventory/ACORDO.md) | Decisões 1, 3, 4, 10, 12, 15, 16, 17 e 20 do `inventory`, que este módulo herda |
+| [`../inventory/SUMMARY.md`](../inventory/SUMMARY.md) | O que está pronto e o contrato interno (`get_stock_snapshots`, `lock_item`, `valuation.py`, `units.py`) |
+| Figma ([`figma/LINKS.md`](./figma/LINKS.md)) | `Movimentações (Light)` (`317-1186`), `Entrada de Estoque` (`317-585`) e `Saída de Estoque` (`317-2`). Lidos pelos SVGs versionados: o proxy do ambiente recusou o download da imagem do Figma MCP |
+| Código | `inventory/database/model.py`, `repository.py` (`get_stock_snapshots`), `valuation.py`, migração `405ad29d39af`, `auth/public.py`, `auth/dependencies.py`, `auth/security/password.py`, `auth/router.py` (`get_device_info`), `features/movements/`, `shared/components/` |
+
+### 1.2. O que já existe e serve ao motor
+
+| # | Fato | Fonte |
+|---|------|-------|
+| F1 | A tabela `stock_movements` já existe, com os tipos `initial_balance`, `reversal`, `purchase`, `production_use`, `waste` e `stock_adjustment` aceitos pelo `CHECK` | `inventory/database/model.py` (`MovementType`) |
+| F2 | Imutabilidade por trigger: `UPDATE` e `TRUNCATE` sempre barrados; `DELETE` só pelo cascade da exclusão de insumo recém-criado | Migração `405ad29d39af`; acordo `inventory` decisão 3 |
+| F3 | Cada linha guarda quantidade digitada, unidade **ou** embalagem, fator aplicado, quantidade na base (com sinal), valor total, custo unitário, `average_cost_after`, `reversal_of_id`, `entry_number` (ordem do livro), `created_by`, `created_at`; `lot_id` e `device_id` existem e estão sempre vazios | `StockMovement` |
+| F4 | Saldo = `SUM(quantity)` por insumo, com índice `(item_id, entry_number)`. Custo médio = `average_cost_after` da última linha; última compra = última entrada com custo não estornada. Três consultas em lote por página | `repository.get_stock_snapshots` |
+| F5 | O custo médio móvel é calculado na escrita, com o insumo travado (`FOR UPDATE`, `lock_item`). Saídas não mudam o custo, só o saldo | `valuation.moving_average_after`; acordo `inventory` decisões 4 e 20 |
+| F6 | Conversão de unidades e embalagens prontas: kg/g/L/ml/un e embalagem com fator, gravadas na base | `inventory/units.py`; decisão 9 |
+| F7 | Insumo inativo não recebe lançamentos (`ITEM_INACTIVE`); com qualquer lançamento além de saldo inicial e estorno, o insumo deixa de ser "recém-criado" (não pode mais ser excluído nem trocar a unidade base) | Plano `inventory` §7; decisão 12 |
+| F8 | Valores em R$ ficam `null` para o cozinheiro em toda a API do estoque | Acordo `inventory` decisão 16 |
+| F9 | Frontend: a rota `/movimentacoes` existe com a tela provisória `ModuleUnderConstruction` (feature `movements`). Componentes prontos para o modal: `BaseDrawer`, `BaseOptionCardGroup`, `BaseDecimalInput`, `BaseSegmentedControl`, `BaseTextarea`, `BaseStatCard`, `BaseTable`, `BasePagination`, `BasePasswordInput`, `BaseConfirmDialog` | `features/movements/route.ts`; `shared/components/` |
+
+### 1.3. Lacunas e conflitos com o sistema atual
+
+| # | Lacuna | Fonte |
+|---|--------|-------|
+| L1 | **Não existe papel "Gerente".** Os papéis são `admin`, `stockist` e `cook` | `auth/database/model.py` (`CompanyRole`); ADR-001 |
+| L2 | **Reautenticação não existe no contrato público do `auth`.** `verify_password` é interno e o `SecurityContext` vem só do JWT, sem consulta ao banco. O `auth` também não limita tentativas de senha (nem no login) | `auth/public.py`; `auth/security/password.py`; Spec 08 §4 |
+| L3 | **Não existe lote.** `lot_id` é uma coluna solta, sem tabela, sem validade e sem saldo por lote; lotes estão fora da fase 1 | `StockMovement.lot_id`; plano `inventory` §1 |
+| L4 | **O livro-razão não guarda motivo, observação, justificativa de estorno nem o nome de quem lançou** (só o `created_by`, um UUID). A auditoria do `inventory` resolveu o nome com `actor_name` | `StockMovement`; acordo `inventory` decisão 19 |
+| L5 | **Não existe identificador de dispositivo.** O mais próximo é o `device_info` (User-Agent) dos refresh tokens | `auth/router.py` (`get_device_info`); acordo `inventory` decisão 15 |
+| L6 | **O estorno só foi pensado para o saldo inicial** (troca de unidade base). Estornar uma compra depois de haver saídas mexe no custo médio já gravado nas linhas seguintes | `valuation.moving_average_after`; decisão 12 |
+| L7 | **O `inventory` não tem `public.py`.** Nenhum módulo o importa hoje; um módulo `transactions` separado precisaria de contrato público novo (spec do `inventory`) | `inventory/SUMMARY.md` "Como usar" |
+| L8 | **Nenhuma rota lê o livro-razão** (decisão 17 do `inventory`); não há índice por empresa e data para o histórico filtrável e os cards | `StockMovement.__table_args__` |
+| L9 | **Saídas não gravam custo.** O plano diz "usa o custo vigente", mas sem snapshot o histórico não consegue mostrar preço unitário e valor total da saída como eram no dia | Plano `inventory` §6; `StockMovement.total_value` |
+| L10 | **Nada impede saldo negativo.** Hoje só o saldo inicial entra, sempre positivo | `inventory/services/items.py` |
+
+### 1.4. Divergências entre requisitos, Figma e o sistema
+
+| # | Requisito | Figma | Sistema atual | Onde decidir |
+|---|-----------|-------|---------------|--------------|
+| V1 | Estorno por "Administrador ou Gerente" | — | Só existe `admin` (L1) | Lote 2 |
+| V2 | "Senha gerencial" na reautenticação | — | Sem reautenticação (L2) | Lote 2 |
+| V3 | Seleção vinculada do lote de origem | Texto "PVPS (Primeiro que Vence, Primeiro que Sai)" e "Lote L-8821" nas observações | Sem lotes (L3) | Lote 1 |
+| V4 | Três categorias de saída: Produção/Uso, Perda/Desperdício, Ajuste de Inventário | Quatro tipos no modal: Entrada, Saída, Perda, Ajuste | Os quatro tipos já existem no `CHECK` (F1) | Lote 3 |
+| V5 | "Motivo obrigatório" e "categoria obrigatória" | "Motivo / finalidade da saída" em texto livre; "Observações adicionais" separado | Sem colunas (L4) | Lote 3 |
+| V6 | Cards de Entradas e Saídas em R$ **e quantidade** | Total de entradas, Saídas do dia, Perdas, Estornos (contagem), com "vs. ontem" | — | Lote 4 |
+| V7 | Histórico com Preço Unitário, Valor Total e Dispositivo | Colunas ID/Data, Item/Categoria, Tipo, Quantidade, Usuário, Motivo (sem R$ nem dispositivo) | R$ escondido do cozinheiro (F8) | Lote 4 |
+| V8 | Filtros por data, tipo e "classificação" | Busca (item, código, usuário), "Todos os tipos", "Filtros Avançados" | — | Lote 4 |
+| V9 | Saída manual inclui "transferência de praças" | — | Sem conceito de praça ou local de estoque | Lote 3 |
+| V10 | Fluxo de estorno com botão, senha e justificativa | Sem frame de estorno; só o card "Como realizar um estorno?" e o selo "Estorno" na tabela | — | Lote 4 |
+| V11 | Entrada como "Recebimento / Compra" | Custo unitário de aquisição + valor total calculado | Custo por valor total **ou** preço unitário (decisão 10 do `inventory`); o menu já tem "Compras" (`features/purchasing`) | Lotes 3 e 5 |
+| V12 | Módulo novo chamado `transactions` | — | A tabela, o custo e as conversões são do `inventory`; a feature do frontend se chama `movements` (L7) | Lote 1 |
+
+---
+
+## 2. Decisões
+
+_Nenhuma ainda. Pauta da etapa 2 na §6._
+
+## 3. Consequências
+
+_A preencher ao fim da etapa 2._
+
+## 4. Endpoints e códigos de erro
+
+_A preencher ao fim da etapa 2._
+
+## 5. Mapeamento das specs
+
+_A preencher na etapa 3._
+
+## 6. Pontos pendentes
+
+### 6.1. Pauta da etapa 2 (um lote por vez)
+
+| Lote | Tema | Itens |
+|------|------|-------|
+| 1 | Arquitetura e modelo de dados | Fronteira do módulo (V12, L7); colunas novas no livro-razão (L4, L9); desempenho do saldo e das consultas do histórico (F4, L8); lotes agora ou depois (V3, L3) |
+| 2 | Segurança e estorno | Papel autorizador (V1); reautenticação e limite de tentativas (V2, L2); regras do estorno (o que pode ser estornado, efeito no custo médio, estorno de estorno) (L6); dispositivo (L5) |
+| 3 | Regras de negócio das movimentações | Mapeamento tipo × categoria (V4); motivo × observação (V5); saldo negativo (L10); custo da saída (L9); ajuste de inventário (sinal ou saldo contado); transferência de praça (V9); papéis que lançam |
+| 4 | Contrato da API e frontend | Rotas e erros; histórico, filtros e paginação (V7, V8); cards (V6); modal e fluxo de estorno sem Figma (V10); visibilidade de R$ |
+| 5 | Fechamento | Mapeamento das specs, roteiro e verificação ponta a ponta |
+
+## 7. Fora do escopo (registrado)
+
+_A preencher durante a etapa 2._
