@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lote 1 em discussão)_
+_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lote 1 fechado, Lote 2 em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -78,6 +78,15 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 3 | **Sem transferência de praça** (V9): não há locais de estoque; o termo sai dos requisitos. |
 | 4 | **Sem lote e sem PVPS nesta fase** (V3, L3): `lot_id` continua vazio, o modal não tem seleção de lote e o texto de PVPS do Figma sai. |
 
+### B. Arquitetura e modelo de dados (Lote 1, fechado em 2026-10-12)
+
+| # | Decisão |
+|---|---------|
+| 5 | **O motor vive dentro do `inventory`** (V12, L7). Backend em arquivos próprios do `inventory` (`routers/movements.py`, `services/movements.py`, `schemas/movements.py`), rotas em `/api/v1/inventory/movements`; reaproveita `lock_item`, `units.py`, `valuation.py` e o repositório, numa só transação, sem `public.py` novo. Docs e specs ficam em `transactions`; no frontend, a feature `movements` (rota `/movimentacoes`, já existente). Descartados: módulo separado com contrato público no `inventory` (módulo fino, trava e transação atravessando a fronteira) e mover o livro-razão para outro módulo (dependência circular). Se o motor crescer (compras, contagem), a área pode ser promovida a módulo por ADR. |
+| 6 | **Colunas explícitas no livro-razão** (L4, L9): `reason` (até 200, motivo e justificativa de estorno), `notes` (texto livre), `actor_name` (nome da época, padrão da decisão 19 do `inventory`) e `balance_after` (decisão 7). Saídas passam a gravar `unit_cost` e `total_value` (com sinal) com o custo vigente no lançamento. Índice único parcial em `reversal_of_id` impede estornar o mesmo lançamento duas vezes, inclusive em concorrência. Índice por empresa e data para o histórico e os cards. Descartados: tabela 1:1 de detalhes (JOIN em toda leitura) e JSONB livre (sem validação, ruim de filtrar). |
+| 7 | **Saldo corrente em cada lançamento (`balance_after`)** (F4, L8). Calculado na escrita, com o insumo travado (`FOR UPDATE`, decisão 20 do `inventory`); o saldo atual passa a ser o `balance_after` da última linha por `entry_number`, como já é o custo médio. Vale para `get_stock_snapshots`, `list_items` (nível em SQL) e `get_summary`, que hoje somam o livro inteiro da empresa. Nenhum campo de saldo editável: o livro continua imutável e única fonte. Teste de consistência (soma = último `balance_after`) e teste de concorrência real entre dois lançamentos do mesmo insumo. Descartados: só índice de cobertura (adia o problema), tabela de saldos com `UPDATE` (campo editável, risco de divergência) e fechamento periódico (desproporcional). |
+| 7.1 | **Migração das linhas existentes.** Numa só transação do Alembic: desliga só o trigger `stock_movements_no_update` (pelo nome; `DELETE` e `TRUNCATE` seguem barrados), preenche `actor_name` e `balance_after` das linhas antigas sem tocar em quantidade, valor e custo, religa o trigger e confere, por insumo, soma = último `balance_after` (aborta se divergir). A aplicação nunca desliga trigger: um teste falha se `DISABLE TRIGGER` aparecer em `backend/src/`. Limitação já aceita (decisão 3 do `inventory`): o papel do banco é o dono das tabelas. Descartados: colunas vazias nas linhas antigas (duas formas de ler o saldo) e trigger que aceita `UPDATE` de vazio para preenchido (enfraquece o bloqueio para sempre). |
+
 ## 3. Consequências
 
 _A preencher ao fim da etapa 2._
@@ -96,8 +105,10 @@ _A preencher na etapa 3._
 
 | Lote | Tema | Itens |
 |------|------|-------|
-| 1 | Arquitetura e modelo de dados | Fronteira do módulo (V12, L7); colunas novas no livro-razão (L4, L9); desempenho do saldo e das consultas do histórico (F4, L8). Lotes: cortados (decisão 4) |
-| 2 | Segurança e estorno | Papel autorizador (V1); reautenticação e limite de tentativas (V2, L2); regras do estorno (o que pode ser estornado, efeito no custo médio, estorno de estorno) (L6); dispositivo (L5) |
+| ~~1~~ | ~~Arquitetura e modelo de dados~~ | Fechado em 2026-10-12: decisões 5 a 7.1 |
+| 2A | Segurança: quem estorna | Papel autorizador (V1); reautenticação e limite de tentativas (V2, L2) |
+| 2B | Regras do estorno | O que pode ser estornado, estorno de estorno, prazo, insumo inativo, efeito no custo médio (L6) |
+| 2C | Dispositivo | Conteúdo de `device_id` (L5) |
 | 3 | Regras de negócio das movimentações | Mapeamento tipo × categoria (V4); motivo × observação (V5); saldo negativo (L10); custo da saída (L9); ajuste de inventário (sinal ou saldo contado); transferência de praça (V9); papéis que lançam |
 | 4 | Contrato da API e frontend | Rotas e erros; histórico, filtros e paginação (V7, V8); cards (V6); modal e fluxo de estorno sem Figma (V10); visibilidade de R$ |
 | 5 | Fechamento | Mapeamento das specs, roteiro e verificação ponta a ponta |
