@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1 e 2A fechados, Lote 2B em discussão)_
+_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2A e 2B fechados, Lote 2C em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -83,7 +83,7 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | # | Decisão |
 |---|---------|
 | 5 | **O motor vive dentro do `inventory`** (V12, L7). Backend em arquivos próprios do `inventory` (`routers/movements.py`, `services/movements.py`, `schemas/movements.py`), rotas em `/api/v1/inventory/movements`; reaproveita `lock_item`, `units.py`, `valuation.py` e o repositório, numa só transação, sem `public.py` novo. Docs e specs ficam em `transactions`; no frontend, a feature `movements` (rota `/movimentacoes`, já existente). Descartados: módulo separado com contrato público no `inventory` (módulo fino, trava e transação atravessando a fronteira) e mover o livro-razão para outro módulo (dependência circular). Se o motor crescer (compras, contagem), a área pode ser promovida a módulo por ADR. |
-| 6 | **Colunas explícitas no livro-razão** (L4, L9): `reason` (até 200, motivo e justificativa de estorno), `notes` (texto livre), `actor_name` (nome da época, padrão da decisão 19 do `inventory`) e `balance_after` (decisão 7). Saídas passam a gravar `unit_cost` e `total_value` (com sinal) com o custo vigente no lançamento. Índice único parcial em `reversal_of_id` impede estornar o mesmo lançamento duas vezes, inclusive em concorrência. Índice por empresa e data para o histórico e os cards. Descartados: tabela 1:1 de detalhes (JOIN em toda leitura) e JSONB livre (sem validação, ruim de filtrar). |
+| 6 | **Colunas explícitas no livro-razão** (L4, L9): `reason` (até 500, motivo e justificativa de estorno; **(corrigido)** de 200 para 500 pela decisão 14), `notes` (texto livre), `actor_name` (nome da época, padrão da decisão 19 do `inventory`) e `balance_after` (decisão 7). Saídas passam a gravar `unit_cost` e `total_value` (com sinal) com o custo vigente no lançamento. Índice único parcial em `reversal_of_id` impede estornar o mesmo lançamento duas vezes, inclusive em concorrência. Índice por empresa e data para o histórico e os cards. Descartados: tabela 1:1 de detalhes (JOIN em toda leitura) e JSONB livre (sem validação, ruim de filtrar). |
 | 7 | **Saldo corrente em cada lançamento (`balance_after`)** (F4, L8). Calculado na escrita, com o insumo travado (`FOR UPDATE`, decisão 20 do `inventory`); o saldo atual passa a ser o `balance_after` da última linha por `entry_number`, como já é o custo médio. Vale para `get_stock_snapshots`, `list_items` (nível em SQL) e `get_summary`, que hoje somam o livro inteiro da empresa. Nenhum campo de saldo editável: o livro continua imutável e única fonte. Teste de consistência (soma = último `balance_after`) e teste de concorrência real entre dois lançamentos do mesmo insumo. Descartados: só índice de cobertura (adia o problema), tabela de saldos com `UPDATE` (campo editável, risco de divergência) e fechamento periódico (desproporcional). |
 | 7.1 | **Migração das linhas existentes.** Numa só transação do Alembic: desliga só o trigger `stock_movements_no_update` (pelo nome; `DELETE` e `TRUNCATE` seguem barrados), preenche `actor_name` e `balance_after` das linhas antigas sem tocar em quantidade, valor e custo, religa o trigger e confere, por insumo, soma = último `balance_after` (aborta se divergir). A aplicação nunca desliga trigger: um teste falha se `DISABLE TRIGGER` aparecer em `backend/src/`. Limitação já aceita (decisão 3 do `inventory`): o papel do banco é o dono das tabelas. Descartados: colunas vazias nas linhas antigas (duas formas de ler o saldo) e trigger que aceita `UPDATE` de vazio para preenchido (enfraquece o bloqueio para sempre). |
 
@@ -94,6 +94,15 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 8 | **Só o admin estorna** (V1). "Gerente" é sobra de design: não existe nem será criado nesta fase. O botão de estorno aparece só para o admin e a API exige `admin` (`require_roles`). Confirma a Spec 08 §7 do `auth`. |
 | 9 | **Reautenticação com a senha do próprio admin, no pedido de estorno** (V2, L2). O corpo do estorno leva `password` e a justificativa; o `inventory` confere a senha por uma função nova do `public.py` do `auth` (spec do `auth`, antes da spec do estorno), na mesma transação: senha errada não grava nada. A senha nunca aparece em log, mensagem de erro ou resposta. Descartada: liberação temporária por rota do `auth` (mais peças e uma janela em que vários estornos passam sem senha). |
 | 10 | **Sem limite de tentativas na reautenticação** (sobra de requisito, decisão do usuário). Risco aceito: com uma sessão de admin aberta, a senha pode ser testada repetidamente pela tela de estorno. |
+
+### D. Regras do estorno (Lote 2B, fechado em 2026-10-12)
+
+| # | Decisão |
+|---|---------|
+| 11 | **O que pode ser estornado.** `purchase`, `production_use`, `waste` e `stock_adjustment`: uma única vez (índice único da decisão 6) e sempre por inteiro; correção parcial = estornar e lançar o valor certo. `reversal` não é estornável (relança-se o movimento). `initial_balance` não é estornável por este fluxo: recém-criado usa exclusão ou troca de unidade base; depois, ajuste. O original nunca muda; "Estornado" é derivado do vínculo `reversal_of_id`. |
+| 12 | **Prazo, insumo inativo e saldo.** Sem prazo (não há fechamento de período). Insumo inativo bloqueia (`409 ITEM_INACTIVE`). O estorno nunca deixa o saldo negativo (`409`, código fechado no Lote 3 junto com a regra das saídas); a tela orienta a fazer um ajuste. |
+| 13 | **Custo médio após o estorno = como se o lançamento estornado nunca tivesse existido** (L6). Com o insumo travado, o serviço refaz o custo médio móvel desde o lançamento estornado, pulando-o (e os pares já estornados), e grava o resultado em `average_cost_after` da linha de estorno. A linha de estorno copia o original com sinal oposto (`quantity`, `total_value`) e o mesmo `unit_cost`: a saída estornada volta pelo custo com que saiu. Linhas intermediárias ficam como gravadas (livro imutável). "Última compra" já ignora entradas estornadas. Descartadas: conta inversa (distorce quando houve saída depois; exemplo: R$ 33,39/kg em vez de R$ 89,90) e não mexer no custo (o erro de preço fica para sempre). |
+| 14 | **Justificativa do estorno** de 10 a 500 caracteres, contados após remover espaços das pontas, validada no backend e na tela; gravada em `reason` da linha de estorno, com `created_at`, `created_by` e `actor_name`. Corrige a decisão 6 (`reason` de 200 para 500). |
 
 ## 3. Consequências
 
@@ -115,7 +124,7 @@ _A preencher na etapa 3._
 |------|------|-------|
 | ~~1~~ | ~~Arquitetura e modelo de dados~~ | Fechado em 2026-10-12: decisões 5 a 7.1 |
 | ~~2A~~ | ~~Segurança: quem estorna~~ | Fechado em 2026-10-12: decisões 8 a 10 |
-| 2B | Regras do estorno | O que pode ser estornado, estorno de estorno, prazo, insumo inativo, efeito no custo médio (L6) |
+| ~~2B~~ | ~~Regras do estorno~~ | Fechado em 2026-10-12: decisões 11 a 14 |
 | 2C | Dispositivo | Conteúdo de `device_id` (L5) |
 | 3 | Regras de negócio das movimentações | Mapeamento tipo × categoria (V4); motivo × observação (V5); saldo negativo (L10); custo da saída (L9); ajuste de inventário (sinal ou saldo contado); transferência de praça (V9); papéis que lançam |
 | 4 | Contrato da API e frontend | Rotas e erros; histórico, filtros e paginação (V7, V8); cards (V6); modal e fluxo de estorno sem Figma (V10); visibilidade de R$ |
@@ -129,3 +138,6 @@ _A preencher na etapa 3._
 - Papel "Gerente" (`manager`) ou permissão de estorno por funcionário (decisão 8).
 - Limite de tentativas de senha, na reautenticação e no login (decisão 10).
 - Liberação temporária reaproveitável para ações sensíveis (decisão 9).
+- Estorno parcial, estorno de estorno e estorno do saldo inicial (decisão 11).
+- Prazo para estorno e fechamento de período (decisão 12).
+- Recalcular o custo das saídas já gravadas entre o erro e o estorno (decisão 13).
