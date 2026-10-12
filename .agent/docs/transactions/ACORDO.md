@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2A e 2B fechados, Lote 2C em discussão)_
+_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1 e 2 fechados, Lote 3A em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -104,6 +104,12 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 13 | **Custo médio após o estorno = como se o lançamento estornado nunca tivesse existido** (L6). Com o insumo travado, o serviço refaz o custo médio móvel desde o lançamento estornado, pulando-o (e os pares já estornados), e grava o resultado em `average_cost_after` da linha de estorno. A linha de estorno copia o original com sinal oposto (`quantity`, `total_value`) e o mesmo `unit_cost`: a saída estornada volta pelo custo com que saiu. Linhas intermediárias ficam como gravadas (livro imutável). "Última compra" já ignora entradas estornadas. Descartadas: conta inversa (distorce quando houve saída depois; exemplo: R$ 33,39/kg em vez de R$ 89,90) e não mexer no custo (o erro de preço fica para sempre). |
 | 14 | **Justificativa do estorno** de 10 a 500 caracteres, contados após remover espaços das pontas, validada no backend e na tela; gravada em `reason` da linha de estorno, com `created_at`, `created_by` e `actor_name`. Corrige a decisão 6 (`reason` de 200 para 500). |
 
+### E. Dispositivo (Lote 2C, fechado em 2026-10-12)
+
+| # | Decisão |
+|---|---------|
+| 15 | **Identificador do dispositivo cortado nesta fase** (L5, decisão do usuário). `device_id` continua vazio no livro-razão e na auditoria (como na decisão 15 do `inventory`); o histórico não mostra dispositivo. |
+
 ## 3. Consequências
 
 _A preencher ao fim da etapa 2._
@@ -125,8 +131,9 @@ _A preencher na etapa 3._
 | ~~1~~ | ~~Arquitetura e modelo de dados~~ | Fechado em 2026-10-12: decisões 5 a 7.1 |
 | ~~2A~~ | ~~Segurança: quem estorna~~ | Fechado em 2026-10-12: decisões 8 a 10 |
 | ~~2B~~ | ~~Regras do estorno~~ | Fechado em 2026-10-12: decisões 11 a 14 |
-| 2C | Dispositivo | Conteúdo de `device_id` (L5) |
-| 3 | Regras de negócio das movimentações | Mapeamento tipo × categoria (V4); motivo × observação (V5); saldo negativo (L10); custo da saída (L9); ajuste de inventário (sinal ou saldo contado); transferência de praça (V9); papéis que lançam |
+| ~~2C~~ | ~~Dispositivo~~ | Fechado em 2026-10-12: decisão 15 (cortado) |
+| 3A | Tipos, motivo e papéis | Mapeamento tipo × categoria (V4); motivo × observação (V5); papéis que lançam |
+| 3B | Quantidade, saldo e custo | Saldo negativo (L10); custo da saída e do ajuste (L9); custo da entrada; embalagem e unidade no lançamento |
 | 4 | Contrato da API e frontend | Rotas e erros; histórico, filtros e paginação (V7, V8); cards (V6); modal e fluxo de estorno sem Figma (V10); visibilidade de R$ |
 | 5 | Fechamento | Mapeamento das specs, roteiro e verificação ponta a ponta |
 
@@ -141,3 +148,4 @@ _A preencher na etapa 3._
 - Estorno parcial, estorno de estorno e estorno do saldo inicial (decisão 11).
 - Prazo para estorno e fechamento de período (decisão 12).
 - Recalcular o custo das saídas já gravadas entre o erro e o estorno (decisão 13).
+- Identificador do dispositivo no livro-razão e na auditoria (decisão 15).
