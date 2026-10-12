@@ -5,7 +5,7 @@ _Status: **acordo fechado** (2026-10-01), remodelado pela [ADR-001](../adr/ADR-0
 
 Este documento registra tudo o que foi decidido no planejamento da feature `team`. Serve para retomar o trabalho de onde parou, sem reler a conversa. A versão de 2026-09-30, com o modelo multiempresa, está em [`archive/MEMORY-2026-09-30.md`](./archive/MEMORY-2026-09-30.md).
 
-> **Nota (2026-10-01):** o arquivo `docs/team/claude/archive/MEMORY-2026-09-30.md` citado aqui nunca foi versionado e não existe no repositório nem nas pastas locais. O modelo multiempresa daquele planejamento continua descrito no plano original do time ([`docs/team/README.md`](../README.md), §7, §8, §18, §19, §28 e §29); o efeito sobre cada decisão está na §0 abaixo.
+> **Nota (2026-10-01):** o arquivo `docs/team/claude/archive/MEMORY-2026-09-30.md` citado aqui nunca foi versionado e não existe no repositório nem nas pastas locais. O modelo multiempresa daquele planejamento continua descrito no plano original do time ([`docs/team/archive/PLANO-ORIGINAL.md`](../archive/PLANO-ORIGINAL.md), §7, §8, §18, §19, §28 e §29); o efeito sobre cada decisão está na §0 abaixo.
 
 ---
 
@@ -33,7 +33,7 @@ Efeito nas decisões de 2026-09-30:
 | `auth/README.md`, `SUMMARY.md`, `CHANGELOG.md` | Estado do módulo `auth` até 2026-09-25 |
 | `auth/SPEC-01` a `SPEC-12` | Backend (config, models, segurança, cadastro, login, refresh, logout, `SecurityContext`) e frontend (cliente HTTP, login, cadastro, guardas) |
 | `components/SUMMARY.md` | UI-01 a UI-03 (tokens, componentes base, `MainLayout`, navegação, rota `/sair`) |
-| Plano do usuário (`team/README.md`) | Especificação proposta do módulo `team` (34 seções). As seções multiempresa foram substituídas pela ADR-001 |
+| Plano do usuário (`team/archive/PLANO-ORIGINAL.md`) | Especificação proposta do módulo `team` (34 seções). As seções multiempresa foram substituídas pela ADR-001 |
 | Figma | `Gestão de Equipe - RistoApp (Light)`, `Cadastro de Membro da Equipe (Light)`, `Modal de Senha Provisória (Light)` |
 
 ### 1.2. Fatos do sistema que moldaram as decisões
@@ -214,7 +214,7 @@ Podem ser fechadas na própria spec, se não houver objeção:
 - **Nomes dos arquivos e numeração** da §5.
 - **Nomes provisórios** dos códigos de erro e da rota de nova senha (§4).
 - **Figma** da tela de troca de senha: se surgir, entra como revisão da Spec 15.
-- **Revisão do `docs/team/README.md`** (escrito pelo time) para apontar a ADR-001 nas seções multiempresa. O agente só propõe.
+- **Revisão do `docs/team/archive/PLANO-ORIGINAL.md`** (escrito pelo time) para apontar a ADR-001 nas seções multiempresa. O agente só propõe.
 
 ---
 

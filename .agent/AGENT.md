@@ -49,13 +49,34 @@ Cada pasta tem um `README.md` com o contrato dela.
 
 ## 3. Fluxo obrigatório de trabalho
 
-Toda tarefa de implementação segue a skill **`doc`** (`@/skills/doc/SKILL.md`). Resumo:
+Toda tarefa segue uma de duas trilhas. Escolha no início e diga ao usuário qual é e por quê, em uma linha. Na dúvida entre as duas, pergunte.
+
+| Trilha | Quando | Fluxo |
+|--------|--------|-------|
+| **Completa** | Implementar uma spec; criar endpoint, tela, model, migração ou dependência; mudar contrato da API, autenticação, permissões ou isolamento de tenant | §3.1 (skill `doc`) |
+| **Leve** | Correção pontual, ajuste visual ou de texto, refatoração pequena dentro de um módulo, pergunta ou investigação, ajuste de docs ou do Harness | §3.2 |
+
+O custo do processo acompanha o tamanho da tarefa. Em qualquer trilha, rode só o que a mudança pede e uma rodada completa de verificação no fim (§7, "Verificação").
+
+### 3.1. Trilha completa
+
+Segue a skill **`doc`** (`@/skills/doc/SKILL.md`). Resumo:
 
 1. **Identificar o módulo** da intenção (`auth`, `inventory`, `components`...). Na dúvida, perguntar.
-2. **Ler `@/docs/{module}/`**: `README.md`, `SUMMARY.md`, `CHANGELOG.md`, o índice `learn/README.md` (e o de `@/docs/_shared/learn/`) e **todo** aprendizado que a tarefa toca.
+2. **Ler `@/docs/{module}/`**: `SUMMARY.md`, `CHANGELOG.md` (entradas recentes), o índice `learn/README.md` (e o de `@/docs/_shared/learn/`) e **todo** aprendizado que a tarefa toca. Do `README.md` do módulo, só as seções que a tarefa toca.
 3. **Ir para `@/specs/{module}/README.md`** e escolher a spec pela ordem de dependência. Se houver algo em `@/specs/active/`, retomar essa spec. Sem spec para a tarefa: planejar e escrever com a skill `spec`.
 4. **Ativar a spec** (mover para `@/specs/active/`), implementar com as skills necessárias e cumprir os critérios de aceite.
-5. **Concluir**: verificar ponta a ponta quando houver tela ou fluxo entre frontend e backend (skill `verify`), revisar (skill `code-review`), mover a spec para `@/specs/{module}/completed/`, atualizar `SUMMARY.md` e `CHANGELOG.md` e registrar aprendizados (regra `session-learnings`).
+5. **Concluir**: rodar a verificação completa uma vez, revisar (skill `code-review`), verificar no navegador quando um critério de aceite pedir e ao fim da série (skill `verify`), mover a spec para `@/specs/{module}/completed/`, atualizar `CHANGELOG.md` (e `SUMMARY.md` na spec avulsa ou no fim da série) e registrar aprendizados (regra `session-learnings`).
+
+### 3.2. Trilha leve
+
+1. **Contexto mínimo:** `SUMMARY.md` do módulo, os índices de `learn/` (módulo e `_shared`) e só os aprendizados que a tarefa toca. Spec e `README.md` do módulo só na seção que a tarefa pede. Não leia skills que a tarefa não usa.
+2. **Sem ativar spec.** Se a mudança altera um comportamento descrito numa spec concluída, acrescente nela uma nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`).
+3. **Testes:** mudança de comportamento segue a skill `tdd`, rodando só os testes dos arquivos tocados. A verificação completa do lado afetado roda uma vez, quando o usuário encerrar a rodada ou ao fim da tarefa.
+4. **Sem `verify`**, salvo pedido do usuário.
+5. **Revisão curta** (skill `code-review` §0) sobre o diff.
+6. **Docs:** uma entrada no `CHANGELOG.md` do módulo, se o comportamento mudou. `SUMMARY.md` só se mudou o que está pronto ou as pendências. Aprendizados pela regra `session-learnings`.
+7. **Subir de trilha:** se a tarefa passar a pedir algo da trilha completa (endpoint, model, migração, dependência, código de produção de outro módulo), pare, diga isso ao usuário e siga a §3.1.
 
 **Hierarquia de fontes** (em caso de conflito, a de cima vence e o agente **para e pergunta** antes de seguir):
 
@@ -74,12 +95,12 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 
 | Skill | Arquivo | Quando usar |
 |-------|---------|-------------|
-| `doc` | `@/skills/doc/SKILL.md` | **Início e fim de toda tarefa** de implementação |
+| `doc` | `@/skills/doc/SKILL.md` | **Início e fim de toda tarefa da trilha completa** (§3.1) |
 | `tdd` | `@/skills/tdd/SKILL.md` | Qualquer código novo ou alteração de comportamento (backend ou frontend) |
 | `migration` | `@/skills/migration/SKILL.md` | Criar ou alterar models SQLAlchemy, gerar ou aplicar migrações Alembic |
 | `design` | `@/skills/design/SKILL.md` | Implementar ou ajustar telas e componentes visuais a partir do Figma (frame lido pelo Figma MCP; SVGs de `@/docs/{module}/figma/` como snapshot e plano B) |
-| `verify` | `@/skills/verify/SKILL.md` | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador) ao concluir spec com tela ou fluxo entre frontend e backend, e ao fim de uma série |
-| `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec e quando o usuário pedir revisão |
+| `verify` | `@/skills/verify/SKILL.md` | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador) quando um critério de aceite pedir o navegador, ao fim de uma série de specs e quando o usuário pedir |
+| `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec, na versão curta ao fim da trilha leve (§3.2) e quando o usuário pedir revisão |
 | `spec` | `@/skills/spec/SKILL.md` | Planejar um módulo ou série (acordo, ADR, roteiro) e escrever ou revisar specs no modelo padrão, com o checklist de validação |
 
 ---
@@ -120,12 +141,15 @@ O `.claude/settings.json` bloqueia de fato os comandos proibidos. A lista abaixo
 
 ### 6.1. Permitidos sem pedir confirmação
 
+O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando novo nesta lista entra lá também, nas duas formas.
+
 | Área | Comandos |
 |------|----------|
 | Git (leitura) | `git status`, `git diff`, `git log`, `git show`, `git branch --show-current` |
 | Backend (em `backend/`) | `uv run pytest ...`, `uv sync`, `uv run alembic current / history / heads / check`, `uv run alembic revision --autogenerate -m "..."`, `uv run alembic upgrade head` (**só banco local ou de testes**) |
-| Frontend (em `frontend/`) | `npm run dev`, `npm run build`, `npm run test`, `npm run lint`, `npx vitest run`, `npx vue-tsc --noEmit`, `npm run storybook` |
-| Docker | `docker compose up [-d] [--build]`, `docker compose ps`, `docker compose logs`, `docker compose exec backend ...`, `docker compose down` (sem `-v`) |
+| Frontend (em `frontend/`) | `npm run dev`, `npm run build`, `npm run test`, `npm run lint`, `npx vitest run`, `npx vitest related ... --run`, `npx vue-tsc --noEmit`, `npm run storybook` |
+| Docker | `docker compose up [-d] [--build]`, `docker compose ps`, `docker compose logs`, `docker compose exec backend ...`, `docker compose stop`, `docker compose down` (sem `-v`) |
+| Diagnóstico | `Get-NetTCPConnection` (portas em uso, skill `verify` §1.1) |
 | Arquivos | Ler, buscar e editar arquivos do repositório; `git mv` dentro de `.agent/specs/` |
 
 ### 6.2. Permitidos só com confirmação explícita do usuário
@@ -158,15 +182,20 @@ O `.claude/settings.json` bloqueia de fato os comandos proibidos. A lista abaixo
 
 - **Idioma:** documentação e specs em **PT-BR**. **Código 100% em inglês**: identificadores, comentários, docstrings, mensagens de log, mensagens de exceção e de validação (ex.: erros do `Settings`), nomes de testes e mensagens de commit. **Só o texto exibido ao usuário final fica em PT-BR** (telas, mensagens de erro da API mostradas na interface), como está na spec e no Figma. Se um exemplo de código da spec trouxer texto que não é para o usuário final em PT-BR, traduza para inglês e registre como revisão da spec.
 - **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`. Fluxo: **feature → `develop` → `main`**. Branches saem da `develop`, e os PRs de trabalho têm base `develop` (`gh pr create --base develop`). A `main` só recebe a `develop`, num PR próprio. **Série de specs** (várias specs de um roteiro, como `auth` 13–15 e `team` 01–05): uma branch para a série inteira, um commit por spec concluída e um único PR para a `develop` no fim. Spec avulsa: uma branch por spec.
-- **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar. Precisar criar ou alterar um arquivo que não está em "Arquivos afetados" da spec é **divergência**: pare e pergunte **antes** de editar (skill `doc` §5).
+- **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar. Precisar alterar **código de produção** fora de "Arquivos afetados" da spec (outro módulo, `core`/`shared`, contrato da API, model, migração, dependência, segurança) é **divergência**: pare e pergunte **antes** de editar. Arquivos de apoio (testes, fixtures, índices e re-exports, tipos e docs do próprio módulo) seguem sem parar e ficam registrados na spec (skill `doc` §5).
 - **Testes:** nenhuma spec é concluída com teste falhando ou sem os casos de teste listados nela.
+- **Verificação:** durante o trabalho, rode só os testes do que mudou. Suíte completa do lado afetado, `vue-tsc` e lint rodam **uma vez**, depois da última mudança de código (skill `tdd` §6), e a revisão reaproveita essa saída. Rodar de novo só se o código mudou.
+- **Limite de tentativas:** o mesmo comando ou ferramenta falhou duas vezes com o mesmo sintoma → pare de tentar.
+  - **Falha de ambiente** (painel do navegador sem desenhar, Docker ou sandbox sem resposta, porta ocupada, rede, Neon): registre como "não verificado", com o motivo, e siga com o resto. Se ela bloqueia um critério de aceite, pergunte ao usuário.
+  - **Falha do código:** antes da terceira tentativa, investigue a causa uma vez (log, código, teste isolado). Não varie flags nem repita o comando às cegas.
+  - Nunca espere em laço (`sleep`, polling) por algo fora do seu controle.
 - **Arquivos provisórios:** arquivos como `features/auth/Component.vue`, `composable.ts`, `View.vue`, `schemas.ts` e `shared/api.ts` são **marcadores** da estrutura inicial. As specs dizem quando substituí-los. Não os use como exemplo de padrão.
 
 ---
 
 ## 8. Ao terminar qualquer sessão
 
-- [ ] Spec ativa movida ou com status atualizado (skill `doc`)
+- [ ] Trilha completa: spec ativa movida ou com status atualizado (skill `doc`)
 - [ ] Aprendizados importantes registrados em `@/docs/{module}/learn/` (regra `@/rules/session-learnings.md`)
-- [ ] `SUMMARY.md` e `CHANGELOG.md` do módulo atualizados, se alguma spec foi concluída
-- [ ] Resumo final para o usuário: o que foi feito, o que foi verificado (e como) e o que ficou pendente
+- [ ] `CHANGELOG.md` do módulo atualizado por spec concluída (ou por mudança de comportamento na trilha leve); `SUMMARY.md` na spec avulsa ou no fim da série
+- [ ] Resumo final para o usuário: trilha usada, o que foi feito, o que foi verificado (e como), o que ficou "não verificado" (e por quê) e o que ficou pendente

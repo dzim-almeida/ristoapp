@@ -318,7 +318,7 @@ async def change_password(
 | Senha igual à provisória | `422 PASSWORD_REUSED`. A verificação usa o hash atual, então custa um Argon2 a mais só neste caminho |
 | `temporary_password_issued_at`/`issued_by` | **Não** são apagados: ficam como histórico da última emissão (Spec 13 §4.1). A `ck_users_temporary_password_expiry` exige `expires_at` nulo quando a pendência acaba |
 | Termos | `terms_accepted_at = now` e `terms_version = TERMS_VERSION` (decisão 17). A `ck_users_terms_consistency` exige os dois juntos |
-| Revogar sessões | Exigido pelo plano (§20 do `docs/team/README.md`). Um pendente não deveria ter sessões, mas um admin pode ter gerado nova senha para alguém que estava logado (Spec 13 já revoga nesse caso). Revogar de novo aqui é barato e fecha qualquer sobra |
+| Revogar sessões | Exigido pelo plano (§20 do `docs/team/archive/PLANO-ORIGINAL.md`). Um pendente não deveria ter sessões, mas um admin pode ter gerado nova senha para alguém que estava logado (Spec 13 já revoga nesse caso). Revogar de novo aqui é barato e fecha qualquer sobra |
 | `start_session` sem `response` | Assinatura atual da Revisão 2 das Specs 04–07: o service devolve `IssuedSession` e o router grava o cookie |
 | Rehash | Não se aplica: o hash novo já usa os parâmetros atuais |
 | Log | Evento `password_changed_first_access` com `user_id`, nunca senha nem token |

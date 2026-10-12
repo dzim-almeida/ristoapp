@@ -23,12 +23,12 @@ Arquivos de apoio (modelos, scripts, exemplos) ficam na mesma pasta da skill.
 
 | Skill | Quando usar |
 |-------|-------------|
-| [`doc`](./doc/SKILL.md) | Início e fim de **toda** tarefa: módulo → docs → spec → ativar → concluir → documentar |
+| [`doc`](./doc/SKILL.md) | Início e fim de toda tarefa da **trilha completa** (`AGENT.md` §3.1): módulo → docs → spec → ativar → concluir → documentar |
 | [`tdd`](./tdd/SKILL.md) | Qualquer código novo ou mudança de comportamento |
 | [`migration`](./migration/SKILL.md) | Criar ou alterar models; gerar, revisar e aplicar migrações Alembic |
 | [`design`](./design/SKILL.md) | Telas e componentes visuais a partir do Figma (MCP; SVGs de `docs/{module}/figma/` como plano B) |
-| [`verify`](./verify/SKILL.md) | Verificação ponta a ponta local: stack, contas de teste, fluxos no navegador, evidência |
-| [`code-review`](./code-review/SKILL.md) | Antes de concluir uma spec e quando o usuário pedir revisão |
+| [`verify`](./verify/SKILL.md) | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador, evidência) quando um critério de aceite pedir, ao fim de uma série e a pedido |
+| [`code-review`](./code-review/SKILL.md) | Antes de concluir uma spec, na versão curta da trilha leve e quando o usuário pedir revisão |
 | [`spec`](./spec/SKILL.md) | Planejar um módulo ou série e escrever specs no modelo padrão, com checklist de validação |
 
 ## Contrato
