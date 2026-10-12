@@ -90,6 +90,29 @@ describe('BaseOptionCardGroup', () => {
     expect(document.getElementById(describedBy)?.textContent).toBe('Entradas e saídas.')
   })
 
+  it('puts the title beside the radio mark when there is no icon', () => {
+    // Revision of the inventory valuation cards: no empty row above the title
+    mounted = mount(
+      {
+        components: { BaseOptionCardGroup, BaseOptionCard },
+        setup: () => ({ Shield }),
+        template: `
+          <BaseOptionCardGroup legend="Regra">
+            <BaseOptionCard value="plain" title="Custo médio" description="Média das entradas." />
+            <BaseOptionCard value="icon" title="Com ícone" :icon="Shield" />
+          </BaseOptionCardGroup>`,
+      },
+      { attachTo: document.body },
+    )
+
+    // Two-column grid: the mark is always in the first row; the text shares it without an
+    // icon, and goes to a full-width second row below the icon
+    const text = (title: string) => radio(title).querySelector('[data-part="text"]')!
+    expect(text('Custo médio').className).not.toContain('col-span-2')
+    expect(text('Com ícone').className).toContain('col-span-2')
+    expect(radio('Custo médio').querySelector('[data-part="mark"]')!.className).toContain('row-start-1')
+  })
+
   it('keeps a disabled card focusable but never selected', async () => {
     // case 22
     const model = mountGroup('', ref('stockist'), ':disabled="true"')

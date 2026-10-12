@@ -13,6 +13,7 @@ const OPTIONS: SelectOption[] = [
 ]
 
 let mounted: VueWrapper | undefined
+const onAction = vi.fn()
 
 beforeAll(() => {
   // jsdom lacks the APIs the select content calls while positioning and scrolling
@@ -25,11 +26,12 @@ afterEach(() => {
   mounted?.unmount()
   mounted = undefined
   document.body.innerHTML = ''
+  onAction.mockClear()
 })
 
 function mountSelect(template: string, model = ref<string | null>(null), options = OPTIONS) {
   mounted = mount(
-    { components: { BaseSelect, BaseField }, setup: () => ({ model, options }), template },
+    { components: { BaseSelect, BaseField }, setup: () => ({ model, options, onAction }), template },
     { attachTo: document.body },
   )
   return model
@@ -115,6 +117,58 @@ describe('BaseSelect', () => {
     await flushPromises()
 
     expect(trigger().getAttribute('aria-label')).toBe('Filtrar por cargo')
+  })
+
+  describe('action at the end of the list', () => {
+    const WITH_ACTION = `<BaseSelect v-model="model" :options="options" label="Cargo"
+      :action="{ label: 'Novo cargo' }" @action="onAction" />`
+
+    it('comes after every option, apart and in the brand color', async () => {
+      mountSelect(WITH_ACTION)
+      await open()
+
+      const shown = optionsShown()
+      const action = shown.at(-1)!
+      expect(shown).toHaveLength(OPTIONS.length + 1)
+      expect(action.textContent).toContain('Novo cargo')
+      expect(action.className).toContain('text-brand')
+      expect(action.getAttribute('aria-selected')).toBe('false')
+      expect(document.querySelector('[data-part="action-separator"]')).not.toBeNull()
+    })
+
+    it('emits the action without changing the value, closes and gives the focus back', async () => {
+      const model = mountSelect(WITH_ACTION, ref<string | null>('cook'))
+      await open()
+
+      const action = optionsShown().at(-1)!
+      action.focus()
+      await press(action, 'Enter')
+
+      await vi.waitFor(() => expect(optionsShown()).toHaveLength(0))
+      await vi.waitFor(() => expect(onAction).toHaveBeenCalledTimes(1))
+      expect(model.value).toBe('cook')
+      expect(document.activeElement).toBe(trigger())
+    })
+
+    it('does not exist without the prop', async () => {
+      mountSelect(SIMPLE)
+      await open()
+
+      expect(optionsShown()).toHaveLength(OPTIONS.length)
+      expect(document.querySelector('[data-part="action-separator"]')).toBeNull()
+    })
+  })
+
+  it('stands out in red while it is a filter in use', async () => {
+    // UI-04 revision 6: border and value text in the same red, white background. text-text
+    // must go: in the generated CSS it wins over the red
+    mountSelect('<BaseSelect v-model="model" :options="options" label="Cargo" highlighted />', ref<string | null>('cook'))
+    await flushPromises()
+
+    const classes = trigger().className.split(/\s+/)
+    expect(classes).toEqual(expect.arrayContaining(['border-primary', 'text-primary']))
+    expect(classes).not.toContain('text-text')
+    expect(trigger().getAttribute('data-highlighted')).toBe('true')
   })
 
   it('shows the placeholder without a value and without a null option', async () => {

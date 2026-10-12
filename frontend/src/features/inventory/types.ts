@@ -1,0 +1,166 @@
+import type { z } from 'zod'
+
+import type {
+  categoryFormSchema,
+  categoryOptionSchema,
+  categoryRefSchema,
+  categorySchema,
+  suggestedCategoriesSchema,
+} from './schemas/category.schema'
+import type {
+  baseUnitSchema,
+  stockLevelFilterSchema,
+  stockLevelSchema,
+  unitSchema,
+  valuationMethodSchema,
+} from './schemas/common.schema'
+import type {
+  historyEntrySchema,
+  itemListSchema,
+  itemSchema,
+  itemsSummarySchema,
+  packageSchema,
+  similarItemSchema,
+} from './schemas/item.schema'
+
+export type Unit = z.infer<typeof unitSchema>
+export type BaseUnit = z.infer<typeof baseUnitSchema>
+export type ValuationMethod = z.infer<typeof valuationMethodSchema>
+export type StockLevel = z.infer<typeof stockLevelSchema>
+export type StockLevelFilter = z.infer<typeof stockLevelFilterSchema>
+export type CategoryRef = z.infer<typeof categoryRefSchema>
+export type CategoryOption = z.infer<typeof categoryOptionSchema>
+export type ItemListEntry = z.infer<typeof itemListSchema>
+export type ItemsSummary = z.infer<typeof itemsSummarySchema>
+
+export type ItemStatusFilter = 'active' | 'inactive' | 'all'
+
+export interface InventoryFilters {
+  /** '' = no search */
+  search: string
+  categoryId: string | null
+  status: ItemStatusFilter
+  level: StockLevelFilter | null
+  page: number
+}
+
+// Same shape as the team list: features do not import each other (frontend rule §3)
+export interface PaginationMeta {
+  page: number
+  page_size: number
+  total_items: number
+  total_pages: number
+}
+
+export interface Paginated<T> {
+  data: T[]
+  meta: PaginationMeta
+}
+
+/** Actions of a row of the item table (Inventory 05 §10). */
+export type ItemAction = { kind: 'deactivate' } | { kind: 'reactivate' }
+
+// --- categories (Inventory 06) -------------------------------------------------------------
+
+export type Category = z.infer<typeof categorySchema>
+export type SuggestedCategories = z.infer<typeof suggestedCategoriesSchema>
+export type CategoryFormValues = z.input<typeof categoryFormSchema>
+
+export interface CategoryFilters {
+  /** '' = no search */
+  search: string
+  /** null = every category (the API default) */
+  status: 'active' | 'inactive' | null
+  page: number
+}
+
+/** Actions of a row of the category table (Inventory 06 §9.3). */
+export type CategoryAction =
+  | { kind: 'rename' }
+  | { kind: 'deactivate' }
+  | { kind: 'reactivate' }
+  | { kind: 'delete' }
+
+// --- item registration (Inventory 07) ------------------------------------------------------
+
+export type Item = z.infer<typeof itemSchema>
+export type ItemPackage = z.infer<typeof packageSchema>
+export type SimilarItem = z.infer<typeof similarItemSchema>
+
+/** Unit of the initial stock: a unit of the same quantity or a package of the form list. */
+export type InitialUnitChoice = { kind: 'unit'; unit: Unit } | { kind: 'package'; index: number }
+
+export interface PackageFormRow {
+  name: string
+  /** BaseDecimalInput text, 3 places. */
+  factorQuantity: string | null
+  factorUnit: Unit | null
+}
+
+/** Values of the item form; the same shape serves the registration, the edition and the
+ * base unit change (Inventory 07 §7.3, Inventory 08 §7). Decimals as fixed-point text. */
+export interface ItemFormValues {
+  name: string
+  sku: string
+  description: string
+  categoryId: string | null
+  unit: Unit | null
+  valuationMethod: ValuationMethod
+  initialQuantity: string | null
+  initialUnit: InitialUnitChoice | null
+  costMode: 'total' | 'unit_price'
+  initialCost: string | null
+  minStock: string | null
+  maxStock: string | null
+  packages: PackageFormRow[]
+}
+
+/** Body of POST /inventory/items (Inventory 02 §4.2). */
+export interface CreateItemPayload {
+  name: string
+  sku: string | null
+  category_id: string
+  description: string | null
+  unit: Unit
+  valuation_method: ValuationMethod
+  min_stock: string
+  max_stock: string
+  packages: { name: string; factor: { quantity: string; unit: Unit } }[]
+  initial_stock: { quantity: string; unit?: Unit; package_index?: number }
+  initial_cost?: { total_value: string } | { unit_price: string }
+}
+
+// --- item detail (Inventory 08) --------------------------------------------------------------
+
+export type HistoryEntry = z.infer<typeof historyEntrySchema>
+
+/** Body of PATCH /inventory/items/{id}: only what changed (Inventory 04 §4.2). */
+export interface UpdateItemPayload {
+  name?: string
+  sku?: string | null
+  category_id?: string
+  description?: string | null
+  unit?: Unit
+  min_stock?: string
+  max_stock?: string
+}
+
+/** Body of POST /inventory/items/{id}/base-unit-change (Inventory 04 §4.5). */
+export type BaseUnitChangePayload = Pick<
+  CreateItemPayload,
+  'unit' | 'min_stock' | 'max_stock' | 'packages' | 'initial_stock' | 'initial_cost'
+>
+
+/** Body of the package routes (Inventory 04 §4.7). */
+export interface PackagePayload {
+  name: string
+  factor: { quantity: string; unit: Unit }
+}
+
+/** What a history entry needs besides itself to be read (Inventory 08 §9.6). */
+export interface HistoryContext {
+  /** Current base unit of the item: quantities of entries that did not change it. */
+  baseUnit: BaseUnit
+  /** Name of a category id, or null when it is not among the options (inactive, deleted). */
+  categoryName: (categoryId: string) => string | null
+}

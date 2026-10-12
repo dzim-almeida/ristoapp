@@ -6,6 +6,12 @@
 - O plano original do time (RFC de 1.396 linhas) saiu de `README.md` para `archive/PLANO-ORIGINAL.md`, com os links internos corrigidos. O novo `README.md` resume o que vale hoje e aponta para o resto (pedido do usuário: leitura sob demanda, skill `doc` §2).
 - Referências ao plano no ADR-001, no acordo, no `SUMMARY.md`, no roteiro e nas Specs 01 (team) e 14 (auth) apontam para o arquivo novo.
 
+## 2026-10-08 — Team 04 Revisão 5 (filtros)
+**Módulos afetados:** team, components (`BaseSelect`, `BaseInput`), inventory (mesma mudança)
+### Alterado
+- Sem o selo "Filtro ativo": os seletores de cargo e de status em uso ficam com borda e texto vermelhos.
+- Busca com o X do design no lugar do X azul do navegador; limpar aplica na hora.
+
 ## 2026-10-02 — Ajustes de tela pedidos pelo usuário
 **Módulos afetados:** team (frontend), components (`BaseInput`)
 ### Alterado

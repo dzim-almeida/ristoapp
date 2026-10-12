@@ -8,6 +8,8 @@
 | Bloqueia     | Team 05 (cadastro na tela e nova senha provisória) |
 | Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 3, 4, 10 a 13, 20, 21, 24, 27 e §3.2; Figma "Gestão de Equipe - RistoApp (Light)" (`225-2`, [`LINKS.md`](../../../docs/team/figma/LINKS.md)) |
 
+> **Revisão 5 (2026-10-08) — filtros (decisão do usuário, junto da Inventory 05 Revisão 3):** o selo "Filtro ativo" da busca (Revisão 4) sai; os seletores de cargo e de status ficam destacados quando em uso (`BaseSelect` `highlighted`, UI-04 Revisão 6) e a busca tem o X do design (`BaseInput` `clearable`, UI-01 Revisão 8) no lugar do X azul do navegador, limpando e aplicando na hora. O status já começava em "Todos os Status". Caso 31 e caso novo do X em `components.test.ts`.
+
 > **Revisão 4 (2026-10-02) — campo de busca mais largo (pedido do usuário):** a busca passa de cerca de 264 px para 392 px a 1280 px de janela (grupo de filtros com até 800 px, no lugar dos 672 px do Figma), e o campo usa `trailingSpace="wide"` (UI-01, Revisão 7): com o selo "Filtro ativo" visível, o texto termina 27 px antes dele e o placeholder cabe inteiro (219 px de texto em 238 px livres). Axe sem violações.
 
 > **Revisão 3 (2026-10-01) — largura da tabela (decisão do usuário sobre o achado da Revisão 1, item 7):** resolvido pela densidade do `BaseTable` (UI-04, Revisão 2), e o corte do nome e do e-mail passa de `max-w-60` para `max-w-56`, para a tabela caber também no limite de 1024 px com um nome longo. Sem rolagem horizontal a partir de 1280 px de janela com a sidebar aberta.

@@ -164,21 +164,21 @@ describe('MemberActionsMenu — new temporary password (Team 05)', () => {
 describe('TeamFilters', () => {
   function mountFilters(props: Record<string, unknown> = {}) {
     wrapper = mount(TeamFilters, {
-      props: { searchText: '', role: null, status: null, total: 6, active: false, ...props },
+      props: { searchText: '', role: null, status: null, total: 6, ...props },
       attachTo: document.body,
     })
     return wrapper
   }
 
-  it('shows "Filtro ativo" only with a filter', async () => {
-    // case 31
-    mountFilters()
-    expect(wrapper!.text()).not.toContain('Filtro ativo')
+  it('highlights the selects in use instead of a "Filtro ativo" badge', async () => {
+    // case 31 (Team 04 revision: the badge became the highlight of the chosen filters)
+    mountFilters({ searchText: 'ana' })
+    const highlighted = () => wrapper!.findAllComponents({ name: 'BaseSelect' }).map((select) => select.props('highlighted'))
 
-    await wrapper!.setProps({ active: true })
-    expect(wrapper!.text()).toContain('Filtro ativo')
-    // The typed search does not run under the badge
-    expect(wrapper!.get('input[type="search"]').classes()).toContain('pr-28')
+    expect(wrapper!.text()).not.toContain('Filtro ativo')
+    expect(highlighted()).toEqual([false, false])
+    await wrapper!.setProps({ role: 'cook', status: 'inactive' })
+    expect(highlighted()).toEqual([true, true])
   })
 
   it('counts in the singular and the plural', async () => {
@@ -189,6 +189,16 @@ describe('TeamFilters', () => {
     await wrapper!.setProps({ total: 6 })
     expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 6 membros')
     expect(wrapper!.get('[data-part="count"]').attributes('aria-live')).toBe('polite')
+  })
+
+  it('clears the search with the X and applies it at once', async () => {
+    // Revision of the filters: the X of the design in place of the blue one of the browser
+    mountFilters({ searchText: 'ana' })
+
+    await wrapper!.get('button[aria-label="Limpar busca"]').trigger('click')
+
+    expect(wrapper!.emitted('update:searchText')?.at(-1)).toEqual([''])
+    expect(wrapper!.emitted('applySearch')).toHaveLength(1)
   })
 
   it('applies the search on Enter', async () => {

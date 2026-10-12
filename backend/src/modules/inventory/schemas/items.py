@@ -1,0 +1,348 @@
+"""DTOs of the inventory items (Inventory 02 §5). Validation messages are shown to the end
+user (422 error.details), hence PT-BR."""
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import Annotated, Self
+
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import InitErrorDetails, PydanticCustomError
+
+from src.core.schemas import PaginationParams
+from src.core.validators import DecimalText
+from src.modules.inventory.constants import (
+    DESCRIPTION_MAX_LENGTH,
+    ITEM_NAME_MAX_LENGTH,
+    ITEM_SEARCH_MAX_LENGTH,
+    PACKAGE_NAME_MAX_LENGTH,
+    PACKAGES_PER_ITEM_MAX,
+    SKU_MAX_LENGTH,
+    SKU_PATTERN,
+)
+from src.modules.inventory.normalization import clean_name, normalize_name
+
+Quantity = Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("999999.999"), decimal_places=3)]
+PositiveFactor = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999.999"), decimal_places=3)]
+Money = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999999.99"), decimal_places=2)]
+UnitPrice = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999.9999"), decimal_places=4)]
+ItemName = Annotated[
+    str, BeforeValidator(clean_name), StringConstraints(min_length=2, max_length=ITEM_NAME_MAX_LENGTH)
+]
+PackageName = Annotated[
+    str, BeforeValidator(clean_name), StringConstraints(min_length=1, max_length=PACKAGE_NAME_MAX_LENGTH)
+]
+
+
+def blank_to_none(value: object) -> object:
+    """Trim an optional text; an empty one means "not informed"."""
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
+# The constraints sit on the str branch only: an explicit null must reach the union as None
+SkuText = Annotated[
+    Annotated[str, StringConstraints(max_length=SKU_MAX_LENGTH, pattern=SKU_PATTERN)] | None,
+    BeforeValidator(blank_to_none),
+]
+DescriptionText = Annotated[
+    Annotated[str, StringConstraints(max_length=DESCRIPTION_MAX_LENGTH)] | None,
+    BeforeValidator(blank_to_none),
+]
+
+
+def field_error(title: str, loc: tuple[str | int, ...], message: str, value: object) -> ValidationError:
+    """422 attached to a field of the body, for rules that compare two fields."""
+    return ValidationError.from_exception_data(
+        title,
+        [InitErrorDetails(type=PydanticCustomError("value_error", message), loc=loc, input=value)],
+    )
+
+
+class Unit(StrEnum):
+    KG = "kg"
+    G = "g"
+    L = "l"
+    ML = "ml"
+    UN = "un"
+
+
+class BaseUnit(StrEnum):
+    G = "g"
+    ML = "ml"
+    UN = "un"
+
+
+class ValuationMethod(StrEnum):
+    MOVING_AVERAGE = "moving_average"
+    LAST_PURCHASE = "last_purchase"
+
+
+class StockLevel(StrEnum):
+    OUT_OF_STOCK = "out_of_stock"
+    CRITICAL = "critical"
+    LOW = "low"
+    IDEAL = "ideal"
+    EXCESS = "excess"
+
+
+class UnitQuantity(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    quantity: PositiveFactor
+    unit: Unit
+
+
+class PackageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: PackageName
+    factor: UnitQuantity
+
+
+class InitialStockRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    quantity: Quantity
+    unit: Unit | None = None
+    package_index: Annotated[int, Field(ge=0)] | None = None
+
+    @model_validator(mode="after")
+    def exactly_one_unit(self) -> Self:
+        if (self.unit is None) == (self.package_index is None):
+            raise ValueError("Informe a unidade ou a embalagem do estoque inicial.")
+        return self
+
+
+class InitialCostRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total_value: Money | None = None
+    unit_price: UnitPrice | None = None
+
+    @model_validator(mode="after")
+    def exactly_one_value(self) -> Self:
+        if (self.total_value is None) == (self.unit_price is None):
+            raise ValueError("Informe o valor total ou o preço por unidade.")
+        return self
+
+
+class UnitDependentRequest(BaseModel):
+    """The part of an item that depends on its unit: shared by the registration and the base
+    unit change (Inventory 04 §5), with the same cross-field rules."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    unit: Unit
+    min_stock: Quantity
+    max_stock: Quantity
+    packages: Annotated[list[PackageRequest], Field(max_length=PACKAGES_PER_ITEM_MAX)] = []
+    initial_stock: InitialStockRequest
+    initial_cost: InitialCostRequest | None = None
+
+    @model_validator(mode="after")
+    def cross_field_rules(self) -> Self:
+        title = type(self).__name__
+        if self.max_stock <= self.min_stock:
+            raise field_error(
+                title, ("max_stock",), "O estoque máximo deve ser maior que o mínimo.", str(self.max_stock)
+            )
+        names = [normalize_name(package.name) for package in self.packages]
+        if len(names) != len(set(names)):
+            raise field_error(title, ("packages",), "Há embalagens com o mesmo nome.", None)
+        index = self.initial_stock.package_index
+        if index is not None and index >= len(self.packages):
+            raise field_error(
+                title, ("initial_stock", "package_index"), "Escolha uma embalagem da lista.", index
+            )
+        if self.initial_stock.quantity == 0 and self.initial_cost is not None:
+            raise field_error(
+                title, ("initial_cost",), "Sem estoque inicial, não informe o custo.", None
+            )
+        return self
+
+
+class CreateItemRequest(UnitDependentRequest):
+    # No company_id, base_unit nor stock: they come from the token or are derived
+    name: ItemName
+    sku: SkuText = None
+    category_id: uuid.UUID
+    description: DescriptionText = None
+    valuation_method: ValuationMethod
+
+
+class BaseUnitChangeRequest(UnitDependentRequest):
+    """Quantity, cost and packages are typed again: the old ones lose their meaning (plan §7)."""
+
+
+class UpdateItemRequest(BaseModel):
+    """Partial: only the keys sent change. sku and description accept null to clear them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: ItemName | None = None
+    sku: SkuText = None
+    category_id: uuid.UUID | None = None
+    description: DescriptionText = None
+    unit: Unit | None = None
+    min_stock: Quantity | None = None
+    max_stock: Quantity | None = None
+
+    @model_validator(mode="after")
+    def partial_rules(self) -> Self:
+        title = type(self).__name__
+        sent = self.model_fields_set
+        if not sent:
+            raise ValueError("Informe ao menos um campo para alterar.")
+        for field in ("name", "category_id"):
+            if field in sent and getattr(self, field) is None:
+                raise field_error(title, (field,), "Este campo não pode ficar vazio.", None)
+        # Always together: the schema checks the range without reading the database (D1)
+        if (self.min_stock is None) != (self.max_stock is None):
+            raise field_error(title, ("max_stock",), "Informe o estoque mínimo e o máximo juntos.", None)
+        if self.min_stock is not None and self.max_stock is not None and self.max_stock <= self.min_stock:
+            raise field_error(
+                title, ("max_stock",), "O estoque máximo deve ser maior que o mínimo.", str(self.max_stock)
+            )
+        return self
+
+
+class UpdateValuationMethodRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    valuation_method: ValuationMethod
+
+
+class UpdateItemStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: StrictBool
+
+
+class CategoryRefOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    is_active: bool
+
+
+class PackageOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    factor: Decimal  # base unit, 4 places
+    factor_display: Decimal  # item display unit, 3 places
+    is_active: bool
+    in_use: bool
+
+
+class ItemOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    sku: str | None
+    description: str | None
+    category: CategoryRefOut
+    unit: Unit
+    base_unit: BaseUnit
+    valuation_method: ValuationMethod
+    min_stock: Decimal
+    max_stock: Decimal
+    stock: Decimal
+    stock_level: StockLevel
+    current_cost: Decimal | None  # null for cooks (decision 16)
+    stock_value: Decimal | None
+    is_active: bool
+    is_newly_created: bool  # only initial balances and reversals: delete and base change allowed
+    packages: list[PackageOut]
+    created_at: datetime
+    updated_at: datetime
+
+
+class SimilarItemsQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[
+        str, BeforeValidator(clean_name), StringConstraints(min_length=1, max_length=ITEM_NAME_MAX_LENGTH)
+    ]
+    exclude_item_id: uuid.UUID | None = None
+
+
+class SimilarItemOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    is_active: bool
+    is_exact: bool
+
+
+# --- list and summary (Inventory 03) ----------------------------------------------------------
+
+
+class ItemStatusFilter(StrEnum):
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    ALL = "all"
+
+
+class StockLevelFilter(StrEnum):
+    OUT_OF_STOCK = "out_of_stock"
+    CRITICAL = "critical"
+    LOW = "low"
+    IDEAL = "ideal"
+    EXCESS = "excess"
+    BELOW_MINIMUM = "below_minimum"  # out_of_stock + critical + low
+
+
+class ItemSort(StrEnum):
+    NAME = "name"
+    STOCK_LEVEL = "stock_level"  # most critical first
+
+
+class ListItemsQuery(PaginationParams):
+    """Filters of GET /items. FastAPI takes a single query model, so it carries the page too."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    search: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, max_length=ITEM_SEARCH_MAX_LENGTH)
+    ] = None
+    category_id: uuid.UUID | None = None
+    status: ItemStatusFilter = ItemStatusFilter.ACTIVE  # plan §3: active by default
+    stock_level: StockLevelFilter | None = None
+    sort: ItemSort = ItemSort.NAME
+
+    @field_validator("search")
+    @classmethod
+    def blank_to_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class ItemListOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    sku: str | None
+    category: CategoryRefOut
+    unit: Unit
+    valuation_method: ValuationMethod
+    stock: Decimal
+    min_stock: Decimal
+    stock_level: StockLevel
+    current_cost: Decimal | None  # null for cooks (decision 16)
+    stock_value: Decimal | None
+    is_active: bool
+
+
+class ItemsSummaryOut(BaseModel):
+    total_stock_value: Decimal | None  # null for cooks
+    active_items: int
+    below_minimum: int
+    active_categories: int

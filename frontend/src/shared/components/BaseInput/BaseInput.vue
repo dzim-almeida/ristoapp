@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { MaskInputOptions } from 'maska'
 import { vMaska } from 'maska/vue'
-import { computed, inject, useAttrs, type Component } from 'vue'
+import { X } from '@lucide/vue'
+import { computed, inject, useAttrs, useTemplateRef, type Component } from 'vue'
 
 import { FIELD_CONTEXT } from '../BaseField/field-context'
 
@@ -27,11 +28,29 @@ const props = withDefaults(
      * it: icon (48 px, the eye of BasePasswordInput) or wide (112 px, a badge).
      */
     trailingSpace?: 'icon' | 'wide'
+    /** Text alignment inside the field: end for short numeric fields (UI-05, BaseDecimalInput). */
+    align?: 'start' | 'end'
+    /** An X at the right clears the text while there is some (the searches, UI-01 revision 8). */
+    clearable?: boolean
+    /** Accessible name of the X: "Limpar busca". */
+    clearLabel?: string
   }>(),
-  { type: 'text', monospace: false, invalid: false, disabled: false, readonly: false, trailingSpace: 'icon' },
+  {
+    type: 'text',
+    monospace: false,
+    invalid: false,
+    disabled: false,
+    readonly: false,
+    trailingSpace: 'icon',
+    align: 'start',
+    clearable: false,
+    clearLabel: 'Limpar',
+  },
 )
 
 const model = defineModel<string>()
+
+const emit = defineEmits<{ clear: [] }>()
 
 defineSlots<{
   /** Element at the right inside the field (the eye of BasePasswordInput). */
@@ -48,6 +67,16 @@ const inputAttrs = computed(() => {
 })
 
 const isInvalid = computed(() => props.invalid || Boolean(field?.invalid.value))
+
+const inputElement = useTemplateRef<HTMLInputElement>('inputElement')
+const showClear = computed(() => props.clearable && Boolean(model.value) && !props.disabled && !props.readonly)
+
+// The text goes, the owner hears it (a search applies at once) and the focus stays in the field
+function clear(): void {
+  model.value = ''
+  emit('clear')
+  inputElement.value?.focus()
+}
 const inputId = computed(() => (attrs.id as string | undefined) ?? field?.inputId)
 const describedBy = computed(
   () =>
@@ -70,6 +99,7 @@ const describedBy = computed(
     />
 
     <input
+      ref="inputElement"
       v-bind="inputAttrs"
       :id="inputId"
       v-model="model"
@@ -85,16 +115,29 @@ const describedBy = computed(
         'placeholder:text-placeholder focus-visible:bg-surface focus-visible:ring-4',
         'disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-text-muted',
         leadingIcon ? 'pl-10' : 'pl-3.5',
-        $slots.trailing ? { icon: 'pr-12', wide: 'pr-28' }[trailingSpace] : 'pr-3.5',
+        $slots.trailing || clearable ? { icon: 'pr-12', wide: 'pr-28' }[trailingSpace] : 'pr-3.5',
+        // The blue X of the browser leaves: the clearable fields draw their own
+        type === 'search' && '[&::-webkit-search-cancel-button]:appearance-none',
         isInvalid
           ? 'border-danger focus-visible:ring-danger-ring'
           : 'border-border hover:border-border-strong focus-visible:border-focus-border focus-visible:ring-focus-ring disabled:hover:border-border',
         monospace && 'font-mono',
+        align === 'end' && 'text-right',
       ]"
     />
 
-    <div v-if="$slots.trailing" class="absolute inset-y-0 right-0 flex items-center pr-0.5">
+    <div v-if="$slots.trailing || showClear" class="absolute inset-y-0 right-0 flex items-center pr-0.5">
       <slot name="trailing" />
+      <!-- 36 px in the 44 px field, the look of the icon buttons (BaseIconButton ghost) -->
+      <button
+        v-if="showClear"
+        type="button"
+        :aria-label="clearLabel"
+        class="mr-1 flex size-9 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none motion-reduce:transition-none"
+        @click="clear"
+      >
+        <X class="size-4" aria-hidden="true" />
+      </button>
     </div>
   </div>
 </template>

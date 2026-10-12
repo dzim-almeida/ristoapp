@@ -2,9 +2,10 @@
 # Error messages are shown to the end user (422 error.details), hence PT-BR.
 from typing import Annotated
 
-from pydantic import AfterValidator, EmailStr, StringConstraints
+from pydantic import AfterValidator, BeforeValidator, EmailStr, StringConstraints
 
 from src.core.validators.cnpj import is_valid_cnpj, normalize_cnpj
+from src.core.validators.decimal import parse_decimal_text
 from src.core.validators.password import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 from src.core.validators.phone import is_valid_phone, normalize_phone
 
@@ -45,3 +46,6 @@ Password = Annotated[
 NormalizedEmail = Annotated[EmailStr, AfterValidator(_email)]
 PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=150)]
 TradeName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)]
+# Usage: Annotated[Decimal, DecimalText, Field(...)]. Runs before the Decimal validation,
+# so decimal_places and the bounds of Field still apply.
+DecimalText = BeforeValidator(parse_decimal_text)
