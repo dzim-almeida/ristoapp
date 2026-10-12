@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lote 1 fechado, Lote 2 em discussão)_
+_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1 e 2A fechados, Lote 2B em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -87,6 +87,14 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 7 | **Saldo corrente em cada lançamento (`balance_after`)** (F4, L8). Calculado na escrita, com o insumo travado (`FOR UPDATE`, decisão 20 do `inventory`); o saldo atual passa a ser o `balance_after` da última linha por `entry_number`, como já é o custo médio. Vale para `get_stock_snapshots`, `list_items` (nível em SQL) e `get_summary`, que hoje somam o livro inteiro da empresa. Nenhum campo de saldo editável: o livro continua imutável e única fonte. Teste de consistência (soma = último `balance_after`) e teste de concorrência real entre dois lançamentos do mesmo insumo. Descartados: só índice de cobertura (adia o problema), tabela de saldos com `UPDATE` (campo editável, risco de divergência) e fechamento periódico (desproporcional). |
 | 7.1 | **Migração das linhas existentes.** Numa só transação do Alembic: desliga só o trigger `stock_movements_no_update` (pelo nome; `DELETE` e `TRUNCATE` seguem barrados), preenche `actor_name` e `balance_after` das linhas antigas sem tocar em quantidade, valor e custo, religa o trigger e confere, por insumo, soma = último `balance_after` (aborta se divergir). A aplicação nunca desliga trigger: um teste falha se `DISABLE TRIGGER` aparecer em `backend/src/`. Limitação já aceita (decisão 3 do `inventory`): o papel do banco é o dono das tabelas. Descartados: colunas vazias nas linhas antigas (duas formas de ler o saldo) e trigger que aceita `UPDATE` de vazio para preenchido (enfraquece o bloqueio para sempre). |
 
+### C. Segurança: quem estorna (Lote 2A, fechado em 2026-10-12)
+
+| # | Decisão |
+|---|---------|
+| 8 | **Só o admin estorna** (V1). "Gerente" é sobra de design: não existe nem será criado nesta fase. O botão de estorno aparece só para o admin e a API exige `admin` (`require_roles`). Confirma a Spec 08 §7 do `auth`. |
+| 9 | **Reautenticação com a senha do próprio admin, no pedido de estorno** (V2, L2). O corpo do estorno leva `password` e a justificativa; o `inventory` confere a senha por uma função nova do `public.py` do `auth` (spec do `auth`, antes da spec do estorno), na mesma transação: senha errada não grava nada. A senha nunca aparece em log, mensagem de erro ou resposta. Descartada: liberação temporária por rota do `auth` (mais peças e uma janela em que vários estornos passam sem senha). |
+| 10 | **Sem limite de tentativas na reautenticação** (sobra de requisito, decisão do usuário). Risco aceito: com uma sessão de admin aberta, a senha pode ser testada repetidamente pela tela de estorno. |
+
 ## 3. Consequências
 
 _A preencher ao fim da etapa 2._
@@ -106,7 +114,7 @@ _A preencher na etapa 3._
 | Lote | Tema | Itens |
 |------|------|-------|
 | ~~1~~ | ~~Arquitetura e modelo de dados~~ | Fechado em 2026-10-12: decisões 5 a 7.1 |
-| 2A | Segurança: quem estorna | Papel autorizador (V1); reautenticação e limite de tentativas (V2, L2) |
+| ~~2A~~ | ~~Segurança: quem estorna~~ | Fechado em 2026-10-12: decisões 8 a 10 |
 | 2B | Regras do estorno | O que pode ser estornado, estorno de estorno, prazo, insumo inativo, efeito no custo médio (L6) |
 | 2C | Dispositivo | Conteúdo de `device_id` (L5) |
 | 3 | Regras de negócio das movimentações | Mapeamento tipo × categoria (V4); motivo × observação (V5); saldo negativo (L10); custo da saída (L9); ajuste de inventário (sinal ou saldo contado); transferência de praça (V9); papéis que lançam |
@@ -118,3 +126,6 @@ _A preencher na etapa 3._
 - Lotes, validade e baixa por PVPS (decisão 4).
 - Transferência entre praças e locais de estoque (decisão 3).
 - Cards de quantidade somada entre insumos (decisão 1).
+- Papel "Gerente" (`manager`) ou permissão de estorno por funcionário (decisão 8).
+- Limite de tentativas de senha, na reautenticação e no login (decisão 10).
+- Liberação temporária reaproveitável para ações sensíveis (decisão 9).
