@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise concluída; etapa 2 — acordo, não iniciada)_
+_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lote 1 em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -69,7 +69,14 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 
 ## 2. Decisões
 
-_Nenhuma ainda. Pauta da etapa 2 na §6._
+### A. Cortes de escopo (respostas à etapa 1, fechado em 2026-10-12)
+
+| # | Decisão |
+|---|---------|
+| 1 | **Cards = os quatro do Figma** (V6): Total de entradas, Saídas do dia, Perdas / Desperdício e Estornos realizados. Sem cards de quantidade somada entre insumos (mistura kg e un). Período, comparação "vs. ontem" e reação aos filtros ficam para o Lote 4. |
+| 2 | **Ajuste representa entrada ou saída** (V4): um tipo `stock_adjustment` com sinal escolhido pelo usuário. Detalhes (motivo, custo da entrada por ajuste) no Lote 3. |
+| 3 | **Sem transferência de praça** (V9): não há locais de estoque; o termo sai dos requisitos. |
+| 4 | **Sem lote e sem PVPS nesta fase** (V3, L3): `lot_id` continua vazio, o modal não tem seleção de lote e o texto de PVPS do Figma sai. |
 
 ## 3. Consequências
 
@@ -89,7 +96,7 @@ _A preencher na etapa 3._
 
 | Lote | Tema | Itens |
 |------|------|-------|
-| 1 | Arquitetura e modelo de dados | Fronteira do módulo (V12, L7); colunas novas no livro-razão (L4, L9); desempenho do saldo e das consultas do histórico (F4, L8); lotes agora ou depois (V3, L3) |
+| 1 | Arquitetura e modelo de dados | Fronteira do módulo (V12, L7); colunas novas no livro-razão (L4, L9); desempenho do saldo e das consultas do histórico (F4, L8). Lotes: cortados (decisão 4) |
 | 2 | Segurança e estorno | Papel autorizador (V1); reautenticação e limite de tentativas (V2, L2); regras do estorno (o que pode ser estornado, efeito no custo médio, estorno de estorno) (L6); dispositivo (L5) |
 | 3 | Regras de negócio das movimentações | Mapeamento tipo × categoria (V4); motivo × observação (V5); saldo negativo (L10); custo da saída (L9); ajuste de inventário (sinal ou saldo contado); transferência de praça (V9); papéis que lançam |
 | 4 | Contrato da API e frontend | Rotas e erros; histórico, filtros e paginação (V7, V8); cards (V6); modal e fluxo de estorno sem Figma (V10); visibilidade de R$ |
@@ -97,4 +104,6 @@ _A preencher na etapa 3._
 
 ## 7. Fora do escopo (registrado)
 
-_A preencher durante a etapa 2._
+- Lotes, validade e baixa por PVPS (decisão 4).
+- Transferência entre praças e locais de estoque (decisão 3).
+- Cards de quantidade somada entre insumos (decisão 1).
