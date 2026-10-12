@@ -273,7 +273,7 @@ A listagem traz e-mail e telefone, e a Team 02 devolve a senha provisória. Nada
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Status como enum de três valores (`active`/`pending`/`inactive`), e não `is_active` + `must_change_password` | A tela tem três selos e um filtro com três opções. O frontend não precisa conhecer a regra de precedência |
-| D2 | Filtro `status` no lugar do `is_active` do plano original (`docs/team/README.md` §14) | O `is_active` não consegue filtrar os pendentes |
+| D2 | Filtro `status` no lugar do `is_active` do plano original (`docs/team/archive/PLANO-ORIGINAL.md` §14) | O `is_active` não consegue filtrar os pendentes |
 | D3 | Resumo separado da lista | Os contadores são da empresa inteira e não mudam com os filtros; a lista é paginada |
 | D4 | `phone` na lista | A edição de dados (Team 03) abre com os valores atuais sem uma rota de detalhe. Só admins da mesma empresa veem |
 | D5 | Sem `team/errors.py`, `team/database/` e `team/public.py` por enquanto | YAGNI (regra de backend §4.2). Cada um nasce quando houver uso |

@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Verificação ponta a ponta local do RistoApp. Sobe a stack conferindo as portas, prepara contas de teste, percorre os fluxos no navegador do app e registra a evidência no formato do relatório. Use ao concluir uma spec com tela ou com fluxo que cruza frontend e backend, quando um critério de aceite pedir verificação no navegador e ao fim de uma série de specs.
+description: Verificação ponta a ponta local do RistoApp. Sobe a stack conferindo as portas, prepara contas de teste, percorre os fluxos no navegador do app e registra a evidência no formato do relatório. Use quando um critério de aceite pedir verificação no navegador, ao fim de uma série de specs e quando o usuário pedir.
 ---
 
 # Skill `verify` — verificação ponta a ponta
@@ -9,7 +9,15 @@ description: Verificação ponta a ponta local do RistoApp. Sobe a stack conferi
 
 ## 0. Quando usar
 
-- **Use** quando o comportamento só aparece com frontend e backend juntos: sessão, guardas de rota, cookies, refresh, permissões por cargo, formulários reais. Bugs que os testes não pegaram foram achados assim: o alarme falso de roubo no refresh (Spec 06, rev. 5) e os erros velhos do TanStack Form que travavam o envio (Spec 10, rev. 3).
+| Situação | Verificação |
+|----------|-------------|
+| Critério de aceite da spec pede o navegador (sessão, guardas de rota, cookies, refresh, permissões por cargo, formulários reais) | Ao concluir a spec |
+| Série de specs | **Uma vez**, ao concluir a última spec, com o roteiro da verificação final da série. Spec do meio só roda antes se tiver critério de navegador (linha acima); os outros fluxos dela entram nesse roteiro |
+| Pedido do usuário | Quando ele pedir |
+| Spec com tela, sem critério de navegador, fora de série | Não rode; os testes de componente cobrem. Ofereça a verificação no resumo final |
+| Trilha leve (`@/AGENT.md` §3.2) | Não rode, salvo pedido |
+
+- O comportamento que só aparece com frontend e backend juntos é o motivo desta skill. Bugs que os testes não pegaram foram achados assim: o alarme falso de roubo no refresh (Spec 06, rev. 5) e os erros velhos do TanStack Form que travavam o envio (Spec 10, rev. 3).
 - **Não substitui** os testes da skill `tdd`. Se a verificação achar um bug, ele ganha um teste que o reproduz.
 - Mudança só de backend, sem tela: verifique pela API (`curl`), sem navegador.
 - Telas novas: a comparação visual com o Figma é da skill `design` §3. Esta skill confere **comportamento**.
@@ -58,6 +66,12 @@ Depois de subir:
    - Abas do mesmo navegador **compartilham o cookie** de refresh. Para o segundo usuário de um fluxo (ex.: admin age, funcionário perde a sessão), use "Sair" e entre de novo, ou faça a segunda sessão pela API: `curl` com cookie jar (`-c`/`-b`) e o header `Origin` do frontend, que o refresh exige.
    - Rota proibida: abra pelo endereço (ex.: `/configuracoes/equipe` como estoquista) e confira "Acesso negado".
 5. **Componentes Reka UI** (menus, diálogos, selects) com o painel do navegador em segundo plano: as animações congelam e o conteúdo fechado continua no DOM. Leia o estado por `data-state`/`aria-expanded`, não pela presença do elemento. Detalhes em `@/docs/components/learn/`.
+
+### 2.1. Limite de tentativas (`@/AGENT.md` §7)
+
+- Screenshot em branco ou painel que não desenha: leia o estado por `read_page`/`find` e siga. Não repita o screenshot.
+- Uma ação (clique, navegação, subir um serviço) falhou duas vezes com o mesmo sintoma: pare. Se for ambiente (painel em segundo plano, Docker, porta, sandbox), marque o fluxo como "Não verificado" no relatório, com o motivo, e passe para o próximo.
+- Não espere em laço por um serviço que não sobe: `docker compose logs` uma vez, e depois reporte.
 
 ## 3. Achou um problema
 

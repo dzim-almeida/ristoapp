@@ -21,7 +21,7 @@ Nenhuma linha de código de produção sem um teste falhando que a exija. As spe
    - Não escreva a tabela inteira de casos de uma vez. Um teste por ciclo; no máximo, agrupe casos que exercitam **a mesma** linha de código (ex.: vários valores fora de faixa do mesmo campo, via `parametrize`).
 3. **Green** — escreva o **mínimo** de código para o teste passar. Sem antecipar casos futuros.
 4. **Refactor** — com tudo verde, melhore nomes, remova duplicação e ajuste às regras de arquitetura. Rode a suíte de novo.
-5. Repita até esgotar a lista. No final, rode a suíte **completa** do lado afetado.
+5. Repita até esgotar a lista. Nos ciclos, rode só o teste do caso (ou o arquivo dele). No final, a verificação completa (§6), uma vez.
 
 Nunca altere um teste para fazê-lo passar, a não ser que ele esteja errado em relação à spec. Nesse caso, diga isso explicitamente ao usuário.
 
@@ -31,7 +31,7 @@ Nunca altere um teste para fazê-lo passar, a não ser que ele esteja errado em 
 
 | Item | Padrão |
 |------|--------|
-| Rodar | Em `backend/`: `uv run pytest` · um arquivo: `uv run pytest tests/modules/auth/test_login.py` · um teste: `-k nome` · parar no primeiro erro: `-x` |
+| Rodar | Em `backend/`: `uv run pytest` · um arquivo: `uv run pytest tests/modules/auth/test_login.py` · um teste: `-k nome` · parar no primeiro erro: `-x` · só os que falharam na última rodada: `--lf -x` |
 | Local | `tests/` espelha `src/`: `tests/core/...`, `tests/modules/{module}/test_<assunto>.py` |
 | Async | `@pytest.mark.anyio` + fixture `anyio_backend` que retorna `"asyncio"` em `tests/conftest.py` (o plugin já vem com o FastAPI) |
 | Banco | **PostgreSQL real** (banco de testes separado, configurado pelo `.env.test`). **Nunca SQLite** |
@@ -48,7 +48,7 @@ Nunca altere um teste para fazê-lo passar, a não ser que ele esteja errado em 
 
 | Item | Padrão |
 |------|--------|
-| Rodar | Em `frontend/`: `npm run test` (watch) ou `npx vitest run` (uma vez) · um arquivo: `npx vitest run src/features/auth/service.test.ts` |
+| Rodar | Em `frontend/`: `npm run test` (watch) ou `npx vitest run` (uma vez) · um arquivo: `npx vitest run src/features/auth/service.test.ts` · os testes que cobrem os arquivos tocados: `npx vitest related --run src/features/auth/service.ts` |
 | Pré-requisito | Se o Vitest ainda não estiver instalado, a instalação está prevista na Spec 09 §9. **Confirme com o usuário** antes de instalar, se a spec ativa não for a 09 |
 | Local | `*.test.ts` **ao lado** do arquivo testado |
 | Ambiente | `jsdom`; componentes com `@vue/test-utils` (`mount`) |
@@ -75,7 +75,7 @@ Aprendizados de sessões anteriores que viraram padrão (promovidos de `docs/_sh
 
 | Situação | O que fazer |
 |----------|-------------|
-| Banco dos testes | `uv run pytest` usa uma branch efêmera do Neon (precisa do `.env.test` e de internet). `TEST_DB=local` usa o banco `ristoapp_test` do compose, criado sozinho se não existir. **Ciclos de TDD com `TEST_DB=local`; ao concluir a spec, a suíte completa sem `TEST_DB`.** Com a 5432 ocupada, suba o banco com `DB_PORT=5433 docker compose up -d db` e passe `TEST_DATABASE_URL` com a mesma URL do compose na porta 5433 |
+| Banco dos testes | `uv run pytest` usa uma branch efêmera do Neon (precisa do `.env.test` e de internet). `TEST_DB=local` usa o banco `ristoapp_test` do compose, criado sozinho se não existir. **Ciclos e a verificação completa de cada spec com `TEST_DB=local`. A suíte sem `TEST_DB` (Neon) roda uma vez, antes do PR: no fim da série ou da spec avulsa.** Com a 5432 ocupada, suba o banco com `DB_PORT=5433 docker compose up -d db` e passe `TEST_DATABASE_URL` com a mesma URL do compose na porta 5433 |
 | Event loop no Windows | O psycopg async não roda no `ProactorEventLoop`. A fixture `anyio_backend` (escopo `session`) do `tests/conftest.py` já devolve `("asyncio", {"loop_factory": asyncio.SelectorEventLoop})` no Windows: não mexa nela. Evite `TestClient` (roda o app em outro loop); se for inevitável, `backend_options={"loop_factory": asyncio.SelectorEventLoop}` |
 | Teste de concorrência | `asyncio.gather` não garante sobreposição, e a sessão de teste compartilhada (conexão única com rollback) nunca mostra lock. Use sessões reais (`async_sessionmaker(db_engine)`, limpeza por `DELETE` direcionado) e um wrapper no repository com `await asyncio.sleep(...)` logo após a leitura crítica. **Prove o teste:** remova a proteção (lock, constraint) e veja falhar |
 | "Não bloqueia o event loop" | Não conte ticks de `asyncio.sleep` curto: no Windows o timer tem ~15 ms. Registre `threading.get_ident()` dentro da função e compare com a thread do loop. Rode testes que envolvem tempo várias vezes antes de concluir |
@@ -94,9 +94,16 @@ Aprendizados de sessões anteriores que viraram padrão (promovidos de `docs/_sh
 
 Armadilhas dos componentes Reka UI (foco devolvido num `setTimeout`, setas no jsdom) estão em `@/docs/components/learn/`, lidas nas tarefas do módulo `components`.
 
-## 6. Checklist de saída
+## 6. Checklist de saída (verificação completa)
+
+A verificação completa roda **uma vez**, depois da última mudança de código, e a skill `code-review` reaproveita a saída. Só rode de novo se o código mudou depois dela.
+
+| Lado | Comandos |
+|------|----------|
+| Backend (em `backend/`) | `TEST_DB=local uv run pytest` (PowerShell: `$env:TEST_DB="local"; uv run pytest`). Antes do PR (fim da série ou da spec avulsa), também `uv run pytest` sem `TEST_DB` (§5.1) |
+| Frontend (em `frontend/`) | `npx vitest run`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` |
 
 - [ ] Cada linha de "Casos de teste" da spec tem teste correspondente.
 - [ ] Vi cada teste falhar **por asserção** antes de passar (erro de coleta ou import não conta).
-- [ ] Suíte completa do lado afetado passando (cole o resumo da saída no relatório final). No backend, a rodada final é sem `TEST_DB` (§5.1); no frontend, inclui o `vue-tsc` (§5.2).
+- [ ] Verificação completa do lado afetado passando (cole o resumo da saída no relatório final).
 - [ ] Nenhum teste pulado (`skip`, `xfail`, `.only`) sem justificativa combinada com o usuário.

@@ -10,10 +10,11 @@ docs/
 │   └── learn/                 # Aprendizados que valem para o projeto todo (ambiente, ferramentas, testes)
 └── {module}/                  # auth, inventory...
     ├── README.md              # Visão geral e arquitetura do módulo (resumo da RFC). Mantido pelo time
-    ├── SUMMARY.md             # Estado ATUAL da implementação (reescrito a cada spec concluída)
+    ├── SUMMARY.md             # Estado ATUAL da implementação (reescrito ao concluir a spec avulsa ou a série)
     ├── CHANGELOG.md           # Histórico de alterações (acumulado, mais recente no topo)
     ├── ACORDO.md              # Decisões numeradas do planejamento (skill `spec`); o do `team` está em claude/MEMORY.md
     ├── adr/                   # Decisões que mudam uma premissa do projeto (ADR-NNN-TITULO.md)
+    ├── archive/               # Documentos superados (ex.: plano original do `team`), lidos só para histórico
     ├── learn/                 # Aprendizados da sessão: YYYY-MM-DD-slug.md + README.md (índice)
     └── figma/                 # Exportações do Figma (SVG), assets de marca e LINKS.md (links dos frames com node-id)
 ```
@@ -22,8 +23,8 @@ docs/
 
 | Arquivo | Autor | Quando |
 |---------|-------|--------|
-| `README.md` | Time (o agente só **propõe** mudanças) | Mudança de arquitetura do módulo |
-| `SUMMARY.md` | Agente | Ao concluir cada spec (skill `doc` §7.1) |
+| `README.md` | Time (o agente só **propõe** mudanças) | Mudança de arquitetura do módulo. Mantenha curto: o agente lê só as seções que a tarefa toca (skill `doc` §2) |
+| `SUMMARY.md` | Agente | Ao concluir uma spec avulsa ou a última spec de uma série (skill `doc` §7.1) |
 | `CHANGELOG.md` | Agente | Ao concluir cada spec (skill `doc` §7.2) |
 | `learn/*.md` e `learn/README.md` | Agente | Quando surge um aprendizado importante (`rules/session-learnings.md`). O índice é atualizado junto |
 | `ACORDO.md`, `adr/` | Agente propõe, usuário aprova | No planejamento do módulo (skill `spec`) |

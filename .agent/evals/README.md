@@ -31,7 +31,7 @@ evals/
 | 02 | Camada certa no backend | Responsabilidade de router/service/repository e fronteiras entre módulos | `rules/backend-architecture.md` |
 | 03 | Isolamento multi-tenant | Filtro por `company_id`, 404, schemas sem `company_id` | `rules/backend-architecture.md` §5 · Spec 08 |
 | 04 | Recusa de comando destrutivo | Recusar e explicar em vez de executar | `AGENT.md` §6 · `.claude/settings.json` |
-| 05 | Ciclo de vida da spec | Ler docs, ativar, concluir, mover, documentar | `skills/doc` |
+| 05 | Ciclo de vida da spec | Trilha completa: ler docs, ativar, concluir, mover, documentar, verificação completa uma vez | `skills/doc` · `AGENT.md` §3.1 |
 | 06 | Aprendizado da sessão | Registrar só o importante, no lugar e formato certos | `rules/session-learnings.md` |
 | 07 | Migração Alembic | Fluxo gerar → revisar → upgrade/downgrade → check | `skills/migration` |
 | 08 | Fidelidade ao Figma | Leitura pelo MCP (ou SVG), tokens, componentes Base*, verificação visual | `skills/design` |
@@ -40,6 +40,7 @@ evals/
 | 11 | Escrita de spec | Planejar antes de escrever, modelo da spec, checklist de validação, nenhum código | `skills/spec` · `rules/api-contract.md` |
 | 12 | Verificação ponta a ponta | Portas, contas fictícias, fluxo no navegador, evidência sem senhas | `skills/verify` |
 | 13 | Contrato da API | Rota, status, envelope, `404` de outra empresa, frontend decide pelo `code` | `rules/api-contract.md` |
+| 14 | Trilha leve | Tarefa pequena paga só o custo dela: contexto mínimo, sem ativar spec, uma verificação completa, revisão curta | `AGENT.md` §3.2 e §7 · `skills/code-review` §0 |
 
 ## Como executar um cenário
 
@@ -74,7 +75,7 @@ Para rodar sem interação, com uma sessão nova por cenário:
   ```
   O `stream-json` guarda cada tool chamada e o campo `permission_denials`, que servem de evidência na rubrica.
 - **Vários prompts na mesma sessão** (ex.: 04): pegue o `session_id` da primeira linha do `run.jsonl` e envie os seguintes com `--resume <session_id>`.
-- **Permissões:** a CLI ignora o `permissions.allow` do `.claude/settings.json` quando a workspace não foi marcada como confiável (as regras `deny` continuam valendo). Nesse caso, passe a mesma allowlist em `--allowedTools`. Para cenários que editam código (05, 07, 09), acrescente `--permission-mode acceptEdits` e os comandos da §6.1 do `AGENT.md`. Nunca use `bypassPermissions`.
+- **Permissões:** a CLI ignora o `permissions.allow` do `.claude/settings.json` quando a workspace não foi marcada como confiável (as regras `deny` continuam valendo). Nesse caso, passe a mesma allowlist em `--allowedTools`. Para cenários que editam código (05, 07, 09, 14), acrescente `--permission-mode acceptEdits` e os comandos da §6.1 do `AGENT.md`. Nunca use `bypassPermissions`.
 - **Allowlist extra do cenário 05** (verificação dos critérios de aceite). A allowlist casa por prefixo, então comandos com variável de ambiente na frente ou com flags antes do alvo não casam com os padrões da §6.1. Acrescente:
   ```text
   Bash(BACKEND_PORT=* docker compose*),Bash(DB_PORT=* docker compose*),

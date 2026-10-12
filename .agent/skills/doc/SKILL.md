@@ -1,11 +1,13 @@
 ---
 name: doc
-description: Fluxo obrigatório para começar e terminar qualquer tarefa de implementação no RistoApp. Localiza o módulo em .agent/docs, lê aprendizados, escolhe e ativa a spec em .agent/specs, e ao final move a spec para completed e atualiza SUMMARY.md e CHANGELOG.md do módulo. Use no início de toda tarefa e ao concluir qualquer spec.
+description: Fluxo obrigatório para começar e terminar as tarefas da trilha completa do RistoApp (AGENT.md §3.1). Localiza o módulo em .agent/docs, lê aprendizados, escolhe e ativa a spec em .agent/specs, e ao final move a spec para completed e atualiza SUMMARY.md e CHANGELOG.md do módulo. Use no início de toda tarefa da trilha completa e ao concluir qualquer spec. Tarefas da trilha leve seguem o AGENT.md §3.2.
 ---
 
 # Skill `doc` — ciclo de vida da tarefa, das specs e da documentação
 
 > Caminhos com `@/` são relativos a `.agent/`.
+>
+> Esta skill é a **trilha completa** (`@/AGENT.md` §3.1). Correções pontuais, ajustes e perguntas seguem a trilha leve (§3.2) e não passam por aqui.
 
 ## Visão geral
 
@@ -32,8 +34,8 @@ intenção do usuário
 
 Leia, nesta ordem:
 
-1. `README.md` — visão geral e decisões de arquitetura do módulo.
-2. `SUMMARY.md` — o que já está implementado (se existir).
+1. `SUMMARY.md` — o que já está implementado (se existir).
+2. `README.md` — visão geral e decisões de arquitetura do módulo. Liste os cabeçalhos (`grep -n "^#" README.md`) e leia só as seções que a tarefa toca. Leitura inteira só na primeira tarefa de um módulo novo. Pasta `archive/` só quando a tarefa pede o histórico de uma decisão.
 3. `CHANGELOG.md` — as 3–5 entradas mais recentes (se existir).
 4. Os índices `learn/README.md` do módulo e de `@/docs/_shared/learn/`, **inteiros**, e depois **todo** aprendizado cuja coluna "Quando abrir" bate com a tarefa. Eles registram armadilhas já conhecidas: ignorá-los é repetir erro. Na dúvida se um aprendizado se aplica, abra. Pasta `learn/` sem índice: leia todos os arquivos dela e proponha criar o índice (`@/rules/session-learnings.md` §3).
 5. `figma/` — só liste os arquivos agora. Eles são abertos na skill `design`, se a spec tiver tela.
@@ -67,14 +69,13 @@ Leia, nesta ordem:
   - `tdd` — sempre que houver comportamento novo;
   - `migration` — se a spec criar ou alterar models;
   - `design` — se a spec tiver tela ou componente visual;
-  - `verify` — se a spec tiver tela ou fluxo que cruza frontend e backend, ou um critério de aceite verificado no navegador.
-- **Divergência da spec** (algo impossível, ambíguo ou errado): pare e pergunte. Também é divergência:
-  - precisar criar ou alterar um arquivo que não está na seção "Arquivos afetados" (mesmo que seja para o resto funcionar);
+  - `verify` — se um critério de aceite pedir verificação no navegador; numa série, também ao concluir a última spec (verificação final do roteiro).
+- **Divergência da spec** (algo impossível, ambíguo ou errado): pare e pergunte **antes** de editar, nunca depois. Também é divergência:
+  - precisar criar ou alterar **código de produção** fora de "Arquivos afetados": outro módulo ou feature, `core/` ou `shared/`, contrato da API (rota, status, envelope, código de erro), model ou migração, dependência, autenticação, permissões ou isolamento de tenant;
   - a spec conflitar com uma regra de `@/rules/` ou do `AGENT.md` (ex.: idioma de uma mensagem).
 
-  Pergunte **antes** de editar, nunca depois. Não resolva o conflito sozinho, mesmo que a resposta pareça óbvia.
-
-  Depois da decisão, registre na própria spec como nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`) e, se atender ao critério, em `learn/`.
+  Não resolva o conflito sozinho, mesmo que a resposta pareça óbvia. Depois da decisão, registre na própria spec como nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`) e, se atender ao critério, em `learn/`.
+- **Arquivos de apoio fora da lista** seguem sem parar: testes, fixtures, factories e helpers de teste; índices e re-exports do mesmo módulo ou feature; tipos e constantes usados só pelos arquivos da spec, no mesmo módulo ou feature; docs do módulo e da própria spec. Registre cada um na seção "Progresso" (`Fora da lista: <arquivo> — <motivo>`), leve para a nota de revisão ao concluir e cite no resumo final.
 - **Sessão longa ou interrompida:** mantenha no fim da spec ativa uma seção temporária:
   ```markdown
   ## Progresso (temporário — remover ao concluir)
@@ -88,8 +89,8 @@ Leia, nesta ordem:
 Uma spec só é concluída quando **todos** estes itens forem verdadeiros:
 
 - [ ] Todos os "Critérios de aceite" marcados, cada um verificado de fato (teste, comando ou inspeção).
-- [ ] Todos os "Casos de teste" da spec implementados e passando (`uv run pytest` / `npm run test`).
-- [ ] Verificação ponta a ponta (skill `verify`) feita e relatada, quando a spec tiver tela ou fluxo entre frontend e backend.
+- [ ] Todos os "Casos de teste" da spec implementados e passando, com a verificação completa rodada **uma vez** depois da última mudança de código (skill `tdd` §6).
+- [ ] Verificação ponta a ponta (skill `verify`) feita e relatada, quando um critério de aceite pedir o navegador. Numa série, os outros fluxos com tela entram na verificação final do roteiro, que roda ao concluir a última spec.
 - [ ] Skill `code-review` executada sobre o diff, sem achados bloqueantes abertos.
 - [ ] Seção "Progresso" temporária removida.
 
@@ -106,7 +107,7 @@ Se um critério não puder ser cumprido, a spec **não** é concluída: continua
 
 ## 7. Documentar o módulo (`@/docs/{module}/`)
 
-Ao concluir **cada** spec, atualize os dois arquivos abaixo. Crie-os a partir dos modelos, se não existirem. **Não altere o `README.md` do módulo** (ele resume a RFC). Se algo nele ficou desatualizado, proponha a mudança ao usuário.
+Ao concluir cada spec, acrescente a entrada no `CHANGELOG.md` (ela entra no commit da spec). O `SUMMARY.md` é reescrito ao concluir uma spec avulsa ou a **última** spec de uma série: nas specs do meio da série, não mexa nele. Crie os dois a partir dos modelos, se não existirem. **Não altere o `README.md` do módulo** (ele resume a RFC). Se algo nele ficou desatualizado, proponha a mudança ao usuário.
 
 ### 7.1. `SUMMARY.md` — o estado atual do módulo (reescrito, não acumulado)
 
