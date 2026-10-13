@@ -40,3 +40,4 @@ MOVEMENT_CODE_LENGTH = 8  # "MV-" + the first 8 hex chars of the id (decision 29
 # Lines a reversal may undo, once and in full (decision 11); values of MovementType
 REVERSIBLE_TYPES = frozenset({"purchase", "production_use", "waste", "stock_adjustment"})
 MOVEMENT_HISTORY_SEARCH_MAX_LENGTH = 120
+REVERSAL_REASON_MIN_LENGTH = 10  # justification of a reversal (decision 14)

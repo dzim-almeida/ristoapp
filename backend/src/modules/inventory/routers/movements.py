@@ -1,6 +1,7 @@
 """Routes of the stock movements (Transactions 02 to 04): admins and stockists only
 (decisions 18 and 32); reversals by admins only (decision 8)."""
 
+import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Query, status
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
+from src.modules.auth.public import AdminContext
 from src.modules.inventory.dependencies import InventoryWriterContext
 from src.modules.inventory.schemas.movements import (
     CreateMovementRequest,
@@ -17,6 +19,7 @@ from src.modules.inventory.schemas.movements import (
     MovementOut,
     MovementsSummaryOut,
     MovementsSummaryQuery,
+    ReversalRequest,
 )
 from src.modules.inventory.services import movements
 
@@ -71,3 +74,18 @@ async def create_movement(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[MovementOut]:
     return SuccessResponse(data=await movements.create_movement(session, ctx, payload))
+
+
+# Only admins reverse, with their own password (decisions 8 and 9)
+@router.post(
+    "/movements/{movement_id}/reversal",
+    status_code=status.HTTP_201_CREATED,
+    response_model=SuccessResponse[MovementOut],
+)
+async def reverse_movement(
+    movement_id: uuid.UUID,
+    payload: ReversalRequest,
+    ctx: AdminContext,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[MovementOut]:
+    return SuccessResponse(data=await movements.reverse_movement(session, ctx, movement_id, payload))

@@ -5,9 +5,10 @@ import logging
 import uuid
 from decimal import Decimal
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.auth.public import SecurityContext
+from src.modules.auth.public import SecurityContext, verify_user_password
 from src.modules.inventory import errors
 from src.modules.inventory.constants import (
     DISPLAY_COST_PLACES,
@@ -29,12 +30,20 @@ from src.modules.inventory.schemas.movements import (
     MovementsSummaryOut,
     MovementsSummaryQuery,
     PurchaseRequest,
+    ReversalRequest,
     StockAdjustmentRequest,
 )
 from src.modules.inventory.services import ledger
+from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.services.items import lock_item
 from src.modules.inventory.units import factor_to_base, is_compatible, to_base, to_display, unit_label
-from src.modules.inventory.valuation import entry_total, moving_average_after, round_half_up, unit_cost
+from src.modules.inventory.valuation import (
+    entry_total,
+    moving_average_after,
+    replay_average,
+    round_half_up,
+    unit_cost,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -211,3 +220,75 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: Moveme
         waste_value=card(MovementType.WASTE, -1),
         reversals_count=reversals,
     )
+
+
+# --- reversal (Transactions 04) ---------------------------------------------------------------
+
+_REVERSAL_UNIQUE_INDEX = "uq_stock_movements_reversal_of_id"
+
+
+async def reverse_movement(
+    session: AsyncSession, ctx: SecurityContext, movement_id: uuid.UUID, payload: ReversalRequest
+) -> MovementOut:
+    """A new line with the opposite sign that points to the original; the original never
+    changes (decision 11). The average after it is the one as if the original had never
+    existed (decision 13). Order: 404, password, rules with the item locked, balance."""
+    original = await repository.get_movement(session, company_id=ctx.company_id, movement_id=movement_id)
+    if original is None:
+        raise errors.movement_not_found()
+    # Before the lock: Argon2 is slow and must not hold the item (D1)
+    if not await verify_user_password(
+        session, user_id=ctx.user_id, company_id=ctx.company_id, password=payload.password
+    ):
+        logger.warning(
+            "inventory_reversal_password_rejected",
+            extra={"company_id": str(ctx.company_id), "movement_id": str(movement_id), "actor_id": str(ctx.user_id)},
+        )
+        raise errors.invalid_password()
+    item = await lock_item(session, ctx, original.item_id)
+    if original.movement_type not in REVERSIBLE_TYPES:
+        raise errors.movement_not_reversible()
+    if await repository.is_reversed(session, company_id=ctx.company_id, movement_id=original.id):
+        raise errors.movement_already_reversed()
+    if not item.is_active:
+        raise errors.item_inactive()
+    latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
+    assert latest is not None  # the original itself is a line of the item
+    if latest.balance_after - original.quantity < 0:
+        unit = Unit(item.unit)
+        raise errors.insufficient_stock(to_display(latest.balance_after, unit), unit, field=None)
+    lines = await repository.ledger_for_replay(session, company_id=ctx.company_id, item_id=item.id)
+    reversal = StockMovement(
+        item_id=item.id,
+        movement_type=MovementType.REVERSAL,
+        reversal_of_id=original.id,
+        input_quantity=-original.input_quantity,
+        input_unit=original.input_unit,
+        package_id=original.package_id,
+        applied_factor=original.applied_factor,
+        quantity=-original.quantity,
+        total_value=-original.total_value if original.total_value is not None else None,
+        unit_cost=original.unit_cost,  # an outgoing line comes back at the cost it left with
+        average_cost_after=replay_average(lines, skip=original.id),
+        reason=payload.reason,
+    )
+    try:
+        async with session.begin_nested():
+            await ledger.append(session, ctx, reversal)
+    except IntegrityError as exc:
+        # A race lost on the unique index: same answer as without the race (D4)
+        if constraint_name(exc) == _REVERSAL_UNIQUE_INDEX:
+            raise errors.movement_already_reversed() from None
+        raise
+    await session.commit()  # the transparent password rehash (Auth 16) goes in this commit too
+    logger.info(
+        "inventory_movement_reversed",
+        extra={
+            "company_id": str(ctx.company_id),
+            "item_id": str(item.id),
+            "movement_id": str(original.id),
+            "reversal_id": str(reversal.id),
+            "actor_id": str(ctx.user_id),
+        },
+    )
+    return await get_movement_out(session, ctx, reversal.id)

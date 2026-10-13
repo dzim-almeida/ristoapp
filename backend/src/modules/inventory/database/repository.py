@@ -31,6 +31,7 @@ from src.modules.inventory.schemas.items import (
     StockLevelFilter,
 )
 from src.modules.inventory.schemas.movements import ListMovementsQuery
+from src.modules.inventory.valuation import ReplayLine
 
 
 @dataclass(frozen=True, slots=True)
@@ -340,6 +341,40 @@ async def get_ledger_rows(
         .order_by(StockMovement.entry_number)
     )
     return [LedgerRow(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
+async def get_movement(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_id: uuid.UUID
+) -> StockMovement | None:
+    stmt = select(StockMovement).where(StockMovement.id == movement_id, StockMovement.company_id == company_id)
+    return await session.scalar(stmt)
+
+
+async def is_reversed(session: AsyncSession, *, company_id: uuid.UUID, movement_id: uuid.UUID) -> bool:
+    stmt = select(
+        exists().where(StockMovement.company_id == company_id, StockMovement.reversal_of_id == movement_id)
+    )
+    return bool(await session.scalar(stmt))
+
+
+async def ledger_for_replay(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
+) -> list[ReplayLine]:
+    """Every line of the item in ledger order, with "already reversed" (Transactions 04 §6.3)."""
+    reversal = aliased(StockMovement)
+    stmt = (
+        select(
+            StockMovement.id,
+            StockMovement.movement_type,
+            StockMovement.quantity,
+            StockMovement.total_value,
+            StockMovement.reversal_of_id,
+            exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .order_by(StockMovement.entry_number)
+    )
+    return [ReplayLine(*row) for row in (await session.execute(stmt)).tuples().all()]
 
 
 # A code term: 4 to 8 hex characters, with an optional "MV-" (decision 29)

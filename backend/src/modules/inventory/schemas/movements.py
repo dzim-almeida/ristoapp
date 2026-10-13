@@ -20,11 +20,14 @@ from pydantic import (
 
 from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
+from src.core.validators.password import PASSWORD_MAX_LENGTH
 from src.modules.inventory.constants import (
     MOVEMENT_HISTORY_SEARCH_MAX_LENGTH,
     MOVEMENT_NOTES_MAX_LENGTH,
+    MOVEMENT_REASON_MAX_LENGTH,
     MOVEMENT_REASON_MIN_LENGTH,
     MOVEMENT_REASON_TYPED_MAX_LENGTH,
+    REVERSAL_REASON_MIN_LENGTH,
 )
 from src.modules.inventory.database.model import MovementType
 from src.modules.inventory.schemas.items import InitialCostRequest, Unit, UnitPrice, blank_to_none, field_error
@@ -203,3 +206,20 @@ class MovementsSummaryOut(BaseModel):
     production_use_value: Decimal
     waste_value: Decimal
     reversals_count: int
+
+
+# --- reversal (Transactions 04) ---------------------------------------------------------------
+
+ReversalReason = Annotated[
+    str,
+    BeforeValidator(strip_text),
+    StringConstraints(min_length=REVERSAL_REASON_MIN_LENGTH, max_length=MOVEMENT_REASON_MAX_LENGTH),
+]
+
+
+class ReversalRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # As typed (never stripped: it is the password); repr=False keeps it out of reprs and logs
+    password: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)] = Field(repr=False)
+    reason: ReversalReason

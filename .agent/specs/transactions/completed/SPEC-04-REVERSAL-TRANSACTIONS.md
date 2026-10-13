@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Transactions 02, Auth 16 |
 | Bloqueia     | Transactions 07 |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 8 a 14, 19 e 28; [documento do módulo](../../docs/transactions/README.md) §4 |
 
 > **Revisão 1 (2026-10-13) — diferença entre o livro e o valor do estoque (análise pré-aprovação, decisão do usuário):** registrada a consequência aceita da decisão 13 (revisada): com baixas entre o lançamento estornado e o estorno, a soma dos valores do livro deixa de bater com saldo × custo médio. Sem mudança de comportamento: §1, §6.3, D5 e caso 03 documentam e fixam a diferença.
+
+> **Revisão 2 (2026-10-13) — implementação:** (1) Teste descartável (acordo §5) feito com o próprio caso 25, numa cópia temporária com a trava e a checagem "já estornado" desligadas por `monkeypatch`: o índice único parcial deu `201` + `409 MOVEMENT_ALREADY_REVERSED` e uma só linha de estorno. Por isso o caso 25 com o código real passa também sem a trava: o índice fecha a corrida (D4). (2) Fora da lista: `committed_company` (conftest) passou a devolver `admin_id`, para o caso 25 gravar um hash real no admin. (3) Os casos 21 a 24 (`replay_average`) foram escritos junto com a função, sem ver a falha antes; os casos 01 a 20 falharam primeiro (rota inexistente).
 
 ---
 
@@ -222,11 +224,11 @@ def replay_average(lines: Sequence[ReplayLine], *, skip: uuid.UUID) -> Decimal |
 
 ## 9. Critérios de aceite
 
-- [ ] Estorno grava a linha `reversal` conforme a §6.1, com justificativa, `actor_name` do admin e custo médio da §6.3.
-- [ ] O exemplo do erro de digitação (caso 03) volta o custo médio a R$ 89,90/kg.
-- [ ] Senha errada: `422 INVALID_PASSWORD`, nada gravado, log `inventory_reversal_password_rejected` sem a senha.
-- [ ] Concorrência real: dois estornos simultâneos do mesmo lançamento resultam em um `201` e um `409 MOVEMENT_ALREADY_REVERSED` (caso 25).
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] Estorno grava a linha `reversal` conforme a §6.1, com justificativa, `actor_name` do admin e custo médio da §6.3.
+- [x] O exemplo do erro de digitação (caso 03) volta o custo médio a R$ 89,90/kg.
+- [x] Senha errada: `422 INVALID_PASSWORD`, nada gravado, log `inventory_reversal_password_rejected` sem a senha.
+- [x] Concorrência real: dois estornos simultâneos do mesmo lançamento resultam em um `201` e um `409 MOVEMENT_ALREADY_REVERSED` (caso 25).
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

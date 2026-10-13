@@ -18,7 +18,7 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | 4 | Transactions 01 | [`SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md`](./completed/SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md) | Backend | Concluída | Colunas novas do livro-razão, `balance_after`, índices e migração das linhas existentes |
 | 5 | Transactions 02 | [`SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md`](./completed/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md) | Backend | Concluída | `POST /movements` |
 | 6 | Transactions 03 | [`SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md`](./completed/SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md) | Backend | Concluída | `GET /movements` e `GET /movements/summary` |
-| 7 | Transactions 04 | [`SPEC-04-REVERSAL-TRANSACTIONS.md`](./SPEC-04-REVERSAL-TRANSACTIONS.md) | Backend | Backlog | `POST /movements/{movement_id}/reversal` |
+| 7 | Transactions 04 | [`SPEC-04-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-04-REVERSAL-TRANSACTIONS.md) | Backend | Concluída | `POST /movements/{movement_id}/reversal` |
 | 8 | UI-06 | [`SPEC-06-DATE-RANGE-COMBOBOX-UI.md`](../components/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) | Frontend | Backlog | `BaseDateRangePicker` e `BaseCombobox` |
 | 9 | Transactions 05 | [`SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md`](./SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md) | Frontend | Backlog | Página `/movimentacoes` |
 | 10 | Transactions 06 | [`SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md`](./SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) | Frontend | Backlog | Modal "Nova Movimentação" |

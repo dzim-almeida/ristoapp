@@ -356,6 +356,7 @@ async def committed_company(db_engine):
             "company": company,
             "category": category,
             "admin": bearer(admin, company, "admin"),
+            "admin_id": admin.id,
             "cook": bearer(cook, company, "cook"),
         }
     finally:
@@ -365,3 +366,18 @@ async def committed_company(db_engine):
             await session.execute(delete(User).where(User.id.in_([admin.id, cook.id])))
             await session.execute(delete(Company).where(Company.id == company.id))
             await session.commit()
+
+
+ADMIN_PASSWORD = "Senha@2026"
+
+
+@pytest.fixture
+async def admin_password(db_session, company_a) -> dict:
+    """An admin of company A with a real Argon2 hash (Transactions 04): the reversal asks for
+    the password. Returns the user and the headers."""
+    from src.modules.auth.security.password import hash_password
+
+    user, _ = await create_member(
+        db_session, company_a, name="Gerente A", role="admin", password_hash=await hash_password(ADMIN_PASSWORD)
+    )
+    return {"user": user, "headers": bearer(user, company_a, "admin")}

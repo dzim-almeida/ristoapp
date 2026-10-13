@@ -1,5 +1,17 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-13 — Transactions 04 Estorno de lançamento
+**Módulos afetados:** inventory (backend), auth (consumo de `verify_user_password`)
+### Adicionado
+- `POST /api/v1/inventory/movements/{movement_id}/reversal` (só admin): senha do próprio admin (conferida antes da trava; errada → `422 INVALID_PASSWORD` no campo `password`, nada gravado, log `inventory_reversal_password_rejected` sem a senha) e justificativa de 10 a 500 caracteres. Grava a linha `reversal` com sinal contrário e o mesmo `unit_cost`, uma vez por lançamento (checagem com o insumo travado e índice único; corrida perdida → `409 MOVEMENT_ALREADY_REVERSED`).
+- `valuation.replay_average` e `ReplayLine`: custo médio como se o lançamento estornado nunca tivesse existido, pulando estornos e pares já estornados.
+- Erros `MOVEMENT_NOT_FOUND`, `MOVEMENT_NOT_REVERSIBLE` (saldo inicial e estorno), `MOVEMENT_ALREADY_REVERSED`, `INVALID_PASSWORD`; `insufficient_stock` com `field` opcional (sem campo no estorno).
+- `repository.get_movement`, `is_reversed`, `ledger_for_replay`; `REVERSAL_REASON_MIN_LENGTH`; fixture `admin_password`.
+### Testes
+- `test_movements_reversal.py` (casos 01 a 20, inclusive o exemplo do erro de digitação: custo volta a R$ 89,90/kg, Σ do livro R$ 1.185,42 e valor do estoque R$ 3.191,45), `test_valuation.py` (casos 21 a 24) e `test_movements_reversal_concurrency.py` (caso 25). Suíte do backend (`TEST_DB=local`): 857 testes verdes.
+### Verificado
+- Teste descartável: sem a trava e sem a checagem "já estornado", o índice único parcial sozinho barra o segundo estorno simultâneo (`201` + `409`, uma linha).
+
 ## 2026-10-13 — Transactions 03 Histórico de movimentações e cards
 **Módulos afetados:** inventory (backend: router, schemas, serviço, repositório)
 ### Adicionado

@@ -142,10 +142,32 @@ def package_limit_reached() -> AppError:
 # --- stock movements (Transactions 02) -------------------------------------------------------
 
 
-def insufficient_stock(available: Decimal, unit: Unit) -> AppError:
-    """The balance never goes below zero (decision 19); `available` in the display unit."""
+def insufficient_stock(available: Decimal, unit: Unit, field: str | None = "quantity") -> AppError:
+    """The balance never goes below zero (decision 19); `available` in the display unit. The
+    reversal dialog has no quantity field: it passes field=None (Transactions 04 D3)."""
     return ConflictError(
         code="INSUFFICIENT_STOCK",
         message=f"Saldo insuficiente. Disponível: {format_quantity(available, unit)}.",
-        field="quantity",
+        field=field,
     )
+
+
+# --- reversals (Transactions 04) --------------------------------------------------------------
+
+
+def movement_not_found() -> AppError:
+    # Also for a line of another company
+    return NotFoundError(code="MOVEMENT_NOT_FOUND", message="Lançamento não encontrado.")
+
+
+def movement_not_reversible() -> AppError:
+    return ConflictError(code="MOVEMENT_NOT_REVERSIBLE", message="Este lançamento não pode ser estornado.")
+
+
+def movement_already_reversed() -> AppError:
+    return ConflictError(code="MOVEMENT_ALREADY_REVERSED", message="Este lançamento já foi estornado.")
+
+
+def invalid_password() -> AppError:
+    # Never 401: the frontend reads 401 as an expired session (decision 28)
+    return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")

@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-13) — implementação:** (1) **Caminho do erro sem a tag do tipo:** com o corpo como união discriminada (§6.4), o Pydantic devolve `stock_adjustment.unit_price` e `production_use.quantity`, e os casos 13, 15 e 18 (e o mapa de campos da Transactions 06) esperam `unit_price` e `quantity`. O router valida o corpo com um `TypeAdapter` numa dependência (`create_movement_body`) e tira a tag do caminho antes do `RequestValidationError`; o contrato da §4 não muda. Efeito colateral: o OpenAPI mostra o corpo como objeto genérico. (2) O builder já nasce em lote (`build_movement_outs`, com `get_ledger_rows`, `reversal_links`, `movement_types_by_id` e `package_names` no repositório) e o `get_movement_out` o chama com uma linha, como a Transactions 03 pede. (3) `REVERSIBLE_TYPES` entra em `constants.py` já nesta spec (o `is_reversible` precisa dele), como strings: o `model.py` importa `constants.py`. (4) `units.unit_label` dá o rótulo "L" usado em `quantity_unit` e no `format_quantity`. (5) Os testes e o código foram escritos juntos: a falha de cada teste antes do código não foi vista um a um; a prova do caso 25 sem a trava foi feita (falhou com `[201, 201]`).
 
+> **Revisão 3 (2026-10-13) — Transactions 04:** `errors.insufficient_stock` ganhou o parâmetro `field` (padrão `"quantity"`); o estorno passa `field=None`.
+
 ---
 
 ## 1. Objetivo
