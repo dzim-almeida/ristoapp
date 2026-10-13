@@ -281,10 +281,12 @@ Pontos de implementação:
 
 ## 10. Pontos em aberto e próximos passos
 
-Duas perguntas do documento original já estão respondidas: categorias são do restaurante e a regra de valoração é por insumo. As demais seguem abertas.
+> **Estado (2026-10-13) — atualização pedida pelo usuário:** as perguntas 1, 4 e 6 foram respondidas no [acordo da fase 1](./ACORDO.md) (fechado em 2026-10-07), pelas decisões 4, 11 e 16, e estão implementadas (Inventory 01–08). Onde este plano diverge do acordo, vale o acordo (ACORDO §3.1).
 
-| # | Pergunta | Por que importa |
-| --- | --- | --- |
-| 1 | A média ponderada considera todo o histórico ou só um período (ex.: últimos 90 dias)? | Compras antigas podem distorcer o custo atual |
-| 4 | Estoque mínimo e máximo servirão para alertas ou sugestão de compra? | Define se há avisos já na listagem |
-| 6 | Quem pode cadastrar, editar, inativar e excluir insumos e categorias? | Define perfis de acesso |
+Todas as perguntas do documento original estão respondidas. As duas primeiras já estavam: categorias são do restaurante e a regra de valoração é por insumo. As demais foram fechadas no acordo:
+
+| # | Pergunta | Resposta | Onde |
+| --- | --- | --- | --- |
+| 1 | A média ponderada considera todo o histórico ou só um período (ex.: últimos 90 dias)? | Nenhum dos dois: vale o **custo médio móvel**. A cada entrada com custo, novo custo = (saldo × custo atual + valor da entrada) ÷ (saldo + quantidade da entrada), e cada lançamento guarda o custo médio após ele. Na tela, o rótulo é "Custo médio"; "Última compra" continua como alternativa por insumo. Substitui também a "média dos últimos 3 meses" do Figma | [ACORDO](./ACORDO.md) decisão 4 |
+| 4 | Estoque mínimo e máximo servirão para alertas ou sugestão de compra? | Para **alertas de nível na listagem**. Faixas calculadas na leitura: Sem estoque (saldo ≤ 0), Crítico (≤ 50% do mínimo), Baixo (< mínimo), Ideal (entre mínimo e máximo) e Excesso (> máximo). A lista filtra por faixa e tem o card "Abaixo do mínimo". Sugestão de compra e notificação push ficam fora da fase 1 | [ACORDO](./ACORDO.md) decisões 11 e 21 |
+| 6 | Quem pode cadastrar, editar, inativar e excluir insumos e categorias? | **Ver** insumos, categorias, saldo, nível e histórico: todos. **Valores em R$**: admin e stockist (para o cook, a API devolve `null`). **Insumos e embalagens** (cadastrar, editar, inativar, reativar, excluir recém-criado, trocar a unidade base): admin e stockist. **Trocar a regra de valoração** depois do cadastro: só admin. **Categorias** (cadastrar, editar, inativar, reativar, excluir, usar sugeridas): só admin | [ACORDO](./ACORDO.md) decisão 16 |
