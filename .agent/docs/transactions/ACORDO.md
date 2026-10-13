@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-13 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2, 3 e 4A fechados, Lote 4B em discussão)_
+_Última atualização: 2026-10-13 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2, 3, 4A e 4B fechados, Lote 4C em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -133,11 +133,20 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 
 | # | Decisão |
 |---|---------|
-| 25 | **Rotas** em `/api/v1/inventory/movements`: `POST /movements` (admin e estoquista) para os quatro tipos, com corpo discriminado por `movement_type` (Entrada com custo por valor total ou preço; Ajuste com `direction` `increase`/`decrease` e preço se `increase`; Saída e Perda só quantidade e motivo); `GET /movements` (todos, paginado); `GET /movements/summary` (todos); `POST /movements/{movement_id}/reversal` (admin, corpo com `password` e `reason`). O modal busca insumos por `GET /items?search=` (ativos), sem rota nova. Descartado: uma rota por tipo. |
+| 25 | **Rotas** em `/api/v1/inventory/movements`: `POST /movements` (admin e estoquista) para os quatro tipos, com corpo discriminado por `movement_type` (Entrada com custo por valor total ou preço; Ajuste com `direction` `increase`/`decrease` e preço se `increase`; Saída e Perda só quantidade e motivo); `GET /movements` (paginado) e `GET /movements/summary`, **só admin e estoquista** (**(corrigido)** pela decisão 32; antes: todos); `POST /movements/{movement_id}/reversal` (admin, corpo com `password` e `reason`). O modal busca insumos por `GET /items?search=` (ativos), sem rota nova. Descartado: uma rota por tipo. |
 | 26 | **Filtros do histórico**: `search` (nome e SKU do insumo, nome de quem lançou e código do lançamento, decisão 29), `movement_type` (inclui `reversal`), `category_id` (a "classificação" do requisito), `item_id`, `created_from` e `created_to` como data e hora **com fuso**; o frontend calcula o dia local (00:00 a 23:59 do navegador). Ordem fixa: `entry_number` decrescente. Descartado: fuso cadastrado por empresa (mexe no `auth`; sem restaurantes em fusos diferentes). |
 | 27 | **Cards** (detalha a decisão 1) seguem só o período do filtro (padrão: hoje) e ignoram os outros filtros. Entradas, Saídas e Perdas em R$, **líquidos de estorno** (o estorno conta, com sinal, no tipo do original e na data do estorno); Estornos é a contagem de estornos no período. Ajustes ficam fora dos cards (aparecem pelo filtro do histórico). Sem "vs. ontem" (como a decisão 25 do `inventory`). |
 | 28 | **Erros**: `404 ITEM_NOT_FOUND`, `MOVEMENT_NOT_FOUND` (inclui outra empresa); `409 ITEM_INACTIVE`, `INSUFFICIENT_STOCK`, `MOVEMENT_NOT_REVERSIBLE`, `MOVEMENT_ALREADY_REVERSED`; `422 UNIT_NOT_ALLOWED`, `VALIDATION_ERROR`, `INVALID_PASSWORD` (campo `password`; nunca `401`, que o frontend trata como sessão expirada); `403 FORBIDDEN_ROLE`. Cada lançamento devolve código, data e hora, insumo (nome, categoria, unidade de exibição), tipo, quantidade com sinal na unidade de exibição, custo unitário e valor total (`null` para o cozinheiro), `actor_name`, motivo, observações, saldo depois, id do estorno (se estornado) e id do original (se for estorno). Clique duplo: botão desabilitado durante o envio; chave de idempotência fica fora. |
 | 29 | **Código do lançamento**: `MV-` + os 8 primeiros caracteres hexadecimais do id, em maiúsculas (`MV-3F2A9C1B`), derivado na leitura, sem coluna nova, **exibido inteiro na tabela** e onde o lançamento é aberto (proposta do usuário, 2026-10-13). A busca aceita o código **por prefixo, a partir de 4 caracteres** (até 8), com ou sem `MV-`, sem diferenciar maiúsculas, sempre dentro da empresa (como toda consulta), somada por `OR` aos outros campos do `search`. Limitação aceita só na busca: um prefixo de 4 caracteres repete dentro da empresa (cerca de 50% de chance a partir de 300 lançamentos) e pode trazer mais de uma linha; data e insumo desempatam, e digitar mais caracteres estreita. Índice de expressão por empresa e prefixo do id, para a busca não varrer o livro. Descartados: número sequencial global (vaza volume entre empresas), só 4 caracteres na tabela (repete já na primeira semana) e numeração por empresa (contador e trava extra). |
+
+### I. Página de Movimentações (Lote 4B, fechado em 2026-10-13)
+
+| # | Decisão |
+|---|---------|
+| 30 | **Tabela no padrão da Equipe e da Visão Geral** (decisão 26 do `inventory`). Colunas: Código / Data (`MV-3F2A9C1B`, "24/05/2024 · 14:32") · Insumo / Categoria · Tipo (selo Entrada, Saída, Perda, Ajuste ou Estorno; selo extra "Estornado" no original) · Quantidade (com sinal e cor, na unidade de exibição) · Valor (total em cima, "R$ 89,90 / kg" embaixo) · Usuário (nome da época) · Motivo (cortado, completo no tooltip) · menu ⋮ ("Ver detalhes"; "Estornar" só para o admin e só em lançamento estornável). **Painel lateral "Detalhes do lançamento"** (`BaseDrawer`) com todos os campos, observações, saldo depois, vínculo original ↔ estorno e o botão "Estornar". Descartado: linha expansível. |
+| 31 | **Filtros visíveis e período** (V8): busca, Tipo, Categoria e Período ("Hoje" padrão, "Últimos 7 dias", "Este mês", "Personalizado"), na URL. "Personalizado" usa um **componente próprio de período com calendário** **(corrigido)** pelo usuário (a recomendação era o tipo `date` nativo no `BaseInput`), numa spec da série UI (`@/specs/components/`), não na spec da tela. Base técnica, dependência e textos fechados no Lote 4C. |
+| 32 | **O cozinheiro não acessa Movimentações** **(corrigido)** pelo usuário (a recomendação era ver o histórico sem valores). Rota `/movimentacoes` com `meta.roles` admin e estoquista (o item some do menu do cozinheiro); `GET /movements` e `GET /movements/summary` exigem admin ou estoquista (`403 FORBIDDEN_ROLE`), corrigindo a decisão 25. Sem variante de tela sem R$. |
+| 33 | **Sobras do Figma da página.** Saem: "vs. ontem" (decisão 27), "Filtros avançados" (vira a barra da decisão 31), card "Motivos de perda" (promete relatórios que não existem, decisão 16). Textos: título da tabela "Histórico de movimentações" (não confundir com o "Histórico de alterações" do insumo); subtítulo "Acompanhe as entradas, saídas, perdas e ajustes do estoque." (sem "em tempo real"); cards "Total de entradas", "Saídas", "Perdas / Desperdício", "Estornos realizados" com "N estornos". O card "Como realizar um estorno?" fica, com o texto: "Lançou algo errado? Um administrador pode estornar o lançamento pelo menu da linha. O original continua no histórico e um lançamento contrário corrige o saldo." Sino e rodapé são do layout geral, fora desta tela. |
 
 ## 3. Consequências
 
@@ -164,7 +173,7 @@ _A preencher na etapa 3._
 | ~~3A~~ | ~~Tipos, motivo e papéis~~ | Fechado em 2026-10-12: decisões 16 a 18 |
 | ~~3B~~ | ~~Quantidade, saldo e custo~~ | Fechado em 2026-10-13: decisões 19 a 24 |
 | ~~4A~~ | ~~Contrato da API~~ | Fechado em 2026-10-13: decisões 25 a 29 |
-| 4B | Tela de Movimentações | Histórico, colunas e filtros na tela (V7, V8); visibilidade por papel; sobras do Figma da tela |
+| ~~4B~~ | ~~Tela de Movimentações~~ | Fechado em 2026-10-13: decisões 30 a 33 |
 | 4C | Modal e estorno | Modal de lançamento (busca de insumo, quantidade, custo, prévia); fluxo de estorno sem Figma (V10) |
 | 5 | Fechamento | Mapeamento das specs, roteiro e verificação ponta a ponta |
 
@@ -188,3 +197,5 @@ _A preencher na etapa 3._
 - Fuso horário por empresa (decisão 26).
 - Comparação "vs. ontem" e ajustes nos cards (decisão 27).
 - Chave de idempotência no lançamento (decisão 28).
+- Cozinheiro consultando o histórico de movimentações (decisão 32).
+- Card "Motivos de perda" e relatórios por motivo (decisão 33).
