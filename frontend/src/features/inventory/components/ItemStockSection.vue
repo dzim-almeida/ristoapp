@@ -5,8 +5,6 @@ import { computed } from 'vue'
 import {
   BaseDecimalInput,
   BaseField,
-  BaseOptionCard,
-  BaseOptionCardGroup,
   BaseSectionHeader,
   BaseSegmentedControl,
   BaseSelect,
@@ -17,16 +15,14 @@ import { compareDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/dec
 import { fieldMessage, type ItemFieldErrors, type ItemForm } from '../composables/useItemForm'
 import { UNIT_LABELS, UNIT_OPTIONS, UNIT_TO_BASE } from '../constants'
 import { sameQuantity } from '../schemas/item-form.schema'
-import type { InitialUnitChoice, ValuationMethod } from '../types'
+import type { InitialUnitChoice } from '../types'
 import { basePreview } from '../utils'
 import StockRangeFields from './StockRangeFields.vue'
 
-const { form, serverErrors, submitted, showValuation = true } = defineProps<{
+const { form, serverErrors, submitted } = defineProps<{
   form: ItemForm
   serverErrors: ItemFieldErrors
   submitted: boolean
-  /** The base unit change keeps the rule (Inventory 08 §9.7). */
-  showValuation?: boolean
 }>()
 
 const emit = defineEmits<{ edited: [field: string] }>()
@@ -115,11 +111,6 @@ function setCostMode(mode: string): void {
   form.setFieldValue('costMode', mode as 'total' | 'unit_price')
   form.setFieldValue('initialCost', null)
 }
-
-const VALUATION_OPTIONS: { value: ValuationMethod; title: string; description: string }[] = [
-  { value: 'moving_average', title: 'Custo médio', description: 'Média do custo das entradas, ponderada pelo saldo' },
-  { value: 'last_purchase', title: 'Última compra', description: 'Custo da entrada mais recente' },
-]
 </script>
 
 <template>
@@ -129,29 +120,6 @@ const VALUATION_OPTIONS: { value: ValuationMethod; title: string; description: s
       description="Estoque inicial, custo e limites de reposição."
       :icon="TrendingUp"
     />
-
-    <form.Field v-if="showValuation" name="valuationMethod">
-      <template #default="{ field }">
-        <div data-field="valuationMethod">
-          <p id="valuation-legend" class="mb-2 text-xs font-semibold tracking-wider text-text-body uppercase">Método de valoração</p>
-          <BaseOptionCardGroup
-            :model-value="field.state.value"
-            :columns="2"
-            aria-labelledby="valuation-legend"
-            @update:model-value="(value) => value && field.handleChange(value as ValuationMethod)"
-          >
-            <BaseOptionCard
-              v-for="option in VALUATION_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              :title="option.title"
-              :description="option.description"
-              tone="brand"
-            />
-          </BaseOptionCardGroup>
-        </div>
-      </template>
-    </form.Field>
 
     <!-- Stock first: the cost beside it is enabled once the initial stock is filled. From
          1024 px the two halves share one line; below it, the cost goes under the stock -->

@@ -22,12 +22,12 @@ const ITEM: Item = {
   category: { ...SECOS, is_active: true },
   unit: 'kg',
   base_unit: 'g',
-  valuation_method: 'moving_average',
   min_stock: '5.000',
   max_stock: '30.000',
   stock: '12.000',
   stock_level: 'ideal',
-  current_cost: '10.7500',
+  average_cost: '10.7500',
+  last_purchase_cost: '10.7500',
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
@@ -96,7 +96,7 @@ const meta = {
         user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Rafael Souza', email: 'rafael.souza@seurestaurante.com' },
         company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role },
       })
-      const shown = role === 'cook' ? { ...item, current_cost: null, stock_value: null } : item
+      const shown = role === 'cook' ? { ...item, average_cost: null, last_purchase_cost: null, stock_value: null } : item
       // No API in the story: the cache already holds the item, the history and the options
       const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
       client.setQueryData(inventoryKeys.item(item.id), shown)

@@ -1,5 +1,20 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-13 — Inventory 10 Telas do estoque sem regra de valoração (ADR-001)
+**Módulos afetados:** inventory (frontend), série `transactions`
+### Removido
+- Cartões "Método de valoração" do cadastro (`ItemStockSection`, prop `showValuation`) e do detalhe (bloco, diálogo "Trocar a regra de valoração?"), `inventoryService.setValuationMethod`, `useUpdateItem().setValuationMethod`, `valuationMethodSchema`, `ValuationMethod`, `VALUATION_COST_LABELS` e `VALUATION_ADMIN_HINT`.
+### Alterado
+- Schemas no contrato da Inventory 09: `itemSchema` com `average_cost` e `last_purchase_cost`; `itemListSchema` com `average_cost`. O cadastro não envia `valuation_method`.
+- Detalhe: card "Custo médio" fixo, linha "Última compra: R$ 12,00 / kg" (ou "sem compras") sob os cards, só para quem vê custos; a seção virou "Limites de estoque" / "Mínimo e máximo usados no nível de estoque.".
+- Visão Geral: legenda do custo sempre "Custo médio" (`AVERAGE_COST_LABEL`).
+- Histórico: trocas antigas de regra continuam como "Regra de valoração: Custo médio → Última compra" (`LEGACY_VALUATION_LABELS` em `history.ts`).
+### Testes
+- Casos 01 a 08 da spec; fixtures de testes e stories com `average_cost`/`last_purchase_cost`. Fora da lista: `AddItemView.test.ts` (caso 39).
+- `vue-tsc` e `eslint` sem erros; Vitest com 901 testes, 900 verdes na suíte inteira e o `route.test.ts` do estoque (estouro de 5 s sob carga, já conhecido) verde sozinho.
+### Não verificado
+- Navegador (cadastro e detalhe como admin e cozinheiro): fica para a verificação final do roteiro (V11), por decisão do usuário.
+
 ## 2026-10-13 — Inventory 09 Custo médio móvel como único critério (ADR-001)
 **Módulos afetados:** inventory (backend), série `transactions`
 ### Removido

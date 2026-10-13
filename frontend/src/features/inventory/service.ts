@@ -20,7 +20,6 @@ import type {
   PackagePayload,
   SuggestedCategories,
   UpdateItemPayload,
-  ValuationMethod,
 } from './types'
 
 const listEnvelope = paginatedEnvelope(itemListSchema)
@@ -143,11 +142,6 @@ export const inventoryService = {
 
   async updateItem(itemId: string, body: UpdateItemPayload): Promise<Item> {
     const { data } = await http.patch<unknown>(itemUrl(itemId), body)
-    return itemEnvelope.parse(data).data
-  },
-
-  async setValuationMethod(itemId: string, method: ValuationMethod): Promise<Item> {
-    const { data } = await http.patch<unknown>(`${itemUrl(itemId)}/valuation-method`, { valuation_method: method })
     return itemEnvelope.parse(data).data
   },
 

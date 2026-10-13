@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-08) — cards, filtros e insumos inativos (decisão do usuário; revisa as decisões 21 e 26 do acordo):** (1) O card "Abaixo do mínimo" deixa de ser botão: os quatro cards são indicadores (o `BaseStatCard` perde o modo botão, UI-05 Revisão 8). O filtro e a ordem por gravidade continuam pela opção "Abaixo do mínimo" do seletor de nível; `toggleBelowMinimum` sai. (2) O status começa em "Todos os status" (opções "Todos os status", "Ativos", "Inativos"), como Equipe e Categorias: `status=all` é o padrão da URL e fica fora dela, `status=active` passa a aparecer; o serviço envia `status=all`, porque sem o parâmetro a API lista só os ativos. Os cards continuam contando os ativos. O foco no título da tabela depois de inativar só acontece com o filtro "Ativos" (caso 44). (3) Sem o selo "Filtro ativo": os seletores em uso ficam destacados (`BaseSelect` `highlighted`, UI-04 Revisão 6: borda e texto vermelhos, fundo branco); a busca não é destacada. (4) A busca tem o X do design (`BaseInput` `clearable`, UI-01 Revisão 8) no lugar do X azul do navegador; limpar aplica na hora. (5) Insumo inativo sem cor, como o funcionário inativo: linha atenuada, nome, saldo e valor em `text-text-body` (o saldo não fica vermelho) e o selo de nível em cinza com o texto (`StockLevelBadge` `muted`). Testes em `components.test.ts`, `useInventoryFilters.test.ts`, `schemas.test.ts` e `InventoryView.test.ts`.
 
+> **Revisão 4 (2026-10-13) — ADR-001 (Inventory 10):** a legenda do custo na tabela é sempre 'Custo médio' (`AVERAGE_COST_LABEL`, `row.average_cost`).
+
 ---
 
 ## 1. Objetivo

@@ -16,7 +16,6 @@ export function itemEditValues(item: Item): ItemFormValues {
     description: item.description ?? '',
     categoryId: item.category.id,
     unit: item.unit,
-    valuationMethod: item.valuation_method,
     minStock: item.min_stock,
     maxStock: item.max_stock,
   }

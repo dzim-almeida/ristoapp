@@ -52,7 +52,7 @@ Auth 16 e UI-06 não dependem do resto e podem subir antes, se o usuário pedir.
 |---|------|----------------------|--------|------------|--------|
 | 1 | [Auth 16](../auth/completed/SPEC-16-PASSWORD-CHECK-AUTH.md) — conferir senha | `auth` | Backend | Auth 08 | `tdd` |
 | 2 | [Inventory 09](../inventory/completed/SPEC-09-SINGLE-VALUATION-INVENTORY.md) — custo médio único | `inventory` | Backend | Inventory 04 | `tdd`, `migration` |
-| 3 | [Inventory 10](../inventory/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) — telas sem regra de valoração | `inventory` | Frontend | Inventory 09 | `tdd`, `design` |
+| 3 | [Inventory 10](../inventory/completed/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) — telas sem regra de valoração | `inventory` | Frontend | Inventory 09 | `tdd`, `design` |
 | 4 | [Transactions 01](./SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md) — livro-razão e saldo | `transactions` | Backend | Inventory 09 | `tdd`, `migration` |
 | 5 | [Transactions 02](./SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md) — lançar movimentação | `transactions` | Backend | Transactions 01 | `tdd` |
 | 6 | [Transactions 03](./SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md) — histórico e cards | `transactions` | Backend | Transactions 02 | `tdd` |

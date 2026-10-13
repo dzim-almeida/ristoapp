@@ -20,6 +20,8 @@
 
 > **Revisão 6 (2026-10-08) — "Voltar para Estoque" (decisão do usuário):** o botão de voltar do detalhe (cabeçalho e "Insumo não encontrado") e o da troca de unidade base passam de "Voltar para Visão Geral" para "Voltar para Estoque", como o cadastro e as Categorias. A story `Inventory/InventoryView` passa a registrar as rotas do inventory (Visão Geral, Categorias, cadastro e detalhe): sem elas, a lista renderizada de novo depois de trocar um filtro quebrava com "No match for estoque-insumo".
 
+> **Revisão 7 (2026-10-13) — ADR-001 (Inventory 10):** a troca de regra saiu do detalhe; a seção virou 'Limites de estoque' e a linha 'Última compra' entrou sob os cards (`data-part="last-purchase"`, só para quem vê custos).
+
 ---
 
 ## 1. Objetivo

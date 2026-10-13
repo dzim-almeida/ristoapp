@@ -27,7 +27,6 @@ const TOP_LEVEL: Record<string, string> = {
   description: 'description',
   category_id: 'categoryId',
   unit: 'unit',
-  valuation_method: 'valuationMethod',
   'initial_stock.quantity': 'initialQuantity',
   'initial_stock.unit': 'initialUnit',
   'initial_stock.package_index': 'initialUnit',

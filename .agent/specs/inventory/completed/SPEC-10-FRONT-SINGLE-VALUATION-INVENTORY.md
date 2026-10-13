@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 09 |
 | Bloqueia     | Transactions 06 |
 | Referência   | [ADR-001](../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md); [acordo do `transactions`](../../docs/transactions/ACORDO.md) decisões 23 e 24; Inventory 05, 07 e 08 (telas atuais) |
+
+> **Revisão 1 (2026-10-13) — implementação:** fora da lista da §12.1: `views/AddItemView.test.ts` (o caso 39 esperava o cartão "Custo médio" marcado; passa a conferir a ausência do bloco). O critério do navegador (§13) fica para a verificação final do roteiro (V11), por decisão do usuário (2026-10-13).
 
 ---
 
@@ -153,11 +155,11 @@ Notas de revisão a acrescentar ao concluir:
 
 ## 13. Critérios de aceite
 
-- [ ] `grep -rnE "valuation_method|valuationMethod|current_cost|VALUATION_" frontend/src` só encontra o `LEGACY_VALUATION_LABELS` e o `case 'valuation_method'` de `history.ts`.
-- [ ] Cadastro sem os cartões de método, enviando o corpo sem `valuation_method` (caso 02).
-- [ ] Detalhe com "Custo médio", linha "Última compra" e sem troca de regra; cozinheiro sem custos nem a linha.
-- [ ] Casos da §14, `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
-- [ ] Conferido no navegador (skill `verify`): cadastro e detalhe de um insumo como admin e como cozinheiro.
+- [x] `grep -rnE "valuation_method|valuationMethod|current_cost|VALUATION_" frontend/src` só encontra o `LEGACY_VALUATION_LABELS` e o `case 'valuation_method'` de `history.ts`.
+- [x] Cadastro sem os cartões de método, enviando o corpo sem `valuation_method` (caso 02).
+- [x] Detalhe com "Custo médio", linha "Última compra" e sem troca de regra; cozinheiro sem custos nem a linha.
+- [x] Casos da §14, `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
+- [ ] Conferido no navegador (skill `verify`): cadastro e detalhe de um insumo como admin e como cozinheiro. **Adiado para a verificação final do roteiro (V11), por decisão do usuário.**
 
 ## 14. Casos de teste
 

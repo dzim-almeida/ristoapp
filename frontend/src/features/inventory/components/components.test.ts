@@ -20,11 +20,10 @@ const ITEM: ItemListEntry = {
   sku: 'PROD-0042',
   category: { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Carnes', is_active: true },
   unit: 'kg',
-  valuation_method: 'moving_average',
   stock: '45.500',
   min_stock: '20.000',
   stock_level: 'ideal',
-  current_cost: '20.0000',
+  average_cost: '20.0000',
   stock_value: '910.00',
   is_active: true,
 }
@@ -91,17 +90,17 @@ describe('InventoryItemsTable', () => {
     wrapper.unmount()
   })
 
-  it('labels the cost of the last purchase rule', () => {
-    // case 27
-    const wrapper = mountTable([{ ...ITEM, valuation_method: 'last_purchase' }])
+  it('always labels the cost as the average cost', () => {
+    // Inventory 10 · case 03 (case 27 before ADR-001)
+    const wrapper = mountTable([{ ...ITEM, average_cost: '20.0000' }])
 
-    expect(row(wrapper).get('[data-part="cost"]').text()).toBe('Última compra: R$ 20,00 / kg')
+    expect(row(wrapper).get('[data-part="cost"]').text()).toBe('Custo médio: R$ 20,00 / kg')
     wrapper.unmount()
   })
 
   it('shows only the value when the cost is unknown', () => {
-    // case 28
-    const wrapper = mountTable([{ ...ITEM, current_cost: null, stock_value: '0.00' }])
+    // case 28; Inventory 10 · case 03
+    const wrapper = mountTable([{ ...ITEM, average_cost: null, stock_value: '0.00' }])
 
     expect(row(wrapper).find('[data-part="cost"]').exists()).toBe(false)
     expect(row(wrapper).text()).toContain('R$ 0,00')

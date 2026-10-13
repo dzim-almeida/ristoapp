@@ -19,7 +19,6 @@ export const itemFormDefaults = (): ItemFormValues => ({
   description: '',
   categoryId: null,
   unit: null,
-  valuationMethod: 'moving_average',
   initialQuantity: null,
   initialUnit: null,
   costMode: 'total',
@@ -142,7 +141,6 @@ export function toCreateItemPayload(values: ItemFormValues): CreateItemPayload {
     category_id: values.categoryId ?? '',
     description: blankToNull(values.description),
     unit: values.unit as Unit,
-    valuation_method: values.valuationMethod,
     min_stock: values.minStock ?? '0',
     max_stock: values.maxStock ?? '0',
     packages: values.packages.map((row) => ({
