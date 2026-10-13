@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Transactions 02 |
 | Bloqueia     | Transactions 05 |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 1, 26, 27, 29 e 32; [documento do módulo](../../docs/transactions/README.md) §8 e §9.1 |
 
 > **Revisão 1 (2026-10-13) — busca sem índice (análise pré-aprovação, decisão do usuário):** a Transactions 01 não cria mais o índice de prefixo do código, que esta consulta nunca usaria (o `OR` com buscas "contém"). Sai o critério do `EXPLAIN`; D7 nova com `pg_trgm` como melhoria futura (acordo, decisão 29 revisada).
+
+> **Revisão 2 (2026-10-13) — implementação:** (1) O critério "número fixo de consultas" ganhou um teste fora da tabela (`test_a_page_costs_a_fixed_number_of_queries`: 2 e 20 linhas, com um par estornado nas duas páginas, mesmo número de comandos SQL). (2) O builder em lote e as consultas de vínculo já vieram da Transactions 02 (revisão 2 de lá); esta spec acrescenta `list_ledger` e `summary_totals`. (3) `MOVEMENT_HISTORY_SEARCH_MAX_LENGTH = 120` em `constants.py`. (4) O card com soma zero sai `"0.00"`, nunca `"-0.00"`.
 
 ---
 
@@ -211,12 +213,12 @@ stmt = (
 
 ## 9. Critérios de aceite
 
-- [ ] Filtros, busca e paginação conforme a §4.1; ordem por `entry_number` decrescente.
-- [ ] Busca por 4 caracteres do código encontra o lançamento.
-- [ ] Cards conforme a §4.2, líquidos de estorno e sem ajustes.
-- [ ] Cozinheiro recebe `403` nas duas rotas; empresa B não vê nada da A.
-- [ ] A lista de 20 linhas faz um número fixo de consultas (não cresce com a página).
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] Filtros, busca e paginação conforme a §4.1; ordem por `entry_number` decrescente.
+- [x] Busca por 4 caracteres do código encontra o lançamento.
+- [x] Cards conforme a §4.2, líquidos de estorno e sem ajustes.
+- [x] Cozinheiro recebe `403` nas duas rotas; empresa B não vê nada da A.
+- [x] A lista de 20 linhas faz um número fixo de consultas (não cresce com a página).
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

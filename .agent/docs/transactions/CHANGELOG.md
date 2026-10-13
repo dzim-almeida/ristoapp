@@ -1,5 +1,16 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-13 — Transactions 03 Histórico de movimentações e cards
+**Módulos afetados:** inventory (backend: router, schemas, serviço, repositório)
+### Adicionado
+- `GET /api/v1/inventory/movements` (admin e estoquista): paginado, mais recente primeiro (`entry_number`), filtros `movement_type` (os seis tipos), `category_id`, `item_id`, `created_from` (inclusive) e `created_to` (exclusivo) com fuso, e `search` por `OR` no nome do insumo (sem acento), SKU, `actor_name` e prefixo do código (4 a 8 hexadecimais, com ou sem `MV-`).
+- `GET /api/v1/inventory/movements/summary` (admin e estoquista): `purchases_value`, `production_use_value`, `waste_value` líquidos de estorno (o estorno conta na data dele, no tipo do original) e `reversals_count` sem os estornos da troca de unidade base; ajustes fora.
+- `repository.list_ledger`, `repository.summary_totals`, `CODE_TERM`; schemas `MovementPeriod`, `ListMovementsQuery`, `MovementsSummaryQuery`, `MovementsSummaryOut`.
+### Testes
+- `test_movements_list.py` (casos 01 a 16 e o número fixo de consultas por página) e `test_movements_summary.py` (casos 17 a 23). Suíte do backend (`TEST_DB=local`): 828 testes verdes.
+### Limitações registradas
+- Busca no `actor_name` sem tirar acento (D6) e sem índice (D7; melhoria futura: `pg_trgm`).
+
 ## 2026-10-13 — Transactions 02 Lançar movimentação (`POST /movements`)
 **Módulos afetados:** inventory (backend: router, schemas, serviço, repositório, erros, unidades), `main.py`
 ### Adicionado

@@ -1,11 +1,13 @@
 """Queries and writes of the inventory module. Every function filters by company_id
 and none of them commits: the transaction belongs to the use case."""
 
+import re
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Lateral, and_, case, delete, exists, func, literal, or_, select, true
+from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -28,6 +30,7 @@ from src.modules.inventory.schemas.items import (
     ListItemsQuery,
     StockLevelFilter,
 )
+from src.modules.inventory.schemas.movements import ListMovementsQuery
 
 
 @dataclass(frozen=True, slots=True)
@@ -337,6 +340,82 @@ async def get_ledger_rows(
         .order_by(StockMovement.entry_number)
     )
     return [LedgerRow(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
+# A code term: 4 to 8 hex characters, with an optional "MV-" (decision 29)
+CODE_TERM = re.compile(r"^(?:mv-)?([0-9a-f]{4,8})$", re.IGNORECASE)
+
+
+async def list_ledger(
+    session: AsyncSession, *, company_id: uuid.UUID, query: ListMovementsQuery
+) -> tuple[list[LedgerRow], int]:
+    """Lines of the company with item and category, newest first (entry_number)."""
+    stmt = (
+        select(StockMovement, InventoryItem, InventoryCategory)
+        .join(InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id))
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(StockMovement.company_id == company_id)
+    )
+    if query.search:
+        conditions = [
+            InventoryItem.normalized_name.ilike(f"%{escape_like(normalize_name(query.search))}%", escape="\\"),
+            InventoryItem.normalized_sku.ilike(f"%{escape_like(query.search.casefold())}%", escape="\\"),
+            StockMovement.actor_name.ilike(f"%{escape_like(query.search)}%", escape="\\"),
+        ]
+        if match := CODE_TERM.match(query.search):
+            # No index: this branch sits in an OR with contains-searches (Transactions 03 D7)
+            prefix = match.group(1).lower()
+            conditions.append(func.substr(cast(StockMovement.id, Text), 1, 8).like(f"{prefix}%"))
+        stmt = stmt.where(or_(*conditions))
+    if query.movement_type is not None:
+        stmt = stmt.where(StockMovement.movement_type == query.movement_type)
+    if query.category_id is not None:
+        stmt = stmt.where(InventoryItem.category_id == query.category_id)
+    if query.item_id is not None:
+        stmt = stmt.where(StockMovement.item_id == query.item_id)
+    if query.created_from is not None:
+        stmt = stmt.where(StockMovement.created_at >= query.created_from)
+    if query.created_to is not None:
+        stmt = stmt.where(StockMovement.created_at < query.created_to)
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(StockMovement.entry_number.desc()).limit(query.page_size).offset(query.offset)
+    return [LedgerRow(*row) for row in (await session.execute(page)).tuples().all()], total
+
+
+_CARD_TYPES = (MovementType.PURCHASE, MovementType.PRODUCTION_USE, MovementType.WASTE)
+
+
+async def summary_totals(
+    session: AsyncSession, *, company_id: uuid.UUID, created_from: datetime, created_to: datetime
+) -> tuple[dict[str, Decimal], int]:
+    """({type: sum of total_value}, reversals count) in the period. A reversal counts on its own
+    date, in the type of the original (decision 27); base unit change reversals are not counted."""
+    original = aliased(StockMovement)
+    effective_type = func.coalesce(original.movement_type, StockMovement.movement_type)
+    in_period = and_(
+        StockMovement.company_id == company_id,
+        StockMovement.created_at >= created_from,
+        StockMovement.created_at < created_to,
+    )
+    sums = (
+        select(effective_type, func.coalesce(func.sum(StockMovement.total_value), 0))
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .where(in_period, effective_type.in_(_CARD_TYPES))
+        .group_by(effective_type)
+    )
+    reversals = (
+        select(func.count())
+        .select_from(StockMovement)
+        .join(original, original.id == StockMovement.reversal_of_id)
+        .where(
+            in_period,
+            StockMovement.movement_type == MovementType.REVERSAL,
+            original.movement_type != MovementType.INITIAL_BALANCE,
+        )
+    )
+    totals = dict((await session.execute(sums)).tuples().all())
+    return totals, await session.scalar(reversals) or 0
 
 
 async def reversal_links(

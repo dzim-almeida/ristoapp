@@ -55,7 +55,7 @@ Auth 16 e UI-06 não dependem do resto e podem subir antes, se o usuário pedir.
 | 3 | [Inventory 10](../inventory/completed/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) — telas sem regra de valoração | `inventory` | Frontend | Inventory 09 | `tdd`, `design` |
 | 4 | [Transactions 01](./completed/SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md) — livro-razão e saldo | `transactions` | Backend | Inventory 09 | `tdd`, `migration` |
 | 5 | [Transactions 02](./completed/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md) — lançar movimentação | `transactions` | Backend | Transactions 01 | `tdd` |
-| 6 | [Transactions 03](./SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md) — histórico e cards | `transactions` | Backend | Transactions 02 | `tdd` |
+| 6 | [Transactions 03](./completed/SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md) — histórico e cards | `transactions` | Backend | Transactions 02 | `tdd` |
 | 7 | [Transactions 04](./SPEC-04-REVERSAL-TRANSACTIONS.md) — estorno | `transactions` | Backend | Transactions 02, Auth 16 | `tdd` |
 | 8 | [UI-06](../components/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) — período e busca com sugestões | `components` | Frontend | UI-05 | `tdd`, `design` |
 | 9 | [Transactions 05](./SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md) — página de Movimentações | `transactions` | Frontend | Transactions 03, UI-06 | `tdd`, `design` |

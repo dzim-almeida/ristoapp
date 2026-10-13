@@ -7,10 +7,21 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
+from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
 from src.modules.inventory.constants import (
+    MOVEMENT_HISTORY_SEARCH_MAX_LENGTH,
     MOVEMENT_NOTES_MAX_LENGTH,
     MOVEMENT_REASON_MIN_LENGTH,
     MOVEMENT_REASON_TYPED_MAX_LENGTH,
@@ -142,3 +153,53 @@ class MovementOut(BaseModel):
     reversal_of: MovementRefOut | None  # this line reverses that one
     reversed_by: MovementRefOut | None  # that line reverses this one
     is_reversible: bool  # reversible type and not reversed yet (decision 11)
+
+
+# --- history and cards (Transactions 03) ------------------------------------------------------
+
+
+class MovementPeriod(BaseModel):
+    """created_from inclusive, created_to exclusive, both with a time zone (decision 26)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    created_from: AwareDatetime | None = None
+    created_to: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def ordered(self) -> Self:
+        if self.created_from and self.created_to and self.created_from >= self.created_to:
+            raise field_error(
+                type(self).__name__, ("created_to",), "O fim do período deve ser depois do início.", None
+            )
+        return self
+
+
+class ListMovementsQuery(PaginationParams, MovementPeriod):
+    """Filters of GET /movements. FastAPI takes a single query model, so it carries the page too."""
+
+    search: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, max_length=MOVEMENT_HISTORY_SEARCH_MAX_LENGTH)
+    ] = None
+    movement_type: MovementType | None = None
+    category_id: uuid.UUID | None = None
+    item_id: uuid.UUID | None = None
+
+    @field_validator("search")
+    @classmethod
+    def blank_to_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class MovementsSummaryQuery(MovementPeriod):
+    created_from: AwareDatetime
+    created_to: AwareDatetime
+
+
+class MovementsSummaryOut(BaseModel):
+    """Cards of the period, net of reversals (decision 27). A card may be negative (D5)."""
+
+    purchases_value: Decimal
+    production_use_value: Decimal
+    waste_value: Decimal
+    reversals_count: int

@@ -1,0 +1,265 @@
+"""GET /api/v1/inventory/movements (Transactions 03 §4.1)."""
+
+import uuid
+from datetime import UTC, datetime
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import event
+
+from tests.modules.inventory.conftest import ITEMS_URL, TO_UNITS, error
+
+pytestmark = pytest.mark.anyio
+
+URL = "/api/v1/inventory/movements"
+
+
+@pytest.fixture
+async def ledger(client, as_admin, as_stockist, make_item, make_category, add_balance) -> dict:
+    """Filé mignon (Carnes) and Arroz (Secos, the default category) with a balance each, then,
+    by the route: purchase and outgoing movement of the filet, waste of the rice."""
+    carnes = await make_category(name="Carnes")
+    filet = await make_item(name="Filé mignon", sku="PROD-0012", category=carnes)
+    rice = await make_item(name="Arroz", sku="SEC-0001")
+    await add_balance(filet, 45500, Decimal("0.0899"))
+    await add_balance(rice, 10000, Decimal("0.005"))
+
+    async def post(headers, **body):
+        response = await client.post(URL, json=body, headers=headers)
+        assert response.status_code == 201, response.text
+        return response.json()["data"]
+
+    purchase = await post(
+        as_admin, movement_type="purchase", item_id=str(filet.id), quantity="15", unit="kg", cost={"unit_price": "100.00"}
+    )
+    outgoing = await post(
+        as_stockist, movement_type="production_use", item_id=str(filet.id), quantity="10", unit="kg", reason="Jantar"
+    )
+    waste = await post(as_admin, movement_type="waste", item_id=str(rice.id), quantity="2", unit="kg", reason="Mofo")
+    return {"filet": filet, "rice": rice, "carnes": carnes, "purchase": purchase, "outgoing": outgoing, "waste": waste}
+
+
+async def _list(client, headers, **params):
+    response = await client.get(URL, params=params, headers=headers)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _ids(body) -> list[str]:
+    return [line["id"] for line in body["data"]]
+
+
+async def test_lists_every_line_newest_first(client, as_admin, ledger):
+    """Transactions 03 · case 01: 2 initial balances + 3 movements."""
+    body = await _list(client, as_admin)
+
+    assert [line["movement_type"] for line in body["data"]] == [
+        "waste",
+        "production_use",
+        "purchase",
+        "initial_balance",
+        "initial_balance",
+    ]
+    assert _ids(body)[:3] == [ledger["waste"]["id"], ledger["outgoing"]["id"], ledger["purchase"]["id"]]
+    assert body["meta"] == {"page": 1, "page_size": 20, "total_items": 5, "total_pages": 1}
+
+
+async def test_pages(client, as_admin, ledger):
+    """Transactions 03 · case 02."""
+    body = await _list(client, as_admin, page_size=2, page=2)
+
+    assert _ids(body)[0] == ledger["purchase"]["id"]
+    assert [line["movement_type"] for line in body["data"]] == ["purchase", "initial_balance"]
+    assert body["meta"]["total_pages"] == 3
+
+
+async def test_filters_by_type(client, as_admin, ledger):
+    """Transactions 03 · case 03."""
+    body = await _list(client, as_admin, movement_type="waste")
+
+    assert _ids(body) == [ledger["waste"]["id"]]
+
+
+async def test_reversal_filter_includes_the_base_unit_change(client, as_admin, ledger, created_item, add_movement):
+    """Transactions 03 · case 04."""
+    await client.post(f"{ITEMS_URL}/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin)
+    purchase = uuid.UUID(ledger["purchase"]["id"])
+    await add_movement(
+        ledger["filet"], movement_type="reversal", reversal_of_id=purchase, quantity="-15000", input_unit="g"
+    )
+
+    body = await _list(client, as_admin, movement_type="reversal")
+
+    assert len(body["data"]) == 2
+    assert {line["movement_type"] for line in body["data"]} == {"reversal"}
+
+
+async def test_filters_by_category_and_item(client, as_admin, ledger):
+    """Transactions 03 · cases 05 and 06."""
+    by_category = await _list(client, as_admin, category_id=str(ledger["carnes"].id))
+    by_item = await _list(client, as_admin, item_id=str(ledger["rice"].id))
+
+    assert {line["item"]["name"] for line in by_category["data"]} == {"Filé mignon"}
+    assert len(by_category["data"]) == 3
+    assert {line["item"]["name"] for line in by_item["data"]} == {"Arroz"}
+    assert len(by_item["data"]) == 2
+
+
+async def test_period_includes_the_start_and_excludes_the_end(client, as_admin, make_item, add_movement):
+    """Transactions 03 · case 07."""
+    item = await make_item()
+    late = await add_movement(item, created_at=datetime(2026, 10, 12, 23, 59, 59, tzinfo=UTC))
+    await add_movement(item, created_at=datetime(2026, 10, 13, 0, 0, 0, tzinfo=UTC))
+
+    body = await _list(
+        client, as_admin, created_from="2026-10-12T00:00:00+00:00", created_to="2026-10-13T00:00:00+00:00"
+    )
+
+    assert _ids(body) == [str(late.id)]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"created_to": "2026-10-13T00:00:00"},
+        {"created_from": "2026-10-13T00:00:00Z", "created_to": "2026-10-13T00:00:00Z"},
+        {"unknown": "1"},
+    ],
+)
+async def test_invalid_period_or_parameter(client, as_admin, params):
+    """Transactions 03 · case 08."""
+    response = await client.get(URL, params=params, headers=as_admin)
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+
+
+async def test_search_by_name_without_accents(client, as_admin, ledger):
+    """Transactions 03 · case 09."""
+    body = await _list(client, as_admin, search="file")
+
+    assert {line["item"]["name"] for line in body["data"]} == {"Filé mignon"}
+
+
+async def test_search_by_sku(client, as_admin, ledger):
+    """Transactions 03 · case 10."""
+    body = await _list(client, as_admin, search="sec-0001")
+
+    assert {line["item"]["name"] for line in body["data"]} == {"Arroz"}
+
+
+async def test_search_by_author(client, as_admin, ledger):
+    """Transactions 03 · case 11."""
+    body = await _list(client, as_admin, search="toquis")
+
+    assert _ids(body) == [ledger["outgoing"]["id"]]
+
+
+@pytest.mark.parametrize("shape", ["bare-lower", "bare-upper", "prefixed-lower", "prefixed-upper"])
+async def test_search_by_the_code_prefix(client, as_admin, ledger, shape):
+    """Transactions 03 · case 12: the first 4 characters of the code."""
+    code = ledger["waste"]["code"]  # MV-XXXXXXXX
+    term = {
+        "bare-lower": code[3:7].lower(),
+        "bare-upper": code[3:7],
+        "prefixed-lower": code[:7].lower(),
+        "prefixed-upper": code[:7],
+    }[shape]
+
+    body = await _list(client, as_admin, search=term)
+
+    assert ledger["waste"]["id"] in _ids(body)
+
+
+@pytest.mark.parametrize("term", ["%", "_"])
+async def test_search_wildcards_are_text(client, as_admin, ledger, term):
+    """Transactions 03 · case 13."""
+    body = await _list(client, as_admin, search=term)
+
+    assert body["data"] == []
+
+
+async def test_reversed_line_and_its_reversal(client, as_admin, ledger, add_movement):
+    """Transactions 03 · case 14."""
+    purchase = uuid.UUID(ledger["purchase"]["id"])
+    reversal = await add_movement(
+        ledger["filet"],
+        movement_type="reversal",
+        reversal_of_id=purchase,
+        input_quantity=Decimal("-15"),
+        input_unit="kg",
+        applied_factor=Decimal(1000),
+        quantity="-15000",
+        total_value=Decimal("-1500.00"),
+    )
+
+    lines = {line["id"]: line for line in (await _list(client, as_admin))["data"]}
+
+    original = lines[str(purchase)]
+    assert original["reversed_by"] == {"id": str(reversal.id), "code": "MV-" + reversal.id.hex[:8].upper()}
+    assert original["is_reversible"] is False
+    reversal_out = lines[str(reversal.id)]
+    assert reversal_out["reversal_of"] == {"id": str(purchase), "code": ledger["purchase"]["code"]}
+    assert (reversal_out["is_reversible"], reversal_out["quantity"], reversal_out["balance_after"]) == (
+        False,
+        "-15.000",
+        "35.500",
+    )
+
+
+async def test_base_unit_change_lines_have_no_balance_after(client, as_admin, created_item):
+    """Transactions 03 · case 15."""
+    await client.post(f"{ITEMS_URL}/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin)
+
+    lines = (await _list(client, as_admin, item_id=created_item["id"]))["data"]
+
+    new_balance, reversal, original = lines
+    assert (new_balance["movement_type"], new_balance["balance_after"], new_balance["quantity_unit"]) == (
+        "initial_balance",
+        "24.000",
+        "Caixa",
+    )
+    assert (reversal["balance_after"], original["balance_after"]) == (None, None)
+    assert (original["quantity"], original["quantity_unit"]) == ("10.000", "Lata")
+
+
+async def test_cook_and_other_companies_see_nothing(
+    client, as_cook, as_admin, as_admin_b, ledger, make_item, make_category, add_balance, company_b
+):
+    """Transactions 03 · case 16."""
+    item_b = await make_item(company_b, await make_category(company_b, name="Carnes"))
+    await add_balance(item_b, 1000)
+
+    cook = await client.get(URL, headers=as_cook)
+    other = await _list(client, as_admin_b)
+    foreign_filter = await _list(client, as_admin, item_id=str(item_b.id))
+
+    assert (cook.status_code, error(cook)["code"]) == (403, "FORBIDDEN_ROLE")
+    assert [line["item"]["id"] for line in other["data"]] == [str(item_b.id)]
+    assert foreign_filter["data"] == []
+
+
+async def test_a_page_costs_a_fixed_number_of_queries(client, as_admin, make_item, add_movement, db_engine):
+    """Transactions 03 §9: 2 or 20 lines, same number of queries (never one per line)."""
+    item = await make_item()
+    for _ in range(20):
+        await add_movement(item, movement_type="purchase", quantity="100")
+    # The newest pair (purchase + reversal) is on both pages: every extra query runs on both
+    last = await add_movement(item, movement_type="purchase", quantity="1000")
+    await add_movement(item, movement_type="reversal", reversal_of_id=last.id, quantity="-1000")
+    statements: list[str] = []
+
+    def count(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    event.listen(db_engine.sync_engine, "before_cursor_execute", count)
+    try:
+        await _list(client, as_admin, page_size=2)
+        small = len(statements)
+        statements.clear()
+        await _list(client, as_admin, page_size=20)
+        large = len(statements)
+    finally:
+        event.remove(db_engine.sync_engine, "before_cursor_execute", count)
+
+    assert small > 0
+    assert small == large

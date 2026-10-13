@@ -3,15 +3,21 @@
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, status
+from fastapi import APIRouter, Body, Depends, Query, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
-from src.core.schemas import SuccessResponse
+from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.inventory.dependencies import InventoryWriterContext
-from src.modules.inventory.schemas.movements import CreateMovementRequest, MovementOut
+from src.modules.inventory.schemas.movements import (
+    CreateMovementRequest,
+    ListMovementsQuery,
+    MovementOut,
+    MovementsSummaryOut,
+    MovementsSummaryQuery,
+)
 from src.modules.inventory.services import movements
 
 router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
@@ -36,6 +42,26 @@ def create_movement_body(
                 loc = loc[1:]
             errors.append({**error, "loc": ("body", *loc)})
         raise RequestValidationError(errors) from None
+
+
+# Fixed paths before any path with {movement_id}
+@router.get("/movements/summary", response_model=SuccessResponse[MovementsSummaryOut])
+async def get_summary(
+    ctx: InventoryWriterContext,
+    query: Annotated[MovementsSummaryQuery, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[MovementsSummaryOut]:
+    return SuccessResponse(data=await movements.get_summary(session, ctx, query))
+
+
+@router.get("/movements", response_model=PaginatedResponse[MovementOut])
+async def list_movements(
+    ctx: InventoryWriterContext,
+    query: Annotated[ListMovementsQuery, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[MovementOut]:
+    page, total = await movements.list_movements(session, ctx, query)
+    return PaginatedResponse.build(page, total, query)
 
 
 @router.post("/movements", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[MovementOut])

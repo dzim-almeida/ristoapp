@@ -22,9 +22,12 @@ from src.modules.inventory.schemas.items import BaseUnit, Unit
 from src.modules.inventory.schemas.movements import (
     AdjustmentDirection,
     CreateMovementRequest,
+    ListMovementsQuery,
     MovementItemOut,
     MovementOut,
     MovementRefOut,
+    MovementsSummaryOut,
+    MovementsSummaryQuery,
     PurchaseRequest,
     StockAdjustmentRequest,
 )
@@ -179,3 +182,32 @@ async def get_movement_out(session: AsyncSession, ctx: SecurityContext, movement
     rows = await repository.get_ledger_rows(session, company_id=ctx.company_id, movement_ids=[movement_id])
     [out] = await build_movement_outs(session, ctx, rows)
     return out
+
+
+# --- history and cards (Transactions 03) ------------------------------------------------------
+
+
+async def list_movements(
+    session: AsyncSession, ctx: SecurityContext, query: ListMovementsQuery
+) -> tuple[list[MovementOut], int]:
+    rows, total = await repository.list_ledger(session, company_id=ctx.company_id, query=query)
+    return await build_movement_outs(session, ctx, rows), total
+
+
+async def get_summary(session: AsyncSession, ctx: SecurityContext, query: MovementsSummaryQuery) -> MovementsSummaryOut:
+    """Only the period applies: the other filters of the history do not exist here (decision 27)."""
+    totals, reversals = await repository.summary_totals(
+        session, company_id=ctx.company_id, created_from=query.created_from, created_to=query.created_to
+    )
+
+    def card(movement_type: MovementType, sign: int) -> Decimal:
+        # Outgoing lines are negative in the ledger; their cards show the positive amount.
+        # "+ 0" turns a "-0.00" (sign × zero) into "0.00"
+        return (sign * Decimal(totals.get(movement_type, 0))).quantize(MONEY_PLACES) + 0
+
+    return MovementsSummaryOut(
+        purchases_value=card(MovementType.PURCHASE, 1),
+        production_use_value=card(MovementType.PRODUCTION_USE, -1),
+        waste_value=card(MovementType.WASTE, -1),
+        reversals_count=reversals,
+    )
