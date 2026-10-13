@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Transactions 03, UI-06 |
 | Bloqueia     | Transactions 06, Transactions 07 |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 1, 26, 27, 29, 30 a 33; Figma `Movimentações (Light)` (`317-1186`, [`LINKS.md`](../../docs/transactions/figma/LINKS.md)); padrão da Visão Geral do estoque (Inventory 05) e da Equipe (Team 04) |
+
+> **Revisão 1 (2026-10-13) — implementação:** (1) O `BaseBadge` não tem tom `info`: o selo "Ajuste" usa `violet`, o mesmo do cartão de Ajuste no modal (Transactions 06 §9.2). (2) Card negativo sai "-R$ 1.500,00" (`formatSignedMoney`); o `formatMoney` daria "R$ -1.500,00". (3) Fora da lista: `fixtures.ts` (lançamentos de exemplo para testes e story), `route.test.ts`; `shared/components/BaseDateRangePicker` ganhou a prop `label` (revisão 2 da UI-06), usada pelo filtro de período. (4) "Personalizado" sem as duas datas mostra o calendário e não escreve a URL até o período ser escolhido (a URL sem datas cai em "Hoje", §7.2). (5) A conferência no navegador fica para a verificação final da série (decisão do usuário).
 
 ---
 
@@ -264,11 +266,11 @@ Estados: carregando → `BaseSkeleton` nas linhas; vazio sem filtros → `BaseEm
 
 ## 13. Critérios de aceite
 
-- [ ] Cozinheiro não vê "Movimentações" no menu e, pela URL, cai na página de acesso negado.
-- [ ] Cards, filtros (na URL), lista paginada e painel de detalhes conforme as §7 e §9; período padrão "Hoje".
-- [ ] Nada importado de `features/inventory` (`grep "@/features/inventory" features/movements` vazio).
-- [ ] Story da view (admin) sem violações de axe; `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
-- [ ] Conferido no navegador (skill `verify`) com admin, estoquista e cozinheiro.
+- [x] Cozinheiro não vê "Movimentações" no menu e, pela URL, cai na página de acesso negado.
+- [x] Cards, filtros (na URL), lista paginada e painel de detalhes conforme as §7 e §9; período padrão "Hoje".
+- [x] Nada importado de `features/inventory` (`grep "@/features/inventory" features/movements` vazio).
+- [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes. Axe da story: **na verificação final.**
+- [ ] Conferido no navegador (skill `verify`) com admin, estoquista e cozinheiro. **Na verificação final da série (V8 a V10).**
 
 ## 14. Casos de teste
 

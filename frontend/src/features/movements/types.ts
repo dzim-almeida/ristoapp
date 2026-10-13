@@ -1,0 +1,57 @@
+import type { z } from 'zod'
+
+import type {
+  categoryOptionSchema,
+  movementSchema,
+  movementsSummarySchema,
+  movementTypeSchema,
+  unitSchema,
+} from './schemas/movement.schema'
+
+export type MovementType = z.infer<typeof movementTypeSchema>
+export type Movement = z.infer<typeof movementSchema>
+export type MovementsSummary = z.infer<typeof movementsSummarySchema>
+export type CategoryOption = z.infer<typeof categoryOptionSchema>
+export type Unit = z.infer<typeof unitSchema>
+
+/** "tipo" of the URL, in Portuguese (Transactions 05 §7.2). */
+export type MovementTypeFilter = 'entrada' | 'saida' | 'perda' | 'ajuste' | 'estorno' | 'saldo-inicial'
+export type PeriodPreset = 'hoje' | '7-dias' | 'mes' | 'personalizado'
+
+/** Filters of the page as kept in the URL. from/to only with "personalizado" (YYYY-MM-DD). */
+export interface MovementsFilters {
+  search: string
+  type: MovementTypeFilter | null
+  categoryId: string | null
+  period: PeriodPreset
+  from: string | null
+  to: string | null
+  page: number
+}
+
+/** Instants of a period in ISO 8601: from inclusive, to exclusive (Transactions 03 D1). */
+export interface Period {
+  createdFrom: string
+  createdTo: string
+}
+
+/** What the list asks the API: the filters with the period already in instants. */
+export interface MovementsQuery {
+  search: string
+  type: MovementType | null
+  categoryId: string | null
+  period: Period
+  page: number
+}
+
+export interface PaginationMeta {
+  page: number
+  page_size: number
+  total_items: number
+  total_pages: number
+}
+
+export interface Paginated<T> {
+  data: T[]
+  meta: PaginationMeta
+}

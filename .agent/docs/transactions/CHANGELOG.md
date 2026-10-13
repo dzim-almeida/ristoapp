@@ -1,5 +1,19 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-13 — Transactions 05 Página de Movimentações (`/movimentacoes`)
+**Módulos afetados:** movements (frontend), nav (rota), components (`BaseDateRangePicker` com `label`)
+### Adicionado
+- Feature `movements`: schemas próprios (`movement.schema.ts`, `filters.schema.ts`), tipos, constantes (`movementsKeys` começando com `'inventory'`), `utils.ts` (`periodRange` no fuso do navegador com fim exclusivo, cópia do `formatDateTime`, formatação de quantidade com sinal e de valores), `service.ts` (lista, cards e opções de categoria) e os composables `useMovementsFilters` (filtros na URL: `busca`, `tipo`, `categoria`, `periodo`, `de`, `ate`, `pagina`), `useMovements`, `useMovementsSummary`, `useCategoryOptions`.
+- `MovementsView`: cabeçalho, quatro cards do período, barra de filtros com contagem, "Histórico de movimentações" (`BaseTable` com código/data, insumo/categoria, selo do tipo e "Estornado", quantidade com sinal e cor, valor e custo por unidade, usuário, motivo cortado com `title`, menu "Ver detalhes"), paginação, card "Como realizar um estorno?" e o painel "Detalhes do lançamento" (`BaseDrawer` `panel`).
+- Story da view (admin e estoquista) com dados de exemplo.
+### Alterado
+- Rota `movimentacoes` com `meta.roles` admin e estoquista: o item some do menu do cozinheiro e a URL leva ao acesso negado.
+- `router.test.ts`: o caso 17 do NAV-01 abre `/compras`.
+### Testes
+- Casos 01 a 18 e o painel aberto pelo menu da linha; `vue-tsc` e `eslint` sem erros; Vitest com 954 testes verdes.
+### Não verificado
+- Navegador (admin, estoquista e cozinheiro) e axe da story: na verificação final da série.
+
 ## 2026-10-13 — Transactions 04 Estorno de lançamento
 **Módulos afetados:** inventory (backend), auth (consumo de `verify_user_password`)
 ### Adicionado

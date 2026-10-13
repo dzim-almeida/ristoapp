@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search, X } from "@lucide/vue";
+import { Search, X } from '@lucide/vue'
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -8,18 +8,18 @@ import {
   ComboboxPortal,
   ComboboxRoot,
   ComboboxViewport,
-} from "reka-ui";
-import { computed, inject, ref, useTemplateRef } from "vue";
+} from 'reka-ui'
+import { computed, inject, ref, useTemplateRef } from 'vue'
 
-import { FIELD_CONTEXT } from "../BaseField/field-context";
-import { menuItemClasses } from "../BaseDropdownMenu/menu-styles";
-import BaseSpinner from "../BaseSpinner/BaseSpinner.vue";
+import { FIELD_CONTEXT } from '../BaseField/field-context'
+import { menuItemClasses } from '../BaseDropdownMenu/menu-styles'
+import BaseSpinner from '../BaseSpinner/BaseSpinner.vue'
 
 export interface ComboboxOption {
-  value: string;
-  label: string;
+  value: string
+  label: string
   /** Second line in the list ("Carnes · Saldo 45,5 kg"). */
-  description?: string;
+  description?: string
 }
 
 const {
@@ -28,59 +28,55 @@ const {
   search,
   loading = false,
   placeholder,
-  emptyText = "Nenhum resultado.",
+  emptyText = 'Nenhum resultado.',
   hint,
   invalid = false,
   disabled = false,
 } = defineProps<{
-  modelValue: ComboboxOption | null;
-  options: ComboboxOption[];
+  modelValue: ComboboxOption | null
+  options: ComboboxOption[]
   /** What the user typed; the screen searches with it (this component never calls the API, D2). */
-  search: string;
-  loading?: boolean;
-  placeholder?: string;
+  search: string
+  loading?: boolean
+  placeholder?: string
   /** Text of the empty list ("Nenhum insumo encontrado."). */
-  emptyText?: string;
+  emptyText?: string
   /** Text before the first search ("Digite ao menos 2 letras."). */
-  hint?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-}>();
+  hint?: string
+  invalid?: boolean
+  disabled?: boolean
+}>()
 
 const emit = defineEmits<{
-  "update:modelValue": [option: ComboboxOption | null];
-  "update:search": [term: string];
-}>();
+  'update:modelValue': [option: ComboboxOption | null]
+  'update:search': [term: string]
+}>()
 
-const field = inject(FIELD_CONTEXT, null);
-const isInvalid = computed(() => invalid || Boolean(field?.invalid.value));
-const open = ref(false);
-const anchor = useTemplateRef<InstanceType<typeof ComboboxAnchor>>("anchor");
+const field = inject(FIELD_CONTEXT, null)
+const isInvalid = computed(() => invalid || Boolean(field?.invalid.value))
+const open = ref(false)
+const anchor = useTemplateRef<InstanceType<typeof ComboboxAnchor>>('anchor')
 
-const hasTerm = computed(() => search.trim().length > 0);
+const hasTerm = computed(() => search.trim().length > 0)
 
 function onSelect(option: unknown): void {
-  emit(
-    "update:modelValue",
-    (option as ComboboxOption | null | undefined) ?? null,
-  );
+  emit('update:modelValue', (option as ComboboxOption | null | undefined) ?? null)
 }
 
-const displayValue = (option: unknown): string =>
-  (option as ComboboxOption | null)?.label ?? "";
+const displayValue = (option: unknown): string => (option as ComboboxOption | null)?.label ?? ''
 
 function onType(term: string): void {
   // reka-ui writes the chosen label into the field after a selection: that is not typing
-  if (modelValue && term === modelValue.label) return;
-  emit("update:search", term);
+  if (modelValue && term === modelValue.label) return
+  emit('update:search', term)
   // Typing over a chosen option starts a new search: the old choice no longer holds
-  if (modelValue) emit("update:modelValue", null);
+  if (modelValue) emit('update:modelValue', null)
 }
 
 function clear(): void {
-  emit("update:modelValue", null);
-  emit("update:search", "");
-  anchor.value?.$el.querySelector("input")?.focus();
+  emit('update:modelValue', null)
+  emit('update:search', '')
+  anchor.value?.$el.querySelector('input')?.focus()
 }
 </script>
 
@@ -126,10 +122,7 @@ function clear(): void {
           ]"
           @update:model-value="onType"
         />
-        <div
-          v-if="modelValue && !disabled"
-          class="absolute inset-y-0 right-0 flex items-center pr-0.5"
-        >
+        <div v-if="modelValue && !disabled" class="absolute inset-y-0 right-0 flex items-center pr-0.5">
           <!-- 36 px in the 44 px field, like the X of BaseInput -->
           <button
             type="button"
@@ -154,38 +147,22 @@ function clear(): void {
         >
           <!-- Up to six items tall, then it scrolls -->
           <ComboboxViewport class="max-h-72 overflow-y-auto">
-            <div
-              v-if="loading"
-              role="status"
-              class="flex items-center gap-2 px-3 py-3 text-sm text-text-muted"
-            >
+            <div v-if="loading" role="status" class="flex items-center gap-2 px-3 py-3 text-sm text-text-muted">
               <BaseSpinner size="sm" label="Buscando" />
               <span>Buscando...</span>
             </div>
             <p v-else-if="!hasTerm" class="px-3 py-3 text-sm text-text-muted">
               {{ hint }}
             </p>
-            <p
-              v-else-if="options.length === 0"
-              class="px-3 py-3 text-sm text-text-muted"
-            >
+            <p v-else-if="options.length === 0" class="px-3 py-3 text-sm text-text-muted">
               {{ emptyText }}
             </p>
             <template v-else>
-              <ComboboxItem
-                v-for="option in options"
-                :key="option.value"
-                :value="option"
-                as-child
-              >
+              <ComboboxItem v-for="option in options" :key="option.value" :value="option" as-child>
                 <div :class="[menuItemClasses, 'py-2']">
                   <div class="flex min-w-0 flex-1 flex-col">
                     <span class="truncate">{{ option.label }}</span>
-                    <span
-                      v-if="option.description"
-                      data-part="description"
-                      class="truncate text-xs text-text-muted"
-                    >
+                    <span v-if="option.description" data-part="description" class="truncate text-xs text-text-muted">
                       {{ option.description }}
                     </span>
                   </div>

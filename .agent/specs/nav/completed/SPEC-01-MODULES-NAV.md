@@ -31,6 +31,8 @@
 > (6) **Logout (§2):** a rota de logout não existia. Ela é criada pela UI-03 (revisão 3): `/sair`, nome `logout`, pública.
 >
 > **Revisão 1 (2026-09-29) — caminho das referências (usuário):** os frames do Figma ficam em `.agent/docs/components/figma/`, e não em `.agent/docs/layout/figma/` (pasta que não existe). Corrigido na linha "Referência". Índice da série criado em `specs/nav/README.md` e documentação do módulo em `docs/nav/`.
+
+> **Revisão 6 (2026-10-13) — Transactions 05:** `/movimentacoes` deixou de ser provisória e ganhou `roles` admin e estoquista; o caso 17 passou a usar `/compras`.
 >
 > **Numeração:** esta spec abre a série **NAV**, separada das séries de autenticação e UI (decisão do usuário). Mudanças futuras na estrutura de rotas (permissões por perfil, submenus) entram como NAV-02, NAV-03 etc.
 

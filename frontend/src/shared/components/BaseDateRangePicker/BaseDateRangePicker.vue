@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { parseDate, type DateValue } from "@internationalized/date";
-import { CalendarDays, ChevronLeft, ChevronRight } from "@lucide/vue";
+import { parseDate, type DateValue } from '@internationalized/date'
+import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue'
 import {
   DateRangePickerCalendar,
   DateRangePickerCell,
@@ -18,66 +18,70 @@ import {
   DateRangePickerRoot,
   DateRangePickerTrigger,
   type DateRange as RekaDateRange,
-} from "reka-ui";
-import { computed, inject, ref } from "vue";
+} from 'reka-ui'
+import { computed, inject, ref, useId } from 'vue'
 
-import { FIELD_CONTEXT } from "../BaseField/field-context";
+import { FIELD_CONTEXT } from '../BaseField/field-context'
 
 /** Calendar dates as "YYYY-MM-DD" (no time, no zone): the screen turns them into instants (D3). */
 export interface DateRange {
-  start: string | null;
-  end: string | null;
+  start: string | null
+  end: string | null
 }
 
 const {
   modelValue,
   max,
-  placeholder = "Selecione o período",
+  label,
+  placeholder = 'Selecione o período',
   invalid = false,
   disabled = false,
 } = defineProps<{
-  modelValue: DateRange;
+  modelValue: DateRange
   /** Last selectable day ("YYYY-MM-DD"); usually today. */
-  max?: string;
-  placeholder?: string;
-  invalid?: boolean;
-  disabled?: boolean;
-}>();
+  max?: string
+  /** Accessible name when there is no BaseField around (filters), as BaseSelect. */
+  label?: string
+  placeholder?: string
+  invalid?: boolean
+  disabled?: boolean
+}>()
 
-const emit = defineEmits<{ "update:modelValue": [range: DateRange] }>();
+const emit = defineEmits<{ 'update:modelValue': [range: DateRange] }>()
 
-const field = inject(FIELD_CONTEXT, null);
-const isInvalid = computed(() => invalid || Boolean(field?.invalid.value));
-const open = ref(false);
+const field = inject(FIELD_CONTEXT, null)
+const isInvalid = computed(() => invalid || Boolean(field?.invalid.value))
+const open = ref(false)
+// reka-ui writes its own aria-label (the formatted period) on the trigger: the name given here
+// goes by aria-labelledby, which wins, with the period after it
+const labelId = useId()
+const valueId = useId()
 
 // The CalendarDate objects stay inside: in and out it is always "YYYY-MM-DD"
-const toDate = (value: string | null): DateValue | undefined =>
-  value ? parseDate(value) : undefined;
-const maxValue = computed(() => toDate(max ?? null));
+const toDate = (value: string | null): DateValue | undefined => (value ? parseDate(value) : undefined)
+const maxValue = computed(() => toDate(max ?? null))
 const value = computed<RekaDateRange>(() => ({
   start: toDate(modelValue.start),
   end: toDate(modelValue.end),
-}));
+}))
 
 function onUpdate(range: RekaDateRange): void {
   // The first click only marks the start: the period goes out with the second day
-  if (!range.start || !range.end) return;
-  emit("update:modelValue", {
+  if (!range.start || !range.end) return
+  emit('update:modelValue', {
     start: range.start.toString(),
     end: range.end.toString(),
-  });
-  open.value = false;
+  })
+  open.value = false
 }
 
-const brDate = (value: string): string => value.split("-").reverse().join("/");
-const label = computed(() =>
-  modelValue.start && modelValue.end
-    ? `${brDate(modelValue.start)} – ${brDate(modelValue.end)}`
-    : null,
-);
+const brDate = (value: string): string => value.split('-').reverse().join('/')
+const text = computed(() =>
+  modelValue.start && modelValue.end ? `${brDate(modelValue.start)} – ${brDate(modelValue.end)}` : null,
+)
 
 // "dom." -> "dom": the short weekday of pt-BR comes with a dot
-const weekday = (day: string): string => day.replace(".", "");
+const weekday = (day: string): string => day.replace('.', '')
 </script>
 
 <template>
@@ -96,6 +100,7 @@ const weekday = (day: string): string => day.replace(".", "");
       <!-- The look of BaseSelect's trigger (UI-04): 44 px, rounded-xl, the same states -->
       <DateRangePickerTrigger
         :id="field?.inputId"
+        :aria-labelledby="label ? `${labelId} ${valueId}` : undefined"
         :aria-invalid="isInvalid || undefined"
         :aria-describedby="field?.describedBy.value"
         :class="[
@@ -114,10 +119,8 @@ const weekday = (day: string): string => day.replace(".", "");
           ]"
           aria-hidden="true"
         />
-        <span
-          :class="['min-w-0 flex-1 truncate', !label && 'text-text-muted']"
-          >{{ label ?? placeholder }}</span
-        >
+        <span v-if="label" :id="labelId" class="sr-only">{{ label }}</span>
+        <span :id="valueId" :class="['min-w-0 flex-1 truncate', !text && 'text-text-muted']">{{ text ?? placeholder }}</span>
       </DateRangePickerTrigger>
 
       <DateRangePickerContent
@@ -131,9 +134,7 @@ const weekday = (day: string): string => day.replace(".", "");
       >
         <!-- One month at a time -->
         <DateRangePickerCalendar v-slot="{ weekDays, grid }">
-          <DateRangePickerHeader
-            class="mb-2 flex items-center justify-between gap-2"
-          >
+          <DateRangePickerHeader class="mb-2 flex items-center justify-between gap-2">
             <DateRangePickerPrev
               aria-label="Mês anterior"
               class="flex size-9 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
@@ -149,11 +150,7 @@ const weekday = (day: string): string => day.replace(".", "");
             </DateRangePickerNext>
           </DateRangePickerHeader>
 
-          <DateRangePickerGrid
-            v-for="month in grid"
-            :key="month.value.toString()"
-            class="border-collapse"
-          >
+          <DateRangePickerGrid v-for="month in grid" :key="month.value.toString()" class="border-collapse">
             <DateRangePickerGridHead>
               <DateRangePickerGridRow class="flex">
                 <DateRangePickerHeadCell
@@ -166,17 +163,8 @@ const weekday = (day: string): string => day.replace(".", "");
               </DateRangePickerGridRow>
             </DateRangePickerGridHead>
             <DateRangePickerGridBody>
-              <DateRangePickerGridRow
-                v-for="(week, index) in month.rows"
-                :key="index"
-                class="flex"
-              >
-                <DateRangePickerCell
-                  v-for="date in week"
-                  :key="date.toString()"
-                  :date="date"
-                  class="p-0"
-                >
+              <DateRangePickerGridRow v-for="(week, index) in month.rows" :key="index" class="flex">
+                <DateRangePickerCell v-for="date in week" :key="date.toString()" :date="date" class="p-0">
                   <!-- Start and end like the primary button; the days between them in the soft red;
                      today with a ring -->
                   <DateRangePickerCellTrigger

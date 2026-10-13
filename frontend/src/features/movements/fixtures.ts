@@ -1,0 +1,49 @@
+// Movements as the API answers them, for tests and stories (Transactions 02 §4.2).
+import type { Movement, MovementsSummary, Paginated } from './types'
+
+export const ITEM_ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'
+
+export function movement(overrides: Partial<Movement> = {}): Movement {
+  return {
+    id: '3f2a9c1b-0d4e-4a5f-8b6c-7d8e9f0a1b2c',
+    code: 'MV-3F2A9C1B',
+    created_at: '2026-10-13T17:32:10Z',
+    movement_type: 'purchase',
+    item: { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category_name: 'Carnes', unit: 'kg' },
+    quantity: '15.000',
+    quantity_unit: 'kg',
+    unit_cost: '100.0000',
+    total_value: '1500.00',
+    balance_after: '60.500',
+    actor_name: 'Rafael Souza',
+    reason: 'Recebimento fornecedor JB',
+    notes: 'Pedido #PO-3419',
+    reversal_of: null,
+    reversed_by: null,
+    is_reversible: true,
+    ...overrides,
+  }
+}
+
+export const OUTGOING = movement({
+  id: '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+  code: 'MV-7A1B2C3D',
+  movement_type: 'production_use',
+  quantity: '-10.000',
+  unit_cost: '92.4041',
+  total_value: '-924.04',
+  balance_after: '50.500',
+  reason: 'Requisição cozinha principal — turno jantar',
+  notes: null,
+})
+
+export function page(movements: Movement[], meta: Partial<Paginated<Movement>['meta']> = {}): Paginated<Movement> {
+  return { data: movements, meta: { page: 1, page_size: 20, total_items: movements.length, total_pages: 1, ...meta } }
+}
+
+export const SUMMARY: MovementsSummary = {
+  purchases_value: '1500.00',
+  production_use_value: '899.00',
+  waste_value: '50.00',
+  reversals_count: 12,
+}

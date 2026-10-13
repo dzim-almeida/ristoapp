@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-13) — implementação:** (1) **Moldura:** o `BaseCombobox` e o gatilho do `BaseDateRangePicker` usam a mesma moldura do `BaseInput` e do `BaseSelect` (44 px, `rounded-xl`), não "38 px, raio 8 px" da §6.3, que não bate com o `BaseInput` atual. (2) Os dias da semana pedem `weekday-format="short"` (o padrão da Reka é `narrow`, "D", "S"…); o ponto do pt-BR ("dom.") sai na exibição. (3) O texto do campo do combobox é da Reka (`display-value`): o componente não recebe o texto pelo `model-value` do campo, só ouve o que é digitado; digitar sobre uma escolha a desfaz. (4) As duas raízes da Reka não têm elemento: os componentes ficam dentro de um `<div>` (as classes de posição chegam nele, como no `BaseSelect`). (5) Teclado e axe nas stories ficam para a verificação final da série, junto com as telas (decisão do usuário sobre o navegador, 2026-10-13).
 
+> **Revisão 2 (2026-10-13) — Transactions 05:** `BaseDateRangePicker` ganhou a prop `label` (nome acessível fora de um `BaseField`, como no `BaseSelect`). A Reka escreve o próprio `aria-label` no gatilho (o período formatado), então o nome vai por `aria-labelledby` (rótulo + período). Os dois componentes voltaram ao estilo do projeto (aspas simples, sem ponto e vírgula): um `prettier` com a configuração padrão os tinha reformatado.
+
 ---
 
 ## 1. Objetivo
