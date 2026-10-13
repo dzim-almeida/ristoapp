@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-13 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1 a 4 fechados, Lote 5 em discussão)_
+_Última atualização: 2026-10-13 · Status: **fechado** (2026-10-13). As 11 specs da §5 estão mapeadas e serão escritas e aprovadas uma por vez; documento do módulo em [`README.md`](./README.md); ordem no [roteiro](../../specs/transactions/ROTEIRO-IMPLEMENTACAO.md)._
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -157,24 +157,88 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 36 | **Diálogo "Estornar lançamento"** (só admin), pelo menu da linha ou pelo painel de detalhes: resumo do original (código, data, insumo, tipo, quantidade, valor); efeito no saldo atual ("O saldo de Filé Mignon passa de 60,50 kg para 45,50 kg."); justificativa com contador ("0/500 · mínimo 10"); "Sua senha" (`BasePasswordInput`); aviso "O lançamento original não é apagado. Será registrado um estorno com sinal contrário, com sua justificativa, data, hora e nome."; "Confirmar estorno" (perigo) e "Cancelar". Erros: `INVALID_PASSWORD` → "Senha incorreta." no campo; `INSUFFICIENT_STOCK` → mensagem com o disponível e "Corrija com um ajuste"; `MOVEMENT_ALREADY_REVERSED`/`MOVEMENT_NOT_FOUND` → fecha, recarrega e avisa; `ITEM_INACTIVE` → "Reative o insumo antes de estornar.". Depois: selo "Estornado" no original e "Estorno de MV-…" na linha nova. |
 | 37 | **Componentes novos na spec UI-06**: `BaseDateRangePicker` (período "Personalizado", calendário pt-BR, início e fim) e `BaseCombobox` (busca com sugestões e carregamento assíncrono), ambos sobre o `reka-ui` já instalado. Se o uso direto exigir, `@internationalized/date` é declarado no `package.json` (instalação confirmada pelo usuário nesta decisão, `AGENT.md` §6.2); a UI-06 confere a biblioteca com teste descartável antes da entrega. Descartado: calendário feito do zero. |
 
+### K. Fechamento (Lote 5, fechado em 2026-10-13)
+
+| # | Decisão |
+|---|---------|
+| 38 | **Onze specs, na ordem da §5**, uma série na branch `feat/transactions`: um commit por spec concluída e um PR para a `develop` no fim (`AGENT.md` §7). Mudanças em `auth`, `inventory` e `components` são specs desses módulos. Descartado: juntar T02 + T03 ou T06 + T07 (specs grandes demais para revisar). |
+| 39 | **Verificação final ponta a ponta** com os 11 fluxos do [roteiro](../../specs/transactions/ROTEIRO-IMPLEMENTACAO.md) §4 (skill `verify`). |
+| 40 | **Documento do módulo** em [`README.md`](./README.md), escrito pelo agente a pedido do usuário (etapa 3) a partir deste acordo, em linguagem de negócio; daqui em diante segue o contrato de `@/docs/README.md` (o time mantém, o agente propõe). Junto: índice e roteiro em `@/specs/transactions/`, linha do módulo no `AGENT.md` §1 e em `@/specs/README.md`, pasta `learn/`. |
+
 ## 3. Consequências
 
-_A preencher ao fim da etapa 2._
+### 3.1. O que muda em relação ao sistema atual
+
+| Antes | Depois | Decisões |
+|-------|--------|----------|
+| Livro-razão só com saldo inicial e estorno da troca de unidade | Entradas, saídas, perdas, ajustes e estornos, lançados pela tela | 16, 25 |
+| Saldo = `SUM` de todo o livro da empresa a cada lista e resumo | Saldo = `balance_after` da última linha de cada insumo | 7 |
+| Linha sem motivo, observação nem nome de quem lançou | `reason`, `notes`, `actor_name` | 6, 17 |
+| Estorno só do saldo inicial, sem efeito pensado no custo | Estorno de qualquer movimento (menos saldo inicial e estorno), com senha, justificativa e custo médio recalculado | 9, 11, 13, 14 |
+| Valoração por insumo: custo médio ou última compra | Só custo médio móvel; última compra é informação | 23, ADR-001 do `inventory` |
+| `/movimentacoes` provisória, visível a todos | Página do motor, só admin e estoquista | 30, 32 |
+
+### 3.2. Efeitos fora do módulo
+
+- **`auth`:** função pública nova para conferir a senha do usuário (Auth 16). Nada muda no login, nos papéis nem no JWT.
+- **`inventory`:** ADR-001 (Inventory 09 e 10); o motor vive dentro do módulo (decisão 5), reaproveitando `lock_item`, `units.py`, `valuation.py` e o repositório; leituras de saldo passam a usar `balance_after` (Transactions 01).
+- **`components`:** UI-06 com `BaseDateRangePicker` e `BaseCombobox`.
+- **`nav`:** a rota `movimentacoes` ganha `meta.roles` (admin, estoquista) e troca a tela provisória.
+- **Harness:** módulo `transactions` no `AGENT.md` §1 e em `@/specs/README.md`.
 
 ## 4. Endpoints e códigos de erro
 
-_A preencher ao fim da etapa 2._
+Prefixo `/api/v1/inventory`, com `Cache-Control: no-store` como o resto do módulo.
+
+| Método | Rota | Papéis | Spec |
+|--------|------|--------|------|
+| `POST` | `/movements` | admin, estoquista | Transactions 02 |
+| `GET` | `/movements` | admin, estoquista | Transactions 03 |
+| `GET` | `/movements/summary` | admin, estoquista | Transactions 03 |
+| `POST` | `/movements/{movement_id}/reversal` | admin | Transactions 04 |
+
+Mudanças no contrato existente (Inventory 09): sai `PATCH /items/{item_id}/valuation-method`; `ItemOut` troca `valuation_method` e `current_cost` por `average_cost` e `last_purchase_cost`.
+
+| Status | Códigos |
+|--------|---------|
+| `404` | `ITEM_NOT_FOUND`, `MOVEMENT_NOT_FOUND` (inclui outra empresa) |
+| `409` | `ITEM_INACTIVE`, `INSUFFICIENT_STOCK`, `MOVEMENT_NOT_REVERSIBLE`, `MOVEMENT_ALREADY_REVERSED` |
+| `422` | `UNIT_NOT_ALLOWED`, `INVALID_PASSWORD` (campo `password`), `VALIDATION_ERROR` |
+| `403` | `FORBIDDEN_ROLE` |
 
 ## 5. Mapeamento das specs
 
-_A preencher na etapa 3._
+Uma série, branch `feat/transactions` (decisão 38). Specs escritas e aprovadas **uma por vez**, nesta ordem.
+
+| Ordem | Arquivo | Camada | Conteúdo | Decisões | Depende de |
+|-------|---------|--------|----------|----------|------------|
+| 1 | `auth/SPEC-16-PASSWORD-CHECK-AUTH.md` | Backend | Função pública que confere a senha do usuário, sem commit | 9 | Auth 08 |
+| 2 | `inventory/SPEC-09-SINGLE-VALUATION-INVENTORY.md` | Backend | Remove `valuation_method` (migração, rota, schemas); `average_cost` e `last_purchase_cost`; lista e resumo pelo custo médio; ordem de publicação | 23, 24 | Inventory 04 |
+| 3 | `inventory/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md` | Frontend | Sem cartões de regra nem troca no detalhe; última compra como informação | 23, 24 | Inventory 09 |
+| 4 | `transactions/SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md` | Backend | Migração (`reason`, `notes`, `actor_name`, `balance_after`, preenchimento, índices); saldo pelo `balance_after`; escritas atuais preenchem as colunas novas; teste contra `DISABLE TRIGGER` | 6, 7, 7.1, 29 | Inventory 09 |
+| 5 | `transactions/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md` | Backend | `POST /movements` (quatro tipos, custo, saldo insuficiente, concorrência) | 2, 16 a 23, 25, 28 | 01 |
+| 6 | `transactions/SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md` | Backend | `GET /movements` (filtros, código) e `GET /movements/summary` | 26, 27, 29, 32 | 02 |
+| 7 | `transactions/SPEC-04-REVERSAL-TRANSACTIONS.md` | Backend | `POST /movements/{id}/reversal` (senha, regras, recálculo do custo médio, concorrência) | 8 a 14, 19 | 02, Auth 16 |
+| 8 | `components/SPEC-06-DATE-RANGE-COMBOBOX-UI.md` | Frontend | `BaseDateRangePicker` e `BaseCombobox` | 31, 37 | UI-05 |
+| 9 | `transactions/SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md` | Frontend | `/movimentacoes`: tabela, filtros, cards, detalhes, acesso por papel | 30 a 33 | 03, UI-06 |
+| 10 | `transactions/SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md` | Frontend | Modal "Nova Movimentação" | 34, 35 | 02, 05, Inventory 10, UI-06 |
+| 11 | `transactions/SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md` | Frontend | Diálogo de estorno | 36 | 04, 05 |
+
+Testes descartáveis no scratchpad antes de entregar a spec correspondente: preenchimento do `balance_after` com trigger desligado numa transação (Transactions 01); índice único parcial em `reversal_of_id` sob concorrência (Transactions 04); calendário e combobox do `reka-ui` e a dependência `@internationalized/date` (UI-06).
 
 ## 6. Pontos pendentes
 
-### 6.1. Pauta da etapa 2 (um lote por vez)
+### 6.1. Confirmações menores (fechadas na própria spec, se não houver objeção)
 
-| Lote | Tema | Itens |
-|------|------|-------|
+- Nomes finais de schemas, funções e mensagens de erro (a §4 é a base).
+- Ordem de publicação entre backend e frontend na remoção de `valuation_method` (Inventory 09).
+- Quantos insumos usam "Última compra" em produção, conferido pelo usuário antes do deploy da Inventory 09 (ADR-001 §4.2).
+- Proposta de revisão do plano do time do `inventory` (ADR-001 §6). O time decide.
+
+### 6.2. Histórico da pauta
+
+| Lote | Tema | Situação |
+|------|------|----------|
 | ~~1~~ | ~~Arquitetura e modelo de dados~~ | Fechado em 2026-10-12: decisões 5 a 7.1 |
 | ~~2A~~ | ~~Segurança: quem estorna~~ | Fechado em 2026-10-12: decisões 8 a 10 |
 | ~~2B~~ | ~~Regras do estorno~~ | Fechado em 2026-10-12: decisões 11 a 14 |
@@ -184,7 +248,7 @@ _A preencher na etapa 3._
 | ~~4A~~ | ~~Contrato da API~~ | Fechado em 2026-10-13: decisões 25 a 29 |
 | ~~4B~~ | ~~Tela de Movimentações~~ | Fechado em 2026-10-13: decisões 30 a 33 |
 | ~~4C~~ | ~~Modal e estorno~~ | Fechado em 2026-10-13: decisões 34 a 37 |
-| 5 | Fechamento | Mapeamento das specs, roteiro e verificação ponta a ponta |
+| ~~5~~ | ~~Fechamento~~ | Fechado em 2026-10-13: decisões 38 a 40 |
 
 ## 7. Fora do escopo (registrado)
 

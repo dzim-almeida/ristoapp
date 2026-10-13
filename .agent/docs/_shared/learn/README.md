@@ -12,6 +12,7 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [O `alembic` rodado do host usa o `backend/.env`, que aponta para o Neon de desenvolvimento](./2026-10-08-host-alembic-uses-neon.md) | migrações · ambiente | **Antes de qualquer comando do Alembic** fora da suíte de testes (validar migração, `check`, `autogenerate`) |
 | [Story com "Cannot read properties of undefined" no render: o erro real é do setup](./2026-10-08-storybook-setup-error-hidden-by-render.md) | Storybook · frontend | Quando uma story quebra no render com "reading X of undefined", ou ao criar uma story que monta views reais (rotas ou composição) |
 | [Vite do host sem `VITE_API_BASE_URL`: a API responde 404 em `localhost:5173/api/v1`](./2026-10-08-host-vite-without-api-url.md) | verificação · frontend | Ao subir o frontend no host para a skill `verify` (opção A) ou quando o login local falha com 404 |
+| [Sessão na nuvem: imagem do Figma MCP bloqueada pelo proxy; renderizar o SVG versionado](./2026-10-13-figma-screenshot-blocked-render-svg.md) | ambiente do agente · Figma | Quando o download da imagem do `get_screenshot` falhar com `403` do proxy, ou para ver uma tela a partir do SVG de `docs/{module}/figma/` |
 
 ## Promovidos em 2026-10-05
 
