@@ -29,3 +29,8 @@ SIMILAR_ITEMS_LIMIT = 5
 SIMILAR_MIN_NORMALIZED_LENGTH = 3
 
 ITEM_SEARCH_MAX_LENGTH = 120
+
+# Stock ledger (Transactions 01, decisions 6, 14 and 17)
+MOVEMENT_REASON_MAX_LENGTH = 500  # reason, or the justification of a reversal
+MOVEMENT_NOTES_MAX_LENGTH = 1000
+ACTOR_NAME_MAX_LENGTH = 150

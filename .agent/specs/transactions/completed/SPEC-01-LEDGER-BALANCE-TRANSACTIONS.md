@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 09 |
 | Bloqueia     | Transactions 02 |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 5, 6, 7, 7.1 e 29; [documento do módulo](../../docs/transactions/README.md) §6 e §7; [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 3 e 20 |
 
 > **Revisão 1 (2026-10-13) — sem índice de busca por código (análise pré-aprovação, decisão do usuário):** sai o índice de expressão `ix_stock_movements_company_code`. A busca da Transactions 03 põe o código num `OR` com buscas "contém" em outra tabela, e o Postgres nunca leria esse índice (acordo, decisão 29 revisada). D4 reescrita; D6 nova.
+
+> **Revisão 2 (2026-10-13) — implementação:** (1) O `downgrade` apaga o `CHECK` por `op.f("ck_stock_movements_balance_after_not_negative")`: com o nome completo sem `op.f`, a convenção duplica o prefixo (achado da Inventory 09). (2) `get_stock_snapshots` e `list_items` usam o mesmo helper `_latest_of_each_item` (o `LATERAL` da §6.5). (3) O caso 06 monta o `level_scenario` mais 23 insumos com três linhas cada e compara saldo, nível, ordem por gravidade e o filtro `below_minimum` com a soma em Python.
 
 ---
 
@@ -264,12 +266,12 @@ O fixture continua inserindo direto no banco, agora com:
 
 ## 9. Critérios de aceite
 
-- [ ] Teste descartável da §6.1 feito antes de implementar, com o resultado anotado no `CHANGELOG`.
-- [ ] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local com dados; a conferência da §6.1 passa; `alembic check` sem diferença.
-- [ ] Depois do `upgrade`, um `UPDATE stock_movements` volta a falhar (gatilho religado).
-- [ ] Lista, detalhe e resumo devolvem os mesmos valores de antes (suíte do `inventory` verde sem mudar resultados esperados).
-- [ ] `grep -rn "DISABLE TRIGGER" backend/src` vazio (caso 09).
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] Teste descartável da §6.1 feito antes de implementar, com o resultado anotado no `CHANGELOG`.
+- [x] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local com dados; a conferência da §6.1 passa; `alembic check` sem diferença.
+- [x] Depois do `upgrade`, um `UPDATE stock_movements` volta a falhar (gatilho religado).
+- [x] Lista, detalhe e resumo devolvem os mesmos valores de antes (suíte do `inventory` verde sem mudar resultados esperados).
+- [x] `grep -rn "DISABLE TRIGGER" backend/src` vazio (caso 09).
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

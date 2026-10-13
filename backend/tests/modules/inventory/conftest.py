@@ -180,10 +180,20 @@ def make_package(db_session, company_a, admin_a, admin_b):
 
 @pytest.fixture
 def add_movement(db_session):
-    """Insert a ledger line straight into the database (quantities in the base unit)."""
+    """Insert a ledger line straight into the database (quantities in the base unit).
+    balance_after = balance of the item's last line + quantity, unless the test passes it
+    (Transactions 01 §6.6); actor_name defaults to "Admin A"."""
 
     async def factory(item: InventoryItem, **fields) -> StockMovement:
         quantity = Decimal(str(fields.pop("quantity", "1000")))
+        if "balance_after" not in fields:
+            previous = await db_session.scalar(
+                select(StockMovement.balance_after)
+                .where(StockMovement.item_id == item.id)
+                .order_by(StockMovement.entry_number.desc())
+                .limit(1)
+            )
+            fields["balance_after"] = (previous or Decimal(0)) + quantity
         values = {
             "company_id": item.company_id,
             "created_by": item.created_by,
@@ -193,6 +203,7 @@ def add_movement(db_session):
             "input_unit": "g",
             "applied_factor": Decimal(1),
             "quantity": quantity,
+            "actor_name": "Admin A",
         }
         movement = StockMovement(**(values | fields))
         db_session.add(movement)

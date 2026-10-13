@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import and_, case, delete, exists, func, literal, or_, select
+from sqlalchemy import Lateral, and_, case, delete, exists, func, literal, or_, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -37,6 +37,14 @@ class StockSnapshot:
     balance: Decimal
     average_cost: Decimal | None
     last_purchase_cost: Decimal | None
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerLine:
+    """The last line of an item: balance and average cost after it, base unit."""
+
+    balance_after: Decimal
+    average_cost_after: Decimal | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -241,26 +249,44 @@ async def add_movement(session: AsyncSession, movement: StockMovement) -> StockM
 _COST_ENTRIES = (MovementType.INITIAL_BALANCE, MovementType.PURCHASE)
 
 
+async def latest_line(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> LedgerLine | None:
+    """The last line of the item in ledger order (entry_number), or None."""
+    stmt = (
+        select(StockMovement.balance_after, StockMovement.average_cost_after)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+    )
+    row = (await session.execute(stmt)).first()
+    return LedgerLine(*row) if row else None
+
+
+def _latest_of_each_item(company_id: uuid.UUID) -> Lateral:
+    """LATERAL over (item_id, entry_number): one line read per item, whatever the ledger size
+    (Transactions decision 7, D3)."""
+    return (
+        select(StockMovement.balance_after, StockMovement.average_cost_after)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == InventoryItem.id)
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+        .lateral("latest")
+    )
+
+
 async def get_stock_snapshots(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, StockSnapshot]:
-    """Balance, moving average and last purchase cost of each item, from the ledger.
-    Items without movements get a zero balance and no cost."""
+    """Balance and moving average of each item from its last line (balance_after), and the
+    last purchase cost. Items without movements get a zero balance and no cost."""
     if not item_ids:
         return {}
     in_company = and_(StockMovement.company_id == company_id, StockMovement.item_id.in_(item_ids))
 
-    balances = (
-        select(StockMovement.item_id, func.sum(StockMovement.quantity))
-        .where(in_company)
-        .group_by(StockMovement.item_id)
-    )
-    # Latest line of each item: entry_number gives the ledger order
-    averages = (
-        select(StockMovement.item_id, StockMovement.average_cost_after)
-        .where(in_company)
-        .distinct(StockMovement.item_id)
-        .order_by(StockMovement.item_id, StockMovement.entry_number.desc())
+    latest = _latest_of_each_item(company_id)
+    lasts = (
+        select(InventoryItem.id, latest.c.balance_after, latest.c.average_cost_after)
+        .outerjoin(latest, true())
+        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
     )
     reversal = aliased(StockMovement)
     last_purchases = (
@@ -274,17 +300,18 @@ async def get_stock_snapshots(
         .order_by(StockMovement.item_id, StockMovement.entry_number.desc())
     )
 
-    balance_by_item = dict((await session.execute(balances)).tuples().all())
-    average_by_item = dict((await session.execute(averages)).tuples().all())
+    rows = (await session.execute(lasts)).tuples()
+    latest_by_item = {item_id: (balance, average) for item_id, balance, average in rows}
     last_by_item = dict((await session.execute(last_purchases)).tuples().all())
-    return {
-        item_id: StockSnapshot(
-            balance=balance_by_item.get(item_id, Decimal(0)),
-            average_cost=average_by_item.get(item_id),
+    snapshots = {}
+    for item_id in item_ids:
+        balance, average = latest_by_item.get(item_id, (None, None))
+        snapshots[item_id] = StockSnapshot(
+            balance=balance if balance is not None else Decimal(0),
+            average_cost=average,
             last_purchase_cost=last_by_item.get(item_id),
         )
-        for item_id in item_ids
-    }
+    return snapshots
 
 
 async def packages_in_use(
@@ -457,13 +484,8 @@ async def list_items(
     session: AsyncSession, *, company_id: uuid.UUID, query: ListItemsQuery
 ) -> tuple[list[ItemRow], int]:
     """Filter, order and paginate in the database, so the level filter pages correctly."""
-    balances = (
-        select(StockMovement.item_id, func.sum(StockMovement.quantity).label("balance"))
-        .where(StockMovement.company_id == company_id)
-        .group_by(StockMovement.item_id)
-        .subquery()
-    )
-    balance = func.coalesce(balances.c.balance, 0)
+    latest = _latest_of_each_item(company_id)
+    balance = func.coalesce(latest.c.balance_after, 0)
     severity = case(
         (balance <= 0, 0),
         (balance <= InventoryItem.min_stock * CRITICAL_RATIO, 1),
@@ -481,7 +503,7 @@ async def list_items(
                 InventoryCategory.company_id == company_id,
             ),
         )
-        .outerjoin(balances, balances.c.item_id == InventoryItem.id)
+        .outerjoin(latest, true())
         .where(InventoryItem.company_id == company_id)
     )
     if query.search:

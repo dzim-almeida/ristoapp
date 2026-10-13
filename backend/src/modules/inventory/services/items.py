@@ -49,7 +49,7 @@ from src.modules.inventory.schemas.items import (
     UpdateItemRequest,
     UpdateItemStatusRequest,
 )
-from src.modules.inventory.services import audit
+from src.modules.inventory.services import audit, ledger
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
 from src.modules.inventory.valuation import (
@@ -254,14 +254,17 @@ async def add_initial_balance(
     applied_factor: Decimal,
     total_value: Decimal,
 ) -> StockMovement:
-    """The first ledger line of an item, with its cost (plan §6)."""
+    """The first ledger line of an item, with its cost (plan §6). The average uses the real
+    previous line: none at registration, zero balance after a base unit change."""
     quantity = to_base(input_quantity, applied_factor)
     cost = unit_cost(total_value, quantity)
-    return await repository.add_movement(
+    latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
+    balance = latest.balance_after if latest else Decimal(0)
+    average = latest.average_cost_after if latest else None
+    return await ledger.append(
         session,
+        ctx,
         StockMovement(
-            company_id=ctx.company_id,
-            created_by=ctx.user_id,
             item_id=item.id,
             movement_type=MovementType.INITIAL_BALANCE,
             input_quantity=input_quantity,
@@ -271,7 +274,7 @@ async def add_initial_balance(
             quantity=quantity,
             total_value=total_value,
             unit_cost=cost,
-            average_cost_after=moving_average_after(Decimal(0), None, quantity, total_value),
+            average_cost_after=moving_average_after(balance, average, quantity, total_value),
         ),
     )
 
@@ -515,12 +518,10 @@ async def set_item_status(
     return await get_item_out(session, ctx, item.id)
 
 
-def _reversal_of(original: StockMovement, ctx: SecurityContext) -> StockMovement:
+def _reversal_of(original: StockMovement) -> StockMovement:
     """Opposite line of an initial balance; the original stays untouched (plan §7). The balance
     in the old base goes back to zero, so there is no average cost after it."""
     return StockMovement(
-        company_id=ctx.company_id,
-        created_by=ctx.user_id,
         item_id=original.item_id,
         movement_type=MovementType.REVERSAL,
         reversal_of_id=original.id,
@@ -557,7 +558,7 @@ async def change_base_unit(
     # 1. Reverse the current initial balance (pair original + reversal sums zero)
     original = await repository.current_initial_balance(session, company_id=ctx.company_id, item_id=item.id)
     if original is not None:
-        await repository.add_movement(session, _reversal_of(original, ctx))
+        await ledger.append(session, ctx, _reversal_of(original))
 
     # 2. Old packages: factors lose their meaning. Used ones are kept inactive, the others go
     old_packages = list(item.packages)

@@ -15,7 +15,7 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | 1 | Auth 16 | [`SPEC-16-PASSWORD-CHECK-AUTH.md`](../auth/completed/SPEC-16-PASSWORD-CHECK-AUTH.md) | Backend | Concluída | Função pública que confere a senha do usuário |
 | 2 | Inventory 09 | [`SPEC-09-SINGLE-VALUATION-INVENTORY.md`](../inventory/completed/SPEC-09-SINGLE-VALUATION-INVENTORY.md) | Backend | Concluída | Custo médio como único critério; `average_cost` e `last_purchase_cost` (ADR-001) |
 | 3 | Inventory 10 | [`SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md`](../inventory/completed/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) | Frontend | Concluída | Telas do estoque sem regra de valoração; última compra como informação |
-| 4 | Transactions 01 | [`SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md`](./SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md) | Backend | Backlog | Colunas novas do livro-razão, `balance_after`, índices e migração das linhas existentes |
+| 4 | Transactions 01 | [`SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md`](./completed/SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md) | Backend | Concluída | Colunas novas do livro-razão, `balance_after`, índices e migração das linhas existentes |
 | 5 | Transactions 02 | [`SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md`](./SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md) | Backend | Backlog | `POST /movements` |
 | 6 | Transactions 03 | [`SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md`](./SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md) | Backend | Backlog | `GET /movements` e `GET /movements/summary` |
 | 7 | Transactions 04 | [`SPEC-04-REVERSAL-TRANSACTIONS.md`](./SPEC-04-REVERSAL-TRANSACTIONS.md) | Backend | Backlog | `POST /movements/{movement_id}/reversal` |

@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-13) — ADR-001 (Inventory 09):** `valuation_method` saiu do cadastro e do `ItemOut`; `current_cost` virou `average_cost`; entrou `last_purchase_cost`. O cadastro ainda aceita e ignora `valuation_method` até a Inventory 10 estar em produção.
 
+> **Revisão 4 (2026-10-13) — Transactions 01:** linhas do livro-razão ganham `reason`, `notes`, `actor_name` e `balance_after` (migração `04a352bde6ae`); toda gravação passa por `ledger.append`; o saldo é lido da última linha (`balance_after`), não mais por `SUM`.
+
 ---
 
 ## 1. Objetivo
