@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2 e 3 fechados; Lote 4A com o código do lançamento em aberto)_
+_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2, 3 e 4A fechados, Lote 4B em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -129,14 +129,15 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 23 | **Custo médio móvel é o único critério; "Última compra" é só informação** ([ADR-001 do `inventory`](../inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md), decisão do usuário após a análise do smell). Saída, Perda e Ajuste negativo gravam em `unit_cost` e `total_value` (com sinal) o custo médio do momento e não alteram a média; Entrada e Ajuste positivo atualizam a média. O valor do estoque é sempre saldo × custo médio, e entradas − saídas fecham com ele. "Última compra" = custo por unidade base do último `initial_balance` ou `purchase` não estornado (ajuste não conta), exibida como métrica gerencial (por exemplo, como referência no modal de Entrada), `null` sem compras e para o cozinheiro. Descartadas: baixas pela regra do insumo (CMV com critérios misturados), manter as duas regras e remover a última compra por completo. |
 | 24 | **A remoção da regra entra nesta série, antes do motor**: Inventory 09 (backend: migração que remove `valuation_method`, sai a rota de troca, `ItemOut` com `average_cost` e `last_purchase_cost`, lista e resumo pelo custo médio, ordem de publicação com o frontend) e Inventory 10 (frontend: saem os cartões de regra e a troca no detalhe, entra a última compra como informação). A revisão do plano do time (`inventory/README.md` §3, §5, §9 e `OBJECTIVE.md` objetivo 4) está proposta na ADR §6; o time decide. |
 
-### H. Contrato da API (Lote 4A, 2026-10-13; código do lançamento em aberto)
+### H. Contrato da API (Lote 4A, fechado em 2026-10-13)
 
 | # | Decisão |
 |---|---------|
 | 25 | **Rotas** em `/api/v1/inventory/movements`: `POST /movements` (admin e estoquista) para os quatro tipos, com corpo discriminado por `movement_type` (Entrada com custo por valor total ou preço; Ajuste com `direction` `increase`/`decrease` e preço se `increase`; Saída e Perda só quantidade e motivo); `GET /movements` (todos, paginado); `GET /movements/summary` (todos); `POST /movements/{movement_id}/reversal` (admin, corpo com `password` e `reason`). O modal busca insumos por `GET /items?search=` (ativos), sem rota nova. Descartado: uma rota por tipo. |
-| 26 | **Filtros do histórico**: `search` (nome e SKU do insumo, nome de quem lançou), `movement_type` (inclui `reversal`), `category_id` (a "classificação" do requisito), `item_id`, `created_from` e `created_to` como data e hora **com fuso**; o frontend calcula o dia local (00:00 a 23:59 do navegador). Ordem fixa: `entry_number` decrescente. Descartado: fuso cadastrado por empresa (mexe no `auth`; sem restaurantes em fusos diferentes). |
+| 26 | **Filtros do histórico**: `search` (nome e SKU do insumo, nome de quem lançou e código do lançamento, decisão 29), `movement_type` (inclui `reversal`), `category_id` (a "classificação" do requisito), `item_id`, `created_from` e `created_to` como data e hora **com fuso**; o frontend calcula o dia local (00:00 a 23:59 do navegador). Ordem fixa: `entry_number` decrescente. Descartado: fuso cadastrado por empresa (mexe no `auth`; sem restaurantes em fusos diferentes). |
 | 27 | **Cards** (detalha a decisão 1) seguem só o período do filtro (padrão: hoje) e ignoram os outros filtros. Entradas, Saídas e Perdas em R$, **líquidos de estorno** (o estorno conta, com sinal, no tipo do original e na data do estorno); Estornos é a contagem de estornos no período. Ajustes ficam fora dos cards (aparecem pelo filtro do histórico). Sem "vs. ontem" (como a decisão 25 do `inventory`). |
 | 28 | **Erros**: `404 ITEM_NOT_FOUND`, `MOVEMENT_NOT_FOUND` (inclui outra empresa); `409 ITEM_INACTIVE`, `INSUFFICIENT_STOCK`, `MOVEMENT_NOT_REVERSIBLE`, `MOVEMENT_ALREADY_REVERSED`; `422 UNIT_NOT_ALLOWED`, `VALIDATION_ERROR`, `INVALID_PASSWORD` (campo `password`; nunca `401`, que o frontend trata como sessão expirada); `403 FORBIDDEN_ROLE`. Cada lançamento devolve código, data e hora, insumo (nome, categoria, unidade de exibição), tipo, quantidade com sinal na unidade de exibição, custo unitário e valor total (`null` para o cozinheiro), `actor_name`, motivo, observações, saldo depois, id do estorno (se estornado) e id do original (se for estorno). Clique duplo: botão desabilitado durante o envio; chave de idempotência fica fora. |
+| 29 | **Código do lançamento** **(corrigido)** pelo usuário (a recomendação era mostrar 8 caracteres). O código é derivado do id, sem coluna nova: a tabela mostra `MV-` + os 4 primeiros caracteres em maiúsculas (`MV-3F2A`); a forma completa, com 8 (`MV-3F2A9C1B`), aparece onde o lançamento é aberto (estorno e detalhe da linha, Lote 4B/4C). A busca aceita o código com ou sem `MV-`, sem diferenciar maiúsculas, a partir de 4 caracteres, como prefixo do id e sempre dentro da empresa. Limitação aceita: 4 caracteres têm 65.536 valores e repetem dentro da mesma empresa (cerca de 50% de chance com 300 lançamentos); a busca então devolve mais de uma linha e a data e o insumo desempatam. Descartados: número sequencial global (vaza volume entre empresas) e numeração por empresa (contador e trava extra). |
 
 ## 3. Consequências
 
@@ -162,8 +163,9 @@ _A preencher na etapa 3._
 | ~~2C~~ | ~~Dispositivo~~ | Fechado em 2026-10-12: decisão 15 (cortado) |
 | ~~3A~~ | ~~Tipos, motivo e papéis~~ | Fechado em 2026-10-12: decisões 16 a 18 |
 | ~~3B~~ | ~~Quantidade, saldo e custo~~ | Fechado em 2026-10-13: decisões 19 a 24 |
-| 4A | Contrato da API | Fechados: decisões 25 a 28. **Em aberto:** código do lançamento (`MV-` + 8 ou 4 caracteres do id) |
-| 4B | Telas | Histórico e filtros na tela (V7, V8); modal; fluxo de estorno sem Figma (V10); visibilidade de R$; sobras do Figma |
+| ~~4A~~ | ~~Contrato da API~~ | Fechado em 2026-10-13: decisões 25 a 29 |
+| 4B | Tela de Movimentações | Histórico, colunas e filtros na tela (V7, V8); visibilidade por papel; sobras do Figma da tela |
+| 4C | Modal e estorno | Modal de lançamento (busca de insumo, quantidade, custo, prévia); fluxo de estorno sem Figma (V10) |
 | 5 | Fechamento | Mapeamento das specs, roteiro e verificação ponta a ponta |
 
 ## 7. Fora do escopo (registrado)
