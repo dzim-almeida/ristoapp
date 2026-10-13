@@ -37,6 +37,8 @@
 >
 > **Revisão 1 (2026-09-29) — símbolo do logotipo e favicon (aprovado pelo usuário):** o design entregou o símbolo do prato com a colher em SVG vetorial (32 × 32). (1) **D11 resolvido:** a sidebar recolhida mostra o `BrandLogo variant="mark"` (Spec UI-01, revisão 6) em vez da área vazia (§10.10). (2) **Favicon e ícones do navegador** entram nesta spec (§10.14), gerados a partir do mesmo símbolo: `favicon.svg`, `favicon.ico` (16, 32 e 48 px) e `apple-touch-icon.png` (180 px), em `frontend/public/`, ligados no `index.html`. (3) O favicon SVG tem um disco branco atrás do desenho: a colher e os arcos, que no original são vazados, ficam brancos em qualquer cor de aba, clara ou escura (§10.14).
 
+> **Revisão 8 (2026-10-13) — UI-06:** `BaseDrawer` ganha `variant` (`nav` padrão, igual ao de antes; `panel`), largura `lg` (460 px), `description` (ligada por `aria-describedby`) e slot `footer` fixo fora do corpo rolável.
+
 ---
 
 ## 1. Objetivo

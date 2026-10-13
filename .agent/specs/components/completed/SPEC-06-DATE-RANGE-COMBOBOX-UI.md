@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | UI-01 (`BaseInput`, `BaseField`, tokens), UI-02 (`reka-ui`), UI-03 (`BaseDrawer`), UI-05 |
 | Bloqueia     | Transactions 05, Transactions 06 |
 | Referência   | [acordo do `transactions`](../../docs/transactions/ACORDO.md) decisões 30, 31, 34 e 37; Figma `Movimentações (Light)` (`317-1186`), `Entrada de Estoque` (`317-585`) e `Saída de Estoque` (`317-2`) ([`LINKS.md`](../../docs/transactions/figma/LINKS.md)) |
+
+> **Revisão 1 (2026-10-13) — implementação:** (1) **Moldura:** o `BaseCombobox` e o gatilho do `BaseDateRangePicker` usam a mesma moldura do `BaseInput` e do `BaseSelect` (44 px, `rounded-xl`), não "38 px, raio 8 px" da §6.3, que não bate com o `BaseInput` atual. (2) Os dias da semana pedem `weekday-format="short"` (o padrão da Reka é `narrow`, "D", "S"…); o ponto do pt-BR ("dom.") sai na exibição. (3) O texto do campo do combobox é da Reka (`display-value`): o componente não recebe o texto pelo `model-value` do campo, só ouve o que é digitado; digitar sobre uma escolha a desfaz. (4) As duas raízes da Reka não têm elemento: os componentes ficam dentro de um `<div>` (as classes de posição chegam nele, como no `BaseSelect`). (5) Teclado e axe nas stories ficam para a verificação final da série, junto com as telas (decisão do usuário sobre o navegador, 2026-10-13).
 
 ---
 
@@ -173,11 +175,11 @@ defineEmits<{ 'update:modelValue': [range: DateRange] }>()
 
 ## 9. Critérios de aceite
 
-- [ ] Teste descartável da §6.1 feito e anotado; `@internationalized/date` declarado só se necessário.
-- [ ] `BaseDrawer` `nav` sem mudança visual nem de comportamento (testes atuais verdes).
-- [ ] Os três componentes navegáveis só pelo teclado (Tab, setas, Enter, Esc) conferido nas stories.
-- [ ] Stories novas sem violações de axe; `vue-tsc --noEmit` e `npm run lint` verdes.
-- [ ] Casos da §10 passando.
+- [x] Teste descartável da §6.1 feito e anotado; `@internationalized/date` declarado só se necessário.
+- [x] `BaseDrawer` `nav` sem mudança visual nem de comportamento (testes atuais verdes).
+- [ ] Os três componentes navegáveis só pelo teclado (Tab, setas, Enter, Esc) conferido nas stories. **Na verificação final da série.**
+- [x] `vue-tsc --noEmit` e `npm run lint` verdes. Axe das stories novas: **na verificação final da série.**
+- [x] Casos da §10 passando.
 
 ## 10. Casos de teste
 

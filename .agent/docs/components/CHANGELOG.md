@@ -1,5 +1,21 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-13 — UI-06 Período com calendário, busca com sugestões e painel lateral de formulário
+**Módulos afetados:** components, série `transactions`
+### Adicionado
+- `BaseDateRangePicker` (`DateRangePicker` da Reka, pt-BR, semana no domingo, um mês por vez, `max`): entrada e saída em `YYYY-MM-DD`; emite e fecha ao escolher o segundo dia; gatilho "01/10/2026 – 13/10/2026" ou "Selecione o período".
+- `BaseCombobox` (`Combobox` da Reka com `ignore-filter`): a tela entrega as opções (`label` e `description`) e o estado de carregamento; "Buscando...", texto vazio, dica antes da busca e X "Limpar seleção" que devolve o foco ao campo.
+- `BaseDrawer` `variant="panel"`: cabeçalho fixo com título, descrição e X, corpo rolável, slot `footer` fixo; largura `lg` (460 px a partir de `sm`, tela inteira abaixo). A variante `nav` não mudou.
+- Barril com `BaseCombobox`, `BaseDateRangePicker`, `ComboboxOption`, `DateRange` e `DrawerVariant`; stories dos três.
+- `@internationalized/date` (^3.12.4, a versão que o `reka-ui` instalado usa) declarado no `package.json`: o valor do calendário é `CalendarDate`.
+### Teste descartável (§6.1)
+- Calendário: cabeçalho "outubro de 2026", semana no domingo, valor em `CalendarDate`; os dias da semana precisam de `weekday-format="short"`; o segundo clique só fecha o período com um dia em destaque (hover ou foco).
+- Combobox com `ignore-filter` e opções trocadas por fora: `aria-activedescendant` no item ativo e seleção por Enter; o jsdom precisa de `scrollIntoView`. Aprendizado em `learn/`.
+### Testes
+- Casos 01 a 16; `vue-tsc` e `eslint` sem erros; 245 testes de `shared/components` verdes.
+### Não verificado
+- Teclado e axe nas stories: ficam para a verificação final da série.
+
 ## 2026-10-08 — UI-01 Revisão 8, UI-04 Revisão 6 e UI-05 Revisão 8 (filtros e cards)
 **Módulos afetados:** components, inventory, team
 ### Adicionado

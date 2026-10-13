@@ -17,7 +17,7 @@ Specs dos componentes base do frontend (`frontend/src/shared/components/`), dos 
 | UI-03 | [`SPEC-03-BASE-MAIN-LAYOUT-UI.md`](./completed/SPEC-03-BASE-MAIN-LAYOUT-UI.md) | Concluída | `BaseAvatar`, `BaseIconButton`, `BaseBreadcrumb`, `BaseTooltip`, `BaseDrawer`, `MainLayout` responsivo, contrato de navegação, favicon |
 | UI-04 | [`SPEC-04-BASE-DIALOG-DATA-UI.md`](./completed/SPEC-04-BASE-DIALOG-DATA-UI.md) | Concluída (revisão 1) | `BaseDialog`, `BaseConfirmDialog`, `BaseSelect`, `BaseTable`, `BasePagination`, `BaseOptionCardGroup`, `BaseStatCard`, `BaseCopyButton`, `BaseSkeleton`; tons novos em `BaseBadge` e `BaseIconTile` |
 | UI-05 | [`SPEC-05-FORM-INPUTS-UI.md`](./completed/SPEC-05-FORM-INPUTS-UI.md) | Concluída (2026-10-08) | `BaseTextarea`, `BaseDecimalInput`, `BaseSegmentedControl`, `BaseStatCard` clicável, `shared/utils/decimal.ts` (série do `inventory`, [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO.md)) |
-| UI-06 | [`SPEC-06-DATE-RANGE-COMBOBOX-UI.md`](./SPEC-06-DATE-RANGE-COMBOBOX-UI.md) | Backlog | `BaseDateRangePicker`, `BaseCombobox`, `BaseDrawer` com variante `panel` (série do `transactions`, [roteiro](../transactions/ROTEIRO-IMPLEMENTACAO.md)) |
+| UI-06 | [`SPEC-06-DATE-RANGE-COMBOBOX-UI.md`](./completed/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) | Concluída | `BaseDateRangePicker`, `BaseCombobox`, `BaseDrawer` com variante `panel` (série do `transactions`, [roteiro](../transactions/ROTEIRO-IMPLEMENTACAO.md)) |
 
 **Numeração:** componentes futuros continuam a série (Select passa a UI-04, ver UI-02). A navegação entre módulos tem série própria: [`../nav/README.md`](../nav/README.md).
 

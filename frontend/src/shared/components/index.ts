@@ -1,4 +1,4 @@
-// Base components of the design system (UI-01 to UI-05, NAV-01). Screens import from here:
+// Base components of the design system (UI-01 to UI-06, NAV-01). Screens import from here:
 // import { BaseButton, BaseField, BaseInput } from '@/shared/components'
 
 export { default as BaseAlert } from './BaseAlert/BaseAlert.vue'
@@ -14,15 +14,19 @@ export type { ButtonSize, ButtonVariant } from './BaseButton/BaseButton.vue'
 export { default as BaseCard } from './BaseCard/BaseCard.vue'
 export type { CardSize } from './BaseCard/BaseCard.vue'
 export { default as BaseCheckbox } from './BaseCheckbox/BaseCheckbox.vue'
+export { default as BaseCombobox } from './BaseCombobox/BaseCombobox.vue'
+export type { ComboboxOption } from './BaseCombobox/BaseCombobox.vue'
 export { default as BaseConfirmDialog } from './BaseConfirmDialog/BaseConfirmDialog.vue'
 export type { ConfirmDialogTone } from './BaseConfirmDialog/BaseConfirmDialog.vue'
+export { default as BaseDateRangePicker } from './BaseDateRangePicker/BaseDateRangePicker.vue'
+export type { DateRange } from './BaseDateRangePicker/BaseDateRangePicker.vue'
 export { default as BaseDecimalInput } from './BaseDecimalInput/BaseDecimalInput.vue'
 export { default as BaseCopyButton } from './BaseCopyButton/BaseCopyButton.vue'
 export type { CopyButtonVariant } from './BaseCopyButton/BaseCopyButton.vue'
 export { default as BaseDialog } from './BaseDialog/BaseDialog.vue'
 export type { DialogSize } from './BaseDialog/BaseDialog.vue'
 export { default as BaseDrawer } from './BaseDrawer/BaseDrawer.vue'
-export type { DrawerSide, DrawerWidth } from './BaseDrawer/BaseDrawer.vue'
+export type { DrawerSide, DrawerVariant, DrawerWidth } from './BaseDrawer/BaseDrawer.vue'
 export { default as BaseDropdownMenu } from './BaseDropdownMenu/BaseDropdownMenu.vue'
 export type {
   DropdownMenuAlign,
