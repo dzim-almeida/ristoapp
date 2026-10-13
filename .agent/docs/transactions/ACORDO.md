@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2 e 3A fechados; Lote 3B com o custo das baixas em aberto)_
+_Última atualização: 2026-10-12 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2 e 3 fechados, Lote 4 em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -118,14 +118,16 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 17 | **Motivo e observações** (V5). `reason` obrigatório em Saída, Perda e Ajuste (inclusive positivo), de 3 a 200 caracteres após remover espaços das pontas; opcional na Entrada (até 200). `notes` opcional em todos, até 1.000. Estorno: justificativa da decisão 14 (10 a 500). |
 | 18 | **Lançam admin e estoquista; o cozinheiro não lança** (matriz do `inventory`, decisão 16 de lá). Descartados: cozinheiro lançando Saída e Perda (exigiria modal sem R$) e todos lançando tudo. |
 
-### G. Quantidade, saldo e custo (Lote 3B, 2026-10-13; custo das baixas em aberto, §6.2)
+### G. Quantidade, saldo e custo (Lote 3B, fechado em 2026-10-13)
 
 | # | Decisão |
 |---|---------|
 | 19 | **Saldo nunca negativo** (L10). Saída, Perda, Ajuste negativo e Estorno que deixariam o saldo abaixo de zero são recusados com `409 INSUFFICIENT_STOCK`, com o saldo disponível na mensagem; o atalho "Tudo" zera exatamente. Fecha o código pendente da decisão 12. Descartados: permitir com aviso e permitir só para o admin (distorcem custo médio, valor e nível). |
 | 20 | **Custo da Entrada** (V11): reaproveita a decisão 10 do `inventory` (valor total **ou** preço por unidade, alternador começando em "Preço por {unidade}"), obrigatório e maior que zero (bonificação segue fora). Atualiza o custo médio por `moving_average_after`. |
-| 21 | **Ajuste positivo com custo informado, pré-preenchido com o custo atual do insumo** **(corrigido)** pelo usuário (a recomendação era entrar sempre pelo custo atual, sem campo). O campo é preço por unidade, maior que zero, com o valor total derivado; vem vazio e obrigatório se o insumo nunca teve custo. É entrada com custo: entra no custo médio (`moving_average_after`) e no recálculo do estorno (decisão 13). O Ajuste negativo segue a regra das baixas (§6.2). |
+| 21 | **Ajuste positivo com custo informado, pré-preenchido com o custo atual do insumo** **(corrigido)** pelo usuário (a recomendação era entrar sempre pelo custo atual, sem campo). O campo é preço por unidade, maior que zero, com o valor total derivado; vem vazio e obrigatório se o insumo nunca teve custo. É entrada com custo: entra no custo médio (`moving_average_after`) e no recálculo do estorno (decisão 13). O Ajuste negativo segue a regra das baixas (decisão 23). |
 | 22 | **Lançamento só na unidade, sem embalagem** **(corrigido)** pelo usuário (a recomendação incluía embalagem ativa). Quantidade digitada em kg/g, L/ml ou un, na grandeza do insumo, com até 3 casas, convertida para a base por `units.py` (`input_unit` preenchido, `package_id` vazio). Quantidade sempre positiva na entrada da API: o sinal vem do tipo; o Ajuste tem a direção "Acrescentar" ou "Retirar". |
+| 23 | **Custo médio móvel é o único critério; "Última compra" é só informação** ([ADR-001 do `inventory`](../inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md), decisão do usuário após a análise do smell). Saída, Perda e Ajuste negativo gravam em `unit_cost` e `total_value` (com sinal) o custo médio do momento e não alteram a média; Entrada e Ajuste positivo atualizam a média. O valor do estoque é sempre saldo × custo médio, e entradas − saídas fecham com ele. "Última compra" = custo por unidade base do último `initial_balance` ou `purchase` não estornado (ajuste não conta), exibida como métrica gerencial (por exemplo, como referência no modal de Entrada), `null` sem compras e para o cozinheiro. Descartadas: baixas pela regra do insumo (CMV com critérios misturados), manter as duas regras e remover a última compra por completo. |
+| 24 | **A remoção da regra entra nesta série, antes do motor**: Inventory 09 (backend: migração que remove `valuation_method`, sai a rota de troca, `ItemOut` com `average_cost` e `last_purchase_cost`, lista e resumo pelo custo médio, ordem de publicação com o frontend) e Inventory 10 (frontend: saem os cartões de regra e a troca no detalhe, entra a última compra como informação). A revisão do plano do time (`inventory/README.md` §3, §5, §9 e `OBJECTIVE.md` objetivo 4) está proposta na ADR §6; o time decide. |
 
 ## 3. Consequências
 
@@ -150,7 +152,7 @@ _A preencher na etapa 3._
 | ~~2B~~ | ~~Regras do estorno~~ | Fechado em 2026-10-12: decisões 11 a 14 |
 | ~~2C~~ | ~~Dispositivo~~ | Fechado em 2026-10-12: decisão 15 (cortado) |
 | ~~3A~~ | ~~Tipos, motivo e papéis~~ | Fechado em 2026-10-12: decisões 16 a 18 |
-| 3B | Quantidade, saldo e custo | Fechados: decisões 19 a 22. **Em aberto:** custo das baixas (Saída, Perda, Ajuste negativo) — regra do insumo ou sempre custo médio — e se a regra "Última compra" do `inventory` continua existindo |
+| ~~3B~~ | ~~Quantidade, saldo e custo~~ | Fechado em 2026-10-13: decisões 19 a 24 |
 | 4 | Contrato da API e frontend | Rotas e erros; histórico, filtros e paginação (V7, V8); cards (V6); modal e fluxo de estorno sem Figma (V10); visibilidade de R$ |
 | 5 | Fechamento | Mapeamento das specs, roteiro e verificação ponta a ponta |
 
@@ -170,3 +172,4 @@ _A preencher na etapa 3._
 - Cozinheiro lançando saídas e perdas (decisão 18).
 - Saldo negativo (decisão 19).
 - Lançamento por embalagem comercial (decisão 22).
+- Valoração do estoque pela última compra ou pela média de todas as compras do histórico (decisão 23).
