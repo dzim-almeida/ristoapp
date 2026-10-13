@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-13 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1, 2, 3, 4A e 4B fechados, Lote 4C em discussão)_
+_Última atualização: 2026-10-13 · Status: **em discussão** (etapa 1 — análise fechada; etapa 2 — Lotes 1 a 4 fechados, Lote 5 em discussão)_
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -148,6 +148,15 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 32 | **O cozinheiro não acessa Movimentações** **(corrigido)** pelo usuário (a recomendação era ver o histórico sem valores). Rota `/movimentacoes` com `meta.roles` admin e estoquista (o item some do menu do cozinheiro); `GET /movements` e `GET /movements/summary` exigem admin ou estoquista (`403 FORBIDDEN_ROLE`), corrigindo a decisão 25. Sem variante de tela sem R$. |
 | 33 | **Sobras do Figma da página.** Saem: "vs. ontem" (decisão 27), "Filtros avançados" (vira a barra da decisão 31), card "Motivos de perda" (promete relatórios que não existem, decisão 16). Textos: título da tabela "Histórico de movimentações" (não confundir com o "Histórico de alterações" do insumo); subtítulo "Acompanhe as entradas, saídas, perdas e ajustes do estoque." (sem "em tempo real"); cards "Total de entradas", "Saídas", "Perdas / Desperdício", "Estornos realizados" com "N estornos". O card "Como realizar um estorno?" fica, com o texto: "Lançou algo errado? Um administrador pode estornar o lançamento pelo menu da linha. O original continua no histórico e um lançamento contrário corrige o saldo." Sino e rodapé são do layout geral, fora desta tela. |
 
+### J. Modal e estorno (Lote 4C, fechado em 2026-10-13)
+
+| # | Decisão |
+|---|---------|
+| 34 | **Modal "Nova Movimentação"** (`BaseDrawer`), aberto só pelo botão da página (abrir pelo detalhe do insumo fica como evolução). Blocos: tipo (4 cartões: Entrada "Recebimento / Compra", Saída "Consumo / Requisição", Perda "Validade / Descarte", Ajuste "Balanço de inventário"); insumo por busca com sugestões (só ativos, "Nome · SKU", `GET /items?search=`); quadro com saldo atual, custo médio e última compra ("Sem compras"); direção "Acrescentar" / "Retirar" só no Ajuste; unidade da mesma grandeza, começando na de exibição; quantidade com sufixo e prévia ("Entrada: +15,00 kg · Novo saldo: 60,50 kg"; "Saldo insuficiente: disponível 45,50 kg" desabilita o confirmar); custo (Entrada: alternador "Preço por {unidade}" / "Valor total" e quadro do total; Ajuste para acrescentar: preço pré-preenchido com o custo médio; baixas: quadro só de leitura "Valor da saída: 10,00 kg × R$ 89,90 = R$ 899,00"); motivo (obrigatório nas baixas e no Ajuste; "Origem / motivo (opcional)" na Entrada); observações; responsável (usuário logado, só leitura); aviso "Ao confirmar, o saldo é atualizado na hora e o lançamento fica no histórico com data, hora e usuário. Lançamentos não são editados: um erro é corrigido por estorno."; botões "Confirmar {tipo}" e "Cancelar". Atalho só "Tudo" nas baixas (saldo inteiro exato). Sucesso: fecha, aviso "Entrada de 15,00 kg de Filé Mignon registrada.", recarrega histórico, cards e as consultas do estoque (`inventoryKeys.all`). |
+| 35 | **Aviso de preço fora do normal**, sem bloquear: na Entrada e no Ajuste para acrescentar, quando o preço por unidade difere mais de 50% da última compra: "Preço {N}% acima/abaixo da última compra (R$ X / {unidade}). Confira antes de confirmar." Só no frontend; sem última compra, sem aviso. |
+| 36 | **Diálogo "Estornar lançamento"** (só admin), pelo menu da linha ou pelo painel de detalhes: resumo do original (código, data, insumo, tipo, quantidade, valor); efeito no saldo atual ("O saldo de Filé Mignon passa de 60,50 kg para 45,50 kg."); justificativa com contador ("0/500 · mínimo 10"); "Sua senha" (`BasePasswordInput`); aviso "O lançamento original não é apagado. Será registrado um estorno com sinal contrário, com sua justificativa, data, hora e nome."; "Confirmar estorno" (perigo) e "Cancelar". Erros: `INVALID_PASSWORD` → "Senha incorreta." no campo; `INSUFFICIENT_STOCK` → mensagem com o disponível e "Corrija com um ajuste"; `MOVEMENT_ALREADY_REVERSED`/`MOVEMENT_NOT_FOUND` → fecha, recarrega e avisa; `ITEM_INACTIVE` → "Reative o insumo antes de estornar.". Depois: selo "Estornado" no original e "Estorno de MV-…" na linha nova. |
+| 37 | **Componentes novos na spec UI-06**: `BaseDateRangePicker` (período "Personalizado", calendário pt-BR, início e fim) e `BaseCombobox` (busca com sugestões e carregamento assíncrono), ambos sobre o `reka-ui` já instalado. Se o uso direto exigir, `@internationalized/date` é declarado no `package.json` (instalação confirmada pelo usuário nesta decisão, `AGENT.md` §6.2); a UI-06 confere a biblioteca com teste descartável antes da entrega. Descartado: calendário feito do zero. |
+
 ## 3. Consequências
 
 _A preencher ao fim da etapa 2._
@@ -174,7 +183,7 @@ _A preencher na etapa 3._
 | ~~3B~~ | ~~Quantidade, saldo e custo~~ | Fechado em 2026-10-13: decisões 19 a 24 |
 | ~~4A~~ | ~~Contrato da API~~ | Fechado em 2026-10-13: decisões 25 a 29 |
 | ~~4B~~ | ~~Tela de Movimentações~~ | Fechado em 2026-10-13: decisões 30 a 33 |
-| 4C | Modal e estorno | Modal de lançamento (busca de insumo, quantidade, custo, prévia); fluxo de estorno sem Figma (V10) |
+| ~~4C~~ | ~~Modal e estorno~~ | Fechado em 2026-10-13: decisões 34 a 37 |
 | 5 | Fechamento | Mapeamento das specs, roteiro e verificação ponta a ponta |
 
 ## 7. Fora do escopo (registrado)
@@ -199,3 +208,4 @@ _A preencher na etapa 3._
 - Chave de idempotência no lançamento (decisão 28).
 - Cozinheiro consultando o histórico de movimentações (decisão 32).
 - Card "Motivos de perda" e relatórios por motivo (decisão 33).
+- Atalhos numéricos de quantidade e abrir o modal pelo detalhe do insumo (decisão 34).
