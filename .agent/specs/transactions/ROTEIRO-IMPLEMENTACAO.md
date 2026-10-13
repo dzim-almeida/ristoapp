@@ -1,6 +1,6 @@
 # Roteiro de implementação — Movimentações (`transactions`)
 
-_Criado em 2026-10-13, ao fechar o [acordo](../../docs/transactions/ACORDO.md). As onze specs abaixo ainda serão escritas e aprovadas uma por vez (skill `spec`); cada passo só começa com a spec dele aprovada._
+_Criado em 2026-10-13, ao fechar o [acordo](../../docs/transactions/ACORDO.md). As onze specs foram escritas no mesmo dia, de uma vez, a pedido do usuário, e aguardam aprovação; cada passo só começa com a spec dele aprovada._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
@@ -50,17 +50,17 @@ Auth 16 e UI-06 não dependem do resto e podem subir antes, se o usuário pedir.
 
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |---|------|----------------------|--------|------------|--------|
-| 1 | Auth 16 — conferir senha | `auth` | Backend | Auth 08 | `tdd` |
-| 2 | Inventory 09 — custo médio único | `inventory` | Backend | Inventory 04 | `tdd`, `migration` |
-| 3 | Inventory 10 — telas sem regra de valoração | `inventory` | Frontend | Inventory 09 | `tdd`, `design` |
-| 4 | Transactions 01 — livro-razão e saldo | `transactions` | Backend | Inventory 09 | `tdd`, `migration` |
-| 5 | Transactions 02 — lançar movimentação | `transactions` | Backend | Transactions 01 | `tdd` |
-| 6 | Transactions 03 — histórico e cards | `transactions` | Backend | Transactions 02 | `tdd`, `migration` (índice) |
-| 7 | Transactions 04 — estorno | `transactions` | Backend | Transactions 02, Auth 16 | `tdd` |
-| 8 | UI-06 — período e busca com sugestões | `components` | Frontend | UI-05 | `tdd`, `design` |
-| 9 | Transactions 05 — página de Movimentações | `transactions` | Frontend | Transactions 03, UI-06 | `tdd`, `design` |
-| 10 | Transactions 06 — modal "Nova Movimentação" | `transactions` | Frontend | Transactions 02, 05, Inventory 10, UI-06 | `tdd`, `design` |
-| 11 | Transactions 07 — diálogo de estorno | `transactions` | Frontend | Transactions 04, 05 | `tdd`, `design` |
+| 1 | [Auth 16](../auth/SPEC-16-PASSWORD-CHECK-AUTH.md) — conferir senha | `auth` | Backend | Auth 08 | `tdd` |
+| 2 | [Inventory 09](../inventory/SPEC-09-SINGLE-VALUATION-INVENTORY.md) — custo médio único | `inventory` | Backend | Inventory 04 | `tdd`, `migration` |
+| 3 | [Inventory 10](../inventory/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) — telas sem regra de valoração | `inventory` | Frontend | Inventory 09 | `tdd`, `design` |
+| 4 | [Transactions 01](./SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md) — livro-razão e saldo | `transactions` | Backend | Inventory 09 | `tdd`, `migration` |
+| 5 | [Transactions 02](./SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md) — lançar movimentação | `transactions` | Backend | Transactions 01 | `tdd` |
+| 6 | [Transactions 03](./SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md) — histórico e cards | `transactions` | Backend | Transactions 02 | `tdd` |
+| 7 | [Transactions 04](./SPEC-04-REVERSAL-TRANSACTIONS.md) — estorno | `transactions` | Backend | Transactions 02, Auth 16 | `tdd` |
+| 8 | [UI-06](../components/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) — período e busca com sugestões | `components` | Frontend | UI-05 | `tdd`, `design` |
+| 9 | [Transactions 05](./SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md) — página de Movimentações | `transactions` | Frontend | Transactions 03, UI-06 | `tdd`, `design` |
+| 10 | [Transactions 06](./SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) — modal "Nova Movimentação" | `transactions` | Frontend | Transactions 02, 05, Inventory 10, UI-06 | `tdd`, `design` |
+| 11 | [Transactions 07](./SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md) — diálogo de estorno | `transactions` | Frontend | Transactions 04, 05 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela.
 
@@ -101,7 +101,7 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 ### 3.6. Transactions 03 — histórico e cards (backend)
 
 - Período com data e hora com fuso; cards líquidos de estorno e sem ajustes (decisões 26 e 27).
-- Busca por código com o índice de prefixo (decisão 29); conferir o plano da consulta com `EXPLAIN` uma vez.
+- Busca por código com o índice de prefixo criado na Transactions 01 (D4 de lá; decisão 29); conferir o plano da consulta com `EXPLAIN` uma vez.
 - **Pronto quando:** os casos passam, incluindo `403` para o cozinheiro e o isolamento entre empresas.
 
 ### 3.7. Transactions 04 — estorno (backend)

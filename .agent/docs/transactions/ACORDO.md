@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-13 · Status: **fechado** (2026-10-13). As 11 specs da §5 estão mapeadas e serão escritas e aprovadas uma por vez; documento do módulo em [`README.md`](./README.md); ordem no [roteiro](../../specs/transactions/ROTEIRO-IMPLEMENTACAO.md)._
+_Última atualização: 2026-10-13 · Status: **fechado** (2026-10-13). As 11 specs da §5 foram escritas em 2026-10-13, de uma vez, a pedido do usuário, e aguardam aprovação; documento do módulo em [`README.md`](./README.md); ordem no [roteiro](../../specs/transactions/ROTEIRO-IMPLEMENTACAO.md)._
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -208,7 +208,7 @@ Mudanças no contrato existente (Inventory 09): sai `PATCH /items/{item_id}/valu
 
 ## 5. Mapeamento das specs
 
-Uma série, branch `feat/transactions` (decisão 38). Specs escritas e aprovadas **uma por vez**, nesta ordem.
+Uma série, branch `feat/transactions` (decisão 38). Specs escritas de uma vez a pedido do usuário (2026-10-13); implementação nesta ordem.
 
 | Ordem | Arquivo | Camada | Conteúdo | Decisões | Depende de |
 |-------|---------|--------|----------|----------|------------|

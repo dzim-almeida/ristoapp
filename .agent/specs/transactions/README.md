@@ -2,7 +2,7 @@
 
 Índice das specs do motor de movimentações: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão do `inventory`. As decisões numeradas estão no [acordo](../../docs/transactions/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/transactions/README.md).
 
-**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As specs são escritas e aprovadas **uma por vez**, na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md); a coluna "Situação" mostra até onde a série chegou. O código do motor fica dentro do módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
+**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As onze specs foram escritas em 2026-10-13, de uma vez, a pedido do usuário (em vez de uma por vez, skill `spec` §0), e aguardam aprovação; a ordem de implementação está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md). O código do motor fica dentro do módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 
 ---
 
@@ -12,19 +12,18 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 
 | Ordem | Spec | Arquivo | Camada | Situação | O que entrega |
 |-------|------|---------|--------|----------|---------------|
-| 1 | Auth 16 | `auth/SPEC-16-PASSWORD-CHECK-AUTH.md` | Backend | A escrever | Função pública que confere a senha do usuário |
-| 2 | Inventory 09 | `inventory/SPEC-09-SINGLE-VALUATION-INVENTORY.md` | Backend | A escrever | Custo médio como único critério; `average_cost` e `last_purchase_cost` (ADR-001) |
-| 3 | Inventory 10 | `inventory/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md` | Frontend | A escrever | Telas do estoque sem regra de valoração; última compra como informação |
-| 4 | Transactions 01 | `transactions/SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md` | Backend | A escrever | Colunas novas do livro-razão, `balance_after`, índices e migração das linhas existentes |
-| 5 | Transactions 02 | `transactions/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md` | Backend | A escrever | `POST /movements` |
-| 6 | Transactions 03 | `transactions/SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md` | Backend | A escrever | `GET /movements` e `GET /movements/summary` |
-| 7 | Transactions 04 | `transactions/SPEC-04-REVERSAL-TRANSACTIONS.md` | Backend | A escrever | `POST /movements/{movement_id}/reversal` |
-| 8 | UI-06 | `components/SPEC-06-DATE-RANGE-COMBOBOX-UI.md` | Frontend | A escrever | `BaseDateRangePicker` e `BaseCombobox` |
-| 9 | Transactions 05 | `transactions/SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md` | Frontend | A escrever | Página `/movimentacoes` |
-| 10 | Transactions 06 | `transactions/SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md` | Frontend | A escrever | Modal "Nova Movimentação" |
-| 11 | Transactions 07 | `transactions/SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md` | Frontend | A escrever | Diálogo de estorno |
+| 1 | Auth 16 | [`SPEC-16-PASSWORD-CHECK-AUTH.md`](../auth/SPEC-16-PASSWORD-CHECK-AUTH.md) | Backend | Backlog | Função pública que confere a senha do usuário |
+| 2 | Inventory 09 | [`SPEC-09-SINGLE-VALUATION-INVENTORY.md`](../inventory/SPEC-09-SINGLE-VALUATION-INVENTORY.md) | Backend | Backlog | Custo médio como único critério; `average_cost` e `last_purchase_cost` (ADR-001) |
+| 3 | Inventory 10 | [`SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md`](../inventory/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) | Frontend | Backlog | Telas do estoque sem regra de valoração; última compra como informação |
+| 4 | Transactions 01 | [`SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md`](./SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md) | Backend | Backlog | Colunas novas do livro-razão, `balance_after`, índices e migração das linhas existentes |
+| 5 | Transactions 02 | [`SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md`](./SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md) | Backend | Backlog | `POST /movements` |
+| 6 | Transactions 03 | [`SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md`](./SPEC-03-HISTORY-SUMMARY-TRANSACTIONS.md) | Backend | Backlog | `GET /movements` e `GET /movements/summary` |
+| 7 | Transactions 04 | [`SPEC-04-REVERSAL-TRANSACTIONS.md`](./SPEC-04-REVERSAL-TRANSACTIONS.md) | Backend | Backlog | `POST /movements/{movement_id}/reversal` |
+| 8 | UI-06 | [`SPEC-06-DATE-RANGE-COMBOBOX-UI.md`](../components/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) | Frontend | Backlog | `BaseDateRangePicker` e `BaseCombobox` |
+| 9 | Transactions 05 | [`SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md`](./SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md) | Frontend | Backlog | Página `/movimentacoes` |
+| 10 | Transactions 06 | [`SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md`](./SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) | Frontend | Backlog | Modal "Nova Movimentação" |
+| 11 | Transactions 07 | [`SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md`](./SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md) | Frontend | Backlog | Diálogo de estorno |
 
-Os caminhos viram links quando cada arquivo for criado.
 
 ## 2. Dependências
 
