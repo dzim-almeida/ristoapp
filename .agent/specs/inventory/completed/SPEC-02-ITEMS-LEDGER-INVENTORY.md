@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-07) — implementação:** (1) **Caso 55:** o insumo inativo passa a ser "Muzzarela". Pelos limites calibrados do §6.7.4, "Muçarela" × "Mussarela Búfala" dá `similarity` 0,32 e `word_similarity` 0,46 e não avisa; os limites ficam como estão (aprovado pelo usuário). (2) **Caso 28:** as embalagens vêm em ordem de nome normalizado (§4.3 e caso 54), então "Caixa" antes de "Lata"; o JSON de exemplo do §4.3 só ilustra os campos. (3) As regras entre campos do `CreateItemRequest` saem com o `field` do campo (`max_stock`, `packages`, `initial_stock.package_index`, `initial_cost`) por um `ValidationError` lançado no `model_validator`. (4) Os `422` de negócio (`CATEGORY_INACTIVE`, `UNIT_NOT_ALLOWED`, `INITIAL_COST_REQUIRED`) usam `AppError` com status 422, como o `password_reused` do `auth`, sem classe nova no `core`. (5) `InventoryItem` ganha os relacionamentos `category` e `packages` (`lazy="raise"`), usados pelo `selectinload` do `get_item`; nada muda no banco.
 
+> **Revisão 3 (2026-10-13) — ADR-001 (Inventory 09):** `valuation_method` saiu do cadastro e do `ItemOut`; `current_cost` virou `average_cost`; entrou `last_purchase_cost`. O cadastro ainda aceita e ignora `valuation_method` até a Inventory 10 estar em produção.
+
 ---
 
 ## 1. Objetivo

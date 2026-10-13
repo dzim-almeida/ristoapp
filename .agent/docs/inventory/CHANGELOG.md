@@ -1,5 +1,22 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-13 — Inventory 09 Custo médio móvel como único critério (ADR-001)
+**Módulos afetados:** inventory (backend), série `transactions`
+### Removido
+- Coluna `inventory_items.valuation_method` e o `CHECK` dela (migração `931f7e0fb0e8`; o `downgrade` volta todos para `moving_average`).
+- `PATCH /items/{item_id}/valuation-method` (responde o `404` padrão), `set_valuation_method`, `ValuationMethod`, `UpdateValuationMethodRequest` e `valuation.current_cost`.
+### Alterado
+- `ItemOut`: saem `valuation_method` e `current_cost`; entram `average_cost` e `last_purchase_cost` (por unidade de exibição, 4 casas, `null` para o cozinheiro). `ItemListOut`: `current_cost` vira `average_cost`. `stock_value` e `total_stock_value` sempre por saldo × custo médio.
+- `POST /items` aceita e ignora `valuation_method` (`moving_average` ou `last_purchase`) até a Inventory 10 estar em produção; outro valor segue `422`.
+- Auditoria de criação e exclusão sem `valuation_method` no snapshot; registros antigos da troca de regra continuam no histórico como foram gravados.
+### Testes
+- Casos 01 a 08 da spec em `test_items_create.py`, `test_items_read.py`, `test_items_list.py`, `test_items_update.py`, `test_items_history.py` e `test_items_summary.py`; `test_items_base_unit.py` lê `average_cost` e `last_purchase_cost`. O caso 02 usa o custo médio real (R$ 45,8333/kg); o teste antigo gravava um `average_cost_after` fictício.
+- Suíte do backend (`TEST_DB=local`): 755 testes verdes.
+### Verificado
+- Migração no banco do compose: `upgrade` → `downgrade -1` → `upgrade` com dois insumos (um em cada regra): depois do `downgrade`, os dois em `moving_average` e o `CHECK` de volta; depois do `upgrade`, coluna e `CHECK` ausentes; `alembic check` sem diferença.
+### Incidente
+- Na primeira tentativa, o `upgrade` falhou (nome do `CHECK` com o prefixo duplicado pela convenção; corrigido com `op.f`) e a cadeia de comandos seguiu para o `downgrade -1` a partir da `405ad29d39af`: **os insumos, embalagens e lançamentos do banco local do compose foram apagados** (9 insumos e 8 lançamentos de teste; categorias, usuários e auditoria ficaram). O esquema foi refeito com `upgrade`. Aprendizado em [`_shared/learn`](../_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md).
+
 ## 2026-10-08 — Inventory 05 Revisão 3 e Inventory 06 Revisão 3 (cards, filtros e inativos)
 **Módulos afetados:** inventory, team (filtros), components (`BaseStatCard`, `BaseSelect`, `BaseInput`)
 ### Alterado

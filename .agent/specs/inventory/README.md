@@ -19,7 +19,7 @@
 | Inventory 06 | [`SPEC-06-FRONT-CATEGORIES-INVENTORY.md`](./completed/SPEC-06-FRONT-CATEGORIES-INVENTORY.md) | Frontend | Concluída | Tela `/estoque/categorias` e diálogo de categoria |
 | Inventory 07 | [`SPEC-07-FRONT-ADD-ITEM-INVENTORY.md`](./completed/SPEC-07-FRONT-ADD-ITEM-INVENTORY.md) | Frontend | Concluída | Tela `/estoque/insumos/novo` |
 | Inventory 08 | [`SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md`](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) | Frontend | Concluída | Tela `/estoque/insumos/:itemId` |
-| Inventory 09 | [`SPEC-09-SINGLE-VALUATION-INVENTORY.md`](./SPEC-09-SINGLE-VALUATION-INVENTORY.md) | Backend | Backlog | Custo médio como único critério; `average_cost` e `last_purchase_cost`; sai a troca de regra ([ADR-001](../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md); série do `transactions`) |
+| Inventory 09 | [`SPEC-09-SINGLE-VALUATION-INVENTORY.md`](./completed/SPEC-09-SINGLE-VALUATION-INVENTORY.md) | Backend | Concluída | Custo médio como único critério; `average_cost` e `last_purchase_cost`; sai a troca de regra ([ADR-001](../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md); série do `transactions`) |
 | Inventory 10 | [`SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md`](./SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) | Frontend | Backlog | Telas sem regra de valoração; última compra no detalhe (série do `transactions`) |
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
@@ -58,7 +58,7 @@ Prefixo `/api/v1/inventory`, todos com `Cache-Control: no-store`. Papéis pela d
 | `GET /items` | Inventory 03 §4.1 |
 | `GET /items/summary` | Inventory 03 §4.2 |
 | `PATCH /items/{item_id}` | Inventory 04 §4.2 |
-| `PATCH /items/{item_id}/valuation-method` | Inventory 04 §4.3 |
+| ~~`PATCH /items/{item_id}/valuation-method`~~ | Inventory 04 §4.3; removida pela [Inventory 09](./completed/SPEC-09-SINGLE-VALUATION-INVENTORY.md) |
 | `PATCH /items/{item_id}/status` | Inventory 04 §4.4 |
 | `POST /items/{item_id}/base-unit-change` | Inventory 04 §4.5 |
 | `DELETE /items/{item_id}` | Inventory 04 §4.6 |

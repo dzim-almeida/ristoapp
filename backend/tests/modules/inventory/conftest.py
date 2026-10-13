@@ -148,7 +148,6 @@ def make_item(db_session, company_a, admin_a, admin_b, category_a):
             "normalized_sku": sku.casefold() if sku else None,
             "base_unit": "g",
             "unit": "kg",
-            "valuation_method": "moving_average",
             "min_stock": Decimal(5000),
             "max_stock": Decimal(30000),
         }
@@ -214,7 +213,6 @@ def item_payload(category_a):
             "category_id": str(category_a.id),
             "description": "Peso drenado. Marca preferida: Exemplo.",
             "unit": "kg",
-            "valuation_method": "moving_average",
             "min_stock": "5",
             "max_stock": "30",
             "packages": [

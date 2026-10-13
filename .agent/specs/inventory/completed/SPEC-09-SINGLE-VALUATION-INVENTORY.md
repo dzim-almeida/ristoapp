@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 04 |
 | Bloqueia     | Inventory 10, Transactions 01 |
@@ -210,12 +210,12 @@ Notas de revisão a acrescentar ao concluir:
 
 ## 9. Critérios de aceite
 
-- [ ] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local; `alembic check` sem diferença.
-- [ ] Conferência manual no banco local, com insumos cadastrados: depois do `downgrade -1`, todos têm `valuation_method = 'moving_average'`; depois do `upgrade`, coluna e `CHECK` ausentes. A suíte não testa `downgrade` (o banco de testes é montado por `upgrade head`, `tests/conftest.py`).
-- [ ] `PATCH /items/{id}/valuation-method` responde `404`.
-- [ ] `ItemOut`, `ItemListOut` e o resumo conforme a §4; o cozinheiro recebe `null` em todo valor em R$.
-- [ ] `grep -rn "valuation_method\|current_cost\|ValuationMethod" backend/src` só encontra o campo tolerado do `CreateItemRequest`.
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local; `alembic check` sem diferença.
+- [x] Conferência manual no banco local, com insumos cadastrados: depois do `downgrade -1`, todos têm `valuation_method = 'moving_average'`; depois do `upgrade`, coluna e `CHECK` ausentes. A suíte não testa `downgrade` (o banco de testes é montado por `upgrade head`, `tests/conftest.py`).
+- [x] `PATCH /items/{id}/valuation-method` responde `404`.
+- [x] `ItemOut`, `ItemListOut` e o resumo conforme a §4; o cozinheiro recebe `null` em todo valor em R$.
+- [x] `grep -rn "valuation_method\|current_cost\|ValuationMethod" backend/src` só encontra o campo tolerado do `CreateItemRequest`.
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

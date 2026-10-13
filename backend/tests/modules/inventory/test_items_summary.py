@@ -1,5 +1,7 @@
 """GET /api/v1/inventory/items/summary (Inventory 03 §4.2)."""
 
+from decimal import Decimal
+
 import pytest
 
 pytestmark = pytest.mark.anyio
@@ -78,3 +80,27 @@ async def test_summary_ignores_list_filters(client, as_admin, level_scenario):
 
     assert filtered.status_code == 200
     assert filtered.json() == plain.json()
+
+
+async def test_total_value_uses_the_average_cost(client, as_admin, make_item, add_movement):
+    """Inventory 09 · case 08: 20 kg at R$ 0.045/g, then 4 kg at R$ 0.050/g."""
+    item = await make_item(name="Queijo")
+    await add_movement(
+        item,
+        quantity="20000",
+        total_value=Decimal("900.00"),
+        unit_cost=Decimal("0.045"),
+        average_cost_after=Decimal("0.045"),
+    )
+    await add_movement(
+        item,
+        movement_type="purchase",
+        quantity="4000",
+        total_value=Decimal("200.00"),
+        unit_cost=Decimal("0.05"),
+        average_cost_after=Decimal("0.04583333"),
+    )
+
+    data = (await client.get(URL, headers=as_admin)).json()["data"]
+
+    assert data["total_stock_value"] == "1100.00"  # the last purchase would give 1200.00

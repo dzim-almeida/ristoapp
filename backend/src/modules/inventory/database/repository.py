@@ -54,7 +54,6 @@ class ItemState:
 
     id: uuid.UUID
     is_active: bool
-    valuation_method: str
     min_stock: Decimal
     max_stock: Decimal
 
@@ -522,7 +521,6 @@ async def list_item_states(session: AsyncSession, *, company_id: uuid.UUID) -> l
     stmt = select(
         InventoryItem.id,
         InventoryItem.is_active,
-        InventoryItem.valuation_method,
         InventoryItem.min_stock,
         InventoryItem.max_stock,
     ).where(InventoryItem.company_id == company_id)

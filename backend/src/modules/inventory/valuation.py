@@ -3,8 +3,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 from src.modules.inventory.constants import CRITICAL_RATIO, MONEY_PLACES, UNIT_COST_PLACES
-from src.modules.inventory.database.repository import StockSnapshot
-from src.modules.inventory.schemas.items import InitialCostRequest, StockLevel, ValuationMethod
+from src.modules.inventory.schemas.items import InitialCostRequest, StockLevel
 
 
 def round_half_up(value: Decimal, places: Decimal) -> Decimal:
@@ -30,13 +29,6 @@ def moving_average_after(
     if balance <= 0 or average is None:
         return unit_cost(total_value, quantity)
     return round_half_up((balance * average + total_value) / (balance + quantity), UNIT_COST_PLACES)
-
-
-def current_cost(method: ValuationMethod, snapshot: StockSnapshot) -> Decimal | None:
-    """Cost per base unit under the item's rule."""
-    if method is ValuationMethod.MOVING_AVERAGE:
-        return snapshot.average_cost
-    return snapshot.last_purchase_cost
 
 
 def stock_value(balance: Decimal, cost: Decimal | None) -> Decimal:

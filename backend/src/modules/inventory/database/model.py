@@ -109,7 +109,6 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
             " OR (base_unit = 'un' AND unit = 'un')",
             name="unit_matches_base",
         ),
-        CheckConstraint("valuation_method IN ('moving_average', 'last_purchase')", name="valuation_method_valid"),
         CheckConstraint("min_stock >= 0", name="min_stock_not_negative"),
         CheckConstraint("max_stock > min_stock", name="max_stock_above_min"),
         CheckConstraint("name <> ''", name="name_not_blank"),
@@ -125,7 +124,6 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     description: Mapped[str | None] = mapped_column(Text)
     base_unit: Mapped[str] = mapped_column(String(2), nullable=False)
     unit: Mapped[str] = mapped_column(String(2), nullable=False)  # display unit (decision 9)
-    valuation_method: Mapped[str] = mapped_column(String(20), nullable=False)
     min_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
     max_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))

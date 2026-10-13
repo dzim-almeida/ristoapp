@@ -58,6 +58,7 @@ _Última atualização: 2026-10-09 (correções de tela: Inventory 05 a 08 revis
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
+- `CreateItemRequest.valuation_method` aceito e ignorado (Inventory 09 D3): remover quando a Inventory 10 estiver em produção.
 - Histórico: a unidade base "da época" só considera a página na tela (Inventory 08, Revisão 1). Mesmo `created_at` numa transação desempata por `id` (aleatório) no backend.
 - Duplicações pequenas a unificar quando aparecer a terceira: `lostTheRole` (`useCreateItem` e `useItemCache`), as conversões fixas (`ItemPackagesSection` e `ItemPackagesList`) e o watcher de unidade (`AddItemView` e `BaseUnitChangeView`).
 - Sem índice GIN para a similaridade (volume por empresa pequeno, Inventory 02 §6.7.4) e sem saldo consolidado por trigger (o `SUM` basta no volume de um restaurante, Inventory 03 §2).

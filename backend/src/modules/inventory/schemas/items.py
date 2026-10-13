@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -83,11 +83,6 @@ class BaseUnit(StrEnum):
     G = "g"
     ML = "ml"
     UN = "un"
-
-
-class ValuationMethod(StrEnum):
-    MOVING_AVERAGE = "moving_average"
-    LAST_PURCHASE = "last_purchase"
 
 
 class StockLevel(StrEnum):
@@ -180,7 +175,9 @@ class CreateItemRequest(UnitDependentRequest):
     sku: SkuText = None
     category_id: uuid.UUID
     description: DescriptionText = None
-    valuation_method: ValuationMethod
+    # Deprecated (ADR-001): accepted and ignored until Inventory 10 is in production, so an
+    # open tab of the old screen can still register items. Removal: SUMMARY, pending items.
+    valuation_method: Literal["moving_average", "last_purchase"] | None = None
 
 
 class BaseUnitChangeRequest(UnitDependentRequest):
@@ -219,12 +216,6 @@ class UpdateItemRequest(BaseModel):
         return self
 
 
-class UpdateValuationMethodRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    valuation_method: ValuationMethod
-
-
 class UpdateItemStatusRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -254,13 +245,13 @@ class ItemOut(BaseModel):
     category: CategoryRefOut
     unit: Unit
     base_unit: BaseUnit
-    valuation_method: ValuationMethod
     min_stock: Decimal
     max_stock: Decimal
     stock: Decimal
     stock_level: StockLevel
-    current_cost: Decimal | None  # null for cooks (decision 16)
-    stock_value: Decimal | None
+    average_cost: Decimal | None  # per display unit; null for cooks (decision 16)
+    last_purchase_cost: Decimal | None  # information only (ADR-001); null for cooks
+    stock_value: Decimal | None  # balance × average cost
     is_active: bool
     is_newly_created: bool  # only initial balances and reversals: delete and base change allowed
     packages: list[PackageOut]
@@ -332,11 +323,10 @@ class ItemListOut(BaseModel):
     sku: str | None
     category: CategoryRefOut
     unit: Unit
-    valuation_method: ValuationMethod
     stock: Decimal
     min_stock: Decimal
     stock_level: StockLevel
-    current_cost: Decimal | None  # null for cooks (decision 16)
+    average_cost: Decimal | None  # per display unit; null for cooks (decision 16)
     stock_value: Decimal | None
     is_active: bool
 
