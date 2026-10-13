@@ -2,8 +2,12 @@
 # them); messages are shown to the end user, hence PT-BR.
 from fastapi import status
 
+from decimal import Decimal
+
 from src.core.errors import AppError, ConflictError, NotFoundError
 from src.modules.inventory.constants import CATEGORY_LIMIT_PER_COMPANY, PACKAGES_PER_ITEM_MAX
+from src.modules.inventory.schemas.items import Unit
+from src.modules.inventory.units import format_quantity
 
 def _unprocessable(code: str, message: str, field: str) -> AppError:
     # Business rule tied to one form field (api-contract §5.3), as auth's password_reused
@@ -132,4 +136,16 @@ def package_limit_reached() -> AppError:
     return ConflictError(
         code="PACKAGE_LIMIT_REACHED",
         message=f"Limite de {PACKAGES_PER_ITEM_MAX} embalagens por insumo atingido.",
+    )
+
+
+# --- stock movements (Transactions 02) -------------------------------------------------------
+
+
+def insufficient_stock(available: Decimal, unit: Unit) -> AppError:
+    """The balance never goes below zero (decision 19); `available` in the display unit."""
+    return ConflictError(
+        code="INSUFFICIENT_STOCK",
+        message=f"Saldo insuficiente. Disponível: {format_quantity(available, unit)}.",
+        field="quantity",
     )

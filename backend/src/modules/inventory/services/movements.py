@@ -1,0 +1,181 @@
+"""Use cases of the stock movements (Transactions 02 to 04). Every write locks the item before
+reading balance and cost (decision 20 of the inventory) and enters the ledger by ledger.append."""
+
+import logging
+import uuid
+from decimal import Decimal
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.auth.public import SecurityContext
+from src.modules.inventory import errors
+from src.modules.inventory.constants import (
+    DISPLAY_COST_PLACES,
+    MONEY_PLACES,
+    MOVEMENT_CODE_LENGTH,
+    QUANTITY_PLACES,
+    REVERSIBLE_TYPES,
+)
+from src.modules.inventory.database import repository
+from src.modules.inventory.database.model import MovementType, StockMovement
+from src.modules.inventory.schemas.items import BaseUnit, Unit
+from src.modules.inventory.schemas.movements import (
+    AdjustmentDirection,
+    CreateMovementRequest,
+    MovementItemOut,
+    MovementOut,
+    MovementRefOut,
+    PurchaseRequest,
+    StockAdjustmentRequest,
+)
+from src.modules.inventory.services import ledger
+from src.modules.inventory.services.items import lock_item
+from src.modules.inventory.units import factor_to_base, is_compatible, to_base, to_display, unit_label
+from src.modules.inventory.valuation import entry_total, moving_average_after, round_half_up, unit_cost
+
+logger = logging.getLogger(__name__)
+
+
+def movement_code(movement_id: uuid.UUID) -> str:
+    """"MV-" + the first 8 hex chars of the id, upper case (decision 29). Depends on random
+    ids (uuid4): with uuid7 the first chars are the clock and would repeat (Transactions 02 D7)."""
+    return "MV-" + movement_id.hex[:MOVEMENT_CODE_LENGTH].upper()
+
+
+def _ref(movement_id: uuid.UUID | None) -> MovementRefOut | None:
+    return MovementRefOut(id=movement_id, code=movement_code(movement_id)) if movement_id else None
+
+
+def _sign_of(payload: CreateMovementRequest) -> int:
+    if isinstance(payload, PurchaseRequest):
+        return 1
+    if isinstance(payload, StockAdjustmentRequest) and payload.direction is AdjustmentDirection.INCREASE:
+        return 1
+    return -1
+
+
+def _costs(
+    payload: CreateMovementRequest, base_qty: Decimal, balance: Decimal, average: Decimal | None
+) -> tuple[Decimal, Decimal, Decimal | None]:
+    """(total_value, unit_cost per base unit, average_cost_after) by type (§6.1, decisions 21 and 23)."""
+    if isinstance(payload, PurchaseRequest):
+        total = entry_total(payload.cost, payload.quantity)
+    elif isinstance(payload, StockAdjustmentRequest) and payload.unit_price is not None:
+        total = round_half_up(payload.unit_price * payload.quantity, MONEY_PLACES)
+    else:
+        # Outgoing: the average of the moment, as a snapshot; the average does not change. A
+        # positive balance always has an average: None here is inconsistent data (500)
+        assert average is not None
+        return -round_half_up(base_qty * average, MONEY_PLACES), average, average
+    return total, unit_cost(total, base_qty), moving_average_after(balance, average, base_qty, total)
+
+
+async def create_movement(
+    session: AsyncSession, ctx: SecurityContext, payload: CreateMovementRequest
+) -> MovementOut:
+    """Entrada, Saída, Perda or Ajuste, processed at once with the item locked until the commit."""
+    item = await lock_item(session, ctx, payload.item_id)  # 404 ITEM_NOT_FOUND
+    if not item.is_active:
+        raise errors.item_inactive()
+    if not is_compatible(payload.unit, BaseUnit(item.base_unit)):
+        raise errors.unit_not_allowed("unit")
+    factor = factor_to_base(payload.unit)
+    base_qty = to_base(payload.quantity, factor)
+    latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
+    balance = latest.balance_after if latest else Decimal(0)
+    average = latest.average_cost_after if latest else None
+    sign = _sign_of(payload)
+    if sign < 0 and base_qty > balance:
+        raise errors.insufficient_stock(to_display(balance, Unit(item.unit)), Unit(item.unit))
+    total, cost, average_after = _costs(payload, base_qty, balance, average)
+    movement = StockMovement(
+        item_id=item.id,
+        movement_type=payload.movement_type,
+        input_quantity=sign * payload.quantity,
+        input_unit=payload.unit,
+        applied_factor=factor,
+        quantity=sign * base_qty,
+        total_value=total,
+        unit_cost=cost,
+        average_cost_after=average_after,
+        reason=payload.reason,
+        notes=payload.notes,
+    )
+    await ledger.append(session, ctx, movement)
+    await session.commit()
+    # No values in R$ nor typed texts in the log
+    logger.info(
+        "inventory_movement_created",
+        extra={
+            "company_id": str(ctx.company_id),
+            "item_id": str(item.id),
+            "movement_id": str(movement.id),
+            "movement_type": payload.movement_type,
+            "actor_id": str(ctx.user_id),
+        },
+    )
+    return await get_movement_out(session, ctx, movement.id)
+
+
+def _typed_unit_cost(movement: StockMovement) -> Decimal | None:
+    """R$ per typed unit: the number the user saw ("15 kg × R$ 100,00"), D3."""
+    if movement.total_value is None:
+        return None
+    return round_half_up(abs(movement.total_value) / abs(movement.input_quantity), DISPLAY_COST_PLACES)
+
+
+async def build_movement_outs(
+    session: AsyncSession, ctx: SecurityContext, rows: list[repository.LedgerRow]
+) -> list[MovementOut]:
+    """MovementOut of a whole page with a fixed number of queries, never one per row (§6.3)."""
+    ids = [row.movement.id for row in rows]
+    reversed_by = await repository.reversal_links(session, company_id=ctx.company_id, movement_ids=ids)
+    original_ids = [row.movement.reversal_of_id for row in rows if row.movement.reversal_of_id]
+    original_types = await repository.movement_types_by_id(
+        session, company_id=ctx.company_id, movement_ids=original_ids
+    )
+    package_ids = [row.movement.package_id for row in rows if row.movement.package_id]
+    packages = await repository.package_names(session, company_id=ctx.company_id, package_ids=package_ids)
+
+    outs = []
+    for row in rows:
+        movement, item = row.movement, row.item
+        unit = Unit(item.unit)
+        reversal_id = reversed_by.get(movement.id)
+        # Lines of a base unit change may be in an old base unit (D5)
+        old_base = (movement.movement_type == MovementType.INITIAL_BALANCE and reversal_id is not None) or (
+            original_types.get(movement.reversal_of_id) == MovementType.INITIAL_BALANCE
+        )
+        outs.append(
+            MovementOut(
+                id=movement.id,
+                code=movement_code(movement.id),
+                created_at=movement.created_at,
+                movement_type=MovementType(movement.movement_type),
+                item=MovementItemOut(
+                    id=item.id, name=item.name, sku=item.sku, category_name=row.category.name, unit=unit
+                ),
+                quantity=movement.input_quantity.quantize(QUANTITY_PLACES),
+                quantity_unit=(
+                    unit_label(Unit(movement.input_unit))
+                    if movement.input_unit
+                    else packages.get(movement.package_id, "")
+                ),
+                unit_cost=_typed_unit_cost(movement),
+                total_value=movement.total_value.quantize(MONEY_PLACES) if movement.total_value is not None else None,
+                balance_after=None if old_base else to_display(movement.balance_after, unit),
+                actor_name=movement.actor_name,
+                reason=movement.reason,
+                notes=movement.notes,
+                reversal_of=_ref(movement.reversal_of_id),
+                reversed_by=_ref(reversal_id),
+                is_reversible=movement.movement_type in REVERSIBLE_TYPES and reversal_id is None,
+            )
+        )
+    return outs
+
+
+async def get_movement_out(session: AsyncSession, ctx: SecurityContext, movement_id: uuid.UUID) -> MovementOut:
+    rows = await repository.get_ledger_rows(session, company_id=ctx.company_id, movement_ids=[movement_id])
+    [out] = await build_movement_outs(session, ctx, rows)
+    return out

@@ -1,5 +1,17 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-13 — Transactions 02 Lançar movimentação (`POST /movements`)
+**Módulos afetados:** inventory (backend: router, schemas, serviço, repositório, erros, unidades), `main.py`
+### Adicionado
+- `POST /api/v1/inventory/movements` (admin e estoquista): Entrada (`purchase`, custo por valor total ou preço), Saída (`production_use`), Perda (`waste`) e Ajuste (`stock_adjustment`, `increase` com preço ou `decrease`), com o insumo travado até o `commit`. Baixas gravam o custo médio do momento e não mudam a média; Entrada e Ajuste para acrescentar atualizam a média.
+- `schemas/movements.py` (requests discriminados por `movement_type`, quantidade inteira em g e ml, `MovementOut`), `services/movements.py` (`create_movement`, `build_movement_outs` em lote, `get_movement_out`, `movement_code`), `routers/movements.py`.
+- Erro `409 INSUFFICIENT_STOCK` com `field: "quantity"` e o saldo disponível na mensagem ("Saldo insuficiente. Disponível: 45,5 kg."); `units.format_quantity` e `units.unit_label`.
+- Constantes `MOVEMENT_REASON_MIN_LENGTH`, `MOVEMENT_REASON_TYPED_MAX_LENGTH`, `MOVEMENT_CODE_LENGTH`, `REVERSIBLE_TYPES`.
+### Decisões
+- O corpo é validado numa dependência do router com `TypeAdapter`, que tira a tag do tipo do caminho do erro (`unit_price`, não `stock_adjustment.unit_price`), como pedem os casos e o mapa de campos da tela (revisão 2 da spec).
+### Testes
+- `test_movements_create.py` (casos 01 a 24) e `test_movements_concurrency.py` (caso 25, sessões reais e pausa de 0,2 s depois da leitura do saldo). Provado uma vez que o caso 25 falha sem a trava (`[201, 201]`). Suíte do backend (`TEST_DB=local`): 797 testes verdes.
+
 ## 2026-10-13 — Transactions 01 Livro-razão: colunas novas, saldo corrente e índices
 **Módulos afetados:** inventory (backend: model, repositório, serviço de insumos)
 ### Adicionado

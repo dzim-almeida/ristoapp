@@ -48,6 +48,15 @@ class LedgerLine:
 
 
 @dataclass(frozen=True, slots=True)
+class LedgerRow:
+    """A ledger line with its item and the item's category."""
+
+    movement: StockMovement
+    item: InventoryItem
+    category: InventoryCategory
+
+
+@dataclass(frozen=True, slots=True)
 class ItemRow:
     """An item of the list page with its category and ledger balance (base unit)."""
 
@@ -312,6 +321,56 @@ async def get_stock_snapshots(
             last_purchase_cost=last_by_item.get(item_id),
         )
     return snapshots
+
+
+async def get_ledger_rows(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
+) -> list[LedgerRow]:
+    """Lines of the company by id, with item and category, in ledger order."""
+    if not movement_ids:
+        return []
+    stmt = (
+        select(StockMovement, InventoryItem, InventoryCategory)
+        .join(InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id))
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(StockMovement.company_id == company_id, StockMovement.id.in_(movement_ids))
+        .order_by(StockMovement.entry_number)
+    )
+    return [LedgerRow(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
+async def reversal_links(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """{original id: id of the line that reverses it}, for the originals given (at most one each)."""
+    if not movement_ids:
+        return {}
+    stmt = select(StockMovement.reversal_of_id, StockMovement.id).where(
+        StockMovement.company_id == company_id, StockMovement.reversal_of_id.in_(movement_ids)
+    )
+    return dict((await session.execute(stmt)).tuples().all())
+
+
+async def movement_types_by_id(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    if not movement_ids:
+        return {}
+    stmt = select(StockMovement.id, StockMovement.movement_type).where(
+        StockMovement.company_id == company_id, StockMovement.id.in_(movement_ids)
+    )
+    return dict((await session.execute(stmt)).tuples().all())
+
+
+async def package_names(
+    session: AsyncSession, *, company_id: uuid.UUID, package_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    if not package_ids:
+        return {}
+    stmt = select(InventoryItemPackage.id, InventoryItemPackage.name).where(
+        InventoryItemPackage.company_id == company_id, InventoryItemPackage.id.in_(package_ids)
+    )
+    return dict((await session.execute(stmt)).tuples().all())
 
 
 async def packages_in_use(
