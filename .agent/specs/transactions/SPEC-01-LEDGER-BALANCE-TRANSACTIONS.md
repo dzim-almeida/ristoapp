@@ -8,6 +8,8 @@
 | Bloqueia     | Transactions 02 |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 5, 6, 7, 7.1 e 29; [documento do módulo](../../docs/transactions/README.md) §6 e §7; [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 3 e 20 |
 
+> **Revisão 1 (2026-10-13) — sem índice de busca por código (análise pré-aprovação, decisão do usuário):** sai o índice de expressão `ix_stock_movements_company_code`. A busca da Transactions 03 põe o código num `OR` com buscas "contém" em outra tabela, e o Postgres nunca leria esse índice (acordo, decisão 29 revisada). D4 reescrita; D6 nova.
+
 ---
 
 ## 1. Objetivo
@@ -16,7 +18,7 @@ Preparar o livro-razão (`stock_movements`) para o motor de movimentações, sem
 
 - colunas `reason`, `notes`, `actor_name` e `balance_after`;
 - **saldo atual lido do `balance_after` da última linha** de cada insumo, em vez de somar o livro inteiro (decisão 7);
-- índices do estorno único, do histórico por período e da busca por código;
+- índices do estorno único e do histórico por período (a busca por código fica sem índice, D6);
 - preenchimento das linhas que já existem, na própria migração (decisão 7.1);
 - um ponto único de gravação de lançamentos (`ledger.append`), usado pelas escritas atuais e pelo motor.
 
@@ -124,15 +126,9 @@ def upgrade() -> None:
     )
     # History and cards by period (decisions 26 and 27)
     op.create_index("ix_stock_movements_company_created", "stock_movements", ["company_id", "created_at"])
-    # Search by code prefix "MV-3F2A" (decision 29); expression index, by hand
-    op.execute(
-        "CREATE INDEX ix_stock_movements_company_code ON stock_movements "
-        "(company_id, (substr(id::text, 1, 8)) text_pattern_ops)"
-    )
 
 
 def downgrade() -> None:
-    op.execute("DROP INDEX ix_stock_movements_company_code")
     op.drop_index("ix_stock_movements_company_created", table_name="stock_movements")
     op.drop_index("uq_stock_movements_reversal_of_id", table_name="stock_movements")
     op.drop_constraint("ck_stock_movements_balance_after_not_negative", "stock_movements", type_="check")
@@ -163,8 +159,6 @@ def downgrade() -> None:
             unique=True, postgresql_where=text("reversal_of_id IS NOT NULL"),
         ),
         Index("ix_stock_movements_company_created", "company_id", "created_at"),
-        # ix_stock_movements_company_code (expression index) lives in the migration only:
-        # autogenerate skips expression indexes
 ```
 
 ### 6.3. `services/ledger.py`
@@ -258,12 +252,13 @@ O fixture continua inserindo direto no banco, agora com:
 | D1 | `CHECK balance_after >= 0` no banco | Defesa contra bug, como os gatilhos (decisão 3 do `inventory`); a mensagem amigável é do caso de uso |
 | D2 | `notes` como `VARCHAR(1000)`, não `TEXT` | O limite da decisão 17 fica também no banco |
 | D3 | `LATERAL` em vez de `DISTINCT ON` | `DISTINCT ON` ordena todas as linhas dos insumos; o `LATERAL` lê uma linha por insumo pelo índice existente |
-| D4 | Os três índices numa migração só (esta) | Uma migração para a série; o roteiro, que previa o índice de código na Transactions 03, ganha nota (§8) |
+| D4 | Os índices da série numa migração só (esta) | Uma migração para a série; a Transactions 03 não cria índice (§8) |
 | D5 | `ledger.append` como único ponto de gravação | `balance_after` e `actor_name` nunca ficam esquecidos num caminho novo |
+| D6 | Sem índice para a busca por código (revisão 1) | O código entra num `OR` com `ILIKE '%…%'` no nome e SKU do insumo (outra tabela) e no `actor_name`; o Postgres só usa índice num `OR` se todos os ramos usarem, então um índice de prefixo do id nunca seria lido e só pesaria nas gravações. A busca filtra pela empresa e lê as linhas dela, rápido no volume de um restaurante. Melhoria futura, se ficar lenta: `pg_trgm` (acordo §7) |
 
 ## 8. Ajustes em outras specs
 
-- [Roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3, passo 6: a Transactions 03 não cria índice (está aqui, D4); skills só `tdd`.
+- [Roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3, passo 6: a Transactions 03 não cria índice (D4 e D6); skills só `tdd`. Aplicado no roteiro em 2026-10-13.
 - Inventory 02: "Revisão N (data) — Transactions 01: linhas do livro-razão ganham `reason`, `notes`, `actor_name` e `balance_after`; gravação por `ledger.append`; saldo lido da última linha."
 - Inventory 03: "Revisão N — Transactions 01: `list_items` lê o saldo pelo `balance_after` (`LATERAL`), não mais por `SUM`."
 

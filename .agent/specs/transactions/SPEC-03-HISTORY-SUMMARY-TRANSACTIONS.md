@@ -8,6 +8,8 @@
 | Bloqueia     | Transactions 05 |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 1, 26, 27, 29 e 32; [documento do módulo](../../docs/transactions/README.md) §8 e §9.1 |
 
+> **Revisão 1 (2026-10-13) — busca sem índice (análise pré-aprovação, decisão do usuário):** a Transactions 01 não cria mais o índice de prefixo do código, que esta consulta nunca usaria (o `OR` com buscas "contém"). Sai o critério do `EXPLAIN`; D7 nova com `pg_trgm` como melhoria futura (acordo, decisão 29 revisada).
+
 ---
 
 ## 1. Objetivo
@@ -22,7 +24,7 @@ Ler o livro-razão: histórico paginado e filtrável de todos os lançamentos da
 - `build_movement_out` em lote (Transactions 02 §6.3) sem uma consulta por linha.
 
 **Fora do escopo**
-- Índices: criados na Transactions 01 (D4 de lá).
+- Índices: os da série estão na Transactions 01 (D4 de lá); a busca não tem índice próprio (D7).
 - Comparação "vs. ontem", ajustes nos cards, quantidade somada (decisões 1 e 27; acordo §7).
 
 ## 3. Arquivos afetados
@@ -149,7 +151,7 @@ async def list_ledger(session, *, company_id, query) -> tuple[list[LedgerRow], i
         ]
         if match := CODE_TERM.match(query.search):
             prefix = match.group(1).lower()
-            # Same expression as ix_stock_movements_company_code (Transactions 01)
+            # No index: this branch sits in an OR with contains-searches (D7)
             conditions.append(func.substr(cast(StockMovement.id, Text), 1, 8).like(f"{prefix}%"))
         stmt = stmt.where(or_(*conditions))
     # movement_type, category_id, item_id: equality; created_from <= created_at < created_to
@@ -158,7 +160,7 @@ async def list_ledger(session, *, company_id, query) -> tuple[list[LedgerRow], i
     page = stmt.order_by(StockMovement.entry_number.desc()).limit(query.page_size).offset(query.offset)
 ```
 
-- A expressão do código tem de ser **idêntica** à do índice (`substr(id::text, 1, 8)`) para o Postgres usá-lo; conferir com `EXPLAIN` uma vez no banco local (roteiro, passo 6).
+- A busca lê as linhas da empresa (filtro por `company_id`) e aplica o `OR` a cada uma. Nenhum índice ajudaria esse `OR` (D7).
 - `LedgerRow` = linha, insumo e categoria.
 
 ### 6.2. `build_movement_outs` (lote)
@@ -201,6 +203,7 @@ stmt = (
 | D4 | `reversals_count` exclui os estornos da troca de unidade base | O card conta correções de erro; a troca de unidade é outra operação |
 | D5 | Card pode ficar negativo | Consequência direta de "líquido na data do estorno" (decisão 27); esconder o sinal falsearia a conta |
 | D6 | Busca no `actor_name` sem tirar acento | Não há coluna normalizada nem `unaccent`; nomes de funcionários raramente são buscados sem acento. Registrado no `SUMMARY` como limitação |
+| D7 | Busca sem índice próprio (revisão 1) | O Postgres só usa índice num `OR` se todos os ramos usarem; aqui três ramos são `ILIKE '%…%'`, dois deles em `inventory_items`. Separar a busca por código não serve: `cafe`, `beef` e `bead` são hexadecimais e "cafe" deixaria de achar "Café". Ler as linhas da empresa leva milissegundos no volume de um restaurante. Melhoria futura, se ficar lenta: índice de trigramas (`pg_trgm`, GIN) no nome, SKU, `actor_name` e código (acordo §7) |
 
 ## 8. Ajustes em outras specs
 
@@ -209,7 +212,7 @@ stmt = (
 ## 9. Critérios de aceite
 
 - [ ] Filtros, busca e paginação conforme a §4.1; ordem por `entry_number` decrescente.
-- [ ] Busca por 4 caracteres do código encontra o lançamento; `EXPLAIN` da busca por código mostra o índice `ix_stock_movements_company_code` (anotado no `CHANGELOG`).
+- [ ] Busca por 4 caracteres do código encontra o lançamento.
 - [ ] Cards conforme a §4.2, líquidos de estorno e sem ajustes.
 - [ ] Cozinheiro recebe `403` nas duas rotas; empresa B não vê nada da A.
 - [ ] A lista de 20 linhas faz um número fixo de consultas (não cresce com a página).

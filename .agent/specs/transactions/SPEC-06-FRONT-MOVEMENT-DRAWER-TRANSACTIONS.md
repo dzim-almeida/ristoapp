@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 2, 16 a 23, 28, 34 e 35; Figma `Entrada de Estoque (Slide Lateral Light)` (`317-585`) e `Saída de Estoque (Slide Lateral Light)` (`317-2`) ([`LINKS.md`](../../docs/transactions/figma/LINKS.md)) |
 
+> **Revisão 1 (2026-10-13) — quantidade inteira em g e ml (análise pré-aprovação, decisão do usuário):** a quantidade em `g` e `ml` só aceita inteiros (acordo, decisão 22 revisada; Transactions 02 D8). O campo usa 0 casas nessas unidades (remonta ao trocar a unidade, que passa a limpar a quantidade), o schema do formulário recusa fração e o "Tudo" zera exatamente. §6, §9.4, D6 e casos 04, 09 e 10 ajustados.
+
 ---
 
 ## 1. Objetivo
@@ -115,13 +117,14 @@ export interface MovementFormValues {
 |-------|-------|----------|
 | `itemId` | Obrigatório | "Escolha o insumo." |
 | `quantity` | Maior que zero | "Informe a quantidade." |
+| `quantity` | Inteira em `g` e `ml` | "Em g e ml, informe a quantidade sem casas decimais." (mesmo texto da API) |
 | `quantity` | Nas baixas, até o saldo (convertido para a unidade digitada) | "Saldo insuficiente: disponível 45,5 kg" |
 | `cost` | Obrigatório e maior que zero na Entrada e no Ajuste para acrescentar | "Informe o preço por unidade." / "Informe o valor total." |
 | `reason` | Obrigatório nas baixas e no Ajuste: 3 a 200 caracteres sem os espaços das pontas | "Informe o motivo (mínimo de 3 caracteres)." |
 | `reason`, `notes` | Até 200 e 1.000 (contador visível) | Do contador |
 
 - `toCreateMovementPayload(values)`: monta o corpo da Transactions 02 §4.1 conforme o tipo (`cost.unit_price` ou `cost.total_value` na Entrada; `direction` e `unit_price` no Ajuste; `reason` ausente na Entrada sem motivo; `notes` vazio vira ausente).
-- Trocar o tipo limpa `cost` e volta `direction` para `increase`; mantém insumo, unidade e quantidade. Trocar o insumo volta a unidade para a de exibição dele e limpa a quantidade.
+- Trocar o tipo limpa `cost` e volta `direction` para `increase`; mantém insumo, unidade e quantidade. Trocar o insumo volta a unidade para a de exibição dele e limpa a quantidade. Trocar a unidade limpa a quantidade (revisão 1, §9.4).
 
 ## 7. Dados
 
@@ -185,12 +188,12 @@ Quadro (`bg-surface-subtle`, borda) com: "Saldo em estoque" e o saldo em selo (`
 ### 9.4. `MovementQuantityField`
 
 - `BaseSelect` "Unidade": só as da grandeza do insumo (base `g`: "Quilograma (kg)", "Grama (g)"; base `ml`: "Litro (L)", "Mililitro (ml)"; base `un`: só "Unidade (un)"), começando na unidade de exibição.
-- `BaseDecimalInput` "Quantidade" (3 casas, sufixo com a unidade).
+- `BaseDecimalInput` "Quantidade" com sufixo da unidade: 3 casas em kg, L e un; **0 casas em g e ml** (revisão 1). O `BaseDecimalInput` passa `places` ao `useCurrencyInput` só na montagem, então o campo leva `:key` com a unidade e remonta ao trocá-la. **Trocar a unidade limpa a quantidade**: remontar a máscara de 0 casas sobre "1,500" arredondaria o valor sem aviso. O "Tudo" troca a unidade primeiro e só depois preenche a quantidade.
 - Prévia, logo abaixo, com `aria-live="polite"`:
   - Entrada e Ajuste para acrescentar: "Entrada: +15 kg · Novo saldo: 60,5 kg" / "Ajuste: +2 kg · Novo saldo: 47,5 kg" (tom `success`);
   - baixas: "Saída: -10 kg · Novo saldo: 35,5 kg" / "Perda: ..." / "Ajuste: -1 kg · ..." (tom `danger`);
   - quantidade acima do saldo: "Saldo insuficiente: disponível 45,5 kg" (tom `danger`), e o botão de confirmar fica desabilitado.
-- Botão de texto **"Tudo"** só nas baixas: preenche a quantidade com o saldo inteiro, na unidade de exibição.
+- Botão de texto **"Tudo"** só nas baixas: troca a unidade para a de exibição e preenche a quantidade com o saldo inteiro. Como o motor só grava gramas e mililitros inteiros, o saldo cabe exato nas 3 casas de kg e L e a API aceita o mesmo número. Exceção conhecida: um resíduo de fração de grama vindo do cadastro (acordo §6.1). A API recusa com `INSUFFICIENT_STOCK` ou o resíduo fica; não há tratamento na tela.
 
 ### 9.5. `MovementCostSection`
 
@@ -216,6 +219,7 @@ Quadro (`bg-surface-subtle`, borda) com: "Saldo em estoque" e o saldo em selo (`
 | D3 | `Number` só no aviso de preço | Percentual arredondado para exibição; dinheiro e quantidades seguem exatos (`decimal.ts`) |
 | D4 | Detalhe do insumo buscado ao escolher | A lista não traz `last_purchase_cost` nem `base_unit` (Inventory 09 D2) |
 | D5 | Papéis com rótulo próprio na feature | Não importar da feature `team` |
+| D6 | Quantidade inteira em `g` e `ml` também na tela (revisão 1) | A prévia, o "Tudo" e a API comparam o mesmo número; o erro aparece antes do envio |
 
 ## 12. Ajustes em outras specs
 
@@ -238,13 +242,13 @@ Quadro (`bg-surface-subtle`, borda) com: "Saldo em estoque" e o saldo em selo (`
 | 01 | `shared/utils/decimal.test.ts` | `addDecimal("45.5", "15", 3)`, `("45.5", "-10", 3)`, `("0.1", "0.2", 1)`, `("1,5", "1", 2)` | `"60.500"`, `"35.500"`, `"0.3"`, `Error` |
 | 02 | `utils.test.ts` | `toUnit("500", "g", "kg")`, `("1.5", "kg", "g")` | `"0.500"`, `"1500.000"` |
 | 03 | `utils.test.ts` | Desvio de 899 contra 89.90; de 40 contra 100; de 120 contra 100 | `900`; `-60`; `20` (sem aviso) |
-| 04 | `schemas/movement-form.schema.test.ts` | Entrada sem custo; Saída sem motivo; Saída acima do saldo | Mensagens da §6 |
+| 04 | `schemas/movement-form.schema.test.ts` | Entrada sem custo; Saída sem motivo; Saída acima do saldo; Saída de "500,5" em g | Mensagens da §6 |
 | 05 | `schemas/movement-form.schema.test.ts` | `toCreateMovementPayload` dos quatro tipos | Corpos da Transactions 02 §4.1 (Entrada com `cost.unit_price` ou `cost.total_value`; Ajuste com `direction` e `unit_price` só em `increase`) |
 | 06 | `components/MovementTypeCards.test.ts` | Os quatro cartões | Títulos e descrições da §9.2; "Entrada" marcada no início |
 | 07 | `components/MovementQuantityField.test.ts` | Insumo de base g com saldo 45,5 kg, Entrada de 15 kg | "Entrada: +15 kg · Novo saldo: 60,5 kg" |
 | 08 | `components/MovementQuantityField.test.ts` | Saída de 50 kg | "Saldo insuficiente: disponível 45,5 kg" |
-| 09 | `components/MovementQuantityField.test.ts` | "Tudo" na Saída | Quantidade "45,5" em kg; prévia "Novo saldo: 0 kg" |
-| 10 | `components/MovementQuantityField.test.ts` | Unidades de um insumo de base ml e de base un | "Litro (L)" e "Mililitro (ml)"; só "Unidade (un)" |
+| 09 | `components/MovementQuantityField.test.ts` | "Tudo" na Saída, com a unidade em g | Unidade volta para kg; quantidade "45,5"; prévia "Novo saldo: 0 kg" |
+| 10 | `components/MovementQuantityField.test.ts` | Unidades de um insumo de base ml e de base un; trocar de kg para g com "1,5" digitado | "Litro (L)" e "Mililitro (ml)"; só "Unidade (un)"; quantidade vazia e campo sem casas decimais |
 | 11 | `components/MovementCostSection.test.ts` | Entrada 15 kg a R$ 100,00 (preço) e depois "Valor total" R$ 1.500,00 | Quadro "R$ 1.500,00"; depois "Preço por kg · R$ 100,00"; trocar o modo limpa o campo |
 | 12 | `components/MovementCostSection.test.ts` | Ajuste para acrescentar com custo médio R$ 89,90/kg e unidade g | Preço pré-preenchido "0,0899" |
 | 13 | `components/MovementCostSection.test.ts` | Entrada a R$ 899,00 com última compra R$ 89,90 | "Preço 900% acima da última compra (R$ 89,90 / kg). Confira antes de confirmar."; sem última compra, sem aviso |

@@ -8,6 +8,8 @@
 | Bloqueia     | Transactions 03, Transactions 04, Transactions 06 |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 2, 5, 16 a 23, 25 e 28; [documento do módulo](../../docs/transactions/README.md) §3; [ADR-001 do `inventory`](../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md) |
 
+> **Revisão 1 (2026-10-13) — quantidade inteira em g e ml; código depende de `uuid4` (análise pré-aprovação, decisão do usuário):** em `g` e `ml` a quantidade só aceita inteiros (acordo, decisão 22 revisada), para o saldo sempre caber nas 3 casas de kg e L e o "Tudo" zerar exatamente. Validador em `_MovementRequest` (§5.1), caso 18 ampliado, D7 e D8 novas.
+
 ---
 
 ## 1. Objetivo
@@ -48,7 +50,7 @@ Conferido no código: `InventoryWriterContext` (`dependencies.py`) já é admin 
 
 ### 4.1. Corpos
 
-Campos comuns: `item_id` (UUID), `quantity` (decimal em string, > 0, até 3 casas, até 999999.999), `unit` (`kg`, `g`, `l`, `ml`, `un`), `notes` (opcional, até 1.000; vazio vira `null`).
+Campos comuns: `item_id` (UUID), `quantity` (decimal em string, > 0, até 999999.999; até 3 casas em `kg`, `l` e `un`, **inteiro em `g` e `ml`**), `unit` (`kg`, `g`, `l`, `ml`, `un`), `notes` (opcional, até 1.000; vazio vira `null`).
 
 **Entrada** — `reason` opcional (até 200); `cost` obrigatório, com exatamente um de `total_value` (2 casas) ou `unit_price` (preço por unidade digitada, até 4 casas), maior que zero (decisão 20).
 
@@ -151,6 +153,16 @@ class _MovementRequest(BaseModel):
     unit: Unit
     notes: NotesText = None
 
+    @model_validator(mode="after")
+    def whole_quantity_in_base_units(self) -> Self:
+        # g and ml are base units: whole numbers keep every balance exact in kg and L (decision 22)
+        if self.unit in WHOLE_QUANTITY_UNITS and self.quantity != self.quantity.to_integral_value():
+            raise field_error(
+                type(self).__name__, ("quantity",), "Em g e ml, informe a quantidade sem casas decimais.",
+                str(self.quantity),
+            )
+        return self
+
 
 class PurchaseRequest(_MovementRequest):
     movement_type: Literal["purchase"]
@@ -190,6 +202,7 @@ CreateMovementRequest = Annotated[
 ]
 ```
 
+- `WHOLE_QUANTITY_UNITS = frozenset({Unit.G, Unit.ML})` no próprio `schemas/movements.py` (revisão 1; em `constants.py` criaria import circular, porque `Unit` vem de `schemas/items.py`, que importa `constants.py`). O validador de `_MovementRequest` roda antes dos validadores das subclasses; a mensagem vai em `field` `quantity`.
 - `strip_text` (novo, no mesmo arquivo) remove os espaços das pontas; a contagem de 3 a 200 vale depois disso. `blank_to_none`, `field_error`, `UnitPrice`, `Unit` e `InitialCostRequest` vêm de `schemas/items.py`.
 - Mensagens de validação ficam em PT-BR (aparecem na tela), como no resto do módulo.
 
@@ -294,7 +307,7 @@ async def create_movement(
 
 - `code = "MV-" + str(movement.id).replace("-", "")[:8].upper()`.
 - `quantity = input_quantity` (já com sinal, 3 casas); `quantity_unit` = rótulo da unidade (`l` → `"L"`, os demais iguais) ou, sem `input_unit`, o nome da embalagem (linhas de saldo inicial da fase 1).
-- `unit_cost` = `round_half_up(abs(total_value) / abs(input_quantity), 0,0001)` — **por unidade digitada**, o mesmo número que o usuário viu ("15,00 kg × R$ 100,00"). `null` se `total_value` for `null`.
+- `unit_cost` = `round_half_up(abs(total_value) / abs(input_quantity), 0,0001)` — **por unidade digitada**, o mesmo número que o usuário viu ("15 kg × R$ 100,00"). `null` se `total_value` for `null`.
 - `balance_after` = `to_display(balance_after, item.unit)`, **exceto** em saldo inicial estornado e em estorno de saldo inicial: essas linhas vêm da troca de unidade base e podem estar numa unidade base antiga (aprendizado do `inventory` de 2026-10-08), então `balance_after = null`.
 - `reversal_of`: id e código da linha apontada por `reversal_of_id`. `reversed_by`: a linha cujo `reversal_of_id` aponta para esta (no máximo uma, índice único da Transactions 01).
 - `is_reversible = movement_type in {purchase, production_use, waste, stock_adjustment} and reversed_by is None`.
@@ -340,6 +353,8 @@ def insufficient_stock(available: Decimal, unit: Unit) -> AppError:
 | D4 | `quantity` da resposta como digitada | Sempre correta, mesmo para linhas antigas lançadas por embalagem ou noutra base |
 | D5 | `balance_after` nulo nas linhas da troca de unidade base | Podem estar noutra unidade base; o resto do livro está sempre na base atual (depois de qualquer lançamento do motor, a base não muda mais) |
 | D6 | `409 INSUFFICIENT_STOCK` com `field: "quantity"` | A tela mostra o erro no campo da quantidade |
+| D7 | Código `MV-` depende de ids aleatórios (`uuid4` do `UUIDPrimaryKeyMixin`) (revisão 1) | Com `uuid7` (já no Python 3.14), os 8 primeiros caracteres são o relógio e repetiriam para todos os lançamentos do mesmo minuto. Trocar o gerador de id de `stock_movements` exige rever a decisão 29 |
+| D8 | Quantidade inteira em `g` e `ml` (revisão 1) | Todo lançamento do motor deixa o saldo em gramas ou mililitros inteiros, exato nas 3 casas de kg e L: a prévia e o "Tudo" da tela usam o mesmo número que a API compara (acordo, decisão 22 revisada) |
 
 ## 8. Ajustes em outras specs
 
@@ -378,7 +393,7 @@ Insumo base: "Filé mignon" (base g, exibição kg) com saldo inicial de 45.500 
 | 15 | Ajuste `decrease` com `unit_price` | `422`, `field` `unit_price` |
 | 16 | Ajuste `decrease` maior que o saldo | `409 INSUFFICIENT_STOCK` |
 | 17 | `movement_type` `initial_balance` e `reversal` | `422 VALIDATION_ERROR` |
-| 18 | `quantity` `0`, negativo, com 4 casas e como número JSON | `422 VALIDATION_ERROR` |
+| 18 | `quantity` `0`, negativo, com 4 casas, como número JSON, e `500.5` em `g` | `422 VALIDATION_ERROR` (no último, `field` `quantity` e "Em g e ml, informe a quantidade sem casas decimais."); `500.000` em `g` e `0.5` em `kg` são aceitos |
 | 19 | Insumo inativo | `409 ITEM_INACTIVE` |
 | 20 | Insumo da empresa B com o admin da A | `404 ITEM_NOT_FOUND` |
 | 21 | Cozinheiro | `403 FORBIDDEN_ROLE` |

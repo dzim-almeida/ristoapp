@@ -8,11 +8,13 @@
 | Bloqueia     | Transactions 07 |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 8 a 14, 19 e 28; [documento do módulo](../../docs/transactions/README.md) §4 |
 
+> **Revisão 1 (2026-10-13) — diferença entre o livro e o valor do estoque (análise pré-aprovação, decisão do usuário):** registrada a consequência aceita da decisão 13 (revisada): com baixas entre o lançamento estornado e o estorno, a soma dos valores do livro deixa de bater com saldo × custo médio. Sem mudança de comportamento: §1, §6.3, D5 e caso 03 documentam e fixam a diferença.
+
 ---
 
 ## 1. Objetivo
 
-Corrigir um lançamento errado sem apagar nada: o administrador confirma com a própria senha e uma justificativa, e o servidor grava um lançamento novo, com sinal contrário, que aponta para o original. O custo médio depois do estorno é o que seria **se o lançamento estornado nunca tivesse existido** (decisão 13).
+Corrigir um lançamento errado sem apagar nada: o administrador confirma com a própria senha e uma justificativa, e o servidor grava um lançamento novo, com sinal contrário, que aponta para o original. O custo médio depois do estorno é o que seria **se o lançamento estornado nunca tivesse existido** (decisão 13). As baixas gravadas entre o original e o estorno não são recalculadas; por isso, nesse caso, a soma dos valores do livro deixa de bater com o valor do estoque (limitação aceita, D5).
 
 ## 2. Escopo
 
@@ -201,6 +203,7 @@ def replay_average(lines: Sequence[ReplayLine], *, skip: uuid.UUID) -> Decimal |
 - Entradas com custo: `initial_balance`, `purchase` e `stock_adjustment` positivo. Baixas só mudam o saldo.
 - Se, na repetição, o saldo passar por zero ou ficar negativo (estoque da entrada pulada já consumido), a próxima entrada redefine o custo, como no custo médio móvel (`moving_average_after` com saldo ≤ 0). O saldo final real nunca é negativo (§6.1).
 - Saldo final zero: `None`, como o estorno do saldo inicial na troca de unidade base.
+- **Diferença aceita (D5).** A repetição corrige o custo médio, mas as baixas intermediárias continuam com o custo gravado na época. Depois do estorno, Σ `total_value` do insumo − saldo × custo médio = Σ (quantidade de cada baixa intermediária × (custo gravado − custo recalculado)). No caso 03: R$ 1.185,42 − R$ 3.191,45 = −R$ 2.006,03. Nenhuma linha guarda essa diferença; ela é calculável pelo livro e fica para o futuro relatório de CMV (acordo §7).
 - `repository.ledger_for_replay` lê `id`, `movement_type`, `quantity`, `total_value`, `reversal_of_id` e `is_reversed` (existe linha com `reversal_of_id` = `id`) de todas as linhas do insumo, por `entry_number`. Custo O(n) no número de linhas do insumo, só no estorno (operação rara).
 
 ## 7. Decisões desta spec
@@ -211,6 +214,7 @@ def replay_average(lines: Sequence[ReplayLine], *, skip: uuid.UUID) -> Decimal |
 | D2 | Recálculo repete o livro inteiro do insumo, pulando estornados e estornos | Corrige também quando houve outros estornos antes; usar só a linha anterior ao original levaria custos já corrigidos de volta ao errado |
 | D3 | `INSUFFICIENT_STOCK` sem `field` no estorno | O diálogo de estorno não tem campo de quantidade; a mensagem vai no alerta |
 | D4 | Corrida no índice único vira `MOVEMENT_ALREADY_REVERSED` | Mesmo resultado que o usuário veria sem corrida |
+| D5 | Sem conciliação do livro com o valor do estoque depois do estorno (revisão 1) | Decisão do usuário (acordo, decisão 13 revisada): a diferença das baixas intermediárias é calculável a qualquer momento pelo livro; gravá-la exigiria coluna e regra de cards sem uso até existir o relatório de CMV. O caso 03 fixa o valor para que uma mudança futura seja consciente |
 
 ## 8. Ajustes em outras specs
 
@@ -234,7 +238,7 @@ Fixture `admin_password`: admin da empresa A criado com `password_hash=await has
 |---|------|----------|
 | 01 | Estorno de uma Saída de 10 kg | `201`; `movement_type` `reversal`, `quantity` `10.000`, `total_value` `899.00`, `reversal_of` com o código da Saída, `reason` gravada; saldo volta a 45,5 kg |
 | 02 | Estorno de uma Entrada de 15 kg a R$ 100,00/kg | Saldo 45,5 kg; `average_cost` volta a `89.9000`; `last_purchase_cost` volta a `89.9000` |
-| 03 | Entrada de 15 kg a R$ 899,00/kg (`average_cost` `290.5033`), Saída de 10 kg (`total_value` `-2905.03`), estorno da Entrada | `201`; saldo 35,5 kg; `average_cost` `89.9000` |
+| 03 | Entrada de 15 kg a R$ 899,00/kg (`average_cost` `290.5033`), Saída de 10 kg (`total_value` `-2905.03`), estorno da Entrada | `201`; saldo 35,5 kg; `average_cost` `89.9000`; Σ `total_value` do insumo `1185.42` e `stock_value` `3191.45` (diferença aceita, D5) |
 | 04 | Estorno de uma Perda | Saldo restaurado; card de Perdas líquido (Transactions 03) |
 | 05 | Estorno de Ajuste `increase` | Saldo e custo médio como antes do Ajuste |
 | 06 | Estorno de Ajuste `decrease` | Saldo restaurado; custo médio inalterado |

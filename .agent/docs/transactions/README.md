@@ -43,8 +43,8 @@ Os tipos `initial_balance` (cadastro do insumo) e `reversal` da troca de unidade
 ### 3.1. Regras comuns
 
 - **O tipo é a categoria obrigatória**: sem escolher um tipo não há lançamento.
-- **Quantidade** sempre positiva no formulário, com até 3 casas, em kg/g, L/ml ou un, na grandeza do insumo; o sinal vem do tipo (no Ajuste, de "Acrescentar" ou "Retirar"). Gravada na unidade base.
-- **Saldo nunca negativo.** Saída, Perda, Ajuste para retirar e Estorno que deixariam o saldo abaixo de zero são recusados, com o saldo disponível na mensagem. O atalho "Tudo" preenche o saldo inteiro exato.
+- **Quantidade** sempre positiva no formulário, em kg/g, L/ml ou un, na grandeza do insumo: até 3 casas em kg, L e un; só inteiros em g e ml. O sinal vem do tipo (no Ajuste, de "Acrescentar" ou "Retirar"). Gravada na unidade base.
+- **Saldo nunca negativo.** Saída, Perda, Ajuste para retirar e Estorno que deixariam o saldo abaixo de zero são recusados, com o saldo disponível na mensagem. O atalho "Tudo" preenche o saldo inteiro exato (como o motor só grava gramas e mililitros inteiros, o saldo sempre cabe nas 3 casas de kg e L; a exceção é um resíduo de fração de grama vindo do cadastro, acordo §6.1).
 - **Insumo inativo** não recebe lançamentos.
 - **Motivo** de 3 a 200 caracteres onde é obrigatório (até 200 onde é opcional); **observações** opcionais, até 1.000.
 - Cada lançamento guarda data e hora, quem lançou (id e nome da época), tipo, quantidade digitada e unidade, quantidade na base, custo unitário, valor total, custo médio e saldo depois dele, motivo e observações.
@@ -59,7 +59,7 @@ Filé Mignon com 45,5 kg a R$ 89,90/kg (R$ 4.090,45).
 | Entrada de 15 kg a R$ 100,00/kg (R$ 1.500,00) | 60,5 kg | R$ 92,40/kg | R$ 5.590,45 |
 | Saída de 10 kg (R$ 924,04 pelo custo médio) | 50,5 kg | R$ 92,40/kg | R$ 4.666,41 |
 
-Entrou R$ 1.500,00, saiu R$ 924,04: o valor do estoque fecha com o livro-razão.
+Entrou R$ 1.500,00, saiu R$ 924,04: o valor do estoque fecha com o livro-razão. A exceção é o estorno de uma entrada depois de baixas (§4).
 
 ## 4. Estorno
 
@@ -75,6 +75,16 @@ Correção de erro humano sem apagar nada.
 | Custo médio | Recalculado **como se o lançamento estornado nunca tivesse existido** |
 
 **Exemplo do erro de digitação.** Saldo de 45,5 kg a R$ 89,90/kg. Uma Entrada de 15 kg é digitada a R$ 899,00/kg em vez de R$ 89,90, e o custo médio vai a R$ 290,50/kg. Depois saem 10 kg. Ao estornar a Entrada, o saldo vai a 35,5 kg e o custo médio volta a **R$ 89,90/kg**. A saída de 10 kg continua registrada com o custo da época (R$ 290,50/kg): o histórico mostra o que foi gravado, e o custo daqui em diante fica certo.
+
+**Limitação aceita (acordo, decisão 13).** Como a saída intermediária não é recalculada, a soma do livro deixa de bater com o valor do estoque:
+
+| Conta | Valor |
+|-------|-------|
+| Valor do estoque (35,5 kg × R$ 89,90) | R$ 3.191,45 |
+| Soma dos valores do livro (4.090,45 + 13.485,00 − 2.905,03 − 13.485,00) | R$ 1.185,42 |
+| Diferença: 10 kg × (R$ 290,50 − R$ 89,90) | R$ 2.006,03 |
+
+O CMV pelo estoque (inicial + compras − final) dá o valor certo (R$ 899,00); o card de Saídas e a soma das baixas ficam com o custo da época (R$ 2.905,03). A diferença é sempre calculável pelo livro (soma dos valores − saldo × custo médio) e fica para o futuro relatório de CMV, como "ajuste de reavaliação". Sem baixas entre o erro e o estorno, as duas contas continuam batendo.
 
 Para prevenir esse erro, o modal avisa (sem bloquear) quando o preço difere mais de 50% da última compra.
 
@@ -103,7 +113,8 @@ O motor vive **dentro do módulo `inventory`** (arquivos `movements` próprios; 
 |-------------|----------|
 | Único parcial em `reversal_of_id` | Impede dois estornos do mesmo lançamento, inclusive com dois cliques simultâneos |
 | Empresa + data | Histórico e cards por período |
-| Empresa + prefixo do id | Busca pelo código |
+
+A busca do histórico não tem índice próprio: ela procura por "contém" no insumo, no SKU e no usuário e por "começa com" no código, tudo num `OU`, e nesse formato o Postgres não usaria um índice. Ela lê os lançamentos da empresa, o que é rápido no volume de um restaurante. Se ficar lenta, a melhoria prevista é um índice de trigramas (`pg_trgm`) (acordo, decisão 29).
 
 As linhas que já existem recebem `actor_name` e `balance_after` na própria migração, que desliga **só** o gatilho de `UPDATE`, preenche, religa e confere (soma das quantidades = último `balance_after` por insumo), tudo numa transação. A aplicação nunca desliga gatilhos.
 
@@ -148,11 +159,11 @@ Telas do Figma em [`figma/LINKS.md`](./figma/LINKS.md); o que o Figma mostra e f
 
 ### 9.2. Modal "Nova Movimentação"
 
-Painel lateral, na ordem: tipo (4 cartões) → insumo (busca com sugestões; mostra saldo, custo médio e última compra) → direção (só Ajuste) → unidade → quantidade com prévia ("Entrada: +15,00 kg · Novo saldo: 60,50 kg") → custo (conforme o tipo, §3) → motivo → observações → responsável (usuário logado) → aviso de que o lançamento não é editável → "Confirmar". Saldo insuficiente aparece na prévia e desabilita o botão.
+Painel lateral, na ordem: tipo (4 cartões) → insumo (busca com sugestões; mostra saldo, custo médio e última compra) → direção (só Ajuste) → unidade → quantidade com prévia ("Entrada: +15 kg · Novo saldo: 60,5 kg") → custo (conforme o tipo, §3) → motivo → observações → responsável (usuário logado) → aviso de que o lançamento não é editável → "Confirmar". Saldo insuficiente aparece na prévia e desabilita o botão.
 
 ### 9.3. Diálogo "Estornar lançamento"
 
-Resumo do original, efeito no saldo atual ("O saldo de Filé Mignon passa de 60,50 kg para 45,50 kg."), justificativa com contador, "Sua senha", aviso de que o original não é apagado e "Confirmar estorno".
+Resumo do original, efeito no saldo atual ("O saldo de Filé mignon passa de 60,5 kg para 45,5 kg."), justificativa com contador, "Sua senha", aviso de que o original não é apagado e "Confirmar estorno".
 
 ### 9.4. Componentes novos
 

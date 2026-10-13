@@ -101,7 +101,7 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 ### 3.6. Transactions 03 — histórico e cards (backend)
 
 - Período com data e hora com fuso; cards líquidos de estorno e sem ajustes (decisões 26 e 27).
-- Busca por código com o índice de prefixo criado na Transactions 01 (D4 de lá; decisão 29); conferir o plano da consulta com `EXPLAIN` uma vez.
+- Busca por código sem índice próprio (decisão 29, revisada): o `OR` com as buscas "contém" impediria o uso. Melhoria futura, se a busca ficar lenta: `pg_trgm`.
 - **Pronto quando:** os casos passam, incluindo `403` para o cozinheiro e o isolamento entre empresas.
 
 ### 3.7. Transactions 04 — estorno (backend)
