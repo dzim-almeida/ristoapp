@@ -18,7 +18,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
 | `inventory` | Implementado (fase 1: Inventory 01–08; verificação final do roteiro feita) | `@/docs/inventory/` | `@/specs/inventory/` |
-| `transactions` (motor de movimentações; código dentro do `inventory`) | Em especificação (acordo fechado; 11 specs escritas, aguardando aprovação) | `@/docs/transactions/` | `@/specs/transactions/` |
+| `transactions` (motor de movimentações; código dentro do `inventory`) | Em implementação (11 specs aprovadas; série em andamento na `feat/transactions`) | `@/docs/transactions/` | `@/specs/transactions/` |
 
 ### Stack
 

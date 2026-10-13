@@ -2,7 +2,7 @@
 
 Índice das specs do motor de movimentações: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão do `inventory`. As decisões numeradas estão no [acordo](../../docs/transactions/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/transactions/README.md).
 
-**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As onze specs foram escritas em 2026-10-13, de uma vez, a pedido do usuário (em vez de uma por vez, skill `spec` §0), e aguardam aprovação; a ordem de implementação está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md). O código do motor fica dentro do módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
+**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As onze specs foram escritas em 2026-10-13, de uma vez, a pedido do usuário (em vez de uma por vez, skill `spec` §0), e aprovadas no mesmo dia, com o pedido de implementação da série; a ordem de implementação está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md). O código do motor fica dentro do módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 
 ---
 
@@ -12,7 +12,7 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 
 | Ordem | Spec | Arquivo | Camada | Situação | O que entrega |
 |-------|------|---------|--------|----------|---------------|
-| 1 | Auth 16 | [`SPEC-16-PASSWORD-CHECK-AUTH.md`](../auth/SPEC-16-PASSWORD-CHECK-AUTH.md) | Backend | Backlog | Função pública que confere a senha do usuário |
+| 1 | Auth 16 | [`SPEC-16-PASSWORD-CHECK-AUTH.md`](../auth/completed/SPEC-16-PASSWORD-CHECK-AUTH.md) | Backend | Concluída | Função pública que confere a senha do usuário |
 | 2 | Inventory 09 | [`SPEC-09-SINGLE-VALUATION-INVENTORY.md`](../inventory/SPEC-09-SINGLE-VALUATION-INVENTORY.md) | Backend | Backlog | Custo médio como único critério; `average_cost` e `last_purchase_cost` (ADR-001) |
 | 3 | Inventory 10 | [`SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md`](../inventory/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) | Frontend | Backlog | Telas do estoque sem regra de valoração; última compra como informação |
 | 4 | Transactions 01 | [`SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md`](./SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md) | Backend | Backlog | Colunas novas do livro-razão, `balance_after`, índices e migração das linhas existentes |

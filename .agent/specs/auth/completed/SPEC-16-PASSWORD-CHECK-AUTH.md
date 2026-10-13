@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 08 (`SecurityContext`), Auth 13 (contrato público de membros) |
 | Bloqueia     | Transactions 04 |
@@ -126,10 +126,10 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] `from src.modules.auth.public import verify_user_password` funciona e o nome está em `__all__`.
-- [ ] A função não chama `commit` (caso 08).
-- [ ] Nenhuma ocorrência da senha nos logs capturados durante os testes (caso 10).
-- [ ] Casos da §10 passando; suíte do `auth` verde.
+- [x] `from src.modules.auth.public import verify_user_password` funciona e o nome está em `__all__`.
+- [x] A função não chama `commit` (caso 08).
+- [x] Nenhuma ocorrência da senha nos logs capturados durante os testes (caso 10).
+- [x] Casos da §10 passando; suíte do `auth` verde.
 
 ## 10. Casos de teste
 

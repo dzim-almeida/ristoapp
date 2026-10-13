@@ -1,6 +1,6 @@
 # Roteiro de implementação — Movimentações (`transactions`)
 
-_Criado em 2026-10-13, ao fechar o [acordo](../../docs/transactions/ACORDO.md). As onze specs foram escritas no mesmo dia, de uma vez, a pedido do usuário, e aguardam aprovação; cada passo só começa com a spec dele aprovada._
+_Criado em 2026-10-13, ao fechar o [acordo](../../docs/transactions/ACORDO.md). As onze specs foram escritas no mesmo dia, de uma vez, a pedido do usuário, e aprovadas no mesmo dia, com o pedido de implementação da série inteira. Decisões do usuário para a implementação (2026-10-13): `downgrade -1` autorizado no banco do compose (Inventory 09 e Transactions 01); a conferência no navegador das specs com tela fica concentrada na verificação final (§4); commits locais, sem push nem PR._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
@@ -50,7 +50,7 @@ Auth 16 e UI-06 não dependem do resto e podem subir antes, se o usuário pedir.
 
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |---|------|----------------------|--------|------------|--------|
-| 1 | [Auth 16](../auth/SPEC-16-PASSWORD-CHECK-AUTH.md) — conferir senha | `auth` | Backend | Auth 08 | `tdd` |
+| 1 | [Auth 16](../auth/completed/SPEC-16-PASSWORD-CHECK-AUTH.md) — conferir senha | `auth` | Backend | Auth 08 | `tdd` |
 | 2 | [Inventory 09](../inventory/SPEC-09-SINGLE-VALUATION-INVENTORY.md) — custo médio único | `inventory` | Backend | Inventory 04 | `tdd`, `migration` |
 | 3 | [Inventory 10](../inventory/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) — telas sem regra de valoração | `inventory` | Frontend | Inventory 09 | `tdd`, `design` |
 | 4 | [Transactions 01](./SPEC-01-LEDGER-BALANCE-TRANSACTIONS.md) — livro-razão e saldo | `transactions` | Backend | Inventory 09 | `tdd`, `migration` |
