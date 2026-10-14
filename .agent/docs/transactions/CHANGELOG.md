@@ -1,5 +1,21 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-14 — Verificação no navegador da embalagem e da remodelação (Transactions 08 a 10, UI-07)
+**Módulos afetados:** movements, inventory (backend), components
+### Verificado
+- Ambiente: opção B da skill `verify` (stack no compose; frontend recriado com o código atual), commit `b95d9b4`. Conta de admin da empresa A da verificação anterior; senha não registrada; embalagem "Caixa 12 kg" (12 kg) criada pela API no Filé mignon; dados mantidos no banco local.
+
+| # | Fluxo | Resultado |
+|---|-------|-----------|
+| 1 | Página `/movimentacoes` a 1.280 px | ✅ quatro cards numa linha (x = 288, 532, 776, 1.020; 228 px), sem título do histórico e sem card de ajuda; cartão com `aria-label` |
+| 2 | Abrir "Nova Movimentação" | ✅ painel de 500 px, foco no painel, nenhuma dica aberta |
+| 3 | Entrada no Filé (50 kg) por "Caixa 12 kg", "+1" duas vezes, R$ 1.080,00 a caixa | ✅ seletor com "Caixa 12 kg (12 kg)"; equivalência; "Unidade selecionada: Caixa 12 kg"; prévia "+2 Caixa 12 kg (24 kg) · Novo saldo: 74 kg"; "Equivale a R$ 90,00 / kg"; total R$ 2.160,00; `201`; aviso "Entrada de 2 Caixa 12 kg de Filé mignon registrada."; linha "+2 Caixa 12 kg · R$ 1.080,00 / Caixa 12 kg"; card de entradas R$ 2.160,00 |
+| 4 | Estorno dessa Entrada | ✅ diálogo "passa de 74 kg para 50 kg" (pelo `stock_quantity`); estorno registrado; linha "-2 Caixa 12 kg"; original "Estornado"; cards líquidos (entradas R$ 0,00, 1 estorno) |
+| 5 | Saída de 1 kg pelo atalho "-1" | ✅ só unidades no seletor; atalhos "-1 -5 -10 Tudo Zerar"; prévia vermelha "Saída calculada: -1 kg · Novo saldo: 49 kg"; "Baixa pelo custo médio"; aviso "Saída de 1 kg de Filé mignon registrada." |
+
+- Estado final do Filé pela API: 49 kg, custo médio R$ 92,4042, última compra R$ 100,00 (a da caixa saiu com o estorno), embalagem com `in_use`.
+- Console e rede: os 404 da primeira tentativa com o Vite no host (aprendizado em `_shared/learn`) e o 401 esperado do refresh na tela de login; backend sem 4xx ou 5xx inesperado.
+
 ## 2026-10-14 — Transactions 10: remodelação das telas no padrão do Figma
 **Módulos afetados:** movements, components (`BaseStatCard`)
 ### Alterado

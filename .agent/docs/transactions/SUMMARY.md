@@ -40,7 +40,7 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 
 ## Pendências conhecidas
 - Verificação final do roteiro §4 feita em 2026-10-13 (V1 a V11 ✅; resultado no `CHANGELOG.md`). Falta só conferir o teclado nas stories da UI-06.
-- Embalagem e remodelação (Transactions 08 a 10, UI-07): conferidas no Storybook contra o Figma; **falta a verificação no navegador com a API** (Entrada por embalagem com atalho, estorno dela, uma Saída).
+- Embalagem e remodelação (Transactions 08 a 10, UI-07): conferidas no Storybook contra o Figma e no navegador com a API em 2026-10-14 (5 fluxos ✅; `CHANGELOG.md`).
 - `BaseCombobox`: `aria-activedescendant` fica apontando para uma sugestão que saiu da tela depois de escolher o insumo (axe `aria-valid-attr-value`, achado na Transactions 10).
 - Nome de embalagem muito longo: o alternador de preço corta com reticências (UI-07); o selo "Unidade selecionada" corta em 128 px.
 - Suíte do backend contra o Neon (sem `TEST_DB`) antes do PR: não rodada (sem PR nesta série, decisão do usuário).

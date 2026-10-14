@@ -233,7 +233,7 @@ Sem mudança.
 - [x] Atalhos somam na unidade ou embalagem escolhida; "Zerar" limpa; "Tudo" continua igual.
 - [x] Axe sem violações nas stories da página e do modal.
 - [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
-- [ ] Conferido no navegador com a API (skill `verify`): uma Entrada por embalagem com atalho e uma Saída. **Na verificação final da etapa.**
+- [x] Conferido no navegador com a API (skill `verify`): uma Entrada por embalagem com atalho e uma Saída. **Feito em 2026-10-14** (fluxos 1 a 5 no `CHANGELOG.md` do módulo).
 
 ## 15. Casos de teste
 

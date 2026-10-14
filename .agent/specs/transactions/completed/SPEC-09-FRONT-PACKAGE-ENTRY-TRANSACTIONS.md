@@ -268,7 +268,7 @@ O `MovementFeedback` ganha `dropPackage: boolean`, e o mapa `FIELDS` ganha `pack
 - [x] Erros novos da API no lugar certo (§10).
 - [x] Efeito do estorno correto numa linha por embalagem e numa por unidade.
 - [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
-- [ ] Conferido no navegador (skill `verify`) com uma Entrada por embalagem e o estorno dela. **Na verificação final da etapa** (o modal foi conferido no Storybook contra o Figma em 2026-10-14; o fluxo com a API, não).
+- [x] Conferido no navegador (skill `verify`) com uma Entrada por embalagem e o estorno dela. **Feito em 2026-10-14** (fluxos 3 e 4 no `CHANGELOG.md` do módulo).
 
 ## 14. Casos de teste
 
