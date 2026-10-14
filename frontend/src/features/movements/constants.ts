@@ -38,12 +38,11 @@ export const TYPE_LABELS: Record<MovementType, string> = {
   initial_balance: 'Saldo inicial',
 }
 
-// The badge has no "info" tone: the adjustment takes violet, as its card in the modal (revision)
 export const TYPE_TONES: Record<MovementType, BadgeTone> = {
   purchase: 'success',
   production_use: 'neutral',
   waste: 'danger',
-  stock_adjustment: 'violet',
+  stock_adjustment: 'info',
   reversal: 'amber',
   initial_balance: 'brand',
 }

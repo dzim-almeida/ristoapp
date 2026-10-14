@@ -21,12 +21,12 @@ describe('MovementTypeBadge', () => {
     expect(badge.attributes('data-type')).toBe(type)
   })
 
-  it('uses the tones of the spec (violet for the adjustment: there is no info badge)', () => {
+  it('uses the tones of the spec', () => {
     expect(TYPE_TONES).toEqual({
       purchase: 'success',
       production_use: 'neutral',
       waste: 'danger',
-      stock_adjustment: 'violet',
+      stock_adjustment: 'info',
       reversal: 'amber',
       initial_balance: 'brand',
     })
