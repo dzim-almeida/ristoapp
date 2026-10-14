@@ -314,3 +314,27 @@ async def test_no_time_limit(filet, reverse, add_movement):
     response = await reverse(old.id)
 
     assert response.status_code == 201
+
+
+async def test_reversal_of_an_entry_by_package(client, headers, filet, make_package, reverse):
+    """Transactions 08 · case 21 (reversal)."""
+    box = await make_package(filet, name="Caixa 12 kg", factor="12000")
+    entry = await client.post(
+        URL,
+        json={
+            "movement_type": "purchase",
+            "item_id": str(filet.id),
+            "quantity": "2",
+            "package_id": str(box.id),
+            "cost": {"unit_price": "1080.00"},
+        },
+        headers=headers,
+    )
+
+    response = await reverse(entry.json()["data"]["id"])
+
+    assert response.status_code == 201, response.text
+    data = response.json()["data"]
+    assert (data["quantity"], data["quantity_unit"], data["stock_quantity"]) == ("-2.000", "Caixa 12 kg", "-24.000")
+    item = (await client.get(f"{ITEMS_URL}/{filet.id}", headers=headers)).json()["data"]
+    assert (item["stock"], item["average_cost"], item["last_purchase_cost"]) == ("45.500", "89.9000", "89.9000")

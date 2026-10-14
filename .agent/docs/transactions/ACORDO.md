@@ -1,6 +1,6 @@
 # Acordo — `transactions` (motor transacional de movimentações)
 
-_Última atualização: 2026-10-13 · Status: **fechado** (2026-10-13). As 11 specs da §5 foram escritas em 2026-10-13, de uma vez, a pedido do usuário, e aguardam aprovação; documento do módulo em [`README.md`](./README.md); ordem no [roteiro](../../specs/transactions/ROTEIRO-IMPLEMENTACAO.md). **Revisão pós-análise das specs (2026-10-13, decisão do usuário):** decisões 13, 22, 23, 29, 30, 34 e 36 revisadas (marcadas **(revisado)**)._
+_Última atualização: 2026-10-14 · Status: **fechado** (2026-10-13); **reaberto para a embalagem na Entrada em 2026-10-14** (decisão 41, Lote 6). Antes: As 11 specs da §5 foram escritas em 2026-10-13, de uma vez, a pedido do usuário, e aguardam aprovação; documento do módulo em [`README.md`](./README.md); ordem no [roteiro](../../specs/transactions/ROTEIRO-IMPLEMENTACAO.md). **Revisão pós-análise das specs (2026-10-13, decisão do usuário):** decisões 13, 22, 23, 29, 30, 34 e 36 revisadas (marcadas **(revisado)**)._
 
 Registra o planejamento do motor transacional: entradas, saídas, perdas, ajustes e estornos sobre o livro-razão criado na fase 1 do `inventory`. As specs citarão as decisões pelo número.
 
@@ -125,7 +125,7 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 19 | **Saldo nunca negativo** (L10). Saída, Perda, Ajuste negativo e Estorno que deixariam o saldo abaixo de zero são recusados com `409 INSUFFICIENT_STOCK`, com o saldo disponível na mensagem; o atalho "Tudo" zera exatamente. Fecha o código pendente da decisão 12. Descartados: permitir com aviso e permitir só para o admin (distorcem custo médio, valor e nível). |
 | 20 | **Custo da Entrada** (V11): reaproveita a decisão 10 do `inventory` (valor total **ou** preço por unidade, alternador começando em "Preço por {unidade}"), obrigatório e maior que zero (bonificação segue fora). Atualiza o custo médio por `moving_average_after`. |
 | 21 | **Ajuste positivo com custo informado, pré-preenchido com o custo atual do insumo** **(corrigido)** pelo usuário (a recomendação era entrar sempre pelo custo atual, sem campo). O campo é preço por unidade, maior que zero, com o valor total derivado; vem vazio e obrigatório se o insumo nunca teve custo. É entrada com custo: entra no custo médio (`moving_average_after`) e no recálculo do estorno (decisão 13). O Ajuste negativo segue a regra das baixas (decisão 23). |
-| 22 | **Lançamento só na unidade, sem embalagem** **(corrigido)** pelo usuário (a recomendação incluía embalagem ativa). Quantidade digitada em kg/g, L/ml ou un, na grandeza do insumo, convertida para a base por `units.py` (`input_unit` preenchido, `package_id` vazio). **(revisado)** Casas decimais: até 3 em kg, L e un; **só inteiros em g e ml**. Assim todo lançamento do motor deixa o saldo em gramas ou mililitros inteiros, que a unidade de exibição (kg ou L com 3 casas) representa exatamente, e o atalho "Tudo" (decisão 19) zera sem resíduo. Resíduo de fração de grama vindo do cadastro (saldo inicial digitado em g com casas, embalagem com fator fracionado) fica fora: §6.1. Quantidade sempre positiva na entrada da API: o sinal vem do tipo; o Ajuste tem a direção "Acrescentar" ou "Retirar". |
+| 22 | **Lançamento só na unidade, sem embalagem** **(corrigido)** pelo usuário (a recomendação incluía embalagem ativa). Quantidade digitada em kg/g, L/ml ou un, na grandeza do insumo, convertida para a base por `units.py` (`input_unit` preenchido, `package_id` vazio). **(revisado)** Casas decimais: até 3 em kg, L e un; **só inteiros em g e ml**. Assim todo lançamento do motor deixa o saldo em gramas ou mililitros inteiros, que a unidade de exibição (kg ou L com 3 casas) representa exatamente, e o atalho "Tudo" (decisão 19) zera sem resíduo. Resíduo de fração de grama vindo do cadastro (saldo inicial digitado em g com casas, embalagem com fator fracionado) fica fora: §6.1. Quantidade sempre positiva na entrada da API: o sinal vem do tipo; o Ajuste tem a direção "Acrescentar" ou "Retirar". **(revisado em 2026-10-14)** A Entrada passa a aceitar embalagem: decisão 41. Saída, Perda e Ajuste continuam só na unidade. |
 | 23 | **Custo médio móvel é o único critério; "Última compra" é só informação** ([ADR-001 do `inventory`](../inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md), decisão do usuário após a análise do smell). Saída, Perda e Ajuste negativo gravam em `unit_cost` e `total_value` (com sinal) o custo médio do momento e não alteram a média; Entrada e Ajuste positivo atualizam a média. O valor do estoque é sempre saldo × custo médio, e entradas − saídas fecham com ele **(revisado)** enquanto não houver estorno de entrada com baixas no meio (decisão 13). "Última compra" = custo por unidade base do último `initial_balance` ou `purchase` não estornado (ajuste não conta), exibida como métrica gerencial (por exemplo, como referência no modal de Entrada), `null` sem compras e para o cozinheiro. Descartadas: baixas pela regra do insumo (CMV com critérios misturados), manter as duas regras e remover a última compra por completo. |
 | 24 | **A remoção da regra entra nesta série, antes do motor**: Inventory 09 (backend: migração que remove `valuation_method`, sai a rota de troca, `ItemOut` com `average_cost` e `last_purchase_cost`, lista e resumo pelo custo médio, ordem de publicação com o frontend) e Inventory 10 (frontend: saem os cartões de regra e a troca no detalhe, entra a última compra como informação). A revisão do plano do time (`inventory/README.md` §3, §5, §9 e `OBJECTIVE.md` objetivo 4) está proposta na ADR §6; o time decide. |
 
@@ -165,6 +165,14 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 | 39 | **Verificação final ponta a ponta** com os 11 fluxos do [roteiro](../../specs/transactions/ROTEIRO-IMPLEMENTACAO.md) §4 (skill `verify`). |
 | 40 | **Documento do módulo** em [`README.md`](./README.md), escrito pelo agente a pedido do usuário (etapa 3) a partir deste acordo, em linguagem de negócio; daqui em diante segue o contrato de `@/docs/README.md` (o time mantém, o agente propõe). Junto: índice e roteiro em `@/specs/transactions/`, linha do módulo no `AGENT.md` §1 e em `@/specs/README.md`, pasta `learn/`. |
 
+### L. Embalagem na Entrada (Lote 6, fechado em 2026-10-14)
+
+Pedido do usuário depois da análise das telas contra o Figma (o frame `Entrada de Estoque` tem o bloco "Tipo de embalagem / unidade" com o quadro de equivalência). Fatos que moldaram a decisão: o livro-razão já guarda `package_id` e `applied_factor` (F3, `CHECK unit_or_package`); o cadastro do insumo já gerencia embalagens com fator na unidade base e situação ativa/inativa (Inventory 04); toda mudança de embalagem trava o insumo (`services/packages.py`); o histórico e o estorno já leem e copiam linhas por embalagem (`build_movement_outs`, `reverse_movement`).
+
+| # | Decisão |
+|---|---------|
+| 41 | **Entrada por embalagem** (revisa a decisão 22). Só a Entrada (`purchase`) aceita `package_id` no lugar de `unit`, **exatamente um dos dois**; Saída, Perda e Ajuste seguem só na unidade (o frame de Saída não tem o bloco). A embalagem tem de ser **do insumo, da empresa e ativa** (`404 PACKAGE_NOT_FOUND`, `409 PACKAGE_INACTIVE`); o modal oferece só as ativas e **não cria embalagem** (o cadastro continua no detalhe do insumo). **Quantidade de embalagens só inteira**, e a quantidade na base tem de ficar exata (gramas e mililitros inteiros, unidade com até 3 casas), senão `422 PACKAGE_QUANTITY_NOT_EXACT`: preserva a regra da decisão 22 que faz o "Tudo" zerar sem resíduo, mesmo com fator fracionado. **Preço por embalagem** ("R$ por Caixa", como na nota fiscal; o `unit_price` vale por embalagem e o `total_value` não muda), com o equivalente por unidade de exibição mostrado na tela. A linha grava `package_id` e `applied_factor` (cópia do fator do momento), `input_unit` vazio; histórico e detalhe mostram o nome da embalagem e o custo por embalagem. Backend na Transactions 08, tela na Transactions 09. Descartados: embalagem também nas baixas (sem frame; Saída por caixa raramente é exata), quantidade fracionada de embalagens (abriria resíduo de grama) e preço sempre por kg (obriga a fazer a conta da nota fiscal à mão). |
+
 ## 3. Consequências
 
 ### 3.1. O que muda em relação ao sistema atual
@@ -201,9 +209,9 @@ Mudanças no contrato existente (Inventory 09): sai `PATCH /items/{item_id}/valu
 
 | Status | Códigos |
 |--------|---------|
-| `404` | `ITEM_NOT_FOUND`, `MOVEMENT_NOT_FOUND` (inclui outra empresa) |
-| `409` | `ITEM_INACTIVE`, `INSUFFICIENT_STOCK`, `MOVEMENT_NOT_REVERSIBLE`, `MOVEMENT_ALREADY_REVERSED` |
-| `422` | `UNIT_NOT_ALLOWED`, `INVALID_PASSWORD` (campo `password`), `VALIDATION_ERROR` |
+| `404` | `ITEM_NOT_FOUND`, `MOVEMENT_NOT_FOUND` (inclui outra empresa), `PACKAGE_NOT_FOUND` (embalagem de outro insumo ou empresa; decisão 41) |
+| `409` | `ITEM_INACTIVE`, `INSUFFICIENT_STOCK`, `MOVEMENT_NOT_REVERSIBLE`, `MOVEMENT_ALREADY_REVERSED`, `PACKAGE_INACTIVE` (decisão 41) |
+| `422` | `UNIT_NOT_ALLOWED`, `INVALID_PASSWORD` (campo `password`), `PACKAGE_QUANTITY_NOT_EXACT` (campo `quantity`; decisão 41), `VALIDATION_ERROR` |
 | `403` | `FORBIDDEN_ROLE` |
 
 ## 5. Mapeamento das specs
@@ -223,6 +231,10 @@ Uma série, branch `feat/transactions` (decisão 38). Specs escritas de uma vez 
 | 9 | `transactions/SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md` | Frontend | `/movimentacoes`: tabela, filtros, cards, detalhes, acesso por papel | 30 a 33 | 03, UI-06 |
 | 10 | `transactions/SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md` | Frontend | Modal "Nova Movimentação" | 34, 35 | 02, 05, Inventory 10, UI-06 |
 | 11 | `transactions/SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md` | Frontend | Diálogo de estorno | 36 | 04, 05 |
+| 12 | `transactions/SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md` | Backend | Entrada por embalagem no `POST /movements` | 41 | 02 |
+| 13 | `transactions/SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md` | Frontend | Bloco "Tipo de embalagem / unidade" e equivalência no modal | 41 | 08, 06 |
+
+As specs 12 e 13 entram na mesma branch e no mesmo PR (decisão 38), escritas uma por vez (skill `spec` §0), depois da série original.
 
 Testes descartáveis no scratchpad antes de entregar a spec correspondente: preenchimento do `balance_after` com trigger desligado numa transação (Transactions 01); índice único parcial em `reversal_of_id` sob concorrência (Transactions 04); calendário e combobox do `reka-ui` e a dependência `@internationalized/date` (UI-06).
 
@@ -250,6 +262,7 @@ Testes descartáveis no scratchpad antes de entregar a spec correspondente: pree
 | ~~4B~~ | ~~Tela de Movimentações~~ | Fechado em 2026-10-13: decisões 30 a 33 |
 | ~~4C~~ | ~~Modal e estorno~~ | Fechado em 2026-10-13: decisões 34 a 37 |
 | ~~5~~ | ~~Fechamento~~ | Fechado em 2026-10-13: decisões 38 a 40 |
+| ~~6~~ | ~~Embalagem na Entrada~~ | Fechado em 2026-10-14: decisão 41 |
 
 ## 7. Fora do escopo (registrado)
 
@@ -268,7 +281,7 @@ Testes descartáveis no scratchpad antes de entregar a spec correspondente: pree
 - Lista fixa ou configurável de motivos (decisão 16).
 - Cozinheiro lançando saídas e perdas (decisão 18).
 - Saldo negativo (decisão 19).
-- Lançamento por embalagem comercial (decisão 22).
+- ~~Lançamento por embalagem comercial (decisão 22).~~ Entrou na Entrada pela decisão 41; nas baixas segue fora.
 - Valoração do estoque pela última compra ou pela média de todas as compras do histórico (decisão 23).
 - Fuso horário por empresa (decisão 26).
 - Comparação "vs. ontem" e ajustes nos cards (decisão 27).

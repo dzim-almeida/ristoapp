@@ -1,5 +1,6 @@
 """POST /api/v1/inventory/movements (Transactions 02 §4)."""
 
+import uuid
 from decimal import Decimal
 
 import pytest
@@ -298,3 +299,195 @@ async def test_blank_notes_become_null_and_long_notes_are_refused(move):
 
     assert blank.json()["data"]["notes"] is None
     assert (long.status_code, error(long)["code"]) == (422, "VALIDATION_ERROR")
+
+
+# --- entry by package (Transactions 08) -----------------------------------------------------------
+
+
+@pytest.fixture
+async def box(make_package, filet):
+    """"Caixa 12 kg" of the filet: 12,000 g per box."""
+    return await make_package(filet, name="Caixa 12 kg", factor="12000")
+
+
+async def test_purchase_by_package(client, as_admin, filet, box, move, db_session):
+    """Transactions 08 · case 26."""
+    response = await move("purchase", "2", unit=None, package_id=str(box.id), cost={"unit_price": "1080.00"})
+
+    assert response.status_code == 201, response.text
+    data = response.json()["data"]
+    assert (
+        data["quantity"],
+        data["quantity_unit"],
+        data["stock_quantity"],
+        data["unit_cost"],
+        data["total_value"],
+        data["balance_after"],
+    ) == ("2.000", "Caixa 12 kg", "24.000", "1080.0000", "2160.00", "69.500")
+    line = await db_session.get(StockMovement, data["id"])
+    assert (line.input_unit, line.package_id, line.applied_factor, line.quantity) == (
+        None,
+        box.id,
+        Decimal("12000.0000"),
+        Decimal("24000.0000"),
+    )
+    item = await _item(client, as_admin, filet)
+    assert (item["average_cost"], item["last_purchase_cost"]) == ("89.9345", "90.0000")
+    assert [package["in_use"] for package in item["packages"]] == [True]
+
+
+async def test_purchase_by_package_and_total_value(client, as_admin, filet, box, move):
+    """Transactions 08 · case 27."""
+    response = await move("purchase", "2", unit=None, package_id=str(box.id), cost={"total_value": "2160.00"})
+
+    data = response.json()["data"]
+    assert (data["unit_cost"], data["total_value"], data["balance_after"]) == ("1080.0000", "2160.00", "69.500")
+    item = await _item(client, as_admin, filet)
+    assert (item["average_cost"], item["last_purchase_cost"]) == ("89.9345", "90.0000")
+
+
+async def test_purchase_takes_a_unit_or_a_package(box, move):
+    """Transactions 08 · case 28."""
+    both = await move("purchase", "2", package_id=str(box.id), cost={"unit_price": "1080.00"})
+    neither = await move("purchase", "2", unit=None, cost={"unit_price": "1080.00"})
+
+    assert [(detail["field"], detail["message"]) for detail in error(both)["details"]] == [
+        ("package_id", "Informe a unidade ou a embalagem, não as duas.")
+    ]
+    assert [(detail["field"], detail["message"]) for detail in error(neither)["details"]] == [
+        ("unit", "Informe a unidade ou a embalagem.")
+    ]
+
+
+async def test_packages_are_counted_whole(box, move):
+    """Transactions 08 · case 29."""
+    half = await move("purchase", "1.5", unit=None, package_id=str(box.id), cost={"unit_price": "1080.00"})
+    whole = await move("purchase", "2.000", unit=None, package_id=str(box.id), cost={"unit_price": "1080.00"})
+
+    assert half.status_code == 422
+    [detail] = error(half)["details"]
+    assert (detail["field"], detail["message"]) == (
+        "quantity",
+        "Informe a quantidade de embalagens sem casas decimais.",
+    )
+    assert whole.status_code == 201
+
+
+async def test_package_of_another_item_or_company_is_not_found(
+    move, filet, make_item, make_package, make_category, company_b, db_session
+):
+    """Transactions 08 · case 30."""
+    rice = await make_item(name="Arroz agulhinha", sku="SEC-0001")
+    other_item = await make_package(rice, name="Fardo", factor="5000")
+    other_company = await make_package(
+        await make_item(company=company_b, category=await make_category(company_b, name="Carnes"), sku="B-0001"),
+        name="Caixa",
+        factor="12000",
+    )
+
+    for package_id in (other_item.id, other_company.id, uuid.uuid4()):
+        response = await move("purchase", "1", unit=None, package_id=str(package_id), cost={"unit_price": "90.00"})
+        assert (response.status_code, error(response)["code"]) == (404, "PACKAGE_NOT_FOUND")
+    assert await _lines(db_session, filet) == 1
+
+
+async def test_inactive_package_takes_no_entry(move, filet, make_package, db_session):
+    """Transactions 08 · case 31."""
+    old = await make_package(filet, name="Fardo antigo", factor="5000", is_active=False)
+
+    response = await move("purchase", "1", unit=None, package_id=str(old.id), cost={"unit_price": "90.00"})
+
+    assert (response.status_code, error(response)["code"], error(response)["field"]) == (
+        409,
+        "PACKAGE_INACTIVE",
+        "package_id",
+    )
+    assert await _lines(db_session, filet) == 1
+
+
+async def test_inactive_item_comes_before_the_package(move, filet, box, db_session):
+    """Transactions 08 · case 32."""
+    filet.is_active = False
+    await db_session.flush()
+
+    response = await move("purchase", "1", unit=None, package_id=str(box.id), cost={"unit_price": "90.00"})
+
+    assert (response.status_code, error(response)["code"]) == (409, "ITEM_INACTIVE")
+
+
+async def test_a_package_quantity_must_be_exact_in_the_base_unit(
+    move, filet, make_item, make_package, client, as_admin
+):
+    """Transactions 08 · case 33."""
+    jar = await make_package(filet, name="Pote", factor="333.3333")
+    eggs = await make_item(name="Ovos", sku="OVO-0001", base_unit="un", unit="un")
+    bundle = await make_package(eggs, name="Fardo", factor="2.5005")
+
+    jars = await move("purchase", "3", unit=None, package_id=str(jar.id), cost={"unit_price": "30.00"})
+    one = await client.post(
+        URL,
+        json={
+            "movement_type": "purchase",
+            "item_id": str(eggs.id),
+            "quantity": "1",
+            "package_id": str(bundle.id),
+            "cost": {"unit_price": "10.00"},
+        },
+        headers=as_admin,
+    )
+    two = await client.post(
+        URL,
+        json={
+            "movement_type": "purchase",
+            "item_id": str(eggs.id),
+            "quantity": "2",
+            "package_id": str(bundle.id),
+            "cost": {"unit_price": "10.00"},
+        },
+        headers=as_admin,
+    )
+
+    for refused in (jars, one):
+        assert (refused.status_code, error(refused)["code"], error(refused)["field"]) == (
+            422,
+            "PACKAGE_QUANTITY_NOT_EXACT",
+            "quantity",
+        )
+    assert two.status_code == 201, two.text
+    assert two.json()["data"]["stock_quantity"] == "5.001"
+
+
+@pytest.mark.parametrize(
+    ("movement_type", "fields"),
+    [
+        ("production_use", {"reason": "Requisição"}),
+        ("waste", {"reason": "Validade vencida"}),
+        ("stock_adjustment", {"reason": "Contagem", "direction": "decrease"}),
+    ],
+)
+async def test_only_entries_take_a_package(box, move, movement_type, fields):
+    """Transactions 08 · case 34."""
+    response = await move(movement_type, "1", package_id=str(box.id), **fields)
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+
+
+async def test_a_new_factor_applies_to_later_entries_only(client, as_admin, filet, box, move, db_session):
+    """Transactions 08 · case 35."""
+    first = await move("purchase", "2", unit=None, package_id=str(box.id), cost={"unit_price": "1080.00"})
+    changed = await client.patch(
+        f"{ITEMS_URL}/{filet.id}/packages/{box.id}", json={"factor": {"quantity": "10", "unit": "kg"}}, headers=as_admin
+    )
+    second = await move("purchase", "1", unit=None, package_id=str(box.id), cost={"unit_price": "900.00"})
+
+    assert changed.status_code == 200, changed.text
+    lines = [await db_session.get(StockMovement, response.json()["data"]["id"]) for response in (first, second)]
+    assert [line.applied_factor for line in lines] == [Decimal("12000.0000"), Decimal("10000.0000")]
+    assert second.json()["data"]["balance_after"] == "79.500"
+
+
+async def test_stock_quantity_is_in_the_display_unit(move):
+    """Transactions 08 · case 36 (revision 1)."""
+    response = await move("production_use", "500", "g", reason="Requisição")
+
+    assert response.json()["data"]["stock_quantity"] == "-0.500"

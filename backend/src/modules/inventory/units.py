@@ -41,6 +41,13 @@ def to_display(base_quantity: Decimal, unit: Unit) -> Decimal:
     return (base_quantity / factor_to_base(unit)).quantize(QUANTITY_PLACES, rounding=ROUND_HALF_UP)
 
 
+def is_exact_in_base(base_quantity: Decimal, base: BaseUnit) -> bool:
+    """Whole grams and milliliters; units with up to 3 places (decisions 22 and 41)."""
+    if base is BaseUnit.UN:
+        return base_quantity == base_quantity.quantize(QUANTITY_PLACES)
+    return base_quantity == base_quantity.to_integral_value()
+
+
 def unit_label(unit: Unit) -> str:
     """Label shown next to a quantity: "L" for liters, the code itself for the others."""
     return "L" if unit is Unit.L else unit.value

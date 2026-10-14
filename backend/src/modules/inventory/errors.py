@@ -118,6 +118,23 @@ def package_not_found() -> AppError:
     return NotFoundError(code="PACKAGE_NOT_FOUND", message="Embalagem não encontrada.")
 
 
+def package_inactive() -> AppError:
+    return ConflictError(
+        code="PACKAGE_INACTIVE",
+        message="Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.",
+        field="package_id",
+    )
+
+
+def package_quantity_not_exact() -> AppError:
+    # A fractional factor can leave a fraction of a gram: the balance must stay exact (decision 41)
+    return _unprocessable(
+        "PACKAGE_QUANTITY_NOT_EXACT",
+        "Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.",
+        "quantity",
+    )
+
+
 def package_already_exists(field: str = "name") -> AppError:
     return ConflictError(
         code="PACKAGE_ALREADY_EXISTS",

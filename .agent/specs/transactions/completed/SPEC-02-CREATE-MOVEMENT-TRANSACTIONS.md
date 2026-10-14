@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-13) — Transactions 04:** `errors.insufficient_stock` ganhou o parâmetro `field` (padrão `"quantity"`); o estorno passa `field=None`.
 
+> **Revisão 4 (2026-10-14) — Transactions 08:** a Entrada aceita `package_id` no lugar de `unit`; `unit` mudou para `_UnitMovementRequest` nas baixas e no Ajuste; o `MovementOut` ganhou `stock_quantity` (quantidade na unidade de exibição).
+
 ---
 
 ## 1. Objetivo

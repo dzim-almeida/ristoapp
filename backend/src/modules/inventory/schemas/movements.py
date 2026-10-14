@@ -64,6 +64,11 @@ NotesText = Annotated[
 ]
 
 
+def _whole_base_quantity(title: str, quantity: Decimal, unit: Unit) -> None:
+    if unit in WHOLE_QUANTITY_UNITS and quantity != quantity.to_integral_value():
+        raise field_error(title, ("quantity",), "Em g e ml, informe a quantidade sem casas decimais.", str(quantity))
+
+
 class _MovementRequest(BaseModel):
     # No company_id, created_by nor cost of an outgoing movement: they come from the token
     # and from the ledger
@@ -71,38 +76,56 @@ class _MovementRequest(BaseModel):
 
     item_id: uuid.UUID
     quantity: MovementQuantity
-    unit: Unit
     notes: NotesText = None
+
+
+class _UnitMovementRequest(_MovementRequest):
+    """Saída, Perda and Ajuste: always in a unit (decision 41 keeps packages out of them)."""
+
+    unit: Unit
 
     @model_validator(mode="after")
     def whole_quantity_in_base_units(self) -> Self:
-        if self.unit in WHOLE_QUANTITY_UNITS and self.quantity != self.quantity.to_integral_value():
-            raise field_error(
-                type(self).__name__,
-                ("quantity",),
-                "Em g e ml, informe a quantidade sem casas decimais.",
-                str(self.quantity),
-            )
+        _whole_base_quantity(type(self).__name__, self.quantity, self.unit)
         return self
 
 
 class PurchaseRequest(_MovementRequest):
     movement_type: Literal["purchase"]
-    cost: InitialCostRequest  # total_value or unit_price, same rule as the initial cost (decision 20)
+    unit: Unit | None = None
+    package_id: uuid.UUID | None = None  # a package in place of the unit (decision 41)
+    cost: InitialCostRequest  # unit_price per typed unit or per package (decisions 20 and 41)
     reason: OptionalReason = None
 
+    @model_validator(mode="after")
+    def unit_or_package(self) -> Self:
+        title = type(self).__name__
+        if self.unit is not None and self.package_id is not None:
+            raise field_error(
+                title, ("package_id",), "Informe a unidade ou a embalagem, não as duas.", str(self.package_id)
+            )
+        if self.unit is None and self.package_id is None:
+            raise field_error(title, ("unit",), "Informe a unidade ou a embalagem.", None)
+        if self.unit is not None:
+            _whole_base_quantity(title, self.quantity, self.unit)
+        elif self.quantity != self.quantity.to_integral_value():
+            raise field_error(
+                title, ("quantity",), "Informe a quantidade de embalagens sem casas decimais.", str(self.quantity)
+            )
+        return self
 
-class ProductionUseRequest(_MovementRequest):
+
+class ProductionUseRequest(_UnitMovementRequest):
     movement_type: Literal["production_use"]
     reason: RequiredReason
 
 
-class WasteRequest(_MovementRequest):
+class WasteRequest(_UnitMovementRequest):
     movement_type: Literal["waste"]
     reason: RequiredReason
 
 
-class StockAdjustmentRequest(_MovementRequest):
+class StockAdjustmentRequest(_UnitMovementRequest):
     movement_type: Literal["stock_adjustment"]
     direction: AdjustmentDirection
     unit_price: UnitPrice | None = None  # per typed unit; the screen fills in the average (decision 21)
@@ -146,7 +169,8 @@ class MovementOut(BaseModel):
     movement_type: MovementType  # the six ledger types
     item: MovementItemOut
     quantity: Decimal  # as typed, signed, 3 places
-    quantity_unit: str  # typed unit label ("kg", "L", "un") or the package name of an old line
+    quantity_unit: str  # typed unit label ("kg", "L", "un") or the package name
+    stock_quantity: Decimal | None  # signed, item display unit, 3 places; null like balance_after
     unit_cost: Decimal | None  # R$ per typed unit, 4 places
     total_value: Decimal | None  # signed like quantity, 2 places
     balance_after: Decimal | None  # display unit; null when the line may be in an old base unit

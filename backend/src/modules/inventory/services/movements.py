@@ -18,7 +18,7 @@ from src.modules.inventory.constants import (
     REVERSIBLE_TYPES,
 )
 from src.modules.inventory.database import repository
-from src.modules.inventory.database.model import MovementType, StockMovement
+from src.modules.inventory.database.model import InventoryItem, InventoryItemPackage, MovementType, StockMovement
 from src.modules.inventory.schemas.items import BaseUnit, Unit
 from src.modules.inventory.schemas.movements import (
     AdjustmentDirection,
@@ -36,7 +36,7 @@ from src.modules.inventory.schemas.movements import (
 from src.modules.inventory.services import ledger
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.services.items import lock_item
-from src.modules.inventory.units import factor_to_base, is_compatible, to_base, to_display, unit_label
+from src.modules.inventory.units import factor_to_base, is_compatible, is_exact_in_base, to_base, to_display, unit_label
 from src.modules.inventory.valuation import (
     entry_total,
     moving_average_after,
@@ -82,6 +82,26 @@ def _costs(
     return total, unit_cost(total, base_qty), moving_average_after(balance, average, base_qty, total)
 
 
+async def _input_of(
+    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, payload: CreateMovementRequest
+) -> tuple[Unit | None, InventoryItemPackage | None, Decimal]:
+    """Typed unit or package, and its factor to the base unit (decisions 22 and 41). Called with
+    the item locked: package edits lock it too, so the factor read here is the one recorded."""
+    if isinstance(payload, PurchaseRequest) and payload.package_id is not None:
+        package = await repository.get_package(
+            session, company_id=ctx.company_id, item_id=item.id, package_id=payload.package_id
+        )
+        if package is None:
+            raise errors.package_not_found()
+        if not package.is_active:
+            raise errors.package_inactive()
+        return None, package, package.factor
+    assert payload.unit is not None  # guaranteed by the schema
+    if not is_compatible(payload.unit, BaseUnit(item.base_unit)):
+        raise errors.unit_not_allowed("unit")
+    return payload.unit, None, factor_to_base(payload.unit)
+
+
 async def create_movement(
     session: AsyncSession, ctx: SecurityContext, payload: CreateMovementRequest
 ) -> MovementOut:
@@ -89,10 +109,10 @@ async def create_movement(
     item = await lock_item(session, ctx, payload.item_id)  # 404 ITEM_NOT_FOUND
     if not item.is_active:
         raise errors.item_inactive()
-    if not is_compatible(payload.unit, BaseUnit(item.base_unit)):
-        raise errors.unit_not_allowed("unit")
-    factor = factor_to_base(payload.unit)
+    unit, package, factor = await _input_of(session, ctx, item, payload)
     base_qty = to_base(payload.quantity, factor)
+    if package is not None and not is_exact_in_base(base_qty, BaseUnit(item.base_unit)):
+        raise errors.package_quantity_not_exact()
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
     balance = latest.balance_after if latest else Decimal(0)
     average = latest.average_cost_after if latest else None
@@ -104,7 +124,8 @@ async def create_movement(
         item_id=item.id,
         movement_type=payload.movement_type,
         input_quantity=sign * payload.quantity,
-        input_unit=payload.unit,
+        input_unit=unit,
+        package_id=package.id if package else None,
         applied_factor=factor,
         quantity=sign * base_qty,
         total_value=total,
@@ -173,6 +194,7 @@ async def build_movement_outs(
                     if movement.input_unit
                     else packages.get(movement.package_id, "")
                 ),
+                stock_quantity=None if old_base else to_display(movement.quantity, unit),
                 unit_cost=_typed_unit_cost(movement),
                 total_value=movement.total_value.quantize(MONEY_PLACES) if movement.total_value is not None else None,
                 balance_after=None if old_base else to_display(movement.balance_after, unit),

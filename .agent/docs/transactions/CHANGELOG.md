@@ -1,5 +1,17 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-14 — Transactions 08: Entrada por embalagem
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- `POST /movements`: a Entrada aceita `package_id` (embalagem ativa do insumo) no lugar de `unit`; quantidade de embalagens só inteira; preço por embalagem (decisão 41).
+- Erros `409 PACKAGE_INACTIVE` (campo `package_id`) e `422 PACKAGE_QUANTITY_NOT_EXACT` (campo `quantity`, fator que daria fração de grama); `404 PACKAGE_NOT_FOUND` também para embalagem de outro insumo ou empresa.
+- `MovementOut.stock_quantity`: quantidade com sinal na unidade de exibição do insumo (nula nas linhas da troca de unidade base), para o diálogo de estorno calcular o efeito de uma linha por embalagem.
+- `units.is_exact_in_base`.
+### Alterado
+- `unit` saiu da base comum dos pedidos: Saída, Perda e Ajuste seguem só por unidade e recusam `package_id`.
+### Verificado
+- 19 testes novos; suíte do backend com `TEST_DB=local`: 876 passaram. Sem migração (as colunas já existiam).
+
 ## 2026-10-13 — Verificação final da série (roteiro §4)
 **Módulos afetados:** movements, components (`BaseDateRangePicker`)
 ### Verificado

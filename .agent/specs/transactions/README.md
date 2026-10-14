@@ -23,6 +23,8 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | 9 | Transactions 05 | [`SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md`](./completed/SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md) | Frontend | Concluída | Página `/movimentacoes` |
 | 10 | Transactions 06 | [`SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md`](./completed/SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) | Frontend | Concluída | Modal "Nova Movimentação" |
 | 11 | Transactions 07 | [`SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md) | Frontend | Concluída | Diálogo de estorno |
+| 12 | Transactions 08 | [`SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md) | Backend | Concluída | Entrada por embalagem no `POST /movements` (decisão 41) |
+| 13 | Transactions 09 | [`SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md`](./SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md) | Frontend | Backlog (em revisão) | Bloco "Tipo de embalagem / unidade" e equivalência no modal |
 
 
 ## 2. Dependências
@@ -39,6 +41,8 @@ flowchart LR
   T03 --> T05["Transactions 05<br/>página"]
   T02 & T05 & I10 --> T06["Transactions 06<br/>modal"]
   T04 & T05 --> T07["Transactions 07<br/>estorno na tela"]
+  T02 --> T08["Transactions 08<br/>entrada por embalagem"]
+  T08 & T06 --> T09["Transactions 09<br/>embalagem no modal"]
 ```
 
 ## 3. Endpoints
