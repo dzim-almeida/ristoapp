@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { RefreshCcw } from '@lucide/vue'
 import { computed } from 'vue'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseButton, BaseDrawer } from '@/shared/components'
 
 import { UNIT_LABELS } from '../constants'
@@ -21,6 +23,17 @@ const { movement } = defineProps<{
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
+const emit = defineEmits<{ reverse: [movement: Movement] }>()
+
+const auth = useAuthStore()
+const canReverse = computed(() => Boolean(movement?.is_reversible) && auth.hasRole('admin'))
+
+// Two panels on top of each other confuse the focus: this one closes first (D3 of Transactions 07)
+function requestReversal(): void {
+  if (!movement) return
+  open.value = false
+  emit('reverse', movement)
+}
 
 const description = computed(() => (movement ? `${movement.code} · ${formatDateTime(movement.created_at)}` : ''))
 const balanceAfter = computed(() =>
@@ -70,8 +83,8 @@ const balanceAfter = computed(() =>
 
     <template #footer>
       <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <slot name="actions" />
         <BaseButton variant="secondary" @click="open = false">Fechar</BaseButton>
+        <BaseButton v-if="canReverse" :leading-icon="RefreshCcw" @click="requestReversal">Estornar</BaseButton>
       </div>
     </template>
   </BaseDrawer>

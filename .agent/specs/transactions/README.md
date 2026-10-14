@@ -22,7 +22,7 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | 8 | UI-06 | [`SPEC-06-DATE-RANGE-COMBOBOX-UI.md`](../components/completed/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) | Frontend | Concluída | `BaseDateRangePicker` e `BaseCombobox` |
 | 9 | Transactions 05 | [`SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md`](./completed/SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md) | Frontend | Concluída | Página `/movimentacoes` |
 | 10 | Transactions 06 | [`SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md`](./completed/SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) | Frontend | Concluída | Modal "Nova Movimentação" |
-| 11 | Transactions 07 | [`SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md`](./SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md) | Frontend | Backlog | Diálogo de estorno |
+| 11 | Transactions 07 | [`SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md) | Frontend | Concluída | Diálogo de estorno |
 
 
 ## 2. Dependências

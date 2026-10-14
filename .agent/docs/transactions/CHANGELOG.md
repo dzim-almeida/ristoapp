@@ -1,5 +1,15 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-13 — Transactions 07 Diálogo "Estornar lançamento"
+**Módulos afetados:** movements (frontend)
+### Adicionado
+- `ReversalDialog` (`BaseDialog` `md`): resumo do original, efeito no saldo atual ("O saldo de Filé mignon passa de 35,5 kg para 45,5 kg." ou o aviso de saldo insuficiente, que bloqueia o confirmar), justificativa com contador (10 a 500), "Sua senha", aviso de que o original fica no histórico e "Confirmar estorno".
+- "Estornar" no menu da linha e no rodapé do painel de detalhes, só para admin e em lançamento estornável; abrir pelo painel fecha o painel antes.
+- `useReverseMovement` (sem a senha no cache da mutação) e `toReversalFeedback`: "Senha incorreta." no campo (senha limpa e com foco, justificativa mantida), saldo insuficiente com "Corrija com um ajuste.", insumo inativo, rede; "já estornado" ou "não existe mais" fecham o diálogo e recarregam a lista; avisos na página ("Estorno de MV-… registrado.").
+- `schemas/reversal-form.schema.ts`, `service.reverseMovement`, story do diálogo.
+### Testes
+- Casos 01 a 13 (e o caso 10 também no diálogo). `vue-tsc` e `eslint` sem erros; Vitest com 994 testes verdes.
+
 ## 2026-10-13 — Transactions 06 Modal "Nova Movimentação"
 **Módulos afetados:** movements (frontend), components (`addDecimal` em `shared/utils/decimal.ts`)
 ### Adicionado

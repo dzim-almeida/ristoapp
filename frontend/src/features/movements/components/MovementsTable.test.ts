@@ -1,5 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
@@ -9,6 +10,10 @@ import type { Movement } from '../types'
 import MovementsTable from './MovementsTable.vue'
 
 let wrapper: VueWrapper | undefined
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+})
 
 afterEach(() => {
   wrapper?.unmount()

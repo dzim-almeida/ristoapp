@@ -1,14 +1,20 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { movement } from '../fixtures'
+import { OUTGOING, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
 
 let wrapper: VueWrapper | undefined
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+})
 
 afterEach(() => {
   wrapper?.unmount()
@@ -16,9 +22,9 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-async function openDrawer(value: Movement) {
+async function openDrawer(value: Movement, extra: Record<string, unknown> = {}) {
   wrapper = mount(
-    { render: () => h(BaseTooltipProvider, () => h(MovementDetailsDrawer, { open: true, movement: value })) },
+    { render: () => h(BaseTooltipProvider, () => h(MovementDetailsDrawer, { open: true, movement: value, ...extra })) },
     { attachTo: document.body },
   )
   await flushPromises()
@@ -54,5 +60,25 @@ describe('MovementDetailsDrawer', () => {
     const panel = await openDrawer(movement({ balance_after: null }))
 
     expect(panel.querySelector('[data-part="balance-after"]')?.textContent).toBe('—')
+  })
+
+  it('lets an admin reverse from the footer, closing the panel first', async () => {
+    // Transactions 07 · case 04
+    useAuthStore().setSession({
+      access_token: 't',
+      token_type: 'bearer',
+      user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    })
+    const onReverse = vi.fn()
+    const onOpen = vi.fn()
+    const panel = await openDrawer(OUTGOING, { onReverse, 'onUpdate:open': onOpen })
+
+    const button = [...panel.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Estornar')!
+    button.click()
+    await flushPromises()
+
+    expect(onOpen).toHaveBeenCalledWith(false)
+    expect(onReverse).toHaveBeenCalledWith(OUTGOING)
   })
 })

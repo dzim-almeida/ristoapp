@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Transactions 04, Transactions 05 (e o `useMovementItem` da Transactions 06) |
 | Bloqueia     | — (última da série; depois, a verificação final do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §4) |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 8, 9, 11, 12, 14 e 36; sem frame no Figma (decisão 8 do `inventory`: o agente desenha com os componentes existentes) |
+
+> **Revisão 1 (2026-10-13) — implementação:** (1) O diálogo usa TanStack Form com o `reversalFormSchema` (regra do frontend §4). (2) O `useReverseMovement` guarda a mutação com `gcTime: 0` e `reset()` a cada envio: a senha não fica no cache. (3) Os casos 11 e 12 testam o `toReversalFeedback` e o composable; o caso 10 também no diálogo (senha limpa e com foco, justificativa mantida). (4) A story cobre "normal" e "saldo insuficiente"; "senha incorreta" depende da resposta da API, que a story não chama (coberto pelos testes). (5) O aviso de "já estornado" ou "não existe mais" aparece na página em tom neutro. (6) Navegador e axe: na verificação final da série.
 
 ---
 
@@ -130,12 +132,12 @@ Ao fechar (qualquer meio), o formulário é limpo — a senha nunca fica guardad
 
 ## 13. Critérios de aceite
 
-- [ ] Admin vê "Estornar" só em lançamentos estornáveis; estoquista nunca vê.
-- [ ] Estorno pela tela com justificativa e senha; aviso e lista atualizados.
-- [ ] Senha errada mostra "Senha incorreta." no campo, sem fechar nem perder a justificativa.
-- [ ] Saldo insuficiente avisado antes do envio e tratado se vier da API.
-- [ ] Story sem violações de axe; `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
-- [ ] Conferido no navegador (skill `verify`); em seguida, a verificação final do roteiro §4.
+- [x] Admin vê "Estornar" só em lançamentos estornáveis; estoquista nunca vê.
+- [x] Estorno pela tela com justificativa e senha; aviso e lista atualizados.
+- [x] Senha errada mostra "Senha incorreta." no campo, sem fechar nem perder a justificativa.
+- [x] Saldo insuficiente avisado antes do envio e tratado se vier da API.
+- [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes. Axe da story: na verificação final.
+- [ ] Conferido no navegador (skill `verify`); em seguida, a verificação final do roteiro §4. **Feita junto com a verificação final (resultado no CHANGELOG do módulo).**
 
 ## 14. Casos de teste
 

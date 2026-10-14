@@ -25,6 +25,7 @@ const {
 
 const emit = defineEmits<{
   details: [movement: Movement]
+  reverse: [movement: Movement]
   clearFilters: []
   retry: []
 }>()
@@ -104,7 +105,7 @@ const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end">
-          <MovementActionsMenu :movement="row" @details="emit('details', $event)" />
+          <MovementActionsMenu :movement="row" @details="emit('details', $event)" @reverse="emit('reverse', $event)" />
         </div>
       </template>
       <template #empty>

@@ -11,6 +11,7 @@ import MovementDrawer from '../components/MovementDrawer.vue'
 import MovementsFilters from '../components/MovementsFilters.vue'
 import MovementsSummaryCards from '../components/MovementsSummaryCards.vue'
 import MovementsTable from '../components/MovementsTable.vue'
+import ReversalDialog from '../components/ReversalDialog.vue'
 import ReversalHelpCard from '../components/ReversalHelpCard.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useMovements } from '../composables/useMovements'
@@ -75,10 +76,27 @@ const auth = useAuthStore()
 // The route already keeps the cook out (decision 32); the button follows the same rule
 const canMove = computed(() => auth.hasRole('admin', 'stockist'))
 const newOpen = ref(false)
-const notice = ref<string | null>(null)
+const notice = ref<{ text: string; tone: 'success' | 'neutral' } | null>(null)
 
 function onCreated(movement: Movement): void {
-  notice.value = createdNotice(movement)
+  notice.value = { text: createdNotice(movement), tone: 'success' }
+}
+
+// --- reversal (Transactions 07) ----------------------------------------------------------------
+const reversing = ref<Movement | null>(null)
+const reversalOpen = ref(false)
+
+function openReversal(movement: Movement): void {
+  reversing.value = movement
+  reversalOpen.value = true
+}
+
+function onReversed(_reversal: Movement, original: Movement): void {
+  notice.value = { text: `Estorno de ${original.code} registrado.`, tone: 'success' }
+}
+
+function onGone(text: string): void {
+  notice.value = { text, tone: 'neutral' }
 }
 </script>
 
@@ -98,7 +116,7 @@ function onCreated(movement: Movement): void {
       </div>
     </header>
 
-    <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+    <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
 
     <MovementsSummaryCards
       :summary="summary.data.value ?? null"
@@ -136,6 +154,7 @@ function onCreated(movement: Movement): void {
         :error="loadError"
         :has-filters="hasActiveFilters"
         @details="openDetails"
+        @reverse="openReversal"
         @clear-filters="clear"
         @retry="movements.refetch()"
       />
@@ -151,7 +170,8 @@ function onCreated(movement: Movement): void {
 
     <ReversalHelpCard />
 
-    <MovementDetailsDrawer v-model:open="detailsOpen" :movement="selected" />
+    <MovementDetailsDrawer v-model:open="detailsOpen" :movement="selected" @reverse="openReversal" />
+    <ReversalDialog v-model:open="reversalOpen" :movement="reversing" @reversed="onReversed" @gone="onGone" />
     <MovementDrawer v-if="canMove" v-model:open="newOpen" @created="onCreated" />
   </section>
 </template>

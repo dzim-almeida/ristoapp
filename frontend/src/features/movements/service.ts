@@ -78,4 +78,10 @@ export const movementsService = {
     const { data } = await http.post<unknown>('/inventory/movements', payload)
     return movementEnvelope.parse(data).data
   },
+
+  /** Admin only, with the admin's own password and a justification (Transactions 04). */
+  async reverseMovement(movementId: string, payload: { password: string; reason: string }): Promise<Movement> {
+    const { data } = await http.post<unknown>(`/inventory/movements/${encodeURIComponent(movementId)}/reversal`, payload)
+    return movementEnvelope.parse(data).data
+  },
 }

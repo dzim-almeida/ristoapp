@@ -177,4 +177,42 @@ describe('MovementsView', () => {
     expect(wrapper!.text()).toContain('Entrada de 15 kg de Filé mignon registrada.')
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
+
+  it('reverses from the row menu and says so', async () => {
+    // Transactions 07 · case 13
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([OUTGOING]))
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue({
+      id: OUTGOING.item.id,
+      name: 'Filé mignon',
+      sku: 'PROD-0012',
+      unit: 'kg',
+      base_unit: 'g',
+      stock: '50.500',
+      average_cost: '92.4041',
+      last_purchase_cost: '100.0000',
+      is_active: true,
+    })
+    const reverse = vi
+      .spyOn(movementsService, 'reverseMovement')
+      .mockResolvedValue(movement({ movement_type: 'reversal', reversal_of: { id: OUTGOING.id, code: OUTGOING.code } }))
+    await mountMovementsView()
+
+    await wrapper!.get('button[aria-label="Ações para MV-7A1B2C3D"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.includes('Estornar'))!.click()
+    await flushPromises()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    const reason = dialog.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+    reason.value = 'Saída lançada em duplicidade.'
+    reason.dispatchEvent(new Event('input'))
+    const password = dialog.querySelector<HTMLInputElement>('input[name="password"]')!
+    password.value = 'Senha@2026'
+    password.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;[...dialog.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Confirmar estorno')!.click()
+    await flushPromises()
+
+    expect(reverse).toHaveBeenCalledWith(OUTGOING.id, { reason: 'Saída lançada em duplicidade.', password: 'Senha@2026' })
+    expect(wrapper!.text()).toContain('Estorno de MV-7A1B2C3D registrado.')
+  })
 })
