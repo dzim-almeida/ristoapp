@@ -60,7 +60,7 @@ afterEach(() => {
 })
 
 describe('MovementsView', () => {
-  it('renders the cards, the count, the rows and the reversal help', async () => {
+  it('renders the cards, the count and the rows, without the header and the help card', async () => {
     // Transactions 05 · case 14
     vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([movement(), OUTGOING]))
 
@@ -71,8 +71,10 @@ describe('MovementsView', () => {
     expect(wrapper!.get('[data-part="summary"]').text()).toContain('R$ 1.500,00')
     expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 2 movimentações')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
-    expect(wrapper!.text()).toContain('Histórico de movimentações')
-    expect(wrapper!.text()).toContain('Como realizar um estorno?')
+    // Transactions 10 · case 03: no explanatory header and no help card; the card keeps its name
+    expect(wrapper!.findComponent({ name: 'BaseSectionHeader' }).exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('Como realizar um estorno?')
+    expect(wrapper!.find('[aria-label="Histórico de movimentações"]').exists()).toBe(true)
   })
 
   it('asks the API with today in the browser and the filters of the URL', async () => {

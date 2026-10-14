@@ -131,11 +131,52 @@ const warning = computed(() => {
 
 // --- outgoing movements: read-only, by the average cost (decision 23) ----------------------------
 const outgoingTitle = computed(() =>
-  kind === 'waste' ? 'Valor da perda' : kind === 'stock_adjustment' ? 'Valor do ajuste' : 'Valor da saída',
+  kind === 'waste' ? 'Valor total da perda' : kind === 'stock_adjustment' ? 'Valor do ajuste' : 'Valor total da saída',
 )
 const outgoingValue = computed(() => {
   if (!hasQuantity.value || !item || !unit || item.average_cost === null) return null
   return multiplyDecimal(toUnit(quantity as string, unit, item.unit), item.average_cost, 2)
+})
+
+const money4 = (value: string) => `R$ ${formatDecimal(value, { minPlaces: 2, maxPlaces: 4 })}`
+
+// One value box for the three cases, as the Figma (317:1142 and 317:529, Transactions 10 §9.5):
+// the R$ tile, the title with the breakdown under it, the amount and its caption at the right
+const box = computed(() => {
+  if (isPurchase.value) {
+    const breakdown =
+      costMode === 'total'
+        ? `Preço por ${inputLabel.value || 'unidade'} · ${price.value !== null ? money4(price.value) : '—'}`
+        : hasQuantity.value && cost !== null
+          ? `${formatDecimal(quantity)} ${inputLabel.value} × ${money4(cost)}`
+          : null
+    return {
+      outgoing: false,
+      title: 'Valor total da entrada',
+      breakdown,
+      amount: formatMoney(costMode === 'total' ? cost : total.value),
+      caption: 'Custo atualizado',
+    }
+  }
+  if (isIncrease.value) {
+    return {
+      outgoing: false,
+      title: 'Valor do ajuste',
+      breakdown: hasQuantity.value && cost !== null ? `${formatDecimal(quantity)} ${unitLabel.value} × ${money4(cost)}` : null,
+      amount: formatMoney(total.value),
+      caption: 'Custo atualizado',
+    }
+  }
+  return {
+    outgoing: true,
+    title: outgoingTitle.value,
+    breakdown:
+      hasQuantity.value && averageTyped.value !== null
+        ? `${formatDecimal(quantity)} ${unitLabel.value} × ${money4(averageTyped.value)}`
+        : null,
+    amount: formatMoney(outgoingValue.value),
+    caption: 'Baixa pelo custo médio',
+  }
 })
 </script>
 
@@ -168,23 +209,6 @@ const outgoingValue = computed(() => {
       <p v-if="lastTyped !== null" class="text-xs text-text-muted">
         Última compra: {{ formatUnitCost(lastTyped, inputLabel) }}
       </p>
-      <!-- Two lines, as the Figma (317:1142): a package name never pushes the amount out -->
-      <div data-part="cost-box" class="flex items-center justify-between gap-3 rounded-xl bg-surface-subtle px-4 py-3 text-sm">
-        <span v-if="costMode === 'total'" class="text-text-body">
-          Preço por {{ inputLabel || 'unidade' }} ·
-          {{ price !== null ? `R$ ${formatDecimal(price, { minPlaces: 2, maxPlaces: 4 })}` : '—' }}
-        </span>
-        <span v-else class="flex min-w-0 flex-col">
-          <span class="text-text-body">Valor total da entrada</span>
-          <!-- text-body: text-muted on surface-subtle is 4.34:1, below AA -->
-          <span v-if="hasQuantity && cost !== null" data-part="cost-breakdown" class="text-xs text-text-body">
-            {{ formatDecimal(quantity) }} {{ inputLabel }} × R$ {{ formatDecimal(cost, { minPlaces: 2, maxPlaces: 4 }) }}
-          </span>
-        </span>
-        <strong v-if="costMode === 'unit_price'" data-part="cost-total" class="shrink-0 text-text tabular-nums">{{
-          formatMoney(total)
-        }}</strong>
-      </div>
     </template>
 
     <template v-else-if="isIncrease">
@@ -200,23 +224,34 @@ const outgoingValue = computed(() => {
           @update:model-value="typeCost"
         />
       </BaseField>
-      <div data-part="cost-box" class="flex items-center justify-between gap-3 rounded-xl bg-surface-subtle px-4 py-3 text-sm">
-        <span class="text-text-body">Valor do ajuste</span>
-        <strong data-part="cost-total" class="text-text tabular-nums">{{ formatMoney(total) }}</strong>
-      </div>
     </template>
 
-    <div v-else data-part="cost-box" class="flex flex-col gap-1 rounded-xl bg-surface-subtle px-4 py-3 text-sm">
-      <div class="flex items-center justify-between gap-3">
-        <span class="text-text-body">
-          {{ outgoingTitle }}<template v-if="hasQuantity && averageTyped !== null">
-            · {{ formatDecimal(quantity) }} {{ unitLabel }} × R$ {{ formatDecimal(averageTyped, { minPlaces: 2, maxPlaces: 4 }) }}</template
-          >
+    <!-- A package name never pushes the amount out: the title and the breakdown are two lines -->
+    <div
+      data-part="cost-box"
+      class="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-surface-muted p-3.5"
+    >
+      <div class="flex min-w-0 items-center gap-3">
+        <span
+          data-part="cost-tile"
+          aria-hidden="true"
+          :class="[
+            'flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold',
+            box.outgoing ? 'bg-danger-soft text-danger-text' : 'bg-success-soft text-success-text',
+          ]"
+        >
+          R$
         </span>
-        <strong data-part="cost-total" class="text-text tabular-nums">{{ formatMoney(outgoingValue) }}</strong>
+        <div class="flex min-w-0 flex-col">
+          <span class="text-xs font-semibold text-text">{{ box.title }}</span>
+          <!-- text-body: text-muted on surface-muted falls below 4.5:1 in 11 px -->
+          <span v-if="box.breakdown" data-part="cost-breakdown" class="text-2xs text-text-body">{{ box.breakdown }}</span>
+        </div>
       </div>
-      <!-- text-body: text-muted on surface-subtle is 4.34:1, below AA -->
-      <p class="text-xs text-text-body">Baixa pelo custo médio</p>
+      <div class="flex shrink-0 flex-col items-end">
+        <strong data-part="cost-total" class="text-sm font-bold text-text tabular-nums">{{ box.amount }}</strong>
+        <span :class="['text-2xs font-medium', box.outgoing ? 'text-danger-text' : 'text-success-text']">{{ box.caption }}</span>
+      </div>
     </div>
 
     <p v-if="warning" data-part="price-warning" role="status" class="text-sm font-medium text-danger-text">{{ warning }}</p>

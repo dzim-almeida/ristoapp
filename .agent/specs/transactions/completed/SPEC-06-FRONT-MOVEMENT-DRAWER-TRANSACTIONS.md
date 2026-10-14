@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-10-14) — Transactions 09:** o seletor de unidade saiu da grade com a quantidade e virou "Tipo de embalagem / unidade" na Entrada (unidades e embalagens ativas; a unidade do estoque marcada "• Padrão do estoque" nos quatro tipos); preço, total e aviso de preço pela embalagem; quadro do total da Entrada em duas linhas; painel com 500 px (`width="xl"`).
 
+> **Revisão 5 (2026-10-14) — Transactions 10:** cartões de tipo `compact` (Entrada `success`); quadro do saldo com selo branco; prévia em quadro verde ou vermelho ("Entrada calculada: +15 kg. Novo saldo: 60,5 kg"); atalhos; quadro de valor com o selo "R$" e a legenda; sem os títulos "Quantidade" e "Custo"; "Responsável" antes de "Observações"; aviso amarelo; blocos a 20 px.
+
 ---
 
 ## 1. Objetivo

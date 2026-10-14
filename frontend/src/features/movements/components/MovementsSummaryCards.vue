@@ -22,13 +22,15 @@ const value = (read: (data: MovementsSummary) => string): string =>
 
 <template>
   <div class="@container">
-    <ul data-part="summary" class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
+    <!-- One row of four at 1280 px, as the Figma (317:1255): the content is 960 px there, below
+         the 1024 px of @5xl (Transactions 10 §9.1) -->
+    <ul data-part="summary" class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-4">
       <li>
         <BaseStatCard
           label="Total de entradas"
           :value="value((data) => formatSignedMoney(data.purchases_value))"
           :icon="ArrowDownLeft"
-          tone="neutral"
+          tone="success"
           :loading="loading"
         />
       </li>
@@ -55,7 +57,7 @@ const value = (read: (data: MovementsSummary) => string): string =>
           label="Estornos realizados"
           :value="value((data) => reversalsText(data.reversals_count))"
           :icon="RefreshCcw"
-          tone="amber"
+          tone="neutral"
           :loading="loading"
         />
       </li>

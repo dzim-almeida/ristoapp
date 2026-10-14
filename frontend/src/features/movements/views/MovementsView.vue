@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeftRight, History, Plus } from '@lucide/vue'
+import { ArrowLeftRight, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BasePagination, BaseSectionHeader } from '@/shared/components'
+import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
 
 import MovementDetailsDrawer from '../components/MovementDetailsDrawer.vue'
 import MovementDrawer from '../components/MovementDrawer.vue'
@@ -12,7 +12,6 @@ import MovementsFilters from '../components/MovementsFilters.vue'
 import MovementsSummaryCards from '../components/MovementsSummaryCards.vue'
 import MovementsTable from '../components/MovementsTable.vue'
 import ReversalDialog from '../components/ReversalDialog.vue'
-import ReversalHelpCard from '../components/ReversalHelpCard.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useMovements } from '../composables/useMovements'
 import { useMovementsFilters } from '../composables/useMovementsFilters'
@@ -124,13 +123,11 @@ function onGone(text: string): void {
       :error="summary.isError.value"
     />
 
-    <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
-      <BaseSectionHeader
-        title="Histórico de movimentações"
-        description="Registro em ordem cronológica de todos os lançamentos do estoque."
-        :icon="History"
-        class="border-b border-divider px-5 py-4"
-      />
+    <!-- No explanatory header: the card starts with the filters (Transactions 10 §9.1) -->
+    <section
+      aria-label="Histórico de movimentações"
+      class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field"
+    >
       <MovementsFilters
         v-model:search-text="searchText"
         :type="filters.type"
@@ -166,9 +163,7 @@ function onGone(text: string): void {
         class="border-t border-divider px-5 py-3"
         @update:page="setPage"
       />
-    </div>
-
-    <ReversalHelpCard />
+    </section>
 
     <MovementDetailsDrawer v-model:open="detailsOpen" :movement="selected" @reverse="openReversal" />
     <ReversalDialog v-model:open="reversalOpen" :movement="reversing" @reversed="onReversed" @gone="onGone" />

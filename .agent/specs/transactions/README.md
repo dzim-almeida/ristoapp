@@ -25,6 +25,7 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | 11 | Transactions 07 | [`SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md) | Frontend | Concluída | Diálogo de estorno |
 | 12 | Transactions 08 | [`SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md) | Backend | Concluída | Entrada por embalagem no `POST /movements` (decisão 41) |
 | 13 | Transactions 09 | [`SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md) | Frontend | Concluída | Bloco "Tipo de embalagem / unidade" e equivalência no modal |
+| 14 | Transactions 10 | [`SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md`](./completed/SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md) | Frontend | Concluída | Remodelação da página e do modal no padrão do Figma |
 
 
 ## 2. Dependências

@@ -21,6 +21,7 @@ const ICONS: Record<MovementKind, Component> = {
   <BaseOptionCardGroup
     :model-value="model"
     :columns="2"
+    size="compact"
     legend="Tipo de movimentação"
     @update:model-value="(value) => value && (model = value as MovementKind)"
   >

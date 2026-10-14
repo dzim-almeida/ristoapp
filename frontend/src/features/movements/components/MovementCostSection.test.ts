@@ -53,7 +53,7 @@ describe('MovementCostSection', () => {
 
     cost.value = '1500.00'
     await nextTick()
-    expect(box()).toBe('Preço por kg · R$ 100,00')
+    expect(box()).toContain('Preço por kg · R$ 100,00')
   })
 
   it('fills the increase adjustment with the average cost in the chosen unit', async () => {
@@ -80,7 +80,7 @@ describe('MovementCostSection', () => {
     // Transactions 06 · case 14
     const { box } = mountSection({ kind: 'production_use', quantity: '10' })
 
-    expect(box()).toContain('Valor da saída')
+    expect(box()).toContain('Valor total da saída')
     expect(box()).toContain('10 kg × R$ 89,90')
     expect(box()).toContain('R$ 899,00')
     expect(box()).toContain('Baixa pelo custo médio')
@@ -114,5 +114,23 @@ describe('MovementCostSection', () => {
     expect(wrapper.get('[data-part="price-warning"]').text()).toBe(
       'Preço 85% acima da última compra (R$ 1.078,80 / Caixa 12 kg). Confira antes de confirmar.',
     )
+  })
+
+  it('shows the value boxes of the Figma, with the R$ tile and the caption', () => {
+    // Transactions 10 · case 09
+    const entry = mountSection({ cost: '89.90' })
+    const entryBox = entry.box().replace(/\s+/g, ' ')
+    expect(entryBox).toContain('Valor total da entrada')
+    expect(entryBox).toContain('15 kg × R$ 89,90')
+    expect(entryBox).toContain('R$ 1.348,50')
+    expect(entryBox).toContain('Custo atualizado')
+    expect(entry.wrapper.get('[data-part="cost-tile"]').classes()).toContain('bg-success-soft')
+
+    const outgoing = mountSection({ kind: 'production_use', quantity: '10' })
+    const outgoingBox = outgoing.box().replace(/\s+/g, ' ')
+    expect(outgoingBox).toContain('Valor total da saída')
+    expect(outgoingBox).toContain('R$ 899,00')
+    expect(outgoingBox).toContain('Baixa pelo custo médio')
+    expect(outgoing.wrapper.get('[data-part="cost-tile"]').classes()).toContain('bg-danger-soft')
   })
 })

@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-14) — implementação:** (1) O caso 03 confere a ordem (o botão "Fechar" é o primeiro elemento focável do painel): o jsdom não move o foco com Tab. (2) Os casos 08 e 09 passaram de primeira: o tamanho `default` e a navegação do grupo não mudaram. (3) O `suffix` do `BaseStatCard` passou de `text-sm` a `text-xs` (valor de 20 px); o teste da UI-05 revisão 6 foi ajustado. (4) A story `Tones` do `BaseStatCard` ganhou o tom `success` e a largura de 1.200 px (5 cards de 224 px, perto dos 228 px do Figma). (5) Conferido no Storybook contra o Figma pelo Figma MCP: cards (`317:1255`) com 227 × 90 px (o Figma tem 119 px com a linha "vs. ontem", adiada); cartões compactos (`317:1014`) com 202 × 58 px; alternador com texto longo dentro dos 320 px e com `title`; painel aberto com o foco nele, sem a dica, e a dica aparece ao passar o mouse. Axe sem violações em 7 stories.
 
+> **Revisão 2 (2026-10-14) — Transactions 10:** `BaseStatCard` com `gap-2` entre o texto e o ícone (era `gap-4`): na fileira de Movimentações, "ESTORNOS REALIZADOS" saía cortado; com 8 px, os rótulos têm as larguras do Figma.
+
 ---
 
 ## 1. Objetivo

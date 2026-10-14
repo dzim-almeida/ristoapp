@@ -36,3 +36,14 @@ describe('MovementsSummaryCards', () => {
     expect(cards({ summary: null, error: true }).every((card) => card.includes('—'))).toBe(true)
   })
 })
+
+describe('MovementsSummaryCards in the Figma look (Transactions 10)', () => {
+  it('paints the entries green and keeps the four cards in one row at 1280 px', () => {
+    // Transactions 10 · case 02
+    const wrapper = mount(MovementsSummaryCards, { props: { summary: SUMMARY, loading: false, error: false } })
+
+    const tones = wrapper.findAllComponents({ name: 'BaseStatCard' }).map((card) => card.props('tone'))
+    expect(tones).toEqual(['success', 'neutral', 'brand', 'neutral'])
+    expect(wrapper.get('[data-part="summary"]').classes()).toContain('@4xl:grid-cols-4')
+  })
+})

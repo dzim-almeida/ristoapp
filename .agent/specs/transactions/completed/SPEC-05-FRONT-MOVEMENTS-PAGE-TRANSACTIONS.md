@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-13) — Transactions 07:** 'Estornar' no menu da linha e no rodapé do painel de detalhes, só para admin e em lançamento estornável; o aviso da página passou a ter tom (sucesso ou neutro).
 
+> **Revisão 3 (2026-10-14) — Transactions 10:** saem o `BaseSectionHeader` do histórico (o cartão vira `<section aria-label="Histórico de movimentações">`) e o `ReversalHelpCard` (arquivo removido); cards com os tons do Figma (`success`, `neutral`, `brand`, `neutral`) e grade `@4xl:grid-cols-4`.
+
 ---
 
 ## 1. Objetivo

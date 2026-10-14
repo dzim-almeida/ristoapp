@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { BaseBadge, BaseSkeleton } from '@/shared/components'
+import { BaseSkeleton } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from '../constants'
@@ -17,20 +17,31 @@ const unit = computed(() => (item ? (UNIT_LABELS[item.unit] ?? item.unit) : ''))
 </script>
 
 <template>
-  <div data-part="item-summary" class="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm">
+  <!-- The "Saldo em estoque atual" box of the Figma (317:1057, Transactions 10 §9.3) -->
+  <div data-part="item-summary" class="rounded-xl border border-border/90 bg-surface-muted p-3.5">
     <div v-if="loading || !item" class="flex flex-col gap-2" aria-busy="true">
       <BaseSkeleton class="h-4 w-40" />
       <BaseSkeleton class="h-4 w-56" />
     </div>
-    <div v-else class="flex flex-col gap-1.5">
-      <p class="flex items-center justify-between gap-3">
-        <span class="text-text-body">Saldo em estoque</span>
-        <BaseBadge size="sm" data-part="stock">{{ formatDecimal(item.stock) }} {{ unit }}</BaseBadge>
+    <div v-else class="flex flex-col gap-2">
+      <p class="flex items-center justify-between gap-3 text-xs text-text-body">
+        Saldo em estoque atual:
+        <span
+          data-part="stock"
+          class="rounded-lg border border-border/80 bg-surface px-2 py-0.5 text-xs font-bold text-text tabular-nums"
+        >
+          {{ formatDecimal(item.stock) }} {{ unit }}
+        </span>
       </p>
-      <!-- text-body: text-muted on surface-subtle is 4.34:1, below AA -->
-      <p class="text-text-body">Custo médio: {{ formatUnitCost(item.average_cost, unit) ?? '—' }}</p>
-      <p class="text-text-body" data-part="last-purchase">
-        Última compra: {{ formatUnitCost(item.last_purchase_cost, unit) ?? 'sem compras' }}
+      <!-- text-body: text-muted on surface-muted falls below 4.5:1 in 11 px. Last purchase on the
+           same line: the Figma has no room for it (D5) -->
+      <p data-part="costs" class="border-t border-border/60 pt-2 text-2xs text-text-body">
+        Custo médio: <strong class="font-semibold text-text">{{ formatUnitCost(item.average_cost, unit) ?? '—' }}</strong>
+        ·
+        <span data-part="last-purchase">
+          Última compra:
+          <strong class="font-semibold text-text">{{ formatUnitCost(item.last_purchase_cost, unit) ?? 'sem compras' }}</strong>
+        </span>
       </p>
     </div>
   </div>

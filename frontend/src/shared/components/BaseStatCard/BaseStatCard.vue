@@ -30,7 +30,7 @@ const display = computed(() => (typeof value === 'number' ? NUMBER.format(value)
 </script>
 
 <template>
-  <div class="flex h-full items-start justify-between gap-4 rounded-xl border border-border/80 bg-surface p-5">
+  <div class="flex h-full items-start justify-between gap-2 rounded-xl border border-border/80 bg-surface p-5">
     <!-- Measures of the Movements Figma (317:1256, UI-07 §6.4): 12 px radius, 20 px padding inside
          the border, no shadow, the icon at the top right. An indicator only: the toggle variant left
          with the "Abaixo do mínimo" button (UI-05 revision 8). h-full: the cards of a row keep one

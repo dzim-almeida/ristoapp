@@ -38,7 +38,9 @@ function mountField(props: {
   })
   const select = () => wrapper.getComponent({ name: 'BaseSelect' })
   const optionLabels = () => select().props('options').map((option: { label: string }) => option.label)
-  return { wrapper, unit, packageId, quantity, select, optionLabels, preview: () => wrapper.get('[data-part="preview"]').text() }
+  // The preview box reads as one sentence: "Entrada calculada: +15 kg. Novo saldo: 60,5 kg" (Transactions 10)
+  const preview = () => wrapper.get('[data-part="preview"]').text().replace(/\s+/g, ' ').trim()
+  return { wrapper, unit, packageId, quantity, select, optionLabels, preview }
 }
 
 describe('MovementQuantityField', () => {
@@ -46,7 +48,7 @@ describe('MovementQuantityField', () => {
     // Transactions 06 · case 07
     const { preview } = mountField({ quantity: '15' })
 
-    expect(preview()).toBe('Entrada: +15 kg · Novo saldo: 60,5 kg')
+    expect(preview()).toBe('Entrada calculada: +15 kg. Novo saldo: 60,5 kg')
   })
 
   it('warns about a balance too small', () => {
@@ -65,7 +67,7 @@ describe('MovementQuantityField', () => {
     expect(unit.value).toBe('kg')
     expect(quantity.value).toBe('45.500')
     expect((wrapper.get('input[name="quantity"]').element as HTMLInputElement).value).toBe('45,5')
-    expect(preview()).toBe('Saída: -45,5 kg · Novo saldo: 0 kg')
+    expect(preview()).toBe('Saída calculada: -45,5 kg. Novo saldo: 0 kg')
   })
 
   it('offers the units of the item quantity and whole numbers in g', async () => {
@@ -106,7 +108,7 @@ describe('MovementQuantityField', () => {
 
     quantity.value = '2'
     await wrapper.vm.$nextTick()
-    expect(preview()).toBe('Entrada: +2 Caixa 12 kg (24 kg) · Novo saldo: 69,5 kg')
+    expect(preview()).toBe('Entrada calculada: +2 Caixa 12 kg (24 kg). Novo saldo: 69,5 kg')
   })
 
   it('keeps outgoing types on units and hints when the item has no active package', () => {
@@ -118,5 +120,55 @@ describe('MovementQuantityField', () => {
 
     const bare = mountField({ item: movementItem({ packages: [] }) })
     expect(bare.wrapper.text()).toContain('Sem embalagens ativas. Cadastre no detalhe do insumo.')
+  })
+
+  it('shows the preview in a box of the Figma, green for entries and red for outgoing ones', async () => {
+    // Transactions 10 · case 06
+    const entry = mountField({ quantity: '15' })
+    expect(entry.preview()).toBe('Entrada calculada: +15 kg. Novo saldo: 60,5 kg')
+    expect(entry.wrapper.get('[data-part="preview-box"]').classes()).toContain('bg-success-soft/70')
+
+    const outgoing = mountField({ kind: 'production_use', quantity: '10', outgoing: true, label: 'Saída' })
+    expect(outgoing.preview()).toBe('Saída calculada: -10 kg. Novo saldo: 35,5 kg')
+    expect(outgoing.wrapper.get('[data-part="preview-box"]').classes()).toContain('bg-danger-soft')
+
+    const short = mountField({ kind: 'production_use', quantity: '50', outgoing: true, label: 'Saída' })
+    expect(short.preview()).toBe('Saldo insuficiente: disponível 45,5 kg')
+  })
+
+  it('adds the shortcuts in the chosen unit or package and clears with "Zerar"', async () => {
+    // Transactions 10 · case 07
+    const button = (wrapper: ReturnType<typeof mountField>['wrapper'], label: string) =>
+      wrapper.findAll('[data-part="shortcuts"] button').find((node) => node.text() === label)!
+
+    const kilos = mountField({ quantity: '2' })
+    await button(kilos.wrapper, '+5').trigger('click')
+    expect(kilos.quantity.value).toBe('7.000')
+    expect(button(kilos.wrapper, '+5').attributes('aria-label')).toBe('Somar 5 kg')
+
+    const boxes = mountField({ unit: null, packageId: BOX.id, quantity: '2' })
+    await button(boxes.wrapper, '+1').trigger('click')
+    expect(boxes.quantity.value).toBe('3')
+    expect(button(boxes.wrapper, '+1').attributes('aria-label')).toBe('Somar 1 Caixa 12 kg')
+
+    await button(boxes.wrapper, 'Zerar').trigger('click')
+    expect(boxes.quantity.value).toBeNull()
+
+    const outgoing = mountField({ kind: 'production_use', outgoing: true, label: 'Saída' })
+    expect(outgoing.wrapper.findAll('[data-part="shortcuts"] button').map((node) => node.text())).toEqual([
+      '-1',
+      '-5',
+      '-10',
+      'Tudo',
+      'Zerar',
+    ])
+  })
+
+  it('shows the selected unit or package beside the quantity label', () => {
+    // Transactions 10 · case 08
+    expect(mountField({}).wrapper.get('[data-part="selected-unit"]').text()).toBe('kg')
+    expect(mountField({ unit: null, packageId: BOX.id }).wrapper.get('[data-part="selected-unit"]').text()).toBe(
+      'Caixa 12 kg',
+    )
   })
 })

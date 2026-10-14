@@ -1,6 +1,6 @@
 # Transactions — Resumo da implementação
 
-_Última atualização: 2026-10-13 (série Auth 16, Inventory 09–10, Transactions 01–07, UI-06)_
+_Última atualização: 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
 
 O motor vive no módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 
@@ -19,6 +19,10 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 | Frontend | Diálogo "Estornar lançamento" pelo menu da linha e pelo painel de detalhes | 07 |
 | Frontend | Telas do estoque sem regra de valoração; "Última compra" como informação no detalhe | Inventory 10 |
 | Componentes | `BaseDateRangePicker`, `BaseCombobox`, `BaseDrawer` `variant="panel"`; `addDecimal` | UI-06, 06 |
+| Backend | Entrada por embalagem (`package_id`, quantidade inteira e exata na base, preço por embalagem); `stock_quantity` no `MovementOut` | 08 |
+| Frontend | "Tipo de embalagem / unidade" na Entrada, equivalência, preço por embalagem ou total das embalagens; estorno pelo `stock_quantity`; modal com 500 px | 09 |
+| Componentes | `BaseStatCard` e cartão de opção `compact` no padrão do Figma, tom `success`, `BaseIconTile` `look`, alternador que corta texto longo, painel sem a dica "Fechar" ao abrir | UI-07 |
+| Frontend | Telas no padrão do Figma: cards verdes e numa linha, sem título do histórico e sem card de ajuda; modal com quadros, atalhos, aviso amarelo e "Responsável" antes de "Observações" | 10 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/movements.py` — `create_movement`, `build_movement_outs`, `list_movements`, `get_summary`, `reverse_movement`
@@ -36,6 +40,9 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 
 ## Pendências conhecidas
 - Verificação final do roteiro §4 feita em 2026-10-13 (V1 a V11 ✅; resultado no `CHANGELOG.md`). Falta só conferir o teclado nas stories da UI-06.
+- Embalagem e remodelação (Transactions 08 a 10, UI-07): conferidas no Storybook contra o Figma; **falta a verificação no navegador com a API** (Entrada por embalagem com atalho, estorno dela, uma Saída).
+- `BaseCombobox`: `aria-activedescendant` fica apontando para uma sugestão que saiu da tela depois de escolher o insumo (axe `aria-valid-attr-value`, achado na Transactions 10).
+- Nome de embalagem muito longo: o alternador de preço corta com reticências (UI-07); o selo "Unidade selecionada" corta em 128 px.
 - Suíte do backend contra o Neon (sem `TEST_DB`) antes do PR: não rodada (sem PR nesta série, decisão do usuário).
 - Diferença aceita entre a soma do livro e o valor do estoque depois de estornar uma entrada com baixas no meio (decisão 13): fica para o relatório de CMV.
 - Busca do histórico sem índice e sem tirar acento do nome do usuário (Transactions 03 D6 e D7); melhoria futura: `pg_trgm`.

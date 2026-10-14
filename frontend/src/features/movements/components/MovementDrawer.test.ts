@@ -96,7 +96,7 @@ describe('MovementDrawer', () => {
     quantity!.vm.$emit('update:modelValue', '15')
     cost!.vm.$emit('update:modelValue', '100.00')
     await flushPromises()
-    expect(panel.textContent).toContain('Entrada: +15 kg · Novo saldo: 60,5 kg')
+    expect(panel.textContent).toContain('Entrada calculada: +15 kg')
 
     confirmButton().click()
     await flushPromises()
@@ -210,5 +210,24 @@ describe('MovementDrawer', () => {
 
     expect(unitSelect().props('modelValue')).toBe('kg')
     expect(panel.textContent).toContain(inactive)
+  })
+})
+
+describe('MovementDrawer in the Figma order (Transactions 10)', () => {
+  it('puts the responsible before the notes, drops the section titles and shows the amber notice', async () => {
+    // Transactions 10 · case 10
+    wrapper = mount(
+      { render: () => h(BaseTooltipProvider, () => h(MovementDrawer, { open: true })) },
+      { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
+    )
+    await flushPromises()
+    const panel = document.querySelector<HTMLElement>('[role="dialog"]')!
+
+    const text = panel.textContent ?? ''
+    expect(text.indexOf('Responsável')).toBeLessThan(text.indexOf('Observações adicionais'))
+    const headings = [...panel.querySelectorAll('h3')].map((node) => node.textContent?.trim())
+    expect(headings).not.toContain('Quantidade')
+    expect(headings).not.toContain('Custo')
+    expect(panel.querySelector('[data-part="notice"]')!.className).toContain('bg-amber-soft')
   })
 })

@@ -1,4 +1,4 @@
-import { formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
+import { addDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
 import type { BaseUnit, Movement, MovementItem, MovementPackage, Period, PeriodPreset, Unit } from './types'
 
@@ -132,6 +132,14 @@ export function displayPerInput(input: MovementInput, item: ItemUnits): string {
 /** Whole grams and milliliters; units with up to 3 places (same rule as the API, Transactions 08 §6.1). */
 export function isExactInBase(baseQuantity: string, baseUnit: BaseUnit): boolean {
   return (baseUnit === 'un' ? /^\d+(\.\d{0,3}0*)?$/ : /^\d+(\.0*)?$/).test(baseQuantity)
+}
+
+/**
+ * A shortcut added to the typed quantity: "+5" on "2" → "7". The sign of an outgoing shortcut
+ * ("-1") is only its label: the quantity is always positive, as in the API (Transactions 10 D2).
+ */
+export function applyShortcut(quantity: string | null, step: string, places: number): string {
+  return addDecimal(quantity ?? '0', step.replace(/^[+-]/, ''), places)
 }
 
 /**

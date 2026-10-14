@@ -18,3 +18,14 @@ describe('MovementTypeCards', () => {
     expect(cards[0]!.attributes('aria-checked')).toBe('true')
   })
 })
+
+describe('MovementTypeCards in the Figma look (Transactions 10)', () => {
+  it('uses the compact cards with the entry in green', () => {
+    // Transactions 10 · case 04
+    const wrapper = mount(MovementTypeCards, { props: { modelValue: 'purchase' } })
+
+    expect(wrapper.getComponent({ name: 'BaseOptionCardGroup' }).props('size')).toBe('compact')
+    const tones = wrapper.findAllComponents({ name: 'BaseOptionCard' }).map((card) => card.props('tone'))
+    expect(tones).toEqual(['success', 'brand', 'brand', 'violet'])
+  })
+})

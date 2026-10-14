@@ -4,6 +4,7 @@ import { compareDecimal } from '@/shared/utils/decimal'
 
 import { BOX, OUTGOING, movement, movementItem } from './fixtures'
 import {
+  applyShortcut,
   createdNotice,
   displayPerInput,
   formatAbsoluteMoney,
@@ -109,5 +110,14 @@ describe('packages of the entry (Transactions 09)', () => {
     expect(isExactInBase('1000.0000', 'g')).toBe(true)
     expect(isExactInBase('5.0010', 'un')).toBe(true)
     expect(isExactInBase('2.5005', 'un')).toBe(false)
+  })
+})
+
+describe('quantity shortcuts (Transactions 10)', () => {
+  it('adds the shortcut to the typed quantity, in its places', () => {
+    // Transactions 10 · case 01 (compared as numbers: the places follow the field)
+    expect(compareDecimal(applyShortcut(null, '5', 3), '5')).toBe(0)
+    expect(applyShortcut('2', '1', 0)).toBe('3')
+    expect(compareDecimal(applyShortcut('0.5', '1', 3), '1.5')).toBe(0)
   })
 })

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ArrowLeftRight } from '@lucide/vue'
+import { ArrowDownLeft, ArrowLeftRight, Check, CircleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseButton, BaseDecimalInput, BaseField, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseDecimalInput, BaseField, BaseSelect, type SelectOption } from '@/shared/components'
 import { addDecimal, compareDecimal, formatDecimal } from '@/shared/utils/decimal'
 
 import { DEFAULT_UNIT_MARK, NO_ACTIVE_PACKAGES_HINT, PACKAGE_VALUE_PREFIX, UNIT_LABELS, UNITS_BY_BASE } from '../constants'
 import type { MovementKind } from '../schemas/movement-form.schema'
 import type { MovementItem, Unit } from '../types'
-import { displayPerInput, inputToDisplay, type MovementInput } from '../utils'
+import { applyShortcut, displayPerInput, inputToDisplay, type MovementInput } from '../utils'
 
 const {
   item,
@@ -85,15 +85,43 @@ const newBalance = computed(() =>
 )
 const insufficient = computed(() => outgoing && newBalance.value !== null && compareDecimal(newBalance.value, '0') < 0)
 
+/** The unit or package the quantity is in, beside its label (Figma 317:1089). */
+const selectedLabel = computed(() => chosen.value?.name ?? (unit ? unitLabel(unit) : ''))
+
+// The preview box of the Figma (317:1104 and 317:506, Transactions 10 §9.4): green for entries,
+// red for outgoing ones and for a balance too small
 const preview = computed(() => {
   if (!item || quantity === null || compareDecimal(quantity, '0') <= 0 || newBalance.value === null) return null
-  if (insufficient.value) return `Saldo insuficiente: disponível ${formatDecimal(item.stock)} ${unitLabel(item.unit)}`
-  const sign = outgoing ? '-' : '+'
+  if (insufficient.value) {
+    return {
+      tone: 'danger',
+      icon: CircleAlert,
+      lead: `Saldo insuficiente: disponível ${formatDecimal(item.stock)} ${unitLabel(item.unit)}`,
+      value: null,
+      balance: null,
+    }
+  }
   const typed = chosen.value
     ? `${formatDecimal(quantity)} ${chosen.value.name} (${formatDecimal(moved.value)} ${unitLabel(item.unit)})`
     : `${formatDecimal(quantity)} ${unitLabel(unit as Unit)}`
-  return `${label}: ${sign}${typed} · Novo saldo: ${formatDecimal(newBalance.value)} ${unitLabel(item.unit)}`
+  return {
+    tone: outgoing ? 'danger' : 'success',
+    icon: outgoing ? ArrowDownLeft : Check,
+    lead: `${label} ${label === 'Ajuste' ? 'calculado' : 'calculada'}:`,
+    value: `${outgoing ? '-' : '+'}${typed}`,
+    balance: `${formatDecimal(newBalance.value)} ${unitLabel(item.unit)}`,
+  }
 })
+
+// --- shortcuts (Figma 317:1112 and 317:516): each one adds to the typed quantity (D1) -----------
+const steps = computed(() => (outgoing ? ['1', '5', '10'] : ['1', '5', '10', '25']))
+const CHIP =
+  'h-6 rounded-lg bg-surface-subtle px-2 text-2xs font-medium text-text-body transition-colors outline-none ' +
+  'hover:bg-surface-strong hover:text-text focus-visible:ring-4 focus-visible:ring-focus-ring ' +
+  'disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none'
+function addStep(step: string): void {
+  emit('update:quantity', applyShortcut(quantity, step, places.value))
+}
 
 // A new unit or package clears the quantity: a mask of 0 places over "1,500" would round it silently
 function choose(value: string | null): void {
@@ -134,7 +162,17 @@ function takeAll(): void {
         no estoque
       </p>
     </div>
-    <BaseField :label="chosen ? 'Quantidade de embalagens' : 'Quantidade'" :error="error" required>
+    <BaseField :label="chosen ? 'Quantidade de embalagens' : 'Quantidade da movimentação'" :error="error" required>
+      <template v-if="selectedLabel" #action>
+        <span class="flex min-w-0 items-center gap-1.5 text-2xs text-text-muted">
+          Unidade selecionada:
+          <span
+            data-part="selected-unit"
+            :title="selectedLabel"
+            class="max-w-32 truncate rounded bg-surface-subtle px-1.5 py-0.5 font-semibold text-text-body uppercase"
+          >{{ selectedLabel }}</span>
+        </span>
+      </template>
       <!-- Remounted with the unit or package: the input takes its places only when mounted -->
       <BaseDecimalInput
         :key="chosen?.id ?? unit ?? 'none'"
@@ -147,15 +185,45 @@ function takeAll(): void {
         @update:model-value="emit('update:quantity', $event)"
       />
     </BaseField>
-    <div class="flex min-h-6 flex-wrap items-center justify-between gap-2">
-      <p
-        data-part="preview"
-        aria-live="polite"
-        :class="['text-sm font-medium', insufficient || outgoing ? 'text-danger-text' : 'text-success-text']"
+    <div data-part="preview" aria-live="polite">
+      <div
+        v-if="preview"
+        data-part="preview-box"
+        :class="[
+          'flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border px-3 py-2.5 text-xs',
+          preview.tone === 'success'
+            ? 'border-success-border/60 bg-success-soft/70 text-success-text'
+            : 'border-danger-border/60 bg-danger-soft text-danger-text',
+        ]"
       >
-        {{ preview ?? '' }}
-      </p>
-      <BaseButton v-if="outgoing && item" variant="ghost" size="sm" :disabled="disabled" @click="takeAll">Tudo</BaseButton>
+        <p class="flex items-center gap-1.5 font-medium">
+          <component :is="preview.icon" class="size-3.5 shrink-0" aria-hidden="true" />
+          <span>{{ preview.lead }} <strong v-if="preview.value" class="font-bold">{{ preview.value }}</strong></span>
+        </p>
+        <!-- The hidden period makes the box one sentence for screen readers -->
+        <p v-if="preview.balance" :class="preview.tone === 'success' ? undefined : 'text-text-body'">
+          <span class="sr-only">. </span>Novo saldo: <strong class="font-bold text-text">{{ preview.balance }}</strong>
+        </p>
+      </div>
+    </div>
+    <!-- Small grey chips, as the Figma (317:1112 and 317:516): 24 px, the AA minimum target -->
+    <div v-if="item" data-part="shortcuts" class="flex flex-wrap items-center gap-1.5">
+      <span class="pr-1 text-2xs text-text-muted">Atalhos:</span>
+      <button
+        v-for="step in steps"
+        :key="step"
+        type="button"
+        :class="CHIP"
+        :aria-label="`Somar ${step} ${selectedLabel}`"
+        :disabled="disabled"
+        @click="addStep(step)"
+      >
+        {{ outgoing ? '-' : '+' }}{{ step }}
+      </button>
+      <button v-if="outgoing" type="button" :class="CHIP" :disabled="disabled" @click="takeAll">Tudo</button>
+      <button type="button" :class="CHIP" aria-label="Zerar a quantidade" :disabled="disabled" @click="emit('update:quantity', null)">
+        Zerar
+      </button>
     </div>
   </div>
 </template>

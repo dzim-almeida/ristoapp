@@ -1,5 +1,19 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-14 — Transactions 10: remodelação das telas no padrão do Figma
+**Módulos afetados:** movements, components (`BaseStatCard`)
+### Alterado
+- Página: cards com os tons do Figma (Entrada verde) e quatro numa linha a 1.280 px; sem o título do histórico e sem o card "Como realizar um estorno?" (removido).
+- Modal: cartões de tipo compactos; quadro do saldo com selo branco; prévia em quadro verde ou vermelho; "Unidade selecionada" ao lado da quantidade; quadro de valor com selo "R$" e legenda; "Responsável" antes de "Observações"; aviso amarelo; sem os títulos repetidos.
+### Adicionado
+- Atalhos que somam à quantidade ("+1 +5 +10 +25 Zerar"; nas baixas "-1 -5 -10 Tudo Zerar"), como etiquetas de 24 px.
+### Verificado
+- Suíte do frontend (1.032), `vue-tsc` e lint verdes; Storybook conferido contra o Figma pelo Figma MCP (posições e alturas na revisão 1 da spec); axe sem violações em 5 stories.
+### Não verificado
+- Fluxo com a API no navegador (skill `verify`): na verificação final da etapa.
+### Achado
+- `BaseCombobox` (UI-06): `aria-activedescendant` aponta para uma sugestão que saiu da tela depois de escolher o insumo (axe `aria-valid-attr-value`). Fora do escopo; anotado no `SUMMARY.md`.
+
 ## 2026-10-14 — Transactions 09: embalagem na Entrada do modal
 **Módulos afetados:** movements, components (`BaseDrawer`)
 ### Adicionado

@@ -67,10 +67,6 @@ export const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [
 /** Labels of the units the API sends in item.unit (quantity_unit already comes labeled). */
 export const UNIT_LABELS: Record<string, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
 
-export const REVERSAL_HELP_TITLE = 'Como realizar um estorno?'
-export const REVERSAL_HELP_TEXT =
-  'Lançou algo errado? Um administrador pode estornar o lançamento pelo menu da linha. O original continua no histórico e um lançamento contrário corrige o saldo.'
-
 // --- "Nova Movimentação" (Transactions 06) -----------------------------------------------------
 
 export const REASON_MIN = 3
@@ -85,13 +81,12 @@ export const DRAWER_NOTICE =
 
 /** The four cards of the modal (§9.2): value, title, description and tone. */
 export const KIND_CARDS: { value: 'purchase' | 'production_use' | 'waste' | 'stock_adjustment'; title: string; description: string; tone: IconTileTone }[] = [
-  { value: 'purchase', title: 'Entrada', description: 'Recebimento / Compra', tone: 'neutral' },
+  { value: 'purchase', title: 'Entrada', description: 'Recebimento / Compra', tone: 'success' },
   { value: 'production_use', title: 'Saída', description: 'Consumo / Requisição', tone: 'brand' },
   { value: 'waste', title: 'Perda', description: 'Validade / Descarte', tone: 'brand' },
   { value: 'stock_adjustment', title: 'Ajuste', description: 'Balanço de inventário', tone: 'violet' },
 ]
 
-/** Units the item takes, by its base unit (decision 22): the same quantity only. */
 // --- packages of the entry (Transactions 09) -----------------------------------------------------
 
 /** Value of a package in the unit-or-package select: "package:{id}" (D1). */
@@ -100,6 +95,7 @@ export const PACKAGE_VALUE_PREFIX = 'package:'
 export const DEFAULT_UNIT_MARK = ' • Padrão do estoque'
 export const NO_ACTIVE_PACKAGES_HINT = 'Sem embalagens ativas. Cadastre no detalhe do insumo.'
 
+/** Units the item takes, by its base unit (decision 22): the same quantity only. */
 export const UNITS_BY_BASE: Record<'g' | 'ml' | 'un', { value: Unit; label: string }[]> = {
   g: [
     { value: 'kg', label: 'Quilograma (kg)' },

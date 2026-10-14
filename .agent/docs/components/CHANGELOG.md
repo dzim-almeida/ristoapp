@@ -1,5 +1,10 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-14 — UI-07 Revisão 2 (Transactions 10)
+**Módulos afetados:** components
+### Corrigido
+- `BaseStatCard`: espaço de 8 px entre o texto e o ícone; "ESTORNOS REALIZADOS" não sai mais cortado num card de 228 px.
+
 ## 2026-10-14 — UI-07: componentes no padrão do Figma de Movimentações
 **Módulos afetados:** components; telas que usam `BaseStatCard` (Visão Geral, detalhe do insumo, Movimentações, Equipe)
 ### Adicionado

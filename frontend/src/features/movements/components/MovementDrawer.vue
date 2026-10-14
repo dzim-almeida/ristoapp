@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Info } from '@lucide/vue'
+import { Check, Clock } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
@@ -183,7 +183,8 @@ const responsible = computed(() => ({
 
 <template>
   <BaseDrawer v-model:open="open" variant="panel" side="right" width="xl" title="Nova Movimentação" :description="DRAWER_DESCRIPTION">
-    <form class="flex flex-col gap-6" novalidate @submit.prevent="confirm">
+    <!-- Blocks 20 px apart and in the order of the Figma (Transactions 10 §9.6) -->
+    <form class="flex flex-col gap-5" novalidate @submit.prevent="confirm">
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
 
       <section class="flex flex-col gap-3">
@@ -219,7 +220,6 @@ const responsible = computed(() => ({
       </section>
 
       <section class="flex flex-col gap-3">
-        <h3 class="text-xs font-semibold tracking-wider text-text-body uppercase">Quantidade</h3>
         <MovementQuantityField
           :item="item"
           :kind="kind"
@@ -238,7 +238,6 @@ const responsible = computed(() => ({
       </section>
 
       <section class="flex flex-col gap-3">
-        <h3 class="text-xs font-semibold tracking-wider text-text-body uppercase">Custo</h3>
         <MovementCostSection
           :kind="kind"
           :direction="values.direction"
@@ -272,6 +271,18 @@ const responsible = computed(() => ({
         <p class="text-right text-xs text-text-muted" aria-hidden="true">{{ values.reason.length }}/{{ REASON_MAX }}</p>
       </section>
 
+      <section class="flex flex-col gap-2">
+        <h3 class="text-xs font-semibold tracking-wider text-text-body uppercase">Responsável</h3>
+        <div data-part="responsible" class="flex items-center gap-2.5 rounded-xl border border-border bg-surface-muted p-3">
+          <BaseAvatar :name="responsible.name" size="sm" />
+          <div class="min-w-0">
+            <p class="truncate text-xs font-semibold text-text">{{ responsible.name }}</p>
+            <!-- text-body: text-muted on surface-muted falls below 4.5:1 in 11 px -->
+            <p class="text-2xs text-text-body">{{ responsible.role }}</p>
+          </div>
+        </div>
+      </section>
+
       <BaseField label="Observações adicionais" :error="message('notes')">
         <BaseTextarea
           :model-value="values.notes"
@@ -283,18 +294,13 @@ const responsible = computed(() => ({
         />
       </BaseField>
 
-      <section class="flex flex-col gap-2">
-        <h3 class="text-xs font-semibold tracking-wider text-text-body uppercase">Responsável</h3>
-        <div data-part="responsible" class="flex items-center gap-3 rounded-xl border border-border px-4 py-3">
-          <BaseAvatar :name="responsible.name" size="sm" />
-          <div class="text-sm">
-            <p class="font-semibold text-text">{{ responsible.name }}</p>
-            <p class="text-text-muted">{{ responsible.role }}</p>
-          </div>
-        </div>
-      </section>
-
-      <BaseAlert tone="neutral" :icon="Info">{{ DRAWER_NOTICE }}</BaseAlert>
+      <div
+        data-part="notice"
+        class="flex items-start gap-2.5 rounded-xl border border-amber-border/70 bg-amber-soft p-4 text-2xs leading-relaxed text-amber"
+      >
+        <Clock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <p>{{ DRAWER_NOTICE }}</p>
+      </div>
     </form>
 
     <template #footer>
