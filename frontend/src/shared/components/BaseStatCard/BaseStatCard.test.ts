@@ -20,7 +20,8 @@ describe('BaseStatCard', () => {
     expect(wrapper.classes()).toContain('h-full')
     const suffix = wrapper.get('[data-part="suffix"]')
     expect(suffix.text()).toBe('/ kg')
-    expect(suffix.classes()).toContain('text-sm')
+    // UI-07: the value is 20 px, the suffix 12 px
+    expect(suffix.classes()).toContain('text-xs')
     expect(wrapper.get('dd').text().replace(/\s+/g, ' ')).toBe('R$ 10,75 / kg')
   })
 
@@ -43,5 +44,23 @@ describe('BaseStatCard is an indicator only (UI-05 revision 8)', () => {
     expect(wrapper.find('dd').text()).toBe('12')
     expect(wrapper.find('button').exists()).toBe(false)
     expect(Object.keys(wrapper.props())).not.toContain('interactive')
+  })
+})
+
+describe('BaseStatCard in the Movements Figma (UI-07)', () => {
+  it('has the label, value and icon of the Figma', () => {
+    // UI-07 case 06
+    const wrapper = mount(BaseStatCard, {
+      props: { label: 'Total de entradas', value: 'R$ 1.500,00', icon: Users, tone: 'success' },
+    })
+
+    expect(wrapper.get('dt').classes()).toEqual(
+      expect.arrayContaining(['text-2xs', 'font-semibold', 'uppercase', 'tracking-wider', 'text-text-muted']),
+    )
+    expect(wrapper.get('dd').classes()).toEqual(expect.arrayContaining(['text-xl', 'font-bold']))
+    const tile = wrapper.getComponent({ name: 'BaseIconTile' })
+    expect([tile.props('look'), tile.props('size'), tile.props('tone')]).toEqual(['soft', 'sm', 'success'])
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['items-start', 'p-5', 'border-border/80']))
+    expect(wrapper.classes()).not.toContain('shadow-field')
   })
 })

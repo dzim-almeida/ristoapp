@@ -54,6 +54,13 @@ const widths: Record<DrawerWidth, string> = { sm: 'w-64', md: 'w-80', lg: 'w-115
 // The panel takes the whole screen below 640 px, with no strip of the page beside it
 const panelWidths: Record<DrawerWidth, string> = { sm: 'sm:w-64', md: 'sm:w-80', lg: 'sm:w-115', xl: 'sm:w-125' }
 
+// The panel itself takes the first focus: the close button, first in the DOM, would open its
+// "Fechar" tooltip as the panel opens (UI-07 §6.2). Title and description are still announced
+function focusPanel(event: Event): void {
+  event.preventDefault()
+  ;(event.currentTarget as HTMLElement | null)?.focus()
+}
+
 const sideClasses = computed(() =>
   props.side === 'left'
     ? 'left-0 data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in'
@@ -78,11 +85,13 @@ const describedBy = computed(() =>
       <DialogContent
         v-if="variant === 'panel'"
         v-bind="describedBy"
+        tabindex="-1"
         :class="[
           'fixed inset-y-0 z-40 flex h-dvh w-full flex-col bg-surface shadow-popover outline-none motion-reduce:animate-none',
           sideClasses,
           panelWidths[width],
         ]"
+        @open-auto-focus="focusPanel"
         @close-auto-focus="emit('closeAutoFocus', $event)"
       >
         <!-- Fixed header: title and description at the left, the close button at the right -->

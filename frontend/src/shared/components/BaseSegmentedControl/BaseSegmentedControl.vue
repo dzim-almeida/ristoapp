@@ -27,7 +27,8 @@ const model = defineModel<string>({ required: true })
     :disabled="disabled"
     :aria-label="legend"
     :class="[
-      'gap-1 rounded-xl border border-border bg-surface-muted p-1',
+      // max-w-full: never wider than its container; a long option is cut instead (UI-07)
+      'max-w-full gap-1 rounded-xl border border-border bg-surface-muted p-1',
       block ? 'flex w-full' : 'inline-flex',
     ]"
   >
@@ -37,9 +38,11 @@ const model = defineModel<string>({ required: true })
       v-for="option in options"
       :key="option.value"
       :value="option.value"
+      :title="option.label"
       :class="[
-        // 20 px each side: the options read as buttons, not as packed labels (UI-05 revision 4)
-        'h-9 rounded-lg px-5 text-sm font-medium whitespace-nowrap outline-none transition-colors',
+        // 20 px each side: the options read as buttons, not as packed labels (UI-05 revision 4).
+        // A label that does not fit ends in an ellipsis, whole in the title (a package name, UI-07)
+        'h-9 min-w-0 truncate rounded-lg px-5 text-sm font-medium outline-none transition-colors',
         'focus-visible:ring-4 focus-visible:ring-focus-ring motion-reduce:transition-none',
         option.value === model ? 'bg-surface text-text shadow-field' : 'text-text-body hover:text-text',
         'disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:text-text-body',

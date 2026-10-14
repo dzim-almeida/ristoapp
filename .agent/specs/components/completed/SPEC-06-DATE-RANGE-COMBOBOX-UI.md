@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-10-14) — Transactions 09:** o `BaseDrawer` ganhou `width="xl"` (500 px; `w-125`/`sm:w-125`), para o alternador de preço por embalagem caber no modal "Nova Movimentação" (decisão do usuário). O painel de detalhes continua com `lg` (460 px).
 
+> **Revisão 5 (2026-10-14) — UI-07:** o `BaseDrawer` `panel` abre com o foco no próprio painel (`tabindex="-1"`): a dica "Fechar" não abre mais sozinha; ela aparece ao passar o mouse e no foco pelo Tab.
+
 ---
 
 ## 1. Objetivo

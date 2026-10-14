@@ -139,6 +139,25 @@ describe('BaseDrawer', () => {
       expect(dialog()!.classList).toContain('w-full')
     })
 
+    it('opens with the focus on the panel and no tooltip open', async () => {
+      // UI-07 case 02
+      mountPanel('<BaseDrawer v-model:open="open" variant="panel" side="right" width="lg" title="Nova"><input name="first" /></BaseDrawer>')
+      await flushPromises()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+
+      expect(document.activeElement).toBe(dialog())
+      expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    })
+
+    it('leaves the close button as the first stop of the keyboard', async () => {
+      // UI-07 case 03 (jsdom does not move the focus on Tab: the first tabbable element of the panel)
+      mountPanel('<BaseDrawer v-model:open="open" variant="panel" side="right" width="lg" title="Nova"><input name="first" /></BaseDrawer>')
+      await flushPromises()
+
+      const tabbable = dialog()!.querySelector<HTMLElement>('button, input, [href], [tabindex]:not([tabindex="-1"])')
+      expect(tabbable?.getAttribute('aria-label')).toBe('Fechar')
+    })
+
     it('is 500 px wide with width xl', async () => {
       // UI-06 revision (Transactions 09): room for the price switch of a package
       mountPanel('<BaseDrawer v-model:open="open" variant="panel" side="right" width="xl" title="Nova"><p>Corpo</p></BaseDrawer>')

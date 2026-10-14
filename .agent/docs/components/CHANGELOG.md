@@ -1,5 +1,17 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-14 — UI-07: componentes no padrão do Figma de Movimentações
+**Módulos afetados:** components; telas que usam `BaseStatCard` (Visão Geral, detalhe do insumo, Movimentações, Equipe)
+### Adicionado
+- `BaseIconTile`: tom `success` e prop `look` (`outline`, `soft`, `solid`).
+- `BaseOptionCardGroup` `size="compact"`: cartões curtos em duas colunas, sem marca redonda, escolha por borda de 2 px e ícone cheio; tom `success`.
+### Alterado
+- `BaseStatCard`: tipografia e medidas do Figma (rótulo de 11 px em caixa alta, valor de 20 px, ícone suave de 32 px no topo, padding de 20 px, sem sombra).
+- `BaseSegmentedControl`: nunca passa da largura; texto longo termina em reticências, completo no `title`.
+- `BaseDrawer` `panel`: abre com o foco no painel; a dica "Fechar" só aparece ao passar o mouse ou no foco pelo Tab.
+### Verificado
+- Suíte do frontend (1.022), `vue-tsc` e lint verdes; Storybook conferido contra o Figma pelo Figma MCP; axe sem violações em 7 stories.
+
 ## 2026-10-14 — UI-06 Revisão 4 (Transactions 09)
 **Módulos afetados:** components, movements
 ### Adicionado
