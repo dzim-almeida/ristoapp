@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ArrowLeftRight, History } from '@lucide/vue'
+import { ArrowLeftRight, History, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
+import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BasePagination, BaseSectionHeader } from '@/shared/components'
+import { BaseAlert, BaseButton, BasePagination, BaseSectionHeader } from '@/shared/components'
 
 import MovementDetailsDrawer from '../components/MovementDetailsDrawer.vue'
+import MovementDrawer from '../components/MovementDrawer.vue'
 import MovementsFilters from '../components/MovementsFilters.vue'
 import MovementsSummaryCards from '../components/MovementsSummaryCards.vue'
 import MovementsTable from '../components/MovementsTable.vue'
@@ -16,7 +18,7 @@ import { useMovementsFilters } from '../composables/useMovementsFilters'
 import { useMovementsSummary } from '../composables/useMovementsSummary'
 import { MOVEMENTS_PAGE_SIZE, TYPE_FILTERS } from '../constants'
 import type { Movement, MovementsQuery, Period } from '../types'
-import { periodRange, todayText } from '../utils'
+import { createdNotice, periodRange, todayText } from '../utils'
 
 const {
   filters,
@@ -67,6 +69,17 @@ function openDetails(movement: Movement): void {
   selected.value = movement
   detailsOpen.value = true
 }
+
+// --- "Nova Movimentação" (Transactions 06) ----------------------------------------------------
+const auth = useAuthStore()
+// The route already keeps the cook out (decision 32); the button follows the same rule
+const canMove = computed(() => auth.hasRole('admin', 'stockist'))
+const newOpen = ref(false)
+const notice = ref<string | null>(null)
+
+function onCreated(movement: Movement): void {
+  notice.value = createdNotice(movement)
+}
 </script>
 
 <template>
@@ -80,7 +93,12 @@ function openDetails(movement: Movement): void {
         <h1 id="movements-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Movimentações</h1>
         <p class="mt-1 text-sm text-text-muted">Acompanhe as entradas, saídas, perdas e ajustes do estoque.</p>
       </div>
+      <div v-if="canMove" data-part="header-actions" class="flex flex-wrap gap-3">
+        <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="newOpen = true">Nova Movimentação</BaseButton>
+      </div>
     </header>
+
+    <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
 
     <MovementsSummaryCards
       :summary="summary.data.value ?? null"
@@ -134,5 +152,6 @@ function openDetails(movement: Movement): void {
     <ReversalHelpCard />
 
     <MovementDetailsDrawer v-model:open="detailsOpen" :movement="selected" />
+    <MovementDrawer v-if="canMove" v-model:open="newOpen" @created="onCreated" />
   </section>
 </template>

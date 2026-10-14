@@ -9,6 +9,7 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
+import MovementDrawer from '../components/MovementDrawer.vue'
 import { OUTGOING, SUMMARY, movement, page } from '../fixtures'
 import { movementsService } from '../service'
 import MovementsView from './MovementsView.vue'
@@ -148,5 +149,32 @@ describe('MovementsView', () => {
     await flushPromises()
 
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Detalhes do lançamento')
+  })
+
+  it.each<Role>(['admin', 'stockist'])('opens "Nova Movimentação" for the %s', async (role) => {
+    // Transactions 06 · case 19
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+    await mountMovementsView('/movimentacoes', role)
+
+    await wrapper!.findAll('button').find((button) => button.text() === 'Nova Movimentação')!.trigger('click')
+    await flushPromises()
+
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nova Movimentação')
+  })
+
+  it('shows the notice after a movement is recorded', async () => {
+    // Transactions 06 · case 20 (the request itself: useCreateMovement.test.ts)
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+    await mountMovementsView()
+    await wrapper!.findAll('button').find((button) => button.text() === 'Nova Movimentação')!.trigger('click')
+    await flushPromises()
+
+    const drawer = wrapper!.findComponent(MovementDrawer)
+    drawer.vm.$emit('update:open', false)
+    drawer.vm.$emit('created', movement())
+    await flushPromises()
+
+    expect(wrapper!.text()).toContain('Entrada de 15 kg de Filé mignon registrada.')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 })

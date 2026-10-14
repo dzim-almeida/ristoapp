@@ -1,6 +1,6 @@
-import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
+import { formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import type { Movement, Period, PeriodPreset } from './types'
+import type { Movement, Period, PeriodPreset, Unit } from './types'
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
@@ -93,4 +93,45 @@ export function reversalsText(count: number): string {
 /** "Filé mignon · PROD-0012", or the name alone. */
 export function itemLabel(movement: Movement): string {
   return movement.item.sku ? `${movement.item.name} · ${movement.item.sku}` : movement.item.name
+}
+
+// --- units and costs of the modal (Transactions 06 §7.3) -----------------------------------------
+
+/** Fixed factors to the base unit: kg and L are 1000 g and 1000 ml. */
+const UNIT_FACTORS: Record<Unit, number> = { kg: 1000, g: 1, l: 1000, ml: 1, un: 1 }
+
+/** How many `to` in one `from`: "1", "1000" or "0.001" (same quantity only). */
+export function unitRatio(from: Unit, to: Unit): string {
+  const ratio = UNIT_FACTORS[from] / UNIT_FACTORS[to]
+  return ratio === 1 ? '1' : ratio > 1 ? '1000' : '0.001'
+}
+
+/** A quantity in another unit of the same quantity, exact to 3 places: ("500", g, kg) → "0.500". */
+export function toUnit(quantity: string, from: Unit, to: Unit): string {
+  return multiplyDecimal(quantity, unitRatio(from, to), 3)
+}
+
+/**
+ * Difference of a price from the last purchase, in whole percent (decision 35). Display only:
+ * Number never takes part in money or quantities (D3).
+ */
+export function priceDeviation(price: string, lastPurchase: string): number {
+  return Math.round((Number(price) / Number(lastPurchase) - 1) * 100)
+}
+
+const CREATED_LABELS: Partial<Record<Movement['movement_type'], [string, string]>> = {
+  purchase: ['Entrada', 'registrada'],
+  production_use: ['Saída', 'registrada'],
+  waste: ['Perda', 'registrada'],
+  stock_adjustment: ['Ajuste', 'registrado'],
+}
+
+/** "Entrada de 15 kg de Filé mignon registrada."; the adjustment keeps its sign (§10). */
+export function createdNotice(movement: Movement): string {
+  const [label, done] = CREATED_LABELS[movement.movement_type] ?? ['Lançamento', 'registrado']
+  const quantity =
+    movement.movement_type === 'stock_adjustment'
+      ? formatSignedQuantity(movement.quantity, movement.quantity_unit)
+      : formatQuantity(movement.quantity.replace(/^-/, ''), movement.quantity_unit)
+  return `${label} de ${quantity} de ${movement.item.name} ${done}.`
 }

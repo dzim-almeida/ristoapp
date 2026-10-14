@@ -52,3 +52,28 @@ export const movementsSummarySchema = z.object({
 
 /** GET /inventory/categories/options (Inventory 01 §4.2). */
 export const categoryOptionSchema = z.object({ id: z.uuid(), name: z.string().min(1) })
+
+// --- items, for the modal (Transactions 06 §7.1) --------------------------------------------------
+
+/** A line of GET /inventory/items, only what the suggestions show. */
+export const itemOptionSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  sku: z.string().nullable(),
+  category: z.object({ name: z.string() }),
+  unit: unitSchema,
+  stock: decimalTextSchema,
+})
+
+/** GET /inventory/items/{id}: balance, costs and units of the chosen item (Inventory 09 §4.3). */
+export const movementItemSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  sku: z.string().nullable(),
+  unit: unitSchema,
+  base_unit: z.enum(['g', 'ml', 'un']),
+  stock: decimalTextSchema,
+  average_cost: decimalTextSchema.nullable(),
+  last_purchase_cost: decimalTextSchema.nullable(),
+  is_active: z.boolean(),
+})

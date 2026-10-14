@@ -2,6 +2,8 @@ import type { z } from 'zod'
 
 import type {
   categoryOptionSchema,
+  itemOptionSchema,
+  movementItemSchema,
   movementSchema,
   movementsSummarySchema,
   movementTypeSchema,
@@ -13,6 +15,8 @@ export type Movement = z.infer<typeof movementSchema>
 export type MovementsSummary = z.infer<typeof movementsSummarySchema>
 export type CategoryOption = z.infer<typeof categoryOptionSchema>
 export type Unit = z.infer<typeof unitSchema>
+export type ItemOption = z.infer<typeof itemOptionSchema>
+export type MovementItem = z.infer<typeof movementItemSchema>
 
 /** "tipo" of the URL, in Portuguese (Transactions 05 §7.2). */
 export type MovementTypeFilter = 'entrada' | 'saida' | 'perda' | 'ajuste' | 'estorno' | 'saldo-inicial'
@@ -55,3 +59,33 @@ export interface Paginated<T> {
   data: T[]
   meta: PaginationMeta
 }
+
+/** Body of POST /inventory/movements (Transactions 02 §4.1). */
+export type CreateMovementPayload =
+  | {
+      movement_type: 'purchase'
+      item_id: string
+      quantity: string
+      unit: Unit
+      cost: { unit_price: string } | { total_value: string }
+      reason?: string
+      notes?: string
+    }
+  | {
+      movement_type: 'production_use' | 'waste'
+      item_id: string
+      quantity: string
+      unit: Unit
+      reason: string
+      notes?: string
+    }
+  | {
+      movement_type: 'stock_adjustment'
+      item_id: string
+      quantity: string
+      unit: Unit
+      direction: 'increase' | 'decrease'
+      unit_price?: string
+      reason: string
+      notes?: string
+    }

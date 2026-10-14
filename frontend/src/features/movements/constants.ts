@@ -1,6 +1,6 @@
-import type { BadgeTone, SelectOption } from '@/shared/components'
+import type { BadgeTone, IconTileTone, SelectOption } from '@/shared/components'
 
-import type { MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset } from './types'
+import type { MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
 
 /**
  * Query keys start with 'inventory': one invalidation of ['inventory'] after a movement
@@ -11,6 +11,8 @@ export const movementsKeys = {
   list: (query: MovementsQuery) => ['inventory', 'movements', 'list', query] as const,
   summary: (period: Period) => ['inventory', 'movements', 'summary', period] as const,
   categoryOptions: ['inventory', 'movements', 'category-options'] as const,
+  itemSearch: (term: string) => ['inventory', 'movements', 'item-search', term] as const,
+  item: (itemId: string) => ['inventory', 'movements', 'item', itemId] as const,
 }
 
 export const MOVEMENTS_PAGE_SIZE = 20
@@ -69,3 +71,39 @@ export const UNIT_LABELS: Record<string, string> = { kg: 'kg', g: 'g', l: 'L', m
 export const REVERSAL_HELP_TITLE = 'Como realizar um estorno?'
 export const REVERSAL_HELP_TEXT =
   'Lançou algo errado? Um administrador pode estornar o lançamento pelo menu da linha. O original continua no histórico e um lançamento contrário corrige o saldo.'
+
+// --- "Nova Movimentação" (Transactions 06) -----------------------------------------------------
+
+export const REASON_MIN = 3
+export const REASON_MAX = 200
+export const NOTES_MAX = 1000
+export const ITEM_SEARCH_MIN = 2
+export const ITEM_SEARCH_SIZE = 10
+
+export const DRAWER_DESCRIPTION = 'Lance entradas, saídas, perdas ou ajustes operacionais de estoque com rastreabilidade total.'
+export const DRAWER_NOTICE =
+  'Ao confirmar, o saldo é atualizado na hora e o lançamento fica no histórico com data, hora e usuário. Lançamentos não são editados: um erro é corrigido por estorno.'
+
+/** The four cards of the modal (§9.2): value, title, description and tone. */
+export const KIND_CARDS: { value: 'purchase' | 'production_use' | 'waste' | 'stock_adjustment'; title: string; description: string; tone: IconTileTone }[] = [
+  { value: 'purchase', title: 'Entrada', description: 'Recebimento / Compra', tone: 'neutral' },
+  { value: 'production_use', title: 'Saída', description: 'Consumo / Requisição', tone: 'brand' },
+  { value: 'waste', title: 'Perda', description: 'Validade / Descarte', tone: 'brand' },
+  { value: 'stock_adjustment', title: 'Ajuste', description: 'Balanço de inventário', tone: 'violet' },
+]
+
+/** Units the item takes, by its base unit (decision 22): the same quantity only. */
+export const UNITS_BY_BASE: Record<'g' | 'ml' | 'un', { value: Unit; label: string }[]> = {
+  g: [
+    { value: 'kg', label: 'Quilograma (kg)' },
+    { value: 'g', label: 'Grama (g)' },
+  ],
+  ml: [
+    { value: 'l', label: 'Litro (L)' },
+    { value: 'ml', label: 'Mililitro (ml)' },
+  ],
+  un: [{ value: 'un', label: 'Unidade (un)' }],
+}
+
+/** Roles shown as the "Responsável" (own labels: no import from features/team, D5). */
+export const ROLE_LABELS: Record<string, string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }

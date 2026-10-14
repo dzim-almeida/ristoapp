@@ -1,5 +1,5 @@
 // Movements as the API answers them, for tests and stories (Transactions 02 §4.2).
-import type { Movement, MovementsSummary, Paginated } from './types'
+import type { Movement, MovementItem, MovementsSummary, Paginated } from './types'
 
 export const ITEM_ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'
 
@@ -46,4 +46,20 @@ export const SUMMARY: MovementsSummary = {
   production_use_value: '899.00',
   waste_value: '50.00',
   reversals_count: 12,
+}
+
+/** The chosen item of the modal: Filé mignon, 45,5 kg at R$ 89,90/kg (Transactions 02 §10). */
+export function movementItem(overrides: Partial<MovementItem> = {}): MovementItem {
+  return {
+    id: ITEM_ID,
+    name: 'Filé mignon',
+    sku: 'PROD-0012',
+    unit: 'kg',
+    base_unit: 'g',
+    stock: '45.500',
+    average_cost: '89.9000',
+    last_purchase_cost: '89.9000',
+    is_active: true,
+    ...overrides,
+  }
 }

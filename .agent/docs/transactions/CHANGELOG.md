@@ -1,5 +1,17 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-13 — Transactions 06 Modal "Nova Movimentação"
+**Módulos afetados:** movements (frontend), components (`addDecimal` em `shared/utils/decimal.ts`)
+### Adicionado
+- Botão "Nova Movimentação" (admin e estoquista) e o painel `MovementDrawer` (`BaseDrawer` `panel`): tipo em quatro cartões, insumo por `BaseCombobox` (só ativos, "Nome · SKU", a partir de 2 letras), quadro com saldo, custo médio e última compra, direção do Ajuste, unidade da grandeza do insumo, quantidade com prévia do novo saldo e "Tudo" nas baixas, custo conforme o tipo (preço ou valor total na Entrada; preço pré-preenchido com o custo médio no Ajuste para acrescentar; valor da baixa só de leitura), aviso de preço acima de 50% da última compra, motivo, observações, responsável e o aviso de imutabilidade.
+- Erros da API no lugar certo (quantidade, unidade, custo, motivo; alerta para insumo inativo ou excluído, acesso mudado e rede) e aviso de sucesso na página ("Entrada de 15 kg de Filé mignon registrada."); depois de lançar, invalida `['inventory']`.
+- `schemas/movement-form.schema.ts`, composables `useMovementForm`, `useCreateMovement`, `useItemSearch`, `useMovementItem`; service com `searchItems`, `getItem`, `createMovement`; `utils` com `toUnit`, `unitRatio`, `priceDeviation`, `createdNotice`; `shared/utils/decimal.ts` com `addDecimal`.
+- Story do painel (Entrada, Saída com saldo insuficiente, Ajuste).
+### Testes
+- Casos 01 a 20 e dois testes do painel com o fluxo inteiro (envio da Entrada; erro do motivo na Perda). `vue-tsc` e `eslint` sem erros; Vitest com 979 testes verdes.
+### Não verificado
+- Navegador (os quatro tipos), teclado do painel e axe da story: na verificação final da série.
+
 ## 2026-10-13 — Transactions 05 Página de Movimentações (`/movimentacoes`)
 **Módulos afetados:** movements (frontend), nav (rota), components (`BaseDateRangePicker` com `label`)
 ### Adicionado

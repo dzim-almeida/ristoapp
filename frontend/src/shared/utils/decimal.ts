@@ -73,6 +73,23 @@ export function multiplyDecimal(a: string, b: string, places: number): string {
   return `${sign}${integer}${places > 0 ? `.${fraction}` : ''}`
 }
 
+/**
+ * Exact a + b, rounded half up to `places` (Transactions 06 §7.3): ("45.5", "15", 3) ->
+ * "60.500". Subtracting is adding the negative.
+ */
+export function addDecimal(a: string, b: string, places: number): string {
+  const left = parse(a)
+  const right = parse(b)
+  const scale = Math.max(left.scale, right.scale)
+  const signed = (value: ParsedDecimal) => (value.negative ? -BigInt(1) : BigInt(1)) * rescale(value.digits, value.scale, scale)
+  const sum = signed(left) + signed(right)
+  const negative = sum < BigInt(0)
+  const magnitude = rescale(negative ? -sum : sum, scale, places)
+  const [integer, fraction] = split(magnitude, places)
+  const sign = negative && magnitude !== BigInt(0) ? '-' : ''
+  return `${sign}${integer}${places > 0 ? `.${fraction}` : ''}`
+}
+
 /** Exact comparison of two fixed-point texts (revision 2). */
 export function compareDecimal(a: string, b: string): -1 | 0 | 1 {
   const left = parse(a)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from './decimal'
+import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from './decimal'
 
 describe('formatDecimal', () => {
   it('formats pt-BR without trailing zeros by default', () => {
@@ -69,5 +69,17 @@ describe('compareDecimal', () => {
     expect(compareDecimal('0.5', '0.50')).toBe(0)
     expect(compareDecimal('-1', '0')).toBe(-1)
     expect(() => compareDecimal('1,5', '1')).toThrow(Error)
+  })
+})
+
+describe('addDecimal', () => {
+  it('adds and subtracts exactly, rounded half up', () => {
+    // Transactions 06 · case 01
+    expect(addDecimal('45.5', '15', 3)).toBe('60.500')
+    expect(addDecimal('45.5', '-10', 3)).toBe('35.500')
+    expect(addDecimal('0.1', '0.2', 1)).toBe('0.3')
+    expect(addDecimal('45.5', '-45.5', 3)).toBe('0.000')
+    expect(addDecimal('5.5', '-10', 3)).toBe('-4.500')
+    expect(() => addDecimal('1,5', '1', 2)).toThrow(Error)
   })
 })

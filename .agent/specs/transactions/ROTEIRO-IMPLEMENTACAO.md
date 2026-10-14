@@ -59,7 +59,7 @@ Auth 16 e UI-06 não dependem do resto e podem subir antes, se o usuário pedir.
 | 7 | [Transactions 04](./completed/SPEC-04-REVERSAL-TRANSACTIONS.md) — estorno | `transactions` | Backend | Transactions 02, Auth 16 | `tdd` |
 | 8 | [UI-06](../components/completed/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) — período e busca com sugestões | `components` | Frontend | UI-05 | `tdd`, `design` |
 | 9 | [Transactions 05](./completed/SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md) — página de Movimentações | `transactions` | Frontend | Transactions 03, UI-06 | `tdd`, `design` |
-| 10 | [Transactions 06](./SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) — modal "Nova Movimentação" | `transactions` | Frontend | Transactions 02, 05, Inventory 10, UI-06 | `tdd`, `design` |
+| 10 | [Transactions 06](./completed/SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) — modal "Nova Movimentação" | `transactions` | Frontend | Transactions 02, 05, Inventory 10, UI-06 | `tdd`, `design` |
 | 11 | [Transactions 07](./SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md) — diálogo de estorno | `transactions` | Frontend | Transactions 04, 05 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela.

@@ -1,0 +1,137 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+
+import { useAuthStore } from '@/features/auth/store'
+import { BaseDecimalInput, BaseTooltipProvider } from '@/shared/components'
+
+import { ITEM_ID, movement, movementItem } from '../fixtures'
+import { movementsService } from '../service'
+import MovementDrawer from './MovementDrawer.vue'
+
+let wrapper: VueWrapper | undefined
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = () => {}
+})
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'stockist' },
+  })
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+})
+
+async function openDrawer(onCreated: (value: unknown) => void = () => {}) {
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(MovementDrawer, { open: true, onCreated })) },
+    { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
+  )
+  await flushPromises()
+  return document.querySelector<HTMLElement>('[role="dialog"]')!
+}
+
+const confirmButton = () =>
+  [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) =>
+    button.textContent?.trim().startsWith('Confirmar'),
+  )!
+
+describe('MovementDrawer', () => {
+  it('keeps quantity, cost, reason and the confirm button off until an item is chosen', async () => {
+    // Transactions 06 · case 15
+    const panel = await openDrawer()
+
+    expect(panel.querySelector<HTMLInputElement>('input[name="quantity"]')!.disabled).toBe(true)
+    expect(panel.querySelector<HTMLInputElement>('input[name="cost"]')!.disabled).toBe(true)
+    expect(panel.querySelector<HTMLInputElement>('input[name="reason"]')!.disabled).toBe(true)
+    expect(confirmButton().textContent?.trim()).toBe('Confirmar entrada')
+    expect(confirmButton().disabled).toBe(true)
+    expect(panel.textContent).toContain('Rafael Souza')
+    expect(panel.textContent).toContain('Estoquista')
+  })
+
+  it('switches to an outgoing movement: no price field, reason required, new button', async () => {
+    // Transactions 06 · case 16
+    const panel = await openDrawer()
+
+    const outgoing = [...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Saída'))!
+    outgoing.click()
+    await flushPromises()
+
+    expect(panel.querySelector('input[name="cost"]')).toBeNull()
+    expect(panel.textContent).toContain('Baixa pelo custo médio')
+    expect(panel.textContent).not.toContain('Origem / motivo (opcional)')
+    expect(confirmButton().textContent?.trim()).toBe('Confirmar saída')
+  })
+
+  it('chooses the item, fills the form and sends the purchase', async () => {
+    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
+      { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
+    ])
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+    const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement())
+    const created = vi.fn()
+    const panel = await openDrawer(created)
+
+    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    search.value = 'fil'
+    search.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
+    ;(document.querySelector('[role="option"]') as HTMLElement).click()
+    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
+
+    const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
+    quantity!.vm.$emit('update:modelValue', '15')
+    cost!.vm.$emit('update:modelValue', '100.00')
+    await flushPromises()
+    expect(panel.textContent).toContain('Entrada: +15 kg · Novo saldo: 60,5 kg')
+
+    confirmButton().click()
+    await flushPromises()
+
+    expect(create).toHaveBeenCalledWith({
+      movement_type: 'purchase',
+      item_id: ITEM_ID,
+      // BaseDecimalInput hands its places over: 3 in the quantity, 4 in the unit price
+      quantity: '15.000',
+      unit: 'kg',
+      cost: { unit_price: '100.0000' },
+    })
+    expect(created).toHaveBeenCalledWith(movement())
+  })
+
+  it('shows the field errors after a submit without the reason', async () => {
+    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
+      { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
+    ])
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+    const create = vi.spyOn(movementsService, 'createMovement')
+    const panel = await openDrawer()
+    ;[...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Perda'))!.click()
+    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    search.value = 'fil'
+    search.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
+    ;(document.querySelector('[role="option"]') as HTMLElement).click()
+    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
+    wrapper!.findAllComponents(BaseDecimalInput)[0]!.vm.$emit('update:modelValue', '2')
+    await flushPromises()
+
+    confirmButton().click()
+    await flushPromises()
+
+    expect(create).not.toHaveBeenCalled()
+    expect(panel.textContent).toContain('Informe o motivo (mínimo de 3 caracteres).')
+  })
+})

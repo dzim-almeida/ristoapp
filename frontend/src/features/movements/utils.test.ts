@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
+import { OUTGOING, movement } from './fixtures'
 import {
+  createdNotice,
   formatAbsoluteMoney,
   formatSignedQuantity,
   formatUnitCost,
   movementsNoun,
   periodRange,
+  priceDeviation,
   reversalsText,
   todayText,
+  toUnit,
 } from './utils'
 
 const local = (year: number, month: number, day: number) => new Date(year, month - 1, day).toISOString()
@@ -49,5 +53,32 @@ describe('formatting', () => {
     expect(movementsNoun(2)).toBe('movimentações')
     expect(reversalsText(1)).toBe('1 estorno')
     expect(reversalsText(12)).toBe('12 estornos')
+  })
+})
+
+describe('units and prices of the modal', () => {
+  it('converts between units of the same quantity', () => {
+    // Transactions 06 · case 02
+    expect(toUnit('500', 'g', 'kg')).toBe('0.500')
+    expect(toUnit('1.5', 'kg', 'g')).toBe('1500.000')
+    expect(toUnit('2', 'l', 'l')).toBe('2.000')
+  })
+
+  it('measures how far a price is from the last purchase', () => {
+    // Transactions 06 · case 03
+    expect(priceDeviation('899', '89.90')).toBe(900)
+    expect(priceDeviation('40', '100')).toBe(-60)
+    expect(priceDeviation('120', '100')).toBe(20)
+  })
+
+  it('writes the notice after a movement', () => {
+    expect(createdNotice(movement())).toBe('Entrada de 15 kg de Filé mignon registrada.')
+    expect(createdNotice(OUTGOING)).toBe('Saída de 10 kg de Filé mignon registrada.')
+    expect(createdNotice(movement({ movement_type: 'stock_adjustment', quantity: '2.000' }))).toBe(
+      'Ajuste de +2 kg de Filé mignon registrado.',
+    )
+    expect(createdNotice(movement({ movement_type: 'stock_adjustment', quantity: '-1.000' }))).toBe(
+      'Ajuste de -1 kg de Filé mignon registrado.',
+    )
   })
 })

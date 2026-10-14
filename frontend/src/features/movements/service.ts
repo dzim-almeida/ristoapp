@@ -1,13 +1,32 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { MOVEMENTS_PAGE_SIZE } from './constants'
-import { categoryOptionSchema, movementSchema, movementsSummarySchema } from './schemas/movement.schema'
-import type { CategoryOption, Movement, MovementsQuery, MovementsSummary, Paginated, Period } from './types'
+import { ITEM_SEARCH_SIZE, MOVEMENTS_PAGE_SIZE } from './constants'
+import {
+  categoryOptionSchema,
+  itemOptionSchema,
+  movementItemSchema,
+  movementSchema,
+  movementsSummarySchema,
+} from './schemas/movement.schema'
+import type {
+  CategoryOption,
+  CreateMovementPayload,
+  ItemOption,
+  Movement,
+  MovementItem,
+  MovementsQuery,
+  MovementsSummary,
+  Paginated,
+  Period,
+} from './types'
 
 const listEnvelope = paginatedEnvelope(movementSchema)
 const summaryEnvelope = successEnvelope(movementsSummarySchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
+const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
+const itemEnvelope = successEnvelope(movementItemSchema)
+const movementEnvelope = successEnvelope(movementSchema)
 
 const periodParams = (period: Period) => ({ created_from: period.createdFrom, created_to: period.createdTo })
 
@@ -40,5 +59,23 @@ export const movementsService = {
   async listCategoryOptions(): Promise<CategoryOption[]> {
     const { data } = await http.get<unknown>('/inventory/categories/options')
     return categoryOptionsEnvelope.parse(data).data
+  },
+
+  /** Suggestions of the modal: active items only, by name or SKU (decision 34). */
+  async searchItems(term: string): Promise<ItemOption[]> {
+    const { data } = await http.get<unknown>('/inventory/items', {
+      params: { search: term, status: 'active', page_size: ITEM_SEARCH_SIZE },
+    })
+    return itemOptionsEnvelope.parse(data).data
+  },
+
+  async getItem(itemId: string): Promise<MovementItem> {
+    const { data } = await http.get<unknown>(`/inventory/items/${encodeURIComponent(itemId)}`)
+    return itemEnvelope.parse(data).data
+  },
+
+  async createMovement(payload: CreateMovementPayload): Promise<Movement> {
+    const { data } = await http.post<unknown>('/inventory/movements', payload)
+    return movementEnvelope.parse(data).data
   },
 }

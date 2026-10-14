@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Transactions 02, Transactions 05, Inventory 10, UI-06 |
 | Bloqueia     | — |
 | Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 2, 16 a 23, 28, 34 e 35; Figma `Entrada de Estoque (Slide Lateral Light)` (`317-585`) e `Saída de Estoque (Slide Lateral Light)` (`317-2`) ([`LINKS.md`](../../docs/transactions/figma/LINKS.md)) |
 
 > **Revisão 1 (2026-10-13) — quantidade inteira em g e ml (análise pré-aprovação, decisão do usuário):** a quantidade em `g` e `ml` só aceita inteiros (acordo, decisão 22 revisada; Transactions 02 D8). O campo usa 0 casas nessas unidades (remonta ao trocar a unidade, que passa a limpar a quantidade), o schema do formulário recusa fração e o "Tudo" zera exatamente. §6, §9.4, D6 e casos 04, 09 e 10 ajustados.
+
+> **Revisão 2 (2026-10-13) — implementação:** (1) O formulário usa TanStack Form com o schema zod criado uma vez e o insumo escolhido lido na hora da validação (`movementFormSchema(() => contexto)`); os erros aparecem depois de mexer no campo ou de tentar enviar, e o erro da API vem primeiro. (2) O "Saldo insuficiente" aparece só na prévia; o campo não repete a mensagem. (3) No modo "Valor total", o "Preço por kg" do quadro é total ÷ quantidade por `Number`, só exibição, como o aviso de preço (D3). (4) O `BaseDecimalInput` entrega o valor com as casas dele ("15.000", "100.0000"), que a API aceita. (5) Fora da lista: `fixtures.ts` ganhou `movementItem`; `utils.createdNotice` monta o aviso pós-lançamento ("registrada"/"registrado" conforme o tipo). (6) O caso 20 confere o aviso emitindo `created` do painel; o envio em si está nos testes de `useCreateMovement` e num teste do painel com o fluxo inteiro (escolher insumo, preencher, confirmar). (7) Teclado e axe da story e a conferência no navegador ficam para a verificação final (decisão do usuário).
 
 ---
 
@@ -227,13 +229,13 @@ Quadro (`bg-surface-subtle`, borda) com: "Saldo em estoque" e o saldo em selo (`
 
 ## 13. Critérios de aceite
 
-- [ ] Os quatro tipos lançados pela tela com o corpo da Transactions 02 e o aviso pós-lançamento.
-- [ ] Prévia do saldo, "Tudo" e bloqueio do botão com saldo insuficiente.
-- [ ] Pré-preenchimento do preço no Ajuste e aviso de preço fora do normal.
-- [ ] Erros da API no lugar certo (§5).
-- [ ] Botão "Nova Movimentação" para admin e estoquista; teclado do painel (Tab, Esc) conferido.
-- [ ] Story sem violações de axe; `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
-- [ ] Conferido no navegador (skill `verify`) com os quatro tipos.
+- [x] Os quatro tipos lançados pela tela com o corpo da Transactions 02 e o aviso pós-lançamento.
+- [x] Prévia do saldo, "Tudo" e bloqueio do botão com saldo insuficiente.
+- [x] Pré-preenchimento do preço no Ajuste e aviso de preço fora do normal.
+- [x] Erros da API no lugar certo (§5).
+- [x] Botão "Nova Movimentação" para admin e estoquista. Teclado do painel (Tab, Esc): **na verificação final.**
+- [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes. Axe da story: **na verificação final.**
+- [ ] Conferido no navegador (skill `verify`) com os quatro tipos. **Na verificação final da série (V1 a V5).**
 
 ## 14. Casos de teste
 
