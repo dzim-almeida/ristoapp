@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-13) — Transactions 05:** `BaseDateRangePicker` ganhou a prop `label` (nome acessível fora de um `BaseField`, como no `BaseSelect`). A Reka escreve o próprio `aria-label` no gatilho (o período formatado), então o nome vai por `aria-labelledby` (rótulo + período). Os dois componentes voltaram ao estilo do projeto (aspas simples, sem ponto e vírgula): um `prettier` com a configuração padrão os tinha reformatado.
 
+> **Revisão 3 (2026-10-13) — verificação final da série transactions:** o calendário do `BaseDateRangePicker` passa `calendar-label="Calendário do período"`: sem ele, a Reka nomeava o calendário em inglês ("Event Date, outubro de 2026") para leitores de tela. Teste em `BaseDateRangePicker.test.ts`.
+
 ---
 
 ## 1. Objetivo
@@ -179,7 +181,7 @@ defineEmits<{ 'update:modelValue': [range: DateRange] }>()
 
 - [x] Teste descartável da §6.1 feito e anotado; `@internationalized/date` declarado só se necessário.
 - [x] `BaseDrawer` `nav` sem mudança visual nem de comportamento (testes atuais verdes).
-- [ ] Os três componentes navegáveis só pelo teclado (Tab, setas, Enter, Esc) conferido nas stories. **Na verificação final da série.**
+- [ ] Os três componentes navegáveis só pelo teclado (Tab, setas, Enter, Esc) conferido nas stories. **Não conferido nas stories** (painel do navegador oculto na verificação final); coberto em parte pelos testes de componente (setas e Enter no combobox, Esc no drawer). Axe das stories: sem violações (2026-10-13).
 - [x] `vue-tsc --noEmit` e `npm run lint` verdes. Axe das stories novas: **na verificação final da série.**
 - [x] Casos da §10 passando.
 

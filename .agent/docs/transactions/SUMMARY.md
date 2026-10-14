@@ -35,10 +35,11 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 - A feature `movements` não importa de `features/inventory`; lê da sessão só nome e papel.
 
 ## Pendências conhecidas
-- **Verificação final do roteiro §4 (V1 a V11) no navegador: não feita** — o Docker Desktop não estava rodando no fim da sessão. Inclui o teclado e o axe das stories novas (UI-06, Transactions 05 a 07).
+- Verificação final do roteiro §4 feita em 2026-10-13 (V1 a V11 ✅; resultado no `CHANGELOG.md`). Falta só conferir o teclado nas stories da UI-06.
 - Suíte do backend contra o Neon (sem `TEST_DB`) antes do PR: não rodada (sem PR nesta série, decisão do usuário).
 - Diferença aceita entre a soma do livro e o valor do estoque depois de estornar uma entrada com baixas no meio (decisão 13): fica para o relatório de CMV.
 - Busca do histórico sem índice e sem tirar acento do nome do usuário (Transactions 03 D6 e D7); melhoria futura: `pg_trgm`.
 - `CreateItemRequest.valuation_method` aceito e ignorado até a Inventory 10 estar em produção (Inventory 09 D3).
 - `formatDateTime` duplicado em `inventory` e `movements` (unificar na terceira cópia).
+- Custo unitário exibido sai do valor total arredondado ("R$ 92,4067 / kg" numa Perda de 1,5 kg a R$ 92,4042): comportamento da Transactions 02 §6.3, a revisar com o time.
 - O OpenAPI mostra o corpo do `POST /movements` como objeto genérico (validação manual do corpo discriminado).

@@ -1,5 +1,12 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-13 — UI-06 Revisão 3 (verificação final da série `transactions`)
+**Módulos afetados:** components
+### Corrigido
+- `BaseDateRangePicker`: `calendar-label="Calendário do período"`; o leitor de tela ouvia "Event Date, outubro de 2026".
+### Verificado
+- Axe sem violações nas stories de `BaseCombobox`, `BaseDateRangePicker` e `BaseDrawer` (Panel). Teclado nas stories: não conferido (painel do navegador oculto).
+
 ## 2026-10-13 — UI-06 Período com calendário, busca com sugestões e painel lateral de formulário
 **Módulos afetados:** components, série `transactions`
 ### Adicionado

@@ -47,7 +47,7 @@ _Última atualização: 2026-10-13 (UI-06)_
 - Decimais da API (string): `BaseDecimalInput` no formulário e `formatDecimal`/`formatMoney` na exibição. Nenhuma conta com `Number`; a única conta (prévia de conversão) é `multiplyDecimal`.
 
 ## Pendências conhecidas
-- UI-06: teclado (Tab, setas, Enter, Esc) e axe das stories novas ficaram para a verificação final da série `transactions`, ainda não feita (Docker parado no fim da sessão).
+- UI-06: teclado (Tab, setas, Enter, Esc) nas stories ainda não conferido (o axe foi feito, sem violações).
 - As stories e os testes do `MainLayout` usam rotas fictícias; as rotas reais estão em "Layout/AppShell" e em `src/router.test.ts` (NAV-01).
 - Roteiro manual da Etapa 5 do plano: favicon em abas claras e escuras e no iPad real, leitor de tela, movimento reduzido ativado no sistema.
 - Versão do símbolo e do logotipo para fundo escuro (junto com o tema escuro).

@@ -81,4 +81,14 @@ describe('BaseDateRangePicker', () => {
     expect(document.querySelector('button[aria-label="Mês anterior"]')).not.toBeNull()
     expect(document.querySelector('button[aria-label="Próximo mês"]')).not.toBeNull()
   })
+
+  it('names the calendar in Portuguese for screen readers', async () => {
+    // Final verification of the transactions series: reka-ui said "Event Date"
+    const { trigger } = mountPicker({ start: '2026-10-01', end: '2026-10-13' })
+    await open(trigger)
+
+    const labels = [...document.querySelectorAll('[aria-label]')].map((node) => node.getAttribute('aria-label'))
+    expect(labels).toContain('Calendário do período, outubro de 2026')
+    expect(labels.some((label) => label?.includes('Event Date'))).toBe(false)
+  })
 })

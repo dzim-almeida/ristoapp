@@ -128,7 +128,7 @@ watch(open, (isOpen) => {
       <BaseAlert v-if="feedback?.alert" tone="danger" live>{{ feedback.alert }}</BaseAlert>
 
       <div data-part="original" class="flex flex-col gap-2 rounded-xl bg-surface-subtle px-4 py-3 text-sm">
-        <p class="font-mono text-xs text-text-muted">{{ movement.code }} · {{ formatDateTime(movement.created_at) }}</p>
+        <p class="font-mono text-xs text-text-body">{{ movement.code }} · {{ formatDateTime(movement.created_at) }}</p>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-semibold text-text">{{ movement.item.name }}</span>
           <MovementTypeBadge :type="movement.movement_type" />

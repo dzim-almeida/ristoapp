@@ -1,5 +1,35 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-13 — Verificação final da série (roteiro §4)
+**Módulos afetados:** movements, components (`BaseDateRangePicker`)
+### Verificado
+- Ambiente: opção B da skill `verify` (stack inteira no compose, frontend com `--build`), migrações no head `04a352bde6ae`. Contas fictícias criadas pela API (admin, estoquista e cozinheiro da empresa A, admin da empresa B); senhas não registradas; contas e dados mantidos no banco local.
+
+| # | Fluxo | Resultado |
+|---|-------|-----------|
+| V1 | Entrada de 15 kg a R$ 100,00/kg no Filé (45,5 kg a R$ 89,90) | ✅ 60,5 kg; custo médio R$ 92,4041/kg; card de Entradas R$ 1.500,00 |
+| V2 | Saída de 10 kg | ✅ 50,5 kg; custo médio inalterado; card de Saídas R$ 924,04 |
+| V3 | Saída de 60 kg no Arroz (50 kg); depois "Tudo" | ✅ "Saldo insuficiente: disponível 50 kg" e botão desabilitado; "Tudo" preencheu 50 kg e o saldo ficou 0,000 |
+| V4 | Ajuste para acrescentar e para retirar | ✅ preço pré-preenchido com R$ 92,4041; última compra mantida; retirada pelo custo médio; cards sem ajustes |
+| V5 | Picanha: Entrada a R$ 899,00/kg, Saída de 10 kg, estorno da Entrada | ✅ aviso "Preço 900% acima…"; depois do estorno 35,5 kg a R$ 89,90/kg, valor R$ 3.191,45, soma do livro R$ 1.185,42; card de Entradas líquido |
+| V6 | Estorno com senha errada | ✅ `422`, "Senha incorreta." no campo, senha limpa com foco, justificativa mantida, nada gravado, sessão mantida |
+| V7 | Segundo estorno do mesmo lançamento | ✅ original com "Estornado", estorno com "Estorno de MV-33842C3F"; sem "Estornar" nos dois; pela API `409 MOVEMENT_ALREADY_REVERSED` |
+| V8 | Estoquista e cozinheiro | ✅ estoquista lança (Perda de 1,5 kg) e não vê "Estornar" (API `403`); cozinheiro sem o menu, "Acesso negado" pela URL e `403` em `GET /movements`, `/summary` e `POST /movements` |
+| V9 | Busca "mv-0631"; período personalizado | ✅ só o lançamento `MV-06311650`; 01–12/10 zera lista e cards, 01–13/10 traz as 11 linhas |
+| V10 | Admin da empresa B | ✅ 0 movimentações e cards zerados; insumo da A pela URL: "Insumo não encontrado"; API `404` no insumo e no estorno |
+| V11 | Visão Geral, detalhe e cadastro | ✅ legenda "Custo médio", "Última compra" no detalhe, seção "Limites de estoque", cadastro sem método de valoração; cozinheiro só com o saldo |
+
+- Console e rede: `422` esperado (V6) e um `POST /auth/refresh → 401` na tela de login sem sessão (restauração da sessão, Spec 12). Nenhum `5xx` no backend.
+- Axe nas 17 stories novas (UI-06 e Transactions 05 a 07): uma violação de contraste, corrigida (abaixo); depois, nenhuma.
+- Painel do navegador oculto durante a verificação: tamanho emulado de 1280×800 e animações desligadas na aba (aprendizado em `_shared/learn`).
+### Corrigido
+- `BaseDateRangePicker`: rótulo do calendário para leitor de tela em pt-BR ("Calendário do período, outubro de 2026"); a Reka dizia "Event Date". Teste novo.
+- Contraste: `text-muted` sobre `bg-surface-subtle` (4,34:1) passou a `text-body` na legenda "Baixa pelo custo médio", no quadro do insumo e no resumo do diálogo de estorno.
+### Não verificado
+- Navegação só pelo teclado nas stories da UI-06 (painel do navegador oculto); os testes de componente cobrem setas e Enter no combobox e Esc no painel.
+### Observação
+- O custo unitário exibido sai do valor total arredondado (Transactions 02 §6.3): uma Perda de 1,5 kg a R$ 92,4042/kg aparece como "R$ 92,4067 / kg". Comportamento da spec; anotado para a revisão do time.
+
 ## 2026-10-13 — Transactions 07 Diálogo "Estornar lançamento"
 **Módulos afetados:** movements (frontend)
 ### Adicionado

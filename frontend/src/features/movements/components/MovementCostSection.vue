@@ -187,7 +187,8 @@ const outgoingValue = computed(() => {
         </span>
         <strong data-part="cost-total" class="text-text tabular-nums">{{ formatMoney(outgoingValue) }}</strong>
       </div>
-      <p class="text-xs text-text-muted">Baixa pelo custo médio</p>
+      <!-- text-body: text-muted on surface-subtle is 4.34:1, below AA -->
+      <p class="text-xs text-text-body">Baixa pelo custo médio</p>
     </div>
 
     <p v-if="warning" data-part="price-warning" role="status" class="text-sm font-medium text-danger-text">{{ warning }}</p>

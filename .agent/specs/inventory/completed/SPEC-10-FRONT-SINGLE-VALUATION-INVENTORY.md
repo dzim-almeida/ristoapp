@@ -159,7 +159,7 @@ Notas de revisão a acrescentar ao concluir:
 - [x] Cadastro sem os cartões de método, enviando o corpo sem `valuation_method` (caso 02).
 - [x] Detalhe com "Custo médio", linha "Última compra" e sem troca de regra; cozinheiro sem custos nem a linha.
 - [x] Casos da §14, `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
-- [ ] Conferido no navegador (skill `verify`): cadastro e detalhe de um insumo como admin e como cozinheiro. **Adiado para a verificação final do roteiro (V11), por decisão do usuário.**
+- [x] Conferido no navegador (skill `verify`): cadastro e detalhe de um insumo como admin e como cozinheiro. **Feito na verificação final da série `transactions` (V11, 2026-10-13).**
 
 ## 14. Casos de teste
 

@@ -27,8 +27,9 @@ const unit = computed(() => (item ? (UNIT_LABELS[item.unit] ?? item.unit) : ''))
         <span class="text-text-body">Saldo em estoque</span>
         <BaseBadge size="sm" data-part="stock">{{ formatDecimal(item.stock) }} {{ unit }}</BaseBadge>
       </p>
-      <p class="text-text-muted">Custo médio: {{ formatUnitCost(item.average_cost, unit) ?? '—' }}</p>
-      <p class="text-text-muted" data-part="last-purchase">
+      <!-- text-body: text-muted on surface-subtle is 4.34:1, below AA -->
+      <p class="text-text-body">Custo médio: {{ formatUnitCost(item.average_cost, unit) ?? '—' }}</p>
+      <p class="text-text-body" data-part="last-purchase">
         Última compra: {{ formatUnitCost(item.last_purchase_cost, unit) ?? 'sem compras' }}
       </p>
     </div>

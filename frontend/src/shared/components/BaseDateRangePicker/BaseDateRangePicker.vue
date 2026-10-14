@@ -132,8 +132,8 @@ const weekday = (day: string): string => day.replace('.', '')
           'data-[state=closed]:animate-popover-out data-[state=open]:animate-popover-in motion-reduce:animate-none',
         ]"
       >
-        <!-- One month at a time -->
-        <DateRangePickerCalendar v-slot="{ weekDays, grid }">
+        <!-- One month at a time; reka-ui would name the calendar "Event Date" -->
+        <DateRangePickerCalendar v-slot="{ weekDays, grid }" calendar-label="Calendário do período">
           <DateRangePickerHeader class="mb-2 flex items-center justify-between gap-2">
             <DateRangePickerPrev
               aria-label="Mês anterior"

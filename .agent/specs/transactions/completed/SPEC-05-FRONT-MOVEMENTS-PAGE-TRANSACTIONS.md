@@ -272,7 +272,7 @@ Estados: carregando → `BaseSkeleton` nas linhas; vazio sem filtros → `BaseEm
 - [x] Cards, filtros (na URL), lista paginada e painel de detalhes conforme as §7 e §9; período padrão "Hoje".
 - [x] Nada importado de `features/inventory` (`grep "@/features/inventory" features/movements` vazio).
 - [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes. Axe da story: **na verificação final.**
-- [ ] Conferido no navegador (skill `verify`) com admin, estoquista e cozinheiro. **Na verificação final da série (V8 a V10).**
+- [x] Conferido no navegador (skill `verify`) com admin, estoquista e cozinheiro. **Feito na verificação final (V8 a V10, 2026-10-13).**
 
 ## 14. Casos de teste
 

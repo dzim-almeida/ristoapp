@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-13) — implementação:** (1) O diálogo usa TanStack Form com o `reversalFormSchema` (regra do frontend §4). (2) O `useReverseMovement` guarda a mutação com `gcTime: 0` e `reset()` a cada envio: a senha não fica no cache. (3) Os casos 11 e 12 testam o `toReversalFeedback` e o composable; o caso 10 também no diálogo (senha limpa e com foco, justificativa mantida). (4) A story cobre "normal" e "saldo insuficiente"; "senha incorreta" depende da resposta da API, que a story não chama (coberto pelos testes). (5) O aviso de "já estornado" ou "não existe mais" aparece na página em tom neutro. (6) Navegador e axe: na verificação final da série.
 
+> **Revisão 2 (2026-10-13) — verificação final:** o código e a data no resumo do original passaram de `text-muted` para `text-body` (4,34:1 sobre `bg-surface-subtle`, abaixo do AA).
+
 ---
 
 ## 1. Objetivo
@@ -137,7 +139,7 @@ Ao fechar (qualquer meio), o formulário é limpo — a senha nunca fica guardad
 - [x] Senha errada mostra "Senha incorreta." no campo, sem fechar nem perder a justificativa.
 - [x] Saldo insuficiente avisado antes do envio e tratado se vier da API.
 - [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes. Axe da story: na verificação final.
-- [ ] Conferido no navegador (skill `verify`); em seguida, a verificação final do roteiro §4. **Feita junto com a verificação final (resultado no CHANGELOG do módulo).**
+- [x] Conferido no navegador (skill `verify`); em seguida, a verificação final do roteiro §4. **Feito (V5 a V7, 2026-10-13).**
 
 ## 14. Casos de teste
 
