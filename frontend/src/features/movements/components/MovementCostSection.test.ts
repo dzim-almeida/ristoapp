@@ -2,30 +2,33 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 
-import { movementItem } from '../fixtures'
+import { BOX, movementItem } from '../fixtures'
 import type { CostMode, Direction, MovementKind } from '../schemas/movement-form.schema'
-import type { MovementItem, Unit } from '../types'
+import type { MovementItem, MovementPackage, Unit } from '../types'
 import MovementCostSection from './MovementCostSection.vue'
 
 interface Setup {
   kind?: MovementKind
   direction?: Direction
   item?: MovementItem
-  unit?: Unit
+  unit?: Unit | null
+  package?: MovementPackage | null
   quantity?: string | null
   cost?: string | null
+  mode?: CostMode
 }
 
 function mountSection(setup: Setup) {
   const cost = ref<string | null>(setup.cost ?? null)
-  const mode = ref<CostMode>('unit_price')
+  const mode = ref<CostMode>(setup.mode ?? 'unit_price')
   const wrapper = mount({
     setup: () => () =>
       h(MovementCostSection, {
         kind: setup.kind ?? 'purchase',
         direction: setup.direction ?? 'increase',
         item: setup.item ?? movementItem(),
-        unit: setup.unit ?? 'kg',
+        unit: setup.unit === undefined ? 'kg' : setup.unit,
+        package: setup.package ?? null,
         quantity: setup.quantity ?? '15',
         costMode: mode.value,
         cost: cost.value,
@@ -81,5 +84,35 @@ describe('MovementCostSection', () => {
     expect(box()).toContain('10 kg × R$ 89,90')
     expect(box()).toContain('R$ 899,00')
     expect(box()).toContain('Baixa pelo custo médio')
+  })
+
+  it('prices an entry by package, with its equivalent and the last purchase per package', () => {
+    // Transactions 09 · case 09
+    const { wrapper, box } = mountSection({ unit: null, package: BOX, quantity: '2', cost: '1080' })
+
+    const modes = wrapper.getComponent({ name: 'BaseSegmentedControl' }).props('options').map((option: { label: string }) => option.label)
+    expect(modes).toEqual(['Preço por Caixa 12 kg', 'Valor total das embalagens'])
+    expect(wrapper.text()).toContain('Equivale a R$ 90,00 / kg')
+    expect(wrapper.text()).toContain('Última compra: R$ 1.078,80 / Caixa 12 kg')
+    expect(box()).toContain('2 Caixa 12 kg × R$ 1.080,00')
+    expect(wrapper.get('[data-part="cost-total"]').text()).toBe('R$ 2.160,00')
+  })
+
+  it('takes the total of all the packages and shows the price of one', () => {
+    // Transactions 09 · case 09b
+    const { wrapper, box } = mountSection({ unit: null, package: BOX, quantity: '2', cost: '2160', mode: 'total' })
+
+    expect(wrapper.text()).toContain('Valor total das embalagens')
+    expect(box()).toContain('Preço por Caixa 12 kg · R$ 1.080,00')
+    expect(wrapper.text()).toContain('Equivale a R$ 90,00 / kg')
+  })
+
+  it('compares the price of a package with the last purchase of a package', () => {
+    // Transactions 09 · case 10
+    const { wrapper } = mountSection({ unit: null, package: BOX, quantity: '2', cost: '2000' })
+
+    expect(wrapper.get('[data-part="price-warning"]').text()).toBe(
+      'Preço 85% acima da última compra (R$ 1.078,80 / Caixa 12 kg). Confira antes de confirmar.',
+    )
   })
 })

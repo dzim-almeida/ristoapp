@@ -1,6 +1,6 @@
 import { formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import type { Movement, Period, PeriodPreset, Unit } from './types'
+import type { BaseUnit, Movement, MovementItem, MovementPackage, Period, PeriodPreset, Unit } from './types'
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
@@ -109,6 +109,29 @@ export function unitRatio(from: Unit, to: Unit): string {
 /** A quantity in another unit of the same quantity, exact to 3 places: ("500", g, kg) → "0.500". */
 export function toUnit(quantity: string, from: Unit, to: Unit): string {
   return multiplyDecimal(quantity, unitRatio(from, to), 3)
+}
+
+/** What the user typed in: a unit or a package (decision 41). */
+export type MovementInput = { unit: Unit } | { package: MovementPackage }
+
+type ItemUnits = Pick<MovementItem, 'unit' | 'base_unit'>
+
+/** A typed quantity in the item's display unit, 3 places: 2 "Caixa 12 kg" (12000 g) → "24.000". */
+export function inputToDisplay(quantity: string, input: MovementInput, item: ItemUnits): string {
+  if ('unit' in input) return toUnit(quantity, input.unit, item.unit)
+  // The factor in the base unit is the one the API records; factor_display comes rounded
+  return toUnit(multiplyDecimal(quantity, input.package.factor, 4), item.base_unit, item.unit)
+}
+
+/** How many display units one typed unit or package is worth, 7 places. For prices only. */
+export function displayPerInput(input: MovementInput, item: ItemUnits): string {
+  if ('unit' in input) return unitRatio(input.unit, item.unit)
+  return multiplyDecimal(input.package.factor, unitRatio(item.base_unit, item.unit), 7)
+}
+
+/** Whole grams and milliliters; units with up to 3 places (same rule as the API, Transactions 08 §6.1). */
+export function isExactInBase(baseQuantity: string, baseUnit: BaseUnit): boolean {
+  return (baseUnit === 'un' ? /^\d+(\.\d{0,3}0*)?$/ : /^\d+(\.0*)?$/).test(baseQuantity)
 }
 
 /**

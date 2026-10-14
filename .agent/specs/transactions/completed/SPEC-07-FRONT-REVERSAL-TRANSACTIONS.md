@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-13) — verificação final:** o código e a data no resumo do original passaram de `text-muted` para `text-body` (4,34:1 sobre `bg-surface-subtle`, abaixo do AA).
 
+> **Revisão 3 (2026-10-14) — Transactions 09:** o efeito no saldo usa o `stock_quantity` da API (quantidade na unidade do estoque), no lugar de converter `quantity` por `quantity_unit`, que numa linha por embalagem é um nome.
+
 ---
 
 ## 1. Objetivo

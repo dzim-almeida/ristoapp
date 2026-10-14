@@ -56,7 +56,7 @@ describe('ReversalDialog', () => {
 
   it('warns when the balance does not cover the reversal and blocks the confirmation', async () => {
     // Transactions 07 · case 06
-    const purchase = movement({ quantity: '10.000', total_value: '1000.00' })
+    const purchase = movement({ quantity: '10.000', stock_quantity: '10.000', total_value: '1000.00' })
     const { dialog } = await openDialog(purchase, '5.500')
 
     expect(dialog()!.querySelector('[data-part="effect"]')!.textContent?.trim()).toBe(
@@ -121,5 +121,24 @@ describe('ReversalDialog', () => {
     expect(field.value).toBe('')
     expect(document.activeElement).toBe(field)
     expect(dialog()!.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!.value).toBe('Saída lançada em duplicidade.')
+  })
+
+  it('takes the effect from the quantity in the stock unit, packages included (Transactions 09)', async () => {
+    // Transactions 09 · case 13
+    const byPackage = movement({ quantity: '2.000', quantity_unit: 'Caixa 12 kg', stock_quantity: '24.000', total_value: '2160.00' })
+    const first = await openDialog(byPackage, '69.500')
+    expect(first.dialog()!.textContent).toContain('O saldo de Filé mignon passa de 69,5 kg para 45,5 kg.')
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+
+    const grams = movement({
+      movement_type: 'production_use',
+      quantity: '-500.000',
+      quantity_unit: 'g',
+      stock_quantity: '-0.500',
+      total_value: '-44.95',
+    })
+    const second = await openDialog(grams, '45.000')
+    expect(second.dialog()!.textContent).toContain('O saldo de Filé mignon passa de 45 kg para 45,5 kg.')
   })
 })

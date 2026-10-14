@@ -1,5 +1,10 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-14 — UI-06 Revisão 4 (Transactions 09)
+**Módulos afetados:** components, movements
+### Adicionado
+- `BaseDrawer` `width="xl"` (500 px a partir de `sm`), usado pelo modal "Nova Movimentação". Teste novo.
+
 ## 2026-10-13 — UI-06 Revisão 3 (verificação final da série `transactions`)
 **Módulos afetados:** components
 ### Corrigido

@@ -14,7 +14,7 @@ import { computed, useSlots } from 'vue'
 import BaseIconButton from '../BaseIconButton/BaseIconButton.vue'
 
 export type DrawerSide = 'left' | 'right'
-export type DrawerWidth = 'sm' | 'md' | 'lg'
+export type DrawerWidth = 'sm' | 'md' | 'lg' | 'xl'
 export type DrawerVariant = 'nav' | 'panel'
 
 const props = withDefaults(
@@ -24,7 +24,7 @@ const props = withDefaults(
     /** Title only for screen readers. */
     hideTitle?: boolean
     side?: DrawerSide
-    /** sm: 256 px; md: 320 px; lg: 460 px (forms); never more than the screen. */
+    /** sm: 256 px; md: 320 px; lg: 460 px (forms); xl: 500 px (long form options); never more than the screen. */
     width?: DrawerWidth
     /** nav: the sidebar menu (today's layout). panel: a form or detail panel (UI-06). */
     variant?: DrawerVariant
@@ -50,9 +50,9 @@ defineSlots<{
 
 const slots = useSlots()
 
-const widths: Record<DrawerWidth, string> = { sm: 'w-64', md: 'w-80', lg: 'w-115' }
+const widths: Record<DrawerWidth, string> = { sm: 'w-64', md: 'w-80', lg: 'w-115', xl: 'w-125' }
 // The panel takes the whole screen below 640 px, with no strip of the page beside it
-const panelWidths: Record<DrawerWidth, string> = { sm: 'sm:w-64', md: 'sm:w-80', lg: 'sm:w-115' }
+const panelWidths: Record<DrawerWidth, string> = { sm: 'sm:w-64', md: 'sm:w-80', lg: 'sm:w-115', xl: 'sm:w-125' }
 
 const sideClasses = computed(() =>
   props.side === 'left'

@@ -138,5 +138,13 @@ describe('BaseDrawer', () => {
       expect(dialog()!.classList).toContain('sm:w-115')
       expect(dialog()!.classList).toContain('w-full')
     })
+
+    it('is 500 px wide with width xl', async () => {
+      // UI-06 revision (Transactions 09): room for the price switch of a package
+      mountPanel('<BaseDrawer v-model:open="open" variant="panel" side="right" width="xl" title="Nova"><p>Corpo</p></BaseDrawer>')
+      await flushPromises()
+
+      expect(dialog()!.classList).toContain('sm:w-125')
+    })
   })
 })

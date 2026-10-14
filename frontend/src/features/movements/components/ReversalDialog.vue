@@ -15,8 +15,8 @@ import {
   reversalFormSchema,
   type ReversalFormValues,
 } from '../schemas/reversal-form.schema'
-import type { Movement, Unit } from '../types'
-import { formatAbsoluteMoney, formatDateTime, formatSignedQuantity, toUnit } from '../utils'
+import type { Movement } from '../types'
+import { formatAbsoluteMoney, formatDateTime, formatSignedQuantity } from '../utils'
 import MovementTypeBadge from './MovementTypeBadge.vue'
 
 const { movement } = defineProps<{
@@ -39,13 +39,13 @@ const itemId = computed(() => (open.value && movement ? movement.item.id : null)
 const itemQuery = useMovementItem(itemId)
 const item = computed(() => (itemId.value ? (itemQuery.data.value ?? null) : null))
 
-/** quantity_unit comes labeled ("L"): back to the unit code. */
-const typedUnit = computed(() => (movement?.quantity_unit === 'L' ? 'l' : movement?.quantity_unit) as Unit | undefined)
+// The line in the stock unit, from the API: a package name in quantity_unit has no conversion
+// here, and its factor may have changed since (Transactions 09 §9.4)
 const newBalance = computed(() => {
-  if (!movement || !item.value || !typedUnit.value) return null
+  if (!movement || !item.value || movement.stock_quantity === null) return null
   // The reversal takes back what the line did: an entry leaves, an outgoing comes back
-  const undone = toUnit(movement.quantity.replace(/^-/, ''), typedUnit.value, item.value.unit)
-  return addDecimal(item.value.stock, movement.quantity.startsWith('-') ? undone : `-${undone}`, 3)
+  const undone = movement.stock_quantity.startsWith('-') ? movement.stock_quantity.slice(1) : `-${movement.stock_quantity}`
+  return addDecimal(item.value.stock, undone, 3)
 })
 const unitLabel = computed(() => (item.value ? (UNIT_LABELS[item.value.unit] ?? item.value.unit) : ''))
 const insufficient = computed(() => newBalance.value !== null && compareDecimal(newBalance.value, '0') < 0)

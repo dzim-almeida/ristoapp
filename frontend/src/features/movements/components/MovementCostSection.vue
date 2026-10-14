@@ -6,14 +6,15 @@ import { compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/s
 
 import { UNIT_LABELS } from '../constants'
 import type { CostMode, Direction, MovementKind } from '../schemas/movement-form.schema'
-import type { MovementItem, Unit } from '../types'
-import { formatUnitCost, priceDeviation, toUnit, unitRatio } from '../utils'
+import type { MovementItem, MovementPackage, Unit } from '../types'
+import { displayPerInput, formatUnitCost, priceDeviation, toUnit } from '../utils'
 
 const {
   kind,
   direction,
   item,
   unit,
+  package: chosen = null,
   quantity,
   costMode,
   cost,
@@ -23,8 +24,10 @@ const {
   kind: MovementKind
   direction: Direction
   item: MovementItem | null
-  /** The typed unit: prices are per this unit. */
+  /** The typed unit: prices are per this unit... */
   unit: Unit | null
+  /** ...or per this package of an entry (decision 41). */
+  package?: MovementPackage | null
   quantity: string | null
   costMode: CostMode
   cost: string | null
@@ -38,14 +41,24 @@ const emit = defineEmits<{
 }>()
 
 const unitLabel = computed(() => (unit ? (UNIT_LABELS[unit] ?? unit) : ''))
+/** What a price is per: the package name or the unit label. */
+const inputLabel = computed(() => chosen?.name ?? unitLabel.value)
+const itemUnitLabel = computed(() => (item ? (UNIT_LABELS[item.unit] ?? item.unit) : ''))
 const isPurchase = computed(() => kind === 'purchase')
 const isIncrease = computed(() => kind === 'stock_adjustment' && direction === 'increase')
 const hasQuantity = computed(() => quantity !== null && compareDecimal(quantity, '0') > 0)
 
-/** A cost per display unit of the item, brought to the typed unit (4 places). */
+/** How many display units one typed unit or package is worth. */
+const displayPerTyped = computed(() => {
+  if (!item) return null
+  if (chosen) return displayPerInput({ package: chosen }, item)
+  return unit ? displayPerInput({ unit }, item) : null
+})
+
+/** A cost per display unit of the item, brought to the typed unit or package (4 places). */
 function perTypedUnit(value: string | null): string | null {
-  if (value === null || !item || !unit) return null
-  return multiplyDecimal(value, unitRatio(unit, item.unit), 4)
+  if (value === null || displayPerTyped.value === null) return null
+  return multiplyDecimal(value, displayPerTyped.value, 4)
 }
 
 const averageTyped = computed(() => perTypedUnit(item?.average_cost ?? null))
@@ -71,10 +84,12 @@ function typeCost(value: string | null): void {
   emit('update:cost', value)
 }
 
+const totalLabel = computed(() => (chosen ? 'Valor total das embalagens' : 'Valor total'))
+
 // A total is not a unit price: switching clears the typed cost (as the item registration)
 const modes = computed<SegmentedOption[]>(() => [
-  { value: 'unit_price', label: `Preço por ${unitLabel.value || 'unidade'}` },
-  { value: 'total', label: 'Valor total' },
+  { value: 'unit_price', label: `Preço por ${inputLabel.value || 'unidade'}` },
+  { value: 'total', label: totalLabel.value },
 ])
 function changeMode(mode: string): void {
   if (mode === costMode) return
@@ -98,6 +113,12 @@ const price = computed(() => {
   return cost
 })
 
+/** A package price per display unit: "Equivale a R$ 90,00 / kg" (display only, D3). */
+const equivalent = computed(() => {
+  if (!chosen || price.value === null || displayPerTyped.value === null) return null
+  return formatUnitCost((Number(price.value) / Number(displayPerTyped.value)).toFixed(4), itemUnitLabel.value)
+})
+
 // --- price far from the last purchase (decision 35): a warning, never a block -----------------
 const warning = computed(() => {
   if (!(isPurchase.value || isIncrease.value) || price.value === null || lastTyped.value === null) return null
@@ -105,7 +126,7 @@ const warning = computed(() => {
   const percent = priceDeviation(price.value, lastTyped.value)
   if (Math.abs(percent) <= 50) return null
   const way = percent > 0 ? 'acima' : 'abaixo'
-  return `Preço ${Math.abs(percent)}% ${way} da última compra (${formatUnitCost(lastTyped.value, unitLabel.value)}). Confira antes de confirmar.`
+  return `Preço ${Math.abs(percent)}% ${way} da última compra (${formatUnitCost(lastTyped.value, inputLabel.value)}). Confira antes de confirmar.`
 })
 
 // --- outgoing movements: read-only, by the average cost (decision 23) ----------------------------
@@ -131,7 +152,7 @@ const outgoingValue = computed(() => {
           @update:model-value="changeMode"
         />
       </div>
-      <BaseField :label="costMode === 'total' ? 'Valor total' : `Preço por ${unitLabel || 'unidade'}`" :error="error" required>
+      <BaseField :label="costMode === 'total' ? totalLabel : `Preço por ${inputLabel || 'unidade'}`" :error="error" required>
         <BaseDecimalInput
           :key="costMode"
           :model-value="cost"
@@ -143,19 +164,26 @@ const outgoingValue = computed(() => {
           @update:model-value="typeCost"
         />
       </BaseField>
+      <p v-if="equivalent" data-part="equivalent" class="text-xs text-text-muted">Equivale a {{ equivalent }}</p>
       <p v-if="lastTyped !== null" class="text-xs text-text-muted">
-        Última compra: {{ formatUnitCost(lastTyped, unitLabel) }}
+        Última compra: {{ formatUnitCost(lastTyped, inputLabel) }}
       </p>
+      <!-- Two lines, as the Figma (317:1142): a package name never pushes the amount out -->
       <div data-part="cost-box" class="flex items-center justify-between gap-3 rounded-xl bg-surface-subtle px-4 py-3 text-sm">
-        <span class="text-text-body">
-          <template v-if="costMode === 'total'">Preço por {{ unitLabel || 'unidade' }} · {{ price !== null ? `R$ ${formatDecimal(price, { minPlaces: 2, maxPlaces: 4 })}` : '—' }}</template>
-          <template v-else>
-            Valor total da entrada<template v-if="hasQuantity && cost !== null">
-              · {{ formatDecimal(quantity) }} {{ unitLabel }} × R$ {{ formatDecimal(cost, { minPlaces: 2, maxPlaces: 4 }) }}</template
-            >
-          </template>
+        <span v-if="costMode === 'total'" class="text-text-body">
+          Preço por {{ inputLabel || 'unidade' }} ·
+          {{ price !== null ? `R$ ${formatDecimal(price, { minPlaces: 2, maxPlaces: 4 })}` : '—' }}
         </span>
-        <strong v-if="costMode === 'unit_price'" data-part="cost-total" class="text-text tabular-nums">{{ formatMoney(total) }}</strong>
+        <span v-else class="flex min-w-0 flex-col">
+          <span class="text-text-body">Valor total da entrada</span>
+          <!-- text-body: text-muted on surface-subtle is 4.34:1, below AA -->
+          <span v-if="hasQuantity && cost !== null" data-part="cost-breakdown" class="text-xs text-text-body">
+            {{ formatDecimal(quantity) }} {{ inputLabel }} × R$ {{ formatDecimal(cost, { minPlaces: 2, maxPlaces: 4 }) }}
+          </span>
+        </span>
+        <strong v-if="costMode === 'unit_price'" data-part="cost-total" class="shrink-0 text-text tabular-nums">{{
+          formatMoney(total)
+        }}</strong>
       </div>
     </template>
 

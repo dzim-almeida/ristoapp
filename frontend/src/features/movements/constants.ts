@@ -92,6 +92,14 @@ export const KIND_CARDS: { value: 'purchase' | 'production_use' | 'waste' | 'sto
 ]
 
 /** Units the item takes, by its base unit (decision 22): the same quantity only. */
+// --- packages of the entry (Transactions 09) -----------------------------------------------------
+
+/** Value of a package in the unit-or-package select: "package:{id}" (D1). */
+export const PACKAGE_VALUE_PREFIX = 'package:'
+/** After the stock unit of the item, as the Figma ("Padrão do Sistema"). */
+export const DEFAULT_UNIT_MARK = ' • Padrão do estoque'
+export const NO_ACTIVE_PACKAGES_HINT = 'Sem embalagens ativas. Cadastre no detalhe do insumo.'
+
 export const UNITS_BY_BASE: Record<'g' | 'ml' | 'un', { value: Unit; label: string }[]> = {
   g: [
     { value: 'kg', label: 'Quilograma (kg)' },

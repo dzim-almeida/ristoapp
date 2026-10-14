@@ -32,6 +32,8 @@ export const movementSchema = z.object({
   }),
   quantity: decimalTextSchema,
   quantity_unit: z.string(),
+  /** Signed, in the item's display unit; null on lines of a base unit change (Transactions 08 rev. 1). */
+  stock_quantity: decimalTextSchema.nullable(),
   unit_cost: decimalTextSchema.nullable(),
   total_value: decimalTextSchema.nullable(),
   balance_after: decimalTextSchema.nullable(),
@@ -66,6 +68,14 @@ export const itemOptionSchema = z.object({
 })
 
 /** GET /inventory/items/{id}: balance, costs and units of the chosen item (Inventory 09 §4.3). */
+/** A package of the item: its factor is in the base unit, as the API records it (decision 41). */
+export const movementPackageSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  factor: decimalTextSchema,
+  is_active: z.boolean(),
+})
+
 export const movementItemSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -76,4 +86,5 @@ export const movementItemSchema = z.object({
   average_cost: decimalTextSchema.nullable(),
   last_purchase_cost: decimalTextSchema.nullable(),
   is_active: z.boolean(),
+  packages: z.array(movementPackageSchema),
 })

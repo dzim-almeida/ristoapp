@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { OUTGOING, movement } from './fixtures'
+import { compareDecimal } from '@/shared/utils/decimal'
+
+import { BOX, OUTGOING, movement, movementItem } from './fixtures'
 import {
   createdNotice,
+  displayPerInput,
   formatAbsoluteMoney,
   formatSignedQuantity,
   formatUnitCost,
+  inputToDisplay,
+  isExactInBase,
   movementsNoun,
   periodRange,
   priceDeviation,
@@ -80,5 +85,29 @@ describe('units and prices of the modal', () => {
     expect(createdNotice(movement({ movement_type: 'stock_adjustment', quantity: '-1.000' }))).toBe(
       'Ajuste de -1 kg de Filé mignon registrado.',
     )
+  })
+})
+
+describe('packages of the entry (Transactions 09)', () => {
+  const filet = movementItem()
+
+  it('brings a typed quantity to the display unit through a unit or a package', () => {
+    // Transactions 09 · case 01
+    expect(inputToDisplay('2', { package: BOX }, filet)).toBe('24.000')
+    expect(inputToDisplay('500', { unit: 'g' }, filet)).toBe('0.500')
+  })
+
+  it('tells how many display units one typed unit or package is worth', () => {
+    // Transactions 09 · case 02
+    expect(compareDecimal(displayPerInput({ package: BOX }, filet), '12')).toBe(0)
+    expect(compareDecimal(displayPerInput({ unit: 'g' }, filet), '0.001')).toBe(0)
+  })
+
+  it('accepts whole grams and units with up to three places only', () => {
+    // Transactions 09 · case 03
+    expect(isExactInBase('999.9999', 'g')).toBe(false)
+    expect(isExactInBase('1000.0000', 'g')).toBe(true)
+    expect(isExactInBase('5.0010', 'un')).toBe(true)
+    expect(isExactInBase('2.5005', 'un')).toBe(false)
   })
 })

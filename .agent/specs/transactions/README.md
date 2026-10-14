@@ -24,7 +24,7 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | 10 | Transactions 06 | [`SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md`](./completed/SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) | Frontend | Concluída | Modal "Nova Movimentação" |
 | 11 | Transactions 07 | [`SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md) | Frontend | Concluída | Diálogo de estorno |
 | 12 | Transactions 08 | [`SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md) | Backend | Concluída | Entrada por embalagem no `POST /movements` (decisão 41) |
-| 13 | Transactions 09 | [`SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md`](./SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md) | Frontend | Backlog (em revisão) | Bloco "Tipo de embalagem / unidade" e equivalência no modal |
+| 13 | Transactions 09 | [`SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md) | Frontend | Concluída | Bloco "Tipo de embalagem / unidade" e equivalência no modal |
 
 
 ## 2. Dependências

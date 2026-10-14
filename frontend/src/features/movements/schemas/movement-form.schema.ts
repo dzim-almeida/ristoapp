@@ -1,11 +1,11 @@
 // Values, validation and payload of the "Nova Movimentação" form (Transactions 06 §6).
 import { z } from 'zod'
 
-import { addDecimal, compareDecimal, formatDecimal } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { REASON_MAX, REASON_MIN, NOTES_MAX, UNIT_LABELS } from '../constants'
-import type { CreateMovementPayload, Unit } from '../types'
-import { toUnit } from '../utils'
+import type { BaseUnit, CreateMovementPayload, MovementPackage, Unit } from '../types'
+import { inputToDisplay, isExactInBase, type MovementInput } from '../utils'
 
 export type MovementKind = 'purchase' | 'production_use' | 'waste' | 'stock_adjustment'
 export type CostMode = 'unit_price' | 'total'
@@ -17,6 +17,8 @@ export interface MovementFormValues {
   /** Only for stock_adjustment. */
   direction: Direction
   unit: Unit | null
+  /** Only for purchase, in place of the unit (decision 41). */
+  packageId: string | null
   quantity: string | null
   /** Only for purchase. */
   costMode: CostMode
@@ -30,6 +32,8 @@ export interface MovementFormValues {
 export interface MovementContext {
   unit: Unit
   stock: string
+  baseUnit: BaseUnit
+  packages: MovementPackage[]
 }
 
 export const movementFormDefaults = (): MovementFormValues => ({
@@ -37,6 +41,7 @@ export const movementFormDefaults = (): MovementFormValues => ({
   itemId: null,
   direction: 'increase',
   unit: null,
+  packageId: null,
   quantity: null,
   costMode: 'unit_price',
   cost: null,
@@ -57,6 +62,13 @@ export function takesCost(values: Pick<MovementFormValues, 'movementType' | 'dir
 
 const isWhole = (value: string) => /^\d+(\.0*)?$/.test(value)
 
+const CHOOSE_INPUT = 'Escolha a unidade ou a embalagem.'
+
+/** The chosen package, only while it is still an active package of the item. */
+export function activePackage(item: MovementContext, packageId: string | null): MovementPackage | null {
+  return item.packages.find((option) => option.id === packageId && option.is_active) ?? null
+}
+
 /**
  * The form schema, with the chosen item read at validation time: the balance changes with
  * the item, the schema does not.
@@ -66,13 +78,24 @@ export function movementFormSchema(context: () => MovementContext | null) {
     const issue = (path: keyof MovementFormValues, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
     if (!values.itemId) issue('itemId', 'Escolha o insumo.')
 
-    const { quantity, unit } = values
+    const { quantity, unit, packageId } = values
+    const item = context()
+    const chosen = item ? activePackage(item, packageId) : null
+    if (item && packageId && !chosen) issue('packageId', CHOOSE_INPUT)
+    if (item && !unit && !packageId) issue('unit', CHOOSE_INPUT)
+
     if (quantity === null || compareDecimal(quantity, '0') <= 0) issue('quantity', 'Informe a quantidade.')
-    else if ((unit === 'g' || unit === 'ml') && !isWhole(quantity)) {
+    else if (packageId) {
+      // Whole packages, and a base quantity the API keeps exact (decision 41)
+      if (!isWhole(quantity)) issue('quantity', 'Informe a quantidade de embalagens sem casas decimais.')
+      else if (item && chosen && !isExactInBase(multiplyDecimal(quantity, chosen.factor, 4), item.baseUnit)) {
+        issue('quantity', 'Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.')
+      }
+    } else if ((unit === 'g' || unit === 'ml') && !isWhole(quantity)) {
       issue('quantity', 'Em g e ml, informe a quantidade sem casas decimais.')
-    } else {
-      const item = context()
-      if (item && unit && isOutgoing(values) && compareDecimal(toUnit(quantity, unit, item.unit), item.stock) > 0) {
+    } else if (item && unit && isOutgoing(values)) {
+      const moved = inputToDisplay(quantity, { unit }, { unit: item.unit, base_unit: item.baseUnit })
+      if (compareDecimal(moved, item.stock) > 0) {
         issue('quantity', `Saldo insuficiente: disponível ${formatDecimal(item.stock)} ${UNIT_LABELS[item.unit]}`)
       }
     }
@@ -95,15 +118,16 @@ export function toCreateMovementPayload(values: MovementFormValues): CreateMovem
   const base = {
     item_id: values.itemId ?? '',
     quantity: values.quantity ?? '0',
-    unit: values.unit as Unit,
     ...(values.notes.trim() ? { notes: values.notes.trim() } : {}),
   }
+  const unit = { unit: values.unit as Unit }
   const reason = values.reason.trim()
   const cost = values.cost ?? '0'
   if (values.movementType === 'purchase') {
     return {
       movement_type: 'purchase',
       ...base,
+      ...(values.packageId ? { package_id: values.packageId } : unit),
       cost: values.costMode === 'total' ? { total_value: cost } : { unit_price: cost },
       ...(reason ? { reason } : {}),
     }
@@ -112,17 +136,26 @@ export function toCreateMovementPayload(values: MovementFormValues): CreateMovem
     return {
       movement_type: 'stock_adjustment',
       ...base,
+      ...unit,
       direction: values.direction,
       ...(values.direction === 'increase' ? { unit_price: cost } : {}),
       reason,
     }
   }
-  return { movement_type: values.movementType, ...base, reason }
+  return { movement_type: values.movementType, ...base, ...unit, reason }
 }
 
 /** New balance in the item's display unit: stock ± quantity converted (the preview, §9.4). */
 export function previewBalance(values: MovementFormValues, item: MovementContext): string | null {
-  if (!values.unit || values.quantity === null) return null
-  const moved = toUnit(values.quantity, values.unit, item.unit)
+  const input = movementInput(values, item)
+  if (!input || values.quantity === null) return null
+  const moved = inputToDisplay(values.quantity, input, { unit: item.unit, base_unit: item.baseUnit })
   return addDecimal(item.stock, isOutgoing(values) ? `-${moved}` : moved, 3)
+}
+
+/** The typed unit or the chosen package; null before the choice. */
+export function movementInput(values: Pick<MovementFormValues, 'unit' | 'packageId'>, item: MovementContext): MovementInput | null {
+  const chosen = activePackage(item, values.packageId)
+  if (chosen) return { package: chosen }
+  return values.unit ? { unit: values.unit } : null
 }

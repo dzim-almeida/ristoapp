@@ -5,9 +5,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { h } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
+import { ApiError } from '@/shared/api/errors'
 import { BaseDecimalInput, BaseTooltipProvider } from '@/shared/components'
 
-import { ITEM_ID, movement, movementItem } from '../fixtures'
+import { BOX, ITEM_ID, movement, movementItem } from '../fixtures'
 import { movementsService } from '../service'
 import MovementDrawer from './MovementDrawer.vue'
 
@@ -133,5 +134,81 @@ describe('MovementDrawer', () => {
 
     expect(create).not.toHaveBeenCalled()
     expect(panel.textContent).toContain('Informe o motivo (mínimo de 3 caracteres).')
+  })
+
+  async function chooseFilet(panel: HTMLElement) {
+    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
+      { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
+    ])
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    search.value = 'fil'
+    search.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
+    ;(document.querySelector('[role="option"]') as HTMLElement).click()
+    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
+  }
+  const unitSelect = () => wrapper!.findComponent({ name: 'MovementQuantityField' }).findComponent({ name: 'BaseSelect' })
+
+  it('goes back to the stock unit when an entry by package becomes an outgoing movement', async () => {
+    // Transactions 09 · case 11
+    const panel = await openDrawer()
+    await chooseFilet(panel)
+    unitSelect().vm.$emit('update:modelValue', `package:${BOX.id}`)
+    await flushPromises()
+    expect(panel.textContent).toContain('Quantidade de embalagens')
+
+    ;[...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Saída'))!.click()
+    await flushPromises()
+
+    expect(unitSelect().props('modelValue')).toBe('kg')
+    expect(panel.querySelector<HTMLInputElement>('input[name="quantity"]')!.value).toBe('')
+    expect(panel.textContent).not.toContain('Tipo de embalagem / unidade')
+  })
+
+  it('sends an entry by package with package_id and no unit', async () => {
+    // Transactions 09 · acceptance criterion 1
+    const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement())
+    const panel = await openDrawer()
+    await chooseFilet(panel)
+    unitSelect().vm.$emit('update:modelValue', `package:${BOX.id}`)
+    await flushPromises()
+
+    const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
+    quantity!.vm.$emit('update:modelValue', '2')
+    cost!.vm.$emit('update:modelValue', '1080.00')
+    await flushPromises()
+    confirmButton().click()
+    await flushPromises()
+
+    expect(create).toHaveBeenCalledWith({
+      movement_type: 'purchase',
+      item_id: ITEM_ID,
+      quantity: '2',
+      package_id: BOX.id,
+      cost: { unit_price: '1080.0000' },
+    })
+  })
+
+  it('keeps the inactive package message on the select after going back to the stock unit', async () => {
+    // Transactions 09 · §10 (PACKAGE_INACTIVE), found in the review
+    const inactive = 'Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.'
+    vi.spyOn(movementsService, 'createMovement').mockRejectedValue(
+      new ApiError(409, 'PACKAGE_INACTIVE', inactive, { package_id: inactive }),
+    )
+    const panel = await openDrawer()
+    await chooseFilet(panel)
+    unitSelect().vm.$emit('update:modelValue', `package:${BOX.id}`)
+    await flushPromises()
+    const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
+    quantity!.vm.$emit('update:modelValue', '2')
+    cost!.vm.$emit('update:modelValue', '1080.00')
+    await flushPromises()
+
+    confirmButton().click()
+    await flushPromises()
+
+    expect(unitSelect().props('modelValue')).toBe('kg')
+    expect(panel.textContent).toContain(inactive)
   })
 })

@@ -4,6 +4,7 @@ import type {
   categoryOptionSchema,
   itemOptionSchema,
   movementItemSchema,
+  movementPackageSchema,
   movementSchema,
   movementsSummarySchema,
   movementTypeSchema,
@@ -17,6 +18,9 @@ export type CategoryOption = z.infer<typeof categoryOptionSchema>
 export type Unit = z.infer<typeof unitSchema>
 export type ItemOption = z.infer<typeof itemOptionSchema>
 export type MovementItem = z.infer<typeof movementItemSchema>
+export type MovementPackage = z.infer<typeof movementPackageSchema>
+/** Unit the API records quantities in: "g", "ml" or "un". */
+export type BaseUnit = MovementItem['base_unit']
 
 /** "tipo" of the URL, in Portuguese (Transactions 05 §7.2). */
 export type MovementTypeFilter = 'entrada' | 'saida' | 'perda' | 'ajuste' | 'estorno' | 'saldo-inicial'
@@ -66,11 +70,10 @@ export type CreateMovementPayload =
       movement_type: 'purchase'
       item_id: string
       quantity: string
-      unit: Unit
       cost: { unit_price: string } | { total_value: string }
       reason?: string
       notes?: string
-    }
+    } & ({ unit: Unit } | { package_id: string })
   | {
       movement_type: 'production_use' | 'waste'
       item_id: string

@@ -24,9 +24,11 @@ import { useMovementForm } from '../composables/useMovementForm'
 import { useMovementItem } from '../composables/useMovementItem'
 import {
   isOutgoing,
+  activePackage,
   movementFormDefaults,
   previewBalance,
   toCreateMovementPayload,
+  type MovementContext,
   type MovementFormValues,
   type MovementKind,
 } from '../schemas/movement-form.schema'
@@ -55,8 +57,15 @@ const alert = ref<string | null>(null)
 const serverErrors = ref<MovementFeedback['fields']>({})
 const submitted = ref(false)
 
+/** What the rules need of the chosen item (§6.2); null before the choice. */
+function context(): MovementContext | null {
+  const current = item.value
+  if (!current) return null
+  return { unit: current.unit, stock: current.stock, baseUnit: current.base_unit, packages: current.packages }
+}
+
 const form = useMovementForm({
-  context: () => (item.value ? { unit: item.value.unit, stock: item.value.stock } : null),
+  context,
   onSubmit: async (values) => {
     alert.value = null
     const result = await submit(toCreateMovementPayload(values))
@@ -66,6 +75,9 @@ const form = useMovementForm({
       return
     }
     const { feedback } = result
+    // The package is gone or inactive: back to the stock unit (Transactions 09 §10), before the
+    // server errors are kept, since a changed field drops its own server error
+    if (feedback.dropPackage) backToStockUnit()
     alert.value = feedback.alert
     serverErrors.value = feedback.fields
     if (feedback.dropItem) chooseItem(null)
@@ -80,9 +92,14 @@ const kind = computed(() => values.value.movementType)
 const outgoing = computed(() => isOutgoing(values.value))
 const kindTitle = computed(() => KIND_CARDS.find((card) => card.value === kind.value)?.title ?? '')
 const insufficient = computed(() => {
-  if (!item.value || !outgoing.value) return false
-  const balance = previewBalance(values.value, { unit: item.value.unit, stock: item.value.stock })
+  const current = context()
+  if (!current || !outgoing.value) return false
+  const balance = previewBalance(values.value, current)
   return balance !== null && compareDecimal(balance, '0') < 0
+})
+const chosenPackage = computed(() => {
+  const current = context()
+  return current ? activePackage(current, values.value.packageId) : null
 })
 
 function set<K extends keyof MovementFormValues>(field: K, value: MovementFormValues[K]): void {
@@ -103,8 +120,17 @@ function message(field: keyof MovementFormValues): string | undefined {
 // The preview already says "Saldo insuficiente": the field does not repeat it
 const quantityError = computed(() => (insufficient.value && !serverErrors.value.quantity ? undefined : message('quantity')))
 
+/** Leaves a package for the item's stock unit, with no quantity (Transactions 09 §9.3). */
+function backToStockUnit(): void {
+  set('packageId', null)
+  set('unit', item.value?.unit ?? null)
+  set('quantity', null)
+}
+
 /** A new type clears the cost and starts the adjustment on "Acrescentar" (§6). */
 function chooseKind(value: MovementKind): void {
+  // Only an entry takes a package (decision 41)
+  if (value !== 'purchase' && values.value.packageId) backToStockUnit()
   set('movementType', value)
   set('direction', 'increase')
   set('cost', null)
@@ -116,6 +142,7 @@ function chooseItem(option: ComboboxOption | null): void {
   itemId.value = option?.value ?? null
   set('itemId', itemId.value)
   set('unit', null)
+  set('packageId', null)
   set('quantity', null)
 }
 
@@ -155,7 +182,7 @@ const responsible = computed(() => ({
 </script>
 
 <template>
-  <BaseDrawer v-model:open="open" variant="panel" side="right" width="lg" title="Nova Movimentação" :description="DRAWER_DESCRIPTION">
+  <BaseDrawer v-model:open="open" variant="panel" side="right" width="xl" title="Nova Movimentação" :description="DRAWER_DESCRIPTION">
     <form class="flex flex-col gap-6" novalidate @submit.prevent="confirm">
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
 
@@ -195,13 +222,17 @@ const responsible = computed(() => ({
         <h3 class="text-xs font-semibold tracking-wider text-text-body uppercase">Quantidade</h3>
         <MovementQuantityField
           :item="item"
+          :kind="kind"
           :unit="values.unit"
+          :package-id="values.packageId"
           :quantity="values.quantity"
           :label="kindTitle"
           :outgoing="outgoing"
           :disabled="blocked"
           :error="quantityError"
-          @update:unit="(value: Unit) => set('unit', value)"
+          :input-error="message('unit') ?? message('packageId')"
+          @update:unit="(value: Unit | null) => set('unit', value)"
+          @update:package-id="(value) => set('packageId', value)"
           @update:quantity="(value) => set('quantity', value)"
         />
       </section>
@@ -213,6 +244,7 @@ const responsible = computed(() => ({
           :direction="values.direction"
           :item="item"
           :unit="values.unit"
+          :package="chosenPackage"
           :quantity="values.quantity"
           :cost-mode="values.costMode"
           :cost="values.cost"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ITEM_ID } from '../fixtures'
+import { BOX, ITEM_ID, OLD_BUNDLE } from '../fixtures'
 import {
   movementFormDefaults,
   movementFormSchema,
@@ -8,7 +8,8 @@ import {
   type MovementFormValues,
 } from './movement-form.schema'
 
-const CONTEXT = { unit: 'kg' as const, stock: '45.500' }
+const JAR = { ...BOX, id: '9f0a1b2c-3d4e-4f5a-8b6c-7d8e9f0a1b2c', name: 'Pote', factor: '333.3333' }
+const CONTEXT = { unit: 'kg' as const, stock: '45.500', baseUnit: 'g' as const, packages: [BOX, OLD_BUNDLE, JAR] }
 const schema = movementFormSchema(() => CONTEXT)
 
 const values = (overrides: Partial<MovementFormValues> = {}): MovementFormValues => ({
@@ -96,5 +97,32 @@ describe('movement form schema', () => {
       direction: 'decrease',
       reason: 'Falta',
     })
+  })
+
+  it('checks an entry by package (Transactions 09)', () => {
+    // Transactions 09 · case 04
+    const byPackage = (overrides: Partial<MovementFormValues>) =>
+      values({ unit: null, packageId: BOX.id, cost: '1080', ...overrides })
+    expect(errors(byPackage({ quantity: '1.5' }))).toEqual({
+      quantity: 'Informe a quantidade de embalagens sem casas decimais.',
+    })
+    expect(errors(byPackage({ packageId: JAR.id, quantity: '3' }))).toEqual({
+      quantity: 'Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.',
+    })
+    expect(errors(byPackage({ packageId: OLD_BUNDLE.id, quantity: '1' }))).toEqual({
+      packageId: 'Escolha a unidade ou a embalagem.',
+    })
+    expect(errors(byPackage({ packageId: null, quantity: '1' }))).toEqual({ unit: 'Escolha a unidade ou a embalagem.' })
+    expect(errors(byPackage({ quantity: '2' }))).toEqual({})
+  })
+
+  it('sends package_id or unit, never both (Transactions 09)', () => {
+    // Transactions 09 · case 05
+    const purchase = toCreateMovementPayload(values({ unit: null, packageId: BOX.id, quantity: '2', cost: '1080' }))
+    const outgoing = toCreateMovementPayload(values({ movementType: 'production_use', quantity: '10', reason: 'Evento' }))
+    expect(purchase).toMatchObject({ movement_type: 'purchase', package_id: BOX.id, quantity: '2' })
+    expect(purchase).not.toHaveProperty('unit')
+    expect(outgoing).toMatchObject({ unit: 'kg' })
+    expect(outgoing).not.toHaveProperty('package_id')
   })
 })

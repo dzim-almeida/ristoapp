@@ -1,5 +1,5 @@
 // Movements as the API answers them, for tests and stories (Transactions 02 §4.2).
-import type { Movement, MovementItem, MovementsSummary, Paginated } from './types'
+import type { Movement, MovementItem, MovementPackage, MovementsSummary, Paginated } from './types'
 
 export const ITEM_ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'
 
@@ -12,6 +12,7 @@ export function movement(overrides: Partial<Movement> = {}): Movement {
     item: { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category_name: 'Carnes', unit: 'kg' },
     quantity: '15.000',
     quantity_unit: 'kg',
+    stock_quantity: '15.000',
     unit_cost: '100.0000',
     total_value: '1500.00',
     balance_after: '60.500',
@@ -30,6 +31,7 @@ export const OUTGOING = movement({
   code: 'MV-7A1B2C3D',
   movement_type: 'production_use',
   quantity: '-10.000',
+  stock_quantity: '-10.000',
   unit_cost: '92.4041',
   total_value: '-924.04',
   balance_after: '50.500',
@@ -49,6 +51,20 @@ export const SUMMARY: MovementsSummary = {
 }
 
 /** The chosen item of the modal: Filé mignon, 45,5 kg at R$ 89,90/kg (Transactions 02 §10). */
+/** "Caixa 12 kg" of the filet (12,000 g), active; and an inactive one, never offered (decision 41). */
+export const BOX: MovementPackage = {
+  id: '5b6c7d8e-9f01-4a23-8b45-6c7d8e9f0a1b',
+  name: 'Caixa 12 kg',
+  factor: '12000.0000',
+  is_active: true,
+}
+export const OLD_BUNDLE: MovementPackage = {
+  id: '8e9f0a1b-2c3d-4e5f-8a6b-7c8d9e0f1a2b',
+  name: 'Fardo antigo',
+  factor: '5000.0000',
+  is_active: false,
+}
+
 export function movementItem(overrides: Partial<MovementItem> = {}): MovementItem {
   return {
     id: ITEM_ID,
@@ -60,6 +76,7 @@ export function movementItem(overrides: Partial<MovementItem> = {}): MovementIte
     average_cost: '89.9000',
     last_purchase_cost: '89.9000',
     is_active: true,
+    packages: [BOX, OLD_BUNDLE],
     ...overrides,
   }
 }

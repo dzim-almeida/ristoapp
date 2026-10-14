@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-13) — verificação final:** textos `text-muted` sobre `bg-surface-subtle` (legenda "Baixa pelo custo médio", custo médio e última compra no quadro do insumo) passaram a `text-body`: o axe mediu 4,34:1, abaixo do AA (4,5:1).
 
+> **Revisão 4 (2026-10-14) — Transactions 09:** o seletor de unidade saiu da grade com a quantidade e virou "Tipo de embalagem / unidade" na Entrada (unidades e embalagens ativas; a unidade do estoque marcada "• Padrão do estoque" nos quatro tipos); preço, total e aviso de preço pela embalagem; quadro do total da Entrada em duas linhas; painel com 500 px (`width="xl"`).
+
 ---
 
 ## 1. Objetivo

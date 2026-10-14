@@ -1,5 +1,20 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-14 — Transactions 09: embalagem na Entrada do modal
+**Módulos afetados:** movements, components (`BaseDrawer`)
+### Adicionado
+- Seletor "Tipo de embalagem / unidade" na Entrada: unidades da grandeza (a do estoque marcada "• Padrão do estoque") e embalagens ativas ("Caixa 12 kg (12 kg)"); dica "Sem embalagens ativas. Cadastre no detalhe do insumo.".
+- Quadro "Equivalência: 1 Caixa 12 kg = 12 kg no estoque"; "Quantidade de embalagens" (só inteira, quantidade exata no estoque).
+- Preço por embalagem ou "Valor total das embalagens", com "Equivale a R$ 90,00 / kg", última compra e aviso de preço por embalagem.
+- Erros `PACKAGE_NOT_FOUND`, `PACKAGE_INACTIVE` e `PACKAGE_QUANTITY_NOT_EXACT` no lugar certo do painel.
+### Alterado
+- O seletor de unidade saiu da grade com a quantidade (linha própria, como o Figma); quadro do total da Entrada em duas linhas (`317:1142`); modal com 500 px.
+- Diálogo de estorno: efeito no saldo pelo `stock_quantity` da API.
+### Corrigido
+- Mensagem de embalagem inativa que sumia ao desmarcar a embalagem (achado da revisão).
+### Verificado
+- Suíte do frontend (1.013), `vue-tsc` e lint verdes. Modal conferido no Storybook contra o frame `Entrada de Estoque` pelo Figma MCP (equivalência, total e largura do alternador). Fluxo com a API no navegador: na verificação final da etapa.
+
 ## 2026-10-14 — Transactions 08: Entrada por embalagem
 **Módulos afetados:** inventory (backend)
 ### Adicionado

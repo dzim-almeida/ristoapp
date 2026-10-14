@@ -15,6 +15,8 @@ export interface MovementFeedback {
   fields: Partial<Record<keyof MovementFormValues, string>>
   /** The item is gone or inactive: the panel unselects it. */
   dropItem: boolean
+  /** The package is gone or inactive: the panel goes back to the stock unit (Transactions 09 §10). */
+  dropPackage: boolean
   /** The balance changed: the panel reloads the item (INSUFFICIENT_STOCK). */
   reloadItem: boolean
 }
@@ -24,6 +26,7 @@ const FIELDS: Record<string, keyof MovementFormValues> = {
   item_id: 'itemId',
   quantity: 'quantity',
   unit: 'unit',
+  package_id: 'packageId',
   cost: 'cost',
   'cost.total_value': 'cost',
   'cost.unit_price': 'cost',
@@ -34,7 +37,7 @@ const FIELDS: Record<string, keyof MovementFormValues> = {
 }
 
 export function toMovementFeedback(error: ApiError): MovementFeedback {
-  const feedback: MovementFeedback = { alert: null, fields: {}, dropItem: false, reloadItem: false }
+  const feedback: MovementFeedback = { alert: null, fields: {}, dropItem: false, dropPackage: false, reloadItem: false }
   switch (error.code) {
     case 'INSUFFICIENT_STOCK':
       return { ...feedback, fields: { quantity: error.message }, reloadItem: true }
@@ -42,9 +45,14 @@ export function toMovementFeedback(error: ApiError): MovementFeedback {
       return { ...feedback, alert: 'Este insumo está inativo. Reative-o antes de continuar.', dropItem: true }
     case 'ITEM_NOT_FOUND':
       return { ...feedback, alert: 'Este insumo não existe mais.', dropItem: true }
+    case 'PACKAGE_NOT_FOUND':
+      return { ...feedback, alert: 'Esta embalagem não existe mais. Escolha outra.', dropPackage: true, reloadItem: true }
+    case 'PACKAGE_INACTIVE':
+      return { ...feedback, fields: { packageId: error.message }, dropPackage: true, reloadItem: true }
     case 'FORBIDDEN_ROLE':
       return { ...feedback, alert: 'Seu acesso mudou. Recarregue a página.' }
     case 'UNIT_NOT_ALLOWED':
+    case 'PACKAGE_QUANTITY_NOT_EXACT':
     case 'VALIDATION_ERROR': {
       for (const [apiField, message] of Object.entries(error.fields)) {
         const field = FIELDS[apiField]

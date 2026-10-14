@@ -61,12 +61,19 @@ describe('useCreateMovement', () => {
     const { api } = setup()
 
     expect(await api.submit(PAYLOAD)).toEqual({
-      feedback: { alert: null, fields: { quantity: 'Saldo insuficiente. Disponível: 45,5 kg.' }, dropItem: false, reloadItem: true },
+      feedback: {
+        alert: null,
+        fields: { quantity: 'Saldo insuficiente. Disponível: 45,5 kg.' },
+        dropItem: false,
+        dropPackage: false,
+        reloadItem: true,
+      },
     })
     expect(toMovementFeedback(new ApiError(409, 'ITEM_INACTIVE', 'x'))).toEqual({
       alert: 'Este insumo está inativo. Reative-o antes de continuar.',
       fields: {},
       dropItem: true,
+      dropPackage: false,
       reloadItem: false,
     })
     expect(
@@ -86,5 +93,28 @@ describe('useCreateMovement', () => {
       'Não foi possível registrar o lançamento. Tente novamente.',
     )
     expect(toMovementFeedback(new ApiError(403, 'FORBIDDEN_ROLE', 'x')).alert).toBe('Seu acesso mudou. Recarregue a página.')
+  })
+
+  it('points the package refusals to the panel (Transactions 09)', () => {
+    // Transactions 09 · case 12
+    expect(toMovementFeedback(new ApiError(404, 'PACKAGE_NOT_FOUND', 'Embalagem não encontrada.'))).toEqual({
+      alert: 'Esta embalagem não existe mais. Escolha outra.',
+      fields: {},
+      dropItem: false,
+      dropPackage: true,
+      reloadItem: true,
+    })
+    const inactive = 'Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.'
+    expect(toMovementFeedback(new ApiError(409, 'PACKAGE_INACTIVE', inactive, { package_id: inactive }))).toEqual({
+      alert: null,
+      fields: { packageId: inactive },
+      dropItem: false,
+      dropPackage: true,
+      reloadItem: true,
+    })
+    const notExact = 'Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.'
+    expect(
+      toMovementFeedback(new ApiError(422, 'PACKAGE_QUANTITY_NOT_EXACT', notExact, { quantity: notExact })).fields,
+    ).toEqual({ quantity: notExact })
   })
 })

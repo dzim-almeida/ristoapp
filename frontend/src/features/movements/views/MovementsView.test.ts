@@ -10,7 +10,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import MovementDrawer from '../components/MovementDrawer.vue'
-import { OUTGOING, SUMMARY, movement, page } from '../fixtures'
+import { OUTGOING, SUMMARY, movement, movementItem, page } from '../fixtures'
 import { movementsService } from '../service'
 import MovementsView from './MovementsView.vue'
 
@@ -178,20 +178,27 @@ describe('MovementsView', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 
+  it('names the package in the notice of an entry by package', async () => {
+    // Transactions 09 · case 14
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+    await mountMovementsView()
+    await wrapper!.findAll('button').find((button) => button.text() === 'Nova Movimentação')!.trigger('click')
+    await flushPromises()
+
+    const drawer = wrapper!.findComponent(MovementDrawer)
+    drawer.vm.$emit('update:open', false)
+    drawer.vm.$emit('created', movement({ quantity: '2.000', quantity_unit: 'Caixa 12 kg', stock_quantity: '24.000' }))
+    await flushPromises()
+
+    expect(wrapper!.text()).toContain('Entrada de 2 Caixa 12 kg de Filé mignon registrada.')
+  })
+
   it('reverses from the row menu and says so', async () => {
     // Transactions 07 · case 13
     vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([OUTGOING]))
-    vi.spyOn(movementsService, 'getItem').mockResolvedValue({
-      id: OUTGOING.item.id,
-      name: 'Filé mignon',
-      sku: 'PROD-0012',
-      unit: 'kg',
-      base_unit: 'g',
-      stock: '50.500',
-      average_cost: '92.4041',
-      last_purchase_cost: '100.0000',
-      is_active: true,
-    })
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(
+      movementItem({ id: OUTGOING.item.id, stock: '50.500', average_cost: '92.4041', last_purchase_cost: '100.0000' }),
+    )
     const reverse = vi
       .spyOn(movementsService, 'reverseMovement')
       .mockResolvedValue(movement({ movement_type: 'reversal', reversal_of: { id: OUTGOING.id, code: OUTGOING.code } }))
