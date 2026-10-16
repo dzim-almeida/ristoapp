@@ -128,3 +128,54 @@ describe('BaseOptionCardGroup', () => {
     expect(model.value).toBe('stockist')
   })
 })
+
+describe('BaseOptionCardGroup compact (UI-07)', () => {
+  function mountCompact(model = ref<string | null>('purchase'), wasteProps = '') {
+    mounted = mount(
+      {
+        components: { BaseOptionCardGroup, BaseOptionCard },
+        setup: () => ({ model, Shield, Boxes, ChefHat }),
+        template: `
+          <BaseOptionCardGroup v-model="model" legend="Tipo" :columns="2" size="compact">
+            <BaseOptionCard value="purchase" title="Entrada" description="Recebimento / Compra" :icon="Shield" tone="success" />
+            <BaseOptionCard value="production_use" title="Saída" description="Consumo / Requisição" :icon="Boxes" tone="brand" />
+            <BaseOptionCard value="waste" title="Perda" description="Validade / Descarte" :icon="ChefHat" tone="brand" ${wasteProps} />
+          </BaseOptionCardGroup>`,
+      },
+      { attachTo: document.body },
+    )
+    return model
+  }
+
+  it('shows the choice by a 2 px border and a solid icon, with no radio mark', () => {
+    // UI-07 case 07
+    mountCompact()
+
+    const entry = radio('Entrada')
+    expect(document.querySelector('[data-part="mark"]')).toBeNull()
+    expect(entry.className).toContain('border-2')
+    expect(entry.className).toContain('border-success')
+    expect(entry.querySelector('[aria-hidden="true"]')!.className).toContain('bg-success')
+    expect(radio('Saída').querySelector('[aria-hidden="true"]')!.className).toContain('bg-danger-soft')
+  })
+
+  it('keeps the default cards as they are', () => {
+    // UI-07 case 08
+    mountGroup('', ref('admin'))
+
+    expect(document.querySelectorAll('[data-part="mark"]')).toHaveLength(3)
+    expect(radio('Administrador').className).not.toContain('border-2')
+  })
+
+  it('moves with the arrow keys and skips a disabled card', async () => {
+    // UI-07 case 09
+    const model = mountCompact(ref('purchase'), 'disabled')
+    radio('Entrada').focus()
+
+    await arrowTo(radio('Saída'))
+    expect(model.value).toBe('production_use')
+
+    await arrowTo(radio('Perda'))
+    expect(model.value).toBe('production_use')
+  })
+})

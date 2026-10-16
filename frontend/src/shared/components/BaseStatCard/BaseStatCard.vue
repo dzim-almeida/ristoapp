@@ -30,20 +30,21 @@ const display = computed(() => (typeof value === 'number' ? NUMBER.format(value)
 </script>
 
 <template>
-  <div class="flex h-full items-center justify-between gap-4 rounded-xl border border-border/90 bg-surface p-4 shadow-field">
-    <!-- An indicator only: the toggle variant left with the "Abaixo do mínimo" button (UI-05
-         revision 8). h-full: the cards of a row keep one height (revision 6) -->
-    <!-- Measures of the "Gestão de Equipe" indicators (Figma 225:114): 12 px radius, 16 px padding -->
-    <!-- Label and value are a pair: a row of indicators is a list built by whoever uses them -->
+  <div class="flex h-full items-start justify-between gap-2 rounded-xl border border-border/80 bg-surface p-5">
+    <!-- Measures of the Movements Figma (317:1256, UI-07 §6.4): 12 px radius, 20 px padding inside
+         the border, no shadow, the icon at the top right. An indicator only: the toggle variant left
+         with the "Abaixo do mínimo" button (UI-05 revision 8). h-full: the cards of a row keep one
+         height (revision 6). Label and value are a pair: a row of indicators is a list built by
+         whoever uses them -->
     <dl class="flex min-w-0 flex-col gap-1">
-      <dt class="truncate text-xs font-medium text-text-muted">{{ label }}</dt>
-      <dd class="text-2xl font-bold text-text tabular-nums">
-        <BaseSkeleton v-if="loading" width="w-10" height="h-8" />
+      <dt class="truncate text-2xs font-semibold tracking-wider text-text-muted uppercase">{{ label }}</dt>
+      <dd class="text-xl font-bold text-text tabular-nums">
+        <BaseSkeleton v-if="loading" width="w-10" height="h-7" />
         <template v-else>
-          {{ display }} <span v-if="suffix" data-part="suffix" class="text-sm font-medium text-text-muted">{{ suffix }}</span>
+          {{ display }} <span v-if="suffix" data-part="suffix" class="text-xs font-medium text-text-muted">{{ suffix }}</span>
         </template>
       </dd>
     </dl>
-    <BaseIconTile :icon="icon" :tone="tone" />
+    <BaseIconTile :icon="icon" :tone="tone" size="sm" look="soft" />
   </div>
 </template>

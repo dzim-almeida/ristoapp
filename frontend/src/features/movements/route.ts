@@ -7,6 +7,7 @@ export const movementsRoutes: RouteRecordRaw[] = [
     path: 'movimentacoes', // relative: child of the MainLayout
     name: 'movimentacoes',
     component: () => import('./views/MovementsView.vue'),
-    meta: { title: 'Movimentações', nav: { icon: ArrowLeftRight, order: 30 } },
+    // The cook does not see movements (decision 32): out of the menu, forbidden by URL
+    meta: { title: 'Movimentações', nav: { icon: ArrowLeftRight, order: 30 }, roles: ['admin', 'stockist'] },
   },
 ]

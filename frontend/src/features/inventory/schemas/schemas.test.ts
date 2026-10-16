@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { readInventoryQuery, toInventoryQuery } from './filters.schema'
-import { itemListSchema, itemsSummarySchema } from './item.schema'
+import { itemListSchema, itemSchema, itemsSummarySchema } from './item.schema'
 
 const UUID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
 
@@ -11,20 +11,51 @@ const ITEM = {
   sku: 'PROD-0112',
   category: { id: UUID, name: 'Hortifrúti', is_active: true },
   unit: 'kg',
-  valuation_method: 'moving_average',
   stock: '1.500',
   min_stock: '5.000',
   stock_level: 'critical',
-  current_cost: '18.2000',
+  average_cost: '18.2000',
   stock_value: '27.30',
   is_active: true,
 }
+
+describe('itemSchema', () => {
+  const DETAIL = {
+    id: '65fe7946-bb26-4a36-9c59-322acdeb072b',
+    name: 'Milho em conserva',
+    sku: null,
+    description: null,
+    category: { id: UUID, name: 'Secos', is_active: true },
+    unit: 'kg',
+    base_unit: 'g',
+    min_stock: '5.000',
+    max_stock: '30.000',
+    stock: '12.000',
+    stock_level: 'ideal',
+    average_cost: '10.7500',
+    last_purchase_cost: '12.0000',
+    stock_value: '129.00',
+    is_active: true,
+    is_newly_created: true,
+    packages: [],
+    created_at: '2026-10-08T17:00:37.762082Z',
+    updated_at: '2026-10-08T17:00:37.762082Z',
+  }
+
+  it('accepts null costs and drops a leftover valuation_method', () => {
+    // Inventory 10 · case 08
+    expect(itemSchema.safeParse({ ...DETAIL, average_cost: null, last_purchase_cost: null }).success).toBe(true)
+    const parsed = itemSchema.parse({ ...DETAIL, valuation_method: 'last_purchase' })
+    expect(parsed).not.toHaveProperty('valuation_method')
+    expect(parsed.last_purchase_cost).toBe('12.0000')
+  })
+})
 
 describe('itemListSchema', () => {
   it('accepts the example of Inventory 03 and null values for the cook', () => {
     // case 01
     expect(itemListSchema.safeParse(ITEM).success).toBe(true)
-    expect(itemListSchema.safeParse({ ...ITEM, current_cost: null, stock_value: null }).success).toBe(true)
+    expect(itemListSchema.safeParse({ ...ITEM, average_cost: null, stock_value: null }).success).toBe(true)
   })
 
   it('refuses decimals that are not fixed-point text', () => {

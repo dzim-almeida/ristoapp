@@ -1,4 +1,4 @@
-import { Boxes, ChefHat, Shield } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Boxes, ChefHat, Scale, Shield, Trash2 } from '@lucide/vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 
@@ -40,3 +40,20 @@ export const NoneSelected = group(null)
 export const Invalid = group(null, ':invalid="true" :required="true"')
 export const DisabledOption = group('a', '', ':disabled="true"')
 export const Phone: Story = { ...group('b'), globals: { viewport: { value: 'phone', isRotated: false } } }
+
+/** The movement types of the "Nova Movimentação" panel, as the Figma (317:1014, UI-07 §6.5). */
+export const Compact: Story = {
+  render: (args) => ({
+    components: { BaseOptionCardGroup, BaseOptionCard },
+    setup: () => ({ args, model: ref('purchase'), ArrowDown, ArrowUp, Trash2, Scale }),
+    template: `
+      <div class="max-w-[412px]">
+        <BaseOptionCardGroup v-model="model" v-bind="args" :columns="2" size="compact" legend="Tipo de movimentação">
+          <BaseOptionCard value="purchase" title="Entrada" description="Recebimento / Compra" :icon="ArrowDown" tone="success" />
+          <BaseOptionCard value="production_use" title="Saída" description="Consumo / Requisição" :icon="ArrowUp" tone="brand" />
+          <BaseOptionCard value="waste" title="Perda" description="Validade / Descarte" :icon="Trash2" tone="brand" />
+          <BaseOptionCard value="stock_adjustment" title="Ajuste" description="Balanço de inventário" :icon="Scale" tone="violet" />
+        </BaseOptionCardGroup>
+      </div>`,
+  }),
+}

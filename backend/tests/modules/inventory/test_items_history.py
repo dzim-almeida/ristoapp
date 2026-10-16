@@ -4,8 +4,10 @@ import uuid
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 
 from src.main import app
+from src.modules.inventory.database.model import InventoryAuditLog, InventoryItem
 from tests.modules.inventory.conftest import ITEMS_URL, error, package_id
 
 pytestmark = pytest.mark.anyio
@@ -35,16 +37,31 @@ async def test_history_of_a_new_item(client, as_admin, created_item):
 
 
 async def test_history_lists_newest_first_with_deleted_packages(committed_company, item_payload):
-    """Inventory 04 · case 55. Real commits: each request gets its own now()."""
+    """Inventory 04 · case 55; Inventory 09 · case 07 (an old valuation rule change stays as
+    logged). Real commits: each request gets its own now()."""
     admin, cook = committed_company["admin"], committed_company["cook"]
     body = item_payload(category_id=str(committed_company["category"].id))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         item = (await client.post(ITEMS_URL, json=body, headers=admin)).json()["data"]
         item_id = item["id"]
         await client.patch(f"{ITEMS_URL}/{item_id}", json={"name": "Milho verde"}, headers=admin)
-        await client.patch(
-            f"{ITEMS_URL}/{item_id}/valuation-method", json={"valuation_method": "last_purchase"}, headers=admin
-        )
+        # The rule change route is gone (ADR-001): an entry of the old screen, as it was logged
+        async with committed_company["factory"]() as session:
+            author = await session.scalar(select(InventoryItem.created_by).where(InventoryItem.id == item_id))
+            session.add(
+                InventoryAuditLog(
+                    company_id=committed_company["company"].id,
+                    created_by=author,
+                    actor_name="Admin C",
+                    entity_type="item",
+                    entity_id=uuid.UUID(item_id),
+                    item_id=uuid.UUID(item_id),
+                    entity_name="Milho verde",
+                    action="update",
+                    changes={"valuation_method": {"from": "moving_average", "to": "last_purchase"}},
+                )
+            )
+            await session.commit()
         created = await client.post(
             f"{ITEMS_URL}/{item_id}/packages", json={"name": "Fardo", "factor": {"quantity": "6", "unit": "kg"}}, headers=admin
         )

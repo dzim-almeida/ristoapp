@@ -12,7 +12,6 @@ import type {
   stockLevelFilterSchema,
   stockLevelSchema,
   unitSchema,
-  valuationMethodSchema,
 } from './schemas/common.schema'
 import type {
   historyEntrySchema,
@@ -25,7 +24,6 @@ import type {
 
 export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
-export type ValuationMethod = z.infer<typeof valuationMethodSchema>
 export type StockLevel = z.infer<typeof stockLevelSchema>
 export type StockLevelFilter = z.infer<typeof stockLevelFilterSchema>
 export type CategoryRef = z.infer<typeof categoryRefSchema>
@@ -105,7 +103,6 @@ export interface ItemFormValues {
   description: string
   categoryId: string | null
   unit: Unit | null
-  valuationMethod: ValuationMethod
   initialQuantity: string | null
   initialUnit: InitialUnitChoice | null
   costMode: 'total' | 'unit_price'
@@ -122,7 +119,6 @@ export interface CreateItemPayload {
   category_id: string
   description: string | null
   unit: Unit
-  valuation_method: ValuationMethod
   min_stock: string
   max_stock: string
   packages: { name: string; factor: { quantity: string; unit: Unit } }[]

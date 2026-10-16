@@ -1,11 +1,14 @@
+import uuid
 from decimal import Decimal
 
 import pytest
 
 from src.modules.inventory.schemas.items import InitialCostRequest, StockLevel
 from src.modules.inventory.valuation import (
+    ReplayLine,
     entry_total,
     moving_average_after,
+    replay_average,
     stock_level,
     stock_value,
     unit_cost,
@@ -70,3 +73,55 @@ def test_stock_level_with_zero_minimum_is_ideal():
 def test_stock_value_without_stock_or_cost_is_zero(balance, cost):
     """Inventory 02 · case 14."""
     assert str(stock_value(balance, cost)) == "0.00"
+
+
+# --- replay_average (Transactions 04 §6.3) ----------------------------------------------------
+
+
+def _line(movement_type: str, quantity: str, total: str | None, *, reversal_of=None, is_reversed=False) -> ReplayLine:
+    return ReplayLine(
+        id=uuid.uuid4(),
+        movement_type=movement_type,
+        quantity=D(quantity),
+        total_value=D(total) if total is not None else None,
+        reversal_of_id=reversal_of,
+        is_reversed=is_reversed,
+    )
+
+
+def test_replay_without_the_skipped_entry_keeps_the_initial_cost():
+    """Transactions 04 · case 21."""
+    initial = _line("initial_balance", "45500", "4090.45")
+    purchase = _line("purchase", "15000", "13485.00")
+
+    assert replay_average([initial, purchase], skip=purchase.id) == D("0.08990000")
+
+
+def test_a_pair_already_reversed_does_not_weigh():
+    """Transactions 04 · case 22."""
+    initial = _line("initial_balance", "45500", "4090.45")
+    wrong = _line("purchase", "15000", "13485.00", is_reversed=True)
+    reversal = _line("reversal", "-15000", "-13485.00", reversal_of=wrong.id)
+    purchase = _line("purchase", "15000", "1500.00")
+    outgoing = _line("production_use", "-10000", "-924.04")
+
+    lines = [initial, wrong, reversal, purchase, outgoing]
+
+    assert replay_average(lines, skip=outgoing.id) == moving_average_after(D(45500), D("0.0899"), D(15000), D("1500.00"))
+
+
+def test_a_consumed_skipped_entry_lets_the_next_entry_set_the_cost():
+    """Transactions 04 · case 23: the replay balance goes below zero, the next entry resets it."""
+    initial = _line("initial_balance", "1000", "10.00")
+    skipped = _line("purchase", "5000", "100.00")
+    outgoing = _line("production_use", "-5500", "-90.00")
+    later = _line("purchase", "6000", "180.00")
+
+    assert replay_average([initial, skipped, outgoing, later], skip=skipped.id) == D("0.03000000")
+
+
+def test_skipping_the_only_entry_with_cost_leaves_no_average():
+    """Transactions 04 · case 24."""
+    only = _line("purchase", "1000", "10.00")
+
+    assert replay_average([only], skip=only.id) is None

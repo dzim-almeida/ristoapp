@@ -24,6 +24,10 @@
 
 > **Revisão 8 (2026-10-08) — `BaseStatCard` só indicador (decisão do usuário, Inventory 05 Revisão 3):** o modo botão (`interactive`, `pressed`, evento `click`, §6.4) sai junto com o card "Abaixo do mínimo" clicável, seu único uso; os casos 23 a 25 e as três stories `Interactive*` saem. O card é sempre a lista de descrição (caso 22).
 
+> **Revisão 9 (2026-10-13) — Transactions 06:** `shared/utils/decimal.ts` ganha `addDecimal(a, b, places)` (soma exata por inteiros escalados; subtrair = somar o negativo).
+
+> **Revisão 10 (2026-10-14) — UI-07:** `BaseStatCard` com a tipografia do Figma de Movimentações (rótulo de 11 px em caixa alta, valor de 20 px, ícone suave de 32 px no topo, sem sombra), em todas as telas que o usam; `BaseSegmentedControl` corta texto longo com reticências e mostra o texto inteiro no `title`.
+
 ---
 
 ## 1. Objetivo

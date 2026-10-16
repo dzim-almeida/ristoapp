@@ -20,6 +20,8 @@
 
 > **Revisão 6 (2026-10-08) — embalagens sem numeração (decisão do usuário):** a linha da embalagem perde o número à esquerda e o rótulo vira "Nome da embalagem" (sem "1", "2"...). O botão de remover continua "Remover embalagem {nome}", ou "{número}" enquanto não há nome, para o leitor de tela distinguir as linhas (Revisão 1, item 4). A partir de 768 px, os campos deixam as larguras fixas (192, 112 e 96 px), que deixavam metade da linha vazia, e dividem a linha em proporção: nome 3, quantidade 2, unidade 2 e a prévia "= … no estoque" 2; "contém" e a lixeira ficam com a largura natural. A ajuda do peso drenado ("Conserva: informe o peso que a cozinha aproveita...", §9.6) sai da seção, e a constante `DRAINED_WEIGHT_HINT` sai com ela; o caso 31 confere só as conversões fixas. Teste em `item-form.test.ts`.
 
+> **Revisão 7 (2026-10-13) — ADR-001 (Inventory 10):** os cartões de método de valoração saíram do cadastro; o corpo do `POST /items` não leva mais `valuation_method`.
+
 ---
 
 ## 1. Objetivo

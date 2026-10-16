@@ -12,8 +12,6 @@ import {
   BaseCard,
   BaseConfirmDialog,
   BaseEmptyState,
-  BaseOptionCard,
-  BaseOptionCardGroup,
   BaseSectionHeader,
   BaseSkeleton,
 } from '@/shared/components'
@@ -39,13 +37,11 @@ import {
   NOTICE_MS,
   UNIT_CHANGE_HINT,
   UNIT_OPTIONS,
-  VALUATION_ADMIN_HINT,
-  VALUATION_COST_LABELS,
 } from '../constants'
 import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 import { itemEditSchema, itemEditValues, toUpdateItemPayload } from '../schemas/item-edit.schema'
 import { itemFormDefaults, readInventoryNotice, sameQuantity } from '../schemas/item-form.schema'
-import type { HistoryContext, Item, ItemPackage, Unit, ValuationMethod } from '../types'
+import type { HistoryContext, Item, ItemPackage, Unit } from '../types'
 import { convertDisplayQuantity, normalizeName } from '../utils'
 
 const { itemId } = defineProps<{ itemId: string }>()
@@ -81,7 +77,7 @@ if (brought) {
 
 // --- edition (§9.3, §10.1) -----------------------------------------------------------------
 const formElement = useTemplateRef<HTMLFormElement>('formElement')
-const { save, setValuationMethod, isPending } = useUpdateItem()
+const { save, isPending } = useUpdateItem()
 const alert = ref<string | null>(null)
 const serverErrors = ref<ItemFieldErrors>({})
 
@@ -180,38 +176,6 @@ async function focusFirstError(): Promise<void> {
 
 function onSubmit(): void {
   void form.handleSubmit()
-}
-
-// --- valuation rule (§10.2) ----------------------------------------------------------------
-const VALUATION_OPTIONS: { value: ValuationMethod; description: string }[] = [
-  { value: 'moving_average', description: 'Média do custo das entradas, ponderada pelo saldo' },
-  { value: 'last_purchase', description: 'Custo da entrada mais recente' },
-]
-
-const pendingMethod = ref<ValuationMethod | null>(null)
-const shownMethod = computed(() => pendingMethod.value ?? item.value?.valuation_method ?? null)
-
-function chooseMethod(value: string | null): void {
-  if (!isAdmin.value || !value || value === item.value?.valuation_method) return
-  pendingMethod.value = value as ValuationMethod
-}
-
-const methodOpen = computed({
-  get: () => pendingMethod.value !== null,
-  set: (open) => {
-    // Cancel puts the card back on the current rule
-    if (!open && !isPending.value) pendingMethod.value = null
-  },
-})
-
-async function confirmMethod(): Promise<void> {
-  const current = item.value
-  const method = pendingMethod.value
-  if (!current || !method) return
-  const result = await setValuationMethod(current, method)
-  pendingMethod.value = null
-  if (result && 'item' in result) say(`Regra de valoração trocada para ${VALUATION_COST_LABELS[method]}.`)
-  else if (result && 'feedback' in result) say(result.feedback.alert ?? Object.values(result.feedback.fields)[0] ?? '', 'danger')
 }
 
 // --- item actions (§9.4, §10.3, §10.4) -----------------------------------------------------
@@ -382,32 +346,10 @@ const supportLine = computed(() => {
             <section class="flex flex-col gap-5" aria-labelledby="item-stock-title">
               <BaseSectionHeader
                 id="item-stock-title"
-                title="Estoque & Valoração"
-                description="Regra de valoração e limites de reposição."
+                title="Limites de estoque"
+                description="Mínimo e máximo usados no nível de estoque."
                 :icon="TrendingUp"
               />
-              <div data-field="valuationMethod">
-                <p id="valuation-legend" class="mb-2 text-xs font-semibold tracking-wider text-text-body uppercase">
-                  Método de valoração
-                </p>
-                <BaseOptionCardGroup
-                  :model-value="shownMethod"
-                  :columns="2"
-                  aria-labelledby="valuation-legend"
-                  @update:model-value="chooseMethod"
-                >
-                  <BaseOptionCard
-                    v-for="option in VALUATION_OPTIONS"
-                    :key="option.value"
-                    :value="option.value"
-                    :title="VALUATION_COST_LABELS[option.value]"
-                    :description="option.description"
-                    tone="brand"
-                    :disabled="!isAdmin && option.value !== item.valuation_method"
-                  />
-                </BaseOptionCardGroup>
-                <p v-if="!isAdmin" data-part="valuation-hint" class="mt-2 text-xs text-text-muted">{{ VALUATION_ADMIN_HINT }}</p>
-              </div>
               <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" :readonly="!canEdit" @edited="onEdited" />
             </section>
 
@@ -453,20 +395,6 @@ const supportLine = computed(() => {
         @saved="(message) => say(message)"
         @ended="onPackageOutcome"
       />
-
-      <BaseConfirmDialog
-        v-model:open="methodOpen"
-        title="Trocar a regra de valoração?"
-        confirm-label="Trocar regra"
-        tone="neutral"
-        :loading="isPending"
-        @confirm="confirmMethod"
-      >
-        <p>
-          O valor do estoque de {{ item.name }} passa a usar
-          {{ pendingMethod ? VALUATION_COST_LABELS[pendingMethod] : '' }} na hora. Nada é lançado, e a troca fica no histórico.
-        </p>
-      </BaseConfirmDialog>
 
       <BaseConfirmDialog
         v-model:open="lifecycleOpen"

@@ -3,7 +3,7 @@ import { RadioGroupRoot } from 'reka-ui'
 import { computed, inject, provide, reactive } from 'vue'
 
 import { FIELD_CONTEXT } from '../BaseField/field-context'
-import { OPTION_CARD_GROUP } from './option-card-context'
+import { OPTION_CARD_GROUP, type OptionCardSize } from './option-card-context'
 
 export type OptionCardColumns = 1 | 2 | 3
 
@@ -12,6 +12,7 @@ const {
   columns = 3,
   invalid = false,
   required = false,
+  size = 'default',
 } = defineProps<{
   /** Name of the group; or aria-labelledby pointing to a visible title. */
   legend?: string
@@ -19,6 +20,8 @@ const {
   columns?: OptionCardColumns
   invalid?: boolean
   required?: boolean
+  /** compact: short cards in two columns from the phone up (UI-07 §6.5). */
+  size?: OptionCardSize
 }>()
 
 const model = defineModel<string | null>({ default: null })
@@ -40,6 +43,7 @@ const isInvalid = computed(() => invalid || Boolean(field?.invalid.value))
 provide(OPTION_CARD_GROUP, {
   selected: computed(() => model.value),
   invalid: isInvalid,
+  size: computed(() => size),
   setDisabled: (cardValue, disabled) => {
     if (disabled) disabledValues.add(cardValue)
     else disabledValues.delete(cardValue)
@@ -60,7 +64,7 @@ const grids: Record<OptionCardColumns, string> = {
     :aria-invalid="isInvalid || undefined"
     :required="required || Boolean(field?.required.value)"
     :aria-describedby="field?.describedBy.value"
-    :class="['grid grid-cols-1 gap-3.5', grids[columns]]"
+    :class="size === 'compact' ? 'grid grid-cols-2 gap-2' : ['grid grid-cols-1 gap-3.5', grids[columns]]"
   >
     <slot />
   </RadioGroupRoot>

@@ -199,7 +199,6 @@ function onSubmit(): void {
                 :form="form"
                 :server-errors="serverErrors"
                 :submitted="submitted"
-                :show-valuation="false"
                 @edited="clearServerError"
               />
               <hr class="border-divider" />

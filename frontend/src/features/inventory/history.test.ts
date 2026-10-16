@@ -29,7 +29,7 @@ describe('describeHistoryEntry', () => {
   })
 
   it('writes one line per changed field', () => {
-    // case 08
+    // case 08; Inventory 10 · case 07: an old valuation rule change keeps its text
     const changes = {
       valuation_method: { from: 'moving_average', to: 'last_purchase' },
       description: { from: null, to: 'Lata de 2 kg' },

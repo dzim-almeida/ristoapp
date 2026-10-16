@@ -8,6 +8,10 @@
 | Bloqueia     | Inventory 05 |
 | Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 11, 16, 18, 21, 26; plano do time ([`README.md`](../../docs/inventory/README.md)) §3 ("Listagem") e §6 ("Desempenho"); Figma "Visão Geral de Estoque (Light)" (`259-2`, [`LINKS.md`](../../docs/inventory/figma/LINKS.md)) |
 
+> **Revisão 1 (2026-10-13) — ADR-001 (Inventory 09):** lista e resumo valoram pelo custo médio; `valuation_method` saiu de `ItemListOut` e `current_cost` virou `average_cost`.
+
+> **Revisão 2 (2026-10-13) — Transactions 01:** `list_items` e `get_stock_snapshots` leem o saldo pelo `balance_after` da última linha (`LATERAL` sobre `(item_id, entry_number)`), não mais por `SUM`; resultados iguais.
+
 ---
 
 ## 1. Objetivo

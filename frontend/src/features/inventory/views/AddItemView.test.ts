@@ -85,8 +85,8 @@ afterEach(() => {
 })
 
 describe('AddItemView', () => {
-  it('renders the header, the sections and the default rule', async () => {
-    // case 39
+  it('renders the header and the sections, with no valuation rule', async () => {
+    // case 39; Inventory 10: the rule cards left the registration (ADR-001)
     await mountView()
 
     expect(wrapper!.get('h1').text()).toBe('Criar Novo Insumo')
@@ -101,8 +101,7 @@ describe('AddItemView', () => {
     ]) {
       expect(text).toContain(part)
     }
-    const checked = wrapper!.findAll('[role="radio"]').find((radio) => radio.attributes('aria-checked') === 'true' && radio.text().includes('Custo médio'))
-    expect(checked).toBeTruthy()
+    expect(wrapper!.find('[data-field="valuationMethod"]').exists()).toBe(false)
   })
 
   it('shows the errors of an empty submit and focuses the name', async () => {

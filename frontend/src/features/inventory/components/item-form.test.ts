@@ -207,14 +207,21 @@ describe('ItemDetailsSection', () => {
 })
 
 describe('ItemStockSection and packages', () => {
+  it('has no valuation method to choose', async () => {
+    // Inventory 10 · case 01 (ADR-001)
+    await mountForm()
+
+    expect(wrapper!.find('[data-field="valuationMethod"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('Método de valoração')
+  })
+
   it('puts the initial stock and the cost on one line, the range below', async () => {
     // Revision 4: stock before cost, so the cost is already enabled when reached
     await mountForm()
 
     const order = [...wrapper!.element.querySelectorAll('[data-field]')].map((el) => el.getAttribute('data-field'))
-    const start = order.indexOf('valuationMethod')
-    expect(order.slice(start, start + 6)).toEqual([
-      'valuationMethod',
+    const start = order.indexOf('initialQuantity')
+    expect(order.slice(start, start + 5)).toEqual([
       'initialQuantity',
       'initialUnit',
       'initialCost',
@@ -224,8 +231,6 @@ describe('ItemStockSection and packages', () => {
     const fieldsIn = (part: string) =>
       [...wrapper!.get(`[data-part="${part}"]`).element.querySelectorAll('[data-field]')].map((el) => el.getAttribute('data-field'))
     expect(fieldsIn('stock-cost-row')).toEqual(['initialQuantity', 'initialUnit', 'initialCost'])
-    // The two valuation cards side by side, as before
-    expect(wrapper!.get('[data-field="valuationMethod"] [role="radiogroup"]').classes()).toContain('md:grid-cols-2')
     // The cost input and the cost mode share one line
     const line = wrapper!.get('[data-part="cost-line"]')
     expect(line.find('input[name="initialCost"]').exists()).toBe(true)

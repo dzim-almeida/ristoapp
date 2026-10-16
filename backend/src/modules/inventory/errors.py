@@ -2,8 +2,12 @@
 # them); messages are shown to the end user, hence PT-BR.
 from fastapi import status
 
+from decimal import Decimal
+
 from src.core.errors import AppError, ConflictError, NotFoundError
 from src.modules.inventory.constants import CATEGORY_LIMIT_PER_COMPANY, PACKAGES_PER_ITEM_MAX
+from src.modules.inventory.schemas.items import Unit
+from src.modules.inventory.units import format_quantity
 
 def _unprocessable(code: str, message: str, field: str) -> AppError:
     # Business rule tied to one form field (api-contract §5.3), as auth's password_reused
@@ -114,6 +118,23 @@ def package_not_found() -> AppError:
     return NotFoundError(code="PACKAGE_NOT_FOUND", message="Embalagem não encontrada.")
 
 
+def package_inactive() -> AppError:
+    return ConflictError(
+        code="PACKAGE_INACTIVE",
+        message="Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.",
+        field="package_id",
+    )
+
+
+def package_quantity_not_exact() -> AppError:
+    # A fractional factor can leave a fraction of a gram: the balance must stay exact (decision 41)
+    return _unprocessable(
+        "PACKAGE_QUANTITY_NOT_EXACT",
+        "Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.",
+        "quantity",
+    )
+
+
 def package_already_exists(field: str = "name") -> AppError:
     return ConflictError(
         code="PACKAGE_ALREADY_EXISTS",
@@ -133,3 +154,37 @@ def package_limit_reached() -> AppError:
         code="PACKAGE_LIMIT_REACHED",
         message=f"Limite de {PACKAGES_PER_ITEM_MAX} embalagens por insumo atingido.",
     )
+
+
+# --- stock movements (Transactions 02) -------------------------------------------------------
+
+
+def insufficient_stock(available: Decimal, unit: Unit, field: str | None = "quantity") -> AppError:
+    """The balance never goes below zero (decision 19); `available` in the display unit. The
+    reversal dialog has no quantity field: it passes field=None (Transactions 04 D3)."""
+    return ConflictError(
+        code="INSUFFICIENT_STOCK",
+        message=f"Saldo insuficiente. Disponível: {format_quantity(available, unit)}.",
+        field=field,
+    )
+
+
+# --- reversals (Transactions 04) --------------------------------------------------------------
+
+
+def movement_not_found() -> AppError:
+    # Also for a line of another company
+    return NotFoundError(code="MOVEMENT_NOT_FOUND", message="Lançamento não encontrado.")
+
+
+def movement_not_reversible() -> AppError:
+    return ConflictError(code="MOVEMENT_NOT_REVERSIBLE", message="Este lançamento não pode ser estornado.")
+
+
+def movement_already_reversed() -> AppError:
+    return ConflictError(code="MOVEMENT_ALREADY_REVERSED", message="Este lançamento já foi estornado.")
+
+
+def invalid_password() -> AppError:
+    # Never 401: the frontend reads 401 as an expired session (decision 28)
+    return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")

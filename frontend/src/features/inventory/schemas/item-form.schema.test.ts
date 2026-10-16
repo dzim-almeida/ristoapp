@@ -44,7 +44,7 @@ function errors(values: ItemFormValues): Record<string, string> {
 
 describe('item form schema', () => {
   it('accepts the example and builds the API body', () => {
-    // case 01
+    // case 01; Inventory 10 · case 02: no valuation_method in the body
     expect(errors(milho())).toEqual({})
     expect(toCreateItemPayload(milho())).toEqual({
       name: 'Milho em conserva',
@@ -52,7 +52,6 @@ describe('item form schema', () => {
       category_id: CATEGORY_ID,
       description: 'Peso drenado. Marca preferida: Exemplo.',
       unit: 'kg',
-      valuation_method: 'moving_average',
       min_stock: '5.000',
       max_stock: '30.000',
       packages: [

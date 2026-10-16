@@ -148,7 +148,6 @@ def make_item(db_session, company_a, admin_a, admin_b, category_a):
             "normalized_sku": sku.casefold() if sku else None,
             "base_unit": "g",
             "unit": "kg",
-            "valuation_method": "moving_average",
             "min_stock": Decimal(5000),
             "max_stock": Decimal(30000),
         }
@@ -181,10 +180,20 @@ def make_package(db_session, company_a, admin_a, admin_b):
 
 @pytest.fixture
 def add_movement(db_session):
-    """Insert a ledger line straight into the database (quantities in the base unit)."""
+    """Insert a ledger line straight into the database (quantities in the base unit).
+    balance_after = balance of the item's last line + quantity, unless the test passes it
+    (Transactions 01 §6.6); actor_name defaults to "Admin A"."""
 
     async def factory(item: InventoryItem, **fields) -> StockMovement:
         quantity = Decimal(str(fields.pop("quantity", "1000")))
+        if "balance_after" not in fields:
+            previous = await db_session.scalar(
+                select(StockMovement.balance_after)
+                .where(StockMovement.item_id == item.id)
+                .order_by(StockMovement.entry_number.desc())
+                .limit(1)
+            )
+            fields["balance_after"] = (previous or Decimal(0)) + quantity
         values = {
             "company_id": item.company_id,
             "created_by": item.created_by,
@@ -194,6 +203,7 @@ def add_movement(db_session):
             "input_unit": "g",
             "applied_factor": Decimal(1),
             "quantity": quantity,
+            "actor_name": "Admin A",
         }
         movement = StockMovement(**(values | fields))
         db_session.add(movement)
@@ -214,7 +224,6 @@ def item_payload(category_a):
             "category_id": str(category_a.id),
             "description": "Peso drenado. Marca preferida: Exemplo.",
             "unit": "kg",
-            "valuation_method": "moving_average",
             "min_stock": "5",
             "max_stock": "30",
             "packages": [
@@ -347,6 +356,7 @@ async def committed_company(db_engine):
             "company": company,
             "category": category,
             "admin": bearer(admin, company, "admin"),
+            "admin_id": admin.id,
             "cook": bearer(cook, company, "cook"),
         }
     finally:
@@ -356,3 +366,18 @@ async def committed_company(db_engine):
             await session.execute(delete(User).where(User.id.in_([admin.id, cook.id])))
             await session.execute(delete(Company).where(Company.id == company.id))
             await session.commit()
+
+
+ADMIN_PASSWORD = "Senha@2026"
+
+
+@pytest.fixture
+async def admin_password(db_session, company_a) -> dict:
+    """An admin of company A with a real Argon2 hash (Transactions 04): the reversal asks for
+    the password. Returns the user and the headers."""
+    from src.modules.auth.security.password import hash_password
+
+    user, _ = await create_member(
+        db_session, company_a, name="Gerente A", role="admin", password_hash=await hash_password(ADMIN_PASSWORD)
+    )
+    return {"user": user, "headers": bearer(user, company_a, "admin")}

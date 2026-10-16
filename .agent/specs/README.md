@@ -33,6 +33,7 @@ A movimentação é feita pela skill `doc`, que também:
 | `nav` | [`nav/README.md`](./nav/README.md) | Série **NAV**: rotas da área autenticada e navegação entre os módulos |
 | `team` | [`team/README.md`](./team/README.md) | Gestão de equipe: cadastro e ciclo de vida dos funcionários (Team 01–05); ordem da série no [roteiro](./team/ROTEIRO-IMPLEMENTACAO.md) |
 | `inventory` | [`inventory/README.md`](./inventory/README.md) | Estoque, fase 1: categorias, insumos, embalagens e livro-razão (Inventory 01–08 e UI-05, aprovadas e em backlog); ordem no [roteiro](./inventory/ROTEIRO-IMPLEMENTACAO.md) |
+| `transactions` | [`transactions/README.md`](./transactions/README.md) | Motor de movimentações: entradas, saídas, perdas, ajustes e estornos (Transactions 01–07, com Auth 16, Inventory 09–10 e UI-06 na mesma série; 11 specs concluídas e verificação final feita em 2026-10-13); ordem no [roteiro](./transactions/ROTEIRO-IMPLEMENTACAO.md) |
 
 ## Contrato
 

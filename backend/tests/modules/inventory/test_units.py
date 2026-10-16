@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 
 from src.modules.inventory.schemas.items import BaseUnit, Unit
-from src.modules.inventory.units import base_unit_of, is_compatible, to_base, to_display
+from src.modules.inventory.units import base_unit_of, is_compatible, is_exact_in_base, to_base, to_display
 
 
 @pytest.mark.parametrize(
@@ -30,3 +30,18 @@ def test_conversions_round_half_up_to_fixed_places():
     assert str(to_base(Decimal("2.333"), Decimal("1200.5"))) == "2800.7665"
     assert str(to_display(Decimal("45500"), Unit.KG)) == "45.500"
     assert str(to_display(Decimal("1234.5678"), Unit.KG)) == "1.235"
+
+
+@pytest.mark.parametrize(
+    ("quantity", "base", "expected"),
+    [
+        ("999.9999", BaseUnit.G, False),
+        ("1000.0000", BaseUnit.G, True),
+        ("5.0010", BaseUnit.UN, True),
+        ("2.5005", BaseUnit.UN, False),
+        ("500", BaseUnit.ML, True),
+    ],
+)
+def test_exact_base_quantity_is_whole_grams_or_three_places_of_units(quantity, base, expected):
+    """Transactions 08 · units case."""
+    assert is_exact_in_base(Decimal(quantity), base) is expected

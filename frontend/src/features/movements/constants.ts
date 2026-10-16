@@ -1,0 +1,112 @@
+import type { BadgeTone, IconTileTone, SelectOption } from '@/shared/components'
+
+import type { MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
+
+/**
+ * Query keys start with 'inventory': one invalidation of ['inventory'] after a movement
+ * reaches the stock screens and these, without one feature importing the other (D1).
+ */
+export const movementsKeys = {
+  all: ['inventory', 'movements'] as const,
+  list: (query: MovementsQuery) => ['inventory', 'movements', 'list', query] as const,
+  summary: (period: Period) => ['inventory', 'movements', 'summary', period] as const,
+  categoryOptions: ['inventory', 'movements', 'category-options'] as const,
+  itemSearch: (term: string) => ['inventory', 'movements', 'item-search', term] as const,
+  item: (itemId: string) => ['inventory', 'movements', 'item', itemId] as const,
+}
+
+export const MOVEMENTS_PAGE_SIZE = 20
+export const SEARCH_MAX = 120
+export const SEARCH_DEBOUNCE_MS = 300
+
+/** URL word → API type (Transactions 05 §7.2). */
+export const TYPE_FILTERS: Record<MovementTypeFilter, MovementType> = {
+  entrada: 'purchase',
+  saida: 'production_use',
+  perda: 'waste',
+  ajuste: 'stock_adjustment',
+  estorno: 'reversal',
+  'saldo-inicial': 'initial_balance',
+}
+
+export const TYPE_LABELS: Record<MovementType, string> = {
+  purchase: 'Entrada',
+  production_use: 'Saída',
+  waste: 'Perda',
+  stock_adjustment: 'Ajuste',
+  reversal: 'Estorno',
+  initial_balance: 'Saldo inicial',
+}
+
+export const TYPE_TONES: Record<MovementType, BadgeTone> = {
+  purchase: 'success',
+  production_use: 'neutral',
+  waste: 'danger',
+  stock_adjustment: 'info',
+  reversal: 'amber',
+  initial_balance: 'brand',
+}
+
+export const TYPE_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Todos os tipos' },
+  { value: 'entrada', label: 'Entrada' },
+  { value: 'saida', label: 'Saída' },
+  { value: 'perda', label: 'Perda' },
+  { value: 'ajuste', label: 'Ajuste' },
+  { value: 'estorno', label: 'Estorno' },
+  { value: 'saldo-inicial', label: 'Saldo inicial' },
+]
+
+export const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [
+  { value: 'hoje', label: 'Hoje' },
+  { value: '7-dias', label: 'Últimos 7 dias' },
+  { value: 'mes', label: 'Este mês' },
+  { value: 'personalizado', label: 'Personalizado' },
+]
+
+/** Labels of the units the API sends in item.unit (quantity_unit already comes labeled). */
+export const UNIT_LABELS: Record<string, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
+
+// --- "Nova Movimentação" (Transactions 06) -----------------------------------------------------
+
+export const REASON_MIN = 3
+export const REASON_MAX = 200
+export const NOTES_MAX = 1000
+export const ITEM_SEARCH_MIN = 2
+export const ITEM_SEARCH_SIZE = 10
+
+export const DRAWER_DESCRIPTION = 'Lance entradas, saídas, perdas ou ajustes operacionais de estoque com rastreabilidade total.'
+export const DRAWER_NOTICE =
+  'Ao confirmar, o saldo é atualizado na hora e o lançamento fica no histórico com data, hora e usuário. Lançamentos não são editados: um erro é corrigido por estorno.'
+
+/** The four cards of the modal (§9.2): value, title, description and tone. */
+export const KIND_CARDS: { value: 'purchase' | 'production_use' | 'waste' | 'stock_adjustment'; title: string; description: string; tone: IconTileTone }[] = [
+  { value: 'purchase', title: 'Entrada', description: 'Recebimento / Compra', tone: 'success' },
+  { value: 'production_use', title: 'Saída', description: 'Consumo / Requisição', tone: 'brand' },
+  { value: 'waste', title: 'Perda', description: 'Validade / Descarte', tone: 'brand' },
+  { value: 'stock_adjustment', title: 'Ajuste', description: 'Balanço de inventário', tone: 'violet' },
+]
+
+// --- packages of the entry (Transactions 09) -----------------------------------------------------
+
+/** Value of a package in the unit-or-package select: "package:{id}" (D1). */
+export const PACKAGE_VALUE_PREFIX = 'package:'
+/** After the stock unit of the item, as the Figma ("Padrão do Sistema"). */
+export const DEFAULT_UNIT_MARK = ' • Padrão do estoque'
+export const NO_ACTIVE_PACKAGES_HINT = 'Sem embalagens ativas. Cadastre no detalhe do insumo.'
+
+/** Units the item takes, by its base unit (decision 22): the same quantity only. */
+export const UNITS_BY_BASE: Record<'g' | 'ml' | 'un', { value: Unit; label: string }[]> = {
+  g: [
+    { value: 'kg', label: 'Quilograma (kg)' },
+    { value: 'g', label: 'Grama (g)' },
+  ],
+  ml: [
+    { value: 'l', label: 'Litro (L)' },
+    { value: 'ml', label: 'Mililitro (ml)' },
+  ],
+  un: [{ value: 'un', label: 'Unidade (un)' }],
+}
+
+/** Roles shown as the "Responsável" (own labels: no import from features/team, D5). */
+export const ROLE_LABELS: Record<string, string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }

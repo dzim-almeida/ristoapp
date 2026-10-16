@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-10-01 (Spec 06, Revisão 5)_
+_Última atualização: 2026-10-13 (Spec 16)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -29,6 +29,7 @@ _Última atualização: 2026-10-01 (Spec 06, Revisão 5)_
 | Backend | `generate_temporary_password()` (`XXXX-XXXX-XXXX`, alfabeto sem ambíguos, cerca de 59 bits) e validade de 7 dias | 13 |
 | Backend | Contrato de membros para o `team` no `public.py` (implementação em `members.py`): DTOs, exceções de domínio e 12 funções sem `commit`, sempre filtradas por `company_id` | 13 |
 | Backend | Login com etapa de troca de senha: `next_step` (`session` ou `change_password`), token de etapa (JWT `type: challenge`, 10 min, `purpose`, `rm`, `tpi`), `POST /api/v1/auth/change-password` com aceite dos termos, `TEMPORARY_PASSWORD_EXPIRED`, `STEP_TOKEN_INVALID`, `PASSWORD_REUSED` | 14 |
+| Backend | Reautenticação no `public.py` (implementação em `credentials.py`): `verify_user_password` confere a senha do usuário logado e a validade da sessão na empresa, sem `commit` e sem log (usada pelo estorno de movimentações, Transactions 04) | 16 |
 | Frontend | `shared/api/`: cliente Axios (`withCredentials`, Bearer, refresh transparente com uma única promessa compartilhada), ponte de sessão, `ApiError`/`toApiError`, `successEnvelope`/`paginatedEnvelope`, `queryClient` (retry só em rede e 5xx) | 09 |
 | Frontend | `features/auth`: schemas zod das respostas, tipos derivados, `authService`, `useAuthStore` (sessão só em memória, lock entre abas, repetição no `REFRESH_RACE`, logout avisado às outras abas) | 09 |
 | Frontend | Tela de login: `LoginView`, `LoginForm` (TanStack Form + zod, foco no primeiro erro, alerta anunciado), `useLogin` (senha fora do cache, `redirect` validado, `replace`), `AuthBrandPanel`, `AuthSplitLayout` | 10 |

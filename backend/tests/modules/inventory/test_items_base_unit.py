@@ -41,7 +41,7 @@ async def test_change_to_units(client, as_admin, created_item):
     assert response.status_code == 200
     data = response.json()["data"]
     assert (data["unit"], data["base_unit"], data["stock"]) == ("un", "un", "24.000")
-    assert (data["current_cost"], data["stock_value"], data["is_newly_created"]) == ("4.0000", "96.00", True)
+    assert (data["average_cost"], data["stock_value"], data["is_newly_created"]) == ("4.0000", "96.00", True)
     assert (data["min_stock"], data["max_stock"]) == ("10.000", "60.000")
     packages = {(p["name"], p["is_active"]) for p in data["packages"]}
     assert packages == {("Caixa", True), ("Lata", False)}
@@ -115,7 +115,7 @@ async def test_second_change_reverses_the_current_balance(client, as_admin, crea
 
     assert response.status_code == 200
     data = response.json()["data"]
-    assert (data["base_unit"], data["stock"], data["current_cost"], data["stock_value"]) == (
+    assert (data["base_unit"], data["stock"], data["average_cost"], data["stock_value"]) == (
         "ml",
         "2700.000",
         "0.0111",
@@ -137,7 +137,7 @@ async def test_change_without_new_stock(client, as_admin, created_item, db_sessi
     response = await _change(client, created_item["id"], body, as_admin)
 
     data = response.json()["data"]
-    assert (data["stock"], data["current_cost"], data["stock_value"]) == ("0.000", None, "0.00")
+    assert (data["stock"], data["average_cost"], data["stock_value"]) == ("0.000", None, "0.00")
     assert [line.movement_type for line in await _ledger(db_session, created_item["id"])] == [
         "initial_balance",
         "reversal",
@@ -224,9 +224,9 @@ async def test_cook_cannot_change_the_base_unit(client, as_cook, created_item):
 
 
 async def test_last_purchase_after_the_change(client, as_admin, item_payload):
-    """Inventory 04 · case 34."""
-    created = await client.post(URL, json=item_payload(valuation_method="last_purchase"), headers=as_admin)
+    """Inventory 04 · case 34; Inventory 09: the last purchase is the new initial balance."""
+    created = await client.post(URL, json=item_payload(), headers=as_admin)
 
     response = await _change(client, created.json()["data"]["id"], TO_UNITS, as_admin)
 
-    assert response.json()["data"]["current_cost"] == "4.0000"
+    assert response.json()["data"]["last_purchase_cost"] == "4.0000"

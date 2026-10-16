@@ -1,11 +1,13 @@
 """Queries and writes of the inventory module. Every function filters by company_id
 and none of them commits: the transaction belongs to the use case."""
 
+import re
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import and_, case, delete, exists, func, literal, or_, select
+from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -28,6 +30,8 @@ from src.modules.inventory.schemas.items import (
     ListItemsQuery,
     StockLevelFilter,
 )
+from src.modules.inventory.schemas.movements import ListMovementsQuery
+from src.modules.inventory.valuation import ReplayLine
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +41,23 @@ class StockSnapshot:
     balance: Decimal
     average_cost: Decimal | None
     last_purchase_cost: Decimal | None
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerLine:
+    """The last line of an item: balance and average cost after it, base unit."""
+
+    balance_after: Decimal
+    average_cost_after: Decimal | None
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerRow:
+    """A ledger line with its item and the item's category."""
+
+    movement: StockMovement
+    item: InventoryItem
+    category: InventoryCategory
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +75,6 @@ class ItemState:
 
     id: uuid.UUID
     is_active: bool
-    valuation_method: str
     min_stock: Decimal
     max_stock: Decimal
 
@@ -242,26 +262,44 @@ async def add_movement(session: AsyncSession, movement: StockMovement) -> StockM
 _COST_ENTRIES = (MovementType.INITIAL_BALANCE, MovementType.PURCHASE)
 
 
+async def latest_line(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> LedgerLine | None:
+    """The last line of the item in ledger order (entry_number), or None."""
+    stmt = (
+        select(StockMovement.balance_after, StockMovement.average_cost_after)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+    )
+    row = (await session.execute(stmt)).first()
+    return LedgerLine(*row) if row else None
+
+
+def _latest_of_each_item(company_id: uuid.UUID) -> Lateral:
+    """LATERAL over (item_id, entry_number): one line read per item, whatever the ledger size
+    (Transactions decision 7, D3)."""
+    return (
+        select(StockMovement.balance_after, StockMovement.average_cost_after)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == InventoryItem.id)
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+        .lateral("latest")
+    )
+
+
 async def get_stock_snapshots(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, StockSnapshot]:
-    """Balance, moving average and last purchase cost of each item, from the ledger.
-    Items without movements get a zero balance and no cost."""
+    """Balance and moving average of each item from its last line (balance_after), and the
+    last purchase cost. Items without movements get a zero balance and no cost."""
     if not item_ids:
         return {}
     in_company = and_(StockMovement.company_id == company_id, StockMovement.item_id.in_(item_ids))
 
-    balances = (
-        select(StockMovement.item_id, func.sum(StockMovement.quantity))
-        .where(in_company)
-        .group_by(StockMovement.item_id)
-    )
-    # Latest line of each item: entry_number gives the ledger order
-    averages = (
-        select(StockMovement.item_id, StockMovement.average_cost_after)
-        .where(in_company)
-        .distinct(StockMovement.item_id)
-        .order_by(StockMovement.item_id, StockMovement.entry_number.desc())
+    latest = _latest_of_each_item(company_id)
+    lasts = (
+        select(InventoryItem.id, latest.c.balance_after, latest.c.average_cost_after)
+        .outerjoin(latest, true())
+        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
     )
     reversal = aliased(StockMovement)
     last_purchases = (
@@ -275,17 +313,178 @@ async def get_stock_snapshots(
         .order_by(StockMovement.item_id, StockMovement.entry_number.desc())
     )
 
-    balance_by_item = dict((await session.execute(balances)).tuples().all())
-    average_by_item = dict((await session.execute(averages)).tuples().all())
+    rows = (await session.execute(lasts)).tuples()
+    latest_by_item = {item_id: (balance, average) for item_id, balance, average in rows}
     last_by_item = dict((await session.execute(last_purchases)).tuples().all())
-    return {
-        item_id: StockSnapshot(
-            balance=balance_by_item.get(item_id, Decimal(0)),
-            average_cost=average_by_item.get(item_id),
+    snapshots = {}
+    for item_id in item_ids:
+        balance, average = latest_by_item.get(item_id, (None, None))
+        snapshots[item_id] = StockSnapshot(
+            balance=balance if balance is not None else Decimal(0),
+            average_cost=average,
             last_purchase_cost=last_by_item.get(item_id),
         )
-        for item_id in item_ids
-    }
+    return snapshots
+
+
+async def get_ledger_rows(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
+) -> list[LedgerRow]:
+    """Lines of the company by id, with item and category, in ledger order."""
+    if not movement_ids:
+        return []
+    stmt = (
+        select(StockMovement, InventoryItem, InventoryCategory)
+        .join(InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id))
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(StockMovement.company_id == company_id, StockMovement.id.in_(movement_ids))
+        .order_by(StockMovement.entry_number)
+    )
+    return [LedgerRow(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
+async def get_movement(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_id: uuid.UUID
+) -> StockMovement | None:
+    stmt = select(StockMovement).where(StockMovement.id == movement_id, StockMovement.company_id == company_id)
+    return await session.scalar(stmt)
+
+
+async def is_reversed(session: AsyncSession, *, company_id: uuid.UUID, movement_id: uuid.UUID) -> bool:
+    stmt = select(
+        exists().where(StockMovement.company_id == company_id, StockMovement.reversal_of_id == movement_id)
+    )
+    return bool(await session.scalar(stmt))
+
+
+async def ledger_for_replay(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
+) -> list[ReplayLine]:
+    """Every line of the item in ledger order, with "already reversed" (Transactions 04 §6.3)."""
+    reversal = aliased(StockMovement)
+    stmt = (
+        select(
+            StockMovement.id,
+            StockMovement.movement_type,
+            StockMovement.quantity,
+            StockMovement.total_value,
+            StockMovement.reversal_of_id,
+            exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .order_by(StockMovement.entry_number)
+    )
+    return [ReplayLine(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
+# A code term: 4 to 8 hex characters, with an optional "MV-" (decision 29)
+CODE_TERM = re.compile(r"^(?:mv-)?([0-9a-f]{4,8})$", re.IGNORECASE)
+
+
+async def list_ledger(
+    session: AsyncSession, *, company_id: uuid.UUID, query: ListMovementsQuery
+) -> tuple[list[LedgerRow], int]:
+    """Lines of the company with item and category, newest first (entry_number)."""
+    stmt = (
+        select(StockMovement, InventoryItem, InventoryCategory)
+        .join(InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id))
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(StockMovement.company_id == company_id)
+    )
+    if query.search:
+        conditions = [
+            InventoryItem.normalized_name.ilike(f"%{escape_like(normalize_name(query.search))}%", escape="\\"),
+            InventoryItem.normalized_sku.ilike(f"%{escape_like(query.search.casefold())}%", escape="\\"),
+            StockMovement.actor_name.ilike(f"%{escape_like(query.search)}%", escape="\\"),
+        ]
+        if match := CODE_TERM.match(query.search):
+            # No index: this branch sits in an OR with contains-searches (Transactions 03 D7)
+            prefix = match.group(1).lower()
+            conditions.append(func.substr(cast(StockMovement.id, Text), 1, 8).like(f"{prefix}%"))
+        stmt = stmt.where(or_(*conditions))
+    if query.movement_type is not None:
+        stmt = stmt.where(StockMovement.movement_type == query.movement_type)
+    if query.category_id is not None:
+        stmt = stmt.where(InventoryItem.category_id == query.category_id)
+    if query.item_id is not None:
+        stmt = stmt.where(StockMovement.item_id == query.item_id)
+    if query.created_from is not None:
+        stmt = stmt.where(StockMovement.created_at >= query.created_from)
+    if query.created_to is not None:
+        stmt = stmt.where(StockMovement.created_at < query.created_to)
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(StockMovement.entry_number.desc()).limit(query.page_size).offset(query.offset)
+    return [LedgerRow(*row) for row in (await session.execute(page)).tuples().all()], total
+
+
+_CARD_TYPES = (MovementType.PURCHASE, MovementType.PRODUCTION_USE, MovementType.WASTE)
+
+
+async def summary_totals(
+    session: AsyncSession, *, company_id: uuid.UUID, created_from: datetime, created_to: datetime
+) -> tuple[dict[str, Decimal], int]:
+    """({type: sum of total_value}, reversals count) in the period. A reversal counts on its own
+    date, in the type of the original (decision 27); base unit change reversals are not counted."""
+    original = aliased(StockMovement)
+    effective_type = func.coalesce(original.movement_type, StockMovement.movement_type)
+    in_period = and_(
+        StockMovement.company_id == company_id,
+        StockMovement.created_at >= created_from,
+        StockMovement.created_at < created_to,
+    )
+    sums = (
+        select(effective_type, func.coalesce(func.sum(StockMovement.total_value), 0))
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .where(in_period, effective_type.in_(_CARD_TYPES))
+        .group_by(effective_type)
+    )
+    reversals = (
+        select(func.count())
+        .select_from(StockMovement)
+        .join(original, original.id == StockMovement.reversal_of_id)
+        .where(
+            in_period,
+            StockMovement.movement_type == MovementType.REVERSAL,
+            original.movement_type != MovementType.INITIAL_BALANCE,
+        )
+    )
+    totals = dict((await session.execute(sums)).tuples().all())
+    return totals, await session.scalar(reversals) or 0
+
+
+async def reversal_links(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """{original id: id of the line that reverses it}, for the originals given (at most one each)."""
+    if not movement_ids:
+        return {}
+    stmt = select(StockMovement.reversal_of_id, StockMovement.id).where(
+        StockMovement.company_id == company_id, StockMovement.reversal_of_id.in_(movement_ids)
+    )
+    return dict((await session.execute(stmt)).tuples().all())
+
+
+async def movement_types_by_id(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    if not movement_ids:
+        return {}
+    stmt = select(StockMovement.id, StockMovement.movement_type).where(
+        StockMovement.company_id == company_id, StockMovement.id.in_(movement_ids)
+    )
+    return dict((await session.execute(stmt)).tuples().all())
+
+
+async def package_names(
+    session: AsyncSession, *, company_id: uuid.UUID, package_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    if not package_ids:
+        return {}
+    stmt = select(InventoryItemPackage.id, InventoryItemPackage.name).where(
+        InventoryItemPackage.company_id == company_id, InventoryItemPackage.id.in_(package_ids)
+    )
+    return dict((await session.execute(stmt)).tuples().all())
 
 
 async def packages_in_use(
@@ -458,13 +657,8 @@ async def list_items(
     session: AsyncSession, *, company_id: uuid.UUID, query: ListItemsQuery
 ) -> tuple[list[ItemRow], int]:
     """Filter, order and paginate in the database, so the level filter pages correctly."""
-    balances = (
-        select(StockMovement.item_id, func.sum(StockMovement.quantity).label("balance"))
-        .where(StockMovement.company_id == company_id)
-        .group_by(StockMovement.item_id)
-        .subquery()
-    )
-    balance = func.coalesce(balances.c.balance, 0)
+    latest = _latest_of_each_item(company_id)
+    balance = func.coalesce(latest.c.balance_after, 0)
     severity = case(
         (balance <= 0, 0),
         (balance <= InventoryItem.min_stock * CRITICAL_RATIO, 1),
@@ -482,7 +676,7 @@ async def list_items(
                 InventoryCategory.company_id == company_id,
             ),
         )
-        .outerjoin(balances, balances.c.item_id == InventoryItem.id)
+        .outerjoin(latest, true())
         .where(InventoryItem.company_id == company_id)
     )
     if query.search:
@@ -522,7 +716,6 @@ async def list_item_states(session: AsyncSession, *, company_id: uuid.UUID) -> l
     stmt = select(
         InventoryItem.id,
         InventoryItem.is_active,
-        InventoryItem.valuation_method,
         InventoryItem.min_stock,
         InventoryItem.max_stock,
     ).where(InventoryItem.company_id == company_id)
