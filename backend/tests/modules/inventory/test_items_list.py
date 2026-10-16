@@ -31,7 +31,7 @@ async def test_list_hides_costs_only_from_the_cook(client, headers_of, level_sce
     assert response.status_code == 200
     [item] = response.json()["data"]
     expected = ("10.0000", "15.00") if sees_costs else (None, None)
-    assert (item["current_cost"], item["stock_value"]) == expected
+    assert (item["average_cost"], item["stock_value"]) == expected
 
 
 async def test_default_list_has_the_active_items_of_the_company_by_name(
@@ -57,11 +57,10 @@ async def test_list_item_fields(client, as_admin, level_scenario, category_a):
         "sku": None,
         "category": {"id": str(category_a.id), "name": "Secos", "is_active": True},
         "unit": "kg",
-        "valuation_method": "moving_average",
         "stock": "1.500",
         "min_stock": "5.000",
         "stock_level": "critical",
-        "current_cost": "10.0000",
+        "average_cost": "10.0000",
         "stock_value": "15.00",
         "is_active": True,
     }
@@ -234,20 +233,48 @@ async def test_list_refuses_invalid_params(client, as_admin, params):
     assert error(response)["code"] == "VALIDATION_ERROR"
 
 
-async def test_last_purchase_cost_ignores_reversed_purchases(client, as_admin, make_item, add_movement):
-    """Inventory 03 · case 21."""
-    item = await make_item(name="Queijo", valuation_method="last_purchase")
-    await add_movement(item, quantity="20000", total_value=Decimal("900.00"), unit_cost=Decimal("0.045"))
+async def test_list_values_every_item_by_the_average_cost(client, as_admin, make_item, add_movement):
+    """Inventory 09 · case 03 (Inventory 03 · case 21 before ADR-001)."""
+    cheese = await make_item(name="Queijo")
+    await add_movement(
+        cheese,
+        quantity="20000",
+        total_value=Decimal("900.00"),
+        unit_cost=Decimal("0.045"),
+        average_cost_after=Decimal("0.045"),
+    )
     purchase = await add_movement(
-        item, movement_type="purchase", quantity="4000", total_value=Decimal("200.00"), unit_cost=Decimal("0.05")
+        cheese,
+        movement_type="purchase",
+        quantity="4000",
+        total_value=Decimal("200.00"),
+        unit_cost=Decimal("0.05"),
+        average_cost_after=Decimal("0.04583333"),
     )
     await add_movement(
-        item, movement_type="reversal", reversal_of_id=purchase.id, quantity="-4000", total_value=Decimal("-200.00")
+        cheese,
+        movement_type="reversal",
+        reversal_of_id=purchase.id,
+        quantity="-4000",
+        total_value=Decimal("-200.00"),
+        unit_cost=Decimal("0.05"),
+        average_cost_after=Decimal("0.045"),
+    )
+    milk = await make_item(name="Leite")
+    await add_movement(
+        milk,
+        quantity="10000",
+        total_value=Decimal("100.00"),
+        unit_cost=Decimal("0.01"),
+        average_cost_after=Decimal("0.01"),
     )
 
     response = await client.get(URL, headers=as_admin)
 
-    assert response.json()["data"][0]["current_cost"] == "45.0000"
+    rows = {row["name"]: row for row in response.json()["data"]}
+    assert (rows["Queijo"]["average_cost"], rows["Queijo"]["stock_value"]) == ("45.0000", "900.00")
+    assert (rows["Leite"]["average_cost"], rows["Leite"]["stock_value"]) == ("10.0000", "100.00")
+    assert all("valuation_method" not in row for row in rows.values())
 
 
 BALANCES = [0, 1500, 2500, 2501, 4999, 5000, 30000, 30001]

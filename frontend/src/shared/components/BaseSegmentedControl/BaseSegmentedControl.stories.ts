@@ -34,3 +34,17 @@ function story(args: Story['args'], width?: string): Story {
 export const Default = story({ options: OPTIONS, modelValue: 'total', legend: 'Forma do custo inicial' })
 export const SecondChecked = story({ options: OPTIONS, modelValue: 'unit', legend: 'Forma do custo inicial' })
 export const Block = story({ options: OPTIONS, modelValue: 'total', legend: 'Forma do custo inicial', block: true }, '360px')
+
+/** A long package name ends in an ellipsis and shows whole on hover (UI-07 §6.1). */
+export const LongLabel = story(
+  {
+    options: [
+      { value: 'unit', label: 'Preço por Caixa de papelão com 24 unidades de 1 kg' },
+      { value: 'total', label: 'Valor total das embalagens' },
+    ],
+    modelValue: 'unit',
+    legend: 'Forma do custo',
+    block: true,
+  },
+  '320px',
+)

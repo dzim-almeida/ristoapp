@@ -82,7 +82,7 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`.
 
 ### 3.3. Team 01 — estrutura e lista (backend)
 
-- **Primeiro passo do módulo `team`.** Criar `@/docs/team/SUMMARY.md`, `@/docs/team/CHANGELOG.md` e `@/docs/team/learn/` ao concluir (skill `doc` §7). O `@/docs/team/README.md` é do time: não editar; se ele contradizer a ADR-001, propor a mudança (acordo §6.4).
+- **Primeiro passo do módulo `team`.** Criar `@/docs/team/SUMMARY.md`, `@/docs/team/CHANGELOG.md` e `@/docs/team/learn/` ao concluir (skill `doc` §7). O `@/docs/team/archive/PLANO-ORIGINAL.md` é do time: não editar; se ele contradizer a ADR-001, propor a mudança (acordo §6.4).
 - O `NO_STORE_PREFIXES` do `main.py` passa a cobrir `/api/v1/team`.
 - **Pronto quando:** os 26 casos passam.
 

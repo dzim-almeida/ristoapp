@@ -1,4 +1,4 @@
-import type { BaseUnit, CategoryFilters, InventoryFilters, StockLevel, Unit, ValuationMethod } from './types'
+import type { BaseUnit, CategoryFilters, InventoryFilters, StockLevel, Unit } from './types'
 
 export const INVENTORY_PAGE_SIZE = 20
 
@@ -39,11 +39,10 @@ export const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
   excess: 'Excesso',
 }
 
-/** Label of the cost line under the stock value (decision 21). */
-export const VALUATION_COST_LABELS: Record<ValuationMethod, string> = {
-  moving_average: 'Custo médio',
-  last_purchase: 'Última compra',
-}
+/** The only cost of the stock (ADR-001): label of the cost line and of the detail card. */
+export const AVERAGE_COST_LABEL = 'Custo médio'
+/** Cost of the last purchase, shown as information only (ADR-001). */
+export const LAST_PURCHASE_LABEL = 'Última compra'
 
 export const CATEGORIES_PAGE_SIZE = 20
 
@@ -90,7 +89,6 @@ export const ITEM_FORM_FIELD_ORDER = [
   'description',
   'categoryId',
   'unit',
-  'valuationMethod',
   'initialQuantity',
   'initialUnit',
   'initialCost',
@@ -111,6 +109,5 @@ export const HISTORY_PAGE_SIZE = 10
 
 export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para unidades), use Ações › Trocar unidade base.'
 export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo.'
-export const VALUATION_ADMIN_HINT = 'Só um administrador pode trocar a regra de valoração.'
 export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
 export const PACKAGE_GONE_NOTICE = 'Esta embalagem não existe mais.'

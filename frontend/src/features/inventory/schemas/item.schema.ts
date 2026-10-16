@@ -2,7 +2,7 @@
 import { z } from 'zod'
 
 import { categoryRefSchema } from './category.schema'
-import { baseUnitSchema, decimalTextSchema, stockLevelSchema, unitSchema, valuationMethodSchema } from './common.schema'
+import { baseUnitSchema, decimalTextSchema, stockLevelSchema, unitSchema } from './common.schema'
 
 export const itemListSchema = z.object({
   id: z.uuid(),
@@ -10,12 +10,11 @@ export const itemListSchema = z.object({
   sku: z.string().nullable(),
   category: categoryRefSchema,
   unit: unitSchema,
-  valuation_method: valuationMethodSchema,
   stock: decimalTextSchema,
   min_stock: decimalTextSchema,
   stock_level: stockLevelSchema,
-  // null for cooks (decision 16) and for an item without a known cost
-  current_cost: decimalTextSchema.nullable(),
+  // null for cooks (decision 16) and for an item without a known cost (ADR-001: average only)
+  average_cost: decimalTextSchema.nullable(),
   stock_value: decimalTextSchema.nullable(),
   is_active: z.boolean(),
 })
@@ -47,12 +46,14 @@ export const itemSchema = z.object({
   category: categoryRefSchema,
   unit: unitSchema,
   base_unit: baseUnitSchema,
-  valuation_method: valuationMethodSchema,
   min_stock: decimalTextSchema,
   max_stock: decimalTextSchema,
   stock: decimalTextSchema,
   stock_level: stockLevelSchema,
-  current_cost: decimalTextSchema.nullable(),
+  // valuation_method and current_cost removed (ADR-001)
+  average_cost: decimalTextSchema.nullable(),
+  /** Information only, never in a value (ADR-001); null without purchases and for cooks. */
+  last_purchase_cost: decimalTextSchema.nullable(),
   stock_value: decimalTextSchema.nullable(),
   is_active: z.boolean(),
   /** Only initial balances and reversals: may be deleted or change its base unit (decision 12). */

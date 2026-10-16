@@ -39,3 +39,25 @@ def to_base(quantity: Decimal, factor: Decimal) -> Decimal:
 def to_display(base_quantity: Decimal, unit: Unit) -> Decimal:
     """base ÷ unit factor, rounded half up to 3 places."""
     return (base_quantity / factor_to_base(unit)).quantize(QUANTITY_PLACES, rounding=ROUND_HALF_UP)
+
+
+def is_exact_in_base(base_quantity: Decimal, base: BaseUnit) -> bool:
+    """Whole grams and milliliters; units with up to 3 places (decisions 22 and 41)."""
+    if base is BaseUnit.UN:
+        return base_quantity == base_quantity.quantize(QUANTITY_PLACES)
+    return base_quantity == base_quantity.to_integral_value()
+
+
+def unit_label(unit: Unit) -> str:
+    """Label shown next to a quantity: "L" for liters, the code itself for the others."""
+    return "L" if unit is Unit.L else unit.value
+
+
+def format_quantity(value: Decimal, unit: Unit) -> str:
+    """Decimal(45.500) + kg -> "45,5 kg"; Decimal(12000.000) + g -> "12.000 g" (pt-BR, no trailing
+    zeros). For messages shown to the end user."""
+    quantized = value.quantize(QUANTITY_PLACES, rounding=ROUND_HALF_UP)
+    whole, _, fraction = f"{abs(quantized):f}".partition(".")
+    fraction = fraction.rstrip("0")
+    text = f"{int(whole):,}".replace(",", ".") + (f",{fraction}" if fraction else "")
+    return f"{'-' if quantized < 0 else ''}{text} {unit_label(unit)}"

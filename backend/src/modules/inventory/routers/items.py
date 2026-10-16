@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
-from src.modules.auth.public import AdminContext, CurrentContext
+from src.modules.auth.public import CurrentContext
 from src.modules.inventory.dependencies import InventoryWriterContext
 from src.modules.inventory.schemas.history import HistoryEntryOut
 from src.modules.inventory.schemas.items import (
@@ -20,7 +20,6 @@ from src.modules.inventory.schemas.items import (
     SimilarItemsQuery,
     UpdateItemRequest,
     UpdateItemStatusRequest,
-    UpdateValuationMethodRequest,
 )
 from src.modules.inventory.services import history, items
 
@@ -99,17 +98,6 @@ async def get_item_history(
 ) -> PaginatedResponse[HistoryEntryOut]:
     entries, total = await history.list_history(session, ctx, item_id, params)
     return PaginatedResponse.build(entries, total, params)
-
-
-# Only admins change the valuation rule (decision 16)
-@router.patch("/items/{item_id}/valuation-method", response_model=SuccessResponse[ItemOut])
-async def set_valuation_method(
-    item_id: uuid.UUID,
-    payload: UpdateValuationMethodRequest,
-    ctx: AdminContext,
-    session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[ItemOut]:
-    return SuccessResponse(data=await items.set_valuation_method(session, ctx, item_id, payload))
 
 
 @router.patch("/items/{item_id}/status", response_model=SuccessResponse[ItemOut])

@@ -57,4 +57,17 @@ describe('BaseSegmentedControl', () => {
 
     expect(wrapper.get('[role="radiogroup"]').attributes('aria-orientation')).toBe('horizontal')
   })
+
+  it('cuts a long label with an ellipsis and keeps it whole in the title', () => {
+    // UI-07 case 01
+    const label = 'Preço por Caixa de papelão com 24 unidades de 1 kg'
+    const wrapper = mount(BaseSegmentedControl, {
+      props: { options: [{ value: 'unit', label }, options[0]!], modelValue: 'unit' },
+    })
+
+    const [long] = wrapper.findAll('[role="radio"]')
+    expect(long!.classes()).toEqual(expect.arrayContaining(['min-w-0', 'truncate']))
+    expect(long!.attributes('title')).toBe(label)
+    expect(wrapper.get('[role="radiogroup"]').classes()).toContain('max-w-full')
+  })
 })

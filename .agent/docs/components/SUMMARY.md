@@ -1,6 +1,6 @@
 # Componentes — Resumo da implementação
 
-_Última atualização: 2026-10-08 (UI-05)_
+_Última atualização: 2026-10-13 (UI-06)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -19,7 +19,9 @@ _Última atualização: 2026-10-08 (UI-05)_
 | Dados | `BaseSelect` (opção `null`, opção desabilitada focável, `BaseField`, ação no fim da lista), `BaseTable` (genérica, slots `cell-{key}`, carregando, vazio, linha atenuada, primeira coluna fixa), `BasePagination` (some com uma página, reticências, "Página X de Y") | UI-04 |
 | Formulário e indicadores | `BaseOptionCardGroup` + `BaseOptionCard` (rádio em cartões, tom por opção), `BaseStatCard`, `BaseCopyButton` (confirmação e falha honesta), `BaseSkeleton` | UI-04 |
 | Campos numéricos e texto | `BaseTextarea` (contador), `BaseDecimalInput` (pt-BR sobre `vue-currency-input`, `v-model` em string ponto fixo, sufixo decorativo, `alignEnd`), `BaseSegmentedControl` (Reka `RadioGroup`, `block`), `BaseStatCard` com `interactive`/`pressed` (botão de alternar), `BaseInput` com `align` | UI-05 |
-| Decimais | `shared/utils/decimal.ts`: `formatDecimal`, `formatMoney`, `multiplyDecimal` (BigInt), `compareDecimal`, sem `Number` | UI-05 |
+| Decimais | `shared/utils/decimal.ts`: `formatDecimal`, `formatMoney`, `multiplyDecimal` (BigInt), `compareDecimal`, `addDecimal`, sem `Number` | UI-05, Transactions 06 |
+| Período e busca | `BaseDateRangePicker` (`DateRangePicker` da Reka, pt-BR, `YYYY-MM-DD` na entrada e na saída, `max`, `label` por `aria-labelledby`), `BaseCombobox` (sugestões entregues pela tela, carregando, vazio, dica, limpar); `@internationalized/date` declarado | UI-06 |
+| Painel lateral | `BaseDrawer` `variant="panel"`: cabeçalho fixo com descrição, corpo rolável, slot `footer`, largura `lg` (460 px; tela inteira abaixo de 640 px) | UI-06 |
 | Tons | `violet`, `amber`, `info` (`BaseBadge`, com `dot`) e `violet`, `amber` (`BaseIconTile`); tokens `secret` e `secret-text`; animações de diálogo | UI-04 |
 | Storybook | Stories de todos os componentes; layout em "Layout/MainLayout" (desktop, recolhida, tablet, celular, gaveta e menu abertos) | UI-01 a UI-03 |
 | Testes | 474 no frontend; `index.test.ts` confere o elemento raiz dos 39 componentes exportados (com as exceções justificadas) | UI-01 a UI-04 |
@@ -45,6 +47,7 @@ _Última atualização: 2026-10-08 (UI-05)_
 - Decimais da API (string): `BaseDecimalInput` no formulário e `formatDecimal`/`formatMoney` na exibição. Nenhuma conta com `Number`; a única conta (prévia de conversão) é `multiplyDecimal`.
 
 ## Pendências conhecidas
+- UI-06: teclado (Tab, setas, Enter, Esc) nas stories ainda não conferido (o axe foi feito, sem violações).
 - As stories e os testes do `MainLayout` usam rotas fictícias; as rotas reais estão em "Layout/AppShell" e em `src/router.test.ts` (NAV-01).
 - Roteiro manual da Etapa 5 do plano: favicon em abas claras e escuras e no iPad real, leitor de tela, movimento reduzido ativado no sistema.
 - Versão do símbolo e do logotipo para fundo escuro (junto com o tema escuro).

@@ -1,8 +1,172 @@
 <script setup lang="ts">
-// Placeholder until the movements module exists: its spec replaces only this view (NAV-01 R1)
-import ModuleUnderConstruction from '@/shared/layout/MainLayout/ModuleUnderConstruction.vue'
+import { ArrowLeftRight, Plus } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+
+import { useAuthStore } from '@/features/auth/store'
+import { toApiError } from '@/shared/api/errors'
+import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
+
+import MovementDetailsDrawer from '../components/MovementDetailsDrawer.vue'
+import MovementDrawer from '../components/MovementDrawer.vue'
+import MovementsFilters from '../components/MovementsFilters.vue'
+import MovementsSummaryCards from '../components/MovementsSummaryCards.vue'
+import MovementsTable from '../components/MovementsTable.vue'
+import ReversalDialog from '../components/ReversalDialog.vue'
+import { useCategoryOptions } from '../composables/useCategoryOptions'
+import { useMovements } from '../composables/useMovements'
+import { useMovementsFilters } from '../composables/useMovementsFilters'
+import { useMovementsSummary } from '../composables/useMovementsSummary'
+import { MOVEMENTS_PAGE_SIZE, TYPE_FILTERS } from '../constants'
+import type { Movement, MovementsQuery, Period } from '../types'
+import { createdNotice, periodRange, todayText } from '../utils'
+
+const {
+  filters,
+  periodChoice,
+  searchText,
+  hasActiveFilters,
+  applySearch,
+  setType,
+  setCategory,
+  setPeriod,
+  setCustomRange,
+  setPage,
+  clear,
+} = useMovementsFilters()
+
+// The browser's day (decision 26): list and cards use the same period
+const period = computed<Period>(() =>
+  periodRange(filters.value.period, new Date(), { from: filters.value.from, to: filters.value.to }),
+)
+const query = computed<MovementsQuery>(() => ({
+  search: filters.value.search,
+  type: filters.value.type ? TYPE_FILTERS[filters.value.type] : null,
+  categoryId: filters.value.categoryId,
+  period: period.value,
+  page: filters.value.page,
+}))
+
+const movements = useMovements(query)
+const summary = useMovementsSummary(period)
+const categoryOptions = useCategoryOptions()
+
+const page = computed(() => movements.data.value)
+const loadError = computed(() => (movements.error.value ? toApiError(movements.error.value).message : null))
+const range = computed(() => ({ start: filters.value.from, end: filters.value.to }))
+const today = todayText(new Date())
+
+// The page asked is past the end (old link): go to the last one
+watch(page, (current) => {
+  const totalPages = current?.meta.total_pages ?? 0
+  if (totalPages > 0 && filters.value.page > totalPages) void setPage(totalPages)
+})
+
+// --- details panel (decision 30) ---------------------------------------------------------------
+const selected = ref<Movement | null>(null)
+const detailsOpen = ref(false)
+
+function openDetails(movement: Movement): void {
+  selected.value = movement
+  detailsOpen.value = true
+}
+
+// --- "Nova Movimentação" (Transactions 06) ----------------------------------------------------
+const auth = useAuthStore()
+// The route already keeps the cook out (decision 32); the button follows the same rule
+const canMove = computed(() => auth.hasRole('admin', 'stockist'))
+const newOpen = ref(false)
+const notice = ref<{ text: string; tone: 'success' | 'neutral' } | null>(null)
+
+function onCreated(movement: Movement): void {
+  notice.value = { text: createdNotice(movement), tone: 'success' }
+}
+
+// --- reversal (Transactions 07) ----------------------------------------------------------------
+const reversing = ref<Movement | null>(null)
+const reversalOpen = ref(false)
+
+function openReversal(movement: Movement): void {
+  reversing.value = movement
+  reversalOpen.value = true
+}
+
+function onReversed(_reversal: Movement, original: Movement): void {
+  notice.value = { text: `Estorno de ${original.code} registrado.`, tone: 'success' }
+}
+
+function onGone(text: string): void {
+  notice.value = { text, tone: 'neutral' }
+}
 </script>
 
 <template>
-  <ModuleUnderConstruction />
+  <section aria-labelledby="movements-title" class="flex flex-col gap-6">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
+          <ArrowLeftRight class="size-3.5" aria-hidden="true" />
+          Módulo de suprimentos
+        </p>
+        <h1 id="movements-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Movimentações</h1>
+        <p class="mt-1 text-sm text-text-muted">Acompanhe as entradas, saídas, perdas e ajustes do estoque.</p>
+      </div>
+      <div v-if="canMove" data-part="header-actions" class="flex flex-wrap gap-3">
+        <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="newOpen = true">Nova Movimentação</BaseButton>
+      </div>
+    </header>
+
+    <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
+
+    <MovementsSummaryCards
+      :summary="summary.data.value ?? null"
+      :loading="summary.isPending.value"
+      :error="summary.isError.value"
+    />
+
+    <!-- No explanatory header: the card starts with the filters (Transactions 10 §9.1) -->
+    <section
+      aria-label="Histórico de movimentações"
+      class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field"
+    >
+      <MovementsFilters
+        v-model:search-text="searchText"
+        :type="filters.type"
+        :category-id="filters.categoryId"
+        :period="periodChoice"
+        :range="range"
+        :max-day="today"
+        :categories="categoryOptions.data.value ?? []"
+        :total="loadError ? null : (page?.meta.total_items ?? null)"
+        class="border-b border-divider bg-surface-muted/40 p-5"
+        @apply-search="applySearch"
+        @update:type="setType"
+        @update:category-id="setCategory"
+        @update:period="setPeriod"
+        @update:range="setCustomRange"
+      />
+      <MovementsTable
+        :movements="loadError ? [] : (page?.data ?? [])"
+        :loading="movements.isPending.value"
+        :busy="movements.isPlaceholderData.value"
+        :error="loadError"
+        :has-filters="hasActiveFilters"
+        @details="openDetails"
+        @reverse="openReversal"
+        @clear-filters="clear"
+        @retry="movements.refetch()"
+      />
+      <BasePagination
+        v-if="page && !loadError"
+        :page="filters.page"
+        :page-size="MOVEMENTS_PAGE_SIZE"
+        :total="page.meta.total_items"
+        class="border-t border-divider px-5 py-3"
+        @update:page="setPage"
+      />
+    </section>
+
+    <MovementDetailsDrawer v-model:open="detailsOpen" :movement="selected" @reverse="openReversal" />
+    <ReversalDialog v-model:open="reversalOpen" :movement="reversing" @reversed="onReversed" @gone="onGone" />
+    <MovementDrawer v-if="canMove" v-model:open="newOpen" @created="onCreated" />
+  </section>
 </template>

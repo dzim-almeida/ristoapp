@@ -2,8 +2,8 @@
 // component only lays them out.
 import { formatDecimal } from '@/shared/utils/decimal'
 
-import { UNIT_LABELS, VALUATION_COST_LABELS } from './constants'
-import type { BaseUnit, HistoryContext, HistoryEntry, Unit, ValuationMethod } from './types'
+import { UNIT_LABELS } from './constants'
+import type { BaseUnit, HistoryContext, HistoryEntry, Unit } from './types'
 
 export interface HistoryText {
   title: string
@@ -47,7 +47,12 @@ const text = (value: unknown): string => (value === null || value === undefined 
 const quantity = (value: unknown, base: BaseUnit): string =>
   typeof value === 'string' ? `${formatDecimal(value)} ${base}` : text(value)
 const unitLabel = (value: unknown): string => UNIT_LABELS[value as Unit] ?? text(value)
-const valuationLabel = (value: unknown): string => VALUATION_COST_LABELS[value as ValuationMethod] ?? text(value)
+// Old audit entries only: the valuation rule was removed (ADR-001), the log keeps its changes
+const LEGACY_VALUATION_LABELS: Record<string, string> = {
+  moving_average: 'Custo médio',
+  last_purchase: 'Última compra',
+}
+const valuationLabel = (value: unknown): string => LEGACY_VALUATION_LABELS[String(value)] ?? text(value)
 
 function line(field: string, change: Change, changes: Changes, context: HistoryContext): string {
   // Quantities in the base unit of their time: the entry's own, when it changed the base

@@ -4,9 +4,9 @@ import { Package, Receipt, Wallet } from '@lucide/vue'
 import { BaseStatCard } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
-import { UNIT_LABELS, VALUATION_COST_LABELS } from '../constants'
+import { AVERAGE_COST_LABEL, LAST_PURCHASE_LABEL, UNIT_LABELS } from '../constants'
 import type { Item } from '../types'
-import { formatCostAmount, formatQuantity } from '../utils'
+import { formatCostAmount, formatQuantity, formatUnitCost } from '../utils'
 
 const { item, showCosts } = defineProps<{
   item: Item
@@ -27,9 +27,9 @@ const { item, showCosts } = defineProps<{
         <li>
           <!-- The unit as a suffix: "R$ 10,75" stays on one line -->
           <BaseStatCard
-            :label="VALUATION_COST_LABELS[item.valuation_method]"
-            :value="item.current_cost === null ? '—' : formatCostAmount(item.current_cost)"
-            :suffix="item.current_cost === null ? undefined : `/ ${UNIT_LABELS[item.unit]}`"
+            :label="AVERAGE_COST_LABEL"
+            :value="item.average_cost === null ? '—' : formatCostAmount(item.average_cost)"
+            :suffix="item.average_cost === null ? undefined : `/ ${UNIT_LABELS[item.unit]}`"
             :icon="Receipt"
           />
         </li>
@@ -38,5 +38,10 @@ const { item, showCosts } = defineProps<{
         </li>
       </template>
     </ul>
+    <!-- Information only (ADR-001): never part of a value, so a line, not a fourth card (D1) -->
+    <p v-if="showCosts" data-part="last-purchase" class="mt-2 text-xs text-text-muted">
+      {{ LAST_PURCHASE_LABEL }}:
+      {{ item.last_purchase_cost === null ? 'sem compras' : formatUnitCost(item.last_purchase_cost, item.unit) }}
+    </p>
   </div>
 </template>

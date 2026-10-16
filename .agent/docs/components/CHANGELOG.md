@@ -1,5 +1,50 @@
 # Componentes — Histórico de alterações
 
+## 2026-10-14 — UI-07 Revisão 2 (Transactions 10)
+**Módulos afetados:** components
+### Corrigido
+- `BaseStatCard`: espaço de 8 px entre o texto e o ícone; "ESTORNOS REALIZADOS" não sai mais cortado num card de 228 px.
+
+## 2026-10-14 — UI-07: componentes no padrão do Figma de Movimentações
+**Módulos afetados:** components; telas que usam `BaseStatCard` (Visão Geral, detalhe do insumo, Movimentações, Equipe)
+### Adicionado
+- `BaseIconTile`: tom `success` e prop `look` (`outline`, `soft`, `solid`).
+- `BaseOptionCardGroup` `size="compact"`: cartões curtos em duas colunas, sem marca redonda, escolha por borda de 2 px e ícone cheio; tom `success`.
+### Alterado
+- `BaseStatCard`: tipografia e medidas do Figma (rótulo de 11 px em caixa alta, valor de 20 px, ícone suave de 32 px no topo, padding de 20 px, sem sombra).
+- `BaseSegmentedControl`: nunca passa da largura; texto longo termina em reticências, completo no `title`.
+- `BaseDrawer` `panel`: abre com o foco no painel; a dica "Fechar" só aparece ao passar o mouse ou no foco pelo Tab.
+### Verificado
+- Suíte do frontend (1.022), `vue-tsc` e lint verdes; Storybook conferido contra o Figma pelo Figma MCP; axe sem violações em 7 stories.
+
+## 2026-10-14 — UI-06 Revisão 4 (Transactions 09)
+**Módulos afetados:** components, movements
+### Adicionado
+- `BaseDrawer` `width="xl"` (500 px a partir de `sm`), usado pelo modal "Nova Movimentação". Teste novo.
+
+## 2026-10-13 — UI-06 Revisão 3 (verificação final da série `transactions`)
+**Módulos afetados:** components
+### Corrigido
+- `BaseDateRangePicker`: `calendar-label="Calendário do período"`; o leitor de tela ouvia "Event Date, outubro de 2026".
+### Verificado
+- Axe sem violações nas stories de `BaseCombobox`, `BaseDateRangePicker` e `BaseDrawer` (Panel). Teclado nas stories: não conferido (painel do navegador oculto).
+
+## 2026-10-13 — UI-06 Período com calendário, busca com sugestões e painel lateral de formulário
+**Módulos afetados:** components, série `transactions`
+### Adicionado
+- `BaseDateRangePicker` (`DateRangePicker` da Reka, pt-BR, semana no domingo, um mês por vez, `max`): entrada e saída em `YYYY-MM-DD`; emite e fecha ao escolher o segundo dia; gatilho "01/10/2026 – 13/10/2026" ou "Selecione o período".
+- `BaseCombobox` (`Combobox` da Reka com `ignore-filter`): a tela entrega as opções (`label` e `description`) e o estado de carregamento; "Buscando...", texto vazio, dica antes da busca e X "Limpar seleção" que devolve o foco ao campo.
+- `BaseDrawer` `variant="panel"`: cabeçalho fixo com título, descrição e X, corpo rolável, slot `footer` fixo; largura `lg` (460 px a partir de `sm`, tela inteira abaixo). A variante `nav` não mudou.
+- Barril com `BaseCombobox`, `BaseDateRangePicker`, `ComboboxOption`, `DateRange` e `DrawerVariant`; stories dos três.
+- `@internationalized/date` (^3.12.4, a versão que o `reka-ui` instalado usa) declarado no `package.json`: o valor do calendário é `CalendarDate`.
+### Teste descartável (§6.1)
+- Calendário: cabeçalho "outubro de 2026", semana no domingo, valor em `CalendarDate`; os dias da semana precisam de `weekday-format="short"`; o segundo clique só fecha o período com um dia em destaque (hover ou foco).
+- Combobox com `ignore-filter` e opções trocadas por fora: `aria-activedescendant` no item ativo e seleção por Enter; o jsdom precisa de `scrollIntoView`. Aprendizado em `learn/`.
+### Testes
+- Casos 01 a 16; `vue-tsc` e `eslint` sem erros; 245 testes de `shared/components` verdes.
+### Não verificado
+- Teclado e axe nas stories: ficam para a verificação final da série.
+
 ## 2026-10-08 — UI-01 Revisão 8, UI-04 Revisão 6 e UI-05 Revisão 8 (filtros e cards)
 **Módulos afetados:** components, inventory, team
 ### Adicionado

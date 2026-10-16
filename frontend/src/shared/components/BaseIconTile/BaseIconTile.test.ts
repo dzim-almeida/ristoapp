@@ -30,3 +30,22 @@ describe('BaseIconTile tones of the team screens (UI-04)', () => {
     expect(wrapper.classes()).toEqual(expect.arrayContaining([...classes]))
   })
 })
+
+describe('BaseIconTile looks of the Movements Figma (UI-07)', () => {
+  it('renders the soft and solid looks in the success tone', () => {
+    // UI-07 case 04
+    const soft = mount(BaseIconTile, { props: { icon: Star, tone: 'success', look: 'soft', size: 'sm' } })
+    const solid = mount(BaseIconTile, { props: { icon: Star, tone: 'success', look: 'solid', size: 'sm' } })
+
+    expect(soft.classes()).toEqual(expect.arrayContaining(['bg-success-soft', 'text-success', 'rounded-lg']))
+    expect(soft.classes()).not.toContain('border')
+    expect(solid.classes()).toEqual(expect.arrayContaining(['bg-success', 'text-white', 'rounded-lg']))
+  })
+
+  it('keeps the outline look by default', () => {
+    // UI-07 case 05
+    const wrapper = mount(BaseIconTile, { props: { icon: Star, tone: 'brand' } })
+
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['rounded-xl', 'border', 'bg-primary-soft']))
+  })
+})

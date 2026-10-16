@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router'
 import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
-import { VALUATION_COST_LABELS } from '../constants'
+import { AVERAGE_COST_LABEL } from '../constants'
 import { ITEM_DETAIL_ROUTE_NAME } from '../route'
 import type { ItemAction, ItemListEntry } from '../types'
 import { formatQuantity, formatUnitCost } from '../utils'
@@ -114,8 +114,8 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
              the label, so the table fits 960 px with the sidebar open (1280 px screen) -->
         <span class="flex flex-col items-end gap-0.5">
           <span class="font-semibold whitespace-nowrap tabular-nums" :class="strongText(row)">{{ formatMoney(row.stock_value) }}</span>
-          <span v-if="row.current_cost !== null" data-part="cost" class="text-right text-2xs text-text-muted uppercase">
-            <span class="whitespace-nowrap">{{ VALUATION_COST_LABELS[row.valuation_method] }}:</span> <span class="whitespace-nowrap">{{ formatUnitCost(row.current_cost, row.unit) }}</span>
+          <span v-if="row.average_cost !== null" data-part="cost" class="text-right text-2xs text-text-muted uppercase">
+            <span class="whitespace-nowrap">{{ AVERAGE_COST_LABEL }}:</span> <span class="whitespace-nowrap">{{ formatUnitCost(row.average_cost, row.unit) }}</span>
           </span>
         </span>
       </template>

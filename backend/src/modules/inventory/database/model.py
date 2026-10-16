@@ -27,8 +27,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
 from src.modules.inventory.constants import (
+    ACTOR_NAME_MAX_LENGTH,
     CATEGORY_NAME_MAX_LENGTH,
     ITEM_NAME_MAX_LENGTH,
+    MOVEMENT_NOTES_MAX_LENGTH,
+    MOVEMENT_REASON_MAX_LENGTH,
     PACKAGE_NAME_MAX_LENGTH,
     SKU_MAX_LENGTH,
 )
@@ -109,7 +112,6 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
             " OR (base_unit = 'un' AND unit = 'un')",
             name="unit_matches_base",
         ),
-        CheckConstraint("valuation_method IN ('moving_average', 'last_purchase')", name="valuation_method_valid"),
         CheckConstraint("min_stock >= 0", name="min_stock_not_negative"),
         CheckConstraint("max_stock > min_stock", name="max_stock_above_min"),
         CheckConstraint("name <> ''", name="name_not_blank"),
@@ -125,7 +127,6 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     description: Mapped[str | None] = mapped_column(Text)
     base_unit: Mapped[str] = mapped_column(String(2), nullable=False)
     unit: Mapped[str] = mapped_column(String(2), nullable=False)  # display unit (decision 9)
-    valuation_method: Mapped[str] = mapped_column(String(20), nullable=False)
     min_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
     max_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
@@ -175,6 +176,16 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
             "input_unit IS NULL OR input_unit IN ('kg', 'g', 'l', 'ml', 'un')", name="input_unit_valid"
         ),
         Index("ix_stock_movements_item_entry", "item_id", "entry_number"),
+        CheckConstraint("balance_after >= 0", name="balance_after_not_negative"),
+        # One reversal per line, even under concurrency (Transactions decisions 6 and 11)
+        Index(
+            "uq_stock_movements_reversal_of_id",
+            "reversal_of_id",
+            unique=True,
+            postgresql_where=text("reversal_of_id IS NOT NULL"),
+        ),
+        # History and cards by period (Transactions decisions 26 and 27)
+        Index("ix_stock_movements_company_created", "company_id", "created_at"),
     )
 
     # Ledger order: created_at ties inside one transaction (now() is its start)
@@ -195,6 +206,12 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     average_cost_after: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))  # decision 4
     lot_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))  # transactional engine
     device_id: Mapped[str | None] = mapped_column(String(100))  # decision 15: empty in phase 1
+    # Transactions 01: reason (or reversal justification), notes, author's name at the time
+    # and the item balance after this line, in the base unit (decision 7)
+    reason: Mapped[str | None] = mapped_column(String(MOVEMENT_REASON_MAX_LENGTH))
+    notes: Mapped[str | None] = mapped_column(String(MOVEMENT_NOTES_MAX_LENGTH))
+    actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    balance_after: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

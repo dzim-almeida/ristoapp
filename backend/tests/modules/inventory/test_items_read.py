@@ -28,7 +28,7 @@ async def _with_initial_balance(make_item, add_movement, **overrides):
 
 @pytest.mark.parametrize(("role", "sees_costs"), [("admin", True), ("stockist", True), ("cook", False)])
 async def test_detail_hides_costs_only_from_the_cook(client, headers_of, make_item, add_movement, role, sees_costs):
-    """Inventory 02 · case 49."""
+    """Inventory 02 · case 49; Inventory 09 · case 04."""
     item = await _with_initial_balance(make_item, add_movement)
 
     response = await client.get(f"{URL}/{item.id}", headers=headers_of[role])
@@ -36,10 +36,11 @@ async def test_detail_hides_costs_only_from_the_cook(client, headers_of, make_it
     assert response.status_code == 200
     data = response.json()["data"]
     assert (data["stock"], data["is_newly_created"]) == ("20.000", True)
+    costs = (data["average_cost"], data["last_purchase_cost"], data["stock_value"])
     if sees_costs:
-        assert (data["current_cost"], data["stock_value"]) == ("45.0000", "900.00")
+        assert costs == ("45.0000", "45.0000", "900.00")
     else:
-        assert (data["current_cost"], data["stock_value"]) == (None, None)
+        assert costs == (None, None, None)
 
 
 async def test_detail_of_another_company_or_unknown_returns_404(client, as_admin, make_item, make_category, company_b):
@@ -53,29 +54,34 @@ async def test_detail_of_another_company_or_unknown_returns_404(client, as_admin
         assert error(response)["code"] == "ITEM_NOT_FOUND"
 
 
-@pytest.mark.parametrize(("method", "expected"), [("last_purchase", "50.0000"), ("moving_average", "46.6667")])
-async def test_current_cost_follows_the_valuation_method(
-    client, as_admin, make_item, add_movement, method, expected
+async def test_the_value_follows_the_average_cost_and_the_last_purchase_is_information(
+    client, as_admin, make_item, add_movement
 ):
-    """Inventory 02 · case 51: initial 20 kg at 0.045/g, purchase 4 kg at 0.050/g."""
-    item = await _with_initial_balance(make_item, add_movement, valuation_method=method)
+    """Inventory 09 · case 02: initial 20 kg at 0.045/g, purchase 4 kg at 0.050/g."""
+    item = await _with_initial_balance(make_item, add_movement)
     await add_movement(
         item,
         movement_type="purchase",
         quantity="4000",
         total_value=Decimal("200.00"),
         unit_cost=Decimal("0.05"),
-        average_cost_after=Decimal("0.04666667"),
+        average_cost_after=Decimal("0.04583333"),
     )
 
     response = await client.get(f"{URL}/{item.id}", headers=as_admin)
 
-    assert response.json()["data"]["current_cost"] == expected
+    data = response.json()["data"]
+    assert (data["average_cost"], data["last_purchase_cost"], data["stock_value"]) == (
+        "45.8333",
+        "50.0000",
+        "1100.00",
+    )
+    assert "valuation_method" not in data and "current_cost" not in data
 
 
 async def test_last_purchase_ignores_a_reversed_purchase(client, as_admin, make_item, add_movement):
     """Inventory 02 · case 52."""
-    item = await _with_initial_balance(make_item, add_movement, valuation_method="last_purchase")
+    item = await _with_initial_balance(make_item, add_movement)
     purchase = await add_movement(
         item, movement_type="purchase", quantity="4000", total_value=Decimal("200.00"), unit_cost=Decimal("0.05")
     )
@@ -90,7 +96,7 @@ async def test_last_purchase_ignores_a_reversed_purchase(client, as_admin, make_
 
     response = await client.get(f"{URL}/{item.id}", headers=as_admin)
 
-    assert response.json()["data"]["current_cost"] == "45.0000"
+    assert response.json()["data"]["last_purchase_cost"] == "45.0000"
 
 
 async def test_inactive_item_is_read_normally(client, as_admin, make_item):

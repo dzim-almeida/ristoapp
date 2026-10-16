@@ -17,6 +17,9 @@ const requiredProps: Record<string, Record<string, unknown>> = {
   BaseSelect: { options: [{ value: null, label: 'Todos' }], label: 'Filtro' },
   BaseStatCard: { label: 'Total', value: 8, icon: Star },
   BaseCopyButton: { value: 'K7QM-9XRT-4HWZ' },
+  // UI-06 case 16
+  BaseCombobox: { modelValue: null, options: [], search: '' },
+  BaseDateRangePicker: { modelValue: { start: null, end: null } },
   BaseTable: { columns: [{ key: 'name', label: 'Nome' }], rows: [], rowKey: () => 'x' },
 }
 
@@ -56,9 +59,9 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 39 base components', () => {
+  it('exports the 41 base components', () => {
     // case 38 of UI-04 (36) and case 33 of UI-05: BaseTextarea, BaseDecimalInput, BaseSegmentedControl
-    expect(allNames).toHaveLength(39)
+    expect(allNames).toHaveLength(41)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

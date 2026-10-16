@@ -187,37 +187,16 @@ async def test_update_item_of_another_company_or_unknown(client, as_admin, make_
         assert (response.status_code, error(response)["code"]) == (404, "ITEM_NOT_FOUND")
 
 
-# --- valuation method ------------------------------------------------------------------------
+# --- valuation method (removed, ADR-001) -----------------------------------------------------
 
 
-async def test_admin_changes_the_valuation_method(client, as_admin, make_item, add_movement, company_a, audit_rows):
-    """Inventory 04 · case 18."""
-    item = await make_item()
-    await add_movement(item, quantity="20000", total_value=Decimal("900.00"), unit_cost=Decimal("0.045"),
-                       average_cost_after=Decimal("0.045"))
-    await add_movement(item, movement_type="purchase", quantity="4000", total_value=Decimal("200.00"),
-                       unit_cost=Decimal("0.05"), average_cost_after=Decimal("0.04583333"))
-
+async def test_the_valuation_method_route_is_gone(client, as_admin, created_item):
+    """Inventory 09 · case 06."""
     response = await client.patch(
-        f"{URL}/{item.id}/valuation-method", json={"valuation_method": "last_purchase"}, headers=as_admin
+        f"{URL}/{created_item['id']}/valuation-method", json={"valuation_method": "last_purchase"}, headers=as_admin
     )
 
-    data = response.json()["data"]
-    assert (data["valuation_method"], data["current_cost"], data["stock_value"]) == ("last_purchase", "50.0000", "1200.00")
-    [row] = _item_rows(await audit_rows(company_a))
-    assert row.changes == {"valuation_method": {"from": "moving_average", "to": "last_purchase"}}
-
-
-@pytest.mark.parametrize("role", ["stockist", "cook"])
-async def test_only_admins_change_the_valuation_method(client, headers_of, created_item, role):
-    """Inventory 04 · case 19."""
-    response = await client.patch(
-        f"{URL}/{created_item['id']}/valuation-method",
-        json={"valuation_method": "last_purchase"},
-        headers=headers_of[role],
-    )
-
-    assert (response.status_code, error(response)["code"]) == (403, "FORBIDDEN_ROLE")
+    assert response.status_code == 404
 
 
 # --- status ----------------------------------------------------------------------------------

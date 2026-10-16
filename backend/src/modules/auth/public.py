@@ -7,6 +7,7 @@ Other modules import from here and nowhere else in `auth`, so its internals
 - functions exposed here never commit: the caller's use case owns the transaction.
 """
 
+from src.modules.auth.credentials import verify_user_password
 from src.modules.auth.database.model import CompanyRole
 from src.modules.auth.dependencies import (
     AdminContext,
@@ -67,4 +68,6 @@ __all__ = [
     "set_member_active",
     "update_member_profile",
     "update_member_role",
+    # Reauthentication (Auth 16)
+    "verify_user_password",
 ]

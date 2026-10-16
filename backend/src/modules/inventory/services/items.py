@@ -48,15 +48,12 @@ from src.modules.inventory.schemas.items import (
     UnitDependentRequest,
     UpdateItemRequest,
     UpdateItemStatusRequest,
-    UpdateValuationMethodRequest,
-    ValuationMethod,
 )
-from src.modules.inventory.services import audit
+from src.modules.inventory.services import audit, ledger
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
 from src.modules.inventory.valuation import (
     BELOW_MINIMUM_LEVELS,
-    current_cost,
     entry_total,
     moving_average_after,
     round_half_up,
@@ -95,7 +92,7 @@ def _text(value: object) -> object:
 def item_snapshot(item: InventoryItem) -> dict[str, object]:
     fields = (
         "name", "sku", "category_id", "description", "base_unit", "unit",
-        "valuation_method", "min_stock", "max_stock", "is_active",
+        "min_stock", "max_stock", "is_active",
     )  # fmt: skip
     return {field: _text(getattr(item, field)) for field in fields}
 
@@ -216,7 +213,6 @@ async def create_item(session: AsyncSession, ctx: SecurityContext, payload: Crea
         description=payload.description,
         base_unit=base,
         unit=payload.unit,
-        valuation_method=payload.valuation_method,
         min_stock=to_base(payload.min_stock, display_factor),
         max_stock=to_base(payload.max_stock, display_factor),
         is_active=True,
@@ -258,14 +254,17 @@ async def add_initial_balance(
     applied_factor: Decimal,
     total_value: Decimal,
 ) -> StockMovement:
-    """The first ledger line of an item, with its cost (plan §6)."""
+    """The first ledger line of an item, with its cost (plan §6). The average uses the real
+    previous line: none at registration, zero balance after a base unit change."""
     quantity = to_base(input_quantity, applied_factor)
     cost = unit_cost(total_value, quantity)
-    return await repository.add_movement(
+    latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
+    balance = latest.balance_after if latest else Decimal(0)
+    average = latest.average_cost_after if latest else None
+    return await ledger.append(
         session,
+        ctx,
         StockMovement(
-            company_id=ctx.company_id,
-            created_by=ctx.user_id,
             item_id=item.id,
             movement_type=MovementType.INITIAL_BALANCE,
             input_quantity=input_quantity,
@@ -275,7 +274,7 @@ async def add_initial_balance(
             quantity=quantity,
             total_value=total_value,
             unit_cost=cost,
-            average_cost_after=moving_average_after(Decimal(0), None, quantity, total_value),
+            average_cost_after=moving_average_after(balance, average, quantity, total_value),
         ),
     )
 
@@ -296,7 +295,6 @@ def build_item_out(
     newly_created: bool,
 ) -> ItemOut:
     unit = Unit(item.unit)
-    cost = current_cost(ValuationMethod(item.valuation_method), snapshot)
     return ItemOut(
         id=item.id,
         name=item.name,
@@ -305,13 +303,13 @@ def build_item_out(
         category=CategoryRefOut(id=item.category.id, name=item.category.name, is_active=item.category.is_active),
         unit=unit,
         base_unit=BaseUnit(item.base_unit),
-        valuation_method=ValuationMethod(item.valuation_method),
         min_stock=to_display(item.min_stock, unit),
         max_stock=to_display(item.max_stock, unit),
         stock=to_display(snapshot.balance, unit),
         stock_level=stock_level(snapshot.balance, item.min_stock, item.max_stock),
-        current_cost=display_cost(cost, unit) if show_costs else None,
-        stock_value=stock_value(snapshot.balance, cost) if show_costs else None,
+        average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
+        last_purchase_cost=display_cost(snapshot.last_purchase_cost, unit) if show_costs else None,
+        stock_value=stock_value(snapshot.balance, snapshot.average_cost) if show_costs else None,
         is_active=item.is_active,
         is_newly_created=newly_created,
         packages=[
@@ -373,19 +371,17 @@ async def find_similar(session: AsyncSession, ctx: SecurityContext, query: Simil
 def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, show_costs: bool) -> ItemListOut:
     item = row.item
     unit = Unit(item.unit)
-    cost = current_cost(ValuationMethod(item.valuation_method), snapshot)
     return ItemListOut(
         id=item.id,
         name=item.name,
         sku=item.sku,
         category=CategoryRefOut(id=row.category.id, name=row.category.name, is_active=row.category.is_active),
         unit=unit,
-        valuation_method=ValuationMethod(item.valuation_method),
         stock=to_display(row.balance, unit),
         min_stock=to_display(item.min_stock, unit),
         stock_level=stock_level(row.balance, item.min_stock, item.max_stock),
-        current_cost=display_cost(cost, unit) if show_costs else None,
-        stock_value=stock_value(row.balance, cost) if show_costs else None,
+        average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
+        stock_value=stock_value(row.balance, snapshot.average_cost) if show_costs else None,
         is_active=item.is_active,
     )
 
@@ -419,13 +415,7 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext) -> ItemsSumma
     total_value: Decimal | None = None
     if can_view_costs(ctx):
         total_value = sum(
-            (
-                stock_value(
-                    snapshots[state.id].balance,
-                    current_cost(ValuationMethod(state.valuation_method), snapshots[state.id]),
-                )
-                for state in states
-            ),
+            (stock_value(snapshots[state.id].balance, snapshots[state.id].average_cost) for state in states),
             Decimal("0.00"),
         )
     return ItemsSummaryOut(
@@ -511,24 +501,6 @@ async def update_item(
     return await get_item_out(session, ctx, item.id)
 
 
-async def set_valuation_method(
-    session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, payload: UpdateValuationMethodRequest
-) -> ItemOut:
-    """Changes the stock value at once, with no ledger line: the value is derived (plan §5)."""
-    item = await lock_item(session, ctx, item_id)
-    if item.valuation_method == payload.valuation_method:
-        return await get_item_out(session, ctx, item.id)
-    changes = audit.diff(
-        {"valuation_method": item.valuation_method}, {"valuation_method": payload.valuation_method.value}
-    )
-    item.valuation_method = payload.valuation_method
-    await session.flush()
-    await audit_item(session, ctx, item, AuditAction.UPDATE, changes)
-    await session.commit()
-    _log("inventory_item_valuation_method_changed", ctx, item.id, method=payload.valuation_method.value)
-    return await get_item_out(session, ctx, item.id)
-
-
 async def set_item_status(
     session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, payload: UpdateItemStatusRequest
 ) -> ItemOut:
@@ -546,12 +518,10 @@ async def set_item_status(
     return await get_item_out(session, ctx, item.id)
 
 
-def _reversal_of(original: StockMovement, ctx: SecurityContext) -> StockMovement:
+def _reversal_of(original: StockMovement) -> StockMovement:
     """Opposite line of an initial balance; the original stays untouched (plan §7). The balance
     in the old base goes back to zero, so there is no average cost after it."""
     return StockMovement(
-        company_id=ctx.company_id,
-        created_by=ctx.user_id,
         item_id=original.item_id,
         movement_type=MovementType.REVERSAL,
         reversal_of_id=original.id,
@@ -588,7 +558,7 @@ async def change_base_unit(
     # 1. Reverse the current initial balance (pair original + reversal sums zero)
     original = await repository.current_initial_balance(session, company_id=ctx.company_id, item_id=item.id)
     if original is not None:
-        await repository.add_movement(session, _reversal_of(original, ctx))
+        await ledger.append(session, ctx, _reversal_of(original))
 
     # 2. Old packages: factors lose their meaning. Used ones are kept inactive, the others go
     old_packages = list(item.packages)

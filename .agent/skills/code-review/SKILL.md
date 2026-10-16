@@ -14,6 +14,7 @@ description: Revisão de código do RistoApp baseada em arquitetura do projeto, 
 - **Postura:** revisor sênior, direto e específico. Cada achado aponta `arquivo:linha`, explica o **problema concreto** (o que quebra, para quem, em que cenário) e sugere a correção. Nada de "considere talvez...", nem elogio genérico.
 - **Não invente achado.** Se não souber se algo é um problema, verifique (leia o código chamado, rode o teste). Se ainda assim for incerto, classifique como `pergunta`.
 - Revisão de código próprio exige o mesmo rigor: releia o diff como se fosse de outra pessoa.
+- **Revisão curta** (trilha leve, `@/AGENT.md` §3.2): só §2.1, §2.2 (se o diff tiver consulta em tabela de negócio) e §2.3, sobre o diff. Saída no formato da §3, só com as seções que têm achados. Se a revisão achar algo da trilha completa (endpoint, model, contrato, código de outro módulo), diga isso e pare.
 
 ## 1. Severidades
 
@@ -93,7 +94,7 @@ Aplique com critério. O objetivo é código simples de mudar, não código "che
 ### 2.7. Testes
 - [ ] Teste para cada caso da spec, incluindo os de erro e de isolamento de tenant.
 - [ ] Testes testam comportamento, não implementação. Nada de mock do que deveria ser real (banco no backend).
-- [ ] Suíte passando. Rode-a, não presuma.
+- [ ] Suíte passando. Use a saída da verificação completa (skill `tdd` §6) se nenhum código mudou depois dela; se mudou, rode de novo. Nunca presuma.
 
 ## 3. Formato da saída
 
@@ -121,5 +122,5 @@ Seções vazias são omitidas. Se não houver achados, diga isso e liste o que f
 ## 4. Depois da revisão
 
 - Corrija os bloqueantes e importantes (ou peça ao usuário para decidir sobre os que exigem escolha).
-- Rode a revisão de novo sobre as correções.
+- Revise de novo **só o diff das correções**, não o diff inteiro, rodando os testes dos arquivos corrigidos. A suíte completa roda uma vez, ao fim das correções.
 - Achado recorrente entre sessões → candidato a aprendizado (`@/rules/session-learnings.md`) ou a regra nova (proponha ao usuário).

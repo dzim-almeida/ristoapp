@@ -1,0 +1,233 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+
+import { useAuthStore } from '@/features/auth/store'
+import { ApiError } from '@/shared/api/errors'
+import { BaseDecimalInput, BaseTooltipProvider } from '@/shared/components'
+
+import { BOX, ITEM_ID, movement, movementItem } from '../fixtures'
+import { movementsService } from '../service'
+import MovementDrawer from './MovementDrawer.vue'
+
+let wrapper: VueWrapper | undefined
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = () => {}
+})
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'stockist' },
+  })
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+})
+
+async function openDrawer(onCreated: (value: unknown) => void = () => {}) {
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(MovementDrawer, { open: true, onCreated })) },
+    { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
+  )
+  await flushPromises()
+  return document.querySelector<HTMLElement>('[role="dialog"]')!
+}
+
+const confirmButton = () =>
+  [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) =>
+    button.textContent?.trim().startsWith('Confirmar'),
+  )!
+
+describe('MovementDrawer', () => {
+  it('keeps quantity, cost, reason and the confirm button off until an item is chosen', async () => {
+    // Transactions 06 · case 15
+    const panel = await openDrawer()
+
+    expect(panel.querySelector<HTMLInputElement>('input[name="quantity"]')!.disabled).toBe(true)
+    expect(panel.querySelector<HTMLInputElement>('input[name="cost"]')!.disabled).toBe(true)
+    expect(panel.querySelector<HTMLInputElement>('input[name="reason"]')!.disabled).toBe(true)
+    expect(confirmButton().textContent?.trim()).toBe('Confirmar entrada')
+    expect(confirmButton().disabled).toBe(true)
+    expect(panel.textContent).toContain('Rafael Souza')
+    expect(panel.textContent).toContain('Estoquista')
+  })
+
+  it('switches to an outgoing movement: no price field, reason required, new button', async () => {
+    // Transactions 06 · case 16
+    const panel = await openDrawer()
+
+    const outgoing = [...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Saída'))!
+    outgoing.click()
+    await flushPromises()
+
+    expect(panel.querySelector('input[name="cost"]')).toBeNull()
+    expect(panel.textContent).toContain('Baixa pelo custo médio')
+    expect(panel.textContent).not.toContain('Origem / motivo (opcional)')
+    expect(confirmButton().textContent?.trim()).toBe('Confirmar saída')
+  })
+
+  it('chooses the item, fills the form and sends the purchase', async () => {
+    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
+      { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
+    ])
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+    const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement())
+    const created = vi.fn()
+    const panel = await openDrawer(created)
+
+    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    search.value = 'fil'
+    search.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
+    ;(document.querySelector('[role="option"]') as HTMLElement).click()
+    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
+
+    const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
+    quantity!.vm.$emit('update:modelValue', '15')
+    cost!.vm.$emit('update:modelValue', '100.00')
+    await flushPromises()
+    expect(panel.textContent).toContain('Entrada calculada: +15 kg')
+
+    confirmButton().click()
+    await flushPromises()
+
+    expect(create).toHaveBeenCalledWith({
+      movement_type: 'purchase',
+      item_id: ITEM_ID,
+      // BaseDecimalInput hands its places over: 3 in the quantity, 4 in the unit price
+      quantity: '15.000',
+      unit: 'kg',
+      cost: { unit_price: '100.0000' },
+    })
+    expect(created).toHaveBeenCalledWith(movement())
+  })
+
+  it('shows the field errors after a submit without the reason', async () => {
+    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
+      { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
+    ])
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+    const create = vi.spyOn(movementsService, 'createMovement')
+    const panel = await openDrawer()
+    ;[...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Perda'))!.click()
+    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    search.value = 'fil'
+    search.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
+    ;(document.querySelector('[role="option"]') as HTMLElement).click()
+    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
+    wrapper!.findAllComponents(BaseDecimalInput)[0]!.vm.$emit('update:modelValue', '2')
+    await flushPromises()
+
+    confirmButton().click()
+    await flushPromises()
+
+    expect(create).not.toHaveBeenCalled()
+    expect(panel.textContent).toContain('Informe o motivo (mínimo de 3 caracteres).')
+  })
+
+  async function chooseFilet(panel: HTMLElement) {
+    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
+      { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
+    ])
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    search.value = 'fil'
+    search.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
+    ;(document.querySelector('[role="option"]') as HTMLElement).click()
+    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
+  }
+  const unitSelect = () => wrapper!.findComponent({ name: 'MovementQuantityField' }).findComponent({ name: 'BaseSelect' })
+
+  it('goes back to the stock unit when an entry by package becomes an outgoing movement', async () => {
+    // Transactions 09 · case 11
+    const panel = await openDrawer()
+    await chooseFilet(panel)
+    unitSelect().vm.$emit('update:modelValue', `package:${BOX.id}`)
+    await flushPromises()
+    expect(panel.textContent).toContain('Quantidade de embalagens')
+
+    ;[...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Saída'))!.click()
+    await flushPromises()
+
+    expect(unitSelect().props('modelValue')).toBe('kg')
+    expect(panel.querySelector<HTMLInputElement>('input[name="quantity"]')!.value).toBe('')
+    expect(panel.textContent).not.toContain('Tipo de embalagem / unidade')
+  })
+
+  it('sends an entry by package with package_id and no unit', async () => {
+    // Transactions 09 · acceptance criterion 1
+    const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement())
+    const panel = await openDrawer()
+    await chooseFilet(panel)
+    unitSelect().vm.$emit('update:modelValue', `package:${BOX.id}`)
+    await flushPromises()
+
+    const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
+    quantity!.vm.$emit('update:modelValue', '2')
+    cost!.vm.$emit('update:modelValue', '1080.00')
+    await flushPromises()
+    confirmButton().click()
+    await flushPromises()
+
+    expect(create).toHaveBeenCalledWith({
+      movement_type: 'purchase',
+      item_id: ITEM_ID,
+      quantity: '2',
+      package_id: BOX.id,
+      cost: { unit_price: '1080.0000' },
+    })
+  })
+
+  it('keeps the inactive package message on the select after going back to the stock unit', async () => {
+    // Transactions 09 · §10 (PACKAGE_INACTIVE), found in the review
+    const inactive = 'Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.'
+    vi.spyOn(movementsService, 'createMovement').mockRejectedValue(
+      new ApiError(409, 'PACKAGE_INACTIVE', inactive, { package_id: inactive }),
+    )
+    const panel = await openDrawer()
+    await chooseFilet(panel)
+    unitSelect().vm.$emit('update:modelValue', `package:${BOX.id}`)
+    await flushPromises()
+    const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
+    quantity!.vm.$emit('update:modelValue', '2')
+    cost!.vm.$emit('update:modelValue', '1080.00')
+    await flushPromises()
+
+    confirmButton().click()
+    await flushPromises()
+
+    expect(unitSelect().props('modelValue')).toBe('kg')
+    expect(panel.textContent).toContain(inactive)
+  })
+})
+
+describe('MovementDrawer in the Figma order (Transactions 10)', () => {
+  it('puts the responsible before the notes, drops the section titles and shows the amber notice', async () => {
+    // Transactions 10 · case 10
+    wrapper = mount(
+      { render: () => h(BaseTooltipProvider, () => h(MovementDrawer, { open: true })) },
+      { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
+    )
+    await flushPromises()
+    const panel = document.querySelector<HTMLElement>('[role="dialog"]')!
+
+    const text = panel.textContent ?? ''
+    expect(text.indexOf('Responsável')).toBeLessThan(text.indexOf('Observações adicionais'))
+    const headings = [...panel.querySelectorAll('h3')].map((node) => node.textContent?.trim())
+    expect(headings).not.toContain('Quantidade')
+    expect(headings).not.toContain('Custo')
+    expect(panel.querySelector('[data-part="notice"]')!.className).toContain('bg-amber-soft')
+  })
+})

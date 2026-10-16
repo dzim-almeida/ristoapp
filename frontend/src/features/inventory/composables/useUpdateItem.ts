@@ -5,14 +5,14 @@ import { toApiError } from '@/shared/api/errors'
 
 import { toUpdateItemPayload } from '../schemas/item-edit.schema'
 import { inventoryService } from '../service'
-import type { Item, ItemFormValues, ValuationMethod } from '../types'
+import type { Item, ItemFormValues } from '../types'
 import { toFeedback, type ItemFeedback } from './useCreateItem'
 import { useItemCache } from './useItem'
 
 /** The saved item; what to show; or nothing to show (gone: the page shows "not found"). */
 export type ItemSaveResult = { item: Item } | { feedback: ItemFeedback } | { gone: true } | null
 
-/** Save the registration data and change the valuation rule (Inventory 08 §10.1, §10.2). */
+/** Save the registration data (Inventory 08 §10.1). */
 export function useUpdateItem() {
   const cache = useItemCache()
   const mutation = useMutation({ mutationFn: (run: () => Promise<Item>) => run(), gcTime: 0 })
@@ -40,10 +40,5 @@ export function useUpdateItem() {
     return run(item.id, () => inventoryService.updateItem(item.id, toUpdateItemPayload(item, values)))
   }
 
-  /** Independent of "Salvar alterações": it does not touch the form (§10.2). */
-  function setValuationMethod(item: Item, method: ValuationMethod): Promise<ItemSaveResult> {
-    return run(item.id, () => inventoryService.setValuationMethod(item.id, method))
-  }
-
-  return { save, setValuationMethod, isPending: computed(() => mutation.isPending.value) }
+  return { save, isPending: computed(() => mutation.isPending.value) }
 }

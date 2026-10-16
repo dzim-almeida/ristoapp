@@ -289,12 +289,12 @@ describe('MainLayout with the real routes', () => {
     [...document.querySelectorAll('nav[aria-label="Caminho de navegação"] li')].map((item) => item.textContent?.trim())
 
   it('marks the open module in the sidebar and in the breadcrumb', async () => {
-    // NAV-01 case 17
-    await open('/movimentacoes')
+    // NAV-01 case 17; Transactions 05 case 18: /movimentacoes is no longer provisional
+    await open('/compras')
 
-    expect(activeItems()).toEqual(['Movimentações'])
-    expect(breadcrumb()).toEqual(['Início', 'Movimentações'])
-    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Movimentações em desenvolvimento')
+    expect(activeItems()).toEqual(['Compras'])
+    expect(breadcrumb()).toEqual(['Início', 'Compras'])
+    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Compras em desenvolvimento')
   })
 
   it('has no active item on the not found page', async () => {

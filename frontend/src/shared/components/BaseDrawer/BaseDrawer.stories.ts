@@ -56,3 +56,34 @@ export const Left = drawer('')
 export const Right = drawer('side="right"')
 export const Wide = drawer('width="md"')
 export const VisibleTitle = drawer('title="Filtros" side="right"')
+
+/** UI-06: a form panel with a description, a scrolling body and fixed buttons. */
+export const Panel: Story = {
+  args: { title: 'Nova Movimentação' },
+  render: (args) => ({
+    components: { BaseButton, BaseDrawer },
+    setup: () => ({ args, open: ref(true) }),
+    template: `
+      <div class="p-6">
+        <BaseButton variant="secondary" @click="open = true">Abrir</BaseButton>
+        <BaseDrawer
+          v-model:open="open"
+          v-bind="args"
+          variant="panel"
+          side="right"
+          width="lg"
+          description="Lance entradas, saídas, perdas ou ajustes operacionais de estoque com rastreabilidade total."
+        >
+          <div class="flex flex-col gap-4 text-sm text-text-body">
+            <p v-for="n in 12" :key="n">Bloco {{ n }} do formulário.</p>
+          </div>
+          <template #footer>
+            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <BaseButton variant="secondary" @click="open = false">Cancelar</BaseButton>
+              <BaseButton>Confirmar entrada</BaseButton>
+            </div>
+          </template>
+        </BaseDrawer>
+      </div>`,
+  }),
+}

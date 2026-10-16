@@ -10,7 +10,7 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { MOVEMENTS_ONLY_DEACTIVATE, VALUATION_ADMIN_HINT } from '../constants'
+import { MOVEMENTS_ONLY_DEACTIVATE } from '../constants'
 import { inventoryService } from '../service'
 import type { HistoryEntry, Item, ItemPackage } from '../types'
 import ItemDetailView from './ItemDetailView.vue'
@@ -39,12 +39,12 @@ const ITEM: Item = {
   category: { ...SECOS, is_active: true },
   unit: 'kg',
   base_unit: 'g',
-  valuation_method: 'moving_average',
   min_stock: '5.000',
   max_stock: '30.000',
   stock: '12.000',
   stock_level: 'ideal',
-  current_cost: '10.7500',
+  average_cost: '10.7500',
+  last_purchase_cost: '10.7500',
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
@@ -190,7 +190,7 @@ describe('ItemDetailView', () => {
 
   it('shows the cook everything read-only, without values nor actions', async () => {
     // case 17
-    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, current_cost: null, stock_value: null })
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, average_cost: null, stock_value: null })
     await mountView('cook')
 
     expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(1)
@@ -203,13 +203,44 @@ describe('ItemDetailView', () => {
     expect(wrapper!.text()).toContain('Histórico de alterações')
   })
 
-  it('keeps the rule cards read-only for a stockist', async () => {
-    // case 18
-    await mountView('stockist')
+  it('shows the average cost and the stock limits section, with no rule to choose', async () => {
+    // Inventory 10 · case 04
+    await mountView('admin')
 
-    expect(wrapper!.text()).toContain(VALUATION_ADMIN_HINT)
-    const other = wrapper!.findAll('[role="radio"]').find((radio) => radio.text().includes('Última compra'))!
-    expect(other.attributes('aria-disabled')).toBe('true')
+    const summary = wrapper!.get('[data-part="item-summary"]')
+    expect(summary.text()).toContain('Custo médio')
+    expect(summary.text()).toContain('R$ 10,75')
+    expect(summary.text()).toContain('/ kg')
+    expect(wrapper!.find('[data-field="valuationMethod"]').exists()).toBe(false)
+    expect(wrapper!.text()).toContain('Limites de estoque')
+    expect(wrapper!.text()).toContain('Mínimo e máximo usados no nível de estoque.')
+    expect(wrapper!.text()).not.toContain('Regra de valoração')
+  })
+
+  it('shows the last purchase as information, or that there is none', async () => {
+    // Inventory 10 · case 05
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, last_purchase_cost: '12.0000' })
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="last-purchase"]').text()).toBe('Última compra: R$ 12,00 / kg')
+    wrapper!.unmount()
+
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, last_purchase_cost: null })
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="last-purchase"]').text()).toBe('Última compra: sem compras')
+  })
+
+  it('hides the costs and the last purchase from the cook', async () => {
+    // Inventory 10 · case 06
+    vi.mocked(inventoryService.getItem).mockResolvedValue({
+      ...ITEM,
+      average_cost: null,
+      last_purchase_cost: null,
+      stock_value: null,
+    })
+    await mountView('cook')
+
+    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(1)
+    expect(wrapper!.find('[data-part="last-purchase"]').exists()).toBe(false)
   })
 
   it('shows "Insumo não encontrado" for a deleted item and for an invalid id', async () => {
@@ -309,31 +340,6 @@ describe('ItemDetailView', () => {
     await flushPromises()
 
     expect(inventoryService.findSimilarItems).toHaveBeenCalledWith('Milho verde', expect.objectContaining({ excludeItemId: ITEM.id }))
-  })
-
-  it('lets an admin change the rule after confirming, and cancel', async () => {
-    // case 26
-    const change = vi
-      .spyOn(inventoryService, 'setValuationMethod')
-      .mockResolvedValue({ ...ITEM, valuation_method: 'last_purchase', current_cost: '10.7500' })
-    await mountView('admin')
-    const card = (label: string) => wrapper!.findAll('[role="radio"]').find((radio) => radio.text().includes(label))!
-
-    await card('Última compra').trigger('click')
-    await flushPromises()
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Trocar a regra de valoração?')
-    bodyButton('Trocar regra').click()
-    await flushPromises()
-
-    expect(change).toHaveBeenCalledWith(ITEM.id, 'last_purchase')
-    expect(wrapper!.get('[data-part="item-summary"]').text()).toContain('Última compra')
-
-    await card('Custo médio').trigger('click')
-    await flushPromises()
-    bodyButton('Cancelar').click()
-    await flushPromises()
-    expect(card('Última compra').attributes('aria-checked')).toBe('true')
-    expect(change).toHaveBeenCalledTimes(1)
   })
 
   it('shows the badges and actions of each package', async () => {

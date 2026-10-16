@@ -1,4 +1,4 @@
-import { Boxes, ChefHat, Shield, Users } from '@lucide/vue'
+import { ArrowDownLeft, Boxes, ChefHat, Shield, Users } from '@lucide/vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 
 import BaseStatCard from './BaseStatCard.vue'
@@ -12,13 +12,14 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The four tones of the Figma indicators (225:114), in a list as the screens build it. */
+/** The tones of the indicators, in a list as the screens build it (Figma 317:1255, UI-07 §6.4). */
 export const Tones: Story = {
   render: () => ({
     components: { BaseStatCard },
-    setup: () => ({ Users, Shield, Boxes, ChefHat }),
+    setup: () => ({ Users, Shield, Boxes, ChefHat, ArrowDownLeft }),
     template: `
-      <ul class="grid w-[960px] grid-cols-4 gap-4">
+      <ul class="grid w-[1200px] grid-cols-5 gap-4">
+        <li><BaseStatCard label="Total de entradas" value="R$ 1.500,00" :icon="ArrowDownLeft" tone="success" /></li>
         <li><BaseStatCard label="Total" :value="8" :icon="Users" tone="neutral" /></li>
         <li><BaseStatCard label="Tom brand" :value="2" :icon="Shield" tone="brand" /></li>
         <li><BaseStatCard label="Tom violet" :value="3" :icon="Boxes" tone="violet" /></li>
@@ -28,3 +29,5 @@ export const Tones: Story = {
 }
 
 export const Loading: Story = { args: { loading: true } }
+
+export const WithSuffix: Story = { args: { label: 'Custo médio', value: 'R$ 89,90', suffix: '/ kg' } }

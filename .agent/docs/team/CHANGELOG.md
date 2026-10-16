@@ -1,5 +1,11 @@
 # Team — Histórico de alterações
 
+## 2026-10-12 — Plano original arquivado (Harness, `chore/agent`)
+**Módulos afetados:** team (docs)
+### Alterado
+- O plano original do time (RFC de 1.396 linhas) saiu de `README.md` para `archive/PLANO-ORIGINAL.md`, com os links internos corrigidos. O novo `README.md` resume o que vale hoje e aponta para o resto (pedido do usuário: leitura sob demanda, skill `doc` §2).
+- Referências ao plano no ADR-001, no acordo, no `SUMMARY.md`, no roteiro e nas Specs 01 (team) e 14 (auth) apontam para o arquivo novo.
+
 ## 2026-10-08 — Team 04 Revisão 5 (filtros)
 **Módulos afetados:** team, components (`BaseSelect`, `BaseInput`), inventory (mesma mudança)
 ### Alterado

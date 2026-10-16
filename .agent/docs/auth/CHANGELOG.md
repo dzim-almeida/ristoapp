@@ -1,5 +1,12 @@
 # Auth — Histórico de alterações
 
+## 2026-10-13 — SPEC-16 Conferir a senha do usuário logado (reautenticação)
+**Módulos afetados:** auth (contrato público), inventory (consumidor futuro: Transactions 04)
+### Adicionado
+- `credentials.py` com `verify_user_password(session, *, user_id, company_id, password)`, exportada pelo `public.py` no bloco "Reauthentication (Auth 16)". Recusa pelo `get_session_context` (usuário, vínculo e empresa ativos, sem senha provisória pendente), `verify_dummy_password` quando a sessão não vale, senha vazia ou acima de 128 caracteres sem rodar o Argon2, rehash transparente na transação de quem chama. Sem `commit` e sem log.
+- `tests/modules/auth/test_password_check.py`: 10 testes (casos 01 a 10; o 08 e o 09 no mesmo teste, com hash de custo menor).
+- Fora da lista: `tests/test_architecture.py` — o caso 39 da Spec 13 fixa a lista exata do `public.py`; ganhou `AUTH_REAUTH_API`.
+
 ## 2026-10-02 — Spec 11 Revisão 6 (exemplos do cadastro)
 **Módulos afetados:** auth (frontend), components (stories)
 ### Alterado

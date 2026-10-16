@@ -1,0 +1,49 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import { SUMMARY } from '../fixtures'
+import MovementsSummaryCards from './MovementsSummaryCards.vue'
+
+const cards = (props: Record<string, unknown>) =>
+  mount(MovementsSummaryCards, { props: { summary: SUMMARY, loading: false, error: false, ...props } })
+    .findAll('li')
+    .map((card) => card.text())
+
+describe('MovementsSummaryCards', () => {
+  it('shows the four cards of the period', () => {
+    // Transactions 05 · case 08
+    const [purchases, outgoing, waste, reversals] = cards({})
+
+    expect(purchases).toContain('Total de entradas')
+    expect(purchases).toContain('R$ 1.500,00')
+    expect(outgoing).toContain('Saídas')
+    expect(outgoing).toContain('R$ 899,00')
+    expect(waste).toContain('Perdas / Desperdício')
+    expect(waste).toContain('R$ 50,00')
+    expect(reversals).toContain('Estornos realizados')
+    expect(reversals).toContain('12 estornos')
+  })
+
+  it('agrees one reversal and keeps the sign of a negative card', () => {
+    // Transactions 05 · case 08
+    const [purchases, , , reversals] = cards({ summary: { ...SUMMARY, purchases_value: '-1500.00', reversals_count: 1 } })
+
+    expect(purchases).toContain('-R$ 1.500,00')
+    expect(reversals).toContain('1 estorno')
+  })
+
+  it('shows "—" when the cards fail', () => {
+    expect(cards({ summary: null, error: true }).every((card) => card.includes('—'))).toBe(true)
+  })
+})
+
+describe('MovementsSummaryCards in the Figma look (Transactions 10)', () => {
+  it('paints the entries green and keeps the four cards in one row at 1280 px', () => {
+    // Transactions 10 · case 02
+    const wrapper = mount(MovementsSummaryCards, { props: { summary: SUMMARY, loading: false, error: false } })
+
+    const tones = wrapper.findAllComponents({ name: 'BaseStatCard' }).map((card) => card.props('tone'))
+    expect(tones).toEqual(['success', 'neutral', 'brand', 'neutral'])
+    expect(wrapper.get('[data-part="summary"]').classes()).toContain('@4xl:grid-cols-4')
+  })
+})

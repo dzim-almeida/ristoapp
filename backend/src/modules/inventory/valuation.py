@@ -1,10 +1,13 @@
 """Rounding, cost and stock level rules (decisions 4, 10 and 11). Pure functions, no database."""
 
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from src.modules.inventory.constants import CRITICAL_RATIO, MONEY_PLACES, UNIT_COST_PLACES
-from src.modules.inventory.database.repository import StockSnapshot
-from src.modules.inventory.schemas.items import InitialCostRequest, StockLevel, ValuationMethod
+from src.modules.inventory.database.model import MovementType
+from src.modules.inventory.schemas.items import InitialCostRequest, StockLevel
 
 
 def round_half_up(value: Decimal, places: Decimal) -> Decimal:
@@ -32,11 +35,32 @@ def moving_average_after(
     return round_half_up((balance * average + total_value) / (balance + quantity), UNIT_COST_PLACES)
 
 
-def current_cost(method: ValuationMethod, snapshot: StockSnapshot) -> Decimal | None:
-    """Cost per base unit under the item's rule."""
-    if method is ValuationMethod.MOVING_AVERAGE:
-        return snapshot.average_cost
-    return snapshot.last_purchase_cost
+@dataclass(frozen=True, slots=True)
+class ReplayLine:
+    """What the replay needs of a ledger line."""
+
+    id: uuid.UUID
+    movement_type: str
+    quantity: Decimal  # base unit, signed
+    total_value: Decimal | None
+    reversal_of_id: uuid.UUID | None
+    is_reversed: bool
+
+
+def replay_average(lines: Sequence[ReplayLine], *, skip: uuid.UUID) -> Decimal | None:
+    """Moving average of the item as if `skip` had never existed (Transactions decision 13).
+
+    `lines` come in ledger order (entry_number). Reversal lines and every line already
+    reversed are left out too: a pair original + reversal is the same as neither. Outgoing
+    lines between the original and the reversal keep the cost recorded then (accepted, D5)."""
+    balance, average = Decimal(0), None
+    for line in lines:
+        if line.id == skip or line.is_reversed or line.movement_type == MovementType.REVERSAL:
+            continue
+        if line.quantity > 0 and line.total_value is not None:  # entry with cost
+            average = moving_average_after(balance, average, line.quantity, line.total_value)
+        balance += line.quantity
+    return average if balance > 0 else None
 
 
 def stock_value(balance: Decimal, cost: Decimal | None) -> Decimal:

@@ -42,4 +42,4 @@ _Última atualização: 2026-10-01 (decisões pendentes da série)_
 
 ## Pendências conhecidas
 - O corte do access token ao desativar leva até 15 minutos (decisão 3, limitação conhecida).
-- O `docs/team/README.md` é o plano original do time: o bloco de estado no topo diz o que vale hoje (ADR-001 e specs concluídas).
+- O plano original do time está arquivado em `docs/team/archive/PLANO-ORIGINAL.md`; o `README.md` do módulo resume o que vale hoje (ADR-001 e specs concluídas).

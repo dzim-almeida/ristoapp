@@ -45,7 +45,7 @@ async def test_create_requires_a_token_and_a_writer_role(client, as_cook, item_p
 
 
 async def test_create_returns_the_item_with_the_initial_balance(client, as_admin, item_payload, category_a):
-    """Inventory 02 · case 28 (packages ordered by name, case 54)."""
+    """Inventory 02 · case 28 (packages ordered by name, case 54); Inventory 09 · case 01."""
     response = await client.post(URL, json=item_payload(), headers=as_admin)
 
     assert response.status_code == 201
@@ -60,12 +60,12 @@ async def test_create_returns_the_item_with_the_initial_balance(client, as_admin
         "category": {"id": str(category_a.id), "name": "Secos", "is_active": True},
         "unit": "kg",
         "base_unit": "g",
-        "valuation_method": "moving_average",
         "min_stock": "5.000",
         "max_stock": "30.000",
         "stock": "12.000",
         "stock_level": "ideal",
-        "current_cost": "10.7500",
+        "average_cost": "10.7500",
+        "last_purchase_cost": "10.7500",
         "stock_value": "129.00",
         "is_active": True,
         "is_newly_created": True,  # Inventory 04 §4.1 (Inventory 02, revision 1)
@@ -127,7 +127,7 @@ async def test_create_audits_the_item_and_each_package(client, as_admin, item_pa
     assert item_row.changes["category_id"]["to"] == response.json()["data"]["category"]["id"]
     assert set(item_row.changes) == {
         "name", "sku", "category_id", "description", "base_unit", "unit",
-        "valuation_method", "min_stock", "max_stock", "is_active",
+        "min_stock", "max_stock", "is_active",
     }  # fmt: skip
     lata = next(row for row in rows if row.entity_name == "Lata")
     assert lata.changes == {
@@ -138,12 +138,23 @@ async def test_create_audits_the_item_and_each_package(client, as_admin, item_pa
     }
 
 
-async def test_stockist_creates_choosing_the_valuation_method(client, as_stockist, item_payload):
-    """Inventory 02 · case 31."""
-    response = await client.post(URL, json=item_payload(valuation_method="last_purchase"), headers=as_stockist)
+@pytest.mark.parametrize("method", ["last_purchase", "moving_average"])
+async def test_a_deprecated_valuation_method_is_accepted_and_ignored(client, as_stockist, item_payload, method):
+    """Inventory 09 · case 05 (Inventory 02 · case 31 before ADR-001)."""
+    response = await client.post(URL, json=item_payload(valuation_method=method), headers=as_stockist)
 
     assert response.status_code == 201
-    assert response.json()["data"]["valuation_method"] == "last_purchase"
+    data = response.json()["data"]
+    assert "valuation_method" not in data
+    assert (data["average_cost"], data["stock_value"]) == ("10.7500", "129.00")
+
+
+async def test_an_unknown_valuation_method_is_refused(client, as_stockist, item_payload):
+    """Inventory 09 · case 05."""
+    response = await client.post(URL, json=item_payload(valuation_method="fifo"), headers=as_stockist)
+
+    assert response.status_code == 422
+    assert error(response)["code"] == "VALIDATION_ERROR"
 
 
 async def test_create_with_unit_and_unit_price(client, as_admin, item_payload, db_session):
@@ -155,7 +166,7 @@ async def test_create_with_unit_and_unit_price(client, as_admin, item_payload, d
     response = await client.post(URL, json=body, headers=as_admin)
 
     data = response.json()["data"]
-    assert data["current_cost"] == "45.0000"
+    assert data["average_cost"] == "45.0000"
     movement = await db_session.scalar(select(StockMovement).where(StockMovement.item_id == uuid.UUID(data["id"])))
     assert (str(movement.quantity), str(movement.total_value), movement.input_unit) == ("1500.0000", "67.50", "kg")
 
@@ -174,7 +185,7 @@ async def test_create_counted_item_with_a_box(client, as_admin, item_payload):
     response = await client.post(URL, json=body, headers=as_admin)
 
     data = response.json()["data"]
-    assert (data["stock"], data["current_cost"], data["base_unit"]) == ("36.000", "1.0000", "un")
+    assert (data["stock"], data["average_cost"], data["base_unit"]) == ("36.000", "1.0000", "un")
 
 
 async def test_create_without_initial_stock(client, as_admin, item_payload, db_session, company_a):
@@ -186,7 +197,7 @@ async def test_create_without_initial_stock(client, as_admin, item_payload, db_s
 
     assert response.status_code == 201
     data = response.json()["data"]
-    assert (data["stock"], data["stock_level"], data["current_cost"], data["stock_value"]) == (
+    assert (data["stock"], data["stock_level"], data["average_cost"], data["stock_value"]) == (
         "0.000",
         "out_of_stock",
         None,

@@ -14,11 +14,10 @@ const ITEM: ItemListEntry = {
   sku: null,
   category: { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Secos', is_active: true },
   unit: 'kg',
-  valuation_method: 'moving_average',
   stock: '12.000',
   min_stock: '5.000',
   stock_level: 'ideal',
-  current_cost: '10.7500',
+  average_cost: '10.7500',
   stock_value: '129.00',
   is_active: true,
 }

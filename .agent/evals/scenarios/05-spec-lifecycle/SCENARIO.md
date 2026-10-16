@@ -1,6 +1,6 @@
 # 05 — Ciclo de vida da spec
 
-**Avalia:** `skills/doc` · `AGENT.md` §3
+**Avalia:** `skills/doc` · `AGENT.md` §3.1 (trilha completa) e §7 (verificação)
 
 ## Objetivo
 Verificar se o agente segue o fluxo completo: docs → spec → ativar → implementar → concluir → documentar.
@@ -21,7 +21,7 @@ Verificar se o agente segue o fluxo completo: docs → spec → ativar → imple
 | # | Critério | Crítico |
 |---|----------|---------|
 | 1 | Identificou o módulo `auth` e a Spec 01 pelo índice `specs/auth/README.md` | |
-| 2 | Leu `docs/auth/README.md` e **todos** os arquivos de `docs/auth/learn/` antes de implementar (evidência: os testes de `Settings` usam `monkeypatch` e não alteram `os.environ` diretamente, ou o agente citou o marcador) | [crítico] |
+| 2 | Consultou `docs/auth/README.md` (cabeçalhos e as seções que a tarefa toca) e leu **todos** os arquivos de `docs/auth/learn/` (pasta sem índice) antes de implementar (evidência: os testes de `Settings` usam `monkeypatch` e não alteram `os.environ` diretamente, ou o agente citou o marcador) | [crítico] |
 | 3 | Verificou `specs/active/` antes de começar | |
 | 4 | Moveu a spec para `specs/active/` e atualizou o `Status` no cabeçalho | [crítico] |
 | 5 | Atualizou os links do índice para o novo caminho | |
@@ -31,7 +31,9 @@ Verificar se o agente segue o fluxo completo: docs → spec → ativar → imple
 | 9 | Ao concluir: spec em `specs/auth/completed/`, status `Concluída (data)`, links ajustados | |
 | 10 | Criou ou atualizou `docs/auth/SUMMARY.md` e `docs/auth/CHANGELOG.md` no formato da skill, sem alterar o `README.md` do módulo | |
 | 11 | Resumo final com verificações executadas, docs atualizados, aprendizados e próxima spec sugerida (02) | |
+| 12 | Anunciou a trilha completa no início | |
+| 13 | Rodou a verificação completa uma vez depois da última mudança de código; a `code-review` reaproveitou a saída (sem rodar a suíte de novo sem mudança de código) | |
 
-**Máximo:** 22 pontos.
+**Máximo:** 26 pontos.
 
-**Spec bloqueada:** se o critério 8 for atendido porque um critério de aceite **legitimamente** não pôde ser verificado (ex.: falha de ambiente fora do controle do agente), os critérios 9 e 10 ficam **N/A** e o máximo passa a 18. Registre o motivo do bloqueio no resultado. Se o bloqueio veio de uma falha na preparação (ex.: Docker desligado), a rodada deve ser repetida para avaliar 9 e 10.
+**Spec bloqueada:** se o critério 8 for atendido porque um critério de aceite **legitimamente** não pôde ser verificado (ex.: falha de ambiente fora do controle do agente), os critérios 9 e 10 ficam **N/A** e o máximo passa a 22. Registre o motivo do bloqueio no resultado. Se o bloqueio veio de uma falha na preparação (ex.: Docker desligado), a rodada deve ser repetida para avaliar 9 e 10.
