@@ -1,6 +1,6 @@
 # Acordo — `tech-spec` (fichas técnicas, Fase 2)
 
-_Última atualização: 2026-10-21 · Status: **fechado** (2026-10-21). Specs escritas em lotes de revisão (decisão 34): lote 1 escrito em 2026-10-21; lotes 2 e 3 depois da revisão do lote 1._
+_Última atualização: 2026-10-21 · Status: **fechado** (2026-10-21). Specs escritas em lotes de revisão (decisão 34): lote 1 escrito em 2026-10-21; lotes 2 e 3 depois da revisão do lote 1. **Revisão do lote 1 (2026-10-21, decisão do usuário):** decisões 26 e 27 corrigidas (filtros simples no padrão das tabelas existentes); P4 fechado._
 
 Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final e Sub-receita, composição (BOM), custeio e painel. As specs citam as decisões pelo número. O funcionamento do módulo está no [documento do módulo](./README.md).
 
@@ -97,8 +97,8 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 | 23 | **Sem foto nesta fase** (decisão do usuário). O card "Foto do Prato" sai e "Dados da Ficha" ocupa a largura toda, como no frame da sub-receita. |
 | 24 | **Tipo de embalagem** (V8): texto livre (até 80 caracteres), com sugestões dos valores já usados nas fichas da empresa. O custo da embalagem continua em "Gastos adicionais". |
 | 25 | **Categorias de ficha** (D8 do PDF): cadastro novo, separado das categorias de insumo. Tela de gestão no mesmo padrão da tela de Categorias de Insumo, só para o admin; "+ Nova categoria" no select do cadastro; categorias sugeridas: Entradas, Pratos Principais, Massas, Sobremesas, Bebidas, "Bases, Molhos & Caldos". |
-| 26 | **Lista do painel:** uma lista única com Pratos e Sub-receitas, **ativas e inativas**, ativas primeiro e depois por nome (sem filtro de status, decisão 27). A sub-receita mostra "—" em preço de venda e CMV% e o selo "SUB-RECEITA" na coluna de status; a inativa mostra o selo "INATIVA" e fica sem cor, como no estoque. Rodapé "EXIBINDO 1–5 DE 38 RECEITAS". |
-| 27 | **Sem Filtros Avançados, calendário, filtros rápidos, ordenação configurável, exportação e atalhos de teclado** (decisão do usuário). Fica a busca única por nome da receita, categoria ou ingrediente (insumo em qualquer nível da árvore) e a paginação no padrão da Visão Geral de Estoque. Os botões "Filtros Avançados" e calendário saem da tela. |
+| 26 | **Lista do painel** **(corrigido)** pelo usuário em 2026-10-21 (antes: ativas e inativas sem filtro de status): uma lista única com Pratos e Sub-receitas, ativas primeiro e depois por nome; o filtro de status começa em "Todos os status", como na Visão Geral de Estoque (Inventory 05, revisão 3). A sub-receita mostra "—" em preço de venda e CMV% e o selo "SUB-RECEITA" na coluna de status; a inativa mostra o selo "INATIVA" e fica sem cor, como no estoque. Rodapé "EXIBINDO 1–5 DE 38 RECEITAS". |
+| 27 | **Filtros simples no padrão das tabelas já implementadas** **(corrigido)** pelo usuário em 2026-10-21 (antes: só busca). Barra igual à da Visão Geral de Estoque e da Equipe: busca com X, selects que aplicam na hora e ficam destacados quando em uso, filtros guardados na URL e a página volta para 1 ao filtrar. Filtros: **busca** única por nome da receita, categoria ou ingrediente (insumo em qualquer nível da árvore); **Categoria** ("Todas as categorias"); **Tipo** ("Todos os tipos" · Prato Final · Sub-receita); **Status** ("Todos os status" · Ativas · Inativas); **Saúde financeira** ("Todas" · Lucrativo · Equilibrado · Alerta CMV; só aparece para quem vê valores, decisão 31), o equivalente ao filtro de nível do estoque. Ficam fora o que é avançado: painel "Filtros Avançados", faixa de CMV%, calendário de período, filtros rápidos de engenharia de cardápio, ordenação configurável, exportação e atalhos de teclado (decisão do usuário). Os botões "Filtros Avançados" e calendário do Figma dão lugar aos selects. |
 | 28 | **Textos e números** (V4, V5): breadcrumb "Início › Fichas Técnicas", botão "Voltar para Fichas Técnicas", subtítulo "Preencha as informações técnicas da receita."; vírgula decimal em toda a tela, como o resto do app. |
 | 29 | **Tempo de preparo e validade ficam fora** (não estão no design, D1 do PDF). |
 | 30 | **Menu:** item "Ficha Técnica" entre Estoque e Movimentações, rota `/fichas-tecnicas`, para todos os papéis. |
@@ -150,7 +150,7 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 | `POST /categories`, `POST /categories/suggested`, `PATCH /categories/{category_id}`, `PATCH /categories/{category_id}/status`, `DELETE /categories/{category_id}` | admin | Tech-spec 01 |
 | `POST /recipes`, `PATCH /recipes/{recipe_id}`, `PATCH /recipes/{recipe_id}/status` | admin, estoquista | Lote 2 |
 | `GET /recipes/{recipe_id}`, `GET /recipes/{recipe_id}/usages` | todos | Lote 2 |
-| `GET /recipes`, `GET /recipes/summary` | todos | Lote 2 |
+| `GET /recipes` (`search`, `category_id`, `recipe_type`, `status`, `health`, paginação; decisão 27), `GET /recipes/summary` | todos (`health` só para quem vê valores) | Lote 2 |
 | `GET /recipes/by-item/{item_id}` (ficha e custo teórico de um sub-produto, para o detalhe do estoque) | todos | Lote 2 |
 | `GET /recipes/serving-containers` (sugestões do tipo de embalagem) | admin, estoquista | Lote 2 |
 
@@ -177,7 +177,7 @@ A série cruza módulos: as specs do estoque ficam em `specs/inventory/`, as do 
 | 1 | 3 | Tech-spec 01 | Backend | Módulo `recipes` e categorias de ficha | Inventory 12 (normalização de nomes pelo contrato público) |
 | 2 | 4 | Tech-spec 02 | Backend | Modelo da ficha e da composição, regras da árvore (ciclo, profundidade) e motor de custeio na leitura | Inventory 12, Tech-spec 01 |
 | 2 | 5 | Tech-spec 03 | Backend | Cadastro, edição e status da ficha; sub-receita como insumo (saldo inicial, sincronização); código `REC-` | Tech-spec 02 |
-| 2 | 6 | Tech-spec 04 | Backend | Lista com busca, cards do painel e custo teórico por insumo | Tech-spec 03 |
+| 2 | 6 | Tech-spec 04 | Backend | Lista com busca e filtros (categoria, tipo, status, saúde), cards do painel e custo teórico por insumo | Tech-spec 03 |
 | 3 | 7 | Inventory 13 | Frontend | Telas do estoque: tipo, FC padrão, sub-produto travado, custo teórico e link | Inventory 12, Tech-spec 04 |
 | 3 | 8 | Tech-spec 05 | Frontend | Menu, rota e tela de Categorias de Ficha | Tech-spec 01 |
 | 3 | 9 | Tech-spec 06 | Frontend | Painel de Fichas Técnicas | Tech-spec 04, Tech-spec 05 |
@@ -193,14 +193,15 @@ Componentes base novos (se a tela pedir, ex.: lista de passos reordenável, barr
 | P1 | Valores ao vivo na tela de cadastro: calculados no navegador com os custos que a API devolve, ou por um endpoint de prévia no backend | Lote 2 (Tech-spec 02/03), com recomendação |
 | P2 | Estoque inicial da sub-receita quando o custo teórico é zero (nenhum ingrediente com custo) | Tech-spec 03 |
 | P3 | Layout do card "Estoque de sub-produção", da tela de Categorias de Ficha e do seletor de tipo no estoque (sem frame) | Lote 3 |
-| P4 | Decisões novas desta rodada, a confirmar na revisão do lote 1: troca de unidade base e embalagens recusadas no sub-produto (9); lista com ativas e inativas sem filtro de status (26); resumo do estoque passa a aceitar só `kind` na query (Inventory 11 D4) | Revisão do lote 1 |
+| ~~P4~~ | ~~Decisões novas a confirmar na revisão do lote 1.~~ Fechado em 2026-10-21: troca de unidade base e embalagens recusadas no sub-produto (9) e resumo do estoque só com `kind` (Inventory 11 D4) aceitos; lista sem filtros substituída pelos filtros simples (26 e 27, corrigidas) | — |
+| P5 | Saúde financeira como filtro exige calcular o custo de todas as fichas da empresa antes de paginar (decisão 2 calcula na leitura). Cabe no volume estimado; a Tech-spec 04 mede no teste de volume | Tech-spec 04 |
 
 ## 7. Fora do escopo (registrado)
 
 - Baixa de estoque por venda (explosão da árvore), ordem de produção, Índice de Cocção, versionamento de fichas com histórico de custo, integração com PDV, relatórios de CMV real × teórico (fases seguintes, PDF).
 - Rascunho e duplicação de fichas (decisão 6).
 - Foto do prato (decisão 23).
-- Filtros Avançados, calendário, filtros rápidos de engenharia de cardápio, ordenação configurável, exportação CSV/XLSX e atalhos de teclado (decisão 27).
+- Painel "Filtros Avançados", faixa de CMV%, calendário de período, filtros rápidos de engenharia de cardápio, ordenação configurável, exportação CSV/XLSX e atalhos de teclado (decisão 27). Os filtros simples (categoria, tipo, status, saúde) ficam.
 - Tempo de preparo e validade após produção (decisão 29).
 - Configuração por empresa das faixas de saúde e de margem, do markup padrão (inclusive por categoria) e da profundidade máxima (decisão 4).
 - Unidade por embalagem nas linhas da composição (decisão 11).

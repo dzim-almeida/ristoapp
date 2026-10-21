@@ -17,7 +17,7 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 | 3 | 1 | Tech-spec 01 | [`SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md`](./SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) | Backend | Backlog (em revisão) | Módulo `recipes` e categorias de ficha |
 | 4 | 2 | Tech-spec 02 | _a escrever_ | Backend | — | Modelo da ficha e da composição, regras da árvore e motor de custeio na leitura |
 | 5 | 2 | Tech-spec 03 | _a escrever_ | Backend | — | Cadastro, edição e status; sub-receita como insumo; código `REC-` |
-| 6 | 2 | Tech-spec 04 | _a escrever_ | Backend | — | Lista com busca, cards do painel e custo teórico por insumo |
+| 6 | 2 | Tech-spec 04 | _a escrever_ | Backend | — | Lista com busca e filtros (categoria, tipo, status, saúde), cards do painel e custo teórico por insumo |
 | 7 | 3 | Inventory 13 | _a escrever_ | Frontend | — | Telas do estoque: tipo, FC padrão, sub-produto travado, custo teórico |
 | 8 | 3 | Tech-spec 05 | _a escrever_ | Frontend | — | Menu, rota e tela de Categorias de Ficha |
 | 9 | 3 | Tech-spec 06 | _a escrever_ | Frontend | — | Painel de Fichas Técnicas |

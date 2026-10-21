@@ -85,6 +85,7 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 Detalhados quando as specs forem escritas. Pontos já conhecidos:
 - **Tech-spec 02:** fecha a pendência P1 do acordo (valores ao vivo no navegador ou por prévia) e inclui o teste de volume do custeio na leitura (decisão 2). Acrescenta `recipe_count` e `CATEGORY_IN_USE` às categorias (Tech-spec 01 §8). Decide se as fixtures comuns de teste sobem para `tests/conftest.py`.
 - **Tech-spec 03:** fecha a pendência P2 (estoque inicial com custo teórico zero).
+- **Tech-spec 04:** filtros da decisão 27 (corrigida); mede o filtro de saúde no teste de volume (P5).
 - **Lote 3:** layouts sem frame (P3 do acordo) e, se preciso, uma spec UI para componentes novos.
 
 ---
@@ -102,6 +103,7 @@ Roda ao concluir o passo 11, com a skill `verify`. Fluxos previstos (detalhados 
 | V5 | Ciclo e profundidade | Linha recusada com o caminho na mensagem |
 | V6 | Cozinheiro abre o painel e uma ficha | Sem R$, CMV, lucro, margem e selo |
 | V7 | Inativar a sub-receita usada pelo prato | Confirmação com a ficha afetada; insumo inativado junto |
+| V8 | Busca por um ingrediente da sub-receita e filtros de categoria, tipo, status e saúde | O prato que usa o ingrediente aparece pela busca; cada select filtra, fica destacado e vai para a URL (padrão da Visão Geral de Estoque) |
 
 ---
 
