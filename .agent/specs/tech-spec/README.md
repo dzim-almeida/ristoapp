@@ -12,12 +12,12 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 
 | Ordem | Lote | Spec | Arquivo | Camada | Situação | O que entrega |
 |-------|------|------|---------|--------|----------|---------------|
-| 1 | 1 | Inventory 11 | [`SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md`](../inventory/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) | Backend | Backlog (em revisão) | `kind` e FC padrão no insumo; filtro `kind` na lista e no resumo |
-| 2 | 1 | Inventory 12 | [`SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md`](../inventory/SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md) | Backend | Backlog (em revisão) | `inventory/public.py`; criação e sincronização do sub-produto; travas; `ITEM_IN_USE` |
-| 3 | 1 | Tech-spec 01 | [`SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md`](./SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) | Backend | Backlog (em revisão) | Módulo `recipes` e categorias de ficha |
-| 4 | 2 | Tech-spec 02 | _a escrever_ | Backend | — | Modelo da ficha e da composição, regras da árvore e motor de custeio na leitura |
-| 5 | 2 | Tech-spec 03 | _a escrever_ | Backend | — | Cadastro, edição e status; sub-receita como insumo; código `REC-` |
-| 6 | 2 | Tech-spec 04 | _a escrever_ | Backend | — | Lista com busca e filtros (categoria, tipo, status, saúde), cards do painel e custo teórico por insumo |
+| 1 | 1 | Inventory 11 | [`SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md`](../inventory/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) | Backend | Backlog | `kind` e FC padrão no insumo; filtro `kind` na lista e no resumo |
+| 2 | 1 | Inventory 12 | [`SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md`](../inventory/SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md) | Backend | Backlog | `inventory/public.py`; criação e sincronização do sub-produto; travas; `ITEM_IN_USE` |
+| 3 | 1 | Tech-spec 01 | [`SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md`](./SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) | Backend | Backlog | Módulo `recipes` e categorias de ficha |
+| 4 | 2 | Tech-spec 02 | [`SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md`](./SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) | Backend | Backlog (em revisão) | Modelo da ficha e da composição, regras da árvore e motor de custeio na leitura |
+| 5 | 2 | Tech-spec 03 | [`SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md`](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) | Backend | Backlog (em revisão) | Cadastro, edição e status; sub-receita como insumo; código `REC-` |
+| 6 | 2 | Tech-spec 04 | [`SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md`](./SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md) | Backend | Backlog (em revisão) | Lista com busca e filtros (categoria, tipo, status, saúde), cards do painel e custo teórico por insumo |
 | 7 | 3 | Inventory 13 | _a escrever_ | Frontend | — | Telas do estoque: tipo, FC padrão, sub-produto travado, custo teórico |
 | 8 | 3 | Tech-spec 05 | _a escrever_ | Frontend | — | Menu, rota e tela de Categorias de Ficha |
 | 9 | 3 | Tech-spec 06 | _a escrever_ | Frontend | — | Painel de Fichas Técnicas |
@@ -42,17 +42,22 @@ flowchart LR
 
 ## 3. Endpoints
 
-Prefixo `/api/v1/recipes`, todos com `Cache-Control: no-store`. Papéis pela decisão 31 do acordo. Os do lote 2 ganham a spec quando forem escritos (lista indicativa no acordo §4.2).
+Prefixo `/api/v1/recipes`, todos com `Cache-Control: no-store`. Papéis pela decisão 31 do acordo. O recurso "ficha" fica em `/api/v1/recipes/recipes/...` (acordo §4.2).
 
 | Método e rota | Papéis | Spec |
 |---------------|--------|------|
-| `GET /categories` | todos | Tech-spec 01 |
-| `GET /categories/options` | todos | Tech-spec 01 |
-| `POST /categories` | admin | Tech-spec 01 |
-| `POST /categories/suggested` | admin | Tech-spec 01 |
-| `PATCH /categories/{category_id}` | admin | Tech-spec 01 |
-| `PATCH /categories/{category_id}/status` | admin | Tech-spec 01 |
-| `DELETE /categories/{category_id}` | admin | Tech-spec 01 |
+| `GET /categories`, `GET /categories/options` | todos | Tech-spec 01 |
+| `POST /categories`, `POST /categories/suggested`, `PATCH /categories/{category_id}`, `PATCH /categories/{category_id}/status`, `DELETE /categories/{category_id}` | admin | Tech-spec 01 (`recipe_count` e `CATEGORY_IN_USE`: Tech-spec 02) |
+| `POST /recipes` | admin, estoquista | Tech-spec 03 |
+| `POST /recipes/costing` | admin, estoquista | Tech-spec 03 |
+| `GET /recipes/serving-containers` | admin, estoquista | Tech-spec 03 |
+| `GET /recipes/{recipe_id}` | todos | Tech-spec 03 |
+| `PATCH /recipes/{recipe_id}` | admin, estoquista | Tech-spec 03 |
+| `PATCH /recipes/{recipe_id}/status` | admin, estoquista | Tech-spec 03 |
+| `GET /recipes/{recipe_id}/usages` | admin, estoquista | Tech-spec 03 |
+| `GET /recipes` | todos | Tech-spec 04 |
+| `GET /recipes/summary` | todos | Tech-spec 04 |
+| `GET /recipes/by-item/{item_id}` | todos | Tech-spec 04 |
 
 Mudanças no estoque (`/api/v1/inventory`): acordo §4.1.
 

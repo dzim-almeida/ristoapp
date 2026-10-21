@@ -8,6 +8,8 @@
 | Bloqueia     | Tech-spec 02, Tech-spec 03, Inventory 13 |
 | Referência   | [Acordo do `tech-spec`](../../docs/tech-spec/ACORDO.md) decisões 1, 2, 3, 5, 7, 8, 9, 16 e 36; `rules/backend-architecture.md` §4; PDF de contexto, "Sub-receitas e estoque de sub-produção" e "Impactos no módulo de estoque" |
 
+> **Revisão 1 (2026-10-21) — busca por ingrediente (lote 2 do `tech-spec`):** o contrato ganha `search_item_ids(session, ctx, search, *, limit)` (§6.2), para a lista de fichas buscar por ingrediente sem ler as tabelas do estoque (Tech-spec 04). Casos 19 e 20 na §10.
+
 ---
 
 ## 1. Objetivo
@@ -130,7 +132,7 @@ Other modules import from here and nowhere else in `inventory`. Rules for this f
 
 from src.modules.inventory.normalization import clean_name, normalize_name
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, StockLevel, Unit
-from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items
+from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items, search_item_ids
 from src.modules.inventory.services.sub_products import (
     InventoryContractError,
     SubProductNameTakenError,
@@ -160,6 +162,18 @@ async def get_stock_items(
 - `stock_level` por `valuation.stock_level(balance, min_stock, max_stock)`.
 - `average_cost` é o `average_cost_after` da última linha, **por unidade base**, sem arredondar para exibição: o `recipes` multiplica pela quantidade na base (decisão 2). Esconder R$ do cozinheiro é papel de quem exibe.
 - `ids` vazio → `{}` sem consulta.
+
+```python
+async def search_item_ids(
+    session: AsyncSession, ctx: SecurityContext, search: str, *, limit: int = 500
+) -> set[uuid.UUID]:
+    """Ids of the company's items (any kind, active or not) whose normalized name contains
+    the normalized search, as GET /items does (Revision 1). Bounded: the caller turns them
+    into recipes through its own where-used query."""
+```
+
+- Mesmo padrão de busca de `repository.list_items`: `normalized_name ILIKE '%…%'` com `escape_like(normalize_name(search))`. Sem SKU (a lista de fichas busca por nome de ingrediente).
+- Texto vazio depois de limpar → conjunto vazio sem consulta. Até `limit` ids, por `normalized_name`.
 
 ### 6.3. `services/sub_products.py`
 
@@ -298,3 +312,10 @@ Os sub-produtos dos testes de API são inseridos pelo `make_item(kind="sub_produ
 | # | Caso | Esperado |
 |---|------|----------|
 | 18 | `src.modules.inventory.public.__all__` | Igual ao conjunto do §6.1; nenhum objeto exportado é subclasse de `Base` |
+
+**`test_inventory_public.py`** (Revisão 1)
+
+| # | Caso | Esperado |
+|---|------|----------|
+| 19 | `search_item_ids` com "tomate" e "TOMATE" numa empresa com "Tomate Pelati" (ativo), "Tomate Cereja" (inativo) e "Cebola"; e a empresa B com "Tomate Seco" | Os dois tomates da empresa A, nos dois casos |
+| 20 | `search_item_ids` com `"%"`, com `"   "` e com `limit=1` | Nenhum (curinga literal); conjunto vazio sem consulta; um id |

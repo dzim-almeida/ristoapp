@@ -1,6 +1,6 @@
 # Roteiro de implementação — Fichas Técnicas (`tech-spec`)
 
-_Criado em 2026-10-21, ao fechar o [acordo](../../docs/tech-spec/ACORDO.md). As specs são escritas em três lotes de revisão (decisão 34): o lote 1 (passos 1 a 3) foi escrito em 2026-10-21 e aguarda revisão; os passos 4 a 11 ganham detalhes quando os lotes 2 e 3 forem escritos._
+_Criado em 2026-10-21, ao fechar o [acordo](../../docs/tech-spec/ACORDO.md). As specs são escritas em três lotes de revisão (decisão 34): o lote 1 (passos 1 a 3) foi escrito e aprovado em 2026-10-21; o lote 2 (passos 4 a 6) foi escrito em 2026-10-21 e aguarda revisão; os passos 7 a 11 ganham detalhes quando o lote 3 for escrito._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
@@ -50,9 +50,9 @@ flowchart LR
 | 1 | [Inventory 11](../inventory/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) — tipo e FC padrão | `inventory` | Backend | Inventory 09, Transactions 01 | `tdd`, `migration` |
 | 2 | [Inventory 12](../inventory/SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md) — contrato público e sub-produto | `inventory` | Backend | Inventory 11 | `tdd` |
 | 3 | [Tech-spec 01](./SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) — módulo `recipes` e categorias | `tech-spec` | Backend | Inventory 12 | `tdd`, `migration` |
-| 4 | Tech-spec 02 — ficha, árvore e custeio | `tech-spec` | Backend | Inventory 12, Tech-spec 01 | `tdd`, `migration` |
-| 5 | Tech-spec 03 — cadastro, edição e sub-receita | `tech-spec` | Backend | Tech-spec 02 | `tdd`, `migration` |
-| 6 | Tech-spec 04 — lista e painel | `tech-spec` | Backend | Tech-spec 03 | `tdd` |
+| 4 | [Tech-spec 02](./SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) — ficha, árvore e custeio | `tech-spec` | Backend | Inventory 12, Tech-spec 01 | `tdd`, `migration` |
+| 5 | [Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) — cadastro, edição e sub-receita | `tech-spec` | Backend | Tech-spec 02 | `tdd`, `migration` |
+| 6 | [Tech-spec 04](./SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md) — lista e painel | `tech-spec` | Backend | Tech-spec 03 | `tdd` |
 | 7 | Inventory 13 — telas do estoque | `inventory` | Frontend | Inventory 12, Tech-spec 04 | `tdd`, `design` |
 | 8 | Tech-spec 05 — menu e categorias (tela) | `tech-spec` | Frontend | Tech-spec 01 | `tdd`, `design` |
 | 9 | Tech-spec 06 — painel (tela) | `tech-spec` | Frontend | Tech-spec 04, 05 | `tdd`, `design` |
@@ -72,7 +72,7 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 - Nenhuma função do `public.py` faz `commit`; o caso 02 confere que a transação continua aberta.
 - A exclusão com `ITEM_IN_USE` é testada com uma tabela temporária (caso 17), porque as FKs do `recipes` só nascem no passo 4.
 - Atualizar `rules/backend-architecture.md` §4 com o contrato do `inventory` (§8 da spec).
-- **Pronto quando:** os 18 casos passam, o teste de arquitetura confere o contrato e a suíte completa do backend está verde.
+- **Pronto quando:** os 20 casos passam (18 + 2 da revisão 1), o teste de arquitetura confere o contrato e a suíte completa do backend está verde.
 
 ### 3.3. Tech-spec 01 — módulo `recipes` e categorias (backend)
 
@@ -80,13 +80,28 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 - `alembic/env.py` importa o model novo; sem isso, o `autogenerate` propõe apagar a tabela.
 - **Pronto quando:** os 24 casos passam, `alembic check` limpo e as respostas de `/api/v1/recipes` saem com `Cache-Control: no-store`.
 
-### 3.4 a 3.11. Lotes 2 e 3
+### 3.4. Tech-spec 02 — ficha, árvore e custeio (backend)
 
-Detalhados quando as specs forem escritas. Pontos já conhecidos:
-- **Tech-spec 02:** fecha a pendência P1 do acordo (valores ao vivo no navegador ou por prévia) e inclui o teste de volume do custeio na leitura (decisão 2). Acrescenta `recipe_count` e `CATEGORY_IN_USE` às categorias (Tech-spec 01 §8). Decide se as fixtures comuns de teste sobem para `tests/conftest.py`.
-- **Tech-spec 03:** fecha a pendência P2 (estoque inicial com custo teórico zero).
-- **Tech-spec 04:** filtros da decisão 27 (corrigida); mede o filtro de saúde no teste de volume (P5).
-- **Lote 3:** layouts sem frame (P3 do acordo) e, se preciso, uma spec UI para componentes novos.
+- Sem rota de ficha: a entrega é testada nos serviços (custeio, ciclo, profundidade) e nas categorias (`recipe_count`, `CATEGORY_IN_USE`).
+- Os exemplos numéricos da §10 da spec (Molho Pomodoro, Pizza, Risoto do PDF) são a referência de todas as specs seguintes; conferir as contas à mão antes de escrever os testes.
+- O número de consultas de `compute_costs` não pode crescer com a árvore (caso 23); o teste de volume (caso 32) roda no banco local.
+- **Pronto quando:** os 35 casos passam, `alembic check` limpo e a suíte completa do backend está verde.
+
+### 3.5. Tech-spec 03 — cadastro, edição e sub-receita (backend)
+
+- **Confirmar com o usuário antes de implementar:** D1 (prévia no backend) e D2 (estoque inicial recusado com custo teórico zero).
+- Corpo discriminado no padrão do `POST /movements` (tag fora do caminho do erro).
+- Testes com `commit` real precisam apagar as fichas antes dos insumos (`purge_recipes`, §6.8 da spec).
+- **Pronto quando:** os 51 casos passam, incluindo os dois de concorrência, e a suíte completa do backend está verde.
+
+### 3.6. Tech-spec 04 — lista e painel (backend)
+
+- Busca por ingrediente só pelo contrato do estoque (`search_item_ids`) e pelo `where_used`.
+- **Pronto quando:** os 27 casos passam, incluindo o de volume com o filtro de saúde, e a suíte completa do backend está verde.
+
+### 3.7 a 3.11. Lote 3 (telas)
+
+Detalhados quando as specs forem escritas: layouts sem frame (P3 do acordo) e, se preciso, uma spec UI para componentes novos.
 
 ---
 

@@ -8,6 +8,8 @@
 | Bloqueia     | Tech-spec 02, Tech-spec 05 |
 | Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 1, 25, 31 e 33; PDF de contexto, "Conceitos" (Categoria de ficha) e D8; padrão de [Inventory 01](../inventory/completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) |
 
+> **Revisão 1 (2026-10-21) — fixtures de teste (lote 2):** o `tests/modules/recipes/conftest.py` importa as fixtures do estoque em vez de duplicá-las, porque as specs seguintes precisam de insumos com saldo e custo (`make_item`, `add_balance`, `add_movement`). §6.8 reescrito.
+
 ---
 
 ## 1. Objetivo
@@ -259,7 +261,19 @@ Gerar com `uv run alembic revision --autogenerate -m "recipes: create recipe_cat
 
 ### 6.8. `tests/modules/recipes/conftest.py`
 
-Fixtures no padrão de `tests/modules/inventory/conftest.py`, com os helpers de `tests.modules.team.conftest` (`create_company`, `create_member`, `bearer`): `company_a`, `company_b`, `admin_a`, `stockist_a`, `cook_a`, `admin_b`, `as_admin`, `as_stockist`, `as_cook`, `as_admin_b`, `headers_of`, `error` e `make_recipe_category(company=None, **overrides)` (insert direto). As fixtures do `conftest.py` do estoque não são visíveis daqui (escopo por pasta); a Tech-spec 02 decide se as comuns sobem para `tests/conftest.py`.
+As fixtures do `conftest.py` do estoque não são visíveis daqui (escopo por pasta). O `conftest.py` do `recipes` as **importa** pelo nome, o que as registra também nesta pasta, sem duplicar código e sem mexer no estoque:
+
+```python
+# Fixtures of the inventory tests reused here: companies, roles, headers and items with
+# balance and cost (imported by name, which registers them in this folder too)
+from tests.modules.inventory.conftest import (  # noqa: F401
+    add_balance, add_movement, admin_a, admin_b, as_admin, as_admin_b, as_cook, as_stockist,
+    category_a, company_a, company_b, cook_a, error, headers_of, make_category, make_item,
+    stockist_a,
+)
+```
+
+Fixture própria: `make_recipe_category(company=None, **overrides)` (insert direto, empresa A por padrão). Testes não passam pelo teste de arquitetura (ele só lê `src/`).
 
 ## 7. Decisões desta spec
 

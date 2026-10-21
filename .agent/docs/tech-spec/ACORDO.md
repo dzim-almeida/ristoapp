@@ -1,6 +1,6 @@
 # Acordo — `tech-spec` (fichas técnicas, Fase 2)
 
-_Última atualização: 2026-10-21 · Status: **fechado** (2026-10-21). Specs escritas em lotes de revisão (decisão 34): lote 1 escrito em 2026-10-21; lotes 2 e 3 depois da revisão do lote 1. **Revisão do lote 1 (2026-10-21, decisão do usuário):** decisões 26 e 27 corrigidas (filtros simples no padrão das tabelas existentes); P4 fechado._
+_Última atualização: 2026-10-21 · Status: **fechado** (2026-10-21). Specs escritas em lotes de revisão (decisão 34): lote 1 escrito e aprovado em 2026-10-21; lote 2 escrito em 2026-10-21 e em revisão; lote 3 depois da revisão do lote 2. **Revisão do lote 1 (2026-10-21, decisão do usuário):** decisões 26 e 27 corrigidas (filtros simples no padrão das tabelas existentes); P4 fechado._
 
 Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final e Sub-receita, composição (BOM), custeio e painel. As specs citam as decisões pelo número. O funcionamento do módulo está no [documento do módulo](./README.md).
 
@@ -148,13 +148,13 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 |---------------|--------|------|
 | `GET /categories`, `GET /categories/options` | todos | Tech-spec 01 |
 | `POST /categories`, `POST /categories/suggested`, `PATCH /categories/{category_id}`, `PATCH /categories/{category_id}/status`, `DELETE /categories/{category_id}` | admin | Tech-spec 01 |
-| `POST /recipes`, `PATCH /recipes/{recipe_id}`, `PATCH /recipes/{recipe_id}/status` | admin, estoquista | Lote 2 |
-| `GET /recipes/{recipe_id}`, `GET /recipes/{recipe_id}/usages` | todos | Lote 2 |
-| `GET /recipes` (`search`, `category_id`, `recipe_type`, `status`, `health`, paginação; decisão 27), `GET /recipes/summary` | todos (`health` só para quem vê valores) | Lote 2 |
-| `GET /recipes/by-item/{item_id}` (ficha e custo teórico de um sub-produto, para o detalhe do estoque) | todos | Lote 2 |
-| `GET /recipes/serving-containers` (sugestões do tipo de embalagem) | admin, estoquista | Lote 2 |
+| `POST /recipes`, `PATCH /recipes/{recipe_id}`, `PATCH /recipes/{recipe_id}/status` | admin, estoquista | Tech-spec 03 |
+| `GET /recipes/{recipe_id}` | todos | Tech-spec 03 |
+| `POST /recipes/costing` (prévia dos custos, P1), `GET /recipes/{recipe_id}/usages`, `GET /recipes/serving-containers` | admin, estoquista | Tech-spec 03 |
+| `GET /recipes` (`search`, `category_id`, `recipe_type`, `status`, `health`, paginação; decisão 27), `GET /recipes/summary` | todos (`health` só para quem vê valores) | Tech-spec 04 |
+| `GET /recipes/by-item/{item_id}` (ficha e custo teórico de um sub-produto, para o detalhe do estoque) | todos | Tech-spec 04 |
 
-Os caminhos do lote 2 são indicativos; a spec de cada um fecha o contrato.
+O recurso "ficha" se chama `recipes` dentro do módulo `recipes`: o caminho completo é `/api/v1/recipes/recipes/...` (`rules/api-contract.md` §1, como `/api/v1/inventory/items`).
 
 ### 4.3. Códigos de erro previstos
 
@@ -164,7 +164,9 @@ Os caminhos do lote 2 são indicativos; a spec de cada um fecha o contrato.
 | `SUB_PRODUCT_PURCHASE_NOT_ALLOWED` | 409 | Entrada por compra de sub-produto |
 | `ITEM_IN_USE` | 409 | Excluir insumo usado numa ficha |
 | `CATEGORY_NOT_FOUND`, `CATEGORY_ALREADY_EXISTS`, `CATEGORY_LIMIT_REACHED`, `CATEGORY_IN_USE`, `CATEGORY_INACTIVE` | 404 · 409 · 409 · 409 · 422 | Categorias de ficha (mesmos códigos das categorias de insumo, em rotas próprias) |
-| Códigos da ficha (nome repetido, ciclo, profundidade, insumo repetido, FC < 1, unidade) | — | Fechados no lote 2 |
+| `RECIPE_NOT_FOUND`, `RECIPE_ALREADY_EXISTS`, `ITEM_ALREADY_EXISTS`, `COMPOSITION_ITEM_NOT_FOUND`, `COMPOSITION_ITEM_INACTIVE`, `DUPLICATE_ITEM`, `UNIT_NOT_ALLOWED`, `NET_QUANTITY_ZERO`, `THEORETICAL_COST_REQUIRED`, `FIELD_NOT_APPLICABLE` | 404 · 409 · 409 · 422… | Ficha técnica (Tech-spec 03 §4.9) |
+| `CIRCULAR_REFERENCE`, `MAX_DEPTH_EXCEEDED` | 422 | Regras da árvore (Tech-spec 02 §6.7) |
+| `FORBIDDEN_ROLE` | 403 | Cozinheiro com o filtro de saúde (Tech-spec 04 §4.4) |
 
 ## 5. Mapeamento das specs
 
@@ -190,11 +192,11 @@ Componentes base novos (se a tela pedir, ex.: lista de passos reordenável, barr
 
 | # | Ponto | Onde fecha |
 |---|-------|------------|
-| P1 | Valores ao vivo na tela de cadastro: calculados no navegador com os custos que a API devolve, ou por um endpoint de prévia no backend | Lote 2 (Tech-spec 02/03), com recomendação |
-| P2 | Estoque inicial da sub-receita quando o custo teórico é zero (nenhum ingrediente com custo) | Tech-spec 03 |
+| ~~P1~~ | ~~Valores ao vivo na tela de cadastro.~~ Proposto na Tech-spec 03 D1: prévia no backend (`POST /recipes/costing`) | Tech-spec 03 (a confirmar na revisão do lote 2) |
+| ~~P2~~ | ~~Estoque inicial com custo teórico zero.~~ Proposto na Tech-spec 03 D2: recusado (`THEORETICAL_COST_REQUIRED`); salvar sem estoque e lançar um Ajuste depois | Tech-spec 03 (a confirmar na revisão do lote 2) |
 | P3 | Layout do card "Estoque de sub-produção", da tela de Categorias de Ficha e do seletor de tipo no estoque (sem frame) | Lote 3 |
 | ~~P4~~ | ~~Decisões novas a confirmar na revisão do lote 1.~~ Fechado em 2026-10-21: troca de unidade base e embalagens recusadas no sub-produto (9) e resumo do estoque só com `kind` (Inventory 11 D4) aceitos; lista sem filtros substituída pelos filtros simples (26 e 27, corrigidas) | — |
-| P5 | Saúde financeira como filtro exige calcular o custo de todas as fichas da empresa antes de paginar (decisão 2 calcula na leitura). Cabe no volume estimado; a Tech-spec 04 mede no teste de volume | Tech-spec 04 |
+| P5 | Saúde financeira como filtro exige calcular o custo de todas as fichas da empresa antes de paginar (decisão 2 calcula na leitura). Cabe no volume estimado. Fechado na Tech-spec 04 D3: custo de todas só quando o filtro vem; o caso 27 mede | Tech-spec 04 |
 
 ## 7. Fora do escopo (registrado)
 
