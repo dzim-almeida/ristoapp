@@ -21,6 +21,8 @@
 | Inventory 08 | [`SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md`](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) | Frontend | Concluída | Tela `/estoque/insumos/:itemId` |
 | Inventory 09 | [`SPEC-09-SINGLE-VALUATION-INVENTORY.md`](./completed/SPEC-09-SINGLE-VALUATION-INVENTORY.md) | Backend | Concluída | Custo médio como único critério; `average_cost` e `last_purchase_cost`; sai a troca de regra ([ADR-001](../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md); série do `transactions`) |
 | Inventory 10 | [`SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md`](./completed/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) | Frontend | Concluída | Telas sem regra de valoração; última compra no detalhe (série do `transactions`) |
+| Inventory 11 | [`SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md`](./SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) | Backend | Backlog | Tipo do insumo (`kind`) e FC padrão; filtro `kind` na lista e no resumo (série do [`tech-spec`](../tech-spec/README.md)) |
+| Inventory 12 | [`SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md`](./SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md) | Backend | Backlog | `inventory/public.py`; sub-produto criado e sincronizado pela ficha; travas; `ITEM_IN_USE` (série do `tech-spec`) |
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

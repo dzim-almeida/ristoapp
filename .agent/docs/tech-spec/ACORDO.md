@@ -1,0 +1,207 @@
+# Acordo — `tech-spec` (fichas técnicas, Fase 2)
+
+_Última atualização: 2026-10-21 · Status: **fechado** (2026-10-21). Specs escritas em lotes de revisão (decisão 34): lote 1 escrito em 2026-10-21; lotes 2 e 3 depois da revisão do lote 1._
+
+Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final e Sub-receita, composição (BOM), custeio e painel. As specs citam as decisões pelo número. O funcionamento do módulo está no [documento do módulo](./README.md).
+
+---
+
+## 1. Contexto
+
+### 1.1. Material lido
+
+| Material | Conteúdo |
+|----------|----------|
+| [`RistoApp — Fase 2 Módulo de Fichas Técnicas.pdf`](./RistoApp%20—%20Fase%202%20Módulo%20de%20Fichas%20Técnicas.pdf) (2026-10-21, 14 páginas) | Plano do time: escopo, conceitos, painel, cadastro, composição e FC, sub-receita como insumo, custeio, modelagem BOM, permissões, impactos no estoque, decisões D1–D9 e pontos em aberto |
+| Figma ([`figma/LINKS.md`](./figma/LINKS.md)) | `Visão Geral Fichas Técnicas` (`398-1472`), `Cadastro de Ficha Técnica - Com Dados Financeiros` (`398-493`) e `Cadastro de Sub-produto - Com Dados Financeiros` (`401-2189`). Lidos pelo Figma MCP (`get_metadata` dos três frames, `get_design_context` do painel) e pelos SVGs versionados renderizados no Chromium |
+| [`../inventory/SUMMARY.md`](../inventory/SUMMARY.md) e [`../transactions/SUMMARY.md`](../transactions/SUMMARY.md) | O que o estoque e o motor de movimentações já entregam |
+| Código | `inventory/database/model.py`, `repository.py` (`get_stock_snapshots`, `list_items`, `list_item_states`), `services/items.py`, `services/movements.py`, `services/packages.py`, `schemas/items.py`, `schemas/categories.py`, `routers/`, `errors.py`, `units.py`, `normalization.py`; `auth/public.py`; `main.py`; `tests/test_architecture.py`; `frontend/src/shared/components/` |
+
+### 1.2. Fatos do sistema que moldaram as decisões
+
+| # | Fato | Fonte |
+|---|------|-------|
+| F1 | O `inventory` não tem `public.py`. Entre módulos só se importa o `public.py` do outro, e num sentido só; o teste de arquitetura barra o resto | `rules/backend-architecture.md` §4; `tests/test_architecture.py` |
+| F2 | Insumo: nome único por empresa (normalizado, sem acento), unidade base `g`/`ml`/`un` com unidade de exibição da mesma grandeza, mínimo e máximo obrigatórios (`max_stock > min_stock`) | `InventoryItem` |
+| F3 | Custo médio móvel é o único critério de custo (ADR-001 do `inventory`). Saldo e custo médio vêm da última linha do livro-razão, lidos em lote por `repository.get_stock_snapshots` | Inventory 09; Transactions 01 |
+| F4 | Toda linha do livro-razão entra por `ledger.append`, com o insumo travado. O saldo inicial já existe (`add_initial_balance`). O tipo `production_use` já é aceito | `services/ledger.py`, `services/items.py`, `MovementType` |
+| F5 | Conversão de unidades só dentro da grandeza (kg ↔ g, L ↔ ml); entre grandezas, só por embalagem | `units.py`; decisão 9 do `inventory` |
+| F6 | Papéis `admin`, `stockist`, `cook`. O cozinheiro não vê valores em R$ (`can_view_costs`). Categorias de insumo: escrita só do admin | Decisão 16 do `inventory` |
+| F7 | Não há tabela de configurações por empresa, armazenamento de arquivos, fila ou worker, nem biblioteca de XLSX | `backend/pyproject.toml`; `src/core/` |
+| F8 | `create_item` faz `commit` dentro do caso de uso; funções de um `public.py` nunca fazem `commit` | `services/items.py`; `auth/public.py` |
+| F9 | Respostas sensíveis recebem `Cache-Control: no-store` por prefixo de rota | `main.py` (`NO_STORE_PREFIXES`) |
+| F10 | Menu atual: Painel, Estoque, Movimentações, Contagem, Compras, Configurações. O Figma acrescenta "Ficha Técnica" entre Estoque e Movimentações | NAV-01; Figma `398-1472` |
+| F11 | Componentes prontos: `BaseTable`, `BasePagination`, `BaseStatCard`, `BaseCombobox`, `BaseDecimalInput`, `BaseSelect`, `BaseDropdownMenu`, `BaseConfirmDialog`, `BaseDialog`, `BaseBadge`, `BaseSegmentedControl`, `BaseTextarea`, `BaseSectionHeader` | `frontend/src/shared/components/` |
+
+### 1.3. Divergências entre o PDF, o Figma e o sistema
+
+| # | Divergência | Decisão |
+|---|-------------|---------|
+| V1 | Sub-receita: consolidado de R$ 34,10 não fecha com 25,90 + 5,00 + 0,00 = 30,90; a legenda "Insumos + Mão de Obra + Fixos" cita um campo que não existe (também no prato) | 20 |
+| V2 | Prato: "Custo por porção" com a legenda "Dividido pelo rendimento", mas o valor é dividido pelas porções | 20 |
+| V3 | Preço sugerido R$ 39,90 para 14,23 × 2,80 = 39,84 | 19 |
+| V4 | Breadcrumb, botão "Voltar" e subtítulo do cadastro falam em "Gerenciamento de Estoque" / "controle de estoque" | 28 |
+| V5 | Mock com ponto decimal ("0.350", "2.80x", "1.48") ao lado de vírgula ("R$ 7,73") | 28 |
+| V6 | Sem campo de status nem de código no cadastro; sem seção de estoque inicial, mínimo e máximo na sub-receita | 6, 8 |
+| V7 | Sem frame para Filtros Avançados, calendário, exportação, categorias de ficha e separação Matéria-prima / Sub-produção no estoque | 25, 27, 37 |
+| V8 | "Tipo de embalagem" desenhado como select | 24 |
+| V9 | PDF: nome e status do sub-produto "sincronizados nos dois sentidos" e, em outro trecho, "edição bloqueada pela tela de estoque" | 5 |
+| V10 | PDF: o custo médio do sub-produto "só diverge do teórico com produção real". Na prática diverge na primeira mudança de custo de uma matéria-prima, porque o saldo inicial congela o teórico do dia | 10 |
+| V11 | PDF: preço sugerido = consolidado × markup e lucro = preço − consolidado **por porção**. Com mais de uma porção as duas contas não se encaixam | 17 |
+
+---
+
+## 2. Decisões
+
+### A. Arquitetura
+
+| # | Decisão |
+|---|---------|
+| 1 | **Módulo novo `recipes`.** Backend em `src/modules/recipes/` (rotas em `/api/v1/recipes`), frontend em `features/recipes/` (rota `/fichas-tecnicas`). Docs e specs ficam em `tech-spec` (precedente: `transactions`). O `recipes` depende do `inventory` só pelo `public.py` novo do estoque (spec do `inventory`); o `inventory` nunca importa o `recipes`. Descartados: código dentro do `inventory` (outro domínio) e nome `tech_spec` no código (menos claro). |
+| 2 | **Custo calculado na leitura, nada gravado.** Uma CTE recursiva nas tabelas do `recipes` desce a árvore pela ligação 1:1 sub-receita → insumo e devolve cada folha (matéria-prima) com o multiplicador acumulado do caminho, e cada sub-receita do caminho com a fração usada. O custo médio das folhas vem em lote pelo `public.py` do estoque; a soma é feita em Python. Custo de uma ficha = Σ folhas (quantidade bruta na base × multiplicador × custo médio) + Σ sub-receitas do caminho (extras do lote × fração). Sem motor de recálculo, sem tabela de pendências, sem valor desatualizado: o "recálculo automático" do PDF vem de graça e o estoque não precisa avisar ninguém. A spec do custeio inclui um teste de volume sintético (estimativa: 300 fichas × 10 linhas × 5 níveis em milissegundos). Se medir lento, entra cache depois, sem mudar o contrato. Descartados: recálculo síncrono na movimentação, pendências processadas depois do commit (mais peças para o volume de um restaurante) e marcação de desatualizadas. |
+| 3 | **Sub-receita = ficha + insumo.** `inventory_items` ganha `kind` (`raw_material` · `sub_product`). A ficha da sub-receita aponta para o insumo dela (`recipes.inventory_item_id`, FK única, obrigatória só na sub-receita). A composição (`recipe_items`) sempre aponta para um insumo; a árvore desce quando existe uma ficha ligada àquele insumo e termina na matéria-prima. Descartados: tabela separada de sub-produtos (duplica livro-razão e regras) e FK polimórfica na composição. |
+| 4 | **Parâmetros fixos no código** (seguem o design, D1 do PDF): selo de saúde Lucrativo < 28% ≤ Equilibrado ≤ 35% < Alerta CMV; barra de margem Crítico < 20% ≤ Regular ≤ 40% < Meta; markup padrão 2,80; profundidade máxima 5. Ficam em `recipes/constants.py`. Selo e faixa são calculados no backend, então virar configuração por empresa depois não muda o contrato. Descartados: tabela de configurações com tela (sem design) e sem tela. |
+| 5 | **O estoque não consulta as fichas** (F1, V9). Nome e status do insumo de sub-produção mudam só pela ficha; a API do estoque recusa essas mudanças (`409 SUB_PRODUCT_MANAGED_BY_RECIPE`) e a tela trava os campos com o link "Ver ficha técnica". Excluir um insumo usado numa ficha é barrado pela FK do banco (`ON DELETE RESTRICT`), e o estoque responde `409 ITEM_IN_USE`. Descartados: interface do estoque implementada pelo `recipes` e registrada no `main.py` (inversão de dependência sem necessidade) e juntar os módulos. |
+
+### B. Ciclo de vida da ficha
+
+| # | Decisão |
+|---|---------|
+| 6 | **Sem rascunho e sem duplicação** (decisão do usuário). Status só **Ativa** ou **Inativa**; a ficha nasce Ativa, nunca é apagada e só é inativada. O tipo (Prato Final ou Sub-receita) não muda depois de criado. Depois de salvar uma inclusão, o pop-up oferece "Cadastrar outra" ou "Voltar ao painel". Menu da linha: "Ver/Editar" e "Inativar" ou "Reativar". |
+| 7 | **A sub-receita cria o insumo ao ser salva**, na mesma transação, pelo `public.py` do estoque (consequência da 6). O insumo nasce com o mesmo nome, `kind = sub_product`, a unidade de controle escolhida (kg → base g, L → base ml, un → base un), FC padrão 1,00 e na categoria de insumo "Sub-produção" (decisão 36). |
+| 8 | **Estoque inicial, mínimo e máximo na criação da sub-receita**, num card extra "Estoque de sub-produção" que só aparece no primeiro cadastro (layout proposto na spec da tela, sem frame). Mínimo e máximo obrigatórios (`máximo > mínimo`, F2). Estoque inicial > 0 lança `initial_balance` valorado pelo custo teórico calculado na hora (decisão 21); o operador não digita custo. Depois disso, mínimo, máximo e saldo são geridos na tela de estoque. |
+| 9 | **Movimentações do insumo de sub-produção:** Entrada por compra recusada (`409 SUB_PRODUCT_PURCHASE_NOT_ALLOWED`); Saída, Perda, Ajuste e estorno seguem as regras atuais. Embalagens e troca de unidade base também são recusadas (`409 SUB_PRODUCT_MANAGED_BY_RECIPE`): o PDF diz que o sub-produto não tem embalagens, e a unidade de controle é escolhida na ficha. Para mudar de unidade, inativa-se a sub-receita e cadastra-se outra. |
+| 10 | **Custo teórico × custo médio** (V10). A ficha que usa uma sub-receita sempre usa o **custo teórico** dela (calculado na leitura, decisão 2). O estoque continua no **custo médio** do livro-razão (valor do estoque, perdas, ajustes), pela regra única da ADR-001. O detalhe do insumo de sub-produção mostra os dois: "Custo médio" e "Custo teórico da ficha" (o teórico vem da API do `recipes`, lido pela tela). Na fase seguinte, cada ordem de produção dá entrada pelo teórico do dia e o médio passa a acompanhá-lo. Descartados: valorar o estoque pelo teórico (não fecha com o livro) e lançar reavaliações no livro. |
+| 11 | **Unidade da linha da composição:** só unidades da mesma grandeza do insumo (kg ↔ g, L ↔ ml, un), sem embalagem (decisão do usuário). A ficha guarda o valor digitado, a unidade e o valor convertido para a base, como o livro-razão. |
+| 12 | **Bruta, líquida e FC.** Bruta e líquida são digitadas com até 3 casas, na unidade da linha, e são a fonte. O FC é derivado (bruta ÷ líquida), guardado com 4 casas e exibido com 2. Se o operador digita o FC (até 2 casas), a líquida é calculada (bruta ÷ FC, 3 casas, meio para cima) e gravada. Bruta > 0; líquida > 0 e ≤ bruta (FC ≥ 1; o contrário é recusado no campo). Ao escolher o insumo, o FC vem do FC padrão dele. O custo e a futura baixa usam sempre a bruta. |
+| 13 | **Nome único** entre as fichas da empresa (normalizado como no estoque: sem acento, sem diferenciar maiúsculas, espaços colapsados). O nome da sub-receita também é único entre os insumos (o estoque recusa). |
+| 14 | **Código `REC-NNN`** por empresa: um contador para Pratos e Sub-receitas, nunca reaproveitado, no mínimo 3 dígitos (`REC-001`, …, `REC-1000`). Gerado na criação, na mesma transação. |
+| 15 | **Regras da árvore** (PDF): insumo repetido na mesma ficha recusado (o operador ajusta a linha existente); ao menos uma linha; referência circular recusada com o caminho na mensagem ("Molho A → Base B → Molho A"); profundidade máxima de 5 níveis de sub-receitas aninhadas (decisão 4), contando os níveis acima e abaixo da ficha editada. Só insumos ativos entram numa linha nova; um insumo inativado depois mantém a ficha válida, com aviso na linha. |
+| 16 | **Inativar uma sub-receita usada por fichas Ativas** pede confirmação e lista as fichas afetadas. Inativar ou reativar a sub-receita inativa ou reativa o insumo dela, na mesma transação, pelo `public.py` do estoque. Renomear a sub-receita renomeia o insumo. |
+
+### C. Custeio e dados financeiros
+
+| # | Decisão |
+|---|---------|
+| 17 | **Custos extras do Prato Final são da ficha inteira** (V11). Por porção = ÷ nº de porções. Preço sugerido = (consolidado ÷ porções) × markup. Lucro líquido unitário = preço no cardápio − consolidado ÷ porções. Margem = lucro ÷ preço. |
+| 18 | **CMV% = custo dos insumos por porção ÷ preço no cardápio × 100.** A coluna "Custo porção (CMV)" do painel mostra o custo dos insumos por porção. O consolidado (insumos + mão de obra + gastos + taxas) fica para lucro, margem e preço sugerido. Para a ficha que usa uma sub-receita, o custo da sub-receita (teórico, com a mão de obra e as perdas do lote dela) entra no custo dos insumos. Descartado: consolidado no CMV (mistura custo de comida com mão de obra e taxas; as faixas de 28–35% são de *food cost*). |
+| 19 | **Preço sugerido sem arredondamento**: 2 casas, meio para cima (R$ 39,84 no exemplo do design) (decisão do usuário). |
+| 20 | **Correções do financeiro do design** (V1, V2). Sub-receita: consolidado = insumos + mão de obra do lote + perdas. Legendas: "Insumos + Mão de obra + Perdas" (sub-receita), "Insumos + Mão de obra + Gastos + Taxas" (prato) e "Dividido pelas porções" (custo por porção do prato). Sub-receita: custo porção = insumos ÷ porções, com o apoio "R$ X / kg (lote Y kg)" = insumos ÷ rendimento; custo total por kg (L, un) = consolidado ÷ rendimento; custo por dose = consolidado ÷ nº de doses. |
+| 21 | **Custo que a sub-receita repassa** = consolidado ÷ rendimento, por unidade base (decisão 2). Insumo sem custo médio (nunca teve entrada com custo) entra com custo zero e a linha ganha aviso. |
+| 22 | **Campos financeiros do Prato Final:** preço no cardápio obrigatório e > 0 (consequência da 6: sem rascunho, todo prato é Ativo); markup obrigatório e > 0, preenchido com 2,80 (decisão 4) numa ficha nova; mão de obra, gastos adicionais e outras taxas ≥ 0, padrão 0. Sub-receita: mão de obra do lote e perdas ≥ 0, padrão 0; sem preço, markup, lucro, margem nem selo. |
+
+### D. Telas e permissões
+
+| # | Decisão |
+|---|---------|
+| 23 | **Sem foto nesta fase** (decisão do usuário). O card "Foto do Prato" sai e "Dados da Ficha" ocupa a largura toda, como no frame da sub-receita. |
+| 24 | **Tipo de embalagem** (V8): texto livre (até 80 caracteres), com sugestões dos valores já usados nas fichas da empresa. O custo da embalagem continua em "Gastos adicionais". |
+| 25 | **Categorias de ficha** (D8 do PDF): cadastro novo, separado das categorias de insumo. Tela de gestão no mesmo padrão da tela de Categorias de Insumo, só para o admin; "+ Nova categoria" no select do cadastro; categorias sugeridas: Entradas, Pratos Principais, Massas, Sobremesas, Bebidas, "Bases, Molhos & Caldos". |
+| 26 | **Lista do painel:** uma lista única com Pratos e Sub-receitas, **ativas e inativas**, ativas primeiro e depois por nome (sem filtro de status, decisão 27). A sub-receita mostra "—" em preço de venda e CMV% e o selo "SUB-RECEITA" na coluna de status; a inativa mostra o selo "INATIVA" e fica sem cor, como no estoque. Rodapé "EXIBINDO 1–5 DE 38 RECEITAS". |
+| 27 | **Sem Filtros Avançados, calendário, filtros rápidos, ordenação configurável, exportação e atalhos de teclado** (decisão do usuário). Fica a busca única por nome da receita, categoria ou ingrediente (insumo em qualquer nível da árvore) e a paginação no padrão da Visão Geral de Estoque. Os botões "Filtros Avançados" e calendário saem da tela. |
+| 28 | **Textos e números** (V4, V5): breadcrumb "Início › Fichas Técnicas", botão "Voltar para Fichas Técnicas", subtítulo "Preencha as informações técnicas da receita."; vírgula decimal em toda a tela, como o resto do app. |
+| 29 | **Tempo de preparo e validade ficam fora** (não estão no design, D1 do PDF). |
+| 30 | **Menu:** item "Ficha Técnica" entre Estoque e Movimentações, rota `/fichas-tecnicas`, para todos os papéis. |
+| 31 | **Permissões** (PDF): ver painel e fichas: todos; o cozinheiro sem valores em R$, CMV%, lucro, margem e selo de saúde (`null` na API). Cadastrar, editar, inativar e reativar fichas: admin e estoquista. Gerir categorias de ficha: só admin. Toda leitura e escrita filtrada pela empresa; uma ficha só usa insumos da própria empresa. |
+| 32 | **Cards do painel:** "Total de receitas" = fichas Ativas (Pratos + Sub-receitas); "CMV médio do cardápio" = média do CMV% dos Pratos Finais Ativos; "Lucro médio operacional" = média do lucro líquido unitário dos Pratos Finais Ativos, em R$ por porção. Os cards consideram a empresa inteira e não seguem a busca. Cozinheiro: CMV e lucro `null`. |
+
+### E. Processo
+
+| # | Decisão |
+|---|---------|
+| 33 | **Sem auditoria própria no `recipes` nesta fase.** O PDF não pede histórico das fichas; as tabelas guardam `created_by` (`AuditMixin`) e `created_at`/`updated_at`. As escritas no insumo de sub-produção feitas pelo `public.py` do estoque continuam auditadas pelo `inventory`. |
+| 34 | **Specs em três lotes de revisão** (decisão do usuário): (1) estoque e base do backend; (2) ficha, árvore, custeio e painel no backend; (3) telas. Uma branch para a série (`feat/tech-spec`), um commit por spec concluída e um PR para a `develop` no fim (`AGENT.md` §7). |
+
+### F. Impactos no estoque
+
+| # | Decisão |
+|---|---------|
+| 35 | **FC padrão por insumo** (`correction_factor`, padrão 1,00, até 2 casas, ≥ 1,00 e ≤ 99,99), no cadastro, na edição e no detalhe do insumo, auditado como os outros campos. |
+| 36 | **Categoria de insumo "Sub-produção"**: criada sob demanda pelo `public.py` do estoque no primeiro cadastro de sub-receita da empresa (busca pelo nome normalizado; se estiver inativa, é reativada, com auditoria). Não é especial depois disso: o admin pode renomeá-la, e o insumo pode trocar de categoria pela tela de estoque. |
+| 37 | **Separação Matéria-prima / Sub-produção no estoque:** filtro `kind` na lista e no resumo do estoque (os cards de valor e "abaixo do mínimo" respeitam a seleção). Na tela, um seletor "Todos · Matéria-prima · Sub-produção" na Visão Geral (layout na spec da tela, sem frame). |
+| 38 | **Cadastro de insumo pela tela de estoque cria sempre matéria-prima.** O `kind` não é aceito no `POST /items`; só o `public.py` cria sub-produto. |
+
+---
+
+## 3. Consequências
+
+- **Telas novas:** Painel de Fichas Técnicas, Cadastro/Edição de Prato Final, Cadastro/Edição de Sub-receita, Categorias de Ficha. Menu ganha "Ficha Técnica".
+- **Telas do estoque que mudam:** Visão Geral (seletor de tipo, cards seguindo o tipo), cadastro e detalhe do insumo (FC padrão), detalhe do sub-produto (nome e status travados, sem embalagens nem troca de base, "Custo teórico da ficha", link "Ver ficha técnica"), modal de movimentação (Entrada indisponível para sub-produto).
+- **Dados:** `inventory_items` ganha `kind` e `correction_factor`; tabelas novas do `recipes`: categorias, fichas, composição, passos do modo de preparo e contador de código. Nenhum custo gravado nas fichas (decisão 2).
+- **Livro-razão:** só o saldo inicial da sub-receita nasce de uma ficha (decisão 8). Nenhuma baixa por venda nesta fase.
+
+## 4. Endpoints e códigos de erro
+
+### 4.1. `inventory` (prefixo `/api/v1/inventory`)
+
+| Mudança | Spec |
+|---------|------|
+| `ItemOut` e `ItemListOut` ganham `kind` e `correction_factor`; `POST /items` e `PATCH /items/{item_id}` aceitam `correction_factor` | Inventory 11 |
+| `GET /items?kind=` e `GET /items/summary?kind=` | Inventory 11 |
+| `PATCH /items/{item_id}` (nome), `PATCH /items/{item_id}/status`, `POST /items/{item_id}/base-unit-change`, `POST /items/{item_id}/packages` → `409 SUB_PRODUCT_MANAGED_BY_RECIPE` para sub-produto | Inventory 12 |
+| `POST /movements` Entrada de sub-produto → `409 SUB_PRODUCT_PURCHASE_NOT_ALLOWED` | Inventory 12 |
+| `DELETE /items/{item_id}` de insumo usado numa ficha → `409 ITEM_IN_USE` | Inventory 12 |
+
+### 4.2. `recipes` (prefixo `/api/v1/recipes`, `Cache-Control: no-store`)
+
+| Método e rota | Papéis | Spec |
+|---------------|--------|------|
+| `GET /categories`, `GET /categories/options` | todos | Tech-spec 01 |
+| `POST /categories`, `POST /categories/suggested`, `PATCH /categories/{category_id}`, `PATCH /categories/{category_id}/status`, `DELETE /categories/{category_id}` | admin | Tech-spec 01 |
+| `POST /recipes`, `PATCH /recipes/{recipe_id}`, `PATCH /recipes/{recipe_id}/status` | admin, estoquista | Lote 2 |
+| `GET /recipes/{recipe_id}`, `GET /recipes/{recipe_id}/usages` | todos | Lote 2 |
+| `GET /recipes`, `GET /recipes/summary` | todos | Lote 2 |
+| `GET /recipes/by-item/{item_id}` (ficha e custo teórico de um sub-produto, para o detalhe do estoque) | todos | Lote 2 |
+| `GET /recipes/serving-containers` (sugestões do tipo de embalagem) | admin, estoquista | Lote 2 |
+
+Os caminhos do lote 2 são indicativos; a spec de cada um fecha o contrato.
+
+### 4.3. Códigos de erro previstos
+
+| Código | Status | Quando |
+|--------|--------|--------|
+| `SUB_PRODUCT_MANAGED_BY_RECIPE` | 409 | Nome, status, embalagens ou unidade base de sub-produto pela API do estoque |
+| `SUB_PRODUCT_PURCHASE_NOT_ALLOWED` | 409 | Entrada por compra de sub-produto |
+| `ITEM_IN_USE` | 409 | Excluir insumo usado numa ficha |
+| `CATEGORY_NOT_FOUND`, `CATEGORY_ALREADY_EXISTS`, `CATEGORY_LIMIT_REACHED`, `CATEGORY_IN_USE`, `CATEGORY_INACTIVE` | 404 · 409 · 409 · 409 · 422 | Categorias de ficha (mesmos códigos das categorias de insumo, em rotas próprias) |
+| Códigos da ficha (nome repetido, ciclo, profundidade, insumo repetido, FC < 1, unidade) | — | Fechados no lote 2 |
+
+## 5. Mapeamento das specs
+
+A série cruza módulos: as specs do estoque ficam em `specs/inventory/`, as do módulo novo em `specs/tech-spec/`. Ordem e passos no [roteiro](../../specs/tech-spec/ROTEIRO-IMPLEMENTACAO.md).
+
+| Lote | Ordem | Spec | Camada | Conteúdo | Depende de |
+|------|-------|------|--------|----------|------------|
+| 1 | 1 | Inventory 11 | Backend | `kind` e `correction_factor` no insumo; filtros `kind` na lista e no resumo | Inventory 09, Transactions 01 |
+| 1 | 2 | Inventory 12 | Backend | `inventory/public.py`; criação e sincronização do sub-produto; travas do sub-produto; `ITEM_IN_USE` | Inventory 11 |
+| 1 | 3 | Tech-spec 01 | Backend | Módulo `recipes` e categorias de ficha | Inventory 12 (normalização de nomes pelo contrato público) |
+| 2 | 4 | Tech-spec 02 | Backend | Modelo da ficha e da composição, regras da árvore (ciclo, profundidade) e motor de custeio na leitura | Inventory 12, Tech-spec 01 |
+| 2 | 5 | Tech-spec 03 | Backend | Cadastro, edição e status da ficha; sub-receita como insumo (saldo inicial, sincronização); código `REC-` | Tech-spec 02 |
+| 2 | 6 | Tech-spec 04 | Backend | Lista com busca, cards do painel e custo teórico por insumo | Tech-spec 03 |
+| 3 | 7 | Inventory 13 | Frontend | Telas do estoque: tipo, FC padrão, sub-produto travado, custo teórico e link | Inventory 12, Tech-spec 04 |
+| 3 | 8 | Tech-spec 05 | Frontend | Menu, rota e tela de Categorias de Ficha | Tech-spec 01 |
+| 3 | 9 | Tech-spec 06 | Frontend | Painel de Fichas Técnicas | Tech-spec 04, Tech-spec 05 |
+| 3 | 10 | Tech-spec 07 | Frontend | Cadastro e edição do Prato Final | Tech-spec 06 |
+| 3 | 11 | Tech-spec 08 | Frontend | Cadastro e edição da Sub-receita | Tech-spec 07 |
+
+Componentes base novos (se a tela pedir, ex.: lista de passos reordenável, barra de margem) entram numa spec UI na pasta `specs/components/`, decidida no lote 3.
+
+## 6. Pontos pendentes
+
+| # | Ponto | Onde fecha |
+|---|-------|------------|
+| P1 | Valores ao vivo na tela de cadastro: calculados no navegador com os custos que a API devolve, ou por um endpoint de prévia no backend | Lote 2 (Tech-spec 02/03), com recomendação |
+| P2 | Estoque inicial da sub-receita quando o custo teórico é zero (nenhum ingrediente com custo) | Tech-spec 03 |
+| P3 | Layout do card "Estoque de sub-produção", da tela de Categorias de Ficha e do seletor de tipo no estoque (sem frame) | Lote 3 |
+| P4 | Decisões novas desta rodada, a confirmar na revisão do lote 1: troca de unidade base e embalagens recusadas no sub-produto (9); lista com ativas e inativas sem filtro de status (26); resumo do estoque passa a aceitar só `kind` na query (Inventory 11 D4) | Revisão do lote 1 |
+
+## 7. Fora do escopo (registrado)
+
+- Baixa de estoque por venda (explosão da árvore), ordem de produção, Índice de Cocção, versionamento de fichas com histórico de custo, integração com PDV, relatórios de CMV real × teórico (fases seguintes, PDF).
+- Rascunho e duplicação de fichas (decisão 6).
+- Foto do prato (decisão 23).
+- Filtros Avançados, calendário, filtros rápidos de engenharia de cardápio, ordenação configurável, exportação CSV/XLSX e atalhos de teclado (decisão 27).
+- Tempo de preparo e validade após produção (decisão 29).
+- Configuração por empresa das faixas de saúde e de margem, do markup padrão (inclusive por categoria) e da profundidade máxima (decisão 4).
+- Unidade por embalagem nas linhas da composição (decisão 11).
+- Auditoria das fichas (decisão 33).

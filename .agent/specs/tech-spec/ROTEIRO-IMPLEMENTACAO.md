@@ -1,0 +1,112 @@
+# Roteiro de implementação — Fichas Técnicas (`tech-spec`)
+
+_Criado em 2026-10-21, ao fechar o [acordo](../../docs/tech-spec/ACORDO.md). As specs são escritas em três lotes de revisão (decisão 34): o lote 1 (passos 1 a 3) foi escrito em 2026-10-21 e aguarda revisão; os passos 4 a 11 ganham detalhes quando os lotes 2 e 3 forem escritos._
+
+Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
+
+> Caminhos com `@/` são relativos a `.agent/`, como no `AGENT.md`.
+
+---
+
+## 1. Como usar
+
+1. Siga o `AGENT.md` §3 e a skill `doc` para **cada** spec: ler os docs do módulo, ativar, implementar, revisar, concluir, documentar.
+2. A série atravessa os módulos `inventory`, `tech-spec` (código em `recipes`) e, se uma tela pedir componente novo, `components`. A coluna "Módulo" da §3 é o que a skill `doc` usa no passo 1.
+3. **Uma spec ativa por vez.** Ao retomar numa sessão nova, abra este arquivo e siga do primeiro passo que não está em `completed/`.
+4. **Branch única:** `feat/tech-spec`. Um commit por spec concluída, um PR para a `develop` no fim (`AGENT.md` §7; acordo, decisão 34).
+
+### 1.1. Leitura obrigatória antes do passo 1
+
+| Arquivo | Por quê |
+|---------|---------|
+| [`@/docs/tech-spec/ACORDO.md`](../../docs/tech-spec/ACORDO.md) | Decisões numeradas (1 a 38) citadas pelas specs |
+| [`@/docs/tech-spec/README.md`](../../docs/tech-spec/README.md) | Conceitos (custo teórico × custo médio, CMV%) e modelo de dados |
+| [`@/docs/inventory/SUMMARY.md`](../../docs/inventory/SUMMARY.md) | Contrato interno do estoque que o `public.py` vai expor (`lock_item`, `get_stock_snapshots`, `add_initial_balance`, auditoria) |
+
+---
+
+## 2. Visão geral
+
+```mermaid
+flowchart LR
+  I11["1. Inventory 11"] --> I12["2. Inventory 12"]
+  I12 --> T01["3. Tech-spec 01"]
+  I12 & T01 --> T02["4. Tech-spec 02"]
+  T02 --> T03["5. Tech-spec 03"]
+  T03 --> T04["6. Tech-spec 04"]
+  I12 & T04 --> I13["7. Inventory 13"]
+  T01 --> T05["8. Tech-spec 05"]
+  T04 & T05 --> T06["9. Tech-spec 06"]
+  T06 --> T07["10. Tech-spec 07"]
+  T07 --> T08["11. Tech-spec 08"]
+```
+
+---
+
+## 3. Passos
+
+| # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
+|---|------|----------------------|--------|------------|--------|
+| 1 | [Inventory 11](../inventory/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) — tipo e FC padrão | `inventory` | Backend | Inventory 09, Transactions 01 | `tdd`, `migration` |
+| 2 | [Inventory 12](../inventory/SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md) — contrato público e sub-produto | `inventory` | Backend | Inventory 11 | `tdd` |
+| 3 | [Tech-spec 01](./SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) — módulo `recipes` e categorias | `tech-spec` | Backend | Inventory 12 | `tdd`, `migration` |
+| 4 | Tech-spec 02 — ficha, árvore e custeio | `tech-spec` | Backend | Inventory 12, Tech-spec 01 | `tdd`, `migration` |
+| 5 | Tech-spec 03 — cadastro, edição e sub-receita | `tech-spec` | Backend | Tech-spec 02 | `tdd`, `migration` |
+| 6 | Tech-spec 04 — lista e painel | `tech-spec` | Backend | Tech-spec 03 | `tdd` |
+| 7 | Inventory 13 — telas do estoque | `inventory` | Frontend | Inventory 12, Tech-spec 04 | `tdd`, `design` |
+| 8 | Tech-spec 05 — menu e categorias (tela) | `tech-spec` | Frontend | Tech-spec 01 | `tdd`, `design` |
+| 9 | Tech-spec 06 — painel (tela) | `tech-spec` | Frontend | Tech-spec 04, 05 | `tdd`, `design` |
+| 10 | Tech-spec 07 — Prato Final (tela) | `tech-spec` | Frontend | Tech-spec 06 | `tdd`, `design` |
+| 11 | Tech-spec 08 — Sub-receita (tela) | `tech-spec` | Frontend | Tech-spec 07 | `tdd`, `design` |
+
+Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela.
+
+### 3.1. Inventory 11 — tipo e FC padrão (backend)
+
+- Migração com `upgrade` → `downgrade -1` (pede confirmação) → `upgrade` no banco local; ler antes os aprendizados do `alembic` ([`_shared/learn`](../../docs/_shared/learn/README.md)).
+- O resumo do estoque passa a recusar parâmetros que não sejam `kind` (D4 da spec): confirmar na revisão do lote 1.
+- **Pronto quando:** os 15 casos passam, `alembic check` limpo e os testes existentes listados na §6.6 da spec foram ajustados (não removidos).
+
+### 3.2. Inventory 12 — contrato público e sub-produto (backend)
+
+- Nenhuma função do `public.py` faz `commit`; o caso 02 confere que a transação continua aberta.
+- A exclusão com `ITEM_IN_USE` é testada com uma tabela temporária (caso 17), porque as FKs do `recipes` só nascem no passo 4.
+- Atualizar `rules/backend-architecture.md` §4 com o contrato do `inventory` (§8 da spec).
+- **Pronto quando:** os 18 casos passam, o teste de arquitetura confere o contrato e a suíte completa do backend está verde.
+
+### 3.3. Tech-spec 01 — módulo `recipes` e categorias (backend)
+
+- Primeiro módulo de negócio que importa outro além do `auth`: o teste de arquitetura precisa continuar verde.
+- `alembic/env.py` importa o model novo; sem isso, o `autogenerate` propõe apagar a tabela.
+- **Pronto quando:** os 24 casos passam, `alembic check` limpo e as respostas de `/api/v1/recipes` saem com `Cache-Control: no-store`.
+
+### 3.4 a 3.11. Lotes 2 e 3
+
+Detalhados quando as specs forem escritas. Pontos já conhecidos:
+- **Tech-spec 02:** fecha a pendência P1 do acordo (valores ao vivo no navegador ou por prévia) e inclui o teste de volume do custeio na leitura (decisão 2). Acrescenta `recipe_count` e `CATEGORY_IN_USE` às categorias (Tech-spec 01 §8). Decide se as fixtures comuns de teste sobem para `tests/conftest.py`.
+- **Tech-spec 03:** fecha a pendência P2 (estoque inicial com custo teórico zero).
+- **Lote 3:** layouts sem frame (P3 do acordo) e, se preciso, uma spec UI para componentes novos.
+
+---
+
+## 4. Verificação final ponta a ponta
+
+Roda ao concluir o passo 11, com a skill `verify`. Fluxos previstos (detalhados no lote 3):
+
+| # | Fluxo | Resultado esperado |
+|---|-------|--------------------|
+| V1 | Admin cria as categorias sugeridas de ficha | Seis categorias, na ordem do acordo |
+| V2 | Cadastro da Sub-receita "Molho Pomodoro" com estoque inicial | Insumo de sub-produção criado, saldo inicial no livro pelo custo teórico, visível no estoque com nome e status travados |
+| V3 | Cadastro do Prato Final usando o molho | Custo, preço sugerido, lucro, margem e CMV% conforme o acordo (decisões 17 a 21) |
+| V4 | Compra de tomate mais caro | O custo do prato muda na hora (decisão 2); o custo médio do molho no estoque não muda (decisão 10) |
+| V5 | Ciclo e profundidade | Linha recusada com o caminho na mensagem |
+| V6 | Cozinheiro abre o painel e uma ficha | Sem R$, CMV, lucro, margem e selo |
+| V7 | Inativar a sub-receita usada pelo prato | Confirmação com a ficha afetada; insumo inativado junto |
+
+---
+
+## 5. Branches e entrega
+
+- Branch `feat/tech-spec` (já existe).
+- Um commit por spec concluída, em inglês, Conventional Commits.
+- PR único para a `develop` ao concluir o passo 11 e a verificação final.
