@@ -13,6 +13,7 @@ from src.modules.inventory.routers.categories import router as inventory_categor
 from src.modules.inventory.routers.items import router as inventory_items_router
 from src.modules.inventory.routers.movements import router as inventory_movements_router
 from src.modules.inventory.routers.packages import router as inventory_packages_router
+from src.modules.recipes.routers.categories import router as recipes_categories_router
 from src.modules.team.router import router as team_router
 
 setup_logging()
@@ -20,7 +21,7 @@ setup_logging()
 logger = logging.getLogger(__name__)
 
 
-NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/team", "/api/v1/inventory")
+NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/team", "/api/v1/inventory", "/api/v1/recipes")
 
 
 def create_app() -> FastAPI:
@@ -50,9 +51,9 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
 
     # Auth responses carry tokens, team responses carry personal data and temporary
-    # passwords, and inventory responses carry the restaurant costs and employee names
-    # in the history: never cache them, errors included (Spec 08 §6, Team 01 §6.4,
-    # Inventory 01 §6.9)
+    # passwords, inventory responses carry the restaurant costs and employee names in the
+    # history, and recipes responses carry costs and prices: never cache them, errors
+    # included (Spec 08 §6, Team 01 §6.4, Inventory 01 §6.9, Tech-spec 01)
     @app.middleware("http")
     async def no_store_sensitive_responses(request: Request, call_next):
         response = await call_next(request)
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(inventory_items_router)
     app.include_router(inventory_packages_router)
     app.include_router(inventory_movements_router)
+    app.include_router(recipes_categories_router)
 
     return app
 

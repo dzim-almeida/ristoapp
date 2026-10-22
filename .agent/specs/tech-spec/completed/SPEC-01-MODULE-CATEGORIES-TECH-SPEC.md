@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-22) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 12 (`clean_name` e `normalize_name` pelo `inventory/public.py`) |
 | Bloqueia     | Tech-spec 02, Tech-spec 05 |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 1, 25, 31 e 33; PDF de contexto, "Conceitos" (Categoria de ficha) e D8; padrão de [Inventory 01](../inventory/completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) |
+| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 1, 25, 31 e 33; PDF de contexto, "Conceitos" (Categoria de ficha) e D8; padrão de [Inventory 01](../../inventory/completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) |
 
 > **Revisão 1 (2026-10-21) — fixtures de teste (lote 2):** o `tests/modules/recipes/conftest.py` importa as fixtures do estoque em vez de duplicá-las, porque as specs seguintes precisam de insumos com saldo e custo (`make_item`, `add_balance`, `add_movement`). §6.8 reescrito.
+
+> **Revisão 2 (2026-10-22) — implementação:** (1) Os `__init__.py` vazios da §3 foram criados como pede a spec; os outros módulos de negócio não os têm (pacotes de namespace), e os dois formatos convivem sem efeito no import. (2) Casos 17 e 18: o `now()` do Postgres fica congelado na transação única do `db_session`, então o teste leva o `updated_at` para o passado antes da escrita e confere que ele avança (rename) ou não muda (status atual). (3) Migração `16af38b96385`, idêntica ao §6.7; validada no banco local com `upgrade` → `downgrade -1` → `upgrade` e `alembic check` limpo.
 
 ---
 
@@ -50,7 +52,7 @@ Criar o módulo `recipes` no backend com a sua primeira entrega: o **cadastro de
 | `backend/tests/modules/recipes/test_recipe_categories.py` | criar | Casos da §10 |
 | `backend/tests/modules/recipes/test_recipe_category_models.py` | criar | Casos de banco da §10 |
 
-Conferido no código: `alembic/env.py` importa os models de cada módulo (sem o import, o `autogenerate` propõe apagar as tabelas); `main.py` registra os routers um a um e tem `NO_STORE_PREFIXES`; o teste de arquitetura descobre os módulos sozinho (`tests/test_architecture.py`, `MODULES`). Os nomes `test_recipe_categories.py` e `test_recipe_category_models.py` não existem em `tests/` (o do estoque é `test_categories.py`, [aprendizado](../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)).
+Conferido no código: `alembic/env.py` importa os models de cada módulo (sem o import, o `autogenerate` propõe apagar as tabelas); `main.py` registra os routers um a um e tem `NO_STORE_PREFIXES`; o teste de arquitetura descobre os módulos sozinho (`tests/test_architecture.py`, `MODULES`). Os nomes `test_recipe_categories.py` e `test_recipe_category_models.py` não existem em `tests/` (o do estoque é `test_categories.py`, [aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)).
 
 ## 4. Contrato da API
 
@@ -153,7 +155,7 @@ class SuggestedRecipeCategoriesOut(BaseModel):
     skipped: list[str]
 ```
 
-`clean_name` e `normalize_name` vêm de `src.modules.inventory.public` (Inventory 12 §6.1), para a categoria e, depois, o nome da ficha usarem a mesma normalização do estoque. Se a Tech-spec 01 for implementada antes da Inventory 12, a ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) está errada: pare e avise.
+`clean_name` e `normalize_name` vêm de `src.modules.inventory.public` (Inventory 12 §6.1), para a categoria e, depois, o nome da ficha usarem a mesma normalização do estoque. Se a Tech-spec 01 for implementada antes da Inventory 12, a ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) está errada: pare e avise.
 
 ## 6. Especificação técnica
 
@@ -257,7 +259,7 @@ def downgrade() -> None:
     op.drop_table("recipe_categories")
 ```
 
-Gerar com `uv run alembic revision --autogenerate -m "recipes: create recipe_categories"` e conferir contra o trecho acima (skill `migration`). Ler antes [`2026-10-08-host-alembic-uses-neon.md`](../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md).
+Gerar com `uv run alembic revision --autogenerate -m "recipes: create recipe_categories"` e conferir contra o trecho acima (skill `migration`). Ler antes [`2026-10-08-host-alembic-uses-neon.md`](../../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md).
 
 ### 6.8. `tests/modules/recipes/conftest.py`
 
@@ -292,11 +294,11 @@ Fixture própria: `make_recipe_category(company=None, **overrides)` (insert dire
 
 ## 9. Critérios de aceite
 
-- [ ] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local; `alembic check` sem diferença.
-- [ ] As sete rotas da §4 respondem o contrato, com `Cache-Control: no-store`.
-- [ ] Escrita só pelo admin; leitura por todos; nada de outra empresa aparece nem é alterável (`404`).
-- [ ] `tests/test_architecture.py` verde com o módulo novo (importa do `inventory` e do `auth` só pelo `public.py`).
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local; `alembic check` sem diferença.
+- [x] As sete rotas da §4 respondem o contrato, com `Cache-Control: no-store`.
+- [x] Escrita só pelo admin; leitura por todos; nada de outra empresa aparece nem é alterável (`404`).
+- [x] `tests/test_architecture.py` verde com o módulo novo (importa do `inventory` e do `auth` só pelo `public.py`).
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 
