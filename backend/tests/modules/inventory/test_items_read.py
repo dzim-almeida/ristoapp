@@ -222,3 +222,14 @@ async def test_similar_validates_the_query(client, as_admin, params):
     response = await client.get(SIMILAR, params=params, headers=as_admin)
 
     assert response.status_code == 422
+
+
+async def test_cook_reads_the_kind_and_the_correction_factor(client, as_cook, make_item):
+    """Inventory 11 · case 08: not values in R$, so visible to every role."""
+    item = await make_item(correction_factor=Decimal("1.15"))
+
+    response = await client.get(f"{URL}/{item.id}", headers=as_cook)
+
+    data = response.json()["data"]
+    assert (data["kind"], data["correction_factor"]) == ("raw", "1.15")
+    assert data["average_cost"] is None

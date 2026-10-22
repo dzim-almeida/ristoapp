@@ -1,5 +1,21 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-22 — Inventory 11 Tipo do insumo e fator de correção padrão
+**Módulos afetados:** inventory (backend), série `tech-spec`
+### Adicionado
+- Colunas `inventory_items.kind` (`raw` · `semi_prepared`, padrão `raw`) e `inventory_items.correction_factor` (`Numeric(4,2)`, padrão `1.00`), com os `CHECK` `ck_inventory_items_kind_valid` e `ck_inventory_items_correction_factor_min` (migração `b22cac0d0741`; os insumos existentes ficam `raw` com FC 1,00).
+- `ItemKind`, `CORRECTION_FACTOR_PLACES` e `ItemsSummaryQuery` (`extra="forbid"`, só `kind`).
+- Filtro `kind` em `GET /items` e `GET /items/summary`.
+### Alterado
+- `POST /items` aceita `correction_factor` (de 1,00 a 99,99, 2 casas; padrão `1.00`) e recusa `kind`; `PATCH /items/{item_id}` aceita `correction_factor`, não nulo e auditado.
+- `ItemOut` e `ItemListOut` trazem `kind` e `correction_factor` para todos os papéis; o FC sai sempre com 2 casas.
+- `GET /items/summary` recusa parâmetros que não conhece (`422`); antes os ignorava (Inventory 03, caso 28).
+### Testes
+- Casos 01 a 15 da spec em `test_items_create.py`, `test_items_update.py`, `test_items_read.py`, `test_items_list.py`, `test_items_summary.py` e `test_item_models.py`.
+- Suíte do backend (`TEST_DB=local`): 896 testes verdes (403 do `inventory`).
+### Verificado
+- Migração no banco local: `upgrade` com um insumo existente (vira `raw`, 1,00), nomes dos `CHECK` conferidos e `alembic check` sem diferença.
+
 ## 2026-10-13 — Inventory 10 Telas do estoque sem regra de valoração (ADR-001)
 **Módulos afetados:** inventory (frontend), série `transactions`
 ### Removido

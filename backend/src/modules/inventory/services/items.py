@@ -12,6 +12,7 @@ from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.constants import (
     BASE_PLACES,
+    CORRECTION_FACTOR_PLACES,
     DISPLAY_COST_PLACES,
     SIMILAR_ITEMS_LIMIT,
     SIMILAR_MIN_NORMALIZED_LENGTH,
@@ -37,9 +38,11 @@ from src.modules.inventory.schemas.items import (
     BaseUnitChangeRequest,
     CategoryRefOut,
     CreateItemRequest,
+    ItemKind,
     ItemListOut,
     ItemOut,
     ItemsSummaryOut,
+    ItemsSummaryQuery,
     ListItemsQuery,
     PackageOut,
     SimilarItemOut,
@@ -92,7 +95,7 @@ def _text(value: object) -> object:
 def item_snapshot(item: InventoryItem) -> dict[str, object]:
     fields = (
         "name", "sku", "category_id", "description", "base_unit", "unit",
-        "min_stock", "max_stock", "is_active",
+        "min_stock", "max_stock", "is_active", "kind", "correction_factor",
     )  # fmt: skip
     return {field: _text(getattr(item, field)) for field in fields}
 
@@ -216,6 +219,8 @@ async def create_item(session: AsyncSession, ctx: SecurityContext, payload: Crea
         min_stock=to_base(payload.min_stock, display_factor),
         max_stock=to_base(payload.max_stock, display_factor),
         is_active=True,
+        kind=ItemKind.RAW,  # semi-prepared items come only from a recipe (tech-spec decision 38)
+        correction_factor=payload.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
     )
     try:
         async with session.begin_nested():
@@ -312,6 +317,8 @@ def build_item_out(
         stock_value=stock_value(snapshot.balance, snapshot.average_cost) if show_costs else None,
         is_active=item.is_active,
         is_newly_created=newly_created,
+        kind=ItemKind(item.kind),
+        correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
         packages=[
             PackageOut(
                 id=package.id,
@@ -383,6 +390,8 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
         average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
         stock_value=stock_value(row.balance, snapshot.average_cost) if show_costs else None,
         is_active=item.is_active,
+        kind=ItemKind(item.kind),
+        correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
     )
 
 
@@ -398,11 +407,12 @@ async def list_items(
     return [_to_list_out(row, snapshots[row.item.id], show_costs) for row in rows], total
 
 
-async def get_summary(session: AsyncSession, ctx: SecurityContext) -> ItemsSummaryOut:
-    """Numbers of the whole company; the list filters never apply. The value counts every
-    item with stock, inactive ones included (inactivating keeps the goods in stock); the
-    counts consider active items only (Inventory 03 D4)."""
-    states = await repository.list_item_states(session, company_id=ctx.company_id)
+async def get_summary(session: AsyncSession, ctx: SecurityContext, query: ItemsSummaryQuery) -> ItemsSummaryOut:
+    """Numbers of the whole company, or of one kind of item (tech-spec decision 37); the list
+    filters never apply. The value counts every item with stock, inactive ones included
+    (inactivating keeps the goods in stock); the counts consider active items only
+    (Inventory 03 D4). The active categories are always the company's."""
+    states = await repository.list_item_states(session, company_id=ctx.company_id, kind=query.kind)
     snapshots = await repository.get_stock_snapshots(
         session, company_id=ctx.company_id, item_ids=[state.id for state in states]
     )
@@ -430,7 +440,7 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext) -> ItemsSumma
 # Every write locks the item first (decision 20): deletion, base unit change and package
 # changes read the ledger and the packages only with the lock held.
 
-_UPDATE_FIELDS = ("name", "sku", "category_id", "description", "unit", "min_stock", "max_stock")
+_UPDATE_FIELDS = ("name", "sku", "category_id", "description", "unit", "min_stock", "max_stock", "correction_factor")
 
 
 def _log(event: str, ctx: SecurityContext, item_id: uuid.UUID, **extra: object) -> None:
@@ -467,6 +477,9 @@ async def update_item(
         "unit": unit.value,
         "min_stock": item.min_stock,
         "max_stock": item.max_stock,
+        "correction_factor": (
+            payload.correction_factor if payload.correction_factor is not None else item.correction_factor
+        ).quantize(CORRECTION_FACTOR_PLACES),
     }
     if payload.min_stock is not None and payload.max_stock is not None:
         factor = factor_to_base(unit)

@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Em andamento (desde 2026-10-22) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 09, Transactions 01 (concluídas) |
 | Bloqueia     | Inventory 12, Inventory 13 |
 | Referência   | [Acordo do `tech-spec`](../../docs/tech-spec/ACORDO.md) decisões 3, 35, 37 e 38; PDF de contexto, "Impactos no módulo de estoque" |
 
 > **Revisão 1 (2026-10-22) — nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). Texto da spec atualizado.
+
+> **Revisão 2 (2026-10-22) — implementação:** (1) O `downgrade` da migração usa `op.f("ck_inventory_items_...")` nos dois `drop_constraint`: com o nome completo sem `op.f`, a `NAMING_CONVENTION` acrescenta o prefixo de novo ([aprendizado](../../docs/_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md)); o trecho da §6.1 fica corrigido por esta nota. (2) O FC é gravado e devolvido com 2 casas fixas (`CORRECTION_FACTOR_PLACES`): `"1.2"` vira `1.20` no banco, na resposta e na auditoria. (3) Revisão `b22cac0d0741`.
 
 ---
 
@@ -291,3 +293,12 @@ Notas de revisão a acrescentar ao concluir:
 |---|------|----------|
 | 14 | Insert direto com `kind = 'other'` e com `correction_factor = 0.99` | `IntegrityError` em `ck_inventory_items_kind_valid` e `ck_inventory_items_correction_factor_min` |
 | 15 | Insert direto sem as duas colunas | `kind = 'raw'`, `correction_factor = 1.00` |
+
+## Progresso (temporário — remover ao concluir)
+- [x] Migração `b22cac0d0741`: `upgrade` no banco local com um insumo existente (`raw`, 1.00), nomes dos `CHECK` conferidos, `alembic check` limpo
+- [x] Model, schemas, serviço, repositório e rota do resumo
+- [x] Casos 01 a 15 e os testes da §6.6 ajustados; `TEST_DB=local uv run pytest`: 896 passed
+- [x] Revisão (skill `code-review`) sem achados bloqueantes
+- [ ] `downgrade -1` → `upgrade` no banco local: aguarda a confirmação do usuário (`AGENT.md` §6.2)
+- [ ] Concluir: notas de revisão nas Inventory 02, 03 e 04, `CHANGELOG.md` do `inventory`, mover para `completed/`, commit
+- Ambiente: sessão na nuvem sem Docker; Postgres 16 do contêiner (`pg_ctlcluster 16 main start`), papel `ristoapp`, bancos `ristoapp_test` (suíte) e `ristoapp_dev` (Alembic)

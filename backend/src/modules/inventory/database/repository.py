@@ -690,6 +690,8 @@ async def list_items(
         )
     if query.category_id is not None:
         stmt = stmt.where(InventoryItem.category_id == query.category_id)
+    if query.kind is not None:
+        stmt = stmt.where(InventoryItem.kind == query.kind)
     if query.status is ItemStatusFilter.ACTIVE:
         stmt = stmt.where(InventoryItem.is_active.is_(True))
     elif query.status is ItemStatusFilter.INACTIVE:
@@ -711,14 +713,18 @@ async def list_items(
     return [ItemRow(item=item, category=category, balance=Decimal(value)) for item, category, value in rows], total
 
 
-async def list_item_states(session: AsyncSession, *, company_id: uuid.UUID) -> list[ItemState]:
-    """Every item of the company, active and inactive, for the summary."""
+async def list_item_states(
+    session: AsyncSession, *, company_id: uuid.UUID, kind: str | None = None
+) -> list[ItemState]:
+    """Every item of the company (or of one kind), active and inactive, for the summary."""
     stmt = select(
         InventoryItem.id,
         InventoryItem.is_active,
         InventoryItem.min_stock,
         InventoryItem.max_stock,
     ).where(InventoryItem.company_id == company_id)
+    if kind is not None:
+        stmt = stmt.where(InventoryItem.kind == kind)
     return [ItemState(*row) for row in (await session.execute(stmt)).tuples().all()]
 
 

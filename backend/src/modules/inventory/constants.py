@@ -18,6 +18,7 @@ PACKAGES_PER_ITEM_MAX = 20
 QUANTITY_PLACES = Decimal("0.001")  # typed and displayed quantities
 BASE_PLACES = Decimal("0.0001")  # stored base quantities and factors
 MONEY_PLACES = Decimal("0.01")
+CORRECTION_FACTOR_PLACES = Decimal("0.01")  # default FC of an item (Inventory 11 D1)
 UNIT_COST_PLACES = Decimal("0.00000001")  # cost per base unit (plan §5)
 DISPLAY_COST_PLACES = Decimal("0.0001")  # cost per display unit in responses
 

@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-13) — ADR-001 (Inventory 09):** `PATCH /items/{item_id}/valuation-method` foi removida (responde o `404` padrão) e os casos 18 e 19 saíram de `test_items_update.py`.
 
+> **Revisão 3 (2026-10-22) — Fichas técnicas (Inventory 11):** `PATCH /items/{item_id}` aceita `correction_factor` (não nulo), auditado como os outros campos; o `kind` não é editável.
+
 ---
 
 ## 1. Objetivo

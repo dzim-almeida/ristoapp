@@ -15,6 +15,7 @@ from src.modules.inventory.schemas.items import (
     ItemListOut,
     ItemOut,
     ItemsSummaryOut,
+    ItemsSummaryQuery,
     ListItemsQuery,
     SimilarItemOut,
     SimilarItemsQuery,
@@ -40,9 +41,11 @@ async def list_items(
 # Static paths come before any /items/{item_id} route
 @router.get("/items/summary", response_model=SuccessResponse[ItemsSummaryOut])
 async def get_items_summary(
-    ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+    ctx: CurrentContext,
+    query: Annotated[ItemsSummaryQuery, Query()],
+    session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[ItemsSummaryOut]:
-    return SuccessResponse(data=await items.get_summary(session, ctx))
+    return SuccessResponse(data=await items.get_summary(session, ctx, query))
 
 
 @router.get("/items/similar", response_model=SuccessResponse[list[SimilarItemOut]])

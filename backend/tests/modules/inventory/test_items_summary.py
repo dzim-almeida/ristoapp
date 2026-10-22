@@ -73,13 +73,11 @@ async def test_other_company_data_does_not_count(
     assert (data["total_stock_value"], data["active_items"], data["active_categories"]) == (SCENARIO_VALUE, 6, 1)
 
 
-async def test_summary_ignores_list_filters(client, as_admin, level_scenario):
-    """Inventory 03 · case 28."""
-    plain = await client.get(URL, headers=as_admin)
-    filtered = await client.get(URL, params={"status": "all"}, headers=as_admin)
+async def test_summary_refuses_list_filters(client, as_admin, level_scenario):
+    """Inventory 03 · case 28, revised by Inventory 11 · case 13: only kind is accepted."""
+    response = await client.get(URL, params={"status": "all"}, headers=as_admin)
 
-    assert filtered.status_code == 200
-    assert filtered.json() == plain.json()
+    assert response.status_code == 422
 
 
 async def test_total_value_uses_the_average_cost(client, as_admin, make_item, add_movement):
@@ -104,3 +102,40 @@ async def test_total_value_uses_the_average_cost(client, as_admin, make_item, ad
     data = (await client.get(URL, headers=as_admin)).json()["data"]
 
     assert data["total_stock_value"] == "1100.00"  # the last purchase would give 1200.00
+
+
+# --- item kind (Inventory 11) -----------------------------------------------------------------
+
+
+async def _kind_scenario(make_item, add_balance) -> None:
+    """A raw item below the minimum (1,000 g) and a semi-prepared one in the ideal range."""
+    await add_balance(await make_item(name="Tomate"), 1000)
+    await add_balance(await make_item(name="Molho", kind="semi_prepared"), 10000)
+
+
+async def test_summary_of_one_kind(client, as_admin, make_item, add_balance):
+    """Inventory 11 · case 11."""
+    await _kind_scenario(make_item, add_balance)
+
+    response = await client.get(URL, params={"kind": "semi_prepared"}, headers=as_admin)
+
+    assert response.json()["data"] == {
+        "total_stock_value": "100.00",
+        "active_items": 1,
+        "below_minimum": 0,
+        "active_categories": 1,
+    }
+
+
+async def test_summary_without_kind_counts_every_item(client, as_admin, make_item, add_balance):
+    """Inventory 11 · case 12."""
+    await _kind_scenario(make_item, add_balance)
+
+    response = await client.get(URL, headers=as_admin)
+
+    assert response.json()["data"] == {
+        "total_stock_value": "110.00",
+        "active_items": 2,
+        "below_minimum": 1,
+        "active_categories": 1,
+    }
