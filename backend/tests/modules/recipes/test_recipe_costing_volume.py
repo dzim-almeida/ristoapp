@@ -1,4 +1,5 @@
-"""Volume of the costing on read (Tech-spec 02 · case 32)."""
+"""Volume of the costing on read (Tech-spec 02 · case 32) and of the panel routes
+(Tech-spec 04 · case 27)."""
 
 import logging
 import time
@@ -21,8 +22,10 @@ DISHES = 240
 LINES = 10
 
 
-async def test_costing_300_recipes(db_session, ctx, company_a, admin_a, make_item, add_balance, make_recipe_category):
-    """Tech-spec 02 · case 32: 300 recipes with 10 lines each, under 2 s on the local test database."""
+@pytest.fixture
+async def volume_scenario(db_session, company_a, admin_a, make_item, add_balance, make_recipe_category) -> list:
+    """300 recipes with 10 lines each: 60 sub-recipes in 12 chains of 5 and 240 dishes.
+    Returns the ids."""
     category = await make_recipe_category(name="Volume")
     raw = []
     for index in range(LINES):
@@ -97,6 +100,12 @@ async def test_costing_300_recipes(db_session, ctx, company_a, admin_a, make_ite
     assert await repository.count_recipes_by_category(db_session, company_id=company_a.id, category_ids=[category.id]) == {
         category.id: 300
     }
+    return ids
+
+
+async def test_costing_300_recipes(db_session, ctx, volume_scenario):
+    """Tech-spec 02 · case 32: 300 recipes with 10 lines each, under 2 s on the local test database."""
+    ids = volume_scenario
 
     with count_queries(db_session) as one:
         await compute_costs(db_session, ctx, ids[:1])
@@ -109,3 +118,15 @@ async def test_costing_300_recipes(db_session, ctx, company_a, admin_a, make_ite
     assert len(costs) == 300
     assert len(statements) == len(one)
     assert elapsed < 2.0
+
+
+async def test_panel_routes_with_300_recipes(client, as_admin, volume_scenario):
+    """Tech-spec 04 · case 27: the health filter costs every recipe (D3), the cards every dish."""
+    for url, params in (("/api/v1/recipes/recipes", {"health": "alert"}), ("/api/v1/recipes/recipes/summary", {})):
+        started = time.perf_counter()
+        response = await client.get(url, params=params, headers=as_admin)
+        elapsed = time.perf_counter() - started
+        logger.info("GET %s %s took %.3f s", url, params, elapsed)
+
+        assert response.status_code == 200, response.text
+        assert elapsed < 2.0

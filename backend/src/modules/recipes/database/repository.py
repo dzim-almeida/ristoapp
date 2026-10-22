@@ -5,7 +5,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Collection
 
-from sqlalchemy import bindparam, case, delete, func, select, text
+from sqlalchemy import bindparam, case, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +19,7 @@ from src.modules.recipes.database.model import (
     RecipeCodeCounter,
     RecipeItem,
     RecipeStep,
+    RecipeType,
 )
 
 
@@ -337,3 +338,70 @@ async def serving_containers(session: AsyncSession, *, company_id: uuid.UUID, li
         .limit(limit)
     )
     return list(await session.scalars(stmt))
+
+
+
+# --- list (Tech-spec 04) ----------------------------------------------------------------------
+
+
+async def list_recipes(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    search: str | None,
+    ingredient_recipe_ids: Collection[uuid.UUID],
+    category_id: uuid.UUID | None,
+    recipe_type: RecipeType | None,
+    is_active: bool | None,
+    params: PaginationParams | None,
+) -> tuple[list[tuple[Recipe, RecipeCategory]], int]:
+    """Recipes with their category, active first, then by name. Without params, every
+    filtered recipe (the health filter pages in Python, Tech-spec 04 D2)."""
+    stmt = (
+        select(Recipe, RecipeCategory)
+        .join(RecipeCategory, RecipeCategory.id == Recipe.category_id)
+        .where(Recipe.company_id == company_id)
+    )
+    if search:
+        pattern = f"%{escape_like(normalize_name(search))}%"
+        matches = [
+            Recipe.normalized_name.ilike(pattern, escape="\\"),
+            RecipeCategory.normalized_name.ilike(pattern, escape="\\"),
+        ]
+        if ingredient_recipe_ids:
+            matches.append(Recipe.id.in_(list(ingredient_recipe_ids)))
+        stmt = stmt.where(or_(*matches))
+    if category_id is not None:
+        stmt = stmt.where(Recipe.category_id == category_id)
+    if recipe_type is not None:
+        stmt = stmt.where(Recipe.recipe_type == recipe_type)
+    if is_active is not None:
+        stmt = stmt.where(Recipe.is_active.is_(is_active))
+
+    ordered = stmt.order_by(case((Recipe.is_active, 0), else_=1), Recipe.normalized_name, Recipe.id)
+    if params is None:
+        rows = [(recipe, category) for recipe, category in (await session.execute(ordered)).all()]
+        return rows, len(rows)
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    result = await session.execute(ordered.limit(params.page_size).offset(params.offset))
+    return [(recipe, category) for recipe, category in result.all()], total
+
+
+async def count_active_recipes(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    stmt = select(func.count()).select_from(Recipe).where(Recipe.company_id == company_id, Recipe.is_active.is_(True))
+    return await session.scalar(stmt) or 0
+
+
+async def active_final_dish_ids(session: AsyncSession, *, company_id: uuid.UUID) -> list[uuid.UUID]:
+    stmt = select(Recipe.id).where(
+        Recipe.company_id == company_id,
+        Recipe.is_active.is_(True),
+        Recipe.recipe_type == RecipeType.FINAL_DISH,
+    )
+    return list(await session.scalars(stmt))
+
+
+async def get_recipe_by_item(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> Recipe | None:
+    """The sub-recipe of a semi-prepared item."""
+    stmt = select(Recipe).where(Recipe.company_id == company_id, Recipe.inventory_item_id == item_id)
+    return await session.scalar(stmt)

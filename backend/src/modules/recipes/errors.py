@@ -3,7 +3,7 @@
 # inventory's, on the module's own routes (Tech-spec 01 D1).
 from fastapi import status
 
-from src.core.errors import AppError, ConflictError, NotFoundError
+from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from src.modules.recipes.constants import CATEGORY_LIMIT_PER_COMPANY, MAX_SUB_RECIPE_LEVELS
 
 
@@ -147,3 +147,11 @@ def theoretical_cost_required() -> AppError:
 
 def field_not_applicable(field: str) -> AppError:
     return _unprocessable("FIELD_NOT_APPLICABLE", "Este campo não se aplica a este tipo de ficha.", field)
+
+
+# --- list (Tech-spec 04) ----------------------------------------------------------------------
+
+
+def health_filter_forbidden() -> AppError:
+    # The health band reveals the CMV (decision 31): same code and text as the auth's 403
+    return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")

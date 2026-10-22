@@ -1,25 +1,30 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, status
+from fastapi import APIRouter, Body, Depends, Query, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
-from src.core.schemas import SuccessResponse
+from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import CurrentContext
 from src.modules.recipes.dependencies import RecipeWriterContext
 from src.modules.recipes.schemas.recipes import (
     CreateRecipeRequest,
+    ListRecipesQuery,
+    RecipeByItemOut,
     RecipeCostingOut,
     RecipeCostingRequest,
+    RecipeListOut,
     RecipeOut,
+    RecipesSummaryOut,
+    RecipesSummaryQuery,
     RecipeUsagesOut,
     UpdateRecipeRequest,
     UpdateRecipeStatusRequest,
 )
-from src.modules.recipes.services import recipes
+from src.modules.recipes.services import listing, recipes
 
 # The resource "recipe" of the module recipes: /api/v1/recipes/recipes (Tech-spec 03 §4)
 router = APIRouter(prefix="/api/v1/recipes", tags=["recipes"])
@@ -53,7 +58,33 @@ async def create_recipe(
     return SuccessResponse(data=await recipes.create_recipe(session, ctx, payload))
 
 
+@router.get("/recipes", response_model=PaginatedResponse[RecipeListOut])
+async def list_recipes(
+    ctx: CurrentContext,
+    query: Annotated[ListRecipesQuery, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[RecipeListOut]:
+    items, total = await listing.list_recipes(session, ctx, query)
+    return PaginatedResponse.build(items, total, query)
+
+
 # Fixed paths before any path with {recipe_id}
+@router.get("/recipes/summary", response_model=SuccessResponse[RecipesSummaryOut])
+async def get_summary(
+    ctx: CurrentContext,
+    _: Annotated[RecipesSummaryQuery, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[RecipesSummaryOut]:
+    return SuccessResponse(data=await listing.get_summary(session, ctx))
+
+
+@router.get("/recipes/by-item/{item_id}", response_model=SuccessResponse[RecipeByItemOut])
+async def get_by_item(
+    item_id: uuid.UUID, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[RecipeByItemOut]:
+    return SuccessResponse(data=await listing.get_by_item(session, ctx, item_id))
+
+
 @router.post("/recipes/costing", response_model=SuccessResponse[RecipeCostingOut])
 async def costing_preview(
     payload: RecipeCostingRequest, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)

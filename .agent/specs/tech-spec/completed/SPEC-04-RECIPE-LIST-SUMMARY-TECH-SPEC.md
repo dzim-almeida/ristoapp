@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-22) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 03 |
 | Bloqueia     | Inventory 13, Tech-spec 06 |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 2, 10, 18, 26, 27 (corrigida), 31 e 32; pendência P5 (§7 D3); PDF de contexto, "Painel de fichas técnicas"; Figma `Visão Geral Fichas Técnicas` (`398-1472`) |
+| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 2, 10, 18, 26, 27 (corrigida), 31 e 32; pendência P5 (§7 D3); PDF de contexto, "Painel de fichas técnicas"; Figma `Visão Geral Fichas Técnicas` (`398-1472`) |
 
 > **Revisão 1 (2026-10-22) — nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). Texto da spec atualizado.
+
+> **Revisão 2 (2026-10-22) — implementação:** (1) Cenário base da §10 com números fechados: Carpaccio com 185 g de um insumo a R$ 0,10/g e preço R$ 52,00 (18,50 ÷ 52,00 = 35,6%, lucro R$ 33,50); Lasanha inativa com 250 g de mussarela e preço R$ 32,00 (10,00 ÷ 32,00 = 31,3%), sem o molho, para a busca por ingrediente achar só Molho e Pizza (casos 04 e 05). Média do lucro no caso 19: (27,03 + 33,50) ÷ 2 = 30,265 → R$ 30,27. (2) `health` com `recipe_type=sub_recipe` responde lista vazia sem consultar (sub-receita não tem selo). (3) O resumo declara um `RecipesSummaryQuery` vazio com `extra="forbid"`, que basta para o FastAPI responder `422` a qualquer parâmetro (caso 22). (4) O caso 27 reaproveita a montagem do caso 32 da Tech-spec 02 (fixture `volume_scenario`); as duas rotas juntas levaram 0,45 s no banco local. Fixture de apoio `panel` (cenário base) no `conftest.py`.
 
 ---
 
@@ -217,12 +219,12 @@ O resumo não tem schema de query: a rota não declara parâmetros. Para respond
 
 ## 9. Critérios de aceite
 
-- [ ] As três rotas respondem o contrato da §4, com `Cache-Control: no-store`.
-- [ ] A busca encontra a ficha pelo nome, pela categoria e por um ingrediente de uma sub-receita usada por ela.
-- [ ] Cada filtro sozinho e combinados; paginação e total corretos também com `health`.
-- [ ] Cards conforme a decisão 32; o cozinheiro sem valores em R$.
-- [ ] Teste de volume dentro do limite (caso 27).
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] As três rotas respondem o contrato da §4, com `Cache-Control: no-store`.
+- [x] A busca encontra a ficha pelo nome, pela categoria e por um ingrediente de uma sub-receita usada por ela.
+- [x] Cada filtro sozinho e combinados; paginação e total corretos também com `health`.
+- [x] Cards conforme a decisão 32; o cozinheiro sem valores em R$.
+- [x] Teste de volume dentro do limite (caso 27).
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

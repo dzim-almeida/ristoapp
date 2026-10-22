@@ -312,3 +312,49 @@ async def committed_recipes_company(committed_company):
     async with committed_company["factory"]() as session:
         await purge_recipes(session, committed_company["company"].id)
         await session.commit()
+
+
+@pytest.fixture
+async def panel(ingredients, make_item, add_balance, make_recipe, make_recipe_category) -> dict:
+    """Base scenario of Tech-spec 04 §10: Molho Pomodoro (sub-recipe in "Bases, Molhos &
+    Caldos"), Pizza (Massas, CMV 20.2, profitable), Carpaccio (Entradas, CMV 35.6, alert)
+    and Lasanha (inactive, Massas, CMV 31.3, balanced)."""
+    pasta = await make_recipe_category(name="Massas")
+    starters = await make_recipe_category(name="Entradas")
+    bases = await make_recipe_category(name="Bases, Molhos & Caldos")
+    sauce = await make_recipe(
+        "Molho Pomodoro",
+        recipe_type=RecipeType.SUB_RECIPE,
+        category=bases,
+        lines=[(ingredients["tomato"], 2000), (ingredients["onion"], 350), (ingredients["olive_oil"], 100), (ingredients["garlic"], 40)],
+        labor_cost=Decimal("5.00"),
+    )
+    pizza = await make_recipe(
+        "Pizza",
+        category=pasta,
+        lines=[(item_ref(sauce), 200), (ingredients["mozzarella"], 150)],
+        labor_cost=Decimal("3.50"),
+        additional_costs=Decimal("1.80"),
+        other_fees=Decimal("1.20"),
+    )
+    beef = await make_item(name="Filé Mignon")
+    await add_balance(beef, 5000, Decimal("0.1"))
+    carpaccio = await make_recipe(
+        "Carpaccio", category=starters, lines=[(beef, 185)], menu_price=Decimal("52.00")
+    )  # 18.50 / 52.00 = 35.6%
+    lasagna = await make_recipe(
+        "Lasanha",
+        category=pasta,
+        lines=[(ingredients["mozzarella"], 250)],
+        menu_price=Decimal("32.00"),
+        is_active=False,
+    )  # 10.00 / 32.00 = 31.3%
+    return {
+        "pasta": pasta,
+        "starters": starters,
+        "bases": bases,
+        "sauce": sauce,
+        "pizza": pizza,
+        "carpaccio": carpaccio,
+        "lasagna": lasagna,
+    } | ingredients

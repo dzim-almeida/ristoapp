@@ -1,5 +1,16 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-10-22 — Tech-spec 04 Lista de fichas, filtros, cards do painel e custo teórico por insumo
+**Módulos afetados:** recipes (backend), inventory (pelo `public.py`: `search_item_ids`)
+### Adicionado
+- `GET /api/v1/recipes/recipes`: lista paginada, ativas primeiro e por nome, com a busca única (nome, categoria ou ingrediente em qualquer nível, pelo `search_item_ids` do estoque e o `where_used`) e os filtros categoria, tipo, status e saúde financeira. Sem `health`, só a página é custeada; com `health`, todas as fichas filtradas, e a página é cortada em Python (P5). Cozinheiro sem valores em R$, CMV e selo, e `403 FORBIDDEN_ROLE` com `health`.
+- `GET /api/v1/recipes/recipes/summary`: total de fichas ativas, CMV médio e lucro médio dos Pratos Finais ativos (médias dos valores arredondados); sem parâmetros (`422`).
+- `GET /api/v1/recipes/recipes/by-item/{item_id}`: a ficha de um insumo semi-preparado e o custo teórico por unidade de controle, para o detalhe do estoque.
+- `services/listing.py`; repositório `list_recipes`, `count_active_recipes`, `active_final_dish_ids` e `get_recipe_by_item`.
+### Testes
+- Casos 01 a 27 em `test_recipes_list.py`, `test_recipes_summary.py`, `test_recipes_by_item.py` e `test_recipe_costing_volume.py` (300 fichas: lista com `health` e resumo em 0,45 s juntos).
+- Suíte do backend (`TEST_DB=local`): 1116 testes verdes; `alembic check` limpo.
+
 ## 2026-10-22 — Tech-spec 03 Cadastro, edição e status da ficha; sub-receita como insumo
 **Módulos afetados:** recipes (backend), inventory (pelo `public.py`), main.py
 ### Adicionado

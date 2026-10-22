@@ -4,6 +4,7 @@ are shown to the end user (422 error.details), hence PT-BR."""
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -19,12 +20,14 @@ from pydantic import (
 )
 from pydantic_core import InitErrorDetails, PydanticCustomError
 
+from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
 from src.modules.inventory.public import ItemKind, StockLevel, Unit, clean_name
 from src.modules.recipes.constants import (
     DESCRIPTION_MAX_LENGTH,
     ITEMS_PER_RECIPE_MAX,
     RECIPE_NAME_MAX_LENGTH,
+    RECIPE_SEARCH_MAX_LENGTH,
     SERVING_CONTAINER_MAX_LENGTH,
     STEP_TEXT_MAX_LENGTH,
     STEPS_PER_RECIPE_MAX,
@@ -367,3 +370,71 @@ class RecipeUsageOut(BaseModel):
 class RecipeUsagesOut(BaseModel):
     total: int
     recipes: list[RecipeUsageOut]
+
+
+# --- list, summary and by item (Tech-spec 04) -------------------------------------------------
+
+
+class RecipeStatusFilter(StrEnum):
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+
+
+class ListRecipesQuery(PaginationParams):
+    """Filters of GET /recipes (decision 27). FastAPI takes a single query model, so it
+    carries the page too."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    search: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, max_length=RECIPE_SEARCH_MAX_LENGTH)
+    ] = None
+    category_id: uuid.UUID | None = None
+    recipe_type: RecipeType | None = None
+    status: RecipeStatusFilter | None = None
+    health: Health | None = None
+
+    @field_validator("search")
+    @classmethod
+    def blank_to_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class RecipesSummaryQuery(BaseModel):
+    """No parameter: the cards are of the whole company (decision 32). Declared only to
+    answer 422 to an unknown one, as the other query schemas."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class RecipeListOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    recipe_type: RecipeType
+    category: RecipeCategoryRefOut
+    is_active: bool
+    cost_per_portion: Decimal | None  # ingredients per portion (decision 18); per dose on a sub-recipe
+    menu_price: Decimal | None
+    cmv_percent: Decimal | None
+    health: Health | None
+    missing_cost: bool
+
+
+class RecipesSummaryOut(BaseModel):
+    total_recipes: int
+    average_cmv_percent: Decimal | None
+    average_profit: Decimal | None
+
+
+class RecipeRefOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    is_active: bool
+
+
+class RecipeByItemOut(BaseModel):
+    recipe: RecipeRefOut
+    unit: Unit  # the unit of control of the sub-recipe
+    cost_per_unit: Decimal | None  # theoretical cost per that unit, 4 places; null for cooks
