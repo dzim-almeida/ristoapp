@@ -14,7 +14,7 @@
 - Casos 01 a 15 da spec em `test_items_create.py`, `test_items_update.py`, `test_items_read.py`, `test_items_list.py`, `test_items_summary.py` e `test_item_models.py`.
 - Suíte do backend (`TEST_DB=local`): 896 testes verdes (403 do `inventory`).
 ### Verificado
-- Migração no banco local: `upgrade` com um insumo existente (vira `raw`, 1,00), nomes dos `CHECK` conferidos e `alembic check` sem diferença.
+- Migração no banco local: `upgrade` com um insumo existente (vira `raw`, 1,00) → `downgrade -1` (colunas e `CHECK` removidos) → `upgrade` (insumo de volta a `raw`, 1,00; os dois `CHECK` com o nome certo); `alembic check` sem diferença.
 
 ## 2026-10-13 — Inventory 10 Telas do estoque sem regra de valoração (ADR-001)
 **Módulos afetados:** inventory (frontend), série `transactions`

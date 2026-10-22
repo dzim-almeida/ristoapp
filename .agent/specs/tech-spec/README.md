@@ -12,7 +12,7 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 
 | Ordem | Lote | Spec | Arquivo | Camada | Situação | O que entrega |
 |-------|------|------|---------|--------|----------|---------------|
-| 1 | 1 | Inventory 11 | [`SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md`](../active/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) | Backend | Backlog | `kind` e FC padrão no insumo; filtro `kind` na lista e no resumo |
+| 1 | 1 | Inventory 11 | [`SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md`](../inventory/completed/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) | Backend | Concluída | `kind` e FC padrão no insumo; filtro `kind` na lista e no resumo |
 | 2 | 1 | Inventory 12 | [`SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md`](../inventory/SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) | Backend | Backlog | `inventory/public.py`; criação e sincronização do insumo semi-preparado; travas; `ITEM_IN_USE` |
 | 3 | 1 | Tech-spec 01 | [`SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md`](./SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) | Backend | Backlog | Módulo `recipes` e categorias de ficha |
 | 4 | 2 | Tech-spec 02 | [`SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md`](./SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) | Backend | Backlog | Modelo da ficha e da composição, regras da árvore e motor de custeio na leitura |
