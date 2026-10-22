@@ -23,6 +23,7 @@
 | Inventory 10 | [`SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md`](./completed/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) | Frontend | Concluída | Telas sem regra de valoração; última compra no detalhe (série do `transactions`) |
 | Inventory 11 | [`SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md`](./SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) | Backend | Backlog | Tipo do insumo (`kind`) e FC padrão; filtro `kind` na lista e no resumo (série do [`tech-spec`](../tech-spec/README.md)) |
 | Inventory 12 | [`SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md`](./SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md) | Backend | Backlog | `inventory/public.py`; sub-produto criado e sincronizado pela ficha; travas; `ITEM_IN_USE` (série do `tech-spec`) |
+| Inventory 13 | [`SPEC-13-FRONT-SUB-PRODUCT-INVENTORY.md`](./SPEC-13-FRONT-SUB-PRODUCT-INVENTORY.md) | Frontend | Backlog | Telas do estoque: seletor de tipo, FC padrão, sub-produto travado, custo teórico, Entrada indisponível no modal (série do `tech-spec`) |
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

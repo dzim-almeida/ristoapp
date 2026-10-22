@@ -1,6 +1,6 @@
 # Roteiro de implementação — Fichas Técnicas (`tech-spec`)
 
-_Criado em 2026-10-21, ao fechar o [acordo](../../docs/tech-spec/ACORDO.md). As specs são escritas em três lotes de revisão (decisão 34): o lote 1 (passos 1 a 3) foi escrito e aprovado em 2026-10-21; o lote 2 (passos 4 a 6) foi escrito em 2026-10-21 e aguarda revisão; os passos 7 a 11 ganham detalhes quando o lote 3 for escrito._
+_Criado em 2026-10-21, ao fechar o [acordo](../../docs/tech-spec/ACORDO.md). As specs são escritas em três lotes de revisão (decisão 34): o lote 1 (passos 1 a 3) foi escrito e aprovado em 2026-10-21; o lote 2 (passos 4 a 6), em 2026-10-22; o lote 3 (passos 7 a 12) foi escrito em 2026-10-22 e aguarda revisão._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
@@ -34,11 +34,12 @@ flowchart LR
   I12 & T01 --> T02["4. Tech-spec 02"]
   T02 --> T03["5. Tech-spec 03"]
   T03 --> T04["6. Tech-spec 04"]
-  I12 & T04 --> I13["7. Inventory 13"]
-  T01 --> T05["8. Tech-spec 05"]
-  T04 & T05 --> T06["9. Tech-spec 06"]
-  T06 --> T07["10. Tech-spec 07"]
-  T07 --> T08["11. Tech-spec 08"]
+  UI08["7. UI-08"] --> T07
+  I12 & T04 --> I13["8. Inventory 13"]
+  T01 --> T05["9. Tech-spec 05"]
+  T04 & T05 --> T06["10. Tech-spec 06"]
+  T03 & T06 --> T07["11. Tech-spec 07"]
+  T07 --> T08["12. Tech-spec 08"]
 ```
 
 ---
@@ -53,11 +54,12 @@ flowchart LR
 | 4 | [Tech-spec 02](./SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) — ficha, árvore e custeio | `tech-spec` | Backend | Inventory 12, Tech-spec 01 | `tdd`, `migration` |
 | 5 | [Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) — cadastro, edição e sub-receita | `tech-spec` | Backend | Tech-spec 02 | `tdd`, `migration` |
 | 6 | [Tech-spec 04](./SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md) — lista e painel | `tech-spec` | Backend | Tech-spec 03 | `tdd` |
-| 7 | Inventory 13 — telas do estoque | `inventory` | Frontend | Inventory 12, Tech-spec 04 | `tdd`, `design` |
-| 8 | Tech-spec 05 — menu e categorias (tela) | `tech-spec` | Frontend | Tech-spec 01 | `tdd`, `design` |
-| 9 | Tech-spec 06 — painel (tela) | `tech-spec` | Frontend | Tech-spec 04, 05 | `tdd`, `design` |
-| 10 | Tech-spec 07 — Prato Final (tela) | `tech-spec` | Frontend | Tech-spec 06 | `tdd`, `design` |
-| 11 | Tech-spec 08 — Sub-receita (tela) | `tech-spec` | Frontend | Tech-spec 07 | `tdd`, `design` |
+| 7 | [UI-08](../components/SPEC-08-BASE-RADIO-GROUP-UI.md) — `BaseRadioGroup` | `components` | Frontend | UI-01, UI-02 | `tdd`, `design` |
+| 8 | [Inventory 13](../inventory/SPEC-13-FRONT-SUB-PRODUCT-INVENTORY.md) — telas do estoque | `inventory` | Frontend | Inventory 12, Tech-spec 04 | `tdd`, `design` |
+| 9 | [Tech-spec 05](./SPEC-05-FRONT-MENU-CATEGORIES-TECH-SPEC.md) — menu e categorias (tela) | `tech-spec` | Frontend | Tech-spec 01 | `tdd`, `design` |
+| 10 | [Tech-spec 06](./SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md) — painel (tela) | `tech-spec` | Frontend | Tech-spec 04, 05 | `tdd`, `design` |
+| 11 | [Tech-spec 07](./SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) — formulário e Prato Final (tela) | `tech-spec` | Frontend | Tech-spec 03, 06, UI-08 | `tdd`, `design` |
+| 12 | [Tech-spec 08](./SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md) — Sub-receita (tela) | `tech-spec` | Frontend | Tech-spec 07 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela.
 
@@ -99,15 +101,27 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 - Busca por ingrediente só pelo contrato do estoque (`search_item_ids`) e pelo `where_used`.
 - **Pronto quando:** os 27 casos passam, incluindo o de volume com o filtro de saúde, e a suíte completa do backend está verde.
 
-### 3.7 a 3.11. Lote 3 (telas)
+### 3.7. UI-08 — `BaseRadioGroup` (components)
 
-Detalhados quando as specs forem escritas: layouts sem frame (P3 do acordo) e, se preciso, uma spec UI para componentes novos.
+- Pode subir antes de qualquer passo do lote 3; só a Tech-spec 07 depende dele.
+- **Pronto quando:** os 7 casos passam e a story está sem violações do axe.
+
+### 3.8. Inventory 13 — telas do estoque (frontend)
+
+- Fixtures de item ganham `kind` e `correction_factor` (o schema passa a exigir); toca também a feature `movements` (modal).
+- **Pronto quando:** os 21 casos passam, `vue-tsc` e `lint` verdes.
+
+### 3.9 a 3.12. Tech-specs 05 a 08 — telas das fichas (frontend)
+
+- **Confirmar com o usuário antes do passo 11:** decisões 39 (tempo de preparo, muda o backend: revisão das Tech-specs 02 e 03) e 40 (tipo só na inclusão), nascidas das mudanças do Figma de 2026-10-22 (acordo, P6).
+- As telas têm frame (painel e cadastros): conferência lado a lado a 1280 px pela skill `design` §3. Categorias de Ficha e o card de estoque da sub-receita não têm frame (layouts propostos).
+- **Pronto quando:** os casos de cada spec passam (12, 16, 24 e 11), `vue-tsc` e `lint` verdes; no fim do passo 12, a verificação final da §4.
 
 ---
 
 ## 4. Verificação final ponta a ponta
 
-Roda ao concluir o passo 11, com a skill `verify`. Fluxos previstos (detalhados no lote 3):
+Roda ao concluir o passo 12, com a skill `verify`. Fluxos previstos (detalhados no lote 3):
 
 | # | Fluxo | Resultado esperado |
 |---|-------|--------------------|
@@ -126,4 +140,4 @@ Roda ao concluir o passo 11, com a skill `verify`. Fluxos previstos (detalhados 
 
 - Branch `feat/tech-spec` (já existe).
 - Um commit por spec concluída, em inglês, Conventional Commits.
-- PR único para a `develop` ao concluir o passo 11 e a verificação final.
+- PR único para a `develop` ao concluir o passo 12 e a verificação final.

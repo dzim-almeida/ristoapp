@@ -1,6 +1,6 @@
 # Acordo — `tech-spec` (fichas técnicas, Fase 2)
 
-_Última atualização: 2026-10-21 · Status: **fechado** (2026-10-21). Specs escritas em lotes de revisão (decisão 34): lote 1 escrito e aprovado em 2026-10-21; lote 2 escrito em 2026-10-21 e em revisão; lote 3 depois da revisão do lote 2. **Revisão do lote 1 (2026-10-21, decisão do usuário):** decisões 26 e 27 corrigidas (filtros simples no padrão das tabelas existentes); P4 fechado._
+_Última atualização: 2026-10-21 · Status: **fechado** (2026-10-21). Specs escritas em lotes de revisão (decisão 34): lote 1 aprovado em 2026-10-21; lote 2 aprovado em 2026-10-22 (recomendações aceitas); lote 3 escrito em 2026-10-22 e em revisão. **Revisão do lote 1 (2026-10-21, decisão do usuário):** decisões 26 e 27 corrigidas (filtros simples no padrão das tabelas existentes); P4 fechado._
 
 Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final e Sub-receita, composição (BOM), custeio e painel. As specs citam as decisões pelo número. O funcionamento do módulo está no [documento do módulo](./README.md).
 
@@ -48,6 +48,9 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 | V9 | PDF: nome e status do sub-produto "sincronizados nos dois sentidos" e, em outro trecho, "edição bloqueada pela tela de estoque" | 5 |
 | V10 | PDF: o custo médio do sub-produto "só diverge do teórico com produção real". Na prática diverge na primeira mudança de custo de uma matéria-prima, porque o saldo inicial congela o teórico do dia | 10 |
 | V11 | PDF: preço sugerido = consolidado × markup e lucro = preço − consolidado **por porção**. Com mais de uma porção as duas contas não se encaixam | 17 |
+| V12 | **Figma mudou em 2026-10-22** (depois da exportação dos SVGs): no painel, o botão "Nova Ficha Técnica" virou dois, "Categorias" e "+ Ficha técnica" (`420:2`) | 25 (botão de categorias); Tech-spec 06 |
+| V13 | **Figma mudou em 2026-10-22:** o seletor "TIPO DE RECEITA" saiu do frame do Prato Final e continua no da Sub-receita | 40 (proposta) |
+| V14 | **Figma mudou em 2026-10-22:** "TEMPO DE PREPARO: hh h : mm m" no cabeçalho do "Modo de Preparo" dos dois frames (`431:23`, `431:48`) | 39 (proposta), contra a 29 |
 
 ---
 
@@ -100,8 +103,8 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 | 26 | **Lista do painel** **(corrigido)** pelo usuário em 2026-10-21 (antes: ativas e inativas sem filtro de status): uma lista única com Pratos e Sub-receitas, ativas primeiro e depois por nome; o filtro de status começa em "Todos os status", como na Visão Geral de Estoque (Inventory 05, revisão 3). A sub-receita mostra "—" em preço de venda e CMV% e o selo "SUB-RECEITA" na coluna de status; a inativa mostra o selo "INATIVA" e fica sem cor, como no estoque. Rodapé "EXIBINDO 1–5 DE 38 RECEITAS". |
 | 27 | **Filtros simples no padrão das tabelas já implementadas** **(corrigido)** pelo usuário em 2026-10-21 (antes: só busca). Barra igual à da Visão Geral de Estoque e da Equipe: busca com X, selects que aplicam na hora e ficam destacados quando em uso, filtros guardados na URL e a página volta para 1 ao filtrar. Filtros: **busca** única por nome da receita, categoria ou ingrediente (insumo em qualquer nível da árvore); **Categoria** ("Todas as categorias"); **Tipo** ("Todos os tipos" · Prato Final · Sub-receita); **Status** ("Todos os status" · Ativas · Inativas); **Saúde financeira** ("Todas" · Lucrativo · Equilibrado · Alerta CMV; só aparece para quem vê valores, decisão 31), o equivalente ao filtro de nível do estoque. Ficam fora o que é avançado: painel "Filtros Avançados", faixa de CMV%, calendário de período, filtros rápidos de engenharia de cardápio, ordenação configurável, exportação e atalhos de teclado (decisão do usuário). Os botões "Filtros Avançados" e calendário do Figma dão lugar aos selects. |
 | 28 | **Textos e números** (V4, V5): breadcrumb "Início › Fichas Técnicas", botão "Voltar para Fichas Técnicas", subtítulo "Preencha as informações técnicas da receita."; vírgula decimal em toda a tela, como o resto do app. |
-| 29 | **Tempo de preparo e validade ficam fora** (não estão no design, D1 do PDF). |
-| 30 | **Menu:** item "Ficha Técnica" entre Estoque e Movimentações, rota `/fichas-tecnicas`, para todos os papéis. |
+| 29 | **Validade fica fora** (não está no design, D1 do PDF). **(revisado, proposta)** em 2026-10-22: o tempo de preparo apareceu no Figma (V14) e passa para a decisão 39. |
+| 30 | **Menu:** item entre Estoque e Movimentações, rota `/fichas-tecnicas`, para todos os papéis. **(revisado, proposta)** em 2026-10-22: o texto do item é "Fichas Técnicas", igual ao breadcrumb, porque o app usa um só `meta.title` para os dois (Tech-spec 05 D1); o Figma escreve "Ficha Técnica" no menu. |
 | 31 | **Permissões** (PDF): ver painel e fichas: todos; o cozinheiro sem valores em R$, CMV%, lucro, margem e selo de saúde (`null` na API). Cadastrar, editar, inativar e reativar fichas: admin e estoquista. Gerir categorias de ficha: só admin. Toda leitura e escrita filtrada pela empresa; uma ficha só usa insumos da própria empresa. |
 | 32 | **Cards do painel:** "Total de receitas" = fichas Ativas (Pratos + Sub-receitas); "CMV médio do cardápio" = média do CMV% dos Pratos Finais Ativos; "Lucro médio operacional" = média do lucro líquido unitário dos Pratos Finais Ativos, em R$ por porção. Os cards consideram a empresa inteira e não seguem a busca. Cozinheiro: CMV e lucro `null`. |
 
@@ -120,6 +123,13 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 | 36 | **Categoria de insumo "Sub-produção"**: criada sob demanda pelo `public.py` do estoque no primeiro cadastro de sub-receita da empresa (busca pelo nome normalizado; se estiver inativa, é reativada, com auditoria). Não é especial depois disso: o admin pode renomeá-la, e o insumo pode trocar de categoria pela tela de estoque. |
 | 37 | **Separação Matéria-prima / Sub-produção no estoque:** filtro `kind` na lista e no resumo do estoque (os cards de valor e "abaixo do mínimo" respeitam a seleção). Na tela, um seletor "Todos · Matéria-prima · Sub-produção" na Visão Geral (layout na spec da tela, sem frame). |
 | 38 | **Cadastro de insumo pela tela de estoque cria sempre matéria-prima.** O `kind` não é aceito no `POST /items`; só o `public.py` cria sub-produto. |
+
+### G. Mudanças do Figma de 2026-10-22 (propostas do lote 3, a confirmar)
+
+| # | Decisão |
+|---|---------|
+| 39 | **Tempo de preparo entra** (V14, D1 do PDF: vale o design): horas (0–99) e minutos (0–59) no cabeçalho do "Modo de Preparo", nos dois tipos, opcional. Gravado como `prep_time_minutes` (inteiro de 0 a 5999) na ficha: revisão 1 das Tech-specs 02 e 03 ao confirmar. Sem efeito em custo. |
+| 40 | **"Tipo de receita" só na inclusão** (V13): o rádio aparece em `/fichas-tecnicas/nova` (padrão "Prato Final") e some na edição, porque o tipo não muda (decisão 6). Lê o frame do prato como o estado de edição. |
 
 ---
 
@@ -180,13 +190,14 @@ A série cruza módulos: as specs do estoque ficam em `specs/inventory/`, as do 
 | 2 | 4 | Tech-spec 02 | Backend | Modelo da ficha e da composição, regras da árvore (ciclo, profundidade) e motor de custeio na leitura | Inventory 12, Tech-spec 01 |
 | 2 | 5 | Tech-spec 03 | Backend | Cadastro, edição e status da ficha; sub-receita como insumo (saldo inicial, sincronização); código `REC-` | Tech-spec 02 |
 | 2 | 6 | Tech-spec 04 | Backend | Lista com busca e filtros (categoria, tipo, status, saúde), cards do painel e custo teórico por insumo | Tech-spec 03 |
-| 3 | 7 | Inventory 13 | Frontend | Telas do estoque: tipo, FC padrão, sub-produto travado, custo teórico e link | Inventory 12, Tech-spec 04 |
-| 3 | 8 | Tech-spec 05 | Frontend | Menu, rota e tela de Categorias de Ficha | Tech-spec 01 |
-| 3 | 9 | Tech-spec 06 | Frontend | Painel de Fichas Técnicas | Tech-spec 04, Tech-spec 05 |
-| 3 | 10 | Tech-spec 07 | Frontend | Cadastro e edição do Prato Final | Tech-spec 06 |
-| 3 | 11 | Tech-spec 08 | Frontend | Cadastro e edição da Sub-receita | Tech-spec 07 |
+| 3 | 7 | UI-08 | Frontend | `BaseRadioGroup` (rádio do "Tipo de receita") | UI-01, UI-02 |
+| 3 | 8 | Inventory 13 | Frontend | Telas do estoque: tipo, FC padrão, sub-produto travado, custo teórico e link | Inventory 12, Tech-spec 04 |
+| 3 | 9 | Tech-spec 05 | Frontend | Menu, rota e tela de Categorias de Ficha | Tech-spec 01 |
+| 3 | 10 | Tech-spec 06 | Frontend | Painel de Fichas Técnicas | Tech-spec 04, Tech-spec 05 |
+| 3 | 11 | Tech-spec 07 | Frontend | Formulário da ficha (estrutura comum) e Prato Final | Tech-spec 03, 06, UI-08 |
+| 3 | 12 | Tech-spec 08 | Frontend | Cadastro e edição da Sub-receita | Tech-spec 07 |
 
-Componentes base novos (se a tela pedir, ex.: lista de passos reordenável, barra de margem) entram numa spec UI na pasta `specs/components/`, decidida no lote 3.
+Componentes base novos: só o `BaseRadioGroup` (UI-08). A lista de passos, a barra de margem e o campo de tempo ficam como componentes da feature `recipes` (Tech-spec 07), porque têm regra do domínio.
 
 ## 6. Pontos pendentes
 
@@ -194,8 +205,10 @@ Componentes base novos (se a tela pedir, ex.: lista de passos reordenável, barr
 |---|-------|------------|
 | ~~P1~~ | ~~Valores ao vivo na tela de cadastro.~~ Proposto na Tech-spec 03 D1: prévia no backend (`POST /recipes/costing`) | Tech-spec 03 (a confirmar na revisão do lote 2) |
 | ~~P2~~ | ~~Estoque inicial com custo teórico zero.~~ Proposto na Tech-spec 03 D2: recusado (`THEORETICAL_COST_REQUIRED`); salvar sem estoque e lançar um Ajuste depois | Tech-spec 03 (a confirmar na revisão do lote 2) |
-| P3 | Layout do card "Estoque de sub-produção", da tela de Categorias de Ficha e do seletor de tipo no estoque (sem frame) | Lote 3 |
+| ~~P3~~ | ~~Layouts sem frame.~~ Propostos no lote 3: card de estoque (Tech-spec 08 §9.2), Categorias de Ficha (Tech-spec 05 §3), seletor de tipo no estoque (Inventory 13 §3) | Revisão do lote 3 |
 | ~~P4~~ | ~~Decisões novas a confirmar na revisão do lote 1.~~ Fechado em 2026-10-21: troca de unidade base e embalagens recusadas no sub-produto (9) e resumo do estoque só com `kind` (Inventory 11 D4) aceitos; lista sem filtros substituída pelos filtros simples (26 e 27, corrigidas) | — |
+| P6 | Decisões 39 (tempo de preparo) e 40 (tipo só na inclusão), nascidas das mudanças do Figma de 2026-10-22 | Revisão do lote 3 |
+| P7 | Textos de tela propostos sem frame: mensagens das faixas Regular e Crítico da barra de margem (Tech-spec 07 §9.4), estados vazios e confirmações do painel (Tech-spec 06), textos do estoque (Inventory 13 §3) | Revisão do lote 3 |
 | P5 | Saúde financeira como filtro exige calcular o custo de todas as fichas da empresa antes de paginar (decisão 2 calcula na leitura). Cabe no volume estimado. Fechado na Tech-spec 04 D3: custo de todas só quando o filtro vem; o caso 27 mede | Tech-spec 04 |
 
 ## 7. Fora do escopo (registrado)
@@ -204,7 +217,7 @@ Componentes base novos (se a tela pedir, ex.: lista de passos reordenável, barr
 - Rascunho e duplicação de fichas (decisão 6).
 - Foto do prato (decisão 23).
 - Painel "Filtros Avançados", faixa de CMV%, calendário de período, filtros rápidos de engenharia de cardápio, ordenação configurável, exportação CSV/XLSX e atalhos de teclado (decisão 27). Os filtros simples (categoria, tipo, status, saúde) ficam.
-- Tempo de preparo e validade após produção (decisão 29).
+- Validade após produção (decisão 29). O tempo de preparo entra se a decisão 39 for confirmada.
 - Configuração por empresa das faixas de saúde e de margem, do markup padrão (inclusive por categoria) e da profundidade máxima (decisão 4).
 - Unidade por embalagem nas linhas da composição (decisão 11).
 - Auditoria das fichas (decisão 33).
