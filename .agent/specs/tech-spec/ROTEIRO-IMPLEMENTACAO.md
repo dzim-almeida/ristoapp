@@ -114,7 +114,7 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 
 ## 4. Verificação final ponta a ponta
 
-Roda ao concluir o passo 11, com a skill `verify`. Fluxos previstos (detalhados no lote 3):
+Roda ao concluir o passo 11, com a skill `verify`. Fluxos da verificação:
 
 | # | Fluxo | Resultado esperado |
 |---|-------|--------------------|

@@ -203,13 +203,13 @@ Nenhum componente base novo: o "Tipo de receita" usa o `BaseOptionCardGroup` (de
 
 | # | Ponto | Onde fecha |
 |---|-------|------------|
-| ~~P1~~ | ~~Valores ao vivo na tela de cadastro.~~ Proposto na Tech-spec 03 D1: prévia no backend (`POST /recipes/costing`) | Tech-spec 03 (a confirmar na revisão do lote 2) |
-| ~~P2~~ | ~~Estoque inicial com custo teórico zero.~~ Proposto na Tech-spec 03 D2: recusado (`THEORETICAL_COST_REQUIRED`); salvar sem estoque e lançar um Ajuste depois | Tech-spec 03 (a confirmar na revisão do lote 2) |
+| ~~P1~~ | ~~Valores ao vivo na tela de cadastro.~~ Proposto na Tech-spec 03 D1: prévia no backend (`POST /recipes/costing`) | Tech-spec 03 (confirmado com o lote 2 em 2026-10-22) |
+| ~~P2~~ | ~~Estoque inicial com custo teórico zero.~~ Proposto na Tech-spec 03 D2: recusado (`THEORETICAL_COST_REQUIRED`); salvar sem estoque e lançar um Ajuste depois | Tech-spec 03 (confirmado com o lote 2 em 2026-10-22) |
 | ~~P3~~ | ~~Layouts sem frame.~~ Propostos no lote 3: card de estoque (Tech-spec 08 §9.2), Categorias de Ficha (Tech-spec 05 §3), seletor de tipo no estoque (Inventory 13 §3) | Revisão do lote 3 |
 | ~~P4~~ | ~~Decisões novas a confirmar na revisão do lote 1.~~ Fechado em 2026-10-21: troca de unidade base e embalagens recusadas no insumo semi-preparado (9) e resumo do estoque só com `kind` (Inventory 11 D4) aceitos; lista sem filtros substituída pelos filtros simples (26 e 27, corrigidas) | — |
 | ~~P6~~ | ~~Decisões 39 e 40.~~ Confirmadas em 2026-10-22 (40 com cartões) | — |
 | ~~P7~~ | ~~Textos de tela propostos sem frame.~~ Aprovados com o lote 3 em 2026-10-22 | — |
-| P5 | Saúde financeira como filtro exige calcular o custo de todas as fichas da empresa antes de paginar (decisão 2 calcula na leitura). Cabe no volume estimado. Fechado na Tech-spec 04 D3: custo de todas só quando o filtro vem; o caso 27 mede | Tech-spec 04 |
+| ~~P5~~ | ~~Saúde financeira como filtro exige calcular o custo de todas as fichas da empresa antes de paginar (decisão 2 calcula na leitura). Cabe no volume estimado.~~ Fechado na Tech-spec 04 D3: custo de todas só quando o filtro vem; o caso 27 mede | Tech-spec 04 |
 
 ## 7. Fora do escopo (registrado)
 
