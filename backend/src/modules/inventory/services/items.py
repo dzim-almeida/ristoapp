@@ -457,12 +457,6 @@ async def lock_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid.U
     return item
 
 
-def refuse_semi_prepared(item: InventoryItem) -> None:
-    """Status, base unit and packages of a sub-recipe item follow the recipe (Inventory 12 §6.5)."""
-    if item.kind == ItemKind.SEMI_PREPARED:
-        raise errors.semi_prepared_managed_by_recipe()
-
-
 async def update_item(
     session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, payload: UpdateItemRequest
 ) -> ItemOut:
@@ -495,8 +489,6 @@ async def update_item(
     changes = audit.diff(before, {field: _text(value) for field, value in proposed.items()})
     if not changes:
         return await get_item_out(session, ctx, item.id)  # nothing changed: no write, no audit
-    if item.kind == ItemKind.SEMI_PREPARED and "name" in changes:
-        raise errors.semi_prepared_managed_by_recipe("name")  # after the diff: the same name passes
 
     new_name = payload.name if payload.name is not None else item.name
     new_sku = payload.sku if "sku" in sent else item.sku
@@ -527,7 +519,6 @@ async def set_item_status(
 ) -> ItemOut:
     """Balance and history stay as they are (plan §7)."""
     item = await lock_item(session, ctx, item_id)
-    refuse_semi_prepared(item)  # even for the current status (Inventory 12 D6)
     if item.is_active == payload.is_active:
         return await get_item_out(session, ctx, item.id)
     changes = audit.diff({"is_active": item.is_active}, {"is_active": payload.is_active})
@@ -564,7 +555,6 @@ async def change_base_unit(
     """Reversal of the current initial balance and a new one in the new base, with the item
     locked from start to end (decision 12, §6.4)."""
     item = await lock_item(session, ctx, item_id)
-    refuse_semi_prepared(item)
     if not item.is_active:
         raise errors.item_inactive()
     if not await is_newly_created(session, ctx, item.id):
@@ -673,12 +663,6 @@ async def _add_requested_balance(
     )
 
 
-def _is_foreign_key_violation(exc: IntegrityError) -> bool:
-    """SQLSTATE 23503: any RESTRICT foreign key still points to the item. The inventory does
-    not know the recipes' constraint names (tech-spec decision 5); its own are CASCADE."""
-    return getattr(exc.orig, "sqlstate", None) == "23503"
-
-
 def _movement_snapshot(movement: StockMovement) -> dict[str, object]:
     fields = (
         "id", "movement_type", "input_quantity", "input_unit", "package_id",
@@ -702,17 +686,10 @@ async def delete_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid
         ],
         "movements": [_movement_snapshot(movement) for movement in movements],
     }
-    changes = {key: {"from": value, "to": None} for key, value in snapshot.items()}
-    try:
-        # Savepoint: a recipe pointing to the item refuses the delete, and the audit entry
-        # goes away with it (Inventory 12 §6.6)
-        async with session.begin_nested():
-            # Snapshot first: the entry outlives the rows (no foreign key on entity_id)
-            await audit_item(session, ctx, item, AuditAction.DELETE, changes)
-            await repository.delete_item(session, item)
-    except IntegrityError as exc:
-        if _is_foreign_key_violation(exc):
-            raise errors.item_in_use() from None
-        raise
+    # Snapshot first: the entry outlives the rows (no foreign key on entity_id)
+    await audit_item(
+        session, ctx, item, AuditAction.DELETE, {key: {"from": value, "to": None} for key, value in snapshot.items()}
+    )
+    await repository.delete_item(session, item)
     await session.commit()
     _log("inventory_item_deleted", ctx, item_id)

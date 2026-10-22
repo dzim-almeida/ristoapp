@@ -19,7 +19,7 @@ from src.modules.inventory.constants import (
 )
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import InventoryItem, InventoryItemPackage, MovementType, StockMovement
-from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
+from src.modules.inventory.schemas.items import BaseUnit, Unit
 from src.modules.inventory.schemas.movements import (
     AdjustmentDirection,
     CreateMovementRequest,
@@ -109,8 +109,6 @@ async def create_movement(
     item = await lock_item(session, ctx, payload.item_id)  # 404 ITEM_NOT_FOUND
     if not item.is_active:
         raise errors.item_inactive()
-    if isinstance(payload, PurchaseRequest) and item.kind == ItemKind.SEMI_PREPARED:
-        raise errors.semi_prepared_purchase_not_allowed()  # it is produced, not bought (decision 9)
     unit, package, factor = await _input_of(session, ctx, item, payload)
     base_qty = to_base(payload.quantity, factor)
     if package is not None and not is_exact_in_base(base_qty, BaseUnit(item.base_unit)):

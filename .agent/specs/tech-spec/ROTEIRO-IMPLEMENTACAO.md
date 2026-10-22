@@ -48,7 +48,7 @@ flowchart LR
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |---|------|----------------------|--------|------------|--------|
 | 1 | [Inventory 11](../inventory/completed/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) — tipo e FC padrão | `inventory` | Backend | Inventory 09, Transactions 01 | `tdd`, `migration` |
-| 2 | [Inventory 12](../inventory/completed/SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) — contrato público e insumo semi-preparado | `inventory` | Backend | Inventory 11 | `tdd` |
+| 2 | [Inventory 12](../inventory/SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) — contrato público e insumo semi-preparado | `inventory` | Backend | Inventory 11 | `tdd` |
 | 3 | [Tech-spec 01](./SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) — módulo `recipes` e categorias | `tech-spec` | Backend | Inventory 12 | `tdd`, `migration` |
 | 4 | [Tech-spec 02](./SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) — ficha, árvore e custeio | `tech-spec` | Backend | Inventory 12, Tech-spec 01 | `tdd`, `migration` |
 | 5 | [Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) — cadastro, edição e sub-receita | `tech-spec` | Backend | Tech-spec 02 | `tdd`, `migration` |

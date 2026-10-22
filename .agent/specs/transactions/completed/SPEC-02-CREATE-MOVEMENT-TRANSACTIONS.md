@@ -16,8 +16,6 @@
 
 > **Revisão 4 (2026-10-14) — Transactions 08:** a Entrada aceita `package_id` no lugar de `unit`; `unit` mudou para `_UnitMovementRequest` nas baixas e no Ajuste; o `MovementOut` ganhou `stock_quantity` (quantidade na unidade de exibição).
 
-> **Revisão 5 (2026-10-22) — Fichas técnicas (Inventory 12):** Entrada por compra de insumo semi-preparado recusada com `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, logo depois da checagem de insumo inativo. Saída, Perda e Ajuste seguem as regras atuais.
-
 ---
 
 ## 1. Objetivo

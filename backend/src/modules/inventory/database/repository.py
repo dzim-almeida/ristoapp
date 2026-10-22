@@ -223,32 +223,6 @@ async def get_item(
     return await session.scalar(stmt)
 
 
-async def get_items_by_ids(
-    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
-) -> list[InventoryItem]:
-    """Items of the company among the ids; unknown ids and other companies' are left out."""
-    stmt = (
-        select(InventoryItem)
-        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
-        .execution_options(populate_existing=True)
-    )
-    return list(await session.scalars(stmt))
-
-
-async def search_item_ids(
-    session: AsyncSession, *, company_id: uuid.UUID, normalized_search: str, limit: int
-) -> list[uuid.UUID]:
-    """Ids of items whose normalized name contains the search, as list_items matches names."""
-    pattern = f"%{escape_like(normalized_search)}%"
-    stmt = (
-        select(InventoryItem.id)
-        .where(InventoryItem.company_id == company_id, InventoryItem.normalized_name.ilike(pattern, escape="\\"))
-        .order_by(InventoryItem.normalized_name)
-        .limit(limit)
-    )
-    return list(await session.scalars(stmt))
-
-
 async def find_item_by_normalized_name(
     session: AsyncSession, *, company_id: uuid.UUID, normalized_name: str
 ) -> InventoryItem | None:

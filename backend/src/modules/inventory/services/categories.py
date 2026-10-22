@@ -65,7 +65,7 @@ async def _with_count(session: AsyncSession, ctx: SecurityContext, category: Inv
     return _to_out(category, counts.get(category.id, 0))
 
 
-def category_snapshot(category: InventoryCategory) -> dict[str, object]:
+def _snapshot(category: InventoryCategory) -> dict[str, object]:
     return {"name": category.name, "is_active": category.is_active}
 
 
@@ -74,7 +74,7 @@ def _log(event: str, ctx: SecurityContext, **extra: object) -> None:
     logger.info(event, extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), **extra})
 
 
-async def audit_category(
+async def _audit(
     session: AsyncSession,
     ctx: SecurityContext,
     category: InventoryCategory,
@@ -149,7 +149,7 @@ async def create_category(
         company_id=ctx.company_id, created_by=ctx.user_id, name=payload.name, normalized_name=normalized
     )
     await _flush_name(session, lambda: repository.add_category(session, category))
-    await audit_category(session, ctx, category, AuditAction.CREATE, audit.diff({}, category_snapshot(category)))
+    await _audit(session, ctx, category, AuditAction.CREATE, audit.diff({}, _snapshot(category)))
     await session.commit()
     _log("inventory_category_created", ctx, category_id=str(category.id))
     return _to_out(category, 0)
@@ -176,7 +176,7 @@ async def create_suggested_categories(session: AsyncSession, ctx: SecurityContex
     by_name = {category.name: category for category in inserted}
     created = [by_name[name] for name in SUGGESTED_CATEGORIES if name in by_name]
     for category in created:
-        await audit_category(session, ctx, category, AuditAction.CREATE, audit.diff({}, category_snapshot(category)))
+        await _audit(session, ctx, category, AuditAction.CREATE, audit.diff({}, _snapshot(category)))
     await session.commit()
     if created:
         _log("inventory_suggested_categories_created", ctx, created_count=len(created))
@@ -200,7 +200,7 @@ async def rename_category(
     if other is not None and other.id != category.id:
         raise errors.category_already_exists(inactive=not other.is_active)
 
-    before = category_snapshot(category)
+    before = _snapshot(category)
 
     async def write() -> None:
         category.name = payload.name
@@ -208,7 +208,7 @@ async def rename_category(
         await session.flush()
 
     await _flush_name(session, write)
-    await audit_category(session, ctx, category, AuditAction.UPDATE, audit.diff(before, category_snapshot(category)))
+    await _audit(session, ctx, category, AuditAction.UPDATE, audit.diff(before, _snapshot(category)))
     await session.commit()
     # onupdate leaves updated_at expired; reading it lazily would fail in async
     await session.refresh(category, ["updated_at"])
@@ -224,11 +224,11 @@ async def set_category_status(
     if category.is_active == payload.is_active:
         return await _with_count(session, ctx, category)
 
-    before = category_snapshot(category)
+    before = _snapshot(category)
     category.is_active = payload.is_active
     await session.flush()
     action = AuditAction.REACTIVATE if payload.is_active else AuditAction.DEACTIVATE
-    await audit_category(session, ctx, category, action, audit.diff(before, category_snapshot(category)))
+    await _audit(session, ctx, category, action, audit.diff(before, _snapshot(category)))
     await session.commit()
     await session.refresh(category, ["updated_at"])
     _log("inventory_category_status_changed", ctx, category_id=str(category.id), is_active=payload.is_active)
@@ -245,8 +245,7 @@ async def delete_category(session: AsyncSession, ctx: SecurityContext, category_
         # audit entry goes away with the failed delete
         async with session.begin_nested():
             # Snapshot first: the entry outlives the row (no foreign key on entity_id)
-            changes = audit.diff(category_snapshot(category), {})
-            await audit_category(session, ctx, category, AuditAction.DELETE, changes)
+            await _audit(session, ctx, category, AuditAction.DELETE, audit.diff(_snapshot(category), {}))
             await repository.delete_category(session, category)
     except IntegrityError as exc:
         if constraint_name(exc) == ITEM_CATEGORY_FK_CONSTRAINT:

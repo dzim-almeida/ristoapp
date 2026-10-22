@@ -188,27 +188,3 @@ def movement_already_reversed() -> AppError:
 def invalid_password() -> AppError:
     # Never 401: the frontend reads 401 as an expired session (decision 28)
     return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")
-
-
-# --- recipes (Inventory 12) -------------------------------------------------------------------
-
-
-def semi_prepared_managed_by_recipe(field: str | None = None) -> AppError:
-    # Name, status, packages and base unit of a sub-recipe item follow the recipe (tech-spec decision 9)
-    return ConflictError(
-        code="SEMI_PREPARED_MANAGED_BY_RECIPE",
-        message="Este insumo é de uma sub-receita. Altere-o pela ficha técnica.",
-        field=field,
-    )
-
-
-def semi_prepared_purchase_not_allowed() -> AppError:
-    return ConflictError(
-        code="SEMI_PREPARED_PURCHASE_NOT_ALLOWED", message="Insumos semi-preparados não recebem entrada por compra."
-    )
-
-
-def item_in_use() -> AppError:
-    return ConflictError(
-        code="ITEM_IN_USE", message="Este insumo é usado em fichas técnicas e não pode ser excluído."
-    )
