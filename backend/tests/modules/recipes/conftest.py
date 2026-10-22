@@ -23,7 +23,9 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     as_admin_b,
     as_cook,
     as_stockist,
+    audit_rows,
     category_a,
+    committed_company,
     company_a,
     company_b,
     cook_a,
@@ -164,9 +166,8 @@ def ctx(security_ctx, admin_a, company_a):
 
 
 @pytest.fixture
-async def reference(make_item, add_balance, make_recipe) -> dict:
-    """Reference examples of Tech-spec 02 §10: average costs per gram or milliliter, the
-    sub-recipe Molho Pomodoro (2.5 kg, 10 doses, labor 5.00) and the Pizza that uses it."""
+async def ingredients(make_item, add_balance) -> dict:
+    """Items of the reference examples of Tech-spec 02 §10, average costs per g or ml."""
     tomato = await make_item(name="Tomate Pelati")
     await add_balance(tomato, 10000, Decimal("0.0084"))
     onion = await make_item(name="Cebola Roxa")
@@ -177,7 +178,16 @@ async def reference(make_item, add_balance, make_recipe) -> dict:
     await add_balance(garlic, 1000, Decimal("0.03"))
     mozzarella = await make_item(name="Mussarela")
     await add_balance(mozzarella, 5000, Decimal("0.04"))
+    return {"tomato": tomato, "onion": onion, "olive_oil": olive_oil, "garlic": garlic, "mozzarella": mozzarella}
 
+
+@pytest.fixture
+async def reference(ingredients, make_recipe) -> dict:
+    """The sub-recipe Molho Pomodoro (2.5 kg, 10 doses, labor 5.00) and the Pizza that uses
+    it (Tech-spec 02 §10), inserted straight into the database."""
+    tomato, onion, olive_oil, garlic, mozzarella = (
+        ingredients[name] for name in ("tomato", "onion", "olive_oil", "garlic", "mozzarella")
+    )
     sauce = await make_recipe(
         "Molho Pomodoro",
         recipe_type=RecipeType.SUB_RECIPE,
@@ -191,15 +201,7 @@ async def reference(make_item, add_balance, make_recipe) -> dict:
         additional_costs=Decimal("1.80"),
         other_fees=Decimal("1.20"),
     )
-    return {
-        "tomato": tomato,
-        "onion": onion,
-        "olive_oil": olive_oil,
-        "garlic": garlic,
-        "mozzarella": mozzarella,
-        "sauce": sauce,
-        "pizza": pizza,
-    }
+    return ingredients | {"sauce": sauce, "pizza": pizza}
 
 
 def item_ref(recipe: Recipe):
@@ -209,3 +211,104 @@ def item_ref(recipe: Recipe):
         id = recipe.inventory_item_id
 
     return _Ref()
+
+
+# --- request bodies (Tech-spec 03 §4) ---------------------------------------------------------
+
+RECIPES_URL = "/api/v1/recipes/recipes"
+
+
+def sauce_body(category_id, ingredients: dict, **overrides) -> dict:
+    """Molho Pomodoro as a sub-recipe: kg, 2.5 kg, 10 doses, labor 5.00, min 2, max 10,
+    initial stock 5 kg (Tech-spec 03 · case 01)."""
+    body = {
+        "recipe_type": "sub_recipe",
+        "name": "Molho Pomodoro",
+        "category_id": str(category_id),
+        "control_unit": "kg",
+        "yield_quantity": "2.500",
+        "portions": 10,
+        "items": [
+            {"inventory_item_id": str(ingredients["tomato"].id), "unit": "kg", "gross_quantity": "2.000", "correction_factor": "1.00"},
+            {"inventory_item_id": str(ingredients["onion"].id), "unit": "g", "gross_quantity": "350", "net_quantity": "350"},
+            {"inventory_item_id": str(ingredients["olive_oil"].id), "unit": "l", "gross_quantity": "0.100", "correction_factor": "1.00"},
+            {"inventory_item_id": str(ingredients["garlic"].id), "unit": "kg", "gross_quantity": "0.040", "correction_factor": "1.00"},
+        ],
+        "steps": ["Refogar o alho e a cebola no azeite.", "Juntar o tomate e cozinhar por 40 minutos."],
+        "labor_cost": "5.00",
+        "losses_cost": "0.00",
+        "min_stock": "2.000",
+        "max_stock": "10.000",
+        "initial_stock": "5.000",
+    }
+    return body | overrides
+
+
+def pizza_body(category_id, sauce_item_id, mozzarella_id, **overrides) -> dict:
+    """Pizza Margherita: the sauce (0.200 kg, FC 1.00) and mozzarella (160 g gross, 150 g net)."""
+    body = {
+        "recipe_type": "final_dish",
+        "name": "Pizza Margherita",
+        "category_id": str(category_id),
+        "serving_container": "Prato raso 30 cm",
+        "yield_quantity": "0.450",
+        "yield_unit": "kg",
+        "portions": 1,
+        "items": [
+            {"inventory_item_id": str(sauce_item_id), "unit": "kg", "gross_quantity": "0.200", "correction_factor": "1.00"},
+            {"inventory_item_id": str(mozzarella_id), "unit": "g", "gross_quantity": "160", "net_quantity": "150"},
+        ],
+        "steps": ["Abrir a massa.", "Espalhar o molho e a mussarela."],
+        "labor_cost": "3.50",
+        "additional_costs": "1.80",
+        "other_fees": "1.20",
+        "markup": "2.80",
+        "menu_price": "42.00",
+    }
+    return body | overrides
+
+
+@pytest.fixture
+async def recipe_category(make_recipe_category) -> RecipeCategory:
+    return await make_recipe_category(name="Massas")
+
+
+@pytest.fixture
+async def created_sauce(client, as_admin, recipe_category, ingredients) -> dict:
+    """Molho Pomodoro registered through the route. Returns the RecipeOut."""
+    response = await client.post(RECIPES_URL, json=sauce_body(recipe_category.id, ingredients), headers=as_admin)
+    assert response.status_code == 201, response.text
+    return response.json()["data"]
+
+
+@pytest.fixture
+async def created_pizza(client, as_admin, recipe_category, ingredients, created_sauce) -> dict:
+    body = pizza_body(recipe_category.id, created_sauce["inventory_item"]["id"], ingredients["mozzarella"].id)
+    response = await client.post(RECIPES_URL, json=body, headers=as_admin)
+    assert response.status_code == 201, response.text
+    return response.json()["data"]
+
+
+# --- real commits (Tech-spec 03 §6.8) ---------------------------------------------------------
+
+
+async def purge_recipes(session, company_id) -> None:
+    """Remove the recipes data of a company committed by a test. Lines and steps go with the
+    recipes (CASCADE); the items they point to are removed afterwards by purge_company."""
+    from sqlalchemy import delete
+
+    from src.modules.recipes.database.model import RecipeCodeCounter
+
+    await session.execute(delete(Recipe).where(Recipe.company_id == company_id))
+    await session.execute(delete(RecipeCodeCounter).where(RecipeCodeCounter.company_id == company_id))
+    await session.execute(delete(RecipeCategory).where(RecipeCategory.company_id == company_id))
+
+
+@pytest.fixture
+async def committed_recipes_company(committed_company):
+    """The inventory's committed_company, with the recipes removed before its own cleanup
+    (the recipes hold RESTRICT foreign keys to the items)."""
+    yield committed_company
+    async with committed_company["factory"]() as session:
+        await purge_recipes(session, committed_company["company"].id)
+        await session.commit()

@@ -14,6 +14,7 @@ from src.modules.inventory.routers.items import router as inventory_items_router
 from src.modules.inventory.routers.movements import router as inventory_movements_router
 from src.modules.inventory.routers.packages import router as inventory_packages_router
 from src.modules.recipes.routers.categories import router as recipes_categories_router
+from src.modules.recipes.routers.recipes import router as recipes_recipes_router
 from src.modules.team.router import router as team_router
 
 setup_logging()
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     app.include_router(inventory_packages_router)
     app.include_router(inventory_movements_router)
     app.include_router(recipes_categories_router)
+    app.include_router(recipes_recipes_router)
 
     return app
 

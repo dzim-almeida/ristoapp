@@ -1,0 +1,369 @@
+"""Bodies and responses of the recipe routes (Tech-spec 03 §4, §5). Messages of the rules
+are shown to the end user (422 error.details), hence PT-BR."""
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Literal, Self
+
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import InitErrorDetails, PydanticCustomError
+
+from src.core.validators import DecimalText
+from src.modules.inventory.public import ItemKind, StockLevel, Unit, clean_name
+from src.modules.recipes.constants import (
+    DESCRIPTION_MAX_LENGTH,
+    ITEMS_PER_RECIPE_MAX,
+    RECIPE_NAME_MAX_LENGTH,
+    SERVING_CONTAINER_MAX_LENGTH,
+    STEP_TEXT_MAX_LENGTH,
+    STEPS_PER_RECIPE_MAX,
+)
+from src.modules.recipes.costing import Health, MarginBand
+from src.modules.recipes.database.model import RecipeType
+
+Quantity3 = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("999999.999"), decimal_places=3)]
+StockQuantity = Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("999999.999"), decimal_places=3)]
+LineFactor = Annotated[Decimal, DecimalText, Field(ge=1, le=Decimal("99.99"), decimal_places=2)]
+Money = Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("99999999.99"), decimal_places=2)]
+Price = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999999.99"), decimal_places=2)]
+Markup = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("999.99"), decimal_places=2)]
+Portions = Annotated[int, Field(ge=1, le=9999)]
+PrepTime = Annotated[int, Field(ge=0, le=5999)] | None  # minutes (decision 39)
+ControlUnit = Literal[Unit.KG, Unit.L, Unit.UN]
+
+# Cleaned before the length check, as the item name (a sub-recipe gives its name to an item)
+RecipeName = Annotated[
+    str, BeforeValidator(clean_name), StringConstraints(min_length=2, max_length=RECIPE_NAME_MAX_LENGTH)
+]
+
+
+def blank_to_none(value: object) -> object:
+    """Trim an optional text; an empty one means "not informed"."""
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
+def _step_text(value: object) -> object:
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            raise ValueError("O passo não pode ficar vazio.")
+    return value
+
+
+# The constraint only on the text branch: with None in the union it would break on null
+ServingContainerText = Annotated[
+    Annotated[str, StringConstraints(max_length=SERVING_CONTAINER_MAX_LENGTH)] | None,
+    BeforeValidator(blank_to_none),
+]
+DescriptionText = Annotated[
+    Annotated[str, StringConstraints(max_length=DESCRIPTION_MAX_LENGTH)] | None,
+    BeforeValidator(blank_to_none),
+]
+StepText = Annotated[str, BeforeValidator(_step_text), StringConstraints(max_length=STEP_TEXT_MAX_LENGTH)]
+Steps = Annotated[list[StepText], Field(max_length=STEPS_PER_RECIPE_MAX)]
+
+
+def field_error(title: str, loc: tuple[str | int, ...], message: str, value: object) -> ValidationError:
+    """422 attached to a field of the body, for rules that compare two fields."""
+    return ValidationError.from_exception_data(
+        title,
+        [InitErrorDetails(type=PydanticCustomError("value_error", message), loc=loc, input=value)],
+    )
+
+
+def _check_items(items: list) -> list:
+    if not items:
+        raise ValueError("Inclua ao menos um insumo na composição.")
+    if len(items) > ITEMS_PER_RECIPE_MAX:
+        raise ValueError(f"A composição aceita no máximo {ITEMS_PER_RECIPE_MAX} insumos.")
+    return items
+
+
+# --- requests ---------------------------------------------------------------------------------
+
+
+class LineRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    inventory_item_id: uuid.UUID
+    unit: Unit
+    gross_quantity: Quantity3
+    net_quantity: Quantity3 | None = None
+    correction_factor: LineFactor | None = None
+
+    @model_validator(mode="after")
+    def net_or_factor(self) -> Self:
+        title = type(self).__name__
+        if (self.net_quantity is None) == (self.correction_factor is None):
+            raise field_error(
+                title, ("net_quantity",), "Informe a quantidade líquida ou o fator de correção.", None
+            )
+        if self.net_quantity is not None and self.net_quantity > self.gross_quantity:
+            raise field_error(
+                title,
+                ("net_quantity",),
+                "A quantidade líquida não pode ser maior que a bruta.",
+                str(self.net_quantity),
+            )
+        return self
+
+
+Lines = Annotated[list[LineRequest], BeforeValidator(_check_items)]
+
+
+class CreateFinalDishRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    recipe_type: Literal["final_dish"]
+    name: RecipeName
+    category_id: uuid.UUID
+    serving_container: ServingContainerText = None
+    yield_quantity: Quantity3
+    yield_unit: Unit
+    portions: Portions
+    prep_time_minutes: PrepTime = None
+    description: DescriptionText = None
+    items: Lines
+    steps: Steps = []
+    labor_cost: Money = Decimal("0.00")
+    additional_costs: Money = Decimal("0.00")
+    other_fees: Money = Decimal("0.00")
+    markup: Markup
+    menu_price: Price
+
+
+class CreateSubRecipeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    recipe_type: Literal["sub_recipe"]
+    name: RecipeName
+    category_id: uuid.UUID
+    control_unit: ControlUnit
+    yield_quantity: Quantity3
+    portions: Portions
+    prep_time_minutes: PrepTime = None
+    description: DescriptionText = None
+    items: Lines
+    steps: Steps = []
+    labor_cost: Money = Decimal("0.00")
+    losses_cost: Money = Decimal("0.00")
+    min_stock: StockQuantity
+    max_stock: StockQuantity
+    initial_stock: StockQuantity = Decimal("0")
+
+    @model_validator(mode="after")
+    def stock_range(self) -> Self:
+        if self.max_stock <= self.min_stock:
+            raise field_error(
+                type(self).__name__,
+                ("max_stock",),
+                "O estoque máximo deve ser maior que o mínimo.",
+                str(self.max_stock),
+            )
+        return self
+
+
+CreateRecipeRequest = Annotated[CreateFinalDishRequest | CreateSubRecipeRequest, Field(discriminator="recipe_type")]
+
+# Fields that only one type of recipe has (decisions 3 and 22)
+FINAL_DISH_ONLY = ("serving_container", "yield_unit", "additional_costs", "other_fees", "markup", "menu_price")
+SUB_RECIPE_ONLY = ("losses_cost",)
+_NULLABLE = frozenset({"serving_container", "description", "prep_time_minutes"})
+
+
+class UpdateRecipeRequest(BaseModel):
+    """Partial: only the sent keys change. The type, the unit of control and the stock are
+    not editable here (decisions 6 and 8): they are refused as unknown fields."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: RecipeName | None = None
+    category_id: uuid.UUID | None = None
+    serving_container: ServingContainerText = None
+    yield_quantity: Quantity3 | None = None
+    yield_unit: Unit | None = None
+    portions: Portions | None = None
+    prep_time_minutes: PrepTime = None
+    description: DescriptionText = None
+    items: Lines | None = None
+    steps: Steps | None = None
+    labor_cost: Money | None = None
+    additional_costs: Money | None = None
+    other_fees: Money | None = None
+    losses_cost: Money | None = None
+    markup: Markup | None = None
+    menu_price: Price | None = None
+
+    @model_validator(mode="after")
+    def required_not_null(self) -> Self:
+        for field in self.model_fields_set - _NULLABLE:
+            if getattr(self, field) is None:
+                raise field_error(type(self).__name__, (field,), "Este campo não pode ficar vazio.", None)
+        return self
+
+
+class UpdateRecipeStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: StrictBool  # the screen always sends a boolean
+
+
+class CostingLineRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    inventory_item_id: uuid.UUID
+    unit: Unit
+    gross_quantity: Quantity3
+
+
+class RecipeCostingRequest(BaseModel):
+    """Everything optional but the type: the screen asks while the operator types (D1)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recipe_type: RecipeType
+    items: Annotated[list[CostingLineRequest], Field(max_length=ITEMS_PER_RECIPE_MAX)] = []
+    portions: Portions | None = None
+    yield_quantity: Quantity3 | None = None
+    control_unit: ControlUnit | None = None
+    labor_cost: Money | None = None
+    additional_costs: Money | None = None
+    other_fees: Money | None = None
+    losses_cost: Money | None = None
+    markup: Markup | None = None
+    menu_price: Price | None = None
+
+
+# --- responses --------------------------------------------------------------------------------
+
+
+class RecipeCategoryRefOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    is_active: bool
+
+
+class RecipeItemRefOut(BaseModel):
+    """The item of a sub-recipe."""
+
+    id: uuid.UUID
+    unit: Unit
+    is_active: bool
+
+
+class RecipeLineItemOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    kind: ItemKind
+    unit: Unit
+    is_active: bool
+    stock_level: StockLevel
+    sub_recipe_id: uuid.UUID | None
+
+
+class RecipeLineOut(BaseModel):
+    id: uuid.UUID
+    position: int
+    inventory_item: RecipeLineItemOut
+    unit: Unit
+    gross_quantity: Decimal
+    net_quantity: Decimal
+    correction_factor: Decimal
+    cost: Decimal | None  # null for cooks (decision 31)
+    missing_cost: bool
+
+
+class RecipeStepOut(BaseModel):
+    position: int
+    text: str
+
+
+class FinalDishFinancialsOut(BaseModel):
+    """Every value may be null in the preview, when its input is missing (§4.8)."""
+
+    ingredients_cost: Decimal
+    cost_per_portion: Decimal | None
+    labor_cost: Decimal
+    additional_costs: Decimal
+    other_fees: Decimal
+    consolidated_cost: Decimal
+    consolidated_cost_per_portion: Decimal | None
+    markup: Decimal | None
+    suggested_price: Decimal | None
+    menu_price: Decimal | None
+    profit: Decimal | None
+    margin_percent: Decimal | None
+    margin_band: MarginBand | None
+    cmv_percent: Decimal | None
+    health: Health | None
+
+
+class SubRecipeFinancialsOut(BaseModel):
+    ingredients_cost: Decimal
+    cost_per_portion: Decimal | None
+    ingredients_cost_per_unit: Decimal | None  # 4 places
+    labor_cost: Decimal
+    losses_cost: Decimal
+    consolidated_cost: Decimal
+    cost_per_unit: Decimal | None  # 4 places
+    cost_per_dose: Decimal | None
+
+
+class RecipeOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    recipe_type: RecipeType
+    name: str
+    category: RecipeCategoryRefOut
+    is_active: bool
+    serving_container: str | None
+    description: str | None
+    yield_quantity: Decimal
+    yield_unit: Unit
+    portions: int
+    prep_time_minutes: int | None
+    inventory_item: RecipeItemRefOut | None
+    items: list[RecipeLineOut]
+    steps: list[RecipeStepOut]
+    missing_cost: bool
+    financials: FinalDishFinancialsOut | SubRecipeFinancialsOut | None  # null for cooks
+    created_at: datetime
+    updated_at: datetime
+
+
+class CostingLineOut(BaseModel):
+    inventory_item_id: uuid.UUID
+    cost: Decimal | None  # null: unknown item or a unit of another kind, out of the sum
+    missing_cost: bool
+    sub_recipe_id: uuid.UUID | None
+
+
+class RecipeCostingOut(BaseModel):
+    items: list[CostingLineOut]
+    ingredients_cost: Decimal
+    financials: FinalDishFinancialsOut | SubRecipeFinancialsOut
+
+
+class RecipeUsageOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    recipe_type: RecipeType
+
+
+class RecipeUsagesOut(BaseModel):
+    total: int
+    recipes: list[RecipeUsageOut]

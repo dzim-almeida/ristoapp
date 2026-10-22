@@ -1,5 +1,21 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-10-22 — Tech-spec 03 Cadastro, edição e status da ficha; sub-receita como insumo
+**Módulos afetados:** recipes (backend), inventory (pelo `public.py`), main.py
+### Adicionado
+- Rotas `/api/v1/recipes/recipes`: `POST` (Prato Final ou Sub-receita, corpo discriminado por `recipe_type`), `GET /{id}`, `PATCH /{id}`, `PATCH /{id}/status`, `POST /costing` (prévia dos custos, P1), `GET /{id}/usages` e `GET /serving-containers`. Escrita, prévia, usos e sugestões para admin e estoquista; leitura para todos, sem valores em R$ para o cozinheiro.
+- `services/composition.py` (validação das linhas na ordem da §4.4: insumo da empresa, ativo, sem repetição, unidade da grandeza, líquida não zerada; FC derivado com 4 casas e quantidade bruta na base) e `services/recipes.py` (casos de uso).
+- Código `REC-NNN` pelo contador da empresa; toda escrita trava as fichas da empresa até o `commit` (`pg_advisory_xact_lock`).
+- Sub-receita cria o insumo semi-preparado pelo contrato do estoque, com o saldo inicial valorado pelo custo teórico; estoque inicial com custo teórico zero recusado (`THEORETICAL_COST_REQUIRED`, P2). Renomear, inativar e reativar a sub-receita sincroniza o insumo.
+- Erros `RECIPE_NOT_FOUND`, `RECIPE_ALREADY_EXISTS`, `ITEM_ALREADY_EXISTS`, `CATEGORY_NOT_FOUND` (campo `category_id`), `COMPOSITION_ITEM_NOT_FOUND`, `COMPOSITION_ITEM_INACTIVE`, `DUPLICATE_ITEM`, `UNIT_NOT_ALLOWED`, `NET_QUANTITY_ZERO`, `THEORETICAL_COST_REQUIRED` e `FIELD_NOT_APPLICABLE`.
+### Alterado
+- `load_recipes`, `load_lines` e `get_recipe` leem com `populate_existing` (valores na escala das colunas também logo depois de uma escrita).
+### Testes
+- Casos 01 a 53 em `test_recipes_create.py`, `test_recipes_update.py`, `test_recipes_status.py`, `test_recipes_costing_preview.py` e `test_recipes_concurrency.py` (dois cadastros e duas edições simultâneas com `commit` real).
+- Suíte do backend (`TEST_DB=local`): 1085 testes verdes.
+### Decisões
+- Caso 14 com FC 3,00 em vez de 2,00: 0,0005 arredonda meio para cima para 0,001 (revisão 2 da spec).
+
 ## 2026-10-22 — Tech-spec 02 Ficha, composição, regras da árvore e custeio na leitura
 **Módulos afetados:** recipes (backend), alembic
 ### Adicionado

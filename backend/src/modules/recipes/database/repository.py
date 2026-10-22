@@ -5,7 +5,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Collection
 
-from sqlalchemy import bindparam, case, func, select, text
+from sqlalchemy import bindparam, case, delete, func, select, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +18,7 @@ from src.modules.recipes.database.model import (
     RecipeCategory,
     RecipeCodeCounter,
     RecipeItem,
+    RecipeStep,
 )
 
 
@@ -242,7 +243,11 @@ async def load_recipes(
 ) -> dict[uuid.UUID, Recipe]:
     if not recipe_ids:
         return {}
-    stmt = select(Recipe).where(Recipe.company_id == company_id, Recipe.id.in_(list(recipe_ids)))
+    stmt = (
+        select(Recipe)
+        .where(Recipe.company_id == company_id, Recipe.id.in_(list(recipe_ids)))
+        .execution_options(populate_existing=True)  # values as stored, also after a write
+    )
     return {recipe.id: recipe for recipe in await session.scalars(stmt)}
 
 
@@ -256,6 +261,7 @@ async def load_lines(
         select(RecipeItem)
         .where(RecipeItem.company_id == company_id, RecipeItem.recipe_id.in_(list(recipe_ids)))
         .order_by(RecipeItem.recipe_id, RecipeItem.position)
+        .execution_options(populate_existing=True)
     )
     lines: dict[uuid.UUID, list[RecipeItem]] = defaultdict(list)
     for line in await session.scalars(stmt):
@@ -273,3 +279,61 @@ async def recipes_by_item(
         Recipe.company_id == company_id, Recipe.inventory_item_id.in_(list(item_ids))
     )
     return {item_id: recipe_id for item_id, recipe_id in (await session.execute(stmt)).all()}
+
+
+async def get_recipe(
+    session: AsyncSession, *, company_id: uuid.UUID, recipe_id: uuid.UUID, for_update: bool = False
+) -> Recipe | None:
+    stmt = select(Recipe).where(Recipe.id == recipe_id, Recipe.company_id == company_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
+async def find_recipe_by_normalized_name(
+    session: AsyncSession, *, company_id: uuid.UUID, normalized_name: str
+) -> Recipe | None:
+    stmt = select(Recipe).where(Recipe.company_id == company_id, Recipe.normalized_name == normalized_name)
+    return await session.scalar(stmt)
+
+
+async def load_steps(session: AsyncSession, *, company_id: uuid.UUID, recipe_id: uuid.UUID) -> list[RecipeStep]:
+    stmt = (
+        select(RecipeStep)
+        .where(RecipeStep.company_id == company_id, RecipeStep.recipe_id == recipe_id)
+        .order_by(RecipeStep.position)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def replace_lines(session: AsyncSession, recipe: Recipe, lines: list[RecipeItem]) -> None:
+    """The composition is replaced whole (Tech-spec 03 D5): nobody refers to a line by id."""
+    await session.execute(
+        delete(RecipeItem).where(RecipeItem.company_id == recipe.company_id, RecipeItem.recipe_id == recipe.id)
+    )
+    session.add_all(lines)
+    await session.flush()
+
+
+async def replace_steps(session: AsyncSession, recipe: Recipe, texts: list[str]) -> None:
+    await session.execute(
+        delete(RecipeStep).where(RecipeStep.company_id == recipe.company_id, RecipeStep.recipe_id == recipe.id)
+    )
+    session.add_all(
+        RecipeStep(company_id=recipe.company_id, recipe_id=recipe.id, position=position, text=step)
+        for position, step in enumerate(texts)
+    )
+    await session.flush()
+
+
+async def serving_containers(session: AsyncSession, *, company_id: uuid.UUID, limit: int = 20) -> list[str]:
+    """The most used first, then by name (tech-spec decision 24)."""
+    count = func.count()
+    stmt = (
+        select(Recipe.serving_container)
+        .where(Recipe.company_id == company_id, Recipe.serving_container.is_not(None))
+        .group_by(Recipe.serving_container)
+        .order_by(count.desc(), Recipe.serving_container)
+        .limit(limit)
+    )
+    return list(await session.scalars(stmt))

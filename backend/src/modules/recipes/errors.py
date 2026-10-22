@@ -70,3 +70,80 @@ def max_depth_exceeded() -> AppError:
         f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de sub-receitas.",
         "items",
     )
+
+
+# --- recipes (Tech-spec 03) -------------------------------------------------------------------
+
+
+def recipe_not_found() -> AppError:
+    # Also for a recipe of another company: nothing about it is revealed
+    return NotFoundError(code="RECIPE_NOT_FOUND", message="Ficha técnica não encontrada.")
+
+
+def recipe_already_exists(*, inactive: bool) -> AppError:
+    message = (
+        "Já existe uma ficha inativa com este nome. Reative-a em vez de cadastrar outra."
+        if inactive
+        else "Já existe uma ficha com este nome."
+    )
+    return ConflictError(code="RECIPE_ALREADY_EXISTS", message=message, field="name")
+
+
+def item_already_exists(*, inactive: bool) -> AppError:
+    # The item of a sub-recipe takes its name (tech-spec decision 7)
+    message = "Já existe um insumo inativo com este nome." if inactive else "Já existe um insumo com este nome."
+    return ConflictError(code="ITEM_ALREADY_EXISTS", message=message, field="name")
+
+
+def category_not_found_for_recipe() -> AppError:
+    # Same code as the category routes, attached to the field of the recipe form
+    return NotFoundError(code="CATEGORY_NOT_FOUND", message="Categoria não encontrada.", field="category_id")
+
+
+def composition_item_not_found(index: int) -> AppError:
+    return _unprocessable(
+        "COMPOSITION_ITEM_NOT_FOUND", "Insumo não encontrado.", f"items.{index}.inventory_item_id"
+    )
+
+
+def composition_item_inactive(index: int) -> AppError:
+    return _unprocessable(
+        "COMPOSITION_ITEM_INACTIVE",
+        "Este insumo está inativo. Escolha outro ou reative-o no estoque.",
+        f"items.{index}.inventory_item_id",
+    )
+
+
+def duplicate_item(index: int) -> AppError:
+    return _unprocessable(
+        "DUPLICATE_ITEM",
+        "Este insumo já está na composição. Ajuste a quantidade da linha existente.",
+        f"items.{index}.inventory_item_id",
+    )
+
+
+def unit_not_allowed(index: int) -> AppError:
+    return _unprocessable(
+        "UNIT_NOT_ALLOWED", "Esta unidade não combina com a unidade do insumo.", f"items.{index}.unit"
+    )
+
+
+def net_quantity_zero(index: int) -> AppError:
+    return _unprocessable(
+        "NET_QUANTITY_ZERO",
+        "Com este fator, a quantidade líquida fica zerada.",
+        f"items.{index}.correction_factor",
+    )
+
+
+def theoretical_cost_required() -> AppError:
+    # Agreement P2 (Tech-spec 03 D2): an initial balance at R$ 0 would zero the average cost
+    return _unprocessable(
+        "THEORETICAL_COST_REQUIRED",
+        "Os ingredientes ainda não têm custo. Salve sem estoque inicial e lance um ajuste no estoque depois.",
+        "initial_stock",
+    )
+
+
+def field_not_applicable(field: str) -> AppError:
+    return _unprocessable("FIELD_NOT_APPLICABLE", "Este campo não se aplica a este tipo de ficha.", field)

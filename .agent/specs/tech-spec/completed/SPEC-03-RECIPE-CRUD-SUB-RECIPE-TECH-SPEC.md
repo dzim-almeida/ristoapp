@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-22) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 02 |
 | Bloqueia     | Tech-spec 04, Tech-spec 07, Tech-spec 08 |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 5 a 9, 11 a 16, 21, 22, 24, 31 e 33; pendências P1 e P2 (fechadas aqui, §7); PDF de contexto, "Cadastro de ficha" e "Sub-receitas e estoque de sub-produção" (título de seção do PDF) |
+| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 5 a 9, 11 a 16, 21, 22, 24, 31 e 33; pendências P1 e P2 (fechadas aqui, §7); PDF de contexto, "Cadastro de ficha" e "Sub-receitas e estoque de sub-produção" (título de seção do PDF) |
 
 > **Revisão 1 (2026-10-22) — tempo de preparo (acordo, decisão 39) e nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). `prep_time_minutes` no cadastro, na edição (aceita `null`) e no `RecipeOut`; casos 52 e 53.
+
+> **Revisão 2 (2026-10-22) — implementação:** (1) **Caso 14:** 0,001 g com FC 2,00 dá líquida 0,0005, que o arredondamento meio para cima leva a 0,001 (não zera); o teste usa FC 3,00 (0,000333 → 0,000). A regra `NET_QUANTITY_ZERO` não muda. (2) **Caso 03:** o custo da linha usa a quantidade bruta (decisão 12): a mussarela de 160 g bruto custa R$ 6,40, e a Pizza deste cadastro fecha em insumos R$ 8,87, consolidado R$ 15,37, sugerido R$ 43,04, lucro R$ 26,63, margem 63,4% e CMV 21,1%. (3) `field_error` e `blank_to_none` têm cópia em `schemas/recipes.py`: os do estoque não fazem parte do contrato público. (4) `services/composition.to_rows` monta as linhas gravadas a partir das `ValidLine`; as leituras do repositório (`load_recipes`, `load_lines`, `get_recipe`) usam `populate_existing`, para a resposta logo depois de uma escrita sair com a escala das colunas (`"0.450"`, não `"0.45"`). (5) Fixtures de apoio no `conftest.py`: `ingredients` (insumos dos exemplos de referência), `recipe_category`, `created_sauce`, `created_pizza`, `sauce_body`, `pizza_body`, `purge_recipes` e `committed_recipes_company`. (6) Caso 51 conferido também ao contrário: com `lock_company_recipes` desligado (plugin descartável), as duas edições passam e o ciclo é gravado.
 
 ---
 
@@ -345,7 +347,7 @@ class RecipeCostingRequest(BaseModel):  # extra="forbid"; everything optional bu
 
 Saídas: `RecipeOut`, `RecipeLineOut`, `RecipeLineItemOut`, `RecipeStepOut`, `RecipeItemRefOut`, `FinalDishFinancialsOut`, `SubRecipeFinancialsOut`, `RecipeCostingOut`, `RecipeUsagesOut`, `RecipeUsageOut`, no formato da §4.
 
-`RecipeName`, `DescriptionText` e `ServingContainerText` seguem o padrão de `inventory/schemas/items.py` (`clean_name` / `blank_to_none` antes do tamanho; a restrição só no ramo `str` da união com `None`, [aprendizado](../../docs/_shared/learn/2026-10-08-pydantic-optional-string-constraints.md)).
+`RecipeName`, `DescriptionText` e `ServingContainerText` seguem o padrão de `inventory/schemas/items.py` (`clean_name` / `blank_to_none` antes do tamanho; a restrição só no ramo `str` da união com `None`, [aprendizado](../../../docs/_shared/learn/2026-10-08-pydantic-optional-string-constraints.md)).
 
 ## 6. Especificação técnica
 
@@ -434,12 +436,12 @@ async def validate_lines(
 
 ## 9. Critérios de aceite
 
-- [ ] As sete rotas respondem o contrato da §4, com `Cache-Control: no-store`.
-- [ ] Sub-receita cadastrada cria o insumo semi-preparado (categoria "Semi-preparados", unidade de controle, mínimo e máximo) e o saldo inicial pelo custo teórico, numa transação.
-- [ ] Renomear, inativar e reativar a sub-receita sincroniza o insumo.
-- [ ] Ciclo e profundidade recusados também com duas edições simultâneas (caso 51).
-- [ ] O cozinheiro lê a ficha sem valores em R$ e não escreve.
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] As sete rotas respondem o contrato da §4, com `Cache-Control: no-store`.
+- [x] Sub-receita cadastrada cria o insumo semi-preparado (categoria "Semi-preparados", unidade de controle, mínimo e máximo) e o saldo inicial pelo custo teórico, numa transação.
+- [x] Renomear, inativar e reativar a sub-receita sincroniza o insumo.
+- [x] Ciclo e profundidade recusados também com duas edições simultâneas (caso 51).
+- [x] O cozinheiro lê a ficha sem valores em R$ e não escreve.
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 
