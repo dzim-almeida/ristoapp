@@ -8,6 +8,8 @@
 | Bloqueia     | Tech-spec 03, Tech-spec 04 |
 | Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 2, 3, 4, 11, 12, 14, 15, 17 a 22; PDF de contexto, "Composição e fator de correção", "Custeio e dados financeiros" e "Modelagem BOM" |
 
+> **Revisão 1 (2026-10-22) — tempo de preparo (acordo, decisão 39) e nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). A ficha ganha `prep_time_minutes` (inteiro de 0 a 5999, opcional), sem efeito no custo; caso 36.
+
 ---
 
 ## 1. Objetivo
@@ -126,6 +128,7 @@ class Recipe(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base)
         CheckConstraint("yield_unit IN ('kg', 'g', 'l', 'ml', 'un')", name="yield_unit_valid"),
         CheckConstraint("yield_quantity > 0 AND yield_base > 0", name="yield_positive"),
         CheckConstraint("portions > 0", name="portions_positive"),
+        CheckConstraint("prep_time_minutes IS NULL OR prep_time_minutes BETWEEN 0 AND 5999", name="prep_time_valid"),
         CheckConstraint("labor_cost >= 0", name="labor_cost_not_negative"),
         CheckConstraint(
             "COALESCE(additional_costs, 0) >= 0 AND COALESCE(other_fees, 0) >= 0"
@@ -163,6 +166,7 @@ class Recipe(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base)
     yield_unit: Mapped[str] = mapped_column(String(2), nullable=False)
     yield_base: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # g, ml or un
     portions: Mapped[int] = mapped_column(Integer, nullable=False)  # portions or doses
+    prep_time_minutes: Mapped[int | None] = mapped_column(Integer)  # decision 39; no effect on cost
     labor_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, server_default=text("0"))
     additional_costs: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # final dish only
     other_fees: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # final dish only
@@ -360,7 +364,7 @@ class SubRecipeFinancials:
 @dataclass(frozen=True, slots=True)
 class LineCost:
     item_id: uuid.UUID
-    sub_recipe_id: uuid.UUID | None  # the item is a sub-product with this recipe
+    sub_recipe_id: uuid.UUID | None  # the item is a semi-prepared item with this recipe
     cost: Decimal  # 2 places
     missing_cost: bool  # a leaf without average cost below this line counted as zero (decision 21)
 
@@ -397,7 +401,7 @@ Insumo que sumiu do estoque (não deveria: FK `RESTRICT`) → `RuntimeError`.
 ### 6.6. `services/tree.py` — ciclo e profundidade
 
 Definições (decisão 15):
-- **Altura** de uma ficha = número de sub-receitas na cadeia mais longa abaixo dela (só matéria-prima → 0). Pizza → Molho → Base: altura 2.
+- **Altura** de uma ficha = número de sub-receitas na cadeia mais longa abaixo dela (só insumo bruto → 0). Pizza → Molho → Base: altura 2.
 - **Níveis acima** de uma sub-receita = maior distância do `where_used` do insumo dela entre as fichas que são sub-receitas (o Prato Final no topo não conta como nível de sub-receita).
 
 ```python
@@ -435,7 +439,7 @@ async def check_depth(session, ctx, *, recipe: RecipeRef | None, recipe_type, li
 @pytest.fixture
 def make_recipe(db_session, company_a, admin_a, make_recipe_category, make_item):
     """Insert a recipe with its lines straight into the database. A sub-recipe gets a
-    sub_product item (make_item, kind="sub_product") unless one is passed.
+    semi_prepared item (make_item, kind="semi_prepared") unless one is passed.
     lines: [(item, gross_base)] with unit g and FC 1."""
 ```
 
@@ -491,6 +495,7 @@ Pizza (prato, 1 porção, molho 0,200 kg + mussarela, mão de obra 3,50, gastos 
 | 04 | Duas sub-receitas com o mesmo `inventory_item_id` | `IntegrityError` (único) |
 | 05 | `DELETE` direto de um insumo usado numa linha e de um insumo de sub-receita | `IntegrityError` (FK `RESTRICT`) |
 | 06 | `next_code_number` três vezes na empresa A e uma na B | 1, 2, 3 e 1 |
+| 36 | Ficha com `prep_time_minutes` 6000; com `null` e com 35 (Revisão 1) | `IntegrityError` em `ck_recipes_prep_time_valid`; os outros dois passam |
 
 **`test_recipe_costing_math.py`** (puro)
 

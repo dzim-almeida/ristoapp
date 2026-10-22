@@ -157,7 +157,7 @@ Busca + `BaseSelect` "Todas as categorias", "Todos os tipos" (Prato Final, Sub-r
 | Ação | Fluxo |
 |------|-------|
 | Inativar Prato Final | `BaseConfirmDialog` "Inativar ficha?" / "{nome} sai dos indicadores do painel. Você pode reativá-la depois." / "Inativar" |
-| Inativar Sub-receita | `GET /usages` e `RecipeDeactivateDialog`: sem usos, a mesma confirmação acrescentando "O insumo de sub-produção também será inativado."; com usos, "Esta sub-receita é usada por {total} ficha(s) ativa(s):" com a lista (até 20, depois "e mais {n}") e a frase "As fichas continuam válidas, com um aviso no ingrediente." |
+| Inativar Sub-receita | `GET /usages` e `RecipeDeactivateDialog`: sem usos, a mesma confirmação acrescentando "O insumo semi-preparado também será inativado."; com usos, "Esta sub-receita é usada por {total} ficha(s) ativa(s):" com a lista (até 20, depois "e mais {n}") e a frase "As fichas continuam válidas, com um aviso no ingrediente." |
 | Reativar | Direto, sem confirmação (padrão do estoque); na sub-receita, reativa o insumo junto (backend) |
 
 Depois de cada ação: invalida `['recipes']` e `['inventory']` (o insumo da sub-receita muda de status) e mostra o aviso "Ficha inativada." ou "Ficha reativada.". Erro: mensagem da API no aviso em `danger`.

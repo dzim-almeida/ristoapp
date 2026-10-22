@@ -34,7 +34,7 @@ A movimentação é feita pela skill `doc`, que também:
 | `team` | [`team/README.md`](./team/README.md) | Gestão de equipe: cadastro e ciclo de vida dos funcionários (Team 01–05); ordem da série no [roteiro](./team/ROTEIRO-IMPLEMENTACAO.md) |
 | `inventory` | [`inventory/README.md`](./inventory/README.md) | Estoque, fase 1: categorias, insumos, embalagens e livro-razão (Inventory 01–08 e UI-05, aprovadas e em backlog); ordem no [roteiro](./inventory/ROTEIRO-IMPLEMENTACAO.md) |
 | `transactions` | [`transactions/README.md`](./transactions/README.md) | Motor de movimentações: entradas, saídas, perdas, ajustes e estornos (Transactions 01–07, com Auth 16, Inventory 09–10 e UI-06 na mesma série; 11 specs concluídas e verificação final feita em 2026-10-13); ordem no [roteiro](./transactions/ROTEIRO-IMPLEMENTACAO.md) |
-| `tech-spec` | [`tech-spec/README.md`](./tech-spec/README.md) | Fichas técnicas (Fase 2; código no módulo `recipes`): categorias de ficha, ficha e composição, sub-receita como insumo, custeio e painel. Série com Inventory 11–13; 15 specs em três lotes (backend: Inventory 11–12, Tech-spec 01–04; telas: UI-08, Inventory 13, Tech-spec 05–08); lotes 1 e 2 aprovados, lote 3 em revisão; ordem no [roteiro](./tech-spec/ROTEIRO-IMPLEMENTACAO.md) |
+| `tech-spec` | [`tech-spec/README.md`](./tech-spec/README.md) | Fichas técnicas (Fase 2; código no módulo `recipes`): categorias de ficha, ficha e composição, sub-receita como insumo, custeio e painel. Série com Inventory 11–13; 14 specs em três lotes (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08), todas aprovadas; ordem no [roteiro](./tech-spec/ROTEIRO-IMPLEMENTACAO.md) |
 
 ## Contrato
 

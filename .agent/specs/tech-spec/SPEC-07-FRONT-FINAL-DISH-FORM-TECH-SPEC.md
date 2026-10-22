@@ -4,9 +4,9 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Tech-spec 03, Tech-spec 06, UI-08 |
+| Dependências | Tech-spec 03, Tech-spec 06 |
 | Bloqueia     | Tech-spec 08 |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 6, 11, 12, 15, 17 a 24, 28, 31 e 39 (proposta); Tech-spec 03 D1 (prévia); Figma `Cadastro de Ficha Técnica - Com Dados Financeiros (Light)` (`398-493`, frame atual com o tempo de preparo `431:48`) |
+| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 6, 11, 12, 15, 17 a 24, 28, 31, 39, 40 e 41; Tech-spec 03 D1 (prévia); Figma `Cadastro de Ficha Técnica - Com Dados Financeiros (Light)` (`398-493`, frame atual com o tempo de preparo `431:48`) |
 
 ---
 
@@ -18,7 +18,7 @@ Entregar o formulário da ficha técnica, nas rotas `/fichas-tecnicas/nova` e `/
 2. a parte do **Prato Final**: campos próprios, "Dados Financeiros da Ficha" com valores ao vivo pela prévia do backend e a barra de margem;
 3. salvar, cancelar, o pop-up depois da inclusão e a leitura pelo cozinheiro.
 
-A parte da Sub-receita (campos, estoque de sub-produção e financeiro do lote) é da Tech-spec 08, sobre esta mesma estrutura.
+A parte da Sub-receita (campos, estoque do insumo semi-preparado e financeiro do lote) é da Tech-spec 08, sobre esta mesma estrutura.
 
 ## 2. Escopo
 
@@ -34,7 +34,7 @@ A parte da Sub-receita (campos, estoque de sub-produção e financeiro do lote) 
 | Título "Cadastro de Ficha Técnica" e subtítulo "…controle de estoque." | Na inclusão: "Cadastro de Ficha Técnica" / "Preencha as informações técnicas da receita." (decisão 28). Na edição: o nome da ficha e a linha "REC-004 · Prato Final" |
 | "Dados da Ficha" / "Identificação básica e classificação da receita no cardápio." | Mantido |
 | "NOME DA RECEITA *" (7 de 12 colunas) | Mantido |
-| "TIPO DE RECEITA" (rádio Prato Final · Sub-receita) | **Saiu do frame do prato e continua no da sub-receita** (§1.3 V13 do acordo). Nesta spec: só na inclusão, com o `BaseRadioGroup` (UI-08), padrão "Prato Final"; na edição o tipo aparece só no subtítulo (decisão 6) |
+| "TIPO DE RECEITA" (rádio Prato Final · Sub-receita) | **Saiu do frame do prato e continua no da sub-receita** (§1.3 V13 do acordo). Nesta spec: só na inclusão, em **dois cartões** (`BaseOptionCardGroup` com `BaseOptionCard`, como os tipos da "Nova Movimentação") numa linha própria no topo de "Dados da Ficha", padrão "Prato Final" (decisão 40, divergência escolhida pelo usuário); na edição o tipo aparece só no subtítulo (decisão 6) |
 | "CATEGORIA" (select) | `BaseSelect` das categorias ativas; para o admin, a ação "+ Nova categoria" abre o `RecipeCategoryFormDialog` (Tech-spec 05) |
 | "TIPO DE EMBALAGEM" (select) | `BaseCombobox` com as sugestões (`/serving-containers`) e o texto digitado como primeira opção "Usar “{texto}”" (decisão 24: texto livre) |
 | "RENDIMENTO TOTAL" com o sufixo "KG" | `BaseDecimalInput` (3 casas) + `BaseSelect` compacto da unidade (kg, g, L, ml, un): o prato precisa da unidade (Tech-spec 03 §4.3) |
@@ -48,7 +48,7 @@ A parte da Sub-receita (campos, estoque de sub-produção e financeiro do lote) 
 | Números com ponto ("0.120", "1.48") | Vírgula decimal (decisão 28) |
 | "+ ADICIONAR INSUMO" | Abre a busca de insumo (§9.2) |
 | "Modo de Preparo" / "Instruções detalhadas para a execução padronizada da receita." | Mantido |
-| "TEMPO DE PREPARO: 00 h : 35 m" (`431:48`, novo no Figma) | Mantido (decisão 39, **a confirmar**: muda o backend, §8) |
+| "TEMPO DE PREPARO: 00 h : 35 m" (`431:48`, novo no Figma) | Mantido (decisão 39; backend nas revisões 1 das Tech-specs 02 e 03) |
 | "PASSO 1", texto, X | Mantido; placeholder do passo 1 do Figma |
 | "+ ADICIONAR PRÓXIMO PASSO" e "ORGANIZAR PASSOS" | Mantidos (§9.3) |
 | "Dados Financeiros da Ficha" e os oito cartões, o bloco do preço e a barra de margem | §9.4, com as legendas corrigidas (decisão 20) |
@@ -170,7 +170,7 @@ Mensagens (texto de tela):
 | `POST /recipes/recipes/costing` | Valores ao vivo (Tech-spec 03 D1) |
 | `GET /recipes/recipes/serving-containers` | Sugestões do tipo de embalagem |
 | `GET /recipes/categories/options` | Select de categoria |
-| `GET /inventory/items?search&status=active&page_size=10` | Busca de insumo da composição (matéria-prima e sub-produção; nível, unidade e FC padrão vêm no item) |
+| `GET /inventory/items?search&status=active&page_size=10` | Busca de insumo da composição (insumos brutos e semi-preparados; nível, unidade e FC padrão vêm no item) |
 | `PATCH /recipes/recipes/{recipe_id}/status` | "Reativar" no aviso de ficha inativa |
 
 Erros tratados (código → campo do formulário): `RECIPE_ALREADY_EXISTS` e `ITEM_ALREADY_EXISTS` → nome; `CATEGORY_NOT_FOUND`, `CATEGORY_INACTIVE` → categoria; `COMPOSITION_ITEM_NOT_FOUND`, `COMPOSITION_ITEM_INACTIVE`, `DUPLICATE_ITEM`, `CIRCULAR_REFERENCE` → a linha `items.{i}`; `UNIT_NOT_ALLOWED` → unidade da linha; `NET_QUANTITY_ZERO` → FC da linha; `MAX_DEPTH_EXCEEDED` → aviso acima da tabela; `VALIDATION_ERROR` com `field` → o campo; `404 RECIPE_NOT_FOUND` → "Ficha técnica não encontrada." com "Voltar ao painel"; `403` → aviso de perfil. Mesmo padrão do `toFormField`/`toFeedback` do `inventory` (Inventory 07 §10).
@@ -200,19 +200,22 @@ O backend recalcula e é a fonte (Tech-spec 03 §4.4); a tela só mostra o terce
 
 ### 8.3. Busca de insumo — `useItemSearch`
 
-`BaseCombobox` com espera de 300 ms, só ativos, até 10. Cada opção: nome e, como descrição, "Sub-receita" para sub-produto ou a categoria do insumo. Insumos já na composição aparecem desabilitados ("Já está na composição").
+`BaseCombobox` com espera de 300 ms, só ativos, até 10. Cada opção: nome e, como descrição, "Sub-receita" para insumo semi-preparado ou a categoria do insumo. Insumos já na composição aparecem desabilitados ("Já está na composição").
 
 ## 9. Componentes
 
 ### 9.1. Cabeçalho e dados
 
 - `RecipeFormHeader`: botão "Voltar para Fichas Técnicas"; título e subtítulo da §3; ficha inativa → `BaseAlert` "Esta ficha está inativa. Ela não entra nos indicadores do painel." com "Reativar" (quem escreve).
-- `RecipeDataSection`: campos comuns e um slot para os campos do tipo. Prato Final: "NOME DA RECEITA *", "TIPO DE RECEITA" (só na inclusão), "CATEGORIA", "TIPO DE EMBALAGEM", "RENDIMENTO TOTAL", "Nº DE PORÇÕES", "DESCRIÇÃO DO ITEM".
+- Seletor do tipo (só na inclusão), primeira linha da seção, dois cartões lado a lado (uma coluna no celular), com os ícones `UtensilsCrossed` e `CookingPot`:
+  - **Prato Final** — "Vendido no cardápio: tem preço, lucro e margem."
+  - **Sub-receita** — "Preparo intermediário: vira um insumo semi-preparado no estoque."
+- `RecipeDataSection`: campos comuns e um slot para os campos do tipo. Prato Final: "NOME DA RECEITA *", "CATEGORIA", "TIPO DE EMBALAGEM", "RENDIMENTO TOTAL", "Nº DE PORÇÕES", "DESCRIÇÃO DO ITEM".
 - Trocar o tipo na inclusão troca os campos e a seção financeira, mantendo nome, categoria, composição, passos e mão de obra.
 
 ### 9.2. Composição
 
-- Linha: nome; selo do nível (`out_of_stock` "SEM ESTOQUE", `critical` "ESTOQUE CRÍTICO", `low` "ESTOQUE BAIXO", `ideal` "ESTOQUE NORMAL", `excess` "ESTOQUE ALTO"); linha de detalhe com "Sub-receita · REC-007" para sub-produto, "Insumo inativo" (tom `danger`) ou "Sem custo registrado" (tom `amber`, `missing_cost`); três `BaseDecimalInput` pequenos e centralizados (bruta 3 casas, líquida 3, FC 2); unidade em `BaseSelect` compacto; custo da prévia em R$ alinhado à direita ("—" enquanto a linha está incompleta); botão remover (`BaseIconButton` "Remover {insumo}").
+- Linha: nome; selo do nível (`out_of_stock` "SEM ESTOQUE", `critical` "ESTOQUE CRÍTICO", `low` "ESTOQUE BAIXO", `ideal` "ESTOQUE NORMAL", `excess` "ESTOQUE ALTO"); linha de detalhe com "Sub-receita · REC-007" para insumo semi-preparado, "Insumo inativo" (tom `danger`) ou "Sem custo registrado" (tom `amber`, `missing_cost`); três `BaseDecimalInput` pequenos e centralizados (bruta 3 casas, líquida 3, FC 2); unidade em `BaseSelect` compacto; custo da prévia em R$ alinhado à direita ("—" enquanto a linha está incompleta); botão remover (`BaseIconButton` "Remover {insumo}").
 - "+ ADICIONAR INSUMO" abre o `RecipeItemPicker` (combobox) na última linha da tabela; escolher fecha o picker e foca a bruta da linha nova.
 - Erro de uma linha aparece abaixo dela, na largura da tabela.
 - Cozinheiro: tabela só de leitura, sem a coluna de custo e sem os botões.
@@ -222,7 +225,7 @@ O backend recalcula e é a fonte (Tech-spec 03 §4.4); a tela só mostra o terce
 - Passos em cartões "PASSO {n}" com `BaseTextarea` e o X "Remover passo {n}"; a ficha nova começa com um passo vazio, com o placeholder do Figma ("Ex: Em uma panela de fundo grosso, aqueça o azeite e refogue a cebola até ficar translúcida. Adicione o arroz e sele os grãos..."); os seguintes, "Descreva o passo {n}...".
 - "+ ADICIONAR PRÓXIMO PASSO" acrescenta um cartão e foca o texto.
 - "ORGANIZAR PASSOS" liga o modo de organização (`aria-pressed`): os textos ficam só de leitura e cada cartão ganha "Mover para cima" e "Mover para baixo"; o botão passa a "CONCLUIR". Sem arrastar (acessível por teclado, sem biblioteca nova).
-- `PrepTimeInput` no cabeçalho da seção: "TEMPO DE PREPARO:" com horas (0–99) e minutos (0–59), dois dígitos cada (decisão 39, a confirmar).
+- `PrepTimeInput` no cabeçalho da seção: "TEMPO DE PREPARO:" com horas (0–99) e minutos (0–59), dois dígitos cada (decisão 39).
 
 ### 9.4. Dados Financeiros da Ficha — `FinalDishFinancials`
 
@@ -264,7 +267,7 @@ Sem preço digitado: lucro, margem e barra mostram "—" e a mensagem "Informe o
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Uma view para inclusão e edição, com seções compartilhadas e o tipo escolhendo os campos | Os dois frames têm a mesma estrutura; a Tech-spec 08 só acrescenta os campos da sub-receita |
-| D2 | **"Tipo de receita" só na inclusão** | O tipo não muda depois de criado (decisão 6), e o frame atual do prato tirou o seletor; a sub-receita ainda o mostra. A confirmar na revisão do lote 3 (P7) |
+| D2 | **"Tipo de receita" só na inclusão, em cartões** | O tipo não muda depois de criado (decisão 6), e o frame atual do prato tirou o seletor. Cartões no lugar do rádio do Figma por decisão do usuário (decisão 40): o componente já existe e é o padrão de escolha do app |
 | D3 | Unidade do rendimento do prato num select ao lado do campo | A API precisa da unidade; o sufixo "KG" fixo do Figma não deixa escolher |
 | D4 | Tipo de embalagem num combobox que aceita o texto digitado | Decisão 24 (texto livre com sugestões) sobre o `BaseCombobox` existente, sem componente novo |
 | D5 | Passos reordenados por botões, não por arrastar | Teclado e leitor de tela, sem dependência nova |
@@ -273,7 +276,7 @@ Sem preço digitado: lucro, margem e barra mostram "—" e a mensagem "Informe o
 
 ## 11. Ajustes em outras specs
 
-- **Tech-spec 02 e 03** (revisão 1, se a decisão 39 for confirmada): coluna `prep_time_minutes` (inteiro de 0 a 5999, opcional) na ficha; campo no cadastro, na edição e no `RecipeOut`.
+- **Tech-spec 02 e 03** (revisão 1, aplicada em 2026-10-22): coluna `prep_time_minutes` (inteiro de 0 a 5999, opcional) na ficha; campo no cadastro, na edição e no `RecipeOut`.
 - **Acordo:** decisão 39 e §1.3 V12 a V14 (mudanças do Figma de 2026-10-22).
 
 ## 12. Critérios de aceite
@@ -300,7 +303,7 @@ Sem preço digitado: lucro, margem e barra mostram "—" e a mensagem "Informe o
 | 09 | idem | `toRecipePatch` mudando só o preço | `{ menu_price }` |
 | 10 | `useRecipeCosting.test.ts` | Três mudanças seguidas | Uma chamada, 300 ms depois da última |
 | 11 | idem | Cozinheiro | Nenhuma chamada |
-| 12 | `components.test.ts` | Linha de sub-produto inativo | Detalhe "Sub-receita · REC-007" e "Insumo inativo" |
+| 12 | `components.test.ts` | Linha de insumo semi-preparado inativo | Detalhe "Sub-receita · REC-007" e "Insumo inativo" |
 | 13 | idem | Selos dos cinco níveis | Textos da §9.2 |
 | 14 | idem | `MarginBar` em 66,1, 30,0 e 10,0 | "(Ótimo)" com "Meta > 40% (Alcançada)"; "(Regular)"; "(Crítico)"; mensagens da §9.4 |
 | 15 | idem | `FinalDishFinancials` sem preço | "—" e "Informe o preço no cardápio para ver a margem." |

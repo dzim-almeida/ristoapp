@@ -6,7 +6,9 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 02 |
 | Bloqueia     | Tech-spec 04, Tech-spec 07, Tech-spec 08 |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 5 a 9, 11 a 16, 21, 22, 24, 31 e 33; pendências P1 e P2 (fechadas aqui, §7); PDF de contexto, "Cadastro de ficha" e "Sub-receitas e estoque de sub-produção" |
+| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 5 a 9, 11 a 16, 21, 22, 24, 31 e 33; pendências P1 e P2 (fechadas aqui, §7); PDF de contexto, "Cadastro de ficha" e "Sub-receitas e estoque de sub-produção" (título de seção do PDF) |
+
+> **Revisão 1 (2026-10-22) — tempo de preparo (acordo, decisão 39) e nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). `prep_time_minutes` no cadastro, na edição (aceita `null`) e no `RecipeOut`; casos 52 e 53.
 
 ---
 
@@ -14,7 +16,7 @@
 
 Expor a ficha técnica pela API: cadastrar Prato Final e Sub-receita, ler, editar, inativar e reativar. Também expõe a prévia de custos que a tela chama enquanto o operador digita, a lista de fichas que usam uma sub-receita (para a confirmação de inativação) e as sugestões de tipo de embalagem.
 
-Salvar uma Sub-receita cria o insumo de sub-produção dela, com o saldo inicial valorado pelo custo teórico, e mantém nome e status sincronizados (decisões 7, 8 e 16).
+Salvar uma Sub-receita cria o insumo semi-preparado dela, com o saldo inicial valorado pelo custo teórico, e mantém nome e status sincronizados (decisões 7, 8 e 16).
 
 ## 2. Escopo
 
@@ -75,6 +77,7 @@ Cozinheiro nas rotas de escrita, na prévia e nas sugestões: `403 FORBIDDEN_ROL
   "yield_quantity": "0.450",
   "yield_unit": "kg",
   "portions": 1,
+  "prep_time_minutes": 35,
   "description": null,
   "items": [
     { "inventory_item_id": "…molho", "unit": "kg", "gross_quantity": "0.200", "correction_factor": "1.00" },
@@ -122,6 +125,7 @@ Cozinheiro nas rotas de escrita, na prévia e nas sugestões: `403 FORBIDDEN_ROL
 | `yield_quantity` | > 0, até 3 casas, ≤ 999999,999 |
 | `yield_unit` | Só Prato Final: `kg`, `g`, `l`, `ml`, `un` |
 | `portions` | Inteiro de 1 a 9999 |
+| `prep_time_minutes` | Opcional; inteiro de 0 a 5999 (até 99 h 59 min); `null` = não informado (decisão 39) |
 | `description` | Opcional, até 1000; em branco = `null` |
 | `items` | 1 a 50 linhas. Cada uma: `inventory_item_id`, `unit` (`kg`, `g`, `l`, `ml`, `un`), `gross_quantity` (> 0, 3 casas) e **exatamente um** de `net_quantity` (> 0, 3 casas, ≤ bruta) ou `correction_factor` (≥ 1,00, ≤ 99,99, 2 casas) |
 | `steps` | 0 a 50 textos de 1 a 2000 caracteres (depois de tirar os espaços das pontas) |
@@ -163,13 +167,14 @@ Gravado por linha: unidade e quantidades como digitadas; a líquida calculada (`
   "yield_quantity": "0.450",
   "yield_unit": "kg",
   "portions": 1,
+  "prep_time_minutes": 35,
   "inventory_item": null,
   "items": [
     {
       "id": "…",
       "position": 0,
       "inventory_item": {
-        "id": "…", "name": "Molho Pomodoro Rústico Base", "kind": "sub_product", "unit": "kg",
+        "id": "…", "name": "Molho Pomodoro Rústico Base", "kind": "semi_prepared", "unit": "kg",
         "is_active": true, "stock_level": "ideal", "sub_recipe_id": "…"
       },
       "unit": "kg",
@@ -200,7 +205,7 @@ Gravado por linha: unidade e quantidades como digitadas; a líquida calculada (`
 
 ### 4.6. `PATCH /recipes/{recipe_id}`
 
-Parcial: só as chaves enviadas mudam. Aceita os campos do cadastro do tipo da ficha, **menos** `recipe_type` (decisão 6), `control_unit`, `min_stock`, `max_stock` e `initial_stock` (estoque gerido na tela de estoque, decisão 8): esses dão `422` (`extra="forbid"`). Campo do outro tipo → `422 FIELD_NOT_APPLICABLE` no campo. `null` num campo obrigatório → `422` "Este campo não pode ficar vazio."; `serving_container` e `description` aceitam `null`.
+Parcial: só as chaves enviadas mudam. Aceita os campos do cadastro do tipo da ficha, **menos** `recipe_type` (decisão 6), `control_unit`, `min_stock`, `max_stock` e `initial_stock` (estoque gerido na tela de estoque, decisão 8): esses dão `422` (`extra="forbid"`). Campo do outro tipo → `422 FIELD_NOT_APPLICABLE` no campo. `null` num campo obrigatório → `422` "Este campo não pode ficar vazio."; `serving_container`, `description` e `prep_time_minutes` aceitam `null`.
 
 - `items` enviado substitui a composição inteira (mesmas regras da §4.4, com a exceção do insumo inativo que já estava na ficha).
 - `steps` enviado substitui o modo de preparo inteiro.
@@ -263,6 +268,7 @@ Money = Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("99999999.99"), d
 Price = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999999.99"), decimal_places=2)]
 Markup = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("999.99"), decimal_places=2)]
 Portions = Annotated[int, Field(ge=1, le=9999)]
+PrepTime = Annotated[int, Field(ge=0, le=5999)] | None  # minutes (decision 39)
 
 
 class LineRequest(BaseModel):  # extra="forbid"
@@ -282,6 +288,7 @@ class CreateFinalDishRequest(BaseModel):  # extra="forbid"
     yield_quantity: Quantity3
     yield_unit: Unit
     portions: Portions
+    prep_time_minutes: PrepTime = None
     description: DescriptionText = None
     items: list[LineRequest]  # validator: 1..50, PT-BR message when empty
     steps: list[StepText] = []  # max 50
@@ -299,6 +306,7 @@ class CreateSubRecipeRequest(BaseModel):  # extra="forbid"
     control_unit: Literal[Unit.KG, Unit.L, Unit.UN]
     yield_quantity: Quantity3
     portions: Portions
+    prep_time_minutes: PrepTime = None
     description: DescriptionText = None
     items: list[LineRequest]
     steps: list[StepText] = []
@@ -314,7 +322,7 @@ CreateRecipeRequest = Annotated[CreateFinalDishRequest | CreateSubRecipeRequest,
 
 
 class UpdateRecipeRequest(BaseModel):  # extra="forbid"; every field optional
-    name, category_id, serving_container, yield_quantity, yield_unit, portions, description,
+    name, category_id, serving_container, yield_quantity, yield_unit, portions, prep_time_minutes, description,
     items, steps, labor_cost, additional_costs, other_fees, losses_cost, markup, menu_price
 
 
@@ -370,7 +378,7 @@ async def validate_lines(
 5. **Sub-receita:**
    1. Custo teórico da ficha que ainda não existe: `cost_lines` das linhas + mão de obra + perdas = consolidado; `unit_cost = round(consolidado / yield_base, 8)`.
    2. `initial_stock > 0` e consolidado `= 0` → `422 THEORETICAL_COST_REQUIRED` (D2).
-   3. `inventory_public.create_sub_product(SubProductRequest(name, unit=control_unit, min_stock, max_stock, initial_quantity=initial_stock, unit_cost=unit_cost if initial_stock > 0 else None))`. `SubProductNameTakenError(inactive)` → `409 ITEM_ALREADY_EXISTS`.
+   3. `inventory_public.create_semi_prepared(SemiPreparedRequest(name, unit=control_unit, min_stock, max_stock, initial_quantity=initial_stock, unit_cost=unit_cost if initial_stock > 0 else None))`. `SemiPreparedNameTakenError(inactive)` → `409 ITEM_ALREADY_EXISTS`.
 6. `next_code_number`; `Recipe`, linhas (`position` = índice) e passos; `flush` dentro de `begin_nested` (corrida no nome → `409 RECIPE_ALREADY_EXISTS`).
 7. `commit`; log `recipes_recipe_created` (ids, tipo e número de linhas; sem valores em R$); devolve `get_recipe_out`.
 
@@ -383,7 +391,7 @@ async def validate_lines(
 1. `lock_company_recipes`; `get_recipe(…, for_update=True)` → `404`.
 2. Campos do outro tipo (`FIELD_NOT_APPLICABLE`) e `null` em obrigatório.
 3. Categoria nova → mesmas checagens do cadastro (a atual, mesmo inativa, pode ficar).
-4. Nome novo → único entre as fichas; Sub-receita → `rename_sub_product` (`409 ITEM_ALREADY_EXISTS`).
+4. Nome novo → único entre as fichas; Sub-receita → `rename_semi_prepared` (`409 ITEM_ALREADY_EXISTS`).
 5. `items` → `validate_lines(previous_item_ids=insumos atuais)`; Sub-receita → `check_cycles(recipe=ref)`; `check_depth(recipe=ref)`; `replace_lines` (apaga e insere).
 6. `steps` → `replace_steps`.
 7. Demais campos; `rendimento` muda → `yield_base` recalculado.
@@ -391,7 +399,7 @@ async def validate_lines(
 
 ### 6.5. Status (`set_recipe_status`)
 
-`lock_company_recipes`; `get_recipe(for_update)`; mesmo status → devolve sem escrita; senão grava e, na Sub-receita, `set_sub_product_status(item_id, is_active=…)`; `commit`.
+`lock_company_recipes`; `get_recipe(for_update)`; mesmo status → devolve sem escrita; senão grava e, na Sub-receita, `set_semi_prepared_status(item_id, is_active=…)`; `commit`.
 
 ### 6.6. Prévia, usos e sugestões
 
@@ -413,7 +421,7 @@ async def validate_lines(
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | **P1: prévia no backend** (`POST /recipes/costing`), chamada pela tela com espera de 300 ms depois da última tecla | As fórmulas e os arredondamentos ficam num lugar só (Tech-spec 02 §6.4); o custo teórico das sub-receitas já é calculado no backend; o PDF diz "calculados no backend e exibidos em tempo real". Descartado: repetir as fórmulas em TypeScript (dois códigos para concordar, como o nível do estoque em SQL e Python) |
-| D2 | **P2: estoque inicial recusado quando o custo teórico do lote é zero** | Um saldo inicial a R$ 0 deixaria o custo médio do sub-produto em zero e distorceria perdas e ajustes. O operador salva sem estoque inicial e lança um Ajuste com preço depois (regra atual do Ajuste positivo). Custo parcial (alguns ingredientes sem custo) é aceito, com o aviso de `missing_cost` |
+| D2 | **P2: estoque inicial recusado quando o custo teórico do lote é zero** | Um saldo inicial a R$ 0 deixaria o custo médio do insumo semi-preparado em zero e distorceria perdas e ajustes. O operador salva sem estoque inicial e lança um Ajuste com preço depois (regra atual do Ajuste positivo). Custo parcial (alguns ingredientes sem custo) é aceito, com o aviso de `missing_cost` |
 | D3 | Toda escrita de ficha trava as fichas da empresa (`pg_advisory_xact_lock`) até o `commit` | Duas edições simultâneas poderiam fechar um ciclo ou passar da profundidade, cada uma vendo a outra ainda não gravada. O volume de escrita de um restaurante é pequeno; a trava não vale para leituras |
 | D4 | `PATCH` sem mudança efetiva grava mesmo assim | Sem auditoria (decisão 33), não há registro a evitar; comparar composição e passos linha a linha seria código sem ganho |
 | D5 | `items` e `steps` são substituídos inteiros | A tela sempre envia o formulário inteiro; ninguém referencia uma linha pelo id |
@@ -427,7 +435,7 @@ async def validate_lines(
 ## 9. Critérios de aceite
 
 - [ ] As sete rotas respondem o contrato da §4, com `Cache-Control: no-store`.
-- [ ] Sub-receita cadastrada cria o insumo de sub-produção (categoria "Sub-produção", unidade de controle, mínimo e máximo) e o saldo inicial pelo custo teórico, numa transação.
+- [ ] Sub-receita cadastrada cria o insumo semi-preparado (categoria "Semi-preparados", unidade de controle, mínimo e máximo) e o saldo inicial pelo custo teórico, numa transação.
 - [ ] Renomear, inativar e reativar a sub-receita sincroniza o insumo.
 - [ ] Ciclo e profundidade recusados também com duas edições simultâneas (caso 51).
 - [ ] O cozinheiro lê a ficha sem valores em R$ e não escreve.
@@ -442,7 +450,7 @@ Insumos e custos: os exemplos de referência da Tech-spec 02 §10.
 | # | Caso | Esperado |
 |---|------|----------|
 | 01 | Cadastro do Molho Pomodoro (kg, 2,5 kg, 10 doses, MO 5,00, mín 2, máx 10, estoque inicial 5) pelo estoquista | `201`; `code` `REC-001`; `financials` do exemplo; `inventory_item` com unidade kg |
-| 02 | O insumo criado pelo caso 01, lido por `GET /api/v1/inventory/items/{id}` | `kind` `sub_product`, nome igual, categoria "Sub-produção", `stock` 5.000, `average_cost` 12.3600 (por kg), mínimo 2 e máximo 10 |
+| 02 | O insumo criado pelo caso 01, lido por `GET /api/v1/inventory/items/{id}` | `kind` `semi_prepared`, nome igual, categoria "Semi-preparados", `stock` 5.000, `average_cost` 12.3600 (por kg), mínimo 2 e máximo 10 |
 | 03 | Cadastro da Pizza usando o molho (0,200 kg com FC 1,00) e mussarela (160 g bruto, 150 g líquido) | `201`; `REC-002`; linha da mussarela com FC 1.0667 e `gross_base` 160; financeiro coerente com as linhas |
 | 04 | Sub-receita sem estoque inicial | `201`; nenhuma linha no livro do insumo |
 | 05 | Sub-receita com estoque inicial e todos os ingredientes sem custo, sem MO e sem perdas | `422 THEORETICAL_COST_REQUIRED` campo `initial_stock`; nada gravado (nem insumo) |
@@ -512,3 +520,10 @@ Insumos e custos: os exemplos de referência da Tech-spec 02 §10.
 |---|------|----------|
 | 50 | Dois cadastros simultâneos na mesma empresa | Códigos `REC-001` e `REC-002`, sem repetição |
 | 51 | Duas edições simultâneas: A passa a usar B e B passa a usar A | Uma `200`, a outra `422 CIRCULAR_REFERENCE`; nenhum ciclo gravado |
+
+**`test_recipes_create.py` e `test_recipes_update.py`** (Revisão 1)
+
+| # | Caso | Esperado |
+|---|------|----------|
+| 52 | Cadastro com `prep_time_minutes` 35; com 6000; com -1 | `201` com 35 no `RecipeOut`; `422`; `422` |
+| 53 | `PATCH` com `prep_time_minutes: null` numa ficha com 35 | `200`; `prep_time_minutes` `null` |

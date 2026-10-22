@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 07 |
 | Bloqueia     | Verificação final da série (roteiro §4) |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 7, 8, 10, 13, 16, 20, 21 e 39 (proposta); Tech-spec 03 D2 (estoque inicial com custo zero); Figma `Cadastro de Sub-produto - Com Dados Financeiros (Light)` (`401-2189`) |
+| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 7, 8, 10, 13, 16, 20, 21, 39, 40 e 41; Tech-spec 03 D2 (estoque inicial com custo zero); Figma `Cadastro de Sub-produto - Com Dados Financeiros (Light)` (`401-2189`) |
 
 ---
 
@@ -14,10 +14,10 @@
 
 Acrescentar ao formulário da Tech-spec 07 o que é próprio da **Sub-receita**:
 
-1. campos de "Dados da Ficha" do sub-produto (nome do insumo processado, unidade de controle, rendimento do lote, doses);
-2. o card **"Estoque de sub-produção"** (estoque inicial, mínimo e máximo), só na inclusão (decisão 8);
-3. **"Dados Financeiros do Sub-produto"** com o custo por kg (L, un) que a sub-receita repassa;
-4. na edição, o vínculo com o insumo de sub-produção (link para o estoque e aviso de que renomear renomeia o insumo).
+1. campos de "Dados da Ficha" do insumo semi-preparado (nome do insumo processado, unidade de controle, rendimento do lote, doses);
+2. o card **"Estoque do insumo semi-preparado"** (estoque inicial, mínimo e máximo), só na inclusão (decisão 8);
+3. **"Dados Financeiros do Insumo Semi-preparado"** com o custo por kg (L, un) que a sub-receita repassa;
+4. na edição, o vínculo com o insumo semi-preparado (link para o estoque e aviso de que renomear renomeia o insumo).
 
 ## 2. Escopo
 
@@ -30,15 +30,15 @@ Acrescentar ao formulário da Tech-spec 07 o que é próprio da **Sub-receita**:
 | Elemento (`node-id`) | Nesta spec |
 |----------------------|------------|
 | "Identificação básica, lote padrão de preparo e classificação técnica." | Subtítulo de "Dados da Ficha" na sub-receita |
-| "NOME DO SUB-PRODUTO / INSUMO PROCESSADO *" (`401:2304`) | Mantido |
-| "TIPO DE RECEITA" com "Sub-receita" marcado (`401:2309`) | Só na inclusão (Tech-spec 07 D2) |
+| "NOME DO SUB-PRODUTO / INSUMO PROCESSADO *" (`401:2304`) | "NOME DO INSUMO SEMI-PREPARADO *" (decisão 41) |
+| "TIPO DE RECEITA" com "Sub-receita" marcado (`401:2309`) | Só na inclusão, nos cartões da Tech-spec 07 (D2) |
 | "CATEGORIA" | Igual ao prato |
 | "UNIDADE DE CONTROLE DE ESTOQUE" com "Quilograma (KG)" (`401:2334`) | `BaseSelect`: "Quilograma (KG)", "Litro (L)", "Unidade (UN)". Só na inclusão; na edição, texto só de leitura (a unidade não muda, decisão 9) |
 | "RENDIMENTO TOTAL (LOTE PADRÃO)" com o sufixo da unidade | `BaseDecimalInput` com o sufixo fixo da unidade de controle ("KG", "L", "UN") |
 | "Nº ESTIMADO DE PORÇÕES / DOSES" | Mantido |
-| "DESCRIÇÃO DO SUB-PRODUTO / OBSERVAÇÕES" com o placeholder "Descrição das características do insumo processado, notas sobre padrão de lote ou orientações de armazenamento..." | Mantido |
+| "DESCRIÇÃO DO SUB-PRODUTO / OBSERVAÇÕES" com o placeholder "Descrição das características do insumo processado, notas sobre padrão de lote ou orientações de armazenamento..." | "DESCRIÇÃO DO INSUMO SEMI-PREPARADO / OBSERVAÇÕES" (decisão 41), placeholder "Descrição das características do insumo semi-preparado, notas sobre padrão de lote ou orientações de armazenamento..." |
 | Seção de estoque inicial, mínimo e máximo | **Não existe no Figma** (acordo P3): card proposto na §9.2 |
-| "Dados Financeiros do Sub-produto" / "Controle de custos do lote de produção, custo por unidade/dose e formação de custo base para pratos." | Mantido |
+| "Dados Financeiros do Sub-produto" / "Controle de custos do lote de produção, custo por unidade/dose e formação de custo base para pratos." | "Dados Financeiros do Insumo Semi-preparado" (decisão 41); subtítulo mantido |
 | Seis cartões (`401:2538`, `401:2568`) | §9.3, com o consolidado e a legenda corrigidos (decisão 20) |
 | "Salvar Sub-receita" | Mantido |
 
@@ -49,8 +49,8 @@ frontend/src/features/recipes/
 ├── schemas/recipe-form.schema.ts          # ALTERAR — campos da sub-receita (§6)
 ├── components/
 │   ├── SubRecipeDataFields.vue            # CRIAR — campos do tipo no slot da RecipeDataSection
-│   ├── SubProductStockSection.vue         # CRIAR — estoque de sub-produção (inclusão)
-│   ├── SubProductLinkNotice.vue           # CRIAR — vínculo com o insumo (edição)
+│   ├── SemiPreparedStockSection.vue         # CRIAR — estoque do insumo semi-preparado (inclusão)
+│   ├── SemiPreparedLinkNotice.vue           # CRIAR — vínculo com o insumo (edição)
 │   └── SubRecipeFinancials.vue            # CRIAR (§9.3)
 └── views/RecipeFormView.vue               # ALTERAR — escolhe as peças pelo tipo
 ```
@@ -78,7 +78,7 @@ initialStock: string             // '' = 0
 | Unidade de controle vazia | "Escolha a unidade de controle." |
 | Mínimo ou máximo vazios | "Informe o estoque mínimo." · "Informe o estoque máximo." |
 | Máximo menor ou igual ao mínimo | "O estoque máximo deve ser maior que o mínimo." |
-| Nome (sub-receita) vazio | "Informe o nome do sub-produto." |
+| Nome (sub-receita) vazio | "Informe o nome do insumo semi-preparado." |
 
 `toRecipeBody` da sub-receita: `control_unit`, `yield_quantity` (na unidade de controle), `losses_cost`, `min_stock`, `max_stock`, `initial_stock`; sem `yield_unit`, `serving_container`, `additional_costs`, `other_fees`, `markup` e `menu_price`. Na edição, `toRecipePatch` nunca envia os campos de estoque nem a unidade (Tech-spec 03 §4.6).
 
@@ -100,16 +100,16 @@ As rotas da Tech-spec 07. Erros próprios:
 
 ### 9.1. `SubRecipeDataFields`
 
-"NOME DO SUB-PRODUTO / INSUMO PROCESSADO *" ocupa o lugar do nome; "UNIDADE DE CONTROLE DE ESTOQUE" ao lado da categoria; rendimento com o sufixo da unidade; "Nº ESTIMADO DE PORÇÕES / DOSES". Na edição, abaixo do nome: "Renomear a sub-receita também renomeia o insumo de sub-produção." (decisão 16).
+"NOME DO INSUMO SEMI-PREPARADO *" ocupa o lugar do nome; "UNIDADE DE CONTROLE DE ESTOQUE" ao lado da categoria; rendimento com o sufixo da unidade; "Nº ESTIMADO DE PORÇÕES / DOSES". Na edição, abaixo do nome: "Renomear a sub-receita também renomeia o insumo semi-preparado." (decisão 16).
 
-### 9.2. `SubProductStockSection` (inclusão) — proposta, sem frame
+### 9.2. `SemiPreparedStockSection` (inclusão) — proposta, sem frame
 
 Card no padrão das seções do formulário, logo depois de "Dados da Ficha":
 
 | Elemento | Texto |
 |----------|-------|
-| Título | "Estoque de sub-produção" |
-| Subtítulo | "O insumo de sub-produção é criado ao salvar. Depois, saldo, mínimo e máximo são geridos no estoque." |
+| Título | "Estoque do insumo semi-preparado" |
+| Subtítulo | "O insumo semi-preparado é criado ao salvar. Depois, saldo, mínimo e máximo são geridos no estoque." |
 | Campos (na unidade de controle, com o sufixo) | "ESTOQUE INICIAL", "ESTOQUE MÍNIMO *", "ESTOQUE MÁXIMO *" |
 | Dica do estoque inicial | "Lançado no estoque pelo custo teórico calculado nesta ficha." |
 
@@ -128,13 +128,13 @@ Três colunas a partir de `md`, uma no celular; mesma régua de campos do cadast
 
 Sem preço, markup, lucro, margem nem barra (decisão 22). Cozinheiro: seção escondida (decisão 31).
 
-### 9.4. `SubProductLinkNotice` (edição)
+### 9.4. `SemiPreparedLinkNotice` (edição)
 
 `BaseAlert` `info` no lugar do card de estoque: "Esta sub-receita é o insumo **{nome}** do estoque. Saldo, mínimo e máximo são geridos lá." com o link "Ver insumo no estoque". A unidade de controle aparece como texto: "Unidade de controle: Quilograma (KG)".
 
 ### 9.5. Rodapé e pop-up
 
-Botão "Salvar Sub-receita". Pop-up da inclusão: "Ficha técnica cadastrada" / "{nome} foi salva com o código {code} e já está no estoque de sub-produção." / "Cadastrar outra" e "Voltar ao painel".
+Botão "Salvar Sub-receita". Pop-up da inclusão: "Ficha técnica cadastrada" / "{nome} foi salva com o código {code}, e o insumo semi-preparado já está no estoque." / "Cadastrar outra" e "Voltar ao painel".
 
 ## 10. Decisões desta spec
 
@@ -150,9 +150,9 @@ Nenhum além dos da Tech-spec 07 §11.
 
 ## 12. Critérios de aceite
 
-- [ ] Inclusão de Sub-receita cria a ficha e o insumo; o pop-up cita o estoque de sub-produção.
+- [ ] Inclusão de Sub-receita cria a ficha e o insumo; o pop-up avisa que o insumo semi-preparado já está no estoque.
 - [ ] Edição mostra o aviso com o link para o insumo e não envia campos de estoque.
-- [ ] Financeiro do sub-produto conforme a §9.3, com a prévia ao vivo.
+- [ ] Financeiro do insumo semi-preparado conforme a §9.3, com a prévia ao vivo.
 - [ ] Conferência lado a lado com o frame `401-2189` a 1280 px, com as divergências justificadas.
 - [ ] Casos da §13, `vue-tsc`, `lint`, suíte do frontend e stories sem violações do axe.
 - [ ] Verificação final da série (roteiro §4, V1 a V8) com a skill `verify`.

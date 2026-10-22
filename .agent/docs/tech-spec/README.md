@@ -6,7 +6,7 @@ O código fica no módulo `recipes` (backend `src/modules/recipes/`, frontend `f
 
 ## 1. O que o módulo entrega
 
-- Cadastro de **Prato Final** (vendável, com preço, lucro e margem) e de **Sub-receita** (preparo intermediário que é também um insumo do estoque de sub-produção).
+- Cadastro de **Prato Final** (vendável, com preço, lucro e margem) e de **Sub-receita** (preparo intermediário que também vira um insumo semi-preparado no estoque).
 - **Composição** (árvore BOM): cada linha liga a ficha a um insumo, com quantidade bruta, líquida e Fator de Correção (FC).
 - **Custeio em cascata**, calculado na leitura a partir do custo médio dos insumos, com os custos extras de cada ficha.
 - **Painel** com Total de receitas, CMV médio do cardápio, Lucro médio operacional e a lista com busca.
@@ -20,21 +20,21 @@ Fora desta fase: baixa por venda, ordem de produção, rascunho, duplicação, f
 |-------|---------|
 | Ficha técnica | Receita padronizada: composição, rendimento, porções, modo de preparo e dados financeiros. Status Ativa ou Inativa; nunca é apagada |
 | Prato Final | Ficha vendável no cardápio |
-| Sub-receita | Ficha de um preparo intermediário. Salvar cria um insumo de sub-produção (relação 1:1) com o mesmo nome |
-| Insumo de sub-produção | O "pote pronto" da sub-receita no estoque: saldo, mínimo, máximo e livro-razão como qualquer insumo, sem compra nem embalagens |
+| Sub-receita | Ficha de um preparo intermediário. Salvar cria um insumo semi-preparado (relação 1:1) com o mesmo nome |
+| Insumo semi-preparado | O "pote pronto" da sub-receita no estoque: saldo, mínimo, máximo e livro-razão como qualquer insumo, sem compra nem embalagens |
 | Custo teórico | Quanto custaria fazer a sub-receita hoje: (insumos pelo custo médio + mão de obra do lote + perdas) ÷ rendimento. É o custo que ela repassa às fichas que a usam |
-| Custo médio | Quanto foi pago pelo que está no estoque (livro-razão). O insumo de sub-produção também tem o seu; ele e o teórico divergem quando os ingredientes mudam de preço |
+| Custo médio | Quanto foi pago pelo que está no estoque (livro-razão). O insumo semi-preparado também tem o seu; ele e o teórico divergem quando os ingredientes mudam de preço |
 | CMV% | Custo dos insumos por porção ÷ preço no cardápio |
 
 ## 3. Modelo de dados (resumo)
 
 ```
-inventory_items  (+ kind: raw_material | sub_product, + correction_factor)
+inventory_items  (+ kind: raw | semi_prepared, + correction_factor)
 recipes          ficha; inventory_item_id → o insumo da sub-receita (1:1, só na sub-receita)
 recipe_items     composição: recipe_id (pai) → inventory_item_id (filho, sempre um insumo)
 ```
 
-A árvore desce quando o insumo da linha tem uma ficha ligada e termina na matéria-prima. As leituras que percorrem a árvore (explosão para o custo, "onde é usado" para a busca por ingrediente e os avisos, ciclo e profundidade na validação) são CTEs recursivas do PostgreSQL, filtradas pela empresa e limitadas a 5 níveis.
+A árvore desce quando o insumo da linha tem uma ficha ligada e termina no insumo bruto. As leituras que percorrem a árvore (explosão para o custo, "onde é usado" para a busca por ingrediente e os avisos, ciclo e profundidade na validação) são CTEs recursivas do PostgreSQL, filtradas pela empresa e limitadas a 5 níveis.
 
 ## 4. Custeio
 

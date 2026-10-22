@@ -8,11 +8,13 @@
 | Bloqueia     | Inventory 12, Inventory 13 |
 | Referência   | [Acordo do `tech-spec`](../../docs/tech-spec/ACORDO.md) decisões 3, 35, 37 e 38; PDF de contexto, "Impactos no módulo de estoque" |
 
+> **Revisão 1 (2026-10-22) — nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). Texto da spec atualizado.
+
 ---
 
 ## 1. Objetivo
 
-Preparar o insumo para as fichas técnicas: todo insumo passa a ter um **tipo** (`raw_material` · `sub_product`) e um **Fator de Correção padrão** (`correction_factor`, padrão 1,00), e a lista e o resumo do estoque passam a filtrar pelo tipo.
+Preparar o insumo para as fichas técnicas: todo insumo passa a ter um **tipo** (`raw` · `semi_prepared`) e um **Fator de Correção padrão** (`correction_factor`, padrão 1,00), e a lista e o resumo do estoque passam a filtrar pelo tipo.
 
 ## 2. Escopo
 
@@ -23,7 +25,7 @@ Preparar o insumo para as fichas técnicas: todo insumo passa a ter um **tipo** 
 - Filtro `kind` em `GET /items` e em `GET /items/summary`.
 
 **Fora do escopo**
-- Criar insumo de sub-produção, travas do sub-produto e `public.py`: Inventory 12.
+- Criar insumo semi-preparado, travas do insumo semi-preparado e `public.py`: Inventory 12.
 - Telas: Inventory 13 (até lá, o histórico mostra "correction_factor alterado" pela regra genérica do frontend, `SUMMARY.md` "Como usar").
 
 ## 3. Arquivos afetados
@@ -53,7 +55,7 @@ Campo novo, opcional:
 |-------|------|-------|
 | `correction_factor` | string decimal | ≥ `"1.00"`, ≤ `"99.99"`, até 2 casas; padrão `"1.00"` |
 
-O `kind` **não** é aceito (`extra="forbid"` → `422`): todo insumo cadastrado pelo estoque é `raw_material` (decisão 38).
+O `kind` **não** é aceito (`extra="forbid"` → `422`): todo insumo cadastrado pelo estoque é `raw` (decisão 38).
 
 ### 4.2. `PATCH /items/{item_id}`
 
@@ -65,14 +67,14 @@ Dois campos novos, visíveis para todos os papéis (não são valores em R$):
 
 ```json
 {
-  "kind": "raw_material",
+  "kind": "raw",
   "correction_factor": "1.00"
 }
 ```
 
 ### 4.4. `GET /items`
 
-Filtro novo `kind` (`raw_material` · `sub_product`); ausente = os dois tipos. Valor fora do enum → `422`.
+Filtro novo `kind` (`raw` · `semi_prepared`); ausente = os dois tipos. Valor fora do enum → `422`.
 
 ### 4.5. `GET /items/summary`
 
@@ -82,8 +84,8 @@ Aceita só o parâmetro `kind`, com a mesma regra. Com `kind`, `total_stock_valu
 
 ```python
 class ItemKind(StrEnum):
-    RAW_MATERIAL = "raw_material"
-    SUB_PRODUCT = "sub_product"  # created only through the public contract (Inventory 12)
+    RAW = "raw"
+    SEMI_PREPARED = "semi_prepared"  # created only through the public contract (Inventory 12)
 
 
 # The default FC of an item; a recipe line may override it (tech-spec decision 12)
@@ -139,9 +141,9 @@ Every existing item is a raw material with FC 1.00.
 def upgrade() -> None:
     op.add_column(
         "inventory_items",
-        sa.Column("kind", sa.String(20), nullable=False, server_default="raw_material"),
+        sa.Column("kind", sa.String(20), nullable=False, server_default="raw"),
     )
-    op.create_check_constraint("kind_valid", "inventory_items", "kind IN ('raw_material', 'sub_product')")
+    op.create_check_constraint("kind_valid", "inventory_items", "kind IN ('raw', 'semi_prepared')")
     op.add_column(
         "inventory_items",
         sa.Column("correction_factor", sa.Numeric(4, 2), nullable=False, server_default="1.00"),
@@ -166,12 +168,12 @@ def downgrade() -> None:
 class InventoryItem(...):
     __table_args__ = (
         ...,
-        CheckConstraint("kind IN ('raw_material', 'sub_product')", name="kind_valid"),
+        CheckConstraint("kind IN ('raw', 'semi_prepared')", name="kind_valid"),
         CheckConstraint("correction_factor >= 1", name="correction_factor_min"),
     )
     ...
-    # Tech-spec decision 3: sub-products are created and kept in sync by a recipe
-    kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'raw_material'"))
+    # Tech-spec decision 3: semi-prepared items are created and kept in sync by a recipe
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'raw'"))
     # Default FC (gross ÷ net) for recipe lines (tech-spec decision 35)
     correction_factor: Mapped[Decimal] = mapped_column(
         Numeric(4, 2), nullable=False, server_default=text("1.00")
@@ -183,7 +185,7 @@ O `CHECK` do `kind` usa os literais, como o `base_unit_valid` (o model não impo
 ### 6.3. `services/items.py`
 
 - `item_snapshot`: a tupla de campos ganha `"kind"` e `"correction_factor"` (auditoria de criação e exclusão).
-- `create_item`: `kind=ItemKind.RAW_MATERIAL`, `correction_factor=payload.correction_factor`.
+- `create_item`: `kind=ItemKind.RAW`, `correction_factor=payload.correction_factor`.
 - `_UPDATE_FIELDS` ganha `"correction_factor"`; em `update_item`, `proposed["correction_factor"] = payload.correction_factor if payload.correction_factor is not None else item.correction_factor`. O diff e a auditoria seguem o fluxo atual.
 - `build_item_out` e `_to_list_out`: `kind=ItemKind(item.kind)`, `correction_factor=item.correction_factor`.
 - `get_summary(session, ctx, query: ItemsSummaryQuery)`: passa `kind=query.kind` para `repository.list_item_states`. O resto do cálculo não muda.
@@ -211,9 +213,9 @@ async def get_items_summary(
 
 | Arquivo | Teste | Mudança |
 |---------|-------|---------|
-| `test_items_create.py` | Resposta completa do cadastro do Milho (linha ~56) | O dicionário esperado ganha `"kind": "raw_material"` e `"correction_factor": "1.00"` |
+| `test_items_create.py` | Resposta completa do cadastro do Milho (linha ~56) | O dicionário esperado ganha `"kind": "raw"` e `"correction_factor": "1.00"` |
 | `test_items_create.py` | Campos da auditoria de criação (linha ~128) | O conjunto ganha `"kind"` e `"correction_factor"` |
-| `test_items_list.py` | Item esperado da busca "batata" (Inventory 03 · caso 04) | Ganha `"kind": "raw_material"` e `"correction_factor": "1.00"` |
+| `test_items_list.py` | Item esperado da busca "batata" (Inventory 03 · caso 04) | Ganha `"kind": "raw"` e `"correction_factor": "1.00"` |
 | `test_items_summary.py` | `test_summary_ignores_list_filters` (Inventory 03 · caso 28) | Vira o caso 13: `status=all` no resumo → `422` (D4) |
 
 ## 7. Decisões desta spec
@@ -236,7 +238,7 @@ Notas de revisão a acrescentar ao concluir:
 
 ## 9. Critérios de aceite
 
-- [ ] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local; `alembic check` sem diferença. Depois do `upgrade`, os insumos existentes têm `kind = 'raw_material'` e `correction_factor = 1.00`.
+- [ ] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local; `alembic check` sem diferença. Depois do `upgrade`, os insumos existentes têm `kind = 'raw'` e `correction_factor = 1.00`.
 - [ ] `POST /items` sem `correction_factor` grava `1.00`; com `"1.15"`, grava `1.15`; com `kind` no corpo, `422`.
 - [ ] `PATCH /items/{item_id}` altera o `correction_factor` e audita a mudança.
 - [ ] `ItemOut` e `ItemListOut` trazem `kind` e `correction_factor` para todos os papéis.
@@ -249,10 +251,10 @@ Notas de revisão a acrescentar ao concluir:
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 01 | Cadastro do Milho sem `correction_factor` | `201`; `kind` `"raw_material"`, `correction_factor` `"1.00"` |
-| 02 | Cadastro com `correction_factor` `"1.15"` | `201`; `"1.15"`; auditoria de criação com `correction_factor` `{"from": null, "to": "1.15"}` e `kind` `{"from": null, "to": "raw_material"}` |
+| 01 | Cadastro do Milho sem `correction_factor` | `201`; `kind` `"raw"`, `correction_factor` `"1.00"` |
+| 02 | Cadastro com `correction_factor` `"1.15"` | `201`; `"1.15"`; auditoria de criação com `correction_factor` `{"from": null, "to": "1.15"}` e `kind` `{"from": null, "to": "raw"}` |
 | 03 | `correction_factor` `"0.99"`, `"100.00"`, `"1.155"` e o número JSON `1.2` | `422 VALIDATION_ERROR`, campo `correction_factor` |
-| 04 | Corpo com `"kind": "sub_product"` | `422 VALIDATION_ERROR` |
+| 04 | Corpo com `"kind": "semi_prepared"` | `422 VALIDATION_ERROR` |
 
 **`test_items_update.py`**
 
@@ -266,20 +268,20 @@ Notas de revisão a acrescentar ao concluir:
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 08 | Cozinheiro lê um insumo com FC 1,15 | `kind` `"raw_material"` e `correction_factor` `"1.15"` presentes (valores em R$ continuam `null`) |
+| 08 | Cozinheiro lê um insumo com FC 1,15 | `kind` `"raw"` e `correction_factor` `"1.15"` presentes (valores em R$ continuam `null`) |
 
 **`test_items_list.py`**
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 09 | Dois insumos, um com `kind = 'sub_product'` (inserido pelo `make_item`): `kind=raw_material`, `kind=sub_product` e sem `kind` | Um, o outro e os dois, respectivamente |
+| 09 | Dois insumos, um com `kind = 'semi_prepared'` (inserido pelo `make_item`): `kind=raw`, `kind=semi_prepared` e sem `kind` | Um, o outro e os dois, respectivamente |
 | 10 | `kind=other` | `422` |
 
 **`test_items_summary.py`**
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 11 | Matéria-prima com saldo abaixo do mínimo e sub-produto com saldo ideal; `kind=sub_product` | `active_items` 1, `below_minimum` 0, `total_stock_value` só do sub-produto; `active_categories` da empresa inteira |
+| 11 | Insumo bruto com saldo abaixo do mínimo e insumo semi-preparado com saldo ideal; `kind=semi_prepared` | `active_items` 1, `below_minimum` 0, `total_stock_value` só do insumo semi-preparado; `active_categories` da empresa inteira |
 | 12 | Mesmo cenário, sem `kind` | Os dois insumos contam, como hoje |
 | 13 | `status=all` no resumo (antigo caso 28) | `422` |
 
@@ -288,4 +290,4 @@ Notas de revisão a acrescentar ao concluir:
 | # | Caso | Esperado |
 |---|------|----------|
 | 14 | Insert direto com `kind = 'other'` e com `correction_factor = 0.99` | `IntegrityError` em `ck_inventory_items_kind_valid` e `ck_inventory_items_correction_factor_min` |
-| 15 | Insert direto sem as duas colunas | `kind = 'raw_material'`, `correction_factor = 1.00` |
+| 15 | Insert direto sem as duas colunas | `kind = 'raw'`, `correction_factor = 1.00` |

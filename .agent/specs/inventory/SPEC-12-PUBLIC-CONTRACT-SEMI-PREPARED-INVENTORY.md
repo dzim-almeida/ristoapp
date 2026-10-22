@@ -1,4 +1,4 @@
-# Inventory 12 — Contrato público do estoque e regras do insumo de sub-produção
+# Inventory 12 — Contrato público do estoque e regras do insumo semi-preparado
 
 | Campo        | Valor |
 |--------------|-------|
@@ -6,9 +6,11 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 11 |
 | Bloqueia     | Tech-spec 02, Tech-spec 03, Inventory 13 |
-| Referência   | [Acordo do `tech-spec`](../../docs/tech-spec/ACORDO.md) decisões 1, 2, 3, 5, 7, 8, 9, 16 e 36; `rules/backend-architecture.md` §4; PDF de contexto, "Sub-receitas e estoque de sub-produção" e "Impactos no módulo de estoque" |
+| Referência   | [Acordo do `tech-spec`](../../docs/tech-spec/ACORDO.md) decisões 1, 2, 3, 5, 7, 8, 9, 16 e 36; `rules/backend-architecture.md` §4; PDF de contexto, "Sub-receitas e estoque de sub-produção" (título de seção do PDF) e "Impactos no módulo de estoque" |
 
 > **Revisão 1 (2026-10-21) — busca por ingrediente (lote 2 do `tech-spec`):** o contrato ganha `search_item_ids(session, ctx, search, *, limit)` (§6.2), para a lista de fichas buscar por ingrediente sem ler as tabelas do estoque (Tech-spec 04). Casos 19 e 20 na §10.
+
+> **Revisão 2 (2026-10-22) — nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). Arquivo renomeado de `SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md`; funções do contrato `create_semi_prepared`, `rename_semi_prepared`, `set_semi_prepared_status`, `SemiPreparedRequest`, `SemiPreparedNameTakenError`, arquivo `services/semi_prepared.py`; códigos `SEMI_PREPARED_MANAGED_BY_RECIPE` e `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`.
 
 ---
 
@@ -17,15 +19,15 @@
 Abrir o estoque para o módulo `recipes` sem que o estoque passe a depender dele:
 
 1. criar o `inventory/public.py`, com o que as fichas precisam ler (saldo, custo médio, unidade, FC e tipo dos insumos) e escrever (criar, renomear, inativar e reativar o insumo de uma sub-receita);
-2. fazer a API do estoque recusar o que só a ficha pode mudar num sub-produto (nome, status, embalagens, unidade base e Entrada por compra);
+2. fazer a API do estoque recusar o que só a ficha pode mudar num insumo semi-preparado (nome, status, embalagens, unidade base e Entrada por compra);
 3. recusar com `409 ITEM_IN_USE` a exclusão de um insumo que uma ficha referencia.
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- `src/modules/inventory/public.py` e as implementações em `services/stock_items.py` e `services/sub_products.py`.
-- Categoria "Sub-produção" criada sob demanda (decisão 36).
-- Travas do sub-produto em `update_item` (nome), `set_item_status`, `change_base_unit`, `create_package` e `create_movement` (Entrada).
+- `src/modules/inventory/public.py` e as implementações em `services/stock_items.py` e `services/semi_prepared.py`.
+- Categoria "Semi-preparados" criada sob demanda (decisão 36).
+- Travas do insumo semi-preparado em `update_item` (nome), `set_item_status`, `change_base_unit`, `create_package` e `create_movement` (Entrada).
 - Exclusão de insumo referenciado por outra tabela → `409 ITEM_IN_USE`.
 - Teste de arquitetura do contrato.
 
@@ -40,17 +42,17 @@ Abrir o estoque para o módulo `recipes` sem que o estoque passe a depender dele
 |---------|------|-------|
 | `backend/src/modules/inventory/public.py` | criar | Contrato público (§6.1) |
 | `backend/src/modules/inventory/services/stock_items.py` | criar | `StockItemInfo` e `get_stock_items` (§6.2) |
-| `backend/src/modules/inventory/services/sub_products.py` | criar | `SubProductRequest`, erros do contrato, `create_sub_product`, `rename_sub_product`, `set_sub_product_status` (§6.3) |
-| `backend/src/modules/inventory/constants.py` | alterar | `SUB_PRODUCT_CATEGORY_NAME = "Sub-produção"` |
-| `backend/src/modules/inventory/errors.py` | alterar | `sub_product_managed_by_recipe`, `sub_product_purchase_not_allowed`, `item_in_use` (§6.4) |
+| `backend/src/modules/inventory/services/semi_prepared.py` | criar | `SemiPreparedRequest`, erros do contrato, `create_semi_prepared`, `rename_semi_prepared`, `set_semi_prepared_status` (§6.3) |
+| `backend/src/modules/inventory/constants.py` | alterar | `SEMI_PREPARED_CATEGORY_NAME = "Semi-preparados"` |
+| `backend/src/modules/inventory/errors.py` | alterar | `semi_prepared_managed_by_recipe`, `semi_prepared_purchase_not_allowed`, `item_in_use` (§6.4) |
 | `backend/src/modules/inventory/services/items.py` | alterar | Travas em `update_item`, `set_item_status`, `change_base_unit`; `delete_item` com `ITEM_IN_USE` (§6.5, §6.6) |
 | `backend/src/modules/inventory/services/packages.py` | alterar | Trava em `create_package` (§6.5) |
 | `backend/src/modules/inventory/services/movements.py` | alterar | Trava da Entrada em `create_movement` (§6.5) |
 | `backend/tests/test_architecture.py` | alterar | Contrato do `inventory` (§10, caso 18) |
 | `backend/tests/modules/inventory/test_inventory_public.py` | criar | Casos 01 a 10 |
-| `backend/tests/modules/inventory/test_sub_product_rules.py` | criar | Casos 11 a 17 |
+| `backend/tests/modules/inventory/test_semi_prepared_rules.py` | criar | Casos 11 a 17 |
 
-Conferido no código: nenhum módulo importa o `inventory` hoje (`grep -rn "modules.inventory" src/modules/auth src/modules/team` vazio). Os nomes dos arquivos de teste novos não repetem nenhum de `tests/` ([aprendizado](../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)). Nenhum teste existente muda: as travas só valem para `kind = 'sub_product'`, que nenhum teste atual usa.
+Conferido no código: nenhum módulo importa o `inventory` hoje (`grep -rn "modules.inventory" src/modules/auth src/modules/team` vazio). Os nomes dos arquivos de teste novos não repetem nenhum de `tests/` ([aprendizado](../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)). Nenhum teste existente muda: as travas só valem para `kind = 'semi_prepared'`, que nenhum teste atual usa.
 
 ## 4. Contrato da API
 
@@ -58,19 +60,19 @@ Prefixo `/api/v1/inventory`. Só mudam respostas de erro.
 
 | Rota | Quando | Resposta |
 |------|--------|----------|
-| `PATCH /items/{item_id}` | Sub-produto com `name` diferente do atual | `409 SUB_PRODUCT_MANAGED_BY_RECIPE`, campo `name`. Os outros campos (SKU, categoria, descrição, unidade de exibição, mínimo, máximo, FC padrão) continuam editáveis |
-| `PATCH /items/{item_id}/status` | Sub-produto, qualquer status | `409 SUB_PRODUCT_MANAGED_BY_RECIPE` |
-| `POST /items/{item_id}/base-unit-change` | Sub-produto | `409 SUB_PRODUCT_MANAGED_BY_RECIPE` |
-| `POST /items/{item_id}/packages` | Sub-produto | `409 SUB_PRODUCT_MANAGED_BY_RECIPE` |
-| `POST /movements` | `movement_type = "purchase"` de um sub-produto | `409 SUB_PRODUCT_PURCHASE_NOT_ALLOWED`. Saída, Perda e Ajuste seguem as regras atuais (decisão 9) |
+| `PATCH /items/{item_id}` | Insumo semi-preparado com `name` diferente do atual | `409 SEMI_PREPARED_MANAGED_BY_RECIPE`, campo `name`. Os outros campos (SKU, categoria, descrição, unidade de exibição, mínimo, máximo, FC padrão) continuam editáveis |
+| `PATCH /items/{item_id}/status` | Insumo semi-preparado, qualquer status | `409 SEMI_PREPARED_MANAGED_BY_RECIPE` |
+| `POST /items/{item_id}/base-unit-change` | Insumo semi-preparado | `409 SEMI_PREPARED_MANAGED_BY_RECIPE` |
+| `POST /items/{item_id}/packages` | Insumo semi-preparado | `409 SEMI_PREPARED_MANAGED_BY_RECIPE` |
+| `POST /movements` | `movement_type = "purchase"` de um insumo semi-preparado | `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`. Saída, Perda e Ajuste seguem as regras atuais (decisão 9) |
 | `DELETE /items/{item_id}` | Insumo recém-criado referenciado por outra tabela (linha de ficha, ficha da sub-receita) | `409 ITEM_IN_USE`; nada é apagado nem auditado |
 
 Mensagens (texto de tela, PT-BR):
 
 | Código | Mensagem |
 |--------|----------|
-| `SUB_PRODUCT_MANAGED_BY_RECIPE` | "Este insumo é de uma sub-receita. Altere-o pela ficha técnica." |
-| `SUB_PRODUCT_PURCHASE_NOT_ALLOWED` | "Sub-produtos não recebem entrada por compra." |
+| `SEMI_PREPARED_MANAGED_BY_RECIPE` | "Este insumo é de uma sub-receita. Altere-o pela ficha técnica." |
+| `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` | "Insumos semi-preparados não recebem entrada por compra." |
 | `ITEM_IN_USE` | "Este insumo é usado em fichas técnicas e não pode ser excluído." |
 
 ## 5. Schemas
@@ -95,7 +97,7 @@ class StockItemInfo:
 
 
 @dataclass(frozen=True, slots=True)
-class SubProductRequest:
+class SemiPreparedRequest:
     """The item of a sub-recipe (tech-spec decisions 7 and 8). Quantities in `unit`."""
 
     name: str  # already cleaned (clean_name)
@@ -110,7 +112,7 @@ class InventoryContractError(Exception):
     """Misuse of the contract (unknown item, wrong kind, invalid quantities): a bug of the caller."""
 
 
-class SubProductNameTakenError(InventoryContractError):
+class SemiPreparedNameTakenError(InventoryContractError):
     def __init__(self, *, inactive: bool) -> None:
         super().__init__("an item with this name already exists")
         self.inactive = inactive
@@ -133,13 +135,13 @@ Other modules import from here and nowhere else in `inventory`. Rules for this f
 from src.modules.inventory.normalization import clean_name, normalize_name
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, StockLevel, Unit
 from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items, search_item_ids
-from src.modules.inventory.services.sub_products import (
+from src.modules.inventory.services.semi_prepared import (
     InventoryContractError,
-    SubProductNameTakenError,
-    SubProductRequest,
-    create_sub_product,
-    rename_sub_product,
-    set_sub_product_status,
+    SemiPreparedNameTakenError,
+    SemiPreparedRequest,
+    create_semi_prepared,
+    rename_semi_prepared,
+    set_semi_prepared_status,
 )
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
 
@@ -175,37 +177,37 @@ async def search_item_ids(
 - Mesmo padrão de busca de `repository.list_items`: `normalized_name ILIKE '%…%'` com `escape_like(normalize_name(search))`. Sem SKU (a lista de fichas busca por nome de ingrediente).
 - Texto vazio depois de limpar → conjunto vazio sem consulta. Até `limit` ids, por `normalized_name`.
 
-### 6.3. `services/sub_products.py`
+### 6.3. `services/semi_prepared.py`
 
-**`create_sub_product(session, ctx, request) -> StockItemInfo`**, sem `commit`:
+**`create_semi_prepared(session, ctx, request) -> StockItemInfo`**, sem `commit`:
 
 1. `request.unit` precisa ser `kg`, `l` ou `un` (unidade de controle, PDF); `max_stock > min_stock`; `initial_quantity ≥ 0`; `unit_cost` presente e `≥ 0` quando `initial_quantity > 0`. Violação → `InventoryContractError` (o `recipes` valida antes e devolve o erro de campo).
-2. Nome: `normalize_name(request.name)`; insumo com o mesmo nome → `SubProductNameTakenError(inactive=not existing.is_active)`.
-3. Categoria "Sub-produção" (decisão 36): `find_category_by_normalized_name(normalize_name(SUB_PRODUCT_CATEGORY_NAME))`. Não existe → `insert_categories_skipping_existing` (seguro em concorrência) e nova busca; auditoria `create` da categoria. Existe inativa → reativa com auditoria `reactivate`, como `set_category_status`. O limite de 200 categorias não se aplica a esta criação (D3).
-4. `InventoryItem` com `kind = sub_product`, `correction_factor = 1.00`, `base_unit = base_unit_of(unit)`, `unit`, mínimo e máximo convertidos para a base (`to_base`), `sku = None`, `description = None`. `IntegrityError` no nome único (corrida) → `SubProductNameTakenError(inactive=False)`. Auditoria `create` do insumo (`audit_item`).
+2. Nome: `normalize_name(request.name)`; insumo com o mesmo nome → `SemiPreparedNameTakenError(inactive=not existing.is_active)`.
+3. Categoria "Semi-preparados" (decisão 36): `find_category_by_normalized_name(normalize_name(SEMI_PREPARED_CATEGORY_NAME))`. Não existe → `insert_categories_skipping_existing` (seguro em concorrência) e nova busca; auditoria `create` da categoria. Existe inativa → reativa com auditoria `reactivate`, como `set_category_status`. O limite de 200 categorias não se aplica a esta criação (D3).
+4. `InventoryItem` com `kind = semi_prepared`, `correction_factor = 1.00`, `base_unit = base_unit_of(unit)`, `unit`, mínimo e máximo convertidos para a base (`to_base`), `sku = None`, `description = None`. `IntegrityError` no nome único (corrida) → `SemiPreparedNameTakenError(inactive=False)`. Auditoria `create` do insumo (`audit_item`).
 5. `initial_quantity > 0` → `add_initial_balance(input_quantity=initial_quantity, input_unit=unit, package=None, applied_factor=factor_to_base(unit), total_value=round_half_up(to_base(initial_quantity, factor) × unit_cost, MONEY_PLACES))`. O `unit_cost` vem do `recipes` (custo teórico por unidade base, decisão 8). Custo zero gera `total_value = 0.00` e custo médio zero (P2 do acordo: a Tech-spec 03 decide se chama com zero ou recusa antes).
-6. Devolve `get_stock_items(...)[item.id]`. Log `inventory_sub_product_created` (sem valores em R$, como os outros logs do módulo).
+6. Devolve `get_stock_items(...)[item.id]`. Log `inventory_semi_prepared_created` (sem valores em R$, como os outros logs do módulo).
 
-**`rename_sub_product(session, ctx, item_id, name) -> None`**, sem `commit`: trava com `repository.get_item(..., for_update=True)` (o `lock_item` levantaria o `404` da API); insumo de outra empresa ou inexistente → `InventoryContractError`; `kind != sub_product` → `InventoryContractError`; nome igual (normalizado e exibido) → nada; nome de outro insumo → `SubProductNameTakenError`; grava `name` e `normalized_name`, auditoria `update` com `{"name": {...}}`.
+**`rename_semi_prepared(session, ctx, item_id, name) -> None`**, sem `commit`: trava com `repository.get_item(..., for_update=True)` (o `lock_item` levantaria o `404` da API); insumo de outra empresa ou inexistente → `InventoryContractError`; `kind != semi_prepared` → `InventoryContractError`; nome igual (normalizado e exibido) → nada; nome de outro insumo → `SemiPreparedNameTakenError`; grava `name` e `normalized_name`, auditoria `update` com `{"name": {...}}`.
 
-**`set_sub_product_status(session, ctx, item_id, *, is_active) -> None`**, sem `commit`: mesma trava; mesmas checagens de empresa e tipo; mesmo status → nada; senão grava e audita `deactivate` ou `reactivate`, como `set_item_status`.
+**`set_semi_prepared_status(session, ctx, item_id, *, is_active) -> None`**, sem `commit`: mesma trava; mesmas checagens de empresa e tipo; mesmo status → nada; senão grava e audita `deactivate` ou `reactivate`, como `set_item_status`.
 
 As três funções reaproveitam `audit_item`, `item_snapshot` e `add_initial_balance` de `services/items.py` e as funções do repositório (`get_item`, `find_item_by_normalized_name`, `add_item`). `lock_item` e `check_item_uniqueness` **não** servem aqui: levantam os erros HTTP da API (`404`, `409`), e o contrato levanta as próprias exceções (§5), que o `recipes` traduz para o campo da tela dele.
 
 ### 6.4. `errors.py`
 
 ```python
-def sub_product_managed_by_recipe(field: str | None = None) -> AppError:
+def semi_prepared_managed_by_recipe(field: str | None = None) -> AppError:
     return ConflictError(
-        code="SUB_PRODUCT_MANAGED_BY_RECIPE",
+        code="SEMI_PREPARED_MANAGED_BY_RECIPE",
         message="Este insumo é de uma sub-receita. Altere-o pela ficha técnica.",
         field=field,
     )
 
 
-def sub_product_purchase_not_allowed() -> AppError:
+def semi_prepared_purchase_not_allowed() -> AppError:
     return ConflictError(
-        code="SUB_PRODUCT_PURCHASE_NOT_ALLOWED", message="Sub-produtos não recebem entrada por compra."
+        code="SEMI_PREPARED_PURCHASE_NOT_ALLOWED", message="Insumos semi-preparados não recebem entrada por compra."
     )
 
 
@@ -215,17 +217,17 @@ def item_in_use() -> AppError:
     )
 ```
 
-### 6.5. Travas do sub-produto
+### 6.5. Travas do insumo semi-preparado
 
 Sempre depois do `lock_item` (decisão 20 do `inventory`) e antes de qualquer escrita:
 
 | Onde | Regra |
 |------|-------|
-| `update_item` | `item.kind == "sub_product"` e `"name" in changes` → `sub_product_managed_by_recipe("name")`. A checagem vem depois do `diff`, para um `PATCH` que manda o mesmo nome passar |
-| `set_item_status` | `item.kind == "sub_product"` → `sub_product_managed_by_recipe()`, mesmo quando o status pedido é o atual |
-| `change_base_unit` | `item.kind == "sub_product"` → `sub_product_managed_by_recipe()`, antes da checagem de "recém-criado" |
-| `packages.create_package` | `item.kind == "sub_product"` → `sub_product_managed_by_recipe()`. As outras rotas de embalagem não precisam de trava: um sub-produto nunca tem embalagem |
-| `movements.create_movement` | `isinstance(payload, PurchaseRequest)` e `item.kind == "sub_product"` → `sub_product_purchase_not_allowed()`, logo depois da checagem de insumo inativo |
+| `update_item` | `item.kind == "semi_prepared"` e `"name" in changes` → `semi_prepared_managed_by_recipe("name")`. A checagem vem depois do `diff`, para um `PATCH` que manda o mesmo nome passar |
+| `set_item_status` | `item.kind == "semi_prepared"` → `semi_prepared_managed_by_recipe()`, mesmo quando o status pedido é o atual |
+| `change_base_unit` | `item.kind == "semi_prepared"` → `semi_prepared_managed_by_recipe()`, antes da checagem de "recém-criado" |
+| `packages.create_package` | `item.kind == "semi_prepared"` → `semi_prepared_managed_by_recipe()`. As outras rotas de embalagem não precisam de trava: um insumo semi-preparado nunca tem embalagem |
+| `movements.create_movement` | `isinstance(payload, PurchaseRequest)` e `item.kind == "semi_prepared"` → `semi_prepared_purchase_not_allowed()`, logo depois da checagem de insumo inativo |
 
 ### 6.6. `delete_item` e `ITEM_IN_USE`
 
@@ -254,57 +256,57 @@ await session.commit()
 |---|---------|--------|
 | D1 | `average_cost` do contrato por unidade base, 8 casas | O custo da ficha multiplica quantidade na base por custo na base; arredondar para a unidade de exibição antes somaria erros em cada nível da árvore |
 | D2 | O contrato recebe o `SecurityContext` (empresa, usuário e nome para a auditoria) | Mesmo padrão dos serviços do estoque; a auditoria precisa de quem fez |
-| D3 | A categoria "Sub-produção" não respeita o limite de 200 | É criada pelo sistema uma vez por empresa; recusar o cadastro da sub-receita por causa do limite de categorias seria um erro sem saída na tela da ficha |
+| D3 | A categoria "Semi-preparados" não respeita o limite de 200 | É criada pelo sistema uma vez por empresa; recusar o cadastro da sub-receita por causa do limite de categorias seria um erro sem saída na tela da ficha |
 | D4 | `ITEM_IN_USE` pelo código de erro do banco (`23503`), não por nome de constraint | O estoque não pode conhecer as tabelas do `recipes` (decisão 5) |
-| D5 | O nome do sub-produto pode ser igual ao de um insumo inativo? Não: `SubProductNameTakenError(inactive=True)` | Mesma regra do cadastro de insumo (Inventory 02); o `recipes` mostra "Já existe um insumo inativo com este nome" |
-| D6 | A trava de status do sub-produto vale mesmo quando o status pedido é o atual | Resposta previsível para a tela: a rota não serve para sub-produtos |
+| D5 | O nome do insumo semi-preparado pode ser igual ao de um insumo inativo? Não: `SemiPreparedNameTakenError(inactive=True)` | Mesma regra do cadastro de insumo (Inventory 02); o `recipes` mostra "Já existe um insumo inativo com este nome" |
+| D6 | A trava de status do insumo semi-preparado vale mesmo quando o status pedido é o atual | Resposta previsível para a tela: a rota não serve para insumos semi-preparados |
 
 ## 8. Ajustes em outras specs
 
 Notas de revisão a acrescentar ao concluir:
-- **Inventory 04:** "Revisão N (data) — Fichas técnicas: nome, status, troca de unidade base e embalagens de sub-produto recusados com `409 SUB_PRODUCT_MANAGED_BY_RECIPE`; exclusão de insumo referenciado por uma ficha recusada com `409 ITEM_IN_USE`; a auditoria da exclusão e o `DELETE` passam a ficar no mesmo savepoint (Inventory 12)."
-- **Transactions 02:** "Revisão N — Entrada por compra de sub-produto recusada com `409 SUB_PRODUCT_PURCHASE_NOT_ALLOWED` (Inventory 12)."
+- **Inventory 04:** "Revisão N (data) — Fichas técnicas: nome, status, troca de unidade base e embalagens de insumo semi-preparado recusados com `409 SEMI_PREPARED_MANAGED_BY_RECIPE`; exclusão de insumo referenciado por uma ficha recusada com `409 ITEM_IN_USE`; a auditoria da exclusão e o `DELETE` passam a ficar no mesmo savepoint (Inventory 12)."
+- **Transactions 02:** "Revisão N — Entrada por compra de insumo semi-preparado recusada com `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED` (Inventory 12)."
 - `rules/backend-architecture.md` §4: acrescentar o contrato atual do `inventory` (lista do §6.1), como já existe para o `auth`.
 - `docs/inventory/SUMMARY.md` "Como usar": "Outros módulos usam o estoque só pelo `inventory/public.py`".
 
 ## 9. Critérios de aceite
 
 - [ ] `inventory/public.py` expõe exatamente a lista do §6.1, sem model do ORM; o teste de arquitetura confere.
-- [ ] `create_sub_product` cria o insumo, a categoria "Sub-produção" (quando falta) e o saldo inicial, sem `commit`, com auditoria.
-- [ ] `rename_sub_product` e `set_sub_product_status` sincronizam e auditam; recusam matéria-prima e insumo de outra empresa.
-- [ ] As cinco travas da §6.5 respondem os códigos da §4; matéria-prima não muda de comportamento.
+- [ ] `create_semi_prepared` cria o insumo, a categoria "Semi-preparados" (quando falta) e o saldo inicial, sem `commit`, com auditoria.
+- [ ] `rename_semi_prepared` e `set_semi_prepared_status` sincronizam e auditam; recusam insumo bruto e insumo de outra empresa.
+- [ ] As cinco travas da §6.5 respondem os códigos da §4; insumo bruto não muda de comportamento.
 - [ ] Exclusão de insumo referenciado → `409 ITEM_IN_USE`, sem apagar nem auditar.
 - [ ] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 
-Os sub-produtos dos testes de API são inseridos pelo `make_item(kind="sub_product")` (sem fixture nova).
+Os insumos semi-preparados dos testes de API são inseridos pelo `make_item(kind="semi_prepared")` (sem fixture nova).
 
 **`test_inventory_public.py`**
 
 | # | Caso | Esperado |
 |---|------|----------|
 | 01 | `get_stock_items` com dois insumos da empresa A (um com saldo e custo, outro sem linhas), um da empresa B e um id inexistente | Só os dois da A; saldo e `average_cost` na base (`None` no sem linhas), `stock_level`, `kind`, `correction_factor` |
-| 02 | `create_sub_product` "Molho Pomodoro" em kg, mínimo 2, máximo 10, sem estoque inicial | Insumo `sub_product`, base `g`, `min_stock` 2000, `max_stock` 10000, FC 1.00, na categoria "Sub-produção" criada agora; auditorias `create` da categoria e do insumo; nenhuma linha no livro; a sessão continua com a transação aberta (sem `commit`) |
+| 02 | `create_semi_prepared` "Molho Pomodoro" em kg, mínimo 2, máximo 10, sem estoque inicial | Insumo `semi_prepared`, base `g`, `min_stock` 2000, `max_stock` 10000, FC 1.00, na categoria "Semi-preparados" criada agora; auditorias `create` da categoria e do insumo; nenhuma linha no livro; a sessão continua com a transação aberta (sem `commit`) |
 | 03 | Com estoque inicial 5 kg e `unit_cost` 0.01236 por g | Uma linha `initial_balance`: `input_quantity` 5.000, `input_unit` kg, `quantity` 5000, `total_value` 61.80, `average_cost_after` 0.01236 |
-| 04 | Segunda sub-receita na mesma empresa; depois, categoria "Sub-produção" inativada e terceira sub-receita | Reaproveita a categoria; na terceira, a categoria volta a ativa com auditoria `reactivate` |
-| 05 | Nome igual ao de um insumo ativo; ao de um inativo; "molho  pomodoro" contra "Molho Pomodoro" | `SubProductNameTakenError` com `inactive` False, True e False |
+| 04 | Segunda sub-receita na mesma empresa; depois, categoria "Semi-preparados" inativada e terceira sub-receita | Reaproveita a categoria; na terceira, a categoria volta a ativa com auditoria `reactivate` |
+| 05 | Nome igual ao de um insumo ativo; ao de um inativo; "molho  pomodoro" contra "Molho Pomodoro" | `SemiPreparedNameTakenError` com `inactive` False, True e False |
 | 06 | Unidade `l` e `un`; unidade `g` | Bases `ml` e `un`; `g` → `InventoryContractError` |
-| 07 | `rename_sub_product` para "Molho Pomodoro Rústico"; para o nome de outro insumo; com o id de uma matéria-prima | Nome e `normalized_name` gravados, auditoria `update`; `SubProductNameTakenError`; `InventoryContractError` |
-| 08 | `set_sub_product_status` inativar, inativar de novo, reativar | Auditorias `deactivate` e `reactivate`; a segunda chamada não audita |
-| 09 | `rename_sub_product` e `set_sub_product_status` com id da empresa B | `InventoryContractError` |
-| 10 | `create_sub_product` com estoque inicial e `unit_cost` 0 | `total_value` 0.00 e custo médio 0 |
+| 07 | `rename_semi_prepared` para "Molho Pomodoro Rústico"; para o nome de outro insumo; com o id de um insumo bruto | Nome e `normalized_name` gravados, auditoria `update`; `SemiPreparedNameTakenError`; `InventoryContractError` |
+| 08 | `set_semi_prepared_status` inativar, inativar de novo, reativar | Auditorias `deactivate` e `reactivate`; a segunda chamada não audita |
+| 09 | `rename_semi_prepared` e `set_semi_prepared_status` com id da empresa B | `InventoryContractError` |
+| 10 | `create_semi_prepared` com estoque inicial e `unit_cost` 0 | `total_value` 0.00 e custo médio 0 |
 
-**`test_sub_product_rules.py`**
+**`test_semi_prepared_rules.py`**
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 11 | `PATCH` de sub-produto com `name` novo; com o mesmo nome e `min_stock`/`max_stock`; com `description`, `sku`, `category_id`, `unit` (kg → g) e `correction_factor` | `409 SUB_PRODUCT_MANAGED_BY_RECIPE` campo `name`; `200` nos outros |
-| 12 | `PATCH .../status` de sub-produto, para inativo e para o status atual | `409` nos dois |
-| 13 | `POST .../base-unit-change` de sub-produto recém-criado | `409 SUB_PRODUCT_MANAGED_BY_RECIPE` |
-| 14 | `POST .../packages` de sub-produto | `409 SUB_PRODUCT_MANAGED_BY_RECIPE` |
-| 15 | `POST /movements` de sub-produto com saldo: Entrada; Saída; Perda; Ajuste positivo | `409 SUB_PRODUCT_PURCHASE_NOT_ALLOWED`; `201` nos outros três |
-| 16 | As mesmas chamadas dos casos 11 a 14 numa matéria-prima | Comportamento atual (sem `409` novo) |
+| 11 | `PATCH` de insumo semi-preparado com `name` novo; com o mesmo nome e `min_stock`/`max_stock`; com `description`, `sku`, `category_id`, `unit` (kg → g) e `correction_factor` | `409 SEMI_PREPARED_MANAGED_BY_RECIPE` campo `name`; `200` nos outros |
+| 12 | `PATCH .../status` de insumo semi-preparado, para inativo e para o status atual | `409` nos dois |
+| 13 | `POST .../base-unit-change` de insumo semi-preparado recém-criado | `409 SEMI_PREPARED_MANAGED_BY_RECIPE` |
+| 14 | `POST .../packages` de insumo semi-preparado | `409 SEMI_PREPARED_MANAGED_BY_RECIPE` |
+| 15 | `POST /movements` de insumo semi-preparado com saldo: Entrada; Saída; Perda; Ajuste positivo | `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`; `201` nos outros três |
+| 16 | As mesmas chamadas dos casos 11 a 14 num insumo bruto | Comportamento atual (sem `409` novo) |
 | 17 | Tabela temporária `CREATE TEMP TABLE recipe_line_stub (item_id uuid REFERENCES inventory_items(id) ON DELETE RESTRICT)` com uma linha apontando para um insumo recém-criado; `DELETE /items/{item_id}` | `409 ITEM_IN_USE`; o insumo, as embalagens e o livro continuam; nenhuma auditoria `delete` |
 
 **`tests/test_architecture.py`**

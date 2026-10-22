@@ -8,6 +8,8 @@
 | Bloqueia     | Inventory 13, Tech-spec 06 |
 | Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 2, 10, 18, 26, 27 (corrigida), 31 e 32; pendência P5 (§7 D3); PDF de contexto, "Painel de fichas técnicas"; Figma `Visão Geral Fichas Técnicas` (`398-1472`) |
 
+> **Revisão 1 (2026-10-22) — nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). Texto da spec atualizado.
+
 ---
 
 ## 1. Objetivo
@@ -16,7 +18,7 @@ Entregar os dados do painel de fichas técnicas e o custo teórico que o detalhe
 
 1. **lista** paginada de fichas, com a busca única (nome, categoria ou ingrediente em qualquer nível) e os filtros simples da decisão 27: categoria, tipo, status e saúde financeira;
 2. **cards** do painel: Total de receitas, CMV médio do cardápio e Lucro médio operacional (decisão 32);
-3. **custo teórico por insumo**: para o detalhe de um sub-produto no estoque mostrar o "Custo teórico da ficha" e o link "Ver ficha técnica" (decisão 10).
+3. **custo teórico por insumo**: para o detalhe de um insumo semi-preparado no estoque mostrar o "Custo teórico da ficha" e o link "Ver ficha técnica" (decisão 10).
 
 ## 2. Escopo
 
@@ -104,7 +106,7 @@ Parâmetro desconhecido ou valor fora do enum → `422`. Ordem fixa: ativas prim
 
 ### 4.3. `GET /recipes/by-item/{item_id}`
 
-A ficha de um insumo de sub-produção, para o detalhe do estoque:
+A ficha de um insumo semi-preparado, para o detalhe do estoque:
 
 ```json
 {
@@ -115,7 +117,7 @@ A ficha de um insumo de sub-produção, para o detalhe do estoque:
 ```
 
 - `unit`: a unidade de controle da sub-receita; `cost_per_unit`: custo teórico por essa unidade (o `cost_per_unit` do `SubRecipeFinancials`), 4 casas. Cozinheiro → `cost_per_unit` `null`.
-- Insumo sem ficha (matéria-prima), de outra empresa ou inexistente → `404 RECIPE_NOT_FOUND`.
+- Insumo sem ficha (insumo bruto), de outra empresa ou inexistente → `404 RECIPE_NOT_FOUND`.
 
 ### 4.4. Erros
 
@@ -264,7 +266,7 @@ Cenário base (exemplos da Tech-spec 02 §10): categorias "Massas", "Entradas" e
 |---|------|----------|
 | 23 | Insumo do Molho | `recipe` do Molho, `unit` `kg`, `cost_per_unit` 12.3600 |
 | 24 | Depois de uma compra de tomate a R$ 10,00/kg | `cost_per_unit` 13.6400 (custo na leitura) |
-| 25 | Matéria-prima; insumo da empresa B; id inexistente | `404 RECIPE_NOT_FOUND` |
+| 25 | Insumo bruto; insumo da empresa B; id inexistente | `404 RECIPE_NOT_FOUND` |
 | 26 | Cozinheiro | `cost_per_unit` `null`, `recipe` presente |
 
 **`test_recipe_costing_volume.py`**
