@@ -2,16 +2,18 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-22) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 11 |
 | Bloqueia     | Tech-spec 02, Tech-spec 03, Inventory 13 |
-| Referência   | [Acordo do `tech-spec`](../../docs/tech-spec/ACORDO.md) decisões 1, 2, 3, 5, 7, 8, 9, 16 e 36; `rules/backend-architecture.md` §4; PDF de contexto, "Sub-receitas e estoque de sub-produção" (título de seção do PDF) e "Impactos no módulo de estoque" |
+| Referência   | [Acordo do `tech-spec`](../../../docs/tech-spec/ACORDO.md) decisões 1, 2, 3, 5, 7, 8, 9, 16 e 36; `rules/backend-architecture.md` §4; PDF de contexto, "Sub-receitas e estoque de sub-produção" (título de seção do PDF) e "Impactos no módulo de estoque" |
 
 > **Revisão 1 (2026-10-21) — busca por ingrediente (lote 2 do `tech-spec`):** o contrato ganha `search_item_ids(session, ctx, search, *, limit)` (§6.2), para a lista de fichas buscar por ingrediente sem ler as tabelas do estoque (Tech-spec 04). Casos 19 e 20 na §10.
 
 > **Revisão 2 (2026-10-22) — nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). Arquivo renomeado de `SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md`; funções do contrato `create_semi_prepared`, `rename_semi_prepared`, `set_semi_prepared_status`, `SemiPreparedRequest`, `SemiPreparedNameTakenError`, arquivo `services/semi_prepared.py`; códigos `SEMI_PREPARED_MANAGED_BY_RECIPE` e `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`.
 
+
+> **Revisão 3 (2026-10-22) — implementação:** (1) As duas consultas novas ficam no `database/repository.py` (`get_items_by_ids` e `search_item_ids`), como manda `rules/backend-architecture.md` §2; os serviços da §6.2 só as chamam. (2) `services/categories.py` passa a expor `audit_category` e `category_snapshot` (antes `_audit` e `_snapshot`), que o `semi_prepared.py` reaproveita para auditar a categoria "Semi-preparados". (3) A trava de status, unidade base e embalagens é o helper `refuse_semi_prepared` (`services/items.py`), usado também pelo `packages.py`. (4) Caso 17: o Postgres não deixa uma tabela temporária ter FK para uma tabela comum ("constraints on temporary tables may reference only temporary tables"); o teste cria uma tabela comum (`CREATE TABLE recipe_line_stub ...`), que some com o rollback da transação do teste. (5) Os testes comparam a auditoria sem ordem: o `created_at` empata dentro da transação do teste ([aprendizado](../../../docs/inventory/learn/2026-10-08-history-base-unit-by-time.md)).
 ---
 
 ## 1. Objetivo
@@ -52,7 +54,7 @@ Abrir o estoque para o módulo `recipes` sem que o estoque passe a depender dele
 | `backend/tests/modules/inventory/test_inventory_public.py` | criar | Casos 01 a 10 |
 | `backend/tests/modules/inventory/test_semi_prepared_rules.py` | criar | Casos 11 a 17 |
 
-Conferido no código: nenhum módulo importa o `inventory` hoje (`grep -rn "modules.inventory" src/modules/auth src/modules/team` vazio). Os nomes dos arquivos de teste novos não repetem nenhum de `tests/` ([aprendizado](../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)). Nenhum teste existente muda: as travas só valem para `kind = 'semi_prepared'`, que nenhum teste atual usa.
+Conferido no código: nenhum módulo importa o `inventory` hoje (`grep -rn "modules.inventory" src/modules/auth src/modules/team` vazio). Os nomes dos arquivos de teste novos não repetem nenhum de `tests/` ([aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)). Nenhum teste existente muda: as travas só valem para `kind = 'semi_prepared'`, que nenhum teste atual usa.
 
 ## 4. Contrato da API
 
@@ -271,12 +273,12 @@ Notas de revisão a acrescentar ao concluir:
 
 ## 9. Critérios de aceite
 
-- [ ] `inventory/public.py` expõe exatamente a lista do §6.1, sem model do ORM; o teste de arquitetura confere.
-- [ ] `create_semi_prepared` cria o insumo, a categoria "Semi-preparados" (quando falta) e o saldo inicial, sem `commit`, com auditoria.
-- [ ] `rename_semi_prepared` e `set_semi_prepared_status` sincronizam e auditam; recusam insumo bruto e insumo de outra empresa.
-- [ ] As cinco travas da §6.5 respondem os códigos da §4; insumo bruto não muda de comportamento.
-- [ ] Exclusão de insumo referenciado → `409 ITEM_IN_USE`, sem apagar nem auditar.
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] `inventory/public.py` expõe exatamente a lista do §6.1, sem model do ORM; o teste de arquitetura confere.
+- [x] `create_semi_prepared` cria o insumo, a categoria "Semi-preparados" (quando falta) e o saldo inicial, sem `commit`, com auditoria.
+- [x] `rename_semi_prepared` e `set_semi_prepared_status` sincronizam e auditam; recusam insumo bruto e insumo de outra empresa.
+- [x] As cinco travas da §6.5 respondem os códigos da §4; insumo bruto não muda de comportamento.
+- [x] Exclusão de insumo referenciado → `409 ITEM_IN_USE`, sem apagar nem auditar.
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

@@ -32,6 +32,7 @@ from src.modules.inventory.services.items import (
     get_item_out,
     lock_item,
     package_snapshot,
+    refuse_semi_prepared,
 )
 from src.modules.inventory.units import factor_to_base, is_compatible, to_base
 
@@ -95,8 +96,10 @@ async def _get_package(
 async def create_package(
     session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, payload: CreatePackageRequest
 ) -> ItemOut:
-    """Packages are registration data: an inactive item may get them too."""
+    """Packages are registration data: an inactive item may get them too. A semi-prepared item
+    never has one (Inventory 12 §6.5), so the other package routes need no check."""
     item = await lock_item(session, ctx, item_id)
+    refuse_semi_prepared(item)
     factor = _base_factor(item, payload.factor)
     await _check_name(session, ctx, item, payload.name)
     if await repository.count_packages(session, company_id=ctx.company_id, item_id=item.id) >= PACKAGES_PER_ITEM_MAX:
