@@ -61,6 +61,7 @@ class RecipeCategoryOut(BaseModel):
     id: uuid.UUID
     name: str
     is_active: bool
+    recipe_count: int  # active and inactive recipes (Tech-spec 02 §6.8)
     created_at: datetime
     updated_at: datetime
 

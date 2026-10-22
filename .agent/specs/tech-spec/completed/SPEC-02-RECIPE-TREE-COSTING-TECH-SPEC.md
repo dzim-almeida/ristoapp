@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-22) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 12, Tech-spec 01 |
 | Bloqueia     | Tech-spec 03, Tech-spec 04 |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 2, 3, 4, 11, 12, 14, 15, 17 a 22; PDF de contexto, "Composição e fator de correção", "Custeio e dados financeiros" e "Modelagem BOM" |
+| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 2, 3, 4, 11, 12, 14, 15, 17 a 22; PDF de contexto, "Composição e fator de correção", "Custeio e dados financeiros" e "Modelagem BOM" |
 
 > **Revisão 1 (2026-10-22) — tempo de preparo (acordo, decisão 39) e nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). A ficha ganha `prep_time_minutes` (inteiro de 0 a 5999, opcional), sem efeito no custo; caso 36.
+
+> **Revisão 2 (2026-10-22) — implementação:** (1) **Níveis acima pela cadeia mais longa:** o `where_used` devolve a menor distância (busca, onde é usado), mas um atalho (S0 usa S1 e também S4) faria a menor distância subestimar os níveis acima de S4 e deixar passar uma árvore com 6 níveis. A CTE passa a devolver menor e maior distância (o `UNION` guarda uma linha por par ficha × profundidade), e o repositório ganha `where_used_longest`, usada só pelo `check_depth`; teste extra em `test_recipe_tree.py`. (2) `DraftLine` (`item_id`, `gross_base`) é uma `dataclass` de `services/costing.py`; `RecipeRef` e `DraftLineRef`, de `services/tree.py`. (3) `services/costing.financials_of(recipe, ingredients)` monta o financeiro pelo tipo e é o ponto contado no caso 20. (4) Fixtures de apoio no `conftest.py`: `security_ctx`, `ctx` (admin A), `reference` (exemplos da §10) e `item_ref` (linha que aponta para o insumo de uma sub-receita). (5) Migração `10a128b0c920`; validada com `upgrade` → `downgrade -1` → `upgrade` e `alembic check` limpo. Caso 32: o teste inteiro (montagem das 300 fichas e custeio) roda em cerca de 1 s.
 
 ---
 
@@ -463,12 +465,12 @@ Valores padrão do Prato Final: rendimento 1 un, 1 porção, mão de obra/gastos
 
 ## 9. Critérios de aceite
 
-- [ ] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local; `alembic check` sem diferença.
-- [ ] `compute_costs` reproduz os exemplos da §10 (Molho Pomodoro, Pizza, Risoto do PDF) e acompanha uma mudança de custo médio sem nada gravado.
-- [ ] `check_cycles` devolve o caminho; `check_depth` aceita 5 níveis e recusa o 6º.
-- [ ] Teste de volume dentro do limite (caso 32).
-- [ ] Categorias com `recipe_count` e `CATEGORY_IN_USE`.
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] Migração: `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local; `alembic check` sem diferença.
+- [x] `compute_costs` reproduz os exemplos da §10 (Molho Pomodoro, Pizza, Risoto do PDF) e acompanha uma mudança de custo médio sem nada gravado.
+- [x] `check_cycles` devolve o caminho; `check_depth` aceita 5 níveis e recusa o 6º.
+- [x] Teste de volume dentro do limite (caso 32).
+- [x] Categorias com `recipe_count` e `CATEGORY_IN_USE`.
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

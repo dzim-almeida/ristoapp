@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-22) — implementação:** (1) Os `__init__.py` vazios da §3 foram criados como pede a spec; os outros módulos de negócio não os têm (pacotes de namespace), e os dois formatos convivem sem efeito no import. (2) Casos 17 e 18: o `now()` do Postgres fica congelado na transação única do `db_session`, então o teste leva o `updated_at` para o passado antes da escrita e confere que ele avança (rename) ou não muda (status atual). (3) Migração `16af38b96385`, idêntica ao §6.7; validada no banco local com `upgrade` → `downgrade -1` → `upgrade` e `alembic check` limpo.
 
+> **Revisão 3 (2026-10-22) — Tech-spec 02:** `RecipeCategoryOut` ganhou `recipe_count` (fichas ativas e inativas, uma consulta por resposta) e a exclusão de categoria com fichas responde `409 CATEGORY_IN_USE`, também quando a ficha chega entre a contagem e o `DELETE` (FK `RESTRICT`), cumprindo o §8.
+
 ---
 
 ## 1. Objetivo

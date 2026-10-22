@@ -50,7 +50,7 @@ flowchart LR
 | 1 | [Inventory 11](../inventory/completed/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) — tipo e FC padrão | `inventory` | Backend | Inventory 09, Transactions 01 | `tdd`, `migration` |
 | 2 | [Inventory 12](../inventory/completed/SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) — contrato público e insumo semi-preparado | `inventory` | Backend | Inventory 11 | `tdd` |
 | 3 | [Tech-spec 01](./completed/SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) — módulo `recipes` e categorias | `tech-spec` | Backend | Inventory 12 | `tdd`, `migration` |
-| 4 | [Tech-spec 02](./SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) — ficha, árvore e custeio | `tech-spec` | Backend | Inventory 12, Tech-spec 01 | `tdd`, `migration` |
+| 4 | [Tech-spec 02](./completed/SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) — ficha, árvore e custeio | `tech-spec` | Backend | Inventory 12, Tech-spec 01 | `tdd`, `migration` |
 | 5 | [Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) — cadastro, edição e sub-receita | `tech-spec` | Backend | Tech-spec 02 | `tdd`, `migration` |
 | 6 | [Tech-spec 04](./SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md) — lista e painel | `tech-spec` | Backend | Tech-spec 03 | `tdd` |
 | 7 | [Inventory 13](../inventory/SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md) — telas do estoque | `inventory` | Frontend | Inventory 12, Tech-spec 04 | `tdd`, `design` |

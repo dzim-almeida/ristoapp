@@ -12,7 +12,11 @@ from src.modules.inventory.public import normalize_name
 from src.modules.recipes import errors
 from src.modules.recipes.constants import CATEGORY_LIMIT_PER_COMPANY, SUGGESTED_CATEGORIES
 from src.modules.recipes.database import repository
-from src.modules.recipes.database.model import CATEGORY_UNIQUE_NAME_CONSTRAINT, RecipeCategory
+from src.modules.recipes.database.model import (
+    CATEGORY_UNIQUE_NAME_CONSTRAINT,
+    RECIPE_CATEGORY_FK_CONSTRAINT,
+    RecipeCategory,
+)
 from src.modules.recipes.schemas.categories import (
     CreateRecipeCategoryRequest,
     ListRecipeCategoriesQuery,
@@ -33,14 +37,29 @@ def constraint_name(exc: IntegrityError) -> str | None:
     return getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
 
 
-def _to_out(category: RecipeCategory) -> RecipeCategoryOut:
+def _to_out(category: RecipeCategory, recipe_count: int) -> RecipeCategoryOut:
     return RecipeCategoryOut(
         id=category.id,
         name=category.name,
         is_active=category.is_active,
+        recipe_count=recipe_count,
         created_at=category.created_at,
         updated_at=category.updated_at,
     )
+
+
+async def _recipe_counts(
+    session: AsyncSession, ctx: SecurityContext, categories: list[RecipeCategory]
+) -> dict[uuid.UUID, int]:
+    """One query per response, never one per row."""
+    return await repository.count_recipes_by_category(
+        session, company_id=ctx.company_id, category_ids=[category.id for category in categories]
+    )
+
+
+async def _with_count(session: AsyncSession, ctx: SecurityContext, category: RecipeCategory) -> RecipeCategoryOut:
+    counts = await _recipe_counts(session, ctx, [category])
+    return _to_out(category, counts.get(category.id, 0))
 
 
 def _log(event: str, ctx: SecurityContext, **extra: object) -> None:
@@ -79,7 +98,8 @@ async def list_categories(
         is_active=_STATUS_FILTER[query.status] if query.status else None,
         params=query,
     )
-    return [_to_out(row) for row in rows], total
+    counts = await _recipe_counts(session, ctx, rows)
+    return [_to_out(row, counts.get(row.id, 0)) for row in rows], total
 
 
 async def list_category_options(session: AsyncSession, ctx: SecurityContext) -> list[RecipeCategoryOptionOut]:
@@ -105,7 +125,7 @@ async def create_category(
     await _flush_name(session, lambda: repository.add_category(session, category))
     await session.commit()
     _log("recipes_category_created", ctx, category_id=str(category.id))
-    return _to_out(category)
+    return _to_out(category, 0)
 
 
 async def create_suggested_categories(session: AsyncSession, ctx: SecurityContext) -> SuggestedRecipeCategoriesOut:
@@ -132,7 +152,7 @@ async def create_suggested_categories(session: AsyncSession, ctx: SecurityContex
     if created:
         _log("recipes_suggested_categories_created", ctx, created_count=len(created))
     return SuggestedRecipeCategoriesOut(
-        created=[_to_out(category) for category in created],
+        created=[_to_out(category, 0) for category in created],
         skipped=[name for name in SUGGESTED_CATEGORIES if name not in by_name],
     )
 
@@ -142,7 +162,7 @@ async def rename_category(
 ) -> RecipeCategoryOut:
     category = await _get_locked(session, ctx, category_id)
     if category.name == payload.name:
-        return _to_out(category)  # no change
+        return await _with_count(session, ctx, category)  # no change
 
     normalized = normalize_name(payload.name)
     other = await repository.find_category_by_normalized_name(
@@ -161,7 +181,7 @@ async def rename_category(
     # onupdate leaves updated_at expired; reading it lazily would fail in async
     await session.refresh(category, ["updated_at"])
     _log("recipes_category_renamed", ctx, category_id=str(category.id))
-    return _to_out(category)
+    return await _with_count(session, ctx, category)
 
 
 async def set_category_status(
@@ -170,18 +190,28 @@ async def set_category_status(
     """Deactivating keeps the category on the recipes already using it."""
     category = await _get_locked(session, ctx, category_id)
     if category.is_active == payload.is_active:
-        return _to_out(category)
+        return await _with_count(session, ctx, category)
 
     category.is_active = payload.is_active
     await session.flush()
     await session.commit()
     await session.refresh(category, ["updated_at"])
     _log("recipes_category_status_changed", ctx, category_id=str(category.id), is_active=payload.is_active)
-    return _to_out(category)
+    return await _with_count(session, ctx, category)
 
 
 async def delete_category(session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID) -> None:
+    """Only without recipes (Tech-spec 02 §6.8); with recipes, the screen offers to deactivate it."""
     category = await _get_locked(session, ctx, category_id)
-    await repository.delete_category(session, category)
+    if (await _recipe_counts(session, ctx, [category])).get(category.id, 0) > 0:
+        raise errors.category_in_use()
+    try:
+        # Savepoint: a recipe created meanwhile hits the RESTRICT foreign key
+        async with session.begin_nested():
+            await repository.delete_category(session, category)
+    except IntegrityError as exc:
+        if constraint_name(exc) == RECIPE_CATEGORY_FK_CONSTRAINT:
+            raise errors.category_in_use() from None
+        raise
     await session.commit()
     _log("recipes_category_deleted", ctx, category_id=str(category_id))

@@ -89,7 +89,7 @@ async def test_list_returns_only_the_company_categories(client, as_admin, compan
 
     data = response.json()["data"]
     assert [item["name"] for item in data] == ["Massas"]
-    assert set(data[0]) == {"id", "name", "is_active", "created_at", "updated_at"}
+    assert set(data[0]) == {"id", "name", "is_active", "recipe_count", "created_at", "updated_at"}
 
 
 async def test_list_puts_active_first_then_name(client, as_admin, make_recipe_category):
@@ -358,3 +358,57 @@ async def test_recipes_responses_are_never_cached(client, as_admin, as_cook):
 
     for response in (ok, forbidden, not_found, unauthorized):
         assert response.headers["cache-control"] == "no-store"
+
+
+# --- recipe_count and CATEGORY_IN_USE (Tech-spec 02 §6.8) ------------------------------------
+
+
+async def test_recipe_count(client, as_admin, make_recipe_category, make_recipe):
+    """Tech-spec 02 · case 33."""
+    pasta = await make_recipe_category(name="Massas")
+    await make_recipe_category(name="Entradas")
+    await make_recipe("Lasanha", category=pasta)
+    await make_recipe("Nhoque", category=pasta, is_active=False)
+
+    response = await client.get(BASE, headers=as_admin)
+
+    counts = {item["name"]: item["recipe_count"] for item in response.json()["data"]}
+    assert counts == {"Entradas": 0, "Massas": 2}
+
+
+async def test_delete_a_category_with_recipes_returns_409(client, as_admin, make_recipe_category, make_recipe):
+    """Tech-spec 02 · case 34."""
+    pasta = await make_recipe_category(name="Massas")
+    await make_recipe("Lasanha", category=pasta)
+
+    response = await client.delete(f"{BASE}/{pasta.id}", headers=as_admin)
+
+    assert response.status_code == 409
+    assert error(response) | {"details": None} == {
+        "code": "CATEGORY_IN_USE",
+        "message": "Esta categoria tem fichas vinculadas e não pode ser excluída. Inative-a.",
+        "field": None,
+        "details": None,
+    }
+    assert [item["name"] for item in (await client.get(BASE, headers=as_admin)).json()["data"]] == ["Massas"]
+
+
+async def test_a_recipe_created_after_the_count_hits_the_foreign_key(
+    client, as_admin, make_recipe_category, make_recipe, monkeypatch
+):
+    """Tech-spec 02 · case 35."""
+    from src.modules.recipes.database import repository
+
+    pasta = await make_recipe_category(name="Massas")
+
+    async def no_recipes_yet(*args, **kwargs):
+        # The count saw nothing; the recipe arrives right after it
+        await make_recipe("Lasanha", category=pasta)
+        return {}
+
+    monkeypatch.setattr(repository, "count_recipes_by_category", no_recipes_yet)
+
+    response = await client.delete(f"{BASE}/{pasta.id}", headers=as_admin)
+
+    assert response.status_code == 409
+    assert error(response)["code"] == "CATEGORY_IN_USE"

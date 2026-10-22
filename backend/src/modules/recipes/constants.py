@@ -1,5 +1,7 @@
 """Limits and fixed values of the recipes module."""
 
+from decimal import Decimal
+
 CATEGORY_NAME_MAX_LENGTH = 80
 CATEGORY_LIMIT_PER_COMPANY = 200  # bounds GET /categories/options (as Inventory 01)
 
@@ -12,3 +14,30 @@ SUGGESTED_CATEGORIES = (
     "Bebidas",
     "Bases, Molhos & Caldos",
 )
+
+# --- recipes (Tech-spec 02) -------------------------------------------------------------------
+
+RECIPE_NAME_MAX_LENGTH = 120  # = item name: a sub-recipe gives its name to an item
+DESCRIPTION_MAX_LENGTH = 1000
+SERVING_CONTAINER_MAX_LENGTH = 80
+ITEMS_PER_RECIPE_MAX = 50
+STEPS_PER_RECIPE_MAX = 50
+STEP_TEXT_MAX_LENGTH = 2000
+RECIPE_SEARCH_MAX_LENGTH = 120
+CODE_PREFIX = "REC-"
+CODE_MIN_DIGITS = 3  # REC-001 ... REC-999, REC-1000 (decision 14)
+
+# Fixed in this phase (decision 4); the API returns the computed band, never the limits
+MAX_SUB_RECIPE_LEVELS = 5
+DEFAULT_MARKUP = Decimal("2.80")
+HEALTH_PROFITABLE_BELOW = Decimal("28.0")  # CMV% < 28 -> profitable
+HEALTH_ALERT_ABOVE = Decimal("35.0")  # CMV% > 35 -> alert; 28..35 balanced
+MARGIN_CRITICAL_BELOW = Decimal("20.0")  # margin% < 20 -> critical
+MARGIN_TARGET_ABOVE = Decimal("40.0")  # margin% > 40 -> target; 20..40 regular
+
+MONEY_PLACES = Decimal("0.01")
+UNIT_COST_PLACES = Decimal("0.00000001")  # per base unit, as the inventory
+DISPLAY_COST_PLACES = Decimal("0.0001")
+PERCENT_PLACES = Decimal("0.1")
+QUANTITY_PLACES = Decimal("0.001")
+FACTOR_PLACES = Decimal("0.0001")
