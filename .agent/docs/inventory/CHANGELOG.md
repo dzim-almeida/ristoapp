@@ -1,5 +1,20 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-22 — Inventory 12 Contrato público do estoque e regras do insumo semi-preparado
+**Módulos afetados:** inventory (backend), série `tech-spec`
+### Adicionado
+- `inventory/public.py`: unidades e nomes (`BaseUnit`, `ItemKind`, `StockLevel`, `Unit`, `base_unit_of`, `factor_to_base`, `is_compatible`, `to_base`, `to_display`, `clean_name`, `normalize_name`), leitura (`StockItemInfo`, `get_stock_items`, `search_item_ids`) e o insumo da sub-receita (`SemiPreparedRequest`, `InventoryContractError`, `SemiPreparedNameTakenError`, `create_semi_prepared`, `rename_semi_prepared`, `set_semi_prepared_status`). Nenhuma função faz `commit`.
+- `services/stock_items.py`, `services/semi_prepared.py`; `repository.get_items_by_ids` e `repository.search_item_ids`.
+- Categoria "Semi-preparados" (`SEMI_PREPARED_CATEGORY_NAME`) criada sob demanda, fora do limite de 200, e reativada quando inativa.
+- Erros `SEMI_PREPARED_MANAGED_BY_RECIPE`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` e `ITEM_IN_USE`.
+### Alterado
+- Insumo semi-preparado: `PATCH /items/{id}` com nome novo, `PATCH .../status`, `POST .../base-unit-change` e `POST .../packages` respondem `409 SEMI_PREPARED_MANAGED_BY_RECIPE`; Entrada por compra responde `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`. Insumo bruto sem mudança.
+- `DELETE /items/{id}`: auditoria e exclusão num savepoint; uma FK `RESTRICT` apontando para o insumo vira `409 ITEM_IN_USE`, sem apagar nem auditar.
+- `services/categories.py` expõe `audit_category` e `category_snapshot` (antes privados).
+### Testes
+- Casos 01 a 20 da spec em `test_inventory_public.py`, `test_semi_prepared_rules.py` e `tests/test_architecture.py` (caso 18).
+- Suíte do backend (`TEST_DB=local`): 937 testes verdes.
+
 ## 2026-10-22 — Inventory 11 Tipo do insumo e fator de correção padrão
 **Módulos afetados:** inventory (backend), série `tech-spec`
 ### Adicionado

@@ -48,7 +48,7 @@ _Última atualização: 2026-10-13 (Inventory 09 e 10, série `transactions`)_
 - Escritas do detalhe passam pelo `useItemCache` (`composables/useItem.ts`): `apply(item)` quando a API devolve o insumo (cache direto, listas `refetchType: 'none'`, histórico recarregado), `refresh(id)` para `204` ou estado que mudou, `forget(id)` na exclusão.
 - Textos do histórico: `describeHistoryEntry` e `historyBaseUnits` (`history.ts`), funções puras; campo novo no `changes` da auditoria aparece como "{campo} alterado" até ganhar texto.
 - Página nova do estoque entra como filha da rota `estoque` (`features/inventory/route.ts`), com `meta.title` para o breadcrumb.
-- Nenhum outro módulo importa o `inventory`. Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole` e `require_roles`.
+- Outros módulos usam o estoque só pelo `inventory/public.py` (Inventory 12; contrato em `rules/backend-architecture.md` §4). Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole`, `require_roles` e `verify_user_password`.
 - Escrita de insumo e embalagem: `InventoryWriterContext` (`dependencies.py`).
 - Saldo e custo vêm de `repository.get_stock_snapshots` (lote, pela última linha do livro); a resposta se monta com `build_item_out(..., show_costs=can_view_costs(ctx))`.
 - Linha nova no livro-razão: sempre por `ledger.append`, com o insumo travado; o motor de movimentações está documentado em `docs/transactions/`.

@@ -92,6 +92,13 @@ Contrato atual do `auth` (`src/modules/auth/public.py`):
 - **Membros, para o `team` (Spec 13 §6):** DTOs `MemberInfo`, `IssuedTemporaryPassword`, `MemberFilters`; enums `EmailStatus`, `MemberStatusFilter`; exceções `MemberContractError`, `EmailAlreadyInUseError`, `MemberAlreadyVerifiedError`; funções `get_email_status`, `create_member_user`, `get_member`, `list_members`, `count_active_members_by_role`, `lock_active_admins`, `update_member_role`, `set_member_active`, `update_member_profile`, `reset_temporary_password`, `delete_pending_member`, `revoke_member_sessions`. Implementação em `members.py`; o `public.py` só reexporta.
 - **Fora do contrato de propósito:** `hash_password`, `verify_password` e `generate_temporary_password`. Senha é só do `auth` (acordo do `team`, decisão 2). O `tests/test_architecture.py` confere a lista.
 
+Contrato atual do `inventory` (`src/modules/inventory/public.py`, Inventory 12 §6.1), usado pelo `recipes`:
+
+- **Unidades e nomes:** enums `BaseUnit`, `ItemKind`, `StockLevel`, `Unit`; funções `base_unit_of`, `factor_to_base`, `is_compatible`, `to_base`, `to_display`, `clean_name`, `normalize_name` (a ficha converte e normaliza com as mesmas regras do estoque).
+- **Leitura:** DTO `StockItemInfo` (saldo e custo médio na unidade base, sem arredondar para exibição); funções `get_stock_items` (lote, ids de outra empresa ficam de fora) e `search_item_ids`.
+- **Insumo da sub-receita:** DTO `SemiPreparedRequest`; exceções `InventoryContractError`, `SemiPreparedNameTakenError`; funções `create_semi_prepared`, `rename_semi_prepared`, `set_semi_prepared_status`. Implementação em `services/stock_items.py` e `services/semi_prepared.py`; o `public.py` só reexporta.
+- O `inventory` nunca importa outro módulo de negócio (acordo do `tech-spec`, decisão 5). O `tests/test_architecture.py` confere a lista e que nenhum model do ORM é exportado.
+
 ---
 
 ## 5. Isolamento multi-tenant (inegociável)
