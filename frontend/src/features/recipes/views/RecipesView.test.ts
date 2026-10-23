@@ -1,0 +1,145 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import type { Role } from '@/features/auth/types'
+import { ApiError } from '@/shared/api/errors'
+import { BaseTooltipProvider } from '@/shared/components'
+
+import { recipesService } from '../service'
+import type { Paginated, RecipeListItem } from '../types'
+import RecipesView from './RecipesView.vue'
+
+function recipe(index: number): RecipeListItem {
+  return {
+    id: `3fa85f64-5717-4562-b3fc-2c963f66afa${index}`,
+    code: `REC-00${index}`,
+    name: `Ficha ${index}`,
+    recipe_type: 'final_dish',
+    category: { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Massas', is_active: true },
+    is_active: true,
+    cost_per_portion: '26.80',
+    menu_price: '89.00',
+    cmv_percent: '30.1',
+    health: 'balanced',
+    missing_cost: false,
+  }
+}
+
+function page(items: RecipeListItem[], total = items.length): Paginated<RecipeListItem> {
+  return { data: items, meta: { page: 1, page_size: 20, total_items: total, total_pages: Math.ceil(total / 20) } }
+}
+
+let wrapper: VueWrapper | undefined
+let router: Router
+
+async function mountView(role: Role = 'admin', path = '/fichas-tecnicas') {
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  })
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/fichas-tecnicas', name: 'fichas-tecnicas-visao-geral', component: { render: () => null } },
+      { path: '/fichas-tecnicas/categorias', name: 'fichas-tecnicas-categorias', component: { render: () => null } },
+      { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
+      { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
+    ],
+  })
+  await router.push(path)
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(RecipesView)) },
+    {
+      attachTo: document.body,
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+    },
+  )
+  await flushPromises()
+}
+
+const button = (text: string) => wrapper!.findAll('button').find((candidate) => candidate.text() === text)
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.spyOn(recipesService, 'getSummary').mockResolvedValue({ total_recipes: 2, average_cmv_percent: '30.1', average_profit: '62.20' })
+  vi.spyOn(recipesService, 'listCategoryOptions').mockResolvedValue([])
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+describe('RecipesView', () => {
+  it('renders the header, cards, count and range for an admin', async () => {
+    vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1), recipe(2)], 38))
+    await mountView('admin')
+
+    expect(wrapper!.get('h1').text()).toBe('Visão Geral de Fichas Técnicas')
+    expect(button('Categorias')).toBeDefined()
+    expect(button('Ficha técnica')).toBeDefined()
+    expect(wrapper!.findAll('[data-part="summary"] > li')).toHaveLength(3)
+    expect(wrapper!.get('[data-part="shown-count"]').text()).toBe('2 receitas exibidas')
+    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1–2 de 38 receitas')
+  })
+
+  it('shows "Ficha técnica" but not "Categorias" to a stockist', async () => {
+    // case 13
+    vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))
+    await mountView('stockist')
+
+    expect(button('Ficha técnica')).toBeDefined()
+    expect(button('Categorias')).toBeUndefined()
+  })
+
+  it('gives the cook one card, no health filter and no buttons, never sending the health', async () => {
+    const list = vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))
+    await mountView('cook', '/fichas-tecnicas?saude=alerta')
+
+    expect(wrapper!.findAll('[data-part="summary"] > li')).toHaveLength(1)
+    expect(wrapper!.text()).not.toContain('Toda saúde financeira')
+    expect(button('Ficha técnica')).toBeUndefined()
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ health: null }))
+  })
+
+  it('offers the first recipe to who writes when the company has none', async () => {
+    // case 14
+    vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([]))
+    await mountView('stockist')
+
+    expect(wrapper!.text()).toContain('Nenhuma ficha técnica cadastrada.')
+    expect(wrapper!.findAll('button').filter((candidate) => candidate.text() === 'Ficha técnica')).toHaveLength(2)
+  })
+
+  it('explains a filter without results and clears it', async () => {
+    // case 15
+    vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([]))
+    await mountView('admin', '/fichas-tecnicas?busca=lagosta')
+
+    expect(wrapper!.text()).toContain('Nenhuma ficha encontrada com os filtros atuais.')
+    await button('Limpar filtros')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('shows the load error with "Tentar de novo"', async () => {
+    // case 16
+    const list = vi.spyOn(recipesService, 'listRecipes').mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Sem conexão.'))
+    await mountView('admin')
+
+    expect(wrapper!.text()).toContain('Não foi possível carregar as fichas técnicas.')
+    list.mockResolvedValue(page([recipe(1)]))
+    await button('Tentar de novo')!.trigger('click')
+    await flushPromises()
+    expect(wrapper!.text()).toContain('Ficha 1')
+  })
+})

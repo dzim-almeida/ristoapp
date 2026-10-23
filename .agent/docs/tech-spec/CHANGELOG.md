@@ -1,5 +1,18 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-10-23 — Tech-spec 06 Painel de Fichas Técnicas
+**Módulos afetados:** recipes (frontend)
+### Adicionado
+- `RecipesView` no lugar da tela provisória: cabeçalho com "Categorias" (admin) e "Ficha técnica" (admin e estoquista), cards "Total de receitas", "CMV médio do cardápio" e "Lucro médio operacional" (o cozinheiro vê só o primeiro), busca e selects de categoria, tipo, status e saúde financeira (escondido para o cozinheiro) na URL, tabela com selos Lucrativo, Equilibrado, Alerta CMV, Sub-receita e Inativa, aviso de ingrediente sem custo, contagem no cabeçalho do cartão e rodapé "Exibindo 1–N de T receitas" com a paginação.
+- Menu da linha: "Ver/Editar" (ou "Ver ficha" para o cozinheiro), "Inativar" e "Reativar"; inativar sub-receita pede os usos e mostra as fichas afetadas (`RecipeDeactivateDialog`); cada mudança recarrega `['recipes']` e `['inventory']`.
+- `schemas/recipe-list.schema.ts`, `schemas/filters.schema.ts`, `service` (`listRecipes`, `getSummary`, `getUsages`, `setRecipeStatus`, `toListParams`), composables `useRecipesFilters`, `useRecipes`, `useRecipesSummary`, `useRecipeStatusActions`; story `Recipes/RecipesView` (admin, estoquista e cozinheiro).
+### Alterado
+- `healthSchema` com os valores da API (`profitable`, `balanced`, `alert`).
+### Testes
+- Casos 01 a 16 da spec. Suíte do frontend: 1110 testes verdes; `vue-tsc` e `lint` limpos.
+### Decisões
+- Revisão 1 da spec: divergências do Figma justificadas (cabeçalho e cards no padrão do estoque, filtros em duas linhas, tokens de cor), links para as rotas da Tech-spec 07.
+
 ## 2026-10-23 — Tech-spec 05 Menu "Fichas Técnicas" e tela de Categorias de Ficha
 **Módulos afetados:** recipes (frontend, feature nova), router
 ### Adicionado

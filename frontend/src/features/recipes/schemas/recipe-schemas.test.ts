@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+
+import { toListParams } from '../service'
+import type { RecipesFilters } from '../types'
+import { readRecipesQuery, toRecipesQuery } from './filters.schema'
+import { recipeListItemSchema } from './recipe-list.schema'
+
+const UUID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
+
+const DISH = {
+  id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+  code: 'REC-001',
+  name: 'Pizza Margherita',
+  recipe_type: 'final_dish',
+  category: { id: UUID, name: 'Massas', is_active: true },
+  is_active: true,
+  cost_per_portion: '26.80',
+  menu_price: '89.00',
+  cmv_percent: '30.1',
+  health: 'balanced',
+  missing_cost: false,
+}
+
+const DEFAULTS: RecipesFilters = { search: '', categoryId: null, type: null, status: null, health: null, page: 1 }
+
+describe('recipe list schemas', () => {
+  it('accepts a sub-recipe without price, CMV and health', () => {
+    // case 01
+    const sub = { ...DISH, recipe_type: 'sub_recipe', menu_price: null, cmv_percent: null, health: null }
+    expect(recipeListItemSchema.safeParse(sub).success).toBe(true)
+    expect(recipeListItemSchema.safeParse({ ...DISH, health: 'healthy' }).success).toBe(false)
+  })
+})
+
+describe('recipe filters in the URL', () => {
+  it('reads the known values and ignores the others', () => {
+    // case 02
+    expect(readRecipesQuery({ saude: 'alerta', tipo: 'x' })).toEqual({ ...DEFAULTS, health: 'alert', type: null })
+    expect(
+      readRecipesQuery({ busca: ' molho ', categoria: UUID, tipo: 'sub-receita', status: 'inativas', pagina: '2' }),
+    ).toEqual({ search: 'molho', categoryId: UUID, type: 'sub_recipe', status: 'inactive', health: null, page: 2 })
+    expect(readRecipesQuery({ categoria: 'abc', status: 'todas', pagina: '0', busca: 'x'.repeat(130) })).toEqual({
+      ...DEFAULTS,
+      search: 'x'.repeat(120),
+    })
+  })
+
+  it('writes only what differs from the defaults', () => {
+    expect(toRecipesQuery(DEFAULTS)).toEqual({})
+    expect(toRecipesQuery({ ...DEFAULTS, type: 'final_dish', status: 'active', health: 'profitable', page: 3 })).toEqual({
+      tipo: 'prato',
+      status: 'ativas',
+      saude: 'lucrativo',
+      pagina: '3',
+    })
+  })
+})
+
+describe('toListParams', () => {
+  it('sends no status for "all" and only the filled filters', () => {
+    // case 04
+    expect(toListParams(DEFAULTS)).toEqual({ page: 1, page_size: 20 })
+    expect(
+      toListParams({ search: ' molho ', categoryId: UUID, type: 'sub_recipe', status: 'inactive', health: 'alert', page: 2 }),
+    ).toEqual({ page: 2, page_size: 20, search: 'molho', category_id: UUID, recipe_type: 'sub_recipe', status: 'inactive', health: 'alert' })
+  })
+})

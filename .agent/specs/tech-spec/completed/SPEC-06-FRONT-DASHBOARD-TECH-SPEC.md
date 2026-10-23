@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-23) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 04, Tech-spec 05 |
 | Bloqueia     | Tech-spec 07 |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 16, 18, 26, 27, 31 e 32; Figma `Visão Geral Fichas Técnicas (Light)` (`398-1472`, frame atual com os botões `420:2`); padrão das tabelas da [Inventory 05](../inventory/completed/SPEC-05-FRONT-OVERVIEW-INVENTORY.md) (revisão 3) |
+| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 16, 18, 26, 27, 31 e 32; Figma `Visão Geral Fichas Técnicas (Light)` (`398-1472`, frame atual com os botões `420:2`); padrão das tabelas da [Inventory 05](../../inventory/completed/SPEC-05-FRONT-OVERVIEW-INVENTORY.md) (revisão 3) |
+
+> **Revisão 1 (2026-10-23) — implementação e conferência com o Figma (MCP, frame `398-1472`, 1280 px):** divergências justificadas: (1) cabeçalho e cards no padrão da Visão Geral de Estoque (título `text-2xl` em negrito, `BaseStatCard` com o ícone à direita), já conferido e usado no app; o Figma tem título de 30 px e ícone à esquerda. (2) A busca ocupa a linha inteira e os quatro selects dividem a linha de baixo em grade: busca e quatro selects não cabem em 960 px numa linha só. (3) Selos com o `BaseBadge` `sm` em pílula e caixa alta; verdes no tom `success` (texto `#065F46`, o Figma usa `#047857`) e o Alerta no `danger`. O CMV % verde usa `text-success-text` (o `#059669` do Figma não tem token e fica abaixo de AA em 12 px). (4) Código em mono 12 px. (5) O rodapé mostra "EXIBINDO 1–7 DE 38 RECEITAS" e o `BasePagination`, que tem o próprio "Página 1 de 2". (6) Erro de carga: o alerta com "Tentar de novo" fica acima do cartão, e a tabela fica vazia. (7) O cozinheiro nunca envia `health`, nem vindo de um link antigo com `saude`. (8) Os links do nome, do menu e dos botões "Ficha técnica" usam as rotas `ficha-tecnica` e `ficha-tecnica-nova`, registradas na Tech-spec 07. (9) `setRecipeStatus` não valida a resposta até o schema da ficha existir (Tech-spec 07). (10) Story conferida com o axe (admin e cozinheiro), sem violações. Fora da lista: `utils.ts` (`formatPercent`, `shownRecipesLabel`), `route.ts` (nomes das rotas da Tech-spec 07), testes dos composables e da view.
 
 ---
 
@@ -173,11 +175,11 @@ Depois de cada ação: invalida `['recipes']` e `['inventory']` (o insumo da sub
 
 ## 12. Critérios de aceite
 
-- [ ] Painel conforme o inventário da §3, conferido lado a lado com o frame `398-1472` a 1280 px (skill `design` §3), com as divergências da §3 justificadas.
-- [ ] Filtros na URL, combináveis, com o padrão da Visão Geral de Estoque.
-- [ ] Cozinheiro: um card, sem colunas de R$ e CMV, sem filtro de saúde, sem ações.
-- [ ] Inativar sub-receita lista as fichas afetadas.
-- [ ] Casos da §13, `vue-tsc`, `lint`, suíte do frontend e story sem violações do axe.
+- [x] Painel conforme o inventário da §3, conferido lado a lado com o frame `398-1472` a 1280 px (skill `design` §3), com as divergências da §3 justificadas.
+- [x] Filtros na URL, combináveis, com o padrão da Visão Geral de Estoque.
+- [x] Cozinheiro: um card, sem colunas de R$ e CMV, sem filtro de saúde, sem ações.
+- [x] Inativar sub-receita lista as fichas afetadas.
+- [x] Casos da §13, `vue-tsc`, `lint`, suíte do frontend e story sem violações do axe.
 
 ## 13. Casos de teste
 

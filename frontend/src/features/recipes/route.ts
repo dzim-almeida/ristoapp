@@ -5,6 +5,9 @@ import type { RouteRecordRaw } from 'vue-router'
 export const RECIPES_ROUTE_NAME = 'fichas-tecnicas'
 export const RECIPES_OVERVIEW_ROUTE_NAME = 'fichas-tecnicas-visao-geral'
 export const RECIPE_CATEGORIES_ROUTE_NAME = 'fichas-tecnicas-categorias'
+// The recipe form: the routes come with it (Tech-spec 07 §5)
+export const RECIPE_NEW_ROUTE_NAME = 'ficha-tecnica-nova'
+export const RECIPE_ROUTE_NAME = 'ficha-tecnica'
 
 export const recipesRoutes: RouteRecordRaw[] = [
   {

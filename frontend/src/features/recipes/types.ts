@@ -7,6 +7,7 @@ import type {
   suggestedRecipeCategoriesSchema,
 } from './schemas/category.schema'
 import type { healthSchema, recipeTypeSchema, unitSchema } from './schemas/common.schema'
+import type { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type RecipeType = z.infer<typeof recipeTypeSchema>
@@ -46,3 +47,24 @@ export type RecipeCategoryAction =
   | { kind: 'deactivate' }
   | { kind: 'reactivate' }
   | { kind: 'delete' }
+
+// --- dashboard (Tech-spec 06) ------------------------------------------------------------------
+
+export type RecipeListItem = z.infer<typeof recipeListItemSchema>
+export type RecipesSummary = z.infer<typeof recipesSummarySchema>
+export type RecipeUsages = z.infer<typeof recipeUsagesSchema>
+
+export interface RecipesFilters {
+  /** '' = no search */
+  search: string
+  categoryId: string | null
+  type: RecipeType | null
+  /** null = active and inactive (decision 26) */
+  status: 'active' | 'inactive' | null
+  /** Never for cooks: the API refuses it (Tech-spec 04 §4.4) */
+  health: Health | null
+  page: number
+}
+
+/** Actions of a row of the recipe table (Tech-spec 06 §9.5); "Ver" is a link. */
+export type RecipeAction = { kind: 'deactivate' } | { kind: 'reactivate' }
