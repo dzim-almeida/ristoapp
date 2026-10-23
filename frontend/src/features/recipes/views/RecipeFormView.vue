@@ -1,0 +1,420 @@
+<script setup lang="ts">
+import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+
+import FinalDishFinancials from '../components/FinalDishFinancials.vue'
+import RecipeCompositionSection from '../components/RecipeCompositionSection.vue'
+import RecipeDataSection from '../components/RecipeDataSection.vue'
+import RecipeFormFooter from '../components/RecipeFormFooter.vue'
+import RecipeFormHeader from '../components/RecipeFormHeader.vue'
+import RecipeSavedDialog from '../components/RecipeSavedDialog.vue'
+import RecipeStepsSection from '../components/RecipeStepsSection.vue'
+import { useRecipe } from '../composables/useRecipe'
+import { useRecipeCosting } from '../composables/useRecipeCosting'
+import { useRecipeForm, type RecipeFieldErrors } from '../composables/useRecipeForm'
+import { useSaveRecipe, type SaveResult } from '../composables/useSaveRecipe'
+import { useServingContainers } from '../composables/useServingContainers'
+import { NOTICE_MS } from '../constants'
+import { RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
+import { readPortions, recipeFormDefaults, recipeFormSchema, recipeFormValues } from '../schemas/recipe-form.schema'
+import type { CompositionLineValues, FinalDishFinancials as FinalDishFinancialsValues, Recipe, RecipeFormValues, RecipeType } from '../types'
+
+const { recipeId = null } = defineProps<{
+  /** Route param of the edition; absent on /fichas-tecnicas/nova (Tech-spec 07 §5). */
+  recipeId?: string | null
+}>()
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+// The API also answers 403 and null values: the role here is a convenience (decision 31)
+const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
+const isAdmin = computed(() => auth.hasRole('admin'))
+const readonly = computed(() => !canEdit.value)
+const isNew = computed(() => recipeId === null)
+
+const id = computed(() => recipeId)
+const { query, recipe, notFound, loadError } = useRecipe(id)
+const containers = useServingContainers(canEdit)
+const { create, update, reactivate, isPending } = useSaveRecipe()
+
+// "nova?tipo=sub-receita" opens on "Sub-receita" (§5)
+const initialType: RecipeType = route.query.tipo === 'sub-receita' ? 'sub_recipe' : 'final_dish'
+
+// --- notice ----------------------------------------------------------------------------------
+const notice = ref<{ message: string; tone: 'success' | 'danger' } | null>(null)
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
+function say(message: string, tone: 'success' | 'danger' = 'success'): void {
+  clearTimeout(noticeTimer)
+  notice.value = { message, tone }
+  noticeTimer = setTimeout(() => (notice.value = null), NOTICE_MS)
+}
+onScopeDispose(() => clearTimeout(noticeTimer))
+
+// --- form ------------------------------------------------------------------------------------
+const formElement = useTemplateRef<HTMLFormElement>('formElement')
+const alert = ref<string | null>(null)
+const serverErrors = ref<RecipeFieldErrors>({})
+const submitted = ref(false)
+const touchedRows = ref(new Set<number>())
+const prepTouched = ref(false)
+const gone = ref(false)
+const saved = ref<{ name: string; code: string } | null>(null)
+const savedOpen = ref(false)
+
+const form = useRecipeForm({
+  schema: recipeFormSchema,
+  defaultValues: recipeFormDefaults(initialType),
+  onSubmit: async (current) => {
+    if (isPending.value || readonly.value) return
+    alert.value = null
+    serverErrors.value = {}
+    const result: SaveResult = recipe.value ? await update(recipe.value, current) : await create(current)
+    if ('recipe' in result) {
+      if (isNew.value) {
+        saved.value = { name: result.recipe.name, code: result.recipe.code }
+        savedOpen.value = true
+      } else {
+        startFrom(result.recipe)
+        say('Alterações salvas.')
+      }
+      return
+    }
+    const { feedback } = result
+    if (feedback.gone) {
+      gone.value = true
+      return
+    }
+    alert.value = feedback.alert
+    serverErrors.value = feedback.fields
+    await focusFirst(Object.keys(feedback.fields))
+  },
+  onSubmitInvalid: () => void focusFirst(Object.keys(clientIssues.value)),
+})
+
+const values = form.useStore((state) => state.values)
+const recipeType = computed(() => values.value.recipeType)
+
+/** The values the form started from: dirty is any difference from them. */
+const baseline = ref<RecipeFormValues>(recipeFormDefaults(initialType))
+const dirty = computed(() => JSON.stringify(values.value) !== JSON.stringify(baseline.value))
+
+function startFrom(current: Recipe): void {
+  const next = recipeFormValues(current)
+  form.reset(next)
+  baseline.value = next
+  serverErrors.value = {}
+  alert.value = null
+  submitted.value = false
+  touchedRows.value = new Set()
+  costing.reset()
+}
+
+// The form starts from the recipe when it arrives; later reloads do not wipe what is typed
+let loadedFor: string | null = null
+watch(
+  recipe,
+  (current) => {
+    if (!current || loadedFor === current.id) return
+    loadedFor = current.id
+    startFrom(current)
+  },
+  { immediate: true },
+)
+
+// --- client errors of the rows, the list and the prep time (Tech-spec 07 §6.2) --------------
+const clientIssues = computed<Record<string, string>>(() => {
+  const result = recipeFormSchema.safeParse(values.value)
+  const map: Record<string, string> = {}
+  for (const issue of result.error?.issues ?? []) map[issue.path.join('.')] ??= issue.message
+  return map
+})
+
+const rowErrors = computed<Record<number, string>>(() => {
+  const errors: Record<number, string> = {}
+  values.value.items.forEach((_, index) => {
+    const server = serverErrors.value[`items[${index}]`]
+    const show = submitted.value || touchedRows.value.has(index)
+    const client = show
+      ? Object.entries(clientIssues.value).find(([path]) => path.startsWith(`items.${index}.`))?.[1]
+      : undefined
+    const message = server ?? client
+    if (message) errors[index] = message
+  })
+  return errors
+})
+const listError = computed(() => serverErrors.value.items ?? (submitted.value ? clientIssues.value.items : undefined))
+const prepTimeError = computed(
+  () => serverErrors.value.prepTime ?? (submitted.value || prepTouched.value ? clientIssues.value.prepTime : undefined),
+)
+
+function clearServerError(field: string): void {
+  if (!(field in serverErrors.value)) return
+  const { [field]: _removed, ...rest } = serverErrors.value
+  serverErrors.value = rest
+}
+
+function setItems(items: CompositionLineValues[]): void {
+  // A row changed: its API error no longer holds (the indexes may have moved, so all go)
+  const rest = Object.fromEntries(Object.entries(serverErrors.value).filter(([field]) => !field.startsWith('items')))
+  serverErrors.value = rest
+  form.setFieldValue('items', items)
+}
+
+function setType(type: RecipeType): void {
+  // Name, category, composition, steps and labor stay (§9.1)
+  form.setFieldValue('recipeType', type)
+}
+
+// --- focus -----------------------------------------------------------------------------------
+const FIELD_ORDER = [
+  'name',
+  'categoryId',
+  'servingContainer',
+  'yieldQuantity',
+  'yieldUnit',
+  'portions',
+  'description',
+  'items',
+  'prepTime',
+  'laborCost',
+  'additionalCosts',
+  'otherFees',
+  'markup',
+  'menuPrice',
+]
+
+async function focusFirst(fields: string[]): Promise<void> {
+  const tops = fields.map((field) => field.split(/[.[]/)[0]!)
+  const first = FIELD_ORDER.find((field) => tops.includes(field))
+  if (!first) return
+  await nextTick()
+  const container = formElement.value?.querySelector<HTMLElement>(`[data-field="${first}"]`)
+  container?.querySelector<HTMLElement>('input, textarea, button, [tabindex]:not([tabindex="-1"])')?.focus()
+}
+
+function onSubmit(): void {
+  submitted.value = true
+  void form.handleSubmit()
+}
+
+// --- live costs (§8.2) -----------------------------------------------------------------------
+const costing = useRecipeCosting(values, canEdit)
+
+/** The preview, or the saved recipe until the first change. */
+const financials = computed<FinalDishFinancialsValues | null>(() => {
+  const source = costing.costing.value?.financials ?? recipe.value?.financials ?? null
+  return source && 'markup' in source ? source : null
+})
+
+const lineCosts = computed<Record<string, { cost: string | null; missingCost: boolean }>>(() => {
+  const preview = costing.costing.value
+  if (preview) {
+    return Object.fromEntries(preview.items.map((line) => [line.inventory_item_id, { cost: line.cost, missingCost: line.missing_cost }]))
+  }
+  return Object.fromEntries(
+    (recipe.value?.items ?? []).map((line) => [line.inventory_item.id, { cost: line.cost, missingCost: line.missing_cost }]),
+  )
+})
+
+// --- navigation ------------------------------------------------------------------------------
+const overviewPath = router.resolve({ name: RECIPES_OVERVIEW_ROUTE_NAME }).path
+
+/** Back to the dashboard with its filters when it is the page left behind (§5). */
+function backToDashboard(): void {
+  const back: unknown = history.state?.back
+  if (typeof back === 'string' && router.resolve(back).path === overviewPath) router.back()
+  else void router.push({ name: RECIPES_OVERVIEW_ROUTE_NAME })
+}
+
+const discardOpen = ref(false)
+
+function cancel(): void {
+  if (dirty.value && canEdit.value) discardOpen.value = true
+  else backToDashboard()
+}
+
+function discard(): void {
+  discardOpen.value = false
+  backToDashboard()
+}
+
+/** "Cadastrar outra": a clean form, still on the registration (§9.5). */
+function registerAnother(): void {
+  const fresh = recipeFormDefaults(initialType)
+  form.reset(fresh)
+  baseline.value = fresh
+  submitted.value = false
+  touchedRows.value = new Set()
+  prepTouched.value = false
+  serverErrors.value = {}
+  alert.value = null
+  costing.reset()
+  window.scrollTo({ top: 0 })
+}
+
+const reactivating = ref(false)
+async function onReactivate(): Promise<void> {
+  const current = recipe.value
+  if (!current) return
+  reactivating.value = true
+  const result = await reactivate(current)
+  reactivating.value = false
+  if ('recipe' in result) {
+    await query.refetch()
+    say('Ficha reativada.')
+  } else {
+    say(result.feedback.alert ?? 'Não foi possível reativar a ficha.', 'danger')
+  }
+}
+
+// --- texts -----------------------------------------------------------------------------------
+const TYPE_LABELS: Record<RecipeType, string> = { final_dish: 'Prato Final', sub_recipe: 'Sub-receita' }
+const title = computed(() => (isNew.value ? 'Cadastro de Ficha Técnica' : (recipe.value?.name ?? '')))
+const subtitle = computed(() =>
+  isNew.value || !recipe.value
+    ? 'Preencha as informações técnicas da receita.'
+    : `${recipe.value.code} · ${TYPE_LABELS[recipe.value.recipe_type]}`,
+)
+const saveLabel = computed(() => (recipeType.value === 'final_dish' ? 'Salvar Prato' : 'Salvar Sub-receita'))
+const showFinancials = computed(() => canEdit.value && recipeType.value === 'final_dish')
+</script>
+
+<template>
+  <section aria-labelledby="recipe-form-title" class="mx-auto flex max-w-5xl flex-col gap-6">
+    <BaseEmptyState
+      v-if="notFound || gone"
+      id="recipe-form-title"
+      title="Ficha técnica não encontrada."
+      description="Ela pode ter sido excluída ou não pertencer a este restaurante."
+      as="h1"
+    >
+      <template #actions>
+        <RouterLink v-slot="{ navigate }" :to="{ name: RECIPES_OVERVIEW_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" @click="navigate">Voltar ao painel</BaseButton>
+        </RouterLink>
+      </template>
+    </BaseEmptyState>
+
+    <BaseEmptyState
+      v-else-if="loadError && !recipe"
+      id="recipe-form-title"
+      title="Não foi possível carregar a ficha técnica"
+      :description="loadError"
+      as="h1"
+    >
+      <template #actions>
+        <BaseButton variant="secondary" @click="query.refetch()">Tentar novamente</BaseButton>
+      </template>
+    </BaseEmptyState>
+
+    <div v-else-if="!isNew && !recipe" class="flex flex-col gap-4" aria-busy="true">
+      <h1 id="recipe-form-title" class="sr-only">Carregando ficha técnica</h1>
+      <BaseSkeleton width="w-64" height="h-8" />
+      <BaseSkeleton width="w-full" height="h-64" />
+    </div>
+
+    <template v-else>
+      <RecipeFormHeader
+        :title="title"
+        :subtitle="subtitle"
+        :inactive="recipe ? !recipe.is_active : false"
+        :can-reactivate="canEdit"
+        :reactivating="reactivating"
+        @back="backToDashboard"
+        @reactivate="onReactivate"
+      />
+
+      <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
+
+      <form ref="formElement" novalidate aria-labelledby="recipe-form-title" class="flex flex-col gap-6" @submit.prevent="onSubmit">
+        <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
+
+        <BaseCard size="lg" as="div">
+          <RecipeDataSection
+            :form="form"
+            :server-errors="serverErrors"
+            :submitted="submitted"
+            :show-type="isNew"
+            :readonly="readonly"
+            :can-manage-categories="isAdmin"
+            :current-category="recipe?.category ?? null"
+            :serving-containers="containers.data.value ?? []"
+            @edited="clearServerError"
+            @update:type="setType"
+          />
+        </BaseCard>
+
+        <BaseCard size="lg" as="div">
+          <RecipeCompositionSection
+            :items="values.items"
+            :costs="lineCosts"
+            :row-errors="rowErrors"
+            :list-error="listError"
+            :readonly="readonly"
+            :show-costs="canEdit"
+            @update:items="setItems"
+            @touched="(index) => touchedRows.add(index)"
+          />
+        </BaseCard>
+
+        <BaseCard size="lg" as="div">
+          <RecipeStepsSection
+            :steps="values.steps"
+            :prep-time="values.prepTime"
+            :readonly="readonly"
+            :error="serverErrors.steps"
+            :prep-time-error="prepTimeError"
+            @update:steps="(steps) => form.setFieldValue('steps', steps)"
+            @update:prep-time="
+              (prepTime) => {
+                form.setFieldValue('prepTime', prepTime)
+                clearServerError('prepTime')
+              }
+            "
+            @prep-time-blur="prepTouched = true"
+          />
+        </BaseCard>
+
+        <!-- The cook sees no value in R$ (decision 31) -->
+        <BaseCard v-if="showFinancials" size="lg" as="div">
+          <FinalDishFinancials
+            :form="form"
+            :financials="financials"
+            :portions="readPortions(values.portions)"
+            :stale="costing.loading.value"
+            :failed="costing.failed.value"
+            :server-errors="serverErrors"
+            :submitted="submitted"
+            @edited="clearServerError"
+          />
+        </BaseCard>
+
+        <RecipeFormFooter v-if="canEdit" :save-label="saveLabel" :saving="isPending" @cancel="cancel" />
+      </form>
+
+      <RecipeSavedDialog
+        v-if="saved"
+        v-model:open="savedOpen"
+        :name="saved.name"
+        :code="saved.code"
+        @another="registerAnother"
+        @back="backToDashboard"
+      />
+
+      <BaseConfirmDialog
+        v-model:open="discardOpen"
+        title="Descartar alterações?"
+        confirm-label="Descartar"
+        cancel-label="Continuar editando"
+        tone="danger"
+        @confirm="discard"
+      >
+        <p>As informações preenchidas serão perdidas.</p>
+      </BaseConfirmDialog>
+    </template>
+  </section>
+</template>

@@ -1,0 +1,332 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import type { Role } from '@/features/auth/types'
+import { ApiError } from '@/shared/api/errors'
+import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
+
+import { recipesService } from '../service'
+import type { ItemOption, Recipe, RecipeCosting } from '../types'
+import RecipeFormView from './RecipeFormView.vue'
+
+const PRATOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Pratos Principais' }
+const RECIPE_ID = '11111111-1111-4111-8111-111111111111'
+const ARROZ_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+const VINHO_ID = '65fe7946-bb26-4a36-9c59-322acdeb072b'
+
+const ARROZ: ItemOption = {
+  id: ARROZ_ID,
+  name: 'Arroz Arbóreo Tipo 00',
+  category: { name: 'Secos' },
+  unit: 'kg',
+  kind: 'raw',
+  correction_factor: '1.00',
+  stock_level: 'critical',
+  is_active: true,
+}
+
+const line = (id: string, name: string, position: number) => ({
+  id: `2222222${position}-2222-4222-8222-222222222222`,
+  position,
+  inventory_item: { id, name, kind: 'raw' as const, unit: 'kg' as const, is_active: true, stock_level: 'ideal' as const, sub_recipe_id: null },
+  unit: 'kg' as const,
+  gross_quantity: '0.120',
+  net_quantity: '0.120',
+  correction_factor: '1.0000',
+  cost: '1.48',
+  missing_cost: false,
+})
+
+const RECIPE: Recipe = {
+  id: RECIPE_ID,
+  code: 'REC-004',
+  recipe_type: 'final_dish',
+  name: 'Risoto de Cogumelos Trufado',
+  category: { ...PRATOS, is_active: true },
+  is_active: true,
+  serving_container: 'Bowl Porcelana 500ml',
+  description: null,
+  yield_quantity: '0.350',
+  yield_unit: 'kg',
+  portions: 1,
+  prep_time_minutes: 35,
+  inventory_item: null,
+  items: [line(ARROZ_ID, 'Arroz Arbóreo Tipo 00', 1), line(VINHO_ID, 'Vinho Branco Seco', 2)],
+  steps: [{ position: 1, text: 'Refogar o arroz' }],
+  missing_cost: false,
+  financials: {
+    ingredients_cost: '7.73',
+    cost_per_portion: '7.73',
+    labor_cost: '3.50',
+    additional_costs: '1.80',
+    other_fees: '1.20',
+    consolidated_cost: '14.23',
+    consolidated_cost_per_portion: '14.23',
+    markup: '2.80',
+    suggested_price: '39.84',
+    menu_price: '42.00',
+    profit: '27.77',
+    margin_percent: '66.1',
+    margin_band: 'target',
+    cmv_percent: '18.4',
+    health: 'profitable',
+  },
+  created_at: '2026-10-22T15:00:00Z',
+  updated_at: '2026-10-22T15:00:00Z',
+}
+
+const COSTING = {
+  items: [{ inventory_item_id: ARROZ_ID, cost: '1.48', missing_cost: false, sub_recipe_id: null }],
+  ingredients_cost: '1.48',
+  financials: RECIPE.financials,
+} as RecipeCosting
+
+let wrapper: VueWrapper | undefined
+let router: Router
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = () => {}
+  window.scrollTo = () => {}
+})
+
+async function mountView(path: string, role: Role = 'admin') {
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  })
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/fichas-tecnicas', name: 'fichas-tecnicas-visao-geral', component: { render: () => null } },
+      { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
+      { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
+    ],
+  })
+  await router.push(path)
+  const recipeId = path.endsWith('/nova') ? undefined : path.split('/').pop()
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(RecipeFormView, { recipeId })) },
+    {
+      attachTo: document.body,
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+    },
+  )
+  await flushPromises()
+}
+
+const text = () => document.body.textContent ?? ''
+const button = (label: string) => wrapper!.findAll('button').find((candidate) => candidate.text() === label)
+const bodyButton = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="alertdialog"] button')].find((node) => node.textContent?.trim() === label)!
+
+async function typeDecimal(name: string, value: string) {
+  const input = document.querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+  input.dispatchEvent(new Event('focus'))
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await flushPromises()
+}
+
+async function typeText(name: string, value: string) {
+  const input = wrapper!.get(`input[name="${name}"]`)
+  await input.setValue(value)
+  await input.trigger('blur')
+  await flushPromises()
+}
+
+async function addItem(term: string) {
+  await button('Adicionar insumo')!.trigger('click')
+  await flushPromises()
+  const search = document.querySelector<HTMLInputElement>('[data-part="item-picker"] input[role="combobox"]')!
+  search.value = term
+  search.dispatchEvent(new Event('input'))
+  await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
+  ;(document.querySelector('[role="option"]') as HTMLElement).click()
+  await flushPromises()
+}
+
+async function fillDish() {
+  await typeText('name', 'Risoto de Cogumelos Trufado')
+  wrapper!.findAllComponents(BaseSelect).find((select) => select.props('placeholder') === 'Escolha a categoria')!.vm.$emit('update:modelValue', PRATOS.id)
+  await flushPromises()
+  await typeDecimal('yieldQuantity', '0,350')
+  await addItem('arr')
+  await typeDecimal('items[0].gross', '0,120')
+  await typeDecimal('menuPrice', '42,00')
+}
+
+async function submit() {
+  await wrapper!.get('form').trigger('submit')
+  await flushPromises()
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.spyOn(recipesService, 'listCategoryOptions').mockResolvedValue([PRATOS])
+  vi.spyOn(recipesService, 'listServingContainers').mockResolvedValue(['Bowl Porcelana 500ml'])
+  vi.spyOn(recipesService, 'searchItems').mockResolvedValue([ARROZ])
+  vi.spyOn(recipesService, 'previewCosting').mockResolvedValue(COSTING)
+  vi.spyOn(recipesService, 'getRecipe').mockResolvedValue(RECIPE)
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+  history.replaceState(null, '')
+  vi.restoreAllMocks()
+})
+
+describe('RecipeFormView registration', () => {
+  it('sends the final dish and tells its code', async () => {
+    // case 17
+    const create = vi.spyOn(recipesService, 'createRecipe').mockResolvedValue(RECIPE)
+    await mountView('/fichas-tecnicas/nova')
+    expect(wrapper!.get('h1').text()).toBe('Cadastro de Ficha Técnica')
+
+    await fillDish()
+    await submit()
+
+    expect(create).toHaveBeenCalledWith({
+      recipe_type: 'final_dish',
+      name: 'Risoto de Cogumelos Trufado',
+      category_id: PRATOS.id,
+      serving_container: null,
+      yield_quantity: '0.350',
+      yield_unit: 'kg',
+      portions: 1,
+      prep_time_minutes: null,
+      description: null,
+      items: [{ inventory_item_id: ARROZ_ID, unit: 'kg', gross_quantity: '0.120', correction_factor: '1.00' }],
+      steps: [],
+      labor_cost: '0.00',
+      additional_costs: '0.00',
+      other_fees: '0.00',
+      markup: '2.80',
+      menu_price: '42.00',
+    })
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      'Risoto de Cogumelos Trufado foi salva com o código REC-004.',
+    )
+  }, 15_000)
+
+  it('starts a clean form on "Cadastrar outra"', async () => {
+    // case 18
+    vi.spyOn(recipesService, 'createRecipe').mockResolvedValue(RECIPE)
+    await mountView('/fichas-tecnicas/nova')
+    await fillDish()
+    await submit()
+
+    bodyButton('Cadastrar outra').click()
+    await flushPromises()
+
+    expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('')
+    expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(0)
+    expect(router.currentRoute.value.path).toBe('/fichas-tecnicas/nova')
+  }, 15_000)
+
+  it('puts a repeated name on the name field', async () => {
+    // case 19
+    const message = 'Já existe uma ficha técnica com este nome.'
+    vi.spyOn(recipesService, 'createRecipe').mockRejectedValue(new ApiError(409, 'RECIPE_ALREADY_EXISTS', message, { name: message }))
+    await mountView('/fichas-tecnicas/nova')
+    await fillDish()
+    await submit()
+
+    expect(wrapper!.get('[data-field="name"]').text()).toContain(message)
+  }, 15_000)
+
+  it('asks before discarding the changes', async () => {
+    // case 23
+    await mountView('/fichas-tecnicas/nova')
+    await typeText('name', 'Risoto')
+
+    await button('Cancelar')!.trigger('click')
+    await flushPromises()
+
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Descartar alterações?')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('As informações preenchidas serão perdidas.')
+  })
+})
+
+describe('RecipeFormView edition', () => {
+  it('opens the recipe with its code and type, without the type cards', async () => {
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(wrapper!.get('h1').text()).toBe('Risoto de Cogumelos Trufado')
+    expect(wrapper!.get('[data-part="subtitle"]').text()).toBe('REC-004 · Prato Final')
+    expect(wrapper!.find('[data-field="recipeType"]').exists()).toBe(false)
+    expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(2)
+  })
+
+  it('opens untouched: a saved factor of 4 places is not an edit', async () => {
+    const update = vi.spyOn(recipesService, 'updateRecipe').mockResolvedValue(RECIPE)
+    const mushrooms = { ...line(VINHO_ID, 'Mix de Cogumelos', 2), gross_quantity: '0.080', net_quantity: '0.070', correction_factor: '1.1429' }
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...RECIPE, items: [RECIPE.items[0]!, mushrooms] })
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect((wrapper!.get('input[name="items[1].factor"]').element as HTMLInputElement).value).toBe('1,14')
+    await button('Cancelar')!.trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+
+    await typeDecimal('menuPrice', '45,00')
+    await submit()
+    expect(update).toHaveBeenCalledWith(RECIPE_ID, { menu_price: '45.00' })
+  })
+
+  it('shows an API error of the second line below it', async () => {
+    // case 20
+    const message = 'Referência circular: Risoto → Base → Risoto.'
+    vi.spyOn(recipesService, 'updateRecipe').mockRejectedValue(
+      new ApiError(422, 'CIRCULAR_REFERENCE', message, { 'items.1.inventory_item_id': message }),
+    )
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    await typeDecimal('menuPrice', '45,00')
+    await submit()
+
+    const rows = wrapper!.findAll('tbody tr')
+    const errorRow = rows.findIndex((row) => row.attributes('data-part') === 'row-error')
+    expect(rows[errorRow]!.text()).toBe(message)
+    expect(rows[errorRow - 1]!.attributes('data-row')).toBe('1')
+  })
+
+  it('offers to reactivate an inactive recipe', async () => {
+    // case 21
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...RECIPE, is_active: false })
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(text()).toContain('Esta ficha está inativa. Ela não entra nos indicadores do painel.')
+    expect(button('Reativar')).toBeDefined()
+  })
+
+  it('shows the cook everything read-only, without values nor save', async () => {
+    // case 22
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...RECIPE, financials: null, items: RECIPE.items.map((item) => ({ ...item, cost: null })) })
+    const preview = vi.mocked(recipesService.previewCosting)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`, 'cook')
+
+    expect(wrapper!.get('input[name="name"]').attributes()).toHaveProperty('readonly')
+    expect(text()).not.toContain('Dados Financeiros da Ficha')
+    expect(button('Salvar Prato')).toBeUndefined()
+    expect(wrapper!.find('input[name="items[0].gross"]').exists()).toBe(false)
+    expect(preview).not.toHaveBeenCalled()
+  })
+
+  it('shows "Ficha técnica não encontrada." for a recipe of another company', async () => {
+    // case 24
+    vi.mocked(recipesService.getRecipe).mockRejectedValue(new ApiError(404, 'RECIPE_NOT_FOUND', 'Ficha técnica não encontrada.'))
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(wrapper!.get('h1').text()).toBe('Ficha técnica não encontrada.')
+    expect(button('Voltar ao painel')).toBeDefined()
+  })
+})

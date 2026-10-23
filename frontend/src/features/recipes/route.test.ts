@@ -11,12 +11,20 @@ import { createAppRouter } from '@/router'
 import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
-import { RECIPE_CATEGORIES_ROUTE_NAME, RECIPES_OVERVIEW_ROUTE_NAME, RECIPES_ROUTE_NAME, recipesRoutes } from './route'
+import {
+  RECIPE_CATEGORIES_ROUTE_NAME,
+  RECIPE_NEW_ROUTE_NAME,
+  RECIPE_ROUTE_NAME,
+  RECIPES_OVERVIEW_ROUTE_NAME,
+  RECIPES_ROUTE_NAME,
+  recipesRoutes,
+} from './route'
 
 // The tests check where the router goes, not what it renders (tdd §5.2)
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/RecipesView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/RecipeCategoriesView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/RecipeFormView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
 function session(role: Role): AuthResponse {
@@ -117,5 +125,30 @@ describe('recipes routes', () => {
     await router.push('/fichas-tecnicas/categorias')
 
     expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it('opens the new recipe for a stockist and denies it to a cook', async () => {
+    // Tech-spec 07 §5
+    const refresh = vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
+    await router.push('/fichas-tecnicas/nova')
+    expect(router.currentRoute.value.name).toBe(RECIPE_NEW_ROUTE_NAME)
+
+    setActivePinia(createPinia())
+    router = createAppRouter(createMemoryHistory(), { reload: vi.fn() })
+    installAuthGuard(router)
+    refresh.mockResolvedValue(session('cook'))
+    await router.push('/fichas-tecnicas/nova')
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it('opens a recipe for a cook, as "Ficha Técnica" in the breadcrumb', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+    await router.push('/fichas-tecnicas/11111111-1111-4111-8111-111111111111')
+
+    const { breadcrumb } = navigation('cook')
+
+    expect(router.currentRoute.value.name).toBe(RECIPE_ROUTE_NAME)
+    expect(router.currentRoute.value.params.recipeId).toBe('11111111-1111-4111-8111-111111111111')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Fichas Técnicas', 'Ficha Técnica'])
   })
 })

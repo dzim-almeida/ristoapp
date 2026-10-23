@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { Plus, ShoppingBasket } from '@lucide/vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+
+import { BaseAlert, BaseButton, BaseSectionHeader } from '@/shared/components'
+
+import { RECIPE_LIMITS, lineFromItem } from '../schemas/recipe-form.schema'
+import type { CompositionLineValues, ItemOption } from '../types'
+import RecipeCompositionRow from './RecipeCompositionRow.vue'
+import RecipeItemPicker from './RecipeItemPicker.vue'
+
+const {
+  items,
+  costs = {},
+  rowErrors = {},
+  listError,
+  readonly = false,
+  showCosts = true,
+  description = 'Liste os insumos e sub-receitas que compõem este prato.',
+} = defineProps<{
+  items: CompositionLineValues[]
+  /** Cost and missing cost of each line, by item id (preview or saved recipe). */
+  costs?: Record<string, { cost: string | null; missingCost: boolean }>
+  /** Message of each row, by index. */
+  rowErrors?: Record<number, string>
+  /** Message of the whole composition ("Inclua ao menos um insumo", MAX_DEPTH_EXCEEDED). */
+  listError?: string
+  readonly?: boolean
+  showCosts?: boolean
+  description?: string
+}>()
+
+const emit = defineEmits<{ 'update:items': [items: CompositionLineValues[]]; touched: [index: number] }>()
+
+const picking = ref(false)
+const table = useTemplateRef<HTMLElement>('table')
+const usedItemIds = computed(() => items.map((line) => line.itemId))
+const full = computed(() => items.length >= RECIPE_LIMITS.itemsMax)
+
+function update(index: number, line: CompositionLineValues): void {
+  emit('update:items', items.map((current, position) => (position === index ? line : current)))
+}
+
+function remove(index: number): void {
+  emit('update:items', items.filter((_, position) => position !== index))
+}
+
+/** The chosen item becomes the last line, and its gross gets the focus (§9.2). */
+async function add(item: ItemOption): Promise<void> {
+  picking.value = false
+  emit('update:items', [...items, lineFromItem(item)])
+  await nextTick()
+  table.value?.querySelector<HTMLInputElement>(`[name="items[${items.length}].gross"]`)?.focus()
+}
+</script>
+
+<template>
+  <section class="flex flex-col gap-5" aria-labelledby="recipe-composition-title" data-field="items">
+    <BaseSectionHeader id="recipe-composition-title" title="Ingredientes & Composição" :description="description" :icon="ShoppingBasket" />
+
+    <BaseAlert v-if="listError" tone="danger" live>{{ listError }}</BaseAlert>
+
+    <div class="overflow-x-auto">
+      <table ref="table" class="w-full text-left">
+        <caption class="sr-only">Composição da ficha</caption>
+        <thead>
+          <tr class="text-2xs font-bold tracking-wider text-text-body uppercase">
+            <th scope="col" class="pb-3 pr-3">Insumo / Sub-receita</th>
+            <th scope="col" class="px-2 pb-3 text-center">Qtd. bruta</th>
+            <th scope="col" class="px-2 pb-3 text-center">Qtd. líquida</th>
+            <th scope="col" class="px-2 pb-3 text-center">Fator corr. (FC)</th>
+            <th scope="col" class="px-2 pb-3 text-center">Unidade</th>
+            <th v-if="showCosts" scope="col" class="pb-3 pl-2 text-right">Custo est. (R$)</th>
+            <th v-if="!readonly" scope="col" class="pb-3 pl-2"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <RecipeCompositionRow
+            v-for="(line, index) in items"
+            :key="line.itemId"
+            :line="line"
+            :index="index"
+            :cost="costs[line.itemId]?.cost ?? null"
+            :missing-cost="costs[line.itemId]?.missingCost ?? false"
+            :error="rowErrors[index]"
+            :readonly="readonly"
+            :show-cost="showCosts"
+            @update="(next) => update(index, next)"
+            @remove="remove(index)"
+            @touched="emit('touched', index)"
+          />
+          <tr v-if="items.length === 0">
+            <td colspan="7" class="border-t border-divider py-6 text-center text-sm text-text-muted">Nenhum insumo na composição.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <template v-if="!readonly">
+      <RecipeItemPicker v-if="picking" :used-item-ids="usedItemIds" @pick="add" @cancel="picking = false" />
+      <!-- "+ ADICIONAR INSUMO" of the Figma (398:654), centered under the table -->
+      <div v-else class="flex justify-center border-t border-divider pt-4">
+        <BaseButton variant="ghost" :leading-icon="Plus" :disabled="full" class="font-bold tracking-wide text-primary uppercase" @click="picking = true">
+          Adicionar insumo
+        </BaseButton>
+      </div>
+    </template>
+  </section>
+</template>

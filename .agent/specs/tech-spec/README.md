@@ -21,7 +21,7 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 | 7 | 3 | Inventory 13 | [`SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md`](../inventory/completed/SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída | Telas do estoque: tipo, FC padrão, insumo semi-preparado travado, custo teórico |
 | 8 | 3 | Tech-spec 05 | [`SPEC-05-FRONT-MENU-CATEGORIES-TECH-SPEC.md`](./completed/SPEC-05-FRONT-MENU-CATEGORIES-TECH-SPEC.md) | Frontend | Concluída | Menu, rota e tela de Categorias de Ficha |
 | 9 | 3 | Tech-spec 06 | [`SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md`](./completed/SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md) | Frontend | Concluída | Painel de Fichas Técnicas |
-| 10 | 3 | Tech-spec 07 | [`SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md`](./SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) | Frontend | Backlog | Formulário da ficha (estrutura comum) e Prato Final |
+| 10 | 3 | Tech-spec 07 | [`SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md`](./completed/SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) | Frontend | Concluída | Formulário da ficha (estrutura comum) e Prato Final |
 | 11 | 3 | Tech-spec 08 | [`SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md`](./SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md) | Frontend | Backlog | Cadastro e edição da Sub-receita |
 
 ## 2. Dependências

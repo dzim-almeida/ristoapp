@@ -1,5 +1,18 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-10-23 — Tech-spec 07 Cadastro e edição da ficha: estrutura comum e Prato Final
+**Módulos afetados:** recipes (frontend)
+### Adicionado
+- Rotas `/fichas-tecnicas/nova` (admin e estoquista) e `/fichas-tecnicas/:recipeId` (todos; o cozinheiro só lê) com o `RecipeFormView`: cabeçalho com "Voltar para Fichas Técnicas" e o aviso de ficha inativa com "Reativar"; "Dados da Ficha" com o tipo em cartões (só na inclusão), nome, categoria (com "+ Nova categoria" para o admin), tipo de embalagem (texto livre com sugestões), rendimento com unidade, porções e descrição; "Ingredientes & Composição" com bruta, líquida e FC (dois de três), unidade da grandeza do insumo, selo do nível, avisos da linha e custo estimado; "Modo de Preparo" com passos, organizar por botões e tempo de preparo; "Dados Financeiros da Ficha" com os oito cartões, preço, lucro, margem e a barra de margem.
+- Valores ao vivo pela prévia do backend (`POST /recipes/recipes/costing`, 300 ms depois da última mudança, a anterior cancelada); erros da API nos campos e nas linhas; pop-up "Ficha técnica cadastrada" com "Cadastrar outra"; descarte com confirmação; edição envia só o que mudou.
+- `composition.ts` (divisão exata em texto decimal), `schemas/recipe.schema.ts`, `schemas/recipe-form.schema.ts`, composables `useRecipe`, `useRecipeForm`, `useSaveRecipe`, `useRecipeCosting`, `useItemSearch` e `useServingContainers`; story `Recipes/RecipeFormView`.
+### Alterado
+- `setRecipeStatus` valida a ficha devolvida pela API.
+### Testes
+- Casos 01 a 24 da spec, mais o da edição sem mudança (FC de 4 casas). Suíte do frontend: 1152 testes verdes; `vue-tsc` e `lint` limpos.
+### Decisões
+- Revisão 1 da spec: detalhe "Sub-receita" sem o código, um `useSaveRecipe`, linhas salvas a partir da líquida, divergências visuais justificadas (campos na altura padrão, "R$" à direita, contraste do custo consolidado).
+
 ## 2026-10-23 — Tech-spec 06 Painel de Fichas Técnicas
 **Módulos afetados:** recipes (frontend)
 ### Adicionado

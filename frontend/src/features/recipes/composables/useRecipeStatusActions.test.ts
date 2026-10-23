@@ -6,7 +6,7 @@ import { defineComponent } from 'vue'
 import { ApiError } from '@/shared/api/errors'
 
 import { recipesService } from '../service'
-import type { RecipeListItem } from '../types'
+import type { Recipe, RecipeListItem } from '../types'
 import { useRecipeStatusActions } from './useRecipeStatusActions'
 
 const SUB: RecipeListItem = {
@@ -54,7 +54,7 @@ describe('useRecipeStatusActions', () => {
       ],
     }
     vi.spyOn(recipesService, 'getUsages').mockResolvedValue(usages)
-    const patch = vi.spyOn(recipesService, 'setRecipeStatus').mockResolvedValue()
+    const patch = vi.spyOn(recipesService, 'setRecipeStatus').mockResolvedValue({} as Recipe)
     const { api, invalidate } = setup()
 
     await api.request({ kind: 'deactivate' }, SUB)
@@ -69,7 +69,7 @@ describe('useRecipeStatusActions', () => {
 
   it('reactivates without a confirmation', async () => {
     // case 12
-    const patch = vi.spyOn(recipesService, 'setRecipeStatus').mockResolvedValue()
+    const patch = vi.spyOn(recipesService, 'setRecipeStatus').mockResolvedValue({} as Recipe)
     const { api } = setup()
 
     await api.request({ kind: 'reactivate' }, { ...SUB, is_active: false })

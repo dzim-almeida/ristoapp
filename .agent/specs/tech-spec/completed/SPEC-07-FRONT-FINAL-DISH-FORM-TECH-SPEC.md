@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-23) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 03, Tech-spec 06 |
 | Bloqueia     | Tech-spec 08 |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 6, 11, 12, 15, 17 a 24, 28, 31, 39, 40 e 41; Tech-spec 03 D1 (prévia); Figma `Cadastro de Ficha Técnica - Com Dados Financeiros (Light)` (`398-493`, frame atual com o tempo de preparo `431:48`) |
+| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 6, 11, 12, 15, 17 a 24, 28, 31, 39, 40 e 41; Tech-spec 03 D1 (prévia); Figma `Cadastro de Ficha Técnica - Com Dados Financeiros (Light)` (`398-493`, frame atual com o tempo de preparo `431:48`) |
+
+> **Revisão 1 (2026-10-23) — implementação e conferência com o Figma (MCP, frame `398-493`, 1280 px):** (1) A linha da composição da API traz `sub_recipe_id`, não o código da sub-receita: o detalhe mostra "Sub-receita" sem o "REC-007" (caso 12). (2) `useCreateRecipe` e `useUpdateRecipe` viraram um `useSaveRecipe` (`create`, `update` e `reactivate`, este para o aviso de ficha inativa); `useRecipeForm` segue o `useItemForm` do estoque. (3) O `BaseCombobox` não tem opção desabilitada: o insumo que já está na composição aparece com "Já está na composição", e escolhê-lo mostra "Este insumo já está na composição. Ajuste a quantidade da linha existente." sem incluir a linha. (4) As linhas de uma ficha salva começam com a líquida como "digitada por último" (ela é exata, 3 casas; o FC volta com 4 casas e a tela mostra 2), para que editar outra linha não arredonde as quantidades; o eco do `BaseDecimalInput` ao montar não conta como edição. (5) Quantidades e rendimento com 3 casas fixas ("0,120") e FC com 2 ("1,00"), com vírgula (decisão 28). (6) Seções em cartões separados, como o Figma; "Dados da Ficha" na largura toda (sem foto, decisão 23). (7) Campos dos cartões financeiros na altura padrão do `BaseDecimalInput` (o Figma desenha 28 px); preço com o "R$" à direita, padrão de dinheiro do app; a dica do preço fica ao lado do rótulo (`BaseField`). (8) Cartão do custo consolidado no fundo do app com borda mais forte: o cinza do Figma (`#F1F3F5`) deixa o valor vermelho e a legenda abaixo de AA. Lucro positivo e "Ótimo" em `text-success-text`. (9) Aviso de ficha inativa no tom neutro (o `BaseAlert` não tem âmbar). (10) Mensagens acrescentadas: "Escolha a unidade do rendimento.", "Informe a quantidade líquida.", "Informe o fator de correção.", "O nome pode ter no máximo 120 caracteres.", "A descrição pode ter no máximo 1000 caracteres." e "O tipo de embalagem pode ter no máximo 80 caracteres." (limite do backend). (11) Stories `Recipes/RecipeFormView` (inclusão, edição, ficha inativa e cozinheiro) conferidas com o axe, sem violações. Fora da lista: `components/FinancialCard.vue`, `components/RecipeCategoryField.vue` (cópia do `CategoryField` do estoque), `composables/useRecipeForm.ts`, `UNIT_LABELS` em `constants.ts`, testes de rota, composables, componentes e view.
 
 ---
 
@@ -281,12 +283,12 @@ Sem preço digitado: lucro, margem e barra mostram "—" e a mensagem "Informe o
 
 ## 12. Critérios de aceite
 
-- [ ] Inclusão e edição de Prato Final conforme a §3, conferidas lado a lado com o frame `398-493` a 1280 px, com as divergências justificadas.
-- [ ] Dois de três entre bruta, líquida e FC funcionam como a §8.1; o corpo enviado leva só o campo digitado por último.
-- [ ] Valores financeiros e barra de margem mudam com a prévia; o cozinheiro não vê a seção.
-- [ ] Erros da API caem nos campos da §7.
-- [ ] Pop-up depois da inclusão, aviso depois da edição, descarte com confirmação.
-- [ ] Casos da §13, `vue-tsc`, `lint`, suíte do frontend e stories sem violações do axe.
+- [x] Inclusão e edição de Prato Final conforme a §3, conferidas lado a lado com o frame `398-493` a 1280 px, com as divergências justificadas.
+- [x] Dois de três entre bruta, líquida e FC funcionam como a §8.1; o corpo enviado leva só o campo digitado por último.
+- [x] Valores financeiros e barra de margem mudam com a prévia; o cozinheiro não vê a seção.
+- [x] Erros da API caem nos campos da §7.
+- [x] Pop-up depois da inclusão, aviso depois da edição, descarte com confirmação.
+- [x] Casos da §13, `vue-tsc`, `lint`, suíte do frontend e stories sem violações do axe.
 
 ## 13. Casos de teste
 

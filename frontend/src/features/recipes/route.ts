@@ -5,7 +5,7 @@ import type { RouteRecordRaw } from 'vue-router'
 export const RECIPES_ROUTE_NAME = 'fichas-tecnicas'
 export const RECIPES_OVERVIEW_ROUTE_NAME = 'fichas-tecnicas-visao-geral'
 export const RECIPE_CATEGORIES_ROUTE_NAME = 'fichas-tecnicas-categorias'
-// The recipe form: the routes come with it (Tech-spec 07 §5)
+// The recipe form (Tech-spec 07 §5)
 export const RECIPE_NEW_ROUTE_NAME = 'ficha-tecnica-nova'
 export const RECIPE_ROUTE_NAME = 'ficha-tecnica'
 
@@ -27,6 +27,21 @@ export const recipesRoutes: RouteRecordRaw[] = [
         name: RECIPE_CATEGORIES_ROUTE_NAME,
         component: () => import('./views/RecipeCategoriesView.vue'),
         meta: { title: 'Categorias', roles: ['admin'] },
+      },
+      {
+        // Before ':recipeId'; the cook only reads (decision 31)
+        path: 'nova',
+        name: RECIPE_NEW_ROUTE_NAME,
+        component: () => import('./views/RecipeFormView.vue'),
+        meta: { title: 'Nova Ficha', roles: ['admin', 'stockist'] },
+      },
+      {
+        // Every role opens it; the cook reads only. Static title: the navigation reads meta.title
+        path: ':recipeId',
+        name: RECIPE_ROUTE_NAME,
+        component: () => import('./views/RecipeFormView.vue'),
+        props: true,
+        meta: { title: 'Ficha Técnica' },
       },
     ],
   },

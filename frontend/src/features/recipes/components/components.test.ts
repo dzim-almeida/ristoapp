@@ -5,9 +5,12 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import type { RecipeCategory, RecipeListItem, RecipesSummary } from '../types'
+import type { CompositionLineValues, RecipeCategory, RecipeListItem, RecipesSummary } from '../types'
 import { shownRecipesLabel } from '../utils'
+import MarginBar from './MarginBar.vue'
 import RecipeCategoriesTable from './RecipeCategoriesTable.vue'
+import RecipeCompositionRow from './RecipeCompositionRow.vue'
+import RecipeStepsSection from './RecipeStepsSection.vue'
 import RecipesSummaryCards from './RecipesSummaryCards.vue'
 import RecipesTable from './RecipesTable.vue'
 
@@ -195,5 +198,129 @@ describe('shownRecipesLabel', () => {
     // case 10
     expect(shownRecipesLabel(1)).toBe('1 receita exibida')
     expect(shownRecipesLabel(5)).toBe('5 receitas exibidas')
+  })
+})
+
+// --- recipe form (Tech-spec 07) ----------------------------------------------------------------
+
+function compositionLine(overrides: Partial<CompositionLineValues> = {}): CompositionLineValues {
+  return {
+    itemId: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    itemName: 'Molho Pomodoro',
+    itemUnit: 'kg',
+    kind: 'raw',
+    stockLevel: 'ideal',
+    isActive: true,
+    unit: 'kg',
+    gross: '0.120',
+    net: '0.120',
+    factor: '1.00',
+    lastEdited: 'factor',
+    ...overrides,
+  }
+}
+
+function mountRow(line: CompositionLineValues, props: Record<string, unknown> = {}) {
+  return mount(
+    { render: () => h(BaseTooltipProvider, () => h('table', [h('tbody', [h(RecipeCompositionRow, { line, index: 0, ...props })])])) },
+    { attachTo: document.body },
+  )
+}
+
+describe('RecipeCompositionRow', () => {
+  it('tells an inactive semi-prepared item in the detail line', () => {
+    // case 12 (the code of the sub-recipe is not in the line of the API: revision 1)
+    const wrapper = mountRow(compositionLine({ kind: 'semi_prepared', isActive: false }))
+
+    const detail = wrapper.get('[data-part="line-detail"]').text()
+    expect(detail).toContain('Sub-receita')
+    expect(detail).toContain('Insumo inativo')
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['out_of_stock', 'Sem estoque'],
+    ['critical', 'Estoque crítico'],
+    ['low', 'Estoque baixo'],
+    ['ideal', 'Estoque normal'],
+    ['excess', 'Estoque alto'],
+  ] as const)('labels the level %s', (level, label) => {
+    // case 13
+    const wrapper = mountRow(compositionLine({ stockLevel: level }))
+
+    expect(wrapper.text()).toContain(label)
+    wrapper.unmount()
+  })
+
+  it('shows the cost of the line and warns about a missing one', () => {
+    const wrapper = mountRow(compositionLine(), { cost: '1.48', missingCost: true })
+
+    expect(wrapper.get('[data-part="line-cost"]').text()).toBe('R$ 1,48')
+    expect(wrapper.get('[data-part="line-detail"]').text()).toContain('Sem custo registrado')
+    wrapper.unmount()
+  })
+
+  it('derives the factor when the net is typed', async () => {
+    const wrapper = mountRow(compositionLine({ gross: '0.080', net: null }))
+    const row = wrapper.getComponent(RecipeCompositionRow)
+
+    const net = wrapper.get('input[name="items[0].net"]')
+    await net.trigger('focus')
+    ;(net.element as HTMLInputElement).value = '0,070'
+    await net.trigger('input')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    const updates = row.emitted('update') as [CompositionLineValues][]
+    expect(updates.at(-1)![0]).toMatchObject({ net: '0.070', factor: '1.14', lastEdited: 'net' })
+    wrapper.unmount()
+  })
+})
+
+describe('MarginBar', () => {
+  it.each([
+    ['66.1', 'target', '66,1% (Ótimo)', 'Meta > 40% (Alcançada)', 'Excelente margem:'],
+    ['30.0', 'regular', '30,0% (Regular)', 'Meta > 40%', 'Margem aceitável:'],
+    ['10.0', 'critical', '10,0% (Crítico)', 'Meta > 40%', 'Margem crítica:'],
+  ] as const)('reads the margin %s', (margin, band, value, target, lead) => {
+    // case 14
+    const wrapper = mount(MarginBar, { props: { marginPercent: margin, band } })
+
+    expect(wrapper.get('[data-part="margin-value"]').text()).toBe(value)
+    expect(wrapper.text()).toContain(target)
+    expect(wrapper.get('[data-part="margin-message"]').text()).toContain(lead)
+  })
+
+  it('asks for the menu price without a margin', () => {
+    // case 15 (the bar of FinalDishFinancials without a price)
+    const wrapper = mount(MarginBar, { props: { marginPercent: null, band: null } })
+
+    expect(wrapper.get('[data-part="margin-value"]').text()).toBe('—')
+    expect(wrapper.get('[data-part="margin-message"]').text()).toBe('Informe o preço no cardápio para ver a margem.')
+  })
+})
+
+describe('RecipeStepsSection', () => {
+  it('moves a step up while organizing', async () => {
+    // case 16
+    const wrapper = mount(
+      {
+        render: () =>
+          h(BaseTooltipProvider, () =>
+            h(RecipeStepsSection, { steps: ['Abrir a massa', 'Montar a pizza'], prepTime: { hours: '', minutes: '' } }),
+          ),
+      },
+      { attachTo: document.body },
+    )
+    const section = wrapper.getComponent(RecipeStepsSection)
+
+    const organize = wrapper.findAll('button').find((button) => button.text() === 'Organizar passos')!
+    await organize.trigger('click')
+    const done = wrapper.findAll('button').find((button) => button.text() === 'Concluir')!
+    expect(done.attributes('aria-pressed')).toBe('true')
+
+    await wrapper.get('button[aria-label="Mover passo 2 para cima"]').trigger('click')
+
+    expect(section.emitted('update:steps')).toEqual([[['Montar a pizza', 'Abrir a massa']]])
+    wrapper.unmount()
   })
 })

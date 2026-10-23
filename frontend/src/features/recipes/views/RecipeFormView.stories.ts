@@ -1,0 +1,147 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { QueryClient, VUE_QUERY_CLIENT } from '@tanstack/vue-query'
+import { createPinia, setActivePinia } from 'pinia'
+import { useRouter } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import type { Role } from '@/features/auth/types'
+import { BaseTooltipProvider } from '@/shared/components'
+
+import { recipeKeys } from '../constants'
+import type { Recipe } from '../types'
+import RecipeFormView from './RecipeFormView.vue'
+
+const PRATOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71', name: 'Pratos Principais', is_active: true }
+const RECIPE_ID = '11111111-1111-4111-8111-111111111111'
+
+const line = (index: number, name: string, fields: { gross: string; net: string; factor: string; unit?: 'kg' | 'l'; cost: string }) => ({
+  id: `2222222${index}-2222-4222-8222-222222222222`,
+  position: index,
+  inventory_item: {
+    id: `3333333${index}-3333-4333-8333-333333333333`,
+    name,
+    kind: 'raw' as const,
+    unit: fields.unit ?? ('kg' as const),
+    is_active: true,
+    stock_level: index === 1 ? ('critical' as const) : ('ideal' as const),
+    sub_recipe_id: null,
+  },
+  unit: fields.unit ?? ('kg' as const),
+  gross_quantity: fields.gross,
+  net_quantity: fields.net,
+  correction_factor: fields.factor,
+  cost: fields.cost,
+  missing_cost: false,
+})
+
+// The risotto of the Figma (398:493), fictitious data
+const RECIPE: Recipe = {
+  id: RECIPE_ID,
+  code: 'REC-004',
+  recipe_type: 'final_dish',
+  name: 'Risoto de Cogumelos Trufado',
+  category: PRATOS,
+  is_active: true,
+  serving_container: 'Bowl Porcelana 500ml',
+  description: null,
+  yield_quantity: '0.350',
+  yield_unit: 'kg',
+  portions: 1,
+  prep_time_minutes: 35,
+  inventory_item: null,
+  items: [
+    line(1, 'Arroz Arbóreo Tipo 00', { gross: '0.120', net: '0.120', factor: '1.0000', cost: '1.48' }),
+    line(2, 'Mix de Cogumelos', { gross: '0.080', net: '0.070', factor: '1.1429', cost: '4.20' }),
+    line(3, 'Manteiga Sem Sal Extra', { gross: '0.020', net: '0.020', factor: '1.0000', cost: '0.90' }),
+    line(4, 'Vinho Branco Seco', { gross: '0.050', net: '0.050', factor: '1.0000', unit: 'l', cost: '1.15' }),
+  ],
+  steps: [{ position: 1, text: 'Em uma panela de fundo grosso, aqueça o azeite e refogue a cebola até ficar translúcida.' }],
+  missing_cost: false,
+  financials: {
+    ingredients_cost: '7.73',
+    cost_per_portion: '7.73',
+    labor_cost: '3.50',
+    additional_costs: '1.80',
+    other_fees: '1.20',
+    consolidated_cost: '14.23',
+    consolidated_cost_per_portion: '14.23',
+    markup: '2.80',
+    suggested_price: '39.84',
+    menu_price: '42.00',
+    profit: '27.77',
+    margin_percent: '66.1',
+    margin_band: 'target',
+    cmv_percent: '18.4',
+    health: 'profitable',
+  },
+  created_at: '2026-10-22T15:00:00Z',
+  updated_at: '2026-10-22T15:00:00Z',
+}
+
+/** A query client already holding the data: the story never calls the API on mount. */
+function filledClient(recipe: Recipe): QueryClient {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
+  client.setQueryData(recipeKeys.recipe(RECIPE_ID), recipe)
+  client.setQueryData(recipeKeys.categoryOptions, [{ id: PRATOS.id, name: PRATOS.name }])
+  client.setQueryData(recipeKeys.servingContainers, ['Bowl Porcelana 500ml', 'Prato raso 28 cm'])
+  return client
+}
+
+function withSession(role: Role): void {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useAuthStore(pinia).setSession({
+    access_token: 'story',
+    token_type: 'bearer',
+    user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Rafael Souza', email: 'rafael.souza@seurestaurante.com' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role },
+  })
+}
+
+/** The back button resolves the dashboard: without the routes it breaks on "No match". */
+function useRecipesRoutes(): void {
+  const router = useRouter()
+  for (const [path, name] of [
+    ['/fichas-tecnicas', 'fichas-tecnicas-visao-geral'],
+    ['/fichas-tecnicas/nova', 'ficha-tecnica-nova'],
+    ['/fichas-tecnicas/:recipeId', 'ficha-tecnica'],
+  ] as const) {
+    if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
+  }
+}
+
+const meta = {
+  title: 'Recipes/RecipeFormView',
+  component: RecipeFormView,
+  parameters: {
+    layout: 'padded',
+    // Menus and dialogs are teleported to <body>
+    a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } },
+  },
+} satisfies Meta<typeof RecipeFormView>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+function screen(role: Role, recipeId: string | undefined, recipe: Recipe = RECIPE): Story {
+  return {
+    args: { recipeId },
+    decorators: [
+      () => {
+        withSession(role)
+        return {
+          components: { BaseTooltipProvider },
+          setup: useRecipesRoutes,
+          provide: { [VUE_QUERY_CLIENT]: filledClient(recipe) },
+          template:
+            '<BaseTooltipProvider><div class="mx-auto max-w-[1024px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',
+        }
+      },
+    ],
+  }
+}
+
+export const NewFinalDish = screen('admin', undefined)
+export const Edition = screen('admin', RECIPE_ID)
+export const Inactive = screen('stockist', RECIPE_ID, { ...RECIPE, is_active: false })
+export const Cook = screen('cook', RECIPE_ID, { ...RECIPE, financials: null, items: RECIPE.items.map((item) => ({ ...item, cost: null })) })

@@ -1,0 +1,304 @@
+// Recipe form: values, rules and the API bodies (Tech-spec 07 §6.2). Decimals are fixed-point
+// text: compared with compareDecimal, never Number.
+import { z } from 'zod'
+
+import { compareDecimal } from '@/shared/utils/decimal'
+
+import type {
+  CompositionLineValues,
+  CostingPayload,
+  FinalDishPayload,
+  ItemOption,
+  Recipe,
+  RecipeFormValues,
+  RecipeLinePayload,
+  RecipePatch,
+  RecipeType,
+} from '../types'
+
+export const RECIPE_LIMITS = {
+  nameMax: 120,
+  descriptionMax: 1000,
+  servingContainerMax: 80,
+  itemsMax: 50,
+  stepsMax: 50,
+  stepMax: 2000,
+  portionsMax: 9999,
+  hoursMax: 99,
+  minutesMax: 59,
+} as const
+
+/** Markup of a new final dish (Figma 398:493: "2.80x"). */
+export const DEFAULT_MARKUP = '2.80'
+
+export function recipeFormDefaults(recipeType: RecipeType = 'final_dish'): RecipeFormValues {
+  return {
+    recipeType,
+    name: '',
+    categoryId: null,
+    description: '',
+    portions: '1',
+    yieldQuantity: null,
+    yieldUnit: 'kg',
+    servingContainer: '',
+    items: [],
+    // A new recipe opens with one empty step (D6)
+    steps: [''],
+    prepTime: { hours: '', minutes: '' },
+    laborCost: null,
+    additionalCosts: null,
+    otherFees: null,
+    markup: DEFAULT_MARKUP,
+    menuPrice: null,
+  }
+}
+
+/** A new line from the chosen item: its unit and default factor (Tech-spec 07 §8.1). */
+export function lineFromItem(item: ItemOption): CompositionLineValues {
+  return {
+    itemId: item.id,
+    itemName: item.name,
+    itemUnit: item.unit,
+    kind: item.kind,
+    stockLevel: item.stock_level,
+    isActive: item.is_active,
+    unit: item.unit,
+    gross: null,
+    net: null,
+    factor: item.correction_factor,
+    lastEdited: 'factor',
+  }
+}
+
+// --- rules ---------------------------------------------------------------------------------
+
+type Issue = (message: string, path: (string | number)[]) => void
+
+const isPositive = (value: string | null): value is string => value !== null && compareDecimal(value, '0') > 0
+const PORTIONS = /^\d{1,4}$/
+
+/** The integer portions, or null when the text is not one from 1 to 9999. */
+export function readPortions(text: string): number | null {
+  if (!PORTIONS.test(text.trim())) return null
+  const value = Number(text.trim())
+  return value >= 1 && value <= RECIPE_LIMITS.portionsMax ? value : null
+}
+
+function checkLine(line: CompositionLineValues, index: number, issue: Issue): void {
+  const path = (field: string) => ['items', index, field]
+  if (!isPositive(line.gross)) {
+    issue('Informe a quantidade bruta.', path('gross'))
+    return
+  }
+  if (line.lastEdited === 'net') {
+    if (!isPositive(line.net)) issue('Informe a quantidade líquida.', path('net'))
+    else if (compareDecimal(line.net, line.gross) > 0) issue('A quantidade líquida não pode ser maior que a bruta.', path('net'))
+  } else if (line.factor === null) {
+    issue('Informe o fator de correção.', path('factor'))
+  } else if (compareDecimal(line.factor, '1') < 0) {
+    issue('O fator de correção não pode ser menor que 1,00.', path('factor'))
+  }
+}
+
+/** Fields of every recipe: data, composition and steps. */
+export function checkCommon(values: RecipeFormValues, issue: Issue): void {
+  const name = values.name.trim()
+  if (name.length < 2) issue('Informe o nome da receita.', ['name'])
+  else if (name.length > RECIPE_LIMITS.nameMax) issue('O nome pode ter no máximo 120 caracteres.', ['name'])
+  if (!values.categoryId) issue('Escolha a categoria.', ['categoryId'])
+  if (!isPositive(values.yieldQuantity)) issue('Informe o rendimento.', ['yieldQuantity'])
+  if (readPortions(values.portions) === null) issue('Informe um número de porções entre 1 e 9999.', ['portions'])
+  if (values.description.trim().length > RECIPE_LIMITS.descriptionMax) {
+    issue('A descrição pode ter no máximo 1000 caracteres.', ['description'])
+  }
+  if (values.items.length === 0) issue('Inclua ao menos um insumo na composição.', ['items'])
+  values.items.forEach((line, index) => checkLine(line, index, issue))
+  const minutes = values.prepTime.minutes.trim()
+  if (minutes && Number(minutes) > RECIPE_LIMITS.minutesMax) issue('Os minutos vão de 0 a 59.', ['prepTime'])
+}
+
+/** The final dish: yield unit, markup and menu price (Tech-spec 07 §9.4). */
+export function checkFinalDish(values: RecipeFormValues, issue: Issue): void {
+  if (values.recipeType !== 'final_dish') return
+  if (!values.yieldUnit) issue('Escolha a unidade do rendimento.', ['yieldUnit'])
+  if (values.servingContainer.trim().length > RECIPE_LIMITS.servingContainerMax) {
+    issue('O tipo de embalagem pode ter no máximo 80 caracteres.', ['servingContainer'])
+  }
+  if (!isPositive(values.markup)) issue('Informe o markup.', ['markup'])
+  if (!isPositive(values.menuPrice)) issue('Informe o preço no cardápio.', ['menuPrice'])
+}
+
+type Rule = (values: RecipeFormValues, issue: Issue) => void
+
+/** A form schema made of rules; the sub-recipe adds its own (Tech-spec 08). */
+export function recipeSchemaOf(...rules: Rule[]): z.ZodType<RecipeFormValues, RecipeFormValues> {
+  // The form always validates its own values: the input is RecipeFormValues
+  const values = z.custom<RecipeFormValues>() as z.ZodType<RecipeFormValues, RecipeFormValues>
+  return values.superRefine((current, ctx) => {
+    const issue: Issue = (message, path) => ctx.addIssue({ code: 'custom', message, path })
+    for (const rule of rules) rule(current, issue)
+  })
+}
+
+export const recipeFormSchema = recipeSchemaOf(checkCommon, checkFinalDish)
+
+// --- bodies ----------------------------------------------------------------------------------
+
+const blankToNull = (value: string): string | null => value.trim() || null
+const money = (value: string | null): string => value ?? '0.00'
+
+/** "0 h 35 m" → 35; nothing typed (or 0 h 0 m) → null (decision 39). */
+export function prepMinutes(prepTime: RecipeFormValues['prepTime']): number | null {
+  const total = Number(prepTime.hours.trim() || '0') * 60 + Number(prepTime.minutes.trim() || '0')
+  return total > 0 ? total : null
+}
+
+/** Each line with the gross and only the value typed last, net or factor (decision 12). */
+export function toLines(items: CompositionLineValues[]): RecipeLinePayload[] {
+  return items.map((line) => {
+    const base = { inventory_item_id: line.itemId, unit: line.unit, gross_quantity: line.gross ?? '0' }
+    return line.lastEdited === 'net' ? { ...base, net_quantity: line.net ?? '0' } : { ...base, correction_factor: line.factor ?? '1.00' }
+  })
+}
+
+/** Blank steps stay out (D6). */
+export const toSteps = (steps: string[]): string[] => steps.map((step) => step.trim()).filter(Boolean)
+
+/** The body of POST /recipes/recipes for a final dish; call it only with valid values. */
+export function toRecipeBody(values: RecipeFormValues): FinalDishPayload {
+  return {
+    recipe_type: 'final_dish',
+    name: values.name.trim(),
+    category_id: values.categoryId ?? '',
+    serving_container: blankToNull(values.servingContainer),
+    yield_quantity: values.yieldQuantity ?? '0',
+    yield_unit: values.yieldUnit ?? 'kg',
+    portions: readPortions(values.portions) ?? 1,
+    prep_time_minutes: prepMinutes(values.prepTime),
+    description: blankToNull(values.description),
+    items: toLines(values.items),
+    steps: toSteps(values.steps),
+    labor_cost: money(values.laborCost),
+    additional_costs: money(values.additionalCosts),
+    other_fees: money(values.otherFees),
+    markup: values.markup ?? DEFAULT_MARKUP,
+    menu_price: values.menuPrice ?? '0',
+  }
+}
+
+const twoDigits = (value: number): string => String(value).padStart(2, '0')
+
+/** The form starts from the recipe as the API answers it. Lines start from the net: it is exact
+ * (3 places), while the factor is rounded on screen (decision 12). */
+export function recipeFormValues(recipe: Recipe): RecipeFormValues {
+  const financials = recipe.financials && 'markup' in recipe.financials ? recipe.financials : null
+  const minutes = recipe.prep_time_minutes
+  return {
+    recipeType: recipe.recipe_type,
+    name: recipe.name,
+    categoryId: recipe.category.id,
+    description: recipe.description ?? '',
+    portions: String(recipe.portions),
+    yieldQuantity: recipe.yield_quantity,
+    yieldUnit: recipe.yield_unit,
+    servingContainer: recipe.serving_container ?? '',
+    items: recipe.items.map((line) => ({
+      itemId: line.inventory_item.id,
+      itemName: line.inventory_item.name,
+      itemUnit: line.inventory_item.unit,
+      kind: line.inventory_item.kind,
+      stockLevel: line.inventory_item.stock_level,
+      isActive: line.inventory_item.is_active,
+      unit: line.unit,
+      gross: line.gross_quantity,
+      net: line.net_quantity,
+      factor: line.correction_factor,
+      lastEdited: 'net',
+    })),
+    steps: recipe.steps.length > 0 ? recipe.steps.map((step) => step.text) : [''],
+    prepTime: minutes === null ? { hours: '', minutes: '' } : { hours: twoDigits(Math.floor(minutes / 60)), minutes: twoDigits(minutes % 60) },
+    laborCost: recipe.financials?.labor_cost ?? null,
+    additionalCosts: financials?.additional_costs ?? null,
+    otherFees: financials?.other_fees ?? null,
+    markup: financials?.markup ?? null,
+    menuPrice: financials?.menu_price ?? null,
+  }
+}
+
+const sameDecimal = (a: string | null, b: string | null) =>
+  a === null || b === null ? a === b : compareDecimal(a, b) === 0
+
+/** {} when nothing changed. `items` and `steps` go whole when any line or step changed
+ * (Tech-spec 03 D5). */
+export function toRecipePatch(recipe: Recipe, values: RecipeFormValues): RecipePatch {
+  const initial = recipeFormValues(recipe)
+  const body = toRecipeBody(values)
+  const patch: RecipePatch = {}
+  if (body.name !== recipe.name) patch.name = body.name
+  if (values.categoryId && values.categoryId !== recipe.category.id) patch.category_id = values.categoryId
+  if (body.description !== recipe.description) patch.description = body.description
+  if (body.portions !== recipe.portions) patch.portions = body.portions
+  if (!sameDecimal(values.yieldQuantity, initial.yieldQuantity)) patch.yield_quantity = body.yield_quantity
+  if (body.prep_time_minutes !== recipe.prep_time_minutes) patch.prep_time_minutes = body.prep_time_minutes
+  if (!sameDecimal(values.laborCost, initial.laborCost)) patch.labor_cost = body.labor_cost
+  if (JSON.stringify(toLines(values.items)) !== JSON.stringify(toLines(initial.items))) patch.items = body.items
+  if (JSON.stringify(body.steps) !== JSON.stringify(toSteps(initial.steps))) patch.steps = body.steps
+  if (recipe.recipe_type === 'final_dish') {
+    if (body.serving_container !== recipe.serving_container) patch.serving_container = body.serving_container
+    if (values.yieldUnit && values.yieldUnit !== recipe.yield_unit) patch.yield_unit = values.yieldUnit
+    if (!sameDecimal(values.additionalCosts, initial.additionalCosts)) patch.additional_costs = body.additional_costs
+    if (!sameDecimal(values.otherFees, initial.otherFees)) patch.other_fees = body.other_fees
+    if (!sameDecimal(values.markup, initial.markup)) patch.markup = body.markup
+    if (!sameDecimal(values.menuPrice, initial.menuPrice)) patch.menu_price = body.menu_price
+  }
+  return patch
+}
+
+/** The preview body: only the complete lines and the filled values (Tech-spec 07 §8.2). */
+export function toCostingPayload(values: RecipeFormValues): CostingPayload {
+  const payload: CostingPayload = {
+    recipe_type: values.recipeType,
+    items: values.items
+      .filter((line) => isPositive(line.gross))
+      .map((line) => ({ inventory_item_id: line.itemId, unit: line.unit, gross_quantity: line.gross! })),
+  }
+  const portions = readPortions(values.portions)
+  if (portions !== null) payload.portions = portions
+  if (isPositive(values.yieldQuantity)) payload.yield_quantity = values.yieldQuantity
+  if (values.laborCost !== null) payload.labor_cost = values.laborCost
+  if (values.recipeType === 'final_dish') {
+    if (values.additionalCosts !== null) payload.additional_costs = values.additionalCosts
+    if (values.otherFees !== null) payload.other_fees = values.otherFees
+    if (isPositive(values.markup)) payload.markup = values.markup
+    if (isPositive(values.menuPrice)) payload.menu_price = values.menuPrice
+  }
+  return payload
+}
+
+// --- API errors ------------------------------------------------------------------------------
+
+const TOP_LEVEL: Record<string, string> = {
+  name: 'name',
+  category_id: 'categoryId',
+  serving_container: 'servingContainer',
+  yield_quantity: 'yieldQuantity',
+  yield_unit: 'yieldUnit',
+  portions: 'portions',
+  prep_time_minutes: 'prepTime',
+  description: 'description',
+  items: 'items',
+  steps: 'steps',
+  labor_cost: 'laborCost',
+  additional_costs: 'additionalCosts',
+  other_fees: 'otherFees',
+  markup: 'markup',
+  menu_price: 'menuPrice',
+}
+
+/** API field ("items.1.inventory_item_id") → form field ("items[1]", the row) (Tech-spec 07 §7). */
+export function toFormField(apiField: string): string | null {
+  const line = /^items\.(\d+)(?:\.|$)/.exec(apiField)
+  if (line) return `items[${line[1]}]`
+  if (apiField.startsWith('steps')) return 'steps'
+  return TOP_LEVEL[apiField] ?? null
+}

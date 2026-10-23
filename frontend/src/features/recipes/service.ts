@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
@@ -8,12 +10,19 @@ import {
   suggestedRecipeCategoriesSchema,
 } from './schemas/category.schema'
 import { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
+import { itemOptionSchema, recipeCostingSchema, recipeSchema } from './schemas/recipe.schema'
 import type {
+  CostingPayload,
+  FinalDishPayload,
+  ItemOption,
   Paginated,
+  Recipe,
+  RecipeCosting,
   RecipeCategory,
   RecipeCategoryFilters,
   RecipeCategoryOption,
   RecipeListItem,
+  RecipePatch,
   RecipesFilters,
   RecipesSummary,
   RecipeUsages,
@@ -27,6 +36,13 @@ const suggestedEnvelope = successEnvelope(suggestedRecipeCategoriesSchema)
 const recipeListEnvelope = paginatedEnvelope(recipeListItemSchema)
 const summaryEnvelope = successEnvelope(recipesSummarySchema)
 const usagesEnvelope = successEnvelope(recipeUsagesSchema)
+const recipeEnvelope = successEnvelope(recipeSchema)
+const costingEnvelope = successEnvelope(recipeCostingSchema)
+const containersEnvelope = successEnvelope(z.array(z.string()))
+const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
+
+/** Items offered for the composition (Tech-spec 07 §8.3): active only, up to 10. */
+export const ITEM_SEARCH_PAGE_SIZE = 10
 
 // The id is a validated UUID; encoded anyway, by habit
 const categoryUrl = (categoryId: string) => `/recipes/categories/${encodeURIComponent(categoryId)}`
@@ -109,8 +125,45 @@ export const recipesService = {
     return usagesEnvelope.parse(data).data
   },
 
-  /** The answer (the whole recipe) is not needed by the dashboard: the list reloads. */
-  async setRecipeStatus(recipeId: string, isActive: boolean): Promise<void> {
-    await http.patch<unknown>(`${recipeUrl(recipeId)}/status`, { is_active: isActive })
+  async setRecipeStatus(recipeId: string, isActive: boolean): Promise<Recipe> {
+    const { data } = await http.patch<unknown>(`${recipeUrl(recipeId)}/status`, { is_active: isActive })
+    return recipeEnvelope.parse(data).data
+  },
+
+  // --- recipe form (Tech-spec 07) ------------------------------------------------------------
+
+  async getRecipe(recipeId: string): Promise<Recipe> {
+    const { data } = await http.get<unknown>(recipeUrl(recipeId))
+    return recipeEnvelope.parse(data).data
+  },
+
+  async createRecipe(body: FinalDishPayload): Promise<Recipe> {
+    const { data } = await http.post<unknown>('/recipes/recipes', body)
+    return recipeEnvelope.parse(data).data
+  },
+
+  async updateRecipe(recipeId: string, body: RecipePatch): Promise<Recipe> {
+    const { data } = await http.patch<unknown>(recipeUrl(recipeId), body)
+    return recipeEnvelope.parse(data).data
+  },
+
+  /** Costs while the user types (Tech-spec 03 D1); the signal cancels an older request. */
+  async previewCosting(body: CostingPayload, signal?: AbortSignal): Promise<RecipeCosting> {
+    const { data } = await http.post<unknown>('/recipes/recipes/costing', body, { signal })
+    return costingEnvelope.parse(data).data
+  },
+
+  async listServingContainers(): Promise<string[]> {
+    const { data } = await http.get<unknown>('/recipes/recipes/serving-containers')
+    return containersEnvelope.parse(data).data
+  },
+
+  /** Route of the inventory module, called here: features do not import each other. */
+  async searchItems(search: string, signal?: AbortSignal): Promise<ItemOption[]> {
+    const { data } = await http.get<unknown>('/inventory/items', {
+      params: { search, status: 'active', page: 1, page_size: ITEM_SEARCH_PAGE_SIZE },
+      signal,
+    })
+    return itemOptionsEnvelope.parse(data).data
   },
 }
