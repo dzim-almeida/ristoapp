@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-23) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 11, Inventory 12, Tech-spec 04 |
 | Bloqueia     | — |
-| Referência   | [Acordo do `tech-spec`](../../docs/tech-spec/ACORDO.md) decisões 5, 9, 10, 35, 37 e 38; Inventory 05, 07 e 08 (telas que mudam); Transactions 06 (modal de movimentação) |
+| Referência   | [Acordo do `tech-spec`](../../../docs/tech-spec/ACORDO.md) decisões 5, 9, 10, 35, 37 e 38; Inventory 05, 07 e 08 (telas que mudam); Transactions 06 (modal de movimentação) |
+
+> **Revisão 1 (2026-10-23) — implementação:** (1) FC com mais de 2 casas recusado com "Use no máximo 2 casas decimais." e FC vazio com "Informe o fator de correção." (o caso 05 não trazia as mensagens). (2) `useRecipeByItem(itemId, kind)`: o tipo do insumo decide se a consulta roda. (3) O modal lê o `kind` do detalhe do insumo escolhido (`GET /items/{id}`, `movementItemSchema`), que já é carregado ao escolher; a busca não muda. (4) `ITEM_IN_USE`: a mensagem da API vira o corpo do diálogo de exclusão, e o botão passa a "Inativar" (tom neutro); com o insumo já inativo, a mensagem fica no aviso do diálogo. (5) Com "Insumo semi-preparado" escolhido e nenhum insumo, a tabela diz "Nenhum insumo semi-preparado" / "Os insumos semi-preparados são criados pelas sub-receitas das fichas técnicas.", sem o botão "Novo Insumo" (decisão 38). (6) O link "Ver ficha técnica" usa a rota `ficha-tecnica`, que nasce na Tech-spec 07. (7) `SEMI_PREPARED_MANAGED_BY_RECIPE` também recarrega o insumo nas ações de status e de embalagem. Fora da lista: `composables/useUpdateItem.ts`, `useItemLifecycle.ts` e `usePackageActions.ts` (erros novos), `composables/useRecipeByItem.test.ts`, `movements/constants.ts` (dica do cartão), `movements/composables/useCreateMovement.ts` (erro novo), fixtures e stories com `kind` e `correction_factor`.
 
 ---
 
@@ -142,11 +144,11 @@ Notas de revisão ao concluir: **Inventory 05** (seletor de tipo e selo), **Inve
 
 ## 10. Critérios de aceite
 
-- [ ] Visão Geral: o seletor muda cards e tabela, fica na URL e volta à página 1.
-- [ ] Cadastro e edição gravam o FC; o histórico mostra a mudança.
-- [ ] Detalhe de insumo semi-preparado: nome travado com o link, ações e embalagens fora, custo teórico no card (não para o cozinheiro).
-- [ ] Modal: Entrada indisponível para insumo semi-preparado.
-- [ ] Casos da §12, `vue-tsc`, `lint` e a suíte do frontend verdes.
+- [x] Visão Geral: o seletor muda cards e tabela, fica na URL e volta à página 1.
+- [x] Cadastro e edição gravam o FC; o histórico mostra a mudança.
+- [x] Detalhe de insumo semi-preparado: nome travado com o link, ações e embalagens fora, custo teórico no card (não para o cozinheiro).
+- [x] Modal: Entrada indisponível para insumo semi-preparado.
+- [x] Casos da §12, `vue-tsc`, `lint` e a suíte do frontend verdes.
 - [ ] Verificação no navegador (skill `verify`) fica para a verificação final da série (roteiro §4, V2 e V4).
 
 ## 11. Ações e erros

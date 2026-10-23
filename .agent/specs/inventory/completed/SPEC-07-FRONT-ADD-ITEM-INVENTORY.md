@@ -22,6 +22,8 @@
 
 > **Revisão 7 (2026-10-13) — ADR-001 (Inventory 10):** os cartões de método de valoração saíram do cadastro; o corpo do `POST /items` não leva mais `valuation_method`.
 
+> **Revisão 8 (2026-10-23) — Inventory 13:** campo "Fator de correção padrão (FC)" na seção de dados (padrão "1,00", 2 casas, de 1,00 a 99,99), enviado como `correction_factor`.
+
 ---
 
 ## 1. Objetivo

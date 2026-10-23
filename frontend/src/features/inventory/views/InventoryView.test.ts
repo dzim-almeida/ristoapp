@@ -28,6 +28,8 @@ function item(index: number, overrides: Partial<ItemListEntry> = {}): ItemListEn
     average_cost: '10.7500',
     stock_value: '129.00',
     is_active: true,
+    kind: 'raw',
+    correction_factor: '1.00',
     ...overrides,
   }
 }
@@ -201,5 +203,21 @@ describe('InventoryView', () => {
     const header = wrapper!.findAll('[data-part="header-actions"] button').some((b) => b.text() === 'Novo Insumo')
     const empty = wrapper!.findAll('tbody button').some((b) => b.text() === 'Novo Insumo')
     expect([header, empty]).toEqual([visible, visible])
+  })
+})
+
+describe('InventoryView kind selector (Inventory 13)', () => {
+  it('asks the list and the cards of the chosen kind, from page 1', async () => {
+    // case 16
+    const list = vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+    await mountView('/estoque?pagina=2')
+
+    const radio = wrapper!.findAll('[role="radio"]').find((candidate) => candidate.text() === 'Insumo semi-preparado')!
+    await radio.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ tipo: 'semi-preparado' })
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'semi_prepared', page: 1 }))
+    expect(inventoryService.getSummary).toHaveBeenLastCalledWith('semi_prepared')
   })
 })

@@ -27,6 +27,8 @@ const ITEM: Item = {
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
+  kind: 'raw',
+  correction_factor: '1.00',
   packages: [],
   created_at: '2026-10-08T17:00:37Z',
   updated_at: '2026-10-08T17:00:37Z',

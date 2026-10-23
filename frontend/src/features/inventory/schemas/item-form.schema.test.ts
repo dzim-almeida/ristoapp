@@ -60,7 +60,19 @@ describe('item form schema', () => {
       ],
       initial_stock: { quantity: '10.000', package_index: 0 },
       initial_cost: { total_value: '129.00' },
+      correction_factor: '1.00',
     })
+  })
+
+  it('validates the correction factor between 1,00 and 99,99 with 2 places', () => {
+    // Inventory 13 · case 05
+    expect(itemFormDefaults().correctionFactor).toBe('1.00')
+    expect(errors(milho({ correctionFactor: '0.99' })).correctionFactor).toBe('O fator de correção não pode ser menor que 1,00.')
+    expect(errors(milho({ correctionFactor: '100.00' })).correctionFactor).toBe('O fator de correção pode ser no máximo 99,99.')
+    expect(errors(milho({ correctionFactor: '1.155' })).correctionFactor).toBe('Use no máximo 2 casas decimais.')
+    expect(errors(milho({ correctionFactor: null })).correctionFactor).toBe('Informe o fator de correção.')
+    expect(errors(milho({ correctionFactor: '1.15' }))).toEqual({})
+    expect(toCreateItemPayload(milho({ correctionFactor: '1.15' })).correction_factor).toBe('1.15')
   })
 
   it('validates name, SKU and description', () => {

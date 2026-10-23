@@ -48,6 +48,8 @@ const ITEM: Item = {
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
+  kind: 'raw',
+  correction_factor: '1.00',
   packages: [LATA, CAIXA, SACO],
   created_at: '2026-10-08T17:00:37Z',
   updated_at: '2026-10-08T17:00:37Z',
@@ -95,6 +97,7 @@ async function mountView(role: Role = 'admin', itemId = ITEM.id) {
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId/unidade-base', name: 'estoque-insumo-unidade-base', component: { render: () => null } },
       { path: '/acesso-negado', name: 'forbidden', component: { render: () => null } },
+      { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
     ],
   })
   await router.push(`/estoque/insumos/${itemId}`)
@@ -515,5 +518,120 @@ describe('ItemDetailView', () => {
     await flushPromises()
 
     expect(inventoryService.getItemHistory).toHaveBeenLastCalledWith(ITEM.id, 2)
+  })
+})
+
+describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
+  const SEMI: Item = {
+    ...ITEM,
+    name: 'Molho Pomodoro',
+    kind: 'semi_prepared',
+    correction_factor: '1.00',
+    packages: [],
+    is_newly_created: false,
+  }
+  const RECIPE_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
+  const BY_ITEM = {
+    recipe: { id: RECIPE_ID, code: 'REC-001', name: 'Molho Pomodoro', is_active: true },
+    unit: 'kg' as const,
+    cost_per_unit: '13.6400',
+  }
+
+  beforeEach(() => {
+    vi.mocked(inventoryService.getItem).mockResolvedValue(SEMI)
+    vi.spyOn(inventoryService, 'getRecipeByItem').mockResolvedValue(BY_ITEM)
+  })
+
+  it('locks the name with the hint and links to the recipe', async () => {
+    // case 12
+    await mountView('admin')
+
+    const name = wrapper!.get('input[name="name"]')
+    expect(name.attributes()).toHaveProperty('disabled')
+    expect(wrapper!.get('[data-field="name"]').text()).toContain('Nome definido pela ficha técnica.')
+    const link = wrapper!.findAll('a').find((anchor) => anchor.text() === 'Ver ficha técnica')!
+    expect(link.attributes('href')).toBe(`/fichas-tecnicas/${RECIPE_ID}`)
+  })
+
+  it('shows the theoretical cost of the recipe under the average cost, not to the cook', async () => {
+    // case 13
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="theoretical-cost"]').text()).toBe('Custo teórico da ficha: R$ 13,64 / kg')
+
+    wrapper!.unmount()
+    vi.mocked(inventoryService.getRecipeByItem).mockResolvedValue({ ...BY_ITEM, cost_per_unit: null })
+    await mountView('cook')
+    expect(wrapper!.find('[data-part="theoretical-cost"]').exists()).toBe(false)
+  })
+
+  it('has no actions menu and no packages, with the reason in their place', async () => {
+    // cases 14 and 18
+    await mountView('admin')
+
+    expect(button('Ações')).toBeUndefined()
+    expect(button('Adicionar embalagem')).toBeUndefined()
+    expect(text()).toContain(
+      'Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica.',
+    )
+  })
+
+  it('hides the link when the recipe is not found, keeping the name locked', async () => {
+    // case 09 on the page
+    vi.mocked(inventoryService.getRecipeByItem).mockRejectedValue(apiError(404, 'RECIPE_NOT_FOUND', 'Ficha técnica não encontrada.'))
+    await mountView('admin')
+
+    expect(wrapper!.get('input[name="name"]').attributes()).toHaveProperty('disabled')
+    expect(wrapper!.findAll('a').some((anchor) => anchor.text() === 'Ver ficha técnica')).toBe(false)
+    expect(wrapper!.find('[data-part="theoretical-cost"]').exists()).toBe(false)
+  })
+
+  it('saves the correction factor without the name', async () => {
+    // Inventory 13 §6.2, §6.3
+    const update = vi.spyOn(inventoryService, 'updateItem').mockResolvedValue({ ...SEMI, correction_factor: '1.15' })
+    await mountView('admin')
+
+    await typeDecimal('correctionFactor', '1,15')
+    button('Salvar alterações')!.element.click()
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledWith(SEMI.id, { correction_factor: '1.15' })
+  })
+})
+
+describe('ItemDetailView of an item that became semi-prepared (Inventory 13)', () => {
+  it('shows the API message on the page and reloads the item', async () => {
+    // Inventory 13 §6.4
+    vi.spyOn(inventoryService, 'updateItem').mockRejectedValue(
+      apiError(409, 'SEMI_PREPARED_MANAGED_BY_RECIPE', 'Este insumo é gerido pela ficha técnica.'),
+    )
+    await mountView('admin')
+    const loads = vi.mocked(inventoryService.getItem).mock.calls.length
+
+    await typeDecimal('correctionFactor', '1,15')
+    button('Salvar alterações')!.element.click()
+    await flushPromises()
+
+    expect(text()).toContain('Este insumo é gerido pela ficha técnica.')
+    expect(vi.mocked(inventoryService.getItem).mock.calls.length).toBeGreaterThan(loads)
+  })
+})
+
+describe('ItemDetailView delete of an item in use (Inventory 13)', () => {
+  it('shows the API message and offers to deactivate', async () => {
+    // case 19
+    vi.spyOn(inventoryService, 'deleteItem').mockRejectedValue(
+      apiError(409, 'ITEM_IN_USE', 'Este insumo é usado em fichas técnicas. Ele só pode ser inativado.'),
+    )
+    const status = vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue({ ...ITEM, is_active: false })
+    await mountView('admin')
+
+    await chooseMenu('Excluir insumo')
+    bodyButton('Excluir').click()
+    await flushPromises()
+
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Este insumo é usado em fichas técnicas.')
+    bodyButton('Inativar').click()
+    await flushPromises()
+    expect(status).toHaveBeenCalledWith(ITEM.id, false)
   })
 })

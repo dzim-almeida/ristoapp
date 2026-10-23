@@ -3,7 +3,14 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { CATEGORIES_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
-import { historyEntrySchema, itemListSchema, itemSchema, itemsSummarySchema, similarItemSchema } from './schemas/item.schema'
+import {
+  historyEntrySchema,
+  itemListSchema,
+  itemSchema,
+  itemsSummarySchema,
+  recipeByItemSchema,
+  similarItemSchema,
+} from './schemas/item.schema'
 import type {
   BaseUnitChangePayload,
   Category,
@@ -14,10 +21,12 @@ import type {
   SimilarItem,
   CategoryOption,
   InventoryFilters,
+  ItemKind,
   ItemListEntry,
   ItemsSummary,
   Paginated,
   PackagePayload,
+  RecipeByItem,
   SuggestedCategories,
   UpdateItemPayload,
 } from './types'
@@ -31,6 +40,7 @@ const suggestedEnvelope = successEnvelope(suggestedCategoriesSchema)
 const itemEnvelope = successEnvelope(itemSchema)
 const similarEnvelope = successEnvelope(similarItemSchema.array())
 const historyEnvelope = paginatedEnvelope(historyEntrySchema)
+const recipeByItemEnvelope = successEnvelope(recipeByItemSchema)
 
 /** Only the filled filters go to the API; with a level, the most critical comes first (D1). */
 export function toListParams(filters: InventoryFilters): Record<string, string | number> {
@@ -43,6 +53,7 @@ export function toListParams(filters: InventoryFilters): Record<string, string |
     params.stock_level = filters.level
     params.sort = 'stock_level'
   }
+  if (filters.kind) params.kind = filters.kind
   return params
 }
 
@@ -66,8 +77,9 @@ export const inventoryService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  async getSummary(): Promise<ItemsSummary> {
-    const { data } = await http.get<unknown>('/inventory/items/summary')
+  /** The cards follow the chosen kind (decision 37); without one, the whole stock. */
+  async getSummary(kind: ItemKind | null = null): Promise<ItemsSummary> {
+    const { data } = await http.get<unknown>('/inventory/items/summary', kind ? { params: { kind } } : undefined)
     return summaryEnvelope.parse(data).data
   },
 
@@ -180,5 +192,13 @@ export const inventoryService = {
     })
     const parsed = historyEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
+  },
+
+  // --- semi-prepared item (Inventory 13) ---------------------------------------------------
+
+  /** Route of the recipes module, called here: features do not import each other (D3). */
+  async getRecipeByItem(itemId: string): Promise<RecipeByItem> {
+    const { data } = await http.get<unknown>(`/recipes/recipes/by-item/${encodeURIComponent(itemId)}`)
+    return recipeByItemEnvelope.parse(data).data
   },
 }

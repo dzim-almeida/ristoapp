@@ -130,6 +130,23 @@ describe('AddItemView', () => {
     expect(dialog?.textContent).toContain('Milho em conserva foi cadastrado. Deseja cadastrar outro?')
   })
 
+  it('starts the correction factor at 1,00 and sends the typed one', async () => {
+    // Inventory 13 · case 17
+    const create = vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ name: 'Milho em conserva' } as Item)
+    await mountView()
+    await fillValidForm()
+    const factor = wrapper!.get('input[name="correctionFactor"]')
+    expect((factor.element as HTMLInputElement).value).toBe('1,00')
+
+    await factor.trigger('focus')
+    ;(factor.element as HTMLInputElement).value = '1,15'
+    await factor.trigger('input')
+    await flushPromises()
+    await submit()
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ correction_factor: '1.15' }))
+  })
+
   it('starts over on "Sim, cadastrar outro"', async () => {
     // case 42
     vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ name: 'Milho em conserva' } as Item)

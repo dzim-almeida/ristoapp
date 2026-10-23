@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import { ClipboardList } from '@lucide/vue'
 import { computed, useId } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
-import { BaseField, BaseInput, BaseSectionHeader, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
+import {
+  BaseDecimalInput,
+  BaseField,
+  BaseInput,
+  BaseSectionHeader,
+  BaseSelect,
+  BaseTextarea,
+  type SelectOption,
+} from '@/shared/components'
 
 import { fieldMessage, type ItemFieldErrors, type ItemForm } from '../composables/useItemForm'
 import { ITEM_LIMITS, UNIT_OPTIONS } from '../constants'
@@ -21,6 +30,8 @@ const {
   readonly = false,
   currentCategory = null,
   unitHint,
+  nameLocked = false,
+  recipeLink = null,
 } = defineProps<{
   form: ItemForm
   serverErrors: ItemFieldErrors
@@ -38,6 +49,10 @@ const {
   currentCategory?: CategoryRef | null
   /** Help under the unit (the edition points to the base unit change). */
   unitHint?: string
+  /** The name of a semi-prepared item belongs to its recipe (Inventory 13 §6.3). */
+  nameLocked?: boolean
+  /** "Ver ficha técnica" by the locked name; null when the recipe is not known. */
+  recipeLink?: RouteLocationRaw | null
 }>()
 
 const emit = defineEmits<{ edited: [field: string] }>()
@@ -79,6 +94,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
                 :maxlength="ITEM_LIMITS.nameMax"
                 placeholder="Ex: Filé Mignon Grill"
                 :readonly="readonly"
+                :disabled="nameLocked"
                 :aria-describedby="similar.length ? similarId : undefined"
                 @update:model-value="
                   (value) => {
@@ -89,6 +105,16 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
                 @blur="field.handleBlur"
               />
             </BaseField>
+            <p v-if="nameLocked" data-part="name-locked" class="flex flex-wrap gap-x-2 text-xs text-text-muted">
+              Nome definido pela ficha técnica.
+              <RouterLink
+                v-if="recipeLink"
+                :to="recipeLink"
+                class="font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+              >
+                Ver ficha técnica
+              </RouterLink>
+            </p>
             <SimilarItemsNotice :id="similarId" :similar="similar" />
           </div>
         </template>
@@ -144,7 +170,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
       </template>
     </form.Field>
 
-    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
       <form.Field name="categoryId">
         <template #default="{ field }">
           <CategoryField
@@ -184,6 +210,36 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
               />
             </BaseField>
             <p v-if="unitHint" data-part="unit-hint" class="mt-1.5 text-xs text-text-muted">{{ unitHint }}</p>
+          </div>
+        </template>
+      </form.Field>
+
+      <form.Field name="correctionFactor">
+        <template #default="{ field }">
+          <div data-field="correctionFactor">
+            <BaseField
+              label="Fator de correção padrão (FC)"
+              :error="message(field.state.meta, 'correctionFactor')"
+              hint="Bruto ÷ líquido. Usado ao incluir o insumo numa ficha técnica."
+              required
+            >
+              <BaseDecimalInput
+                :model-value="field.state.value"
+                name="correctionFactor"
+                :places="2"
+                fixed
+                placeholder="1,00"
+                :invalid="Boolean(message(field.state.meta, 'correctionFactor'))"
+                :readonly="readonly"
+                @update:model-value="
+                  (value) => {
+                    field.handleChange(value)
+                    emit('edited', 'correctionFactor')
+                  }
+                "
+                @blur="field.handleBlur"
+              />
+            </BaseField>
           </div>
         </template>
       </form.Field>

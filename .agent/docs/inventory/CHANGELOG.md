@@ -1,5 +1,22 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-23 — Inventory 13 Telas do estoque: tipo do insumo, FC padrão e insumo semi-preparado
+**Módulos afetados:** inventory (frontend), movements (frontend), série `tech-spec`
+### Adicionado
+- Seletor de tipo na Visão Geral (`InventoryKindSelector`: "Todos", "Insumo bruto", "Insumo semi-preparado"), no parâmetro `tipo` da URL; cards (`GET /items/summary?kind=`) e tabela (`GET /items?kind=`) seguem a seleção; fica fora do "Limpar filtros".
+- Selo "Semi-preparado" na linha da tabela; estado vazio "Nenhum insumo semi-preparado" com o tipo escolhido.
+- Campo "Fator de correção padrão (FC)" no cadastro e na edição (padrão 1,00; de 1,00 a 99,99; 2 casas), enviado como `correction_factor`; histórico "Fator de correção alterado de 1,00 para 1,15".
+- `useRecipeByItem` e `inventoryService.getRecipeByItem` (`GET /recipes/recipes/by-item/{id}`; `404` lido como "sem ficha"): linha "Custo teórico da ficha" sob os cards do detalhe (não para o cozinheiro) e o link "Ver ficha técnica".
+### Alterado
+- Detalhe do insumo semi-preparado: nome desabilitado ("Nome definido pela ficha técnica."), sem o botão "Ações", embalagens trocadas pelo texto da spec; o `PATCH` nunca leva `name`. Menu da linha só com "Ver detalhes".
+- Exclusão recusada com `ITEM_IN_USE`: a mensagem da API no diálogo e o botão "Inativar". `SEMI_PREPARED_MANAGED_BY_RECIPE` mostra a mensagem e recarrega o insumo.
+- Modal "Nova Movimentação": com insumo semi-preparado, o cartão "Entrada" fica desabilitado com a dica e uma Entrada marcada passa para "Saída"; `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` vai para o aviso do topo.
+- Schemas do item (lista, detalhe e o do modal) exigem `kind` e `correction_factor`; `inventoryKeys.summary(kind)` e `inventoryKeys.recipeByItem(itemId)`.
+### Testes
+- Casos 01 a 21 da spec, mais o `ITEM_IN_USE`, o `SEMI_PREPARED_MANAGED_BY_RECIPE` e o estado vazio. Suíte do frontend: 1062 testes verdes; `vue-tsc` e `lint` limpos.
+### Decisões
+- Revisão 1 da spec: mensagens do FC com 3 casas e vazio, `kind` do modal vindo do detalhe do insumo, estado vazio do tipo semi-preparado. Verificação no navegador fica para a verificação final da série.
+
 ## 2026-10-22 — Inventory 12 Contrato público do estoque e regras do insumo semi-preparado
 **Módulos afetados:** inventory (backend), série `tech-spec`
 ### Adicionado

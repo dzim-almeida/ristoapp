@@ -29,6 +29,8 @@ export function useUpdateItem() {
         await cache.refresh(itemId)
         return { gone: true }
       }
+      // The item became a recipe's semi-prepared item meanwhile: the page shows it locked
+      if (apiError.code === 'SEMI_PREPARED_MANAGED_BY_RECIPE') await cache.refresh(itemId)
       return { feedback: toFeedback(apiError) }
     } finally {
       mutation.reset()

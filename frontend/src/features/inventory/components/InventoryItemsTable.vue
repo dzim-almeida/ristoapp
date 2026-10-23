@@ -22,6 +22,7 @@ const {
   actionsDisabled = false,
   error = null,
   hasFilters = false,
+  semiPreparedView = false,
 } = defineProps<{
   items: ItemListEntry[]
   /** Value column: hidden from cooks (decision 16). */
@@ -37,6 +38,8 @@ const {
   /** Message of the failed load. */
   error?: string | null
   hasFilters?: boolean
+  /** The kind selector shows the semi-prepared items: they come from recipes only (decision 38). */
+  semiPreparedView?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -88,6 +91,7 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
           >
             {{ row.name }}
           </RouterLink>
+          <BaseBadge v-if="row.kind === 'semi_prepared'" size="sm">Semi-preparado</BaseBadge>
           <BaseBadge v-if="!row.is_active" size="sm">Inativo</BaseBadge>
         </p>
       </template>
@@ -143,6 +147,12 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
             <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
           </template>
         </BaseEmptyState>
+        <BaseEmptyState
+          v-else-if="semiPreparedView"
+          title="Nenhum insumo semi-preparado"
+          description="Os insumos semi-preparados são criados pelas sub-receitas das fichas técnicas."
+          as="h3"
+        />
         <BaseEmptyState
           v-else
           title="Nenhum insumo cadastrado"

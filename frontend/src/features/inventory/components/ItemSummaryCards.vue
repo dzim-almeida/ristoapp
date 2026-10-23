@@ -5,13 +5,15 @@ import { BaseStatCard } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import { AVERAGE_COST_LABEL, LAST_PURCHASE_LABEL, UNIT_LABELS } from '../constants'
-import type { Item } from '../types'
+import type { Item, RecipeByItem } from '../types'
 import { formatCostAmount, formatQuantity, formatUnitCost } from '../utils'
 
-const { item, showCosts } = defineProps<{
+const { item, showCosts, recipe = null } = defineProps<{
   item: Item
   /** Cost and value: hidden from cooks (decision 16). */
   showCosts: boolean
+  /** Recipe of a semi-prepared item: its theoretical cost goes under the average (decision 10). */
+  recipe?: RecipeByItem | null
 }>()
 </script>
 
@@ -42,6 +44,10 @@ const { item, showCosts } = defineProps<{
     <p v-if="showCosts" data-part="last-purchase" class="mt-2 text-xs text-text-muted">
       {{ LAST_PURCHASE_LABEL }}:
       {{ item.last_purchase_cost === null ? 'sem compras' : formatUnitCost(item.last_purchase_cost, item.unit) }}
+    </p>
+    <!-- null for the cook (decision 31): the line goes with the other costs -->
+    <p v-if="showCosts && recipe?.cost_per_unit" data-part="theoretical-cost" class="mt-1 text-xs text-text-muted">
+      Custo teórico da ficha: {{ formatUnitCost(recipe.cost_per_unit, recipe.unit) }}
     </p>
   </div>
 </template>

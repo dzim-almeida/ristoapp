@@ -25,6 +25,7 @@ export const itemFormDefaults = (): ItemFormValues => ({
   initialCost: null,
   minStock: null,
   maxStock: null,
+  correctionFactor: '1.00',
   packages: [],
 })
 
@@ -48,6 +49,19 @@ export function checkDetails(values: ItemFormValues, issue: Issue): void {
   }
   if (!values.categoryId) issue('Escolha a categoria.', ['categoryId'])
   if (!values.unit) issue('Escolha a unidade de medida.', ['unit'])
+}
+
+const DECIMAL_PLACES = (value: string) => value.split('.')[1]?.length ?? 0
+
+/** Default correction factor: gross ÷ net, from 1,00 to 99,99 (Inventory 13 §6.2). */
+export function checkCorrectionFactor(values: ItemFormValues, issue: Issue): void {
+  const value = values.correctionFactor
+  if (value === null) issue('Informe o fator de correção.', ['correctionFactor'])
+  else if (compareDecimal(value, ITEM_LIMITS.correctionFactorMin) < 0) {
+    issue('O fator de correção não pode ser menor que 1,00.', ['correctionFactor'])
+  } else if (above(value, ITEM_LIMITS.correctionFactorMax)) {
+    issue('O fator de correção pode ser no máximo 99,99.', ['correctionFactor'])
+  } else if (DECIMAL_PLACES(value) > 2) issue('Use no máximo 2 casas decimais.', ['correctionFactor'])
 }
 
 /** Minimum and maximum, in the unit of measure. */
@@ -125,7 +139,7 @@ export function itemSchemaOf(...rules: Rule[]): z.ZodType<ItemFormValues, ItemFo
   })
 }
 
-export const itemFormSchema = itemSchemaOf(checkDetails, checkInitialStock, checkRange, checkPackages)
+export const itemFormSchema = itemSchemaOf(checkDetails, checkCorrectionFactor, checkInitialStock, checkRange, checkPackages)
 
 // --- payload ---------------------------------------------------------------------------------
 
@@ -151,6 +165,7 @@ export function toCreateItemPayload(values: ItemFormValues): CreateItemPayload {
       choice?.kind === 'package'
         ? { quantity, package_index: choice.index }
         : { quantity, unit: choice?.kind === 'unit' ? choice.unit : (values.unit as Unit) },
+    correction_factor: values.correctionFactor ?? '1.00',
   }
   if (isPositive(quantity) && values.initialCost !== null) {
     payload.initial_cost =

@@ -10,6 +10,7 @@ import { BaseDecimalInput, BaseTooltipProvider } from '@/shared/components'
 
 import { BOX, ITEM_ID, movement, movementItem } from '../fixtures'
 import { movementsService } from '../service'
+import { toMovementFeedback } from '../composables/useCreateMovement'
 import MovementDrawer from './MovementDrawer.vue'
 
 let wrapper: VueWrapper | undefined
@@ -229,5 +230,36 @@ describe('MovementDrawer in the Figma order (Transactions 10)', () => {
     expect(headings).not.toContain('Quantidade')
     expect(headings).not.toContain('Custo')
     expect(panel.querySelector('[data-part="notice"]')!.className).toContain('bg-amber-soft')
+  })
+})
+
+describe('MovementDrawer with a semi-prepared item (Inventory 13)', () => {
+  it('moves an entry to "Saída" when a semi-prepared item is chosen', async () => {
+    // Inventory 13 · case 20
+    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
+      { id: ITEM_ID, name: 'Molho Pomodoro', sku: null, category: { name: 'Semi-preparados' }, unit: 'kg', stock: '3.000' },
+    ])
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(
+      movementItem({ name: 'Molho Pomodoro', kind: 'semi_prepared', packages: [] }),
+    )
+    const panel = await openDrawer()
+    expect(confirmButton().textContent?.trim()).toBe('Confirmar entrada')
+
+    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    search.value = 'mol'
+    search.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
+    ;(document.querySelector('[role="option"]') as HTMLElement).click()
+    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
+
+    expect(confirmButton().textContent?.trim()).toBe('Confirmar saída')
+    const entry = [...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Entrada'))!
+    expect(entry.getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('shows the API message when an entry of a semi-prepared item is refused', () => {
+    // Inventory 13 §6.4
+    const message = 'Insumos semi-preparados não recebem entrada por compra.'
+    expect(toMovementFeedback(new ApiError(409, 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED', message)).alert).toBe(message)
   })
 })

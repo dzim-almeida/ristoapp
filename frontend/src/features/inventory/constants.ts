@@ -1,4 +1,4 @@
-import type { BaseUnit, CategoryFilters, InventoryFilters, StockLevel, Unit } from './types'
+import type { BaseUnit, CategoryFilters, InventoryFilters, ItemKind, StockLevel, Unit } from './types'
 
 export const INVENTORY_PAGE_SIZE = 20
 
@@ -17,13 +17,15 @@ export const CATEGORY_OPTIONS_STALE_MS = 60_000
 export const inventoryKeys = {
   all: ['inventory'] as const,
   items: (filters: InventoryFilters) => ['inventory', 'items', filters] as const,
-  summary: ['inventory', 'summary'] as const,
+  summary: (kind: ItemKind | null) => ['inventory', 'summary', kind] as const,
   categoryOptions: ['inventory', 'category-options'] as const,
   categories: (filters: CategoryFilters) => ['inventory', 'categories', filters] as const,
   similar: (normalizedName: string, excludeItemId: string | null) =>
     ['inventory', 'similar', normalizedName, excludeItemId] as const,
   item: (itemId: string) => ['inventory', 'item', itemId] as const,
   history: (itemId: string, page: number) => ['inventory', 'item', itemId, 'history', page] as const,
+  // Starts with 'inventory': a movement also refreshes the theoretical cost (Inventory 13 §7)
+  recipeByItem: (itemId: string) => ['inventory', 'item', itemId, 'recipe'] as const,
 }
 
 export const ITEM_GONE_NOTICE = 'Este insumo não existe mais. A lista foi atualizada.'
@@ -38,6 +40,12 @@ export const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
   ideal: 'Ideal',
   excess: 'Excesso',
 }
+
+/** Kinds of item, in the order of the selector (Inventory 13 §3). */
+export const ITEM_KIND_OPTIONS: { value: ItemKind; label: string }[] = [
+  { value: 'raw', label: 'Insumo bruto' },
+  { value: 'semi_prepared', label: 'Insumo semi-preparado' },
+]
 
 /** The only cost of the stock (ADR-001): label of the cost line and of the detail card. */
 export const AVERAGE_COST_LABEL = 'Custo médio'
@@ -80,6 +88,8 @@ export const ITEM_LIMITS = {
   factorMax: '99999.999',
   totalValueMax: '99999999.99',
   unitPriceMax: '99999.9999',
+  correctionFactorMin: '1.00',
+  correctionFactorMax: '99.99',
 } as const
 
 /** Screen order: the first field with an error gets the focus. */
@@ -89,6 +99,7 @@ export const ITEM_FORM_FIELD_ORDER = [
   'description',
   'categoryId',
   'unit',
+  'correctionFactor',
   'initialQuantity',
   'initialUnit',
   'initialCost',

@@ -23,7 +23,7 @@
 | Inventory 10 | [`SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md`](./completed/SPEC-10-FRONT-SINGLE-VALUATION-INVENTORY.md) | Frontend | Concluída | Telas sem regra de valoração; última compra no detalhe (série do `transactions`) |
 | Inventory 11 | [`SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md`](./completed/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) | Backend | Concluída | Tipo do insumo (`kind`) e FC padrão; filtro `kind` na lista e no resumo (série do [`tech-spec`](../tech-spec/README.md)) |
 | Inventory 12 | [`SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md`](./completed/SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) | Backend | Concluída | `inventory/public.py`; insumo semi-preparado criado e sincronizado pela ficha; travas; `ITEM_IN_USE` (série do `tech-spec`) |
-| Inventory 13 | [`SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md`](./SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Backlog | Telas do estoque: seletor de tipo, FC padrão, insumo semi-preparado travado, custo teórico, Entrada indisponível no modal (série do `tech-spec`) |
+| Inventory 13 | [`SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md`](./completed/SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída | Telas do estoque: seletor de tipo, FC padrão, insumo semi-preparado travado, custo teórico, Entrada indisponível no modal (série do `tech-spec`) |
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

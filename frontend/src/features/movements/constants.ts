@@ -87,6 +87,9 @@ export const KIND_CARDS: { value: 'purchase' | 'production_use' | 'waste' | 'sto
   { value: 'stock_adjustment', title: 'Ajuste', description: 'Balanço de inventário', tone: 'violet' },
 ]
 
+/** Description of the "Entrada" card for a semi-prepared item (Inventory 13 §3). */
+export const PURCHASE_DISABLED_HINT = 'Insumos semi-preparados não recebem entrada por compra.'
+
 // --- packages of the entry (Transactions 09) -----------------------------------------------------
 
 /** Value of a package in the unit-or-package select: "package:{id}" (D1). */

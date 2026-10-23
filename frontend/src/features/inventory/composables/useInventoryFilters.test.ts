@@ -81,6 +81,26 @@ describe('useInventoryFilters', () => {
     expect(replace).toHaveBeenLastCalledWith({ query: { status: 'active' } })
   })
 
+  it('writes the kind and goes back to page 1, outside the active filters', async () => {
+    // Inventory 13 · case 06
+    const { api, replace } = await setup('/estoque?pagina=3')
+
+    await api.setKind('semi_prepared')
+
+    expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'semi-preparado' } })
+  })
+
+  it('keeps the kind when the filters are cleared', async () => {
+    // Inventory 13 · D2: the kind is a view, not a filter of the bar
+    const { api, replace } = await setup('/estoque?tipo=bruto&busca=a')
+    expect(api.hasActiveFilters.value).toBe(true)
+
+    await api.clear()
+
+    expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'bruto' } })
+    expect(api.hasActiveFilters.value).toBe(false)
+  })
+
   it('clears every filter', async () => {
     // case 18
     const { api, replace } = await setup(`/estoque?busca=a&categoria=${UUID}&status=all&nivel=low&pagina=2`)
@@ -109,7 +129,7 @@ describe('inventoryService.listItems', () => {
     mock.restore()
   })
 
-  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, page: 1 }
+  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, kind: null, page: 1 }
 
   it('sorts by severity only with a level', async () => {
     // case 19
@@ -119,6 +139,13 @@ describe('inventoryService.listItems', () => {
     // "all" is sent: absent, the API lists the active items only
     expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 20, status: 'all', stock_level: 'below_minimum', sort: 'stock_level' })
     expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20, status: 'all' })
+  })
+
+  it('sends the kind only when chosen', async () => {
+    // Inventory 13 · case 02
+    await inventoryService.listItems({ ...DEFAULTS, kind: 'semi_prepared' })
+
+    expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 20, status: 'all', kind: 'semi_prepared' })
   })
 
   it('sends only the filled filters, never the default status', async () => {

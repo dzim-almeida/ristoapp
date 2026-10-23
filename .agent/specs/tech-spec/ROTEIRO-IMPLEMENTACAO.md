@@ -53,7 +53,7 @@ flowchart LR
 | 4 | [Tech-spec 02](./completed/SPEC-02-RECIPE-TREE-COSTING-TECH-SPEC.md) — ficha, árvore e custeio | `tech-spec` | Backend | Inventory 12, Tech-spec 01 | `tdd`, `migration` |
 | 5 | [Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) — cadastro, edição e sub-receita | `tech-spec` | Backend | Tech-spec 02 | `tdd`, `migration` |
 | 6 | [Tech-spec 04](./completed/SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md) — lista e painel | `tech-spec` | Backend | Tech-spec 03 | `tdd` |
-| 7 | [Inventory 13](../inventory/SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md) — telas do estoque | `inventory` | Frontend | Inventory 12, Tech-spec 04 | `tdd`, `design` |
+| 7 | [Inventory 13](../inventory/completed/SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md) — telas do estoque | `inventory` | Frontend | Inventory 12, Tech-spec 04 | `tdd`, `design` |
 | 8 | [Tech-spec 05](./SPEC-05-FRONT-MENU-CATEGORIES-TECH-SPEC.md) — menu e categorias (tela) | `tech-spec` | Frontend | Tech-spec 01 | `tdd`, `design` |
 | 9 | [Tech-spec 06](./SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md) — painel (tela) | `tech-spec` | Frontend | Tech-spec 04, 05 | `tdd`, `design` |
 | 10 | [Tech-spec 07](./SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) — formulário e Prato Final (tela) | `tech-spec` | Frontend | Tech-spec 03, 06 | `tdd`, `design` |

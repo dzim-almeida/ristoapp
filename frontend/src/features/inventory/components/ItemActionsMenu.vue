@@ -27,7 +27,8 @@ const emit = defineEmits<{ request: [action: ItemAction, item: ItemListEntry] }>
     <BaseDropdownMenuItem :icon="Eye" :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: item.id } }">
       Ver detalhes
     </BaseDropdownMenuItem>
-    <template v-if="canEdit">
+    <!-- A semi-prepared item follows its recipe (Inventory 13 D4) -->
+    <template v-if="canEdit && item.kind !== 'semi_prepared'">
       <BaseDropdownMenuItem v-if="item.is_active" :icon="PackageX" @select="emit('request', { kind: 'deactivate' }, item)">
         Inativar
       </BaseDropdownMenuItem>

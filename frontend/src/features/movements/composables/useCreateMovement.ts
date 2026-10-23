@@ -51,6 +51,9 @@ export function toMovementFeedback(error: ApiError): MovementFeedback {
       return { ...feedback, fields: { packageId: error.message }, dropPackage: true, reloadItem: true }
     case 'FORBIDDEN_ROLE':
       return { ...feedback, alert: 'Seu acesso mudou. Recarregue a página.' }
+    case 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED':
+      // The card is already disabled: only a stale screen gets here (Inventory 13 §6.4)
+      return { ...feedback, alert: error.message }
     case 'UNIT_NOT_ALLOWED':
     case 'PACKAGE_QUANTITY_NOT_EXACT':
     case 'VALIDATION_ERROR': {

@@ -2,7 +2,7 @@
 import { z } from 'zod'
 
 import { categoryRefSchema } from './category.schema'
-import { baseUnitSchema, decimalTextSchema, stockLevelSchema, unitSchema } from './common.schema'
+import { baseUnitSchema, decimalTextSchema, itemKindSchema, stockLevelSchema, unitSchema } from './common.schema'
 
 export const itemListSchema = z.object({
   id: z.uuid(),
@@ -17,6 +17,8 @@ export const itemListSchema = z.object({
   average_cost: decimalTextSchema.nullable(),
   stock_value: decimalTextSchema.nullable(),
   is_active: z.boolean(),
+  kind: itemKindSchema,
+  correction_factor: decimalTextSchema, // 2 places (Inventory 11)
 })
 
 export const itemsSummarySchema = z.object({
@@ -58,6 +60,9 @@ export const itemSchema = z.object({
   is_active: z.boolean(),
   /** Only initial balances and reversals: may be deleted or change its base unit (decision 12). */
   is_newly_created: z.boolean(),
+  kind: itemKindSchema,
+  /** Default correction factor, 2 places: gross ÷ net (Inventory 11). */
+  correction_factor: decimalTextSchema,
   packages: z.array(packageSchema),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
@@ -84,4 +89,13 @@ export const historyEntrySchema = z.object({
   changes: z.record(z.string(), changeSchema).nullable(),
   actor_name: z.string(),
   created_at: z.iso.datetime({ offset: true }),
+})
+
+// --- recipe of a semi-prepared item (Tech-spec 04 §4.3, Inventory 13 §7) ------------------
+
+export const recipeByItemSchema = z.object({
+  recipe: z.object({ id: z.uuid(), code: z.string(), name: z.string().min(1), is_active: z.boolean() }),
+  unit: unitSchema,
+  // null for cooks (decision 31)
+  cost_per_unit: decimalTextSchema.nullable(),
 })

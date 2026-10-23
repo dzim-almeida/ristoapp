@@ -18,6 +18,7 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [Sessão na nuvem: imagem do Figma MCP bloqueada pelo proxy; renderizar o SVG versionado](./2026-10-13-figma-screenshot-blocked-render-svg.md) | ambiente do agente · Figma | Quando o download da imagem do `get_screenshot` falhar com `403` do proxy, ou para ver uma tela a partir do SVG de `docs/{module}/figma/` |
 | [Sessão na nuvem sem Docker: usar o Postgres 16 do sistema como banco local](./2026-10-22-cloud-session-local-postgres-without-docker.md) | ambiente do agente · testes · migrações | Numa sessão na nuvem, antes de rodar a suíte do backend ou validar uma migração |
 | [Spec movida para `completed/` fica um nível mais funda: links para `docs/` precisam de `../../../`](./2026-10-22-completed-spec-links-one-level-deeper.md) | specs · docs | Ao concluir uma spec (skill `doc` §6), depois do `git mv` para `completed/` |
+| [Erro do `axios-mock-adapter` não é `instanceof AxiosError`: `toApiError` devolve status 0](./2026-10-23-mock-adapter-error-not-axios-error.md) | testes · frontend | Ao testar o tratamento de um erro da API (status ou código) num composable ou service com o `axios-mock-adapter` |
 
 ## Promovidos em 2026-10-05
 

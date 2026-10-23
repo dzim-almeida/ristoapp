@@ -9,6 +9,7 @@ import { BaseAlert, BaseButton, BaseConfirmDialog, BasePagination } from '@/shar
 
 import InventoryFilters from '../components/InventoryFilters.vue'
 import InventoryItemsTable from '../components/InventoryItemsTable.vue'
+import InventoryKindSelector from '../components/InventoryKindSelector.vue'
 import InventorySummaryCards from '../components/InventorySummaryCards.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useInventoryFilters } from '../composables/useInventoryFilters'
@@ -33,11 +34,12 @@ const {
   setCategory,
   setStatus,
   setLevel,
+  setKind,
   setPage,
   clear,
 } = useInventoryFilters()
 const items = useInventoryItems(filters)
-const summary = useInventorySummary()
+const summary = useInventorySummary(computed(() => filters.value.kind))
 const categoryOptions = useCategoryOptions()
 const actions = useItemStatusActions()
 
@@ -112,6 +114,9 @@ const confirmOpen = computed({
 
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
+    <!-- Above the cards: the kind is the view of the cards and of the table (D1) -->
+    <InventoryKindSelector class="self-start" :model-value="filters.kind" @update:model-value="setKind" />
+
     <InventorySummaryCards
       :summary="summary.data.value ?? null"
       :loading="summary.isPending.value"
@@ -143,6 +148,7 @@ const confirmOpen = computed({
         :actions-disabled="actions.busy.value"
         :error="loadError"
         :has-filters="hasActiveFilters"
+        :semi-prepared-view="filters.kind === 'semi_prepared'"
         @request="actions.request"
         @clear-filters="clear"
         @retry="retry"

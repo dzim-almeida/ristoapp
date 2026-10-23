@@ -9,3 +9,5 @@ export const baseUnitSchema = z.enum(['g', 'ml', 'un'])
 export const stockLevelSchema = z.enum(['out_of_stock', 'critical', 'low', 'ideal', 'excess'])
 /** The level filter of the list: a level or the "below minimum" group (decision 21). */
 export const stockLevelFilterSchema = z.enum(['below_minimum', ...stockLevelSchema.options])
+/** Raw item or the semi-prepared item of a sub-recipe (Inventory 11). */
+export const itemKindSchema = z.enum(['raw', 'semi_prepared'])
