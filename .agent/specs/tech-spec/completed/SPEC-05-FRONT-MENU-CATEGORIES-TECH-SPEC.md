@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-23) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 01 e 02 (rotas de categoria com `recipe_count`) |
 | Bloqueia     | Tech-spec 06 |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 1, 25, 30 (revisada, §7 D1) e 31; padrão da [Inventory 06](../inventory/completed/SPEC-06-FRONT-CATEGORIES-INVENTORY.md); Figma `Visão Geral Fichas Técnicas` (`398-1472`): item "Ficha Técnica" do menu e botão "Categorias" (`420:3`) |
+| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 1, 25, 30 (revisada, §7 D1) e 31; padrão da [Inventory 06](../../inventory/completed/SPEC-06-FRONT-CATEGORIES-INVENTORY.md); Figma `Visão Geral Fichas Técnicas` (`398-1472`): item "Ficha Técnica" do menu e botão "Categorias" (`420:3`) |
+
+> **Revisão 1 (2026-10-23) — implementação:** (1) Sobretítulo com o ícone `NotebookText` do `lucide`, o equivalente ao `398:1552` do Figma (caderno com linhas). (2) Selo da categoria inativa "Inativa", como na Inventory 06 (o "INATIVA" do desenho da §3 é o texto em caixa alta do esboço). (3) Como na Inventory 06, o botão "Voltar para Fichas Técnicas" aparece quando se chega à tela vindo do módulo. (4) A story registra as rotas `fichas-tecnicas-visao-geral` e `fichas-tecnicas-categorias` (sem elas, a tela quebra com "No match"); conferida com o axe nas três variações, sem violações (a regra `landmark-one-main` só vale para a página inteira, com o `MainLayout`). (5) Os testes do NAV-01 no `router.test.ts` passam a contar sete módulos. (6) A pendência de unificar as telas de categoria entra no `SUMMARY.md` do módulo, escrito no fim da série. Fora da lista: `router.test.ts`, `components/components.test.ts`, `components/RecipeCategoryFormDialog.test.ts`, `composables/useRecipeCategoryActions.test.ts`, `route.test.ts`, `views/RecipeCategoriesView.test.ts`.
 
 ---
 
@@ -161,10 +163,10 @@ Os quatro componentes e a view seguem a Inventory 06 §9, com os textos da §3. 
 
 ## 12. Critérios de aceite
 
-- [ ] Menu com "Fichas Técnicas" entre Estoque e Movimentações para os três papéis; item ativo nas páginas filhas.
-- [ ] `/fichas-tecnicas/categorias` só para o admin; os outros veem o "acesso negado" do guarda.
-- [ ] A tela cumpre os fluxos da Inventory 06 com os textos da §3.
-- [ ] Casos da §13, `vue-tsc`, `lint` e a suíte do frontend verdes; story sem violações do axe.
+- [x] Menu com "Fichas Técnicas" entre Estoque e Movimentações para os três papéis; item ativo nas páginas filhas.
+- [x] `/fichas-tecnicas/categorias` só para o admin; os outros veem o "acesso negado" do guarda.
+- [x] A tela cumpre os fluxos da Inventory 06 com os textos da §3.
+- [x] Casos da §13, `vue-tsc`, `lint` e a suíte do frontend verdes; story sem violações do axe.
 
 ## 13. Casos de teste
 

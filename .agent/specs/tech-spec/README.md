@@ -19,7 +19,7 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 | 5 | 2 | Tech-spec 03 | [`SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md`](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) | Backend | Concluída | Cadastro, edição e status; sub-receita como insumo; código `REC-` |
 | 6 | 2 | Tech-spec 04 | [`SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md`](./completed/SPEC-04-RECIPE-LIST-SUMMARY-TECH-SPEC.md) | Backend | Concluída | Lista com busca e filtros (categoria, tipo, status, saúde), cards do painel e custo teórico por insumo |
 | 7 | 3 | Inventory 13 | [`SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md`](../inventory/completed/SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída | Telas do estoque: tipo, FC padrão, insumo semi-preparado travado, custo teórico |
-| 8 | 3 | Tech-spec 05 | [`SPEC-05-FRONT-MENU-CATEGORIES-TECH-SPEC.md`](./SPEC-05-FRONT-MENU-CATEGORIES-TECH-SPEC.md) | Frontend | Backlog | Menu, rota e tela de Categorias de Ficha |
+| 8 | 3 | Tech-spec 05 | [`SPEC-05-FRONT-MENU-CATEGORIES-TECH-SPEC.md`](./completed/SPEC-05-FRONT-MENU-CATEGORIES-TECH-SPEC.md) | Frontend | Concluída | Menu, rota e tela de Categorias de Ficha |
 | 9 | 3 | Tech-spec 06 | [`SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md`](./SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md) | Frontend | Backlog | Painel de Fichas Técnicas |
 | 10 | 3 | Tech-spec 07 | [`SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md`](./SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) | Frontend | Backlog | Formulário da ficha (estrutura comum) e Prato Final |
 | 11 | 3 | Tech-spec 08 | [`SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md`](./SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md) | Frontend | Backlog | Cadastro e edição da Sub-receita |

@@ -1,5 +1,18 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-10-23 — Tech-spec 05 Menu "Fichas Técnicas" e tela de Categorias de Ficha
+**Módulos afetados:** recipes (frontend, feature nova), router
+### Adicionado
+- Feature `features/recipes/`: `route.ts` (mãe `fichas-tecnicas` no menu, ordem 25, ícone `FileText`; Visão Geral provisória; `categorias` só para o admin), `service.ts` com as sete rotas de categoria, schemas (`common`, `category`, `category-filters`), tipos, constantes (`recipeKeys` começando por `'recipes'`) e `utils.ts`.
+- Tela Categorias de Ficha (`/fichas-tecnicas/categorias`): busca e status na URL, nova, renomear, inativar, reativar, excluir (com fichas: explicação e "Inativar") e categorias sugeridas; `RecipeCategoryFormDialog` autônomo para o cadastro da ficha.
+- Story `Recipes/RecipeCategoriesView` (cheia, vazia e diálogo aberto), sem violações do axe.
+### Alterado
+- `router.ts` junta as rotas do `recipes` depois das do estoque; `router.test.ts` conta sete módulos.
+### Testes
+- Casos 01 a 12 em `route.test.ts`, `category-schemas.test.ts`, `components.test.ts`, `RecipeCategoryFormDialog.test.ts`, `useRecipeCategoryActions.test.ts` e `RecipeCategoriesView.test.ts`. Suíte do frontend: 1085 testes verdes; `vue-tsc` e `lint` limpos.
+### Decisões
+- Componentes e composables copiados dos de categoria do estoque (D2); unificar quando houver a terceira tela de categorias (pendência do `SUMMARY.md`).
+
 ## 2026-10-22 — Tech-spec 04 Lista de fichas, filtros, cards do painel e custo teórico por insumo
 **Módulos afetados:** recipes (backend), inventory (pelo `public.py`: `search_item_ids`)
 ### Adicionado
