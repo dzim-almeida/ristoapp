@@ -25,7 +25,7 @@
 - Casos 01 a 53 em `test_recipes_create.py`, `test_recipes_update.py`, `test_recipes_status.py`, `test_recipes_costing_preview.py` e `test_recipes_concurrency.py` (dois cadastros e duas edições simultâneas com `commit` real).
 - Suíte do backend (`TEST_DB=local`): 1085 testes verdes.
 ### Decisões
-- Caso 14 com FC 3,00 em vez de 2,00: 0,0005 arredonda meio para cima para 0,001 (revisão 2 da spec).
+- Caso 14 com FC 3,00 em vez de 2,00: 0,0005 arredonda meio para cima para 0,001 (revisão 2 da spec). Aprovado pelo usuário em 2026-10-23; FC derivado segue com 4 casas no banco e 2 na tela (decisão 12).
 
 ## 2026-10-22 — Tech-spec 02 Ficha, composição, regras da árvore e custeio na leitura
 **Módulos afetados:** recipes (backend), alembic
@@ -38,7 +38,7 @@
 ### Alterado
 - `RecipeCategoryOut` com `recipe_count`; `DELETE /categories/{id}` de categoria com fichas responde `409 CATEGORY_IN_USE`.
 ### Decisões
-- Níveis acima de uma sub-receita pela cadeia mais longa, não pela menor distância do `where_used` (revisão 2 da spec): um atalho na árvore não deixa passar um sexto nível.
+- Níveis acima de uma sub-receita pela cadeia mais longa, não pela menor distância do `where_used` (revisão 2 da spec): um atalho na árvore não deixa passar um sexto nível. Aprovado pelo usuário em 2026-10-23, com o limite de 5 níveis mantido (decisão 4).
 ### Testes
 - Casos 01 a 36 em `test_recipe_models.py`, `test_recipe_costing_math.py`, `test_recipe_costing.py`, `test_recipe_tree.py`, `test_recipe_costing_volume.py` e `test_recipe_categories.py`, mais o teste da cadeia mais longa.
 - Suíte do backend (`TEST_DB=local`): 1022 testes verdes.
