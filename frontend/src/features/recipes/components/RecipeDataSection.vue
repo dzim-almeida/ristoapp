@@ -16,17 +16,19 @@ import {
   type SelectOption,
 } from '@/shared/components'
 
-import { UNIT_LABELS } from '../constants'
+import { CONTROL_UNIT_SUFFIXES, UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
 import { RECIPE_LIMITS } from '../schemas/recipe-form.schema'
 import type { RecipeType, Unit } from '../types'
 import RecipeCategoryField from './RecipeCategoryField.vue'
+import SubRecipeDataFields from './SubRecipeDataFields.vue'
 
 const {
   form,
   serverErrors,
   submitted,
   showType = false,
+  editing = false,
   readonly = false,
   canManageCategories,
   currentCategory = null,
@@ -38,6 +40,8 @@ const {
   submitted: boolean
   /** The type cards: only on the registration, the type never changes (decision 6, D2). */
   showType?: boolean
+  /** A saved recipe: the unit of control of a sub-recipe no longer changes (decision 9). */
+  editing?: boolean
   /** The cook reads only (decision 31). */
   readonly?: boolean
   canManageCategories: boolean
@@ -49,13 +53,33 @@ const {
 
 const emit = defineEmits<{ edited: [field: string]; 'update:type': [type: RecipeType] }>()
 
-defineSlots<{
-  /** Fields of the sub-recipe (Tech-spec 08) in place of the final dish ones. */
-  'sub-recipe'?(): unknown
-}>()
-
 const recipeType = form.useStore((state) => state.values.recipeType)
 const isFinalDish = computed(() => recipeType.value === 'final_dish')
+const controlUnit = form.useStore((state) => state.values.controlUnit)
+
+// The texts of each type (Figma 398:493 and 401:2189, decision 41)
+const texts = computed(() =>
+  isFinalDish.value
+    ? {
+        description: 'Identificação básica e classificação da receita no cardápio.',
+        name: 'Nome da receita',
+        namePlaceholder: 'Ex: Risoto de Cogumelos Trufado',
+        yield: 'Rendimento total',
+        portions: 'Nº de porções',
+        notes: 'Descrição do item',
+        notesPlaceholder: 'Breve descrição sensorial ou comercial do item para o cardápio e ficha técnica...',
+      }
+    : {
+        description: 'Identificação básica, lote padrão de preparo e classificação técnica.',
+        name: 'Nome do insumo semi-preparado',
+        namePlaceholder: 'Ex: Molho Pomodoro Rústico Base',
+        yield: 'Rendimento total (lote padrão)',
+        portions: 'Nº estimado de porções / doses',
+        notes: 'Descrição do insumo semi-preparado / observações',
+        notesPlaceholder:
+          'Descrição das características do insumo semi-preparado, notas sobre padrão de lote ou orientações de armazenamento...',
+      },
+)
 
 type Meta = Parameters<typeof fieldMessage>[0]
 const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[name], submitted)
@@ -107,7 +131,7 @@ function chooseContainer(option: ComboboxOption | null): void {
     <BaseSectionHeader
       id="recipe-data-title"
       title="Dados da Ficha"
-      description="Identificação básica e classificação da receita no cardápio."
+      :description="texts.description"
       :icon="FileText"
     />
 
@@ -139,13 +163,13 @@ function chooseContainer(option: ComboboxOption | null): void {
       <form.Field name="name">
         <template #default="{ field }">
           <div data-field="name" class="md:col-span-7">
-            <BaseField label="Nome da receita" :error="message(field.state.meta, 'name')" required>
+            <BaseField :label="texts.name" :error="message(field.state.meta, 'name')" required>
               <BaseInput
                 :model-value="field.state.value"
                 name="name"
                 autocomplete="off"
                 :maxlength="RECIPE_LIMITS.nameMax"
-                placeholder="Ex: Risoto de Cogumelos Trufado"
+                :placeholder="texts.namePlaceholder"
                 :readonly="readonly"
                 @update:model-value="
                   (value) => {
@@ -156,6 +180,10 @@ function chooseContainer(option: ComboboxOption | null): void {
                 @blur="field.handleBlur"
               />
             </BaseField>
+            <!-- Decision 16: the item follows the name of its sub-recipe -->
+            <p v-if="editing && !isFinalDish" data-part="rename-hint" class="mt-1.5 text-xs text-text-muted">
+              Renomear a sub-receita também renomeia o insumo semi-preparado.
+            </p>
           </div>
         </template>
       </form.Field>
@@ -181,7 +209,16 @@ function chooseContainer(option: ComboboxOption | null): void {
         </template>
       </form.Field>
 
-      <div v-if="isFinalDish" data-field="servingContainer">
+      <SubRecipeDataFields
+        v-if="!isFinalDish"
+        :form="form"
+        :server-errors="serverErrors"
+        :submitted="submitted"
+        :editing="editing"
+        :readonly="readonly"
+        @edited="(field) => emit('edited', field)"
+      />
+      <div v-else data-field="servingContainer">
         <BaseField label="Tipo de embalagem" :error="serverErrors.servingContainer">
           <BaseInput v-if="readonly" :model-value="servingContainer" name="servingContainer" readonly />
           <BaseCombobox
@@ -199,19 +236,21 @@ function chooseContainer(option: ComboboxOption | null): void {
       </div>
     </div>
 
-    <div v-if="isFinalDish" class="grid grid-cols-1 gap-5 md:grid-cols-2">
-      <!-- The unit in a select by the field: the API needs it (D3) -->
-      <div class="grid grid-cols-[1fr_7rem] gap-3">
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <!-- A dish has its unit in a select by the field (D3); a sub-recipe yields in its unit of
+           control, as a suffix (Figma 401:2189) -->
+      <div :class="isFinalDish ? 'grid grid-cols-[1fr_7rem] gap-3' : undefined">
         <form.Field name="yieldQuantity">
           <template #default="{ field }">
             <div data-field="yieldQuantity">
-              <BaseField label="Rendimento total" :error="message(field.state.meta, 'yieldQuantity')" required>
+              <BaseField :label="texts.yield" :error="message(field.state.meta, 'yieldQuantity')" required>
                 <BaseDecimalInput
                   :model-value="field.state.value"
                   name="yieldQuantity"
                   :places="3"
                   fixed
                   placeholder="0,000"
+                  :suffix="!isFinalDish && controlUnit ? CONTROL_UNIT_SUFFIXES[controlUnit] : undefined"
                   :readonly="readonly"
                   :invalid="Boolean(message(field.state.meta, 'yieldQuantity'))"
                   @update:model-value="
@@ -226,7 +265,7 @@ function chooseContainer(option: ComboboxOption | null): void {
             </div>
           </template>
         </form.Field>
-        <form.Field name="yieldUnit">
+        <form.Field v-if="isFinalDish" name="yieldUnit">
           <template #default="{ field }">
             <div data-field="yieldUnit">
               <BaseField label="Unidade" :error="message(field.state.meta, 'yieldUnit')" required>
@@ -250,7 +289,7 @@ function chooseContainer(option: ComboboxOption | null): void {
       <form.Field name="portions">
         <template #default="{ field }">
           <div data-field="portions">
-            <BaseField label="Nº de porções" :error="message(field.state.meta, 'portions')" required>
+            <BaseField :label="texts.portions" :error="message(field.state.meta, 'portions')" required>
               <BaseInput
                 :model-value="field.state.value"
                 name="portions"
@@ -271,17 +310,15 @@ function chooseContainer(option: ComboboxOption | null): void {
       </form.Field>
     </div>
 
-    <slot v-if="!isFinalDish" name="sub-recipe" />
-
     <form.Field name="description">
       <template #default="{ field }">
         <div data-field="description">
-          <BaseField label="Descrição do item" :error="message(field.state.meta, 'description')">
+          <BaseField :label="texts.notes" :error="message(field.state.meta, 'description')">
             <BaseTextarea
               :model-value="field.state.value"
               name="description"
               :maxlength="RECIPE_LIMITS.descriptionMax"
-              placeholder="Breve descrição sensorial ou comercial do item para o cardápio e ficha técnica..."
+              :placeholder="texts.notesPlaceholder"
               :readonly="readonly"
               @update:model-value="
                 (value) => {

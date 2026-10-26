@@ -13,7 +13,7 @@ import { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from '
 import { itemOptionSchema, recipeCostingSchema, recipeSchema } from './schemas/recipe.schema'
 import type {
   CostingPayload,
-  FinalDishPayload,
+  RecipePayload,
   ItemOption,
   Paginated,
   Recipe,
@@ -137,7 +137,7 @@ export const recipesService = {
     return recipeEnvelope.parse(data).data
   },
 
-  async createRecipe(body: FinalDishPayload): Promise<Recipe> {
+  async createRecipe(body: RecipePayload): Promise<Recipe> {
     const { data } = await http.post<unknown>('/recipes/recipes', body)
     return recipeEnvelope.parse(data).data
   },

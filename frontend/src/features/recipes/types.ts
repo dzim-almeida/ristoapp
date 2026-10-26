@@ -134,7 +134,18 @@ export interface RecipeFormValues {
   otherFees: string | null
   markup: string | null
   menuPrice: string | null
+  // sub-recipe (Tech-spec 08)
+  /** Unit of control of the semi-prepared item; creation only (decision 9). */
+  controlUnit: ControlUnit | null
+  lossesCost: string | null
+  /** Stock of the semi-prepared item, in the unit of control; creation only (decision 8). */
+  initialStock: string | null
+  minStock: string | null
+  maxStock: string | null
 }
+
+/** Units of control of a sub-recipe (Tech-spec 03 §4.1). */
+export type ControlUnit = 'kg' | 'l' | 'un'
 
 /** Body of POST /recipes/recipes for a final dish (Tech-spec 03 §4.1). */
 export interface RecipeLinePayload {
@@ -164,8 +175,30 @@ export interface FinalDishPayload {
   menu_price: string
 }
 
-/** Body of PATCH /recipes/recipes/{id}: only what changed (Tech-spec 03 §4.6). */
-export type RecipePatch = Partial<Omit<FinalDishPayload, 'recipe_type'>>
+/** Body of POST /recipes/recipes for a sub-recipe (Tech-spec 03 §4.1). */
+export interface SubRecipePayload {
+  recipe_type: 'sub_recipe'
+  name: string
+  category_id: string
+  control_unit: ControlUnit
+  yield_quantity: string
+  portions: number
+  prep_time_minutes: number | null
+  description: string | null
+  items: RecipeLinePayload[]
+  steps: string[]
+  labor_cost: string
+  losses_cost: string
+  min_stock: string
+  max_stock: string
+  initial_stock: string
+}
+
+export type RecipePayload = FinalDishPayload | SubRecipePayload
+
+/** Body of PATCH /recipes/recipes/{id}: only what changed; never the type, the unit of control
+ * nor the stock (Tech-spec 03 §4.6). */
+export type RecipePatch = Partial<Omit<FinalDishPayload, 'recipe_type'>> & { losses_cost?: string }
 
 /** Body of POST /recipes/recipes/costing: everything optional but the type (Tech-spec 03 D1). */
 export interface CostingPayload {
@@ -173,6 +206,8 @@ export interface CostingPayload {
   items: { inventory_item_id: string; unit: Unit; gross_quantity: string }[]
   portions?: number
   yield_quantity?: string
+  control_unit?: ControlUnit
+  losses_cost?: string
   labor_cost?: string
   additional_costs?: string
   other_fees?: string

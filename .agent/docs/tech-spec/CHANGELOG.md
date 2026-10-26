@@ -1,5 +1,17 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-10-26 — Tech-spec 08 Cadastro e edição da Sub-receita
+**Módulos afetados:** recipes (frontend)
+### Adicionado
+- Sub-receita no `RecipeFormView`: rótulos do insumo semi-preparado, unidade de controle (`SubRecipeDataFields`; texto só de leitura na edição), rendimento do lote com o sufixo da unidade, doses; card "Estoque do insumo semi-preparado" na inclusão (`SemiPreparedStockSection`, com a dica de custo zero); vínculo com o insumo na edição (`SemiPreparedLinkNotice`, "Ver insumo no estoque"); "Dados Financeiros do Insumo Semi-preparado" (`SubRecipeFinancials`, seis cartões, custo por unidade e por dose).
+- `toSubRecipeBody`, `recipeEditSchema` (a edição não confere estoque nem unidade), perdas na prévia e no `PATCH`; pop-up "…e o insumo semi-preparado já está no estoque."; erros `ITEM_ALREADY_EXISTS` no nome e `THEORETICAL_COST_REQUIRED` no estoque inicial.
+### Corrigido
+- O foco depois de escolher um insumo vai para a bruta da linha nova (achado na verificação final).
+### Testes
+- Casos 01 a 11 da spec, mais o do foco. Suíte do frontend: 1165 testes verdes; `vue-tsc` e `lint` limpos.
+### Verificado
+- Verificação final da série (roteiro §4) no navegador, com a stack no Docker e contas fictícias (admin e cozinheira): V1 categorias sugeridas; V2 sub-receita Molho Pomodoro com saldo inicial de 2,5 kg a R$ 12,36/kg e insumo travado; V3 Pizza com insumos R$ 8,47, consolidado R$ 14,97, sugerido R$ 41,92, lucro R$ 27,03, margem 64,4% e CMV 20,2% (Lucrativo); V4 compra de tomate mais caro muda a Pizza para R$ 9,14 e deixa o custo médio do molho em R$ 12,36 (teórico R$ 15,72); V5 ciclo recusado com o caminho e 6º nível recusado; V6 cozinheira sem R$, CMV, lucro, margem e selo; V7 inativar o molho lista as cinco fichas afetadas e inativa o insumo; V8 busca por "cebola" acha a Pizza pelo molho e os quatro filtros vão para a URL, destacados.
+
 ## 2026-10-23 — Tech-spec 07 Cadastro e edição da ficha: estrutura comum e Prato Final
 **Módulos afetados:** recipes (frontend)
 ### Adicionado

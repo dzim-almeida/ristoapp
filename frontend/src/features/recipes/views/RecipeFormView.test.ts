@@ -107,10 +107,11 @@ async function mountView(path: string, role: Role = 'admin') {
       { path: '/fichas-tecnicas', name: 'fichas-tecnicas-visao-geral', component: { render: () => null } },
       { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
       { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
+      { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
     ],
   })
   await router.push(path)
-  const recipeId = path.endsWith('/nova') ? undefined : path.split('/').pop()
+  const recipeId = path.includes('/nova') ? undefined : path.split('/').pop()
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(RecipeFormView, { recipeId })) },
     {
@@ -329,4 +330,121 @@ describe('RecipeFormView edition', () => {
     expect(wrapper!.get('h1').text()).toBe('Ficha técnica não encontrada.')
     expect(button('Voltar ao painel')).toBeDefined()
   })
+})
+
+describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
+  const SUB: Recipe = {
+    ...RECIPE,
+    id: RECIPE_ID,
+    code: 'REC-007',
+    recipe_type: 'sub_recipe',
+    name: 'Molho Pomodoro Rústico Base',
+    serving_container: null,
+    yield_quantity: '2.500',
+    portions: 10,
+    inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'kg', is_active: true },
+    financials: {
+      ingredients_cost: '25.90',
+      cost_per_portion: '2.59',
+      ingredients_cost_per_unit: '10.3600',
+      labor_cost: '5.00',
+      losses_cost: '0.00',
+      consolidated_cost: '30.90',
+      cost_per_unit: '12.3600',
+      cost_per_dose: '3.09',
+    },
+  }
+
+  async function fillSubRecipe() {
+    await typeText('name', 'Molho Pomodoro Rústico Base')
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('placeholder') === 'Escolha a categoria')!.vm.$emit('update:modelValue', PRATOS.id)
+    await flushPromises()
+    await typeDecimal('yieldQuantity', '2,500')
+    await typeDecimal('minStock', '1')
+    await typeDecimal('maxStock', '5')
+    await addItem('arr')
+    await typeDecimal('items[0].gross', '0,120')
+  }
+
+  it('creates the sub-recipe with its stock and tells that the item is in the inventory', async () => {
+    // case 07
+    const create = vi.spyOn(recipesService, 'createRecipe').mockResolvedValue(SUB)
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+
+    await fillSubRecipe()
+    await submit()
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipe_type: 'sub_recipe',
+        name: 'Molho Pomodoro Rústico Base',
+        control_unit: 'kg',
+        yield_quantity: '2.500',
+        losses_cost: '0.00',
+        min_stock: '1.000',
+        max_stock: '5.000',
+        initial_stock: '0',
+      }),
+    )
+    expect(create.mock.calls[0]![0]).not.toHaveProperty('menu_price')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      'Molho Pomodoro Rústico Base foi salva com o código REC-007, e o insumo semi-preparado já está no estoque.',
+    )
+  }, 15_000)
+
+  it('puts an item with the same name on the name field', async () => {
+    // case 08
+    const message = 'Já existe um insumo com este nome.'
+    vi.spyOn(recipesService, 'createRecipe').mockRejectedValue(new ApiError(409, 'ITEM_ALREADY_EXISTS', message, { name: message }))
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+    await fillSubRecipe()
+    await submit()
+
+    expect(wrapper!.get('[data-field="name"]').text()).toContain(message)
+  }, 15_000)
+
+  it('puts a refused initial stock on its field', async () => {
+    // case 09
+    const message = 'Os ingredientes ainda não têm custo. Salve sem estoque inicial e lance um ajuste no estoque depois.'
+    vi.spyOn(recipesService, 'createRecipe').mockRejectedValue(
+      new ApiError(422, 'THEORETICAL_COST_REQUIRED', message, { initial_stock: message }),
+    )
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+    await fillSubRecipe()
+    await typeDecimal('initialStock', '5')
+    await submit()
+
+    expect(wrapper!.get('[data-field="initialStock"]').text()).toContain(message)
+  }, 15_000)
+
+  it('links the edition to its item, without the stock card', async () => {
+    // case 10
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(SUB)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    const notice = wrapper!.get('[data-part="semi-prepared-link"]')
+    expect(notice.text()).toContain('Ver insumo no estoque')
+    expect(notice.get('a').attributes('href')).toBe('/estoque/insumos/44444444-4444-4444-8444-444444444444')
+    expect(notice.get('[data-part="control-unit"]').text()).toBe('Unidade de controle: Quilograma (KG)')
+    expect(wrapper!.find('input[name="minStock"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="rename-hint"]').text()).toBe('Renomear a sub-receita também renomeia o insumo semi-preparado.')
+    expect(button('Salvar Sub-receita')).toBeDefined()
+  })
+
+  it('switches the fields and keeps name, composition and steps', async () => {
+    // case 11
+    await mountView('/fichas-tecnicas/nova')
+    await typeText('name', 'Molho da casa')
+    await addItem('arr')
+    expect(text()).toContain('Dados Financeiros da Ficha')
+
+    ;[...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Sub-receita'))!.click()
+    await flushPromises()
+
+    expect(text()).toContain('Dados Financeiros do Insumo Semi-preparado')
+    expect(text()).toContain('Estoque do insumo semi-preparado')
+    expect(wrapper!.find('input[name="menuPrice"]').exists()).toBe(false)
+    expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Molho da casa')
+    expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(1)
+  }, 15_000)
 })

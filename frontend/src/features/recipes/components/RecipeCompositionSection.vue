@@ -47,10 +47,12 @@ function remove(index: number): void {
 
 /** The chosen item becomes the last line, and its gross gets the focus (§9.2). */
 async function add(item: ItemOption): Promise<void> {
+  // The index before the update: after it, `items` already counts the new line
+  const index = items.length
   picking.value = false
   emit('update:items', [...items, lineFromItem(item)])
   await nextTick()
-  table.value?.querySelector<HTMLInputElement>(`[name="items[${items.length}].gross"]`)?.focus()
+  table.value?.querySelector<HTMLInputElement>(`[name="items[${index}].gross"]`)?.focus()
 }
 </script>
 

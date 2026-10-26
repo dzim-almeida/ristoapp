@@ -1,16 +1,23 @@
-import { mount } from '@vue/test-utils'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import type { CompositionLineValues, RecipeCategory, RecipeListItem, RecipesSummary } from '../types'
+import { useRecipeForm } from '../composables/useRecipeForm'
+import { recipeFormDefaults, recipeFormSchema } from '../schemas/recipe-form.schema'
+import type { CompositionLineValues, RecipeCategory, RecipeFormValues, RecipeListItem, RecipesSummary, SubRecipeFinancials as SubRecipeFinancialsValues } from '../types'
 import { shownRecipesLabel } from '../utils'
 import MarginBar from './MarginBar.vue'
 import RecipeCategoriesTable from './RecipeCategoriesTable.vue'
+import RecipeCompositionSection from './RecipeCompositionSection.vue'
 import RecipeCompositionRow from './RecipeCompositionRow.vue'
+import RecipeDataSection from './RecipeDataSection.vue'
 import RecipeStepsSection from './RecipeStepsSection.vue'
+import SemiPreparedStockSection from './SemiPreparedStockSection.vue'
+import SubRecipeFinancials from './SubRecipeFinancials.vue'
 import RecipesSummaryCards from './RecipesSummaryCards.vue'
 import RecipesTable from './RecipesTable.vue'
 
@@ -321,6 +328,125 @@ describe('RecipeStepsSection', () => {
     await wrapper.get('button[aria-label="Mover passo 2 para cima"]').trigger('click')
 
     expect(section.emitted('update:steps')).toEqual([[['Montar a pizza', 'Abrir a massa']]])
+    wrapper.unmount()
+  })
+})
+
+// --- sub-recipe (Tech-spec 08) -----------------------------------------------------------------
+
+/** The Molho Pomodoro of Tech-spec 02 §10. */
+const POMODORO: SubRecipeFinancialsValues = {
+  ingredients_cost: '25.90',
+  cost_per_portion: '2.59',
+  ingredients_cost_per_unit: '10.3600',
+  labor_cost: '5.00',
+  losses_cost: '0.00',
+  consolidated_cost: '30.90',
+  cost_per_unit: '12.3600',
+  cost_per_dose: '3.09',
+}
+
+/** Mounts a part of the form with a real form of the sub-recipe. */
+function mountWithForm(render: (form: ReturnType<typeof useRecipeForm>) => ReturnType<typeof h>, values: Partial<RecipeFormValues> = {}) {
+  let form!: ReturnType<typeof useRecipeForm>
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        form = useRecipeForm({
+          schema: recipeFormSchema,
+          defaultValues: { ...recipeFormDefaults('sub_recipe'), yieldQuantity: '2.500', portions: '10', ...values },
+          onSubmit: () => {},
+        })
+        return () => h(BaseTooltipProvider, () => render(form))
+      },
+    }),
+    { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
+  )
+  return { wrapper, form: () => form }
+}
+
+describe('SubRecipeFinancials', () => {
+  it('shows the batch costs of the Molho Pomodoro', () => {
+    // case 04
+    const { wrapper } = mountWithForm((form) =>
+      h(SubRecipeFinancials, { form, financials: POMODORO, portions: 10, serverErrors: {}, submitted: false }),
+    )
+
+    const text = wrapper.text()
+    for (const value of ['R$ 25,90', 'R$ 2,59', 'R$ 10,36 / KG (lote 2,5 KG)', 'R$ 30,90', 'R$ 12,36', 'R$ 3,09 custo por dose final']) {
+      expect(text).toContain(value)
+    }
+    expect(text).toContain('10 porções')
+    expect(text).not.toContain('Markup')
+    wrapper.unmount()
+  })
+})
+
+describe('unit of control of a sub-recipe', () => {
+  it('follows the unit in the yield, the stock and the cost per unit', async () => {
+    // case 05
+    const { wrapper } = mountWithForm(
+      (form) =>
+        h('div', [
+          h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false }),
+          h(SemiPreparedStockSection, { form, serverErrors: {}, submitted: false }),
+          h(SubRecipeFinancials, { form, financials: POMODORO, portions: 10, serverErrors: {}, submitted: false }),
+        ]),
+      { controlUnit: 'l' },
+    )
+    await flushPromises()
+
+    const suffixes = (name: string) => wrapper.get(`input[name="${name}"]`).element.parentElement!.textContent
+    expect(suffixes('yieldQuantity')).toContain('L')
+    expect(suffixes('minStock')).toContain('L')
+    expect(wrapper.text()).toContain('Custo total por L')
+    wrapper.unmount()
+  })
+})
+
+describe('SemiPreparedStockSection', () => {
+  it('warns that the initial stock will be refused without a cost', async () => {
+    // case 06
+    const { wrapper } = mountWithForm((form) => h(SemiPreparedStockSection, { form, serverErrors: {}, submitted: false, consolidatedCost: '0.00' }), {
+      initialStock: '5.000',
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[data-part="zero-cost-hint"]').text()).toBe('Os ingredientes ainda não têm custo: o estoque inicial será recusado.')
+    wrapper.unmount()
+  })
+})
+
+describe('RecipeCompositionSection', () => {
+  it('focuses the gross of the line just added', async () => {
+    // Found in the end-to-end check: the focus went to a line that did not exist
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          const items = ref<CompositionLineValues[]>([compositionLine()])
+          return () =>
+            h(BaseTooltipProvider, () =>
+              h(RecipeCompositionSection, { items: items.value, 'onUpdate:items': (next: CompositionLineValues[]) => (items.value = next) }),
+            )
+        },
+      }),
+      { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
+    )
+    await wrapper.findAll('button').find((button) => button.text() === 'Adicionar insumo')!.trigger('click')
+
+    wrapper.findComponent({ name: 'RecipeItemPicker' }).vm.$emit('pick', {
+      id: '65fe7946-bb26-4a36-9c59-322acdeb072b',
+      name: 'Cebola Roxa',
+      category: { name: 'Hortifrúti' },
+      unit: 'kg',
+      kind: 'raw',
+      correction_factor: '1.17',
+      stock_level: 'ideal',
+      is_active: true,
+    })
+    await flushPromises()
+
+    expect(document.activeElement?.getAttribute('name')).toBe('items[1].gross')
     wrapper.unmount()
   })
 })

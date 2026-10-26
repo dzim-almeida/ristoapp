@@ -13,3 +13,5 @@ Os comandos do terminal do agente rodam num sandbox que não enxerga o *named pi
 
 ## Como aplicar
 Antes de concluir que o Docker está desligado, repita `docker info` fora do sandbox. Só peça ao usuário para abrir o Docker Desktop se falhar também fora dele. Comandos `docker compose ...` e scripts contra o banco local rodam fora do sandbox.
+
+Se falhar também fora do sandbox, o Docker Desktop está fechado: `Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"` (fora do sandbox) o abre, e o daemon responde em cerca de um minuto (2026-10-26, verificação final do `tech-spec`).

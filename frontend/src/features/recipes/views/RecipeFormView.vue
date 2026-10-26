@@ -12,6 +12,9 @@ import RecipeFormFooter from '../components/RecipeFormFooter.vue'
 import RecipeFormHeader from '../components/RecipeFormHeader.vue'
 import RecipeSavedDialog from '../components/RecipeSavedDialog.vue'
 import RecipeStepsSection from '../components/RecipeStepsSection.vue'
+import SemiPreparedLinkNotice from '../components/SemiPreparedLinkNotice.vue'
+import SemiPreparedStockSection from '../components/SemiPreparedStockSection.vue'
+import SubRecipeFinancials from '../components/SubRecipeFinancials.vue'
 import { useRecipe } from '../composables/useRecipe'
 import { useRecipeCosting } from '../composables/useRecipeCosting'
 import { useRecipeForm, type RecipeFieldErrors } from '../composables/useRecipeForm'
@@ -19,8 +22,16 @@ import { useSaveRecipe, type SaveResult } from '../composables/useSaveRecipe'
 import { useServingContainers } from '../composables/useServingContainers'
 import { NOTICE_MS } from '../constants'
 import { RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
-import { readPortions, recipeFormDefaults, recipeFormSchema, recipeFormValues } from '../schemas/recipe-form.schema'
-import type { CompositionLineValues, FinalDishFinancials as FinalDishFinancialsValues, Recipe, RecipeFormValues, RecipeType } from '../types'
+import { readPortions, recipeEditSchema, recipeFormDefaults, recipeFormSchema, recipeFormValues } from '../schemas/recipe-form.schema'
+import type {
+  CompositionLineValues,
+  ControlUnit,
+  FinalDishFinancials as FinalDishFinancialsValues,
+  Recipe,
+  RecipeFormValues,
+  RecipeType,
+  SubRecipeFinancials as SubRecipeFinancialsValues,
+} from '../types'
 
 const { recipeId = null } = defineProps<{
   /** Route param of the edition; absent on /fichas-tecnicas/nova (Tech-spec 07 §5). */
@@ -35,6 +46,8 @@ const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
 const isAdmin = computed(() => auth.hasRole('admin'))
 const readonly = computed(() => !canEdit.value)
 const isNew = computed(() => recipeId === null)
+// The edition does not check the stock of a sub-recipe: it is managed in the inventory (decision 8)
+const schema = recipeId === null ? recipeFormSchema : recipeEditSchema
 
 const id = computed(() => recipeId)
 const { query, recipe, notFound, loadError } = useRecipe(id)
@@ -62,11 +75,11 @@ const submitted = ref(false)
 const touchedRows = ref(new Set<number>())
 const prepTouched = ref(false)
 const gone = ref(false)
-const saved = ref<{ name: string; code: string } | null>(null)
+const saved = ref<{ name: string; code: string; subRecipe: boolean } | null>(null)
 const savedOpen = ref(false)
 
 const form = useRecipeForm({
-  schema: recipeFormSchema,
+  schema,
   defaultValues: recipeFormDefaults(initialType),
   onSubmit: async (current) => {
     if (isPending.value || readonly.value) return
@@ -75,7 +88,7 @@ const form = useRecipeForm({
     const result: SaveResult = recipe.value ? await update(recipe.value, current) : await create(current)
     if ('recipe' in result) {
       if (isNew.value) {
-        saved.value = { name: result.recipe.name, code: result.recipe.code }
+        saved.value = { name: result.recipe.name, code: result.recipe.code, subRecipe: result.recipe.recipe_type === 'sub_recipe' }
         savedOpen.value = true
       } else {
         startFrom(result.recipe)
@@ -127,7 +140,7 @@ watch(
 
 // --- client errors of the rows, the list and the prep time (Tech-spec 07 §6.2) --------------
 const clientIssues = computed<Record<string, string>>(() => {
-  const result = recipeFormSchema.safeParse(values.value)
+  const result = schema.safeParse(values.value)
   const map: Record<string, string> = {}
   for (const issue of result.error?.issues ?? []) map[issue.path.join('.')] ??= issue.message
   return map
@@ -173,14 +186,19 @@ function setType(type: RecipeType): void {
 const FIELD_ORDER = [
   'name',
   'categoryId',
+  'controlUnit',
   'servingContainer',
   'yieldQuantity',
   'yieldUnit',
   'portions',
   'description',
+  'initialStock',
+  'minStock',
+  'maxStock',
   'items',
   'prepTime',
   'laborCost',
+  'lossesCost',
   'additionalCosts',
   'otherFees',
   'markup',
@@ -205,9 +223,14 @@ function onSubmit(): void {
 const costing = useRecipeCosting(values, canEdit)
 
 /** The preview, or the saved recipe until the first change. */
+const sourceFinancials = computed(() => costing.costing.value?.financials ?? recipe.value?.financials ?? null)
 const financials = computed<FinalDishFinancialsValues | null>(() => {
-  const source = costing.costing.value?.financials ?? recipe.value?.financials ?? null
+  const source = sourceFinancials.value
   return source && 'markup' in source ? source : null
+})
+const subFinancials = computed<SubRecipeFinancialsValues | null>(() => {
+  const source = sourceFinancials.value
+  return source && 'losses_cost' in source ? source : null
 })
 
 const lineCosts = computed<Record<string, { cost: string | null; missingCost: boolean }>>(() => {
@@ -280,7 +303,12 @@ const subtitle = computed(() =>
     : `${recipe.value.code} · ${TYPE_LABELS[recipe.value.recipe_type]}`,
 )
 const saveLabel = computed(() => (recipeType.value === 'final_dish' ? 'Salvar Prato' : 'Salvar Sub-receita'))
-const showFinancials = computed(() => canEdit.value && recipeType.value === 'final_dish')
+const isSubRecipe = computed(() => recipeType.value === 'sub_recipe')
+const savedMessage = computed(() =>
+  saved.value?.subRecipe
+    ? `${saved.value.name} foi salva com o código ${saved.value.code}, e o insumo semi-preparado já está no estoque.`
+    : `${saved.value?.name} foi salva com o código ${saved.value?.code}.`,
+)
 </script>
 
 <template>
@@ -339,6 +367,7 @@ const showFinancials = computed(() => canEdit.value && recipeType.value === 'fin
             :server-errors="serverErrors"
             :submitted="submitted"
             :show-type="isNew"
+            :editing="!isNew"
             :readonly="readonly"
             :can-manage-categories="isAdmin"
             :current-category="recipe?.category ?? null"
@@ -347,6 +376,26 @@ const showFinancials = computed(() => canEdit.value && recipeType.value === 'fin
             @update:type="setType"
           />
         </BaseCard>
+
+        <!-- The stock of the semi-prepared item: set on the creation, managed in the inventory after
+             (decision 8, D1) -->
+        <template v-if="isSubRecipe">
+          <BaseCard v-if="isNew" size="lg" as="div">
+            <SemiPreparedStockSection
+              :form="form"
+              :server-errors="serverErrors"
+              :submitted="submitted"
+              :consolidated-cost="costing.costing.value?.financials.consolidated_cost ?? null"
+              @edited="clearServerError"
+            />
+          </BaseCard>
+          <SemiPreparedLinkNotice
+            v-else-if="recipe?.inventory_item"
+            :item-id="recipe.inventory_item.id"
+            :name="recipe.name"
+            :control-unit="(values.controlUnit ?? 'kg') as ControlUnit"
+          />
+        </template>
 
         <BaseCard size="lg" as="div">
           <RecipeCompositionSection
@@ -380,7 +429,19 @@ const showFinancials = computed(() => canEdit.value && recipeType.value === 'fin
         </BaseCard>
 
         <!-- The cook sees no value in R$ (decision 31) -->
-        <BaseCard v-if="showFinancials" size="lg" as="div">
+        <BaseCard v-if="canEdit && isSubRecipe" size="lg" as="div">
+          <SubRecipeFinancials
+            :form="form"
+            :financials="subFinancials"
+            :portions="readPortions(values.portions)"
+            :stale="costing.loading.value"
+            :failed="costing.failed.value"
+            :server-errors="serverErrors"
+            :submitted="submitted"
+            @edited="clearServerError"
+          />
+        </BaseCard>
+        <BaseCard v-else-if="canEdit" size="lg" as="div">
           <FinalDishFinancials
             :form="form"
             :financials="financials"
@@ -399,8 +460,7 @@ const showFinancials = computed(() => canEdit.value && recipeType.value === 'fin
       <RecipeSavedDialog
         v-if="saved"
         v-model:open="savedOpen"
-        :name="saved.name"
-        :code="saved.code"
+        :message="savedMessage"
         @another="registerAnother"
         @back="backToDashboard"
       />

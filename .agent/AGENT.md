@@ -17,9 +17,9 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `components` (UI base e layout) | Implementado (UI-01 a UI-06) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
-| `inventory` | Implementado (fase 1: Inventory 01–08; custo médio único: Inventory 09–10) | `@/docs/inventory/` | `@/specs/inventory/` |
+| `inventory` | Implementado (fase 1: Inventory 01–08; custo médio único: Inventory 09–10; tipo, FC e insumo semi-preparado: Inventory 11–13) | `@/docs/inventory/` | `@/specs/inventory/` |
 | `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (11 specs na `feat/transactions`; verificação final feita) | `@/docs/transactions/` | `@/specs/transactions/` |
-| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Backend implementado (Inventory 11–12, Tech-spec 01–04); telas em backlog (Inventory 13, Tech-spec 05–08) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
+| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
 
 ### Stack
 

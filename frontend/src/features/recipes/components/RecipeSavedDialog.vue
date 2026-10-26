@@ -3,7 +3,10 @@ import { computed } from 'vue'
 
 import { BaseConfirmDialog } from '@/shared/components'
 
-const { name, code } = defineProps<{ name: string; code: string }>()
+const { message } = defineProps<{
+  /** "{nome} foi salva com o código {code}." and, for a sub-recipe, the stock sentence. */
+  message: string
+}>()
 
 const model = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ another: []; back: [] }>()
@@ -33,6 +36,6 @@ function another(): void {
     tone="neutral"
     @confirm="another"
   >
-    <p>{{ name }} foi salva com o código {{ code }}.</p>
+    <p>{{ message }}</p>
   </BaseConfirmDialog>
 </template>

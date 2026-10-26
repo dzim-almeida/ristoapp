@@ -78,6 +78,35 @@ const RECIPE: Recipe = {
   updated_at: '2026-10-22T15:00:00Z',
 }
 
+// The Molho Pomodoro of the Figma (401:2189), fictitious data
+const SUB_RECIPE: Recipe = {
+  ...RECIPE,
+  code: 'REC-007',
+  recipe_type: 'sub_recipe',
+  name: 'Molho Pomodoro Rústico Base',
+  category: { id: PRATOS.id, name: 'Bases, Molhos & Caldos', is_active: true },
+  serving_container: null,
+  yield_quantity: '2.500',
+  portions: 10,
+  inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'kg', is_active: true },
+  items: [
+    line(1, 'Tomate Pelati Italiano', { gross: '2.000', net: '1.900', factor: '1.0526', cost: '16.80' }),
+    line(2, 'Cebola Roxa Picada', { gross: '0.350', net: '0.300', factor: '1.1667', cost: '2.10' }),
+    line(3, 'Azeite de Oliva Extra Virgem', { gross: '0.100', net: '0.100', factor: '1.0000', unit: 'l', cost: '5.80' }),
+    line(4, 'Alho Triturado Fresco', { gross: '0.040', net: '0.040', factor: '1.0000', cost: '1.20' }),
+  ],
+  financials: {
+    ingredients_cost: '25.90',
+    cost_per_portion: '2.59',
+    ingredients_cost_per_unit: '10.3600',
+    labor_cost: '5.00',
+    losses_cost: '0.00',
+    consolidated_cost: '30.90',
+    cost_per_unit: '12.3600',
+    cost_per_dose: '3.09',
+  },
+}
+
 /** A query client already holding the data: the story never calls the API on mount. */
 function filledClient(recipe: Recipe): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
@@ -107,6 +136,9 @@ function useRecipesRoutes(): void {
     ['/fichas-tecnicas/:recipeId', 'ficha-tecnica'],
   ] as const) {
     if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
+  }
+  if (!router.hasRoute('estoque-insumo')) {
+    router.addRoute({ path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } })
   }
 }
 
@@ -145,3 +177,4 @@ export const NewFinalDish = screen('admin', undefined)
 export const Edition = screen('admin', RECIPE_ID)
 export const Inactive = screen('stockist', RECIPE_ID, { ...RECIPE, is_active: false })
 export const Cook = screen('cook', RECIPE_ID, { ...RECIPE, financials: null, items: RECIPE.items.map((item) => ({ ...item, cost: null })) })
+export const SubRecipeEdition = screen('admin', RECIPE_ID, SUB_RECIPE)

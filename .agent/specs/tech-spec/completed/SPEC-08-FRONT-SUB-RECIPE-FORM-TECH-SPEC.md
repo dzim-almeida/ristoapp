@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-26) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 07 |
 | Bloqueia     | Verificação final da série (roteiro §4) |
-| Referência   | [Acordo](../../docs/tech-spec/ACORDO.md) decisões 7, 8, 10, 13, 16, 20, 21, 39, 40 e 41; Tech-spec 03 D2 (estoque inicial com custo zero); Figma `Cadastro de Sub-produto - Com Dados Financeiros (Light)` (`401-2189`) |
+| Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 7, 8, 10, 13, 16, 20, 21, 39, 40 e 41; Tech-spec 03 D2 (estoque inicial com custo zero); Figma `Cadastro de Sub-produto - Com Dados Financeiros (Light)` (`401-2189`) |
+
+> **Revisão 1 (2026-10-26) — implementação, Figma (MCP, frame `401-2189`, 1280 px) e verificação final:** (1) `SubRecipeDataFields` ficou só com a "Unidade de controle de estoque" (select na inclusão, texto só de leitura na edição); a `RecipeDataSection` troca os rótulos, o subtítulo e o rendimento pelo tipo (sufixo "KG", "L" ou "UN" na sub-receita) e mostra, na edição, "Renomear a sub-receita também renomeia o insumo semi-preparado." abaixo do nome. (2) A edição usa `recipeEditSchema`, que não confere estoque nem unidade (decisão 8); a inclusão usa `recipeFormSchema`. (3) `SemiPreparedLinkNotice` no tom neutro do `BaseAlert` (não há `info`), com o ícone do estoque. (4) O pop-up recebe a frase pronta (`message`), com o trecho do estoque só na sub-receita. (5) Achado na verificação final: depois de escolher o insumo, o foco ia para uma linha que não existia (o índice era lido depois da atualização); `RecipeCompositionSection` guarda o índice antes de emitir, com teste. (6) Verificação final da série (roteiro §4): V1 a V8 conferidos no navegador, com a stack no Docker; os valores do Molho Pomodoro e da Pizza batem com o exemplo da Tech-spec 02 §10. Fora da lista: `CONTROL_UNIT_LABELS`, `CONTROL_UNIT_SUFFIXES` e `INVENTORY_ITEM_ROUTE_NAME` em `constants.ts`, tipos `SubRecipePayload` e `RecipePayload`, testes.
 
 ---
 
@@ -150,12 +152,12 @@ Nenhum além dos da Tech-spec 07 §11.
 
 ## 12. Critérios de aceite
 
-- [ ] Inclusão de Sub-receita cria a ficha e o insumo; o pop-up avisa que o insumo semi-preparado já está no estoque.
-- [ ] Edição mostra o aviso com o link para o insumo e não envia campos de estoque.
-- [ ] Financeiro do insumo semi-preparado conforme a §9.3, com a prévia ao vivo.
-- [ ] Conferência lado a lado com o frame `401-2189` a 1280 px, com as divergências justificadas.
-- [ ] Casos da §13, `vue-tsc`, `lint`, suíte do frontend e stories sem violações do axe.
-- [ ] Verificação final da série (roteiro §4, V1 a V8) com a skill `verify`.
+- [x] Inclusão de Sub-receita cria a ficha e o insumo; o pop-up avisa que o insumo semi-preparado já está no estoque.
+- [x] Edição mostra o aviso com o link para o insumo e não envia campos de estoque.
+- [x] Financeiro do insumo semi-preparado conforme a §9.3, com a prévia ao vivo.
+- [x] Conferência lado a lado com o frame `401-2189` a 1280 px, com as divergências justificadas.
+- [x] Casos da §13, `vue-tsc`, `lint`, suíte do frontend e stories sem violações do axe.
+- [x] Verificação final da série (roteiro §4, V1 a V8) com a skill `verify`.
 
 ## 13. Casos de teste
 
@@ -172,3 +174,4 @@ Nenhum além dos da Tech-spec 07 §11.
 | 09 | idem | `422 THEORETICAL_COST_REQUIRED` | Erro no estoque inicial |
 | 10 | idem | Edição de sub-receita | Aviso com "Ver insumo no estoque"; sem o card de estoque; unidade como texto |
 | 11 | idem | Trocar o tipo para "Sub-receita" na inclusão | Campos e financeiro trocados; nome, composição e passos mantidos |
+

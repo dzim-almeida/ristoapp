@@ -1,4 +1,4 @@
-import type { RecipeCategoryFilters, RecipesFilters, Unit } from './types'
+import type { ControlUnit, RecipeCategoryFilters, RecipesFilters, Unit } from './types'
 
 /** Pause after the last key before the search reaches the URL (as Inventory 06). */
 export const SEARCH_DEBOUNCE_MS = 300
@@ -40,3 +40,11 @@ export const RECIPE_GONE_NOTICE = 'Esta ficha técnica não existe mais. A lista
 
 /** Units as shown on screen: liters with a capital L (as the inventory, decision 9). */
 export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
+
+/** Units of control of a sub-recipe, as the Figma (401:2334). */
+export const CONTROL_UNIT_LABELS: Record<ControlUnit, string> = { kg: 'Quilograma (KG)', l: 'Litro (L)', un: 'Unidade (UN)' }
+/** Suffix of the quantities in the unit of control: "KG", "L", "UN". */
+export const CONTROL_UNIT_SUFFIXES: Record<ControlUnit, string> = { kg: 'KG', l: 'L', un: 'UN' }
+
+/** Link to the semi-prepared item, written as text: features do not import each other. */
+export const INVENTORY_ITEM_ROUTE_NAME = 'estoque-insumo'

@@ -57,7 +57,7 @@ flowchart LR
 | 8 | [Tech-spec 05](./completed/SPEC-05-FRONT-MENU-CATEGORIES-TECH-SPEC.md) — menu e categorias (tela) | `tech-spec` | Frontend | Tech-spec 01 | `tdd`, `design` |
 | 9 | [Tech-spec 06](./completed/SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md) — painel (tela) | `tech-spec` | Frontend | Tech-spec 04, 05 | `tdd`, `design` |
 | 10 | [Tech-spec 07](./completed/SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) — formulário e Prato Final (tela) | `tech-spec` | Frontend | Tech-spec 03, 06 | `tdd`, `design` |
-| 11 | [Tech-spec 08](./SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md) — Sub-receita (tela) | `tech-spec` | Frontend | Tech-spec 07 | `tdd`, `design` |
+| 11 | [Tech-spec 08](./completed/SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md) — Sub-receita (tela) | `tech-spec` | Frontend | Tech-spec 07 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela.
 

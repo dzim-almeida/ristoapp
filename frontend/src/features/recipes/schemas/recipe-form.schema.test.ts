@@ -197,3 +197,98 @@ describe('preview and errors', () => {
     expect(toFormField('unknown')).toBeNull()
   })
 })
+
+describe('sub-recipe (Tech-spec 08)', () => {
+  /** The Molho Pomodoro of Tech-spec 02 §10. */
+  function molho(overrides: Partial<RecipeFormValues> = {}): RecipeFormValues {
+    return risoto({
+      recipeType: 'sub_recipe',
+      name: 'Molho Pomodoro Rústico Base',
+      yieldQuantity: '2.500',
+      portions: '10',
+      controlUnit: 'kg',
+      laborCost: '5.00',
+      lossesCost: '0.00',
+      initialStock: '2.500',
+      minStock: '1.000',
+      maxStock: '5.000',
+      servingContainer: '',
+      ...overrides,
+    })
+  }
+
+  it('asks a maximum above the minimum', () => {
+    // case 01
+    expect(errors(molho({ maxStock: '1.000' })).maxStock).toBe('O estoque máximo deve ser maior que o mínimo.')
+    expect(errors(molho({ minStock: null })).minStock).toBe('Informe o estoque mínimo.')
+    expect(errors(molho({ controlUnit: null })).controlUnit).toBe('Escolha a unidade de controle.')
+    expect(errors(molho({ name: '' })).name).toBe('Informe o nome do insumo semi-preparado.')
+    // No markup nor price for a sub-recipe (decision 22)
+    expect(errors(molho({ markup: null, menuPrice: null }))).toEqual({})
+  })
+
+  it('builds the body of a sub-recipe without the fields of a dish', () => {
+    // case 02
+    const body = toRecipeBody(molho())
+
+    expect(body).toMatchObject({
+      recipe_type: 'sub_recipe',
+      control_unit: 'kg',
+      yield_quantity: '2.500',
+      portions: 10,
+      labor_cost: '5.00',
+      losses_cost: '0.00',
+      min_stock: '1.000',
+      max_stock: '5.000',
+      initial_stock: '2.500',
+    })
+    for (const field of ['yield_unit', 'serving_container', 'additional_costs', 'other_fees', 'markup', 'menu_price']) {
+      expect(body).not.toHaveProperty(field)
+    }
+  })
+
+  it('patches only the name, never the stock nor the unit', () => {
+    // case 03
+    const RECIPE: Recipe = {
+      id: '11111111-1111-4111-8111-111111111111',
+      code: 'REC-007',
+      recipe_type: 'sub_recipe',
+      name: 'Molho Pomodoro Rústico Base',
+      category: { id: CATEGORY_ID, name: 'Bases, Molhos & Caldos', is_active: true },
+      is_active: true,
+      serving_container: null,
+      description: null,
+      yield_quantity: '2.500',
+      yield_unit: 'kg',
+      portions: 10,
+      prep_time_minutes: null,
+      inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'kg', is_active: true },
+      items: [],
+      steps: [],
+      missing_cost: false,
+      financials: {
+        ingredients_cost: '25.90',
+        cost_per_portion: '2.59',
+        ingredients_cost_per_unit: '10.3600',
+        labor_cost: '5.00',
+        losses_cost: '0.00',
+        consolidated_cost: '30.90',
+        cost_per_unit: '12.3600',
+        cost_per_dose: '3.09',
+      },
+      created_at: '2026-10-22T15:00:00Z',
+      updated_at: '2026-10-22T15:00:00Z',
+    }
+    const values = recipeFormValues(RECIPE)
+    expect(values.controlUnit).toBe('kg')
+    expect(toRecipePatch(RECIPE, values)).toEqual({})
+    expect(toRecipePatch(RECIPE, { ...values, name: 'Molho Pomodoro', minStock: '9.000', controlUnit: 'l' })).toEqual({ name: 'Molho Pomodoro' })
+  })
+
+  it('previews with the unit of control and the losses', () => {
+    const payload = toCostingPayload(molho({ lossesCost: '1.50' }))
+
+    expect(payload).toMatchObject({ recipe_type: 'sub_recipe', control_unit: 'kg', losses_cost: '1.50' })
+    expect(payload).not.toHaveProperty('markup')
+  })
+})

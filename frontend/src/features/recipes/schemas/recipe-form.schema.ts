@@ -6,6 +6,7 @@ import { compareDecimal } from '@/shared/utils/decimal'
 
 import type {
   CompositionLineValues,
+  ControlUnit,
   CostingPayload,
   FinalDishPayload,
   ItemOption,
@@ -13,7 +14,9 @@ import type {
   RecipeFormValues,
   RecipeLinePayload,
   RecipePatch,
+  RecipePayload,
   RecipeType,
+  SubRecipePayload,
 } from '../types'
 
 export const RECIPE_LIMITS = {
@@ -50,6 +53,12 @@ export function recipeFormDefaults(recipeType: RecipeType = 'final_dish'): Recip
     otherFees: null,
     markup: DEFAULT_MARKUP,
     menuPrice: null,
+    // Quilograma first, as the Figma (401:2334)
+    controlUnit: 'kg',
+    lossesCost: null,
+    initialStock: null,
+    minStock: null,
+    maxStock: null,
   }
 }
 
@@ -103,7 +112,8 @@ function checkLine(line: CompositionLineValues, index: number, issue: Issue): vo
 /** Fields of every recipe: data, composition and steps. */
 export function checkCommon(values: RecipeFormValues, issue: Issue): void {
   const name = values.name.trim()
-  if (name.length < 2) issue('Informe o nome da receita.', ['name'])
+  const nameMessage = values.recipeType === 'sub_recipe' ? 'Informe o nome do insumo semi-preparado.' : 'Informe o nome da receita.'
+  if (name.length < 2) issue(nameMessage, ['name'])
   else if (name.length > RECIPE_LIMITS.nameMax) issue('O nome pode ter no máximo 120 caracteres.', ['name'])
   if (!values.categoryId) issue('Escolha a categoria.', ['categoryId'])
   if (!isPositive(values.yieldQuantity)) issue('Informe o rendimento.', ['yieldQuantity'])
@@ -128,6 +138,19 @@ export function checkFinalDish(values: RecipeFormValues, issue: Issue): void {
   if (!isPositive(values.menuPrice)) issue('Informe o preço no cardápio.', ['menuPrice'])
 }
 
+/** The sub-recipe: unit of control and the stock of its semi-prepared item (Tech-spec 08 §6).
+ * The edition does not check them: they are not editable (decision 8). */
+export function checkSubRecipe(values: RecipeFormValues, issue: Issue, editing = false): void {
+  if (values.recipeType !== 'sub_recipe' || editing) return
+  if (!values.controlUnit) issue('Escolha a unidade de controle.', ['controlUnit'])
+  const { minStock, maxStock } = values
+  if (minStock === null) issue('Informe o estoque mínimo.', ['minStock'])
+  if (maxStock === null) issue('Informe o estoque máximo.', ['maxStock'])
+  else if (minStock !== null && compareDecimal(maxStock, minStock) <= 0) {
+    issue('O estoque máximo deve ser maior que o mínimo.', ['maxStock'])
+  }
+}
+
 type Rule = (values: RecipeFormValues, issue: Issue) => void
 
 /** A form schema made of rules; the sub-recipe adds its own (Tech-spec 08). */
@@ -140,7 +163,9 @@ export function recipeSchemaOf(...rules: Rule[]): z.ZodType<RecipeFormValues, Re
   })
 }
 
-export const recipeFormSchema = recipeSchemaOf(checkCommon, checkFinalDish)
+export const recipeFormSchema = recipeSchemaOf(checkCommon, checkFinalDish, checkSubRecipe)
+/** The edition: the stock of a sub-recipe is managed in the inventory (decision 8). */
+export const recipeEditSchema = recipeSchemaOf(checkCommon, checkFinalDish, (values, issue) => checkSubRecipe(values, issue, true))
 
 // --- bodies ----------------------------------------------------------------------------------
 
@@ -164,26 +189,49 @@ export function toLines(items: CompositionLineValues[]): RecipeLinePayload[] {
 /** Blank steps stay out (D6). */
 export const toSteps = (steps: string[]): string[] => steps.map((step) => step.trim()).filter(Boolean)
 
-/** The body of POST /recipes/recipes for a final dish; call it only with valid values. */
-export function toRecipeBody(values: RecipeFormValues): FinalDishPayload {
+function commonBody(values: RecipeFormValues) {
   return {
-    recipe_type: 'final_dish',
     name: values.name.trim(),
     category_id: values.categoryId ?? '',
-    serving_container: blankToNull(values.servingContainer),
     yield_quantity: values.yieldQuantity ?? '0',
-    yield_unit: values.yieldUnit ?? 'kg',
     portions: readPortions(values.portions) ?? 1,
     prep_time_minutes: prepMinutes(values.prepTime),
     description: blankToNull(values.description),
     items: toLines(values.items),
     steps: toSteps(values.steps),
     labor_cost: money(values.laborCost),
+  }
+}
+
+/** The body of POST /recipes/recipes for a final dish; call it only with valid values. */
+export function toFinalDishBody(values: RecipeFormValues): FinalDishPayload {
+  return {
+    recipe_type: 'final_dish',
+    ...commonBody(values),
+    serving_container: blankToNull(values.servingContainer),
+    yield_unit: values.yieldUnit ?? 'kg',
     additional_costs: money(values.additionalCosts),
     other_fees: money(values.otherFees),
     markup: values.markup ?? DEFAULT_MARKUP,
     menu_price: values.menuPrice ?? '0',
   }
+}
+
+/** The body of a sub-recipe: unit of control, losses and the stock of its item (Tech-spec 08 §6). */
+export function toSubRecipeBody(values: RecipeFormValues): SubRecipePayload {
+  return {
+    recipe_type: 'sub_recipe',
+    ...commonBody(values),
+    control_unit: values.controlUnit ?? 'kg',
+    losses_cost: money(values.lossesCost),
+    min_stock: values.minStock ?? '0',
+    max_stock: values.maxStock ?? '0',
+    initial_stock: values.initialStock ?? '0',
+  }
+}
+
+export function toRecipeBody(values: RecipeFormValues): RecipePayload {
+  return values.recipeType === 'sub_recipe' ? toSubRecipeBody(values) : toFinalDishBody(values)
 }
 
 const twoDigits = (value: number): string => String(value).padStart(2, '0')
@@ -222,6 +270,12 @@ export function recipeFormValues(recipe: Recipe): RecipeFormValues {
     otherFees: financials?.other_fees ?? null,
     markup: financials?.markup ?? null,
     menuPrice: financials?.menu_price ?? null,
+    // The unit of control is the unit of the semi-prepared item; the stock lives in the inventory
+    controlUnit: recipe.recipe_type === 'sub_recipe' ? ((recipe.inventory_item?.unit ?? recipe.yield_unit) as ControlUnit) : 'kg',
+    lossesCost: recipe.financials && 'losses_cost' in recipe.financials ? recipe.financials.losses_cost : null,
+    initialStock: null,
+    minStock: null,
+    maxStock: null,
   }
 }
 
@@ -232,7 +286,7 @@ const sameDecimal = (a: string | null, b: string | null) =>
  * (Tech-spec 03 D5). */
 export function toRecipePatch(recipe: Recipe, values: RecipeFormValues): RecipePatch {
   const initial = recipeFormValues(recipe)
-  const body = toRecipeBody(values)
+  const body = toFinalDishBody(values)
   const patch: RecipePatch = {}
   if (body.name !== recipe.name) patch.name = body.name
   if (values.categoryId && values.categoryId !== recipe.category.id) patch.category_id = values.categoryId
@@ -250,6 +304,8 @@ export function toRecipePatch(recipe: Recipe, values: RecipeFormValues): RecipeP
     if (!sameDecimal(values.otherFees, initial.otherFees)) patch.other_fees = body.other_fees
     if (!sameDecimal(values.markup, initial.markup)) patch.markup = body.markup
     if (!sameDecimal(values.menuPrice, initial.menuPrice)) patch.menu_price = body.menu_price
+  } else if (!sameDecimal(values.lossesCost, initial.lossesCost)) {
+    patch.losses_cost = money(values.lossesCost)
   }
   return patch
 }
@@ -266,7 +322,10 @@ export function toCostingPayload(values: RecipeFormValues): CostingPayload {
   if (portions !== null) payload.portions = portions
   if (isPositive(values.yieldQuantity)) payload.yield_quantity = values.yieldQuantity
   if (values.laborCost !== null) payload.labor_cost = values.laborCost
-  if (values.recipeType === 'final_dish') {
+  if (values.recipeType === 'sub_recipe') {
+    if (values.controlUnit) payload.control_unit = values.controlUnit
+    if (values.lossesCost !== null) payload.losses_cost = values.lossesCost
+  } else {
     if (values.additionalCosts !== null) payload.additional_costs = values.additionalCosts
     if (values.otherFees !== null) payload.other_fees = values.otherFees
     if (isPositive(values.markup)) payload.markup = values.markup
@@ -293,6 +352,11 @@ const TOP_LEVEL: Record<string, string> = {
   other_fees: 'otherFees',
   markup: 'markup',
   menu_price: 'menuPrice',
+  control_unit: 'controlUnit',
+  losses_cost: 'lossesCost',
+  initial_stock: 'initialStock',
+  min_stock: 'minStock',
+  max_stock: 'maxStock',
 }
 
 /** API field ("items.1.inventory_item_id") → form field ("items[1]", the row) (Tech-spec 07 §7). */
