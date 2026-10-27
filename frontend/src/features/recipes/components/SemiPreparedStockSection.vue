@@ -35,7 +35,7 @@ type Meta = Parameters<typeof fieldMessage>[0]
 const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[name], submitted)
 
 const FIELDS = [
-  { name: 'initialStock', label: 'Estoque inicial', required: false },
+  { name: 'initialStock', label: 'Estoque inicial (opcional)', required: false },
   { name: 'minStock', label: 'Estoque mínimo', required: true },
   { name: 'maxStock', label: 'Estoque máximo', required: true },
 ] as const

@@ -42,4 +42,4 @@ export const MARGIN_PRESENTATION: Record<MarginBand, MarginPresentation> = {
   },
 }
 
-export const NO_PRICE_MESSAGE = 'Informe o preço no cardápio para ver a margem.'
+export const NO_PRICE_MESSAGE = 'Informe o preço no cardápio para ver a composição do preço e a margem.'

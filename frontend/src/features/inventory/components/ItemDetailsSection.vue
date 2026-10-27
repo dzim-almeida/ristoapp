@@ -217,12 +217,9 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
       <form.Field name="correctionFactor">
         <template #default="{ field }">
           <div data-field="correctionFactor">
-            <BaseField
-              label="Fator de correção padrão (FC)"
-              :error="message(field.state.meta, 'correctionFactor')"
-              hint="Bruto ÷ líquido. Usado ao incluir o insumo numa ficha técnica."
-              required
-            >
+            <!-- The hint under the field: at the right of the label it pushed the field below its
+                 neighbours (manual test 2026-10-26, item 5) -->
+            <BaseField label="Fator de correção padrão (FC)" :error="message(field.state.meta, 'correctionFactor')" required>
               <BaseDecimalInput
                 :model-value="field.state.value"
                 name="correctionFactor"
@@ -240,6 +237,9 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
                 @blur="field.handleBlur"
               />
             </BaseField>
+            <p data-part="correction-factor-hint" class="mt-1.5 text-xs text-text-muted">
+              Bruto ÷ líquido. Usado ao incluir o insumo numa ficha técnica.
+            </p>
           </div>
         </template>
       </form.Field>

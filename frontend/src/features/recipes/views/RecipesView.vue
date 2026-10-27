@@ -4,7 +4,7 @@ import { computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
-import { BaseAlert, BaseBadge, BaseButton, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
 
 import RecipeDeactivateDialog from '../components/RecipeDeactivateDialog.vue'
 import RecipesFilters from '../components/RecipesFilters.vue'
@@ -17,7 +17,6 @@ import { useRecipesSummary } from '../composables/useRecipesSummary'
 import { useRecipeStatusActions } from '../composables/useRecipeStatusActions'
 import { RECIPES_PAGE_SIZE } from '../constants'
 import { RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_NEW_ROUTE_NAME } from '../route'
-import { shownRecipesLabel } from '../utils'
 
 const auth = useAuthStore()
 // The API also answers null values and 403: the role here is a convenience (decision 31)
@@ -120,21 +119,6 @@ const deactivateOpen = computed({
       :show-values="canViewCosts"
     />
 
-    <RecipesFilters
-      v-model:search-text="searchText"
-      :category-id="filters.categoryId"
-      :type="filters.type"
-      :status="filters.status"
-      :health="filters.health"
-      :categories="categoryOptions.data.value ?? []"
-      :show-health="canViewCosts"
-      @apply-search="applySearch"
-      @update:category-id="setCategory"
-      @update:type="setType"
-      @update:status="setStatus"
-      @update:health="setHealth"
-    />
-
     <BaseAlert v-if="recipes.isError.value" tone="danger" live>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <span>Não foi possível carregar as fichas técnicas.</span>
@@ -142,17 +126,26 @@ const deactivateOpen = computed({
       </div>
     </BaseAlert>
 
-    <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
-      <!-- Header of the card with the count of the page (Figma 398:1630, D1) -->
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-divider px-6 py-4">
-        <h2 id="recipes-table-title" tabindex="-1" class="flex items-center gap-2 text-base font-bold text-text">
-          <NotebookText class="size-5 text-primary" aria-hidden="true" />
-          Fichas Técnicas Cadastradas
-        </h2>
-        <BaseBadge v-if="page && !recipes.isError.value" data-part="shown-count" uppercase>
-          {{ shownRecipesLabel(rows.length) }}
-        </BaseBadge>
-      </div>
+    <!-- The search and the selects inside the card, as the stock overview (manual test 2026-10-26) -->
+    <div data-part="recipes-card" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
+      <!-- No visible header: the toolbar opens the card, as the stock table (manual test 2026-10-26) -->
+      <h2 id="recipes-table-title" tabindex="-1" class="sr-only">Fichas Técnicas Cadastradas</h2>
+      <RecipesFilters
+        v-model:search-text="searchText"
+        :category-id="filters.categoryId"
+        :type="filters.type"
+        :status="filters.status"
+        :health="filters.health"
+        :categories="categoryOptions.data.value ?? []"
+        :show-health="canViewCosts"
+        :total="page && !recipes.isError.value ? page.meta.total_items : null"
+        class="border-b border-divider bg-surface-muted/40 p-5"
+        @apply-search="applySearch"
+        @update:category-id="setCategory"
+        @update:type="setType"
+        @update:status="setStatus"
+        @update:health="setHealth"
+      />
       <RecipesTable
         :recipes="rows"
         :show-values="canViewCosts"

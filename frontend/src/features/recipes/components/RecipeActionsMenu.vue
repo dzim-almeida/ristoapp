@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical, Eye, EyeOff, Pencil } from '@lucide/vue'
+import { EllipsisVertical, Eye, PackageCheck, PackageX } from '@lucide/vue'
 
 import { BaseDropdownMenu, BaseDropdownMenuItem, BaseIconButton } from '@/shared/components'
 
@@ -24,14 +24,14 @@ const emit = defineEmits<{ request: [action: RecipeAction, recipe: RecipeListIte
       <BaseIconButton :icon="EllipsisVertical" :label="`Ações para ${recipe.name}`" :disabled="disabled" />
     </template>
 
-    <BaseDropdownMenuItem :icon="canEdit ? Pencil : Eye" :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: recipe.id } }">
-      {{ canEdit ? 'Ver/Editar' : 'Ver ficha' }}
-    </BaseDropdownMenuItem>
+    <!-- "Ver detalhes" for every role, as the stock table (manual test 2026-10-26); the page
+         itself tells who may edit -->
+    <BaseDropdownMenuItem :icon="Eye" :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: recipe.id } }">Ver detalhes</BaseDropdownMenuItem>
     <template v-if="canEdit">
-      <BaseDropdownMenuItem v-if="recipe.is_active" :icon="EyeOff" @select="emit('request', { kind: 'deactivate' }, recipe)">
+      <BaseDropdownMenuItem v-if="recipe.is_active" :icon="PackageX" @select="emit('request', { kind: 'deactivate' }, recipe)">
         Inativar
       </BaseDropdownMenuItem>
-      <BaseDropdownMenuItem v-else :icon="Eye" @select="emit('request', { kind: 'reactivate' }, recipe)">
+      <BaseDropdownMenuItem v-else :icon="PackageCheck" @select="emit('request', { kind: 'reactivate' }, recipe)">
         Reativar
       </BaseDropdownMenuItem>
     </template>

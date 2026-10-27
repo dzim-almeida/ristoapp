@@ -1,5 +1,17 @@
 # Tech-spec — Histórico de alterações
 
+
+## 2026-10-26 — Ajustes do teste manual (Tech-spec 06 a 08)
+**Módulos afetados:** recipes (frontend), components
+### Alterado
+- Painel: tabela no padrão da tabela do estoque, com o cartão abrindo pela barra de busca e filtros e "Exibindo N receitas" à direita (sem o título visível e sem o selo de receitas exibidas); menu da linha com "Ver detalhes".
+- Formulário: cartões de tipo com a escolha em destaque (fundo claro da marca e borda `primary`); nome na largura toda; selos de estoque da composição nas cores da tela de estoque; rótulo "Preço no cardápio" sem dica; "Cada porção: …" abaixo das porções.
+- A barra de margem virou a seção "Composição do Preço no Cardápio": o preço dividido em CMV, outros custos e lucro (% e R$), seguido da "Margem de lucro real" com a faixa e as faixas em texto.
+- Sub-receita: o cartão "Custo total por …" sem o selo "Consolidado".
+- Campos de custo (mão de obra, gastos adicionais, outras taxas, mão de obra do lote e perdas) com o "R$" à direita, como o preço no cardápio; "(opcional)" no rótulo dos nove campos que aceitam vazio.
+### Testes
+- Testes novos para cada ajuste. Suíte do frontend: 1179 testes verdes; `vue-tsc` e `lint` limpos.
+
 ## 2026-10-26 — Tech-spec 08 Cadastro e edição da Sub-receita
 **Módulos afetados:** recipes (frontend)
 ### Adicionado

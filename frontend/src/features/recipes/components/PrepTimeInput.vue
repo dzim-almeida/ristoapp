@@ -22,9 +22,9 @@ const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g
     class="flex items-center gap-2 rounded-lg border px-3 py-1.5"
     :class="invalid ? 'border-danger' : 'border-border'"
   >
-    <legend class="sr-only">Tempo de preparo</legend>
+    <legend class="sr-only">Tempo de preparo (opcional)</legend>
     <Clock class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
-    <span class="text-2xs font-bold tracking-wider text-text-body uppercase" aria-hidden="true">Tempo de preparo:</span>
+    <span class="text-2xs font-bold tracking-wider text-text-body uppercase" aria-hidden="true">Tempo de preparo (opcional):</span>
     <BaseInput
       :model-value="model.hours"
       name="prepHours"

@@ -30,7 +30,7 @@ export function formatPercent(value: string | null): string {
   return value === null ? '—' : `${formatDecimal(value, { minPlaces: 1, maxPlaces: 1 })}%`
 }
 
-/** "RECEITA EXIBIDA" or "RECEITAS EXIBIDAS" after the count of the table header (Tech-spec 06 §9.4). */
-export function shownRecipesLabel(count: number): string {
-  return count === 1 ? '1 receita exibida' : `${count} receitas exibidas`
+/** "Exibindo 1 receita" or "Exibindo 5 receitas" at the right of the toolbar, as the stock overview. */
+export function recipesNoun(count: number): string {
+  return count === 1 ? 'receita' : 'receitas'
 }

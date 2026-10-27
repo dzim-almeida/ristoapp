@@ -6,9 +6,10 @@ import { BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { RECIPE_SEARCH_MAX } from '../constants'
 import type { Health, RecipeCategoryOption, RecipesFilters, RecipeType } from '../types'
+import { recipesNoun } from '../utils'
 import { HEALTH_OPTIONS } from './health-presentation'
 
-const { categoryId, type, status, health, categories, showHealth } = defineProps<{
+const { categoryId, type, status, health, categories, showHealth, total } = defineProps<{
   categoryId: string | null
   type: RecipeType | null
   status: RecipesFilters['status']
@@ -17,6 +18,8 @@ const { categoryId, type, status, health, categories, showHealth } = defineProps
   categories: RecipeCategoryOption[]
   /** The API refuses the health filter to the cook (D3). */
   showHealth: boolean
+  /** meta.total_items; null while the first page loads or after an error. */
+  total: number | null
 }>()
 
 const searchText = defineModel<string>('searchText', { required: true })
@@ -48,12 +51,11 @@ const STATUS_OPTIONS: SelectOption[] = [
 </script>
 
 <template>
-  <!-- The search of the Figma (398:1614) with its X, and the selects of decision 27 in place of
-       "Filtros Avançados" and the calendar: they apply at once and stand out while in use. Four
-       selects and the search do not fit one line of 960 px: the search keeps the whole line, as
-       wide as in the Figma, and the selects share the next one. No count here: it sits in the
-       header of the table card (D1) -->
-  <div class="flex flex-col gap-3">
+  <!-- The toolbar of the stock overview (manual test 2026-10-26): search with its X, the selects of
+       decision 27 (they apply at once and stand out while in use) and the count at the right, on
+       one line. The four selects of the admin leave the search too narrow even at 1440 px: there
+       the search takes the first line and the selects and the count the second -->
+  <div data-part="toolbar" class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
     <BaseInput
       v-model="searchText"
       type="search"
@@ -63,39 +65,46 @@ const STATUS_OPTIONS: SelectOption[] = [
       aria-label="Pesquisar receita, categoria ou ingrediente"
       clearable
       clear-label="Limpar busca"
+      :class="['md:min-w-64 md:flex-1', showHealth && 'md:basis-full']"
       @keydown.enter.prevent="emit('applySearch')"
       @clear="emit('applySearch')"
     />
-    <div data-part="selects" :class="['grid grid-cols-1 gap-3 sm:grid-cols-2', showHealth ? 'lg:grid-cols-4' : 'lg:grid-cols-3']">
-      <BaseSelect
-        :model-value="categoryId"
-        :options="categoryOptions"
-        label="Filtrar por categoria"
-        :highlighted="categoryId !== null"
-        @update:model-value="emit('update:categoryId', $event)"
-      />
-      <BaseSelect
-        :model-value="type"
-        :options="TYPE_OPTIONS"
-        label="Filtrar por tipo"
-        :highlighted="type !== null"
-        @update:model-value="emit('update:type', $event as RecipeType | null)"
-      />
-      <BaseSelect
-        :model-value="status"
-        :options="STATUS_OPTIONS"
-        label="Filtrar por status"
-        :highlighted="status !== null"
-        @update:model-value="emit('update:status', $event as RecipesFilters['status'])"
-      />
-      <BaseSelect
-        v-if="showHealth"
-        :model-value="health"
-        :options="HEALTH_OPTIONS"
-        label="Filtrar por saúde financeira"
-        :highlighted="health !== null"
-        @update:model-value="emit('update:health', $event as Health | null)"
-      />
-    </div>
+    <BaseSelect
+      :model-value="categoryId"
+      :options="categoryOptions"
+      label="Filtrar por categoria"
+      :highlighted="categoryId !== null"
+      class="md:w-48 md:shrink-0"
+      @update:model-value="emit('update:categoryId', $event)"
+    />
+    <BaseSelect
+      :model-value="type"
+      :options="TYPE_OPTIONS"
+      label="Filtrar por tipo"
+      :highlighted="type !== null"
+      class="md:w-40 md:shrink-0"
+      @update:model-value="emit('update:type', $event as RecipeType | null)"
+    />
+    <BaseSelect
+      :model-value="status"
+      :options="STATUS_OPTIONS"
+      label="Filtrar por status"
+      :highlighted="status !== null"
+      class="md:w-44 md:shrink-0"
+      @update:model-value="emit('update:status', $event as RecipesFilters['status'])"
+    />
+    <BaseSelect
+      v-if="showHealth"
+      :model-value="health"
+      :options="HEALTH_OPTIONS"
+      label="Filtrar por saúde financeira"
+      :highlighted="health !== null"
+      class="md:w-52 md:shrink-0"
+      @update:model-value="emit('update:health', $event as Health | null)"
+    />
+    <!-- Screen readers hear how many recipes the filters found -->
+    <p data-part="count" class="shrink-0 text-xs text-text-muted md:ml-auto" aria-live="polite">
+      <template v-if="total !== null">Exibindo <strong class="font-bold text-text">{{ total }}</strong> {{ recipesNoun(total) }}</template>
+    </p>
   </div>
 </template>

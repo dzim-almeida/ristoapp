@@ -55,7 +55,7 @@ function move(index: number, offset: -1 | 1): void {
   <section class="flex flex-col gap-5" aria-labelledby="recipe-steps-title" data-field="steps">
     <BaseSectionHeader
       id="recipe-steps-title"
-      title="Modo de Preparo"
+      title="Modo de Preparo (opcional)"
       description="Instruções detalhadas para a execução padronizada da receita."
       :icon="ListOrdered"
     >

@@ -327,6 +327,14 @@ describe('InventoryKindSelector (Inventory 13)', () => {
     await radios[2]!.trigger('click')
     expect(wrapper.emitted('update:modelValue')).toEqual([['semi_prepared']])
   })
+
+  it('marks the chosen kind with the light brand background and border', () => {
+    // Manual test 2026-10-26, item 2
+    const wrapper = mount(InventoryKindSelector, { props: { modelValue: 'raw' } })
+
+    const chosen = wrapper.findAll('[role="radio"]')[1]!
+    expect(chosen.classes()).toEqual(expect.arrayContaining(['bg-primary-soft', 'border-primary']))
+  })
 })
 
 describe('InventoryItemsTable with a semi-prepared item (Inventory 13)', () => {
@@ -338,7 +346,13 @@ describe('InventoryItemsTable with a semi-prepared item (Inventory 13)', () => {
 
     const rows = wrapper.findAll('tbody tr')
     expect(rows[0]!.text()).not.toContain('Semi-preparado')
-    expect(rows[1]!.text()).toContain('Semi-preparado')
+    // Only in the category column (manual test 2026-10-26, item 3)
+    const [, name, category] = rows[1]!.findAll('td')
+    expect(name!.text()).not.toContain('Semi-preparado')
+    expect(category!.text()).toBe('Semi-preparado')
+    // Plain text as any category, no tag (manual test 2026-10-26, round 2)
+    expect(category!.findComponent({ name: 'BaseBadge' }).exists()).toBe(false)
+    expect(category!.find('svg').exists()).toBe(true)
   })
 
   it('explains where semi-prepared items come from when there is none', () => {

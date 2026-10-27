@@ -1,5 +1,12 @@
 # Componentes — Histórico de alterações
 
+
+## 2026-10-26 — UI-07 Revisão 3 (teste manual das fichas técnicas)
+**Módulos afetados:** components
+### Adicionado
+- `BaseSegmentedControl`: prop `tone` (`neutral` | `brand`).
+- `BaseOptionCard`: prop `emphasis` (`soft` | `strong`), a escolha com a borda sólida do tom.
+
 ## 2026-10-14 — UI-07 Revisão 2 (Transactions 10)
 **Módulos afetados:** components
 ### Corrigido

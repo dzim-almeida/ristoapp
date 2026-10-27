@@ -2,7 +2,7 @@
 import { Trash2 } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseBadge, BaseDecimalInput, BaseIconButton, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseBadge, BaseDecimalInput, BaseIconButton, BaseSelect, type BadgeTone, type SelectOption } from '@/shared/components'
 import { compareDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { allowedUnits, divideDecimal, onFactor, onGross, onNet } from '../composition'
@@ -31,6 +31,16 @@ const LEVEL_LABELS: Record<StockLevel, string> = {
   low: 'Estoque baixo',
   ideal: 'Estoque normal',
   excess: 'Estoque alto',
+}
+
+// The tones of the stock screen (inventory stock-level-presentation): copied, features do not
+// import each other (manual test 2026-10-26, item 8)
+const LEVEL_TONES: Record<StockLevel, BadgeTone> = {
+  out_of_stock: 'danger-solid',
+  critical: 'danger',
+  low: 'amber',
+  ideal: 'success',
+  excess: 'info',
 }
 
 const unitOptions = computed<SelectOption[]>(() =>
@@ -65,7 +75,9 @@ const factorText = (value: string | null) => (value === null ? '—' : formatDec
       <div class="flex min-w-40 flex-col gap-0.5">
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-sm font-medium text-text">{{ line.itemName }}</span>
-          <BaseBadge size="sm" uppercase>{{ LEVEL_LABELS[line.stockLevel] }}</BaseBadge>
+          <BaseBadge data-part="stock-level" :tone="LEVEL_TONES[line.stockLevel]" shape="pill" size="sm" uppercase dot>
+            {{ LEVEL_LABELS[line.stockLevel] }}
+          </BaseBadge>
         </p>
         <!-- The detail line of the Figma ("(Shimeji/Paris)") carries the kind and the warnings (D7) -->
         <p data-part="line-detail" class="flex flex-wrap gap-x-2 text-2xs">

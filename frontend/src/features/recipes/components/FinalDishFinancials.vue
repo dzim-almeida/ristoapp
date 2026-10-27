@@ -41,8 +41,8 @@ const MARGIN_BADGE_TONES: Record<MarginBand, BadgeTone> = { target: 'success', r
 
 type MoneyField = 'laborCost' | 'additionalCosts'
 const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
-  { name: 'laborCost', label: 'Mão de obra (R$)', hint: 'Custo estimado de preparo' },
-  { name: 'additionalCosts', label: 'Gastos adicionais (R$)', hint: 'Embalagem, gás e energia' },
+  { name: 'laborCost', label: 'Mão de obra (opcional)', hint: 'Custo estimado de preparo' },
+  { name: 'additionalCosts', label: 'Gastos adicionais (opcional)', hint: 'Embalagem, gás e energia' },
 ]
 </script>
 
@@ -75,6 +75,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
               :aria-label="card.label"
               :places="2"
               fixed
+              suffix="R$"
               placeholder="0,00"
               :invalid="Boolean(message(field.state.meta, card.name))"
               @update:model-value="
@@ -91,13 +92,14 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
       <!-- "Outras taxas" opens the second row, as the Figma -->
       <form.Field name="otherFees">
         <template #default="{ field }">
-          <FinancialCard label="Outras taxas" hint="Taxa de maquininha, perdas" look="input" :error="message(field.state.meta, 'otherFees')" data-field="otherFees">
+          <FinancialCard label="Outras taxas (opcional)" hint="Taxa de maquininha, perdas" look="input" :error="message(field.state.meta, 'otherFees')" data-field="otherFees">
             <BaseDecimalInput
               :model-value="field.state.value"
               name="otherFees"
-              aria-label="Outras taxas"
+              aria-label="Outras taxas (opcional)"
               :places="2"
               fixed
+              suffix="R$"
               placeholder="0,00"
               @update:model-value="
                 (value) => {
@@ -147,12 +149,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
       <form.Field name="menuPrice">
         <template #default="{ field }">
           <div data-field="menuPrice" class="md:col-span-5">
-            <BaseField
-              label="Preço no cardápio (salão / delivery)"
-              :error="message(field.state.meta, 'menuPrice')"
-              hint="Preço de venda efetivamente praticado ao cliente final"
-              required
-            >
+            <BaseField label="Preço no cardápio" :error="message(field.state.meta, 'menuPrice')" required>
               <BaseDecimalInput
                 :model-value="field.state.value"
                 name="menuPrice"
@@ -201,6 +198,6 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
       </div>
     </div>
 
-    <MarginBar :margin-percent="financials?.margin_percent ?? null" :band="financials?.margin_band ?? null" />
+    <MarginBar :financials="financials" />
   </section>
 </template>

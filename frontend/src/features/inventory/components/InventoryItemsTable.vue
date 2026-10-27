@@ -91,12 +91,18 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
           >
             {{ row.name }}
           </RouterLink>
-          <BaseBadge v-if="row.kind === 'semi_prepared'" size="sm">Semi-preparado</BaseBadge>
           <BaseBadge v-if="!row.is_active" size="sm">Inativo</BaseBadge>
         </p>
       </template>
       <template #cell-category="{ row }">
+        <!-- The kind in place of its category "Semi-preparados", as plain text like any category
+             (manual test 2026-10-26) -->
+        <span v-if="row.kind === 'semi_prepared'" class="flex max-w-32 items-center gap-1.5 text-sm text-text-body">
+          <Tag class="size-3.5 shrink-0" aria-hidden="true" />
+          <span class="truncate">Semi-preparado</span>
+        </span>
         <span
+          v-else
           class="flex max-w-32 items-center gap-1.5 text-sm"
           :class="row.category.is_active ? 'text-text-body' : 'text-text-muted'"
           :title="row.category.is_active ? undefined : 'Categoria inativa'"

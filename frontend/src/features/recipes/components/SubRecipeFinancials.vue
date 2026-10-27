@@ -43,8 +43,8 @@ const perUnitHint = computed(() => {
 const doseHint = computed(() => `${money(financials?.cost_per_dose)} custo por dose final`)
 
 const INPUT_CARDS = [
-  { name: 'laborCost', label: 'Mão de obra do lote (R$)', hint: 'Preparo, cocção e resfriamento' },
-  { name: 'lossesCost', label: 'Perdas (R$)', hint: 'Evaporação já calculada no FC' },
+  { name: 'laborCost', label: 'Mão de obra do lote (opcional)', hint: 'Preparo, cocção e resfriamento' },
+  { name: 'lossesCost', label: 'Perdas (opcional)', hint: 'Evaporação já calculada no FC' },
 ] as const
 </script>
 
@@ -77,6 +77,7 @@ const INPUT_CARDS = [
               :aria-label="card.label"
               :places="2"
               fixed
+              suffix="R$"
               placeholder="0,00"
               @update:model-value="
                 (value) => {
@@ -92,7 +93,7 @@ const INPUT_CARDS = [
       <FinancialCard label="Custo total consolidado" hint="Insumos + Mão de obra + Perdas" look="total">
         <p data-part="consolidated-cost" class="font-mono text-base font-semibold text-danger">{{ money(financials?.consolidated_cost) }}</p>
       </FinancialCard>
-      <FinancialCard :label="`Custo total por ${unit}`" badge="Consolidado" :hint="doseHint">
+      <FinancialCard :label="`Custo total por ${unit}`" :hint="doseHint">
         <p data-part="cost-per-unit" class="font-mono text-base font-semibold text-text">{{ money(financials?.cost_per_unit) }}</p>
       </FinancialCard>
     </div>

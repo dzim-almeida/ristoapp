@@ -21,5 +21,5 @@ const choice = computed({
 </script>
 
 <template>
-  <BaseSegmentedControl v-model="choice" :options="options" legend="Tipo de insumo" />
+  <BaseSegmentedControl v-model="choice" :options="options" legend="Tipo de insumo" tone="brand" />
 </template>

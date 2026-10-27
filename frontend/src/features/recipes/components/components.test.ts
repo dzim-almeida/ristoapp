@@ -8,8 +8,17 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { useRecipeForm } from '../composables/useRecipeForm'
 import { recipeFormDefaults, recipeFormSchema } from '../schemas/recipe-form.schema'
-import type { CompositionLineValues, RecipeCategory, RecipeFormValues, RecipeListItem, RecipesSummary, SubRecipeFinancials as SubRecipeFinancialsValues } from '../types'
-import { shownRecipesLabel } from '../utils'
+import type {
+  CompositionLineValues,
+  FinalDishFinancials as FinalDishFinancialsValues,
+  RecipeCategory,
+  RecipeFormValues,
+  RecipeListItem,
+  RecipesSummary,
+  SubRecipeFinancials as SubRecipeFinancialsValues,
+} from '../types'
+import { recipesNoun } from '../utils'
+import FinalDishFinancials from './FinalDishFinancials.vue'
 import MarginBar from './MarginBar.vue'
 import RecipeCategoriesTable from './RecipeCategoriesTable.vue'
 import RecipeCompositionSection from './RecipeCompositionSection.vue'
@@ -169,6 +178,17 @@ describe('RecipesTable', () => {
     wrapper.unmount()
   })
 
+  it('offers "Ver detalhes" in the row menu, as the stock table', async () => {
+    // Manual test 2026-10-26, item 4
+    const wrapper = mountRecipes([recipe({ name: 'Pizza' })])
+
+    await wrapper.get('button[aria-label="Ações para Pizza"]').trigger('keydown', { key: 'Enter' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(['Ver detalhes', 'Inativar'])
+    wrapper.unmount()
+  })
+
   it('warns about an ingredient without cost', () => {
     const wrapper = mountRecipes([recipe({ missing_cost: true })])
 
@@ -200,11 +220,10 @@ describe('RecipesSummaryCards', () => {
   })
 })
 
-describe('shownRecipesLabel', () => {
-  it('counts the rows of the page', () => {
-    // case 10
-    expect(shownRecipesLabel(1)).toBe('1 receita exibida')
-    expect(shownRecipesLabel(5)).toBe('5 receitas exibidas')
+describe('recipesNoun', () => {
+  it('agrees with the count', () => {
+    expect(recipesNoun(1)).toBe('receita')
+    expect(recipesNoun(5)).toBe('receitas')
   })
 })
 
@@ -259,6 +278,20 @@ describe('RecipeCompositionRow', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['out_of_stock', 'bg-danger'],
+    ['critical', 'bg-danger-soft'],
+    ['low', 'bg-amber-soft'],
+    ['ideal', 'bg-success-soft'],
+    ['excess', 'bg-info-soft'],
+  ] as const)('colors the level %s as the stock screen', (level, background) => {
+    // Manual test 2026-10-26, item 8
+    const wrapper = mountRow(compositionLine({ stockLevel: level }))
+
+    expect(wrapper.get('[data-part="stock-level"]').classes()).toContain(background)
+    wrapper.unmount()
+  })
+
   it('shows the cost of the line and warns about a missing one', () => {
     const wrapper = mountRow(compositionLine(), { cost: '1.48', missingCost: true })
 
@@ -284,25 +317,88 @@ describe('RecipeCompositionRow', () => {
 })
 
 describe('MarginBar', () => {
+  /** The pizza of Tech-spec 02 §10: price 42,00, ingredients 8,47, total 14,97, profit 27,03. */
+  const PIZZA: FinalDishFinancialsValues = {
+    ingredients_cost: '8.47',
+    cost_per_portion: '8.47',
+    labor_cost: '3.50',
+    additional_costs: '1.80',
+    other_fees: '1.20',
+    consolidated_cost: '14.97',
+    consolidated_cost_per_portion: '14.97',
+    markup: '2.80',
+    suggested_price: '41.92',
+    menu_price: '42.00',
+    profit: '27.03',
+    margin_percent: '64.4',
+    margin_band: 'target',
+    cmv_percent: '20.2',
+    health: 'profitable',
+  }
+
+  it('names the section by what the bar shows', () => {
+    // Manual test 2026-10-26, round 3: the bar is the split of the price, the margin is one part of it
+    const wrapper = mount(MarginBar, { props: { financials: PIZZA } })
+
+    const section = wrapper.get('section')
+    const heading = section.get('h3')
+    expect(heading.text()).toBe('Composição do Preço no Cardápio')
+    expect(section.attributes('aria-labelledby')).toBe(heading.attributes('id'))
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('CMV 20,2%, Outros custos 15,4%, Lucro 64,4%')
+    expect(wrapper.get('[data-part="margin-label"]').text()).toBe('Margem de lucro real')
+    // The bands are text, not marks spread under a bar that is no longer a margin scale
+    expect(wrapper.get('[data-part="margin-bands"]').text()).toBe('Crítico < 20% · Regular 20% a 40% · Meta > 40% (Alcançada)')
+  })
+
+  it('splits the price into CMV, other costs and profit', () => {
+    // Manual test 2026-10-26, item 9
+    const wrapper = mount(MarginBar, { props: { financials: PIZZA } })
+
+    expect(wrapper.get('[data-part="price"]').text()).toBe('R$ 42,00')
+    expect(wrapper.get('[data-part="segment-cmv"]').attributes('style')).toContain('width: 20.2%')
+    expect(wrapper.get('[data-part="segment-others"]').attributes('style')).toContain('width: 15.4%')
+    expect(wrapper.get('[data-part="segment-profit"]').attributes('style')).toContain('width: 64.4%')
+    const legend = wrapper.get('[data-part="composition-legend"]').text()
+    expect(legend).toContain('CMV 20,2% · R$ 8,47')
+    expect(legend).toContain('Outros custos 15,4% · R$ 6,50')
+    expect(legend).toContain('Lucro 64,4% · R$ 27,03')
+  })
+
   it.each([
     ['66.1', 'target', '66,1% (Ótimo)', 'Meta > 40% (Alcançada)', 'Excelente margem:'],
     ['30.0', 'regular', '30,0% (Regular)', 'Meta > 40%', 'Margem aceitável:'],
     ['10.0', 'critical', '10,0% (Crítico)', 'Meta > 40%', 'Margem crítica:'],
   ] as const)('reads the margin %s', (margin, band, value, target, lead) => {
     // case 14
-    const wrapper = mount(MarginBar, { props: { marginPercent: margin, band } })
+    const wrapper = mount(MarginBar, { props: { financials: { ...PIZZA, margin_percent: margin, margin_band: band } } })
 
     expect(wrapper.get('[data-part="margin-value"]').text()).toBe(value)
     expect(wrapper.text()).toContain(target)
     expect(wrapper.get('[data-part="margin-message"]').text()).toContain(lead)
   })
 
-  it('asks for the menu price without a margin', () => {
-    // case 15 (the bar of FinalDishFinancials without a price)
-    const wrapper = mount(MarginBar, { props: { marginPercent: null, band: null } })
+  it('fills the bar with costs when they pass the price', () => {
+    const wrapper = mount(MarginBar, {
+      props: {
+        financials: { ...PIZZA, menu_price: '12.00', profit: '-2.97', margin_percent: '-24.8', margin_band: 'critical', cmv_percent: '70.6' },
+      },
+    })
 
+    expect(wrapper.get('[data-part="segment-profit"]').attributes('style')).toContain('width: 0%')
+    expect(wrapper.get('[data-part="segment-others"]').attributes('style')).toContain('width: 29.4%')
+  })
+
+  it('asks for the menu price without a margin', () => {
+    // case 15
+    const financials = { ...PIZZA, menu_price: null, margin_percent: null, margin_band: null, cmv_percent: null, profit: null }
+    const wrapper = mount(MarginBar, { props: { financials } })
+
+    expect(wrapper.get('[data-part="price"]').text()).toBe('—')
+    expect(wrapper.find('[data-part="composition-legend"]').exists()).toBe(false)
     expect(wrapper.get('[data-part="margin-value"]').text()).toBe('—')
-    expect(wrapper.get('[data-part="margin-message"]').text()).toBe('Informe o preço no cardápio para ver a margem.')
+    expect(wrapper.get('[data-part="margin-message"]').text()).toBe(
+      'Informe o preço no cardápio para ver a composição do preço e a margem.',
+    )
   })
 })
 
@@ -378,6 +474,8 @@ describe('SubRecipeFinancials', () => {
     }
     expect(text).toContain('10 porções')
     expect(text).not.toContain('Markup')
+    // Manual test 2026-10-26, item 12
+    expect(text).not.toContain('Consolidado')
     wrapper.unmount()
   })
 })
@@ -404,6 +502,49 @@ describe('unit of control of a sub-recipe', () => {
   })
 })
 
+describe('RecipeDataSection after the manual test (2026-10-26)', () => {
+  it('marks the chosen type with the brand tone', async () => {
+    // item 6
+    const { wrapper } = mountWithForm((form) =>
+      h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false, showType: true }),
+    )
+    await flushPromises()
+
+    const chosen = wrapper.findAll('[role="radio"]').find((radio) => radio.attributes('aria-checked') === 'true')!
+    expect(chosen.classes()).toContain('border-primary')
+    wrapper.unmount()
+  })
+
+  it('tells the measure of each portion from the yield', async () => {
+    // item 11: 2,500 L in 10 doses
+    const { wrapper } = mountWithForm(
+      (form) => h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false }),
+      { controlUnit: 'l', yieldQuantity: '2.500', portions: '10' },
+    )
+    await flushPromises()
+
+    expect(wrapper.get('[data-part="portion-measure"]').text()).toBe('Cada porção: 0,25 L')
+    wrapper.unmount()
+  })
+})
+
+describe('FinalDishFinancials after the manual test (2026-10-26)', () => {
+  it('labels the price "Preço no cardápio" only', async () => {
+    // item 10
+    const { wrapper } = mountWithForm(
+      (form) => h(FinalDishFinancials, { form, financials: null, portions: 1, serverErrors: {}, submitted: false }),
+      { recipeType: 'final_dish' },
+    )
+    await flushPromises()
+
+    const field = wrapper.get('[data-field="menuPrice"]').text()
+    expect(field).toContain('Preço no cardápio')
+    expect(field).not.toContain('salão')
+    expect(field).not.toContain('Preço de venda efetivamente praticado')
+    wrapper.unmount()
+  })
+})
+
 describe('SemiPreparedStockSection', () => {
   it('warns that the initial stock will be refused without a cost', async () => {
     // case 06
@@ -413,6 +554,77 @@ describe('SemiPreparedStockSection', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-part="zero-cost-hint"]').text()).toBe('Os ingredientes ainda não têm custo: o estoque inicial será recusado.')
+    wrapper.unmount()
+  })
+})
+
+describe('money and optional fields (manual test 2026-10-26)', () => {
+  /** The label and the "R$" at the right of a cost card, as the menu price. */
+  function expectOptionalMoney(wrapper: ReturnType<typeof mountWithForm>['wrapper'], name: string, label: string): void {
+    const field = wrapper.get(`[data-field="${name}"]`)
+    expect(field.get('input').attributes('aria-label')).toBe(label)
+    expect(field.get('[data-part="suffix"]').text()).toBe('R$')
+    expect(field.text()).not.toContain('(R$)')
+  }
+
+  it('shows the costs of the final dish as optional money', async () => {
+    const { wrapper } = mountWithForm(
+      (form) => h(FinalDishFinancials, { form, financials: null, portions: 1, serverErrors: {}, submitted: false }),
+      { recipeType: 'final_dish' },
+    )
+    await flushPromises()
+
+    expectOptionalMoney(wrapper, 'laborCost', 'Mão de obra (opcional)')
+    expectOptionalMoney(wrapper, 'additionalCosts', 'Gastos adicionais (opcional)')
+    expectOptionalMoney(wrapper, 'otherFees', 'Outras taxas (opcional)')
+    wrapper.unmount()
+  })
+
+  it('shows the costs of the sub-recipe as optional money', async () => {
+    const { wrapper } = mountWithForm(
+      (form) => h(SubRecipeFinancials, { form, financials: POMODORO, portions: 10, serverErrors: {}, submitted: false }),
+      { recipeType: 'sub_recipe', controlUnit: 'l' },
+    )
+    await flushPromises()
+
+    expectOptionalMoney(wrapper, 'laborCost', 'Mão de obra do lote (opcional)')
+    expectOptionalMoney(wrapper, 'lossesCost', 'Perdas (opcional)')
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['final_dish', ['Tipo de embalagem (opcional)', 'Descrição do item (opcional)']],
+    ['sub_recipe', ['Descrição do insumo semi-preparado / observações (opcional)']],
+  ] as const)('marks the optional data of a %s', async (recipeType, labels) => {
+    const { wrapper } = mountWithForm(
+      (form) => h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false }),
+      { recipeType },
+    )
+    await flushPromises()
+
+    const shown = wrapper.findAll('label').map((label) => label.text())
+    for (const label of labels) expect(shown).toContain(label)
+    wrapper.unmount()
+  })
+
+  it('marks the steps and the preparation time as optional', () => {
+    const wrapper = mount({
+      render: () => h(BaseTooltipProvider, () => h(RecipeStepsSection, { steps: [''], prepTime: { hours: '', minutes: '' } })),
+    })
+
+    expect(wrapper.get('#recipe-steps-title h2').text()).toBe('Modo de Preparo (opcional)')
+    expect(wrapper.get('legend').text()).toBe('Tempo de preparo (opcional)')
+    expect(wrapper.text()).toContain('Tempo de preparo (opcional):')
+    wrapper.unmount()
+  })
+
+  it('marks the initial stock of the semi-prepared item as optional', async () => {
+    const { wrapper } = mountWithForm((form) => h(SemiPreparedStockSection, { form, serverErrors: {}, submitted: false, consolidatedCost: '1.00' }), {
+      controlUnit: 'l',
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[data-field="initialStock"] label').text()).toBe('Estoque inicial (opcional)')
     wrapper.unmount()
   })
 })

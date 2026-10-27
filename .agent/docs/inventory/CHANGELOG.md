@@ -1,5 +1,14 @@
 # Inventory — Histórico de alterações
 
+
+## 2026-10-26 — Ajustes do teste manual (Inventory 13)
+**Módulos afetados:** inventory (frontend), components
+### Alterado
+- Seletor de tipo com a opção escolhida no fundo claro da marca e borda `primary` (`BaseSegmentedControl` `tone="brand"`).
+- Insumo semi-preparado sem selo: a coluna da categoria mostra "Semi-preparado" como texto, com o ícone, igual às outras categorias.
+- Campo "Fator de correção padrão (FC)" no alinhamento dos outros campos, com a dica abaixo.
+- Pop-up "Insumo cadastrado" com os botões em linha: "Cadastrar outro" e "Voltar para a lista", como o da ficha técnica.
+
 ## 2026-10-23 — Inventory 13 Telas do estoque: tipo do insumo, FC padrão e insumo semi-preparado
 **Módulos afetados:** inventory (frontend), movements (frontend), série `tech-spec`
 ### Adicionado

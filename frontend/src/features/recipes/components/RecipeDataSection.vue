@@ -15,10 +15,12 @@ import {
   type ComboboxOption,
   type SelectOption,
 } from '@/shared/components'
+import { compareDecimal, formatDecimal } from '@/shared/utils/decimal'
 
+import { divideDecimal } from '../composition'
 import { CONTROL_UNIT_SUFFIXES, UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
-import { RECIPE_LIMITS } from '../schemas/recipe-form.schema'
+import { readPortions, RECIPE_LIMITS } from '../schemas/recipe-form.schema'
 import type { RecipeType, Unit } from '../types'
 import RecipeCategoryField from './RecipeCategoryField.vue'
 import SubRecipeDataFields from './SubRecipeDataFields.vue'
@@ -56,6 +58,20 @@ const emit = defineEmits<{ edited: [field: string]; 'update:type': [type: Recipe
 const recipeType = form.useStore((state) => state.values.recipeType)
 const isFinalDish = computed(() => recipeType.value === 'final_dish')
 const controlUnit = form.useStore((state) => state.values.controlUnit)
+const yieldQuantity = form.useStore((state) => state.values.yieldQuantity)
+const yieldUnit = form.useStore((state) => state.values.yieldUnit)
+const portions = form.useStore((state) => state.values.portions)
+
+/** "Cada porção: 0,25 L": the yield split by the portions (manual test 2026-10-26, item 11). */
+const portionMeasure = computed(() => {
+  const count = readPortions(portions.value)
+  const unit = isFinalDish.value
+    ? yieldUnit.value && UNIT_LABELS[yieldUnit.value]
+    : controlUnit.value && CONTROL_UNIT_SUFFIXES[controlUnit.value]
+  if (count === null || !unit || !yieldQuantity.value || compareDecimal(yieldQuantity.value, '0') <= 0) return null
+  const each = divideDecimal(yieldQuantity.value, String(count), 3)
+  return each === null ? null : `Cada porção: ${formatDecimal(each)} ${unit}`
+})
 
 // The texts of each type (Figma 398:493 and 401:2189, decision 41)
 const texts = computed(() =>
@@ -66,7 +82,7 @@ const texts = computed(() =>
         namePlaceholder: 'Ex: Risoto de Cogumelos Trufado',
         yield: 'Rendimento total',
         portions: 'Nº de porções',
-        notes: 'Descrição do item',
+        notes: 'Descrição do item (opcional)',
         notesPlaceholder: 'Breve descrição sensorial ou comercial do item para o cardápio e ficha técnica...',
       }
     : {
@@ -75,7 +91,7 @@ const texts = computed(() =>
         namePlaceholder: 'Ex: Molho Pomodoro Rústico Base',
         yield: 'Rendimento total (lote padrão)',
         portions: 'Nº estimado de porções / doses',
-        notes: 'Descrição do insumo semi-preparado / observações',
+        notes: 'Descrição do insumo semi-preparado / observações (opcional)',
         notesPlaceholder:
           'Descrição das características do insumo semi-preparado, notas sobre padrão de lote ou orientações de armazenamento...',
       },
@@ -146,23 +162,27 @@ function chooseContainer(option: ComboboxOption | null): void {
     >
       <BaseOptionCard
         value="final_dish"
+        tone="brand"
+        emphasis="strong"
         title="Prato Final"
         description="Vendido no cardápio: tem preço, lucro e margem."
         :icon="UtensilsCrossed"
       />
       <BaseOptionCard
         value="sub_recipe"
+        tone="brand"
+        emphasis="strong"
         title="Sub-receita"
         description="Preparo intermediário: vira um insumo semi-preparado no estoque."
         :icon="CookingPot"
       />
     </BaseOptionCardGroup>
 
-    <!-- 12 columns as the Figma: the name takes 7 -->
-    <div class="grid grid-cols-1 gap-5 md:grid-cols-12">
+    <!-- The name takes the whole width (manual test 2026-10-26, item 7) -->
+    <div>
       <form.Field name="name">
         <template #default="{ field }">
-          <div data-field="name" class="md:col-span-7">
+          <div data-field="name">
             <BaseField :label="texts.name" :error="message(field.state.meta, 'name')" required>
               <BaseInput
                 :model-value="field.state.value"
@@ -219,7 +239,7 @@ function chooseContainer(option: ComboboxOption | null): void {
         @edited="(field) => emit('edited', field)"
       />
       <div v-else data-field="servingContainer">
-        <BaseField label="Tipo de embalagem" :error="serverErrors.servingContainer">
+        <BaseField label="Tipo de embalagem (opcional)" :error="serverErrors.servingContainer">
           <BaseInput v-if="readonly" :model-value="servingContainer" name="servingContainer" readonly />
           <BaseCombobox
             v-else
@@ -305,6 +325,7 @@ function chooseContainer(option: ComboboxOption | null): void {
                 @blur="field.handleBlur"
               />
             </BaseField>
+            <p v-if="portionMeasure" data-part="portion-measure" class="mt-1.5 text-xs text-text-muted">{{ portionMeasure }}</p>
           </div>
         </template>
       </form.Field>

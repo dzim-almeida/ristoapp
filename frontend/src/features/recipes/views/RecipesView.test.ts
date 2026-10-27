@@ -88,8 +88,24 @@ describe('RecipesView', () => {
     expect(button('Categorias')).toBeDefined()
     expect(button('Ficha técnica')).toBeDefined()
     expect(wrapper!.findAll('[data-part="summary"] > li')).toHaveLength(3)
-    expect(wrapper!.get('[data-part="shown-count"]').text()).toBe('2 receitas exibidas')
+    // The total of the filters, at the right of the toolbar, as the stock overview
+    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 38 receitas')
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1–2 de 38 receitas')
+  })
+
+  it('keeps the search and the filters inside the table card', async () => {
+    // Manual test 2026-10-26, item 1: the table keeps the pattern of the stock overview
+    vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))
+    await mountView('admin')
+
+    const card = wrapper!.get('[data-part="recipes-card"]')
+    expect(card.find('input[type="search"]').exists()).toBe(true)
+    expect(card.find('[data-part="toolbar"]').exists()).toBe(true)
+    expect(card.find('table').exists()).toBe(true)
+    // Same pattern as the stock table (round 2): no visible title or badge above the toolbar
+    expect(card.get('h2').classes()).toContain('sr-only')
+    expect(card.find('[data-part="shown-count"]').exists()).toBe(false)
+    expect(card.get('[data-part="count"]').text()).toBe('Exibindo 1 receita')
   })
 
   it('shows "Ficha técnica" but not "Categorias" to a stockist', async () => {
