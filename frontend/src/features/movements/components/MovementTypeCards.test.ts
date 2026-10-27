@@ -29,3 +29,14 @@ describe('MovementTypeCards in the Figma look (Transactions 10)', () => {
     expect(tones).toEqual(['success', 'brand', 'brand', 'violet'])
   })
 })
+
+describe('MovementTypeCards with the entry blocked (Inventory 13)', () => {
+  it('disables "Entrada" with the reason in its description', () => {
+    // Inventory 13 · case 15
+    const wrapper = mount(MovementTypeCards, { props: { modelValue: 'production_use', purchaseDisabled: true } })
+
+    const entry = wrapper.findAll('[role="radio"]')[0]!
+    expect(entry.attributes('aria-disabled')).toBe('true')
+    expect(entry.text()).toContain('Insumos semi-preparados não recebem entrada por compra.')
+  })
+})

@@ -177,11 +177,13 @@ const successOpen = computed({
       </BaseCard>
     </form>
 
+    <!-- Short labels, as the recipe one: the long "Sim, …" / "Não, …" pair did not fit one line of
+         the 400 px dialog (manual test 2026-10-26) -->
     <BaseConfirmDialog
       v-model:open="successOpen"
       title="Insumo cadastrado"
-      confirm-label="Sim, cadastrar outro"
-      cancel-label="Não, voltar para a lista"
+      confirm-label="Cadastrar outro"
+      cancel-label="Voltar para a lista"
       tone="neutral"
       @confirm="registerAnother"
     >

@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-13) — Transactions 01:** `list_items` e `get_stock_snapshots` leem o saldo pelo `balance_after` da última linha (`LATERAL` sobre `(item_id, entry_number)`), não mais por `SUM`; resultados iguais.
 
+> **Revisão 3 (2026-10-22) — Fichas técnicas (Inventory 11):** `ItemListOut` ganhou `kind` e `correction_factor`; `GET /items` e `GET /items/summary` filtram por `kind`. O resumo passou a ter um schema de query com `extra="forbid"`, que aceita só `kind`: o caso 28 virou `422` (Inventory 11, D4 e caso 13).
+
 ---
 
 ## 1. Objetivo

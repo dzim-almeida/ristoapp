@@ -241,3 +241,35 @@ async def test_is_newly_created(client, as_admin, created_item, make_item, add_m
     ]
 
     assert flags == [True, True, False]
+
+
+# --- default correction factor (Inventory 11) -------------------------------------------------
+
+
+async def test_update_changes_and_audits_the_correction_factor(client, as_admin, created_item, company_a, audit_rows):
+    """Inventory 11 · case 05."""
+    response = await client.patch(f"{URL}/{created_item['id']}", json={"correction_factor": "1.20"}, headers=as_admin)
+
+    assert response.status_code == 200
+    assert response.json()["data"]["correction_factor"] == "1.20"
+    [row] = _item_rows(await audit_rows(company_a))
+    assert row.changes == {"correction_factor": {"from": "1.00", "to": "1.20"}}
+
+
+async def test_update_refuses_a_null_correction_factor(client, as_admin, created_item):
+    """Inventory 11 · case 06."""
+    response = await client.patch(f"{URL}/{created_item['id']}", json={"correction_factor": None}, headers=as_admin)
+
+    assert response.status_code == 422
+    [detail] = error(response)["details"]
+    assert (detail["field"], detail["message"]) == ("correction_factor", "Este campo não pode ficar vazio.")
+
+
+async def test_update_with_the_same_correction_factor_does_not_audit(
+    client, as_admin, created_item, company_a, audit_rows
+):
+    """Inventory 11 · case 07."""
+    response = await client.patch(f"{URL}/{created_item['id']}", json={"correction_factor": "1.00"}, headers=as_admin)
+
+    assert response.status_code == 200
+    assert _item_rows(await audit_rows(company_a)) == []

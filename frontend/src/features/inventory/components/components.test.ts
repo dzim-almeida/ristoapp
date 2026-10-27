@@ -7,6 +7,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import type { ItemListEntry, ItemsSummary } from '../types'
 import InventoryFilters from './InventoryFilters.vue'
+import InventoryKindSelector from './InventoryKindSelector.vue'
 import InventoryItemsTable from './InventoryItemsTable.vue'
 import InventorySummaryCards from './InventorySummaryCards.vue'
 import StockLevelBadge from './StockLevelBadge.vue'
@@ -26,6 +27,8 @@ const ITEM: ItemListEntry = {
   average_cost: '20.0000',
   stock_value: '910.00',
   is_active: true,
+  kind: 'raw',
+  correction_factor: '1.00',
 }
 
 function mountCards(props: Partial<InstanceType<typeof InventorySummaryCards>['$props']> = {}) {
@@ -309,5 +312,65 @@ describe('InventoryFilters', () => {
     const many = mountFilters(12)
     expect(many.get('[data-part="count"]').text()).toBe('Exibindo 12 insumos')
     many.unmount()
+  })
+})
+
+describe('InventoryKindSelector (Inventory 13)', () => {
+  it('offers the three kinds, "Todos" checked without a kind', async () => {
+    // case 10
+    const wrapper = mount(InventoryKindSelector, { props: { modelValue: null } })
+
+    const radios = wrapper.findAll('[role="radio"]')
+    expect(radios.map((radio) => radio.text())).toEqual(['Todos', 'Insumo bruto', 'Insumo semi-preparado'])
+    expect(radios[0]!.attributes('aria-checked')).toBe('true')
+
+    await radios[2]!.trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toEqual([['semi_prepared']])
+  })
+
+  it('marks the chosen kind with the light brand background and border', () => {
+    // Manual test 2026-10-26, item 2
+    const wrapper = mount(InventoryKindSelector, { props: { modelValue: 'raw' } })
+
+    const chosen = wrapper.findAll('[role="radio"]')[1]!
+    expect(chosen.classes()).toEqual(expect.arrayContaining(['bg-primary-soft', 'border-primary']))
+  })
+})
+
+describe('InventoryItemsTable with a semi-prepared item (Inventory 13)', () => {
+  const SEMI: ItemListEntry = { ...ITEM, id: '11111111-1111-4111-8111-111111111111', name: 'Molho Pomodoro', kind: 'semi_prepared' }
+
+  it('badges only the semi-prepared item', () => {
+    // case 11
+    const wrapper = mountTable([ITEM, SEMI])
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0]!.text()).not.toContain('Semi-preparado')
+    // Only in the category column (manual test 2026-10-26, item 3)
+    const [, name, category] = rows[1]!.findAll('td')
+    expect(name!.text()).not.toContain('Semi-preparado')
+    expect(category!.text()).toBe('Semi-preparado')
+    // Plain text as any category, no tag (manual test 2026-10-26, round 2)
+    expect(category!.findComponent({ name: 'BaseBadge' }).exists()).toBe(false)
+    expect(category!.find('svg').exists()).toBe(true)
+  })
+
+  it('explains where semi-prepared items come from when there is none', () => {
+    // Inventory 13 revision 1
+    const wrapper = mountTable([], { semiPreparedView: true })
+
+    expect(wrapper.text()).toContain('Nenhum insumo semi-preparado')
+    expect(wrapper.text()).toContain('Os insumos semi-preparados são criados pelas sub-receitas das fichas técnicas.')
+  })
+
+  it('leaves only "Ver detalhes" in its menu', async () => {
+    // case 14
+    const wrapper = mountTable([SEMI])
+
+    await wrapper.get('button[aria-label="Ações para Molho Pomodoro"]').trigger('keydown', { key: 'Enter' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((node) => node.textContent?.trim())).toEqual(['Ver detalhes'])
+    wrapper.unmount()
   })
 })

@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-10-13) — Transactions 01:** linhas do livro-razão ganham `reason`, `notes`, `actor_name` e `balance_after` (migração `04a352bde6ae`); toda gravação passa por `ledger.append`; o saldo é lido da última linha (`balance_after`), não mais por `SUM`.
 
+> **Revisão 5 (2026-10-22) — Fichas técnicas (Inventory 11):** `ItemOut` ganhou `kind` (`raw` · `semi_prepared`) e `correction_factor` (2 casas, de 1,00 a 99,99, visíveis para todos os papéis); `POST /items` aceita `correction_factor` (padrão `1.00`) e recusa `kind` com `422`; a auditoria de criação registra os dois campos (migração `b22cac0d0741`).
+
 ---
 
 ## 1. Objetivo

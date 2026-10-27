@@ -72,6 +72,17 @@ describe('BaseOptionCardGroup', () => {
     expect(radio('Cozinheiro').className).not.toContain('bg-amber-soft')
   })
 
+  it('draws the strong emphasis with the solid border of the tone', async () => {
+    // Manual test 2026-10-26: the recipe type cards
+    mountGroup('', ref('cook'), 'emphasis="strong"')
+    await flushPromises()
+
+    const card = radio('Cozinheiro')
+    expect(card.className).toContain('border-amber')
+    expect(card.className).not.toContain('border-amber-border')
+    expect(card.className).toContain('bg-amber-soft')
+  })
+
   it('exposes aria-invalid and aria-required on the group', () => {
     // case 20
     mountGroup(':invalid="true" :required="true"')

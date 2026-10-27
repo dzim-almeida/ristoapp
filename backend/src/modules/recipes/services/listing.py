@@ -1,0 +1,128 @@
+"""The recipes panel: list, cards and the theoretical cost of an item (Tech-spec 04 §6).
+
+Costs come from compute_costs on read (decision 2): without the health filter only the
+page is costed; with it, every filtered recipe (D3).
+"""
+
+import uuid
+from decimal import Decimal
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.auth.public import CompanyRole, SecurityContext
+from src.modules.inventory import public as inventory_public
+from src.modules.recipes import errors
+from src.modules.recipes.constants import MONEY_PLACES, PERCENT_PLACES
+from src.modules.recipes.costing import FinalDishFinancials, SubRecipeFinancials, format_code, round_half_up
+from src.modules.recipes.database import repository
+from src.modules.recipes.database.model import Recipe, RecipeCategory, RecipeType
+from src.modules.recipes.schemas.recipes import (
+    ListRecipesQuery,
+    RecipeByItemOut,
+    RecipeCategoryRefOut,
+    RecipeListOut,
+    RecipeRefOut,
+    RecipesSummaryOut,
+    RecipeStatusFilter,
+)
+from src.modules.recipes.services.costing import RecipeCost, compute_costs
+
+_STATUS_FILTER = {RecipeStatusFilter.ACTIVE: True, RecipeStatusFilter.INACTIVE: False}
+
+
+def _shows_values(ctx: SecurityContext) -> bool:
+    return ctx.role != CompanyRole.COOK  # decision 31
+
+
+def _row(recipe: Recipe, category: RecipeCategory, cost: RecipeCost, shows_values: bool) -> RecipeListOut:
+    financials = cost.financials
+    is_dish = isinstance(financials, FinalDishFinancials)
+    # Per portion on a dish, per dose on a sub-recipe: both are ingredients / portions
+    cost_per_portion = financials.cost_per_portion
+    return RecipeListOut(
+        id=recipe.id,
+        code=format_code(recipe.code_number),
+        name=recipe.name,
+        recipe_type=RecipeType(recipe.recipe_type),
+        category=RecipeCategoryRefOut(id=category.id, name=category.name, is_active=category.is_active),
+        is_active=recipe.is_active,
+        cost_per_portion=cost_per_portion if shows_values else None,
+        menu_price=financials.menu_price if is_dish and shows_values else None,
+        cmv_percent=financials.cmv_percent if is_dish and shows_values else None,
+        health=financials.health if is_dish and shows_values else None,
+        missing_cost=cost.missing_cost,
+    )
+
+
+async def list_recipes(
+    session: AsyncSession, ctx: SecurityContext, query: ListRecipesQuery
+) -> tuple[list[RecipeListOut], int]:
+    shows_values = _shows_values(ctx)
+    if query.health is not None and not shows_values:
+        raise errors.health_filter_forbidden()
+
+    ingredient_recipe_ids: set[uuid.UUID] = set()
+    if query.search:
+        # The item names live in the inventory: only through its contract (D1)
+        item_ids = await inventory_public.search_item_ids(session, ctx, query.search)
+        used = await repository.where_used(session, company_id=ctx.company_id, item_ids=item_ids)
+        ingredient_recipe_ids = set(used)
+
+    recipe_type = RecipeType.FINAL_DISH if query.health is not None else query.recipe_type
+    if query.health is not None and query.recipe_type == RecipeType.SUB_RECIPE:
+        return [], 0  # a sub-recipe has no health band
+    filters = {
+        "company_id": ctx.company_id,
+        "search": query.search,
+        "ingredient_recipe_ids": ingredient_recipe_ids,
+        "category_id": query.category_id,
+        "recipe_type": recipe_type,
+        "is_active": _STATUS_FILTER[query.status] if query.status else None,
+    }
+
+    if query.health is None:
+        rows, total = await repository.list_recipes(session, **filters, params=query)
+        costs = await compute_costs(session, ctx, [recipe.id for recipe, _ in rows])
+        return [_row(recipe, category, costs[recipe.id], shows_values) for recipe, category in rows], total
+
+    # The band comes from the cost, computed on read: filtered in Python, then paged (D2)
+    rows, _ = await repository.list_recipes(session, **filters, params=None)
+    costs = await compute_costs(session, ctx, [recipe.id for recipe, _ in rows])
+    matching = [(recipe, category) for recipe, category in rows if costs[recipe.id].financials.health == query.health]
+    page = matching[query.offset : query.offset + query.page_size]
+    return [_row(recipe, category, costs[recipe.id], shows_values) for recipe, category in page], len(matching)
+
+
+def _average(values: list[Decimal], places: Decimal) -> Decimal | None:
+    return round_half_up(sum(values, Decimal(0)) / len(values), places) if values else None
+
+
+async def get_summary(session: AsyncSession, ctx: SecurityContext) -> RecipesSummaryOut:
+    """The cards of the whole company, never the filters (decision 32). Averages over the
+    rounded values the list shows (D4)."""
+    total = await repository.count_active_recipes(session, company_id=ctx.company_id)
+    if not _shows_values(ctx):
+        return RecipesSummaryOut(total_recipes=total, average_cmv_percent=None, average_profit=None)
+    dish_ids = await repository.active_final_dish_ids(session, company_id=ctx.company_id)
+    dishes = [cost.financials for cost in (await compute_costs(session, ctx, dish_ids)).values()]
+    return RecipesSummaryOut(
+        total_recipes=total,
+        average_cmv_percent=_average([dish.cmv_percent for dish in dishes], PERCENT_PLACES),
+        average_profit=_average([dish.profit for dish in dishes], MONEY_PLACES),
+    )
+
+
+async def get_by_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> RecipeByItemOut:
+    """The sub-recipe of a semi-prepared item, for its detail in the inventory (decision 10)."""
+    recipe = await repository.get_recipe_by_item(session, company_id=ctx.company_id, item_id=item_id)
+    if recipe is None:
+        raise errors.recipe_not_found()
+    financials = (await compute_costs(session, ctx, [recipe.id]))[recipe.id].financials
+    assert isinstance(financials, SubRecipeFinancials)
+    return RecipeByItemOut(
+        recipe=RecipeRefOut(
+            id=recipe.id, code=format_code(recipe.code_number), name=recipe.name, is_active=recipe.is_active
+        ),
+        unit=inventory_public.Unit(recipe.yield_unit),
+        cost_per_unit=financials.cost_per_unit if _shows_values(ctx) else None,
+    )

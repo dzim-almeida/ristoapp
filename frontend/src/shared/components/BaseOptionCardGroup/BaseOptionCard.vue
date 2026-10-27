@@ -11,6 +11,7 @@ const {
   description,
   icon,
   tone = 'neutral',
+  emphasis = 'soft',
   disabled = false,
 } = defineProps<{
   value: string
@@ -20,6 +21,9 @@ const {
   icon?: Component
   /** Color of the icon and of the selected state: each option keeps its own (UI-04 D5). */
   tone?: IconTileTone
+  /** strong: the selected border in the solid tone, as the compact cards (recipe type, manual
+   * test 2026-10-26). */
+  emphasis?: 'soft' | 'strong'
   /** Focusable and never selected (UI-04 §8). */
   disabled?: boolean
 }>()
@@ -38,6 +42,14 @@ const selectedTones: Record<IconTileTone, string> = {
   neutral: 'border-border-strong bg-surface-muted ring-border-strong',
   violet: 'border-violet-border bg-violet-soft ring-violet-border',
   amber: 'border-amber-border bg-amber-soft ring-amber-border',
+}
+
+const strongSelectedTones: Record<IconTileTone, string> = {
+  success: 'border-success bg-success-soft ring-success',
+  brand: 'border-primary bg-danger-soft ring-primary',
+  neutral: 'border-text-body bg-surface-muted ring-text-body',
+  violet: 'border-violet bg-violet-soft ring-violet',
+  amber: 'border-amber bg-amber-soft ring-amber',
 }
 
 const radioTones: Record<IconTileTone, string> = {
@@ -106,7 +118,7 @@ const invalid = computed(() => Boolean(group?.invalid.value))
         'relative grid h-full w-full grid-cols-[1fr_auto] content-start items-start gap-x-3 gap-y-3 rounded-xl border p-4 text-left transition-colors',
         'outline-none focus-visible:ring-4 focus-visible:ring-focus-ring motion-reduce:transition-none',
         checked
-          ? ['ring-1 ring-inset', selectedTones[tone]]
+          ? ['ring-1 ring-inset', (emphasis === 'strong' ? strongSelectedTones : selectedTones)[tone]]
           : invalid
             ? 'border-danger bg-surface'
             : 'border-border bg-surface hover:border-border-strong',

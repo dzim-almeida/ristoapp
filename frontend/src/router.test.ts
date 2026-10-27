@@ -66,18 +66,18 @@ afterEach(() => {
 const current = () => router.currentRoute.value
 
 describe('routes', () => {
-  it('has the six modules with name, title, icon and unique order', () => {
-    // NAV-01 case 01
+  it('has the seven modules with name, title, icon and unique order', () => {
+    // NAV-01 case 01; Tech-spec 05 adds Fichas Técnicas
     const modules = moduleRoutes()
 
-    expect(modules).toHaveLength(6)
+    expect(modules).toHaveLength(7)
     for (const route of modules) {
       expect(route.name).toBeTruthy()
       expect(route.meta?.title).toBeTruthy()
       expect(route.meta?.nav?.icon).toBeTruthy()
     }
     const orders = modules.map((route) => route.meta!.nav!.order)
-    expect(new Set(orders).size).toBe(6)
+    expect(new Set(orders).size).toBe(7)
   })
 
   it('orders the sidebar as in the Figma', () => {
@@ -86,7 +86,7 @@ describe('routes', () => {
       .sort((a, b) => a.meta!.nav!.order - b.meta!.nav!.order)
       .map((route) => route.meta!.title)
 
-    expect(labels).toEqual(['Painel', 'Estoque', 'Movimentações', 'Contagem', 'Compras', 'Configurações'])
+    expect(labels).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Movimentações', 'Contagem', 'Compras', 'Configurações'])
   })
 
   it('loads every page and the layout on demand', () => {

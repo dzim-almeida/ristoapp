@@ -45,8 +45,10 @@ function usePackageErrors() {
       await cache.refresh(item.id)
       return { outcome: null }
     }
-    // PACKAGE_LIMIT_REACHED, PACKAGE_IN_USE: the list on screen is old
-    if (apiError.code === 'PACKAGE_LIMIT_REACHED' || apiError.code === 'PACKAGE_IN_USE') await cache.refresh(item.id)
+    // PACKAGE_LIMIT_REACHED, PACKAGE_IN_USE, SEMI_PREPARED_MANAGED_BY_RECIPE: the item on screen is old
+    if (['PACKAGE_LIMIT_REACHED', 'PACKAGE_IN_USE', 'SEMI_PREPARED_MANAGED_BY_RECIPE'].includes(apiError.code)) {
+      await cache.refresh(item.id)
+    }
     return { error: apiError.message }
   }
 

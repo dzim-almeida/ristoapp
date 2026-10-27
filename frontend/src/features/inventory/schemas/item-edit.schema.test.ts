@@ -24,6 +24,8 @@ const ITEM: Item = {
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
+  kind: 'raw',
+  correction_factor: '1.00',
   packages: [],
   created_at: '2026-10-08T17:00:37.762082Z',
   updated_at: '2026-10-08T17:00:37.762082Z',
@@ -66,6 +68,20 @@ describe('item detail schemas', () => {
       min_stock: '5000.000',
       max_stock: '30000.000',
     })
+  })
+
+  it('sends the correction factor only when it changed', () => {
+    // Inventory 13 §6.2
+    const values = itemEditValues(ITEM)
+    expect(values.correctionFactor).toBe('1.00')
+    expect(toUpdateItemPayload(ITEM, { ...values, correctionFactor: '1.0' })).toEqual({})
+    expect(toUpdateItemPayload(ITEM, { ...values, correctionFactor: '1.15' })).toEqual({ correction_factor: '1.15' })
+  })
+
+  it('never sends the name of a semi-prepared item', () => {
+    // Inventory 13 §6.3
+    const semi: Item = { ...ITEM, kind: 'semi_prepared' }
+    expect(toUpdateItemPayload(semi, { ...itemEditValues(semi), name: 'Outro nome', sku: 'X1' })).toEqual({ sku: 'X1' })
   })
 
   it('refuses the name of another package of the item', () => {

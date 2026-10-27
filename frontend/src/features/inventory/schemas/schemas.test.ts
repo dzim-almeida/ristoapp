@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { readInventoryQuery, toInventoryQuery } from './filters.schema'
-import { itemListSchema, itemSchema, itemsSummarySchema } from './item.schema'
+import { itemListSchema, itemSchema, itemsSummarySchema, recipeByItemSchema } from './item.schema'
 
 const UUID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
 
@@ -17,6 +17,8 @@ const ITEM = {
   average_cost: '18.2000',
   stock_value: '27.30',
   is_active: true,
+  kind: 'raw',
+  correction_factor: '1.00',
 }
 
 describe('itemSchema', () => {
@@ -37,6 +39,8 @@ describe('itemSchema', () => {
     stock_value: '129.00',
     is_active: true,
     is_newly_created: true,
+    kind: 'raw',
+    correction_factor: '1.00',
     packages: [],
     created_at: '2026-10-08T17:00:37.762082Z',
     updated_at: '2026-10-08T17:00:37.762082Z',
@@ -71,6 +75,25 @@ describe('itemListSchema', () => {
   })
 })
 
+describe('item kind (Inventory 13)', () => {
+  it('refuses an item without kind', () => {
+    // Inventory 13 · case 03
+    const { kind: _kind, ...withoutKind } = ITEM
+    expect(itemListSchema.safeParse(withoutKind).success).toBe(false)
+    expect(itemListSchema.safeParse({ ...ITEM, kind: 'semi_prepared' }).success).toBe(true)
+  })
+
+  it('accepts a recipe by item without a cost (cook)', () => {
+    // Inventory 13 · case 04
+    const answer = {
+      recipe: { id: UUID, code: 'REC-001', name: 'Molho Pomodoro', is_active: true },
+      unit: 'kg',
+      cost_per_unit: null,
+    }
+    expect(recipeByItemSchema.safeParse(answer).success).toBe(true)
+  })
+})
+
 describe('itemsSummarySchema', () => {
   it('accepts a null total value (cook)', () => {
     // case 04
@@ -82,14 +105,14 @@ describe('itemsSummarySchema', () => {
 describe('inventory filters in the URL', () => {
   it('reads the defaults from an empty query', () => {
     // case 05
-    expect(readInventoryQuery({})).toEqual({ search: '', categoryId: null, status: 'all', level: null, page: 1 })
+    expect(readInventoryQuery({})).toEqual({ search: '', categoryId: null, status: 'all', level: null, kind: null, page: 1 })
   })
 
   it('reads every filter, the search trimmed', () => {
     // case 06
     expect(
       readInventoryQuery({ busca: ' tomate ', categoria: UUID, status: 'all', nivel: 'below_minimum', pagina: '3' }),
-    ).toEqual({ search: 'tomate', categoryId: UUID, status: 'all', level: 'below_minimum', page: 3 })
+    ).toEqual({ search: 'tomate', categoryId: UUID, status: 'all', level: 'below_minimum', kind: null, page: 3 })
   })
 
   it('falls back field by field and cuts the search at 120', () => {
@@ -102,12 +125,20 @@ describe('inventory filters in the URL', () => {
       busca: 'x'.repeat(130),
     })
 
-    expect(filters).toEqual({ search: 'x'.repeat(120), categoryId: null, status: 'all', level: null, page: 1 })
+    expect(filters).toEqual({ search: 'x'.repeat(120), categoryId: null, status: 'all', level: null, kind: null, page: 1 })
   })
 
   it('takes the first value of a repeated parameter', () => {
     // case 08
     expect(readInventoryQuery({ nivel: ['low', 'ideal'] }).level).toBe('low')
+  })
+
+  it('reads the kind from tipo, and an unknown tipo as every kind', () => {
+    // Inventory 13 · case 01
+    expect(readInventoryQuery({ tipo: 'semi-preparado' }).kind).toBe('semi_prepared')
+    expect(readInventoryQuery({ tipo: 'bruto' }).kind).toBe('raw')
+    expect(readInventoryQuery({ tipo: 'x' }).kind).toBeNull()
+    expect(toInventoryQuery({ ...readInventoryQuery({}), kind: 'semi_prepared' })).toEqual({ tipo: 'semi-preparado' })
   })
 
   it('leaves the defaults out of the URL', () => {

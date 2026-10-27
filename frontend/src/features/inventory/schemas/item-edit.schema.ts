@@ -3,9 +3,9 @@
 import { compareDecimal } from '@/shared/utils/decimal'
 
 import type { Item, ItemFormValues, UpdateItemPayload } from '../types'
-import { checkDetails, checkRange, itemFormDefaults, itemSchemaOf } from './item-form.schema'
+import { checkCorrectionFactor, checkDetails, checkRange, itemFormDefaults, itemSchemaOf } from './item-form.schema'
 
-export const itemEditSchema = itemSchemaOf(checkDetails, checkRange)
+export const itemEditSchema = itemSchemaOf(checkDetails, checkCorrectionFactor, checkRange)
 
 /** The form starts from the item as the API answers it (range in the display unit). */
 export function itemEditValues(item: Item): ItemFormValues {
@@ -18,6 +18,7 @@ export function itemEditValues(item: Item): ItemFormValues {
     unit: item.unit,
     minStock: item.min_stock,
     maxStock: item.max_stock,
+    correctionFactor: item.correction_factor,
   }
 }
 
@@ -28,12 +29,16 @@ const sameDecimal = (value: string | null, saved: string) => value !== null && c
 export function toUpdateItemPayload(item: Item, values: ItemFormValues): UpdateItemPayload {
   const payload: UpdateItemPayload = {}
   const name = values.name.trim()
-  if (name !== item.name) payload.name = name
+  // The name of a semi-prepared item belongs to its recipe (Inventory 13 §6.3)
+  if (name !== item.name && item.kind !== 'semi_prepared') payload.name = name
   const sku = blankToNull(values.sku)
   if (sku !== item.sku) payload.sku = sku
   const description = blankToNull(values.description)
   if (description !== item.description) payload.description = description
   if (values.categoryId && values.categoryId !== item.category.id) payload.category_id = values.categoryId
+  if (values.correctionFactor !== null && !sameDecimal(values.correctionFactor, item.correction_factor)) {
+    payload.correction_factor = values.correctionFactor
+  }
 
   const unitChanged = values.unit !== null && values.unit !== item.unit
   if (unitChanged) payload.unit = values.unit!
