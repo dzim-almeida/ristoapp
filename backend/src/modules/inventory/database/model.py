@@ -115,6 +115,8 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
         CheckConstraint("min_stock >= 0", name="min_stock_not_negative"),
         CheckConstraint("max_stock > min_stock", name="max_stock_above_min"),
         CheckConstraint("name <> ''", name="name_not_blank"),
+        CheckConstraint("kind IN ('raw', 'semi_prepared')", name="kind_valid"),
+        CheckConstraint("correction_factor >= 1", name="correction_factor_min"),
     )
 
     category_id: Mapped[uuid.UUID] = mapped_column(
@@ -130,6 +132,12 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     min_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
     max_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    # Tech-spec decision 3: semi-prepared items are created and kept in sync by a recipe
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'raw'"))
+    # Default FC (gross ÷ net) for recipe lines (tech-spec decision 35)
+    correction_factor: Mapped[Decimal] = mapped_column(
+        Numeric(4, 2), nullable=False, server_default=text("1.00")
+    )
 
     category: Mapped[InventoryCategory] = relationship(lazy="raise")
     packages: Mapped[list[InventoryItemPackage]] = relationship(

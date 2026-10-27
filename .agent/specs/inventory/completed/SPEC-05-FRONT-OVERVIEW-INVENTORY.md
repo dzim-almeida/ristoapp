@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-10-13) — ADR-001 (Inventory 10):** a legenda do custo na tabela é sempre 'Custo médio' (`AVERAGE_COST_LABEL`, `row.average_cost`).
 
+> **Revisão 5 (2026-10-23) — Inventory 13:** seletor de tipo (`InventoryKindSelector`, "Todos" · "Insumo bruto" · "Insumo semi-preparado") acima dos cards, no parâmetro `tipo` da URL (`bruto` · `semi-preparado`), fora do "Limpar filtros"; cards e tabela pedem `kind`; selo "Semi-preparado" na linha; o menu da linha do insumo semi-preparado só tem "Ver detalhes"; estado vazio próprio com o tipo semi-preparado.
+
 ---
 
 ## 1. Objetivo

@@ -22,6 +22,10 @@
 
 > **Revisão 7 (2026-10-13) — ADR-001 (Inventory 10):** os cartões de método de valoração saíram do cadastro; o corpo do `POST /items` não leva mais `valuation_method`.
 
+> **Revisão 8 (2026-10-23) — Inventory 13:** campo "Fator de correção padrão (FC)" na seção de dados (padrão "1,00", 2 casas, de 1,00 a 99,99), enviado como `correction_factor`.
+
+> **Revisão 9 (2026-10-26) — teste manual do usuário:** os botões do pop-up "Insumo cadastrado" passam a "Cadastrar outro" e "Voltar para a lista" (eram "Sim, cadastrar outro" e "Não, voltar para a lista"; vale para o §9 e os casos 42 e 43). O par longo (364 px) não cabia numa linha do diálogo de 400 px e os botões empilhavam; o curto (299 px) fica em linha, como no pop-up da ficha técnica. A pergunta "Deseja cadastrar outro?" segue no texto.
+
 ---
 
 ## 1. Objetivo

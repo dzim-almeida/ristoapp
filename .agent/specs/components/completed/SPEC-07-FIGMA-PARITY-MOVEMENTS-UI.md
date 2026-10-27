@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-14) — Transactions 10:** `BaseStatCard` com `gap-2` entre o texto e o ícone (era `gap-4`): na fileira de Movimentações, "ESTORNOS REALIZADOS" saía cortado; com 8 px, os rótulos têm as larguras do Figma.
 
+> **Revisão 3 (2026-10-26) — teste manual do usuário:** dois acréscimos opcionais, sem mudar o visual de quem já usa os componentes: (1) `BaseSegmentedControl` ganhou `tone` (`neutral` padrão; `brand` mostra a opção escolhida no fundo `primary-soft` com borda `primary`), usado só no seletor de tipo do estoque (Inventory 13). (2) `BaseOptionCard` ganhou `emphasis` (`soft` padrão; `strong` desenha a escolha com a borda sólida do tom, como os cartões compactos), usado nos cartões de tipo da ficha (Tech-spec 07). Testes nos dois componentes.
+
 ---
 
 ## 1. Objetivo

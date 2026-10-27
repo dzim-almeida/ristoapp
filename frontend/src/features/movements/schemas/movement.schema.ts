@@ -86,5 +86,7 @@ export const movementItemSchema = z.object({
   average_cost: decimalTextSchema.nullable(),
   last_purchase_cost: decimalTextSchema.nullable(),
   is_active: z.boolean(),
+  // A semi-prepared item never receives a purchase (Inventory 13 §6.5)
+  kind: z.enum(['raw', 'semi_prepared']),
   packages: z.array(movementPackageSchema),
 })

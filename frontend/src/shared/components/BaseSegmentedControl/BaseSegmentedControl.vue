@@ -6,7 +6,7 @@ export interface SegmentedOption {
   label: string
 }
 
-const { options, legend, block = false, disabled = false } = defineProps<{
+const { options, legend, block = false, disabled = false, tone = 'neutral' } = defineProps<{
   options: SegmentedOption[]
   /** Accessible name of the group (or aria-labelledby). */
   legend?: string
@@ -14,6 +14,9 @@ const { options, legend, block = false, disabled = false } = defineProps<{
   block?: boolean
   /** Every option blocked, the choice kept (UI-05 revision 5). */
   disabled?: boolean
+  /** brand: the chosen option on the light brand background with the primary border (the kind
+   * of item of the inventory overview, manual test 2026-10-26). */
+  tone?: 'neutral' | 'brand'
 }>()
 
 // Single choice, always filled: there is no "unselect" (UI-05 R3)
@@ -44,7 +47,12 @@ const model = defineModel<string>({ required: true })
         // A label that does not fit ends in an ellipsis, whole in the title (a package name, UI-07)
         'h-9 min-w-0 truncate rounded-lg px-5 text-sm font-medium outline-none transition-colors',
         'focus-visible:ring-4 focus-visible:ring-focus-ring motion-reduce:transition-none',
-        option.value === model ? 'bg-surface text-text shadow-field' : 'text-text-body hover:text-text',
+        tone === 'brand' && 'border',
+        option.value === model
+          ? tone === 'brand'
+            ? 'border-primary bg-primary-soft text-primary-hover'
+            : 'bg-surface text-text shadow-field'
+          : ['text-text-body hover:text-text', tone === 'brand' && 'border-transparent'],
         'disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:text-text-body',
         block && 'flex-1',
       ]"

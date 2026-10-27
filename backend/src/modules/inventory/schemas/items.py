@@ -37,6 +37,8 @@ Quantity = Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("999999.999"),
 PositiveFactor = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999.999"), decimal_places=3)]
 Money = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999999.99"), decimal_places=2)]
 UnitPrice = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999.9999"), decimal_places=4)]
+# The default FC of an item; a recipe line may override it (tech-spec decision 12)
+CorrectionFactor = Annotated[Decimal, DecimalText, Field(ge=1, le=Decimal("99.99"), decimal_places=2)]
 ItemName = Annotated[
     str, BeforeValidator(clean_name), StringConstraints(min_length=2, max_length=ITEM_NAME_MAX_LENGTH)
 ]
@@ -83,6 +85,11 @@ class BaseUnit(StrEnum):
     G = "g"
     ML = "ml"
     UN = "un"
+
+
+class ItemKind(StrEnum):
+    RAW = "raw"
+    SEMI_PREPARED = "semi_prepared"  # created only through the public contract (Inventory 12)
 
 
 class StockLevel(StrEnum):
@@ -175,6 +182,7 @@ class CreateItemRequest(UnitDependentRequest):
     sku: SkuText = None
     category_id: uuid.UUID
     description: DescriptionText = None
+    correction_factor: CorrectionFactor = Decimal("1.00")
     # Deprecated (ADR-001): accepted and ignored until Inventory 10 is in production, so an
     # open tab of the old screen can still register items. Removal: SUMMARY, pending items.
     valuation_method: Literal["moving_average", "last_purchase"] | None = None
@@ -196,6 +204,7 @@ class UpdateItemRequest(BaseModel):
     unit: Unit | None = None
     min_stock: Quantity | None = None
     max_stock: Quantity | None = None
+    correction_factor: CorrectionFactor | None = None
 
     @model_validator(mode="after")
     def partial_rules(self) -> Self:
@@ -203,7 +212,7 @@ class UpdateItemRequest(BaseModel):
         sent = self.model_fields_set
         if not sent:
             raise ValueError("Informe ao menos um campo para alterar.")
-        for field in ("name", "category_id"):
+        for field in ("name", "category_id", "correction_factor"):
             if field in sent and getattr(self, field) is None:
                 raise field_error(title, (field,), "Este campo não pode ficar vazio.", None)
         # Always together: the schema checks the range without reading the database (D1)
@@ -254,6 +263,8 @@ class ItemOut(BaseModel):
     stock_value: Decimal | None  # balance × average cost
     is_active: bool
     is_newly_created: bool  # only initial balances and reversals: delete and base change allowed
+    kind: ItemKind
+    correction_factor: Decimal  # 2 places
     packages: list[PackageOut]
     created_at: datetime
     updated_at: datetime
@@ -309,6 +320,7 @@ class ListItemsQuery(PaginationParams):
     category_id: uuid.UUID | None = None
     status: ItemStatusFilter = ItemStatusFilter.ACTIVE  # plan §3: active by default
     stock_level: StockLevelFilter | None = None
+    kind: ItemKind | None = None
     sort: ItemSort = ItemSort.NAME
 
     @field_validator("search")
@@ -329,6 +341,16 @@ class ItemListOut(BaseModel):
     average_cost: Decimal | None  # per display unit; null for cooks (decision 16)
     stock_value: Decimal | None
     is_active: bool
+    kind: ItemKind
+    correction_factor: Decimal  # the recipe form pre-fills a line with it
+
+
+class ItemsSummaryQuery(BaseModel):
+    """GET /items/summary: the cards follow the chosen kind (tech-spec decision 37)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: ItemKind | None = None
 
 
 class ItemsSummaryOut(BaseModel):

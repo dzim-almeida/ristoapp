@@ -12,6 +12,10 @@
 
 > **Revisão 2 (2026-10-13) — ADR-001 (Inventory 09):** `PATCH /items/{item_id}/valuation-method` foi removida (responde o `404` padrão) e os casos 18 e 19 saíram de `test_items_update.py`.
 
+> **Revisão 3 (2026-10-22) — Fichas técnicas (Inventory 11):** `PATCH /items/{item_id}` aceita `correction_factor` (não nulo), auditado como os outros campos; o `kind` não é editável.
+
+> **Revisão 4 (2026-10-22) — Fichas técnicas (Inventory 12):** nome, status, troca de unidade base e embalagens de insumo semi-preparado recusados com `409 SEMI_PREPARED_MANAGED_BY_RECIPE`; exclusão de insumo referenciado por uma ficha recusada com `409 ITEM_IN_USE`; a auditoria da exclusão e o `DELETE` passam a ficar no mesmo savepoint.
+
 ---
 
 ## 1. Objetivo

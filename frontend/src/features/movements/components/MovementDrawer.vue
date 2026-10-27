@@ -146,8 +146,12 @@ function chooseItem(option: ComboboxOption | null): void {
   set('quantity', null)
 }
 
+const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
+
 watch(item, (current) => {
   if (current && values.value.unit === null) set('unit', current.unit)
+  // No purchase for a semi-prepared item: the entry becomes an outgoing one (Inventory 13 §6.5)
+  if (current?.kind === 'semi_prepared' && values.value.movementType === 'purchase') chooseKind('production_use')
 })
 
 const directions = [
@@ -189,7 +193,7 @@ const responsible = computed(() => ({
 
       <section class="flex flex-col gap-3">
         <h3 class="text-xs font-semibold tracking-wider text-text-body uppercase">Tipo de movimentação</h3>
-        <MovementTypeCards :model-value="kind" @update:model-value="chooseKind" />
+        <MovementTypeCards :model-value="kind" :purchase-disabled="isSemiPrepared" @update:model-value="chooseKind" />
       </section>
 
       <section class="flex flex-col gap-3">

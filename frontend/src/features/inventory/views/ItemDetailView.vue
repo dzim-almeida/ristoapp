@@ -29,6 +29,7 @@ import { useItem } from '../composables/useItem'
 import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
 import { useItemHistory } from '../composables/useItemHistory'
 import { useItemLifecycle, type LifecycleOutcome } from '../composables/useItemLifecycle'
+import { useRecipeByItem } from '../composables/useRecipeByItem'
 import { usePackageActions, type PackageOutcome } from '../composables/usePackageActions'
 import { useSimilarItems } from '../composables/useSimilarItems'
 import { useUpdateItem } from '../composables/useUpdateItem'
@@ -56,6 +57,17 @@ const showCosts = computed(() => !auth.hasRole('cook'))
 const id = computed(() => itemId)
 const { query, item, notFound, loadError } = useItem(id)
 const categoryOptions = useCategoryOptions()
+
+// --- semi-prepared item (Inventory 13 §6.3) ------------------------------------------------
+const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
+const { recipe } = useRecipeByItem(
+  id,
+  computed(() => item.value?.kind),
+)
+// The route of the recipes feature, by name: features do not import each other (§5)
+const recipeLink = computed(() =>
+  recipe.value ? { name: 'ficha-tecnica', params: { recipeId: recipe.value.recipe.id } } : null,
+)
 
 // --- notice (§9.1) -------------------------------------------------------------------------
 const notice = ref<{ message: string; tone: 'success' | 'danger' } | null>(null)
@@ -316,12 +328,12 @@ const supportLine = computed(() => {
           </div>
           <p data-part="support-line" class="mt-1 text-sm text-text-muted">{{ supportLine }}</p>
         </div>
-        <ItemActionsButton v-if="canEdit" :item="item" :disabled="lifecycle.busy.value" @request="onAction" />
+        <ItemActionsButton v-if="canEdit && !isSemiPrepared" :item="item" :disabled="lifecycle.busy.value" @request="onAction" />
       </header>
 
       <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
 
-      <ItemSummaryCards :item="item" :show-costs="showCosts" />
+      <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" />
 
       <form ref="formElement" novalidate aria-labelledby="item-detail-title" @submit.prevent="onSubmit">
         <BaseCard size="lg" as="div">
@@ -339,6 +351,8 @@ const supportLine = computed(() => {
               :readonly="!canEdit"
               :current-category="item.category"
               :unit-hint="unitHint"
+              :name-locked="isSemiPrepared"
+              :recipe-link="recipeLink"
               @edited="onEdited"
             />
             <hr class="border-divider" />
@@ -363,7 +377,12 @@ const supportLine = computed(() => {
         </BaseCard>
       </form>
 
-      <BaseCard size="lg" as="div">
+      <BaseCard v-if="isSemiPrepared" size="lg" as="div">
+        <p data-part="no-packages" class="text-sm text-text-muted">
+          Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica.
+        </p>
+      </BaseCard>
+      <BaseCard v-else size="lg" as="div">
         <ItemPackagesList
           :item="item"
           :can-edit="canEdit"

@@ -58,6 +58,13 @@ describe('describeHistoryEntry', () => {
     ])
   })
 
+  it('writes the correction factor change with 2 places', () => {
+    // Inventory 13 · case 21
+    const changes = { correction_factor: { from: '1.00', to: '1.15' } }
+
+    expect(describeHistoryEntry(entry({ changes }), CONTEXT).details).toEqual(['Fator de correção alterado de 1,00 para 1,15'])
+  })
+
   it('names the categories it knows', () => {
     // case 10
     const known = { category_id: { from: SECOS, to: MERCEARIA } }

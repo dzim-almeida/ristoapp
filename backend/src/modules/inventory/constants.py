@@ -7,6 +7,8 @@ CATEGORY_LIMIT_PER_COMPANY = 200  # bounds GET /categories/options (decision 18)
 
 # Plan §2. Order kept in the response of POST /categories/suggested.
 SUGGESTED_CATEGORIES = ("Laticínios", "Carnes", "Hortifrúti", "Secos", "Bebidas", "Descartáveis")
+# Category of the items of sub-recipes, created on demand (tech-spec decision 36)
+SEMI_PREPARED_CATEGORY_NAME = "Semi-preparados"
 
 ITEM_NAME_MAX_LENGTH = 120
 SKU_MAX_LENGTH = 40
@@ -18,6 +20,7 @@ PACKAGES_PER_ITEM_MAX = 20
 QUANTITY_PLACES = Decimal("0.001")  # typed and displayed quantities
 BASE_PLACES = Decimal("0.0001")  # stored base quantities and factors
 MONEY_PLACES = Decimal("0.01")
+CORRECTION_FACTOR_PLACES = Decimal("0.01")  # default FC of an item (Inventory 11 D1)
 UNIT_COST_PLACES = Decimal("0.00000001")  # cost per base unit (plan §5)
 DISPLAY_COST_PLACES = Decimal("0.0001")  # cost per display unit in responses
 

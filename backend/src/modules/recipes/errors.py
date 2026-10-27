@@ -1,0 +1,157 @@
+# Error codes of the recipes module. Codes are stable (the frontend relies on them);
+# messages are shown to the end user, hence PT-BR. Category codes are the same as the
+# inventory's, on the module's own routes (Tech-spec 01 D1).
+from fastapi import status
+
+from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
+from src.modules.recipes.constants import CATEGORY_LIMIT_PER_COMPANY, MAX_SUB_RECIPE_LEVELS
+
+
+def _unprocessable(code: str, message: str, field: str) -> AppError:
+    # Business rule tied to one form field (api-contract §5.3), as the inventory's
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, code=code, message=message, field=field
+    )
+
+
+# --- categories (Tech-spec 01) ----------------------------------------------------------------
+
+
+def category_not_found() -> AppError:
+    # Also for a category of another company: nothing about it is revealed
+    return NotFoundError(code="CATEGORY_NOT_FOUND", message="Categoria não encontrada.")
+
+
+def category_already_exists(*, inactive: bool) -> AppError:
+    message = (
+        "Já existe uma categoria inativa com este nome. Reative-a na lista de categorias."
+        if inactive
+        else "Já existe uma categoria com este nome."
+    )
+    return ConflictError(code="CATEGORY_ALREADY_EXISTS", message=message, field="name")
+
+
+def category_limit_reached() -> AppError:
+    return ConflictError(
+        code="CATEGORY_LIMIT_REACHED",
+        message=(
+            f"Limite de {CATEGORY_LIMIT_PER_COMPANY} categorias atingido. "
+            "Exclua ou reaproveite uma categoria existente."
+        ),
+    )
+
+
+def category_in_use() -> AppError:
+    return ConflictError(
+        code="CATEGORY_IN_USE",
+        message="Esta categoria tem fichas vinculadas e não pode ser excluída. Inative-a.",
+    )
+
+
+def category_inactive() -> AppError:
+    return _unprocessable(
+        "CATEGORY_INACTIVE", "Esta categoria está inativa. Escolha outra ou reative-a.", "category_id"
+    )
+
+
+# --- recipe tree (Tech-spec 02) ---------------------------------------------------------------
+
+
+def circular_reference(path: str, index: int) -> AppError:
+    # path: "Molho A → Base B → Molho A" (tech-spec decision 15)
+    return _unprocessable(
+        "CIRCULAR_REFERENCE", f"Referência circular: {path}.", f"items.{index}.inventory_item_id"
+    )
+
+
+def max_depth_exceeded() -> AppError:
+    return _unprocessable(
+        "MAX_DEPTH_EXCEEDED",
+        f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de sub-receitas.",
+        "items",
+    )
+
+
+# --- recipes (Tech-spec 03) -------------------------------------------------------------------
+
+
+def recipe_not_found() -> AppError:
+    # Also for a recipe of another company: nothing about it is revealed
+    return NotFoundError(code="RECIPE_NOT_FOUND", message="Ficha técnica não encontrada.")
+
+
+def recipe_already_exists(*, inactive: bool) -> AppError:
+    message = (
+        "Já existe uma ficha inativa com este nome. Reative-a em vez de cadastrar outra."
+        if inactive
+        else "Já existe uma ficha com este nome."
+    )
+    return ConflictError(code="RECIPE_ALREADY_EXISTS", message=message, field="name")
+
+
+def item_already_exists(*, inactive: bool) -> AppError:
+    # The item of a sub-recipe takes its name (tech-spec decision 7)
+    message = "Já existe um insumo inativo com este nome." if inactive else "Já existe um insumo com este nome."
+    return ConflictError(code="ITEM_ALREADY_EXISTS", message=message, field="name")
+
+
+def category_not_found_for_recipe() -> AppError:
+    # Same code as the category routes, attached to the field of the recipe form
+    return NotFoundError(code="CATEGORY_NOT_FOUND", message="Categoria não encontrada.", field="category_id")
+
+
+def composition_item_not_found(index: int) -> AppError:
+    return _unprocessable(
+        "COMPOSITION_ITEM_NOT_FOUND", "Insumo não encontrado.", f"items.{index}.inventory_item_id"
+    )
+
+
+def composition_item_inactive(index: int) -> AppError:
+    return _unprocessable(
+        "COMPOSITION_ITEM_INACTIVE",
+        "Este insumo está inativo. Escolha outro ou reative-o no estoque.",
+        f"items.{index}.inventory_item_id",
+    )
+
+
+def duplicate_item(index: int) -> AppError:
+    return _unprocessable(
+        "DUPLICATE_ITEM",
+        "Este insumo já está na composição. Ajuste a quantidade da linha existente.",
+        f"items.{index}.inventory_item_id",
+    )
+
+
+def unit_not_allowed(index: int) -> AppError:
+    return _unprocessable(
+        "UNIT_NOT_ALLOWED", "Esta unidade não combina com a unidade do insumo.", f"items.{index}.unit"
+    )
+
+
+def net_quantity_zero(index: int) -> AppError:
+    return _unprocessable(
+        "NET_QUANTITY_ZERO",
+        "Com este fator, a quantidade líquida fica zerada.",
+        f"items.{index}.correction_factor",
+    )
+
+
+def theoretical_cost_required() -> AppError:
+    # Agreement P2 (Tech-spec 03 D2): an initial balance at R$ 0 would zero the average cost
+    return _unprocessable(
+        "THEORETICAL_COST_REQUIRED",
+        "Os ingredientes ainda não têm custo. Salve sem estoque inicial e lance um ajuste no estoque depois.",
+        "initial_stock",
+    )
+
+
+def field_not_applicable(field: str) -> AppError:
+    return _unprocessable("FIELD_NOT_APPLICABLE", "Este campo não se aplica a este tipo de ficha.", field)
+
+
+# --- list (Tech-spec 04) ----------------------------------------------------------------------
+
+
+def health_filter_forbidden() -> AppError:
+    # The health band reveals the CMV (decision 31): same code and text as the auth's 403
+    return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")

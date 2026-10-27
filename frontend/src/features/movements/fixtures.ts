@@ -76,6 +76,7 @@ export function movementItem(overrides: Partial<MovementItem> = {}): MovementIte
     average_cost: '89.9000',
     last_purchase_cost: '89.9000',
     is_active: true,
+    kind: 'raw',
     packages: [BOX, OLD_BUNDLE],
     ...overrides,
   }

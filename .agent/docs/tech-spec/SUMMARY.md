@@ -1,0 +1,37 @@
+# Fichas Técnicas (`tech-spec`) — Resumo da implementação
+
+_Última atualização: 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
+
+## O que está pronto
+| Área | Entrega | Spec |
+|------|---------|------|
+| Backend | Insumo com `kind` (`raw` · `semi_prepared`) e FC padrão; filtro `kind` na lista e no resumo do estoque | Inventory 11 |
+| Backend | `inventory/public.py` (unidades, leitura, criação e sincronização do insumo semi-preparado); travas do insumo semi-preparado; `ITEM_IN_USE` | Inventory 12 |
+| Backend | Módulo `recipes` e categorias de ficha (`/api/v1/recipes/categories`, sugeridas, escrita só admin) | Tech-spec 01 |
+| Backend | Ficha, composição e passos; árvore (ciclo e limite de 5 níveis); custeio na leitura, sem custo gravado | Tech-spec 02 |
+| Backend | Cadastro, edição e status da ficha; sub-receita cria e sincroniza o insumo semi-preparado; prévia `POST /recipes/costing`; código `REC-NNN` | Tech-spec 03 |
+| Backend | Lista com busca por nome, categoria ou ingrediente em qualquer nível e filtros; resumo do painel; custo teórico por insumo (`/by-item`) | Tech-spec 04 |
+| Frontend | Estoque: seletor de tipo, selo "Semi-preparado", campo FC, insumo semi-preparado travado com o custo teórico e o link para a ficha, Entrada indisponível no modal | Inventory 13 |
+| Frontend | Feature `features/recipes/`: menu "Fichas Técnicas" e tela Categorias de Ficha (só admin) | Tech-spec 05 |
+| Frontend | Painel `/fichas-tecnicas`: cards, busca e filtros na URL, tabela com selos de saúde, inativar e reativar (sub-receita lista as fichas afetadas) | Tech-spec 06 |
+| Frontend | Formulário `/fichas-tecnicas/nova` e `/fichas-tecnicas/:recipeId`: dados, composição (dois de três entre bruta, líquida e FC), modo de preparo, financeiro do Prato Final com prévia ao vivo e barra de margem; leitura do cozinheiro | Tech-spec 07 |
+| Frontend | Sub-receita no mesmo formulário: unidade de controle, estoque do insumo semi-preparado (inclusão), vínculo com o insumo (edição) e financeiro do lote | Tech-spec 08 |
+
+## Arquivos principais
+- `backend/src/modules/recipes/` — `routers/`, `services/` (`recipes.py`, `listing.py`, `composition.py`, `costing.py`, `tree.py`), `costing.py` (contas puras), `database/`, `schemas/`
+- `backend/src/modules/inventory/public.py` — contrato do estoque usado pelas fichas
+- `frontend/src/features/recipes/service.ts` — todas as rotas de `/recipes` e a busca de insumos (`GET /inventory/items`)
+- `frontend/src/features/recipes/schemas/recipe-form.schema.ts` — regras do formulário, corpos de `POST` e `PATCH`, prévia e mapeamento de erros
+- `frontend/src/features/recipes/composition.ts` — bruta, líquida e FC em texto decimal (divisão exata com `BigInt`)
+- `frontend/src/features/recipes/views/` — `RecipesView`, `RecipeCategoriesView`, `RecipeFormView`
+
+## Como usar / integrar
+- Rotas de tela: `fichas-tecnicas` (mãe, menu), `fichas-tecnicas-visao-geral`, `fichas-tecnicas-categorias`, `ficha-tecnica-nova` e `ficha-tecnica` (`params.recipeId`). O estoque aponta para `ficha-tecnica` pelo nome, escrito como texto.
+- Chaves de consulta começam com `'recipes'`: invalidar `['recipes']` recarrega painel, ficha e categorias. Mudanças que mexem no insumo semi-preparado invalidam também `['inventory']`.
+- Papéis: admin e estoquista escrevem; o cozinheiro lê sem valores em R$ (a API devolve `null`).
+
+## Pendências conhecidas
+- Telas de categoria duplicadas entre `inventory` e `recipes` (Tech-spec 05 D2): unificar em `shared/` quando surgir a terceira.
+- `BaseCombobox` sem opção desabilitada: o insumo repetido na composição é recusado ao escolher, com a mensagem, em vez de aparecer desabilitado (Tech-spec 07, revisão 1).
+- A linha da composição não traz o código da sub-receita: o detalhe mostra só "Sub-receita".
+- A story `Inventory/CategoriesView` não renderiza no Storybook (faltam as rotas do estoque no decorator); é anterior à série.

@@ -69,6 +69,8 @@ async def test_create_returns_the_item_with_the_initial_balance(client, as_admin
         "stock_value": "129.00",
         "is_active": True,
         "is_newly_created": True,  # Inventory 04 §4.1 (Inventory 02, revision 1)
+        "kind": "raw",  # Inventory 11
+        "correction_factor": "1.00",
     }
     assert [{k: v for k, v in p.items() if k != "id"} for p in packages] == [
         {"name": "Caixa", "factor": "14400.0000", "factor_display": "14.400", "is_active": True, "in_use": False},
@@ -127,7 +129,7 @@ async def test_create_audits_the_item_and_each_package(client, as_admin, item_pa
     assert item_row.changes["category_id"]["to"] == response.json()["data"]["category"]["id"]
     assert set(item_row.changes) == {
         "name", "sku", "category_id", "description", "base_unit", "unit",
-        "min_stock", "max_stock", "is_active",
+        "min_stock", "max_stock", "is_active", "kind", "correction_factor",
     }  # fmt: skip
     lata = next(row for row in rows if row.entity_name == "Lata")
     assert lata.changes == {
@@ -405,3 +407,46 @@ async def test_create_accepts_explicit_null_sku_and_description(client, as_admin
     assert response.status_code == 201
     data = response.json()["data"]
     assert (data["sku"], data["description"]) == (None, None)
+
+
+# --- item kind and default correction factor (Inventory 11) -----------------------------------
+
+
+async def test_create_defaults_to_a_raw_item_with_factor_one(client, as_admin, item_payload):
+    """Inventory 11 · case 01."""
+    response = await client.post(URL, json=item_payload(), headers=as_admin)
+
+    assert response.status_code == 201
+    data = response.json()["data"]
+    assert (data["kind"], data["correction_factor"]) == ("raw", "1.00")
+
+
+async def test_create_stores_and_audits_the_correction_factor(
+    client, as_admin, item_payload, company_a, audit_rows
+):
+    """Inventory 11 · case 02."""
+    response = await client.post(URL, json=item_payload(correction_factor="1.15"), headers=as_admin)
+
+    assert response.status_code == 201
+    assert response.json()["data"]["correction_factor"] == "1.15"
+    [item_row] = [row for row in await audit_rows(company_a) if row.entity_type == "item"]
+    assert item_row.changes["correction_factor"] == {"from": None, "to": "1.15"}
+    assert item_row.changes["kind"] == {"from": None, "to": "raw"}
+
+
+@pytest.mark.parametrize("value", ["0.99", "100.00", "1.155", 1.2])
+async def test_create_refuses_an_invalid_correction_factor(client, as_admin, item_payload, value):
+    """Inventory 11 · case 03."""
+    response = await client.post(URL, json=item_payload(correction_factor=value), headers=as_admin)
+
+    assert response.status_code == 422
+    assert error(response)["code"] == "VALIDATION_ERROR"
+    assert "correction_factor" in _detail_fields(response)
+
+
+async def test_create_refuses_the_kind_in_the_body(client, as_admin, item_payload):
+    """Inventory 11 · case 04: semi-prepared items come only from a recipe."""
+    response = await client.post(URL, json=item_payload(kind="semi_prepared"), headers=as_admin)
+
+    assert response.status_code == 422
+    assert error(response)["code"] == "VALIDATION_ERROR"

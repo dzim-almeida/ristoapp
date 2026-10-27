@@ -9,6 +9,7 @@ import type {
 } from './schemas/category.schema'
 import type {
   baseUnitSchema,
+  itemKindSchema,
   stockLevelFilterSchema,
   stockLevelSchema,
   unitSchema,
@@ -19,6 +20,7 @@ import type {
   itemSchema,
   itemsSummarySchema,
   packageSchema,
+  recipeByItemSchema,
   similarItemSchema,
 } from './schemas/item.schema'
 
@@ -26,6 +28,7 @@ export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
 export type StockLevel = z.infer<typeof stockLevelSchema>
 export type StockLevelFilter = z.infer<typeof stockLevelFilterSchema>
+export type ItemKind = z.infer<typeof itemKindSchema>
 export type CategoryRef = z.infer<typeof categoryRefSchema>
 export type CategoryOption = z.infer<typeof categoryOptionSchema>
 export type ItemListEntry = z.infer<typeof itemListSchema>
@@ -39,6 +42,8 @@ export interface InventoryFilters {
   categoryId: string | null
   status: ItemStatusFilter
   level: StockLevelFilter | null
+  /** null = every kind; a view of the page, not a filter of the bar (Inventory 13 D2) */
+  kind: ItemKind | null
   page: number
 }
 
@@ -109,6 +114,8 @@ export interface ItemFormValues {
   initialCost: string | null
   minStock: string | null
   maxStock: string | null
+  /** Default correction factor, 2 places (Inventory 13 §6.2). */
+  correctionFactor: string | null
   packages: PackageFormRow[]
 }
 
@@ -124,11 +131,13 @@ export interface CreateItemPayload {
   packages: { name: string; factor: { quantity: string; unit: Unit } }[]
   initial_stock: { quantity: string; unit?: Unit; package_index?: number }
   initial_cost?: { total_value: string } | { unit_price: string }
+  correction_factor: string
 }
 
 // --- item detail (Inventory 08) --------------------------------------------------------------
 
 export type HistoryEntry = z.infer<typeof historyEntrySchema>
+export type RecipeByItem = z.infer<typeof recipeByItemSchema>
 
 /** Body of PATCH /inventory/items/{id}: only what changed (Inventory 04 §4.2). */
 export interface UpdateItemPayload {
@@ -139,6 +148,7 @@ export interface UpdateItemPayload {
   unit?: Unit
   min_stock?: string
   max_stock?: string
+  correction_factor?: string
 }
 
 /** Body of POST /inventory/items/{id}/base-unit-change (Inventory 04 §4.5). */

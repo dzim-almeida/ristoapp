@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-10-14) — Transactions 10:** cartões de tipo `compact` (Entrada `success`); quadro do saldo com selo branco; prévia em quadro verde ou vermelho ("Entrada calculada: +15 kg. Novo saldo: 60,5 kg"); atalhos; quadro de valor com o selo "R$" e a legenda; sem os títulos "Quantidade" e "Custo"; "Responsável" antes de "Observações"; aviso amarelo; blocos a 20 px.
 
+> **Revisão 6 (2026-10-23) — Inventory 13:** o detalhe do insumo do modal traz `kind`; com insumo semi-preparado, o cartão "Entrada" fica desabilitado com a dica "Insumos semi-preparados não recebem entrada por compra." e uma Entrada marcada passa para "Saída"; `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` mostra a mensagem da API no topo.
+
 ---
 
 ## 1. Objetivo

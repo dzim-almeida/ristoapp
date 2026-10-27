@@ -160,3 +160,24 @@ async def test_category_with_items_cannot_be_deleted(db_session, make_item, cate
     )
 
     assert _constraint(exc_info) == "fk_inventory_items_category_id_inventory_categories"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "constraint"),
+    [
+        ({"kind": "other"}, "ck_inventory_items_kind_valid"),
+        ({"correction_factor": Decimal("0.99")}, "ck_inventory_items_correction_factor_min"),
+    ],
+)
+async def test_item_kind_and_correction_factor_checks(db_session, make_item, overrides, constraint):
+    """Inventory 11 · case 14."""
+    exc_info = await _fails_with(db_session, lambda: make_item(**overrides))
+    assert _constraint(exc_info) == constraint
+
+
+async def test_item_kind_and_correction_factor_defaults(db_session, make_item):
+    """Inventory 11 · case 15: the database fills both columns."""
+    item = await make_item()
+    await db_session.refresh(item, ["kind", "correction_factor"])
+
+    assert (item.kind, item.correction_factor) == ("raw", Decimal("1.00"))

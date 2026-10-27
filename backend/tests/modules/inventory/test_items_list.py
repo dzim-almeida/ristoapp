@@ -63,6 +63,8 @@ async def test_list_item_fields(client, as_admin, level_scenario, category_a):
         "average_cost": "10.0000",
         "stock_value": "15.00",
         "is_active": True,
+        "kind": "raw",  # Inventory 11
+        "correction_factor": "1.00",
     }
 
 
@@ -296,3 +298,27 @@ async def test_sql_level_matches_the_python_function(client, as_admin, make_item
         ]
         assert _names(response) == expected, level
         assert {item["stock_level"] for item in response.json()["data"]} <= {level}
+
+
+# --- item kind (Inventory 11) -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [({"kind": "raw"}, ["Tomate"]), ({"kind": "semi_prepared"}, ["Molho"]), ({}, ["Molho", "Tomate"])],
+)
+async def test_kind_filter(client, as_admin, make_item, params, expected):
+    """Inventory 11 · case 09."""
+    await make_item(name="Tomate")
+    await make_item(name="Molho", kind="semi_prepared")
+
+    response = await client.get(URL, params=params, headers=as_admin)
+
+    assert [item["name"] for item in response.json()["data"]] == expected
+
+
+async def test_kind_filter_refuses_an_unknown_kind(client, as_admin):
+    """Inventory 11 · case 10."""
+    response = await client.get(URL, params={"kind": "other"}, headers=as_admin)
+
+    assert response.status_code == 422

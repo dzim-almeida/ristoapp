@@ -15,7 +15,8 @@ export type LifecycleOutcome =
   | { gone: true }
   | null
 
-type Pending = 'deactivate' | 'delete'
+/** inUse: the delete was refused because a recipe uses the item; deactivating is offered. */
+type Pending = 'deactivate' | 'delete' | 'inUse'
 
 /**
  * Deactivate, reactivate and delete the item of the detail page (Inventory 08 §10.3, §10.4).
@@ -23,7 +24,8 @@ type Pending = 'deactivate' | 'delete'
  */
 export function useItemLifecycle() {
   const cache = useItemCache()
-  const pending = ref<{ kind: Pending; item: Item } | null>(null)
+  // body: the API message of an item in use, said in place of the delete text
+  const pending = ref<{ kind: Pending; item: Item; body?: string } | null>(null)
   const dialogError = ref<string | null>(null)
 
   const mutation = useMutation({ mutationFn: (run: () => Promise<unknown>) => run(), gcTime: 0 })
@@ -41,16 +43,23 @@ export function useItemLifecycle() {
         tone: 'danger',
       }
     }
-    return {
+    const deleteTexts: Confirmation = {
       title: `Excluir ${current.item.name}?`,
       body: 'O insumo, as embalagens e o estoque inicial serão excluídos. Esta ação não pode ser desfeita.',
       confirmLabel: 'Excluir',
       tone: 'danger',
     }
+    // The API message in the delete dialog, and the button deactivates instead (Inventory 13 §6.4)
+    return current.kind === 'inUse'
+      ? { ...deleteTexts, body: current.body ?? '', confirmLabel: 'Inativar', tone: 'neutral' }
+      : deleteTexts
   })
 
   /** Done; the API message to show; or what ends the action (item gone, role lost). */
-  async function run(item: Item, work: () => Promise<unknown>): Promise<{ ok: true } | { error: string } | { stop: LifecycleOutcome }> {
+  async function run(
+    item: Item,
+    work: () => Promise<unknown>,
+  ): Promise<{ ok: true } | { error: string; code: string } | { stop: LifecycleOutcome }> {
     try {
       await mutation.mutateAsync(work)
       return { ok: true }
@@ -63,8 +72,10 @@ export function useItemLifecycle() {
         return { stop: { gone: true } }
       }
       // ITEM_NOT_NEWLY_CREATED, ITEM_INACTIVE: the state changed while the page was open
-      if (apiError.code === 'ITEM_NOT_NEWLY_CREATED' || apiError.code === 'ITEM_INACTIVE') await cache.refresh(item.id)
-      return { error: apiError.message }
+      if (['ITEM_NOT_NEWLY_CREATED', 'ITEM_INACTIVE', 'SEMI_PREPARED_MANAGED_BY_RECIPE'].includes(apiError.code)) {
+        await cache.refresh(item.id)
+      }
+      return { error: apiError.message, code: apiError.code }
     } finally {
       mutation.reset()
     }
@@ -99,7 +110,8 @@ export function useItemLifecycle() {
     })
     if ('stop' in result) return result.stop
     if ('error' in result) {
-      dialogError.value = result.error
+      if (result.code === 'ITEM_IN_USE' && item.is_active) pending.value = { kind: 'inUse', item, body: result.error }
+      else dialogError.value = result.error
       return null
     }
     pending.value = null

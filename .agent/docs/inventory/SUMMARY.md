@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-10-13 (Inventory 09 e 10, série `transactions`)_
+_Última atualização: 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -26,6 +26,9 @@ _Última atualização: 2026-10-13 (Inventory 09 e 10, série `transactions`)_
 | Frontend | Página **Trocar unidade base** em `/estoque/insumos/:itemId/unidade-base` (admin e estoquista); nome na Visão Geral como link, "Ver detalhes" no menu da linha (para todos) e "Ver insumo" nos parecidos do cadastro | 08 |
 | Backend | Livro-razão com `reason`, `notes`, `actor_name` e `balance_after`; toda gravação por `services/ledger.py`; saldo pela última linha (`LATERAL`); motor de movimentações e estorno em `routers`/`services`/`schemas` `movements` (ver `docs/transactions/SUMMARY.md`) | Transactions 01–04 |
 | Core | `DecimalText` (`core/validators`): decimais como string em ponto fixo, número JSON recusado | 02 |
+| Backend | `kind` (`raw` · `semi_prepared`) e FC padrão (`correction_factor`, 1,00 a 99,99) no insumo; filtro `kind` na lista e no resumo | 11 |
+| Backend | `public.py` para as fichas técnicas; insumo semi-preparado criado e sincronizado pela sub-receita, com nome, status, unidade e embalagens travados (`SEMI_PREPARED_MANAGED_BY_RECIPE`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`); exclusão de insumo usado numa ficha → `ITEM_IN_USE` | 12 |
+| Frontend | Seletor de tipo na Visão Geral (parâmetro `tipo`), selo "Semi-preparado", campo FC no cadastro e no detalhe, insumo semi-preparado travado com o custo teórico da ficha e o link "Ver ficha técnica", Entrada indisponível no modal | 13 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/items.py` — `create_item`, `get_item_out`, `build_item_out`, `find_similar`, `list_items`, `get_summary`, `can_view_costs`, helpers de auditoria de insumo e embalagem
@@ -48,7 +51,7 @@ _Última atualização: 2026-10-13 (Inventory 09 e 10, série `transactions`)_
 - Escritas do detalhe passam pelo `useItemCache` (`composables/useItem.ts`): `apply(item)` quando a API devolve o insumo (cache direto, listas `refetchType: 'none'`, histórico recarregado), `refresh(id)` para `204` ou estado que mudou, `forget(id)` na exclusão.
 - Textos do histórico: `describeHistoryEntry` e `historyBaseUnits` (`history.ts`), funções puras; campo novo no `changes` da auditoria aparece como "{campo} alterado" até ganhar texto.
 - Página nova do estoque entra como filha da rota `estoque` (`features/inventory/route.ts`), com `meta.title` para o breadcrumb.
-- Nenhum outro módulo importa o `inventory`. Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole` e `require_roles`.
+- Outros módulos usam o estoque só pelo `inventory/public.py` (Inventory 12; contrato em `rules/backend-architecture.md` §4). Ele usa do `auth` só `CurrentContext`, `AdminContext`, `SecurityContext`, `CompanyRole`, `require_roles` e `verify_user_password`.
 - Escrita de insumo e embalagem: `InventoryWriterContext` (`dependencies.py`).
 - Saldo e custo vêm de `repository.get_stock_snapshots` (lote, pela última linha do livro); a resposta se monta com `build_item_out(..., show_costs=can_view_costs(ctx))`.
 - Linha nova no livro-razão: sempre por `ledger.append`, com o insumo travado; o motor de movimentações está documentado em `docs/transactions/`.

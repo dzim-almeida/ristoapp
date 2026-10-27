@@ -1,5 +1,62 @@
 # Inventory — Histórico de alterações
 
+
+## 2026-10-26 — Ajustes do teste manual (Inventory 13)
+**Módulos afetados:** inventory (frontend), components
+### Alterado
+- Seletor de tipo com a opção escolhida no fundo claro da marca e borda `primary` (`BaseSegmentedControl` `tone="brand"`).
+- Insumo semi-preparado sem selo: a coluna da categoria mostra "Semi-preparado" como texto, com o ícone, igual às outras categorias.
+- Campo "Fator de correção padrão (FC)" no alinhamento dos outros campos, com a dica abaixo.
+- Pop-up "Insumo cadastrado" com os botões em linha: "Cadastrar outro" e "Voltar para a lista", como o da ficha técnica.
+
+## 2026-10-23 — Inventory 13 Telas do estoque: tipo do insumo, FC padrão e insumo semi-preparado
+**Módulos afetados:** inventory (frontend), movements (frontend), série `tech-spec`
+### Adicionado
+- Seletor de tipo na Visão Geral (`InventoryKindSelector`: "Todos", "Insumo bruto", "Insumo semi-preparado"), no parâmetro `tipo` da URL; cards (`GET /items/summary?kind=`) e tabela (`GET /items?kind=`) seguem a seleção; fica fora do "Limpar filtros".
+- Selo "Semi-preparado" na linha da tabela; estado vazio "Nenhum insumo semi-preparado" com o tipo escolhido.
+- Campo "Fator de correção padrão (FC)" no cadastro e na edição (padrão 1,00; de 1,00 a 99,99; 2 casas), enviado como `correction_factor`; histórico "Fator de correção alterado de 1,00 para 1,15".
+- `useRecipeByItem` e `inventoryService.getRecipeByItem` (`GET /recipes/recipes/by-item/{id}`; `404` lido como "sem ficha"): linha "Custo teórico da ficha" sob os cards do detalhe (não para o cozinheiro) e o link "Ver ficha técnica".
+### Alterado
+- Detalhe do insumo semi-preparado: nome desabilitado ("Nome definido pela ficha técnica."), sem o botão "Ações", embalagens trocadas pelo texto da spec; o `PATCH` nunca leva `name`. Menu da linha só com "Ver detalhes".
+- Exclusão recusada com `ITEM_IN_USE`: a mensagem da API no diálogo e o botão "Inativar". `SEMI_PREPARED_MANAGED_BY_RECIPE` mostra a mensagem e recarrega o insumo.
+- Modal "Nova Movimentação": com insumo semi-preparado, o cartão "Entrada" fica desabilitado com a dica e uma Entrada marcada passa para "Saída"; `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` vai para o aviso do topo.
+- Schemas do item (lista, detalhe e o do modal) exigem `kind` e `correction_factor`; `inventoryKeys.summary(kind)` e `inventoryKeys.recipeByItem(itemId)`.
+### Testes
+- Casos 01 a 21 da spec, mais o `ITEM_IN_USE`, o `SEMI_PREPARED_MANAGED_BY_RECIPE` e o estado vazio. Suíte do frontend: 1062 testes verdes; `vue-tsc` e `lint` limpos.
+### Decisões
+- Revisão 1 da spec: mensagens do FC com 3 casas e vazio, `kind` do modal vindo do detalhe do insumo, estado vazio do tipo semi-preparado. Verificação no navegador fica para a verificação final da série.
+
+## 2026-10-22 — Inventory 12 Contrato público do estoque e regras do insumo semi-preparado
+**Módulos afetados:** inventory (backend), série `tech-spec`
+### Adicionado
+- `inventory/public.py`: unidades e nomes (`BaseUnit`, `ItemKind`, `StockLevel`, `Unit`, `base_unit_of`, `factor_to_base`, `is_compatible`, `to_base`, `to_display`, `clean_name`, `normalize_name`), leitura (`StockItemInfo`, `get_stock_items`, `search_item_ids`) e o insumo da sub-receita (`SemiPreparedRequest`, `InventoryContractError`, `SemiPreparedNameTakenError`, `create_semi_prepared`, `rename_semi_prepared`, `set_semi_prepared_status`). Nenhuma função faz `commit`.
+- `services/stock_items.py`, `services/semi_prepared.py`; `repository.get_items_by_ids` e `repository.search_item_ids`.
+- Categoria "Semi-preparados" (`SEMI_PREPARED_CATEGORY_NAME`) criada sob demanda, fora do limite de 200, e reativada quando inativa.
+- Erros `SEMI_PREPARED_MANAGED_BY_RECIPE`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` e `ITEM_IN_USE`.
+### Alterado
+- Insumo semi-preparado: `PATCH /items/{id}` com nome novo, `PATCH .../status`, `POST .../base-unit-change` e `POST .../packages` respondem `409 SEMI_PREPARED_MANAGED_BY_RECIPE`; Entrada por compra responde `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`. Insumo bruto sem mudança.
+- `DELETE /items/{id}`: auditoria e exclusão num savepoint; uma FK `RESTRICT` apontando para o insumo vira `409 ITEM_IN_USE`, sem apagar nem auditar.
+- `services/categories.py` expõe `audit_category` e `category_snapshot` (antes privados).
+### Testes
+- Casos 01 a 20 da spec em `test_inventory_public.py`, `test_semi_prepared_rules.py` e `tests/test_architecture.py` (caso 18).
+- Suíte do backend (`TEST_DB=local`): 937 testes verdes.
+
+## 2026-10-22 — Inventory 11 Tipo do insumo e fator de correção padrão
+**Módulos afetados:** inventory (backend), série `tech-spec`
+### Adicionado
+- Colunas `inventory_items.kind` (`raw` · `semi_prepared`, padrão `raw`) e `inventory_items.correction_factor` (`Numeric(4,2)`, padrão `1.00`), com os `CHECK` `ck_inventory_items_kind_valid` e `ck_inventory_items_correction_factor_min` (migração `b22cac0d0741`; os insumos existentes ficam `raw` com FC 1,00).
+- `ItemKind`, `CORRECTION_FACTOR_PLACES` e `ItemsSummaryQuery` (`extra="forbid"`, só `kind`).
+- Filtro `kind` em `GET /items` e `GET /items/summary`.
+### Alterado
+- `POST /items` aceita `correction_factor` (de 1,00 a 99,99, 2 casas; padrão `1.00`) e recusa `kind`; `PATCH /items/{item_id}` aceita `correction_factor`, não nulo e auditado.
+- `ItemOut` e `ItemListOut` trazem `kind` e `correction_factor` para todos os papéis; o FC sai sempre com 2 casas.
+- `GET /items/summary` recusa parâmetros que não conhece (`422`); antes os ignorava (Inventory 03, caso 28).
+### Testes
+- Casos 01 a 15 da spec em `test_items_create.py`, `test_items_update.py`, `test_items_read.py`, `test_items_list.py`, `test_items_summary.py` e `test_item_models.py`.
+- Suíte do backend (`TEST_DB=local`): 896 testes verdes (403 do `inventory`).
+### Verificado
+- Migração no banco local: `upgrade` com um insumo existente (vira `raw`, 1,00) → `downgrade -1` (colunas e `CHECK` removidos) → `upgrade` (insumo de volta a `raw`, 1,00; os dois `CHECK` com o nome certo); `alembic check` sem diferença.
+
 ## 2026-10-13 — Inventory 10 Telas do estoque sem regra de valoração (ADR-001)
 **Módulos afetados:** inventory (frontend), série `transactions`
 ### Removido

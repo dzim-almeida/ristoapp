@@ -4,10 +4,10 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { SEARCH_DEBOUNCE_MS, SEARCH_MAX } from '../constants'
 import { readInventoryQuery, toInventoryQuery } from '../schemas/filters.schema'
-import type { InventoryFilters, ItemStatusFilter, StockLevelFilter } from '../types'
+import type { InventoryFilters, ItemKind, ItemStatusFilter, StockLevelFilter } from '../types'
 
 // Every status by default (revision 3): "Ativos" and "Inativos" are the filters
-const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, page: 1 }
+const DEFAULTS: Omit<InventoryFilters, 'kind'> = { search: '', categoryId: null, status: 'all', level: null, page: 1 }
 
 /**
  * Filters of the item list, kept in the URL (Inventory 05 §8.3, as useTeamFilters). Always
@@ -57,10 +57,12 @@ export function useInventoryFilters() {
     setCategory: (categoryId: string | null) => write({ ...filters.value, categoryId, page: 1 }),
     setStatus: (status: ItemStatusFilter) => write({ ...filters.value, status, page: 1 }),
     setLevel: (level: StockLevelFilter | null) => write({ ...filters.value, level, page: 1 }),
+    setKind: (kind: ItemKind | null) => write({ ...filters.value, kind, page: 1 }),
     setPage: (page: number) => write({ ...filters.value, page }),
     clear: async () => {
       searchText.value = ''
-      await write(DEFAULTS)
+      // The kind stays: it is the chosen view, like a tab (Inventory 13 D2)
+      await write({ ...DEFAULTS, kind: filters.value.kind })
     },
   }
 }

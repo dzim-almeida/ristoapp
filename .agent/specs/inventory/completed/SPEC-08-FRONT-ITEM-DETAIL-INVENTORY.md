@@ -22,6 +22,8 @@
 
 > **Revisão 7 (2026-10-13) — ADR-001 (Inventory 10):** a troca de regra saiu do detalhe; a seção virou 'Limites de estoque' e a linha 'Última compra' entrou sob os cards (`data-part="last-purchase"`, só para quem vê custos).
 
+> **Revisão 8 (2026-10-23) — Inventory 13:** FC editável (vai no `PATCH` só se mudou; histórico "Fator de correção alterado de 1,00 para 1,15"). No insumo semi-preparado: nome desabilitado com "Nome definido pela ficha técnica." e o link "Ver ficha técnica", sem o botão "Ações", embalagens trocadas pelo texto, linha "Custo teórico da ficha" sob os cards. Exclusão recusada com `ITEM_IN_USE` mostra a mensagem da API no diálogo e troca o botão por "Inativar".
+
 ---
 
 ## 1. Objetivo

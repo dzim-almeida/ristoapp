@@ -20,6 +20,8 @@ const ITEM: ItemListEntry = {
   average_cost: '10.7500',
   stock_value: '129.00',
   is_active: true,
+  kind: 'raw',
+  correction_factor: '1.00',
 }
 
 function apiError(status: number, code: string, message: string): AxiosError {
