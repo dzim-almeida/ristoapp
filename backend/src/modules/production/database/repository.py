@@ -1,0 +1,125 @@
+"""Queries and writes of the production module. Every function filters by company_id and
+none of them commits: the transaction belongs to the use case."""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import Text, case, cast, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.inventory.public import normalize_name
+from src.modules.production.database.model import (
+    OrderStatus,
+    ProductionOrder,
+    ProductionOrderCounter,
+    ProductionOrderItem,
+)
+from src.modules.production.schemas.orders import OrdersQuery
+
+
+async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID, year: int) -> int:
+    """Upsert with RETURNING, as the recipes counter: a rolled-back opening gives the number back."""
+    stmt = (
+        insert(ProductionOrderCounter)
+        .values(company_id=company_id, year=year, last_number=1)
+        .on_conflict_do_update(
+            index_elements=[ProductionOrderCounter.company_id, ProductionOrderCounter.year],
+            set_={"last_number": ProductionOrderCounter.last_number + 1},
+        )
+        .returning(ProductionOrderCounter.last_number)
+    )
+    return (await session.execute(stmt)).scalar_one()
+
+
+async def add_orders(session: AsyncSession, orders: list[ProductionOrder], items: list[ProductionOrderItem]) -> None:
+    session.add_all(orders)
+    await session.flush()  # the items point to the orders
+    session.add_all(items)
+    await session.flush()
+
+
+async def get_order(
+    session: AsyncSession, *, company_id: uuid.UUID, order_id: uuid.UUID, for_update: bool = False
+) -> ProductionOrder | None:
+    stmt = (
+        select(ProductionOrder)
+        .where(ProductionOrder.id == order_id, ProductionOrder.company_id == company_id)
+        .execution_options(populate_existing=True)
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await session.scalar(stmt)
+
+
+async def get_order_items(
+    session: AsyncSession, *, company_id: uuid.UUID, order_id: uuid.UUID
+) -> list[ProductionOrderItem]:
+    """Items of an order in recipe order."""
+    stmt = (
+        select(ProductionOrderItem)
+        .where(ProductionOrderItem.company_id == company_id, ProductionOrderItem.order_id == order_id)
+        .order_by(ProductionOrderItem.position)
+        .execution_options(populate_existing=True)
+    )
+    return list(await session.scalars(stmt))
+
+
+# --- reads (Production 03) --------------------------------------------------------------------
+
+
+def escape_like(value: str) -> str:
+    """Make % and _ literal in an ILIKE pattern, as the inventory does (its helper is not in
+    its contract)."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _code_text():
+    """"OP-2026-084" in SQL, as format_code. lpad cuts longer text (1000 would become "100"),
+    hence the case."""
+    number = cast(ProductionOrder.code_number, Text)
+    padded = case((ProductionOrder.code_number < 1000, func.lpad(number, 3, "0")), else_=number)
+    return func.concat("OP-", cast(ProductionOrder.code_year, Text), "-", padded)
+
+
+async def list_orders(
+    session: AsyncSession, *, company_id: uuid.UUID, query: OrdersQuery
+) -> tuple[list[ProductionOrder], int]:
+    """Pending first, then the newest (decision 32)."""
+    stmt = select(ProductionOrder).where(ProductionOrder.company_id == company_id)
+    if query.search:
+        stmt = stmt.where(
+            or_(
+                ProductionOrder.recipe_normalized_name.ilike(
+                    f"%{escape_like(normalize_name(query.search))}%", escape="\\"
+                ),
+                _code_text().ilike(f"%{escape_like(query.search)}%", escape="\\"),
+            )
+        )
+    if query.status is not None:
+        stmt = stmt.where(ProductionOrder.status == query.status)
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = (
+        stmt.order_by(
+            case((ProductionOrder.status == OrderStatus.PENDING, 0), else_=1),
+            ProductionOrder.created_at.desc(),
+            ProductionOrder.id.desc(),
+        )
+        .limit(query.page_size)
+        .offset(query.offset)
+    )
+    return list(await session.scalars(page)), total
+
+
+async def count_summary(
+    session: AsyncSession, *, company_id: uuid.UUID, day_from: datetime, day_to: datetime
+) -> tuple[int, int, int]:
+    """(pending now, completed in the period, cancelled in the period) in one query (D2)."""
+    closed_in_period = (ProductionOrder.closed_at >= day_from) & (ProductionOrder.closed_at < day_to)
+    stmt = select(
+        func.count().filter(ProductionOrder.status == OrderStatus.PENDING),
+        func.count().filter(closed_in_period & (ProductionOrder.status == OrderStatus.COMPLETED)),
+        func.count().filter(closed_in_period & (ProductionOrder.status == OrderStatus.CANCELLED)),
+    ).where(ProductionOrder.company_id == company_id)
+    pending, completed, cancelled = (await session.execute(stmt)).one()
+    return pending, completed, cancelled

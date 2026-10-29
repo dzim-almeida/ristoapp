@@ -24,7 +24,7 @@
 | Inventory 11 | [`SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md`](./completed/SPEC-11-ITEM-KIND-CORRECTION-FACTOR-INVENTORY.md) | Backend | Concluída | Tipo do insumo (`kind`) e FC padrão; filtro `kind` na lista e no resumo (série do [`tech-spec`](../tech-spec/README.md)) |
 | Inventory 12 | [`SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md`](./completed/SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) | Backend | Concluída | `inventory/public.py`; insumo semi-preparado criado e sincronizado pela ficha; travas; `ITEM_IN_USE` (série do `tech-spec`) |
 | Inventory 13 | [`SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md`](./completed/SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída | Telas do estoque: seletor de tipo, FC padrão, insumo semi-preparado travado, custo teórico, Entrada indisponível no modal (série do `tech-spec`) |
-| Inventory 14 | [`SPEC-14-STOCK-RESERVATIONS-INVENTORY.md`](./SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) | Backend | Backlog | Reservas de saldo, saldo livre no insumo, Saída barrada pela reserva, reservas no `public.py` (série do [`production`](../production/README.md)) |
+| Inventory 14 | [`SPEC-14-STOCK-RESERVATIONS-INVENTORY.md`](./completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) | Backend | Concluída | Reservas de saldo, saldo livre no insumo, Saída barrada pela reserva, reservas no `public.py` (série do [`production`](../production/README.md)) |
 | Inventory 15 | [`SPEC-15-FRONT-RESERVATIONS-INVENTORY.md`](./SPEC-15-FRONT-RESERVATIONS-INVENTORY.md) | Frontend | Backlog | Reservado, livre e OPs no detalhe do insumo (série do [`production`](../production/README.md)) |
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).

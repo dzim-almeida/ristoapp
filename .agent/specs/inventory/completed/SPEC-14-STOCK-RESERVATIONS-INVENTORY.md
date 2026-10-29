@@ -2,11 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-29) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 12, Transactions 02 |
 | Bloqueia     | Transactions 11, Production 01, Inventory 15 |
-| Referência   | [Acordo do `production`](../../docs/production/ACORDO.md) decisões 4, 5, 9, 17, 19, 20 e 35; documento de visão §2.1 e §3.2; `rules/backend-architecture.md` §4 |
+| Referência   | [Acordo do `production`](../../../docs/production/ACORDO.md) decisões 4, 5, 9, 17, 19, 20 e 35; documento de visão §2.1 e §3.2; `rules/backend-architecture.md` §4 |
+
+> **Revisão 1 (2026-10-29) — implementação:** (1) `reserve_stock` também recusa, como `InventoryContractError`, o mesmo `reference.id` em dois pedidos da mesma chamada (o `UniqueConstraint` por insumo não cobriria um documento repetido com insumos diferentes); a checagem de "reserva prévia" usa a função nova `repository.reference_has_reservations`. (2) O §3 dizia que nenhum teste comparava o `ItemOut` inteiro, mas `test_items_create.py::test_create_returns_the_item_with_the_initial_balance` compara o dicionário completo: ganhou os três campos novos. (3) Fora da lista: `tests/modules/inventory/conftest.py` — `purge_company` apaga as reservas antes dos insumos (FK `RESTRICT`) e `make_reservation` aceita campos extras (`created_at`), porque `now()` empata na transação única do teste (caso 12). (4) `StockOrigin` e `ReservationStatus` ficam no `model.py` (§6.1); o `schemas/items.py` importa `StockOrigin` dele, como o `schemas/movements.py` já faz com `MovementType`.
+
+> **Revisão 2 (2026-10-29) — Production 01:** `format_quantity` entra no contrato público (Production 01 §6.9), para as mensagens da produção falarem quantidades como o estoque.
 
 ---
 
@@ -58,7 +62,7 @@ Conferido no código:
 - `is_newly_created` (`services/items.py`) é usado por `get_item_out`, `change_base_unit` e `delete_item`.
 - `INSUFFICIENT_STOCK` (`errors.insufficient_stock`) continua para o saldo físico; o código novo só aparece quando o físico basta e o livre não.
 - Nenhum teste compara o conjunto exato de chaves do `ItemOut` (`grep "set(item) ==" tests/modules/inventory`: só categorias, embalagens e parecidos). Nenhum teste existente muda.
-- Nomes dos arquivos de teste novos não repetem nenhum de `tests/` ([aprendizado](../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)).
+- Nomes dos arquivos de teste novos não repetem nenhum de `tests/` ([aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)).
 
 ## 4. Contrato da API
 
@@ -207,7 +211,7 @@ class StockReservation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMi
 
 ### 6.2. Migração
 
-Skill `migration`. `upgrade` cria a tabela com as constraints e os índices do §6.1, mais o índice comum `ix_stock_reservations_company_reference (company_id, reference_id)` para liberar e consumir por documento. `downgrade` apaga a tabela. Validar `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local e `alembic check` limpo ([aprendizados do `alembic`](../../docs/_shared/learn/README.md)).
+Skill `migration`. `upgrade` cria a tabela com as constraints e os índices do §6.1, mais o índice comum `ix_stock_reservations_company_reference (company_id, reference_id)` para liberar e consumir por documento. `downgrade` apaga a tabela. Validar `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local e `alembic check` limpo ([aprendizados do `alembic`](../../../docs/_shared/learn/README.md)).
 
 ### 6.3. Repositório
 

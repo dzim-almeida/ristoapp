@@ -23,7 +23,7 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 | 9 | 3 | Tech-spec 06 | [`SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md`](./completed/SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md) | Frontend | Concluída | Painel de Fichas Técnicas |
 | 10 | 3 | Tech-spec 07 | [`SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md`](./completed/SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) | Frontend | Concluída | Formulário da ficha (estrutura comum) e Prato Final |
 | 11 | 3 | Tech-spec 08 | [`SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md`](./completed/SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md) | Frontend | Concluída | Cadastro e edição da Sub-receita |
-| — | — | Tech-spec 09 | [`SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md`](./SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) | Backend | Backlog | `recipes/public.py` com a ficha para a OP e o custo teórico dos insumos (série do [`production`](../production/README.md)) |
+| — | — | Tech-spec 09 | [`SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md`](./completed/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) | Backend | Concluída | `recipes/public.py` com a ficha para a OP e o custo teórico dos insumos (série do [`production`](../production/README.md)) |
 
 ## 2. Dependências
 

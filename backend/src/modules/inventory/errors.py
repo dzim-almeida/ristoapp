@@ -169,6 +169,20 @@ def insufficient_stock(available: Decimal, unit: Unit, field: str | None = "quan
     )
 
 
+def insufficient_free_stock(*, free: Decimal, reserved: Decimal, codes: list[str], unit: Unit) -> AppError:
+    """A manual outgoing movement may not take stock promised to production orders (production
+    decision 5); quantities in the display unit."""
+    holders = codes[0] if len(codes) == 1 else f"{len(codes)} ordens de produção"
+    return ConflictError(
+        code="INSUFFICIENT_FREE_STOCK",
+        message=(
+            f"Saldo livre insuficiente. Livre: {format_quantity(free, unit)} "
+            f"({format_quantity(reserved, unit)} reservados por {holders})."
+        ),
+        field="quantity",
+    )
+
+
 # --- reversals (Transactions 04) --------------------------------------------------------------
 
 
@@ -179,6 +193,14 @@ def movement_not_found() -> AppError:
 
 def movement_not_reversible() -> AppError:
     return ConflictError(code="MOVEMENT_NOT_REVERSIBLE", message="Este lançamento não pode ser estornado.")
+
+
+def production_movement_not_reversible() -> AppError:
+    """Lines of a production order never change (production decision 25)."""
+    return ConflictError(
+        code="PRODUCTION_MOVEMENT_NOT_REVERSIBLE",
+        message="Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste.",
+    )
 
 
 def movement_already_reversed() -> AppError:

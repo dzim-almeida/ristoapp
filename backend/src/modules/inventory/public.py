@@ -5,10 +5,31 @@ Other modules import from here and nowhere else in `inventory`. Rules for this f
 - expose functions and types, never ORM models;
 - functions exposed here never commit: the caller's use case owns the transaction;
 - the inventory never imports another business module (tech-spec decision 5).
+
+Used by the recipes module (Inventory 12) and the production module (Inventory 14).
 """
 
+from src.modules.inventory.database.model import StockOrigin
 from src.modules.inventory.normalization import clean_name, normalize_name
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, StockLevel, Unit
+from src.modules.inventory.services.production_ledger import (
+    InsufficientStockError,
+    PostedLine,
+    ProductionPosting,
+    post_production_completion,
+    post_production_loss,
+)
+from src.modules.inventory.services.reservations import (
+    FreeStock,
+    InsufficientFreeStockError,
+    ReservationLine,
+    ReservationRequest,
+    StockReference,
+    StockShortage,
+    get_free_stock,
+    release_reservations,
+    reserve_stock,
+)
 from src.modules.inventory.services.semi_prepared import (
     InventoryContractError,
     SemiPreparedNameTakenError,
@@ -18,7 +39,14 @@ from src.modules.inventory.services.semi_prepared import (
     set_semi_prepared_status,
 )
 from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items, search_item_ids
-from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
+from src.modules.inventory.units import (
+    base_unit_of,
+    factor_to_base,
+    format_quantity,
+    is_compatible,
+    to_base,
+    to_display,
+)
 
 __all__ = [
     # Units and names: a recipe line converts and normalizes as the inventory does (decisions 11 and 13)
@@ -29,6 +57,7 @@ __all__ = [
     "base_unit_of",
     "clean_name",
     "factor_to_base",
+    "format_quantity",  # messages of other modules speak quantities as the inventory (Production 01)
     "is_compatible",
     "normalize_name",
     "to_base",
@@ -44,4 +73,21 @@ __all__ = [
     "create_semi_prepared",
     "rename_semi_prepared",
     "set_semi_prepared_status",
+    # Reservations of a production order (Inventory 14)
+    "StockOrigin",
+    "StockReference",
+    "ReservationLine",
+    "ReservationRequest",
+    "FreeStock",
+    "StockShortage",
+    "InsufficientFreeStockError",
+    "reserve_stock",
+    "release_reservations",
+    "get_free_stock",
+    # Ledger lines of a production order (Transactions 11)
+    "PostedLine",
+    "ProductionPosting",
+    "InsufficientStockError",
+    "post_production_completion",
+    "post_production_loss",
 ]

@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 02, Production 03, Production 05 |
 | Bloqueia     | — (fim da série; verificação final do roteiro) |
-| Referência   | [Acordo](../../docs/production/ACORDO.md) decisões 12, 14, 15, 16, 17, 20, 21, 26, 30, 34 e 37; Figma `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINK.md`](../../docs/production/figma/LINK.md); [Production 02](./SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md) §4 e §5; [Production 03](./SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md) §5 |
+| Referência   | [Acordo](../../docs/production/ACORDO.md) decisões 12, 14, 15, 16, 17, 20, 21, 26, 30, 34 e 37; Figma `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINK.md`](../../docs/production/figma/LINK.md); [Production 02](./completed/SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md) §4 e §5; [Production 03](./completed/SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md) §5 |
 
 ---
 

@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-10-22) — Fichas técnicas (Inventory 12):** Entrada por compra de insumo semi-preparado recusada com `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, logo depois da checagem de insumo inativo. Saída, Perda e Ajuste seguem as regras atuais.
 
+> **Revisão 6 (2026-10-29) — Reservas (Inventory 14):** Saída acima do saldo livre recusada com `409 INSUFFICIENT_FREE_STOCK`; Perda, Ajuste e Entrada não conferem a reserva (acordo do `production`, decisão 5).
+
 ---
 
 ## 1. Objetivo

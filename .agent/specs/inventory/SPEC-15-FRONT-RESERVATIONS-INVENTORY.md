@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 14, Production 04 (rota `producao-ordem`: um `RouterLink` para nome inexistente quebra a tela) |
 | Bloqueia     | — |
-| Referência   | [Acordo do `production`](../../docs/production/ACORDO.md) decisões 4, 5, 35 e 37; [Inventory 14](./SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) §4 e §5; tela do detalhe da [Inventory 08](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) |
+| Referência   | [Acordo do `production`](../../docs/production/ACORDO.md) decisões 4, 5, 35 e 37; [Inventory 14](./completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) §4 e §5; tela do detalhe da [Inventory 08](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) |
 
 ---
 

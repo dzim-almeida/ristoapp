@@ -1,5 +1,15 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-29 — Transactions 11 Lançamentos de produção no livro-razão
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- Tipo `production_output` (Entrada de produção) e as colunas `origin`, `reference_id` e `reference_code` no `stock_movements` (migração `b5841d7828da`), com os `CHECK` `origin_valid`, `origin_with_reference` e `output_has_origin` e o índice parcial por referência; o `downgrade` recusa apagar histórico de produção.
+- Contrato público `post_production_completion` (uma Saída por reserva pelo custo médio do momento e a Entrada de produção do semi-preparado pelo custo real, com a média móvel) e `post_production_loss` (uma Perda por reserva), ambos consumindo as reservas do documento; `PostedLine`, `ProductionPosting` e `InsufficientStockError` (falta física, com todas as faltas).
+- `MovementOut` com `origin` e `reference`; filtro `origin=production` e busca pelo código da OP em `GET /movements`.
+### Alterado
+- Estorno de lançamento de OP → `409 PRODUCTION_MOVEMENT_NOT_REVERSIBLE` (depois da senha); `is_reversible = false` nessas linhas.
+- Entrada de produção fora dos cards e fora da "última compra".
+
 ## 2026-10-14 — Verificação no navegador da embalagem e da remodelação (Transactions 08 a 10, UI-07)
 **Módulos afetados:** movements, inventory (backend), components
 ### Verificado

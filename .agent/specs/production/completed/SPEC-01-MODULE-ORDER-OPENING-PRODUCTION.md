@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-29) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 14, Tech-spec 09 |
 | Bloqueia     | Production 02, Production 03 |
-| Referência   | [Acordo](../../docs/production/ACORDO.md) decisões 1, 2, 3, 6, 9, 10, 11, 12, 13, 17, 19, 20, 33 e 38; documento de visão §1.1, §2.1 e §3.2; [Inventory 14](../inventory/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md); [Tech-spec 09](../tech-spec/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) |
+| Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 1, 2, 3, 6, 9, 10, 11, 12, 13, 17, 19, 20, 33 e 38; documento de visão §1.1, §2.1 e §3.2; [Inventory 14](../../inventory/completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md); [Tech-spec 09](../../tech-spec/completed/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) |
+
+> **Revisão 1 (2026-10-29) — implementação:** (1) O contador e a reserva rodam num savepoint (`begin_nested`): a reserva recusada desfaz o número sem desfazer a transação inteira, com o mesmo efeito do "rollback da requisição" do §6.7 e sem apagar dados anteriores da mesma sessão (o `session.rollback()` apagava as fixtures na sessão de teste). (2) A ordem dos erros da seleção é por tipo, em toda a seleção: primeiro qualquer repetida, depois qualquer não encontrada, depois não sub-receita, depois inativa; dentro de cada tipo, a primeira linha. (3) `constants.py` ganhou `RECIPE_CODE_MAX_LENGTH`, `RECIPE_NAME_MAX_LENGTH` e `CATEGORY_NAME_MAX_LENGTH` (tamanhos do §6.4, iguais aos do `recipes`). (4) Fora da lista: `tests/modules/production/conftest.py` também tem `invalid_selections` (casos 12 e 21), `purge_production` e `committed_production_company` (caso 24); `tests/modules/production/__init__.py` não foi criado, porque as pastas de teste do projeto não têm `__init__.py` ([aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)). (5) `AGENT.md` §1: `production` passou a "Em implementação".
 
 ---
 

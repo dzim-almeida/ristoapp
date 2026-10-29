@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-29) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Production 02 |
 | Bloqueia     | Production 04, Production 05, Production 06 |
-| Referência   | [Acordo](../../docs/production/ACORDO.md) decisões 14, 16, 17, 18, 26, 30, 31, 32 e 34; Figma `Visão Geral de Produção` (`480-538`) e `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINK.md`](../../docs/production/figma/LINK.md) |
+| Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 14, 16, 17, 18, 26, 30, 31, 32 e 34; Figma `Visão Geral de Produção` (`480-538`) e `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINK.md`](../../../docs/production/figma/LINK.md) |
+
+> **Revisão 1 (2026-10-29) — implementação:** (1) O erro de período invertido do `OrdersSummaryQuery` sai com `field` `day_to`, montado como o `field_error` do estoque (que não está no contrato). (2) Fora da lista: `tests/modules/production/conftest.py` ganhou `five_orders` (OPs A a E do §10, com mais 50 kg de Tomate pelo mesmo custo médio, porque A, B e D somam 90 kg e a cozinha tem 50; `created_at` um minuto à parte, porque `now()` empata na transação do teste).
 
 ---
 
@@ -43,7 +45,7 @@ Dar às telas da produção o que elas leem:
 
 Conferido no código e nas specs aprovadas:
 - `normalize_name`, `to_display`, `factor_to_base`, `get_stock_items` estão no `inventory/public.py`; `get_free_stock` (Inventory 14) não é usado aqui: o detalhe mostra o saldo físico (decisão 34; a reserva da própria OP faz parte dele).
-- `PaginationParams` e `PaginatedResponse.build` (`src/core/schemas.py`); o FastAPI aceita um só modelo de query por rota ([`rules/api-contract.md`](../../rules/api-contract.md) §4), então a consulta da lista herda a paginação.
+- `PaginationParams` e `PaginatedResponse.build` (`src/core/schemas.py`); o FastAPI aceita um só modelo de query por rota ([`rules/api-contract.md`](../../../rules/api-contract.md) §4), então a consulta da lista herda a paginação.
 - O padrão de período (início inclusivo, fim exclusivo, com fuso) é o de `MovementPeriod` (Transactions 03).
 - Índices `ix_production_orders_company_status_created` e `ix_production_orders_company_closed` criados na Production 01.
 

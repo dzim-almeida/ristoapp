@@ -1,5 +1,11 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-10-29 — Tech-spec 09 Contrato público das fichas para a produção
+**Módulos afetados:** recipes (backend)
+### Adicionado
+- `recipes/public.py` com `ProductionRecipeType`, `ProductionRecipe`, `ProductionRecipeLine`, `TheoreticalCost`, `get_production_recipes` (ficha de qualquer tipo e status, rendimento e composição na base, em duas consultas) e `get_theoretical_costs` (custo dos insumos por lote e por unidade base, 8 casas, sem a mão de obra e as perdas da própria ficha; sub-receita da composição pelo consolidado dela).
+- `repository.load_recipes_with_category`.
+
 
 ## 2026-10-26 — Ajustes do teste manual (Tech-spec 06 a 08)
 **Módulos afetados:** recipes (frontend), components

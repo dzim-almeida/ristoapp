@@ -3,10 +3,11 @@
 Companies and members come from the team test helpers (imported, not changed).
 """
 
+import uuid
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.database.model import Company
@@ -16,8 +17,10 @@ from src.modules.inventory.database.model import (
     InventoryItem,
     InventoryItemPackage,
     StockMovement,
+    StockReservation,
 )
 from src.modules.inventory.normalization import normalize_name
+from src.modules.inventory.public import StockOrigin, StockReference
 from tests.modules.team.conftest import bearer, create_company, create_member
 
 
@@ -214,6 +217,73 @@ def add_movement(db_session):
 
 
 @pytest.fixture
+def make_reservation(db_session):
+    """Insert a reservation straight into the database (quantity in the base unit), as
+    add_movement does for ledger lines (Inventory 14 §6.9). Extra fields (created_at) go
+    to the row: now() ties inside the test transaction."""
+
+    async def factory(
+        item: InventoryItem,
+        *,
+        quantity: str = "1000",
+        code: str = "OP-2026-001",
+        reference_id: uuid.UUID | None = None,
+        status: str = "active",
+        **fields,
+    ) -> StockReservation:
+        reservation = StockReservation(
+            **fields,
+            company_id=item.company_id,
+            created_by=item.created_by,
+            item_id=item.id,
+            quantity=Decimal(quantity),
+            status=status,
+            origin="production",
+            reference_id=reference_id or uuid.uuid4(),
+            reference_code=code,
+            settled_at=None if status == "active" else func.now(),
+        )
+        db_session.add(reservation)
+        await db_session.flush()
+        return reservation
+
+    return factory
+
+
+@pytest.fixture
+def with_cost(add_movement):
+    """Initial balance in the base unit at a cost per base unit."""
+
+    async def factory(item, quantity: int | str, cost: str):
+        quantity, cost = Decimal(str(quantity)), Decimal(cost)
+        return await add_movement(
+            item,
+            quantity=str(quantity),
+            input_unit=item.base_unit,
+            total_value=(quantity * cost).quantize(Decimal("0.01")),
+            unit_cost=cost,
+            average_cost_after=cost,
+        )
+
+    return factory
+
+
+@pytest.fixture
+async def production_scenario(make_item, with_cost, make_reservation):
+    """Transactions 11 §10: Tomate 50 kg at 0.008/g, Cebola 8 kg at 0.005/g, Molho Rústico without lines and
+    the reservations of OP-2026-084 (Tomate 45 kg, Cebola 3 kg)."""
+    tomate = await make_item(name="Tomate")
+    cebola = await make_item(name="Cebola")
+    molho = await make_item(name="Molho Rústico", kind="semi_prepared", base_unit="ml", unit="l")
+    await with_cost(tomate, 50000, "0.008")
+    await with_cost(cebola, 8000, "0.005")
+    reference = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-084")
+    await make_reservation(tomate, quantity="45000", code=reference.code, reference_id=reference.id)
+    await make_reservation(cebola, quantity="3000", code=reference.code, reference_id=reference.id)
+    return {"tomate": tomate, "cebola": cebola, "molho": molho, "reference": reference}
+
+
+@pytest.fixture
 def item_payload(category_a):
     """The body of Inventory 02 §4.2 with an active category of company A."""
 
@@ -318,6 +388,8 @@ async def purge_company(session: AsyncSession, company_id) -> None:
     await session.execute(text("ALTER TABLE inventory_audit_logs DISABLE TRIGGER USER"))
     await session.execute(delete(InventoryAuditLog).where(InventoryAuditLog.company_id == company_id))
     await session.execute(text("ALTER TABLE inventory_audit_logs ENABLE TRIGGER USER"))
+    # Reservations hold their items (RESTRICT, Inventory 14 D3)
+    await session.execute(delete(StockReservation).where(StockReservation.company_id == company_id))
     # Items cascade to packages and ledger lines (the ledger guard lets the cascade through)
     await session.execute(delete(InventoryItem).where(InventoryItem.company_id == company_id))
     await session.execute(delete(InventoryCategory).where(InventoryCategory.company_id == company_id))

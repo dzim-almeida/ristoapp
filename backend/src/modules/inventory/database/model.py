@@ -33,6 +33,7 @@ from src.modules.inventory.constants import (
     MOVEMENT_NOTES_MAX_LENGTH,
     MOVEMENT_REASON_MAX_LENGTH,
     PACKAGE_NAME_MAX_LENGTH,
+    REFERENCE_CODE_MAX_LENGTH,
     SKU_MAX_LENGTH,
 )
 
@@ -161,6 +162,12 @@ class InventoryItemPackage(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Aud
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
 
+class StockOrigin(StrEnum):
+    """Who owns a reservation or a ledger line written through the contract."""
+
+    PRODUCTION = "production"
+
+
 class MovementType(StrEnum):
     INITIAL_BALANCE = "initial_balance"
     REVERSAL = "reversal"
@@ -168,6 +175,7 @@ class MovementType(StrEnum):
     PRODUCTION_USE = "production_use"
     WASTE = "waste"
     STOCK_ADJUSTMENT = "stock_adjustment"
+    PRODUCTION_OUTPUT = "production_output"  # output of a production order (production decision 23)
 
 
 class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
@@ -194,6 +202,20 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
         ),
         # History and cards by period (Transactions decisions 26 and 27)
         Index("ix_stock_movements_company_created", "company_id", "created_at"),
+        # Lines written for another module's document (Transactions 11)
+        CheckConstraint(f"origin IS NULL OR origin IN ({_values(StockOrigin)})", name="origin_valid"),
+        CheckConstraint(
+            "(origin IS NULL) = (reference_id IS NULL) AND (origin IS NULL) = (reference_code IS NULL)",
+            name="origin_with_reference",
+        ),
+        # Only the contract writes this type, always with its order (production decision 24)
+        CheckConstraint("movement_type <> 'production_output' OR origin IS NOT NULL", name="output_has_origin"),
+        Index(
+            "ix_stock_movements_company_reference",
+            "company_id",
+            "reference_id",
+            postgresql_where=text("reference_id IS NOT NULL"),
+        ),
     )
 
     # Ledger order: created_at ties inside one transaction (now() is its start)
@@ -220,6 +242,51 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     notes: Mapped[str | None] = mapped_column(String(MOVEMENT_NOTES_MAX_LENGTH))
     actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
     balance_after: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
+    # Production decision 24: the inventory stores the reference, never reads the document
+    origin: Mapped[str | None] = mapped_column(String(20))
+    reference_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reference_code: Mapped[str | None] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class ReservationStatus(StrEnum):
+    ACTIVE = "active"
+    RELEASED = "released"  # cancelled without use
+    CONSUMED = "consumed"  # turned into ledger lines (Transactions 11)
+
+
+class StockReservation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """Stock promised to a document of another module (production decision 4). Not a ledger
+    line: the balance only changes when the reservation is consumed."""
+
+    __tablename__ = "stock_reservations"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint(f"status IN ({_values(ReservationStatus)})", name="status_valid"),
+        CheckConstraint(f"origin IN ({_values(StockOrigin)})", name="origin_valid"),
+        CheckConstraint("(status = 'active') = (settled_at IS NULL)", name="settled_when_not_active"),
+        UniqueConstraint("company_id", "reference_id", "item_id", name="uq_stock_reservations_reference_item"),
+        # Free stock reads only the active ones
+        Index(
+            "ix_stock_reservations_active_item",
+            "company_id",
+            "item_id",
+            postgresql_where=text("status = 'active'"),
+        ),
+        # Release and consumption by document
+        Index("ix_stock_reservations_company_reference", "company_id", "reference_id"),
+    )
+
+    # RESTRICT: an item with reservations is never "newly created" and cannot be deleted (Inventory 14 D3)
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False
+    )
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
+    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
+    origin: Mapped[str] = mapped_column(String(20), nullable=False)
+    # No FK: the inventory knows nothing of the other module's tables (production decision 1)
+    reference_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    reference_code: Mapped[str] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH), nullable=False)
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

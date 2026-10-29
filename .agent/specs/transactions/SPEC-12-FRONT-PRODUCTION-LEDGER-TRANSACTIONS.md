@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 14, Transactions 11, Production 04 (rota `producao-ordem`) |
 | Bloqueia     | — |
-| Referência   | [Acordo do `production`](../../docs/production/ACORDO.md) decisões 4, 5, 23, 24, 25, 27 e 37; [Inventory 14](../inventory/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) §4; [Transactions 11](./SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) §4 e §5; telas da [Transactions 10](./completed/SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md) |
+| Referência   | [Acordo do `production`](../../docs/production/ACORDO.md) decisões 4, 5, 23, 24, 25, 27 e 37; [Inventory 14](../inventory/completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) §4; [Transactions 11](./completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) §4 e §5; telas da [Transactions 10](./completed/SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md) |
 
 ---
 

@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 01, Production 04 |
 | Bloqueia     | Production 06 |
-| Referência   | [Acordo](../../docs/production/ACORDO.md) decisões 2, 3, 10, 12, 17, 19, 33 e 38; Figma `Nova Produção - Seleção de Preparos` (`480-286`), com a tabela "Insumos" de `Ordem de Produção #OP-2026-084` (`480-2`) levada para cá (decisão 10), em [`figma/LINK.md`](../../docs/production/figma/LINK.md); [Production 01](./SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) §4 e §5 |
+| Referência   | [Acordo](../../docs/production/ACORDO.md) decisões 2, 3, 10, 12, 17, 19, 33 e 38; Figma `Nova Produção - Seleção de Preparos` (`480-286`), com a tabela "Insumos" de `Ordem de Produção #OP-2026-084` (`480-2`) levada para cá (decisão 10), em [`figma/LINK.md`](../../docs/production/figma/LINK.md); [Production 01](./completed/SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) §4 e §5 |
 
 ---
 
