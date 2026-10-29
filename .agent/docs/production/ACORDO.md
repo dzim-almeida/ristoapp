@@ -1,6 +1,6 @@
 # Acordo — `production` (produção de cozinha e ordens de produção)
 
-_Última atualização: 2026-10-29 · Status: **em discussão** (lotes 1 a 3 fechados em 2026-10-29; lote 4 apresentado)_
+_Última atualização: 2026-10-29 · Status: **fechado** (2026-10-29). Lotes de discussão 1 a 4 respondidos pelo usuário em 2026-10-29. Specs escritas em três lotes de revisão (decisão 36)._
 
 Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
 
@@ -11,7 +11,7 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 | 1 | Fundação: onde vive o código, granularidade da OP, fichas aceitas, reserva de saldo, sub-receita aninhada | Fechado em 2026-10-29 |
 | 2 | Ciclo de vida: abertura por volume, código, finalização, cancelamento, perda, papéis | Fechado em 2026-10-29 |
 | 3 | Custeio e livro-razão: custo real × teórico, extras do lote, tipos de lançamento, vínculo com a OP, estorno, valores na tela | Fechado em 2026-10-29 |
-| 4 | Telas e impactos no estoque: lista, nova produção, detalhe, modais sem frame, textos, reservado no estoque, divisão em specs | Apresentado em 2026-10-29 |
+| 4 | Telas e impactos no estoque: lista, nova produção, detalhe, modais sem frame, textos, reservado no estoque, divisão em specs | Fechado em 2026-10-29 |
 
 ---
 
@@ -117,17 +117,94 @@ Fechado pelo documento, sem opções: a OP guarda cópia da composição e do re
 
 O selo de rendimento baixo da decisão 14 é só para Δ% < −20% (D4, decisão do usuário); a confirmação na conclusão cobre os dois lados.
 
+### E. Telas e impactos no estoque (lote 4, fechado em 2026-10-29)
+
+Sobras do Figma que saem (decisão 8): "Impressora: Conectado", "HARDWARE CONECTADO: TP-80 TH", "PRODUCTION ENGINE V2.1.2", "lote" na busca e em "registro do lote", selo "CONFIRMADA", "5× a ficha base" (decisão 12), frame consolidado da OP (decisão 2) e Prato Final (decisão 3). "Voltar para Estoque" vira "Voltar para Produções"; vírgula decimal em toda a tela (V8). O Figma não recebe frames novos (D6): os layouts sem frame (diálogos de concluir e cancelar, prévia consolidada, reservado no estoque) são propostos nas specs de tela (decisão 7).
+
+| # | Decisão |
+|---|---------|
+| 29 | **Menu e breadcrumb "Produções"**, rota `/producao`, entre Fichas Técnicas e Movimentações (`order: 27`), para todos os papéis. |
+| 30 | **Status na tela: Pendente · Concluída · Cancelada**, com os selos "Com perda" (decisão 16) e "Rendimento baixo" (decisão 14). No código: `pending`, `completed`, `cancelled`. |
+| 31 | **Cards da Visão Geral: Ordens pendentes (agora) · Concluídas hoje · Canceladas hoje.** "Hoje" pelo fuso do navegador, que envia início e fim do dia, como os cards de Movimentações (F13). |
+| 32 | **Tabela da Visão Geral:** Código / Data · Ficha técnica · Previsto · Rendido ("—" se pendente ou cancelada) · Status (selos e "aberta há N dias" na pendente) · Usuário (autor) · Ações ("Ver detalhes"; na pendente, também "Concluir produção" e "Cancelar produção"). Ordem: pendentes primeiro, depois a mais recente. **Filtros:** busca por ficha ou código da OP e select de Status, guardados na URL; o funil do Figma sai. Rodapé "Exibindo 1 a 6 de 18 ordens". |
+| 33 | **Nova Produção:** busca de sub-receitas ativas; card por ficha com o campo de volume (preenchido com o rendimento da ficha) e o selo ao vivo ("Insumos validados em estoque" · "Insumos em falta"); prévia consolidada (decisão 10) entre "Pedidos" e "Responsável"; o chip do código sai (o código só existe depois de criar). Ao confirmar, volta para a Visão Geral com o aviso "N ordens criadas: OP-…". |
+| 34 | **Detalhe da OP** (frame `480-868`): cabeçalho com nome, código, data e autor; cards "Rendimento esperado" e ficha técnica com link; card de custo para admin e estoquista (decisão 26); tabela de insumos (necessário, saldo, Disponível · Parcial · Em falta). Concluída ou cancelada: só leitura, com quantidade baixada, rendido e Δ%, ou categoria e justificativa. **"Cancelar produção"** abre um diálogo com dois cartões (`BaseOptionCardGroup`): "Insumos não usados" (justificativa) ou "Houve perda" (categoria e justificativa). **"Concluir produção"** abre um diálogo com "Rendimento real" na unidade da ficha, previsto ao lado e Δ% ao vivo; acima de ±20%, aviso amarelo e botão "Concluir mesmo assim" (decisão 14). |
+| 35 | **Reservado e Livre no estoque:** no detalhe do insumo e no modal de movimentação (decisão 4), com a lista das OPs que reservam o insumo e link para cada uma ("Reservado por OP-2026-084 · 45 kg"). A Visão Geral de Estoque não muda. A Contagem, quando for construída, mostra o reservado (V12). |
+| 36 | **Uma série na `feat/production`**, um commit por spec concluída, um PR para a `develop` no fim (`AGENT.md` §7). Specs escritas em três lotes de revisão (§5). |
+| 37 | **O cozinheiro continua sem Movimentações** (D5): o link "Ver lançamentos" do detalhe da OP aparece só para admin e estoquista. |
+
 ## 3. Consequências
 
-_A preencher ao fechar o acordo._
+- **Telas novas:** Visão Geral de Produção (`/producao`), Nova Produção, detalhe da OP com os diálogos de concluir e cancelar. Menu ganha "Produções".
+- **Telas que mudam:** detalhe do insumo (reservado, livre e OPs que reservam), modal de movimentação (livre e aviso de reserva; Saída recusada acima do livre), histórico de Movimentações (tipo "Entrada de produção", código da OP com link, filtro "Origem: Produção", estorno indisponível nas linhas de OP).
+- **Dados:** tabela de reservas no `inventory`; campo de referência e tipo `production_output` no livro-razão; tabelas novas do `production` (ordens, insumos copiados da ficha, contador de código por empresa e ano).
+- **Livro-razão:** a conclusão grava, numa transação, uma Saída por insumo, uma Entrada de produção do semi-preparado e consome as reservas; a perda grava uma Perda por insumo e consome as reservas; o cancelamento sem uso só libera as reservas.
+- **Papéis:** primeira escrita do cozinheiro no sistema (abrir, concluir, cancelar e registrar perda).
+- **Outros acordos:** a decisão 10 do `tech-spec` recebe nota de revisão (decisão 21).
 
 ## 4. Endpoints e códigos de erro
 
-_A preencher ao fechar o acordo._
+### 4.1. `inventory` (prefixo `/api/v1/inventory`)
+
+| Mudança | Spec |
+|---------|------|
+| `ItemOut` ganha `reserved_quantity`, `free_quantity` e a lista de reservas ativas (código da OP e quantidade) | Inventory 14 |
+| `POST /movements` Saída acima do saldo livre → `409 INSUFFICIENT_FREE_STOCK` (Perda e Ajuste nunca, decisão 5) | Inventory 14 |
+| `inventory/public.py`: reservar, liberar e consumir reservas; baixa, entrada de produção e perda pela OP; saldo livre em lote | Inventory 14 (reservas), Transactions 11 (lançamentos) |
+| Tipo `production_output`; `MovementOut` ganha `reference`; `GET /movements?origin=production` e busca pelo código da OP | Transactions 11 |
+| `POST /movements/{movement_id}/reversal` de lançamento de OP → `409 PRODUCTION_MOVEMENT_NOT_REVERSIBLE` | Transactions 11 |
+
+### 4.2. `recipes`
+
+| Mudança | Spec |
+|---------|------|
+| `recipes/public.py`: ficha para a OP (sub-receita ativa, rendimento, composição na base, insumo semi-preparado) e custo teórico por unidade | Tech-spec 09 |
+| A busca da Nova Produção usa a rota existente `GET /api/v1/recipes/recipes?recipe_type=sub_recipe&status=active` (todos os papéis) | — |
+
+### 4.3. `production` (prefixo `/api/v1/production`, `Cache-Control: no-store`)
+
+| Método e rota | Papéis | Spec |
+|---------------|--------|------|
+| `POST /orders/preview` (prévia consolidada de uma seleção) | todos | Production 01 |
+| `POST /orders` (cria uma OP por ficha da seleção, tudo ou nada) | todos | Production 01 |
+| `POST /orders/{order_id}/completion` | todos | Production 02 |
+| `POST /orders/{order_id}/cancellation` (`unused` ou `loss`) | todos | Production 02 |
+| `GET /orders` (`search`, `status`, paginação) | todos | Production 03 |
+| `GET /orders/summary` (`day_from`, `day_to`) | todos | Production 03 |
+| `GET /orders/{order_id}` (valores `null` para o cozinheiro) | todos | Production 03 |
+
+### 4.4. Códigos de erro previstos
+
+| Código | Status | Quando |
+|--------|--------|--------|
+| `INSUFFICIENT_FREE_STOCK` | 409 | Saída manual acima do livre; abertura de OP sem saldo livre (com a lista dos insumos) |
+| `INSUFFICIENT_STOCK` | 409 | Conclusão com saldo físico menor que o necessário (com a lista dos insumos; decisão 14) |
+| `PRODUCTION_MOVEMENT_NOT_REVERSIBLE` | 409 | Estorno de lançamento gerado por OP |
+| `ORDER_NOT_FOUND` | 404 | OP de outra empresa ou inexistente |
+| `ORDER_NOT_PENDING` | 409 | Concluir ou cancelar OP já concluída ou cancelada (inclusive em corrida) |
+| `RECIPE_NOT_FOUND`, `RECIPE_NOT_SUB_RECIPE`, `RECIPE_INACTIVE`, `DUPLICATE_RECIPE` | 404 · 422 · 422 · 422 | Seleção da abertura |
+
+Validações de campo (volume e rendimento > 0 com até 3 casas, justificativa de 10 a 500 caracteres, categoria obrigatória na perda) seguem o `422` padrão.
 
 ## 5. Mapeamento das specs
 
-_A preencher no lote 4._
+A série cruza módulos: as specs ficam na pasta de cada módulo. Ordem e passos no [roteiro](../../specs/production/ROTEIRO-IMPLEMENTACAO.md).
+
+| Lote | Ordem | Spec | Camada | Conteúdo | Depende de |
+|------|-------|------|--------|----------|------------|
+| 1 | 1 | Inventory 14 | Backend | Tabela de reservas, saldo livre no insumo, Saída barrada pela reserva, reservas no `public.py` | Inventory 12, Transactions 02 |
+| 1 | 2 | Transactions 11 | Backend | Tipo `production_output`, referência no livro-razão, estorno recusado, filtro de origem, baixa, entrada e perda pelo `public.py` | Inventory 14 |
+| 1 | 3 | Tech-spec 09 | Backend | `recipes/public.py` com a ficha para a OP e o custo teórico | Tech-spec 04 |
+| 2 | 4 | Production 01 | Backend | Módulo `production`, tabelas, código `OP-AAAA-NNN`, prévia e abertura em lote com reserva | Inventory 14, Tech-spec 09 |
+| 2 | 5 | Production 02 | Backend | Concluir (custo real, Δ%, teórico gravado), cancelar sem uso e registrar perda | Production 01, Transactions 11 |
+| 2 | 6 | Production 03 | Backend | Lista, filtros, cards e detalhe | Production 02 |
+| 3 | 7 | Inventory 15 | Frontend | Reservado, livre e OPs no detalhe do insumo | Inventory 14 |
+| 3 | 8 | Production 04 | Frontend | Menu, rota e Visão Geral de Produção | Production 03 |
+| 3 | 9 | Transactions 12 | Frontend | Modal com livre e aviso; tipo novo, código da OP com link, origem e estorno indisponível no histórico | Transactions 11, Production 04 (rota da OP) |
+| 3 | 10 | Production 05 | Frontend | Nova Produção com prévia consolidada | Production 04 |
+| 3 | 11 | Production 06 | Frontend | Detalhe da OP e diálogos de concluir e cancelar | Production 05 |
+
+Nenhum componente base novo previsto: tabela, cards, diálogos, cartões de opção, combobox e campo decimal já existem.
 
 ## 6. Pontos pendentes
 
@@ -137,10 +214,11 @@ _A preencher no lote 4._
 | ~~P2~~ | ~~Documento × Figma?~~ Documento na regra, Figma no layout (decisão 8) | — |
 | ~~P3~~ | ~~Estoque de Produção = insumo semi-preparado?~~ Sim (decisão 9) | — |
 | ~~P4~~ | ~~Movimentação manual × reserva~~ Fechado em 2026-10-29 (decisão 5) | — |
+| P5 | Cards de Movimentações com a Entrada de produção: somar em "Entradas" contaria duas vezes o mesmo valor (os insumos já saíram como Saída). Proposta: fora dos cards, só no histórico | Transactions 11 (lote 1 das specs) |
 
 ## 7. Fora do escopo (registrado)
 
-- Lotes e PVPS, validade sanitária, etiquetagem térmica, PIN de segurança, trava de tolerância de rendimento (documento §5).
+- Lotes e PVPS, validade sanitária, etiquetagem térmica e impressora, PIN de segurança, trava de tolerância de rendimento (documento §5).
 - OP de Prato Final do cardápio, reversão física de insumos à despensa, rateio de custos indiretos (documento §1.2).
 - OP com várias fichas sob o mesmo código (decisão 2).
 - Atalho "Abrir OP do semi-preparado em falta" e produção em cascata (decisão 6).
@@ -150,3 +228,5 @@ _A preencher no lote 4._
 - Mão de obra e perdas do lote no custo da OP (decisão 22).
 - "Desfazer conclusão" de OP (decisão 25).
 - Selo de rendimento muito acima do previsto (decisão 14, D4).
+- Filtros de período, usuário e ficha na Visão Geral de Produção (decisão 32); coluna "Reservado" na Visão Geral de Estoque (decisão 35).
+- Contagem de estoque com o reservado (V12): fica para o módulo de contagem.

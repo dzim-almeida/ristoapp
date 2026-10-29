@@ -20,6 +20,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `inventory` | Implementado (fase 1: Inventory 01–08; custo médio único: Inventory 09–10; tipo, FC e insumo semi-preparado: Inventory 11–13) | `@/docs/inventory/` | `@/specs/inventory/` |
 | `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (11 specs na `feat/transactions`; verificação final feita) | `@/docs/transactions/` | `@/specs/transactions/` |
 | `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
+| `production` (ordens de produção da cozinha) | Planejado (acordo fechado em 2026-10-29; specs em escrita: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06) | `@/docs/production/` | `@/specs/production/` |
 
 ### Stack
 
