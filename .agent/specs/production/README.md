@@ -8,13 +8,13 @@
 
 ## 1. Mapa das specs
 
-A série cruza módulos: as specs do estoque, das movimentações e das fichas ficam na pasta de cada um (acordo §5). Os nomes de arquivo abaixo são os previstos; o link entra quando a spec é escrita.
+A série cruza módulos: as specs do estoque, das movimentações e das fichas ficam na pasta de cada um (acordo §5). Os nomes de arquivo sem link são os previstos; o link entra quando a spec é escrita.
 
 | Ordem | Lote | Spec | Arquivo | Camada | Situação | O que entrega |
 |-------|------|------|---------|--------|----------|---------------|
-| 1 | 1 | Inventory 14 | `../inventory/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md` | Backend | A escrever | Reservas, saldo livre no insumo, Saída barrada pela reserva, reservas no `public.py` |
-| 2 | 1 | Transactions 11 | `../transactions/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md` | Backend | A escrever | Tipo `production_output`, referência, estorno recusado, filtro de origem, lançamentos da OP pelo `public.py` |
-| 3 | 1 | Tech-spec 09 | `../tech-spec/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md` | Backend | A escrever | `recipes/public.py` com a ficha para a OP e o custo teórico |
+| 1 | 1 | Inventory 14 | [`../inventory/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md`](../inventory/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) | Backend | Backlog (em revisão) | Reservas, saldo livre no insumo, Saída barrada pela reserva, reservas no `public.py` |
+| 2 | 1 | Transactions 11 | [`../transactions/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md`](../transactions/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) | Backend | Backlog (em revisão) | Tipo `production_output`, referência, estorno recusado, filtro de origem, lançamentos da OP pelo `public.py` |
+| 3 | 1 | Tech-spec 09 | [`../tech-spec/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md`](../tech-spec/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) | Backend | Backlog (em revisão) | `recipes/public.py` com a ficha para a OP e o custo teórico |
 | 4 | 2 | Production 01 | `SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md` | Backend | A escrever | Módulo, tabelas, código `OP-AAAA-NNN`, prévia e abertura em lote com reserva |
 | 5 | 2 | Production 02 | `SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md` | Backend | A escrever | Concluir, cancelar sem uso e registrar perda |
 | 6 | 2 | Production 03 | `SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md` | Backend | A escrever | Lista, filtros, cards e detalhe |
@@ -57,5 +57,5 @@ Prefixo `/api/v1/production`, todos com `Cache-Control: no-store` e abertos a to
 ## 4. Referências
 
 - [Acordo](../../docs/production/ACORDO.md) — decisões 1 a 37
-- [Documento de visão](../../docs/production/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20(OP).md)
+- [Documento de visão](../../docs/production/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md)
 - [Figma](../../docs/production/figma/LINK.md) — `480-538`, `480-286`, `480-868` (o `480-2` saiu pela decisão 2)

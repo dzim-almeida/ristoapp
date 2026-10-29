@@ -1,6 +1,6 @@
 # Acordo — `production` (produção de cozinha e ordens de produção)
 
-_Última atualização: 2026-10-29 · Status: **fechado** (2026-10-29). Lotes de discussão 1 a 4 respondidos pelo usuário em 2026-10-29. Specs escritas em três lotes de revisão (decisão 36)._
+_Última atualização: 2026-10-29 · Status: **fechado** (2026-10-29). Lotes de discussão 1 a 4 respondidos pelo usuário em 2026-10-29. Specs escritas em três lotes de revisão (decisão 36): lote 1 (Inventory 14, Transactions 11, Tech-spec 09) entregue para revisão em 2026-10-29._
 
 Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
 
@@ -21,7 +21,7 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 
 | Material | Conteúdo |
 |----------|----------|
-| [`RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md`](./RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20(OP).md) (2026-10-29) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
+| [`RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md`](./RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md) (2026-10-29) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
 | Figma ([`figma/LINK.md`](./figma/LINK.md)) | `Visão Geral de Produção` (`480-538`), `Nova Produção - Seleção de Preparos` (`480-286`), `Ordem de Produção #OP-2026-084` (`480-2`), `Produção de Molho de Tomate Rústico` (`480-868`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
 | [`../inventory/SUMMARY.md`](../inventory/SUMMARY.md), [`../transactions/SUMMARY.md`](../transactions/SUMMARY.md), [`../tech-spec/SUMMARY.md`](../tech-spec/SUMMARY.md), [`../tech-spec/ACORDO.md`](../tech-spec/ACORDO.md) | O que estoque, motor de movimentações e fichas técnicas já entregam |
 | Código | `inventory/database/model.py` (`MovementType`, `StockMovement`), `inventory/services/ledger.py`, `inventory/services/movements.py`, `inventory/public.py`, `inventory/dependencies.py`, `recipes/database/model.py`, `recipes/public.py`, `recipes/dependencies.py`, `frontend/src/features/*/route.ts` |
@@ -214,7 +214,8 @@ Nenhum componente base novo previsto: tabela, cards, diálogos, cartões de opç
 | ~~P2~~ | ~~Documento × Figma?~~ Documento na regra, Figma no layout (decisão 8) | — |
 | ~~P3~~ | ~~Estoque de Produção = insumo semi-preparado?~~ Sim (decisão 9) | — |
 | ~~P4~~ | ~~Movimentação manual × reserva~~ Fechado em 2026-10-29 (decisão 5) | — |
-| P5 | Cards de Movimentações com a Entrada de produção: somar em "Entradas" contaria duas vezes o mesmo valor (os insumos já saíram como Saída). Proposta: fora dos cards, só no histórico | Transactions 11 (lote 1 das specs) |
+| ~~P5~~ | ~~Cards de Movimentações com a Entrada de produção~~ Fechado na Transactions 11 D4: fora dos cards, só no histórico | — |
+| P6 | Arredondamento das quantidades da OP: o parágrafo do lote 2 fala em "4 casas na base", mas o livro-razão exige g e ml inteiros (Transactions, decisão 22). Proposta: necessário = bruta × volume ÷ rendimento, arredondado meio para cima no inteiro em g e ml (mínimo 1) e em 3 casas em un | Revisão do lote 1 das specs (Inventory 14 D6; Production 01) |
 
 ## 7. Fora do escopo (registrado)
 
