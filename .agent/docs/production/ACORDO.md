@@ -1,6 +1,6 @@
 # Acordo — `production` (produção de cozinha e ordens de produção)
 
-_Última atualização: 2026-10-29 · Status: **em discussão** (lote 1 respondido em 2026-10-29, com a decisão 5 aberta; lote 2 apresentado)_
+_Última atualização: 2026-10-29 · Status: **em discussão** (lotes 1 e 2 fechados em 2026-10-29; lote 3 apresentado)_
 
 Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
 
@@ -8,9 +8,9 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 
 | Lote | Tema | Situação |
 |------|------|----------|
-| 1 | Fundação: onde vive o código, granularidade da OP, fichas aceitas, reserva de saldo, sub-receita aninhada | Respondido em 2026-10-29 (decisão 5 aberta) |
-| 2 | Ciclo de vida: abertura (volume × bateladas), código, finalização, cancelamento, perda, papéis | Apresentado em 2026-10-29 |
-| 3 | Custeio e livro-razão: custo real × teórico, extras do lote, tipos de lançamento, vínculo com a OP, correção de OP finalizada | A apresentar |
+| 1 | Fundação: onde vive o código, granularidade da OP, fichas aceitas, reserva de saldo, sub-receita aninhada | Fechado em 2026-10-29 |
+| 2 | Ciclo de vida: abertura por volume, código, finalização, cancelamento, perda, papéis | Fechado em 2026-10-29 |
+| 3 | Custeio e livro-razão: custo real × teórico, extras do lote, tipos de lançamento, vínculo com a OP, estorno, valores na tela | Apresentado em 2026-10-29 |
 | 4 | Telas e impactos no estoque: lista, nova produção, detalhe, modais sem frame, textos, reservado no estoque, divisão em specs | A apresentar |
 
 ---
@@ -80,10 +80,26 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 | 2 | **Uma OP por ficha, com seleção múltipla na abertura.** A Nova Produção aceita várias fichas e cria uma OP por ficha, cada uma com código próprio, numa única transação: ou todas são criadas ou nenhuma (melhoria aceita). O frame consolidado `Ordem de Produção #OP-2026-084` (`480-2`) sai; o frame por ficha (`480-868`) vira o detalhe da OP. Descartados: OP com várias fichas e status derivado (código compartilhado, OP meio concluída) e uma ficha por tela. |
 | 3 | **Só sub-receita ativa abre OP** (V2). O Prato Final do Figma é sobra de design: não tem insumo para receber o crédito e o documento o exclui. |
 | 4 | **Reserva no `inventory`.** Tabela de reservas no estoque (insumo, quantidade na base, referência textual da OP, situação), escrita só pelo `inventory/public.py` (reservar, liberar, consumir). Saldo livre = saldo físico − reservas ativas. O estoque mostra "Reservado" e "Livre" no detalhe do insumo e no modal de movimentação (melhoria aceita). Descartados: reserva calculada só no `production` (o estoque não a enxerga) e contador no insumo (deriva). |
-| 5 | _Em discussão: movimentação manual (Saída, Perda, Ajuste) × reserva. Recomendação: bloquear só a Saída acima do saldo livre; Perda e Ajuste passam com aviso._ |
+| 5 | **Movimentação manual × reserva:** a Saída manual acima do saldo livre é recusada ("Só 5 kg livres; 45 kg reservados pela OP-2026-084"); Perda e Ajuste nunca são barrados pela reserva, porque registram fatos físicos, e o modal avisa quando o físico fica abaixo do reservado. Descartados: só avisar (a falta aparece só na conclusão) e bloquear os três (o estoque deixaria de refletir perdas e contagens reais). |
 | 6 | **Insumo semi-preparado na composição baixa só no primeiro nível**: sai do saldo dele no Estoque de Produção, que precisa ter sido produzido antes. A árvore não é descida. Atalho "Abrir OP do semi-preparado em falta" registrado como melhoria futura. |
 | 10 | **Prévia consolidada dos insumos na Nova Produção** (melhoria aceita): antes de confirmar, tabela com insumo, quantidade necessária, saldo livre e status, somando as fichas selecionadas. É a tabela "Insumos" do frame `480-2` levada para a abertura. |
-| 11 | **O cozinheiro abre e conclui OPs** (decisão do usuário). É a primeira escrita do papel `cook` no sistema; ele continua sem ver valores em R$. As demais ações por papel fecham no lote 2. |
+| 11 | **O cozinheiro abre e conclui OPs** (decisão do usuário). É a primeira escrita do papel `cook` no sistema; ele continua sem ver valores em R$. Demais ações na decisão 17. |
+
+### C. Ciclo de vida da OP (lote 2, fechado em 2026-10-29)
+
+Fechado pelo documento, sem opções: a OP guarda cópia da composição e do rendimento teórico na abertura (editar a ficha depois não muda a OP); a conclusão é atômica (baixa, consumo da reserva, crédito do semi-preparado e custo médio numa transação); toda ação grava o usuário logado; o Δ% de rendimento é gravado e não bloqueia; quantidade necessária = bruta da ficha × (volume ÷ rendimento da ficha), arredondada em 4 casas na unidade base, como o livro-razão.
+
+| # | Decisão |
+|---|---------|
+| 12 | **Abertura só por volume** (decisão do usuário): o operador informa o volume desejado na unidade de controle da ficha (kg, L ou un), até 3 casas, > 0. **Nenhuma lógica de batelada** na API nem na tela: sai o "5× a ficha base de 3,0 L" do Figma. A proporção volume ÷ rendimento existe só no cálculo das quantidades. |
+| 13 | **Código `OP-AAAA-NNN`** por empresa, numeração recomeçando a cada ano, mínimo 3 dígitos, nunca reaproveitada, gerada na criação na mesma transação. |
+| 14 | **Conclusão com insumo em falta é bloqueada**, com a lista dos insumos e quanto falta; o detalhe da OP mostra "EM FALTA" ao vivo. **Confirmação de desvio** (melhoria aceita): se \|Δ%\| > 20%, a tela pede confirmação antes de concluir, sem bloquear. **Rendimento muito abaixo do previsto** (decisão do usuário): a OP concluída com Δ% < −20% ganha um selo visível na tabela da Visão Geral de Produção, que passa a ter as colunas **previsto** e **rendido**. |
+| 15 | **Cancelar (insumos não usados) exige justificativa** de no mínimo 10 caracteres (V11). |
+| 16 | **Registrar perda:** categorias fixas Queima, Contaminação, Erro de Pesagem e Outro, todas com justificativa de 10+ caracteres. A OP fica com um status só, **Cancelada**, com o selo "Com perda" quando houve perda. Perda parcial não existe: queimou metade e sobrou metade aproveitável é conclusão com rendimento menor. |
+| 17 | **Todos os papéis abrem, concluem, cancelam e registram perda**, sem autenticação extra; o autor fica gravado. **O autor da OP aparece na tabela da Visão Geral de Produção**, como o responsável na tabela de Movimentações (decisão do usuário). O cozinheiro continua sem valores em R$. |
+| 18 | **OP pendente esquecida:** nada automático. O card "Ordens pendentes" e a linha da OP mostram há quanto tempo ela está aberta. |
+| 19 | **Sub-receita inativada com OP pendente** (D1): a OP aberta segue e pode ser concluída; a ficha inativa só some da busca de novas OPs. |
+| 20 | **Insumo inativado com reserva ativa** (D2): a OP conclui normalmente; a baixa da OP não passa pela trava de insumo inativo das movimentações manuais. |
 
 ## 3. Consequências
 
@@ -104,7 +120,7 @@ _A preencher no lote 4._
 | ~~P1~~ | ~~Telas entram nesta série?~~ Sim (decisão 7) | — |
 | ~~P2~~ | ~~Documento × Figma?~~ Documento na regra, Figma no layout (decisão 8) | — |
 | ~~P3~~ | ~~Estoque de Produção = insumo semi-preparado?~~ Sim (decisão 9) | — |
-| P4 | Movimentação manual × reserva (decisão 5): o usuário pediu explicação | Lote 1 (retomado com o lote 2) |
+| ~~P4~~ | ~~Movimentação manual × reserva~~ Fechado em 2026-10-29 (decisão 5) | — |
 
 ## 7. Fora do escopo (registrado)
 
@@ -112,3 +128,6 @@ _A preencher no lote 4._
 - OP de Prato Final do cardápio, reversão física de insumos à despensa, rateio de custos indiretos (documento §1.2).
 - OP com várias fichas sob o mesmo código (decisão 2).
 - Atalho "Abrir OP do semi-preparado em falta" e produção em cascata (decisão 6).
+- Bateladas (decisão 12).
+- Cancelamento automático de OP pendente (decisão 18).
+- Categorias de perda cadastráveis (decisão 16).
