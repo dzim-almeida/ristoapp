@@ -1,6 +1,6 @@
 # Acordo — `production` (produção de cozinha e ordens de produção)
 
-_Última atualização: 2026-10-29 · Status: **fechado** (2026-10-29). Lotes de discussão 1 a 4 respondidos pelo usuário em 2026-10-29. Specs escritas em três lotes de revisão (decisão 36): lote 1 (Inventory 14, Transactions 11, Tech-spec 09) entregue para revisão em 2026-10-29._
+_Última atualização: 2026-10-29 · Status: **fechado** (2026-10-29). Lotes de discussão 1 a 4 respondidos pelo usuário em 2026-10-29. Specs escritas em três lotes de revisão (decisão 36): lote 1 (Inventory 14, Transactions 11, Tech-spec 09) aprovado em 2026-10-29, com as quatro recomendações da entrega aceitas (decisão 38, Inventory 14 D1 a D3); lote 2 (Production 01 a 03) entregue para revisão em 2026-10-29._
 
 Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
 
@@ -88,7 +88,7 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 
 ### C. Ciclo de vida da OP (lote 2, fechado em 2026-10-29)
 
-Fechado pelo documento, sem opções: a OP guarda cópia da composição e do rendimento teórico na abertura (editar a ficha depois não muda a OP); a conclusão é atômica (baixa, consumo da reserva, crédito do semi-preparado e custo médio numa transação); toda ação grava o usuário logado; o Δ% de rendimento é gravado e não bloqueia; quantidade necessária = bruta da ficha × (volume ÷ rendimento da ficha), arredondada em 4 casas na unidade base, como o livro-razão.
+Fechado pelo documento, sem opções: a OP guarda cópia da composição e do rendimento teórico na abertura (editar a ficha depois não muda a OP); a conclusão é atômica (baixa, consumo da reserva, crédito do semi-preparado e custo médio numa transação); toda ação grava o usuário logado; o Δ% de rendimento é gravado e não bloqueia; quantidade necessária = bruta da ficha × (volume ÷ rendimento da ficha), arredondada pela decisão 38.
 
 | # | Decisão |
 |---|---------|
@@ -132,6 +132,12 @@ Sobras do Figma que saem (decisão 8): "Impressora: Conectado", "HARDWARE CONECT
 | 35 | **Reservado e Livre no estoque:** no detalhe do insumo e no modal de movimentação (decisão 4), com a lista das OPs que reservam o insumo e link para cada uma ("Reservado por OP-2026-084 · 45 kg"). A Visão Geral de Estoque não muda. A Contagem, quando for construída, mostra o reservado (V12). |
 | 36 | **Uma série na `feat/production`**, um commit por spec concluída, um PR para a `develop` no fim (`AGENT.md` §7). Specs escritas em três lotes de revisão (§5). |
 | 37 | **O cozinheiro continua sem Movimentações** (D5): o link "Ver lançamentos" do detalhe da OP aparece só para admin e estoquista. |
+
+### F. Revisão do lote 1 das specs (decisão do usuário em 2026-10-29)
+
+| # | Decisão |
+|---|---------|
+| 38 | **Arredondamento das quantidades da OP** (P6; **(corrigido)** o "4 casas na base" do parágrafo do lote 2): necessário = bruta da ficha × volume ÷ rendimento, na base, arredondado meio para cima no inteiro em g e ml (mínimo 1) e em 3 casas em un (mínimo 0,001). Mesma regra de exatidão do livro-razão (Transactions, decisão 22). Aceitos junto: a referência guarda id e código da OP (refina a 24; Inventory 14 D1), insumo com reserva deixa de ser recém-criado (Inventory 14 D3) e o estorno de Entrada não confere o livre (Inventory 14 D2). |
 
 ## 3. Consequências
 
@@ -215,7 +221,7 @@ Nenhum componente base novo previsto: tabela, cards, diálogos, cartões de opç
 | ~~P3~~ | ~~Estoque de Produção = insumo semi-preparado?~~ Sim (decisão 9) | — |
 | ~~P4~~ | ~~Movimentação manual × reserva~~ Fechado em 2026-10-29 (decisão 5) | — |
 | ~~P5~~ | ~~Cards de Movimentações com a Entrada de produção~~ Fechado na Transactions 11 D4: fora dos cards, só no histórico | — |
-| P6 | Arredondamento das quantidades da OP: o parágrafo do lote 2 fala em "4 casas na base", mas o livro-razão exige g e ml inteiros (Transactions, decisão 22). Proposta: necessário = bruta × volume ÷ rendimento, arredondado meio para cima no inteiro em g e ml (mínimo 1) e em 3 casas em un | Revisão do lote 1 das specs (Inventory 14 D6; Production 01) |
+| ~~P6~~ | ~~Arredondamento das quantidades da OP~~ Fechado em 2026-10-29 (decisão 38) | — |
 
 ## 7. Fora do escopo (registrado)
 

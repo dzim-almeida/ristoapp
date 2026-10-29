@@ -19,7 +19,7 @@ Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da s
 
 | Arquivo | Por quê |
 |---------|---------|
-| [`@/docs/production/ACORDO.md`](../../docs/production/ACORDO.md) | Decisões numeradas (1 a 37) citadas pelas specs |
+| [`@/docs/production/ACORDO.md`](../../docs/production/ACORDO.md) | Decisões numeradas (1 a 38) citadas pelas specs |
 | [`@/docs/production/README.md`](../../docs/production/README.md) | Conceitos (reserva, saldo livre, custo real) e ciclo de vida |
 | [`@/docs/inventory/SUMMARY.md`](../../docs/inventory/SUMMARY.md) e [`@/docs/transactions/SUMMARY.md`](../../docs/transactions/SUMMARY.md) | `ledger.append`, `lock_item`, saldo pela última linha, contrato do `public.py` |
 | [`@/docs/tech-spec/SUMMARY.md`](../../docs/tech-spec/SUMMARY.md) | Sub-receita, insumo semi-preparado e custeio na leitura |

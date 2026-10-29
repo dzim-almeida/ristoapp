@@ -303,7 +303,7 @@ def insufficient_free_stock(*, free: Decimal, reserved: Decimal, codes: list[str
 | D3 | Insumo com qualquer reserva deixa de ser "recém-criado" | A troca de unidade base invalidaria quantidades gravadas na base antiga; a exclusão já seria barrada pela FK |
 | D4 | `FreeStock.free` e `StockShortage.available` da reserva podem ser negativos; o `free_quantity` da API para em zero | O `production` precisa do valor real para mostrar quanto falta; a tela do estoque mostra "Livre: 0" e o reservado acima do saldo explica a diferença |
 | D5 | Reserva sem conferir insumo ativo | Decisão 20; a regra de aceitar insumo inativo na abertura é do `production` |
-| D6 | Quantidade da reserva exata na base (g e ml inteiros, un com até 3 casas) | Mesma regra das movimentações (Transactions, decisão 22). Ver pergunta P1 da entrega: o arredondamento das quantidades da OP fica na Production 01 |
+| D6 | Quantidade da reserva exata na base (g e ml inteiros, un com até 3 casas) | Mesma regra das movimentações (Transactions, decisão 22); o arredondamento das quantidades da OP é a decisão 38 do acordo, aplicada na Production 01 |
 | D7 | Travas em ordem de id dentro de `reserve_stock` | Duas seleções concorrentes com os mesmos insumos em ordens diferentes não entram em deadlock |
 
 ## 8. Ajustes em outras specs e regras
