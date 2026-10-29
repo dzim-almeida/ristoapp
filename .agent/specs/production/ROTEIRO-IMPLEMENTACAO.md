@@ -1,6 +1,6 @@
 # Roteiro de implementação — Produção (`production`)
 
-_Criado em 2026-10-29, ao fechar o [acordo](../../docs/production/ACORDO.md). As specs são escritas em três lotes de revisão (decisão 36): lote 1 (passos 1 a 3), lote 2 (passos 4 a 6), lote 3 (passos 7 a 11)._
+_Criado em 2026-10-29, ao fechar o [acordo](../../docs/production/ACORDO.md). As specs foram escritas em três lotes de revisão (decisão 36) e aprovadas em 2026-10-29: lote 1 (passos 1 a 3), lote 2 (passos 4 a 6), lote 3 (passos 7 a 11). Implementação não iniciada (o usuário pediu para não implementar ainda)._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
@@ -60,7 +60,69 @@ flowchart LR
 | 10 | Production 05 — Nova Produção | `production` | Frontend | Production 01, Production 04 | `tdd`, `design` |
 | 11 | Production 06 — detalhe e diálogos | `production` | Frontend | Production 02, Production 03, Production 05 | `tdd`, `design` |
 
-Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela. Pontos de atenção e "Pronto quando" de cada passo entram aqui quando o lote de specs correspondente for aprovado.
+Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela.
+
+### 3.1. Inventory 14 — reservas e saldo livre (backend)
+
+- Migração com `upgrade` → `downgrade -1` (pede confirmação) → `upgrade` no banco local; ler antes os aprendizados do `alembic` e, em sessão na nuvem, o do Postgres sem Docker ([`_shared/learn`](../../docs/_shared/learn/README.md)).
+- `reserve_stock` trava os insumos em ordem de id; o caso 19 (concorrência real com `committed_company`) é o que prova a regra.
+- Atualizar `rules/backend-architecture.md` §4 e as notas de revisão da Transactions 02 e da Inventory 04 (§8 da spec).
+- **Pronto quando:** os 20 casos passam, `alembic check` limpo e a suíte completa do backend está verde.
+
+### 3.2. Transactions 11 — lançamentos da OP (backend)
+
+- A migração recria o `CHECK` do tipo com o nome `ck_stock_movements_movement_type_valid`; o `downgrade` recusa apagar histórico de produção (D7).
+- Os casos de API (12 a 18) usam reservas da fixture `make_reservation` da Inventory 14, não a rota da produção (que ainda não existe).
+- Até a Transactions 12, o frontend não conhece `production_output`: nenhuma linha desse tipo existe antes da Production 02.
+- **Pronto quando:** os 19 casos passam, `alembic check` limpo e a suíte completa do backend está verde.
+
+### 3.3. Tech-spec 09 — ficha para a OP (backend)
+
+- Contrato só de leitura; reaproveita `compute_costs` sem mudar o custeio.
+- **Pronto quando:** os 9 casos passam e o teste de arquitetura confere o `recipes/public.py`.
+
+### 3.4. Production 01 — módulo e abertura (backend)
+
+- Primeiro módulo que importa dois contratos (`inventory` e `recipes`): o teste de arquitetura precisa continuar verde.
+- `alembic/env.py` importa o model novo; `main.py` registra o router e o prefixo em `NO_STORE_PREFIXES`.
+- Única mudança em outro módulo: `format_quantity` no `inventory/public.py` (aprovada).
+- **Pronto quando:** os 25 casos passam, `alembic check` limpo e a suíte completa do backend está verde.
+
+### 3.5. Production 02 — concluir, cancelar e perda (backend)
+
+- Ordem de travas: OP antes dos insumos, em toda ação (D2); os casos 21 e 22 provam com concorrência real.
+- **Pronto quando:** os 22 casos passam e a suíte completa do backend está verde.
+
+### 3.6. Production 03 — lista, cards e detalhe (backend)
+
+- O código da OP na busca usa `case` em volta do `lpad` (o Postgres corta texto maior que o tamanho).
+- **Pronto quando:** os 24 casos passam e a suíte completa do backend está verde.
+
+### 3.7. Production 04 — menu e Visão Geral (frontend)
+
+- Cria as três rotas; Nova Produção e detalhe ficam com o `ModuleUnderConstruction` até os passos 10 e 11.
+- Conferir no Figma (`480-538`) pelo MCP; se a imagem for bloqueada, renderizar o SVG (o nome com `#` precisa de cópia sem `#`, [aprendizado](../../docs/_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md)).
+- **Pronto quando:** os 14 casos passam, `vue-tsc` e `lint` limpos, story sem violações do axe e "Produções" aparece no menu dos três papéis.
+
+### 3.8. Inventory 15 — reservado no detalhe do insumo (frontend)
+
+- Bloco sem frame (decisão 7): layout da §9 da spec.
+- **Pronto quando:** os 6 casos passam e a variante "com reservas" da story não tem violações do axe.
+
+### 3.9. Transactions 12 — movimentações com a produção (frontend)
+
+- Não mexer nos cards (Transactions 11 D4).
+- **Pronto quando:** os 12 casos passam e as stories da Transactions 10 continuam sem violações do axe.
+
+### 3.10. Production 05 — Nova Produção (frontend)
+
+- A tabela "Insumos" segue o layout do frame `480-2`, movida para esta tela (decisão 10).
+- **Pronto quando:** os 16 casos passam e a abertura de duas fichas funciona no navegador (skill `verify`).
+
+### 3.11. Production 06 — detalhe e diálogos (frontend)
+
+- A tabela segue o frame `480-868`; card de custos, informação do cancelamento e diálogos são os layouts sem frame da §9.
+- **Pronto quando:** os 19 casos passam e a verificação final da §4 está feita.
 
 ---
 

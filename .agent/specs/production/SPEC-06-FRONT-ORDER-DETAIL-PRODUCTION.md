@@ -37,7 +37,7 @@ Trocar a tela provisória de `/producao/:orderId` pelo **detalhe da OP**: cabeç
 | Botões "× Cancelar produção" (contorno vermelho) e "✓ Concluir produção" | Mantidos, só na pendente |
 | Pontos decimais ("45.0 kg", "0.75 kg") | Vírgula e sem zeros à direita (V8) |
 
-Sem frame: card de custos, informação do cancelamento e os dois diálogos (decisão 7). Layout proposto nas §9.4 a §9.6, com os componentes base já usados no app.
+As tabelas seguem os frames (a de insumos do `480-868`, com as colunas da OP fechada na §9.3). Sem frame: card de custos, informação do cancelamento e os dois diálogos (decisão 7). Layout proposto nas §9.4 a §9.6, com os componentes base já usados no app.
 
 ## 4. Estrutura de arquivos
 
@@ -99,6 +99,8 @@ Voltar; `OrderHeader`; aviso (`BaseAlert`, 6 s); linha com `OrderYieldCard` e `O
 - `OrderRecipeCard`: "Ficha técnica", "{REC-001} · {nome}", link "Abrir ficha técnica".
 
 ### 9.3. Insumos — `OrderItemsTable.vue`
+
+**Layout do Figma:** cartão e tabela "Insumos da produção" do frame `480-868`, nos três status. Na OP fechada, a mesma tabela troca as colunas de saldo e status pelas da tabela abaixo; o cartão, o cabeçalho e o rodapé continuam os do frame.
 
 | Situação | Colunas | Rodapé |
 |----------|---------|--------|

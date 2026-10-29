@@ -101,6 +101,8 @@ Linha de cima: "SUB-RECEITA • {CATEGORIA}", chip do código, `StockStatusBadge
 
 ### 9.4. Insumos — `OrderPreviewTable.vue`
 
+**Layout do Figma:** cartão e tabela "Insumos" do frame `480-2` (cabeçalho com ícone, colunas, selos de status à direita e rodapé com o resumo), movidos para esta tela (decisão 10). Mudam só o que as decisões pedem: "Saldo em estoque" vira "Saldo livre" (decisão 4) e os selos e textos de rodapé abaixo.
+
 | Coluna | Conteúdo |
 |--------|----------|
 | Insumo | Nome; selo "Inativo" quando `is_active` false (decisão 20) e "Semi-preparado" quando `kind = semi_prepared` (decisão 6) |
