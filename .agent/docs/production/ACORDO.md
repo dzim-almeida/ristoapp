@@ -1,0 +1,92 @@
+# Acordo — `production` (produção de cozinha e ordens de produção)
+
+_Última atualização: 2026-10-29 · Status: **em discussão** (lote 1 de 4 apresentado)_
+
+Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
+
+**Lotes de discussão** (pedido do usuário: cada funcionalidade em separado, três opções com recomendação, melhorias e dúvidas):
+
+| Lote | Tema | Situação |
+|------|------|----------|
+| 1 | Fundação: onde vive o código, granularidade da OP, fichas aceitas, reserva de saldo, sub-receita aninhada | Apresentado em 2026-10-29 |
+| 2 | Ciclo de vida: abertura (volume × bateladas), código, finalização, cancelamento, perda, papéis | A apresentar |
+| 3 | Custeio e livro-razão: custo real × teórico, extras do lote, tipos de lançamento, vínculo com a OP, correção de OP finalizada | A apresentar |
+| 4 | Telas e impactos no estoque: lista, nova produção, detalhe, modais sem frame, textos, reservado no estoque, divisão em specs | A apresentar |
+
+---
+
+## 1. Contexto
+
+### 1.1. Material lido
+
+| Material | Conteúdo |
+|----------|----------|
+| [`RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md`](./RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20(OP).md) (2026-10-29) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
+| Figma ([`figma/LINK.md`](./figma/LINK.md)) | `Visão Geral de Produção` (`480-538`), `Nova Produção - Seleção de Preparos` (`480-286`), `Ordem de Produção #OP-2026-084` (`480-2`), `Produção de Molho de Tomate Rústico` (`480-868`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
+| [`../inventory/SUMMARY.md`](../inventory/SUMMARY.md), [`../transactions/SUMMARY.md`](../transactions/SUMMARY.md), [`../tech-spec/SUMMARY.md`](../tech-spec/SUMMARY.md), [`../tech-spec/ACORDO.md`](../tech-spec/ACORDO.md) | O que estoque, motor de movimentações e fichas técnicas já entregam |
+| Código | `inventory/database/model.py` (`MovementType`, `StockMovement`), `inventory/services/ledger.py`, `inventory/services/movements.py`, `inventory/public.py`, `inventory/dependencies.py`, `recipes/database/model.py`, `recipes/public.py`, `recipes/dependencies.py`, `frontend/src/features/*/route.ts` |
+
+### 1.2. Fatos do sistema que moldam as decisões
+
+| # | Fato | Fonte |
+|---|------|-------|
+| F1 | O "Estoque de Produção" do documento já existe como **insumo semi-preparado** (`kind = semi_prepared`), na mesma tabela `inventory_items` e no mesmo livro-razão do insumo bruto. A separação é lógica, pelo `kind`; não há depósito nem local de estoque | Inventory 11; tech-spec decisões 3 e 37 |
+| F2 | Toda sub-receita tem um insumo semi-preparado 1:1 (`recipes.inventory_item_id`). A ficha guarda rendimento (`yield_quantity`, `yield_unit`, `yield_base`), porções e, na composição, a quantidade bruta na base (`gross_base`), que a ficha já marca como "custo e futura baixa" | `recipes/database/model.py` |
+| F3 | A composição pode conter outro insumo semi-preparado (árvore de até 5 níveis) | tech-spec decisões 3, 4 e 15 |
+| F4 | O livro-razão já aceita `production_use` (hoje é a "Saída" manual) e `waste` (Perda); não há tipo para a **entrada** de produção. As colunas `lot_id` e `device_id` existem e estão vazias. `reason` é texto livre. Linha nova só por `ledger.append`, com o insumo travado; `CHECK balance_after >= 0` | `MovementType`, `StockMovement`, `services/ledger.py` |
+| F5 | Entrada por compra de insumo semi-preparado é recusada (`SEMI_PREPARED_PURCHASE_NOT_ALLOWED`): hoje ele só ganha saldo pelo saldo inicial da sub-receita ou por Ajuste. A produção será a primeira entrada "normal" dele | tech-spec decisão 9 |
+| F6 | Saída, Perda e Ajuste manuais conferem só o saldo físico (`INSUFFICIENT_STOCK`) e recusam insumo inativo (`ITEM_INACTIVE`); não existe conceito de reserva | `services/movements.py` |
+| F7 | Entre módulos, só pelo `public.py` do outro, num sentido só. O `inventory/public.py` não expõe escrita no livro-razão nem leitura de saldo para baixa; o `recipes/public.py` está vazio | `rules/backend-architecture.md` §4; `inventory/public.py`; `recipes/public.py` |
+| F8 | O cozinheiro hoje não escreve nada: estoque, movimentações e fichas são de admin e estoquista (`InventoryWriterContext`, `RecipeWriterContext`). O cozinheiro não vê valores em R$ | `inventory/dependencies.py`, `recipes/dependencies.py`; inventory decisão 16 |
+| F9 | Custo médio móvel é o único critério do estoque (ADR-001 do `inventory`). A tech-spec decisão 10 previa: "na fase seguinte, cada ordem de produção dá entrada pelo **teórico** do dia" | Inventory 09; tech-spec decisão 10 |
+| F10 | O custo teórico da sub-receita inclui mão de obra do lote e perdas (`labor_cost`, `losses_cost`): custo repassado = consolidado ÷ rendimento | tech-spec decisões 20 e 21 |
+| F11 | "Contagem" é só a tela marcadora da NAV-01 (`features/stock-count/`), sem backend | `frontend/src/features/stock-count/` |
+| F12 | Menu atual: Painel, Estoque, Fichas Técnicas, Movimentações, Contagem, Compras, Configurações. O Figma põe "Produções" entre Ficha Técnica e Movimentações | `features/*/route.ts`; Figma `480-538` |
+
+### 1.3. Divergências entre o documento, o Figma e o sistema
+
+| # | Divergência | Lote |
+|---|-------------|------|
+| V1 | Documento: uma OP = uma ficha. Figma: a OP é um cabeçalho com várias fichas ("Pedidos Atuais", "2 receitas selecionadas"); a lista repete `#OP-2026-084` em duas linhas e o detalhe de cada ficha diz "Parte da #OP-2026-084", com Cancelar e Concluir por ficha | 1 |
+| V2 | Documento: OP só de sub-receita. Figma: "Prato Principal • Lasanha Bolonhesa Clássica" na OP e busca por "pratos finalizados" | 1 |
+| V3 | Documento: PENDENTE, FINALIZADO, CANCELADO. Figma: selo "CONFIRMADA" no cabeçalho da OP, "Pendente" e "Concluído" na lista | 2 |
+| V4 | Documento: criação bloqueada sem saldo livre. Figma: OP já criada com "ESTOQUE PARCIAL" e "EM FALTA"; selos "Insumos validados em estoque" e "Insumos disponíveis em estoque" | 1 e 2 |
+| V5 | Documento: lotes, etiquetas e impressão fora. Figma: "Impressora: Conectado", "HARDWARE CONECTADO: TP-80 TH", busca por "lote", "registro do lote" | 4 |
+| V6 | Documento §1.2: "Especificação de telas e interface da cozinha" fora do escopo. Figma: quatro frames prontos | 1 (dúvida) |
+| V7 | Sem frame para: conclusão (rendimento real), cancelar, registrar perda, filtros avançados | 4 |
+| V8 | Detalhe da OP com "Voltar para Estoque"; ponto decimal ("15.0 L", "0.75 kg"); "Concluído" × FINALIZADO; card "Concluídas hoje" | 4 |
+| V9 | Documento §4.2: entrada do semi-preparado pelo custo **real** dos insumos baixados (custo médio) ÷ rendimento real. Tech-spec decisão 10: entrada pelo custo **teórico** do dia | 3 |
+| V10 | Documento §1.2: rateio de custos indiretos (mão de obra, gás) fora. A ficha da sub-receita tem mão de obra e perdas do lote no custo teórico (F10) | 3 |
+| V11 | Documento §3.1 pede justificativa no "Cancelar (insumos não usados)"; §2.3 só pede justificativa no "Registrar perda" | 2 |
+| V12 | Documento §2.1: o estoquista vê o saldo reservado na contagem; a Contagem não existe (F11) | 4 |
+
+---
+
+## 2. Decisões
+
+_Em discussão. Entram aqui, numeradas, à medida que cada lote é fechado._
+
+## 3. Consequências
+
+_A preencher ao fechar o acordo._
+
+## 4. Endpoints e códigos de erro
+
+_A preencher ao fechar o acordo._
+
+## 5. Mapeamento das specs
+
+_A preencher no lote 4._
+
+## 6. Pontos pendentes
+
+| # | Ponto | Onde fecha |
+|---|-------|------------|
+| P1 | Telas entram nesta série, apesar do §1.2 do documento (V6)? | Lote 1 |
+| P2 | Em conflito entre documento e Figma, qual vence (regra de negócio × layout)? | Lote 1 |
+| P3 | "Estoque de Produção parcialmente implementado" = insumo semi-preparado (F1)? | Lote 1 |
+
+## 7. Fora do escopo (registrado)
+
+- Lotes e PVPS, validade sanitária, etiquetagem térmica, PIN de segurança, trava de tolerância de rendimento (documento §5).
+- OP de Prato Final do cardápio, reversão física de insumos à despensa, rateio de custos indiretos (documento §1.2).
