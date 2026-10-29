@@ -1,6 +1,6 @@
 # Acordo — `production` (produção de cozinha e ordens de produção)
 
-_Última atualização: 2026-10-29 · Status: **em discussão** (lotes 1 e 2 fechados em 2026-10-29; lote 3 apresentado)_
+_Última atualização: 2026-10-29 · Status: **em discussão** (lotes 1 a 3 fechados em 2026-10-29; lote 4 apresentado)_
 
 Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
 
@@ -10,8 +10,8 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 |------|------|----------|
 | 1 | Fundação: onde vive o código, granularidade da OP, fichas aceitas, reserva de saldo, sub-receita aninhada | Fechado em 2026-10-29 |
 | 2 | Ciclo de vida: abertura por volume, código, finalização, cancelamento, perda, papéis | Fechado em 2026-10-29 |
-| 3 | Custeio e livro-razão: custo real × teórico, extras do lote, tipos de lançamento, vínculo com a OP, estorno, valores na tela | Apresentado em 2026-10-29 |
-| 4 | Telas e impactos no estoque: lista, nova produção, detalhe, modais sem frame, textos, reservado no estoque, divisão em specs | A apresentar |
+| 3 | Custeio e livro-razão: custo real × teórico, extras do lote, tipos de lançamento, vínculo com a OP, estorno, valores na tela | Fechado em 2026-10-29 |
+| 4 | Telas e impactos no estoque: lista, nova produção, detalhe, modais sem frame, textos, reservado no estoque, divisão em specs | Apresentado em 2026-10-29 |
 
 ---
 
@@ -41,7 +41,8 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 | F9 | Custo médio móvel é o único critério do estoque (ADR-001 do `inventory`). A tech-spec decisão 10 previa: "na fase seguinte, cada ordem de produção dá entrada pelo **teórico** do dia" | Inventory 09; tech-spec decisão 10 |
 | F10 | O custo teórico da sub-receita inclui mão de obra do lote e perdas (`labor_cost`, `losses_cost`): custo repassado = consolidado ÷ rendimento | tech-spec decisões 20 e 21 |
 | F11 | "Contagem" é só a tela marcadora da NAV-01 (`features/stock-count/`), sem backend | `frontend/src/features/stock-count/` |
-| F12 | Menu atual: Painel, Estoque, Fichas Técnicas, Movimentações, Contagem, Compras, Configurações. O Figma põe "Produções" entre Ficha Técnica e Movimentações | `features/*/route.ts`; Figma `480-538` |
+| F12 | Menu atual (ordem): Painel 10, Estoque 20, Fichas Técnicas 25, Movimentações 30 (só admin e estoquista), Contagem 40, Compras 50, Configurações 60. O Figma põe "Produções" entre Ficha Técnica e Movimentações | `features/*/route.ts`; Figma `480-538` |
+| F13 | Não há fuso horário por empresa no backend. Os cards por período de Movimentações recebem o início e o fim do período (`created_from`, `created_to`) calculados pelo navegador | `inventory/schemas/movements.py`; `repository.py` |
 
 ### 1.3. Divergências entre o documento, o Figma e o sistema
 
@@ -101,6 +102,21 @@ Fechado pelo documento, sem opções: a OP guarda cópia da composição e do re
 | 19 | **Sub-receita inativada com OP pendente** (D1): a OP aberta segue e pode ser concluída; a ficha inativa só some da busca de novas OPs. |
 | 20 | **Insumo inativado com reserva ativa** (D2): a OP conclui normalmente; a baixa da OP não passa pela trava de insumo inativo das movimentações manuais. |
 
+### D. Custeio e livro-razão (lote 3, fechado em 2026-10-29)
+
+| # | Decisão |
+|---|---------|
+| 21 | **Entrada do semi-preparado pelo custo real** (V9, documento §4.2): Σ (quantidade baixada × custo médio do insumo no momento) ÷ rendimento real; o custo médio do semi-preparado segue a fórmula do §4.3 (a mesma do livro-razão). A OP grava também o **custo teórico** da ficha no momento da conclusão, para o relatório futuro de CMV real × teórico. A decisão 10 do `tech-spec` ganha nota de revisão ("entrada pelo teórico do dia" substituída pelo custo real). |
+| 22 | **Mão de obra e perdas do lote da ficha ficam fora da OP** (V10): o custo real é só de insumos. O custo médio do semi-preparado fica abaixo do teórico da ficha quando ela tem mão de obra; o Prato Final continua usando o teórico da sub-receita (com a mão de obra). |
+| 23 | **Tipos de lançamento:** a baixa da OP é Saída (`production_use`); a perda culposa é Perda (`waste`), com motivo "Perda culposa · <categoria>: <justificativa>"; a entrada do semi-preparado ganha o tipo novo **Entrada de produção** (`production_output`). A categoria da perda fica estruturada na OP. |
+| 24 | **Referência no lançamento:** campo novo de texto no livro-razão com o código da OP (ex.: `OP-2026-084`). Movimentações mostra o código com link para a OP e a busca acha pelo código. O estoque não conhece o módulo de produção. |
+| 25 | **Lançamento gerado por OP não pode ser estornado** em Movimentações (zero edição). Correção por Ajuste do semi-preparado. "Desfazer conclusão" da OP inteira fica como evolução futura. |
+| 26 | **Valores em R$ só no detalhe da OP**, para admin e estoquista: custo real total, custo real por unidade de controle e custo teórico ao lado. A Visão Geral de Produção não tem valores. O cozinheiro recebe `null`. |
+| 27 | **Filtro "Origem: Produção"** no histórico de Movimentações (melhoria aceita): lançamentos com referência de OP. |
+| 28 | **Entrada manual (compra) de semi-preparado continua proibida** (D3): OP e Ajuste são os únicos caminhos de entrada. |
+
+O selo de rendimento baixo da decisão 14 é só para Δ% < −20% (D4, decisão do usuário); a confirmação na conclusão cobre os dois lados.
+
 ## 3. Consequências
 
 _A preencher ao fechar o acordo._
@@ -131,3 +147,6 @@ _A preencher no lote 4._
 - Bateladas (decisão 12).
 - Cancelamento automático de OP pendente (decisão 18).
 - Categorias de perda cadastráveis (decisão 16).
+- Mão de obra e perdas do lote no custo da OP (decisão 22).
+- "Desfazer conclusão" de OP (decisão 25).
+- Selo de rendimento muito acima do previsto (decisão 14, D4).
