@@ -27,6 +27,7 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | 13 | Transactions 09 | [`SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md) | Frontend | Concluída | Bloco "Tipo de embalagem / unidade" e equivalência no modal |
 | 14 | Transactions 10 | [`SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md`](./completed/SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md) | Frontend | Concluída | Remodelação da página e do modal no padrão do Figma |
 | — | Transactions 11 | [`SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md`](./SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) | Backend | Backlog | Lançamentos da ordem de produção: tipo `production_output`, origem e referência, estorno recusado (série do [`production`](../production/README.md)) |
+| — | Transactions 12 | [`SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md`](./SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md) | Frontend | Backlog | Movimentações com a produção: tipo novo, código da OP, origem, estorno indisponível, livre no modal (série do [`production`](../production/README.md)) |
 
 
 ## 2. Dependências

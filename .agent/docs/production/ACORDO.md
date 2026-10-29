@@ -1,6 +1,6 @@
 # Acordo — `production` (produção de cozinha e ordens de produção)
 
-_Última atualização: 2026-10-29 · Status: **fechado** (2026-10-29). Lotes de discussão 1 a 4 respondidos pelo usuário em 2026-10-29. Specs escritas em três lotes de revisão (decisão 36): lote 1 (Inventory 14, Transactions 11, Tech-spec 09) aprovado em 2026-10-29, com as quatro recomendações da entrega aceitas (decisão 38, Inventory 14 D1 a D3); lote 2 (Production 01 a 03) entregue para revisão em 2026-10-29._
+_Última atualização: 2026-10-29 · Status: **fechado** (2026-10-29). Lotes de discussão 1 a 4 respondidos pelo usuário em 2026-10-29. Specs escritas em três lotes de revisão (decisão 36): lote 1 (Inventory 14, Transactions 11, Tech-spec 09) aprovado em 2026-10-29, com as quatro recomendações da entrega aceitas (decisão 38, Inventory 14 D1 a D3); lote 2 (Production 01 a 03) aprovado em 2026-10-29 com as seis recomendações da entrega aceitas; lote 3 (telas) entregue para revisão em 2026-10-29, com Production 04 antes da Inventory 15 (o link para a OP precisa da rota)._
 
 Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
 
@@ -204,11 +204,11 @@ A série cruza módulos: as specs ficam na pasta de cada módulo. Ordem e passos
 | 2 | 4 | Production 01 | Backend | Módulo `production`, tabelas, código `OP-AAAA-NNN`, prévia e abertura em lote com reserva | Inventory 14, Tech-spec 09 |
 | 2 | 5 | Production 02 | Backend | Concluir (custo real, Δ%, teórico gravado), cancelar sem uso e registrar perda | Production 01, Transactions 11 |
 | 2 | 6 | Production 03 | Backend | Lista, filtros, cards e detalhe | Production 02 |
-| 3 | 7 | Inventory 15 | Frontend | Reservado, livre e OPs no detalhe do insumo | Inventory 14 |
-| 3 | 8 | Production 04 | Frontend | Menu, rota e Visão Geral de Produção | Production 03 |
+| 3 | 7 | Production 04 | Frontend | Menu, rota e Visão Geral de Produção | Production 03 |
+| 3 | 8 | Inventory 15 | Frontend | Reservado, livre e OPs no detalhe do insumo | Inventory 14, Production 04 (rota da OP) |
 | 3 | 9 | Transactions 12 | Frontend | Modal com livre e aviso; tipo novo, código da OP com link, origem e estorno indisponível no histórico | Transactions 11, Production 04 (rota da OP) |
-| 3 | 10 | Production 05 | Frontend | Nova Produção com prévia consolidada | Production 04 |
-| 3 | 11 | Production 06 | Frontend | Detalhe da OP e diálogos de concluir e cancelar | Production 05 |
+| 3 | 10 | Production 05 | Frontend | Nova Produção com prévia consolidada | Production 01, Production 04 |
+| 3 | 11 | Production 06 | Frontend | Detalhe da OP e diálogos de concluir e cancelar | Production 02, Production 03, Production 05 |
 
 Nenhum componente base novo previsto: tabela, cards, diálogos, cartões de opção, combobox e campo decimal já existem.
 

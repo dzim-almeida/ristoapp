@@ -35,11 +35,11 @@ flowchart LR
   I14 & TS09 --> P01["4. Production 01"]
   P01 & T11 --> P02["5. Production 02"]
   P02 --> P03["6. Production 03"]
-  I14 --> I15["7. Inventory 15"]
-  P03 --> P04["8. Production 04"]
+  P03 --> P04["7. Production 04"]
+  I14 & P04 --> I15["8. Inventory 15"]
   T11 & P04 --> T12["9. Transactions 12"]
-  P04 --> P05["10. Production 05"]
-  P05 --> P06["11. Production 06"]
+  P01 & P04 --> P05["10. Production 05"]
+  P02 & P03 & P05 --> P06["11. Production 06"]
 ```
 
 ---
@@ -54,11 +54,11 @@ flowchart LR
 | 4 | Production 01 — módulo e abertura | `production` | Backend | Inventory 14, Tech-spec 09 | `tdd`, `migration` |
 | 5 | Production 02 — concluir, cancelar e perda | `production` | Backend | Production 01, Transactions 11 | `tdd` |
 | 6 | Production 03 — lista, cards e detalhe | `production` | Backend | Production 02 | `tdd` |
-| 7 | Inventory 15 — reservado no detalhe do insumo | `inventory` | Frontend | Inventory 14 | `tdd`, `design` |
-| 8 | Production 04 — menu e Visão Geral | `production` | Frontend | Production 03 | `tdd`, `design` |
+| 7 | Production 04 — menu e Visão Geral | `production` | Frontend | Production 03 | `tdd`, `design` |
+| 8 | Inventory 15 — reservado no detalhe do insumo | `inventory` | Frontend | Inventory 14, Production 04 | `tdd`, `design` |
 | 9 | Transactions 12 — movimentações com a produção | `transactions` | Frontend | Transactions 11, Production 04 | `tdd`, `design` |
-| 10 | Production 05 — Nova Produção | `production` | Frontend | Production 04 | `tdd`, `design` |
-| 11 | Production 06 — detalhe e diálogos | `production` | Frontend | Production 05 | `tdd`, `design` |
+| 10 | Production 05 — Nova Produção | `production` | Frontend | Production 01, Production 04 | `tdd`, `design` |
+| 11 | Production 06 — detalhe e diálogos | `production` | Frontend | Production 02, Production 03, Production 05 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela. Pontos de atenção e "Pronto quando" de cada passo entram aqui quando o lote de specs correspondente for aprovado.
 

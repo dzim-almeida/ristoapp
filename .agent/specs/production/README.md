@@ -15,14 +15,14 @@ A série cruza módulos: as specs do estoque, das movimentações e das fichas f
 | 1 | 1 | Inventory 14 | [`../inventory/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md`](../inventory/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) | Backend | Backlog (aprovada) | Reservas, saldo livre no insumo, Saída barrada pela reserva, reservas no `public.py` |
 | 2 | 1 | Transactions 11 | [`../transactions/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md`](../transactions/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) | Backend | Backlog (aprovada) | Tipo `production_output`, referência, estorno recusado, filtro de origem, lançamentos da OP pelo `public.py` |
 | 3 | 1 | Tech-spec 09 | [`../tech-spec/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md`](../tech-spec/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) | Backend | Backlog (aprovada) | `recipes/public.py` com a ficha para a OP e o custo teórico |
-| 4 | 2 | Production 01 | [`SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md`](./SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) | Backend | Backlog (em revisão) | Módulo, tabelas, código `OP-AAAA-NNN`, prévia e abertura em lote com reserva |
-| 5 | 2 | Production 02 | [`SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md`](./SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md) | Backend | Backlog (em revisão) | Concluir, cancelar sem uso e registrar perda |
-| 6 | 2 | Production 03 | [`SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md`](./SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md) | Backend | Backlog (em revisão) | Lista, filtros, cards e detalhe |
-| 7 | 3 | Inventory 15 | `../inventory/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md` | Frontend | A escrever | Reservado, livre e OPs no detalhe do insumo |
-| 8 | 3 | Production 04 | `SPEC-04-FRONT-MENU-OVERVIEW-PRODUCTION.md` | Frontend | A escrever | Menu, rota e Visão Geral de Produção |
-| 9 | 3 | Transactions 12 | `../transactions/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md` | Frontend | A escrever | Livre e aviso no modal; tipo novo, código da OP, origem e estorno indisponível no histórico |
-| 10 | 3 | Production 05 | `SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md` | Frontend | A escrever | Nova Produção com prévia consolidada |
-| 11 | 3 | Production 06 | `SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md` | Frontend | A escrever | Detalhe da OP e diálogos de concluir e cancelar |
+| 4 | 2 | Production 01 | [`SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md`](./SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) | Backend | Backlog (aprovada) | Módulo, tabelas, código `OP-AAAA-NNN`, prévia e abertura em lote com reserva |
+| 5 | 2 | Production 02 | [`SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md`](./SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md) | Backend | Backlog (aprovada) | Concluir, cancelar sem uso e registrar perda |
+| 6 | 2 | Production 03 | [`SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md`](./SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md) | Backend | Backlog (aprovada) | Lista, filtros, cards e detalhe |
+| 7 | 3 | Production 04 | [`SPEC-04-FRONT-MENU-OVERVIEW-PRODUCTION.md`](./SPEC-04-FRONT-MENU-OVERVIEW-PRODUCTION.md) | Frontend | Backlog (em revisão) | Menu, rota e Visão Geral de Produção |
+| 8 | 3 | Inventory 15 | [`../inventory/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md`](../inventory/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md) | Frontend | Backlog (em revisão) | Reservado, livre e OPs no detalhe do insumo |
+| 9 | 3 | Transactions 12 | [`../transactions/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md`](../transactions/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md) | Frontend | Backlog (em revisão) | Livre e aviso no modal; tipo novo, código da OP, origem e estorno indisponível no histórico |
+| 10 | 3 | Production 05 | [`SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md`](./SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md) | Frontend | Backlog (em revisão) | Nova Produção com prévia consolidada |
+| 11 | 3 | Production 06 | [`SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md`](./SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md) | Frontend | Backlog (em revisão) | Detalhe da OP e diálogos de concluir e cancelar |
 
 ## 2. Dependências
 
@@ -33,11 +33,11 @@ flowchart LR
   I14 & TS09 --> P01["Production 01<br/>abertura"]
   P01 & T11 --> P02["Production 02<br/>concluir e cancelar"]
   P02 --> P03["Production 03<br/>lista e detalhe"]
-  I14 --> I15["Inventory 15<br/>reservado (tela)"]
   P03 --> P04["Production 04<br/>Visão Geral (tela)"]
+  I14 & P04 --> I15["Inventory 15<br/>reservado (tela)"]
   T11 & P04 --> T12["Transactions 12<br/>movimentações (tela)"]
-  P04 --> P05["Production 05<br/>Nova Produção (tela)"]
-  P05 --> P06["Production 06<br/>detalhe (tela)"]
+  P01 & P04 --> P05["Production 05<br/>Nova Produção (tela)"]
+  P02 & P03 & P05 --> P06["Production 06<br/>detalhe (tela)"]
 ```
 
 ## 3. Endpoints
