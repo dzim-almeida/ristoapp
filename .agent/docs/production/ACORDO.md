@@ -1,6 +1,6 @@
 # Acordo — `production` (produção de cozinha e ordens de produção)
 
-_Última atualização: 2026-10-29 · Status: **em discussão** (lote 1 de 4 apresentado)_
+_Última atualização: 2026-10-29 · Status: **em discussão** (lote 1 respondido em 2026-10-29, com a decisão 5 aberta; lote 2 apresentado)_
 
 Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
 
@@ -8,8 +8,8 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 
 | Lote | Tema | Situação |
 |------|------|----------|
-| 1 | Fundação: onde vive o código, granularidade da OP, fichas aceitas, reserva de saldo, sub-receita aninhada | Apresentado em 2026-10-29 |
-| 2 | Ciclo de vida: abertura (volume × bateladas), código, finalização, cancelamento, perda, papéis | A apresentar |
+| 1 | Fundação: onde vive o código, granularidade da OP, fichas aceitas, reserva de saldo, sub-receita aninhada | Respondido em 2026-10-29 (decisão 5 aberta) |
+| 2 | Ciclo de vida: abertura (volume × bateladas), código, finalização, cancelamento, perda, papéis | Apresentado em 2026-10-29 |
 | 3 | Custeio e livro-razão: custo real × teórico, extras do lote, tipos de lançamento, vínculo com a OP, correção de OP finalizada | A apresentar |
 | 4 | Telas e impactos no estoque: lista, nova produção, detalhe, modais sem frame, textos, reservado no estoque, divisão em specs | A apresentar |
 
@@ -64,7 +64,26 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 
 ## 2. Decisões
 
-_Em discussão. Entram aqui, numeradas, à medida que cada lote é fechado._
+### A. Premissas (lote 1, decisão do usuário em 2026-10-29)
+
+| # | Decisão |
+|---|---------|
+| 7 | **Telas entram nesta série** (P1, V6), apesar do §1.2 do documento. Layouts sem frame (concluir, cancelar, registrar perda) são propostos nas specs de tela. |
+| 8 | **Hierarquia de fontes** (P2): o documento de visão vence nas regras de negócio; o Figma vence no layout. O layout ainda vai receber acréscimos, discutidos passo a passo com o usuário. |
+| 9 | **Estoque de Produção = insumo semi-preparado** (P3, F1): mesma tabela e mesmo livro-razão, separado pelo `kind`. Sem depósito ou local de estoque. "Estoque Seco" = insumo bruto. |
+
+### B. Arquitetura e modelo da OP (lote 1)
+
+| # | Decisão |
+|---|---------|
+| 1 | **Módulo novo `production`.** Backend em `src/modules/production/` (rotas em `/api/v1/production`), frontend em `features/production/` (rota `/producao`). Usa o estoque e as fichas só pelos `public.py` deles (funções novas nos dois, em specs desses módulos). Nem o `inventory` nem o `recipes` importam o `production`. Descartados: código no `recipes` (mistura cadastro com operação) e no `inventory` (o estoque passaria a conhecer as fichas). |
+| 2 | **Uma OP por ficha, com seleção múltipla na abertura.** A Nova Produção aceita várias fichas e cria uma OP por ficha, cada uma com código próprio, numa única transação: ou todas são criadas ou nenhuma (melhoria aceita). O frame consolidado `Ordem de Produção #OP-2026-084` (`480-2`) sai; o frame por ficha (`480-868`) vira o detalhe da OP. Descartados: OP com várias fichas e status derivado (código compartilhado, OP meio concluída) e uma ficha por tela. |
+| 3 | **Só sub-receita ativa abre OP** (V2). O Prato Final do Figma é sobra de design: não tem insumo para receber o crédito e o documento o exclui. |
+| 4 | **Reserva no `inventory`.** Tabela de reservas no estoque (insumo, quantidade na base, referência textual da OP, situação), escrita só pelo `inventory/public.py` (reservar, liberar, consumir). Saldo livre = saldo físico − reservas ativas. O estoque mostra "Reservado" e "Livre" no detalhe do insumo e no modal de movimentação (melhoria aceita). Descartados: reserva calculada só no `production` (o estoque não a enxerga) e contador no insumo (deriva). |
+| 5 | _Em discussão: movimentação manual (Saída, Perda, Ajuste) × reserva. Recomendação: bloquear só a Saída acima do saldo livre; Perda e Ajuste passam com aviso._ |
+| 6 | **Insumo semi-preparado na composição baixa só no primeiro nível**: sai do saldo dele no Estoque de Produção, que precisa ter sido produzido antes. A árvore não é descida. Atalho "Abrir OP do semi-preparado em falta" registrado como melhoria futura. |
+| 10 | **Prévia consolidada dos insumos na Nova Produção** (melhoria aceita): antes de confirmar, tabela com insumo, quantidade necessária, saldo livre e status, somando as fichas selecionadas. É a tabela "Insumos" do frame `480-2` levada para a abertura. |
+| 11 | **O cozinheiro abre e conclui OPs** (decisão do usuário). É a primeira escrita do papel `cook` no sistema; ele continua sem ver valores em R$. As demais ações por papel fecham no lote 2. |
 
 ## 3. Consequências
 
@@ -82,11 +101,14 @@ _A preencher no lote 4._
 
 | # | Ponto | Onde fecha |
 |---|-------|------------|
-| P1 | Telas entram nesta série, apesar do §1.2 do documento (V6)? | Lote 1 |
-| P2 | Em conflito entre documento e Figma, qual vence (regra de negócio × layout)? | Lote 1 |
-| P3 | "Estoque de Produção parcialmente implementado" = insumo semi-preparado (F1)? | Lote 1 |
+| ~~P1~~ | ~~Telas entram nesta série?~~ Sim (decisão 7) | — |
+| ~~P2~~ | ~~Documento × Figma?~~ Documento na regra, Figma no layout (decisão 8) | — |
+| ~~P3~~ | ~~Estoque de Produção = insumo semi-preparado?~~ Sim (decisão 9) | — |
+| P4 | Movimentação manual × reserva (decisão 5): o usuário pediu explicação | Lote 1 (retomado com o lote 2) |
 
 ## 7. Fora do escopo (registrado)
 
 - Lotes e PVPS, validade sanitária, etiquetagem térmica, PIN de segurança, trava de tolerância de rendimento (documento §5).
 - OP de Prato Final do cardápio, reversão física de insumos à despensa, rateio de custos indiretos (documento §1.2).
+- OP com várias fichas sob o mesmo código (decisão 2).
+- Atalho "Abrir OP do semi-preparado em falta" e produção em cascata (decisão 6).
