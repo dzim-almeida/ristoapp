@@ -18,11 +18,11 @@ A série cruza módulos: as specs do estoque, das movimentações e das fichas f
 | 4 | 2 | Production 01 | [`SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md`](./completed/SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) | Backend | Concluída (2026-10-29) | Módulo, tabelas, código `OP-AAAA-NNN`, prévia e abertura em lote com reserva |
 | 5 | 2 | Production 02 | [`SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md`](./completed/SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md) | Backend | Concluída (2026-10-29) | Concluir, cancelar sem uso e registrar perda |
 | 6 | 2 | Production 03 | [`SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md`](./completed/SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md) | Backend | Concluída (2026-10-29) | Lista, filtros, cards e detalhe |
-| 7 | 3 | Production 04 | [`SPEC-04-FRONT-MENU-OVERVIEW-PRODUCTION.md`](./SPEC-04-FRONT-MENU-OVERVIEW-PRODUCTION.md) | Frontend | Backlog (aprovada) | Menu, rota e Visão Geral de Produção |
-| 8 | 3 | Inventory 15 | [`../inventory/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md`](../inventory/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md) | Frontend | Backlog (aprovada) | Reservado, livre e OPs no detalhe do insumo |
-| 9 | 3 | Transactions 12 | [`../transactions/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md`](../transactions/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md) | Frontend | Backlog (aprovada) | Livre e aviso no modal; tipo novo, código da OP, origem e estorno indisponível no histórico |
-| 10 | 3 | Production 05 | [`SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md`](./SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md) | Frontend | Backlog (aprovada) | Nova Produção com prévia consolidada |
-| 11 | 3 | Production 06 | [`SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md`](./SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md) | Frontend | Backlog (aprovada) | Detalhe da OP e diálogos de concluir e cancelar |
+| 7 | 3 | Production 04 | [`SPEC-04-FRONT-MENU-OVERVIEW-PRODUCTION.md`](./completed/SPEC-04-FRONT-MENU-OVERVIEW-PRODUCTION.md) | Frontend | Concluída (2026-10-29) | Menu, rota e Visão Geral de Produção |
+| 8 | 3 | Inventory 15 | [`../inventory/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md`](../inventory/completed/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md) | Frontend | Concluída (2026-10-29) | Reservado, livre e OPs no detalhe do insumo |
+| 9 | 3 | Transactions 12 | [`../transactions/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md`](../transactions/completed/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md) | Frontend | Concluída (2026-10-29) | Livre e aviso no modal; tipo novo, código da OP, origem e estorno indisponível no histórico |
+| 10 | 3 | Production 05 | [`SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md`](./completed/SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md) | Frontend | Concluída (2026-10-29) | Nova Produção com prévia consolidada |
+| 11 | 3 | Production 06 | [`SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md`](./completed/SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md) | Frontend | Concluída (2026-10-29) | Detalhe da OP e diálogos de concluir e cancelar |
 
 ## 2. Dependências
 

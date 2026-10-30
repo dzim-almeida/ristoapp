@@ -19,6 +19,7 @@ from src.modules.production.database.model import (
     ProductionOrderItem,
 )
 from src.modules.production.quantities import stock_status
+from src.modules.recipes import public as recipes_public
 from src.modules.production.schemas.orders import (
     OrderItemOut,
     OrderItemRefOut,
@@ -67,7 +68,14 @@ def _list_fields(order: ProductionOrder) -> dict:
 async def list_orders(
     session: AsyncSession, ctx: SecurityContext, query: OrdersQuery
 ) -> tuple[list[OrderListOut], int]:
-    orders, total = await repository.list_orders(session, company_id=ctx.company_id, query=query)
+    recipe_ids = None
+    if query.category_id is not None:
+        recipe_ids = await recipes_public.get_recipe_ids_in_category(session, ctx, query.category_id)
+        if not recipe_ids:
+            return [], 0
+    orders, total = await repository.list_orders(
+        session, company_id=ctx.company_id, query=query, recipe_ids=recipe_ids
+    )
     return [OrderListOut(**_list_fields(order)) for order in orders], total
 
 

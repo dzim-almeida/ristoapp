@@ -83,10 +83,21 @@ def _code_text():
 
 
 async def list_orders(
-    session: AsyncSession, *, company_id: uuid.UUID, query: OrdersQuery
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    query: OrdersQuery,
+    recipe_ids: list[uuid.UUID] | None = None,
 ) -> tuple[list[ProductionOrder], int]:
-    """Pending first, then the newest (decision 32)."""
+    """Pending first, then the newest (decision 32). recipe_ids: the recipes of the category
+    filter, None without it."""
     stmt = select(ProductionOrder).where(ProductionOrder.company_id == company_id)
+    if recipe_ids is not None:
+        stmt = stmt.where(ProductionOrder.recipe_id.in_(recipe_ids))
+    if query.created_from is not None:
+        stmt = stmt.where(ProductionOrder.created_at >= query.created_from)
+    if query.created_to is not None:
+        stmt = stmt.where(ProductionOrder.created_at < query.created_to)
     if query.search:
         stmt = stmt.where(
             or_(

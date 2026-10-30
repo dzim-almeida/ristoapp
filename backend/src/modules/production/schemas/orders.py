@@ -158,16 +158,37 @@ class ClosedOrderOut(BaseModel):
 # --- reads (Production 03) --------------------------------------------------------------------
 
 
+def _period_error(title: str, field: str) -> ValidationError:
+    # On the field, as MovementPeriod does in the inventory
+    error = InitErrorDetails(
+        type=PydanticCustomError("value_error", "O fim do período deve ser depois do início."),
+        loc=(field,),
+        input=None,
+    )
+    return ValidationError.from_exception_data(title, [error])
+
+
 class OrdersQuery(PaginationParams):
-    """Filters of GET /orders. FastAPI takes a single query model, so it carries the page too."""
+    """Filters of GET /orders. FastAPI takes a single query model, so it carries the page too.
+    The period is of the opening (created_at): created_from inclusive, created_to exclusive, both
+    with a time zone, either one optional."""
 
     search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=SEARCH_MAX_LENGTH)] = None
     status: OrderStatus | None = None
+    category_id: uuid.UUID | None = None  # recipe category, the current one of the recipe
+    created_from: AwareDatetime | None = None
+    created_to: AwareDatetime | None = None
 
     @field_validator("search")
     @classmethod
     def blank_to_none(cls, value: str | None) -> str | None:
         return value or None
+
+    @model_validator(mode="after")
+    def ordered(self) -> Self:
+        if self.created_from and self.created_to and self.created_to <= self.created_from:
+            raise _period_error(type(self).__name__, "created_to")
+        return self
 
 
 class OrdersSummaryQuery(BaseModel):
@@ -181,13 +202,7 @@ class OrdersSummaryQuery(BaseModel):
     @model_validator(mode="after")
     def ordered(self) -> Self:
         if self.day_to <= self.day_from:
-            # On the field, as MovementPeriod does in the inventory
-            error = InitErrorDetails(
-                type=PydanticCustomError("value_error", "O fim do período deve ser depois do início."),
-                loc=("day_to",),
-                input=None,
-            )
-            raise ValidationError.from_exception_data(type(self).__name__, [error])
+            raise _period_error(type(self).__name__, "day_to")
         return self
 
 

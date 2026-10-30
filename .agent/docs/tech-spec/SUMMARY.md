@@ -29,7 +29,7 @@ _Última atualização: 2026-10-26 (Tech-spec 08, fim da série; verificação f
 - Rotas de tela: `fichas-tecnicas` (mãe, menu), `fichas-tecnicas-visao-geral`, `fichas-tecnicas-categorias`, `ficha-tecnica-nova` e `ficha-tecnica` (`params.recipeId`). O estoque aponta para `ficha-tecnica` pelo nome, escrito como texto.
 - Chaves de consulta começam com `'recipes'`: invalidar `['recipes']` recarrega painel, ficha e categorias. Mudanças que mexem no insumo semi-preparado invalidam também `['inventory']`.
 - Papéis: admin e estoquista escrevem; o cozinheiro lê sem valores em R$ (a API devolve `null`).
-- Outros módulos leem as fichas só pelo `recipes/public.py` (Tech-spec 09): `get_production_recipes` (ficha, rendimento e composição na base, qualquer tipo e status) e `get_theoretical_costs` (custo dos insumos por lote e por unidade base, sem a mão de obra e as perdas da própria ficha). O `recipes` nunca importa o `production`.
+- Outros módulos leem as fichas só pelo `recipes/public.py` (Tech-spec 09): `get_production_recipes` (ficha, rendimento e composição na base, qualquer tipo e status) e `get_theoretical_costs` (custo dos insumos por lote e por unidade base, sem a mão de obra e as perdas da própria ficha). `get_recipe_ids_in_category` dá as fichas que estão numa categoria agora (filtro da lista de OPs). O `recipes` nunca importa o `production`.
 
 ## Pendências conhecidas
 - Telas de categoria duplicadas entre `inventory` e `recipes` (Tech-spec 05 D2): unificar em `shared/` quando surgir a terceira.

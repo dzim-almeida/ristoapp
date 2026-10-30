@@ -12,6 +12,7 @@ from src.modules.recipes.public import (
     ProductionRecipeType,
     TheoreticalCost,
     get_production_recipes,
+    get_recipe_ids_in_category,
     get_theoretical_costs,
 )
 from src.modules.recipes.services.costing import compute_costs
@@ -173,3 +174,20 @@ async def test_neither_function_commits(db_session, ctx, rustic, no_commit):
     """Case 08."""
     await get_production_recipes(db_session, ctx, [rustic["recipe"].id])
     await get_theoretical_costs(db_session, ctx, [rustic["recipe"].id])
+
+
+async def test_recipe_ids_in_a_category_of_any_type_and_status(
+    db_session, ctx, rustic, make_recipe, make_recipe_category, company_b, no_commit
+):
+    """The production list filters by the category the recipe is in now."""
+    category = rustic["category"]
+    inactive = await make_recipe("Caldo Antigo", recipe_type=RecipeType.SUB_RECIPE, category=category, is_active=False)
+    dish = await make_recipe("Lasanha", category=category)
+    await make_recipe("Pão", category=await make_recipe_category(name="Padaria"))
+    other = await make_recipe_category(company_b, name="Bases, Molhos & Caldos")
+
+    found = await get_recipe_ids_in_category(db_session, ctx, category.id)
+
+    assert set(found) == {rustic["recipe"].id, inactive.id, dish.id}
+    assert await get_recipe_ids_in_category(db_session, ctx, other.id) == []
+    assert await get_recipe_ids_in_category(db_session, ctx, uuid.uuid4()) == []

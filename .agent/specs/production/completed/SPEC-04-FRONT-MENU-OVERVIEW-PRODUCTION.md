@@ -2,11 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-29) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 03 |
 | Bloqueia     | Inventory 15, Transactions 12, Production 05, Production 06 |
-| Referência   | [Acordo](../../docs/production/ACORDO.md) decisões 8, 14, 16, 17, 18, 29, 30, 31, 32 e 33; Figma `Visão Geral de Produção` (`480-538`), em [`figma/LINK.md`](../../docs/production/figma/LINK.md); padrão das tabelas da [Tech-spec 06](../tech-spec/completed/SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md) (revisão 2) e da Visão Geral de Estoque |
+| Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 8, 14, 16, 17, 18, 29, 30, 31, 32 e 33; Figma `Visão Geral de Produção` (`480-538`), em [`figma/LINK.md`](../../../docs/production/figma/LINK.md); padrão das tabelas da [Tech-spec 06](../../tech-spec/completed/SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md) (revisão 2) e da Visão Geral de Estoque |
+
+> **Revisão 1 (2026-10-29) — implementação e conferência visual:** (1) **Fonte visual:** plano B da skill `design` (o Figma MCP estava sem autenticação): `Visão Geral de Produção - RistoApp.svg` renderizado a 1280 × 1327 e comparado com a tela real a 1280 px, com dados criados pela API local. Ajustes pelo SVG: reticências horizontais no menu da linha, ícone de check no "Concluída", nome da ficha em peso médio e os números do rodapé em negrito ("Exibindo **1** a **4** de **4** ordens"). (2) **Divergência justificada:** o ponto da OP pendente usa o token `amber` (`#B45309`, o mesmo do selo), e não o `#F59E0B` do Figma, que só existe como token do medidor de senha (`--rs-strength-fair`); criar um token novo pede combinação (skill `design` §1.5). (3) A 768 px a página rola na horizontal, mas isso vem do layout e já acontece na Visão Geral de Fichas Técnicas (175 px); nenhum elemento desta tela passa da largura, e a 375 px só a tabela rola dentro do contêiner. (4) axe-core (WCAG A/AA e boas práticas) rodado na tela real: nenhuma violação. (5) Fora da lista: `features/recipes/route.test.ts` — o caso 03 de lá esperava "Movimentações" logo depois de "Fichas Técnicas" e agora espera "Produções" no meio (decisão 29); `fixtures.ts` tem `PRODUCTION_TEST_ROUTES`; `utils.ts` ganhou `readProductionNotice` e `percentBelow`; os testes dos schemas ficaram em `order.schema.test.ts` e `filters.schema.test.ts`, e os cards em `OrdersTable.test.ts`; `.claude/launch.json` ganhou a configuração `frontend-api` (o Vite do host com `VITE_API_BASE_URL=http://localhost:8000`, sem editar o `.env`). (6) `formatDateTime` é a terceira cópia (estoque, movimentações, produção): fica a unificação em `shared/` sugerida na Transactions 05 D5.
+
+> **Revisão 2 (2026-10-30) — filtros de período e categoria (pedido do usuário; revoga em parte a decisão 32):** a barra da Visão Geral segue a das Movimentações: "Filtrar por categoria" (categorias de fichas, `GET /recipes/categories/options`) e "Filtrar por período" com Todo o período (padrão, para não esconder OPs pendentes de dias anteriores), Hoje, Últimos 7 dias, Este mês e Personalizado (calendário de intervalo). URL: `categoria`, `periodo`, `de`, `ate`; Personalizado sem os dois dias, ou invertido, volta a Todo o período. O período é o da abertura, no fuso do navegador (`periodRange`, cópia do das Movimentações). Os cards continuam sendo os de hoje. Vazio filtrado: "Ajuste a busca ou os filtros.".
 
 ---
 

@@ -8,12 +8,14 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { movementsKeys } from '../constants'
-import { OUTGOING, SUMMARY, movement, page } from '../fixtures'
+import { movement, OUTGOING, page, PRODUCTION_OUTPUT, SUMMARY } from '../fixtures'
 import { periodRange } from '../utils'
 import MovementsView from './MovementsView.vue'
 
-// Sample lines (fictitious): a purchase reversed, its reversal, an outgoing, a waste, an adjustment
+// Sample lines (fictitious): a production output, a purchase reversed, its reversal, an outgoing, a waste, an adjustment
 const MOVEMENTS = [
+  // A line of a production order (Transactions 12): its order code links to it
+  PRODUCTION_OUTPUT,
   movement({
     id: '0b1c2d3e-4f50-4a61-8b72-9c83d4e5f601',
     code: 'MV-0B1C2D3E',
@@ -59,7 +61,7 @@ function filledClient(): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   const period = periodRange('hoje', new Date())
   client.setQueryData(
-    movementsKeys.list({ search: '', type: null, categoryId: null, period, page: 1 }),
+    movementsKeys.list({ search: '', type: null, origin: null, categoryId: null, period, page: 1 }),
     page(MOVEMENTS, { total_items: 124, total_pages: 7 }),
   )
   client.setQueryData(movementsKeys.summary(period), SUMMARY)
@@ -86,6 +88,8 @@ function useMovementsRoute(): void {
   const router = useRouter()
   if (!router.hasRoute('movimentacoes')) {
     router.addRoute({ path: '/movimentacoes', name: 'movimentacoes', component: { render: () => null } })
+    // The order code of a production line links to it (Transactions 12)
+    if (!router.hasRoute('producao-ordem')) router.addRoute({ path: '/producao/:orderId', name: 'producao-ordem', component: { render: () => null } })
   }
 }
 

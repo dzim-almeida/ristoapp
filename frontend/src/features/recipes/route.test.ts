@@ -100,9 +100,11 @@ describe('recipes routes', () => {
     const { items, activeName } = navigation('stockist')
 
     const labels = items.value.map((item) => item.label)
-    expect(labels.slice(labels.indexOf('Estoque'), labels.indexOf('Estoque') + 3)).toEqual([
+    // Produções sits between Fichas Técnicas and Movimentações (Production 04, decision 29)
+    expect(labels.slice(labels.indexOf('Estoque'), labels.indexOf('Estoque') + 4)).toEqual([
       'Estoque',
       'Fichas Técnicas',
+      'Produções',
       'Movimentações',
     ])
     expect(activeName.value).toBe(RECIPES_ROUTE_NAME)

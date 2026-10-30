@@ -31,6 +31,9 @@ const ITEM: Item = {
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
+  reserved_quantity: '0.000',
+  free_quantity: '0.000',
+  reservations: [],
   kind: 'raw',
   correction_factor: '1.00',
   packages: [
@@ -73,6 +76,8 @@ function useInventoryRoutes(): void {
     ['/estoque', 'estoque-visao-geral'],
     ['/estoque/insumos/:itemId', 'estoque-insumo'],
     ['/estoque/insumos/:itemId/unidade-base', 'estoque-insumo-unidade-base'],
+    // The reservations link to the production orders (Inventory 15)
+    ['/producao/:orderId', 'producao-ordem'],
   ] as const) {
     if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
   }
@@ -137,3 +142,31 @@ export const Stockist: Story = { parameters: { role: 'stockist' } }
 export const Cook: Story = { parameters: { role: 'cook' } }
 
 export const Inactive: Story = { parameters: { item: { ...ITEM, is_active: false } } }
+
+/** Reserved by two production orders, with the balance below the reserved stock (Inventory 15). */
+export const WithReservations: Story = {
+  parameters: {
+    item: {
+      ...ITEM,
+      is_newly_created: false,
+      reserved_quantity: '13.000',
+      free_quantity: '0.000',
+      reservations: [
+        {
+          origin: 'production',
+          reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c01',
+          reference_code: 'OP-2026-084',
+          quantity: '10.000',
+          created_at: '2026-10-29T16:00:00Z',
+        },
+        {
+          origin: 'production',
+          reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c02',
+          reference_code: 'OP-2026-085',
+          quantity: '3.000',
+          created_at: '2026-10-29T17:00:00Z',
+        },
+      ],
+    },
+  },
+}

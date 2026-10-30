@@ -416,6 +416,13 @@ async def active_final_dish_ids(session: AsyncSession, *, company_id: uuid.UUID)
     return list(await session.scalars(stmt))
 
 
+async def recipe_ids_in_category(
+    session: AsyncSession, *, company_id: uuid.UUID, category_id: uuid.UUID
+) -> list[uuid.UUID]:
+    stmt = select(Recipe.id).where(Recipe.company_id == company_id, Recipe.category_id == category_id)
+    return list(await session.scalars(stmt))
+
+
 async def get_recipe_by_item(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> Recipe | None:
     """The sub-recipe of a semi-prepared item."""
     stmt = select(Recipe).where(Recipe.company_id == company_id, Recipe.inventory_item_id == item_id)

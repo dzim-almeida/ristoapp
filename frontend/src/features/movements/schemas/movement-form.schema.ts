@@ -34,6 +34,9 @@ export interface MovementContext {
   stock: string
   baseUnit: BaseUnit
   packages: MovementPackage[]
+  /** Held by production orders and what is left for a Saída, display unit (Inventory 14). */
+  reserved: string
+  free: string
 }
 
 export const movementFormDefaults = (): MovementFormValues => ({
@@ -95,8 +98,15 @@ export function movementFormSchema(context: () => MovementContext | null) {
       issue('quantity', 'Em g e ml, informe a quantidade sem casas decimais.')
     } else if (item && unit && isOutgoing(values)) {
       const moved = inputToDisplay(quantity, { unit }, { unit: item.unit, base_unit: item.baseUnit })
+      const label = UNIT_LABELS[item.unit]
       if (compareDecimal(moved, item.stock) > 0) {
-        issue('quantity', `Saldo insuficiente: disponível ${formatDecimal(item.stock)} ${UNIT_LABELS[item.unit]}`)
+        issue('quantity', `Saldo insuficiente: disponível ${formatDecimal(item.stock)} ${label}`)
+      } else if (values.movementType === 'production_use' && compareDecimal(moved, item.free) > 0) {
+        // Only the Saída respects the reservations; Perda and Ajuste record physical facts (decision 5)
+        issue(
+          'quantity',
+          `Saldo livre insuficiente: livre ${formatDecimal(item.free)} ${label} (${formatDecimal(item.reserved)} ${label} reservados para produção)`,
+        )
       }
     }
 

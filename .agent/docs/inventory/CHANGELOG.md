@@ -1,5 +1,11 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-29 — Inventory 15 Reservado e livre no detalhe do insumo
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- Bloco "Reservas de produção" no detalhe do insumo (todos os papéis), só quando há reserva: "Reservado: 48 kg · Livre: 2 kg", as OPs que reservam (mais antiga primeiro) com link para a OP e o aviso "O saldo está abaixo do reservado…" quando uma Perda ou um Ajuste deixou o físico abaixo da reserva.
+- Schema do insumo com `reserved_quantity`, `free_quantity` e `reservations`.
+
 ## 2026-10-29 — Inventory 14 Reservas de saldo e saldo livre
 **Módulos afetados:** inventory (backend)
 ### Adicionado

@@ -17,7 +17,7 @@ export interface MovementFeedback {
   dropItem: boolean
   /** The package is gone or inactive: the panel goes back to the stock unit (Transactions 09 §10). */
   dropPackage: boolean
-  /** The balance changed: the panel reloads the item (INSUFFICIENT_STOCK). */
+  /** The balance changed: the panel reloads the item (INSUFFICIENT_STOCK, INSUFFICIENT_FREE_STOCK). */
   reloadItem: boolean
 }
 
@@ -40,6 +40,8 @@ export function toMovementFeedback(error: ApiError): MovementFeedback {
   const feedback: MovementFeedback = { alert: null, fields: {}, dropItem: false, dropPackage: false, reloadItem: false }
   switch (error.code) {
     case 'INSUFFICIENT_STOCK':
+    // The free stock changed under a reservation (Inventory 14): same treatment
+    case 'INSUFFICIENT_FREE_STOCK':
       return { ...feedback, fields: { quantity: error.message }, reloadItem: true }
     case 'ITEM_INACTIVE':
       return { ...feedback, alert: 'Este insumo está inativo. Reative-o antes de continuar.', dropItem: true }

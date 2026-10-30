@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) `get_theoretical_costs` lê o `yield_base` das fichas com mais uma consulta (`load_recipes`), porque o `RecipeCost` do `compute_costs` não o carrega; continua em número fixo de consultas e sem mudar o custeio. (2) `docs/tech-spec/SUMMARY.md` ganhou a linha do contrato em "Como usar" (pedido do §8), antes do fim da série.
 
+> **Revisão 2 (2026-10-30) — filtro de categoria das OPs:** `recipes/public.py` ganhou `get_recipe_ids_in_category(session, ctx, category_id)` (fichas de qualquer tipo e status que estão na categoria agora; vazio para categoria desconhecida ou de outra empresa; não commita) e o repositório, `recipe_ids_in_category`.
+
 ---
 
 ## 1. Objetivo

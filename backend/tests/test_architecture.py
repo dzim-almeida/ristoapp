@@ -181,6 +181,7 @@ RECIPES_PUBLIC_API = {
     "ProductionRecipeType",
     "TheoreticalCost",
     "get_production_recipes",
+    "get_recipe_ids_in_category",
     "get_theoretical_costs",
 }
 

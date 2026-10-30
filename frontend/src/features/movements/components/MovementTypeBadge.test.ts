@@ -29,6 +29,7 @@ describe('MovementTypeBadge', () => {
       stock_adjustment: 'info',
       reversal: 'amber',
       initial_balance: 'brand',
+      production_output: 'violet',
     })
   })
 })

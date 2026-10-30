@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { RefreshCcw } from '@lucide/vue'
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { BaseButton, BaseDrawer } from '@/shared/components'
 
-import { UNIT_LABELS } from '../constants'
+import { ORDER_ROUTE_NAME, PRODUCTION_NOT_REVERSIBLE, UNIT_LABELS } from '../constants'
 import type { Movement } from '../types'
 import {
   formatAbsoluteMoney,
@@ -26,7 +27,8 @@ const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ reverse: [movement: Movement] }>()
 
 const auth = useAuthStore()
-const canReverse = computed(() => Boolean(movement?.is_reversible) && auth.hasRole('admin'))
+const isAdmin = computed(() => auth.hasRole('admin'))
+const canReverse = computed(() => Boolean(movement?.is_reversible) && isAdmin.value)
 
 // Two panels on top of each other confuse the focus: this one closes first (D3 of Transactions 07)
 function requestReversal(): void {
@@ -67,6 +69,18 @@ const balanceAfter = computed(() =>
       <dd data-part="balance-after" class="text-text-body tabular-nums">{{ balanceAfter }}</dd>
       <dt class="text-text-muted">Lançado por</dt>
       <dd class="text-text-body">{{ movement.actor_name }}</dd>
+      <template v-if="movement.reference">
+        <dt class="text-text-muted">Ordem de produção</dt>
+        <dd>
+          <RouterLink
+            data-part="order-link"
+            :to="{ name: ORDER_ROUTE_NAME, params: { orderId: movement.reference.id } }"
+            class="font-mono font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+          >
+            {{ movement.reference.code }}
+          </RouterLink>
+        </dd>
+      </template>
       <dt class="text-text-muted">Motivo</dt>
       <dd class="break-words text-text-body">{{ movement.reason ?? '—' }}</dd>
       <dt class="text-text-muted">Observações</dt>
@@ -82,6 +96,10 @@ const balanceAfter = computed(() =>
     </dl>
 
     <template #footer>
+      <!-- Zero edits on production lines: the admin learns the way out (production decision 25) -->
+      <p v-if="isAdmin && movement?.origin" data-part="not-reversible" class="mb-3 text-xs text-text-muted">
+        {{ PRODUCTION_NOT_REVERSIBLE }}
+      </p>
       <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <BaseButton variant="secondary" @click="open = false">Fechar</BaseButton>
         <BaseButton v-if="canReverse" :leading-icon="RefreshCcw" @click="requestReversal">Estornar</BaseButton>

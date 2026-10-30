@@ -15,10 +15,12 @@ export interface ReversalFeedback {
   fields: Partial<Record<'reason' | 'password', string>>
   /** The line is gone or already reversed: the dialog closes and the page says why. */
   closeWith: string | null
+  /** The line can never be reversed (a production order's): confirm stays off and the list reloads. */
+  blocked: boolean
 }
 
 export function toReversalFeedback(error: ApiError): ReversalFeedback {
-  const feedback: ReversalFeedback = { alert: null, fields: {}, closeWith: null }
+  const feedback: ReversalFeedback = { alert: null, fields: {}, closeWith: null, blocked: false }
   switch (error.code) {
     case 'INVALID_PASSWORD':
       return { ...feedback, fields: { password: 'Senha incorreta.' } }
@@ -28,6 +30,9 @@ export function toReversalFeedback(error: ApiError): ReversalFeedback {
       return { ...feedback, closeWith: 'Este lançamento já foi estornado.' }
     case 'MOVEMENT_NOT_FOUND':
       return { ...feedback, closeWith: 'Este lançamento não existe mais.' }
+    case 'PRODUCTION_MOVEMENT_NOT_REVERSIBLE':
+      // The line opened before the list knew it came from a production order (Transactions 12 §9.5)
+      return { ...feedback, alert: error.message, blocked: true }
     case 'MOVEMENT_NOT_REVERSIBLE':
       return { ...feedback, alert: 'Este lançamento não pode ser estornado.' }
     case 'ITEM_INACTIVE':
@@ -65,7 +70,7 @@ export function useReverseMovement() {
       return { reversal }
     } catch (error) {
       const feedback = toReversalFeedback(toApiError(error))
-      if (feedback.closeWith) void reload()
+      if (feedback.closeWith || feedback.blocked) void reload()
       return { feedback }
     } finally {
       mutation.reset()

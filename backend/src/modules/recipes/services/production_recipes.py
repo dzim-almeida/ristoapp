@@ -91,6 +91,14 @@ async def get_production_recipes(
     }
 
 
+async def get_recipe_ids_in_category(
+    session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """Recipes of any type and status now in the category: the order list filters by the
+    current category, not the name copied at opening. Unknown or another company's: empty."""
+    return await repository.recipe_ids_in_category(session, company_id=ctx.company_id, category_id=category_id)
+
+
 async def get_theoretical_costs(
     session: AsyncSession, ctx: SecurityContext, recipe_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, TheoreticalCost]:

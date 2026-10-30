@@ -101,7 +101,7 @@ Contrato atual do `inventory` (`src/modules/inventory/public.py`, Inventory 12 �
 - **Lançamentos da produção (Transactions 11):** DTOs `PostedLine`, `ProductionPosting`; exceção `InsufficientStockError`; funções `post_production_completion`, `post_production_loss`. Implementação em `services/production_ledger.py`.
 - O `inventory` nunca importa outro módulo de negócio (acordo do `tech-spec`, decisão 5). O `tests/test_architecture.py` confere a lista e que nenhum model do ORM é exportado.
 
-Contrato atual do `recipes` (`src/modules/recipes/public.py`, Tech-spec 09), usado pelo `production`: enum `ProductionRecipeType`; DTOs `ProductionRecipe`, `ProductionRecipeLine`, `TheoreticalCost`; funções `get_production_recipes` e `get_theoretical_costs`. Implementação em `services/production_recipes.py`. O `recipes` nunca importa o `production`; o `tests/test_architecture.py` confere a lista.
+Contrato atual do `recipes` (`src/modules/recipes/public.py`, Tech-spec 09), usado pelo `production`: enum `ProductionRecipeType`; DTOs `ProductionRecipe`, `ProductionRecipeLine`, `TheoreticalCost`; funções `get_production_recipes`, `get_theoretical_costs` e `get_recipe_ids_in_category` (filtro de categoria da lista de OPs). Implementação em `services/production_recipes.py`. O `recipes` nunca importa o `production`; o `tests/test_architecture.py` confere a lista.
 
 Contrato do `production` (`src/modules/production/public.py`, Production 01): vazio. Nenhum módulo importa o `production` (acordo do `production`, decisão 1); o `tests/test_architecture.py` confere.
 

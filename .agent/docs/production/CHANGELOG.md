@@ -1,5 +1,56 @@
 # Production — Histórico de alterações
 
+## 2026-10-30 — Filtros de período e categoria na Visão Geral
+**Módulos afetados:** production (backend e frontend), recipes (contrato público)
+### Adicionado
+- `GET /production/orders` com `category_id` (categoria atual da ficha) e `created_from`/`created_to` (período da abertura).
+- Visão Geral: filtros "Categoria" e "Período" (Todo o período, Hoje, Últimos 7 dias, Este mês, Personalizado), guardados na URL como nas Movimentações.
+### Alterado
+- Vazio filtrado: "Ajuste a busca ou os filtros.".
+
+## 2026-10-29 — Verificação final da série (roteiro §4)
+**Ambiente:** skill `verify`, opção A (banco e backend no compose, Vite no host pela configuração `frontend-api` do `.claude/launch.json`); contas fictícias de admin, estoquista e cozinheiro da "Cantina Verificação" e um admin da "Outra Cantina" (senhas não registradas; contas mantidas no banco local).
+
+| # | Fluxo | Resultado |
+|---|-------|-----------|
+| V1 | Cozinheiro abre Molho 3 L e Massa 1 kg na Nova Produção | ✅ Prévia consolidada (Sal 7 g + 3 g = 0,01 kg); OP-2026-007 e 008 pendentes com códigos seguidos; "Reservado: 9 kg · OP-2026-007" no detalhe do Tomate, visto pelo cozinheiro |
+| V2 | Abrir Molho 20 L sem saldo livre | ✅ Botão desabilitado na tela; pela API, `409 INSUFFICIENT_FREE_STOCK` com "Tomate Italiano: necessário 60 kg, livre 21,5 kg." e nenhuma OP criada |
+| V3 | Estoquista: Saída do Ovo acima do livre, depois Perda | ✅ Saída recusada ("Saldo livre insuficiente: livre 5 un (5 un reservados para produção)"); Perda de 6 un aceita com o aviso amarelo |
+| V4 | Cozinheiro conclui a OP-2026-007 com 2,25 L (−25%) | ✅ Pediu confirmação; "Concluída · Rendimento baixo", Previsto 3 L e Rendido 2,25 L na Visão Geral; quatro Saídas e a Entrada de produção com OP-2026-007 em Movimentações |
+| V5 | Admin confere custos | ✅ Real R$ 79,51 (Σ baixas) ÷ 2,25 L = R$ 35,34/L; teórico R$ 79,51 (R$ 26,50/L) ao lado; custo médio do Molho R$ 37,3022/L = (132,52 + 39,76 + 79,51) ÷ 6,75 L; cozinheiro sem o card de custos |
+| V6 | Cancelar sem uso (OP-2026-004) e com perda (OP-2026-006) | ✅ Sem uso: reserva liberada, nenhum lançamento. Perda: Perdas com "Perda culposa · Queima: Massa queimou no forno"; selo "Com perda" |
+| V7 | Admin tenta estornar linha de OP | ✅ `409 PRODUCTION_MOVEMENT_NOT_REVERSIBLE`; a tela não oferece "Estornar" |
+| V8 | Isolamento | ✅ Outra empresa: lista de OPs e busca de lançamentos vazias; `404` no detalhe e na conclusão da OP, no estorno da linha e no insumo |
+
+- Console e rede: só os `404` das chamadas feitas antes da configuração `frontend-api` e os `401` do refresh depois de "Sair" (esperados).
+- axe-core (WCAG A/AA e boas práticas) nas cinco telas: sem violações.
+- Achado e corrigido durante a verificação: a busca da Nova Produção guardava o texto depois da escolha (Production 05, Revisão 1).
+- Pendência fora da série: a 768 px as páginas com tabela rolam na horizontal (também a Visão Geral de Fichas Técnicas).
+
+## 2026-10-29 — Production 06 Detalhe da OP e diálogos
+**Módulos afetados:** production (frontend)
+### Adicionado
+- Tela **Ordem de Produção** em `/producao/:orderId`: cabeçalho com selos, código, abertura, autor e fechamento; cards "Rendimento esperado"/"Rendido" (Δ% em âmbar quando baixo) e "Ficha técnica" com link; card de custos (real e teórico, ou valor da perda) só para admin e estoquista; informação do cancelamento; tabela "Insumos da produção" nos três estados (saldo e status na pendente, baixado e valor na fechada, reservado na cancelada sem uso) com "Ver lançamentos" para Movimentações filtradas pelo código e pelo dia.
+- Diálogos **Concluir produção** (rendimento real, desvio ao vivo, aviso e "Concluir mesmo assim" acima de ±20%) e **Cancelar produção** ("Insumos não usados" ou "Houve perda" com motivo, justificativa de 10 a 400 caracteres); `?acao=concluir|cancelar` vindo do menu da Visão Geral abre o diálogo.
+- Erros: `INSUFFICIENT_STOCK` com as linhas no diálogo, `ORDER_NOT_PENDING` fecha e recarrega, `404` mostra "Ordem de produção não encontrada.".
+
+## 2026-10-29 — Production 05 Nova Produção
+**Módulos afetados:** production (frontend)
+### Adicionado
+- Tela **Nova Produção** em `/producao/nova` (todos os papéis): busca de sub-receitas ativas (nome, categoria ou ingrediente), um card por ficha com o volume preenchido pelo rendimento e o selo da prévia ("Insumos validados em estoque", "Saldo parcial", "Insumos em falta"), cartão "Insumos" com o consolidado, saldo livre e status (layout do frame `480-2`), "Responsável" e rodapé com "Limpar seleção" e "Confirmar Pedido de Produção".
+- Prévia ao vivo com espera de 400 ms; confirmação desabilitada com volume inválido, prévia desatualizada ou insumo em falta; abertura volta para a Visão Geral com "N ordens criadas: …".
+- Erros da abertura: `INSUFFICIENT_FREE_STOCK` com as linhas de falta e prévia recarregada; erro de ficha ou de volume no card da linha.
+### Corrigido
+- A busca limpa o texto depois de escolher uma ficha (achado na conferência no navegador).
+
+## 2026-10-29 — Production 04 Menu e Visão Geral de Produção
+**Módulos afetados:** production (frontend)
+### Adicionado
+- Feature `features/production/` com as rotas `/producao`, `/producao/nova` e `/producao/:orderId` (as duas últimas com a tela provisória até as Production 05 e 06) e o item "Produções" no menu, entre Fichas Técnicas e Movimentações, para os três papéis.
+- Tela **Visão Geral de Produção**: cards "Ordens pendentes", "Concluídas hoje" e "Canceladas hoje" (dia do navegador), busca e status na URL, tabela com código e data, ficha com o ponto de status, previsto, rendido, selos "Com perda" e "Rendimento baixo", "aberta há…", usuário e menu (Ver detalhes, Concluir e Cancelar levam ao detalhe), rodapé com a contagem e a paginação, e o aviso trazido da Nova Produção.
+### Decisões
+- Ponto da pendente com o token `amber` em vez do `#F59E0B` do Figma (Revisão 1 da spec).
+
 ## 2026-10-29 — Production 03 Lista, cards e detalhe das ordens
 **Módulos afetados:** production (backend)
 ### Adicionado

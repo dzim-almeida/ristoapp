@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-29) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 02, Production 03, Production 05 |
 | Bloqueia     | — (fim da série; verificação final do roteiro) |
-| Referência   | [Acordo](../../docs/production/ACORDO.md) decisões 12, 14, 15, 16, 17, 20, 21, 26, 30, 34 e 37; Figma `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINK.md`](../../docs/production/figma/LINK.md); [Production 02](./completed/SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md) §4 e §5; [Production 03](./completed/SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md) §5 |
+| Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 12, 14, 15, 16, 17, 20, 21, 26, 30, 34 e 37; Figma `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINK.md`](../../../docs/production/figma/LINK.md); [Production 02](./SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md) §4 e §5; [Production 03](./SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md) §5 |
+
+> **Revisão 1 (2026-10-29) — implementação, conferência visual e verificação final:** (1) **Fonte visual:** plano B da skill `design` (Figma MCP sem autenticação): `Produção de Molho de Tomate Rústico - RistoApp.svg` (frame `480-868`) renderizado a 1280 px e comparado com a tela real; ajustes: "Cancelar produção" com contorno e texto vermelhos e ícone `X`, "Concluir produção" com check simples. Sem frame (decisão 7): card de custos, informação do cancelamento e os dois diálogos, nos layouts da §9. (2) Os diálogos só emitem `confirm`; a página chama a API pelo `useCloseOrder` e passa o `feedback` de volta (regra do frontend §2). (3) "Cancelada sem uso" não mostra o card de custos (não há valor); a perda mostra "Valor da perda". (4) Testes agrupados: componentes de leitura em `components/order-detail.test.ts` e diálogos em `components/closing-dialogs.test.ts`; os casos 01 e 02 em `order.schema.test.ts` e `closing-form.schema.test.ts`. (5) Fora da lista: `utils.ts` ganhou `yieldVariance` e `formatVariance`; `constants.ts`, `MOVEMENTS_ROUTE_NAME` e `RECIPE_ROUTE_NAME` como texto; `fixtures.ts` com os detalhes. (6) **Verificação final do roteiro (§4), skill `verify`, opção A com a configuração `frontend-api`:** V1 a V8 ✅ com uma conta de cada papel e uma segunda empresa (detalhes no `CHANGELOG.md`).
 
 ---
 

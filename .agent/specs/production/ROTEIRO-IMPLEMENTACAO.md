@@ -1,6 +1,6 @@
 # Roteiro de implementação — Produção (`production`)
 
-_Criado em 2026-10-29, ao fechar o [acordo](../../docs/production/ACORDO.md). As specs foram escritas em três lotes de revisão (decisão 36) e aprovadas em 2026-10-29: lote 1 (passos 1 a 3), lote 2 (passos 4 a 6), lote 3 (passos 7 a 11). Backend implementado em 2026-10-29 (passos 1 a 6 em `completed/`); telas (passos 7 a 11) e verificação final pendentes._
+_Criado em 2026-10-29, ao fechar o [acordo](../../docs/production/ACORDO.md). As specs foram escritas em três lotes de revisão (decisão 36) e aprovadas em 2026-10-29: lote 1 (passos 1 a 3), lote 2 (passos 4 a 6), lote 3 (passos 7 a 11). Série implementada em 2026-10-29: os 11 passos estão em `completed/` e a verificação final da §4 foi feita (V1 a V8 ✅, resultado no `CHANGELOG.md` do módulo)._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 

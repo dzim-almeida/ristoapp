@@ -1,5 +1,6 @@
 """GET /api/v1/production/orders (Production 03 §10, cases 01 to 10)."""
 
+import uuid
 from datetime import UTC, datetime
 
 import pytest
@@ -126,3 +127,56 @@ async def test_another_company_sees_nothing(client, as_admin_b, five_orders):
     body = await _list(client, as_admin_b)
 
     assert (body["data"], body["meta"]["total_items"]) == ([], 0)
+
+
+async def test_filter_by_opening_period(client, as_cook, five_orders):
+    """Period of the overview: created_from inclusive, created_to exclusive (B to D → B, C)."""
+    created = {row["id"]: row["created_at"] for row in (await _list(client, as_cook))["data"]}
+    start, end = created[five_orders["B"]["id"]], created[five_orders["D"]["id"]]
+
+    body = await _list(client, as_cook, created_from=start, created_to=end)
+    only_start = await _list(client, as_cook, created_from=end)
+
+    assert _keys(body, five_orders) == ["C", "B"]
+    assert _keys(only_start, five_orders) == ["E", "D"]
+
+
+@pytest.mark.parametrize(
+    ("params", "field"),
+    [
+        ({"created_from": "2026-10-02T00:00:00Z", "created_to": "2026-10-01T00:00:00Z"}, "created_to"),
+        ({"created_from": "2026-10-01T00:00:00Z", "created_to": "2026-10-01T00:00:00Z"}, "created_to"),
+        ({"created_from": "2026-10-01T00:00:00"}, "created_from"),
+    ],
+)
+async def test_an_invalid_period(client, as_cook, params, field):
+    """The end after the start, both with a time zone."""
+    response = await client.get(ORDERS_URL, params=params, headers=as_cook)
+
+    assert response.status_code == 422
+    assert [detail["field"] for detail in response.json()["error"]["details"]] == [field]
+
+
+async def test_filter_by_the_current_category_of_the_recipe(
+    db_session, client, as_cook, kitchen, five_orders, make_recipe_category
+):
+    """The orders keep the category name of the opening; the filter follows the recipe now."""
+    massas = await make_recipe_category(name="Massas")
+    kitchen["massa"].category_id = massas.id
+    await db_session.flush()
+
+    bases = await _list(client, as_cook, category_id=str(kitchen["molho"].category_id))
+    massa = await _list(client, as_cook, category_id=str(massas.id), status="cancelled")
+
+    assert _keys(bases, five_orders) == ["D", "B", "A"]
+    assert _keys(massa, five_orders) == ["E"]
+
+
+async def test_a_category_of_another_company_or_unknown_lists_nothing(
+    client, as_cook, five_orders, company_b, make_recipe_category
+):
+    other = await make_recipe_category(company_b, name="Bases, Molhos & Caldos")
+
+    for category_id in (other.id, uuid.uuid4()):
+        body = await _list(client, as_cook, category_id=str(category_id))
+        assert (body["data"], body["meta"]["total_items"]) == ([], 0)

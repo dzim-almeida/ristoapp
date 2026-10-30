@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-10-29) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 14, Production 04 (rota `producao-ordem`: um `RouterLink` para nome inexistente quebra a tela) |
 | Bloqueia     | — |
-| Referência   | [Acordo do `production`](../../docs/production/ACORDO.md) decisões 4, 5, 35 e 37; [Inventory 14](./completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) §4 e §5; tela do detalhe da [Inventory 08](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) |
+| Referência   | [Acordo do `production`](../../../docs/production/ACORDO.md) decisões 4, 5, 35 e 37; [Inventory 14](./SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) §4 e §5; tela do detalhe da [Inventory 08](./SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) |
+
+> **Revisão 1 (2026-10-29) — implementação:** (1) A seção usa `aria-label="Reservas de produção"`: o `BaseSectionHeader` não repassa `id` ao título, e um `aria-labelledby` no contêiner do cabeçalho juntaria a descrição ao nome acessível. (2) Conferido no navegador com dado real (Tomate com 35 kg e uma OP pendente reservando 30 kg: "Reservado: 30 kg · Livre: 5 kg", link para `producao-ordem`) e axe-core sem violações no bloco. (3) Fora da lista: as fixtures de insumo dos testes e stories do estoque (`schemas.test.ts`, `item-edit.schema.test.ts`, `BaseUnitChangeView.test.ts` e `.stories.ts`, `ItemDetailView.test.ts` e `.stories.ts`) ganharam os três campos novos, que o schema exige; o teste do detalhe registra a rota `producao-ordem`.
 
 ---
 

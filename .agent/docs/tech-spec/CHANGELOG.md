@@ -1,5 +1,10 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-10-30 — Contrato público: fichas de uma categoria
+**Módulos afetados:** recipes (backend)
+### Adicionado
+- `recipes/public.py:get_recipe_ids_in_category`, usado pelo filtro de categoria da lista de OPs.
+
 ## 2026-10-29 — Tech-spec 09 Contrato público das fichas para a produção
 **Módulos afetados:** recipes (backend)
 ### Adicionado

@@ -13,6 +13,7 @@ from src.modules.recipes.services.production_recipes import (
     ProductionRecipeType,
     TheoreticalCost,
     get_production_recipes,
+    get_recipe_ids_in_category,
     get_theoretical_costs,
 )
 
@@ -24,4 +25,6 @@ __all__ = [
     "TheoreticalCost",
     "get_production_recipes",
     "get_theoretical_costs",
+    # The category filter of the order list
+    "get_recipe_ids_in_category",
 ]

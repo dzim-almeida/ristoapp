@@ -1,5 +1,13 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-29 — Transactions 12 Movimentações com a produção (telas)
+**Módulos afetados:** movements (frontend)
+### Adicionado
+- Histórico: tipo "Entrada de produção" (selo violeta, filtro `tipo=entrada-producao`), filtro "Origem: Produção" (`origem=producao`), código da OP com link para a ordem acima do motivo, e "Ordem de produção" no painel de detalhes, com o aviso de que linhas de OP não são estornadas.
+- Nova Movimentação: "Reservado para produção · Livre" no resumo do insumo; Saída limitada ao livre ("Saldo livre insuficiente: livre 5 kg (45 kg reservados para produção)"); "Tudo" na Saída usa o livre; aviso amarelo quando uma Perda ou um Ajuste deixam o saldo abaixo do reservado.
+### Alterado
+- `INSUFFICIENT_FREE_STOCK` vai para o campo quantidade e recarrega o insumo; `PRODUCTION_MOVEMENT_NOT_REVERSIBLE` aparece no diálogo de estorno, que desabilita a confirmação e recarrega a lista.
+
 ## 2026-10-29 — Transactions 11 Lançamentos de produção no livro-razão
 **Módulos afetados:** inventory (backend)
 ### Adicionado
