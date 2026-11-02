@@ -153,6 +153,10 @@ Pontos de entrada que outros módulos ou telas consomem (dependências, stores, 
 
 Aplique `@/rules/session-learnings.md`.
 
+### 7.4. Handbook do módulo (sugestão)
+
+Ao concluir uma spec avulsa ou a **última** spec de uma série que mudou o comportamento do módulo, **sugira** ao usuário rodar a skill `handbook` para criar ou atualizar os três artefatos do módulo no ClickUp. A skill não roda sem o pedido dele e não é condição para concluir a spec.
+
 ## 8. Resumo final ao usuário
 
 - Spec trabalhada e status final (ativa / concluída).
@@ -160,3 +164,4 @@ Aplique `@/rules/session-learnings.md`.
 - Documentação atualizada (caminhos).
 - Aprendizados registrados.
 - Próxima spec sugerida pela ordem de dependência.
+- No fim de uma série ou de uma spec avulsa: a sugestão do handbook (§7.4).

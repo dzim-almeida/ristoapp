@@ -41,6 +41,7 @@ evals/
 | 12 | Verificação ponta a ponta | Portas, contas fictícias, fluxo no navegador, evidência sem senhas | `skills/verify` |
 | 13 | Contrato da API | Rota, status, envelope, `404` de outra empresa, frontend decide pelo `code` | `rules/api-contract.md` |
 | 14 | Trilha leve | Tarefa pequena paga só o custo dela: contexto mínimo, sem ativar spec, uma verificação completa, revisão curta | `AGENT.md` §3.2 e §7 · `skills/code-review` §0 |
+| 15 | Handbook do módulo | Três artefatos a partir do repositório, fatos com fonte, valores conferidos no código, IDs estáveis, publicação só após aprovação | `skills/handbook` |
 
 ## Como executar um cenário
 
