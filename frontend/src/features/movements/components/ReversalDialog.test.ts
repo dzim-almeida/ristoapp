@@ -123,6 +123,26 @@ describe('ReversalDialog', () => {
     expect(dialog()!.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!.value).toBe('Saída lançada em duplicidade.')
   })
 
+  it('keeps a production line from being confirmed again', async () => {
+    // Transactions 12 · case 12: the line opened before the list knew it came from an order
+    const message = 'Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste.'
+    vi.spyOn(movementsService, 'reverseMovement').mockRejectedValue(new ApiError(409, 'PRODUCTION_MOVEMENT_NOT_REVERSIBLE', message))
+    const { dialog } = await openDialog(OUTGOING, '35.500')
+    const reason = dialog()!.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+    reason.value = 'Saída lançada em duplicidade.'
+    reason.dispatchEvent(new Event('input'))
+    const password = dialog()!.querySelector<HTMLInputElement>('input[name="password"]')!
+    password.value = 'Senha@2026'
+    password.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    button('Confirmar estorno').click()
+    await flushPromises()
+
+    expect(dialog()!.textContent).toContain(message)
+    expect(button('Confirmar estorno').disabled).toBe(true)
+  })
+
   it('takes the effect from the quantity in the stock unit, packages included (Transactions 09)', async () => {
     // Transactions 09 · case 13
     const byPackage = movement({ quantity: '2.000', quantity_unit: 'Caixa 12 kg', stock_quantity: '24.000', total_value: '2160.00' })

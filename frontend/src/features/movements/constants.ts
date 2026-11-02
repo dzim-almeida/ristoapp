@@ -22,6 +22,7 @@ export const SEARCH_DEBOUNCE_MS = 300
 /** URL word → API type (Transactions 05 §7.2). */
 export const TYPE_FILTERS: Record<MovementTypeFilter, MovementType> = {
   entrada: 'purchase',
+  'entrada-producao': 'production_output',
   saida: 'production_use',
   perda: 'waste',
   ajuste: 'stock_adjustment',
@@ -36,6 +37,7 @@ export const TYPE_LABELS: Record<MovementType, string> = {
   stock_adjustment: 'Ajuste',
   reversal: 'Estorno',
   initial_balance: 'Saldo inicial',
+  production_output: 'Entrada de produção',
 }
 
 export const TYPE_TONES: Record<MovementType, BadgeTone> = {
@@ -45,17 +47,33 @@ export const TYPE_TONES: Record<MovementType, BadgeTone> = {
   stock_adjustment: 'info',
   reversal: 'amber',
   initial_balance: 'brand',
+  // Apart from the purchase (green) without a new tone (Transactions 12 D4)
+  production_output: 'violet',
 }
 
 export const TYPE_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os tipos' },
   { value: 'entrada', label: 'Entrada' },
+  { value: 'entrada-producao', label: 'Entrada de produção' },
   { value: 'saida', label: 'Saída' },
   { value: 'perda', label: 'Perda' },
   { value: 'ajuste', label: 'Ajuste' },
   { value: 'estorno', label: 'Estorno' },
   { value: 'saldo-inicial', label: 'Saldo inicial' },
 ]
+
+/** Origin of the lines (production decision 27). */
+export const ORIGIN_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Todas as origens' },
+  { value: 'production', label: 'Produção' },
+]
+
+/** The order page, written as text: features do not import each other (Transactions 12 §5). */
+export const ORDER_ROUTE_NAME = 'producao-ordem'
+
+/** Lines of a production order never change (production decision 25). */
+export const PRODUCTION_NOT_REVERSIBLE =
+  'Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste.'
 
 export const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [
   { value: 'hoje', label: 'Hoje' },

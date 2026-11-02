@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-13) — implementação:** (1) O critério "número fixo de consultas" ganhou um teste fora da tabela (`test_a_page_costs_a_fixed_number_of_queries`: 2 e 20 linhas, com um par estornado nas duas páginas, mesmo número de comandos SQL). (2) O builder em lote e as consultas de vínculo já vieram da Transactions 02 (revisão 2 de lá); esta spec acrescenta `list_ledger` e `summary_totals`. (3) `MOVEMENT_HISTORY_SEARCH_MAX_LENGTH = 120` em `constants.py`. (4) O card com soma zero sai `"0.00"`, nunca `"-0.00"`.
 
+> **Revisão 3 (2026-10-29) — Produção (Transactions 11):** `MovementOut` ganha `origin` e `reference`; filtro `origin` e busca pelo código da OP no histórico; Entrada de produção (`production_output`) fora dos cards.
+
 ---
 
 ## 1. Objetivo

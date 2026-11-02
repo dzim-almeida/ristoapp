@@ -14,6 +14,7 @@ import type { Role } from '@/features/auth/types'
 import { dashboardRoutes } from '@/features/dashboard/route'
 import { inventoryRoutes } from '@/features/inventory/route'
 import { movementsRoutes } from '@/features/movements/route'
+import { productionRoutes } from '@/features/production/route'
 import { purchasingRoutes } from '@/features/purchasing/route'
 import { recipesRoutes } from '@/features/recipes/route'
 import { createSettingsRoutes } from '@/features/settings/route'
@@ -49,6 +50,7 @@ const appShellRoute: RouteRecordRaw = {
     ...dashboardRoutes,
     ...inventoryRoutes,
     ...recipesRoutes,
+    ...productionRoutes,
     ...movementsRoutes,
     ...stockCountRoutes,
     ...purchasingRoutes,

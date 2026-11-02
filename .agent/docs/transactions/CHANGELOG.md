@@ -1,5 +1,23 @@
 # Transactions — Histórico de alterações
 
+## 2026-10-29 — Transactions 12 Movimentações com a produção (telas)
+**Módulos afetados:** movements (frontend)
+### Adicionado
+- Histórico: tipo "Entrada de produção" (selo violeta, filtro `tipo=entrada-producao`), filtro "Origem: Produção" (`origem=producao`), código da OP com link para a ordem acima do motivo, e "Ordem de produção" no painel de detalhes, com o aviso de que linhas de OP não são estornadas.
+- Nova Movimentação: "Reservado para produção · Livre" no resumo do insumo; Saída limitada ao livre ("Saldo livre insuficiente: livre 5 kg (45 kg reservados para produção)"); "Tudo" na Saída usa o livre; aviso amarelo quando uma Perda ou um Ajuste deixam o saldo abaixo do reservado.
+### Alterado
+- `INSUFFICIENT_FREE_STOCK` vai para o campo quantidade e recarrega o insumo; `PRODUCTION_MOVEMENT_NOT_REVERSIBLE` aparece no diálogo de estorno, que desabilita a confirmação e recarrega a lista.
+
+## 2026-10-29 — Transactions 11 Lançamentos de produção no livro-razão
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- Tipo `production_output` (Entrada de produção) e as colunas `origin`, `reference_id` e `reference_code` no `stock_movements` (migração `b5841d7828da`), com os `CHECK` `origin_valid`, `origin_with_reference` e `output_has_origin` e o índice parcial por referência; o `downgrade` recusa apagar histórico de produção.
+- Contrato público `post_production_completion` (uma Saída por reserva pelo custo médio do momento e a Entrada de produção do semi-preparado pelo custo real, com a média móvel) e `post_production_loss` (uma Perda por reserva), ambos consumindo as reservas do documento; `PostedLine`, `ProductionPosting` e `InsufficientStockError` (falta física, com todas as faltas).
+- `MovementOut` com `origin` e `reference`; filtro `origin=production` e busca pelo código da OP em `GET /movements`.
+### Alterado
+- Estorno de lançamento de OP → `409 PRODUCTION_MOVEMENT_NOT_REVERSIBLE` (depois da senha); `is_reversible = false` nessas linhas.
+- Entrada de produção fora dos cards e fora da "última compra".
+
 ## 2026-10-14 — Verificação no navegador da embalagem e da remodelação (Transactions 08 a 10, UI-07)
 **Módulos afetados:** movements, inventory (backend), components
 ### Verificado

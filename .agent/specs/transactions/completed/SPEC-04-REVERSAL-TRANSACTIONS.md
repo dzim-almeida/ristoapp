@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-13) — implementação:** (1) Teste descartável (acordo §5) feito com o próprio caso 25, numa cópia temporária com a trava e a checagem "já estornado" desligadas por `monkeypatch`: o índice único parcial deu `201` + `409 MOVEMENT_ALREADY_REVERSED` e uma só linha de estorno. Por isso o caso 25 com o código real passa também sem a trava: o índice fecha a corrida (D4). (2) Fora da lista: `committed_company` (conftest) passou a devolver `admin_id`, para o caso 25 gravar um hash real no admin. (3) Os casos 21 a 24 (`replay_average`) foram escritos junto com a função, sem ver a falha antes; os casos 01 a 20 falharam primeiro (rota inexistente).
 
+> **Revisão 3 (2026-10-29) — Produção (Transactions 11):** lançamento de ordem de produção não é estornável: `409 PRODUCTION_MOVEMENT_NOT_REVERSIBLE` (depois da senha, antes das outras regras) e `is_reversible = false`.
+
 ---
 
 ## 1. Objetivo

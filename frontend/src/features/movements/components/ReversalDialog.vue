@@ -183,7 +183,7 @@ watch(open, (isOpen) => {
     <template #footer>
       <BaseButton variant="secondary" :disabled="isPending" @click="open = false">Cancelar</BaseButton>
       <!-- The primary button is already red: no danger variant (D4) -->
-      <BaseButton :loading="isPending" :disabled="isPending || insufficient" @click="confirm">Confirmar estorno</BaseButton>
+      <BaseButton :loading="isPending" :disabled="isPending || insufficient || Boolean(feedback?.blocked)" @click="confirm">Confirmar estorno</BaseButton>
     </template>
   </BaseDialog>
 </template>

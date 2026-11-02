@@ -252,6 +252,21 @@ async def load_recipes(
     return {recipe.id: recipe for recipe in await session.scalars(stmt)}
 
 
+async def load_recipes_with_category(
+    session: AsyncSession, *, company_id: uuid.UUID, recipe_ids: Collection[uuid.UUID]
+) -> list[tuple[Recipe, str]]:
+    """Recipes of the company with their category name, in one query (Tech-spec 09)."""
+    if not recipe_ids:
+        return []
+    stmt = (
+        select(Recipe, RecipeCategory.name)
+        .join(RecipeCategory, RecipeCategory.id == Recipe.category_id)
+        .where(Recipe.company_id == company_id, Recipe.id.in_(list(recipe_ids)))
+        .execution_options(populate_existing=True)
+    )
+    return list((await session.execute(stmt)).tuples().all())
+
+
 async def load_lines(
     session: AsyncSession, *, company_id: uuid.UUID, recipe_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, list[RecipeItem]]:
@@ -398,6 +413,13 @@ async def active_final_dish_ids(session: AsyncSession, *, company_id: uuid.UUID)
         Recipe.is_active.is_(True),
         Recipe.recipe_type == RecipeType.FINAL_DISH,
     )
+    return list(await session.scalars(stmt))
+
+
+async def recipe_ids_in_category(
+    session: AsyncSession, *, company_id: uuid.UUID, category_id: uuid.UUID
+) -> list[uuid.UUID]:
+    stmt = select(Recipe.id).where(Recipe.company_id == company_id, Recipe.category_id == category_id)
     return list(await session.scalars(stmt))
 
 

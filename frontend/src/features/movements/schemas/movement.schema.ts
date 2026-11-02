@@ -14,9 +14,14 @@ export const movementTypeSchema = z.enum([
   'production_use',
   'waste',
   'stock_adjustment',
+  // Output of a production order: written only by the production module (Transactions 11)
+  'production_output',
 ])
 
 const movementRefSchema = z.object({ id: z.uuid(), code: z.string() })
+
+/** The production order of a line (Transactions 11 §5): the screen links to it. */
+export const movementReferenceSchema = z.object({ id: z.uuid(), code: z.string() })
 
 export const movementSchema = z.object({
   id: z.uuid(),
@@ -42,6 +47,9 @@ export const movementSchema = z.object({
   notes: z.string().nullable(),
   reversal_of: movementRefSchema.nullable(),
   reversed_by: movementRefSchema.nullable(),
+  /** "production" on lines of a production order; null on manual lines. */
+  origin: z.literal('production').nullable(),
+  reference: movementReferenceSchema.nullable(),
   is_reversible: z.boolean(),
 })
 
@@ -89,4 +97,8 @@ export const movementItemSchema = z.object({
   // A semi-prepared item never receives a purchase (Inventory 13 §6.5)
   kind: z.enum(['raw', 'semi_prepared']),
   packages: z.array(movementPackageSchema),
+  /** Production reservations (Inventory 14): the Saída may take only the free stock. */
+  reserved_quantity: decimalTextSchema,
+  free_quantity: decimalTextSchema,
+  reservations: z.array(z.object({ reference_id: z.uuid(), reference_code: z.string(), quantity: decimalTextSchema })),
 })

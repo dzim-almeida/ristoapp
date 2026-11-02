@@ -48,6 +48,9 @@ const ITEM: Item = {
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
+  reserved_quantity: '0.000',
+  free_quantity: '0.000',
+  reservations: [],
   kind: 'raw',
   correction_factor: '1.00',
   packages: [LATA, CAIXA, SACO],
@@ -98,6 +101,7 @@ async function mountView(role: Role = 'admin', itemId = ITEM.id) {
       { path: '/estoque/insumos/:itemId/unidade-base', name: 'estoque-insumo-unidade-base', component: { render: () => null } },
       { path: '/acesso-negado', name: 'forbidden', component: { render: () => null } },
       { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
+      { path: '/producao/:orderId', name: 'producao-ordem', component: { render: () => null } },
     ],
   })
   await router.push(`/estoque/insumos/${itemId}`)
@@ -204,6 +208,29 @@ describe('ItemDetailView', () => {
     expect(button('Adicionar embalagem')).toBeUndefined()
     expect(wrapper!.find('button[aria-label^="Editar embalagem"]').exists()).toBe(false)
     expect(wrapper!.text()).toContain('Histórico de alterações')
+  })
+
+  it('shows the cook the production reservations', async () => {
+    // Inventory 15 · case 06
+    vi.mocked(inventoryService.getItem).mockResolvedValue({
+      ...ITEM,
+      average_cost: null,
+      stock_value: null,
+      reserved_quantity: '3.000',
+      free_quantity: '9.000',
+      reservations: [
+        {
+          origin: 'production',
+          reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c01',
+          reference_code: 'OP-2026-084',
+          quantity: '3.000',
+          created_at: '2026-10-29T16:00:00Z',
+        },
+      ],
+    })
+    await mountView('cook')
+
+    expect(wrapper!.get('[data-part="reservations"]').text()).toContain('OP-2026-084')
   })
 
   it('shows the average cost and the stock limits section, with no rule to choose', async () => {
@@ -529,6 +556,9 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     correction_factor: '1.00',
     packages: [],
     is_newly_created: false,
+    reserved_quantity: '0.000',
+    free_quantity: '0.000',
+    reservations: [],
   }
   const RECIPE_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
   const BY_ITEM = {

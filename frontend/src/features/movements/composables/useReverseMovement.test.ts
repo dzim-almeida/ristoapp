@@ -51,7 +51,7 @@ describe('useReverseMovement', () => {
     const { api, invalidate } = setup()
 
     expect(await api.reverse(OUTGOING.id, PAYLOAD)).toEqual({
-      feedback: { alert: null, fields: { password: 'Senha incorreta.' }, closeWith: null },
+      feedback: { alert: null, fields: { password: 'Senha incorreta.' }, closeWith: null, blocked: false },
     })
     expect(invalidate).not.toHaveBeenCalled()
   })
@@ -64,7 +64,7 @@ describe('useReverseMovement', () => {
     vi.spyOn(movementsService, 'reverseMovement').mockRejectedValue(new ApiError(status, code, 'x'))
     const { api, invalidate } = setup()
 
-    expect(await api.reverse(OUTGOING.id, PAYLOAD)).toEqual({ feedback: { alert: null, fields: {}, closeWith: notice } })
+    expect(await api.reverse(OUTGOING.id, PAYLOAD)).toEqual({ feedback: { alert: null, fields: {}, closeWith: notice, blocked: false } })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory'] })
   })
 

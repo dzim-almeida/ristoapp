@@ -27,6 +27,7 @@ const {
   hasActiveFilters,
   applySearch,
   setType,
+  setOrigin,
   setCategory,
   setPeriod,
   setCustomRange,
@@ -41,6 +42,7 @@ const period = computed<Period>(() =>
 const query = computed<MovementsQuery>(() => ({
   search: filters.value.search,
   type: filters.value.type ? TYPE_FILTERS[filters.value.type] : null,
+  origin: filters.value.origin,
   categoryId: filters.value.categoryId,
   period: period.value,
   page: filters.value.page,
@@ -131,6 +133,7 @@ function onGone(text: string): void {
       <MovementsFilters
         v-model:search-text="searchText"
         :type="filters.type"
+        :origin="filters.origin"
         :category-id="filters.categoryId"
         :period="periodChoice"
         :range="range"
@@ -140,6 +143,7 @@ function onGone(text: string): void {
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:type="setType"
+        @update:origin="setOrigin"
         @update:category-id="setCategory"
         @update:period="setPeriod"
         @update:range="setCustomRange"

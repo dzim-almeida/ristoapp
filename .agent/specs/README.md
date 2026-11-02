@@ -35,6 +35,7 @@ A movimentação é feita pela skill `doc`, que também:
 | `inventory` | [`inventory/README.md`](./inventory/README.md) | Estoque, fase 1: categorias, insumos, embalagens e livro-razão (Inventory 01–08 e UI-05, aprovadas e em backlog); ordem no [roteiro](./inventory/ROTEIRO-IMPLEMENTACAO.md) |
 | `transactions` | [`transactions/README.md`](./transactions/README.md) | Motor de movimentações: entradas, saídas, perdas, ajustes e estornos (Transactions 01–07, com Auth 16, Inventory 09–10 e UI-06 na mesma série; 11 specs concluídas e verificação final feita em 2026-10-13); ordem no [roteiro](./transactions/ROTEIRO-IMPLEMENTACAO.md) |
 | `tech-spec` | [`tech-spec/README.md`](./tech-spec/README.md) | Fichas técnicas (Fase 2; código no módulo `recipes`): categorias de ficha, ficha e composição, sub-receita como insumo, custeio e painel. Série com Inventory 11–13; 14 specs em três lotes (backend: Inventory 11–12, Tech-spec 01–04, concluídas; telas: Inventory 13, Tech-spec 05–08, em backlog); ordem no [roteiro](./tech-spec/ROTEIRO-IMPLEMENTACAO.md) |
+| `production` | [`production/README.md`](./production/README.md) | Produção de cozinha: ordens de produção de sub-receitas, reserva de saldo, conclusão com custo real, cancelamento e perda. Série com Inventory 14–15, Transactions 11–12 e Tech-spec 09; 11 specs em três lotes (acordo fechado e specs aprovadas em 2026-10-29; implementação não iniciada); ordem no [roteiro](./production/ROTEIRO-IMPLEMENTACAO.md) |
 
 ## Contrato
 

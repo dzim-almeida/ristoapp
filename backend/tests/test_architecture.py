@@ -118,7 +118,8 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
         assert not hasattr(public, forbidden)
 
 
-# Inventory 12 §6.1: what the recipes module reads and writes in the inventory
+# Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
+# what the production module reserves
 INVENTORY_PUBLIC_API = {
     "BaseUnit",
     "ItemKind",
@@ -137,14 +138,32 @@ INVENTORY_PUBLIC_API = {
     "set_semi_prepared_status",
     "base_unit_of",
     "factor_to_base",
+    "format_quantity",  # Production 01 §6.9
     "is_compatible",
     "to_base",
     "to_display",
+    # Inventory 14 §6.5: reservations of a production order
+    "StockOrigin",
+    "StockReference",
+    "ReservationLine",
+    "ReservationRequest",
+    "FreeStock",
+    "StockShortage",
+    "InsufficientFreeStockError",
+    "reserve_stock",
+    "release_reservations",
+    "get_free_stock",
+    # Transactions 11 §6.5: ledger lines of a production order
+    "PostedLine",
+    "ProductionPosting",
+    "InsufficientStockError",
+    "post_production_completion",
+    "post_production_loss",
 }
 
 
 def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
-    """Inventory 12 · case 18."""
+    """Inventory 12 · case 18; Inventory 14 · case 20; Transactions 11 · case 19."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.inventory.public")
@@ -153,3 +172,34 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
     assert set(public.__all__) == INVENTORY_PUBLIC_API
     assert len(public.__all__) == len(INVENTORY_PUBLIC_API)
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+# Tech-spec 09 §6.1: what the production module reads of the recipes
+RECIPES_PUBLIC_API = {
+    "ProductionRecipe",
+    "ProductionRecipeLine",
+    "ProductionRecipeType",
+    "TheoreticalCost",
+    "get_production_recipes",
+    "get_recipe_ids_in_category",
+    "get_theoretical_costs",
+}
+
+
+def test_recipes_public_contract_exposes_the_production_api_and_no_model():
+    """Tech-spec 09 · case 09."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.recipes.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == RECIPES_PUBLIC_API
+    assert len(public.__all__) == len(RECIPES_PUBLIC_API)
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+def test_production_public_contract_is_empty():
+    """Production 01 · case 25: no module uses production (production decision 1)."""
+    public = importlib.import_module("src.modules.production.public")
+
+    assert public.__all__ == []

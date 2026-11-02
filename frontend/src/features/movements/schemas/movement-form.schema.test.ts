@@ -9,7 +9,14 @@ import {
 } from './movement-form.schema'
 
 const JAR = { ...BOX, id: '9f0a1b2c-3d4e-4f5a-8b6c-7d8e9f0a1b2c', name: 'Pote', factor: '333.3333' }
-const CONTEXT = { unit: 'kg' as const, stock: '45.500', baseUnit: 'g' as const, packages: [BOX, OLD_BUNDLE, JAR] }
+const CONTEXT = {
+  unit: 'kg' as const,
+  stock: '45.500',
+  baseUnit: 'g' as const,
+  packages: [BOX, OLD_BUNDLE, JAR],
+  reserved: '0.000',
+  free: '45.500',
+}
 const schema = movementFormSchema(() => CONTEXT)
 
 const values = (overrides: Partial<MovementFormValues> = {}): MovementFormValues => ({
@@ -44,6 +51,24 @@ describe('movement form schema', () => {
       itemId: 'Escolha o insumo.',
       quantity: 'Informe a quantidade.',
     })
+  })
+
+  it('limits a Saída to the free stock, after the physical balance', () => {
+    // Transactions 12 · cases 07 and 08: 50 kg, 45 kg reserved, 5 kg free
+    const reserved = movementFormSchema(() => ({ ...CONTEXT, stock: '50.000', reserved: '45.000', free: '5.000' }))
+    const issues = (input: MovementFormValues) => {
+      const result = reserved.safeParse(input)
+      return result.success ? {} : Object.fromEntries(result.error.issues.map((issue) => [String(issue.path[0]), issue.message]))
+    }
+
+    expect(issues(values({ movementType: 'production_use', quantity: '6', reason: 'Evento' }))).toEqual({
+      quantity: 'Saldo livre insuficiente: livre 5 kg (45 kg reservados para produção)',
+    })
+    expect(issues(values({ movementType: 'production_use', quantity: '60', reason: 'Evento' }))).toEqual({
+      quantity: 'Saldo insuficiente: disponível 50 kg',
+    })
+    expect(issues(values({ movementType: 'production_use', quantity: '5', reason: 'Evento' }))).toEqual({})
+    expect(issues(values({ movementType: 'waste', quantity: '10', reason: 'Validade' }))).toEqual({})
   })
 
   it('accepts an outgoing movement of the whole balance and in whole grams', () => {

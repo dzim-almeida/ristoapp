@@ -20,3 +20,5 @@ Se o download do Figma for recusado, renderize o SVG para o scratchpad e leia o 
 ```
 
 Ajuste a altura da janela à do frame (atributo `height` do SVG). Para tokens e medidas exatas, o `get_design_context` continua sendo a fonte (skill `design`); o SVG renderizado serve para entender a tela.
+
+**Atualização (2026-10-29, planejamento do `production`):** nome de arquivo com `#` (ex.: `Ordem de Produção #OP-2026-084 - RistoApp.svg`) quebra a URL `file://`: o Chromium lê o `#` como âncora e mostra `ERR_FILE_NOT_FOUND`, gravando um PNG com a página de erro. Copie o SVG para o scratchpad com um nome sem `#` e renderize a cópia.

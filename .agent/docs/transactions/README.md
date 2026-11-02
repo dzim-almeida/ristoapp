@@ -37,8 +37,9 @@ Nenhum saldo muda sem deixar rastro. Toda adição ou retirada de mercadoria vir
 | Perda — Validade / Descarte | `waste` | − | Custo médio do momento | Obrigatório |
 | Ajuste — Balanço de inventário | `stock_adjustment` | + ou − | Acrescentar: preço informado, já preenchido com o custo médio, atualiza a média. Retirar: custo médio do momento | Obrigatório |
 | Estorno | `reversal` | Oposto ao original | Copia o custo do original | Justificativa obrigatória |
+| Entrada de produção | `production_output` | + | Custo real da ordem de produção: Σ das baixas ÷ rendimento; atualiza a média do semi-preparado. Só o `inventory/public.py` grava, sempre com a origem e o código da OP; não é estornável (Transactions 11) | O da OP |
 
-Os tipos `initial_balance` (cadastro do insumo) e `reversal` da troca de unidade base continuam como na fase 1.
+Os tipos `initial_balance` (cadastro do insumo) e `reversal` da troca de unidade base continuam como na fase 1. A Saída e a Perda de uma ordem de produção usam `production_use` e `waste`, com origem e referência da OP, e também não são estornáveis (Transactions 11).
 
 ### 3.1. Regras comuns
 

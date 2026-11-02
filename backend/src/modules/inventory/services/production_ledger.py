@@ -1,0 +1,242 @@
+"""Ledger lines of a production order, written only through public.py (Transactions 11 §6.4;
+production decisions 21 to 25). The contract posts the document's own reservations (D1).
+Nothing here commits: the caller's use case owns the transaction. Errors are the contract's
+own exceptions, never the API's."""
+
+import logging
+import uuid
+from dataclasses import dataclass
+from decimal import Decimal
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.auth.public import SecurityContext
+from src.modules.inventory.constants import MONEY_PLACES, MOVEMENT_REASON_MAX_LENGTH
+from src.modules.inventory.database import repository
+from src.modules.inventory.database.model import (
+    InventoryItem,
+    MovementType,
+    ReservationStatus,
+    StockMovement,
+    StockReservation,
+)
+from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
+from src.modules.inventory.services import ledger
+from src.modules.inventory.services.reservations import StockReference, StockShortage
+from src.modules.inventory.services.semi_prepared import InventoryContractError
+from src.modules.inventory.units import factor_to_base, is_exact_in_base, to_display
+from src.modules.inventory.valuation import moving_average_after, round_half_up, unit_cost
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class PostedLine:
+    """An outgoing line written for a production order. Base unit; values positive."""
+
+    item_id: uuid.UUID
+    quantity: Decimal  # base unit
+    total_value: Decimal  # 2 places
+    unit_cost: Decimal  # average cost of the moment, per base unit, 8 places
+
+
+@dataclass(frozen=True, slots=True)
+class ProductionPosting:
+    lines: list[PostedLine]  # one per reserved item, ordered by item id
+    total_value: Decimal  # sum of the lines, 2 places
+    output_unit_cost: Decimal | None  # per base unit of the output, 8 places; None for a loss
+
+
+class InsufficientStockError(InventoryContractError):
+    """The physical balance does not cover a reserved quantity (production decision 14)."""
+
+    def __init__(self, shortages: list[StockShortage]) -> None:  # available = physical balance
+        super().__init__("stock is not enough for the posting")
+        self.shortages = shortages
+
+
+async def _reservations(
+    session: AsyncSession, ctx: SecurityContext, reference: StockReference
+) -> list[StockReservation]:
+    reservations = await repository.reservations_of(session, company_id=ctx.company_id, reference_id=reference.id)
+    if not reservations:
+        # Already completed, cancelled, or a document of another company
+        raise InventoryContractError("the reference has no active reservation")
+    if any(r.origin != reference.origin or r.reference_code != reference.code for r in reservations):
+        raise InventoryContractError("the reference does not match its reservations")
+    return reservations
+
+
+async def _lock_items(
+    session: AsyncSession, ctx: SecurityContext, item_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, InventoryItem]:
+    """One at a time in id order, as reserve_stock does (Inventory 14 D7)."""
+    items = {}
+    for item_id in sorted(item_ids):
+        item = await repository.get_item(session, company_id=ctx.company_id, item_id=item_id, for_update=True)
+        if item is None:
+            raise InventoryContractError("unknown item")
+        items[item_id] = item
+    return items
+
+
+def _input_of(item: InventoryItem, base_quantity: Decimal) -> tuple[Unit, Decimal, Decimal]:
+    """(display unit, quantity in it, factor): the line reads as if typed in the display unit."""
+    unit = Unit(item.unit)
+    return unit, to_display(base_quantity, unit), factor_to_base(unit)
+
+
+async def _post_outgoing(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    reference: StockReference,
+    reservations: list[StockReservation],
+    items: dict[uuid.UUID, InventoryItem],
+    *,
+    movement_type: MovementType,
+    reason: str | None,
+) -> list[PostedLine]:
+    """One outgoing line per reservation at the average of the moment; all or nothing (D2).
+    Inactive items are posted too (production decision 20)."""
+    latest = {
+        r.item_id: await repository.latest_line(session, company_id=ctx.company_id, item_id=r.item_id)
+        for r in reservations
+    }
+    shortages = []
+    for reservation in reservations:
+        balance = latest[reservation.item_id].balance_after if latest[reservation.item_id] else Decimal(0)
+        if reservation.quantity > balance:
+            shortages.append(
+                StockShortage(item_id=reservation.item_id, required=reservation.quantity, available=balance)
+            )
+    if shortages:
+        raise InsufficientStockError(shortages)
+
+    posted = []
+    for reservation in reservations:
+        line = latest[reservation.item_id]
+        assert line is not None and line.average_cost_after is not None  # a positive balance has an average
+        average = line.average_cost_after
+        value = round_half_up(reservation.quantity * average, MONEY_PLACES)
+        unit, input_quantity, factor = _input_of(items[reservation.item_id], reservation.quantity)
+        await ledger.append(
+            session,
+            ctx,
+            StockMovement(
+                item_id=reservation.item_id,
+                movement_type=movement_type,
+                input_quantity=-input_quantity,
+                input_unit=unit,
+                applied_factor=factor,
+                quantity=-reservation.quantity,
+                total_value=-value,
+                unit_cost=average,
+                average_cost_after=average,
+                reason=reason,
+                origin=reference.origin,
+                reference_id=reference.id,
+                reference_code=reference.code,
+            ),
+        )
+        posted.append(
+            PostedLine(item_id=reservation.item_id, quantity=reservation.quantity, total_value=value, unit_cost=average)
+        )
+    return posted
+
+
+async def _consume(
+    session: AsyncSession, ctx: SecurityContext, reference: StockReference, *, expected: int, kind: str, lines: int
+) -> None:
+    consumed = await repository.settle_reservations(
+        session, company_id=ctx.company_id, reference_id=reference.id, status=ReservationStatus.CONSUMED
+    )
+    if consumed != expected:
+        # Settled by a concurrent transaction after they were read: the caller rolls back
+        raise InventoryContractError("the reservations changed during the posting")
+    # No values, as the other logs of the module
+    logger.info(
+        "inventory_production_posted",
+        extra={
+            "company_id": str(ctx.company_id),
+            "actor_id": str(ctx.user_id),
+            "reference_id": str(reference.id),
+            "lines": lines,
+            "kind": kind,
+        },
+    )
+
+
+async def post_production_completion(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    reference: StockReference,
+    *,
+    output_item_id: uuid.UUID,
+    output_quantity: Decimal,
+    reason: str | None,
+) -> ProductionPosting:
+    """Saídas of the reserved items and the Entrada de produção of the semi-prepared item at the
+    real cost: Σ (quantity × average of the moment) ÷ output (production decision 21)."""
+    reservations = await _reservations(session, ctx, reference)
+    reserved_ids = {r.item_id for r in reservations}
+    if output_item_id in reserved_ids:
+        raise InventoryContractError("the output cannot be one of the reserved items")
+    if output_quantity <= 0:
+        raise InventoryContractError("the output quantity must be above zero")
+    if reason is not None and len(reason) > MOVEMENT_REASON_MAX_LENGTH:
+        raise InventoryContractError(f"the reason must have up to {MOVEMENT_REASON_MAX_LENGTH} characters")
+    items = await _lock_items(session, ctx, reserved_ids | {output_item_id})
+    output = items[output_item_id]
+    if output.kind != ItemKind.SEMI_PREPARED:
+        raise InventoryContractError("the output must be a semi-prepared item")
+    if not is_exact_in_base(output_quantity, BaseUnit(output.base_unit)):
+        raise InventoryContractError("the output quantity must be exact in the base unit")
+
+    posted = await _post_outgoing(
+        session, ctx, reference, reservations, items, movement_type=MovementType.PRODUCTION_USE, reason=reason
+    )
+    total = sum((line.total_value for line in posted), Decimal("0.00"))
+    latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=output.id)
+    balance = latest.balance_after if latest else Decimal(0)
+    average = latest.average_cost_after if latest else None
+    cost = unit_cost(total, output_quantity)
+    unit, input_quantity, factor = _input_of(output, output_quantity)
+    await ledger.append(
+        session,
+        ctx,
+        StockMovement(
+            item_id=output.id,
+            movement_type=MovementType.PRODUCTION_OUTPUT,
+            input_quantity=input_quantity,
+            input_unit=unit,
+            applied_factor=factor,
+            quantity=output_quantity,
+            total_value=total,
+            unit_cost=cost,
+            # Document §4.3: the same moving average as any entry with cost
+            average_cost_after=moving_average_after(balance, average, output_quantity, total),
+            reason=reason,
+            origin=reference.origin,
+            reference_id=reference.id,
+            reference_code=reference.code,
+        ),
+    )
+    await _consume(session, ctx, reference, expected=len(reservations), kind="completion", lines=len(posted) + 1)
+    return ProductionPosting(lines=posted, total_value=total, output_unit_cost=cost)
+
+
+async def post_production_loss(
+    session: AsyncSession, ctx: SecurityContext, reference: StockReference, *, reason: str
+) -> ProductionPosting:
+    """One Perda per reserved item; nothing comes back to the stock (document §3.3). The reason
+    comes ready from the caller (D3)."""
+    reservations = await _reservations(session, ctx, reference)
+    if not 1 <= len(reason) <= MOVEMENT_REASON_MAX_LENGTH:
+        raise InventoryContractError(f"the reason must have 1 to {MOVEMENT_REASON_MAX_LENGTH} characters")
+    items = await _lock_items(session, ctx, {r.item_id for r in reservations})
+    posted = await _post_outgoing(
+        session, ctx, reference, reservations, items, movement_type=MovementType.WASTE, reason=reason
+    )
+    await _consume(session, ctx, reference, expected=len(reservations), kind="loss", lines=len(posted))
+    total = sum((line.total_value for line in posted), Decimal("0.00"))
+    return ProductionPosting(lines=posted, total_value=total, output_unit_cost=None)

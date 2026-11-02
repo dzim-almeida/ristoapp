@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true
+from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -20,7 +20,9 @@ from src.modules.inventory.database.model import (
     InventoryItem,
     InventoryItemPackage,
     MovementType,
+    ReservationStatus,
     StockMovement,
+    StockReservation,
 )
 from src.modules.inventory.constants import CRITICAL_RATIO
 from src.modules.inventory.normalization import normalize_name
@@ -422,6 +424,8 @@ async def list_ledger(
             InventoryItem.normalized_name.ilike(f"%{escape_like(normalize_name(query.search))}%", escape="\\"),
             InventoryItem.normalized_sku.ilike(f"%{escape_like(query.search.casefold())}%", escape="\\"),
             StockMovement.actor_name.ilike(f"%{escape_like(query.search)}%", escape="\\"),
+            # Code of the production order (Transactions 11)
+            StockMovement.reference_code.ilike(f"%{escape_like(query.search)}%", escape="\\"),
         ]
         if match := CODE_TERM.match(query.search):
             # No index: this branch sits in an OR with contains-searches (Transactions 03 D7)
@@ -430,6 +434,8 @@ async def list_ledger(
         stmt = stmt.where(or_(*conditions))
     if query.movement_type is not None:
         stmt = stmt.where(StockMovement.movement_type == query.movement_type)
+    if query.origin is not None:
+        stmt = stmt.where(StockMovement.origin == query.origin)
     if query.category_id is not None:
         stmt = stmt.where(InventoryItem.category_id == query.category_id)
     if query.item_id is not None:
@@ -769,3 +775,99 @@ async def count_active_categories(session: AsyncSession, *, company_id: uuid.UUI
 async def add_audit_log(session: AsyncSession, entry: InventoryAuditLog) -> None:
     session.add(entry)
     await session.flush()
+
+
+# --- reservations (Inventory 14) --------------------------------------------------------------
+
+
+async def reserved_by_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, Decimal]:
+    """Sum of the active reservations of each item, base unit; items without any are left out."""
+    if not item_ids:
+        return {}
+    stmt = (
+        select(StockReservation.item_id, func.sum(StockReservation.quantity))
+        .where(
+            StockReservation.company_id == company_id,
+            StockReservation.item_id.in_(item_ids),
+            StockReservation.status == ReservationStatus.ACTIVE,
+        )
+        .group_by(StockReservation.item_id)
+    )
+    return dict((await session.execute(stmt)).tuples().all())
+
+
+async def active_reservations(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
+) -> list[StockReservation]:
+    """Active reservations of an item, oldest first."""
+    stmt = (
+        select(StockReservation)
+        .where(
+            StockReservation.company_id == company_id,
+            StockReservation.item_id == item_id,
+            StockReservation.status == ReservationStatus.ACTIVE,
+        )
+        .order_by(StockReservation.created_at, StockReservation.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def reservations_of(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID
+) -> list[StockReservation]:
+    """Active reservations of a document, by item id (Transactions 11)."""
+    stmt = (
+        select(StockReservation)
+        .where(
+            StockReservation.company_id == company_id,
+            StockReservation.reference_id == reference_id,
+            StockReservation.status == ReservationStatus.ACTIVE,
+        )
+        .order_by(StockReservation.item_id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def add_reservations(session: AsyncSession, reservations: list[StockReservation]) -> None:
+    session.add_all(reservations)
+    await session.flush()
+
+
+async def settle_reservations(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID, status: ReservationStatus
+) -> int:
+    """Releases or consumes the active reservations of a document; returns how many."""
+    stmt = (
+        update(StockReservation)
+        .where(
+            StockReservation.company_id == company_id,
+            StockReservation.reference_id == reference_id,
+            StockReservation.status == ReservationStatus.ACTIVE,
+        )
+        .values(status=status, settled_at=func.now(), updated_at=func.now())
+        .execution_options(synchronize_session=False)
+    )
+    result = await session.execute(stmt)
+    return result.rowcount
+
+
+async def has_reservations(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> bool:
+    """Any reservation of the item, whatever its status."""
+    stmt = select(
+        exists().where(StockReservation.company_id == company_id, StockReservation.item_id == item_id)
+    )
+    return bool(await session.scalar(stmt))
+
+
+async def reference_has_reservations(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_ids: list[uuid.UUID]
+) -> bool:
+    """Whether any of the documents already reserved stock, in any status."""
+    stmt = select(
+        exists().where(
+            StockReservation.company_id == company_id, StockReservation.reference_id.in_(reference_ids)
+        )
+    )
+    return bool(await session.scalar(stmt))
