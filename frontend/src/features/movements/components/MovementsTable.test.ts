@@ -1,11 +1,12 @@
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
+import { createMemoryHistory, createRouter, RouterLink } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { OUTGOING, movement } from '../fixtures'
+import { OUTGOING, PRODUCTION_OUTPUT, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementsTable from './MovementsTable.vue'
 
@@ -58,4 +59,34 @@ describe('MovementsTable', () => {
     expect(empty!.get('[data-part="reason"]').text()).toBe('—')
     expect(full!.get('[data-part="reason"]').attributes('title')).toBe(long)
   })
+
+  it('links a line of a production order to its order and never offers the reversal', async () => {
+    // Transactions 12 · case 04
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { render: () => null } },
+        { path: '/producao/:orderId', name: 'producao-ordem', component: { render: () => null } },
+      ],
+    })
+    await router.push('/')
+    wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(MovementsTable, { movements: [PRODUCTION_OUTPUT] })) }, {
+      attachTo: document.body,
+      global: { plugins: [router] },
+    })
+    const row = wrapper.get('tbody tr')
+
+    expect(row.text()).toContain('Entrada de produção')
+    expect(row.get('[data-part="order-link"]').text()).toBe('OP-2026-084')
+    expect(wrapper.getComponent(RouterLink).props('to')).toEqual({
+      name: 'producao-ordem',
+      params: { orderId: PRODUCTION_OUTPUT.reference!.id },
+    })
+    expect(row.get('[data-part="reason"]').text()).toBe('Produção: Molho de Tomate Rústico')
+    await row.get('button[aria-label^="Ações"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
+    expect(items).not.toContain('Estornar')
+  })
 })
+

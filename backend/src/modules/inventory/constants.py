@@ -44,3 +44,6 @@ MOVEMENT_CODE_LENGTH = 8  # "MV-" + the first 8 hex chars of the id (decision 29
 REVERSIBLE_TYPES = frozenset({"purchase", "production_use", "waste", "stock_adjustment"})
 MOVEMENT_HISTORY_SEARCH_MAX_LENGTH = 120
 REVERSAL_REASON_MIN_LENGTH = 10  # justification of a reversal (decision 14)
+
+# Reservations of another module's document (Inventory 14)
+REFERENCE_CODE_MAX_LENGTH = 30  # "OP-2026-084"

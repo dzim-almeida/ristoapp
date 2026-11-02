@@ -40,6 +40,7 @@ export function toListParams(query: MovementsQuery): Record<string, string | num
   const search = query.search.trim()
   if (search) params.search = search
   if (query.type) params.movement_type = query.type
+  if (query.origin) params.origin = query.origin
   if (query.categoryId) params.category_id = query.categoryId
   return params
 }

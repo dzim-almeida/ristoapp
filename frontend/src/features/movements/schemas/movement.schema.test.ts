@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { movement } from '../fixtures'
+import { movement, PRODUCTION_OUTPUT } from '../fixtures'
 import { movementSchema, movementsSummarySchema } from './movement.schema'
 
 describe('movementSchema', () => {
@@ -14,6 +14,12 @@ describe('movementSchema', () => {
       is_reversible: false,
     })
     expect(movementSchema.safeParse(reversal).success).toBe(true)
+  })
+
+  it('accepts a line of a production order and a manual line without origin', () => {
+    // Transactions 12 · case 01
+    expect(movementSchema.parse(PRODUCTION_OUTPUT).reference).toEqual({ id: PRODUCTION_OUTPUT.reference!.id, code: 'OP-2026-084' })
+    expect(movementSchema.parse(movement())).toMatchObject({ origin: null, reference: null })
   })
 
   it('refuses numbers where the API sends decimal text', () => {

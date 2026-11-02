@@ -61,7 +61,14 @@ const submitted = ref(false)
 function context(): MovementContext | null {
   const current = item.value
   if (!current) return null
-  return { unit: current.unit, stock: current.stock, baseUnit: current.base_unit, packages: current.packages }
+  return {
+    unit: current.unit,
+    stock: current.stock,
+    baseUnit: current.base_unit,
+    packages: current.packages,
+    reserved: current.reserved_quantity,
+    free: current.free_quantity,
+  }
 }
 
 const form = useMovementForm({

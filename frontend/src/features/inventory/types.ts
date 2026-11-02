@@ -17,6 +17,7 @@ import type {
 import type {
   historyEntrySchema,
   itemListSchema,
+  itemReservationSchema,
   itemSchema,
   itemsSummarySchema,
   packageSchema,
@@ -88,6 +89,7 @@ export type CategoryAction =
 
 export type Item = z.infer<typeof itemSchema>
 export type ItemPackage = z.infer<typeof packageSchema>
+export type ItemReservation = z.infer<typeof itemReservationSchema>
 export type SimilarItem = z.infer<typeof similarItemSchema>
 
 /** Unit of the initial stock: a unit of the same quantity or a package of the form list. */

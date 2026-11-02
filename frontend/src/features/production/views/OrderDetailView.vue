@@ -1,0 +1,184 @@
+<script setup lang="ts">
+import { ArrowLeft, Check, X } from '@lucide/vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+
+import CancelOrderDialog from '../components/CancelOrderDialog.vue'
+import CompleteOrderDialog from '../components/CompleteOrderDialog.vue'
+import OrderCancellationInfo from '../components/OrderCancellationInfo.vue'
+import OrderCostCard from '../components/OrderCostCard.vue'
+import OrderHeader from '../components/OrderHeader.vue'
+import OrderItemsTable from '../components/OrderItemsTable.vue'
+import OrderRecipeCard from '../components/OrderRecipeCard.vue'
+import OrderYieldCard from '../components/OrderYieldCard.vue'
+import { useCloseOrder, type CloseFeedback, type CloseResult } from '../composables/useCloseOrder'
+import { useOrder } from '../composables/useOrder'
+import { MOVEMENTS_ROUTE_NAME, NOTICE_MS } from '../constants'
+import { PRODUCTION_OVERVIEW_ROUTE_NAME } from '../route'
+import type { CancellationPayload } from '../types'
+
+const props = defineProps<{ orderId: string }>()
+
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+// R$ and the movements page: admin and stockist (decisions 26 and 37)
+const canSeeValues = computed(() => auth.hasRole('admin', 'stockist'))
+
+const { order, loading, notFound, error, refetch } = useOrder(computed(() => props.orderId))
+const closing = useCloseOrder()
+
+const completeOpen = ref(false)
+const cancelOpen = ref(false)
+const feedback = ref<CloseFeedback | null>(null)
+const notice = ref<{ text: string; tone: 'success' | 'neutral' } | null>(null)
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(noticeTimer))
+
+function announce(text: string, tone: 'success' | 'neutral'): void {
+  clearTimeout(noticeTimer)
+  notice.value = { text, tone }
+  noticeTimer = setTimeout(() => (notice.value = null), NOTICE_MS)
+}
+
+const pending = computed(() => order.value?.status === 'pending')
+/** The API refuses a completion with an item short (decision 14): the button says it first (D5). */
+const short = computed(() => order.value?.items.some((row) => row.status !== null && row.status !== 'available') ?? false)
+
+function openComplete(): void {
+  feedback.value = null
+  completeOpen.value = true
+}
+function openCancel(): void {
+  feedback.value = null
+  cancelOpen.value = true
+}
+
+// "Concluir" and "Cancelar" of the list menu arrive as ?acao= (Production 04 D3): the dialog opens
+// on a pending order and the parameter leaves the URL
+watch(
+  [order, () => route.query.acao],
+  ([current, action]) => {
+    if (!current || (action !== 'concluir' && action !== 'cancelar')) return
+    if (current.status === 'pending') {
+      if (action === 'concluir') openComplete()
+      else openCancel()
+    }
+    const query = { ...route.query }
+    delete query.acao
+    void router.replace({ query })
+  },
+  { immediate: true },
+)
+
+async function handle(result: CloseResult, dialog: typeof completeOpen): Promise<void> {
+  if ('notice' in result) {
+    dialog.value = false
+    announce(result.notice, 'success')
+    return
+  }
+  const { feedback: refused } = result
+  if (refused.closeWith) {
+    dialog.value = false
+    announce(refused.closeWith, 'neutral')
+    void refetch()
+    return
+  }
+  if (refused.notFound) {
+    dialog.value = false
+    void refetch()
+    return
+  }
+  feedback.value = refused
+}
+
+async function complete(actualQuantity: string): Promise<void> {
+  feedback.value = null
+  await handle(await closing.complete(props.orderId, actualQuantity), completeOpen)
+}
+
+async function cancel(payload: CancellationPayload): Promise<void> {
+  feedback.value = null
+  await handle(await closing.cancel(props.orderId, payload), cancelOpen)
+}
+
+/** Movements of the order: the search by its code on the day it closed (D3). */
+const movementsLink = computed<RouteLocationRaw | null>(() => {
+  const current = order.value
+  if (!canSeeValues.value || !current?.closed_at || current.cancel_kind === 'unused') return null
+  const closed = new Date(current.closed_at)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  const day = `${closed.getFullYear()}-${pad(closed.getMonth() + 1)}-${pad(closed.getDate())}`
+  return { name: MOVEMENTS_ROUTE_NAME, query: { busca: current.code, periodo: 'personalizado', de: day, ate: day } }
+})
+</script>
+
+<template>
+  <section aria-labelledby="order-title" class="flex flex-col gap-6">
+    <div>
+      <RouterLink v-slot="{ navigate }" :to="{ name: PRODUCTION_OVERVIEW_ROUTE_NAME }" custom>
+        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Produções</BaseButton>
+      </RouterLink>
+    </div>
+
+    <div v-if="loading" data-part="loading" class="flex flex-col gap-4" aria-busy="true">
+      <BaseSkeleton class="h-9 w-80" />
+      <BaseSkeleton class="h-32 w-full" />
+      <BaseSkeleton class="h-64 w-full" />
+    </div>
+
+    <BaseEmptyState v-else-if="notFound" title="Ordem de produção não encontrada." description="Ela pode ter sido de outra empresa ou o endereço está errado." as="h1">
+      <template #actions>
+        <RouterLink v-slot="{ navigate }" :to="{ name: PRODUCTION_OVERVIEW_ROUTE_NAME }" custom>
+          <BaseButton @click="navigate">Voltar para Produções</BaseButton>
+        </RouterLink>
+      </template>
+    </BaseEmptyState>
+
+    <BaseAlert v-else-if="error" tone="danger" live>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span>Não foi possível carregar a ordem de produção.</span>
+        <BaseButton variant="secondary" size="sm" @click="refetch">Tentar de novo</BaseButton>
+      </div>
+    </BaseAlert>
+
+    <template v-else-if="order">
+      <OrderHeader :order="order" />
+
+      <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
+
+      <div class="grid gap-6 md:grid-cols-2">
+        <OrderYieldCard :order="order" />
+        <OrderRecipeCard :order="order" />
+      </div>
+
+      <OrderCostCard v-if="canSeeValues && !pending && order.cancel_kind !== 'unused'" :order="order" />
+      <OrderCancellationInfo v-if="order.status === 'cancelled'" :order="order" />
+
+      <OrderItemsTable :order="order" :show-values="canSeeValues" :movements-link="movementsLink" />
+
+      <!-- Only on a pending order, as the Figma (480:868): the red outline of "Cancelar" overrides the
+           secondary variant -->
+      <footer v-if="pending" class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <BaseButton
+          variant="secondary"
+          :leading-icon="X"
+          class="border-danger-border! text-danger-text! hover:bg-danger-soft!"
+          @click="openCancel"
+        >
+          Cancelar produção
+        </BaseButton>
+        <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <p v-if="short" data-part="complete-hint" class="text-xs text-danger-text">Há insumos com saldo insuficiente.</p>
+          <BaseButton :leading-icon="Check" :disabled="short" @click="openComplete">Concluir produção</BaseButton>
+        </div>
+      </footer>
+
+      <CompleteOrderDialog v-model:open="completeOpen" :order="order" :busy="closing.isPending.value" :feedback="feedback" @confirm="complete" />
+      <CancelOrderDialog v-model:open="cancelOpen" :order="order" :busy="closing.isPending.value" :feedback="feedback" @confirm="cancel" />
+    </template>
+  </section>
+</template>

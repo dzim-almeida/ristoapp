@@ -31,6 +31,7 @@ from src.modules.inventory.constants import (
     SKU_MAX_LENGTH,
     SKU_PATTERN,
 )
+from src.modules.inventory.database.model import StockOrigin
 from src.modules.inventory.normalization import clean_name, normalize_name
 
 Quantity = Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("999999.999"), decimal_places=3)]
@@ -246,6 +247,16 @@ class PackageOut(BaseModel):
     in_use: bool
 
 
+class ReservationOut(BaseModel):
+    """An active reservation of the item (production decision 35)."""
+
+    origin: StockOrigin  # "production"
+    reference_id: uuid.UUID  # the production order: the screen links to it
+    reference_code: str  # "OP-2026-084"
+    quantity: Decimal  # display unit, 3 places
+    created_at: datetime
+
+
 class ItemOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -266,6 +277,9 @@ class ItemOut(BaseModel):
     kind: ItemKind
     correction_factor: Decimal  # 2 places
     packages: list[PackageOut]
+    reserved_quantity: Decimal  # display unit, 3 places; sum of the active reservations
+    free_quantity: Decimal  # max(stock − reserved, 0), display unit, 3 places
+    reservations: list[ReservationOut]  # active ones, oldest first
     created_at: datetime
     updated_at: datetime
 

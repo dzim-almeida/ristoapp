@@ -4,12 +4,14 @@ import { computed } from 'vue'
 
 import { BaseDateRangePicker, BaseInput, BaseSelect, type DateRange, type SelectOption } from '@/shared/components'
 
-import { PERIOD_OPTIONS, SEARCH_MAX, TYPE_OPTIONS } from '../constants'
-import type { CategoryOption, MovementTypeFilter, PeriodPreset } from '../types'
+import { ORIGIN_OPTIONS, PERIOD_OPTIONS, SEARCH_MAX, TYPE_OPTIONS } from '../constants'
+import type { CategoryOption, MovementOrigin, MovementTypeFilter, PeriodPreset } from '../types'
 import { movementsNoun } from '../utils'
 
-const { type, categoryId, period, range, maxDay, categories, total } = defineProps<{
+const { type, origin, categoryId, period, range, maxDay, categories, total } = defineProps<{
   type: MovementTypeFilter | null
+  /** "Produção": lines of production orders only (production decision 27). */
+  origin: MovementOrigin | null
   categoryId: string | null
   period: PeriodPreset
   /** Days of "Personalizado" (YYYY-MM-DD). */
@@ -26,6 +28,7 @@ const searchText = defineModel<string>('searchText', { required: true })
 const emit = defineEmits<{
   applySearch: []
   'update:type': [type: MovementTypeFilter | null]
+  'update:origin': [origin: MovementOrigin | null]
   'update:categoryId': [categoryId: string | null]
   'update:period': [period: PeriodPreset]
   'update:range': [range: DateRange]
@@ -63,6 +66,14 @@ const periodOptions: SelectOption[] = PERIOD_OPTIONS
         :highlighted="type !== null"
         class="md:w-44"
         @update:model-value="emit('update:type', $event as MovementTypeFilter | null)"
+      />
+      <BaseSelect
+        :model-value="origin"
+        :options="ORIGIN_OPTIONS"
+        label="Filtrar por origem"
+        :highlighted="origin !== null"
+        class="md:w-44"
+        @update:model-value="emit('update:origin', $event as MovementOrigin | null)"
       />
       <BaseSelect
         :model-value="categoryId"

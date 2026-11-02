@@ -1,0 +1,61 @@
+# Specs da Produção (`production`) — RistoApp
+
+Índice das specs do módulo de produção: ordens de produção de sub-receitas, reserva de saldo, conclusão com custo real, cancelamento e perda. As decisões numeradas estão no [acordo](../../docs/production/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/production/README.md). O código fica no módulo `production` do backend e na feature `production` do frontend (acordo, decisão 1).
+
+**Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As specs são escritas em três lotes de revisão (acordo, decisão 36); a ordem de implementação está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+
+---
+
+## 1. Mapa das specs
+
+A série cruza módulos: as specs do estoque, das movimentações e das fichas ficam na pasta de cada um (acordo §5). Os nomes de arquivo sem link são os previstos; o link entra quando a spec é escrita.
+
+| Ordem | Lote | Spec | Arquivo | Camada | Situação | O que entrega |
+|-------|------|------|---------|--------|----------|---------------|
+| 1 | 1 | Inventory 14 | [`../inventory/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md`](../inventory/completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) | Backend | Concluída (2026-10-29) | Reservas, saldo livre no insumo, Saída barrada pela reserva, reservas no `public.py` |
+| 2 | 1 | Transactions 11 | [`../transactions/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md`](../transactions/completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) | Backend | Concluída (2026-10-29) | Tipo `production_output`, referência, estorno recusado, filtro de origem, lançamentos da OP pelo `public.py` |
+| 3 | 1 | Tech-spec 09 | [`../tech-spec/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md`](../tech-spec/completed/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) | Backend | Concluída (2026-10-29) | `recipes/public.py` com a ficha para a OP e o custo teórico |
+| 4 | 2 | Production 01 | [`SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md`](./completed/SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) | Backend | Concluída (2026-10-29) | Módulo, tabelas, código `OP-AAAA-NNN`, prévia e abertura em lote com reserva |
+| 5 | 2 | Production 02 | [`SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md`](./completed/SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md) | Backend | Concluída (2026-10-29) | Concluir, cancelar sem uso e registrar perda |
+| 6 | 2 | Production 03 | [`SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md`](./completed/SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md) | Backend | Concluída (2026-10-29) | Lista, filtros, cards e detalhe |
+| 7 | 3 | Production 04 | [`SPEC-04-FRONT-MENU-OVERVIEW-PRODUCTION.md`](./completed/SPEC-04-FRONT-MENU-OVERVIEW-PRODUCTION.md) | Frontend | Concluída (2026-10-29) | Menu, rota e Visão Geral de Produção |
+| 8 | 3 | Inventory 15 | [`../inventory/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md`](../inventory/completed/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md) | Frontend | Concluída (2026-10-29) | Reservado, livre e OPs no detalhe do insumo |
+| 9 | 3 | Transactions 12 | [`../transactions/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md`](../transactions/completed/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md) | Frontend | Concluída (2026-10-29) | Livre e aviso no modal; tipo novo, código da OP, origem e estorno indisponível no histórico |
+| 10 | 3 | Production 05 | [`SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md`](./completed/SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md) | Frontend | Concluída (2026-10-29) | Nova Produção com prévia consolidada |
+| 11 | 3 | Production 06 | [`SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md`](./completed/SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md) | Frontend | Concluída (2026-10-29) | Detalhe da OP e diálogos de concluir e cancelar |
+
+## 2. Dependências
+
+```mermaid
+flowchart LR
+  I14["Inventory 14<br/>reservas"] --> T11["Transactions 11<br/>lançamentos da OP"]
+  TS09["Tech-spec 09<br/>ficha para a OP"]
+  I14 & TS09 --> P01["Production 01<br/>abertura"]
+  P01 & T11 --> P02["Production 02<br/>concluir e cancelar"]
+  P02 --> P03["Production 03<br/>lista e detalhe"]
+  P03 --> P04["Production 04<br/>Visão Geral (tela)"]
+  I14 & P04 --> I15["Inventory 15<br/>reservado (tela)"]
+  T11 & P04 --> T12["Transactions 12<br/>movimentações (tela)"]
+  P01 & P04 --> P05["Production 05<br/>Nova Produção (tela)"]
+  P02 & P03 & P05 --> P06["Production 06<br/>detalhe (tela)"]
+```
+
+## 3. Endpoints
+
+Prefixo `/api/v1/production`, todos com `Cache-Control: no-store` e abertos a todos os papéis (acordo, decisão 17); valores em R$ `null` para o cozinheiro (decisão 26). Mudanças no estoque e nas fichas: acordo §4.1 e §4.2.
+
+| Método e rota | Spec |
+|---------------|------|
+| `POST /orders/preview` | Production 01 |
+| `POST /orders` | Production 01 |
+| `POST /orders/{order_id}/completion` | Production 02 |
+| `POST /orders/{order_id}/cancellation` | Production 02 |
+| `GET /orders` | Production 03 |
+| `GET /orders/summary` | Production 03 |
+| `GET /orders/{order_id}` | Production 03 |
+
+## 4. Referências
+
+- [Acordo](../../docs/production/ACORDO.md) — decisões 1 a 38
+- [Documento de visão](../../docs/production/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md)
+- [Figma](../../docs/production/figma/LINK.md) — `480-538`, `480-286`, `480-868` (o `480-2` saiu pela decisão 2)

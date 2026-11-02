@@ -23,13 +23,23 @@ export type MovementPackage = z.infer<typeof movementPackageSchema>
 export type BaseUnit = MovementItem['base_unit']
 
 /** "tipo" of the URL, in Portuguese (Transactions 05 §7.2). */
-export type MovementTypeFilter = 'entrada' | 'saida' | 'perda' | 'ajuste' | 'estorno' | 'saldo-inicial'
+export type MovementTypeFilter =
+  | 'entrada'
+  | 'entrada-producao'
+  | 'saida'
+  | 'perda'
+  | 'ajuste'
+  | 'estorno'
+  | 'saldo-inicial'
+/** Who wrote a line through the contract: only production for now (Transactions 11). */
+export type MovementOrigin = 'production'
 export type PeriodPreset = 'hoje' | '7-dias' | 'mes' | 'personalizado'
 
 /** Filters of the page as kept in the URL. from/to only with "personalizado" (YYYY-MM-DD). */
 export interface MovementsFilters {
   search: string
   type: MovementTypeFilter | null
+  origin: MovementOrigin | null
   categoryId: string | null
   period: PeriodPreset
   from: string | null
@@ -47,6 +57,7 @@ export interface Period {
 export interface MovementsQuery {
   search: string
   type: MovementType | null
+  origin: MovementOrigin | null
   categoryId: string | null
   period: Period
   page: number

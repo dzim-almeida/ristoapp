@@ -21,6 +21,8 @@ export function movement(overrides: Partial<Movement> = {}): Movement {
     notes: 'Pedido #PO-3419',
     reversal_of: null,
     reversed_by: null,
+    origin: null,
+    reference: null,
     is_reversible: true,
     ...overrides,
   }
@@ -37,6 +39,24 @@ export const OUTGOING = movement({
   balance_after: '50.500',
   reason: 'Requisição cozinha principal — turno jantar',
   notes: null,
+})
+
+/** The output of production order OP-2026-084 (Transactions 12): not reversible, with its order. */
+export const PRODUCTION_OUTPUT = movement({
+  id: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
+  code: 'MV-5E6F7A8B',
+  movement_type: 'production_output',
+  item: { id: '7f8e9d0c-1b2a-4c3d-8e4f-5a6b7c8d9e0f', name: 'Molho de Tomate Rústico', sku: null, category_name: 'Semi-preparados', unit: 'l' },
+  quantity: '15.000',
+  quantity_unit: 'L',
+  stock_quantity: '15.000',
+  unit_cost: '26.5047',
+  total_value: '397.57',
+  balance_after: '15.000',
+  reason: 'Produção: Molho de Tomate Rústico',
+  origin: 'production',
+  reference: { id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c01', code: 'OP-2026-084' },
+  is_reversible: false,
 })
 
 export function page(movements: Movement[], meta: Partial<Paginated<Movement>['meta']> = {}): Paginated<Movement> {
@@ -78,6 +98,9 @@ export function movementItem(overrides: Partial<MovementItem> = {}): MovementIte
     is_active: true,
     kind: 'raw',
     packages: [BOX, OLD_BUNDLE],
+    reserved_quantity: '0.000',
+    free_quantity: '45.500',
+    reservations: [],
     ...overrides,
   }
 }

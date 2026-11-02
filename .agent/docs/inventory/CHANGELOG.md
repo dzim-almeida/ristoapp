@@ -1,5 +1,23 @@
 # Inventory — Histórico de alterações
 
+## 2026-10-29 — Inventory 15 Reservado e livre no detalhe do insumo
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- Bloco "Reservas de produção" no detalhe do insumo (todos os papéis), só quando há reserva: "Reservado: 48 kg · Livre: 2 kg", as OPs que reservam (mais antiga primeiro) com link para a OP e o aviso "O saldo está abaixo do reservado…" quando uma Perda ou um Ajuste deixou o físico abaixo da reserva.
+- Schema do insumo com `reserved_quantity`, `free_quantity` e `reservations`.
+
+## 2026-10-29 — Inventory 14 Reservas de saldo e saldo livre
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- Tabela `stock_reservations` (migração `ac82920afc5f`): quantidade na base, `status` (`active` · `released` · `consumed`), `origin`, `reference_id` sem FK e `reference_code`; FK `RESTRICT` para o insumo; índice parcial das ativas por insumo.
+- Contrato público para o `production`: `StockOrigin`, `StockReference`, `ReservationLine`, `ReservationRequest`, `FreeStock`, `StockShortage`, `InsufficientFreeStockError`, `reserve_stock` (tudo ou nada, insumos travados em ordem de id), `release_reservations` e `get_free_stock` (lote) em `services/reservations.py`.
+- `ItemOut` com `reserved_quantity`, `free_quantity` (para em zero) e `reservations` (ativas, mais antiga primeiro), para todos os papéis.
+### Alterado
+- Saída manual acima do saldo livre → `409 INSUFFICIENT_FREE_STOCK` ("Saldo livre insuficiente. Livre: 5 kg (45 kg reservados por OP-2026-001)."); Perda, Ajuste, Entrada e estorno não conferem a reserva.
+- Insumo com qualquer reserva deixa de ser recém-criado (troca de unidade base e exclusão recusadas).
+### Decisões
+- O mesmo `reference.id` em dois pedidos da mesma chamada é recusado pelo contrato (Revisão 1 da spec).
+
 
 ## 2026-10-26 — Ajustes do teste manual (Inventory 13)
 **Módulos afetados:** inventory (frontend), components

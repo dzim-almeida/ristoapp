@@ -69,6 +69,15 @@ describe('useCreateMovement', () => {
         reloadItem: true,
       },
     })
+    // Transactions 12 · case 11
+    const free = 'Saldo livre insuficiente. Livre: 5 kg (45 kg reservados por OP-2026-084).'
+    expect(toMovementFeedback(new ApiError(409, 'INSUFFICIENT_FREE_STOCK', free, { quantity: free }))).toEqual({
+      alert: null,
+      fields: { quantity: free },
+      dropItem: false,
+      dropPackage: false,
+      reloadItem: true,
+    })
     expect(toMovementFeedback(new ApiError(409, 'ITEM_INACTIVE', 'x'))).toEqual({
       alert: 'Este insumo está inativo. Reative-o antes de continuar.',
       fields: {},

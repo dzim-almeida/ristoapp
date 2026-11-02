@@ -1,0 +1,111 @@
+import type { z } from 'zod'
+
+import type {
+  cancelKindSchema,
+  categoryOptionSchema,
+  closedOrderSchema,
+  controlUnitSchema,
+  lossCategorySchema,
+  orderItemSchema,
+  orderSchema,
+  orderListItemSchema,
+  ordersSummarySchema,
+  orderStatusSchema,
+  unitSchema,
+} from './schemas/order.schema'
+import type {
+  chosenRecipeSchema,
+  createdOrderSchema,
+  orderPreviewSchema,
+  previewItemSchema,
+  previewOrderSchema,
+  stockStatusSchema,
+  subRecipeOptionSchema,
+} from './schemas/new-order.schema'
+
+export type OrderStatus = z.infer<typeof orderStatusSchema>
+export type CancelKind = z.infer<typeof cancelKindSchema>
+export type ControlUnit = z.infer<typeof controlUnitSchema>
+export type Unit = z.infer<typeof unitSchema>
+export type OrderListItem = z.infer<typeof orderListItemSchema>
+export type OrdersSummary = z.infer<typeof ordersSummarySchema>
+
+/** "todos" is the default: pending orders of any day stay on the list. */
+export type PeriodPreset = 'todos' | 'hoje' | '7-dias' | 'mes' | 'personalizado'
+
+/** Filters of the page as kept in the URL. from/to only with "personalizado" (YYYY-MM-DD). */
+export interface OrdersFilters {
+  search: string
+  status: OrderStatus | null
+  categoryId: string | null
+  period: PeriodPreset
+  from: string | null
+  to: string | null
+  page: number
+}
+
+/** Instants of the opening period in ISO 8601: from inclusive, to exclusive. */
+export interface Period {
+  createdFrom: string
+  createdTo: string
+}
+
+/** What the list asks the API: the filters with the period already in instants (null: all). */
+export interface OrdersQuery {
+  search: string
+  status: OrderStatus | null
+  categoryId: string | null
+  period: Period | null
+  page: number
+}
+
+export type CategoryOption = z.infer<typeof categoryOptionSchema>
+
+export interface Paginated<T> {
+  data: T[]
+  meta: { page: number; page_size: number; total_items: number; total_pages: number }
+}
+
+/** Start (inclusive) and end (exclusive) of a day in the browser's time zone, as ISO UTC. */
+export interface DayPeriod {
+  dayFrom: string
+  dayTo: string
+}
+
+// --- Nova Produção (Production 05) -----------------------------------------------------------
+
+export type SubRecipeOption = z.infer<typeof subRecipeOptionSchema>
+export type ChosenRecipe = z.infer<typeof chosenRecipeSchema>
+export type StockStatus = z.infer<typeof stockStatusSchema>
+export type PreviewItem = z.infer<typeof previewItemSchema>
+export type PreviewOrder = z.infer<typeof previewOrderSchema>
+export type OrderPreview = z.infer<typeof orderPreviewSchema>
+export type CreatedOrder = z.infer<typeof createdOrderSchema>
+
+/** A line of the selection as the API takes it. */
+export interface OrderLinePayload {
+  recipe_id: string
+  quantity: string
+}
+
+/** A card of the selection: the chosen recipe, its volume and the error the API gave it. */
+export interface SelectionLine {
+  recipe: ChosenRecipe
+  quantity: string | null
+  /** RECIPE_INACTIVE and the like: the card must be removed (Production 05 §10). */
+  recipeError: string | null
+  /** A volume refused by the API. */
+  quantityError: string | null
+}
+
+// --- detail and closing (Production 06) -------------------------------------------------------
+
+export type LossCategory = z.infer<typeof lossCategorySchema>
+export type OrderItem = z.infer<typeof orderItemSchema>
+export type Order = z.infer<typeof orderSchema>
+export type ClosedOrder = z.infer<typeof closedOrderSchema>
+
+/** Body of POST /orders/{id}/cancellation (Production 02 §5). */
+export type CancellationPayload =
+  | { kind: 'unused'; justification: string }
+  | { kind: 'loss'; category: LossCategory; justification: string }

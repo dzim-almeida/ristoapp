@@ -171,4 +171,28 @@ describe('MovementQuantityField', () => {
       'Caixa 12 kg',
     )
   })
+
+  it('"Tudo" takes the free stock in a Saída and the whole balance in a Perda', async () => {
+    // Transactions 12 · case 09: 50 kg, 45 kg reserved
+    const item = movementItem({ stock: '50.000', reserved_quantity: '45.000', free_quantity: '5.000' })
+    for (const [kind, expected] of [['production_use', '5.000'], ['waste', '50.000']] as const) {
+      const { wrapper, quantity } = mountField({ item, kind, outgoing: true, label: 'Saída' })
+      await wrapper.findAll('button').find((button) => button.text() === 'Tudo')!.trigger('click')
+      expect(quantity.value).toBe(expected)
+      wrapper.unmount()
+    }
+  })
+
+  it('warns when a Perda takes the balance under the reserved stock', () => {
+    // Transactions 12 · case 10: 50 kg − 10 kg = 40 kg, 45 kg reserved
+    const item = movementItem({ stock: '50.000', reserved_quantity: '45.000', free_quantity: '5.000' })
+    const loss = mountField({ item, kind: 'waste', outgoing: true, label: 'Perda', quantity: '10' })
+    const small = mountField({ item, kind: 'waste', outgoing: true, label: 'Perda', quantity: '5' })
+
+    expect(loss.wrapper.get('[data-part="below-reserved"]').text()).toBe(
+      'O saldo ficará abaixo do reservado para produção (45 kg). As ordens pendentes podem não conseguir concluir.',
+    )
+    expect(small.wrapper.find('[data-part="below-reserved"]').exists()).toBe(false)
+  })
 })
+

@@ -29,7 +29,7 @@ from src.modules.inventory.constants import (
     MOVEMENT_REASON_TYPED_MAX_LENGTH,
     REVERSAL_REASON_MIN_LENGTH,
 )
-from src.modules.inventory.database.model import MovementType
+from src.modules.inventory.database.model import MovementType, StockOrigin
 from src.modules.inventory.schemas.items import InitialCostRequest, Unit, UnitPrice, blank_to_none, field_error
 
 # g and ml are base units: whole numbers keep every balance exact in kg and L (decision 22).
@@ -162,6 +162,11 @@ class MovementRefOut(BaseModel):
     code: str
 
 
+class MovementReferenceOut(BaseModel):
+    id: uuid.UUID  # the production order: the screen links to it (Transactions 12)
+    code: str  # "OP-2026-084"
+
+
 class MovementOut(BaseModel):
     id: uuid.UUID
     code: str  # "MV-" + first 8 hex chars of the id, upper case (decision 29)
@@ -179,7 +184,9 @@ class MovementOut(BaseModel):
     notes: str | None
     reversal_of: MovementRefOut | None  # this line reverses that one
     reversed_by: MovementRefOut | None  # that line reverses this one
-    is_reversible: bool  # reversible type and not reversed yet (decision 11)
+    origin: StockOrigin | None  # "production" for lines of a production order; null for manual lines
+    reference: MovementReferenceOut | None
+    is_reversible: bool  # reversible type, not reversed yet (decision 11) and without origin (production decision 25)
 
 
 # --- history and cards (Transactions 03) ------------------------------------------------------
@@ -209,6 +216,7 @@ class ListMovementsQuery(PaginationParams, MovementPeriod):
         str | None, StringConstraints(strip_whitespace=True, max_length=MOVEMENT_HISTORY_SEARCH_MAX_LENGTH)
     ] = None
     movement_type: MovementType | None = None
+    origin: StockOrigin | None = None  # production decision 27
     category_id: uuid.UUID | None = None
     item_id: uuid.UUID | None = None
 

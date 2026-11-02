@@ -31,6 +31,8 @@ from src.modules.inventory.database.model import (
     InventoryItemPackage,
     MovementType,
     StockMovement,
+    StockOrigin,
+    StockReservation,
 )
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import (
@@ -45,6 +47,7 @@ from src.modules.inventory.schemas.items import (
     ItemsSummaryQuery,
     ListItemsQuery,
     PackageOut,
+    ReservationOut,
     SimilarItemOut,
     SimilarItemsQuery,
     Unit,
@@ -75,7 +78,10 @@ async def is_newly_created(session: AsyncSession, ctx: SecurityContext, item_id:
     """Only initial balances and reversals, or no line at all (decision 12): the item may
     still be deleted or have its base unit changed."""
     types = await repository.movement_types(session, company_id=ctx.company_id, item_id=item_id)
-    return types <= _NEWLY_CREATED_TYPES
+    if not types <= _NEWLY_CREATED_TYPES:
+        return False
+    # Reservations are stored in the base unit and hold the item by a RESTRICT key (Inventory 14 D3)
+    return not await repository.has_reservations(session, company_id=ctx.company_id, item_id=item_id)
 
 
 def can_view_costs(ctx: SecurityContext) -> bool:
@@ -298,8 +304,10 @@ def build_item_out(
     *,
     show_costs: bool,
     newly_created: bool,
+    reservations: list[StockReservation],
 ) -> ItemOut:
     unit = Unit(item.unit)
+    reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
     return ItemOut(
         id=item.id,
         name=item.name,
@@ -330,6 +338,18 @@ def build_item_out(
             )
             for package in item.packages
         ],
+        reserved_quantity=to_display(reserved, unit),
+        free_quantity=to_display(max(snapshot.balance - reserved, Decimal(0)), unit),
+        reservations=[
+            ReservationOut(
+                origin=StockOrigin(reservation.origin),
+                reference_id=reservation.reference_id,
+                reference_code=reservation.reference_code,
+                quantity=to_display(reservation.quantity, unit),
+                created_at=reservation.created_at,
+            )
+            for reservation in reservations
+        ],
         created_at=item.created_at,
         updated_at=item.updated_at,
     )
@@ -349,6 +369,7 @@ async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uui
         in_use,
         show_costs=can_view_costs(ctx),
         newly_created=await is_newly_created(session, ctx, item.id),
+        reservations=await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id),
     )
 
 

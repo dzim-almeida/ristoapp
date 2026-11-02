@@ -2,11 +2,12 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { OUTGOING, movement } from '../fixtures'
+import { OUTGOING, PRODUCTION_OUTPUT, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
 
@@ -81,4 +82,36 @@ describe('MovementDetailsDrawer', () => {
     expect(onOpen).toHaveBeenCalledWith(false)
     expect(onReverse).toHaveBeenCalledWith(OUTGOING)
   })
+
+  it('shows the production order and why an admin cannot reverse its line', async () => {
+    // Transactions 12 · case 05
+    useAuthStore().setSession({
+      access_token: 't',
+      token_type: 'bearer',
+      user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { render: () => null } },
+        { path: '/producao/:orderId', name: 'producao-ordem', component: { render: () => null } },
+      ],
+    })
+    await router.push('/')
+    wrapper = mount(
+      { render: () => h(BaseTooltipProvider, () => h(MovementDetailsDrawer, { open: true, movement: PRODUCTION_OUTPUT })) },
+      { attachTo: document.body, global: { plugins: [router] } },
+    )
+    await flushPromises()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+
+    expect(dialog.textContent).toContain('Ordem de produção')
+    expect(dialog.querySelector('[data-part="order-link"]')!.getAttribute('href')).toBe(`/producao/${PRODUCTION_OUTPUT.reference!.id}`)
+    expect(dialog.querySelector('[data-part="not-reversible"]')!.textContent?.trim()).toBe(
+      'Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste.',
+    )
+    expect([...dialog.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
+  })
 })
+

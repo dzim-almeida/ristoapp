@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDownLeft, ArrowLeftRight, Check, CircleAlert } from '@lucide/vue'
+import { ArrowDownLeft, ArrowLeftRight, Check, CircleAlert, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 
 import { BaseDecimalInput, BaseField, BaseSelect, type SelectOption } from '@/shared/components'
@@ -85,6 +85,16 @@ const newBalance = computed(() =>
 )
 const insufficient = computed(() => outgoing && newBalance.value !== null && compareDecimal(newBalance.value, '0') < 0)
 
+/**
+ * Perda and Ajuste "Retirar" may take the balance under the production reservations: they record
+ * physical facts, so a warning, never a block (decision 5, Transactions 12 D3).
+ */
+const belowReserved = computed(() => {
+  if (!item || !outgoing || kind === 'production_use' || insufficient.value || newBalance.value === null) return null
+  if (compareDecimal(item.reserved_quantity, '0') <= 0 || compareDecimal(newBalance.value, item.reserved_quantity) >= 0) return null
+  return `O saldo ficará abaixo do reservado para produção (${formatDecimal(item.reserved_quantity)} ${unitLabel(item.unit)}). As ordens pendentes podem não conseguir concluir.`
+})
+
 /** The unit or package the quantity is in, beside its label (Figma 317:1089). */
 const selectedLabel = computed(() => chosen.value?.name ?? (unit ? unitLabel(unit) : ''))
 
@@ -136,11 +146,12 @@ function choose(value: string | null): void {
   emit('update:quantity', null)
 }
 
-// The whole balance, exact: the engine only records whole grams and milliliters (§9.4)
+// The whole balance, exact: the engine only records whole grams and milliliters (§9.4). A Saída
+// takes the free stock: the reserved part cannot leave by it (Transactions 12 D2)
 function takeAll(): void {
   if (!item) return
   emit('update:unit', item.unit)
-  emit('update:quantity', item.stock)
+  emit('update:quantity', kind === 'production_use' ? item.free_quantity : item.stock)
 }
 </script>
 
@@ -205,6 +216,14 @@ function takeAll(): void {
           <span class="sr-only">. </span>Novo saldo: <strong class="font-bold text-text">{{ preview.balance }}</strong>
         </p>
       </div>
+    </div>
+    <div
+      v-if="belowReserved"
+      data-part="below-reserved"
+      class="flex items-start gap-2.5 rounded-xl border border-amber-border/70 bg-amber-soft p-3 text-2xs leading-relaxed text-amber"
+    >
+      <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <p>{{ belowReserved }}</p>
     </div>
     <!-- Small grey chips, as the Figma (317:1112 and 317:516): 24 px, the AA minimum target -->
     <div v-if="item" data-part="shortcuts" class="flex flex-wrap items-center gap-1.5">

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { TYPE_FILTERS } from '../constants'
+import { toListParams } from '../service'
 import { readMovementsQuery, toMovementsQuery } from './filters.schema'
 
 describe('movements filters in the URL', () => {
@@ -8,6 +10,7 @@ describe('movements filters in the URL', () => {
     expect(readMovementsQuery({ tipo: 'perda', periodo: 'personalizado', de: '2026-10-01', ate: '2026-10-13', pagina: '2' })).toEqual({
       search: '',
       type: 'perda',
+      origin: null,
       categoryId: null,
       period: 'personalizado',
       from: '2026-10-01',
@@ -21,12 +24,13 @@ describe('movements filters in the URL', () => {
 
   it('writes only what differs from the defaults', () => {
     expect(
-      toMovementsQuery({ search: '', type: null, categoryId: null, period: 'hoje', from: null, to: null, page: 1 }),
+      toMovementsQuery({ search: '', type: null, origin: null, categoryId: null, period: 'hoje', from: null, to: null, page: 1 }),
     ).toEqual({})
     expect(
       toMovementsQuery({
         search: 'file',
         type: 'entrada',
+        origin: null,
         categoryId: null,
         period: 'personalizado',
         from: '2026-10-01',
@@ -34,5 +38,25 @@ describe('movements filters in the URL', () => {
         page: 3,
       }),
     ).toEqual({ busca: 'file', tipo: 'entrada', periodo: 'personalizado', de: '2026-10-01', ate: '2026-10-13', pagina: '3' })
+  })
+
+  it('reads and writes the production output type and the origin', () => {
+    // Transactions 12 · case 02
+    const filters = readMovementsQuery({ tipo: 'entrada-producao', origem: 'producao' })
+
+    expect(filters).toMatchObject({ type: 'entrada-producao', origin: 'production' })
+    expect(TYPE_FILTERS[filters.type!]).toBe('production_output')
+    expect(readMovementsQuery({ origem: 'x' }).origin).toBeNull()
+    expect(toMovementsQuery(filters)).toEqual({ tipo: 'entrada-producao', origem: 'producao' })
+  })
+
+  it('sends the origin to the API', () => {
+    // Transactions 12 · case 03
+    const period = { createdFrom: '2026-10-29T03:00:00.000Z', createdTo: '2026-10-30T03:00:00.000Z' }
+
+    expect(toListParams({ search: '', type: null, origin: 'production', categoryId: null, period, page: 1 })).toMatchObject({
+      origin: 'production',
+    })
+    expect(toListParams({ search: '', type: null, origin: null, categoryId: null, period, page: 1 })).not.toHaveProperty('origin')
   })
 })

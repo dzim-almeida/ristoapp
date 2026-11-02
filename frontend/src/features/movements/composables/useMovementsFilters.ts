@@ -4,11 +4,12 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { SEARCH_DEBOUNCE_MS, SEARCH_MAX } from '../constants'
 import { readMovementsQuery, toMovementsQuery } from '../schemas/filters.schema'
-import type { MovementsFilters, MovementTypeFilter, PeriodPreset } from '../types'
+import type { MovementOrigin, MovementsFilters, MovementTypeFilter, PeriodPreset } from '../types'
 
 const DEFAULTS: MovementsFilters = {
   search: '',
   type: null,
+  origin: null,
   categoryId: null,
   period: 'hoje',
   from: null,
@@ -75,11 +76,12 @@ export function useMovementsFilters() {
     periodChoice,
     searchText,
     hasActiveFilters: computed(() => {
-      const { search, type, categoryId, period } = filters.value
-      return Boolean(search || type || categoryId || period !== 'hoje')
+      const { search, type, origin, categoryId, period } = filters.value
+      return Boolean(search || type || origin || categoryId || period !== 'hoje')
     }),
     applySearch,
     setType: (type: MovementTypeFilter | null) => write({ ...filters.value, type, page: 1 }),
+    setOrigin: (origin: MovementOrigin | null) => write({ ...filters.value, origin, page: 1 }),
     setCategory: (categoryId: string | null) => write({ ...filters.value, categoryId, page: 1 }),
     setPeriod,
     setCustomRange,

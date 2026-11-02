@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-10-22) — Fichas técnicas (Inventory 12):** nome, status, troca de unidade base e embalagens de insumo semi-preparado recusados com `409 SEMI_PREPARED_MANAGED_BY_RECIPE`; exclusão de insumo referenciado por uma ficha recusada com `409 ITEM_IN_USE`; a auditoria da exclusão e o `DELETE` passam a ficar no mesmo savepoint.
 
+> **Revisão 5 (2026-10-29) — Reservas (Inventory 14):** insumo com reserva de produção (em qualquer status) deixa de ser recém-criado: troca de unidade base e exclusão recusadas com `409 ITEM_NOT_NEWLY_CREATED` (Inventory 14 D3).
+
 ---
 
 ## 1. Objetivo

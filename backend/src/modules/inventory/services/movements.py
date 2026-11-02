@@ -18,7 +18,13 @@ from src.modules.inventory.constants import (
     REVERSIBLE_TYPES,
 )
 from src.modules.inventory.database import repository
-from src.modules.inventory.database.model import InventoryItem, InventoryItemPackage, MovementType, StockMovement
+from src.modules.inventory.database.model import (
+    InventoryItem,
+    InventoryItemPackage,
+    MovementType,
+    StockMovement,
+    StockOrigin,
+)
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
 from src.modules.inventory.schemas.movements import (
     AdjustmentDirection,
@@ -26,9 +32,11 @@ from src.modules.inventory.schemas.movements import (
     ListMovementsQuery,
     MovementItemOut,
     MovementOut,
+    MovementReferenceOut,
     MovementRefOut,
     MovementsSummaryOut,
     MovementsSummaryQuery,
+    ProductionUseRequest,
     PurchaseRequest,
     ReversalRequest,
     StockAdjustmentRequest,
@@ -121,6 +129,19 @@ async def create_movement(
     sign = _sign_of(payload)
     if sign < 0 and base_qty > balance:
         raise errors.insufficient_stock(to_display(balance, Unit(item.unit)), Unit(item.unit))
+    if isinstance(payload, ProductionUseRequest):
+        # Only the manual Saída respects the reservations: Perda and Ajuste record physical
+        # facts (production decision 5)
+        reservations = await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id)
+        reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
+        if base_qty > balance - reserved:
+            unit = Unit(item.unit)
+            raise errors.insufficient_free_stock(
+                free=to_display(max(balance - reserved, Decimal(0)), unit),
+                reserved=to_display(reserved, unit),
+                codes=[reservation.reference_code for reservation in reservations],
+                unit=unit,
+            )
     total, cost, average_after = _costs(payload, base_qty, balance, average)
     movement = StockMovement(
         item_id=item.id,
@@ -205,7 +226,15 @@ async def build_movement_outs(
                 notes=movement.notes,
                 reversal_of=_ref(movement.reversal_of_id),
                 reversed_by=_ref(reversal_id),
-                is_reversible=movement.movement_type in REVERSIBLE_TYPES and reversal_id is None,
+                origin=StockOrigin(movement.origin) if movement.origin else None,
+                reference=(
+                    MovementReferenceOut(id=movement.reference_id, code=movement.reference_code)
+                    if movement.origin
+                    else None
+                ),
+                is_reversible=(
+                    movement.movement_type in REVERSIBLE_TYPES and reversal_id is None and movement.origin is None
+                ),
             )
         )
     return outs
@@ -270,6 +299,8 @@ async def reverse_movement(
         )
         raise errors.invalid_password()
     item = await lock_item(session, ctx, original.item_id)
+    if original.origin is not None:
+        raise errors.production_movement_not_reversible()  # zero edits (production decision 25)
     if original.movement_type not in REVERSIBLE_TYPES:
         raise errors.movement_not_reversible()
     if await repository.is_reversed(session, company_id=ctx.company_id, movement_id=original.id):

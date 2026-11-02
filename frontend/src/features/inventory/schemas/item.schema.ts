@@ -39,6 +39,15 @@ export const packageSchema = z.object({
   in_use: z.boolean(),
 })
 
+/** An active reservation of a production order (Inventory 14 §5): quantity in the display unit. */
+export const itemReservationSchema = z.object({
+  origin: z.literal('production'),
+  reference_id: z.uuid(),
+  reference_code: z.string(),
+  quantity: decimalTextSchema,
+  created_at: z.iso.datetime({ offset: true }),
+})
+
 /** ItemOut of Inventory 02 §4.3. */
 export const itemSchema = z.object({
   id: z.uuid(),
@@ -64,6 +73,12 @@ export const itemSchema = z.object({
   /** Default correction factor, 2 places: gross ÷ net (Inventory 11). */
   correction_factor: decimalTextSchema,
   packages: z.array(packageSchema),
+  /** Production reservations (Inventory 15): sum of the active ones, and the stock left for manual outgoings. */
+  reserved_quantity: decimalTextSchema,
+  /** Never below zero: a loss may take the balance under the reservations. */
+  free_quantity: decimalTextSchema,
+  /** Active ones, oldest first. */
+  reservations: z.array(itemReservationSchema),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
 })
