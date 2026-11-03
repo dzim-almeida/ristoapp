@@ -1,5 +1,10 @@
 # Production — Histórico de alterações
 
+## 2026-11-03 — Links após a reorganização dos docs
+**Módulos afetados:** production (docs), specs de production, inventory, transactions e tech-spec
+### Alterado
+- Links relativos e referências `@/docs/production/...` atualizados depois que os docs do módulo foram para `process/` e o material da nova fase para `batch/`.
+
 ## 2026-10-30 — Filtros de período e categoria na Visão Geral
 **Módulos afetados:** production (backend e frontend), recipes (contrato público)
 ### Adicionado

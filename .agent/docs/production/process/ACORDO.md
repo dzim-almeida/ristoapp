@@ -23,7 +23,7 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 |----------|----------|
 | [`RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md`](./RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md) (2026-10-29) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
 | Figma ([`figma/LINK.md`](./figma/LINK.md)) | `Visão Geral de Produção` (`480-538`), `Nova Produção - Seleção de Preparos` (`480-286`), `Ordem de Produção #OP-2026-084` (`480-2`), `Produção de Molho de Tomate Rústico` (`480-868`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
-| [`../inventory/SUMMARY.md`](../inventory/SUMMARY.md), [`../transactions/SUMMARY.md`](../transactions/SUMMARY.md), [`../tech-spec/SUMMARY.md`](../tech-spec/SUMMARY.md), [`../tech-spec/ACORDO.md`](../tech-spec/ACORDO.md) | O que estoque, motor de movimentações e fichas técnicas já entregam |
+| [`../../inventory/SUMMARY.md`](../../inventory/SUMMARY.md), [`../../transactions/SUMMARY.md`](../../transactions/SUMMARY.md), [`../../tech-spec/SUMMARY.md`](../../tech-spec/SUMMARY.md), [`../../tech-spec/ACORDO.md`](../../tech-spec/ACORDO.md) | O que estoque, motor de movimentações e fichas técnicas já entregam |
 | Código | `inventory/database/model.py` (`MovementType`, `StockMovement`), `inventory/services/ledger.py`, `inventory/services/movements.py`, `inventory/public.py`, `inventory/dependencies.py`, `recipes/database/model.py`, `recipes/public.py`, `recipes/dependencies.py`, `frontend/src/features/*/route.ts` |
 
 ### 1.2. Fatos do sistema que moldam as decisões
@@ -194,7 +194,7 @@ Validações de campo (volume e rendimento > 0 com até 3 casas, justificativa d
 
 ## 5. Mapeamento das specs
 
-A série cruza módulos: as specs ficam na pasta de cada módulo. Ordem e passos no [roteiro](../../specs/production/ROTEIRO-IMPLEMENTACAO.md).
+A série cruza módulos: as specs ficam na pasta de cada módulo. Ordem e passos no [roteiro](../../../specs/production/ROTEIRO-IMPLEMENTACAO.md).
 
 | Lote | Ordem | Spec | Camada | Conteúdo | Depende de |
 |------|-------|------|--------|----------|------------|

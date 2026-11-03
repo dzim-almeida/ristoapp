@@ -1,6 +1,6 @@
 # Specs da Produção (`production`) — RistoApp
 
-Índice das specs do módulo de produção: ordens de produção de sub-receitas, reserva de saldo, conclusão com custo real, cancelamento e perda. As decisões numeradas estão no [acordo](../../docs/production/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/production/README.md). O código fica no módulo `production` do backend e na feature `production` do frontend (acordo, decisão 1).
+Índice das specs do módulo de produção: ordens de produção de sub-receitas, reserva de saldo, conclusão com custo real, cancelamento e perda. As decisões numeradas estão no [acordo](../../docs/production/process/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/production/process/README.md). O código fica no módulo `production` do backend e na feature `production` do frontend (acordo, decisão 1).
 
 **Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As specs são escritas em três lotes de revisão (acordo, decisão 36); a ordem de implementação está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
@@ -56,6 +56,6 @@ Prefixo `/api/v1/production`, todos com `Cache-Control: no-store` e abertos a to
 
 ## 4. Referências
 
-- [Acordo](../../docs/production/ACORDO.md) — decisões 1 a 38
-- [Documento de visão](../../docs/production/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md)
-- [Figma](../../docs/production/figma/LINK.md) — `480-538`, `480-286`, `480-868` (o `480-2` saiu pela decisão 2)
+- [Acordo](../../docs/production/process/ACORDO.md) — decisões 1 a 38
+- [Documento de visão](../../docs/production/process/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md)
+- [Figma](../../docs/production/process/figma/LINK.md) — `480-538`, `480-286`, `480-868` (o `480-2` saiu pela decisão 2)
