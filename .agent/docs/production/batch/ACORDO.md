@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 com as recomendações aceitas em 2026-11-04, salvo P9 (limite de modos e teto de prazo em debate)._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3 em discussão._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -11,8 +11,8 @@ Registra o planejamento da terceira fase do módulo de produção: cada OP concl
 | Lote | Tema | Situação |
 |------|------|----------|
 | 1 | Fundação: lote = OP, saldo por lote, "Sem lote", porcionamento e restante, rastreabilidade, dados existentes | Fechado em 2026-11-04 |
-| 2 | Validade: modos de conservação, prazo na ficha, regra do menor prazo, ficha sem validade, situações do lote | Em discussão |
-| 3 | Consumo e segurança: PVPS, baixa por QR ou código, recomendação de lote, vencido, descarte, estorno, reservas, papéis | — |
+| 2 | Validade: modos de conservação, prazo na ficha, regra do menor prazo, ficha sem validade, situações do lote | Fechado em 2026-11-04 |
+| 3 | Consumo e segurança: PVPS, baixa por QR ou código, recomendação de lote, vencido, descarte, estorno, reservas, papéis | Em discussão (3a: P16 a P19; 3b: P20 a P23) |
 | 4 | Etiqueta e impressão: conteúdo (RDC 216), reimpressão e registro, tamanho, navegador, QR | — |
 | 5 | Telas e specs: página de lotes, detalhe do lote, conclusão, OP, estoque, alertas, sobras do Figma, divisão em specs, branch | — |
 
@@ -96,7 +96,7 @@ A validade é calculada pelo relógio do servidor no instante da conclusão; nin
 
 | # | Decisão |
 |---|---------|
-| 52 | _Reservada para P9 (modos de conservação cadastráveis), em debate: limite de modos por empresa e teto de prazo por modo._ |
+| 52 | **Modos de conservação cadastráveis por empresa** (P9, `.txt` L3), como as categorias: cadastro só do admin, com nome, faixa de temperatura impressa na etiqueta, prazo padrão (sugestão para a ficha) e **teto de prazo opcional** (P9.2): a ficha não aceita prazo acima do teto do modo; o admin edita o teto e a mudança fica registrada. **Até 10 modos ativos** por empresa; inativos não contam (P9.1). Inativar não afeta fichas, OPs e lotes que já usam o modo; o lote grava cópia do nome e da faixa. **Sugeridos, inseridos num clique (decisão do usuário): só os 3 principais**, com os tetos da RDC 216: Refrigerado (até 4 °C), teto de 5 dias (item 4.8.17); Congelado (−18 °C ou menos), sem teto na norma; Quente (acima de 60 °C), teto de 6 horas (item 4.8.15). O "Refrigerado (0 a 5 °C)" do PDF e do Figma vira "até 4 °C" (a norma só garante os 5 dias até 4 °C); "Ambiente" deixa de ser sugerido e pode ser cadastrado à mão. Os tetos devem ser confirmados pelo responsável técnico do restaurante (§6). Descartados: três modos fixos (não cobre Quente e sous-vide; contraria o `.txt`), fixos mais extras (duas regras de modo), sem limite de modos (seletor longo no tablet), 5 modos (corta buffet e sous-vide), sem teto (aceita prazos fora da norma) e teto travado (engessado). |
 | 53 | **Prazo na ficha, por modo** (P10, `.txt` L2): a sub-receita ganha o bloco "Validade" com os modos que aceita (1 ou mais, cada modo uma vez), cada um com prazo inteiro em **horas ou dias**, de 1 hora a 365 dias. Ao adicionar um modo, o prazo padrão dele vem preenchido e pode ser editado. O primeiro da lista vem marcado na conclusão. Descartados: prazo só no modo (preparos diferentes duram tempos diferentes) e prazo único sem modo (não serve para quem congela, PDF §11.4). |
 | 54 | **Regra do menor prazo** (P11, PDF §4.2): validade = o menor entre "conclusão + prazo do modo escolhido" e a validade mais curta entre os lotes de semi-preparado consumidos pela OP. Insumo bruto não entra (não tem lote). Se a OP consumiu "Sem lote", vale só o prazo do modo, o lote ganha a marca **"Origem sem lote"** e o diálogo de conclusão avisa. A tela mostra o selo "Menor prazo" e qual insumo limitou. Descartados: sem herança (risco sanitário) e antecipação manual pelo operador (pode entrar depois). |
 | 55 | **Prazos copiados na abertura** (P12): a OP copia todos os modos e prazos da ficha, como a composição e o rendimento; editar a ficha não muda OP pendente. Descartados: ler na conclusão (a OP mudaria depois de aberta) e copiar com aviso de mudança (mais uma decisão para o cozinheiro). |
@@ -122,8 +122,17 @@ _Preenchido no lote 5._
 |---|-------|------------|
 | ~~P1~~ a ~~P6~~ | Fechados em 2026-11-04 (decisões 43 a 48) | — |
 | ~~P7~~, ~~P8~~ | Fechados em 2026-11-04 (decisões 49 a 51) | — |
-| P9 | Modos de conservação cadastráveis (recomendação aceita): limite de modos por empresa (P9.1) e teto de prazo por modo pela RDC 216 (P9.2) | Lote 2 (debate) |
+| ~~P9~~ | Fechado em 2026-11-04 (decisão 52) | — |
 | ~~P10~~ a ~~P15~~ | Fechados em 2026-11-04 (decisões 53 a 58) | — |
+| P16 | Ordem do consumo automático (PVPS) por tipo de movimentação | Lote 3a |
+| P17 | Escolha do lote pelo QR ou pelo código (D2) | Lote 3a |
+| P18 | Recomendação de lote na produção (D5) | Lote 3a |
+| P19 | Papéis na baixa por lote (D6) | Lote 3a |
+| P20 | Vencido e descarte | Lote 3b |
+| P21 | Saldo livre e reservas com lote vencido | Lote 3b |
+| P22 | Estorno com lotes | Lote 3b |
+| P23 | "Consumo em OP" no histórico (D7) | Lote 3b |
+| P24 | Confirmar os tetos da decisão 52 com o responsável técnico do restaurante (nutricionista) | Antes da spec dos modos |
 
 ## Anexo A. Medição da tabela de lotes e de alocação (2026-11-04)
 
