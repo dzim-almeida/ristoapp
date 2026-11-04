@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73); lote 4 fechado em 2026-11-04 (decisões 74 a 79); devolução do separado fechada em 2026-11-04 (decisão 80); lote 5 fechado em 2026-11-04 (decisões 81 a 88). Previews validados em 2026-11-04 (decisão 84). Próximo passo: endpoints e códigos de erro (§4), roteiro e specs._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73); lote 4 fechado em 2026-11-04 (decisões 74 a 79); devolução do separado fechada em 2026-11-04 (decisão 80); lote 5 fechado em 2026-11-04 (decisões 81 a 88). Previews validados em 2026-11-04 (decisão 84). Endpoints (§4) e mapeamento (§5) em revisão; roteiro em `specs/production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md`._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -161,7 +161,7 @@ A etiqueta usa sempre as datas gravadas no lote (reimprimir não renova a valida
 | 83 | **Modos de conservação em Fichas Técnicas** (P43): página "Modos de conservação" ao lado de "Categorias", só para o admin (decisão 52). Descartados: Configurações (tela ainda inexistente) e Estoque (longe da ficha, onde o prazo é usado). |
 | 84 | **Previews das telas sem frame feitos pelo agente** (P44, **(corrigido)**: a recomendação era o usuário desenhar a Separação e o modal; decisão do usuário: o agente cria os previews de **todas** as telas sem frame, D10). Lista: página Separação; modal "Separar insumo" (QR, código com prefixo, atalhos, "Sem lote"); devolução com a etiqueta da sobra; diálogo de conclusão com a cobertura do separado (variação do `536-2`); leitura e cobertura no detalhe da OP; coluna "Separado" e ficha sem validade na Nova Produção; cadastro de modos; bloco "Validade" na ficha; bloco "Lotes" no detalhe do insumo e botão "Ver lotes" (decisão 88); campo "Lote" na Saída; abas e alertas da Visão Geral de Produção. **Formato e momento (decisão do usuário):** os previews são produzidos nesta sessão, validados pelo usuário e vêm **antes de todas as specs**, porque podem revelar dados que o backend precisa entregar. **(corrigido em 2026-11-04):** ficam versionados em SVG em [`previews/`](./previews/README.md), com as escolhas V1 a V8; os frames no Figma entram depois. São referência de layout e conteúdo: a implementação traduz as telas para os componentes e o formato do sistema. |
 | 85 | **Ajustes nos frames aplicados nas specs** (P45, D8): vírgula decimal; no `533-2`, busca "Buscar por insumo ou lote", "Exibindo N lotes", botão "Separar insumo", alerta "Saldo sem lote" e "até 4 °C"; no `535-2`, "Registrar Saída" e "Ver em Movimentações" só para admin e estoquista, saldo com guardado e separado, situação de cada porção na tabela "Etiquetas"; no `536-2`, a cobertura do separado com o botão rápido e o "Concluir" desabilitado enquanto faltar. Os frames não mudam. Descartados: atualizar os frames antes (trabalho de design antes das specs) e só os ajustes de regra (sobras de texto na tela). |
-| 86 | **15 specs em 3 lotes de revisão** (P46, §5): backend da fundação (Inventory 16, Tech-spec 10, Inventory 17, Inventory 18), backend da OP e da etiqueta (Transactions 13, Production 07, Inventory 19) e telas (UI 07, UI 08, Tech-spec 11, Production 08, Production 09, Production 10, Inventory 20, Transactions 14). Uma spec por vez, cada uma aprovada antes da próxima. Descartados: ~8 specs maiores (difíceis de revisar) e specs verticais (contraria a skill `spec` §2.4). |
+| 86 | **15 specs em 3 lotes de revisão** (P46, §5): backend da fundação (Inventory 16, Tech-spec 10, Inventory 17, Inventory 18), backend da OP e da etiqueta (Transactions 13, Production 07, Inventory 19) e telas (UI 08, UI 09, Tech-spec 11, Production 08, Production 09, Production 10, Inventory 20, Transactions 14). Uma spec por vez, cada uma aprovada antes da próxima. **(corrigido em 2026-11-04):** os componentes base são UI 08 e UI 09, porque a `SPEC-07-FIGMA-PARITY-MOVEMENTS-UI` já existe. Descartados: ~8 specs maiores (difíceis de revisar) e specs verticais (contraria a skill `spec` §2.4). |
 | 87 | **Branch e entrega** (P47): a série segue na `feat/production`; antes de implementar, a `develop` entra **por merge** (rebase proibido, `AGENT.md` §6.3); um commit por spec; **um PR novo** para a `develop` no fim (o [#22](https://github.com/dzim-almeida/ristoapp/pull/22), das partes 1 e 2, foi mergeado em 2026-11-02 e não é reaproveitado). Câmera e impressora ficam "não verificado" no container, para teste do usuário no tablet; no fim, sugerir a skill `handbook` (skill `doc` §7.4). Descartados: branch nova com cópia dos commits e dois PRs (planejamento e implementação). |
 | 88 | **Botão "Ver lotes" no estoque de semi-preparados** (decisão do usuário): na Visão Geral do Estoque com o seletor em "Semi-preparado" (`/estoque?tipo=semi-preparado`, Inventory 13), um botão "Ver lotes" leva à página Lotes e Validade (`/producao/lotes`, frame `533-2`). Para todos os papéis. Entra na Inventory 20. |
 
@@ -175,11 +175,105 @@ _Preenchido conforme os lotes fecham._
 
 ## 4. Endpoints e códigos de erro
 
-_Preenchido no lote 5._
+Rascunho do contrato para orientar as specs (regra `api-contract`); cada spec fecha os corpos, os schemas e os casos. Todas as rotas filtram por `company_id` do `SecurityContext`; registro de outra empresa é `404`. Sem valores em R$ nos lotes (PDF §8). Decimais em string; datas em ISO 8601 com fuso.
+
+### 4.1. `inventory` (prefixo `/api/v1/inventory`)
+
+| Método e rota | Papéis | O quê | Spec |
+|---------------|--------|-------|------|
+| `GET /conservation-modes` | todos | Lista paginada (`search`, `status`) com o número de fichas que usam cada modo | Inventory 16 |
+| `GET /conservation-modes/options` | todos | Modos ativos, sem paginação (limite de 10, decisão 52) | Inventory 16 |
+| `POST /conservation-modes` · `POST /conservation-modes/suggested` | admin | Cadastrar; inserir os 3 sugeridos (idempotente) | Inventory 16 |
+| `PATCH /conservation-modes/{mode_id}` · `PATCH .../status` · `DELETE /conservation-modes/{mode_id}` | admin | Editar (nome, faixa, prazo padrão, teto); ativar e inativar; excluir só sem uso | Inventory 16 |
+| `GET /lots` | todos | Lista paginada (busca por insumo ou código, `status`, `category_id`, `item_id`), ordenada pela validade | Inventory 17 |
+| `GET /lots/summary` | todos | Cards: válidos, vencem em 24 h, vencidos com saldo, saldo sem lote | Inventory 17 |
+| `GET /lots/by-code?code=OP-2026-084` | todos | Lote pelo código digitado (decisão 60) | Inventory 17 |
+| `GET /lots/{lot_id}` | todos | Lote com guardado, separado, situação e porções | Inventory 17 |
+| `POST /lots/{lot_id}/discard` | todos | "Descartar lote": Perda "Validade vencida" do saldo vencido (decisão 69) | Inventory 17 |
+| `GET /items/{item_id}` (muda) | todos | `ItemOut` ganha sem lote, separado e vencido; o livre passa a ser o da decisão 62 | Inventory 17, 18 |
+| `GET /separations` · `GET /separations/summary` | todos | Separação agrupada por insumo, com a cobertura das reservas ativas (V2); cards | Inventory 18 |
+| `POST /separations` | todos | Separar: porções de um lote (QR ou código), quantidade de lote inteiro ou do "Sem lote" (decisões 60 e 63) | Inventory 18 |
+| `POST /separations/returns` | todos | Devolver ao guardado, com sobra e etiqueta pendente (decisão 80) | Inventory 18 |
+| `POST /separations/expired-losses` | todos | Perda por validade do separado vencido (decisão 64) | Inventory 18 |
+| `POST /movements` (muda) | admin, estoquista | Ordem automática e alocações (decisão 66); lote opcional na Saída e no Ajuste positivo (decisões 68 e 49); Saída, Ajuste e Perda só sobre o guardado (decisão 62). `MovementOut` ganha os lotes tocados | Inventory 17, 18, Transactions 13 |
+| `POST /movements/{movement_id}/reversal` (muda) | admin | Devolve aos mesmos lotes, no guardado (decisão 71) | Inventory 17 |
+| `GET /lots/{lot_id}/movements` | todos | Histórico do lote (destino), paginado, com o rótulo "Consumo em OP" (decisão 72) | Inventory 19 |
+| `GET /lots/{lot_id}/labels` | todos | Dados das etiquetas, situação de cada porção e histórico de impressão | Inventory 19 |
+| `POST /lots/{lot_id}/label-prints` | todos | Registra a impressão das etiquetas pedidas e devolve os dados para imprimir (decisão 77) | Inventory 19 |
+| `inventory/public.py` (novo) | — | Modos para o `recipes`; criar o lote e as porções na conclusão; consumir o separado pelo PVPS; cobertura por insumo para a OP | Inventory 16, 17, 18 |
+
+### 4.2. `recipes` (prefixo `/api/v1/recipes`)
+
+| Mudança | Spec |
+|---------|------|
+| `POST /recipes` e `PATCH /recipes/{recipe_id}` aceitam `shelf_lives` (modo, valor, unidade em horas ou dias) na sub-receita; obrigatório em sub-receita nova ou editada (decisão 56) | Tech-spec 10 |
+| `RecipeOut` ganha `shelf_lives`; `RecipeListOut` ganha `has_shelf_life` (selo "Sem validade") | Tech-spec 10 |
+| `recipes/public.py`: a ficha para a OP inclui os prazos por modo | Tech-spec 10 |
+
+### 4.3. `production` (prefixo `/api/v1/production`)
+
+| Mudança | Spec |
+|---------|------|
+| `POST /orders/preview` e `POST /orders`: recusa ficha sem validade; a prévia ganha `separated_quantity` por insumo (`null` no bruto); a abertura copia os prazos (decisões 55 e 56) | Production 07 |
+| `GET /orders`: linha da OP pendente ganha a situação da separação (V6); a concluída ganha o código do lote | Production 07 |
+| `GET /orders/{order_id}`: prazos copiados, cobertura por insumo semi-preparado com o lote sugerido; na concluída, o lote, o modo, o porcionamento e os lotes consumidos | Production 07 |
+| `POST /orders/{order_id}/completion`: corpo ganha `conservation_mode_id` e o porcionamento; exige o separado (decisão 59); devolve o lote criado, a validade e o motivo do menor prazo | Production 07 |
+| `POST /orders/{order_id}/cancellation`: perda culposa tira do separado primeiro (decisão 73), sem mudança de corpo | Production 07 |
+
+### 4.4. Códigos de erro previstos
+
+| Código | Status | Quando |
+|--------|--------|--------|
+| `CONSERVATION_MODE_NOT_FOUND` | 404 | Modo inexistente ou de outra empresa |
+| `CONSERVATION_MODE_ALREADY_EXISTS` | 409 | Nome repetido na empresa |
+| `CONSERVATION_MODE_LIMIT_REACHED` | 409 | 11º modo ativo (decisão 52) |
+| `CONSERVATION_MODE_IN_USE` | 409 | Excluir modo usado por ficha, OP ou lote |
+| `CONSERVATION_MODE_INACTIVE` | 422 | Modo inativo adicionado a uma ficha |
+| `DEFAULT_SHELF_LIFE_ABOVE_MAX` | 422 | Prazo padrão do modo acima do teto |
+| `SHELF_LIFE_REQUIRED` | 422 | Sub-receita sem modo de conservação |
+| `SHELF_LIFE_ABOVE_MAX` | 422 | Prazo da ficha acima do teto do modo |
+| `RECIPE_WITHOUT_SHELF_LIFE` | 422 · 409 | Abrir OP de ficha sem validade (422); concluir OP antiga cuja ficha não tem validade (409, decisão 57) |
+| `LOT_NOT_FOUND` | 404 | Lote inexistente ou de outra empresa (inclusive pelo link do QR) |
+| `LOT_EXPIRED` | 409 | Separar, escolher na Saída ou imprimir lote vencido |
+| `LOT_DEPLETED` | 409 | Separar, descartar ou imprimir lote esgotado |
+| `LOT_NOT_EXPIRED` | 409 | "Descartar lote" de lote válido |
+| `LOT_ITEM_MISMATCH` | 422 | Lote informado não é do insumo da movimentação |
+| `EXPIRED_STOCK_ONLY` | 409 | Saída quando só sobra saldo vencido ("2 kg vencidos; descarte antes de usar") |
+| `SEPARATED_STOCK_LOCKED` | 409 | Saída, Ajuste ou Perda manual acima do guardado ("2 L separados; devolva ou registre a perda na tela de Separação") |
+| `PORTION_NOT_FOUND` | 404 | Porção inexistente no lote |
+| `PORTION_ALREADY_SEPARATED` · `PORTION_USED` · `PORTION_REPLACED` · `PORTION_LABEL_PENDING` | 409 | Leitura de porção já separada, usada, substituída ("use a etiqueta da sobra") ou com etiqueta pendente |
+| `INSUFFICIENT_STORED_STOCK` | 409 | Separar mais do que o guardado válido |
+| `RETURN_TOTAL_MISMATCH` | 422 | A soma da devolução não fecha o separado (decisão 80) |
+| `SEPARATED_EXPIRED_NOT_RETURNABLE` | 409 | Devolver separado vencido |
+| `SEPARATED_NOT_EXPIRED` | 409 | Perda por validade de separado válido |
+| `SEPARATED_STOCK_INSUFFICIENT` | 409 | Concluir OP sem separado válido suficiente (com a lista dos insumos e quanto falta) |
+| `CONSERVATION_MODE_NOT_ALLOWED` | 422 | Modo da conclusão fora dos prazos copiados pela OP |
+| `PORTIONING_EXCEEDS_YIELD` · `LABEL_LIMIT_EXCEEDED` | 422 | Porções × quantidade acima do rendimento real; mais de 50 etiquetas (decisão 46) |
+| `PORTION_NOT_PRINTABLE` | 409 | Imprimir porção usada ou substituída (decisão 77) |
+
+Os códigos já publicados (`INSUFFICIENT_FREE_STOCK`, `INSUFFICIENT_STOCK`, `ORDER_NOT_PENDING`, `ITEM_NOT_FOUND`, `MOVEMENT_NOT_REVERSIBLE`) mantêm o significado; mudam só as contas do livre (decisões 62 e 70).
 
 ## 5. Mapeamento das specs
 
-_Preenchido no lote 5._
+A série cruza módulos: as specs ficam na pasta de cada módulo. Ordem e passos no [roteiro](../../../specs/production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md).
+
+| Revisão | Ordem | Spec | Camada | Conteúdo | Depende de |
+|---------|-------|------|--------|----------|------------|
+| 1 | 1 | Inventory 16 | Backend | Modos de conservação | Inventory 14 |
+| 1 | 2 | Tech-spec 10 | Backend | Validade na ficha, selo, ficha para a OP com prazos | Inventory 16, Tech-spec 09 |
+| 1 | 3 | Inventory 17 | Backend | Lotes, porções, alocações, "Sem lote", ordem automática, situações, vencido no livre, descarte, estorno | Inventory 16 |
+| 1 | 4 | Inventory 18 | Backend | Separação, devolução com sobra, perda por validade, movimentações só no guardado | Inventory 17 |
+| 2 | 5 | Transactions 13 | Backend | Lote opcional na Saída e no Ajuste positivo, lotes no `MovementOut` | Inventory 18 |
+| 2 | 6 | Production 07 | Backend | OP com prazos, bloqueio sem validade, virada, conclusão com modo, porcionamento, menor prazo, consumo do separado e lote, perda culposa | Tech-spec 10, Inventory 18 |
+| 2 | 7 | Inventory 19 | Backend | Etiquetas, impressões, histórico do lote | Inventory 18, Production 07 |
+| 3 | 8 | UI 08 | Frontend | Leitor de QR e campo de código com prefixo | — |
+| 3 | 9 | UI 09 | Frontend | Etiqueta 60×40 e impressão | — |
+| 3 | 10 | Tech-spec 11 | Frontend | Modos de conservação e bloco "Validade" | Tech-spec 10 |
+| 3 | 11 | Production 08 | Frontend | Abas, Lotes e Validade, detalhe do lote, alertas da Visão Geral | Inventory 19, UI 09 |
+| 3 | 12 | Production 09 | Frontend | Separação, separar e devolver | Inventory 18, UI 08, UI 09, Production 08 |
+| 3 | 13 | Production 10 | Frontend | Conclusão, prévia das etiquetas, detalhe da OP, Nova Produção | Production 07, Production 09 |
+| 3 | 14 | Inventory 20 | Frontend | Bloco "Lotes" no insumo e botão "Ver lotes" | Inventory 17, Production 08 |
+| 3 | 15 | Transactions 14 | Frontend | Lote na Saída, rótulo "Consumo em OP", recusas novas | Transactions 13, UI 08 |
 
 ## 6. Pontos pendentes
 
@@ -194,7 +288,9 @@ _Preenchido no lote 5._
 | ~~P34~~ | Fechado em 2026-11-04 (decisão 80) | — |
 | ~~P41~~ a ~~P47~~ | Fechados em 2026-11-04 (decisões 81 a 87) | — |
 | ~~P48~~ | Previews validados em 2026-11-04 (decisão 84; [`previews/`](./previews/README.md), V1 a V8) | — |
-| P49 | Endpoints e códigos de erro (§4), depois dos previews | Antes das specs |
+| P49 | Endpoints e códigos de erro (§4): revisão do usuário | Antes das specs |
+| P50 | Baixar o teto de um modo abaixo do prazo de fichas que já o usam: recusar com a contagem ou permitir e marcar as fichas | Inventory 16 |
+| P51 | Nome da empresa na etiqueta (decisão 74): o `auth/public.py` não expõe `trade_name`; função nova no contrato de outro módulo | Inventory 19 |
 | ~~P35~~ a ~~P40~~ | Fechados em 2026-11-04 (decisões 74 a 79) | — |
 | P24 | Confirmar os tetos da decisão 52 com o responsável técnico do restaurante (nutricionista) | Antes da spec dos modos |
 
