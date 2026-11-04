@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73); lote 4 fechado em 2026-11-04 (decisões 74 a 79); devolução do separado fechada em 2026-11-04 (decisão 80); lote 5 fechado em 2026-11-04 (decisões 81 a 88). Previews validados em 2026-11-04 (decisão 84). Endpoints (§4) e mapeamento (§5) em revisão; roteiro em `specs/production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md`._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73); lote 4 fechado em 2026-11-04 (decisões 74 a 79); devolução do separado fechada em 2026-11-04 (decisão 80); lote 5 fechado em 2026-11-04 (decisões 81 a 88). Previews validados em 2026-11-04 (decisão 84). Endpoints (§4) aprovados (decisão 89); roteiro em `specs/production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md`; as 15 specs escritas de uma vez (decisão 92)._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -165,6 +165,15 @@ A etiqueta usa sempre as datas gravadas no lote (reimprimir não renova a valida
 | 87 | **Branch e entrega** (P47): a série segue na `feat/production`; antes de implementar, a `develop` entra **por merge** (rebase proibido, `AGENT.md` §6.3); um commit por spec; **um PR novo** para a `develop` no fim (o [#22](https://github.com/dzim-almeida/ristoapp/pull/22), das partes 1 e 2, foi mergeado em 2026-11-02 e não é reaproveitado). Câmera e impressora ficam "não verificado" no container, para teste do usuário no tablet; no fim, sugerir a skill `handbook` (skill `doc` §7.4). Descartados: branch nova com cópia dos commits e dois PRs (planejamento e implementação). |
 | 88 | **Botão "Ver lotes" no estoque de semi-preparados** (decisão do usuário): na Visão Geral do Estoque com o seletor em "Semi-preparado" (`/estoque?tipo=semi-preparado`, Inventory 13), um botão "Ver lotes" leva à página Lotes e Validade (`/producao/lotes`, frame `533-2`). Para todos os papéis. Entra na Inventory 20. |
 
+### I. Contrato e escrita das specs (recomendações aceitas pelo usuário em 2026-11-04)
+
+| # | Decisão |
+|---|---------|
+| 89 | **§4 aprovada** (P49): endpoints e códigos de erro da §4 são a base das specs; cada spec fecha corpos, schemas e casos. |
+| 90 | **Teto abaixo das fichas é recusado** (P50): baixar o teto de um modo abaixo do prazo de fichas que já o usam é recusado com a lista das fichas (`SHELF_LIFE_CEILING_BELOW_RECIPES`, 409). Descartados: permitir e marcar as fichas (fichas inválidas abrindo OP) e reduzir o prazo das fichas sozinho (muda fichas sem ninguém ver). |
+| 91 | **Nome da empresa na etiqueta vem da sessão** (P51): a etiqueta é montada no navegador com `company.trade_name` da sessão (`features/auth/schemas/session.schema.ts`); os dados da etiqueta da API não trazem o nome. Nenhuma mudança no `auth/public.py`. Descartados: função nova no `auth/public.py` e spec própria do `auth`. |
+| 92 | **Todas as specs escritas de uma vez** (decisão do usuário; **corrige** a parte "uma spec por vez" da 86 e a skill `spec` §0): as 15 specs são escritas na mesma rodada e revisadas pelo usuário em conjunto; a ordem de implementação do roteiro não muda. |
+
 ## 3. Consequências
 
 _Preenchido conforme os lotes fecham._
@@ -250,6 +259,7 @@ Rascunho do contrato para orientar as specs (regra `api-contract`); cada spec fe
 | `CONSERVATION_MODE_NOT_ALLOWED` | 422 | Modo da conclusão fora dos prazos copiados pela OP |
 | `PORTIONING_EXCEEDS_YIELD` · `LABEL_LIMIT_EXCEEDED` | 422 | Porções × quantidade acima do rendimento real; mais de 50 etiquetas (decisão 46) |
 | `PORTION_NOT_PRINTABLE` | 409 | Imprimir porção usada ou substituída (decisão 77) |
+| `SHELF_LIFE_CEILING_BELOW_RECIPES` | 409 | Baixar o teto de um modo abaixo do prazo de fichas que o usam (decisão 90) |
 
 Os códigos já publicados (`INSUFFICIENT_FREE_STOCK`, `INSUFFICIENT_STOCK`, `ORDER_NOT_PENDING`, `ITEM_NOT_FOUND`, `MOVEMENT_NOT_REVERSIBLE`) mantêm o significado; mudam só as contas do livre (decisões 62 e 70).
 
@@ -288,9 +298,7 @@ A série cruza módulos: as specs ficam na pasta de cada módulo. Ordem e passos
 | ~~P34~~ | Fechado em 2026-11-04 (decisão 80) | — |
 | ~~P41~~ a ~~P47~~ | Fechados em 2026-11-04 (decisões 81 a 87) | — |
 | ~~P48~~ | Previews validados em 2026-11-04 (decisão 84; [`previews/`](./previews/README.md), V1 a V8) | — |
-| P49 | Endpoints e códigos de erro (§4): revisão do usuário | Antes das specs |
-| P50 | Baixar o teto de um modo abaixo do prazo de fichas que já o usam: recusar com a contagem ou permitir e marcar as fichas | Inventory 16 |
-| P51 | Nome da empresa na etiqueta (decisão 74): o `auth/public.py` não expõe `trade_name`; função nova no contrato de outro módulo | Inventory 19 |
+| ~~P49~~ a ~~P51~~ | Fechados em 2026-11-04 (decisões 89 a 91) | — |
 | ~~P35~~ a ~~P40~~ | Fechados em 2026-11-04 (decisões 74 a 79) | — |
 | P24 | Confirmar os tetos da decisão 52 com o responsável técnico do restaurante (nutricionista) | Antes da spec dos modos |
 
