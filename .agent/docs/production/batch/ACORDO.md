@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-03 · Status: **em discussão**. Premissas fechadas com o usuário em 2026-11-03; lote 1 em discussão._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 com as recomendações aceitas em 2026-11-04 e dois refinamentos em debate (P7, P8)._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -74,6 +74,19 @@ Registra o planejamento da terceira fase do módulo de produção: cada OP concl
 | 41 | **Fuso do aparelho, por enquanto** (F10): fabricação e validade gravadas em UTC e mostradas e impressas no fuso do aparelho. Fuso por empresa fica registrado como evolução (§7). |
 | 42 | **Este acordo continua a numeração do acordo das partes 1 e 2** e fica em `docs/production/batch/ACORDO.md`. |
 
+### B. Fundação do lote (lote 1, recomendações aceitas pelo usuário em 2026-11-04)
+
+Só OP concluída cria lote (F1). Lote com saldo zero fica no histórico como "Esgotado".
+
+| # | Decisão |
+|---|---------|
+| 43 | **Lote = OP** (P1): cada OP concluída gera exatamente um lote, e o código do lote é o código da OP (`OP-2026-084`, F12). Descartados: código próprio do lote (mais um número no pote) e um lote por porção (multiplica registros sem ganho no PVPS). |
+| 44 | **Saldo gravado no lote** (P2): tabela de lotes no `inventory` com quantidade inicial e saldo, atualizados na mesma transação do lançamento, com o insumo travado (F3). O banco barra saldo de lote negativo e a soma dos lotes acima do saldo do insumo. Descartados: saldo calculado só pelas alocações (fica mais lento com o histórico) e lote sem saldo (não se recupera depois, PDF §11.1). |
+| 45 | **"Sem lote" derivado** (P3): saldo do insumo − soma dos saldos dos lotes, sem validade conhecida e sem registro próprio. Saldo inicial da sub-receita e Ajuste positivo caem nele. Descartados: Ajuste positivo criando lote com validade informada (adivinhação, PDF §11.3) e proibir o Ajuste positivo (o estoque descola do físico). _Refinamento em debate: P7._ |
+| 46 | **Porção é dado do lote e da etiqueta, não saldo** (P4, D1): na conclusão, "Lote inteiro" (1 etiqueta com a quantidade toda) ou "Porcionar" (quantidade por porção, na unidade de controle ou numa menor da mesma grandeza, e número de porções; o que sobra vira a etiqueta "Restante"). O lote grava quantidade por porção, número de porções e restante; o saldo é um só, o do lote, e o restante pode ir para outra OP. Validações: porções × quantidade ≤ rendimento real; até 50 etiquetas; quantidade > 0 com até 3 casas. A porção **não** vem do campo `portions` da ficha (porção de serviço ≠ recipiente de guarda). Descartados: porção com saldo próprio (atrito na cozinha) e N potes iguais do PDF (contraria o `.txt` e o Figma). |
+| 47 | **Tabela de alocação** (P5): uma linha por lançamento e por lote tocado, com a quantidade; o livro-razão continua com uma linha por ação (PDF §9). A saída do "Sem lote" também é registrada, para o estorno devolver ao lugar certo. A coluna `lot_id` do livro-razão (F2) é preenchida só na Entrada de produção. Descartados: uma linha do livro-razão por lote (quebra `MV-` e os cards) e só `lot_id` (sem rastro quando a ação toca vários lotes). _Campos, índices e medição em debate: P8 e anexo A._ |
+| 48 | **Dados anteriores à fase 3 viram "Sem lote"** (P6): sem lotes retroativos, porque nenhuma OP antiga tem prazo ou modo gravado. Descartados: lotes retroativos sem validade (distribuição estimada) e com validade estimada (validade inventada, contraria a decisão 40). |
+
 ## 3. Consequências
 
 _Preenchido conforme os lotes fecham._
@@ -90,12 +103,28 @@ _Preenchido no lote 5._
 
 | # | Ponto | Onde fecha |
 |---|-------|------------|
-| P1 | Lote = OP e código do lote | Lote 1 |
-| P2 | Saldo por lote: onde e como é guardado | Lote 1 |
-| P3 | Entradas sem OP ("Sem lote") | Lote 1 |
-| P4 | Porcionamento e restante (D1) | Lote 1 |
-| P5 | Rastreabilidade: quanto cada lançamento tirou de cada lote | Lote 1 |
-| P6 | Saldo e OPs anteriores à fase 3 | Lote 1 |
+| ~~P1~~ a ~~P6~~ | Fechados em 2026-11-04 (decisões 43 a 48) | — |
+| P7 | Como o "Sem lote" atrapalha a recomendação de lote, e o que fazer (refina a 45) | Lote 1 (debate) |
+| P8 | Campos e índices da tabela de alocação; linhas do "Sem lote" explícitas ou derivadas (refina a 47) | Lote 1 (debate) |
+
+## Anexo A. Medição da tabela de lotes e de alocação (2026-11-04)
+
+Teste descartável em PostgreSQL 16 local (container com 16 GB de RAM, cache quente), com as tabelas propostas: 250 empresas × 30 semi-preparados × 20 OPs por dia × 1 ano = **1,8 milhão de lotes e 10 milhões de alocações** (5 por lote + 10% do "Sem lote"), o equivalente a 250 restaurantes médios por um ano. Scripts: `schema.sql`, `queries.sql` e `report.sql` no scratchpad da sessão (não versionados).
+
+| Tabela | Linhas | Dados | Índices | Total | Bytes por linha |
+|--------|--------|-------|---------|-------|-----------------|
+| Lotes | 1,8 mi | 302 MB | 144 MB | 446 MB | 256 |
+| Alocações | 10 mi | 1.031 MB | 1.043 MB | 2,1 GB | 217 |
+
+| Consulta | Índice usado | Linhas lidas | Tempo |
+|----------|--------------|--------------|-------|
+| PVPS: travar os lotes com saldo do insumo, por validade | parcial (empresa, insumo, validade) onde saldo > 0 — 1,4 MB | 4 | 0,11 ms |
+| Histórico de um lote | (lote, data) | 5 | 0,02 ms |
+| Estorno: alocações de um lançamento | (lançamento) | 1 | 0,04 ms |
+| Cards "Vencem em 24 h" e "Vencidos com saldo" | parcial do PVPS | 100 | 0,05 ms |
+| Lista de lotes, página de 10 · total da empresa | (empresa, validade) | 10 · 7.300 | 0,15 ms · 1,4 ms |
+| Escrita de uma Saída (trava, 2 saldos, 3 alocações) | — | — | ~1 ms |
+| Relatório do mês de uma empresa, sem · com índice (empresa, data) | varredura · (empresa, data) +141 MB | 10 mi · 3.641 | 332 ms · 8 ms |
 
 ## 7. Fora do escopo (registrado)
 
