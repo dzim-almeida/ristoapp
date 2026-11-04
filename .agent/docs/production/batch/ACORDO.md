@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b em discussão._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73), com a devolução do separado em debate (P34); lote 4 em discussão._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -12,8 +12,8 @@ Registra o planejamento da terceira fase do módulo de produção: cada OP concl
 |------|------|----------|
 | 1 | Fundação: lote = OP, saldo por lote, "Sem lote", porcionamento e restante, rastreabilidade, dados existentes | Fechado em 2026-11-04 |
 | 2 | Validade: modos de conservação, prazo na ficha, regra do menor prazo, ficha sem validade, situações do lote | Fechado em 2026-11-04 |
-| 3 | Consumo e segurança: PVPS, baixa por QR ou código, recomendação de lote, vencido, descarte, estorno, reservas, papéis | 3a fechado em 2026-11-04 (com a separação); 3b em discussão |
-| 4 | Etiqueta e impressão: conteúdo (RDC 216), reimpressão e registro, tamanho, navegador, QR | — |
+| 3 | Consumo e segurança: PVPS, baixa por QR ou código, recomendação de lote, vencido, descarte, estorno, reservas, papéis | Fechado em 2026-11-04 (3a com a separação; 3b), salvo P34 (devolução) |
+| 4 | Etiqueta e impressão: conteúdo (RDC 216), reimpressão e registro, tamanho, navegador, QR | Em discussão |
 | 5 | Telas e specs: página de lotes, detalhe do lote, conclusão, OP, estoque, alertas, sobras do Figma, divisão em specs, branch | — |
 
 ---
@@ -121,6 +121,18 @@ Motivo (decisão do usuário): o sistema não tem como deduzir qual pote saiu da
 | 65 | **QR com link e os dados da porção** (K8): `https://…/l/OP-2026-084?p=2&q=2L` (forma final no lote 4). A câmera de qualquer celular abre a página do lote (PDF §7.3), só com login e só da própria empresa; o leitor do app lê lote, porção e quantidade. O servidor confere lote e porção no banco e usa a quantidade gravada, nunca a do QR. Descartados: texto puro (o celular não abre o lote) e só o lote (sem a porção). |
 | 66 | **Ordem automática sobre o guardado** (P16): em Movimentações, Saída tira do "Sem lote" e depois do lote válido que vence antes (vencido nunca; sem saldo válido, recusa com "2 kg vencidos; descarte antes de usar"); Perda e Ajuste negativo tiram primeiro dos vencidos, depois na mesma ordem da Saída; empate de validade, o produzido antes sai antes. Na OP vale a decisão 59 (PVPS entre os separados). Descartados: mesma ordem para tudo (Perda de vencido baixaria do lote bom) e sem ordem automática (atrito). |
 
+### E. Vencido, reservas, estorno e permissões (lote 3b, recomendações aceitas pelo usuário em 2026-11-04)
+
+| # | Decisão |
+|---|---------|
+| 67 | **Sem Saída manual para o cozinheiro** (P19, D6): a Separação cobre o uso na produção; o consumo no serviço continua como Saída de admin e estoquista (decisão 37 intacta) e fica para o futuro módulo de vendas e CMV. Descartados: Saída restrita por lote (permissão a mais para um caso que o módulo de vendas cobre) e "Usar no serviço" pela Separação (contraria a decisão 59). |
+| 68 | **Lote opcional na Saída manual** (P30): o campo "Lote" aceita o QR ou o código (leitor da decisão 60); informado, a Saída tira daquele lote, só do guardado, e avisa quando há lote que vence antes; sem lote, vale a decisão 66. Lote vencido ou esgotado não pode ser escolhido. Descartados: só automático (registro descola no serviço) e obrigatório (trava quem não tem a etiqueta). |
+| 69 | **Vencido guardado bloqueado e "Descartar lote"** (P20): o vencido guardado não pode ser separado nem sair por Saída; sai por Perda ou Ajuste em Movimentações (admin e estoquista) ou por **"Descartar lote"**, na página do lote e em Lotes e Validade: Perda "Validade vencida" de todo o saldo vencido do lote (guardado e separado), com confirmação, nunca automática, para todos os papéis, com as restrições da decisão 64. Lote válido não se descarta por ali. Descartados: descarte só de admin e estoquista (diverge da 64) e automático (contraria a regra do usuário). |
+| 70 | **Vencido fora do saldo livre** (P21, PDF §6): na abertura, só o saldo válido conta como livre; o físico mostra o vencido até o descarte. Se o separado ou o guardado vence com a OP pendente, a reserva continua e a conclusão é recusada ("faltam 2 L separados válidos"). Nada automático (decisão 18). Descartados: o vencimento cancelar a reserva (contraria a 18) e o vencido contar no livre até o descarte (falta só na conclusão). |
+| 71 | **Estorno devolve aos mesmos lotes, no guardado** (P22): estorno de Saída, Perda ou Ajuste devolve pelas alocações, sempre ao guardado, mesmo de lote vencido; lote esgotado volta a ter saldo; estorno de Ajuste positivo tira de onde entrou ("Sem lote" ou o lote indicado, decisão 49). A situação das porções não volta. Descartados: devolver ao "Sem lote" (perde a validade) e ao lote do PVPS atual (lugar errado). |
+| 72 | **Rótulo "Consumo em OP"** (P23, D7): a Saída com origem de produção aparece como "Consumo em OP" no histórico do lote e em Movimentações, sem tipo novo no banco; o filtro "Tipo: Saída" continua incluindo essas linhas. Descartados: tipo novo no livro-razão (sem ganho de regra) e manter "Saída" (diverge do Figma). |
+| 73 | **Perda culposa da OP: separado primeiro** (P31, refina a decisão 16): o semi-preparado sai primeiro do separado (PVPS entre os separados, inclusive vencido) e o que faltar sai do guardado pela ordem de perda (decisão 66). O cancelamento sem uso não mexe no separado. Descartados: exigir separação para registrar a perda (trava um fato físico) e só do guardado (separado fantasma). |
+
 ## 3. Consequências
 
 _Preenchido conforme os lotes fecham._
@@ -146,13 +158,14 @@ _Preenchido no lote 5._
 | ~~P9~~ | Fechado em 2026-11-04 (decisão 52) | — |
 | ~~P10~~ a ~~P15~~ | Fechados em 2026-11-04 (decisões 53 a 58) | — |
 | ~~P16~~ a ~~P18~~, P25 a P29 | Fechados em 2026-11-04 pela proposta de separação (decisões 59 a 66) | — |
-| P19 | Saída restrita do cozinheiro ainda faz sentido com a Separação? (D6) | Lote 3b |
-| P30 | Lote opcional (QR ou código) na Saída manual sobre o guardado | Lote 3b |
-| P31 | Perda culposa da OP: de onde sai o semi-preparado (separado ou guardado) | Lote 3b |
-| P20 | Vencido e descarte | Lote 3b |
-| P21 | Saldo livre e reservas com lote vencido | Lote 3b |
-| P22 | Estorno com lotes | Lote 3b |
-| P23 | "Consumo em OP" no histórico (D7) | Lote 3b |
+| ~~P19~~ a ~~P23~~, ~~P30~~, ~~P31~~ | Fechados em 2026-11-04 (decisões 67 a 73) | — |
+| P34 | Devolução do separado ao guardado: parcial, porção usada em parte, vencido, aviso de cobertura | Lote 3 (debate) |
+| P35 | Conteúdo da etiqueta | Lote 4 |
+| P36 | Tamanho e formato da etiqueta | Lote 4 |
+| P37 | Quando e como imprime | Lote 4 |
+| P38 | Reimpressão, registro e bloqueios | Lote 4 |
+| P39 | Bibliotecas de QR (gerar e ler) | Lote 4 |
+| P40 | Link do QR e página do lote | Lote 4 |
 | P24 | Confirmar os tetos da decisão 52 com o responsável técnico do restaurante (nutricionista) | Antes da spec dos modos |
 | P32 | Onde vive o código da separação (recomendação: `inventory`, pelo `public.py`, com a tela no menu Produções) | Lote 5 |
 | P33 | Telas sem frame (D10): layout proposto na spec ou frame novo no Figma | Lote 5 |
