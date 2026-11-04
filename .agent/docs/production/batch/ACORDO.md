@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73), com a devolução do separado em debate (P34); lote 4 em discussão._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73), com a devolução do separado em debate (P34); lote 4 fechado em 2026-11-04 (decisões 74 a 79)._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -13,7 +13,7 @@ Registra o planejamento da terceira fase do módulo de produção: cada OP concl
 | 1 | Fundação: lote = OP, saldo por lote, "Sem lote", porcionamento e restante, rastreabilidade, dados existentes | Fechado em 2026-11-04 |
 | 2 | Validade: modos de conservação, prazo na ficha, regra do menor prazo, ficha sem validade, situações do lote | Fechado em 2026-11-04 |
 | 3 | Consumo e segurança: PVPS, baixa por QR ou código, recomendação de lote, vencido, descarte, estorno, reservas, papéis | Fechado em 2026-11-04 (3a com a separação; 3b), salvo P34 (devolução) |
-| 4 | Etiqueta e impressão: conteúdo (RDC 216), reimpressão e registro, tamanho, navegador, QR | Em discussão |
+| 4 | Etiqueta e impressão: conteúdo (RDC 216), reimpressão e registro, tamanho, navegador, QR | Fechado em 2026-11-04 |
 | 5 | Telas e specs: página de lotes, detalhe do lote, conclusão, OP, estoque, alertas, sobras do Figma, divisão em specs, branch | — |
 
 ---
@@ -133,6 +133,19 @@ Motivo (decisão do usuário): o sistema não tem como deduzir qual pote saiu da
 | 72 | **Rótulo "Consumo em OP"** (P23, D7): a Saída com origem de produção aparece como "Consumo em OP" no histórico do lote e em Movimentações, sem tipo novo no banco; o filtro "Tipo: Saída" continua incluindo essas linhas. Descartados: tipo novo no livro-razão (sem ganho de regra) e manter "Saída" (diverge do Figma). |
 | 73 | **Perda culposa da OP: separado primeiro** (P31, refina a decisão 16): o semi-preparado sai primeiro do separado (PVPS entre os separados, inclusive vencido) e o que faltar sai do guardado pela ordem de perda (decisão 66). O cancelamento sem uso não mexe no separado. Descartados: exigir separação para registrar a perda (trava um fato físico) e só do guardado (separado fantasma). |
 
+### F. Etiqueta e impressão (lote 4, recomendações aceitas pelo usuário em 2026-11-04)
+
+A etiqueta usa sempre as datas gravadas no lote (reimprimir não renova a validade) e o fuso do aparelho (decisão 41).
+
+| # | Decisão |
+|---|---------|
+| 74 | **Conteúdo pelo Figma** (P35, `537-2`): nome e quantidade da porção ("MOLHO DE TOMATE BASE - 2 L"), lote, "Porção 2 de 4" ou "Restante", fabricação, **validade em destaque**, modo e faixa ("Refrigerado (até 4 °C)"), responsável, quantidade do lote, nome fantasia da empresa (`companies.trade_name`) e QR; datas em `DD/MM/AA HH:mm`. Cumpre o mínimo da RDC 216 (nome, data de preparo e validade). Corrige o PDF §7.2: com o porcionamento (decisão 46), a etiqueta mostra a quantidade da porção e a do lote. Descartados: só o mínimo da norma (perde modo, responsável e porção) e ingredientes e alérgenos (a ficha não tem; PDF §12). |
+| 75 | **60×40 mm fixo** (P36, PDF §11.8): uma etiqueta por página. Folha A4 de etiquetas adesivas registrada como evolução (§7). Descartados nesta fase: 60×40 e A4 (dois layouts) e tamanho configurável (contraria o layout fixo do PDF §12). |
+| 76 | **Impressão pelo navegador, com prévia** (P37, PDF §7.5): ao concluir, a prévia do `537-2` ("Imprimir N etiquetas" e "Imprimir depois"); impressão pelo diálogo do navegador (que também gera PDF). Reimpressão pelo detalhe do lote (tabela "Etiquetas" do `535-2`, por etiqueta ou "Imprimir todas"), pelo detalhe da OP e pelo bloco de lotes do insumo. Descartados: botão de PDF próprio (o navegador já gera) e Bluetooth direto (PDF §12). |
+| 77 | **Registro e bloqueio da impressão** (P38, PDF §7.4): cada "Imprimir" grava quem, quando e quais etiquetas ("última impressão · usuário · N impressões"); registra o pedido, porque o navegador não informa se a impressora imprimiu. Não imprime lote vencido, lote esgotado nem porção "Usada". Descartados: só avisar (permite reetiquetar vencido) e reimpressão só do admin (trava a cozinha). |
+| 78 | **Bibliotecas de QR** (P39): gerar com `qrcode` (os tipos `@types/qrcode` já estão no projeto); ler pela câmera com o detector nativo do navegador quando existir e uma biblioteca de leitura como alternativa (candidatas `@zxing/browser` e `qr-scanner`; versão, licença e manutenção conferidas na spec, instalação com confirmação do usuário, `AGENT.md` §6.2). A câmera exige HTTPS e a permissão do usuário; sem câmera, vale a digitação (decisão 60). Descartados: componente pronto com interface própria (conflita com os componentes do sistema) e só o detector nativo (não lê no iPad nem no Safari). |
+| 79 | **Link do QR com o id do lote** (P40, fecha a forma da decisão 65, ponto de segurança): `…/l/{id-do-lote}?p=2&q=2L`. O id é único no sistema e impossível de adivinhar; outra empresa recebe "não encontrado". A página do lote (`535-2`) abre só com login, e só da própria empresa; o código legível (`OP-2026-084`) fica impresso ao lado do QR para a digitação. Descartados: código da OP com a empresa (expõe e permite adivinhar) e só o código da OP (**perigoso**: o código se repete entre empresas, F12, e abriria o lote de outra empresa com o mesmo número). |
+
 ## 3. Consequências
 
 _Preenchido conforme os lotes fecham._
@@ -160,12 +173,7 @@ _Preenchido no lote 5._
 | ~~P16~~ a ~~P18~~, P25 a P29 | Fechados em 2026-11-04 pela proposta de separação (decisões 59 a 66) | — |
 | ~~P19~~ a ~~P23~~, ~~P30~~, ~~P31~~ | Fechados em 2026-11-04 (decisões 67 a 73) | — |
 | P34 | Devolução do separado ao guardado: parcial, porção usada em parte, vencido, aviso de cobertura | Lote 3 (debate) |
-| P35 | Conteúdo da etiqueta | Lote 4 |
-| P36 | Tamanho e formato da etiqueta | Lote 4 |
-| P37 | Quando e como imprime | Lote 4 |
-| P38 | Reimpressão, registro e bloqueios | Lote 4 |
-| P39 | Bibliotecas de QR (gerar e ler) | Lote 4 |
-| P40 | Link do QR e página do lote | Lote 4 |
+| ~~P35~~ a ~~P40~~ | Fechados em 2026-11-04 (decisões 74 a 79) | — |
 | P24 | Confirmar os tetos da decisão 52 com o responsável técnico do restaurante (nutricionista) | Antes da spec dos modos |
 | P32 | Onde vive o código da separação (recomendação: `inventory`, pelo `public.py`, com a tela no menu Produções) | Lote 5 |
 | P33 | Telas sem frame (D10): layout proposto na spec ou frame novo no Figma | Lote 5 |
@@ -204,5 +212,6 @@ As consultas por índice crescem em escala logarítmica (de 10 para 100 milhões
 ## 7. Fora do escopo (registrado)
 
 - Fuso horário por empresa (decisão 41).
+- Folha A4 de etiquetas adesivas (decisão 75).
 - Normas sanitárias estaduais e municipais (decisão 40).
 - Do PDF §12, salvo decisão em contrário nos lotes: PIN de liberação e trava de tolerância com bloqueio, lote de insumo bruto, congelar ou descongelar um lote depois de produzido, alérgenos e ingredientes na etiqueta, layout de etiqueta por restaurante, impressão Bluetooth direta.
