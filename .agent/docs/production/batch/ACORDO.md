@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3 em discussão._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b em discussão._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -12,7 +12,7 @@ Registra o planejamento da terceira fase do módulo de produção: cada OP concl
 |------|------|----------|
 | 1 | Fundação: lote = OP, saldo por lote, "Sem lote", porcionamento e restante, rastreabilidade, dados existentes | Fechado em 2026-11-04 |
 | 2 | Validade: modos de conservação, prazo na ficha, regra do menor prazo, ficha sem validade, situações do lote | Fechado em 2026-11-04 |
-| 3 | Consumo e segurança: PVPS, baixa por QR ou código, recomendação de lote, vencido, descarte, estorno, reservas, papéis | Em discussão (3a: P16 a P19; 3b: P20 a P23) |
+| 3 | Consumo e segurança: PVPS, baixa por QR ou código, recomendação de lote, vencido, descarte, estorno, reservas, papéis | 3a fechado em 2026-11-04 (com a separação); 3b em discussão |
 | 4 | Etiqueta e impressão: conteúdo (RDC 216), reimpressão e registro, tamanho, navegador, QR | — |
 | 5 | Telas e specs: página de lotes, detalhe do lote, conclusão, OP, estoque, alertas, sobras do Figma, divisão em specs, branch | — |
 
@@ -29,6 +29,7 @@ Registra o planejamento da terceira fase do módulo de produção: cada OP concl
 | Figma ([`figma/LINK.md`](./figma/LINK.md)) | `Concluir Produção - Versão Compacta` (`536-2`), `Pré-visualização das Etiquetas` (`537-2`), `Lotes e Validade` (`533-2`), `Detalhes do Lote #OP-2026-084` (`535-2`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
 | [Acordo das partes 1 e 2](../process/ACORDO.md), [`SUMMARY.md` da produção](../process/SUMMARY.md), [`../../inventory/SUMMARY.md`](../../inventory/SUMMARY.md), [`../../transactions/SUMMARY.md`](../../transactions/SUMMARY.md), [`../../tech-spec/SUMMARY.md`](../../tech-spec/SUMMARY.md) | O que a produção, o estoque, as movimentações e as fichas já entregam |
 | Código | `inventory/database/model.py` (`StockMovement`, `StockReservation`), `inventory/services/movements.py`, `production/database/model.py`, `recipes/database/model.py`, `frontend/package.json` |
+| Proposta de separação do usuário (conversa, 2026-11-04) | Seção nova "Separação" no menu Produções, com a tabela dos insumos separados e o botão "Separar insumo" ao lado de "Nova Produção" (leitura do QR ou código com o prefixo do ano atual, editável); separado pode voltar ao não separado; consumo pelo PVPS com concorrência tratada; separado vencido não serve às OPs e tem perda por validade manual; controle de lotes e porções usadas; QR com lote, porção e quantidade; atalhos "todas" e 2, 5, 10; separado barrado para Saída e Ajuste manuais; recomendação de leitura depois de abrir a OP, coluna de separado na prévia da Nova Produção ("—" para insumo bruto) e botão de leitura acima da tabela de insumos da OP |
 
 ### 1.2. Fatos do sistema que moldam as decisões
 
@@ -60,6 +61,7 @@ Registra o planejamento da terceira fase do módulo de produção: cada OP concl
 | D7 | Figma (`535-2`): tipo "Consumo em OP" no histórico do lote. A baixa da OP é Saída (`production_use`, decisão 23) | 3 |
 | D8 | Sobras de design: "Buscar por nome ou e-mail...", "Exibindo 6 membros", ponto decimal ("9.5 L"), "Porção" × "Pote" | 5 |
 | D9 | `.txt` (Detalhes 1): link e resumo do lote no detalhe da OP. PDF §8: lote, validade e lotes consumidos no detalhe da OP concluída | 5 |
+| D10 | Proposta de separação (§1.1): o Figma não tem frame para a tela de Separação, o modal "Separar insumo" nem a seção "Lotes usados" da OP | 5 |
 
 ---
 
@@ -83,10 +85,10 @@ Só OP concluída cria lote (F1). Lote com saldo zero fica no histórico como "E
 | 43 | **Lote = OP** (P1): cada OP concluída gera exatamente um lote, e o código do lote é o código da OP (`OP-2026-084`, F12). Descartados: código próprio do lote (mais um número no pote) e um lote por porção (multiplica registros sem ganho no PVPS). |
 | 44 | **Saldo gravado no lote** (P2): tabela de lotes no `inventory` com quantidade inicial e saldo, atualizados na mesma transação do lançamento, com o insumo travado (F3). O banco barra saldo de lote negativo e a soma dos lotes acima do saldo do insumo. Descartados: saldo calculado só pelas alocações (fica mais lento com o histórico) e lote sem saldo (não se recupera depois, PDF §11.1). |
 | 45 | **"Sem lote" derivado** (P3): saldo do insumo − soma dos saldos dos lotes, sem validade conhecida e sem registro próprio. Saldo inicial da sub-receita e Ajuste positivo caem nele. Descartados: Ajuste positivo criando lote com validade informada (adivinhação, PDF §11.3) e proibir o Ajuste positivo (o estoque descola do físico). Refinada pela decisão 49. |
-| 46 | **Porção é dado do lote e da etiqueta, não saldo** (P4, D1): na conclusão, "Lote inteiro" (1 etiqueta com a quantidade toda) ou "Porcionar" (quantidade por porção, na unidade de controle ou numa menor da mesma grandeza, e número de porções; o que sobra vira a etiqueta "Restante"). O lote grava quantidade por porção, número de porções e restante; o saldo é um só, o do lote, e o restante pode ir para outra OP. Validações: porções × quantidade ≤ rendimento real; até 50 etiquetas; quantidade > 0 com até 3 casas. A porção **não** vem do campo `portions` da ficha (porção de serviço ≠ recipiente de guarda). Descartados: porção com saldo próprio (atrito na cozinha) e N potes iguais do PDF (contraria o `.txt` e o Figma). |
+| 46 | **Porção é dado do lote e da etiqueta, não saldo** (P4, D1): na conclusão, "Lote inteiro" (1 etiqueta com a quantidade toda) ou "Porcionar" (quantidade por porção, na unidade de controle ou numa menor da mesma grandeza, e número de porções; o que sobra vira a etiqueta "Restante"). O lote grava quantidade por porção, número de porções e restante; o saldo é um só, o do lote, e o restante pode ir para outra OP. Validações: porções × quantidade ≤ rendimento real; até 50 etiquetas; quantidade > 0 com até 3 casas. A porção **não** vem do campo `portions` da ficha (porção de serviço ≠ recipiente de guarda). **Revisada pela decisão 61:** a porção ganha situação (Guardada, Separada, Usada), ainda sem saldo próprio. Descartados: porção com saldo próprio (atrito na cozinha) e N potes iguais do PDF (contraria o `.txt` e o Figma). |
 | 47 | **Tabela de alocação** (P5): uma linha por lançamento e por lote tocado, com a quantidade; o livro-razão continua com uma linha por ação (PDF §9). A saída do "Sem lote" também é registrada, para o estorno devolver ao lugar certo. A coluna `lot_id` do livro-razão (F2) é preenchida só na Entrada de produção. Descartados: uma linha do livro-razão por lote (quebra `MV-` e os cards) e só `lot_id` (sem rastro quando a ação toca vários lotes). Campos e índices nas decisões 50 e 51; medição no anexo A. |
 | 48 | **Dados anteriores à fase 3 viram "Sem lote"** (P6): sem lotes retroativos, porque nenhuma OP antiga tem prazo ou modo gravado. Descartados: lotes retroativos sem validade (distribuição estimada) e com validade estimada (validade inventada, contraria a decisão 40). |
-| 49 | **"Sem lote" sai primeiro, mas é tratado como pendência a regularizar** (P7, refina a 45). Problemas que motivaram: não tem pote identificável nem validade, acumula as diferenças de contagem (saldo fantasma) e, com baixa automática, o registro descola do pote real. Regras: **(1)** na recomendação de lote ele aparece separado, como "Sem lote · sem etiqueta do sistema"; **(2)** o Ajuste positivo de semi-preparado pode indicar o lote em que a diferença foi achada (padrão: "Sem lote"), sem pedir validade, porque o lote já tem a dele; **(3)** alerta "Saldo sem lote" na página de lotes; **(4)** o Ajuste positivo para o "Sem lote" avisa que alimento preparado sem identificação deve ser etiquetado ou descartado (RDC 216, decisão 40). O descolamento entre registro e pote fecha no lote 3, com a baixa pelo QR ou pelo código do lote. Descartados: "Sem lote" primeiro como um lote qualquer (problemas ficam), por último (estoque da virada envelhece parado) e bloqueado (a cozinha não usa o saldo da virada). |
+| 49 | **"Sem lote" sai primeiro, mas é tratado como pendência a regularizar** (P7, refina a 45). Problemas que motivaram: não tem pote identificável nem validade, acumula as diferenças de contagem (saldo fantasma) e, com baixa automática, o registro descola do pote real. Regras: **(1)** na recomendação de lote ele aparece separado, como "Sem lote · sem etiqueta do sistema"; **(2)** o Ajuste positivo de semi-preparado pode indicar o lote em que a diferença foi achada (padrão: "Sem lote"), sem pedir validade, porque o lote já tem a dele; **(3)** alerta "Saldo sem lote" na página de lotes; **(4)** o Ajuste positivo para o "Sem lote" avisa que alimento preparado sem identificação deve ser etiquetado ou descartado (RDC 216, decisão 40). O descolamento entre registro e pote fecha no lote 3, com a baixa pelo QR ou pelo código do lote. **Refinada pelas decisões 59 e 63:** na OP, o consumo é só do separado; o "Sem lote" entra nele pela separação sem QR. Descartados: "Sem lote" primeiro como um lote qualquer (problemas ficam), por último (estoque da virada envelhece parado) e bloqueado (a cozinha não usa o saldo da virada). |
 | 50 | **Tabela de alocação com índices mínimos** (P8.1, refina a 47). Campos: `id`, `company_id`, `movement_id` (FK do livro-razão), `lot_id` (FK de lotes, nulo = "Sem lote"), `quantity` (decimal na base, com sinal: + entra, − sai, ≠ 0) e `created_at`. Somente inserção, como o livro-razão. Invariantes conferidas em teste: saldo do lote = soma das alocações dele; soma das alocações de um lançamento = quantidade do lançamento. Índices: chave primária, (lote, data) parcial onde `lot_id` não é nulo e (lançamento); nos lotes, (empresa, insumo, validade) parcial onde saldo > 0 e (empresa, validade). O índice (empresa, data) das alocações entra com o primeiro relatório que precisar dele. Descartados: criar já o (empresa, data) (+14% de espaço sem uso) e particionar por ano (complexidade sem necessidade; reavaliar perto de 100 milhões de linhas). |
 | 51 | **Linhas do "Sem lote" gravadas** (P8.2), com `lot_id` nulo: auditável e necessária para a invariante da decisão 50. Descartados: deduzir pela diferença (erro vira "Sem lote" em silêncio) e coluna nova no livro-razão (muda o formato por um caso que tende a zero). |
 
@@ -104,9 +106,28 @@ A validade é calculada pelo relógio do servidor no instante da conclusão; nin
 | 57 | **OPs pendentes na virada copiam os prazos na conclusão** (P14): só para as OPs abertas antes desta fase, a conclusão copia os prazos atuais da ficha (uma vez, registrado na OP); se a ficha ainda não tiver validade, a conclusão é recusada com o aviso para cadastrar. Descartados: cancelar na migração (contraria a decisão 18) e concluir para o "Sem lote" (produção nova sem validade). |
 | 58 | **Situações do lote calculadas na leitura, "vence em breve" com 24 h fixas** (P15, PDF §11.6): Válido · Vence em breve (menos de 24 h) · Vencido · Esgotado; com mais de uma, vale a primeira de Esgotado (saldo zero), Vencido, Vence em breve, Válido. Sem rotina agendada. Preparo com prazo de até 24 h já nasce "Vence em breve". Descartados: fração do prazo (difícil de explicar) e limite configurável por empresa (sem pedido concreto). |
 
+### D. Separação e consumo (lote 3a, proposta do usuário com as recomendações aceitas em 2026-11-04)
+
+Motivo (decisão do usuário): o sistema não tem como deduzir qual pote saiu da geladeira para a produção; só a leitura do QR ou do código fecha esse buraco. A proposta substitui as perguntas P25 a P29 e ajusta P16 a P18.
+
+| # | Decisão |
+|---|---------|
+| 59 | **Estoque Separado** (K1): o saldo de cada lote fica em duas partes, **Guardado** (na geladeira, sem leitura) e **Separado** (lido pelo QR ou pelo código, pronto para a produção). O separado é geral, sem OP de destino. Separar e devolver ao guardado **não lançam no livro-razão** (o saldo do insumo não muda) e ficam registrados com o autor. **A OP só conclui se o separado válido de cada insumo semi-preparado cobrir o necessário**; o botão "Concluir produção" fica desabilitado e a API recusa. A OP consome o separado pelo PVPS (validade, depois produção mais antiga), com o insumo travado (F3); entre OPs, leva quem concluir primeiro, e a falta aparece como "faltam 2 L separados", com o botão rápido de leitura. Insumo bruto não muda. Descartados: separado com destino opcional (duas regras) e separação sempre por OP (contraria a tela única de Separação). |
+| 60 | **Tela de Separação e integrações:** seção nova "Separação" no menu Produções, com a tabela dos separados (insumo, lote, porções, quantidade, validade e situação, autor) e a cobertura por insumo ("Separado 2 L · Pedido pelas OPs pendentes 4 L") com o guia "use primeiro: OP-2026-079" (K7). Botão **"Separar insumo"** ao lado de "Nova Produção", com modal de leitura do QR ou de digitação do código; o prefixo vem com o **ano atual e pode ser editado** (P29, decisão do usuário). Atalhos (K5): em lote porcionado, **porções**; em lote inteiro ou "Sem lote", **quantidade**; só aparecem os que cabem no disponível, e "Todas" ou "Tudo" sempre aparece. Na OP: recomendação de leitura depois da abertura, botão de ler ou digitar acima da tabela de insumos e a coluna **"Separado"** na prévia da Nova Produção ("—" para insumo bruto). O leitor é um componente compartilhado (P17). Descartados: a recomendação só informativa (P18) e a leitura só no diálogo de conclusão (P26). |
+| 61 | **Porção com situação, sem saldo próprio** (K2, revisa a 46): cada porção (e o "Restante") fica **Guardada** ou **Separada**; ler de novo uma porção separada é recusado ("Porção 2 de 4 já separada em 04/11 10:12 por Ana"); a quantidade separada entra no separado do lote e a OP consome por quantidade; quando o separado do lote zera, as porções separadas aparecem como **Usadas**; devolver volta a porção para Guardada. Uma porção usada pela metade aparece no lote ("0,5 L restante no separado"). Descartados: porção com saldo próprio (atrito, já descartada na 46) e sem controle (não atende o pedido). |
+| 62 | **Movimentações manuais só tocam o guardado** (K3, revisa a decisão 5 do [acordo 1–2](../process/ACORDO.md)): Saída, Ajuste negativo e Perda de Movimentações só tiram do guardado; acima disso, recusa com "2 L separados; devolva ou registre a perda na tela de Separação". **Saldo livre para Saída** = guardado válido − (reservas − separado válido), sem ficar negativo, para o separado não contar duas vezes contra as reservas. Descartados: barrar só a Saída (uma Perda manual tiraria do separado sem a Separação saber) e barrar também a perda pela tabela (vencido preso). |
+| 63 | **"Separar saldo sem lote"** (K4): opção do modal "Separar insumo" para o "Sem lote", com a quantidade digitada e sem QR, registrada; o lote que a OP gerar com ele ganha a marca "Origem sem lote" (decisão 54). Descartados: não separar o "Sem lote" (trava a virada) e regularizar antes com validade informada (descartado na 45). |
+| 64 | **Papéis e perda por validade no separado** (K6): todos os papéis separam e devolvem. O separado que vence fica bloqueado para as OPs e continua na tabela até alguém declarar a perda: ação na tabela, **só de separado vencido**, com motivo fixo "Validade vencida", **nunca automática**, com o autor gravado; para o cozinheiro é a única Perda permitida. Descartados: perda só para admin e estoquista (vencido parado na bancada) e perda livre pela tabela (Perda geral para o cozinheiro). |
+| 65 | **QR com link e os dados da porção** (K8): `https://…/l/OP-2026-084?p=2&q=2L` (forma final no lote 4). A câmera de qualquer celular abre a página do lote (PDF §7.3), só com login e só da própria empresa; o leitor do app lê lote, porção e quantidade. O servidor confere lote e porção no banco e usa a quantidade gravada, nunca a do QR. Descartados: texto puro (o celular não abre o lote) e só o lote (sem a porção). |
+| 66 | **Ordem automática sobre o guardado** (P16): em Movimentações, Saída tira do "Sem lote" e depois do lote válido que vence antes (vencido nunca; sem saldo válido, recusa com "2 kg vencidos; descarte antes de usar"); Perda e Ajuste negativo tiram primeiro dos vencidos, depois na mesma ordem da Saída; empate de validade, o produzido antes sai antes. Na OP vale a decisão 59 (PVPS entre os separados). Descartados: mesma ordem para tudo (Perda de vencido baixaria do lote bom) e sem ordem automática (atrito). |
+
 ## 3. Consequências
 
 _Preenchido conforme os lotes fecham._
+
+- **Revisões em decisões anteriores:** decisão 5 do acordo 1–2 (Perda e Ajuste passam a ser barrados sobre o separado, decisão 62); decisão 46 (porção com situação, decisão 61); a Inventory 14 recebe nota de revisão na spec que mudar o saldo livre (decisão 62).
+- **Dados:** no `inventory`, lotes, alocações, separações (com as porções) e modos de conservação; na ficha, os prazos por modo; na OP, os prazos copiados, o modo escolhido e o porcionamento.
+- **Papéis:** o cozinheiro ganha separar, devolver e a perda por validade do separado vencido (decisão 64).
 
 ## 4. Endpoints e códigos de erro
 
@@ -124,15 +145,17 @@ _Preenchido no lote 5._
 | ~~P7~~, ~~P8~~ | Fechados em 2026-11-04 (decisões 49 a 51) | — |
 | ~~P9~~ | Fechado em 2026-11-04 (decisão 52) | — |
 | ~~P10~~ a ~~P15~~ | Fechados em 2026-11-04 (decisões 53 a 58) | — |
-| P16 | Ordem do consumo automático (PVPS) por tipo de movimentação | Lote 3a |
-| P17 | Escolha do lote pelo QR ou pelo código (D2) | Lote 3a |
-| P18 | Recomendação de lote na produção (D5) | Lote 3a |
-| P19 | Papéis na baixa por lote (D6) | Lote 3a |
+| ~~P16~~ a ~~P18~~, P25 a P29 | Fechados em 2026-11-04 pela proposta de separação (decisões 59 a 66) | — |
+| P19 | Saída restrita do cozinheiro ainda faz sentido com a Separação? (D6) | Lote 3b |
+| P30 | Lote opcional (QR ou código) na Saída manual sobre o guardado | Lote 3b |
+| P31 | Perda culposa da OP: de onde sai o semi-preparado (separado ou guardado) | Lote 3b |
 | P20 | Vencido e descarte | Lote 3b |
 | P21 | Saldo livre e reservas com lote vencido | Lote 3b |
 | P22 | Estorno com lotes | Lote 3b |
 | P23 | "Consumo em OP" no histórico (D7) | Lote 3b |
 | P24 | Confirmar os tetos da decisão 52 com o responsável técnico do restaurante (nutricionista) | Antes da spec dos modos |
+| P32 | Onde vive o código da separação (recomendação: `inventory`, pelo `public.py`, com a tela no menu Produções) | Lote 5 |
+| P33 | Telas sem frame (D10): layout proposto na spec ou frame novo no Figma | Lote 5 |
 
 ## Anexo A. Medição da tabela de lotes e de alocação (2026-11-04)
 
