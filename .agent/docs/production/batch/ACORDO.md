@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 em discussão._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 com as recomendações aceitas em 2026-11-04, salvo P9 (limite de modos e teto de prazo em debate)._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -90,6 +90,20 @@ Só OP concluída cria lote (F1). Lote com saldo zero fica no histórico como "E
 | 50 | **Tabela de alocação com índices mínimos** (P8.1, refina a 47). Campos: `id`, `company_id`, `movement_id` (FK do livro-razão), `lot_id` (FK de lotes, nulo = "Sem lote"), `quantity` (decimal na base, com sinal: + entra, − sai, ≠ 0) e `created_at`. Somente inserção, como o livro-razão. Invariantes conferidas em teste: saldo do lote = soma das alocações dele; soma das alocações de um lançamento = quantidade do lançamento. Índices: chave primária, (lote, data) parcial onde `lot_id` não é nulo e (lançamento); nos lotes, (empresa, insumo, validade) parcial onde saldo > 0 e (empresa, validade). O índice (empresa, data) das alocações entra com o primeiro relatório que precisar dele. Descartados: criar já o (empresa, data) (+14% de espaço sem uso) e particionar por ano (complexidade sem necessidade; reavaliar perto de 100 milhões de linhas). |
 | 51 | **Linhas do "Sem lote" gravadas** (P8.2), com `lot_id` nulo: auditável e necessária para a invariante da decisão 50. Descartados: deduzir pela diferença (erro vira "Sem lote" em silêncio) e coluna nova no livro-razão (muda o formato por um caso que tende a zero). |
 
+### C. Validade (lote 2, recomendações aceitas pelo usuário em 2026-11-04)
+
+A validade é calculada pelo relógio do servidor no instante da conclusão; ninguém digita fabricação nem validade (decisões 40 e 41).
+
+| # | Decisão |
+|---|---------|
+| 52 | _Reservada para P9 (modos de conservação cadastráveis), em debate: limite de modos por empresa e teto de prazo por modo._ |
+| 53 | **Prazo na ficha, por modo** (P10, `.txt` L2): a sub-receita ganha o bloco "Validade" com os modos que aceita (1 ou mais, cada modo uma vez), cada um com prazo inteiro em **horas ou dias**, de 1 hora a 365 dias. Ao adicionar um modo, o prazo padrão dele vem preenchido e pode ser editado. O primeiro da lista vem marcado na conclusão. Descartados: prazo só no modo (preparos diferentes duram tempos diferentes) e prazo único sem modo (não serve para quem congela, PDF §11.4). |
+| 54 | **Regra do menor prazo** (P11, PDF §4.2): validade = o menor entre "conclusão + prazo do modo escolhido" e a validade mais curta entre os lotes de semi-preparado consumidos pela OP. Insumo bruto não entra (não tem lote). Se a OP consumiu "Sem lote", vale só o prazo do modo, o lote ganha a marca **"Origem sem lote"** e o diálogo de conclusão avisa. A tela mostra o selo "Menor prazo" e qual insumo limitou. Descartados: sem herança (risco sanitário) e antecipação manual pelo operador (pode entrar depois). |
+| 55 | **Prazos copiados na abertura** (P12): a OP copia todos os modos e prazos da ficha, como a composição e o rendimento; editar a ficha não muda OP pendente. Descartados: ler na conclusão (a OP mudaria depois de aberta) e copiar com aviso de mudança (mais uma decisão para o cozinheiro). |
+| 56 | **Ficha sem validade bloqueia a abertura** (P13, só sub-receita): sub-receita nova ou editada só salva com pelo menos 1 modo; as existentes ganham o selo **"Sem validade"** na lista e no detalhe; na Nova Produção a ficha aparece bloqueada com "Cadastre a validade na ficha técnica (admin ou estoquista)" e a API recusa a abertura. Consequência aceita: editar qualquer campo de uma ficha antiga exige cadastrar a validade junto. Descartados: bloquear só na conclusão (OP presa com reserva) e lote "Validade não definida" (contraria a decisão 40). |
+| 57 | **OPs pendentes na virada copiam os prazos na conclusão** (P14): só para as OPs abertas antes desta fase, a conclusão copia os prazos atuais da ficha (uma vez, registrado na OP); se a ficha ainda não tiver validade, a conclusão é recusada com o aviso para cadastrar. Descartados: cancelar na migração (contraria a decisão 18) e concluir para o "Sem lote" (produção nova sem validade). |
+| 58 | **Situações do lote calculadas na leitura, "vence em breve" com 24 h fixas** (P15, PDF §11.6): Válido · Vence em breve (menos de 24 h) · Vencido · Esgotado; com mais de uma, vale a primeira de Esgotado (saldo zero), Vencido, Vence em breve, Válido. Sem rotina agendada. Preparo com prazo de até 24 h já nasce "Vence em breve". Descartados: fração do prazo (difícil de explicar) e limite configurável por empresa (sem pedido concreto). |
+
 ## 3. Consequências
 
 _Preenchido conforme os lotes fecham._
@@ -108,13 +122,8 @@ _Preenchido no lote 5._
 |---|-------|------------|
 | ~~P1~~ a ~~P6~~ | Fechados em 2026-11-04 (decisões 43 a 48) | — |
 | ~~P7~~, ~~P8~~ | Fechados em 2026-11-04 (decisões 49 a 51) | — |
-| P9 | Modos de conservação: fixos ou cadastráveis | Lote 2 |
-| P10 | Prazo de validade na ficha: onde, unidade, limites e modo padrão | Lote 2 |
-| P11 | Regra do menor prazo e consumo de "Sem lote" | Lote 2 |
-| P12 | Quando o prazo é copiado para a OP | Lote 2 |
-| P13 | Ficha sem validade | Lote 2 |
-| P14 | OPs pendentes abertas antes da fase 3 | Lote 2 |
-| P15 | Situações do lote e "vence em breve" | Lote 2 |
+| P9 | Modos de conservação cadastráveis (recomendação aceita): limite de modos por empresa (P9.1) e teto de prazo por modo pela RDC 216 (P9.2) | Lote 2 (debate) |
+| ~~P10~~ a ~~P15~~ | Fechados em 2026-11-04 (decisões 53 a 58) | — |
 
 ## Anexo A. Medição da tabela de lotes e de alocação (2026-11-04)
 
