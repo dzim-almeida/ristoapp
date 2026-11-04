@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73); lote 4 fechado em 2026-11-04 (decisões 74 a 79); devolução do separado fechada em 2026-11-04 (decisão 80); lote 5 em discussão._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73); lote 4 fechado em 2026-11-04 (decisões 74 a 79); devolução do separado fechada em 2026-11-04 (decisão 80); lote 5 com as recomendações aceitas em 2026-11-04 (decisões 81 a 88), salvo o formato dos previews (P44)._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -152,6 +152,19 @@ A etiqueta usa sempre as datas gravadas no lote (reimprimir não renova a valida
 |---|---------|
 | 80 | **Devolução ao guardado, com etiqueta nova na sobra** (P34, refina as decisões 59 e 61). Devolve por porção (lote porcionado) ou por quantidade (lote inteiro ou "Sem lote"), com os atalhos da decisão 60. **Porção intacta** volta a "Guardada" sem etiqueta nova. **Porção, "Restante" ou lote inteiro usados em parte** (decisão do usuário): a sobra vira uma **porção nova do mesmo lote** ("Sobra da Porção 2 · 0,5 L"), com a fabricação e a validade do lote (nunca renova); a porção antiga fica **"Substituída"** e o QR dela é recusado ("Etiqueta substituída: use a etiqueta da sobra"). A devolução conclui na hora e abre a prévia da etiqueta; a sobra fica **"Etiqueta pendente"** até ser impressa e, enquanto isso, não pode ser separada. Uma sobra pode gerar outra sobra. O limite de 50 etiquetas (decisão 46) vale só na conclusão. O "Sem lote" volta só como quantidade, sem etiqueta. **Separado vencido não é devolvido** ("vencido: registre a perda", decisão 64). A devolução **avisa, sem bloquear**, quando deixa uma OP pendente sem cobertura ("a OP-091 ficará sem 1 L separado"). A tabela de Separação mostra há quanto tempo cada item está separado, sem nada automático. Descartados: etiqueta nova só sugerida (o pote fica com a etiqueta errada), etiqueta bloqueante (a impressora trava a devolução) e sem etiqueta nova (etiqueta e conteúdo divergem). |
 
+### H. Telas, specs e entrega (lote 5, recomendações aceitas pelo usuário em 2026-11-04)
+
+| # | Decisão |
+|---|---------|
+| 81 | **Código no `inventory`** (P41, fecha a P32): modos de conservação, lotes, alocações, separações e porções, e impressões ficam no `inventory`. O `recipes` lê os modos pelo `inventory/public.py`; o `production` cria o lote e consome o separado pelo `public.py`. Nenhum módulo importa o `production` (decisão 1). As telas ficam no menu Produções e chamam as rotas do estoque. Descartados: módulo novo `lots` (dependência circular com o livro-razão) e no `production` (o estoque conheceria a produção). |
+| 82 | **Abas no topo das páginas de Produções** (P42): "Visão Geral · Lotes e Validade · Separação"; o menu lateral continua com um item só. Rotas: `/producao`, `/producao/lotes`, `/producao/separacao`, `/producao/lotes/:lotId`; o link do QR (`/l/:lotId`, decisão 79) leva ao detalhe do lote depois do login. Descartados: submenu no menu lateral (spec do layout compartilhado; diverge do Figma) e botões no cabeçalho (páginas diárias escondidas). |
+| 83 | **Modos de conservação em Fichas Técnicas** (P43): página "Modos de conservação" ao lado de "Categorias", só para o admin (decisão 52). Descartados: Configurações (tela ainda inexistente) e Estoque (longe da ficha, onde o prazo é usado). |
+| 84 | **Previews das telas sem frame feitos pelo agente** (P44, **(corrigido)**: a recomendação era o usuário desenhar a Separação e o modal; decisão do usuário: o agente cria os previews de **todas** as telas sem frame, D10). Lista: página Separação; modal "Separar insumo" (QR, código com prefixo, atalhos, "Sem lote"); devolução com a etiqueta da sobra; diálogo de conclusão com a cobertura do separado (variação do `536-2`); leitura e cobertura no detalhe da OP; coluna "Separado" e ficha sem validade na Nova Produção; cadastro de modos; bloco "Validade" na ficha; bloco "Lotes" no detalhe do insumo e botão "Ver lotes" (decisão 88); campo "Lote" na Saída; abas e alertas da Visão Geral de Produção. O usuário aprova os previews antes das specs de tela. _Formato e momento em definição._ |
+| 85 | **Ajustes nos frames aplicados nas specs** (P45, D8): vírgula decimal; no `533-2`, busca "Buscar por insumo ou lote", "Exibindo N lotes", botão "Separar insumo", alerta "Saldo sem lote" e "até 4 °C"; no `535-2`, "Registrar Saída" e "Ver em Movimentações" só para admin e estoquista, saldo com guardado e separado, situação de cada porção na tabela "Etiquetas"; no `536-2`, a cobertura do separado com o botão rápido e o "Concluir" desabilitado enquanto faltar. Os frames não mudam. Descartados: atualizar os frames antes (trabalho de design antes das specs) e só os ajustes de regra (sobras de texto na tela). |
+| 86 | **15 specs em 3 lotes de revisão** (P46, §5): backend da fundação (Inventory 16, Tech-spec 10, Inventory 17, Inventory 18), backend da OP e da etiqueta (Transactions 13, Production 07, Inventory 19) e telas (UI 07, UI 08, Tech-spec 11, Production 08, Production 09, Production 10, Inventory 20, Transactions 14). Uma spec por vez, cada uma aprovada antes da próxima. Descartados: ~8 specs maiores (difíceis de revisar) e specs verticais (contraria a skill `spec` §2.4). |
+| 87 | **Branch e entrega** (P47): a série segue na `feat/production`; antes de implementar, a `develop` entra **por merge** (rebase proibido, `AGENT.md` §6.3); um commit por spec; **um PR novo** para a `develop` no fim (o [#22](https://github.com/dzim-almeida/ristoapp/pull/22), das partes 1 e 2, foi mergeado em 2026-11-02 e não é reaproveitado). Câmera e impressora ficam "não verificado" no container, para teste do usuário no tablet; no fim, sugerir a skill `handbook` (skill `doc` §7.4). Descartados: branch nova com cópia dos commits e dois PRs (planejamento e implementação). |
+| 88 | **Botão "Ver lotes" no estoque de semi-preparados** (decisão do usuário): na Visão Geral do Estoque com o seletor em "Semi-preparado" (`/estoque?tipo=semi-preparado`, Inventory 13), um botão "Ver lotes" leva à página Lotes e Validade (`/producao/lotes`, frame `533-2`). Para todos os papéis. Entra na Inventory 20. |
+
 ## 3. Consequências
 
 _Preenchido conforme os lotes fecham._
@@ -179,13 +192,8 @@ _Preenchido no lote 5._
 | ~~P16~~ a ~~P18~~, P25 a P29 | Fechados em 2026-11-04 pela proposta de separação (decisões 59 a 66) | — |
 | ~~P19~~ a ~~P23~~, ~~P30~~, ~~P31~~ | Fechados em 2026-11-04 (decisões 67 a 73) | — |
 | ~~P34~~ | Fechado em 2026-11-04 (decisão 80) | — |
-| P41 | Onde vive o código (fecha a P32) | Lote 5 |
-| P42 | Navegação entre as páginas de Produções | Lote 5 |
-| P43 | Onde fica o cadastro de modos de conservação | Lote 5 |
-| P44 | Telas sem frame (fecha a P33) | Lote 5 |
-| P45 | Ajustes nos frames do Figma (D8 e decisões) | Lote 5 |
-| P46 | Divisão em specs e lotes de revisão | Lote 5 |
-| P47 | Branch e entrega (PR #22 já mergeado) | Lote 5 |
+| ~~P41~~ a ~~P47~~ | Fechados em 2026-11-04 (decisões 81 a 87), salvo o formato dos previews | — |
+| P44 | Formato e momento dos previews das telas sem frame (decisão 84) | Lote 5 |
 | ~~P35~~ a ~~P40~~ | Fechados em 2026-11-04 (decisões 74 a 79) | — |
 | P24 | Confirmar os tetos da decisão 52 com o responsável técnico do restaurante (nutricionista) | Antes da spec dos modos |
 
