@@ -193,7 +193,7 @@ _Preenchido no lote 5._
 | ~~P19~~ a ~~P23~~, ~~P30~~, ~~P31~~ | Fechados em 2026-11-04 (decisões 67 a 73) | — |
 | ~~P34~~ | Fechado em 2026-11-04 (decisão 80) | — |
 | ~~P41~~ a ~~P47~~ | Fechados em 2026-11-04 (decisões 81 a 87) | — |
-| P48 | Previews das 11 telas sem frame, validados pelo usuário e passados ao Figma (decisão 84). **Grupo 1 (cozinha) aprovado em 2026-11-04**, com V1 (cada leitura de QR já separa a porção; "Desfazer" devolve) e V2 (tabela da Separação agrupada por insumo, com a linha de cobertura). Grupo 2 (produção) em validação | Antes das specs |
+| P48 | Previews das 11 telas sem frame, validados pelo usuário e passados ao Figma (decisão 84). **Grupo 1 (cozinha) aprovado em 2026-11-04**, com V1 (cada leitura de QR já separa a porção; "Desfazer" devolve) e V2 (tabela da Separação agrupada por insumo, com a linha de cobertura). **Grupo 2 (produção) aprovado em 2026-11-04**, com V3 (a conclusão mostra o lote e a porção que o PVPS vai consumir), V4 (na Nova Produção, o status segue o saldo livre e "Separado" é informativo) e V5 (ficha sem validade aparece bloqueada na busca, com o aviso e o link). Grupo 3 em validação | Antes das specs |
 | P49 | Endpoints e códigos de erro (§4), depois dos previews | Antes das specs |
 | ~~P35~~ a ~~P40~~ | Fechados em 2026-11-04 (decisões 74 a 79) | — |
 | P24 | Confirmar os tetos da decisão 52 com o responsável técnico do restaurante (nutricionista) | Antes da spec dos modos |
