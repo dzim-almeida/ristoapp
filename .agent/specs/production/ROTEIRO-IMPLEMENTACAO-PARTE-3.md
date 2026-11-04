@@ -1,6 +1,6 @@
 # Roteiro de implementação — Produção, parte 3 (lotes, validade e etiquetas)
 
-_Criado em 2026-11-04, ao fechar os lotes de discussão do [acordo da parte 3](../../docs/production/batch/ACORDO.md) (decisões 39 a 88). Specs ainda não escritas: saem uma por vez, em três lotes de revisão (decisão 86). O roteiro das partes 1 e 2 está em [`ROTEIRO-IMPLEMENTACAO.md`](./ROTEIRO-IMPLEMENTACAO.md)._
+_Criado em 2026-11-04, ao fechar os lotes de discussão do [acordo da parte 3](../../docs/production/batch/ACORDO.md) (decisões 39 a 88). As 15 specs foram escritas de uma vez em 2026-11-04 (decisão 92) e aguardam a revisão do usuário; a ordem de implementação abaixo não muda. O roteiro das partes 1 e 2 está em [`ROTEIRO-IMPLEMENTACAO.md`](./ROTEIRO-IMPLEMENTACAO.md)._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
@@ -14,7 +14,7 @@ Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da s
 2. A série atravessa `inventory`, `transactions` (código no `inventory` e na feature `movements`), `tech-spec` (código em `recipes`), `components` (série UI) e `production`. A coluna "Módulo" da §3 é o que a skill `doc` usa no passo 1. O código de lotes, separação e etiquetas fica no `inventory` (decisão 81).
 3. **Uma spec ativa por vez.** Ao retomar numa sessão nova, abra este arquivo e siga do primeiro passo que não está em `completed/`.
 4. **Branch:** `feat/production`. Antes do passo 1, trazer a `develop` **por merge** (rebase proibido, `AGENT.md` §6.3). Um commit por spec concluída e **um PR novo** para a `develop` no fim; o [#22](https://github.com/dzim-almeida/ristoapp/pull/22) das partes 1 e 2 já foi mergeado (decisão 87).
-5. **Escrita das specs:** skill `spec`, uma por vez, cada uma aprovada antes da próxima. Lote de revisão 1 = passos 1 a 4; lote 2 = passos 5 a 7; lote 3 = passos 8 a 15.
+5. **Specs:** escritas de uma vez (decisão 92). Lote de revisão 1 = passos 1 a 4; lote 2 = passos 5 a 7; lote 3 = passos 8 a 15.
 
 ### 1.1. Leitura obrigatória antes do passo 1
 
@@ -65,7 +65,7 @@ flowchart LR
 | 8 | UI 08 — leitor de QR e campo de código | `components` | Frontend | — | `tdd`, `design` |
 | 9 | UI 09 — etiqueta e impressão | `components` | Frontend | — | `tdd`, `design` |
 | 10 | Tech-spec 11 — modos e bloco "Validade" | `tech-spec` | Frontend | Tech-spec 10 | `tdd`, `design` |
-| 11 | Production 08 — abas, Lotes e Validade, detalhe do lote | `production` | Frontend | Inventory 19, UI 09 | `tdd`, `design` |
+| 11 | Production 08 — abas, Lotes e Validade, detalhe do lote | `production` | Frontend | Inventory 19, UI 09, Production 07 | `tdd`, `design` |
 | 12 | Production 09 — Separação | `production` | Frontend | Inventory 18, UI 08, Production 08 | `tdd`, `design` |
 | 13 | Production 10 — conclusão, etiquetas, OP e Nova Produção | `production` | Frontend | Production 07, Production 09 | `tdd`, `design` |
 | 14 | Inventory 20 — lotes no insumo e "Ver lotes" | `inventory` | Frontend | Inventory 17, Production 08 | `tdd`, `design` |

@@ -62,22 +62,22 @@ Prefixo `/api/v1/production`, todos com `Cache-Control: no-store` e abertos a to
 
 ## 5. Parte 3 — lotes, validade e etiquetas (planejada)
 
-Decisões 39 a 88 no [acordo da parte 3](../../docs/production/batch/ACORDO.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame em [`previews/`](../../docs/production/batch/previews/README.md). As specs ficam na pasta de cada módulo e ganham link quando forem escritas.
+Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame em [`previews/`](../../docs/production/batch/previews/README.md). As 15 specs foram escritas de uma vez (decisão 92) e aguardam a revisão do usuário; ficam na pasta de cada módulo.
 
-| Ordem | Revisão | Spec | Arquivo previsto | Camada | Situação |
+| Ordem | Revisão | Spec | Arquivo | Camada | Situação |
 |-------|---------|------|------------------|--------|----------|
-| 1 | 1 | Inventory 16 | `../inventory/SPEC-16-CONSERVATION-MODES-INVENTORY.md` | Backend | A escrever |
-| 2 | 1 | Tech-spec 10 | `../tech-spec/SPEC-10-SHELF-LIFE-TECH-SPEC.md` | Backend | A escrever |
-| 3 | 1 | Inventory 17 | `../inventory/SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md` | Backend | A escrever |
-| 4 | 1 | Inventory 18 | `../inventory/SPEC-18-STOCK-SEPARATION-INVENTORY.md` | Backend | A escrever |
-| 5 | 2 | Transactions 13 | `../transactions/SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md` | Backend | A escrever |
-| 6 | 2 | Production 07 | `SPEC-07-LOT-COMPLETION-PRODUCTION.md` | Backend | A escrever |
-| 7 | 2 | Inventory 19 | `../inventory/SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md` | Backend | A escrever |
-| 8 | 3 | UI 08 | `../components/SPEC-08-QR-READER-CODE-FIELD-UI.md` | Frontend | A escrever |
-| 9 | 3 | UI 09 | `../components/SPEC-09-LABEL-PRINT-UI.md` | Frontend | A escrever |
-| 10 | 3 | Tech-spec 11 | `../tech-spec/SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md` | Frontend | A escrever |
-| 11 | 3 | Production 08 | `SPEC-08-FRONT-LOTS-PAGES-PRODUCTION.md` | Frontend | A escrever |
-| 12 | 3 | Production 09 | `SPEC-09-FRONT-SEPARATION-PRODUCTION.md` | Frontend | A escrever |
-| 13 | 3 | Production 10 | `SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md` | Frontend | A escrever |
-| 14 | 3 | Inventory 20 | `../inventory/SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md` | Frontend | A escrever |
-| 15 | 3 | Transactions 14 | `../transactions/SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md` | Frontend | A escrever |
+| 1 | 1 | Inventory 16 | [`SPEC-16-CONSERVATION-MODES-INVENTORY.md`](../inventory/SPEC-16-CONSERVATION-MODES-INVENTORY.md) | Backend | Backlog |
+| 2 | 1 | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Backlog |
+| 3 | 1 | Inventory 17 | [`SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md`](../inventory/SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md) | Backend | Backlog |
+| 4 | 1 | Inventory 18 | [`SPEC-18-STOCK-SEPARATION-INVENTORY.md`](../inventory/SPEC-18-STOCK-SEPARATION-INVENTORY.md) | Backend | Backlog |
+| 5 | 2 | Transactions 13 | [`SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md) | Backend | Backlog |
+| 6 | 2 | Production 07 | [`SPEC-07-LOT-COMPLETION-PRODUCTION.md`](SPEC-07-LOT-COMPLETION-PRODUCTION.md) | Backend | Backlog |
+| 7 | 2 | Inventory 19 | [`SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md`](../inventory/SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md) | Backend | Backlog |
+| 8 | 3 | UI 08 | [`SPEC-08-QR-READER-CODE-FIELD-UI.md`](../components/SPEC-08-QR-READER-CODE-FIELD-UI.md) | Frontend | Backlog |
+| 9 | 3 | UI 09 | [`SPEC-09-LABEL-PRINT-UI.md`](../components/SPEC-09-LABEL-PRINT-UI.md) | Frontend | Backlog |
+| 10 | 3 | Tech-spec 11 | [`SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md) | Frontend | Backlog |
+| 11 | 3 | Production 08 | [`SPEC-08-FRONT-LOTS-PAGES-PRODUCTION.md`](SPEC-08-FRONT-LOTS-PAGES-PRODUCTION.md) | Frontend | Backlog |
+| 12 | 3 | Production 09 | [`SPEC-09-FRONT-SEPARATION-PRODUCTION.md`](SPEC-09-FRONT-SEPARATION-PRODUCTION.md) | Frontend | Backlog |
+| 13 | 3 | Production 10 | [`SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md`](SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md) | Frontend | Backlog |
+| 14 | 3 | Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](../inventory/SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Backlog |
+| 15 | 3 | Transactions 14 | [`SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) | Frontend | Backlog |

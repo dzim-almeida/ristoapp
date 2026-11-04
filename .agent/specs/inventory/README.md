@@ -26,6 +26,11 @@
 | Inventory 13 | [`SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md`](./completed/SPEC-13-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída | Telas do estoque: seletor de tipo, FC padrão, insumo semi-preparado travado, custo teórico, Entrada indisponível no modal (série do `tech-spec`) |
 | Inventory 14 | [`SPEC-14-STOCK-RESERVATIONS-INVENTORY.md`](./completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) | Backend | Concluída | Reservas de saldo, saldo livre no insumo, Saída barrada pela reserva, reservas no `public.py` (série do [`production`](../production/README.md)) |
 | Inventory 15 | [`SPEC-15-FRONT-RESERVATIONS-INVENTORY.md`](./completed/SPEC-15-FRONT-RESERVATIONS-INVENTORY.md) | Frontend | Concluída | Reservado, livre e OPs no detalhe do insumo (série do [`production`](../production/README.md)) |
+| Inventory 16 | [`SPEC-16-CONSERVATION-MODES-INVENTORY.md`](./SPEC-16-CONSERVATION-MODES-INVENTORY.md) | Backend | Backlog | Modos de conservação: cadastro, sugeridos, teto, limite (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| Inventory 17 | [`SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md`](./SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md) | Backend | Backlog | Lotes, porções, alocações, "Sem lote", ordem automática, vencido, descarte, estorno (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| Inventory 18 | [`SPEC-18-STOCK-SEPARATION-INVENTORY.md`](./SPEC-18-STOCK-SEPARATION-INVENTORY.md) | Backend | Backlog | Separação, devolução com sobra, perda por validade, movimentações só no guardado (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| Inventory 19 | [`SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md`](./SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md) | Backend | Backlog | Etiquetas, impressões, histórico e origem do lote (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](./SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Backlog | Lotes no detalhe do insumo e "Ver lotes" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

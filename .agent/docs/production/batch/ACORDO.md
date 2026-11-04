@@ -1,6 +1,6 @@
 # Acordo — `production` parte 3 (lotes, validade e etiquetas)
 
-_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73); lote 4 fechado em 2026-11-04 (decisões 74 a 79); devolução do separado fechada em 2026-11-04 (decisão 80); lote 5 fechado em 2026-11-04 (decisões 81 a 88). Previews validados em 2026-11-04 (decisão 84). Endpoints (§4) aprovados (decisão 89); roteiro em `specs/production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md`; as 15 specs escritas de uma vez (decisão 92)._
+_Última atualização: 2026-11-04 · Status: **em discussão**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73); lote 4 fechado em 2026-11-04 (decisões 74 a 79); devolução do separado fechada em 2026-11-04 (decisão 80); lote 5 fechado em 2026-11-04 (decisões 81 a 88). Previews validados em 2026-11-04 (decisão 84). Endpoints (§4) aprovados (decisão 89); roteiro em `specs/production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md`; as 15 specs escritas em 2026-11-04 (decisão 92) e aguardando a revisão do usuário._
 
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
@@ -207,6 +207,7 @@ Rascunho do contrato para orientar as specs (regra `api-contract`); cada spec fe
 | `POST /movements` (muda) | admin, estoquista | Ordem automática e alocações (decisão 66); lote opcional na Saída e no Ajuste positivo (decisões 68 e 49); Saída, Ajuste e Perda só sobre o guardado (decisão 62). `MovementOut` ganha os lotes tocados | Inventory 17, 18, Transactions 13 |
 | `POST /movements/{movement_id}/reversal` (muda) | admin | Devolve aos mesmos lotes, no guardado (decisão 71) | Inventory 17 |
 | `GET /lots/{lot_id}/movements` | todos | Histórico do lote (destino), paginado, com o rótulo "Consumo em OP" (decisão 72) | Inventory 19 |
+| `GET /lots/{lot_id}/inputs` | todos | Origem do lote: insumos usados e de quais lotes vieram (acrescentada na Inventory 19 D2) | Inventory 19 |
 | `GET /lots/{lot_id}/labels` | todos | Dados das etiquetas, situação de cada porção e histórico de impressão | Inventory 19 |
 | `POST /lots/{lot_id}/label-prints` | todos | Registra a impressão das etiquetas pedidas e devolve os dados para imprimir (decisão 77) | Inventory 19 |
 | `inventory/public.py` (novo) | — | Modos para o `recipes`; criar o lote e as porções na conclusão; consumir o separado pelo PVPS; cobertura por insumo para a OP | Inventory 16, 17, 18 |
@@ -258,6 +259,7 @@ Rascunho do contrato para orientar as specs (regra `api-contract`); cada spec fe
 | `SEPARATED_STOCK_INSUFFICIENT` | 409 | Concluir OP sem separado válido suficiente (com a lista dos insumos e quanto falta) |
 | `CONSERVATION_MODE_NOT_ALLOWED` | 422 | Modo da conclusão fora dos prazos copiados pela OP |
 | `PORTIONING_EXCEEDS_YIELD` · `LABEL_LIMIT_EXCEEDED` | 422 | Porções × quantidade acima do rendimento real; mais de 50 etiquetas (decisão 46) |
+| `PORTION_UNIT_NOT_COMPATIBLE` | 422 | Medida da porção de outra grandeza que a da OP (acrescentado na Production 07 D2) |
 | `PORTION_NOT_PRINTABLE` | 409 | Imprimir porção usada ou substituída (decisão 77) |
 | `SHELF_LIFE_CEILING_BELOW_RECIPES` | 409 | Baixar o teto de um modo abaixo do prazo de fichas que o usam (decisão 90) |
 

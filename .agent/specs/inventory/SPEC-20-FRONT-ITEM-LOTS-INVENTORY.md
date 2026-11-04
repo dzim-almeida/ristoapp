@@ -1,0 +1,109 @@
+# Inventory 20 — Lotes no detalhe do insumo e botão "Ver lotes" (telas)
+
+| Campo        | Valor |
+|--------------|-------|
+| Status       | Backlog |
+| Camada       | Frontend (Vue 3 + TypeScript) |
+| Dependências | Inventory 17, Inventory 18, Production 08 |
+| Bloqueia     | — |
+| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 45, 49, 58, 59, 69, 70, 76, 88, V7; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 14; previews `Detalhe do Insumo - Lotes (Light).svg` e `Estoque Semi-preparado - Ver Lotes (Light).svg` |
+
+---
+
+## 1. Objetivo
+
+1. Bloco **Lotes** no detalhe do insumo semi-preparado: "Sem lote", cada lote com guardado, separado, validade e situação, e as ações "Imprimir" e "Descartar lote".
+2. Botão **"Ver lotes"** na Visão Geral do Estoque com o seletor em "Semi-preparado", com a nota explicativa; a lista não muda (decisão 88, V7).
+
+## 2. Escopo
+
+**Dentro do escopo**
+- `ItemLotsSection` no `ItemDetailView`; botão e nota no `InventoryView`.
+
+**Fora do escopo**
+- Colunas novas na lista do estoque (V7).
+- A página de lotes: Production 08.
+
+## 3. Inventário dos previews
+
+| Preview | Vira | Observação |
+|---------|------|------------|
+| Bloco "Lotes": "Ver em Lotes e Validade ↗"; tabela Lote/Fabricação · Validade/Conservação · Guardado · Separado · Situação · Ações; linha "Sem lote · saldo sem etiqueta do sistema · Regularizar"; rodapé "Saldo do insumo 17 L = 2 L sem lote + 15 L em lotes · Vencido não conta no saldo livre" | `ItemLotsSection` | Só no semi-preparado |
+| Botão "Ver lotes" + nota "Semi-preparados têm lote e validade…" | `InventoryView` | Lista sem as colunas "Separado" e "Lotes" (V7) |
+
+## 4. Estrutura de arquivos
+
+```
+features/inventory/components/ItemLotsSection.vue
+features/inventory/components/LotSituationBadge.vue
+features/inventory/composables/useItemLots.ts       # GET /lots?item_id, discard
+features/inventory/schemas/lot.schema.ts            # list item and summary of a lot (only what the block uses)
+features/inventory/schemas/item.schema.ts           # alterar: unlotted, expired, separated
+features/inventory/service.ts                       # alterar: listItemLots, discardLot
+features/inventory/views/ItemDetailView.vue         # alterar: section for semi-prepared items
+features/inventory/views/InventoryView.vue          # alterar: "Ver lotes" and the note when kind = semi_prepared
+```
+
+A feature `inventory` declara o próprio schema do lote (regra `frontend-architecture` §3: não importa da `production`).
+
+## 5. Rota e navegação
+
+- "Ver lotes" e "Ver em Lotes e Validade" levam à rota `producao-lotes` (nome escrito como texto, como `ficha-tecnica` na Inventory 13); a do bloco leva `?busca={nome do insumo}`.
+- "Imprimir" leva a `producao-lote` com `?imprimir=todas` (Production 08 §5): a impressão mora num lugar só (D1).
+- O código do lote abre `producao-lote`.
+
+## 6. Contrato consumido
+
+`GET /inventory/items/{item_id}` (`unlotted_quantity`, `expired_quantity`, `separated_quantity`); `GET /inventory/lots?item_id=…` (sem filtro de situação, ordem por validade); `POST /inventory/lots/{lot_id}/discard`.
+
+## 7. Dados
+
+Chave `['inventory', 'items', itemId, 'lots']`. Depois do descarte, invalidar `['inventory']`.
+
+## 8. Componentes
+
+### 8.1. `ItemLotsSection`
+
+- Linha "Sem lote" primeiro, com o selo neutro "Regularizar" quando > 0 (decisão 49); some quando zero.
+- Lotes por validade; situação com `LotSituationBadge` (Válido, Vence em breve, Vencido, Esgotado); vencido com fundo de perigo.
+- Ações: lote com saldo e não vencido → "Imprimir"; vencido com saldo → "Descartar lote" (diálogo de confirmação com a quantidade e o motivo "Validade vencida"); esgotado → nenhuma.
+- Rodapé com a conta do saldo e "Vencido não conta no saldo livre".
+- Lotes esgotados ficam ocultos atrás de "Mostrar esgotados" (o histórico completo está na página de lotes).
+
+### 8.2. `InventoryView`
+
+Com `filters.kind === 'semi_prepared'`: botão secundário "Ver lotes" antes de "Categorias" e a nota informativa acima da tabela.
+
+## 9. Ações e erros
+
+| Código | Tela |
+|--------|------|
+| `LOT_NOT_EXPIRED`, `LOT_DEPLETED` | Alerta no diálogo (corrida: o lote mudou) |
+
+## 10. Decisões desta spec
+
+| # | Decisão |
+|---|---------|
+| D1 | "Imprimir" leva à página do lote em vez de imprimir aqui: a montagem da etiqueta fica só na feature `production` (regra `frontend-architecture` §3). |
+| D2 | Esgotados escondidos por padrão no bloco, para o detalhe do insumo não crescer com o histórico. |
+
+## 11. Critérios de aceite
+
+- [ ] Bloco só no semi-preparado, com o "Sem lote", as situações, as ações e o rodapé.
+- [ ] Descartar lote vencido pelo bloco.
+- [ ] "Ver lotes" e a nota só com o seletor em "Semi-preparado"; a lista não muda.
+- [ ] `vue-tsc` e `lint` limpos; story "com lotes" sem violações do axe.
+
+## 12. Casos de teste
+
+1. Insumo bruto não mostra o bloco.
+2. Semi-preparado: "Sem lote" primeiro com "Regularizar"; some quando zero.
+3. Lotes por validade com guardado, separado e situação.
+4. Vencido com "Descartar lote"; confirmar lança e recarrega.
+5. Lote válido com "Imprimir" leva à página do lote com `?imprimir=todas`.
+6. "Mostrar esgotados" revela os esgotados.
+7. Rodapé com a conta do saldo.
+8. "Ver em Lotes e Validade" com a busca do insumo.
+9. Visão Geral em "Semi-preparado": botão "Ver lotes" e a nota; em "Todos" e "Insumo bruto", nada.
+10. A lista do estoque continua com as mesmas colunas.
+11. Erro de corrida no descarte mostra o alerta.
