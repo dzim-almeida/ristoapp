@@ -18,6 +18,7 @@ from src.modules.inventory.database.model import (
     StockLot,
     StockLotAllocation,
     StockLotPortion,
+    StockSeparation,
     InventoryCategory,
     InventoryItem,
     InventoryItemPackage,
@@ -669,3 +670,34 @@ async def assert_lot_invariants(session: AsyncSession, item: InventoryItem) -> N
         .limit(1)
     ) or Decimal(0)
     assert sum((lot.balance for lot in lots), Decimal(0)) <= balance
+
+
+@pytest.fixture
+def make_separation(db_session):
+    """A separation straight into the database (base unit), as the reading of a portion or a
+    quantity would leave it (Inventory 18 §10). With a portion, the portion becomes Separada."""
+
+    async def factory(item: InventoryItem, *, quantity: str | int, lot: StockLot | None = None, number: int | None = None, remaining=None, name: str = "Ana Souza"):
+        portion = None
+        if lot is not None and number is not None:
+            portion = await db_session.scalar(
+                select(StockLotPortion).where(StockLotPortion.lot_id == lot.id, StockLotPortion.number == number)
+            )
+            portion.status = "separated"
+        quantity = Decimal(str(quantity))
+        separation = StockSeparation(
+            company_id=item.company_id,
+            created_by=item.created_by,
+            item_id=item.id,
+            lot_id=lot.id if lot else None,
+            portion_id=portion.id if portion else None,
+            quantity=quantity,
+            remaining=Decimal(str(remaining)) if remaining is not None else quantity,
+            status="active",
+            created_by_name=name,
+        )
+        db_session.add(separation)
+        await db_session.flush()
+        return separation
+
+    return factory

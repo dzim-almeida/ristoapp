@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 17 |
 | Bloqueia     | Transactions 13, Production 07, Inventory 19, Production 09 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 59 a 64, 69, 70, 73, 80, V1 e V2; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 4; previews do grupo 1 em [`previews/`](../../docs/production/batch/previews/README.md) |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 59 a 64, 69, 70, 73, 80, V1 e V2; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 4; previews do grupo 1 em [`previews/`](../../../docs/production/batch/previews/README.md) |
 
 ---
+
+> **Revisão 1 (2026-11-05) — implementação:** (1) **Lote inteiro (decisão 93 D):** separado por quantidade, várias vezes (só o guardado é conferido); a etiqueta do pote fica Separada; a leitura da etiqueta do lote inteiro (ou da sobra dele) separa todo o guardado; na devolução em parte, a sobra é o devolvido mais o guardado do pote ("Sobra do Lote inteiro"). Lote porcionado por quantidade → `422 PORTIONS_REQUIRED` (**código novo**, campo `portion_numbers`). (2) `PORTION_ALREADY_SEPARATED`: a mensagem traz a porção e quem separou ("Porção 2 de 4 já separada por Ana Souza."); a data vai em `details` (`separated_at`, ISO em UTC) para a tela mostrar no fuso do aparelho (decisão 41). (3) Devolução: a soma conferida é a das porções declaradas contra o que resta separado delas; depois de um consumo, a lista tem de cobrir todas as porções separadas do lote. Devolução e perda por validade de lote sem nada separado → `409 NOTHING_SEPARATED` (**código novo**). Devolução do "Sem lote" acima do separado → `RETURN_TOTAL_MISMATCH`. (4) Separação fechada zera `remaining` (`CHECK closed_without_remaining`). (5) `SeparatedStockInsufficientError` mora em `services/production_ledger.py` (quem a lança). (6) A separação sem lote e a do lote inteiro aceitam `separation_ids` com uma linha; o rótulo de sobra de porção é "Sobra da Porção 2" (sem "de 4"). (7) Lista: grupos dos semi-preparados com separação ativa ou reserva ativa (insumo só pedido aparece com `missing`), paginados depois do filtro; `use_first` na primeira entrada não vencida (o "Sem lote" é consumido primeiro). Fora da lista: `make_separation` no `conftest.py`; `test_items_create.py` ganhou `separated_quantity`.
 
 ## 1. Objetivo
 
@@ -310,14 +312,14 @@ async def suggest_lots_to_separate(session, ctx, item_ids) -> dict[uuid.UUID, Se
 
 ## 9. Critérios de aceite
 
-- [ ] Migração aplica e reverte; `alembic check` limpo.
-- [ ] Separar por porção, por quantidade e do "Sem lote", com todas as recusas da §4.3.
-- [ ] Devolver intacta, em parte (sobra em Etiqueta pendente) e usada; soma conferida depois de consumo.
-- [ ] Perda por validade e descarte fecham o separado.
-- [ ] Saída, Ajuste e Perda manuais recusados acima do guardado; livre da decisão 62.
-- [ ] Contrato da §6.8 com `use_separated`; Production 02 inalterada com o padrão.
-- [ ] Leitura simultânea da mesma porção: uma vence, a outra recebe `PORTION_ALREADY_SEPARATED`.
-- [ ] Suíte completa do backend verde.
+- [x] Migração aplica e reverte; `alembic check` limpo.
+- [x] Separar por porção, por quantidade e do "Sem lote", com todas as recusas da §4.3.
+- [x] Devolver intacta, em parte (sobra em Etiqueta pendente) e usada; soma conferida depois de consumo.
+- [x] Perda por validade e descarte fecham o separado.
+- [x] Saída, Ajuste e Perda manuais recusados acima do guardado; livre da decisão 62.
+- [x] Contrato da §6.8 com `use_separated`; Production 02 inalterada com o padrão.
+- [x] Leitura simultânea da mesma porção: uma vence, a outra recebe `PORTION_ALREADY_SEPARATED`.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

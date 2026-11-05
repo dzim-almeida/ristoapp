@@ -1,5 +1,17 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-05 — Inventory 18 Separação e devolução
+**Módulos afetados:** inventory (backend), transactions (motor), série da produção parte 3
+### Adicionado
+- Tabela `stock_separations` (migração `67bb664ff881`): quantidade separada e o que resta dela, por lote e porção ou do "Sem lote", com autor; sem lançamento no livro-razão.
+- Rotas (todos os papéis): `POST /separations` (porções lidas pelo QR ou escolhidas, quantidade de lote inteiro, quantidade do "Sem lote"), `POST /separations/returns` (intacta → Guardada; em parte → porção Substituída e sobra nova em "Etiqueta pendente", com as datas do lote; usada → Usada; "Sem lote" por quantidade), `POST /separations/expired-losses` (Perda "Validade vencida" do separado vencido), `GET /separations` (um grupo por insumo com a cobertura das reservas, entradas pelo PVPS, "Use primeiro") e `GET /separations/summary`.
+- Recusas: `PORTION_NOT_FOUND`, `PORTION_ALREADY_SEPARATED` (com quem e quando em `details`), `PORTION_USED`, `PORTION_REPLACED`, `PORTION_LABEL_PENDING`, `INSUFFICIENT_STORED_STOCK`, `ITEM_NOT_SEMI_PREPARED`, `RETURN_TOTAL_MISMATCH`, `SEPARATED_EXPIRED_NOT_RETURNABLE`, `SEPARATED_NOT_EXPIRED`, `LOT_EXPIRED`, e os novos `PORTIONS_REQUIRED` e `NOTHING_SEPARATED`.
+- Contrato: `get_separation_coverage`, `suggest_lots_to_separate`, `SeparationCoverage`, `SeparationSuggestion`, `SeparatedStockInsufficientError`; `use_separated` em `post_production_completion` (consome o separado pelo PVPS; porções Usadas quando o separado do lote zera) e em `post_production_loss` (separado primeiro).
+### Alterado
+- Saída, Perda e Ajuste negativo manuais só sobre o guardado (`409 SEPARATED_STOCK_LOCKED`); livre da Saída = guardado válido − max(reservas − separado válido, 0); a alocação manual tira só do guardado.
+- "Descartar lote" lança guardado e separado juntos e fecha as separações.
+- `ItemOut.separated_quantity`, `LotListOut.separated_quantity`, `LotOut.stored_quantity`.
+
 ## 2026-11-05 — Inventory 17 Lotes, porções e alocações
 **Módulos afetados:** inventory (backend), transactions (motor), série da produção parte 3
 ### Adicionado

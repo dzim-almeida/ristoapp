@@ -23,13 +23,21 @@ from src.modules.inventory.database.model import (
 )
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
 from src.modules.inventory.services import ledger, lots
+from src.modules.inventory.services.contract import InventoryContractError
 from src.modules.inventory.services.lots import CreatedLot, LotAllocationInfo, LotRequest
 from src.modules.inventory.services.reservations import StockReference, StockShortage
-from src.modules.inventory.services.contract import InventoryContractError
 from src.modules.inventory.units import factor_to_base, is_exact_in_base, to_display
 from src.modules.inventory.valuation import moving_average_after, round_half_up, unit_cost
 
 logger = logging.getLogger(__name__)
+
+
+class SeparatedStockInsufficientError(InventoryContractError):
+    """The separated valid stock does not cover a semi-prepared line of an order (decision 59)."""
+
+    def __init__(self, shortages: list[StockShortage]) -> None:  # available = separated valid
+        super().__init__("separated stock is not enough for the order")
+        self.shortages = shortages
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +108,7 @@ async def _post_outgoing(
     movement_type: MovementType,
     reason: str | None,
     now: datetime,
+    use_separated: bool = False,
 ) -> list[PostedLine]:
     """One outgoing line per reservation at the average of the moment; all or nothing (D2).
     Inactive items are posted too (production decision 20). A Saída of a semi-prepared item
@@ -124,6 +133,19 @@ async def _post_outgoing(
             )
     if shortages:
         raise InsufficientStockError(shortages)
+    if use_separated and movement_type == MovementType.PRODUCTION_USE:
+        # The order consumes only the separated valid stock of a semi-prepared item (decision 59)
+        semi = [r for r in reservations if items[r.item_id].kind == ItemKind.SEMI_PREPARED]
+        held = await repository.separated_figures(
+            session, company_id=ctx.company_id, item_ids=[r.item_id for r in semi], now=now
+        )
+        missing = [
+            StockShortage(item_id=r.item_id, required=r.quantity, available=held[r.item_id].valid if r.item_id in held else Decimal(0))
+            for r in semi
+            if r.quantity > (held[r.item_id].valid if r.item_id in held else Decimal(0))
+        ]
+        if missing:
+            raise SeparatedStockInsufficientError(missing)
 
     posted = []
     for reservation in reservations:
@@ -152,7 +174,9 @@ async def _post_outgoing(
             ),
         )
         order = lots.AllocationOrder.OUTGOING if movement_type == MovementType.PRODUCTION_USE else lots.AllocationOrder.LOSS
-        allocations = await lots.allocate(session, ctx, items[reservation.item_id], movement, order=order, now=now)
+        allocations = await lots.allocate(
+            session, ctx, items[reservation.item_id], movement, order=order, now=now, use_separated=use_separated
+        )
         posted.append(
             PostedLine(
                 item_id=reservation.item_id,
@@ -196,11 +220,14 @@ async def post_production_completion(
     output_quantity: Decimal,
     reason: str | None,
     lot: LotRequest | None = None,
+    use_separated: bool = False,
 ) -> ProductionPosting:
     """Saídas of the reserved items and the Entrada de produção of the semi-prepared item at the
     real cost: Σ (quantity × average of the moment) ÷ output (production decision 21). With
     `lot`, the Entrada creates the lot of the order (Inventory 17 §6.6; decisions 43 and 54);
-    without it, the output goes to "Sem lote"."""
+    without it, the output goes to "Sem lote". With `use_separated`, each semi-prepared line
+    consumes the separated stock by PVPS and the lack of it raises
+    SeparatedStockInsufficientError before anything is written (Inventory 18 §6.8)."""
     reservations = await _reservations(session, ctx, reference)
     reserved_ids = {r.item_id for r in reservations}
     if output_item_id in reserved_ids:
@@ -218,7 +245,15 @@ async def post_production_completion(
 
     now = lot.produced_at if lot is not None else lots.now_utc()
     posted = await _post_outgoing(
-        session, ctx, reference, reservations, items, movement_type=MovementType.PRODUCTION_USE, reason=reason, now=now
+        session,
+        ctx,
+        reference,
+        reservations,
+        items,
+        movement_type=MovementType.PRODUCTION_USE,
+        reason=reason,
+        now=now,
+        use_separated=use_separated,
     )
     total = sum((line.total_value for line in posted), Decimal("0.00"))
     stock_lot = created = None
@@ -272,16 +307,25 @@ async def post_production_completion(
 
 
 async def post_production_loss(
-    session: AsyncSession, ctx: SecurityContext, reference: StockReference, *, reason: str
+    session: AsyncSession, ctx: SecurityContext, reference: StockReference, *, reason: str, use_separated: bool = False
 ) -> ProductionPosting:
     """One Perda per reserved item; nothing comes back to the stock (document §3.3). The reason
-    comes ready from the caller (D3)."""
+    comes ready from the caller (D3). With `use_separated`, a semi-prepared line leaves the
+    separated stock first, expired included, then the stored one (decision 73)."""
     reservations = await _reservations(session, ctx, reference)
     if not 1 <= len(reason) <= MOVEMENT_REASON_MAX_LENGTH:
         raise InventoryContractError(f"the reason must have 1 to {MOVEMENT_REASON_MAX_LENGTH} characters")
     items = await _lock_items(session, ctx, {r.item_id for r in reservations})
     posted = await _post_outgoing(
-        session, ctx, reference, reservations, items, movement_type=MovementType.WASTE, reason=reason, now=lots.now_utc()
+        session,
+        ctx,
+        reference,
+        reservations,
+        items,
+        movement_type=MovementType.WASTE,
+        reason=reason,
+        now=lots.now_utc(),
+        use_separated=use_separated,
     )
     await _consume(session, ctx, reference, expected=len(reservations), kind="loss", lines=len(posted))
     total = sum((line.total_value for line in posted), Decimal("0.00"))

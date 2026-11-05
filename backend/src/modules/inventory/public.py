@@ -40,10 +40,17 @@ from src.modules.inventory.services.lots import (
 )
 from src.modules.inventory.services.production_ledger import (
     InsufficientStockError,
+    SeparatedStockInsufficientError,
     PostedLine,
     ProductionPosting,
     post_production_completion,
     post_production_loss,
+)
+from src.modules.inventory.services.separations import (
+    SeparationCoverage,
+    SeparationSuggestion,
+    get_separation_coverage,
+    suggest_lots_to_separate,
 )
 from src.modules.inventory.services.reservations import (
     FreeStock,
@@ -141,4 +148,10 @@ __all__ = [
     "ReferenceAllocation",
     "get_lots",
     "get_reference_allocations",
+    # Separated stock (Inventory 18): what an order may consume, and what to read first
+    "SeparatedStockInsufficientError",
+    "SeparationCoverage",
+    "SeparationSuggestion",
+    "get_separation_coverage",
+    "suggest_lots_to_separate",
 ]

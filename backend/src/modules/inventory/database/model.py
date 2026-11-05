@@ -426,3 +426,38 @@ class StockLotAllocation(UUIDPrimaryKeyMixin, TenantMixin, Base):
     lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"))
     quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, signed
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# --- separation (Inventory 18) -----------------------------------------------------------------
+
+
+class SeparationStatus(StrEnum):
+    ACTIVE = "active"
+    RETURNED = "returned"
+    CONSUMED = "consumed"  # used by orders
+    LOST = "lost"  # expired loss or discard
+
+
+class StockSeparation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """A quantity of a lot (or of the unlotted balance) taken to production (decision 59).
+    No ledger line: the balance of the item does not change. `remaining` is what is still
+    separated; it is zero once the separation is closed."""
+
+    __tablename__ = "stock_separations"
+    __table_args__ = (
+        CheckConstraint("quantity > 0 AND remaining >= 0 AND remaining <= quantity", name="quantities_valid"),
+        CheckConstraint(f"status IN ({_values(SeparationStatus)})", name="status_valid"),
+        CheckConstraint("(status = 'active') = (closed_at IS NULL)", name="closed_when_not_active"),
+        CheckConstraint("status = 'active' OR remaining = 0", name="closed_without_remaining"),
+        Index("ix_stock_separations_active", "company_id", "item_id", postgresql_where=text("status = 'active'")),
+        Index("ix_stock_separations_lot", "lot_id", postgresql_where=text("status = 'active'")),
+    )
+
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"))  # null = unlotted
+    portion_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, separated
+    remaining: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, still separated
+    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
+    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

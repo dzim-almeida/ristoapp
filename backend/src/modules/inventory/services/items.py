@@ -309,13 +309,19 @@ def build_item_out(
     newly_created: bool,
     reservations: list[StockReservation],
     lot_figures: repository.LotFigures | None = None,
+    separated: repository.SeparatedFigures | None = None,
 ) -> ItemOut:
-    """`lot_figures` of a semi-prepared item (Inventory 17); None for a raw one."""
+    """`lot_figures` and `separated` of a semi-prepared item (Inventory 17 and 18); None for a
+    raw one. Free = stored valid − max(reserved − separated valid, 0) (decision 62)."""
     unit = Unit(item.unit)
     reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
     semi = item.kind == ItemKind.SEMI_PREPARED
     figures = lot_figures or repository.LotFigures(lotted=Decimal(0), expired=Decimal(0))
     expired = figures.expired if semi else Decimal(0)
+    held_total = separated.total if separated and semi else Decimal(0)
+    held_valid = separated.valid if separated and semi else Decimal(0)
+    held_expired = separated.expired if separated and semi else Decimal(0)
+    free = snapshot.balance - held_total - (expired - held_expired) - max(reserved - held_valid, Decimal(0))
     return ItemOut(
         id=item.id,
         name=item.name,
@@ -348,7 +354,8 @@ def build_item_out(
         ],
         reserved_quantity=to_display(reserved, unit),
         # The expired part of a semi-prepared item is never free (decision 70)
-        free_quantity=to_display(max(snapshot.balance - reserved - expired, Decimal(0)), unit),
+        free_quantity=to_display(max(free, Decimal(0)), unit),
+        separated_quantity=to_display(held_total, unit) if semi else None,
         unlotted_quantity=to_display(snapshot.balance - figures.lotted, unit) if semi else None,
         expired_quantity=to_display(expired, unit) if semi else None,
         reservations=[
@@ -383,6 +390,11 @@ async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uui
         reservations=await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id),
         lot_figures=(
             await repository.lot_figures_by_item(
+                session, company_id=ctx.company_id, item_ids=[item.id], now=lots.now_utc()
+            )
+        ).get(item.id),
+        separated=(
+            await repository.separated_figures(
                 session, company_id=ctx.company_id, item_ids=[item.id], now=lots.now_utc()
             )
         ).get(item.id),

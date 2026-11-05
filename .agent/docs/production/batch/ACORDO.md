@@ -263,6 +263,8 @@ Rascunho do contrato para orientar as specs (regra `api-contract`); cada spec fe
 | `PORTION_UNIT_NOT_COMPATIBLE` | 422 | Medida da porção de outra grandeza que a da OP (acrescentado na Production 07 D2) |
 | `PORTION_NOT_PRINTABLE` | 409 | Imprimir porção usada ou substituída (decisão 77) |
 | `SHELF_LIFE_CEILING_BELOW_RECIPES` | 409 | Baixar o teto de um modo abaixo do prazo de fichas que o usam (decisão 90) |
+| `PORTIONS_REQUIRED` | 422 | Separar por quantidade um lote porcionado: lê-se ou escolhe-se as porções (acrescentado na Inventory 18) |
+| `NOTHING_SEPARATED` | 409 | Devolver ou declarar perda por validade de lote sem nada separado (acrescentado na Inventory 18) |
 
 Os códigos já publicados (`INSUFFICIENT_FREE_STOCK`, `INSUFFICIENT_STOCK`, `ORDER_NOT_PENDING`, `ITEM_NOT_FOUND`, `MOVEMENT_NOT_REVERSIBLE`) mantêm o significado; mudam só as contas do livre (decisões 62 e 70).
 

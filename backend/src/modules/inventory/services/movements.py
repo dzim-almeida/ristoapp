@@ -139,24 +139,37 @@ async def create_movement(
     if sign < 0 and base_qty > balance:
         raise errors.insufficient_stock(to_display(balance, Unit(item.unit)), Unit(item.unit))
     now = lots.now_utc()
-    expired = Decimal(0)
+    separated = expired_stored = Decimal(0)
+    separated_valid = Decimal(0)
     if item.kind == ItemKind.SEMI_PREPARED:
         figures = (
             await repository.lot_figures_by_item(session, company_id=ctx.company_id, item_ids=[item.id], now=now)
         ).get(item.id)
-        expired = figures.expired if figures else Decimal(0)
+        held = (
+            await repository.separated_figures(session, company_id=ctx.company_id, item_ids=[item.id], now=now)
+        ).get(item.id)
+        separated = held.total if held else Decimal(0)
+        separated_valid = held.valid if held else Decimal(0)
+        expired_stored = (figures.expired if figures else Decimal(0)) - (held.expired if held else Decimal(0))
+    shown = Unit(item.unit)
+    stored = balance - separated
+    # Manual lines only touch the stored part (decision 62)
+    if sign < 0 and base_qty > stored:
+        raise errors.separated_stock_locked(to_display(separated, shown), shown)
     if isinstance(payload, ProductionUseRequest):
-        shown = Unit(item.unit)
+        valid_stored = stored - expired_stored
         # An expired lot never leaves by Saída (decisions 66 and 69)
-        if base_qty > balance - expired:
-            raise errors.expired_stock_only(to_display(balance - expired, shown), to_display(expired, shown), shown)
+        if base_qty > valid_stored:
+            raise errors.expired_stock_only(to_display(valid_stored, shown), to_display(expired_stored, shown), shown)
         # Only the manual Saída respects the reservations: Perda and Ajuste record physical
-        # facts (production decision 5); the expired part is never free (decision 70)
+        # facts (production decision 5). The separated valid part already serves the orders, so
+        # it is not counted twice against the reservations (decision 62)
         reservations = await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id)
         reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
-        if base_qty > balance - reserved - expired:
+        free = valid_stored - max(reserved - separated_valid, Decimal(0))
+        if base_qty > free:
             raise errors.insufficient_free_stock(
-                free=to_display(max(balance - reserved - expired, Decimal(0)), shown),
+                free=to_display(max(free, Decimal(0)), shown),
                 reserved=to_display(reserved, shown),
                 codes=[reservation.reference_code for reservation in reservations],
                 unit=shown,

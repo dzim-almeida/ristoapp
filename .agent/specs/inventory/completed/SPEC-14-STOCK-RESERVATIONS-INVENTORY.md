@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-11-05) — Inventory 17:** no insumo semi-preparado, o saldo livre desconta o vencido (decisão 70 do acordo da produção): `FreeStock` ganha `expired` e `free = saldo − reservado − vencido` em `get_free_stock`, `reserve_stock`, na Saída manual e no `ItemOut`. Insumo bruto não muda.
 
+> **Revisão 4 (2026-11-05) — Inventory 18:** o livre da Saída manual de semi-preparado (e o `ItemOut.free_quantity`) passa a ser o da decisão 62: guardado válido − max(reservas − separado válido, 0). `get_free_stock` (abertura da OP) não desconta o separado.
+
 ---
 
 ## 1. Objetivo

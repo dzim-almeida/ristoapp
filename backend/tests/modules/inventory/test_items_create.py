@@ -76,6 +76,7 @@ async def test_create_returns_the_item_with_the_initial_balance(client, as_admin
         "reservations": [],
         "unlotted_quantity": None,  # Inventory 17: semi-prepared only
         "expired_quantity": None,
+        "separated_quantity": None,  # Inventory 18
     }
     assert [{k: v for k, v in p.items() if k != "id"} for p in packages] == [
         {"name": "Caixa", "factor": "14400.0000", "factor_display": "14.400", "is_active": True, "in_use": False},

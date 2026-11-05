@@ -184,6 +184,12 @@ INVENTORY_PUBLIC_API = {
     "ReferenceAllocation",
     "get_lots",
     "get_reference_allocations",
+    # Inventory 18 §6.8: separated stock for the production orders
+    "SeparatedStockInsufficientError",
+    "SeparationCoverage",
+    "SeparationSuggestion",
+    "get_separation_coverage",
+    "suggest_lots_to_separate",
 }
 
 
