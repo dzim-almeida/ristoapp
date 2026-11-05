@@ -191,10 +191,12 @@ RECIPES_PUBLIC_API = {
     "ProductionRecipe",
     "ProductionRecipeLine",
     "ProductionRecipeType",
+    "ProductionShelfLife",  # Tech-spec 10 §6.4
     "TheoreticalCost",
     "get_production_recipes",
     "get_recipe_ids_in_category",
     "get_theoretical_costs",
+    "conservation_mode_usage",  # Tech-spec 10 §6.5
 }
 
 

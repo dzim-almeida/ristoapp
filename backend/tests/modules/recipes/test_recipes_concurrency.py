@@ -12,7 +12,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from src.main import app
-from src.modules.inventory.database.model import InventoryItem
+from src.modules.inventory.database.model import ConservationMode, InventoryItem
 from src.modules.inventory.public import normalize_name
 from src.modules.recipes.database import repository
 from src.modules.recipes.database.model import RecipeCategory
@@ -21,7 +21,7 @@ from tests.modules.recipes.conftest import RECIPES_URL, pizza_body
 pytestmark = pytest.mark.anyio
 
 
-async def _setup(company_data) -> tuple[RecipeCategory, InventoryItem]:
+async def _setup(company_data) -> tuple[RecipeCategory, InventoryItem, ConservationMode]:
     company, admin_id = company_data["company"], company_data["admin_id"]
     async with company_data["factory"]() as session:
         category = RecipeCategory(
@@ -38,9 +38,17 @@ async def _setup(company_data) -> tuple[RecipeCategory, InventoryItem]:
             min_stock=Decimal(1000),
             max_stock=Decimal(10000),
         )
-        session.add_all([category, flour])
+        mode = ConservationMode(
+            company_id=company.id,
+            created_by=admin_id,
+            name="Refrigerado",
+            normalized_name="refrigerado",
+            temperature_range="até 4 °C",
+            default_shelf_life_hours=72,
+        )
+        session.add_all([category, flour, mode])
         await session.commit()
-    return category, flour
+    return category, flour, mode
 
 
 def _flour_line(flour) -> dict:
@@ -49,7 +57,7 @@ def _flour_line(flour) -> dict:
 
 async def test_two_creations_never_share_a_code(committed_recipes_company):
     """Tech-spec 03 · case 50."""
-    category, flour = await _setup(committed_recipes_company)
+    category, flour, mode = await _setup(committed_recipes_company)
     admin = committed_recipes_company["admin"]
     bodies = [
         pizza_body(category.id, flour.id, flour.id, name=name, items=[_flour_line(flour)]) for name in ("Pão", "Focaccia")
@@ -78,7 +86,7 @@ def slow_tree_read(monkeypatch):
 
 async def test_two_edits_cannot_close_a_cycle_together(committed_recipes_company, slow_tree_read):
     """Tech-spec 03 · case 51: A starts using B while B starts using A."""
-    category, flour = await _setup(committed_recipes_company)
+    category, flour, mode = await _setup(committed_recipes_company)
     admin, factory = committed_recipes_company["admin"], committed_recipes_company["factory"]
 
     def sub_recipe(name: str) -> dict:
@@ -92,6 +100,7 @@ async def test_two_edits_cannot_close_a_cycle_together(committed_recipes_company
             "items": [_flour_line(flour)],
             "min_stock": "1.000",
             "max_stock": "5.000",
+            "shelf_lives": [{"conservation_mode_id": str(mode.id), "value": 3, "unit": "days"}],
         }
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:

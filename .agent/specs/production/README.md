@@ -67,7 +67,7 @@ Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md);
 | Ordem | Revisão | Spec | Arquivo | Camada | Situação |
 |-------|---------|------|------------------|--------|----------|
 | 1 | 1 | Inventory 16 | [`SPEC-16-CONSERVATION-MODES-INVENTORY.md`](../inventory/completed/SPEC-16-CONSERVATION-MODES-INVENTORY.md) | Backend | Concluída (2026-11-05) |
-| 2 | 1 | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Backlog |
+| 2 | 1 | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/completed/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Concluída (2026-11-05) |
 | 3 | 1 | Inventory 17 | [`SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md`](../inventory/SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md) | Backend | Backlog |
 | 4 | 1 | Inventory 18 | [`SPEC-18-STOCK-SEPARATION-INVENTORY.md`](../inventory/SPEC-18-STOCK-SEPARATION-INVENTORY.md) | Backend | Backlog |
 | 5 | 2 | Transactions 13 | [`SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md) | Backend | Backlog |

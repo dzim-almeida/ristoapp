@@ -11,7 +11,7 @@ import pytest
 from src.modules.auth.database.model import Company
 from src.modules.inventory.public import normalize_name
 from src.modules.recipes.database import repository
-from src.modules.recipes.database.model import Recipe, RecipeCategory, RecipeItem, RecipeType
+from src.modules.recipes.database.model import Recipe, RecipeCategory, RecipeItem, RecipeShelfLife, RecipeType
 
 # Fixtures of the inventory tests reused here
 from tests.modules.inventory.conftest import (  # noqa: F401
@@ -32,6 +32,7 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     error,
     headers_of,
     make_category,
+    make_conservation_mode,
     make_item,
     stockist_a,
 )
@@ -59,16 +60,20 @@ def make_recipe_category(db_session, company_a, admin_a, admin_b):
 
 
 @pytest.fixture
-def make_recipe(db_session, company_a, admin_a, admin_b, make_recipe_category, make_category, make_item):
+def make_recipe(
+    db_session, company_a, admin_a, admin_b, make_recipe_category, make_category, make_item, make_conservation_mode
+):
     """Insert a recipe with its lines straight into the database (Tech-spec 02 §6.9).
 
     A sub-recipe gets a semi_prepared item (make_item, kind="semi_prepared") unless one is
     passed. lines: [(item, gross_base)] with unit g and FC 1. Final dish defaults: yield
     1 un, 1 portion, extras 0, markup 2.80, price 42.00. Sub-recipe defaults: yield 2.5 kg
-    (2500 g), 10 doses, labor and losses 0.
+    (2500 g), 10 doses, labor and losses 0, and one shelf life of 3 days in a "Refrigerado"
+    mode of the company (Tech-spec 10); with_shelf_life=False leaves it "Sem validade".
     """
     recipe_categories: dict = {}
     item_categories: dict = {}
+    modes: dict = {}
 
     async def factory(
         name: str,
@@ -78,6 +83,7 @@ def make_recipe(db_session, company_a, admin_a, admin_b, make_recipe_category, m
         company: Company | None = None,
         category: RecipeCategory | None = None,
         item=None,
+        with_shelf_life: bool = True,
         **overrides,
     ) -> Recipe:
         company = company or company_a
@@ -143,6 +149,18 @@ def make_recipe(db_session, company_a, admin_a, admin_b, make_recipe_category, m
                     gross_base=quantity,
                 )
             )
+        if recipe_type == RecipeType.SUB_RECIPE and with_shelf_life:
+            if company.id not in modes:
+                modes[company.id] = await make_conservation_mode(company)
+            db_session.add(
+                RecipeShelfLife(
+                    company_id=company.id,
+                    recipe_id=recipe.id,
+                    conservation_mode_id=modes[company.id].id,
+                    position=0,
+                    shelf_life_hours=72,
+                )
+            )
         await db_session.flush()
         return recipe
 
@@ -166,8 +184,9 @@ def ctx(security_ctx, admin_a, company_a):
 
 
 @pytest.fixture
-async def ingredients(make_item, add_balance) -> dict:
-    """Items of the reference examples of Tech-spec 02 §10, average costs per g or ml."""
+async def ingredients(make_item, add_balance, make_conservation_mode) -> dict:
+    """Items of the reference examples of Tech-spec 02 §10, average costs per g or ml, and
+    the conservation mode the sub-recipe bodies use (Tech-spec 10)."""
     tomato = await make_item(name="Tomate Pelati")
     await add_balance(tomato, 10000, Decimal("0.0084"))
     onion = await make_item(name="Cebola Roxa")
@@ -178,7 +197,15 @@ async def ingredients(make_item, add_balance) -> dict:
     await add_balance(garlic, 1000, Decimal("0.03"))
     mozzarella = await make_item(name="Mussarela")
     await add_balance(mozzarella, 5000, Decimal("0.04"))
-    return {"tomato": tomato, "onion": onion, "olive_oil": olive_oil, "garlic": garlic, "mozzarella": mozzarella}
+    mode = await make_conservation_mode(name="Refrigerado Teste", default_hours=72, max_hours=120)
+    return {
+        "tomato": tomato,
+        "onion": onion,
+        "olive_oil": olive_oil,
+        "garlic": garlic,
+        "mozzarella": mozzarella,
+        "mode": mode,
+    }
 
 
 @pytest.fixture
@@ -240,8 +267,13 @@ def sauce_body(category_id, ingredients: dict, **overrides) -> dict:
         "min_stock": "2.000",
         "max_stock": "10.000",
         "initial_stock": "5.000",
+        "shelf_lives": [shelf_life_line(ingredients["mode"])],
     }
     return body | overrides
+
+
+def shelf_life_line(mode, value: int = 3, unit: str = "days") -> dict:
+    return {"conservation_mode_id": str(mode.id), "value": value, "unit": unit}
 
 
 def pizza_body(category_id, sauce_item_id, mozzarella_id, **overrides) -> dict:

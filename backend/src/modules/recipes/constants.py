@@ -41,3 +41,7 @@ DISPLAY_COST_PLACES = Decimal("0.0001")
 PERCENT_PLACES = Decimal("0.1")
 QUANTITY_PLACES = Decimal("0.001")
 FACTOR_PLACES = Decimal("0.0001")
+
+# --- shelf lives (Tech-spec 10; production decision 53) ----------------------------------------
+
+SHELF_LIVES_PER_RECIPE_MAX = 10  # the company's limit of active conservation modes

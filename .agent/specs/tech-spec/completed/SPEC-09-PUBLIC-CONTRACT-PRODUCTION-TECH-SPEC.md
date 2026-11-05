@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-30) — filtro de categoria das OPs:** `recipes/public.py` ganhou `get_recipe_ids_in_category(session, ctx, category_id)` (fichas de qualquer tipo e status que estão na categoria agora; vazio para categoria desconhecida ou de outra empresa; não commita) e o repositório, `recipe_ids_in_category`.
 
+> **Revisão 3 (2026-11-05) — Tech-spec 10:** `ProductionRecipe` ganhou `shelf_lives: list[ProductionShelfLife]` (modo, nome, faixa e prazo em horas, na ordem da ficha; lista vazia = ficha sem validade) e o `public.py` exporta `ProductionShelfLife` e `conservation_mode_usage` (registrada no `inventory` pelo `main.py`).
+
 ---
 
 ## 1. Objetivo

@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 16, Tech-spec 09 |
 | Bloqueia     | Production 07, Tech-spec 11 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 39, 52, 53, 55, 56, 90; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 2; preview `Ficha Técnica - Validade (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 39, 52, 53, 55, 56, 90; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 2; preview `Ficha Técnica - Validade (Light).svg` |
 
 ---
+
+> **Revisão 1 (2026-11-05) — implementação:** (1) `CreateSubRecipeRequest.shelf_lives` é opcional no schema para a ausência responder `422 SHELF_LIFE_REQUIRED` (caso 2); lista vazia continua `VALIDATION_ERROR` (caso 3). (2) A recusa de edição sem validade é conferida antes de qualquer escrita do `update_recipe`. (3) O `public.py` exporta também `conservation_mode_usage` (o `main.py` a registra no `inventory`). (4) `has_shelf_life` sai de uma consulta por página (`has_shelf_life` em `services/shelf_lives.py`). Fora da lista: `tests/modules/recipes/test_recipes_list.py` (`FIELDS` com `has_shelf_life`), `tests/modules/inventory/conftest.py` (`purge_company` apaga os modos), `ingredients` com o modo dos corpos, `tests/modules/production/conftest.py` (importa `make_conservation_mode`, usado pelo `make_recipe`).
 
 ## 1. Objetivo
 
@@ -197,13 +199,13 @@ class ProductionRecipe:
 
 ## 9. Critérios de aceite
 
-- [ ] Migração aplica e reverte; `alembic check` limpo.
-- [ ] Sub-receita nova sem `shelf_lives` recusada; prato final recusa o campo.
-- [ ] Edição de sub-receita antiga sem validade exige `shelf_lives`; status não exige.
-- [ ] Teto e modo inativo conferidos; ordem preservada.
-- [ ] `has_shelf_life` na lista; `shelf_lives` no detalhe e no contrato.
-- [ ] Inventory 16: contagem de fichas e recusa de teto funcionando com a consulta registrada.
-- [ ] Suíte completa do backend verde.
+- [x] Migração aplica e reverte; `alembic check` limpo.
+- [x] Sub-receita nova sem `shelf_lives` recusada; prato final recusa o campo.
+- [x] Edição de sub-receita antiga sem validade exige `shelf_lives`; status não exige.
+- [x] Teto e modo inativo conferidos; ordem preservada.
+- [x] `has_shelf_life` na lista; `shelf_lives` no detalhe e no contrato.
+- [x] Inventory 16: contagem de fichas e recusa de teto funcionando com a consulta registrada.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

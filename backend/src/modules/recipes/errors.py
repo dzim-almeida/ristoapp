@@ -155,3 +155,37 @@ def field_not_applicable(field: str) -> AppError:
 def health_filter_forbidden() -> AppError:
     # The health band reveals the CMV (decision 31): same code and text as the auth's 403
     return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")
+
+
+# --- shelf lives (Tech-spec 10) ---------------------------------------------------------------
+
+
+def shelf_life_required() -> AppError:
+    return _unprocessable("SHELF_LIFE_REQUIRED", "Cadastre pelo menos um modo de conservação.", "shelf_lives")
+
+
+def shelf_life_above_max(index: int, ceiling: str) -> AppError:
+    return _unprocessable("SHELF_LIFE_ABOVE_MAX", f"Acima do teto do modo ({ceiling}).", f"shelf_lives.{index}.value")
+
+
+def conservation_mode_not_found(index: int) -> AppError:
+    # A value of the form: 422 with the field, as the composition lines treat items
+    return _unprocessable(
+        "CONSERVATION_MODE_NOT_FOUND",
+        "Modo de conservação não encontrado.",
+        f"shelf_lives.{index}.conservation_mode_id",
+    )
+
+
+def conservation_mode_inactive(index: int) -> AppError:
+    return _unprocessable(
+        "CONSERVATION_MODE_INACTIVE",
+        "Este modo de conservação está inativo.",
+        f"shelf_lives.{index}.conservation_mode_id",
+    )
+
+
+def duplicate_conservation_mode(index: int) -> AppError:
+    return _unprocessable(
+        "DUPLICATE_CONSERVATION_MODE", "Este modo já está na ficha.", f"shelf_lives.{index}.conservation_mode_id"
+    )

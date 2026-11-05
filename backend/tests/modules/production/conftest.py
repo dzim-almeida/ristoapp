@@ -36,6 +36,7 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     error,
     headers_of,
     make_category,
+    make_conservation_mode,
     make_item,
     make_reservation,
     stockist_a,

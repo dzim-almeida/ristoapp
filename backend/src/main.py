@@ -15,6 +15,8 @@ from src.modules.inventory.routers.items import router as inventory_items_router
 from src.modules.inventory.routers.movements import router as inventory_movements_router
 from src.modules.inventory.routers.packages import router as inventory_packages_router
 from src.modules.production.routers.orders import router as production_orders_router
+from src.modules.inventory import public as inventory_public
+from src.modules.recipes import public as recipes_public
 from src.modules.recipes.routers.categories import router as recipes_categories_router
 from src.modules.recipes.routers.recipes import router as recipes_recipes_router
 from src.modules.team.router import router as team_router
@@ -58,6 +60,10 @@ def create_app() -> FastAPI:
     )
 
     register_error_handlers(app)
+
+    # Modules that use a conservation mode report how, without the inventory importing them
+    # (Inventory 16 §6.6, Tech-spec 10 §6.5)
+    inventory_public.register_usage_check(recipes_public.conservation_mode_usage)
 
     # Auth responses carry tokens, team responses carry personal data and temporary
     # passwords, inventory responses carry the restaurant costs and employee names in the

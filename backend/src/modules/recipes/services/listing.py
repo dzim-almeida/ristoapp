@@ -26,6 +26,7 @@ from src.modules.recipes.schemas.recipes import (
     RecipeStatusFilter,
 )
 from src.modules.recipes.services.costing import RecipeCost, compute_costs
+from src.modules.recipes.services.shelf_lives import has_shelf_life
 
 _STATUS_FILTER = {RecipeStatusFilter.ACTIVE: True, RecipeStatusFilter.INACTIVE: False}
 
@@ -34,7 +35,9 @@ def _shows_values(ctx: SecurityContext) -> bool:
     return ctx.role != CompanyRole.COOK  # decision 31
 
 
-def _row(recipe: Recipe, category: RecipeCategory, cost: RecipeCost, shows_values: bool) -> RecipeListOut:
+def _row(
+    recipe: Recipe, category: RecipeCategory, cost: RecipeCost, shows_values: bool, with_shelf_life: set[uuid.UUID]
+) -> RecipeListOut:
     financials = cost.financials
     is_dish = isinstance(financials, FinalDishFinancials)
     # Per portion on a dish, per dose on a sub-recipe: both are ingredients / portions
@@ -51,6 +54,7 @@ def _row(recipe: Recipe, category: RecipeCategory, cost: RecipeCost, shows_value
         cmv_percent=financials.cmv_percent if is_dish and shows_values else None,
         health=financials.health if is_dish and shows_values else None,
         missing_cost=cost.missing_cost,
+        has_shelf_life=None if is_dish else recipe.id in with_shelf_life,
     )
 
 
@@ -83,14 +87,20 @@ async def list_recipes(
     if query.health is None:
         rows, total = await repository.list_recipes(session, **filters, params=query)
         costs = await compute_costs(session, ctx, [recipe.id for recipe, _ in rows])
-        return [_row(recipe, category, costs[recipe.id], shows_values) for recipe, category in rows], total
+        with_shelf_life = await has_shelf_life(
+            session, company_id=ctx.company_id, recipe_ids=[recipe.id for recipe, _ in rows]
+        )
+        return [
+            _row(recipe, category, costs[recipe.id], shows_values, with_shelf_life) for recipe, category in rows
+        ], total
 
     # The band comes from the cost, computed on read: filtered in Python, then paged (D2)
     rows, _ = await repository.list_recipes(session, **filters, params=None)
     costs = await compute_costs(session, ctx, [recipe.id for recipe, _ in rows])
     matching = [(recipe, category) for recipe, category in rows if costs[recipe.id].financials.health == query.health]
     page = matching[query.offset : query.offset + query.page_size]
-    return [_row(recipe, category, costs[recipe.id], shows_values) for recipe, category in page], len(matching)
+    # Only final dishes have a health band: no shelf life to look up
+    return [_row(recipe, category, costs[recipe.id], shows_values, set()) for recipe, category in page], len(matching)
 
 
 def _average(values: list[Decimal], places: Decimal) -> Decimal | None:

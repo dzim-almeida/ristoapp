@@ -1,5 +1,16 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-11-05 — Tech-spec 10 Validade na ficha técnica
+**Módulos afetados:** recipes (backend), inventory (consulta de uso dos modos), série da produção parte 3
+### Adicionado
+- Tabela `recipe_shelf_lives` (migração `a136dc1daafd`): um prazo em horas por modo de conservação, na ordem da ficha (a primeira linha é o padrão na conclusão), FK `RESTRICT` para `conservation_modes`. Fichas existentes ficam sem linhas ("Sem validade").
+- `POST /recipes` de sub-receita exige `shelf_lives` (1 a 10 linhas; ausente → `422 SHELF_LIFE_REQUIRED`); `PATCH` troca a lista inteira e, numa sub-receita sem validade, exige o campo em qualquer edição; ativar e inativar não exigem. Prato final recusa o campo.
+- Recusas por linha: `CONSERVATION_MODE_NOT_FOUND`, `CONSERVATION_MODE_INACTIVE` (modo já presente na ficha pode continuar depois de inativado), `DUPLICATE_CONSERVATION_MODE`, `SHELF_LIFE_ABOVE_MAX` ("Acima do teto do modo (6 horas).").
+- `RecipeOut.shelf_lives` (nome, faixa, `is_active` e teto atuais do modo) e `RecipeListOut.has_shelf_life` (`null` no prato final).
+- `recipes/public.py`: `ProductionRecipe.shelf_lives` (`ProductionShelfLife`) e `conservation_mode_usage`, registrada no `inventory` pelo `main.py`: a lista de modos conta as fichas e o teto abaixo de uma ficha é recusado.
+### Alterado
+- Testes: `sauce_body` manda `shelf_lives` (modo `ingredients["mode"]`), `make_recipe` grava um prazo de 3 dias na sub-receita (`with_shelf_life=False` deixa sem), o teste de concorrência cria o modo na empresa com commit e `purge_company` apaga os modos.
+
 ## 2026-10-30 — Contrato público: fichas de uma categoria
 **Módulos afetados:** recipes (backend)
 ### Adicionado

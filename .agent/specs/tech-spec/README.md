@@ -24,7 +24,7 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 | 10 | 3 | Tech-spec 07 | [`SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md`](./completed/SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) | Frontend | Concluída | Formulário da ficha (estrutura comum) e Prato Final |
 | 11 | 3 | Tech-spec 08 | [`SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md`](./completed/SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md) | Frontend | Concluída | Cadastro e edição da Sub-receita |
 | — | — | Tech-spec 09 | [`SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md`](./completed/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) | Backend | Concluída | `recipes/public.py` com a ficha para a OP e o custo teórico dos insumos (série do [`production`](../production/README.md)) |
-| — | — | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](./SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Backlog | Validade por modo na sub-receita, selo "Sem validade", prazos para a OP (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| — | — | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](./completed/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Concluída (2026-11-05) | Validade por modo na sub-receita, selo "Sem validade", prazos para a OP (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 | — | — | Tech-spec 11 | [`SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md`](./SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md) | Frontend | Backlog | Modos de conservação e bloco "Validade" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 
 ## 2. Dependências

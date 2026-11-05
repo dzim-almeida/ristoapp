@@ -394,6 +394,8 @@ async def purge_company(session: AsyncSession, company_id) -> None:
     # Items cascade to packages and ledger lines (the ledger guard lets the cascade through)
     await session.execute(delete(InventoryItem).where(InventoryItem.company_id == company_id))
     await session.execute(delete(InventoryCategory).where(InventoryCategory.company_id == company_id))
+    # After the recipes and orders that hold them (RESTRICT, Tech-spec 10 and Production 07)
+    await session.execute(delete(ConservationMode).where(ConservationMode.company_id == company_id))
 
 
 @pytest.fixture
