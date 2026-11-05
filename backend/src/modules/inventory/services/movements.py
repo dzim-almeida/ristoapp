@@ -41,7 +41,7 @@ from src.modules.inventory.schemas.movements import (
     ReversalRequest,
     StockAdjustmentRequest,
 )
-from src.modules.inventory.services import ledger
+from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.services.items import lock_item
 from src.modules.inventory.units import factor_to_base, is_compatible, is_exact_in_base, to_base, to_display, unit_label
@@ -72,6 +72,15 @@ def _sign_of(payload: CreateMovementRequest) -> int:
     if isinstance(payload, StockAdjustmentRequest) and payload.direction is AdjustmentDirection.INCREASE:
         return 1
     return -1
+
+
+def _allocation_order(payload: CreateMovementRequest) -> lots.AllocationOrder:
+    """Order in which the lots of a semi-prepared item are touched (decision 66)."""
+    if isinstance(payload, ProductionUseRequest):
+        return lots.AllocationOrder.OUTGOING
+    if _sign_of(payload) > 0:
+        return lots.AllocationOrder.INCOMING
+    return lots.AllocationOrder.LOSS  # Perda and Ajuste negativo
 
 
 def _costs(
@@ -129,18 +138,28 @@ async def create_movement(
     sign = _sign_of(payload)
     if sign < 0 and base_qty > balance:
         raise errors.insufficient_stock(to_display(balance, Unit(item.unit)), Unit(item.unit))
+    now = lots.now_utc()
+    expired = Decimal(0)
+    if item.kind == ItemKind.SEMI_PREPARED:
+        figures = (
+            await repository.lot_figures_by_item(session, company_id=ctx.company_id, item_ids=[item.id], now=now)
+        ).get(item.id)
+        expired = figures.expired if figures else Decimal(0)
     if isinstance(payload, ProductionUseRequest):
+        shown = Unit(item.unit)
+        # An expired lot never leaves by Saída (decisions 66 and 69)
+        if base_qty > balance - expired:
+            raise errors.expired_stock_only(to_display(balance - expired, shown), to_display(expired, shown), shown)
         # Only the manual Saída respects the reservations: Perda and Ajuste record physical
-        # facts (production decision 5)
+        # facts (production decision 5); the expired part is never free (decision 70)
         reservations = await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id)
         reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
-        if base_qty > balance - reserved:
-            unit = Unit(item.unit)
+        if base_qty > balance - reserved - expired:
             raise errors.insufficient_free_stock(
-                free=to_display(max(balance - reserved, Decimal(0)), unit),
-                reserved=to_display(reserved, unit),
+                free=to_display(max(balance - reserved - expired, Decimal(0)), shown),
+                reserved=to_display(reserved, shown),
                 codes=[reservation.reference_code for reservation in reservations],
-                unit=unit,
+                unit=shown,
             )
     total, cost, average_after = _costs(payload, base_qty, balance, average)
     movement = StockMovement(
@@ -158,6 +177,7 @@ async def create_movement(
         notes=payload.notes,
     )
     await ledger.append(session, ctx, movement)
+    await lots.allocate(session, ctx, item, movement, order=_allocation_order(payload), now=now)
     await session.commit()
     # No values in R$ nor typed texts in the log
     logger.info(
@@ -312,6 +332,11 @@ async def reverse_movement(
     if latest.balance_after - original.quantity < 0:
         unit = Unit(item.unit)
         raise errors.insufficient_stock(to_display(latest.balance_after, unit), unit, field=None)
+    # Back to the same lots (decision 71); a lot whose balance already left refuses it
+    parts = await lots.plan_reversal(session, ctx, item, original, latest.balance_after)
+    if parts is None:
+        unit = Unit(item.unit)
+        raise errors.insufficient_stock(to_display(latest.balance_after, unit), unit, field=None)
     lines = await repository.ledger_for_replay(session, company_id=ctx.company_id, item_id=item.id)
     reversal = StockMovement(
         item_id=item.id,
@@ -330,6 +355,7 @@ async def reverse_movement(
     try:
         async with session.begin_nested():
             await ledger.append(session, ctx, reversal)
+            await lots.write_parts(session, ctx, reversal, parts)
     except IntegrityError as exc:
         # A race lost on the unique index: same answer as without the race (D4)
         if constraint_name(exc) == _REVERSAL_UNIQUE_INDEX:

@@ -4,7 +4,7 @@ and none of them commits: the transaction belongs to the use case."""
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
@@ -18,6 +18,9 @@ from src.modules.inventory.database.model import (
     CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT,
     ConservationMode,
     InventoryAuditLog,
+    StockLot,
+    StockLotAllocation,
+    StockLotPortion,
     InventoryCategory,
     InventoryItem,
     InventoryItemPackage,
@@ -26,7 +29,7 @@ from src.modules.inventory.database.model import (
     StockMovement,
     StockReservation,
 )
-from src.modules.inventory.constants import CRITICAL_RATIO
+from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRING_SOON_HOURS
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import (
     ItemSort,
@@ -971,3 +974,239 @@ async def insert_conservation_modes_skipping_existing(
 async def delete_conservation_mode(session: AsyncSession, mode: ConservationMode) -> None:
     await session.delete(mode)
     await session.flush()
+
+
+# --- lots and allocations (Inventory 17) -------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class LotFigures:
+    """Lots of one item, base unit: the sum of their balances and the part already expired."""
+
+    lotted: Decimal
+    expired: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class LotRow:
+    lot: StockLot
+    item: InventoryItem
+    category: InventoryCategory
+
+
+async def get_lot(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_id: uuid.UUID, for_update: bool = False
+) -> StockLot | None:
+    stmt = select(StockLot).where(StockLot.company_id == company_id, StockLot.id == lot_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await session.scalar(stmt)
+
+
+async def get_lot_by_code(session: AsyncSession, *, company_id: uuid.UUID, code: str) -> StockLot | None:
+    stmt = select(StockLot).where(StockLot.company_id == company_id, StockLot.code == code.upper())
+    return await session.scalar(stmt)
+
+
+async def get_lots_by_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_ids: list[uuid.UUID]
+) -> list[StockLot]:
+    if not lot_ids:
+        return []
+    return list(await session.scalars(select(StockLot).where(StockLot.company_id == company_id, StockLot.id.in_(lot_ids))))
+
+
+async def get_lot_rows(session: AsyncSession, *, company_id: uuid.UUID, lot_ids: list[uuid.UUID]) -> list[LotRow]:
+    if not lot_ids:
+        return []
+    stmt = (
+        select(StockLot, InventoryItem, InventoryCategory)
+        .join(InventoryItem, InventoryItem.id == StockLot.item_id)
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(StockLot.company_id == company_id, StockLot.id.in_(lot_ids))
+    )
+    return [LotRow(lot, item, category) for lot, item, category in (await session.execute(stmt)).tuples()]
+
+
+async def lots_with_balance(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, for_update: bool = False
+) -> list[StockLot]:
+    """The lots of an item with balance in PVPS order (decision 66): expiry, then production,
+    then code. Uses ix_stock_lots_pvps; locked when the caller writes."""
+    stmt = (
+        select(StockLot)
+        .where(StockLot.company_id == company_id, StockLot.item_id == item_id, StockLot.balance > 0)
+        .order_by(StockLot.expires_at, StockLot.produced_at, StockLot.code)
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    return list(await session.scalars(stmt))
+
+
+async def lot_figures_by_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], now: datetime
+) -> dict[uuid.UUID, LotFigures]:
+    """Sum of the lots and of the expired lots per item; items without lots are absent."""
+    if not item_ids:
+        return {}
+    expired = func.coalesce(func.sum(StockLot.balance).filter(StockLot.expires_at <= now), 0)
+    stmt = (
+        select(StockLot.item_id, func.sum(StockLot.balance), expired)
+        .where(StockLot.company_id == company_id, StockLot.item_id.in_(item_ids), StockLot.balance > 0)
+        .group_by(StockLot.item_id)
+    )
+    return {
+        item_id: LotFigures(lotted=Decimal(lotted), expired=Decimal(gone))
+        for item_id, lotted, gone in (await session.execute(stmt)).tuples()
+    }
+
+
+def lot_status_filter(status: str, now: datetime):
+    """SQL of a lot status, with the same clock as the Python one (Inventory 17 §6.4)."""
+    soon = now + timedelta(hours=EXPIRING_SOON_HOURS)
+    return {
+        "depleted": StockLot.balance == 0,
+        "expired": and_(StockLot.balance > 0, StockLot.expires_at <= now),
+        "expiring": and_(StockLot.balance > 0, StockLot.expires_at > now, StockLot.expires_at < soon),
+        "valid": and_(StockLot.balance > 0, StockLot.expires_at >= soon),
+    }[status]
+
+
+async def list_lots(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    search: str | None,
+    status: str | None,
+    category_id: uuid.UUID | None,
+    item_id: uuid.UUID | None,
+    now: datetime,
+    params: PaginationParams,
+) -> tuple[list[LotRow], int]:
+    stmt = (
+        select(StockLot, InventoryItem, InventoryCategory)
+        .join(InventoryItem, and_(InventoryItem.id == StockLot.item_id, InventoryItem.company_id == company_id))
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(StockLot.company_id == company_id)
+    )
+    if search:
+        name_pattern = f"%{escape_like(normalize_name(search))}%"
+        code_pattern = f"%{escape_like(search.upper())}%"
+        stmt = stmt.where(
+            or_(
+                InventoryItem.normalized_name.ilike(name_pattern, escape="\\"),
+                StockLot.code.ilike(code_pattern, escape="\\"),
+            )
+        )
+    if status is not None:
+        stmt = stmt.where(lot_status_filter(status, now))
+    if category_id is not None:
+        stmt = stmt.where(InventoryItem.category_id == category_id)
+    if item_id is not None:
+        stmt = stmt.where(StockLot.item_id == item_id)
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(StockLot.expires_at, StockLot.produced_at, StockLot.code).limit(params.page_size).offset(params.offset)
+    rows = (await session.execute(page)).tuples().all()
+    return [LotRow(lot, item, category) for lot, item, category in rows], total
+
+
+async def count_lots_by_status(session: AsyncSession, *, company_id: uuid.UUID, now: datetime) -> dict[str, int]:
+    soon = now + timedelta(hours=EXPIRING_SOON_HOURS)
+    stmt = select(
+        func.count().filter(StockLot.expires_at > now),
+        func.count().filter(StockLot.expires_at > now, StockLot.expires_at < soon),
+        func.count().filter(StockLot.expires_at <= now),
+    ).where(StockLot.company_id == company_id, StockLot.balance > 0)
+    valid, expiring, expired = (await session.execute(stmt)).one()
+    return {"valid": valid, "expiring": expiring, "expired": expired}
+
+
+async def unlotted_items_count(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    """Semi-prepared items whose balance is above the sum of their lots (decision 49)."""
+    latest = _latest_of_each_item(company_id)
+    lotted = (
+        select(func.coalesce(func.sum(StockLot.balance), 0))
+        .where(StockLot.company_id == company_id, StockLot.item_id == InventoryItem.id, StockLot.balance > 0)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(func.count())
+        .select_from(InventoryItem)
+        .outerjoin(latest, true())
+        .where(
+            InventoryItem.company_id == company_id,
+            InventoryItem.kind == "semi_prepared",
+            func.coalesce(latest.c.balance_after, 0) > lotted,
+        )
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def portions_of(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[StockLotPortion]]:
+    """Portions by lot, by number."""
+    if not lot_ids:
+        return {}
+    stmt = (
+        select(StockLotPortion)
+        .where(StockLotPortion.company_id == company_id, StockLotPortion.lot_id.in_(lot_ids))
+        .order_by(StockLotPortion.lot_id, StockLotPortion.number)
+    )
+    portions: dict[uuid.UUID, list[StockLotPortion]] = {}
+    for portion in await session.scalars(stmt):
+        portions.setdefault(portion.lot_id, []).append(portion)
+    return portions
+
+
+async def add_lot(session: AsyncSession, lot: StockLot, portions: list[StockLotPortion]) -> StockLot:
+    session.add(lot)
+    await session.flush()
+    for portion in portions:
+        portion.lot_id = lot.id
+    session.add_all(portions)
+    await session.flush()
+    return lot
+
+
+async def add_allocations(session: AsyncSession, allocations: list[StockLotAllocation]) -> None:
+    session.add_all(allocations)
+    await session.flush()
+
+
+async def allocations_of_movements(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[StockLotAllocation]]:
+    """Allocations by ledger line, in the order they were written (one query per page)."""
+    if not movement_ids:
+        return {}
+    stmt = (
+        select(StockLotAllocation)
+        .where(StockLotAllocation.company_id == company_id, StockLotAllocation.movement_id.in_(movement_ids))
+        .order_by(StockLotAllocation.movement_id, StockLotAllocation.created_at, StockLotAllocation.id)
+    )
+    allocations: dict[uuid.UUID, list[StockLotAllocation]] = {}
+    for allocation in await session.scalars(stmt):
+        allocations.setdefault(allocation.movement_id, []).append(allocation)
+    return allocations
+
+
+async def mode_used_by_lots(session: AsyncSession, *, company_id: uuid.UUID, mode_id: uuid.UUID) -> bool:
+    stmt = select(exists().where(StockLot.company_id == company_id, StockLot.conservation_mode_id == mode_id))
+    return bool(await session.scalar(stmt))
+
+
+async def reference_allocations(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_ids: list[uuid.UUID]
+) -> list[tuple[StockMovement, StockLotAllocation]]:
+    """Ledger lines written for the given documents with their allocations, in ledger order."""
+    if not reference_ids:
+        return []
+    stmt = (
+        select(StockMovement, StockLotAllocation)
+        .join(StockLotAllocation, StockLotAllocation.movement_id == StockMovement.id)
+        .where(StockMovement.company_id == company_id, StockMovement.reference_id.in_(reference_ids))
+        .order_by(StockMovement.entry_number, StockLotAllocation.created_at, StockLotAllocation.id)
+    )
+    return list((await session.execute(stmt)).tuples())

@@ -171,6 +171,19 @@ INVENTORY_PUBLIC_API = {
     "register_usage_check",
     "shelf_life_out",
     "to_hours",
+    # Inventory 17 §6.6 and production decision 93 C: lots for the production orders
+    "CreatedLot",
+    "LotAllocationInfo",
+    "LotInfo",
+    "LotModeOut",
+    "LotRef",
+    "LotRefOut",
+    "LotRequest",
+    "LotStatus",
+    "PortioningKind",
+    "ReferenceAllocation",
+    "get_lots",
+    "get_reference_allocations",
 }
 
 

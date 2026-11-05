@@ -240,7 +240,9 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     total_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))  # signed like quantity
     unit_cost: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))  # total_value / quantity
     average_cost_after: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))  # decision 4
-    lot_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))  # transactional engine
+    # Filled only on the Entrada de produção (decision 47). NO ACTION, not RESTRICT: the item
+    # cascade removes lines and lots in the same statement
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id"))
     device_id: Mapped[str | None] = mapped_column(String(100))  # decision 15: empty in phase 1
     # Transactions 01: reason (or reversal justification), notes, author's name at the time
     # and the item balance after this line, in the base unit (decision 7)
@@ -321,3 +323,106 @@ class ConservationMode(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMi
     default_shelf_life_hours: Mapped[int] = mapped_column(Integer, nullable=False)
     max_shelf_life_hours: Mapped[int | None] = mapped_column(Integer)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+
+
+# --- lots, portions and allocations (Inventory 17) -------------------------------------------
+
+
+class PortioningKind(StrEnum):
+    WHOLE = "whole"  # "Lote inteiro": one label
+    PORTIONS = "portions"
+
+
+class LotPortionKind(StrEnum):
+    WHOLE = "whole"
+    PORTION = "portion"
+    REMAINDER = "remainder"  # "Restante"
+    LEFTOVER = "leftover"  # "Sobra da Porção 2" (Inventory 18)
+
+
+class PortionStatus(StrEnum):
+    STORED = "stored"  # "Guardada"; the others come with Inventory 18
+    SEPARATED = "separated"
+    USED = "used"
+    REPLACED = "replaced"
+    LABEL_PENDING = "label_pending"
+
+
+class StockLot(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """One per completed production order (decision 43). Balance kept in the row (decision 44):
+    always the sum of its allocations."""
+
+    __tablename__ = "stock_lots"
+    __table_args__ = (
+        UniqueConstraint("company_id", "code", name="uq_stock_lots_company_code"),
+        UniqueConstraint("company_id", "reference_id", name="uq_stock_lots_company_reference"),
+        CheckConstraint("balance >= 0", name="balance_not_negative"),
+        CheckConstraint("initial_quantity > 0", name="initial_positive"),
+        CheckConstraint("expires_at > produced_at", name="expiry_after_production"),
+        CheckConstraint(f"portioning IN ({_values(PortioningKind)})", name="portioning_valid"),
+        CheckConstraint(f"origin IN ({_values(StockOrigin)})", name="origin_valid"),
+        # PVPS: the lots with balance of an item by expiry (decision 50, annex A)
+        Index("ix_stock_lots_pvps", "company_id", "item_id", "expires_at", postgresql_where=text("balance > 0")),
+        Index("ix_stock_lots_company_expires", "company_id", "expires_at"),
+    )
+
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
+    code: Mapped[str] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH), nullable=False)  # the order code
+    origin: Mapped[str] = mapped_column(String(20), nullable=False)
+    # No FK: the inventory knows nothing of the other module's tables (production decision 1)
+    reference_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    conservation_mode_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("conservation_modes.id", ondelete="RESTRICT"), nullable=False
+    )
+    # Copies: the label keeps them even if the mode changes (decision 52)
+    conservation_mode_name: Mapped[str] = mapped_column(String(CONSERVATION_MODE_NAME_MAX_LENGTH), nullable=False)
+    temperature_range: Mapped[str] = mapped_column(String(TEMPERATURE_RANGE_MAX_LENGTH), nullable=False)
+    shelf_life_hours: Mapped[int] = mapped_column(Integer, nullable=False)
+    produced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    limited_by_lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="SET NULL"))
+    origin_unlotted: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    initial_quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
+    balance: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
+    portioning: Mapped[str] = mapped_column(String(10), nullable=False)
+    portion_quantity: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))  # base unit
+    portion_count: Mapped[int | None] = mapped_column(Integer)
+    remainder_quantity: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))  # base unit
+    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+
+
+class StockLotPortion(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
+    """A label of the lot; no balance of its own (decisions 46 and 61)."""
+
+    __tablename__ = "stock_lot_portions"
+    __table_args__ = (
+        UniqueConstraint("lot_id", "number", name="uq_stock_lot_portions_number"),
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint(f"kind IN ({_values(LotPortionKind)})", name="kind_valid"),
+        CheckConstraint(f"status IN ({_values(PortionStatus)})", name="status_valid"),
+    )
+
+    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"), nullable=False, index=True)
+    number: Mapped[int] = mapped_column(Integer, nullable=False)  # 1..N; remainder N+1; leftovers after
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, as on the label
+    status: Mapped[str] = mapped_column(String(15), nullable=False, server_default=text("'stored'"))
+    # NO ACTION (checked at the end of the statement): the cascade from the lot removes both
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id"))
+
+
+class StockLotAllocation(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """How much one ledger line took from or put into one lot; lot_id null = "Sem lote"
+    (decisions 50 and 51). Insert only, as the ledger."""
+
+    __tablename__ = "stock_lot_allocations"
+    __table_args__ = (
+        CheckConstraint("quantity <> 0", name="quantity_not_zero"),
+        Index("ix_stock_lot_allocations_lot", "lot_id", "created_at", postgresql_where=text("lot_id IS NOT NULL")),
+        Index("ix_stock_lot_allocations_movement", "movement_id"),
+    )
+
+    movement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_movements.id", ondelete="CASCADE"), nullable=False)
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, signed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

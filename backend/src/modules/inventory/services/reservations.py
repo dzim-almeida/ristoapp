@@ -4,6 +4,7 @@ are the contract's own exceptions, never the API's."""
 
 import logging
 import uuid
+from datetime import UTC, datetime
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
@@ -20,7 +21,7 @@ from src.modules.inventory.database.model import (
     StockReservation,
 )
 from src.modules.inventory.schemas.items import BaseUnit
-from src.modules.inventory.services.semi_prepared import InventoryContractError
+from src.modules.inventory.services.contract import InventoryContractError
 from src.modules.inventory.units import is_exact_in_base
 
 logger = logging.getLogger(__name__)
@@ -54,7 +55,8 @@ class FreeStock:
     item_id: uuid.UUID
     balance: Decimal
     reserved: Decimal
-    free: Decimal  # balance âˆ’ reserved
+    free: Decimal  # balance − reserved − expired
+    expired: Decimal = Decimal(0)  # semi-prepared stock in expired lots, never free (decision 70)
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,11 +114,18 @@ async def get_free_stock(
     known = [item.id for item in items]
     snapshots = await repository.get_stock_snapshots(session, company_id=ctx.company_id, item_ids=known)
     reserved = await repository.reserved_by_item(session, company_id=ctx.company_id, item_ids=known)
+    # Raw items have no lots: their expired part is zero (Inventory 17 §6.9)
+    lots = await repository.lot_figures_by_item(
+        session, company_id=ctx.company_id, item_ids=known, now=datetime.now(UTC)
+    )
     result = {}
     for item_id in known:
         balance = snapshots[item_id].balance
         held = reserved.get(item_id, Decimal(0))
-        result[item_id] = FreeStock(item_id=item_id, balance=balance, reserved=held, free=balance - held)
+        expired = lots[item_id].expired if item_id in lots else Decimal(0)
+        result[item_id] = FreeStock(
+            item_id=item_id, balance=balance, reserved=held, free=balance - held - expired, expired=expired
+        )
     return result
 
 

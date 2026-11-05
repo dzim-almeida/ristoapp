@@ -1,5 +1,17 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-05 — Inventory 17 Lotes, porções e alocações
+**Módulos afetados:** inventory (backend), transactions (motor), série da produção parte 3
+### Adicionado
+- Tabelas `stock_lots` (saldo gravado, validade, cópia do modo, porcionamento, "Origem sem lote", lote que limitou a validade), `stock_lot_portions` (etiquetas, sem saldo) e `stock_lot_allocations` (somente-inserção por gatilho; `lot_id` nulo = "Sem lote") e a FK de `stock_movements.lot_id` (migração `3ce6e0259042`). Índices da decisão 50; o `downgrade` recusa se houver lote.
+- Toda linha de insumo semi-preparado aloca nos lotes logo depois do `ledger.append`, com o insumo travado: Saída tira do "Sem lote" e dos lotes válidos pela validade (empate: produzido antes), nunca do vencido; Perda e Ajuste negativo tiram dos vencidos primeiro; Ajuste positivo e saldo inicial entram no "Sem lote"; estorno devolve aos mesmos lotes (lote esgotado volta a ter saldo; vencido continua vencido).
+- `409 EXPIRED_STOCK_ONLY` na Saída quando o vencido está no caminho; saldo livre sem o vencido no `ItemOut`, na Saída e na reserva; `ItemOut.unlotted_quantity` e `expired_quantity` (semi-preparado).
+- Rotas `GET /lots` (busca por insumo ou código, situação, categoria, insumo; ordem PVPS), `GET /lots/summary`, `GET /lots/by-code`, `GET /lots/{id}` (porções e rótulos) e `POST /lots/{id}/discard` (Perda "Validade vencida" do saldo do lote vencido, todos os papéis).
+- Contrato: `post_production_completion(..., lot=LotRequest)` cria o lote com o código da OP, porções e restante, validade pelo menor prazo e "Origem sem lote"; `PostedLine.allocations`, `ProductionPosting.lot`; leituras `get_lots` e `get_reference_allocations` para a produção.
+### Alterado
+- Excluir modo de conservação usado por lote → `409 CONSERVATION_MODE_IN_USE`.
+- `InventoryContractError` mora em `services/contract.py` (mesmo nome no `public.py`).
+
 ## 2026-11-05 — Inventory 16 Modos de conservação
 **Módulos afetados:** inventory (backend), série da produção parte 3
 ### Adicionado

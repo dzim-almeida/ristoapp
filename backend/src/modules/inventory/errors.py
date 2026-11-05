@@ -294,3 +294,34 @@ def shelf_life_ceiling_below_recipes(recipes: list[tuple[str, str]]) -> AppError
         field="max_shelf_life",
         details=[ErrorDetail(field="max_shelf_life", message=f"{name}: {period}") for name, period in recipes],
     )
+
+
+# --- lots (Inventory 17) ----------------------------------------------------------------------
+
+
+def lot_not_found() -> AppError:
+    # Also for a lot of another company, by id, by code or by the QR link (decision 79)
+    return NotFoundError(code="LOT_NOT_FOUND", message="Lote não encontrado.")
+
+
+def lot_not_expired() -> AppError:
+    return ConflictError(
+        code="LOT_NOT_EXPIRED",
+        message="Só lote vencido pode ser descartado por aqui. Para outra perda, use Movimentações.",
+    )
+
+
+def lot_depleted(field: str | None = None) -> AppError:
+    return ConflictError(code="LOT_DEPLETED", message="Este lote não tem saldo.", field=field)
+
+
+def expired_stock_only(valid: Decimal, expired: Decimal, unit: Unit) -> AppError:
+    """Saída when only expired stock is left on the way (decision 66)."""
+    return ConflictError(
+        code="EXPIRED_STOCK_ONLY",
+        message=(
+            f"Só {format_quantity(valid, unit)} válido. {format_quantity(expired, unit)} "
+            f"{'está vencido' if expired == 1 else 'estão vencidos'}: descarte antes de usar."
+        ),
+        field="quantity",
+    )

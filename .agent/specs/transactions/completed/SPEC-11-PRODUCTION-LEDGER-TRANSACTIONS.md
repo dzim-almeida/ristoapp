@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) Ao consumir as reservas, o contrato confere que o `UPDATE` atingiu todas as reservas lidas no passo 1; se outra transação as fechou no meio, levanta `InventoryContractError` em vez de lançar duas vezes (o `production` já serializa pela trava da OP, Production 02 D2; isto é só a última defesa). (2) O `CHECK` `movement_type_valid` é recriado com `op.f(...)` no `drop_constraint`, como manda o [aprendizado do `alembic`](../../../docs/_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md); o `downgrade` recusa com `RAISE EXCEPTION` quando há linha de produção. (3) Fora da lista: `tests/modules/inventory/conftest.py` ganhou `with_cost` (saldo inicial com custo na base) e `production_scenario` (§10: Tomate, Cebola, Molho Rústico e as reservas da OP-2026-084), usados pelos dois arquivos de teste. (4) `docs/transactions/README.md` §3 ganhou a linha do `production_output` (pedido do §8).
 
+> **Revisão 2 (2026-11-05) — Inventory 17:** as linhas da OP de insumo semi-preparado alocam nos lotes (Saída: "Sem lote" e lotes válidos pelo PVPS, nunca vencido; perda: vencidos primeiro). A falta da Saída de semi-preparado conta o disponível sem o vencido. `post_production_completion` aceita `lot: LotRequest` (cria o lote na Entrada de produção; sem ele, a Entrada vai para o "Sem lote"); `PostedLine.allocations` e `ProductionPosting.lot`.
+
 ---
 
 ## 1. Objetivo

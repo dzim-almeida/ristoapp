@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-29) — Production 01:** `format_quantity` entra no contrato público (Production 01 §6.9), para as mensagens da produção falarem quantidades como o estoque.
 
+> **Revisão 3 (2026-11-05) — Inventory 17:** no insumo semi-preparado, o saldo livre desconta o vencido (decisão 70 do acordo da produção): `FreeStock` ganha `expired` e `free = saldo − reservado − vencido` em `get_free_stock`, `reserve_stock`, na Saída manual e no `ItemOut`. Insumo bruto não muda.
+
 ---
 
 ## 1. Objetivo

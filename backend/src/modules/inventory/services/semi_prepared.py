@@ -21,6 +21,7 @@ from src.modules.inventory.database.model import (
 )
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import ItemKind, Unit
+from src.modules.inventory.services.contract import InventoryContractError  # noqa: F401 (re-exported)
 from src.modules.inventory.services import audit
 from src.modules.inventory.services.categories import audit_category, category_snapshot, constraint_name
 from src.modules.inventory.services.items import add_initial_balance, audit_item, item_snapshot
@@ -44,10 +45,6 @@ class SemiPreparedRequest:
     max_stock: Decimal
     initial_quantity: Decimal  # 0 = no initial balance
     unit_cost: Decimal | None  # theoretical cost per BASE unit; required when initial_quantity > 0
-
-
-class InventoryContractError(Exception):
-    """Misuse of the contract (unknown item, wrong kind, invalid quantities): a bug of the caller."""
 
 
 class SemiPreparedNameTakenError(InventoryContractError):

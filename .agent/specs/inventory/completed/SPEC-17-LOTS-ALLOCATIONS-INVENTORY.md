@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 16 |
 | Bloqueia     | Inventory 18, Production 07, Inventory 19, Inventory 20 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 43 a 51, 54, 58, 66, 69, 70, 71, 81; anexo A (medição); [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 3; frames `533-2` e `535-2` ([`figma/LINK.md`](../../docs/production/batch/figma/LINK.md)) |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 43 a 51, 54, 58, 66, 69, 70, 71, 81; anexo A (medição); [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 3; frames `533-2` e `535-2` ([`figma/LINK.md`](../../../docs/production/batch/figma/LINK.md)) |
 
 ---
+
+> **Revisão 1 (2026-11-05) — implementação:** (1) **Contrato para a produção (decisão 93 C):** o `public.py` exporta também `LotInfo`, `LotRef`, `ReferenceAllocation`, `get_lots(lot_ids)` e `get_reference_allocations(reference_ids)`, e os schemas `LotStatus`, `LotModeOut` e `LotRefOut`, para a Production 07 montar o lote e os lotes consumidos sem mexer no `inventory`. (2) **Soma dos lotes ≤ saldo do insumo (decisão 93 B):** conferida no serviço a cada alocação (`InventoryContractError`) e por `assert_lot_invariants`, sem gatilho. (3) `stock_movements.lot_id` e `stock_lot_portions.parent_id` ficam com a FK padrão (`NO ACTION`, conferida no fim do comando) em vez de `RESTRICT`: a exclusão do insumo remove lançamentos, lotes e porções no mesmo comando; com `RESTRICT` a cascata falha conforme a ordem. (4) A Saída da OP de semi-preparado conta como disponível o saldo sem o vencido (`InsufficientStockError` com esse disponível). (5) `InventoryContractError` passou para `services/contract.py` (reexportado por `semi_prepared.py` e pelo `public.py`), para `lots.py` não formar ciclo de import. (6) As alocações de um lançamento empatam em `created_at` dentro da transação: a ordem de leitura não é a de gravação, e os testes comparam as alocações ordenadas. (7) "Sobra" de outra porção: "Sobra da Porção 2", "Sobra do Restante", "Sobra do Lote inteiro". **Testes que mudaram (o §3 dizia nenhum):** `test_item_models.py` (`TRUNCATE stock_movements CASCADE`: a FK das alocações barraria o `TRUNCATE` antes do gatilho) e `test_items_create.py` (o `ItemOut` comparado inteiro ganha `unlotted_quantity` e `expired_quantity`). Fora da lista: fixtures `make_lot` e `add_unlotted` e `assert_lot_invariants` no `conftest.py`. **Anexo A:** os índices criados são os da decisão 50 e as consultas (`lots_with_balance`, `lot_figures_by_item`, `list_lots`, `allocations_of_movements`) usam as colunas e filtros deles; o plano com volume real não foi medido de novo nesta sessão.
 
 ## 1. Objetivo
 
@@ -384,13 +386,13 @@ Passos com `lot`: postar as Saídas alocando (§6.5) → calcular `expires_at = 
 
 ## 9. Critérios de aceite
 
-- [ ] Migração aplica e reverte; `alembic check` limpo; gatilhos barram `UPDATE` e `TRUNCATE` nas alocações.
-- [ ] Toda escrita de semi-preparado aloca pela ordem da §6.5, com as invariantes conferidas.
-- [ ] Conclusão com `lot` cria lote, porções e Entrada alocada; validade pelo menor prazo; "Origem sem lote".
-- [ ] Vencido fora da Saída e do livre; `EXPIRED_STOCK_ONLY`; descarte só de vencido.
-- [ ] Estorno pelas alocações.
-- [ ] Rotas de lote com isolamento por empresa; consultas usam os índices do anexo A.
-- [ ] Suíte completa do backend verde.
+- [x] Migração aplica e reverte; `alembic check` limpo; gatilhos barram `UPDATE` e `TRUNCATE` nas alocações.
+- [x] Toda escrita de semi-preparado aloca pela ordem da §6.5, com as invariantes conferidas.
+- [x] Conclusão com `lot` cria lote, porções e Entrada alocada; validade pelo menor prazo; "Origem sem lote".
+- [x] Vencido fora da Saída e do livre; `EXPIRED_STOCK_ONLY`; descarte só de vencido.
+- [x] Estorno pelas alocações.
+- [x] Rotas de lote com isolamento por empresa; consultas usam os índices do anexo A.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

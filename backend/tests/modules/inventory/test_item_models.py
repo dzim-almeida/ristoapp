@@ -91,7 +91,8 @@ async def test_movement_needs_exactly_unit_or_package_and_non_zero_quantity(
     [
         ("UPDATE stock_movements SET quantity = 1 WHERE id = :id", "UPDATE on stock_movements is not allowed"),
         ("DELETE FROM stock_movements WHERE id = :id", "DELETE on stock_movements is not allowed"),
-        ("TRUNCATE stock_movements", "TRUNCATE on stock_movements is not allowed"),
+        # CASCADE: the lot allocations reference the ledger (Inventory 17); the trigger still refuses
+        ("TRUNCATE stock_movements CASCADE", "TRUNCATE on stock_movements is not allowed"),
     ],
 )
 async def test_ledger_is_append_only(db_session, make_item, add_movement, statement, message):

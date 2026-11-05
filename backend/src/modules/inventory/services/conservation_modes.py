@@ -370,7 +370,8 @@ async def set_conservation_mode_status(
 async def delete_conservation_mode(session: AsyncSession, ctx: SecurityContext, mode_id: uuid.UUID) -> None:
     """Only without use; with use, the screen offers to deactivate it."""
     mode = await _get_locked(session, ctx, mode_id)
-    if (await _usage(session, ctx, mode.id)).in_use:
+    in_lots = await repository.mode_used_by_lots(session, company_id=ctx.company_id, mode_id=mode.id)
+    if in_lots or (await _usage(session, ctx, mode.id)).in_use:
         raise errors.conservation_mode_in_use()
     try:
         # Savepoint: a row created meanwhile with the mode hits a RESTRICT foreign key

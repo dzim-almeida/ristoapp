@@ -55,7 +55,7 @@ from src.modules.inventory.schemas.items import (
     UpdateItemRequest,
     UpdateItemStatusRequest,
 )
-from src.modules.inventory.services import audit, ledger
+from src.modules.inventory.services import audit, ledger, lots
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
 from src.modules.inventory.valuation import (
@@ -272,7 +272,7 @@ async def add_initial_balance(
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
     balance = latest.balance_after if latest else Decimal(0)
     average = latest.average_cost_after if latest else None
-    return await ledger.append(
+    movement = await ledger.append(
         session,
         ctx,
         StockMovement(
@@ -288,6 +288,9 @@ async def add_initial_balance(
             average_cost_after=moving_average_after(balance, average, quantity, total_value),
         ),
     )
+    # The initial balance of a sub-recipe goes to "Sem lote" (decision 45)
+    await lots.allocate(session, ctx, item, movement, order=lots.AllocationOrder.INCOMING)
+    return movement
 
 
 def display_cost(cost_per_base: Decimal | None, unit: Unit) -> Decimal | None:
@@ -305,9 +308,14 @@ def build_item_out(
     show_costs: bool,
     newly_created: bool,
     reservations: list[StockReservation],
+    lot_figures: repository.LotFigures | None = None,
 ) -> ItemOut:
+    """`lot_figures` of a semi-prepared item (Inventory 17); None for a raw one."""
     unit = Unit(item.unit)
     reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
+    semi = item.kind == ItemKind.SEMI_PREPARED
+    figures = lot_figures or repository.LotFigures(lotted=Decimal(0), expired=Decimal(0))
+    expired = figures.expired if semi else Decimal(0)
     return ItemOut(
         id=item.id,
         name=item.name,
@@ -339,7 +347,10 @@ def build_item_out(
             for package in item.packages
         ],
         reserved_quantity=to_display(reserved, unit),
-        free_quantity=to_display(max(snapshot.balance - reserved, Decimal(0)), unit),
+        # The expired part of a semi-prepared item is never free (decision 70)
+        free_quantity=to_display(max(snapshot.balance - reserved - expired, Decimal(0)), unit),
+        unlotted_quantity=to_display(snapshot.balance - figures.lotted, unit) if semi else None,
+        expired_quantity=to_display(expired, unit) if semi else None,
         reservations=[
             ReservationOut(
                 origin=StockOrigin(reservation.origin),
@@ -370,6 +381,11 @@ async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uui
         show_costs=can_view_costs(ctx),
         newly_created=await is_newly_created(session, ctx, item.id),
         reservations=await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id),
+        lot_figures=(
+            await repository.lot_figures_by_item(
+                session, company_id=ctx.company_id, item_ids=[item.id], now=lots.now_utc()
+            )
+        ).get(item.id),
     )
 
 

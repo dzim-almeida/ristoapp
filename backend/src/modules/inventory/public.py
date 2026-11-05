@@ -27,6 +27,17 @@ from src.modules.inventory.services.conservation_modes import (
     get_conservation_modes,
     register_usage_check,
 )
+from src.modules.inventory.schemas.lots import LotModeOut, LotRefOut, LotStatus, PortioningKind
+from src.modules.inventory.services.lots import (
+    CreatedLot,
+    LotAllocationInfo,
+    LotInfo,
+    LotRef,
+    LotRequest,
+    ReferenceAllocation,
+    get_lots,
+    get_reference_allocations,
+)
 from src.modules.inventory.services.production_ledger import (
     InsufficientStockError,
     PostedLine,
@@ -117,4 +128,17 @@ __all__ = [
     "register_usage_check",
     "shelf_life_out",
     "to_hours",
+    # Lots of semi-prepared items (Inventory 17): created by the completion of an order and read by it
+    "CreatedLot",
+    "LotAllocationInfo",
+    "LotInfo",
+    "LotModeOut",
+    "LotRef",
+    "LotRefOut",
+    "LotRequest",
+    "LotStatus",
+    "PortioningKind",
+    "ReferenceAllocation",
+    "get_lots",
+    "get_reference_allocations",
 ]

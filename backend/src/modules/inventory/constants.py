@@ -61,3 +61,8 @@ SUGGESTED_CONSERVATION_MODES: tuple[tuple[str, str, int, int | None], ...] = (
     ("Congelado", "−18 °C ou menos", 720, None),
     ("Quente", "acima de 60 °C", 4, 6),
 )
+
+# Lots, portions and allocations (Inventory 17; production decisions 43 to 51, 58)
+EXPIRING_SOON_HOURS = 24  # "Vence em breve" (decision 58)
+LOT_SEARCH_MAX_LENGTH = 120
+EXPIRED_LOSS_REASON = "Validade vencida"  # fixed reason of "Descartar lote" (decision 69)

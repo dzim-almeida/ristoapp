@@ -278,8 +278,11 @@ class ItemOut(BaseModel):
     correction_factor: Decimal  # 2 places
     packages: list[PackageOut]
     reserved_quantity: Decimal  # display unit, 3 places; sum of the active reservations
-    free_quantity: Decimal  # max(stock − reserved, 0), display unit, 3 places
+    free_quantity: Decimal  # max(stock − reserved − expired, 0), display unit, 3 places
     reservations: list[ReservationOut]  # active ones, oldest first
+    # Semi-prepared only, display unit; null on a raw item (Inventory 17)
+    unlotted_quantity: Decimal | None  # "Sem lote": stock − sum of the lots (decision 45)
+    expired_quantity: Decimal | None  # in expired lots, out of the free stock (decision 70)
     created_at: datetime
     updated_at: datetime
 
