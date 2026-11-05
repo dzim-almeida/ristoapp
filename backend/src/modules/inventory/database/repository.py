@@ -22,6 +22,7 @@ from src.modules.inventory.database.model import (
     StockLotAllocation,
     StockLotPortion,
     StockSeparation,
+    StockLotLabelPrint,
     InventoryCategory,
     InventoryItem,
     InventoryItemPackage,
@@ -1393,3 +1394,92 @@ async def active_reservations_by_item(
     for reservation in await session.scalars(stmt):
         reservations.setdefault(reservation.item_id, []).append(reservation)
     return reservations
+
+
+# --- labels and history of a lot (Inventory 19) ----------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class PrintSummary:
+    count: int
+    last_at: datetime | None
+    last_by: str | None
+
+
+async def label_prints_summary(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_id: uuid.UUID
+) -> dict[uuid.UUID, PrintSummary]:
+    """Count and last print of each portion of a lot (one query)."""
+    last = (
+        select(StockLotLabelPrint.portion_id, StockLotLabelPrint.printed_at, StockLotLabelPrint.printed_by_name)
+        .where(StockLotLabelPrint.company_id == company_id, StockLotLabelPrint.lot_id == lot_id)
+        .order_by(StockLotLabelPrint.portion_id, StockLotLabelPrint.printed_at.desc(), StockLotLabelPrint.id.desc())
+        .distinct(StockLotLabelPrint.portion_id)
+        .subquery()
+    )
+    counts = (
+        select(StockLotLabelPrint.portion_id, func.count().label("total"))
+        .where(StockLotLabelPrint.company_id == company_id, StockLotLabelPrint.lot_id == lot_id)
+        .group_by(StockLotLabelPrint.portion_id)
+        .subquery()
+    )
+    stmt = select(counts.c.portion_id, counts.c.total, last.c.printed_at, last.c.printed_by_name).join(
+        last, last.c.portion_id == counts.c.portion_id
+    )
+    return {
+        portion_id: PrintSummary(count=total, last_at=at, last_by=by)
+        for portion_id, total, at, by in (await session.execute(stmt)).all()
+    }
+
+
+async def add_label_prints(session: AsyncSession, rows: list[StockLotLabelPrint]) -> None:
+    session.add_all(rows)
+    await session.flush()
+
+
+async def lot_movements(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_id: uuid.UUID, params: PaginationParams
+) -> tuple[list[tuple[StockMovement, Decimal, Decimal]], int]:
+    """(line, quantity of this lot, running balance of the lot) newest first. The running sum is
+    in ledger order (entry_number), over the allocations of the lot (ix_stock_lot_allocations_lot)."""
+    running = (
+        select(
+            StockLotAllocation.movement_id,
+            StockLotAllocation.quantity,
+            func.sum(StockLotAllocation.quantity)
+            .over(order_by=(StockMovement.entry_number, StockLotAllocation.id))
+            .label("balance_after"),
+            StockMovement.entry_number,
+        )
+        .join(StockMovement, StockMovement.id == StockLotAllocation.movement_id)
+        .where(StockLotAllocation.company_id == company_id, StockLotAllocation.lot_id == lot_id)
+        .subquery()
+    )
+    total = await session.scalar(select(func.count()).select_from(running)) or 0
+    stmt = (
+        select(StockMovement, running.c.quantity, running.c.balance_after)
+        .join(running, running.c.movement_id == StockMovement.id)
+        .order_by(running.c.entry_number.desc())
+        .limit(params.page_size)
+        .offset(params.offset)
+    )
+    rows = (await session.execute(stmt)).all()
+    return [(movement, Decimal(quantity), Decimal(balance)) for movement, quantity, balance in rows], total
+
+
+async def lot_input_lines(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID
+) -> list[tuple[StockMovement, InventoryItem, InventoryCategory]]:
+    """The Saídas written for the order that made the lot, with their items, in ledger order."""
+    stmt = (
+        select(StockMovement, InventoryItem, InventoryCategory)
+        .join(InventoryItem, InventoryItem.id == StockMovement.item_id)
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.reference_id == reference_id,
+            StockMovement.movement_type == MovementType.PRODUCTION_USE,
+        )
+        .order_by(StockMovement.entry_number)
+    )
+    return [(m, i, c) for m, i, c in (await session.execute(stmt)).all()]

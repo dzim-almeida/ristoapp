@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 18, Production 07 |
 | Bloqueia     | Production 08, Production 10 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 65, 72, 74, 76, 77, 79, 80, 91; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 7; frames `535-2` e `537-2`; preview `Etiqueta da Sobra (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 65, 72, 74, 76, 77, 79, 80, 91; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 7; frames `535-2` e `537-2`; preview `Etiqueta da Sobra (Light).svg` |
 
 ---
+
+> **Revisão 1 (2026-11-05) — implementação:** (1) `LotInputOut.lots` usa `LotSourceOut` (lote ou "Sem lote" e quantidade), schema do próprio `inventory`: o `ConsumedLotOut` da Production 07 é do `production`, que o `inventory` não importa. (2) O histórico soma o saldo corrido na ordem do livro-razão (`entry_number`), não por `created_at`, que empata dentro de uma transação; os rótulos ficam em `services/labels.py` ("Consumo em OP" para `production_use` com origem de produção). (3) A impressão trava insumo, lote e porções nessa ordem, como a separação, e ignora `portion_id` repetido no mesmo pedido. (4) `stock_lot_label_prints` sem gatilho de somente-inserção: a aplicação só insere (a spec não pediu gatilho). Serviço em `services/labels.py` (a §3 listava `services/lots.py` para o histórico).
 
 ## 1. Objetivo
 
@@ -174,11 +176,11 @@ class StockLotLabelPrint(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
 
 ## 9. Critérios de aceite
 
-- [ ] Migração aplica e reverte; `alembic check` limpo.
-- [ ] Dados da etiqueta conforme a decisão 74 (sem o nome da empresa, decisão 91).
-- [ ] Bloqueios da §4.1; registro por etiqueta; sobra sai de Etiqueta pendente.
-- [ ] Histórico com o rótulo "Consumo em OP" e saldo corrido do lote; origem com os lotes consumidos.
-- [ ] Isolamento por empresa; suíte completa do backend verde.
+- [x] Migração aplica e reverte; `alembic check` limpo.
+- [x] Dados da etiqueta conforme a decisão 74 (sem o nome da empresa, decisão 91).
+- [x] Bloqueios da §4.1; registro por etiqueta; sobra sai de Etiqueta pendente.
+- [x] Histórico com o rótulo "Consumo em OP" e saldo corrido do lote; origem com os lotes consumidos.
+- [x] Isolamento por empresa; suíte completa do backend verde.
 
 ## 10. Casos de teste
 

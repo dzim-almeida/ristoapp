@@ -417,3 +417,13 @@ def lot_not_found_for_movement() -> AppError:
 
 def lot_item_mismatch() -> AppError:
     return _unprocessable("LOT_ITEM_MISMATCH", "Este lote é de outro insumo.", "lot_id")
+
+
+# --- labels (Inventory 19) --------------------------------------------------------------------
+
+PORTION_NOT_PRINTABLE_MESSAGE = "Esta porção não está mais no estoque."
+LOT_EXPIRED_PRINT_MESSAGE = "Lote vencido: não imprime etiqueta nova."
+
+
+def portion_not_printable() -> AppError:
+    return ConflictError(code="PORTION_NOT_PRINTABLE", message=PORTION_NOT_PRINTABLE_MESSAGE)

@@ -461,3 +461,19 @@ class StockSeparation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
     status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
     created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# --- label prints (Inventory 19) ---------------------------------------------------------------
+
+
+class StockLotLabelPrint(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """One label sent to print (decision 77): who asked and when. The browser does not tell
+    whether the printer printed it. Never updated: one row per request."""
+
+    __tablename__ = "stock_lot_label_prints"
+    __table_args__ = (Index("ix_stock_lot_label_prints_portion", "portion_id", "printed_at"),)
+
+    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"), nullable=False, index=True)
+    portion_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"), nullable=False)
+    printed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    printed_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)

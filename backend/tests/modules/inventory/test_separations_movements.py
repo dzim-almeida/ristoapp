@@ -1,13 +1,10 @@
 """Manual movements only touch the stored part (Inventory 18 §6.6; decision 62)."""
 
-import uuid
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select
 
 from src.modules.auth.public import CompanyRole, SecurityContext
-from src.modules.inventory.database.model import StockLot, StockLotAllocation
 from src.modules.inventory.public import get_free_stock
 from tests.modules.inventory.conftest import ITEMS_URL, assert_lot_invariants, error
 

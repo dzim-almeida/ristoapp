@@ -1,6 +1,5 @@
 """Shelf lives of the production orders (Production 07 · cases 01 to 08; decisions 55 to 57)."""
 
-from decimal import Decimal
 
 import pytest
 from sqlalchemy import select, update
