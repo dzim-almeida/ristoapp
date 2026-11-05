@@ -405,3 +405,15 @@ def separated_stock_locked(separated: Decimal, unit: Unit) -> AppError:
         message=f"{format_quantity(separated, unit)} separados. Devolva ou registre a perda na tela de Separação.",
         field="quantity",
     )
+
+
+# --- lot in the movements (Transactions 13) ---------------------------------------------------
+
+
+def lot_not_found_for_movement() -> AppError:
+    # As ITEM_NOT_FOUND of the same body
+    return NotFoundError(code="LOT_NOT_FOUND", message="Lote não encontrado.", field="lot_id")
+
+
+def lot_item_mismatch() -> AppError:
+    return _unprocessable("LOT_ITEM_MISMATCH", "Este lote é de outro insumo.", "lot_id")

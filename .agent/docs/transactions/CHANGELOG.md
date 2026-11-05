@@ -1,5 +1,11 @@
 # Transactions — Histórico de alterações
 
+## 2026-11-05 — Transactions 13 Lote nas movimentações
+**Módulos afetados:** inventory (backend), série da produção parte 3
+### Adicionado
+- `lot_id` opcional na Saída (tira só daquele lote, do guardado válido) e no Ajuste positivo (entra no lote, mesmo vencido ou esgotado) de insumo semi-preparado. Recusas: `404 LOT_NOT_FOUND`, `422 LOT_ITEM_MISMATCH` (outro insumo ou insumo bruto), `409 LOT_EXPIRED`, `409 LOT_DEPLETED`, `409 INSUFFICIENT_STORED_STOCK`; as regras do total (físico, separado, vencido, livre) continuam.
+- `MovementOut.lots`: os lotes tocados por linha ("Sem lote" com `lot: null`), com sinal, na lista, no detalhe, na criação e no estorno; duas consultas por página.
+
 ## 2026-10-29 — Transactions 12 Movimentações com a produção (telas)
 **Módulos afetados:** movements (frontend)
 ### Adicionado

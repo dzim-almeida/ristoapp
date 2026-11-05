@@ -21,6 +21,7 @@ from pydantic import (
 from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
 from src.core.validators.password import PASSWORD_MAX_LENGTH
+from src.modules.inventory.schemas.lots import LotRefOut
 from src.modules.inventory.constants import (
     MOVEMENT_HISTORY_SEARCH_MAX_LENGTH,
     MOVEMENT_NOTES_MAX_LENGTH,
@@ -118,6 +119,7 @@ class PurchaseRequest(_MovementRequest):
 class ProductionUseRequest(_UnitMovementRequest):
     movement_type: Literal["production_use"]
     reason: RequiredReason
+    lot_id: uuid.UUID | None = None  # the pot in hand: the Saída takes only from it (decision 68)
 
 
 class WasteRequest(_UnitMovementRequest):
@@ -130,10 +132,13 @@ class StockAdjustmentRequest(_UnitMovementRequest):
     direction: AdjustmentDirection
     unit_price: UnitPrice | None = None  # per typed unit; the screen fills in the average (decision 21)
     reason: RequiredReason
+    lot_id: uuid.UUID | None = None  # increase only: where the difference was found (decision 49)
 
     @model_validator(mode="after")
     def price_follows_direction(self) -> Self:
         title = type(self).__name__
+        if self.direction is AdjustmentDirection.DECREASE and self.lot_id is not None:
+            raise field_error(title, ("lot_id",), "A retirada segue a ordem automática: não informe o lote.", None)
         if self.direction is AdjustmentDirection.INCREASE and self.unit_price is None:
             raise field_error(title, ("unit_price",), "Informe o preço por unidade.", None)
         if self.direction is AdjustmentDirection.DECREASE and self.unit_price is not None:
@@ -167,6 +172,13 @@ class MovementReferenceOut(BaseModel):
     code: str  # "OP-2026-084"
 
 
+class MovementLotOut(BaseModel):
+    """A lot the line touched (Transactions 13); lot null = "Sem lote"."""
+
+    lot: LotRefOut | None
+    quantity: Decimal  # signed, item display unit, 3 places
+
+
 class MovementOut(BaseModel):
     id: uuid.UUID
     code: str  # "MV-" + first 8 hex chars of the id, upper case (decision 29)
@@ -187,6 +199,7 @@ class MovementOut(BaseModel):
     origin: StockOrigin | None  # "production" for lines of a production order; null for manual lines
     reference: MovementReferenceOut | None
     is_reversible: bool  # reversible type, not reversed yet (decision 11) and without origin (production decision 25)
+    lots: list[MovementLotOut]  # semi-prepared: the lots touched, "Sem lote" first; empty for a raw item
 
 
 # --- history and cards (Transactions 03) ------------------------------------------------------

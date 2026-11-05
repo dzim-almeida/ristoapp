@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 18 |
 | Bloqueia     | Transactions 14 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 49, 62, 66, 68, 72; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 5; preview `Saída com Lote (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 49, 62, 66, 68, 72; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 5; preview `Saída com Lote (Light).svg` |
 
 ---
+
+> **Revisão 1 (2026-11-05) — implementação:** (1) `LOT_NOT_FOUND` no corpo vem com `field: lot_id`. (2) As conferências do lote rodam depois das do total (físico, guardado, vencido, livre), com o insumo e o lote travados. (3) `MovementOut.lots` sai com o "Sem lote" primeiro e depois os lotes pela validade: as alocações de um lançamento empatam em `created_at`. (4) Ajuste negativo com `lot_id` é recusado no validador do corpo (`422 VALIDATION_ERROR` no campo `lot_id`); Perda e Entrada recusam o campo como desconhecido.
 
 ## 1. Objetivo
 
@@ -123,11 +125,11 @@ Depois das conferências de hoje e das da Inventory 18 (§6.6 de lá), com o ins
 
 ## 9. Critérios de aceite
 
-- [ ] Saída com lote tira só daquele lote, com as recusas da §4.1.
-- [ ] Ajuste positivo com lote entra no lote, inclusive vencido ou esgotado.
-- [ ] `lot_id` recusado nos outros tipos.
-- [ ] `MovementOut.lots` em lista, detalhe e estorno, sem consulta por linha.
-- [ ] Suíte completa do backend verde.
+- [x] Saída com lote tira só daquele lote, com as recusas da §4.1.
+- [x] Ajuste positivo com lote entra no lote, inclusive vencido ou esgotado.
+- [x] `lot_id` recusado nos outros tipos.
+- [x] `MovementOut.lots` em lista, detalhe e estorno, sem consulta por linha.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

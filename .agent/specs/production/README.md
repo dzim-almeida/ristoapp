@@ -70,7 +70,7 @@ Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md);
 | 2 | 1 | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/completed/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Concluída (2026-11-05) |
 | 3 | 1 | Inventory 17 | [`SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md`](../inventory/completed/SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md) | Backend | Concluída (2026-11-05) |
 | 4 | 1 | Inventory 18 | [`SPEC-18-STOCK-SEPARATION-INVENTORY.md`](../inventory/completed/SPEC-18-STOCK-SEPARATION-INVENTORY.md) | Backend | Concluída (2026-11-05) |
-| 5 | 2 | Transactions 13 | [`SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md) | Backend | Backlog |
+| 5 | 2 | Transactions 13 | [`SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/completed/SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md) | Backend | Concluída (2026-11-05) |
 | 6 | 2 | Production 07 | [`SPEC-07-LOT-COMPLETION-PRODUCTION.md`](SPEC-07-LOT-COMPLETION-PRODUCTION.md) | Backend | Backlog |
 | 7 | 2 | Inventory 19 | [`SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md`](../inventory/SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md) | Backend | Backlog |
 | 8 | 3 | UI 08 | [`SPEC-08-QR-READER-CODE-FIELD-UI.md`](../components/SPEC-08-QR-READER-CODE-FIELD-UI.md) | Frontend | Backlog |
