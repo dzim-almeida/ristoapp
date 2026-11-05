@@ -15,6 +15,8 @@ from sqlalchemy.orm import aliased, selectinload
 from src.core.schemas import PaginationParams
 from src.modules.inventory.database.model import (
     CATEGORY_UNIQUE_NAME_CONSTRAINT,
+    CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT,
+    ConservationMode,
     InventoryAuditLog,
     InventoryCategory,
     InventoryItem,
@@ -871,3 +873,101 @@ async def reference_has_reservations(
         )
     )
     return bool(await session.scalar(stmt))
+
+
+# --- conservation modes (Inventory 16) --------------------------------------------------------
+
+
+async def list_conservation_modes(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    search: str | None,
+    is_active: bool | None,
+    params: PaginationParams,
+) -> tuple[list[ConservationMode], int]:
+    stmt = select(ConservationMode).where(ConservationMode.company_id == company_id)
+    if search:
+        pattern = f"%{escape_like(normalize_name(search))}%"
+        stmt = stmt.where(ConservationMode.normalized_name.ilike(pattern, escape="\\"))
+    if is_active is not None:
+        stmt = stmt.where(ConservationMode.is_active.is_(is_active))
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(
+        case((ConservationMode.is_active, 0), else_=1), ConservationMode.normalized_name, ConservationMode.id
+    )
+    result = await session.scalars(page.limit(params.page_size).offset(params.offset))
+    return list(result), total
+
+
+async def list_active_conservation_modes(session: AsyncSession, *, company_id: uuid.UUID) -> list[ConservationMode]:
+    stmt = (
+        select(ConservationMode)
+        .where(ConservationMode.company_id == company_id, ConservationMode.is_active.is_(True))
+        .order_by(ConservationMode.normalized_name, ConservationMode.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def get_conservation_mode(
+    session: AsyncSession, *, company_id: uuid.UUID, mode_id: uuid.UUID, for_update: bool = False
+) -> ConservationMode | None:
+    stmt = select(ConservationMode).where(ConservationMode.company_id == company_id, ConservationMode.id == mode_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await session.scalar(stmt)
+
+
+async def get_conservation_modes_by_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, mode_ids: list[uuid.UUID]
+) -> list[ConservationMode]:
+    if not mode_ids:
+        return []
+    stmt = select(ConservationMode).where(
+        ConservationMode.company_id == company_id, ConservationMode.id.in_(mode_ids)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def count_active_conservation_modes(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    stmt = select(func.count()).where(
+        ConservationMode.company_id == company_id, ConservationMode.is_active.is_(True)
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def find_conservation_mode_by_normalized_name(
+    session: AsyncSession, *, company_id: uuid.UUID, normalized_name: str
+) -> ConservationMode | None:
+    stmt = select(ConservationMode).where(
+        ConservationMode.company_id == company_id, ConservationMode.normalized_name == normalized_name
+    )
+    return await session.scalar(stmt)
+
+
+async def add_conservation_mode(session: AsyncSession, mode: ConservationMode) -> ConservationMode:
+    session.add(mode)
+    await session.flush()
+    return mode
+
+
+async def insert_conservation_modes_skipping_existing(
+    session: AsyncSession, *, company_id: uuid.UUID, created_by: uuid.UUID, rows: list[dict[str, object]]
+) -> list[ConservationMode]:
+    """Safe under concurrency: a name inserted meanwhile is simply not returned."""
+    if not rows:
+        return []
+    stmt = (
+        insert(ConservationMode)
+        .values([{"company_id": company_id, "created_by": created_by, **row} for row in rows])
+        .on_conflict_do_nothing(constraint=CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT)
+        .returning(ConservationMode)
+    )
+    result = await session.scalars(stmt, execution_options={"populate_existing": True})
+    return list(result)
+
+
+async def delete_conservation_mode(session: AsyncSession, mode: ConservationMode) -> None:
+    await session.delete(mode)
+    await session.flush()

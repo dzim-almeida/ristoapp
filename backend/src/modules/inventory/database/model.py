@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Integer,
     Numeric,
     String,
     Text,
@@ -29,12 +30,15 @@ from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin
 from src.modules.inventory.constants import (
     ACTOR_NAME_MAX_LENGTH,
     CATEGORY_NAME_MAX_LENGTH,
+    CONSERVATION_MODE_NAME_MAX_LENGTH,
     ITEM_NAME_MAX_LENGTH,
     MOVEMENT_NOTES_MAX_LENGTH,
     MOVEMENT_REASON_MAX_LENGTH,
     PACKAGE_NAME_MAX_LENGTH,
     REFERENCE_CODE_MAX_LENGTH,
+    SHELF_LIFE_HOURS_MAX,
     SKU_MAX_LENGTH,
+    TEMPERATURE_RANGE_MAX_LENGTH,
 )
 
 CATEGORY_UNIQUE_NAME_CONSTRAINT = "uq_inventory_categories_company_normalized_name"
@@ -42,12 +46,14 @@ ITEM_UNIQUE_NAME_CONSTRAINT = "uq_inventory_items_company_normalized_name"
 ITEM_UNIQUE_SKU_CONSTRAINT = "uq_inventory_items_company_normalized_sku"
 ITEM_CATEGORY_FK_CONSTRAINT = "fk_inventory_items_category_id_inventory_categories"
 PACKAGE_UNIQUE_NAME_CONSTRAINT = "uq_inventory_item_packages_item_normalized_name"
+CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT = "uq_conservation_modes_company_name"
 
 
 class AuditEntityType(StrEnum):
     CATEGORY = "category"
     ITEM = "item"
     PACKAGE = "package"
+    CONSERVATION_MODE = "conservation_mode"  # Inventory 16
 
 
 class AuditAction(StrEnum):
@@ -290,3 +296,28 @@ class StockReservation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMi
     reference_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     reference_code: Mapped[str] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH), nullable=False)
     settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ConservationMode(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """Where a preparation is kept (production decision 52). The label prints name and range.
+    Periods in hours (Inventory 16 D1)."""
+
+    __tablename__ = "conservation_modes"
+    __table_args__ = (
+        UniqueConstraint("company_id", "normalized_name", name=CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT),
+        CheckConstraint("name <> '' AND temperature_range <> ''", name="texts_not_blank"),
+        CheckConstraint(f"default_shelf_life_hours BETWEEN 1 AND {SHELF_LIFE_HOURS_MAX}", name="default_valid"),
+        CheckConstraint(
+            "max_shelf_life_hours IS NULL OR max_shelf_life_hours BETWEEN default_shelf_life_hours"
+            f" AND {SHELF_LIFE_HOURS_MAX}",
+            name="max_valid",
+        ),
+        Index("ix_conservation_modes_company_active", "company_id", "is_active"),
+    )
+
+    name: Mapped[str] = mapped_column(String(CONSERVATION_MODE_NAME_MAX_LENGTH), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(CONSERVATION_MODE_NAME_MAX_LENGTH), nullable=False)
+    temperature_range: Mapped[str] = mapped_column(String(TEMPERATURE_RANGE_MAX_LENGTH), nullable=False)
+    default_shelf_life_hours: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_shelf_life_hours: Mapped[int | None] = mapped_column(Integer)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))

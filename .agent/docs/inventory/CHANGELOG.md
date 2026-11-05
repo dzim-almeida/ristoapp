@@ -1,5 +1,15 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-05 — Inventory 16 Modos de conservação
+**Módulos afetados:** inventory (backend), série da produção parte 3
+### Adicionado
+- Tabela `conservation_modes` (migração `f8883c6f2e2f`): nome único por empresa (sem acento e sem maiúsculas), faixa de temperatura, prazo padrão e teto opcional em horas (`CHECK` de 1 hora a 365 dias e prazo padrão ≤ teto), `is_active`. O `CHECK` da auditoria aceita `conservation_mode`.
+- Rotas `GET /conservation-modes` (busca, status, paginação, `recipe_count`), `GET /conservation-modes/options` (ativos por nome), `POST /conservation-modes`, `POST /conservation-modes/suggested` (Refrigerado até 4 °C 72 h/teto 5 dias, Congelado −18 °C 30 dias/sem teto, Quente acima de 60 °C 4 h/teto 6 h; só os que faltam, idempotente), `PATCH /conservation-modes/{id}` (parcial; `max_shelf_life: null` tira o teto), `PATCH .../status` e `DELETE`. Escrita só do admin, leitura de todos; prazos saem em dias quando as horas dividem por 24.
+- Limite de 10 modos ativos (`CONSERVATION_MODE_LIMIT_REACHED`) no cadastro, na reativação e nas sugeridas; `DEFAULT_SHELF_LIFE_ABOVE_MAX`; `SHELF_LIFE_CEILING_BELOW_RECIPES` com uma entrada por ficha em `details`; `CONSERVATION_MODE_IN_USE` também quando a FK `RESTRICT` de outra tabela barra a exclusão.
+- Contrato público: `ConservationModeInfo`, `ShelfLife`, `ShelfLifeOut`, `ShelfLifeUnit`, `get_conservation_modes`, `shelf_life_out`, `to_hours`, `check_shelf_life_hours`, `describe_shelf_life`, `ConservationModeUsage` e `register_usage_check` (vários consumidores; o `inventory` não importa quem usa o modo).
+### Decisões
+- `register_usage_check` acumula consumidores e a FK vira `409` (decisão 93 A). Além do contrato da spec, o `public.py` exporta `to_hours`, `check_shelf_life_hours` e `describe_shelf_life`, para a ficha falar os prazos como o estoque.
+
 ## 2026-10-29 — Inventory 15 Reservado e livre no detalhe do insumo
 **Módulos afetados:** inventory (frontend)
 ### Adicionado

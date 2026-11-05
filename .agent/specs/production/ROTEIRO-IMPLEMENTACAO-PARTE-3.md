@@ -1,6 +1,6 @@
 # Roteiro de implementação — Produção, parte 3 (lotes, validade e etiquetas)
 
-_Criado em 2026-11-04, ao fechar os lotes de discussão do [acordo da parte 3](../../docs/production/batch/ACORDO.md) (decisões 39 a 88). As 15 specs foram escritas de uma vez em 2026-11-04 (decisão 92) e aguardam a revisão do usuário; a ordem de implementação abaixo não muda. O roteiro das partes 1 e 2 está em [`ROTEIRO-IMPLEMENTACAO.md`](./ROTEIRO-IMPLEMENTACAO.md)._
+_Criado em 2026-11-04, ao fechar os lotes de discussão do [acordo da parte 3](../../docs/production/batch/ACORDO.md) (decisões 39 a 88). As 15 specs foram escritas de uma vez em 2026-11-04 (decisão 92) e aprovadas em 2026-11-05 (decisão 93); a ordem de implementação abaixo não muda. O roteiro das partes 1 e 2 está em [`ROTEIRO-IMPLEMENTACAO.md`](./ROTEIRO-IMPLEMENTACAO.md)._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 

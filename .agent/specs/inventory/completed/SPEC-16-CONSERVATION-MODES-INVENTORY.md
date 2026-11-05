@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 14 |
 | Bloqueia     | Tech-spec 10, Inventory 17, Tech-spec 11 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 40, 52, 81, 83, 89, 90; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 1; preview `Modos de Conservação (Light).svg` e `Novo Modo de Conservação (Light).svg` em [`previews/`](../../docs/production/batch/previews/README.md) |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 40, 52, 81, 83, 89, 90; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 1; preview `Modos de Conservação (Light).svg` e `Novo Modo de Conservação (Light).svg` em [`previews/`](../../../docs/production/batch/previews/README.md) |
 
 ---
+
+> **Revisão 1 (2026-11-05):** decisão 93 A do acordo — `register_usage_check` aceita vários consumidores (`recipes` e `production`; `recipe_count` soma as contagens, `in_use` vale se algum responder uso) e a exclusão barrada por uma FK `RESTRICT` de outra tabela vira `409 CONSERVATION_MODE_IN_USE`. O `public.py` exporta também `to_hours`, `check_shelf_life_hours` e `describe_shelf_life` (prazo em palavras para as mensagens da ficha). `PATCH` com `name`, `temperature_range` ou `default_shelf_life` em `null` → `422 VALIDATION_ERROR` (só o teto aceita `null`). Fora da lista: fixture `usage_checks` no `conftest.py` (troca os consumidores registrados num teste).
 
 ## 1. Objetivo
 
@@ -291,13 +293,13 @@ Nenhum. A regra `backend-architecture` §4 ganha o contrato dos modos.
 
 ## 9. Critérios de aceite
 
-- [ ] Migração aplica e reverte no banco local; `alembic check` limpo.
-- [ ] As sete rotas seguem a §4, com os papéis e os erros da §4.3.
-- [ ] Sugeridos inserem os três modos com os tetos da §6.3 e são idempotentes.
-- [ ] Limite de 10 ativos aplicado no cadastro, na reativação e nas sugeridas.
-- [ ] Teto abaixo de ficha recusado quando há consumidor registrado (teste com consulta falsa).
-- [ ] Isolamento por empresa em todas as rotas e no contrato.
-- [ ] `INVENTORY_PUBLIC_API` atualizado; suíte completa do backend verde.
+- [x] Migração aplica e reverte no banco local; `alembic check` limpo.
+- [x] As sete rotas seguem a §4, com os papéis e os erros da §4.3.
+- [x] Sugeridos inserem os três modos com os tetos da §6.3 e são idempotentes.
+- [x] Limite de 10 ativos aplicado no cadastro, na reativação e nas sugeridas.
+- [x] Teto abaixo de ficha recusado quando há consumidor registrado (teste com consulta falsa).
+- [x] Isolamento por empresa em todas as rotas e no contrato.
+- [x] `INVENTORY_PUBLIC_API` atualizado; suíte completa do backend verde.
 
 ## 10. Casos de teste
 

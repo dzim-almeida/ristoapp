@@ -10,6 +10,7 @@ from src.core.logging import setup_logging
 from src.core.schemas import ErrorResponse
 from src.modules.auth.router import router as auth_router
 from src.modules.inventory.routers.categories import router as inventory_categories_router
+from src.modules.inventory.routers.conservation_modes import router as inventory_conservation_modes_router
 from src.modules.inventory.routers.items import router as inventory_items_router
 from src.modules.inventory.routers.movements import router as inventory_movements_router
 from src.modules.inventory.routers.packages import router as inventory_packages_router
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(inventory_items_router)
     app.include_router(inventory_packages_router)
     app.include_router(inventory_movements_router)
+    app.include_router(inventory_conservation_modes_router)
     app.include_router(recipes_categories_router)
     app.include_router(recipes_recipes_router)
     app.include_router(production_orders_router)

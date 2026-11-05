@@ -5,7 +5,12 @@ from fastapi import status
 from decimal import Decimal
 
 from src.core.errors import AppError, ConflictError, NotFoundError
-from src.modules.inventory.constants import CATEGORY_LIMIT_PER_COMPANY, PACKAGES_PER_ITEM_MAX
+from src.core.schemas import ErrorDetail
+from src.modules.inventory.constants import (
+    CATEGORY_LIMIT_PER_COMPANY,
+    CONSERVATION_MODES_ACTIVE_MAX,
+    PACKAGES_PER_ITEM_MAX,
+)
 from src.modules.inventory.schemas.items import Unit
 from src.modules.inventory.units import format_quantity
 
@@ -233,4 +238,59 @@ def semi_prepared_purchase_not_allowed() -> AppError:
 def item_in_use() -> AppError:
     return ConflictError(
         code="ITEM_IN_USE", message="Este insumo é usado em fichas técnicas e não pode ser excluído."
+    )
+
+
+# --- conservation modes (Inventory 16) --------------------------------------------------------
+
+
+def conservation_mode_not_found() -> AppError:
+    # Also for a mode of another company
+    return NotFoundError(code="CONSERVATION_MODE_NOT_FOUND", message="Modo de conservação não encontrado.")
+
+
+def conservation_mode_already_exists() -> AppError:
+    return ConflictError(
+        code="CONSERVATION_MODE_ALREADY_EXISTS",
+        message="Já existe um modo de conservação com este nome.",
+        field="name",
+    )
+
+
+def conservation_mode_limit_reached() -> AppError:
+    return ConflictError(
+        code="CONSERVATION_MODE_LIMIT_REACHED",
+        message=(
+            f"A empresa já tem {CONSERVATION_MODES_ACTIVE_MAX} modos de conservação ativos. "
+            "Inative um antes de ativar outro."
+        ),
+    )
+
+
+def conservation_mode_in_use() -> AppError:
+    return ConflictError(
+        code="CONSERVATION_MODE_IN_USE",
+        message="Este modo é usado por fichas, ordens ou lotes. Inative-o em vez de excluir.",
+    )
+
+
+def default_shelf_life_above_max() -> AppError:
+    return _unprocessable(
+        "DEFAULT_SHELF_LIFE_ABOVE_MAX", "O prazo padrão não pode passar do teto.", "default_shelf_life"
+    )
+
+
+def shelf_life_ceiling_below_recipes(recipes: list[tuple[str, str]]) -> AppError:
+    """`recipes`: (name, period in words) of each recipe above the proposed ceiling (decision 90)."""
+    count = len(recipes)
+    message = (
+        "1 ficha usa prazo acima deste teto. Ajuste-a antes."
+        if count == 1
+        else f"{count} fichas usam prazo acima deste teto. Ajuste-as antes."
+    )
+    return ConflictError(
+        code="SHELF_LIFE_CEILING_BELOW_RECIPES",
+        message=message,
+        field="max_shelf_life",
+        details=[ErrorDetail(field="max_shelf_life", message=f"{name}: {period}") for name, period in recipes],
     )

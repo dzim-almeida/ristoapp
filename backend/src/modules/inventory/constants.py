@@ -47,3 +47,17 @@ REVERSAL_REASON_MIN_LENGTH = 10  # justification of a reversal (decision 14)
 
 # Reservations of another module's document (Inventory 14)
 REFERENCE_CODE_MAX_LENGTH = 30  # "OP-2026-084"
+
+# Conservation modes (Inventory 16; production decision 52)
+CONSERVATION_MODE_NAME_MAX_LENGTH = 40
+TEMPERATURE_RANGE_MAX_LENGTH = 40
+CONSERVATION_MODES_ACTIVE_MAX = 10
+HOURS_PER_DAY = 24
+SHELF_LIFE_HOURS_MAX = 365 * HOURS_PER_DAY  # 8760: from 1 hour to 365 days (decision 53)
+# (name, temperature range, default hours, ceiling hours) — RDC 216: 4.8.17 and 4.8.15 (decision 52).
+# The ceilings still wait for the restaurant's food safety officer (P24).
+SUGGESTED_CONSERVATION_MODES: tuple[tuple[str, str, int, int | None], ...] = (
+    ("Refrigerado", "até 4 °C", 72, 120),
+    ("Congelado", "−18 °C ou menos", 720, None),
+    ("Quente", "acima de 60 °C", 4, 6),
+)

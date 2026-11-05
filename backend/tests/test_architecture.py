@@ -159,6 +159,18 @@ INVENTORY_PUBLIC_API = {
     "InsufficientStockError",
     "post_production_completion",
     "post_production_loss",
+    # Inventory 16 §6.6: conservation modes and shelf lives
+    "ConservationModeInfo",
+    "ConservationModeUsage",
+    "ShelfLife",
+    "ShelfLifeOut",
+    "ShelfLifeUnit",
+    "check_shelf_life_hours",
+    "describe_shelf_life",
+    "get_conservation_modes",
+    "register_usage_check",
+    "shelf_life_out",
+    "to_hours",
 }
 
 

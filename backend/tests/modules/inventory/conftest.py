@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.database.model import Company
 from src.modules.inventory.database.model import (
+    ConservationMode,
     InventoryAuditLog,
     InventoryCategory,
     InventoryItem,
@@ -453,3 +454,47 @@ async def admin_password(db_session, company_a) -> dict:
         db_session, company_a, name="Gerente A", role="admin", password_hash=await hash_password(ADMIN_PASSWORD)
     )
     return {"user": user, "headers": bearer(user, company_a, "admin")}
+
+
+@pytest.fixture
+def make_conservation_mode(db_session, company_a, admin_a, admin_b):
+    """Insert a conservation mode straight into the database (company A by default; hours)."""
+
+    async def factory(
+        company: Company | None = None,
+        *,
+        name: str = "Refrigerado",
+        temperature_range: str = "até 4 °C",
+        default_hours: int = 72,
+        max_hours: int | None = 120,
+        is_active: bool = True,
+    ) -> ConservationMode:
+        company = company or company_a
+        mode = ConservationMode(
+            company_id=company.id,
+            created_by=_creator_of(company, company_a, admin_a, admin_b),
+            name=name,
+            normalized_name=normalize_name(name),
+            temperature_range=temperature_range,
+            default_shelf_life_hours=default_hours,
+            max_shelf_life_hours=max_hours,
+            is_active=is_active,
+        )
+        db_session.add(mode)
+        await db_session.flush()
+        return mode
+
+    return factory
+
+
+@pytest.fixture
+def usage_checks(monkeypatch):
+    """Replace the registered usage checks of the conservation modes (Inventory 16 §6.6) with
+    the given fakes for one test; without arguments, no consumer is registered."""
+    from src.modules.inventory.services import conservation_modes
+
+    def install(*checks):
+        monkeypatch.setattr(conservation_modes, "_usage_checks", list(checks))
+
+    install()
+    return install

@@ -62,11 +62,11 @@ Prefixo `/api/v1/production`, todos com `Cache-Control: no-store` e abertos a to
 
 ## 5. Parte 3 — lotes, validade e etiquetas (planejada)
 
-Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame em [`previews/`](../../docs/production/batch/previews/README.md). As 15 specs foram escritas de uma vez (decisão 92) e aguardam a revisão do usuário; ficam na pasta de cada módulo.
+Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame em [`previews/`](../../docs/production/batch/previews/README.md). As 15 specs foram escritas de uma vez (decisão 92) e aprovadas em 2026-11-05 (decisão 93); ficam na pasta de cada módulo.
 
 | Ordem | Revisão | Spec | Arquivo | Camada | Situação |
 |-------|---------|------|------------------|--------|----------|
-| 1 | 1 | Inventory 16 | [`SPEC-16-CONSERVATION-MODES-INVENTORY.md`](../inventory/SPEC-16-CONSERVATION-MODES-INVENTORY.md) | Backend | Backlog |
+| 1 | 1 | Inventory 16 | [`SPEC-16-CONSERVATION-MODES-INVENTORY.md`](../inventory/completed/SPEC-16-CONSERVATION-MODES-INVENTORY.md) | Backend | Concluída (2026-11-05) |
 | 2 | 1 | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Backlog |
 | 3 | 1 | Inventory 17 | [`SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md`](../inventory/SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md) | Backend | Backlog |
 | 4 | 1 | Inventory 18 | [`SPEC-18-STOCK-SEPARATION-INVENTORY.md`](../inventory/SPEC-18-STOCK-SEPARATION-INVENTORY.md) | Backend | Backlog |
