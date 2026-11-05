@@ -40,7 +40,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 |-----------------|------------------|--------------|
 | `@/AGENT.md` | Este índice: regras globais, comandos e arquitetura resumida | Sempre (já carregado) |
 | `@/rules/` | Regras **obrigatórias** de arquitetura e de processo | Antes de criar ou mover arquivos; ao fim de toda sessão |
-| `@/skills/` | Procedimentos passo a passo (TDD, review, migração, docs, design, specs, verificação ponta a ponta) | Quando a tarefa bate com a coluna "Quando usar" da seção 4 |
+| `@/skills/` | Procedimentos passo a passo (TDD, review, migração, docs, design, specs, verificação ponta a ponta, handbook do módulo) | Quando a tarefa bate com a coluna "Quando usar" da seção 4 |
 | `@/docs/{module}/` | Conhecimento consolidado do módulo: visão geral, resumo, histórico, aprendizados e telas do Figma | **Primeiro passo** de toda tarefa |
 | `@/specs/{module}/` | O que implementar: specs numeradas, índice e ordem de dependência | Depois dos docs, para achar a spec certa |
 | `@/specs/active/` | A spec em andamento (no máximo uma) | Ao começar e ao retomar trabalho |
@@ -105,6 +105,7 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 | `verify` | `@/skills/verify/SKILL.md` | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador) quando um critério de aceite pedir o navegador, ao fim de uma série de specs e quando o usuário pedir |
 | `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec, na versão curta ao fim da trilha leve (§3.2) e quando o usuário pedir revisão |
 | `spec` | `@/skills/spec/SKILL.md` | Planejar um módulo ou série (acordo, ADR, roteiro) e escrever ou revisar specs no modelo padrão, com o checklist de validação |
+| `handbook` | `@/skills/handbook/SKILL.md` | Documentar um módulo implementado para pessoas em três artefatos (Visão Geral, Especificação de Negócio, Documentação Técnica), publicados na pasta do módulo no ClickUp. Sob demanda, ou quando a skill `doc` §7.4 sugerir |
 
 ---
 
