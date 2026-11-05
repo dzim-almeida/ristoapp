@@ -14,6 +14,8 @@
 
 > **Revisão 2 (2026-11-05) — Inventory 18:** a alocação das movimentações manuais tira só do guardado de cada lote e do "Sem lote" guardado; as linhas da OP com `use_separated` tiram do separado (Saída) ou do separado primeiro (perda). O descarte lança guardado e separado juntos, fecha as separações como `lost` e marca as porções restantes como Usadas. `LotListOut.separated_quantity`, `LotOut.stored_quantity` e `ItemOut.separated_quantity`; `LotAllocationInfo.portions_label` (entradas do separado).
 
+> **Revisão 3 (2026-11-05) — concorrência provada:** o caso 41 falha com as travas desligadas (o mesmo saldo do lote sai duas vezes) e passa com elas; a trava do insumo é a proteção, a dos lotes sozinha não basta. Testes de corrida novos em `test_lots_races.py` (dois descartes; separação × Saída com lote; duas devoluções; duas perdas por validade), cada um provado sem as travas. Eles acharam um bug: `get_lot`, `lots_with_balance`, `active_separations`, `portions_for_update` e `get_conservation_mode` com trava devolviam o objeto já carregado na sessão, com valores de antes da espera; passaram a usar `populate_existing` (aprendizado `_shared/learn/2026-11-05-for-update-returns-stale-identity-map.md`).
+
 ## 1. Objetivo
 
 Dar ao insumo semi-preparado **lotes com saldo próprio e validade**, e ao livro-razão o registro de **quais lotes cada lançamento tocou**:

@@ -920,7 +920,7 @@ async def get_conservation_mode(
 ) -> ConservationMode | None:
     stmt = select(ConservationMode).where(ConservationMode.company_id == company_id, ConservationMode.id == mode_id)
     if for_update:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)  # a row read before the lock is refreshed
     return await session.scalar(stmt)
 
 
@@ -1001,7 +1001,7 @@ async def get_lot(
 ) -> StockLot | None:
     stmt = select(StockLot).where(StockLot.company_id == company_id, StockLot.id == lot_id)
     if for_update:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)  # a row read before the lock is refreshed
     return await session.scalar(stmt)
 
 
@@ -1041,7 +1041,7 @@ async def lots_with_balance(
         .order_by(StockLot.expires_at, StockLot.produced_at, StockLot.code)
     )
     if for_update:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)  # a row read before the lock is refreshed
     return list(await session.scalars(stmt))
 
 
@@ -1301,7 +1301,7 @@ async def active_separations(
     if unlotted_of is not None:
         stmt = stmt.where(StockSeparation.item_id == unlotted_of, StockSeparation.lot_id.is_(None))
     if for_update:
-        stmt = stmt.with_for_update(of=StockSeparation)
+        stmt = stmt.with_for_update(of=StockSeparation).execution_options(populate_existing=True)  # a row read before the lock is refreshed
     return list(await session.scalars(stmt))
 
 
@@ -1337,6 +1337,7 @@ async def portions_for_update(
         .where(StockLotPortion.company_id == company_id, StockLotPortion.lot_id == lot_id)
         .order_by(StockLotPortion.number)
         .with_for_update()
+        .execution_options(populate_existing=True)  # a row read before the lock is refreshed
     )
     return list(await session.scalars(stmt))
 

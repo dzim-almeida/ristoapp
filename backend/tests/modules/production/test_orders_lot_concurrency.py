@@ -10,6 +10,7 @@ from decimal import Decimal
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 
 from src.main import app
 from src.modules.inventory.database import repository as inventory_repository
@@ -110,3 +111,45 @@ async def test_two_orders_completing_with_the_same_separated(committed_productio
     refused = next(r for r in responses if r.status_code == 409)
     assert refused.json()["error"]["code"] == "SEPARATED_STOCK_INSUFFICIENT"
     assert uuid.UUID(ids[0])  # both orders exist; one is still pending
+
+
+@pytest.fixture
+def slow_separation_reads(monkeypatch):
+    for name in ("separated_figures", "active_separations"):
+        original = getattr(inventory_repository, name)
+
+        def wrap(original):
+            async def slow(*args, **kwargs):
+                result = await original(*args, **kwargs)
+                await asyncio.sleep(0.2)
+                return result
+
+            return slow
+
+        monkeypatch.setattr(inventory_repository, name, wrap(original))
+
+
+async def test_completion_and_return_of_the_same_separated(committed_production_company, slow_separation_reads):
+    """The cook returns the 1 L separated while another completes the order that needs it
+    (decisions 59 and 80): exactly one of them gets it."""
+    setup = committed_production_company
+    risoto = await _seed(setup)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        opened = await client.post(ORDERS_URL, json=selection((risoto, "2")), headers=setup["admin"])
+        order_id = opened.json()["data"][0]["id"]
+        async with setup["factory"]() as session:
+            caldo_id = await session.scalar(
+                select(StockSeparation.item_id).where(StockSeparation.company_id == setup["company"].id)
+            )
+
+        completion, back = await asyncio.gather(
+            client.post(f"{ORDERS_URL}/{order_id}/completion", json={"actual_quantity": "2"}, headers=setup["admin"]),
+            client.post(
+                "/api/v1/inventory/separations/returns", json={"item_id": str(caldo_id), "quantity": "1"}, headers=setup["cook"]
+            ),
+        )
+
+    outcomes = {(completion.status_code, back.status_code)}
+    assert outcomes <= {(200, 409), (409, 201)}, (completion.text, back.text)
+    refused = back if back.status_code == 409 else completion
+    assert refused.json()["error"]["code"] in {"NOTHING_SEPARATED", "SEPARATED_STOCK_INSUFFICIENT", "RETURN_TOTAL_MISMATCH"}

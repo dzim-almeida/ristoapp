@@ -701,3 +701,75 @@ def make_separation(db_session):
         return separation
 
     return factory
+
+
+async def seed_committed_lot(
+    company_data,
+    *,
+    code: str = "OP-2026-001",
+    quantity: int = 2000,
+    expires_in: float = 48,
+    portions: tuple[int, int] | None = None,
+    separated: int | None = None,
+) -> tuple[InventoryItem, StockLot]:
+    """A semi-prepared item (ml shown in L) with one lot, committed in the company of
+    committed_company (concurrency tests). With `separated`, that quantity of the lot is
+    separated (whole lot: on its label; portioned: on portion 1)."""
+    from datetime import UTC, datetime, timedelta
+
+    company, admin_id = company_data["company"], company_data["admin_id"]
+    async with company_data["factory"]() as session:
+        item = InventoryItem(
+            company_id=company.id, created_by=admin_id, category_id=company_data["category"].id, name=f"Molho {code}",
+            normalized_name=normalize_name(f"Molho {code}"), base_unit="ml", unit="l", min_stock=Decimal(0),
+            max_stock=Decimal(100000), kind="semi_prepared",
+        )
+        mode = ConservationMode(
+            company_id=company.id, created_by=admin_id, name=f"Modo {code}", normalized_name=normalize_name(f"Modo {code}"),
+            temperature_range="até 4 °C", default_shelf_life_hours=72,
+        )
+        session.add_all([item, mode])
+        await session.flush()
+        now = datetime.now(UTC)
+        reference_id = uuid.uuid4()
+        lot = StockLot(
+            company_id=company.id, created_by=admin_id, item_id=item.id, code=code, origin="production",
+            reference_id=reference_id, conservation_mode_id=mode.id, conservation_mode_name=mode.name,
+            temperature_range=mode.temperature_range, shelf_life_hours=72,
+            produced_at=now - timedelta(hours=100), expires_at=now + timedelta(hours=expires_in),
+            origin_unlotted=False, initial_quantity=Decimal(quantity), balance=Decimal(quantity),
+            portioning="portions" if portions else "whole",
+            portion_quantity=Decimal(portions[1]) if portions else None, portion_count=portions[0] if portions else None,
+            created_by_name="Admin C",
+        )
+        session.add(lot)
+        await session.flush()
+        entry = StockMovement(
+            company_id=company.id, created_by=admin_id, item_id=item.id, movement_type="production_output",
+            input_quantity=Decimal(quantity), input_unit="ml", applied_factor=Decimal(1), quantity=Decimal(quantity),
+            total_value=(Decimal(quantity) * Decimal("0.01")).quantize(Decimal("0.01")), unit_cost=Decimal("0.01"),
+            average_cost_after=Decimal("0.01"), actor_name="Admin C", balance_after=Decimal(quantity),
+            origin="production", reference_id=reference_id, reference_code=code, lot_id=lot.id,
+        )
+        session.add(entry)
+        await session.flush()
+        session.add(StockLotAllocation(company_id=company.id, movement_id=entry.id, lot_id=lot.id, quantity=Decimal(quantity)))
+        if portions:
+            rows = [
+                StockLotPortion(company_id=company.id, lot_id=lot.id, number=n, kind=LotPortionKind.PORTION, quantity=Decimal(portions[1]))
+                for n in range(1, portions[0] + 1)
+            ]
+        else:
+            rows = [StockLotPortion(company_id=company.id, lot_id=lot.id, number=1, kind=LotPortionKind.WHOLE, quantity=Decimal(quantity))]
+        session.add_all(rows)
+        await session.flush()
+        if separated:
+            rows[0].status = "separated"
+            session.add(
+                StockSeparation(
+                    company_id=company.id, created_by=admin_id, item_id=item.id, lot_id=lot.id, portion_id=rows[0].id,
+                    quantity=Decimal(separated), remaining=Decimal(separated), status="active", created_by_name="Admin C",
+                )
+            )
+        await session.commit()
+    return item, lot

@@ -1,5 +1,12 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-05 — Concorrência dos lotes provada e corrigida
+**Módulos afetados:** inventory (backend), production (testes)
+### Corrigido
+- Leituras com trava (`get_lot`, `lots_with_balance`, `active_separations`, `portions_for_update`, `get_conservation_mode`) relêem a linha (`populate_existing`): antes, um lote lido antes da trava voltava com o saldo antigo, e dois "Descartar lote" simultâneos gravavam a segunda Perda (recusada pelo banco com erro 500).
+### Adicionado
+- `test_lots_races.py`: dois descartes, separação × Saída com lote, duas devoluções e duas perdas por validade do mesmo lote; e conclusão × devolução do mesmo separado na produção. Todos os testes de concorrência da série foram provados falhando com as travas desligadas.
+
 ## 2026-11-05 — Inventory 19 Etiquetas, impressões e histórico do lote
 **Módulos afetados:** inventory (backend), série da produção parte 3
 ### Adicionado
