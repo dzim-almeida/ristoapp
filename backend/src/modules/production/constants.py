@@ -19,6 +19,10 @@ DISPLAY_COST_PLACES = Decimal("0.0001")  # as the inventory's costs per display 
 RECIPE_CODE_MAX_LENGTH = 20
 RECIPE_NAME_MAX_LENGTH = 120
 CATEGORY_NAME_MAX_LENGTH = 80
+# Lots (Production 07): copies of the conservation mode, sized as in the inventory
+CONSERVATION_MODE_NAME_MAX_LENGTH = 40
+TEMPERATURE_RANGE_MAX_LENGTH = 40
+LABELS_PER_ORDER_MAX = 50  # decision 46: portions plus the remainder
 
 
 def format_code(year: int, number: int) -> str:

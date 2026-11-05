@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 10, Inventory 18 |
 | Bloqueia     | Inventory 19, Production 10 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 43, 46, 54 a 57, 59, 60, 73, V3, V4, V6; [roteiro](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 6; frame `536-2` e previews do grupo 2 |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 43, 46, 54 a 57, 59, 60, 73, V3, V4, V6; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 6; frame `536-2` e previews do grupo 2 |
 
 ---
+
+> **Revisão 1 (2026-11-05) — implementação:** (1) **Uso dos modos (decisão 93 A):** `services/shelf_lives.py:conservation_mode_usage` informa ao `inventory` que um modo copiado ou escolhido por OP está em uso; o `main.py` a registra importando o serviço direto (composição), e o `production/public.py` continua vazio (decisão 1). (2) A OP da virada lê os prazos atuais da ficha antes de postar e grava as cópias só depois da postagem, para uma recusa não deixar linhas. (3) A conclusão usa um instante só (`now`) para `closed_at` e `produced_at` do lote. (4) Porção não inteira em g ou ml → `422 VALIDATION_ERROR` no validador do corpo; porções que fecham o rendimento não geram "Restante" (`remainder_quantity` nulo). (5) Leitura pelo contrato da Inventory 17 (`get_lots`, `get_reference_allocations`) e da 18 (`get_separation_coverage`, `suggest_lots_to_separate`); `planned_lots` usa as entradas da cobertura com `portions_label`. (6) Colunas novas de `production_orders` com `CHECK portioning_valid` além dos dois da §6.2; FK `lot_id` para `stock_lots` (padrão `NO ACTION`). **Testes que mudaram:** `tests/modules/production/conftest.py` — a cozinha com commit real (`seed_committed_molho`) grava modo e prazo na ficha (o §3 dizia nenhum; a ficha criada direto ficaria "Sem validade" e a abertura seria recusada); fixtures novas `kitchen_semi`, `risoto` e `separate_for`. Fora da lista: `services/lots.py` (montagem do `OrderLotOut`) e `services/shelf_lives.py`.
 
 ## 1. Objetivo
 
@@ -226,13 +228,13 @@ Na ordem, com a OP travada antes dos insumos (Production 02 D2):
 
 ## 9. Critérios de aceite
 
-- [ ] Migração aplica e reverte; `alembic check` limpo.
-- [ ] Abertura recusa ficha sem validade e copia os prazos.
-- [ ] Conclusão cria o lote com modo, porções e validade pelo menor prazo; exige o separado; OP da virada copia os prazos.
-- [ ] Perda culposa tira do separado primeiro.
-- [ ] Lista, prévia e detalhe com os campos da §5.
-- [ ] Duas OPs disputando o mesmo separado: a segunda é recusada.
-- [ ] Suíte completa do backend verde.
+- [x] Migração aplica e reverte; `alembic check` limpo.
+- [x] Abertura recusa ficha sem validade e copia os prazos.
+- [x] Conclusão cria o lote com modo, porções e validade pelo menor prazo; exige o separado; OP da virada copia os prazos.
+- [x] Perda culposa tira do separado primeiro.
+- [x] Lista, prévia e detalhe com os campos da §5.
+- [x] Duas OPs disputando o mesmo separado: a segunda é recusada.
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) O contador e a reserva rodam num savepoint (`begin_nested`): a reserva recusada desfaz o número sem desfazer a transação inteira, com o mesmo efeito do "rollback da requisição" do §6.7 e sem apagar dados anteriores da mesma sessão (o `session.rollback()` apagava as fixtures na sessão de teste). (2) A ordem dos erros da seleção é por tipo, em toda a seleção: primeiro qualquer repetida, depois qualquer não encontrada, depois não sub-receita, depois inativa; dentro de cada tipo, a primeira linha. (3) `constants.py` ganhou `RECIPE_CODE_MAX_LENGTH`, `RECIPE_NAME_MAX_LENGTH` e `CATEGORY_NAME_MAX_LENGTH` (tamanhos do §6.4, iguais aos do `recipes`). (4) Fora da lista: `tests/modules/production/conftest.py` também tem `invalid_selections` (casos 12 e 21), `purge_production` e `committed_production_company` (caso 24); `tests/modules/production/__init__.py` não foi criado, porque as pastas de teste do projeto não têm `__init__.py` ([aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)). (5) `AGENT.md` §1: `production` passou a "Em implementação".
 
+> **Revisão 2 (2026-11-05) — Production 07:** a prévia e a abertura recusam ficha sem validade (`422 RECIPE_WITHOUT_SHELF_LIFE` em `lines.{i}.recipe_id`, depois das recusas de hoje); a abertura copia os prazos por modo (`production_order_shelf_lives`); `PreviewItemOut.separated_quantity` no semi-preparado.
+
 ---
 
 ## 1. Objetivo

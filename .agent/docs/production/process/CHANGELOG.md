@@ -1,5 +1,16 @@
 # Production — Histórico de alterações
 
+## 2026-11-05 — Production 07 OP com validade, separação e lote
+**Módulos afetados:** production (backend), inventory (contrato), recipes (contrato), série da parte 3
+### Adicionado
+- Tabela `production_order_shelf_lives` e colunas `conservation_mode_id`, `portioning`, `portion_quantity_base`, `portion_count` e `lot_id` em `production_orders` (migração `1c57deeacbe3`); OPs concluídas antes ficam sem lote.
+- Prévia e abertura recusam ficha sem validade (`422 RECIPE_WITHOUT_SHELF_LIFE`); a abertura copia os prazos; a prévia mostra `separated_quantity` do semi-preparado.
+- Conclusão com modo (`conservation_mode_id`) e porcionamento (`portioning`: lote inteiro ou porções em L/ml, kg/g ou un), separado obrigatório pelo PVPS e lote criado com o código da OP, validade pelo menor prazo e "Origem sem lote"; resposta com `lot`. Recusas: `CONSERVATION_MODE_NOT_ALLOWED`, `PORTION_UNIT_NOT_COMPATIBLE`, `PORTIONING_EXCEEDS_YIELD`, `LABEL_LIMIT_EXCEEDED`, `SEPARATED_STOCK_INSUFFICIENT` (com a falta por insumo) e `409 RECIPE_WITHOUT_SHELF_LIFE` na OP da virada sem validade na ficha (com validade, copia na conclusão).
+- Lista: `separation_status` (`separated` · `missing`) na pendente com semi-preparado e `lot` na concluída. Detalhe: `shelf_lives`, `lot`, e por semi-preparado `separated_quantity`, `missing_quantity`, `suggested_lot`, `planned_lots` (pendente) e `consumed_lots` (concluída).
+### Alterado
+- Perda culposa tira o semi-preparado do separado primeiro.
+- Modo copiado ou escolhido por uma OP não pode ser excluído (`CONSERVATION_MODE_IN_USE`).
+
 ## 2026-11-03 — Links após a reorganização dos docs
 **Módulos afetados:** production (docs), specs de production, inventory, transactions e tech-spec
 ### Alterado

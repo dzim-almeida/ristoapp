@@ -352,7 +352,7 @@ def _portions(request: LotRequest, output_quantity: Decimal) -> tuple[list[Stock
     portions = [StockLotPortion(number=n, kind=LotPortionKind.PORTION, quantity=quantity) for n in range(1, count + 1)]
     if remainder > 0:
         portions.append(StockLotPortion(number=count + 1, kind=LotPortionKind.REMAINDER, quantity=remainder))
-    return portions, remainder
+    return portions, remainder or None  # no "Restante" when the portions fill the lot
 
 
 async def create_lot(

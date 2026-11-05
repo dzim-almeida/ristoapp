@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) Os valores lançados em cada `ProductionOrderItem` são gravados **antes** das colunas de fechamento da OP: ler as linhas dispara o autoflush, e o `CHECK` `status_columns_consistent` recusa uma OP "meio fechada" (por exemplo, `cancel_kind` preenchido com `status` ainda `pending`). (2) `LOSS_CATEGORY_LABELS` usa os valores de `LossCategory` como chave (`"burn"`…), porque o `constants.py` não importa o model; o `StrEnum` acha a chave do mesmo jeito. (3) O corpo do cancelamento é validado por `cancellation_body`, como o `create_movement_body` do estoque: o erro sai com `field` `justification`, sem a tag `unused`/`loss` no caminho (caso 15). (4) Fora da lista: `tests/modules/production/conftest.py` ganhou `open_order` (abre pela rota) e `seed_committed_molho` (cenário com `commit` real, também usado pelo caso 24 da Production 01).
 
+> **Revisão 2 (2026-11-05) — Production 07:** toda conclusão cria o lote (modo e porcionamento opcionais: primeiro modo copiado e lote inteiro), exige o separado válido dos semi-preparados (`409 SEPARATED_STOCK_INSUFFICIENT`) e devolve `lot`; a perda culposa tira do separado primeiro.
+
 ---
 
 ## 1. Objetivo

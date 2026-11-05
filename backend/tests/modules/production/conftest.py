@@ -10,17 +10,18 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import delete
 
-from src.modules.inventory.database.model import InventoryItem, StockMovement
+from src.modules.inventory.database.model import ConservationMode, InventoryItem, StockMovement
 from src.modules.inventory.public import normalize_name
 
 from src.modules.production.database.model import ProductionOrder, ProductionOrderCounter
 from src.modules.recipes.database import repository as recipes_repository
-from src.modules.recipes.database.model import Recipe, RecipeCategory, RecipeItem, RecipeType
+from src.modules.recipes.database.model import Recipe, RecipeCategory, RecipeItem, RecipeShelfLife, RecipeType
 
 # Fixtures of the inventory and recipes tests reused here
 from tests.modules.inventory.conftest import (  # noqa: F401
     add_balance,
     add_movement,
+    add_unlotted,
     admin_a,
     admin_b,
     admin_password,
@@ -38,7 +39,10 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     make_category,
     make_conservation_mode,
     make_item,
+    make_lot,
     make_reservation,
+    make_separation,
+    usage_checks,
     stockist_a,
     with_cost,
 )
@@ -223,7 +227,22 @@ async def seed_committed_molho(setup: dict) -> Recipe:
             losses_cost=Decimal(0),
         )
         session.add(molho)
+        mode = ConservationMode(
+            company_id=company.id,
+            created_by=admin_id,
+            name="Refrigerado",
+            normalized_name="refrigerado",
+            temperature_range="até 4 °C",
+            default_shelf_life_hours=72,
+        )
+        session.add(mode)
         await session.flush()
+        # Production 07: a recipe without shelf life does not open an order (decision 56)
+        session.add(
+            RecipeShelfLife(
+                company_id=company.id, recipe_id=molho.id, conservation_mode_id=mode.id, position=0, shelf_life_hours=72
+            )
+        )
         session.add(
             RecipeItem(
                 company_id=company.id,
@@ -285,3 +304,67 @@ async def five_orders(db_session, client, as_admin, as_cook, kitchen, open_order
             .values(created_at=start + timedelta(minutes=minutes))
         )
     return orders
+
+
+@pytest.fixture
+async def kitchen_semi(kitchen, make_item, make_lot, add_unlotted, make_recipe, make_recipe_category, make_conservation_mode):
+    """Production 07 §10: Risoto Base (sub-recipe, 2 kg) uses Caldo de Frango (semi-prepared,
+    1 L per yield) and Tomate (500 g). Caldo has 0.5 L without lot, OP-2026-050 (2 L, expires in
+    30 h) and OP-2026-051 (4 L, in 200 h). The recipe accepts Refrigerado (72 h) and Congelado (720 h)."""
+    from src.modules.recipes.database.model import RecipeShelfLife
+
+    caldo = await make_item(name="Caldo de Frango", kind="semi_prepared", base_unit="ml", unit="l")
+    await add_unlotted(caldo, 500)
+    soon = await make_lot(caldo, code="OP-2026-050", quantity=2000, expires_in=30)
+    later = await make_lot(caldo, code="OP-2026-051", quantity=4000, expires_in=200)
+    category = await make_recipe_category(name="Pratos de base")
+    risoto_item = await make_item(name="Risoto Base", kind="semi_prepared", base_unit="g", unit="kg")
+    risoto = await make_recipe(
+        "Risoto Base",
+        recipe_type=RecipeType.SUB_RECIPE,
+        category=category,
+        item=risoto_item,
+        lines=[(caldo, 1000), (kitchen["tomate"], 500)],
+        yield_quantity=Decimal(2),
+        yield_unit="kg",
+        yield_base=Decimal(2000),
+        with_shelf_life=False,
+    )
+    frozen = await make_conservation_mode(name="Congelado", temperature_range="−18 °C ou menos", default_hours=720, max_hours=None)
+    cold = await make_conservation_mode(name="Refrigerado Risoto", default_hours=72, max_hours=120)
+    return kitchen | {
+        "caldo": caldo,
+        "soon": soon,
+        "later": later,
+        "risoto": risoto,
+        "risoto_item": risoto_item,
+        "cold": cold,
+        "frozen": frozen,
+        "shelf": RecipeShelfLife,
+    }
+
+
+@pytest.fixture
+async def risoto(db_session, kitchen_semi):
+    """Risoto Base with its two shelf lives: Refrigerado 72 h first, Congelado 720 h."""
+    shelf = kitchen_semi["shelf"]
+    recipe = kitchen_semi["risoto"]
+    for position, (mode, hours) in enumerate(((kitchen_semi["cold"], 72), (kitchen_semi["frozen"], 720))):
+        db_session.add(
+            shelf(company_id=recipe.company_id, recipe_id=recipe.id, conservation_mode_id=mode.id, position=position, shelf_life_hours=hours)
+        )
+    await db_session.flush()
+    return kitchen_semi
+
+
+@pytest.fixture
+def separate_for(client, as_admin):
+    """Separate a quantity of a lot (whole) or of "Sem lote" through the route."""
+
+    async def separate(*, lot=None, item=None, quantity: str, headers=None):
+        body = {"quantity": quantity} | ({"lot_id": str(lot.id)} if lot else {"item_id": str(item.id)})
+        response = await client.post("/api/v1/inventory/separations", json=body, headers=headers or as_admin)
+        assert response.status_code == 201, response.text
+        return response.json()["data"]
+
+    return separate

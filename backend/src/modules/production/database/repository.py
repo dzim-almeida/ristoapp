@@ -14,6 +14,7 @@ from src.modules.production.database.model import (
     ProductionOrder,
     ProductionOrderCounter,
     ProductionOrderItem,
+    ProductionOrderShelfLife,
 )
 from src.modules.production.schemas.orders import OrdersQuery
 
@@ -134,3 +135,53 @@ async def count_summary(
     ).where(ProductionOrder.company_id == company_id)
     pending, completed, cancelled = (await session.execute(stmt)).one()
     return pending, completed, cancelled
+
+
+# --- shelf lives and lots (Production 07) -----------------------------------------------------
+
+
+async def add_shelf_lives(session: AsyncSession, rows: list[ProductionOrderShelfLife]) -> None:
+    session.add_all(rows)
+    await session.flush()
+
+
+async def shelf_lives_of(
+    session: AsyncSession, *, company_id: uuid.UUID, order_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[ProductionOrderShelfLife]]:
+    if not order_ids:
+        return {}
+    stmt = (
+        select(ProductionOrderShelfLife)
+        .where(ProductionOrderShelfLife.company_id == company_id, ProductionOrderShelfLife.order_id.in_(order_ids))
+        .order_by(ProductionOrderShelfLife.order_id, ProductionOrderShelfLife.position)
+    )
+    rows: dict[uuid.UUID, list[ProductionOrderShelfLife]] = {}
+    for row in await session.scalars(stmt):
+        rows.setdefault(row.order_id, []).append(row)
+    return rows
+
+
+async def items_of_orders(
+    session: AsyncSession, *, company_id: uuid.UUID, order_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[ProductionOrderItem]]:
+    if not order_ids:
+        return {}
+    stmt = (
+        select(ProductionOrderItem)
+        .where(ProductionOrderItem.company_id == company_id, ProductionOrderItem.order_id.in_(order_ids))
+        .order_by(ProductionOrderItem.order_id, ProductionOrderItem.position)
+    )
+    rows: dict[uuid.UUID, list[ProductionOrderItem]] = {}
+    for row in await session.scalars(stmt):
+        rows.setdefault(row.order_id, []).append(row)
+    return rows
+
+
+async def mode_used_by_orders(session: AsyncSession, *, company_id: uuid.UUID, mode_id: uuid.UUID) -> bool:
+    copied = select(ProductionOrderShelfLife.id).where(
+        ProductionOrderShelfLife.company_id == company_id, ProductionOrderShelfLife.conservation_mode_id == mode_id
+    )
+    chosen = select(ProductionOrder.id).where(
+        ProductionOrder.company_id == company_id, ProductionOrder.conservation_mode_id == mode_id
+    )
+    return bool(await session.scalar(select(copied.exists() | chosen.exists())))
