@@ -1,5 +1,16 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-06 — UI-09 Etiqueta 60×40 e impressão pelo navegador
+**Módulos afetados:** components (série da parte 3 do `production`)
+### Adicionado
+- `BaseQrCode`: QR em SVG desenhado a partir da matriz do `qrcode` (nível M, sem `v-html`), com texto alternativo; tamanho em px ou o da caixa.
+- `BaseLabel`: etiqueta sanitária genérica de 60 × 40 mm (frame `537-2`), linhas como props, validade em caixa, título cortado com reticências, `scale` para a prévia ampliada, QR de cerca de 17 mm.
+- `shared/composables/useLabelPrint`: imprime uma lista de etiquetas, uma por página, com `@page` de 60 × 40 mm só durante a impressão; `printing` até o `afterprint`.
+- `shared/assets/print.css` e a pasta `shared/composables/` (regra `frontend-architecture` §1).
+- Dependência `qrcode@1.5.4` (confirmada pelo usuário).
+### Verificado
+- 15 testes novos; `vue-tsc` e lint verdes; PDF do Chromium com 3 páginas de 60 × 40 mm; axe sem violações nas 7 stories. Impressora térmica: não verificado (teste do usuário, decisão 87).
+
 ## 2026-11-06 — UI-08 Leitor de QR Code e campo de código do lote
 **Módulos afetados:** components (série da parte 3 do `production`)
 ### Adicionado

@@ -1,0 +1,32 @@
+/* Label printing (UI-09, useLabelPrint). The 60 x 40 mm page rule is added by the
+   composable only while labels print, so other prints of the app keep their size. */
+
+.label-print-root {
+  display: none;
+}
+
+@media print {
+  body.is-printing-labels > :not(.label-print-root) {
+    display: none !important;
+  }
+
+  body.is-printing-labels {
+    margin: 0;
+    background: #fff;
+  }
+
+  body.is-printing-labels .label-print-root {
+    display: block;
+  }
+
+  .label-print-page {
+    width: 60mm;
+    height: 40mm;
+    overflow: hidden;
+    break-after: page;
+  }
+
+  .label-print-page:last-child {
+    break-after: auto;
+  }
+}

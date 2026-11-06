@@ -1,4 +1,4 @@
-// Base components of the design system (UI-01 to UI-08, NAV-01). Screens import from here:
+// Base components of the design system (UI-01 to UI-09, NAV-01). Screens import from here:
 // import { BaseButton, BaseField, BaseInput } from '@/shared/components'
 
 export { default as BaseAlert } from './BaseAlert/BaseAlert.vue'
@@ -47,6 +47,8 @@ export type { IconButtonHoverTone, IconButtonShape } from './BaseIconButton/Base
 export { default as BaseIconTile } from './BaseIconTile/BaseIconTile.vue'
 export type { IconTileLook, IconTileSize, IconTileTone } from './BaseIconTile/BaseIconTile.vue'
 export { default as BaseInput } from './BaseInput/BaseInput.vue'
+export { default as BaseLabel } from './BaseLabel/BaseLabel.vue'
+export type { BaseLabelProps } from './BaseLabel/BaseLabel.vue'
 export { default as BaseLink } from './BaseLink/BaseLink.vue'
 export type { BaseLinkProps, LinkSize, LinkVariant } from './BaseLink/BaseLink.vue'
 export { default as BaseLotCodeInput } from './BaseLotCodeInput/BaseLotCodeInput.vue'
@@ -56,6 +58,7 @@ export type { OptionCardColumns } from './BaseOptionCardGroup/BaseOptionCardGrou
 export type { OptionCardSize } from './BaseOptionCardGroup/option-card-context'
 export { default as BasePagination } from './BasePagination/BasePagination.vue'
 export { default as BasePasswordInput } from './BasePasswordInput/BasePasswordInput.vue'
+export { default as BaseQrCode } from './BaseQrCode/BaseQrCode.vue'
 export { default as BaseQrScanner } from './BaseQrScanner/BaseQrScanner.vue'
 export type { QrScannerState } from './BaseQrScanner/BaseQrScanner.vue'
 export { default as BaseSectionHeader } from './BaseSectionHeader/BaseSectionHeader.vue'

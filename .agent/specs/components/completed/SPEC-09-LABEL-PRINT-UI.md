@@ -2,11 +2,20 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-06) |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | UI-01 (tokens) |
 | Bloqueia     | Production 08, Production 09, Production 10 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 74 a 77, 79, 91; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 9; frame `537-2` ([`figma/LINK.md`](../../docs/production/batch/figma/LINK.md)); preview `Etiqueta da Sobra (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 74 a 77, 79, 91; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 9; frame `537-2` ([`figma/LINK.md`](../../../docs/production/batch/figma/LINK.md)); preview `Etiqueta da Sobra (Light).svg` |
+
+> **Revisão 1 (2026-11-06):** implementação.
+> - **`qrcode@1.5.4`** instalado com a confirmação do usuário (MIT). O `BaseQrCode` usa `create()` da biblioteca e desenha um quadrado por módulo num `<path>`, em vez de `toString()` + `v-html`: nenhum HTML gerado entra na página e o QR fica pronto no primeiro render, o que a impressão precisa. Conferido no navegador: o QR da etiqueta é lido de volta pelo leitor da UI 08.
+> - **QR de cerca de 17 mm** (§6.1), maior que no frame `537-2` (84 px = 11,7 mm na escala da prévia): o link da decisão 79 em nível M precisa de módulos maiores para a câmera do tablet. A coluna da direita leva "Porção X de Y" em cima e o QR embaixo; o resto do layout segue o frame.
+> - **Medidas em `mm`** num estilo `scoped` do `BaseLabel`, todas múltiplas de `--label-mm` (`scale` × 1 mm): a impressão sai no tamanho real e a prévia amplia sem mudar as proporções. Preto puro no branco (impressora térmica), sem tokens de cor.
+> - **`@page` só durante a impressão:** o `useLabelPrint` acrescenta `@page { size: 60mm 40mm; margin: 0 }` num `<style>` enquanto imprime e o remove no `afterprint`, para outras impressões do app não herdarem a página de etiqueta. O `print.css` fica com as regras que escondem o app e quebram uma etiqueta por página.
+> - **Acessibilidade:** a etiqueta é uma imagem (`role="img"`) com o nome "Etiqueta: {título}, {porção}, {validade}"; o contêiner de impressão é `aria-hidden`.
+> - **Verificado:** impressão para PDF no Chromium (story `PrintSheet`, `--print-to-pdf`): 3 páginas de 169,92 × 113,04 pt (60 × 40 mm), uma etiqueta por página com todas as linhas. Axe sem violações nas 7 stories.
+> - **Arquivos fora da lista:** nenhum de produção; `shared/components/index.test.ts` passou a contar 45 componentes; regra `frontend-architecture` §1 ganhou `shared/composables/` (§8).
 
 ---
 
@@ -103,10 +112,10 @@ Nenhum. A regra `frontend-architecture` §1 ganha `shared/composables/`.
 
 ## 9. Critérios de aceite
 
-- [ ] `qrcode` instalado com a confirmação do usuário.
-- [ ] `BaseLabel` reproduz o `537-2` com vírgula decimal e o texto do modo.
-- [ ] `useLabelPrint` imprime N etiquetas, uma por página; a impressão para PDF no Chromium sai em 60×40 mm.
-- [ ] Stories sem violações do axe.
+- [x] `qrcode` instalado com a confirmação do usuário.
+- [x] `BaseLabel` reproduz o `537-2` com vírgula decimal e o texto do modo.
+- [x] `useLabelPrint` imprime N etiquetas, uma por página; a impressão para PDF no Chromium sai em 60×40 mm.
+- [x] Stories sem violações do axe.
 - [ ] Impressora térmica real: **não verificado no container**; teste do usuário (decisão 87).
 
 ## 10. Casos de teste
