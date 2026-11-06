@@ -1,5 +1,16 @@
 # Production — Histórico de alterações
 
+## 2026-11-06 — Production 08 Abas, Lotes e Validade, detalhe do lote e alertas (telas)
+**Módulos afetados:** production (frontend), série da parte 3
+### Adicionado
+- Abas "Visão Geral · Lotes e Validade · Separação" nas páginas de Produções (Separação desabilitada até a Production 09).
+- Página "Lotes e Validade" (`/producao/lotes`): alerta de vencidos com "Ver vencidos", alerta de saldo sem lote, cards, busca por insumo ou lote, categoria e situação na URL, tabela por validade (PVPS) com a situação relativa, barra do saldo, "Menor prazo" e "Exibindo N lotes".
+- Detalhe do lote (`/producao/lotes/:lotId`): cards de saldo (guardado e separado), validade, conservação e porcionamento; detalhes; QR do lote com o código para copiar; insumos com o lote de origem; etiquetas com a situação, a última impressão e a impressão (registra antes, imprime uma por página, bloqueios com o motivo, `?imprimir=todas`); histórico; "Descartar lote" no vencido; "Registrar Saída" e "Ver em Movimentações" para admin e estoquista.
+- Link do QR `/l/:lotId` redireciona ao lote guardando `p` e `q`; sem sessão, passa pelo login.
+- Visão Geral: alertas "Vencem em 24 h" e "Vencidos com saldo" (escondidos quando zero), selo "Falta separar"/"Separado" na OP pendente e "Lote OP-…" na concluída.
+### Verificado
+- 33 testes novos; suíte do `production` com 90 testes verdes; `vue-tsc` e lint limpos; axe sem violações em 5 stories; telas conferidas contra os frames `533-2` e `535-2` (Figma MCP e snapshot).
+
 ## 2026-11-05 — Production 07 OP com validade, separação e lote
 **Módulos afetados:** production (backend), inventory (contrato), recipes (contrato), série da parte 3
 ### Adicionado

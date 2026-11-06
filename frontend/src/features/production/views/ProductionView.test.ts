@@ -10,7 +10,7 @@ import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { ORDERS, page, PRODUCTION_TEST_ROUTES, SUMMARY } from '../fixtures'
+import { COMPLETED, LOTS_SUMMARY, order, ORDERS, page, PENDING, PRODUCTION_TEST_ROUTES, SUMMARY } from '../fixtures'
 import { productionService } from '../service'
 import ProductionView from './ProductionView.vue'
 
@@ -45,6 +45,12 @@ beforeEach(() => {
   setActivePinia(createPinia())
   vi.spyOn(productionService, 'getSummary').mockResolvedValue(SUMMARY)
   vi.spyOn(productionService, 'listCategoryOptions').mockResolvedValue([{ id: CATEGORY, name: 'Massas' }])
+  vi.spyOn(productionService, 'getLotsSummary').mockResolvedValue({
+    valid_count: 0,
+    expiring_count: 0,
+    expired_with_balance_count: 0,
+    unlotted_items_count: 0,
+  })
 })
 
 afterEach(() => {
@@ -120,3 +126,47 @@ describe('ProductionView', () => {
     expect(button('Tentar de novo')).toBeDefined()
   })
 })
+
+describe('ProductionView with the lots (Production 08)', () => {
+  it('hides the alerts of the lots when they are zero, and shows the tabs', async () => {
+    // case 17
+    vi.spyOn(productionService, 'listOrders').mockResolvedValue(page(ORDERS))
+    await mountView()
+
+    expect(wrapper!.find('[data-part="alert-expiring"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="alert-expired"]').exists()).toBe(false)
+    expect(wrapper!.get('nav[aria-label="Seções de Produções"] [aria-current="page"]').text()).toBe('Visão Geral')
+  })
+
+  it('shows the alerts with their links to the lots', async () => {
+    // case 17
+    vi.spyOn(productionService, 'listOrders').mockResolvedValue(page(ORDERS))
+    vi.mocked(productionService.getLotsSummary).mockResolvedValue(LOTS_SUMMARY)
+    await mountView()
+
+    expect(wrapper!.get('[data-part="alert-expiring"]').text()).toContain('2 lotes')
+    await wrapper!.get('[data-part="alert-expired"] button').trigger('click')
+    await flushPromises()
+    expect(wrapper!.vm.$router.currentRoute.value.fullPath).toBe('/producao/lotes?situacao=vencido')
+  })
+
+  it('shows the separation of a pending order and the lot of a completed one', async () => {
+    // case 17
+    const lot = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e90', code: 'OP-2026-090', item_name: 'Fundo de Legumes', expires_at: '2026-11-08T12:00:00Z' }
+    vi.spyOn(productionService, 'listOrders').mockResolvedValue(
+      page([
+        { ...PENDING, separation_status: 'missing' },
+        order({ ...PENDING, id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c10', code: 'OP-2026-091', separation_status: 'separated' }),
+        { ...COMPLETED, lot },
+      ]),
+    )
+    await mountView()
+
+    const rows = wrapper!.findAll('tbody tr')
+    expect(rows[0]!.get('[data-part="separation"]').text()).toBe('Falta separar')
+    expect(rows[1]!.get('[data-part="separation"]').text()).toBe('Separado')
+    expect(rows[2]!.get('[data-part="lot"]').text()).toBe('Lote OP-2026-090')
+    expect(rows[2]!.get('[data-part="lot"]').attributes('href')).toBe(`/producao/lotes/${lot.id}`)
+  })
+})
+

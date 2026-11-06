@@ -23,6 +23,21 @@ import type {
   subRecipeOptionSchema,
 } from './schemas/new-order.schema'
 
+import type {
+  itemCategoryOptionSchema,
+  lotInputSchema,
+  lotLabelSchema,
+  lotLabelsSchema,
+  lotListItemSchema,
+  lotMovementSchema,
+  lotPortionSchema,
+  lotRefSchema,
+  lotSchema,
+  lotsSummarySchema,
+  lotStatusSchema,
+  portionStatusSchema,
+} from './schemas/lot.schema'
+
 export type OrderStatus = z.infer<typeof orderStatusSchema>
 export type CancelKind = z.infer<typeof cancelKindSchema>
 export type ControlUnit = z.infer<typeof controlUnitSchema>
@@ -109,3 +124,27 @@ export type ClosedOrder = z.infer<typeof closedOrderSchema>
 export type CancellationPayload =
   | { kind: 'unused'; justification: string }
   | { kind: 'loss'; category: LossCategory; justification: string }
+
+// --- lots (Production 08) ----------------------------------------------------------------------
+
+export type LotStatus = z.infer<typeof lotStatusSchema>
+export type PortionStatus = z.infer<typeof portionStatusSchema>
+export type LotListItem = z.infer<typeof lotListItemSchema>
+export type Lot = z.infer<typeof lotSchema>
+export type LotRef = z.infer<typeof lotRefSchema>
+export type LotPortion = z.infer<typeof lotPortionSchema>
+export type LotsSummary = z.infer<typeof lotsSummarySchema>
+export type LotLabels = z.infer<typeof lotLabelsSchema>
+export type LotLabel = z.infer<typeof lotLabelSchema>
+export type LotMovement = z.infer<typeof lotMovementSchema>
+export type LotInput = z.infer<typeof lotInputSchema>
+export type ItemCategoryOption = z.infer<typeof itemCategoryOptionSchema>
+
+/** Filters of the lots page as kept in the URL (Production 08 §5). */
+export interface LotsFilters {
+  search: string
+  status: LotStatus | null
+  categoryId: string | null
+  page: number
+}
+

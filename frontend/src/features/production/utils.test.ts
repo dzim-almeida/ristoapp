@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { dayPeriod, formatQuantity, openedFor, percentBelow, readProductionNotice } from './utils'
+import {
+  balancePercent,
+  dayPeriod,
+  expiryText,
+  formatQuantity,
+  openedFor,
+  percentBelow,
+  readProductionNotice,
+} from './utils'
 
 const NOW = new Date('2026-10-29T18:00:00Z')
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString()
@@ -42,3 +50,35 @@ describe('readProductionNotice and percentBelow', () => {
     expect(percentBelow('-30.00')).toBe('30')
   })
 })
+
+describe('expiryText (Production 08 case 2)', () => {
+  const now = new Date('2026-11-04T12:00:00Z')
+  const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000).toISOString()
+
+  it('tells how long ago an expired lot expired', () => {
+    expect(expiryText({ status: 'expired', expires_at: at(-24) }, now)).toBe('venceu há 24 min')
+    expect(expiryText({ status: 'expired', expires_at: at(-120) }, now)).toBe('venceu há 2 h')
+    expect(expiryText({ status: 'expired', expires_at: at(-3 * 1440) }, now)).toBe('venceu há 3 dias')
+  })
+
+  it('tells how long a lot still lasts', () => {
+    expect(expiryText({ status: 'expiring', expires_at: at(40) }, now)).toBe('vence em 40 min')
+    expect(expiryText({ status: 'expiring', expires_at: at(16 * 60) }, now)).toBe('vence em 16 h')
+    expect(expiryText({ status: 'valid', expires_at: at(1440) }, now)).toBe('vence em 1 dia')
+    expect(expiryText({ status: 'valid', expires_at: at(2 * 1440 + 30) }, now)).toBe('vence em 2 dias')
+  })
+
+  it('says a depleted lot has no balance', () => {
+    expect(expiryText({ status: 'depleted', expires_at: at(-120) }, now)).toBe('sem saldo')
+  })
+})
+
+describe('balancePercent', () => {
+  it('is the balance over the initial quantity, from 0 to 100', () => {
+    expect(balancePercent('5.000', '10.000')).toBe(50)
+    expect(balancePercent('0.000', '15.000')).toBe(0)
+    expect(balancePercent('12.000', '10.000')).toBe(100)
+    expect(balancePercent('1.000', '0.000')).toBe(0)
+  })
+})
+

@@ -1,5 +1,20 @@
 // Fictitious orders for the tests and the stories (Production 04 §4).
-import type { Order, OrderItem, OrderListItem, OrderPreview, OrdersSummary, Paginated, PreviewItem } from './types'
+import type {
+  Lot,
+  LotInput,
+  LotLabel,
+  LotLabels,
+  LotListItem,
+  LotMovement,
+  LotsSummary,
+  Order,
+  OrderItem,
+  OrderListItem,
+  OrderPreview,
+  OrdersSummary,
+  Paginated,
+  PreviewItem,
+} from './types'
 
 export const MOLHO = {
   id: '6f1c2a3b-4d5e-4f60-8a71-b2c3d4e5f601',
@@ -29,6 +44,8 @@ export function order(fields: Partial<OrderListItem> = {}): OrderListItem {
     low_yield: false,
     yield_variance_percent: null,
     author_name: 'Rafael Souza',
+    separation_status: null,
+    lot: null,
     ...fields,
   }
 }
@@ -78,7 +95,7 @@ export const ORDERS = [PENDING, LOW_YIELD, COMPLETED, LOST, UNUSED]
 
 export const SUMMARY: OrdersSummary = { pending_count: 4, completed_count: 14, cancelled_count: 2 }
 
-export function page(items: OrderListItem[], total = items.length): Paginated<OrderListItem> {
+export function page<T = OrderListItem>(items: T[], total = items.length): Paginated<T> {
   return { data: items, meta: { page: 1, page_size: 20, total_items: total, total_pages: Math.ceil(total / 20) } }
 }
 
@@ -86,6 +103,9 @@ export function page(items: OrderListItem[], total = items.length): Paginated<Or
 export const PRODUCTION_TEST_ROUTES = [
   ['/producao', 'producao-visao-geral'],
   ['/producao/nova', 'producao-nova'],
+  ['/producao/lotes', 'producao-lotes'],
+  ['/producao/lotes/:lotId', 'producao-lote'],
+  ['/movimentacoes', 'movimentacoes'],
   ['/producao/:orderId', 'producao-ordem'],
 ] as const
 
@@ -251,3 +271,159 @@ export const UNUSED_DETAIL = orderDetail({
   closed_by_name: 'Rafael Souza',
   items: [orderItem('tomate', { balance_quantity: null, status: null }), orderItem('alho', { balance_quantity: null, status: null })],
 })
+
+// --- lots (Production 08) ----------------------------------------------------------------------
+
+export const LOT_ID = '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e5f'
+
+/** The Molho de Tomate Base of the frame 535-2: 9,5 L in 4 portions of 2 L and 1,5 L left. */
+export function lotItem(fields: Partial<LotListItem> = {}): LotListItem {
+  return {
+    id: LOT_ID,
+    code: 'OP-2026-084',
+    item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', name: 'Molho de Tomate Base', category_name: 'Molhos', unit: 'l' },
+    produced_at: '2026-11-03T17:32:00Z',
+    expires_at: '2026-11-06T17:32:00Z',
+    status: 'valid',
+    conservation_mode: { name: 'Refrigerado', temperature_range: 'até 4 °C', shelf_life: { value: 3, unit: 'days', hours: 72 } },
+    initial_quantity: '9.500',
+    balance: '5.500',
+    label_count: 5,
+    limited_by_shorter_expiry: false,
+    created_by_name: 'Ana Souza',
+    separated_quantity: '2.000',
+    ...fields,
+  }
+}
+
+export const LOTS: LotListItem[] = [
+  lotItem({
+    id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e01',
+    code: 'OP-2026-079',
+    status: 'expired',
+    expires_at: '2026-11-04T10:00:00Z',
+    balance: '5.000',
+    initial_quantity: '10.000',
+  }),
+  lotItem({
+    id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e02',
+    code: 'OP-2026-083',
+    item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c40', name: 'Molho Bechamel', category_name: 'Molhos', unit: 'l' },
+    status: 'expiring',
+    expires_at: '2026-11-05T04:00:00Z',
+    balance: '3.000',
+    initial_quantity: '8.000',
+  }),
+  lotItem({ limited_by_shorter_expiry: true }),
+]
+
+export const LOTS_SUMMARY: LotsSummary = { valid_count: 7, expiring_count: 2, expired_with_balance_count: 2, unlotted_items_count: 0 }
+
+const portion = (number: number, fields: Partial<Lot['portions'][number]> = {}) => ({
+  id: `3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e0${number}`,
+  number,
+  kind: number === 5 ? ('remainder' as const) : ('portion' as const),
+  label: number === 5 ? 'Restante' : `Porção ${number} de 4`,
+  quantity: number === 5 ? '1.500' : '2.000',
+  status: 'stored' as const,
+  ...fields,
+})
+
+export const LOT: Lot = {
+  ...lotItem(),
+  stored_quantity: '3.500',
+  reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c84',
+  portioning: 'portions',
+  portion_quantity: '2.000',
+  portion_count: 4,
+  remainder_quantity: '1.500',
+  origin_unlotted: false,
+  limited_by: null,
+  portions: [1, 2, 3, 4, 5].map((number) => portion(number)),
+}
+
+function label(number: number, fields: Partial<LotLabel> = {}): LotLabel {
+  return {
+    portion_id: portion(number).id,
+    portion_number: number,
+    label: portion(number).label,
+    quantity: portion(number).quantity,
+    status: 'stored',
+    printable: true,
+    not_printable_reason: null,
+    last_printed_at: '2026-11-03T17:33:00Z',
+    last_printed_by_name: 'Ana Souza',
+    print_count: 1,
+    ...fields,
+  }
+}
+
+export const LOT_LABELS: LotLabels = {
+  lot_id: LOT_ID,
+  code: 'OP-2026-084',
+  item_name: 'Molho de Tomate Base',
+  unit: 'l',
+  produced_at: '2026-11-03T17:32:00Z',
+  expires_at: '2026-11-06T17:32:00Z',
+  conservation_mode_name: 'Refrigerado',
+  temperature_range: 'até 4 °C',
+  responsible_name: 'Ana Souza',
+  lot_quantity: '9.500',
+  labels: [
+    label(1, { status: 'used', printable: false, not_printable_reason: 'Esta porção não está mais no estoque.' }),
+    label(2),
+    label(3, { print_count: 2, last_printed_by_name: 'Junior Ferreira' }),
+    label(4, { status: 'separated' }),
+    label(5, { last_printed_at: null, last_printed_by_name: null, print_count: 0 }),
+  ],
+}
+
+export const LOT_INPUTS: LotInput[] = [
+  {
+    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c01', name: 'Tomate Pelado', category_name: 'Enlatados', unit: 'kg' },
+    kind: 'raw',
+    quantity: '6.000',
+    lots: [],
+  },
+  {
+    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', name: 'Fundo de Legumes', category_name: 'Bases', unit: 'l' },
+    kind: 'semi_prepared',
+    quantity: '2.000',
+    lots: [
+      {
+        lot: { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e82', code: 'OP-2026-082', item_name: 'Fundo de Legumes', expires_at: '2026-11-30T12:00:00Z' },
+        quantity: '1.500',
+      },
+      { lot: null, quantity: '0.500' },
+    ],
+  },
+]
+
+export const LOT_MOVEMENTS: Paginated<LotMovement> = {
+  data: [
+    {
+      created_at: '2026-11-03T20:55:00Z',
+      actor_name: 'Rafaela Torres',
+      movement_type: 'production_use',
+      label: 'Consumo em OP',
+      movement_code: 'MV-7831',
+      reference: { id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c91', code: 'OP-2026-091' },
+      reason: null,
+      quantity: '-2.000',
+      lot_balance_after: '5.500',
+    },
+    {
+      created_at: '2026-11-03T17:32:00Z',
+      actor_name: 'Ana Souza',
+      movement_type: 'production_output',
+      label: 'Entrada de produção',
+      movement_code: 'MV-7800',
+      reference: { id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c84', code: 'OP-2026-084' },
+      reason: null,
+      quantity: '9.500',
+      lot_balance_after: '9.500',
+    },
+  ],
+  meta: { page: 1, page_size: 20, total_items: 2, total_pages: 1 },
+}
+

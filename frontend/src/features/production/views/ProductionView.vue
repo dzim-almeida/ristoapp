@@ -8,6 +8,9 @@ import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
 import OrdersFilters from '../components/OrdersFilters.vue'
 import OrdersSummaryCards from '../components/OrdersSummaryCards.vue'
 import OrdersTable from '../components/OrdersTable.vue'
+import ProductionAlerts from '../components/ProductionAlerts.vue'
+import ProductionTabs from '../components/ProductionTabs.vue'
+import { useLotsSummary } from '../composables/useLots'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useOrders } from '../composables/useOrders'
 import { useOrdersFilters } from '../composables/useOrdersFilters'
@@ -42,6 +45,8 @@ const query = computed<OrdersQuery>(() => ({
 const orders = useOrders(query)
 const summary = useOrdersSummary()
 const categoryOptions = useCategoryOptions()
+// The alerts of the lots (Production 08 §9.4): hidden when zero
+const lotsSummary = useLotsSummary()
 const range = computed(() => ({ start: filters.value.from, end: filters.value.to }))
 const today = todayText(new Date())
 
@@ -94,9 +99,13 @@ const shown = computed(() => {
       </RouterLink>
     </header>
 
+    <ProductionTabs />
+
     <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
 
     <OrdersSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
+
+    <ProductionAlerts :summary="lotsSummary.data.value ?? null" />
 
     <BaseAlert v-if="orders.isError.value" tone="danger" live>
       <div class="flex flex-wrap items-center justify-between gap-3">

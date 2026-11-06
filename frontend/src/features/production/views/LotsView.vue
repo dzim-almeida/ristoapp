@@ -1,0 +1,134 @@
+<script setup lang="ts">
+import { Plus, Tag, TriangleAlert } from '@lucide/vue'
+import { computed, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+
+import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
+
+import LotsFilters from '../components/LotsFilters.vue'
+import LotsSummaryCards from '../components/LotsSummaryCards.vue'
+import LotsTable from '../components/LotsTable.vue'
+import ProductionTabs from '../components/ProductionTabs.vue'
+import { useItemCategoryOptions, useLots, useLotsFilters, useLotsSummary } from '../composables/useLots'
+import { LOTS_PAGE_SIZE } from '../constants'
+import { NEW_PRODUCTION_ROUTE_NAME } from '../route'
+
+const { filters, searchText, hasActiveFilters, applySearch, setStatus, setCategory, setPage, clear } = useLotsFilters()
+const lots = useLots(filters)
+const summary = useLotsSummary()
+const categories = useItemCategoryOptions()
+
+const page = computed(() => lots.data.value)
+const rows = computed(() => (lots.isError.value ? [] : (page.value?.data ?? [])))
+const expired = computed(() => summary.data.value?.expired_with_balance_count ?? 0)
+const unlotted = computed(() => summary.data.value?.unlotted_items_count ?? 0)
+
+watch(page, (current) => {
+  const totalPages = current?.meta.total_pages ?? 0
+  if (totalPages > 0 && filters.value.page > totalPages) void setPage(totalPages)
+})
+
+function retry(): void {
+  void lots.refetch()
+  void summary.refetch()
+}
+
+const shown = computed(() => {
+  const current = page.value
+  if (!current || current.meta.total_items === 0) return null
+  const from = (filters.value.page - 1) * LOTS_PAGE_SIZE + 1
+  return { from, to: from + current.data.length - 1, total: current.meta.total_items }
+})
+</script>
+
+<template>
+  <section aria-labelledby="lots-title" class="flex flex-col gap-6">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0 flex-1 basis-96">
+        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
+          <Tag class="size-3.5" aria-hidden="true" />
+          Módulo de produção
+        </p>
+        <h1 id="lots-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Lotes e Validade</h1>
+        <p class="mt-1 text-sm text-text-muted">
+          Acompanhe o saldo e a validade de cada lote de insumo semi-preparado e descarte o que venceu.
+        </p>
+      </div>
+      <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
+        <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
+      </RouterLink>
+    </header>
+
+    <ProductionTabs />
+
+    <!-- Frame 533-2: the expired lots with balance, blocked until the discard (decision 70) -->
+    <BaseAlert v-if="expired > 0" data-part="expired-alert" tone="danger" :icon="TriangleAlert">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-semibold">
+            {{ expired === 1 ? '1 lote vencido ainda tem saldo' : `${expired} lotes vencidos ainda têm saldo` }}
+          </p>
+          <p>Lote vencido fica bloqueado para uso e fora do saldo livre. Descarte para lançar a perda com o motivo "Validade vencida".</p>
+        </div>
+        <BaseButton variant="secondary" size="sm" @click="setStatus('expired')">Ver vencidos</BaseButton>
+      </div>
+    </BaseAlert>
+
+    <!-- Decision 49 (adjustment of decision 85): balance from before the lots -->
+    <BaseAlert v-if="unlotted > 0" data-part="unlotted-alert">
+      {{
+        unlotted === 1
+          ? '1 insumo semi-preparado tem saldo sem lote, de antes dos lotes. Ele é separado e consumido como "Sem lote".'
+          : `${unlotted} insumos semi-preparados têm saldo sem lote, de antes dos lotes. Eles são separados e consumidos como "Sem lote".`
+      }}
+    </BaseAlert>
+
+    <LotsSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
+
+    <BaseAlert v-if="lots.isError.value" tone="danger" live>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span>Não foi possível carregar os lotes.</span>
+        <BaseButton variant="secondary" size="sm" @click="retry">Tentar de novo</BaseButton>
+      </div>
+    </BaseAlert>
+
+    <div data-part="lots-card" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
+      <h2 id="lots-table-title" tabindex="-1" class="sr-only">Lotes</h2>
+      <LotsFilters
+        v-model:search-text="searchText"
+        :status="filters.status"
+        :category-id="filters.categoryId"
+        :categories="categories.data.value ?? []"
+        :total="page && !lots.isError.value ? page.meta.total_items : null"
+        class="border-b border-divider bg-surface-muted/40 p-5"
+        @apply-search="applySearch"
+        @update:status="setStatus"
+        @update:category-id="setCategory"
+      />
+      <LotsTable :lots="rows" :loading="lots.isPending.value" :busy="lots.isPlaceholderData.value" :has-filters="hasActiveFilters || filters.page > 1" @clear-filters="clear">
+        <template #empty-actions>
+          <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
+            <BaseButton :leading-icon="Plus" @click="navigate">Nova Produção</BaseButton>
+          </RouterLink>
+        </template>
+      </LotsTable>
+      <footer class="flex flex-col gap-3 border-t border-divider px-6 py-3 md:flex-row md:items-center md:justify-between">
+        <p class="text-xs font-medium text-text-body">Ordenado por validade (PVPS): o lote que vence primeiro sai primeiro.</p>
+        <div v-if="shown" class="flex flex-col gap-3 md:flex-row md:items-center">
+          <p data-part="range" class="text-xs text-text-muted">
+            Exibindo <strong class="font-bold text-text">{{ shown.from }}</strong> a
+            <strong class="font-bold text-text">{{ shown.to }}</strong> de
+            <strong class="font-bold text-text">{{ shown.total }}</strong> lotes
+          </p>
+          <BasePagination
+            :page="filters.page"
+            :page-size="LOTS_PAGE_SIZE"
+            :total="page!.meta.total_items"
+            label="Paginação dos lotes"
+            @update:page="setPage"
+          />
+        </div>
+      </footer>
+    </div>
+  </section>
+</template>

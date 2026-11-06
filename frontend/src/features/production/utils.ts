@@ -1,7 +1,7 @@
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from './constants'
-import type { DayPeriod, Period, PeriodPreset, Unit } from './types'
+import type { DayPeriod, LotStatus, Period, PeriodPreset, Unit } from './types'
 
 /** "0.750" + "kg" → "0,75 kg"; "15.000" + "l" → "15 L" (no trailing zeros, V8). */
 export function formatQuantity(value: string, unit: Unit): string {
@@ -118,4 +118,32 @@ export function readProductionNotice(state: unknown): string | null {
 /** "-30.00" → "30"; "-20.50" → "20,5": the hint of the low yield badge. */
 export function percentBelow(variance: string): string {
   return formatDecimal(variance.replace(/^-/, ''))
+}
+
+const MINUTE_MS = 60_000
+
+/** "24 min", "2 h", "1 dia", "3 dias": the gap of the expiry text. */
+function gap(ms: number): string {
+  if (ms < HOUR_MS) return `${Math.max(1, Math.floor(ms / MINUTE_MS))} min`
+  if (ms < DAY_MS) return `${Math.floor(ms / HOUR_MS)} h`
+  const days = Math.floor(ms / DAY_MS)
+  return days === 1 ? '1 dia' : `${days} dias`
+}
+
+/**
+ * The relative expiry of a lot (Production 08 §9.2), by the viewer's clock: "venceu há 2 h",
+ * "vence em 16 h". The status comes from the server clock (decision 58); a depleted lot has no
+ * date of depletion in the list: "sem saldo".
+ */
+export function expiryText(lot: { status: LotStatus; expires_at: string }, now: Date): string {
+  if (lot.status === 'depleted') return 'sem saldo'
+  const delta = new Date(lot.expires_at).getTime() - now.getTime()
+  return delta <= 0 ? `venceu há ${gap(-delta)}` : `vence em ${gap(delta)}`
+}
+
+/** Balance over the initial quantity, 0 to 100: the width of the bar (display only). */
+export function balancePercent(balance: string, initial: string): number {
+  const total = Number(initial)
+  if (!(total > 0)) return 0
+  return Math.min(100, Math.max(0, Math.round((Number(balance) / total) * 100)))
 }

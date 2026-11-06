@@ -1,6 +1,9 @@
 // Responses of the production orders (Production 03 §5).
 import { z } from 'zod'
 
+// A lot as other records point to it; lot.schema.ts reuses it
+export const lotRefSchema = z.object({ id: z.uuid(), code: z.string().min(1), item_name: z.string().min(1), expires_at: z.string().min(1) })
+
 /** Fixed-point decimal text, as the API sends it (api-contract §3). Never parsed into Number. */
 export const decimalTextSchema = z.string().regex(/^-?\d+(\.\d+)?$/)
 
@@ -32,6 +35,10 @@ export const orderListItemSchema = z.object({
   low_yield: z.boolean(),
   yield_variance_percent: decimalTextSchema.nullable(),
   author_name: z.string().min(1),
+  /** Pending with semi-prepared items: "Falta separar" or "Separado" (V6). */
+  separation_status: z.enum(['separated', 'missing']).nullable(),
+  /** The lot of a completion (Production 07). */
+  lot: lotRefSchema.nullable(),
 })
 
 export const ordersSummarySchema = z.object({
@@ -79,6 +86,8 @@ export const orderSchema = orderListItemSchema.extend({
   theoretical_unit_cost: decimalTextSchema.nullable(),
   theoretical_missing_cost: z.boolean().nullable(),
   loss_cost: decimalTextSchema.nullable(),
+  // The detail brings the full lot (Production 07); its other fields come with Production 10
+  lot: z.object({ id: z.uuid(), code: z.string().min(1), expires_at: z.string().min(1) }).nullable(),
 })
 
 /** ClosedOrderOut of Production 02 §5. */

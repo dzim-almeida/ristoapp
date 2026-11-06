@@ -1,13 +1,22 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { ORDERS_PAGE_SIZE, RECIPE_SEARCH_SIZE } from './constants'
+import { LOT_MOVEMENTS_PAGE_SIZE, LOTS_PAGE_SIZE, ORDERS_PAGE_SIZE, RECIPE_SEARCH_SIZE } from './constants'
 import {
   chosenRecipeSchema,
   createdOrderSchema,
   orderPreviewSchema,
   subRecipeOptionSchema,
 } from './schemas/new-order.schema'
+import {
+  itemCategoryOptionSchema,
+  lotInputSchema,
+  lotLabelsSchema,
+  lotListItemSchema,
+  lotMovementSchema,
+  lotSchema,
+  lotsSummarySchema,
+} from './schemas/lot.schema'
 import {
   categoryOptionSchema,
   closedOrderSchema,
@@ -22,6 +31,14 @@ import type {
   ClosedOrder,
   CreatedOrder,
   DayPeriod,
+  ItemCategoryOption,
+  Lot,
+  LotInput,
+  LotLabels,
+  LotListItem,
+  LotMovement,
+  LotsFilters,
+  LotsSummary,
   Order,
   OrderLinePayload,
   OrderListItem,
@@ -41,6 +58,26 @@ const createdEnvelope = successEnvelope(createdOrderSchema.array())
 const orderEnvelope = successEnvelope(orderSchema)
 const closedEnvelope = successEnvelope(closedOrderSchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
+const lotListEnvelope = paginatedEnvelope(lotListItemSchema)
+const lotEnvelope = successEnvelope(lotSchema)
+const lotsSummaryEnvelope = successEnvelope(lotsSummarySchema)
+const lotLabelsEnvelope = successEnvelope(lotLabelsSchema)
+const lotMovementsEnvelope = paginatedEnvelope(lotMovementSchema)
+const lotInputsEnvelope = successEnvelope(lotInputSchema.array())
+const itemCategoryOptionsEnvelope = successEnvelope(itemCategoryOptionSchema.array())
+
+// Routes of the inventory, called here: features do not import each other (Production 08 §6)
+const lotUrl = (lotId: string) => `/inventory/lots/${encodeURIComponent(lotId)}`
+
+/** Only the filled filters of the lots go to the API; the order is by expiry (PVPS). */
+export function toLotsParams(filters: LotsFilters): Record<string, string | number> {
+  const params: Record<string, string | number> = { page: filters.page, page_size: LOTS_PAGE_SIZE }
+  const search = filters.search.trim()
+  if (search) params.search = search
+  if (filters.status) params.status = filters.status
+  if (filters.categoryId) params.category_id = filters.categoryId
+  return params
+}
 
 // The id is a validated UUID; encoded anyway, by habit
 const orderUrl = (orderId: string) => `/production/orders/${encodeURIComponent(orderId)}`
@@ -119,5 +156,59 @@ export const productionService = {
   async cancelOrder(orderId: string, payload: CancellationPayload): Promise<ClosedOrder> {
     const { data } = await http.post<unknown>(`${orderUrl(orderId)}/cancellation`, payload)
     return closedEnvelope.parse(data).data
+  },
+
+  // --- lots (Production 08) ------------------------------------------------------------------
+
+  async listLots(filters: LotsFilters): Promise<Paginated<LotListItem>> {
+    const { data } = await http.get<unknown>('/inventory/lots', { params: toLotsParams(filters) })
+    const parsed = lotListEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async getLotsSummary(): Promise<LotsSummary> {
+    const { data } = await http.get<unknown>('/inventory/lots/summary')
+    return lotsSummaryEnvelope.parse(data).data
+  },
+
+  async getLot(lotId: string): Promise<Lot> {
+    const { data } = await http.get<unknown>(lotUrl(lotId))
+    return lotEnvelope.parse(data).data
+  },
+
+  async getLotLabels(lotId: string): Promise<LotLabels> {
+    const { data } = await http.get<unknown>(`${lotUrl(lotId)}/labels`)
+    return lotLabelsEnvelope.parse(data).data
+  },
+
+  /** Records the print before window.print() (decision 77, D2); answers the labels again. */
+  async registerLabelPrints(lotId: string, portionIds: string[]): Promise<LotLabels> {
+    const { data } = await http.post<unknown>(`${lotUrl(lotId)}/label-prints`, { portion_ids: portionIds })
+    return lotLabelsEnvelope.parse(data).data
+  },
+
+  async listLotMovements(lotId: string, page: number): Promise<Paginated<LotMovement>> {
+    const { data } = await http.get<unknown>(`${lotUrl(lotId)}/movements`, {
+      params: { page, page_size: LOT_MOVEMENTS_PAGE_SIZE },
+    })
+    const parsed = lotMovementsEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async listLotInputs(lotId: string): Promise<LotInput[]> {
+    const { data } = await http.get<unknown>(`${lotUrl(lotId)}/inputs`)
+    return lotInputsEnvelope.parse(data).data
+  },
+
+  /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */
+  async discardLot(lotId: string): Promise<Lot> {
+    const { data } = await http.post<unknown>(`${lotUrl(lotId)}/discard`)
+    return lotEnvelope.parse(data).data
+  },
+
+  /** Inventory categories of the lots filter. */
+  async listItemCategoryOptions(): Promise<ItemCategoryOption[]> {
+    const { data } = await http.get<unknown>('/inventory/categories/options')
+    return itemCategoryOptionsEnvelope.parse(data).data
   },
 }

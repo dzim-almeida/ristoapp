@@ -2,11 +2,21 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-06) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 19, UI 09, Production 07 |
 | Bloqueia     | Production 09, Inventory 20 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 43, 49, 58, 69, 72, 74, 77, 79, 82, 85, 91, V6; [roteiro](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 11; frames `533-2` e `535-2` ([`figma/LINK.md`](../../docs/production/batch/figma/LINK.md)); preview `Visão Geral de Produção - Abas e Alertas (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 43, 49, 58, 69, 72, 74, 77, 79, 82, 85, 91, V6; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 11; frames `533-2` e `535-2` ([`figma/LINK.md`](../../../docs/production/batch/figma/LINK.md)); preview `Visão Geral de Produção - Abas e Alertas (Light).svg` |
+
+> **Revisão 1 (2026-11-06):** implementação.
+> - **Padrão do sistema sobre o Figma:** cards de resumo com o `BaseStatCard` sem a linha de dica (como os da Visão Geral); seções do detalhe com `BaseIconTile` e tabela dentro do cartão, como o detalhe da OP. O "⋯" do cabeçalho tem também "Ver ordem de produção" (o lote não traz a ficha técnica, então o card "Detalhes do Lote" mostra ordem, responsável, categoria, fabricação, rendimento e, quando houver, "Validade limitada por" e "Origem sem lote").
+> - **Situação relativa:** o lote esgotado mostra "sem saldo": a lista não traz a data em que o saldo acabou ("consumido em 31/10" do frame).
+> - **Saldo sem lote** (decisão 49): alerta neutro abaixo do de vencidos, só quando `unlotted_items_count > 0`.
+> - **Rotas:** `lotes` é um registro pai sem nome com o título "Lotes e Validade" (trilha "Início › Produções › Lotes e Validade › Lote"); o título da página do lote é estático ("Lote"), como o da OP. `/l/:lotId` é filha do `MainLayout` e redireciona guardando `p` e `q`; sem sessão, o guarda leva ao login com `redirect=/producao/lotes/{id}?p=&q=`.
+> - **"Ver em Movimentações"** leva à busca pelo nome do insumo: Movimentações não filtra por lote (Transactions 14 não pede).
+> - **Schema da OP:** `lot` da lista é o `LotRefOut`; no detalhe vale o `OrderLotOut` (por ora só `id`, `code`, `expires_at`; a Production 10 completa). `lotRefSchema` fica em `order.schema.ts` e o `lot.schema.ts` o reaproveita.
+> - **TDD:** as funções puras (`expiryText`, `balancePercent`, `lotLabels`) foram vistas falhando antes; as views e os componentes foram escritos antes dos testes de tela, que passaram de primeira e foram conferidos contra o Figma no Storybook.
+> - **Arquivos fora da lista:** `components/lot-presentation.ts` (rótulos e tons), `schemas/lots-filters.schema.ts` (URL), `fixtures.ts` (lotes, rotas de teste e `page` genérico), `types.ts`, `constants.ts` (`lotKeys`), `route.test.ts`, `views/LotsView.stories.ts`, `views/LotDetailView.stories.ts`, `ProductionView.stories.ts` e os testes das views.
 
 ---
 
@@ -136,12 +146,12 @@ Tabela ordenada por validade (rodapé "Ordenado por validade (PVPS): o lote que 
 
 ## 12. Critérios de aceite
 
-- [ ] Abas nas páginas de Produções; Lotes e Validade e detalhe conforme o inventário e os ajustes.
-- [ ] Impressão: registra, imprime N etiquetas, respeita os bloqueios.
-- [ ] Descarte de lote vencido.
-- [ ] Alertas e selos na Visão Geral.
-- [ ] Link do QR abre o lote depois do login (skill `verify`).
-- [ ] `vue-tsc` e `lint` limpos; stories sem violações do axe.
+- [x] Abas nas páginas de Produções; Lotes e Validade e detalhe conforme o inventário e os ajustes.
+- [x] Impressão: registra, imprime N etiquetas, respeita os bloqueios.
+- [x] Descarte de lote vencido.
+- [x] Alertas e selos na Visão Geral.
+- [ ] Link do QR abre o lote depois do login (skill `verify`): fica para a verificação final da série (roteiro §4), com dados reais.
+- [x] `vue-tsc` e `lint` limpos; stories sem violações do axe.
 
 ## 13. Casos de teste
 

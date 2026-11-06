@@ -11,7 +11,7 @@ import {
   type TableColumn,
 } from '@/shared/components'
 
-import { ORDER_ROUTE_NAME } from '../route'
+import { LOT_ROUTE_NAME, ORDER_ROUTE_NAME } from '../route'
 import type { OrderListItem } from '../types'
 import { formatDateTime, formatQuantity, openedFor, percentBelow } from '../utils'
 import OrderActionsMenu from './OrderActionsMenu.vue'
@@ -100,6 +100,25 @@ const columns: TableColumn[] = [
             </span>
           </BaseTooltip>
         </div>
+        <!-- Pending with semi-prepared items: what is separated for it (V6) -->
+        <BaseBadge
+          v-if="row.status === 'pending' && row.separation_status"
+          data-part="separation"
+          :tone="row.separation_status === 'separated' ? 'success' : 'neutral'"
+          shape="pill"
+          class="mt-1"
+        >
+          {{ row.separation_status === 'separated' ? 'Separado' : 'Falta separar' }}
+        </BaseBadge>
+        <!-- Completed after the lots: the lot it became (Production 07) -->
+        <RouterLink
+          v-if="row.lot"
+          data-part="lot"
+          :to="{ name: LOT_ROUTE_NAME, params: { lotId: row.lot.id } }"
+          class="mt-1 block font-mono text-xs font-bold whitespace-nowrap text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+        >
+          Lote {{ row.lot.code }}
+        </RouterLink>
         <p v-if="row.status === 'pending'" data-part="opened-for" class="mt-1 text-xs text-text-muted">
           {{ openedFor(row.created_at, now) }}
         </p>
