@@ -75,7 +75,7 @@ describe('CompleteOrderDialog', () => {
     expect(dialog().querySelector('[data-part="yield-warning"]')!.textContent).toContain('26,67% acima do previsto')
     button('Concluir mesmo assim')!.click()
     await flushPromises()
-    expect(emitted).toEqual(['19.000'])
+    expect(emitted).toEqual([{ actual_quantity: '19.000', portioning: { kind: 'whole' } }])
   })
 
   it('lists the items short of stock of a refused completion', async () => {
@@ -86,6 +86,7 @@ describe('CompleteOrderDialog', () => {
       fields: {},
       closeWith: null,
       notFound: false,
+      recipeLink: false,
     })
 
     expect(dialog().textContent).toContain('Saldo insuficiente para concluir a produção.')

@@ -6,7 +6,10 @@ import type {
   closedOrderSchema,
   controlUnitSchema,
   lossCategorySchema,
+  consumedLotSchema,
   orderItemSchema,
+  orderLotSchema,
+  orderShelfLifeSchema,
   orderSchema,
   orderListItemSchema,
   ordersSummarySchema,
@@ -193,5 +196,17 @@ export type ReturnPayload = { lot_id: string; portions: PortionReturnPayload[] }
 export interface SeparatePreset {
   itemId: string
   suggestedLotCode: string | null
+}
+
+// --- completion (Production 10) ----------------------------------------------------------------
+
+export type ConsumedLot = z.infer<typeof consumedLotSchema>
+export type OrderShelfLife = z.infer<typeof orderShelfLifeSchema>
+export type OrderLot = z.infer<typeof orderLotSchema>
+
+export interface CompletionPayload {
+  actual_quantity: string
+  conservation_mode_id?: string
+  portioning?: { kind: 'whole' } | { kind: 'portions'; portion_quantity: string; portion_unit: Unit; portion_count: number }
 }
 

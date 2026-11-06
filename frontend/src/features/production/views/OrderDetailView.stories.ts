@@ -85,3 +85,69 @@ export const CompletedAdmin = screen(COMPLETED_DETAIL)
 export const CompletedCook = screen(COMPLETED_FOR_COOK, 'cook')
 export const CancelledUnused = screen(UNUSED_DETAIL)
 export const CancelledWithLoss = screen(LOST_DETAIL)
+
+// --- Production 10: the shelf life, the separation and the lot ---------------------------------
+
+const REFRIGERADO = {
+  conservation_mode_id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d41',
+  name: 'Refrigerado',
+  temperature_range: 'até 4 °C',
+  shelf_life: { value: 3, unit: 'days' as const, hours: 72 },
+}
+const CONGELADO = {
+  conservation_mode_id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d42',
+  name: 'Congelado',
+  temperature_range: '−18 °C ou menos',
+  shelf_life: { value: 30, unit: 'days' as const, hours: 720 },
+}
+const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
+const FUNDO_LOT = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e87', code: 'OP-2026-087', item_name: 'Fundo de Legumes', expires_at: inHours(9) }
+const CALDO_LOT = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e89', code: 'OP-2026-089', item_name: 'Caldo de Frango', expires_at: inHours(30) }
+const semiItem = (id: string, name: string, required: string) => ({ id, name, unit: 'l' as const, kind: 'semi_prepared' as const, is_active: true, required })
+
+const FUNDO = semiItem('1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', 'Fundo de Legumes', '2.000')
+const CALDO = semiItem('1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', 'Caldo de Frango', '1.000')
+
+export const PendingSeparation = screen(
+  orderDetail({
+    planned_quantity: '10.000',
+    shelf_lives: [REFRIGERADO, CONGELADO],
+    separation_status: 'missing',
+    items: [
+      orderItem('tomate', {
+        item: { id: FUNDO.id, name: FUNDO.name, unit: 'l', kind: 'semi_prepared', is_active: true },
+        required_quantity: FUNDO.required,
+        separated_quantity: '2.000',
+        missing_quantity: '0.000',
+        planned_lots: [{ lot: FUNDO_LOT, quantity: '2.000', portions_label: 'Porção 1 de 6' }],
+      }),
+      orderItem('tomate', {
+        item: { id: CALDO.id, name: CALDO.name, unit: 'l', kind: 'semi_prepared', is_active: true },
+        required_quantity: CALDO.required,
+        separated_quantity: '0.000',
+        missing_quantity: '1.000',
+        suggested_lot: CALDO_LOT,
+      }),
+      orderItem('tomate'),
+      orderItem('alho'),
+    ],
+  }),
+)
+
+export const CompletedWithLot = screen(
+  orderDetail({
+    ...COMPLETED_DETAIL,
+    shelf_lives: [REFRIGERADO],
+    lot: {
+      id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e5f',
+      code: 'OP-2026-084',
+      expires_at: FUNDO_LOT.expires_at,
+      status: 'valid',
+      conservation_mode: { name: 'Refrigerado', temperature_range: 'até 4 °C', shelf_life: { value: 3, unit: 'days', hours: 72 } },
+      label_count: 5,
+      balance: '10.500',
+      limited_by: FUNDO_LOT,
+      origin_unlotted: false,
+    },
+  }),
+)

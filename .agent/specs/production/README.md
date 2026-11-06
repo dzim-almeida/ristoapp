@@ -78,6 +78,6 @@ Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md);
 | 10 | 3 | Tech-spec 11 | [`SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/completed/SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md) | Frontend | Concluída (2026-11-06) |
 | 11 | 3 | Production 08 | [`SPEC-08-FRONT-LOTS-PAGES-PRODUCTION.md`](./completed/SPEC-08-FRONT-LOTS-PAGES-PRODUCTION.md) | Frontend | Concluída (2026-11-06) |
 | 12 | 3 | Production 09 | [`SPEC-09-FRONT-SEPARATION-PRODUCTION.md`](./completed/SPEC-09-FRONT-SEPARATION-PRODUCTION.md) | Frontend | Concluída (2026-11-06) |
-| 13 | 3 | Production 10 | [`SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md`](SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md) | Frontend | Backlog |
+| 13 | 3 | Production 10 | [`SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md`](./completed/SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md) | Frontend | Concluída (2026-11-06) |
 | 14 | 3 | Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](../inventory/SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Backlog |
 | 15 | 3 | Transactions 14 | [`SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) | Frontend | Backlog |

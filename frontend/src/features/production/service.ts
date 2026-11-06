@@ -36,6 +36,7 @@ import type {
   CategoryOption,
   ChosenRecipe,
   ClosedOrder,
+  CompletionPayload,
   CreatedOrder,
   DayPeriod,
   ItemCategoryOption,
@@ -168,8 +169,8 @@ export const productionService = {
     return orderEnvelope.parse(data).data
   },
 
-  async completeOrder(orderId: string, actualQuantity: string): Promise<ClosedOrder> {
-    const { data } = await http.post<unknown>(`${orderUrl(orderId)}/completion`, { actual_quantity: actualQuantity })
+  async completeOrder(orderId: string, payload: CompletionPayload): Promise<ClosedOrder> {
+    const { data } = await http.post<unknown>(`${orderUrl(orderId)}/completion`, payload)
     return closedEnvelope.parse(data).data
   },
 

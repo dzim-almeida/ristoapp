@@ -122,6 +122,7 @@ export const CHOSEN_MOLHO = {
   yield_quantity: '3.000',
   yield_unit: 'l' as const,
   is_active: true,
+  shelf_lives: [{ name: 'Refrigerado', shelf_life: { value: 3, unit: 'days' as const } }],
 }
 export const CHOSEN_MASSA = {
   id: MASSA.id,
@@ -131,6 +132,7 @@ export const CHOSEN_MASSA = {
   yield_quantity: '1.000',
   yield_unit: 'kg' as const,
   is_active: true,
+  shelf_lives: [{ name: 'Refrigerado', shelf_life: { value: 3, unit: 'days' as const } }],
 }
 
 const ITEM_IDS = {
@@ -156,6 +158,7 @@ export function previewItem(
     required_quantity: '1.000',
     free_quantity: '10.000',
     status: 'available',
+    separated_quantity: null,
     ...rest,
   }
 }
@@ -200,6 +203,11 @@ export function orderItem(key: 'tomate' | 'alho', fields: Partial<OrderItem> = {
     status: 'available',
     posted_total_value: null,
     posted_unit_cost: null,
+    separated_quantity: null,
+    missing_quantity: null,
+    suggested_lot: null,
+    planned_lots: [],
+    consumed_lots: [],
     ...fields,
   }
 }
@@ -221,6 +229,8 @@ export function orderDetail(fields: Partial<Order> = {}): Order {
     theoretical_unit_cost: null,
     theoretical_missing_cost: null,
     loss_cost: null,
+    shelf_lives: [],
+    lot: null,
     ...fields,
   }
 }

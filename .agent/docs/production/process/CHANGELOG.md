@@ -1,5 +1,17 @@
 # Production — Histórico de alterações
 
+## 2026-11-06 — Production 10 Conclusão com validade e lote, etiquetas, OP e Nova Produção (telas)
+**Módulos afetados:** production (frontend), série da parte 3
+### Adicionado
+- "Concluir produção" (frame `536-2`): modo de conservação copiado com o prazo, porcionamento (lote inteiro ou porções na mesma grandeza, com o restante), semi-preparados separados com o lote e a porção do PVPS ou a falta com a sugestão e "Ler ou digitar", resumo das etiquetas e validade prevista com "Menor prazo"; botão desabilitado com o motivo enquanto faltar separado.
+- Prévia das etiquetas (frame `537-2`) logo depois de concluir: etiqueta ampliada, cartões para trocar a selecionada, "Imprimir Depois" e "Imprimir N Etiquetas".
+- Detalhe da OP: cartão "Validade da ficha · copiada na abertura", "Ler ou digitar código", sugestão de leitura, coluna "Separado", status "Separado"/"Falta separar" e rodapé "Separação pendente"; na concluída, o cartão do lote (com "Imprimir etiquetas") e os lotes consumidos por semi-preparado.
+- Nova Produção: ficha sem validade recusada com o aviso e "Abrir ficha técnica"; validade da ficha no cartão do pedido; coluna "Separado" na prévia com a nota.
+### Alterado
+- A conclusão envia `conservation_mode_id` e `portioning`; `SEPARATED_STOCK_INSUFFICIENT` recarrega o detalhe e lista o que falta.
+### Verificado
+- 24 testes novos ou alterados; suíte do `production` com 137 testes verdes; `vue-tsc` e lint limpos; axe sem violações nas stories; telas conferidas contra o frame `536-2` e os previews.
+
 ## 2026-11-06 — Production 09 Separação (telas)
 **Módulos afetados:** production (frontend), série da parte 3
 ### Adicionado

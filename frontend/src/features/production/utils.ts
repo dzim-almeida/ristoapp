@@ -1,4 +1,4 @@
-import { formatDecimal } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from './constants'
 import type { DayPeriod, LotStatus, Period, PeriodPreset, Unit } from './types'
@@ -139,6 +139,65 @@ export function expiryText(lot: { status: LotStatus; expires_at: string }, now: 
   if (lot.status === 'depleted') return 'sem saldo'
   const delta = new Date(lot.expires_at).getTime() - now.getTime()
   return delta <= 0 ? `venceu há ${gap(-delta)}` : `vence em ${gap(delta)}`
+}
+
+// --- completion (Production 10) --------------------------------------------------------------
+
+/** Units of a portion: the order's and the smaller one of the same dimension (D2 of Production 07). */
+export function portionUnits(unit: Unit): Unit[] {
+  if (unit === 'l') return ['l', 'ml']
+  if (unit === 'kg') return ['kg', 'g']
+  return [unit]
+}
+
+export const LABELS_PER_ORDER_MAX = 50
+
+export type PortioningChoice = { kind: 'whole' } | { kind: 'portions'; quantity: string; unit: Unit; count: number }
+
+export interface PortioningSummary {
+  labels: number
+  /** "4 porções de 2 L + restante de 1,5 L". */
+  text: string
+  /** In the unit of the order; null without a remainder. */
+  remainder: string | null
+  /** The local check (the API confirms): above the yield or above 50 labels. */
+  error: string | null
+}
+
+/** The portions of a completion, as the API counts them (Production 07 §5). */
+export function portioningSummary(actual: string, unit: Unit, choice: PortioningChoice): PortioningSummary {
+  if (choice.kind === 'whole') return { labels: 1, text: 'Lote inteiro', remainder: null, error: null }
+  const { quantity, count } = choice
+  const inOrderUnit = choice.unit === unit ? quantity : multiplyDecimal(quantity, '0.001', 3)
+  const total = multiplyDecimal(inOrderUnit, String(count), 3)
+  const portion = formatQuantity(quantity, choice.unit)
+  const noun = count === 1 ? 'porção' : 'porções'
+  if (compareDecimal(total, actual) > 0) {
+    return { labels: count, text: '', remainder: null, error: `${count} ${noun} de ${portion} passam do rendimento de ${formatQuantity(actual, unit)}.` }
+  }
+  const left = addDecimal(actual, `-${total}`, 3)
+  const remainder = compareDecimal(left, '0') > 0 ? left : null
+  const labels = count + (remainder ? 1 : 0)
+  const text = `${count} ${noun} de ${portion}${remainder ? ` + restante de ${formatQuantity(remainder, unit)}` : ''}`
+  const error = labels > LABELS_PER_ORDER_MAX ? `No máximo ${LABELS_PER_ORDER_MAX} etiquetas por produção.` : null
+  return { labels, text, remainder, error }
+}
+
+/**
+ * The expiry the screen foresees (D1): now plus the period of the mode, or the earliest lot the
+ * PVPS will consume, when sooner (decision 54). The recorded one comes from the server.
+ */
+export function predictedExpiry(
+  now: Date,
+  shelfLifeHours: number,
+  plannedLots: { id: string; code: string; item_name: string; expires_at: string }[],
+): { expiresAt: Date; limitedBy: (typeof plannedLots)[number] | null; byRecipe: Date } {
+  const byRecipe = new Date(now.getTime() + shelfLifeHours * HOUR_MS)
+  const earliest = [...plannedLots].sort((a, b) => a.expires_at.localeCompare(b.expires_at))[0] ?? null
+  if (earliest && new Date(earliest.expires_at) < byRecipe) {
+    return { expiresAt: new Date(earliest.expires_at), limitedBy: earliest, byRecipe }
+  }
+  return { expiresAt: byRecipe, limitedBy: null, byRecipe }
 }
 
 const SHORTCUT_SIZES = [2, 5, 10]

@@ -8,6 +8,9 @@ import {
   joinLabels,
   openedFor,
   portionShortcuts,
+  portioningSummary,
+  portionUnits,
+  predictedExpiry,
   quantityShortcuts,
   percentBelow,
   readProductionNotice,
@@ -112,6 +115,63 @@ describe('separation shortcuts (Production 09 D3, case 11)', () => {
     expect(joinLabels(['Porção 2'])).toBe('Porção 2')
     expect(joinLabels(['Porção 2', 'Porção 3'])).toBe('Porção 2 e Porção 3')
     expect(joinLabels(['Porção 1', 'Porção 2', 'Restante'])).toBe('Porção 1, Porção 2 e Restante')
+  })
+})
+
+describe('portioning of a completion (Production 10, cases 2 to 4)', () => {
+  it('offers the units of the same dimension as the order', () => {
+    expect(portionUnits('l')).toEqual(['l', 'ml'])
+    expect(portionUnits('kg')).toEqual(['kg', 'g'])
+    expect(portionUnits('un')).toEqual(['un'])
+  })
+
+  it('counts one label for the whole lot', () => {
+    expect(portioningSummary('9.500', 'l', { kind: 'whole' })).toEqual({ labels: 1, text: 'Lote inteiro', remainder: null, error: null })
+  })
+
+  it('counts the portions and the remainder', () => {
+    expect(portioningSummary('9.500', 'l', { kind: 'portions', quantity: '2', unit: 'l', count: 4 })).toEqual({
+      labels: 5,
+      text: '4 porções de 2 L + restante de 1,5 L',
+      remainder: '1.500',
+      error: null,
+    })
+    expect(portioningSummary('8.000', 'l', { kind: 'portions', quantity: '2', unit: 'l', count: 4 })).toMatchObject({
+      labels: 4,
+      text: '4 porções de 2 L',
+      remainder: null,
+    })
+    expect(portioningSummary('2.000', 'l', { kind: 'portions', quantity: '500', unit: 'ml', count: 3 })).toMatchObject({
+      labels: 4,
+      text: '3 porções de 500 ml + restante de 0,5 L',
+    })
+  })
+
+  it('refuses portions above the yield and more than 50 labels', () => {
+    expect(portioningSummary('9.500', 'l', { kind: 'portions', quantity: '2', unit: 'l', count: 5 }).error).toBe(
+      '5 porções de 2 L passam do rendimento de 9,5 L.',
+    )
+    expect(portioningSummary('60.000', 'kg', { kind: 'portions', quantity: '1', unit: 'kg', count: 50 }).error).toBe(
+      'No máximo 50 etiquetas por produção.',
+    )
+  })
+})
+
+describe('predictedExpiry (Production 10, cases 5 and 6)', () => {
+  const now = new Date('2026-11-04T13:40:00Z')
+
+  it('is now plus the period of the mode without a semi-prepared lot', () => {
+    const result = predictedExpiry(now, 72, [])
+    expect(result.expiresAt.toISOString()).toBe('2026-11-07T13:40:00.000Z')
+    expect(result.limitedBy).toBeNull()
+  })
+
+  it('is the earliest planned lot when it comes first', () => {
+    const lot = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e87', code: 'OP-2026-087', item_name: 'Fundo de Legumes', expires_at: '2026-11-04T23:00:00Z' }
+    const result = predictedExpiry(now, 72, [lot, { ...lot, code: 'OP-2026-090', expires_at: '2026-11-06T10:00:00Z' }])
+    expect(result.expiresAt.toISOString()).toBe('2026-11-04T23:00:00.000Z')
+    expect(result.limitedBy?.code).toBe('OP-2026-087')
+    expect(result.byRecipe.toISOString()).toBe('2026-11-07T13:40:00.000Z')
   })
 })
 

@@ -2,11 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-06) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 07, Production 09 |
 | Bloqueia     | — (fecha a série com a verificação final) |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 46, 53 a 57, 59, 60, 74, 76, 77, 85, 91, V3 a V5; [roteiro](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 13; frames `536-2` e `537-2`; previews do grupo 2 |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 46, 53 a 57, 59, 60, 74, 76, 77, 85, 91, V3 a V5; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 13; frames `536-2` e `537-2`; previews do grupo 2 |
+
+> **Revisão 1 (2026-11-06):** implementação.
+> - **Ficha sem validade na busca (V5):** o `BaseCombobox` não tem opção desabilitada; em vez de mexer no componente compartilhado, a sugestão traz "· Sem validade" na segunda linha e, escolhida, não entra no pedido: aparece o aviso com "Abrir ficha técnica" (nova aba) abaixo da busca.
+> - **Conferências do porcionamento** (acima do rendimento, mais de 50 etiquetas) ficam em `utils.ts` (`portioningSummary`, testada sem montar o diálogo), não no `closing-form.schema.ts`; a quantidade, a medida e o número obrigatórios são conferidos no diálogo. A API confirma.
+> - **"Ler ou digitar"** abre o `SeparateDialog` por cima do diálogo de conclusão (conferido no navegador: o foco fica no de cima); ao separar, o detalhe recarrega e a cobertura do diálogo de conclusão se atualiza.
+> - **Coluna "Status"** do detalhe pendente: vira "Status" quando há semi-preparado (o semi-preparado mostra a separação), e continua "Status estoque" sem ele.
+> - **Contrato:** `useCloseOrder.complete(id, payload)` devolve a `ClosedOrder` com o lote (a prévia abre nele); `SEPARATED_STOCK_INSUFFICIENT` traz os `details` (Tech-spec 11, `ApiError.details`) e recarrega o detalhe; `RECIPE_WITHOUT_SHELF_LIFE` na conclusão mostra o alerta com o link da ficha.
+> - **Arquivos fora da lista:** `types.ts` (`CompletionPayload`, `OrderLot`, `ConsumedLot`), `schemas/new-order.schema.ts`, `service.ts`, `fixtures.ts`, `components/closing-dialogs.test.ts` (o diálogo emite o corpo novo), `views/completion.test.ts` (casos da spec) e `views/OrderDetailView.stories.ts`.
 
 ---
 
@@ -120,12 +128,12 @@ Abre depois de concluir com o lote da resposta. Etiqueta selecionada ampliada (`
 
 ## 12. Critérios de aceite
 
-- [ ] Conclusão com modo, porcionamento, separados e validade prevista; botão desabilitado com o motivo.
-- [ ] Prévia das etiquetas e impressão.
-- [ ] Detalhe da OP pendente e concluída conforme o inventário.
-- [ ] Nova Produção com "Separado" e ficha sem validade bloqueada.
+- [x] Conclusão com modo, porcionamento, separados e validade prevista; botão desabilitado com o motivo.
+- [x] Prévia das etiquetas e impressão.
+- [x] Detalhe da OP pendente e concluída conforme o inventário.
+- [x] Nova Produção com "Separado" e ficha sem validade bloqueada.
 - [ ] Verificação final do roteiro (§4, V1 a V12) feita com a skill `verify`; câmera e impressora "não verificado" no container.
-- [ ] `vue-tsc` e `lint` limpos; stories sem violações do axe.
+- [x] `vue-tsc` e `lint` limpos; stories sem violações do axe.
 
 ## 13. Casos de teste
 
