@@ -26,6 +26,8 @@ export function useSeparate() {
       reload()
       return { result }
     } catch (error) {
+      // A refusal usually means someone else changed the stock meanwhile (final verification V5)
+      reload()
       return { error: toApiError(error) }
     } finally {
       mutation.reset()
@@ -66,5 +68,5 @@ export function useUnlottedItems(enabled: Ref<boolean>) {
     queryFn: () => productionService.searchUnlottedItems(''),
     enabled,
   })
-  return computed(() => (query.data.value ?? []).filter((item) => item.unlotted_quantity !== null && Number(item.unlotted_quantity) > 0))
+  return computed(() => query.data.value ?? [])
 }

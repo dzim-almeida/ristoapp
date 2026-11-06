@@ -29,7 +29,7 @@ const lotsNoun = (count: number) => (count === 1 ? '1 lote' : `${count} lotes`)
         <h2 id="alert-expiring-title" class="text-xs font-semibold tracking-wider text-amber uppercase">Vencem em 24 h</h2>
         <p class="text-sm text-text-body">
           <strong class="text-lg font-bold text-text">{{ lotsNoun(summary.expiring_count) }}</strong>
-          saem primeiro nas próximas saídas
+          {{ summary.expiring_count === 1 ? 'sai' : 'saem' }} primeiro nas próximas saídas
         </p>
       </div>
       <RouterLink v-slot="{ navigate }" :to="{ name: LOTS_ROUTE_NAME, query: { situacao: LOT_STATUS_TO_URL.expiring } }" custom>
@@ -50,7 +50,7 @@ const lotsNoun = (count: number) => (count === 1 ? '1 lote' : `${count} lotes`)
         <h2 id="alert-expired-title" class="text-xs font-semibold tracking-wider text-danger-text uppercase">Vencidos com saldo</h2>
         <p class="text-sm text-text-body">
           <strong class="text-lg font-bold text-text">{{ lotsNoun(summary.expired_with_balance_count) }}</strong>
-          bloqueados até o descarte
+          {{ summary.expired_with_balance_count === 1 ? 'bloqueado' : 'bloqueados' }} até o descarte
         </p>
       </div>
       <RouterLink v-slot="{ navigate }" :to="{ name: LOTS_ROUTE_NAME, query: { situacao: LOT_STATUS_TO_URL.expired } }" custom>

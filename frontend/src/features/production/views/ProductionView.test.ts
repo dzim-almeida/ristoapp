@@ -150,6 +150,16 @@ describe('ProductionView with the lots (Production 08)', () => {
     expect(wrapper!.vm.$router.currentRoute.value.fullPath).toBe('/producao/lotes?situacao=vencido')
   })
 
+  it('agrees the verb with a single lot', async () => {
+    // Final verification V10: "1 lote sai primeiro", "1 lote bloqueado"
+    vi.spyOn(productionService, 'listOrders').mockResolvedValue(page(ORDERS))
+    vi.mocked(productionService.getLotsSummary).mockResolvedValue({ ...LOTS_SUMMARY, expiring_count: 1, expired_with_balance_count: 1 })
+    await mountView()
+
+    expect(wrapper!.get('[data-part="alert-expiring"] p').text()).toBe('1 lote sai primeiro nas próximas saídas')
+    expect(wrapper!.get('[data-part="alert-expired"] p').text()).toBe('1 lote bloqueado até o descarte')
+  })
+
   it('shows the separation of a pending order and the lot of a completed one', async () => {
     // case 17
     const lot = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e90', code: 'OP-2026-090', item_name: 'Fundo de Legumes', expires_at: '2026-11-08T12:00:00Z' }

@@ -1,6 +1,6 @@
 # Transactions — Resumo da implementação
 
-_Última atualização: 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
+_Última atualização: 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
 
 O motor vive no módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 
@@ -23,6 +23,8 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 | Frontend | "Tipo de embalagem / unidade" na Entrada, equivalência, preço por embalagem ou total das embalagens; estorno pelo `stock_quantity`; modal com 500 px | 09 |
 | Componentes | `BaseStatCard` e cartão de opção `compact` no padrão do Figma, tom `success`, `BaseIconTile` `look`, alternador que corta texto longo, painel sem a dica "Fechar" ao abrir | UI-07 |
 | Frontend | Telas no padrão do Figma: cards verdes e numa linha, sem título do histórico e sem card de ajuda; modal com quadros, atalhos, aviso amarelo e "Responsável" antes de "Observações" | 10 |
+| Backend | `lot_id` na Saída e no Ajuste positivo de semi-preparado; `MovementOut.lots` por linha; recusas do separado, do vencido e do guardado | 13 |
+| Frontend | Campo "Lote" (código ou QR) no modal, "Livre para saída", atalho `?novo=saida&insumo&lote` da página do lote, "Consumo em OP" e os lotes no detalhe; mensagens do separado e do vencido iguais às da API | 14 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/movements.py` — `create_movement`, `build_movement_outs`, `list_movements`, `get_summary`, `reverse_movement`
@@ -50,3 +52,4 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 - `formatDateTime` duplicado em `inventory` e `movements` (unificar na terceira cópia).
 - Custo unitário exibido sai do valor total arredondado ("R$ 92,4067 / kg" numa Perda de 1,5 kg a R$ 92,4042): comportamento da Transactions 02 §6.3, a revisar com o time.
 - O OpenAPI mostra o corpo do `POST /movements` como objeto genérico (validação manual do corpo discriminado).
+- Mensagem do vencido no modal só quando não há reserva: o `expired_quantity` do insumo inclui o vencido separado, então com reserva a tela mostra a mensagem da reserva e a API decide (Transactions 14, revisão 2).

@@ -15,6 +15,8 @@
 > - **"Consumo em OP"** pelo `typeLabel(type, origin)` em `utils.ts`; o `MovementTypeBadge` recebe `origin`.
 > - **Arquivos fora da lista:** `composables/useCreateMovement.ts` (códigos novos nos campos), `constants.ts` (`LOT_ROUTE_NAME`), `types.ts`, `components/movement-lot.test.ts` e `components/MovementDrawer.stories.ts` (story "SaidaComLote").
 
+> **Revisão 2 (2026-11-06):** correção da verificação final (roteiro §4, V7). A checagem da tela barrava a Saída acima do guardado com a mensagem da reserva ("0 kg reservados"), e a mensagem da Separação nunca aparecia. `movementFormSchema` segue a ordem da API: acima do guardado (Saída, Perda e Ajuste "Retirar") mostra "0,5 kg separados. Devolva ou registre a perda na tela de Separação."; na Saída sem reserva, acima do válido mostra "Só 2 kg válido. 1 kg está vencido: descarte antes de usar."; o resto fica com a mensagem da reserva. O contexto do formulário ganha `separated` e `expired` do insumo. Teste novo em `movement-form.schema.test.ts`.
+
 ---
 
 ## 1. Objetivo

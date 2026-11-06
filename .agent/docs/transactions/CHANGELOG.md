@@ -1,5 +1,10 @@
 # Transactions — Histórico de alterações
 
+## 2026-11-06 — Transactions 14 Revisão 2 (mensagem da Separação no modal)
+**Módulos afetados:** movements (frontend)
+### Corrigido
+- Saída, Perda e Ajuste "Retirar" acima do guardado de um semi-preparado mostram a mensagem da API ("0,5 kg separados. Devolva ou registre a perda na tela de Separação.") em vez da mensagem da reserva; a Saída sem reserva acima do válido mostra "Só X válido. Y vencido: descarte antes de usar.". Achado na verificação final da parte 3 (V7).
+
 ## 2026-11-06 — Transactions 14 Lote nas movimentações (telas)
 **Módulos afetados:** movements (frontend), série da produção parte 3
 ### Adicionado

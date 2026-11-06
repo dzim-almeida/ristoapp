@@ -19,6 +19,7 @@ import {
 } from './schemas/lot.schema'
 import {
   returnResultSchema,
+  semiPreparedRowSchema,
   separationGroupSchema,
   separationResultSchema,
   separationsSummarySchema,
@@ -85,7 +86,8 @@ const separationListEnvelope = paginatedEnvelope(separationGroupSchema)
 const separationsSummaryEnvelope = successEnvelope(separationsSummarySchema)
 const separationResultEnvelope = successEnvelope(separationResultSchema)
 const returnResultEnvelope = successEnvelope(returnResultSchema)
-const unlottedItemsEnvelope = paginatedEnvelope(unlottedItemSchema)
+const semiPreparedListEnvelope = paginatedEnvelope(semiPreparedRowSchema)
+const unlottedItemEnvelope = successEnvelope(unlottedItemSchema)
 
 // Routes of the inventory, called here: features do not import each other (Production 08 §6)
 const lotUrl = (lotId: string) => `/inventory/lots/${encodeURIComponent(lotId)}`
@@ -266,12 +268,22 @@ export const productionService = {
     return lotEnvelope.parse(data).data
   },
 
-  /** Semi-prepared items for the "Sem lote" tab, with their unlotted balance. */
+  /**
+   * Semi-prepared items for the "Sem lote" tab, with their unlotted balance. The list of items
+   * carries no lot figures: the detail of each item with stock gives them (final verification V11).
+   */
   async searchUnlottedItems(search: string): Promise<UnlottedItem[]> {
     const params: Record<string, string | number> = { kind: 'semi_prepared', status: 'active', page: 1, page_size: 50 }
     if (search.trim()) params.search = search.trim()
     const { data } = await http.get<unknown>('/inventory/items', { params })
-    return unlottedItemsEnvelope.parse(data).data
+    const withStock = semiPreparedListEnvelope.parse(data).data.filter((row) => Number(row.stock) > 0)
+    const details = await Promise.all(
+      withStock.map(async (row) => {
+        const { data: detail } = await http.get<unknown>(`/inventory/items/${encodeURIComponent(row.id)}`)
+        return unlottedItemEnvelope.parse(detail).data
+      }),
+    )
+    return details.filter((item) => item.unlotted_quantity !== null && Number(item.unlotted_quantity) > 0)
   },
 
   /** Inventory categories of the lots filter. */

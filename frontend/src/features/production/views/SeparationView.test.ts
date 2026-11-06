@@ -289,6 +289,31 @@ describe('SeparateDialog by code', () => {
     expect(wrapper!.text()).toContain('Separado do lote OP-2026-084')
   })
 
+  it('reloads the lot after a refusal, keeping the reason and the portions still stored', async () => {
+    // Final verification V5: someone else separated portion 1 while the dialog was open
+    const message = 'Porção 1 de 5 já separada por Estela Estoquista.'
+    vi.spyOn(productionService, 'getLotByCode').mockResolvedValue(LOT)
+    const byId = vi
+      .spyOn(productionService, 'getLot')
+      .mockResolvedValue({ ...LOT, portions: LOT.portions.map((portion) => (portion.number === 1 ? { ...portion, status: 'separated' as const } : portion)) })
+    vi.spyOn(productionService, 'separate').mockRejectedValue(new ApiError(409, 'PORTION_ALREADY_SEPARATED', message))
+    await mountView()
+    await openSeparate()
+    await chooseTab('Digitar código')
+    await click('Buscar')
+    await click('2 porções')
+    const listsBefore = vi.mocked(productionService.listSeparations).mock.calls.length
+    await click('Separar 2 porções')
+
+    expect(byId).toHaveBeenCalledWith(LOT_ID)
+    // The page behind (and the orders) reload too: the refusal means the stock changed
+    expect(vi.mocked(productionService.listSeparations).mock.calls.length).toBeGreaterThan(listsBefore)
+    expect(dialog().querySelector('[data-part="lot-error"]')!.textContent).toContain(message)
+    const chips = [...dialog().querySelectorAll<HTMLElement>('[data-part="portion-chip"]')]
+    expect(chips[0]!.getAttribute('aria-label')).toBe('Porção 1: Já separada')
+    expect(bodyButton('Separar 1 porção')).toBeDefined()
+  })
+
   it('offers quantities and "Tudo" on a whole lot', async () => {
     // case 11
     const whole: Lot = { ...LOT, portioning: 'whole', portion_count: null, portion_quantity: null, remainder_quantity: null, stored_quantity: '7.500' }

@@ -77,6 +77,8 @@ function context(): MovementContext | null {
     packages: current.packages,
     reserved: current.reserved_quantity,
     free: current.free_quantity,
+    separated: current.separated_quantity,
+    expired: current.expired_quantity,
   }
 }
 

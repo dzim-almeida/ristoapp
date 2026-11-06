@@ -48,7 +48,15 @@ export const returnResultSchema = z.object({
   leftovers: z.array(lotPortionSchema),
 })
 
-/** A semi-prepared item of the "Sem lote" tab (GET /inventory/items?kind=semi_prepared). */
+/** A semi-prepared item of the list (GET /inventory/items?kind=semi_prepared): no lot figures. */
+export const semiPreparedRowSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1),
+  unit: unitSchema,
+  stock: decimalTextSchema,
+})
+
+/** A semi-prepared item of the "Sem lote" tab, from its detail (GET /inventory/items/{id}). */
 export const unlottedItemSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),

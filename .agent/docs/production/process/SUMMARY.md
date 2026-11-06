@@ -1,6 +1,6 @@
 # Production — Resumo da implementação
 
-_Última atualização: 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
+_Última atualização: 2026-11-06 (parte 3: lotes, validade e etiquetas; verificação final V1 a V12 feita); 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -12,6 +12,10 @@ _Última atualização: 2026-10-30 (filtros de período e categoria); 2026-10-29
 | Frontend | Menu "Produções", Visão Geral, Nova Produção, detalhe da OP com os diálogos | Production 04–06 |
 | Backend + Frontend | Filtros de categoria (atual da ficha) e período da abertura na Visão Geral | Production 03–04, Revisão 2 |
 | Frontend | Reservado e livre no detalhe do insumo; movimentações com a produção | Inventory 15, Transactions 12 |
+| Backend | OP com validade copiada da ficha, separação dos semi-preparados antes de concluir, lote na conclusão (porcionamento, menor prazo, "Origem sem lote") | Production 07 |
+| Frontend | Abas da Produção, "Lotes e Validade", detalhe do lote (etiquetas, impressão, descarte), link do QR `/l/:lotId` e alertas da Visão Geral | Production 08 |
+| Frontend | Página "Separação" e modal "Separar insumo" (QR, código, sem lote), devolução e etiqueta da sobra | Production 09 |
+| Frontend | Conclusão com modo, porcionamento e separados; prévia das etiquetas; validade e lote no detalhe da OP; "Sem validade" na Nova Produção | Production 10 |
 
 ## Arquivos principais
 - `backend/src/modules/production/` — `services/opening.py`, `services/closing.py`, `services/reading.py`, `database/`, `routers/orders.py`
@@ -28,3 +32,5 @@ _Última atualização: 2026-10-30 (filtros de período e categoria); 2026-10-29
 - Ponto da OP pendente com o token `amber` em vez do `#F59E0B` do Figma (Production 04, Revisão 1).
 - `formatDateTime` em três features (unificar em `shared/`).
 - Suíte do backend contra o Neon (sem `TEST_DB`) não rodada antes do PR.
+- Câmera (leitura do QR) e impressora de etiquetas: não verificadas no container; conferir no tablet (decisão 87 da parte 3).
+- "Registrar Saída" continua visível na página de um lote vencido ou esgotado (o modal recusa o lote com a mensagem); esconder se o time preferir.

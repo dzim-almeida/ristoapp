@@ -64,6 +64,8 @@ Prefixo `/api/v1/production`, todos com `Cache-Control: no-store` e abertos a to
 
 Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame em [`previews/`](../../docs/production/batch/previews/README.md). As 15 specs foram escritas de uma vez (decisão 92) e aprovadas em 2026-11-05 (decisão 93); ficam na pasta de cada módulo.
 
+**Situação (2026-11-06):** as 15 specs estão concluídas e a verificação final do roteiro (§4, V1 a V12) foi feita; o resultado e as correções estão no [`CHANGELOG.md`](../../docs/production/process/CHANGELOG.md). O título da seção mantém "(planejada)" porque é âncora de links.
+
 | Ordem | Revisão | Spec | Arquivo | Camada | Situação |
 |-------|---------|------|------------------|--------|----------|
 | 1 | 1 | Inventory 16 | [`SPEC-16-CONSERVATION-MODES-INVENTORY.md`](../inventory/completed/SPEC-16-CONSERVATION-MODES-INVENTORY.md) | Backend | Concluída (2026-11-05) |

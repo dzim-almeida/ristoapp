@@ -39,6 +39,9 @@ export interface MovementContext {
   /** Held by production orders and what is left for a Saída, display unit (Inventory 14). */
   reserved: string
   free: string
+  /** Semi-prepared only (Inventory 18 and 17): read for production, and in expired lots. */
+  separated?: string | null
+  expired?: string | null
 }
 
 export const movementFormDefaults = (): MovementFormValues => ({
@@ -107,14 +110,26 @@ export function movementFormSchema(context: () => MovementContext | null) {
     } else if (item && unit && isOutgoing(values)) {
       const moved = inputToDisplay(quantity, { unit }, { unit: item.unit, base_unit: item.baseUnit })
       const label = UNIT_LABELS[item.unit]
+      const separated = item.separated ?? '0'
+      const stored = addDecimal(item.stock, `-${separated}`, 3)
       if (compareDecimal(moved, item.stock) > 0) {
         issue('quantity', `Saldo insuficiente: disponível ${formatDecimal(item.stock)} ${label}`)
+      } else if (compareDecimal(moved, stored) > 0) {
+        // Manual lines only touch the stored part: the same message as the API (decision 62)
+        issue('quantity', `${formatDecimal(separated)} ${label} separados. Devolva ou registre a perda na tela de Separação.`)
       } else if (values.movementType === 'production_use' && compareDecimal(moved, item.free) > 0) {
-        // Only the Saída respects the reservations; Perda and Ajuste record physical facts (decision 5)
-        issue(
-          'quantity',
-          `Saldo livre insuficiente: livre ${formatDecimal(item.free)} ${label} (${formatDecimal(item.reserved)} ${label} reservados para produção)`,
-        )
+        const expired = addDecimal(stored, `-${item.free}`, 3)
+        if (compareDecimal(item.reserved, '0') === 0 && compareDecimal(expired, '0') > 0) {
+          // Without reservations the free stock is the stored valid one (decision 70)
+          const verb = compareDecimal(expired, '1') === 0 ? 'está vencido' : 'estão vencidos'
+          issue('quantity', `Só ${formatDecimal(item.free)} ${label} válido. ${formatDecimal(expired)} ${label} ${verb}: descarte antes de usar.`)
+        } else {
+          // Only the Saída respects the reservations; Perda and Ajuste record physical facts (decision 5)
+          issue(
+            'quantity',
+            `Saldo livre insuficiente: livre ${formatDecimal(item.free)} ${label} (${formatDecimal(item.reserved)} ${label} reservados para produção)`,
+          )
+        }
       }
     }
 

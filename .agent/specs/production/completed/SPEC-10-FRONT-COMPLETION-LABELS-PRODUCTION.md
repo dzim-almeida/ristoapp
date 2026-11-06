@@ -16,6 +16,8 @@
 > - **Contrato:** `useCloseOrder.complete(id, payload)` devolve a `ClosedOrder` com o lote (a prévia abre nele); `SEPARATED_STOCK_INSUFFICIENT` traz os `details` (Tech-spec 11, `ApiError.details`) e recarrega o detalhe; `RECIPE_WITHOUT_SHELF_LIFE` na conclusão mostra o alerta com o link da ficha.
 > - **Arquivos fora da lista:** `types.ts` (`CompletionPayload`, `OrderLot`, `ConsumedLot`), `schemas/new-order.schema.ts`, `service.ts`, `fixtures.ts`, `components/closing-dialogs.test.ts` (o diálogo emite o corpo novo), `views/completion.test.ts` (casos da spec) e `views/OrderDetailView.stories.ts`.
 
+> **Revisão 2 (2026-11-06):** verificação final do roteiro (§4, V1 a V12) feita com a skill `verify`, com admin, estoquista, cozinheiro e uma segunda empresa. Câmera e impressora ficam "não verificado" (o painel bloqueia a câmera; `window.print` simulado). As correções que ela pediu estão nas revisões 2 da Production 08 e 09 e da Transactions 14.
+
 ---
 
 ## 1. Objetivo
@@ -132,7 +134,7 @@ Abre depois de concluir com o lote da resposta. Etiqueta selecionada ampliada (`
 - [x] Prévia das etiquetas e impressão.
 - [x] Detalhe da OP pendente e concluída conforme o inventário.
 - [x] Nova Produção com "Separado" e ficha sem validade bloqueada.
-- [ ] Verificação final do roteiro (§4, V1 a V12) feita com a skill `verify`; câmera e impressora "não verificado" no container.
+- [x] Verificação final do roteiro (§4, V1 a V12) feita com a skill `verify`; câmera e impressora "não verificado" no container (revisão 2).
 - [x] `vue-tsc` e `lint` limpos; stories sem violações do axe.
 
 ## 13. Casos de teste

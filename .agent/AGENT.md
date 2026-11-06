@@ -14,13 +14,13 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 |--------|----------|------|-------|
 | `core` (infra do backend) | Implementado (CORE-01; logging por módulo) | `@/docs/core/` | `@/specs/core/` |
 | `auth` | Implementado (Specs 01–15) | `@/docs/auth/` | `@/specs/auth/` |
-| `components` (UI base e layout) | Implementado (UI-01 a UI-06) | `@/docs/components/` | `@/specs/components/` |
+| `components` (UI base e layout) | Implementado (UI-01 a UI-09; leitor de QR e etiquetas: UI-08 e UI-09) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
-| `inventory` | Implementado (fase 1: Inventory 01–08; custo médio único: Inventory 09–10; tipo, FC e insumo semi-preparado: Inventory 11–13) | `@/docs/inventory/` | `@/specs/inventory/` |
-| `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (11 specs na `feat/transactions`; verificação final feita) | `@/docs/transactions/` | `@/specs/transactions/` |
-| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
-| `production` (ordens de produção da cozinha) | Implementado (Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06; verificação final feita) | `@/docs/production/` | `@/specs/production/` |
+| `inventory` | Implementado (fase 1: Inventory 01–08; custo médio único: Inventory 09–10; tipo, FC e insumo semi-preparado: Inventory 11–13; lotes, separação e etiquetas: Inventory 16–20) | `@/docs/inventory/` | `@/specs/inventory/` |
+| `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (11 specs na `feat/transactions`; verificação final feita; lote nas movimentações: Transactions 13–14) | `@/docs/transactions/` | `@/specs/transactions/` |
+| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita; validade por modo de conservação: Tech-spec 10–11) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
+| `production` (ordens de produção da cozinha) | Implementado (Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06; parte 3, lotes, validade e etiquetas: Production 07–10 com as specs do roteiro; verificação final das duas partes feita) | `@/docs/production/` | `@/specs/production/` |
 
 ### Stack
 

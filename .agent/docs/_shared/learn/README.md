@@ -23,6 +23,7 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [`FOR UPDATE` depois de uma leitura na mesma sessão devolve o objeto antigo](./2026-11-05-for-update-returns-stale-identity-map.md) | backend · transações · concorrência | Ao escrever uma consulta com trava (`with_for_update`) ou um teste de concorrência, e com `CheckViolation` só sob concorrência real |
 | [Desfazer parte de um caso de uso com `begin_nested`, nunca com `session.rollback()`](./2026-10-29-session-rollback-in-service-wipes-test-data.md) | backend · testes · transações | Quando um serviço precisa desfazer parte do que gravou antes de devolver um erro, ou quando um teste perde as próprias fixtures depois de uma requisição recusada |
 | [`CHECK` por status com autoflush: preencha as colunas de fechamento depois de qualquer leitura](./2026-10-29-autoflush-check-by-status.md) | backend · models | Ao fechar ou mudar o status de um registro cujas colunas um `CHECK` amarra ao status, ou com `CheckViolation` vindo de um autoflush |
+| [Fixture de lista copiada do detalhe: o teste passa e a tela quebra no navegador](./2026-11-06-list-fixture-copied-from-detail.md) | frontend · testes · contrato | Ao ler um campo de uma rota de lista no frontend ou montar a fixture dela, e com "API response outside the contract" no console |
 
 ## Promovidos em 2026-10-05
 

@@ -17,6 +17,10 @@
 > - **TDD:** os atalhos (`portionShortcuts`, `quantityShortcuts`, `joinLabels`) foram vistos falhando antes; as telas foram escritas antes dos testes de tela.
 > - **Arquivos fora da lista:** `types.ts`, `constants.ts` (`separationKeys`), `fixtures.ts` (separações e a rota de teste), `composables/useLotLabels.ts` (`useLotLabelsQuery`, para a etiqueta da sobra), `views/SeparationView.stories.ts`, `views/LotsView.test.ts` (aba habilitada) e os testes.
 
+> **Revisão 2 (2026-11-06):** correções da verificação final (roteiro §4).
+> - **Aba "Sem lote" vazia:** a lista `GET /inventory/items` não traz `unlotted_quantity` (só o detalhe traz), e o parse falhava. `productionService.searchUnlottedItems` agora lista os semi-preparados com estoque e lê o detalhe de cada um (`semiPreparedRowSchema` na lista, `unlottedItemSchema` no detalhe); o filtro saiu do composable. Teste novo: `service.test.ts`.
+> - **Recusa com o cartão velho:** quando outra pessoa separa uma porção com o modal aberto, a recusa recarrega o lote (`SeparateByCode`), mantém o motivo e desmarca o que não está mais guardado; `useSeparate` recarrega estoque e ordens também na recusa. Teste novo em `SeparationView.test.ts`.
+
 ---
 
 ## 1. Objetivo
@@ -136,7 +140,7 @@ Grupo por insumo (V2); linhas com lote e porções, quantidade, validade e conse
 ## 12. Critérios de aceite
 
 - [x] Página, modais e ações conforme o inventário, com os erros da §10.
-- [ ] Separar → devolver em parte → imprimir a sobra funciona no navegador (skill `verify`; câmera simulada, digitação real): fica para a verificação final da série (roteiro §4).
+- [x] Separar → devolver em parte → imprimir a sobra funciona no navegador (skill `verify`; digitação real, `window.print` simulado): feito na verificação final (roteiro §4, V4 a V6; revisão 2).
 - [x] Aba "Separação" habilitada; "Separar insumo" nas três páginas.
 - [x] `vue-tsc` e `lint` limpos; stories sem violações do axe.
 

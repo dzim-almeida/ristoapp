@@ -1,5 +1,14 @@
 # Production — Histórico de alterações
 
+## 2026-11-06 — Verificação final da parte 3 (roteiro §4, V1 a V12)
+**Módulos afetados:** production, movements e inventory (frontend), série da parte 3
+### Verificado
+- V1 a V12 no navegador e pela API (skill `verify`), com admin, estoquista, cozinheiro e uma segunda empresa: modos sugeridos e teto, ficha sem validade bloqueada, conclusão bloqueada sem separar, separação pelo código e conclusão com porcionamento, leitura dupla recusada, devolução em parte com a sobra pendente e o QR antigo recusado, Saída e Ajuste acima do guardado, Saída com lote e aviso do que vence antes, lote vencido bloqueado e descartado, estorno de dois lotes, alertas e "Ver lotes", saldo sem lote e "Origem sem lote", isolamento e link do QR de outra empresa. Câmera e impressora: não verificado (painel sem câmera; `window.print` simulado).
+### Corrigido
+- Aba "Sem lote" da separação vazia: a lista de insumos não traz `unlotted_quantity`; o serviço lê o detalhe de cada semi-preparado com estoque (Production 09, revisão 2).
+- Recusa de separação com o cartão do lote velho: o lote, o estoque e as ordens recarregam depois da recusa (Production 09, revisão 2).
+- Alertas da Visão Geral com um lote: "1 lote sai primeiro…" e "1 lote bloqueado…" (Production 08, revisão 2).
+
 ## 2026-11-06 — Production 10 Conclusão com validade e lote, etiquetas, OP e Nova Produção (telas)
 **Módulos afetados:** production (frontend), série da parte 3
 ### Adicionado

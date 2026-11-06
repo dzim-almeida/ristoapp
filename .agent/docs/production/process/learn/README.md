@@ -4,4 +4,4 @@ Leia este índice no início de toda tarefa do módulo (skill `doc` §2) e abra 
 
 | Aprendizado | Área | Quando abrir |
 |-------------|------|--------------|
-| _Nenhum ainda._ | | |
+| [Vencer um lote no banco local para a verificação: mover a fabricação junto](./2026-11-06-expire-a-lot-for-verification.md) | verificação · lotes | Na skill `verify`, quando um fluxo precisa de um lote vencido ou que vence em 24 h |

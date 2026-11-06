@@ -18,6 +18,10 @@
 > - **TDD:** as funções puras (`expiryText`, `balancePercent`, `lotLabels`) foram vistas falhando antes; as views e os componentes foram escritos antes dos testes de tela, que passaram de primeira e foram conferidos contra o Figma no Storybook.
 > - **Arquivos fora da lista:** `components/lot-presentation.ts` (rótulos e tons), `schemas/lots-filters.schema.ts` (URL), `fixtures.ts` (lotes, rotas de teste e `page` genérico), `types.ts`, `constants.ts` (`lotKeys`), `route.test.ts`, `views/LotsView.stories.ts`, `views/LotDetailView.stories.ts`, `ProductionView.stories.ts` e os testes das views.
 
+> **Revisão 2 (2026-11-06):** verificação final da série (roteiro §4).
+> - O link do QR (`/l/{lot_id}?p=…`) leva ao login e, depois dele, à página do lote; numa conta de outra empresa, "Lote não encontrado".
+> - Alertas da Visão Geral concordam o verbo com um lote só ("1 lote sai primeiro…", "1 lote bloqueado…"), em `ProductionAlerts.vue`, com teste em `ProductionView.test.ts`.
+
 ---
 
 ## 1. Objetivo
@@ -150,7 +154,7 @@ Tabela ordenada por validade (rodapé "Ordenado por validade (PVPS): o lote que 
 - [x] Impressão: registra, imprime N etiquetas, respeita os bloqueios.
 - [x] Descarte de lote vencido.
 - [x] Alertas e selos na Visão Geral.
-- [ ] Link do QR abre o lote depois do login (skill `verify`): fica para a verificação final da série (roteiro §4), com dados reais.
+- [x] Link do QR abre o lote depois do login (skill `verify`): feito na verificação final da série (roteiro §4, revisão 2).
 - [x] `vue-tsc` e `lint` limpos; stories sem violações do axe.
 
 ## 13. Casos de teste

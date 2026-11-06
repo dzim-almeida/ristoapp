@@ -130,6 +130,14 @@ async function submit(): Promise<void> {
     ? await separate({ lot_id: current.id, portion_numbers: chosen.value })
     : await separate({ lot_id: current.id, quantity: quantity.value! })
   if ('error' in outcome) {
+    // Someone else may have separated or used part of the lot meanwhile: the card reloads,
+    // keeping the reason and only the chosen portions still stored (final verification V5)
+    const refreshed = await find({ id: current.id })
+    if ('lot' in refreshed) {
+      lot.value = refreshed.lot
+      const storedNow = new Set(refreshed.lot.portions.filter((portion) => portion.status === 'stored').map((portion) => portion.number))
+      chosen.value = chosen.value.filter((number) => storedNow.has(number))
+    }
     if (outcome.error.code === 'INSUFFICIENT_STORED_STOCK') quantityError.value = outcome.error.message
     else lotError.value = outcome.error.message
     return
