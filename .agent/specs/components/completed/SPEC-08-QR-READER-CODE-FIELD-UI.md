@@ -2,11 +2,18 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-06) |
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | UI-01 (`BaseInput`, `BaseField`, tokens), UI-04 (`BaseDialog`) |
 | Bloqueia     | Production 09, Production 10, Transactions 14 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 60, 65, 78, 79, V1; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 8; previews `Separar Insumo - Ler QR Code (Light).svg` e `Separar Insumo - Digitar Código (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 60, 65, 78, 79, V1; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 8; previews `Separar Insumo - Ler QR Code (Light).svg` e `Separar Insumo - Digitar Código (Light).svg` |
+
+> **Revisão 1 (2026-11-06):** implementação.
+> - **Biblioteca (§6.1):** `qr-scanner` reprovada (última publicação em 2022, fora dos 24 meses). Escolhida `barcode-detector@3.2.3` (MIT, publicada em 2026-10), com o `zxing-wasm@3.1.6` dela; o `.wasm` sai do próprio app (`zxing-wasm/reader/zxing_reader.wasm?url`, conferido no Storybook: nenhum pedido a CDN). Instalada com a confirmação do usuário. O detector nativo é usado quando o navegador lê `qr_code`; o ponyfill só é carregado quando falta (import dinâmico).
+> - **D2, repetição do mesmo QR:** a janela de 2 s conta desde a **última vez que o QR foi visto**, não desde a emissão. Com a etiqueta parada na frente da câmera, a leitura não se repete a cada 2 s (o servidor recusaria a segunda); afastar a etiqueta por 2 s libera uma nova leitura.
+> - **`BaseLotCodeInput`:** slot `append` para o botão da feature ("Buscar") na mesma linha, prop `error` (mensagem da feature, como "lote não encontrado") e `disabled`. Enter sem número não emite. O prefixo tem nome acessível próprio ("Prefixo do código"); o rótulo do campo aponta para o número.
+> - **Estados:** `idle` além dos cinco da §6.2 (câmera desligada). Falha ao carregar o leitor cai em `unavailable`.
+> - **Arquivos fora da lista:** nenhum de produção; `shared/components/index.test.ts` passou a contar 43 componentes.
 
 ---
 
@@ -109,11 +116,11 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Biblioteca escolhida pela §6.1 e instalada com a confirmação do usuário.
-- [ ] `BaseQrScanner` com os cinco estados e a câmera desligada ao sair.
-- [ ] `BaseLotCodeInput` com o prefixo do ano atual editável e Enter.
-- [ ] `parseLotQr` lê o link da decisão 79 e recusa o resto.
-- [ ] Stories sem violações do axe.
+- [x] Biblioteca escolhida pela §6.1 e instalada com a confirmação do usuário.
+- [x] `BaseQrScanner` com os cinco estados e a câmera desligada ao sair.
+- [x] `BaseLotCodeInput` com o prefixo do ano atual editável e Enter.
+- [x] `parseLotQr` lê o link da decisão 79 e recusa o resto.
+- [x] Stories sem violações do axe.
 - [ ] Câmera real: **não verificado no container**; teste do usuário no tablet (decisão 87).
 
 ## 10. Casos de teste

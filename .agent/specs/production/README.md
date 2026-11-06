@@ -73,7 +73,7 @@ Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md);
 | 5 | 2 | Transactions 13 | [`SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/completed/SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md) | Backend | Concluída (2026-11-05) |
 | 6 | 2 | Production 07 | [`SPEC-07-LOT-COMPLETION-PRODUCTION.md`](./completed/SPEC-07-LOT-COMPLETION-PRODUCTION.md) | Backend | Concluída (2026-11-05) |
 | 7 | 2 | Inventory 19 | [`SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md`](../inventory/completed/SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md) | Backend | Concluída (2026-11-05) |
-| 8 | 3 | UI 08 | [`SPEC-08-QR-READER-CODE-FIELD-UI.md`](../components/SPEC-08-QR-READER-CODE-FIELD-UI.md) | Frontend | Backlog |
+| 8 | 3 | UI 08 | [`SPEC-08-QR-READER-CODE-FIELD-UI.md`](../components/completed/SPEC-08-QR-READER-CODE-FIELD-UI.md) | Frontend | Concluída (2026-11-06) |
 | 9 | 3 | UI 09 | [`SPEC-09-LABEL-PRINT-UI.md`](../components/SPEC-09-LABEL-PRINT-UI.md) | Frontend | Backlog |
 | 10 | 3 | Tech-spec 11 | [`SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md) | Frontend | Backlog |
 | 11 | 3 | Production 08 | [`SPEC-08-FRONT-LOTS-PAGES-PRODUCTION.md`](SPEC-08-FRONT-LOTS-PAGES-PRODUCTION.md) | Frontend | Backlog |

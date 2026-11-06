@@ -1,5 +1,16 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-06 — UI-08 Leitor de QR Code e campo de código do lote
+**Módulos afetados:** components (série da parte 3 do `production`)
+### Adicionado
+- `BaseQrScanner`: câmera traseira com leitura contínua, estados `requesting`, `scanning`, `denied`, `unavailable` e `insecure`, câmera desligada ao desativar ou desmontar; o mesmo QR só é emitido de novo depois de 2 s fora de vista.
+- `qr-decoder.ts`: adaptador entre o detector nativo (`BarcodeDetector`) e o ponyfill `barcode-detector@3.2.3` (ZXing em WebAssembly, `.wasm` servido pelo app).
+- `BaseLotCodeInput`: prefixo `OP-{ano}-` editável (selecionado ao focar), número só com dígitos (até 6), Enter emite o código, slot `append`.
+- `shared/utils/lot-qr.ts`: `parseLotQr` lê o link `/l/{lot_id}?p=&q=` da etiqueta, de qualquer origem.
+- Dependência `barcode-detector@3.2.3` (confirmada pelo usuário).
+### Verificado
+- 30 testes novos; `vue-tsc` e lint verdes; axe sem violações nas 8 stories. Câmera real: não verificado (teste no tablet, decisão 87).
+
 
 ## 2026-10-26 — UI-07 Revisão 3 (teste manual das fichas técnicas)
 **Módulos afetados:** components
