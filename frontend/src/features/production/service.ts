@@ -1,7 +1,7 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { LOT_MOVEMENTS_PAGE_SIZE, LOTS_PAGE_SIZE, ORDERS_PAGE_SIZE, RECIPE_SEARCH_SIZE } from './constants'
+import { LOT_MOVEMENTS_PAGE_SIZE, LOTS_PAGE_SIZE, ORDERS_PAGE_SIZE, RECIPE_SEARCH_SIZE, SEPARATIONS_PAGE_SIZE } from './constants'
 import {
   chosenRecipeSchema,
   createdOrderSchema,
@@ -17,6 +17,13 @@ import {
   lotSchema,
   lotsSummarySchema,
 } from './schemas/lot.schema'
+import {
+  returnResultSchema,
+  separationGroupSchema,
+  separationResultSchema,
+  separationsSummarySchema,
+  unlottedItemSchema,
+} from './schemas/separation.schema'
 import {
   categoryOptionSchema,
   closedOrderSchema,
@@ -46,7 +53,15 @@ import type {
   OrdersQuery,
   OrdersSummary,
   Paginated,
+  ReturnPayload,
+  ReturnResult,
+  SeparatePayload,
+  SeparationGroup,
+  SeparationResult,
+  SeparationsFilters,
+  SeparationsSummary,
   SubRecipeOption,
+  UnlottedItem,
 } from './types'
 
 const listEnvelope = paginatedEnvelope(orderListItemSchema)
@@ -65,6 +80,11 @@ const lotLabelsEnvelope = successEnvelope(lotLabelsSchema)
 const lotMovementsEnvelope = paginatedEnvelope(lotMovementSchema)
 const lotInputsEnvelope = successEnvelope(lotInputSchema.array())
 const itemCategoryOptionsEnvelope = successEnvelope(itemCategoryOptionSchema.array())
+const separationListEnvelope = paginatedEnvelope(separationGroupSchema)
+const separationsSummaryEnvelope = successEnvelope(separationsSummarySchema)
+const separationResultEnvelope = successEnvelope(separationResultSchema)
+const returnResultEnvelope = successEnvelope(returnResultSchema)
+const unlottedItemsEnvelope = paginatedEnvelope(unlottedItemSchema)
 
 // Routes of the inventory, called here: features do not import each other (Production 08 §6)
 const lotUrl = (lotId: string) => `/inventory/lots/${encodeURIComponent(lotId)}`
@@ -204,6 +224,53 @@ export const productionService = {
   async discardLot(lotId: string): Promise<Lot> {
     const { data } = await http.post<unknown>(`${lotUrl(lotId)}/discard`)
     return lotEnvelope.parse(data).data
+  },
+
+  async getLotByCode(code: string): Promise<Lot> {
+    const { data } = await http.get<unknown>('/inventory/lots/by-code', { params: { code } })
+    return lotEnvelope.parse(data).data
+  },
+
+  // --- separation (Production 09) ------------------------------------------------------------
+
+  async listSeparations(filters: SeparationsFilters): Promise<Paginated<SeparationGroup>> {
+    const params: Record<string, string | number> = { page: filters.page, page_size: SEPARATIONS_PAGE_SIZE }
+    const search = filters.search.trim()
+    if (search) params.search = search
+    if (filters.status) params.status = filters.status
+    const { data } = await http.get<unknown>('/inventory/separations', { params })
+    const parsed = separationListEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async getSeparationsSummary(): Promise<SeparationsSummary> {
+    const { data } = await http.get<unknown>('/inventory/separations/summary')
+    return separationsSummaryEnvelope.parse(data).data
+  },
+
+  /** One call per read (V1, D1). */
+  async separate(payload: SeparatePayload): Promise<SeparationResult> {
+    const { data } = await http.post<unknown>('/inventory/separations', payload)
+    return separationResultEnvelope.parse(data).data
+  },
+
+  async returnSeparated(payload: ReturnPayload): Promise<ReturnResult> {
+    const { data } = await http.post<unknown>('/inventory/separations/returns', payload)
+    return returnResultEnvelope.parse(data).data
+  },
+
+  /** The loss of an expired separated (decision 64). */
+  async registerExpiredLoss(lotId: string): Promise<Lot> {
+    const { data } = await http.post<unknown>('/inventory/separations/expired-losses', { lot_id: lotId })
+    return lotEnvelope.parse(data).data
+  },
+
+  /** Semi-prepared items for the "Sem lote" tab, with their unlotted balance. */
+  async searchUnlottedItems(search: string): Promise<UnlottedItem[]> {
+    const params: Record<string, string | number> = { kind: 'semi_prepared', status: 'active', page: 1, page_size: 50 }
+    if (search.trim()) params.search = search.trim()
+    const { data } = await http.get<unknown>('/inventory/items', { params })
+    return unlottedItemsEnvelope.parse(data).data
   },
 
   /** Inventory categories of the lots filter. */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus, Tag, TriangleAlert } from '@lucide/vue'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
@@ -9,8 +9,9 @@ import LotsFilters from '../components/LotsFilters.vue'
 import LotsSummaryCards from '../components/LotsSummaryCards.vue'
 import LotsTable from '../components/LotsTable.vue'
 import ProductionTabs from '../components/ProductionTabs.vue'
+import SeparateButton from '../components/SeparateButton.vue'
 import { useItemCategoryOptions, useLots, useLotsFilters, useLotsSummary } from '../composables/useLots'
-import { LOTS_PAGE_SIZE } from '../constants'
+import { LOTS_PAGE_SIZE, NOTICE_MS } from '../constants'
 import { NEW_PRODUCTION_ROUTE_NAME } from '../route'
 
 const { filters, searchText, hasActiveFilters, applySearch, setStatus, setCategory, setPage, clear } = useLotsFilters()
@@ -39,6 +40,15 @@ const shown = computed(() => {
   const from = (filters.value.page - 1) * LOTS_PAGE_SIZE + 1
   return { from, to: from + current.data.length - 1, total: current.meta.total_items }
 })
+
+// "Separar insumo" in the header (Production 09 §1): its notice stays a moment
+const separatedNotice = ref<string | null>(null)
+let separatedTimer: ReturnType<typeof setTimeout> | undefined
+function announceSeparated(message: string): void {
+  clearTimeout(separatedTimer)
+  separatedNotice.value = message
+  separatedTimer = setTimeout(() => (separatedNotice.value = null), NOTICE_MS)
+}
 </script>
 
 <template>
@@ -54,12 +64,17 @@ const shown = computed(() => {
           Acompanhe o saldo e a validade de cada lote de insumo semi-preparado e descarte o que venceu.
         </p>
       </div>
-      <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
-        <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
-      </RouterLink>
+      <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+        <SeparateButton @separated="announceSeparated" />
+        <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
+          <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
+        </RouterLink>
+      </div>
     </header>
 
     <ProductionTabs />
+
+    <BaseAlert v-if="separatedNotice" tone="success" live>{{ separatedNotice }}</BaseAlert>
 
     <!-- Frame 533-2: the expired lots with balance, blocked until the discard (decision 70) -->
     <BaseAlert v-if="expired > 0" data-part="expired-alert" tone="danger" :icon="TriangleAlert">

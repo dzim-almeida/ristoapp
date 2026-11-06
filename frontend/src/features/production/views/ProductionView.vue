@@ -10,6 +10,7 @@ import OrdersSummaryCards from '../components/OrdersSummaryCards.vue'
 import OrdersTable from '../components/OrdersTable.vue'
 import ProductionAlerts from '../components/ProductionAlerts.vue'
 import ProductionTabs from '../components/ProductionTabs.vue'
+import SeparateButton from '../components/SeparateButton.vue'
 import { useLotsSummary } from '../composables/useLots'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useOrders } from '../composables/useOrders'
@@ -81,6 +82,15 @@ const shown = computed(() => {
   const from = (filters.value.page - 1) * ORDERS_PAGE_SIZE + 1
   return { from, to: from + current.data.length - 1, total: current.meta.total_items }
 })
+
+// "Separar insumo" in the header (Production 09 §1): its notice stays a moment
+const separatedNotice = ref<string | null>(null)
+let separatedTimer: ReturnType<typeof setTimeout> | undefined
+function announceSeparated(message: string): void {
+  clearTimeout(separatedTimer)
+  separatedNotice.value = message
+  separatedTimer = setTimeout(() => (separatedNotice.value = null), NOTICE_MS)
+}
 </script>
 
 <template>
@@ -94,12 +104,17 @@ const shown = computed(() => {
       </div>
       <!-- Every role opens orders (decision 17). BaseButton is always a <button>: RouterLink custom
            gives it the navigation -->
-      <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
-        <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
-      </RouterLink>
+      <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+        <SeparateButton @separated="announceSeparated" />
+        <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
+          <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
+        </RouterLink>
+      </div>
     </header>
 
     <ProductionTabs />
+
+    <BaseAlert v-if="separatedNotice" tone="success" live>{{ separatedNotice }}</BaseAlert>
 
     <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
 

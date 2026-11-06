@@ -2,6 +2,7 @@ import type {
   CancelKind,
   DayPeriod,
   LotsFilters,
+  SeparationsFilters,
   LossCategory,
   OrderLinePayload,
   OrdersQuery,
@@ -46,6 +47,15 @@ export const lotKeys = {
   movements: (lotId: string, page: number) => ['inventory', 'lots', 'movements', lotId, page] as const,
   inputs: (lotId: string) => ['inventory', 'lots', 'inputs', lotId] as const,
 }
+
+export const separationKeys = {
+  all: ['inventory', 'separations'] as const,
+  list: (filters: SeparationsFilters) => ['inventory', 'separations', 'list', filters] as const,
+  summary: ['inventory', 'separations', 'summary'] as const,
+  unlottedItems: (search: string) => ['inventory', 'separations', 'unlotted-items', search] as const,
+}
+
+export const SEPARATIONS_PAGE_SIZE = 20
 
 export const LOTS_PAGE_SIZE = 20
 export const LOT_MOVEMENTS_PAGE_SIZE = 20

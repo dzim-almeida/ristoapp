@@ -1,5 +1,15 @@
 # Production — Histórico de alterações
 
+## 2026-11-06 — Production 09 Separação (telas)
+**Módulos afetados:** production (frontend), série da parte 3
+### Adicionado
+- Página "Separação" (`/producao/separacao`, todos os papéis): alerta de separado vencido, cards, busca e situação na URL, tabela agrupada por insumo com a cobertura das OPs pendentes ("Faltam" ou "Coberto"), "Use primeiro", "Separado há", "Devolver" e "Registrar perda".
+- Modal "Separar insumo": ler o QR (cada leitura separa na hora; "Desfazer" devolve; recusa com o motivo; QR do lote abre a aba código), digitar o código com o prefixo do ano (cartão do lote, porções com o motivo das bloqueadas, atalhos, resumo) e "Sem lote"; aceita pré-seleção (Production 10).
+- "Devolver ao estoque" com porções intactas, ou a declaração de cada porção depois de consumo com a soma conferida, aviso da sobra e aviso de cobertura (não bloqueia); "Etiqueta da sobra" com a prévia e "Imprimir 1 etiqueta".
+- "Registrar perda" do separado vencido; botão "Separar insumo" nas três páginas de Produções; aba "Separação" habilitada.
+### Verificado
+- 23 testes novos; suíte do `production` com 113 testes verdes; `vue-tsc` e lint limpos; axe sem violações nas stories; tela conferida contra o preview "Separação".
+
 ## 2026-11-06 — Production 08 Abas, Lotes e Validade, detalhe do lote e alertas (telas)
 **Módulos afetados:** production (frontend), série da parte 3
 ### Adicionado

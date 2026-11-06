@@ -2,19 +2,14 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
-import { LOTS_ROUTE_NAME, PRODUCTION_OVERVIEW_ROUTE_NAME } from '../route'
-
-const { separationRoute = null } = defineProps<{
-  /** Route name of "Separação"; null while it does not exist (D1: the tab shows disabled). */
-  separationRoute?: string | null
-}>()
+import { LOTS_ROUTE_NAME, PRODUCTION_OVERVIEW_ROUTE_NAME, SEPARATION_ROUTE_NAME } from '../route'
 
 const route = useRoute()
 
 const tabs = computed(() => [
   { label: 'Visão Geral', name: PRODUCTION_OVERVIEW_ROUTE_NAME },
   { label: 'Lotes e Validade', name: LOTS_ROUTE_NAME },
-  { label: 'Separação', name: separationRoute },
+  { label: 'Separação', name: SEPARATION_ROUTE_NAME },
 ])
 </script>
 

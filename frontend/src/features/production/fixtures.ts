@@ -14,6 +14,8 @@ import type {
   OrdersSummary,
   Paginated,
   PreviewItem,
+  SeparationGroup,
+  SeparationsSummary,
 } from './types'
 
 export const MOLHO = {
@@ -103,6 +105,7 @@ export function page<T = OrderListItem>(items: T[], total = items.length): Pagin
 export const PRODUCTION_TEST_ROUTES = [
   ['/producao', 'producao-visao-geral'],
   ['/producao/nova', 'producao-nova'],
+  ['/producao/separacao', 'producao-separacao'],
   ['/producao/lotes', 'producao-lotes'],
   ['/producao/lotes/:lotId', 'producao-lote'],
   ['/movimentacoes', 'movimentacoes'],
@@ -426,4 +429,100 @@ export const LOT_MOVEMENTS: Paginated<LotMovement> = {
   ],
   meta: { page: 1, page_size: 20, total_items: 2, total_pages: 1 },
 }
+
+// --- separation (Production 09) ----------------------------------------------------------------
+
+const lotRef = (code: string, name: string, expiresAt: string, suffix: string) => ({
+  id: `7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e${suffix}`,
+  code,
+  item_name: name,
+  expires_at: expiresAt,
+})
+
+/** The groups of the preview "Separação" (V2), at 04/11/2026 12:00 UTC. */
+export const SEPARATIONS: SeparationGroup[] = [
+  {
+    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', name: 'Fundo de Legumes', category_name: 'Bases', unit: 'l' },
+    separated_valid: '2.000',
+    requested: '4.000',
+    requested_by: ['OP-2026-091', 'OP-2026-093'],
+    missing: '2.000',
+    entries: [
+      {
+        lot: lotRef('OP-2026-087', 'Fundo de Legumes', '2026-11-04T21:00:00Z', '87'),
+        portions_label: 'Porção 1 de 6',
+        quantity: '2.000',
+        status: 'expiring',
+        use_first: true,
+        separated_at: '2026-11-04T11:25:00Z',
+        created_by_name: 'Junior Ferreira',
+      },
+    ],
+  },
+  {
+    item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', name: 'Molho de Tomate Base', category_name: 'Molhos', unit: 'l' },
+    separated_valid: '6.000',
+    requested: '4.000',
+    requested_by: ['OP-2026-092'],
+    missing: '0.000',
+    entries: [
+      {
+        lot: lotRef('OP-2026-079', 'Molho de Tomate Base', '2026-11-04T20:00:00Z', '79'),
+        portions_label: 'Porção 3 de 5',
+        quantity: '2.000',
+        status: 'expiring',
+        use_first: true,
+        separated_at: '2026-11-04T10:50:00Z',
+        created_by_name: 'Ana Souza',
+      },
+      {
+        lot: lotRef('OP-2026-084', 'Molho de Tomate Base', '2026-11-06T17:32:00Z', '5f'),
+        portions_label: 'Porções 1 e 2 de 4',
+        quantity: '4.000',
+        status: 'valid',
+        use_first: false,
+        separated_at: '2026-11-04T11:40:00Z',
+        created_by_name: 'Ana Souza',
+      },
+    ],
+  },
+  {
+    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c03', name: 'Creme de Confeiteiro', category_name: 'Sobremesa', unit: 'kg' },
+    separated_valid: '0.000',
+    requested: '0.000',
+    requested_by: [],
+    missing: '0.000',
+    entries: [
+      {
+        lot: lotRef('OP-2026-085', 'Creme de Confeiteiro', '2026-11-04T09:50:00Z', '85'),
+        portions_label: 'Porção 4 de 4',
+        quantity: '1.000',
+        status: 'expired',
+        use_first: false,
+        separated_at: '2026-11-04T07:00:00Z',
+        created_by_name: 'Rafaela Torres',
+      },
+    ],
+  },
+  {
+    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', name: 'Caldo de Frango', category_name: 'Bases', unit: 'l' },
+    separated_valid: '3.000',
+    requested: '3.000',
+    requested_by: ['OP-2026-094'],
+    missing: '0.000',
+    entries: [
+      {
+        lot: null,
+        portions_label: null,
+        quantity: '3.000',
+        status: null,
+        use_first: true,
+        separated_at: '2026-11-04T10:00:00Z',
+        created_by_name: 'Ayo Gonçalves',
+      },
+    ],
+  },
+]
+
+export const SEPARATIONS_SUMMARY: SeparationsSummary = { items_count: 4, short_items_count: 1, expired_count: 1 }
 

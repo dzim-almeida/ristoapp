@@ -141,6 +141,35 @@ export function expiryText(lot: { status: LotStatus; expires_at: string }, now: 
   return delta <= 0 ? `venceu há ${gap(-delta)}` : `vence em ${gap(delta)}`
 }
 
+const SHORTCUT_SIZES = [2, 5, 10]
+
+/** Portions of a lot (decision 60): 2, 5 and 10 that are fewer than the stored ones, and "Todas". */
+export function portionShortcuts(stored: number): { count: number; label: string }[] {
+  if (stored <= 0) return []
+  return [
+    ...SHORTCUT_SIZES.filter((size) => size < stored).map((size) => ({ count: size, label: `${size} porções` })),
+    { count: stored, label: `Todas · ${stored}` },
+  ]
+}
+
+/** A whole lot (decision 60): 2, 5 and 10 of its unit that are less than the stored, and "Tudo". */
+export function quantityShortcuts(stored: string, unit: Unit): { quantity: string; label: string }[] {
+  if (!(Number(stored) > 0)) return []
+  return [
+    ...SHORTCUT_SIZES.filter((size) => size < Number(stored)).map((size) => ({
+      quantity: String(size),
+      label: formatQuantity(String(size), unit),
+    })),
+    { quantity: stored, label: `Tudo · ${formatQuantity(stored, unit)}` },
+  ]
+}
+
+/** "A", "A e B", "A, B e C". */
+export function joinLabels(labels: string[]): string {
+  if (labels.length <= 1) return labels[0] ?? ''
+  return `${labels.slice(0, -1).join(', ')} e ${labels[labels.length - 1]}`
+}
+
 /** Balance over the initial quantity, 0 to 100: the width of the bar (display only). */
 export function balancePercent(balance: string, initial: string): number {
   const total = Number(initial)

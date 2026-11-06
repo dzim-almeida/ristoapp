@@ -1,7 +1,7 @@
 // Printing the labels of a lot (Production 08 §9.3): the print is recorded first (decision 77,
 // D2), then the browser prints one 60 x 40 mm page per label (UI-09).
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { computed, ref, type Ref } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
@@ -11,6 +11,15 @@ import { lotKeys } from '../constants'
 import { lotLabels } from '../labels'
 import { productionService } from '../service'
 import type { LotLabels } from '../types'
+
+/** The labels of a lot, read when needed (the leftover label after a return). */
+export function useLotLabelsQuery(lotId: Ref<string>, enabled: Ref<boolean>) {
+  return useQuery({
+    queryKey: computed(() => lotKeys.labels(lotId.value)),
+    queryFn: () => productionService.getLotLabels(lotId.value),
+    enabled,
+  })
+}
 
 export function useLotLabels(options: { origin?: string } = {}) {
   const queryClient = useQueryClient()

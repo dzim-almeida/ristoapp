@@ -57,9 +57,7 @@ describe('LotsView', () => {
     const tabs = wrapper!.get('nav[aria-label="Seções de Produções"]')
     const current = tabs.get('[aria-current="page"]')
     expect(current.text()).toBe('Lotes e Validade')
-    expect(tabs.findAll('a').map((link) => link.attributes('href'))).toEqual(['/producao', '/producao/lotes'])
-    // Separação comes with Production 09 (D1)
-    expect(tabs.get('[aria-disabled="true"]').text()).toBe('Separação')
+    expect(tabs.findAll('a').map((link) => link.attributes('href'))).toEqual(['/producao', '/producao/lotes', '/producao/separacao'])
   })
 
   it('lists the lots with the status, the relative expiry, the balance bar and "Menor prazo"', async () => {

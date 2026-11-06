@@ -2,11 +2,20 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-06) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 18, UI 08, UI 09, Production 08 |
 | Bloqueia     | Production 10 |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 59 a 64, 80, 82, V1, V2; [roteiro](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 12; previews do grupo 1 em [`previews/`](../../docs/production/batch/previews/README.md) |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 59 a 64, 80, 82, V1, V2; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 12; previews do grupo 1 em [`previews/`](../../../docs/production/batch/previews/README.md) |
+
+> **Revisão 1 (2026-11-06):** implementação.
+> - **Devolução pela regra do backend (Inventory 18 D2):** antes de qualquer consumo, caixas das porções que voltam intactas (pode ser parte delas); depois de consumo (saldo do separado menor que a soma das porções separadas, ou lote inteiro), cada porção separada é declarada como Intacta, Usada em parte (com a quantidade) ou Usada, e a soma precisa fechar o separado. As porções vêm de `GET /lots/{lot_id}` (a lista traz só o rótulo da entrada).
+> - **Lote inteiro:** separa por quantidade, com os atalhos 2, 5 e 10 da unidade e "Tudo"; na devolução, a única porção ("Lote inteiro") volta pela mesma declaração.
+> - **Modal:** abas pelo `BaseSegmentedControl`; o rodapé muda com a aba ("Concluir · N porções separadas" no QR; "Separar N porções" no código; "Separar X" sem lote). A aba QR fica montada enquanto o modal está aberto, para a lista "Lidos agora" sobreviver a uma olhada no código. A aba "Sem lote" lista os semi-preparados com saldo sem lote num `BaseSelect` (`GET /inventory/items?kind=semi_prepared`, até 50).
+> - **Tabela agrupada:** marcação própria com as medidas do `BaseTable` (ele não tem linha de grupo). A linha do lote não mostra a conservação: a entrada (`LotRefOut`) não a traz.
+> - **"Separar insumo"** no cabeçalho da Visão Geral, de Lotes e Validade e da Separação, com o aviso do que foi separado. A aba "Separação" deixou de ficar desabilitada (`ProductionTabs` sem a prop `separationRoute`).
+> - **TDD:** os atalhos (`portionShortcuts`, `quantityShortcuts`, `joinLabels`) foram vistos falhando antes; as telas foram escritas antes dos testes de tela.
+> - **Arquivos fora da lista:** `types.ts`, `constants.ts` (`separationKeys`), `fixtures.ts` (separações e a rota de teste), `composables/useLotLabels.ts` (`useLotLabelsQuery`, para a etiqueta da sobra), `views/SeparationView.stories.ts`, `views/LotsView.test.ts` (aba habilitada) e os testes.
 
 ---
 
@@ -126,10 +135,10 @@ Grupo por insumo (V2); linhas com lote e porções, quantidade, validade e conse
 
 ## 12. Critérios de aceite
 
-- [ ] Página, modais e ações conforme o inventário, com os erros da §10.
-- [ ] Separar → devolver em parte → imprimir a sobra funciona no navegador (skill `verify`; câmera simulada, digitação real).
-- [ ] Aba "Separação" habilitada; "Separar insumo" nas três páginas.
-- [ ] `vue-tsc` e `lint` limpos; stories sem violações do axe.
+- [x] Página, modais e ações conforme o inventário, com os erros da §10.
+- [ ] Separar → devolver em parte → imprimir a sobra funciona no navegador (skill `verify`; câmera simulada, digitação real): fica para a verificação final da série (roteiro §4).
+- [x] Aba "Separação" habilitada; "Separar insumo" nas três páginas.
+- [x] `vue-tsc` e `lint` limpos; stories sem violações do axe.
 
 ## 13. Casos de teste
 

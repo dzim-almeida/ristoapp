@@ -5,7 +5,10 @@ import {
   dayPeriod,
   expiryText,
   formatQuantity,
+  joinLabels,
   openedFor,
+  portionShortcuts,
+  quantityShortcuts,
   percentBelow,
   readProductionNotice,
 } from './utils'
@@ -79,6 +82,36 @@ describe('balancePercent', () => {
     expect(balancePercent('0.000', '15.000')).toBe(0)
     expect(balancePercent('12.000', '10.000')).toBe(100)
     expect(balancePercent('1.000', '0.000')).toBe(0)
+  })
+})
+
+describe('separation shortcuts (Production 09 D3, case 11)', () => {
+  it('offers 2, 5 and 10 portions that fit and "Todas"', () => {
+    expect(portionShortcuts(4)).toEqual([{ count: 2, label: '2 porções' }, { count: 4, label: 'Todas · 4' }])
+    expect(portionShortcuts(12)).toEqual([
+      { count: 2, label: '2 porções' },
+      { count: 5, label: '5 porções' },
+      { count: 10, label: '10 porções' },
+      { count: 12, label: 'Todas · 12' },
+    ])
+    expect(portionShortcuts(2)).toEqual([{ count: 2, label: 'Todas · 2' }])
+    expect(portionShortcuts(0)).toEqual([])
+  })
+
+  it('offers 2, 5 and 10 of the unit that fit and "Tudo" on a whole lot', () => {
+    expect(quantityShortcuts('7.500', 'l')).toEqual([
+      { quantity: '2', label: '2 L' },
+      { quantity: '5', label: '5 L' },
+      { quantity: '7.500', label: 'Tudo · 7,5 L' },
+    ])
+    expect(quantityShortcuts('1.000', 'kg')).toEqual([{ quantity: '1.000', label: 'Tudo · 1 kg' }])
+    expect(quantityShortcuts('0.000', 'kg')).toEqual([])
+  })
+
+  it('joins labels with commas and "e"', () => {
+    expect(joinLabels(['Porção 2'])).toBe('Porção 2')
+    expect(joinLabels(['Porção 2', 'Porção 3'])).toBe('Porção 2 e Porção 3')
+    expect(joinLabels(['Porção 1', 'Porção 2', 'Restante'])).toBe('Porção 1, Porção 2 e Restante')
   })
 })
 

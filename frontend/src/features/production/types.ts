@@ -38,6 +38,15 @@ import type {
   portionStatusSchema,
 } from './schemas/lot.schema'
 
+import type {
+  returnResultSchema,
+  separationEntrySchema,
+  separationGroupSchema,
+  separationResultSchema,
+  separationsSummarySchema,
+  unlottedItemSchema,
+} from './schemas/separation.schema'
+
 export type OrderStatus = z.infer<typeof orderStatusSchema>
 export type CancelKind = z.infer<typeof cancelKindSchema>
 export type ControlUnit = z.infer<typeof controlUnitSchema>
@@ -146,5 +155,43 @@ export interface LotsFilters {
   status: LotStatus | null
   categoryId: string | null
   page: number
+}
+
+// --- separation (Production 09) ----------------------------------------------------------------
+
+export type SeparationGroup = z.infer<typeof separationGroupSchema>
+export type SeparationEntry = z.infer<typeof separationEntrySchema>
+export type SeparationsSummary = z.infer<typeof separationsSummarySchema>
+export type SeparationResult = z.infer<typeof separationResultSchema>
+export type ReturnResult = z.infer<typeof returnResultSchema>
+export type UnlottedItem = z.infer<typeof unlottedItemSchema>
+
+/** "Sem lote" is a status of the list only (Inventory 18). */
+export type SeparationStatus = 'valid' | 'expiring' | 'expired' | 'unlotted'
+
+export interface SeparationsFilters {
+  search: string
+  status: SeparationStatus | null
+  page: number
+}
+
+/** Exactly one way (Inventory 18 §5): portions of a lot, a quantity of a lot, or "Sem lote". */
+export type SeparatePayload =
+  | { lot_id: string; portion_numbers: number[] }
+  | { lot_id: string; quantity: string }
+  | { item_id: string; quantity: string }
+
+export interface PortionReturnPayload {
+  portion_id: string
+  outcome: 'intact' | 'partial' | 'used'
+  quantity?: string
+}
+
+export type ReturnPayload = { lot_id: string; portions: PortionReturnPayload[] } | { item_id: string; quantity: string }
+
+/** What opens the dialog already on a lot (Production 10: "Leia primeiro"). */
+export interface SeparatePreset {
+  itemId: string
+  suggestedLotCode: string | null
 }
 
