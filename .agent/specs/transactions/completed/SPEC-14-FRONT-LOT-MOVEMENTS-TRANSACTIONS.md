@@ -2,11 +2,18 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-06) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Transactions 13, UI 08 |
 | Bloqueia     | — |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 49, 62, 66, 68, 70, 72; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 15; preview `Saída com Lote (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 49, 62, 66, 68, 70, 72; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 15; preview `Saída com Lote (Light).svg` |
+
+> **Revisão 1 (2026-11-06):** implementação.
+> - **Campo "Lote"** abaixo da quantidade, com `BaseLotCodeInput` e o botão "QR" (abre `QrScanDialog`); escolhido, vira o cartão do lote com "Limpar o lote". O lote vencido ou esgotado na Saída mostra o erro e desabilita "Confirmar"; no Ajuste "Acrescentar" é aceito.
+> - **Pré-preenchimento** pela página do lote: o modal recebe `preset` (insumo e lote) e começa por um `reset` do formulário, para os campos não aparecerem tocados com erro; o nome do insumo entra no campo quando o detalhe chega. A query sai da URL ao fechar.
+> - **Schemas:** `movementItemSchema` ganha `separated_quantity` e `expired_quantity` como `nullish`, e `movementSchema` ganha `lots` como opcional (as fixtures antigas continuam válidas). O lote tem schema próprio (`movementLotSchema`): a feature não importa da `production` nem do `inventory`.
+> - **"Consumo em OP"** pelo `typeLabel(type, origin)` em `utils.ts`; o `MovementTypeBadge` recebe `origin`.
+> - **Arquivos fora da lista:** `composables/useCreateMovement.ts` (códigos novos nos campos), `constants.ts` (`LOT_ROUTE_NAME`), `types.ts`, `components/movement-lot.test.ts` e `components/MovementDrawer.stories.ts` (story "SaidaComLote").
 
 ---
 
@@ -95,12 +102,12 @@ features/movements/views/MovementsView.vue              # alterar: open the draw
 
 ## 10. Critérios de aceite
 
-- [ ] Campo Lote na Saída e no Ajuste positivo de semi-preparado; ausente no bruto e nos outros tipos.
-- [ ] Aviso "vence antes" sem bloquear; recusas da §8 nos campos.
-- [ ] Linha do livre e nota do semi-preparado.
-- [ ] "Consumo em OP" e lotes no painel de detalhes.
-- [ ] Query da página do lote abre o modal preenchido.
-- [ ] `vue-tsc` e `lint` limpos; stories de Movimentações sem violações do axe.
+- [x] Campo Lote na Saída e no Ajuste positivo de semi-preparado; ausente no bruto e nos outros tipos.
+- [x] Aviso "vence antes" sem bloquear; recusas da §8 nos campos.
+- [x] Linha do livre e nota do semi-preparado.
+- [x] "Consumo em OP" e lotes no painel de detalhes.
+- [x] Query da página do lote abre o modal preenchido.
+- [x] `vue-tsc` e `lint` limpos; stories de Movimentações sem violações do axe.
 
 ## 11. Casos de teste
 

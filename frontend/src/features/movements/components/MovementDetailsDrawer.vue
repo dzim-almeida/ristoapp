@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseButton, BaseDrawer } from '@/shared/components'
 
-import { ORDER_ROUTE_NAME, PRODUCTION_NOT_REVERSIBLE, UNIT_LABELS } from '../constants'
+import { LOT_ROUTE_NAME, ORDER_ROUTE_NAME, PRODUCTION_NOT_REVERSIBLE, UNIT_LABELS } from '../constants'
 import type { Movement } from '../types'
 import {
   formatAbsoluteMoney,
@@ -54,7 +54,7 @@ const balanceAfter = computed(() =>
   >
     <dl v-if="movement" data-part="details" class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
       <dt class="text-text-muted">Tipo</dt>
-      <dd><MovementTypeBadge :type="movement.movement_type" /></dd>
+      <dd><MovementTypeBadge :type="movement.movement_type" :origin="movement.origin" /></dd>
       <dt class="text-text-muted">Insumo</dt>
       <dd class="font-semibold text-text">{{ itemLabel(movement) }}</dd>
       <dt class="text-text-muted">Categoria</dt>
@@ -79,6 +79,25 @@ const balanceAfter = computed(() =>
           >
             {{ movement.reference.code }}
           </RouterLink>
+        </dd>
+      </template>
+      <!-- The lots the line touched, "Sem lote" first (Transactions 13) -->
+      <template v-if="movement.lots && movement.lots.length > 0">
+        <dt class="text-text-muted">Lotes</dt>
+        <dd data-part="lots">
+          <ul class="flex flex-col gap-1">
+            <li v-for="(line, index) in movement.lots" :key="line.lot?.id ?? `none-${index}`" class="flex items-center justify-between gap-3">
+              <RouterLink
+                v-if="line.lot"
+                :to="{ name: LOT_ROUTE_NAME, params: { lotId: line.lot.id } }"
+                class="font-mono font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+              >
+                {{ line.lot.code }}
+              </RouterLink>
+              <span v-else class="text-text-body">Sem lote</span>
+              <span class="text-text-body tabular-nums">{{ formatSignedQuantity(line.quantity, UNIT_LABELS[movement.item.unit] ?? '') }}</span>
+            </li>
+          </ul>
         </dd>
       </template>
       <dt class="text-text-muted">Motivo</dt>

@@ -70,6 +70,8 @@ export const ORIGIN_OPTIONS: SelectOption[] = [
 
 /** The order page, written as text: features do not import each other (Transactions 12 §5). */
 export const ORDER_ROUTE_NAME = 'producao-ordem'
+/** The lot page of Produções, written as text (Transactions 14). */
+export const LOT_ROUTE_NAME = 'producao-lote'
 
 /** Lines of a production order never change (production decision 25). */
 export const PRODUCTION_NOT_REVERSIBLE =

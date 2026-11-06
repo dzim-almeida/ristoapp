@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeftRight, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
@@ -77,6 +78,33 @@ const auth = useAuthStore()
 // The route already keeps the cook out (decision 32); the button follows the same rule
 const canMove = computed(() => auth.hasRole('admin', 'stockist'))
 const newOpen = ref(false)
+
+// "Registrar Saída" of the lot page: ?novo=saida&insumo=…&lote=… opens the panel filled (Transactions 14 §5)
+const route = useRoute()
+const router = useRouter()
+const firstOf = (value: unknown) => (Array.isArray(value) ? value[0] : value)
+const preset = ref<{ itemId: string; lotId: string | null } | null>(null)
+watch(
+  () => [route.query.novo, route.query.insumo, route.query.lote],
+  () => {
+    const itemId = firstOf(route.query.insumo)
+    if (firstOf(route.query.novo) !== 'saida' || typeof itemId !== 'string' || !canMove.value) return
+    const lotId = firstOf(route.query.lote)
+    preset.value = { itemId, lotId: typeof lotId === 'string' ? lotId : null }
+    newOpen.value = true
+  },
+  { immediate: true },
+)
+// The query leaves the URL when the panel closes
+watch(newOpen, (isOpen) => {
+  if (isOpen || !preset.value) return
+  preset.value = null
+  const query = { ...route.query }
+  delete query.novo
+  delete query.insumo
+  delete query.lote
+  void router.replace({ query })
+})
 const notice = ref<{ text: string; tone: 'success' | 'neutral' } | null>(null)
 
 function onCreated(movement: Movement): void {
@@ -171,6 +199,6 @@ function onGone(text: string): void {
 
     <MovementDetailsDrawer v-model:open="detailsOpen" :movement="selected" @reverse="openReversal" />
     <ReversalDialog v-model:open="reversalOpen" :movement="reversing" @reversed="onReversed" @gone="onGone" />
-    <MovementDrawer v-if="canMove" v-model:open="newOpen" @created="onCreated" />
+    <MovementDrawer v-if="canMove" v-model:open="newOpen" :preset="preset" @created="onCreated" />
   </section>
 </template>

@@ -26,6 +26,8 @@ export interface MovementFormValues {
   cost: string | null
   reason: string
   notes: string
+  /** Semi-prepared, Saída and Ajuste "Acrescentar" only: the lot in hand (Transactions 13). */
+  lotId: string | null
 }
 
 /** What the rules need of the chosen item: its display unit and balance in it. */
@@ -50,6 +52,7 @@ export const movementFormDefaults = (): MovementFormValues => ({
   cost: null,
   reason: '',
   notes: '',
+  lotId: null,
 })
 
 /** Saída, Perda and Ajuste "Retirar" take stock out at the average cost (decision 23). */
@@ -61,6 +64,11 @@ export function isOutgoing(values: Pick<MovementFormValues, 'movementType' | 'di
 /** Entrada and Ajuste "Acrescentar" carry a price (decisions 20 and 21). */
 export function takesCost(values: Pick<MovementFormValues, 'movementType' | 'direction'>): boolean {
   return values.movementType === 'purchase' || (values.movementType === 'stock_adjustment' && values.direction === 'increase')
+}
+
+/** The Saída and the Ajuste "Acrescentar" of a semi-prepared item take a lot (Transactions 14 §7.1). */
+export function takesLot(values: Pick<MovementFormValues, 'movementType' | 'direction'>): boolean {
+  return values.movementType === 'production_use' || (values.movementType === 'stock_adjustment' && values.direction === 'increase')
 }
 
 const isWhole = (value: string) => /^\d+(\.0*)?$/.test(value)
@@ -142,6 +150,8 @@ export function toCreateMovementPayload(values: MovementFormValues): CreateMovem
       ...(reason ? { reason } : {}),
     }
   }
+  // Only the Saída and the Ajuste "Acrescentar" take a lot (Transactions 13 D1)
+  const lot = values.lotId && takesLot(values) ? { lot_id: values.lotId } : {}
   if (values.movementType === 'stock_adjustment') {
     return {
       movement_type: 'stock_adjustment',
@@ -149,10 +159,11 @@ export function toCreateMovementPayload(values: MovementFormValues): CreateMovem
       ...unit,
       direction: values.direction,
       ...(values.direction === 'increase' ? { unit_price: cost } : {}),
+      ...lot,
       reason,
     }
   }
-  return { movement_type: values.movementType, ...base, ...unit, reason }
+  return { movement_type: values.movementType, ...base, ...unit, ...lot, reason }
 }
 
 /** New balance in the item's display unit: stock ± quantity converted (the preview, §9.4). */
