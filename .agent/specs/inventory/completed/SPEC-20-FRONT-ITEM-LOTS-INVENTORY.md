@@ -2,11 +2,18 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-06) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 17, Inventory 18, Production 08 |
 | Bloqueia     | — |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 45, 49, 58, 59, 69, 70, 76, 88, V7; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 14; previews `Detalhe do Insumo - Lotes (Light).svg` e `Estoque Semi-preparado - Ver Lotes (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 45, 49, 58, 59, 69, 70, 76, 88, V7; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 14; previews `Detalhe do Insumo - Lotes (Light).svg` e `Estoque Semi-preparado - Ver Lotes (Light).svg` |
+
+> **Revisão 1 (2026-11-06):** implementação.
+> - **Campos novos do insumo** (`unlotted_quantity`, `expired_quantity`, `separated_quantity`) entram como `nullish` no `item.schema.ts`: a API sempre os manda (nulos no bruto), e as fixtures antigas dos testes continuam válidas.
+> - **Lotes do insumo:** `GET /inventory/lots?item_id=…&page_size=100` numa página só (D2); o guardado de cada lote é saldo − separado.
+> - **Tabela própria** no bloco (linha "Sem lote" sem as colunas de um lote), com as medidas do `BaseTable`; o lote esgotado aparece atenuado e sem ação quando "Mostrar esgotados" está ligado.
+> - **Rotas de Produções** como texto em `constants.ts` (`LOTS_ROUTE_NAME`, `LOT_ROUTE_NAME`), como a `ficha-tecnica`.
+> - **Arquivos fora da lista:** `types.ts`, `constants.ts` (chave `itemLots` e as rotas), `components/ItemLotsSection.test.ts`, `views/ItemDetailView.stories.ts` (story "com lotes"), e os testes `InventoryView.test.ts` e `ItemDetailView.test.ts` (rotas de lotes no roteador de teste e o mock da lista de lotes).
 
 ---
 
@@ -89,10 +96,10 @@ Com `filters.kind === 'semi_prepared'`: botão secundário "Ver lotes" antes de 
 
 ## 11. Critérios de aceite
 
-- [ ] Bloco só no semi-preparado, com o "Sem lote", as situações, as ações e o rodapé.
-- [ ] Descartar lote vencido pelo bloco.
-- [ ] "Ver lotes" e a nota só com o seletor em "Semi-preparado"; a lista não muda.
-- [ ] `vue-tsc` e `lint` limpos; story "com lotes" sem violações do axe.
+- [x] Bloco só no semi-preparado, com o "Sem lote", as situações, as ações e o rodapé.
+- [x] Descartar lote vencido pelo bloco.
+- [x] "Ver lotes" e a nota só com o seletor em "Semi-preparado"; a lista não muda.
+- [x] `vue-tsc` e `lint` limpos; story "com lotes" sem violações do axe.
 
 ## 12. Casos de teste
 

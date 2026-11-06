@@ -51,6 +51,8 @@ async function mountView(path = '/estoque', role: Role = 'admin') {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
+      { path: '/producao/lotes', name: 'producao-lotes', component: { render: () => null } },
+      { path: '/producao/lotes/:lotId', name: 'producao-lote', component: { render: () => null } },
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
       { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
       { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
@@ -219,5 +221,32 @@ describe('InventoryView kind selector (Inventory 13)', () => {
     expect(router.currentRoute.value.query).toEqual({ tipo: 'semi-preparado' })
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'semi_prepared', page: 1 }))
     expect(inventoryService.getSummary).toHaveBeenLastCalledWith('semi_prepared')
+  })
+})
+
+describe('InventoryView with the lots (Inventory 20)', () => {
+  it('shows "Ver lotes" and the note only on the semi-prepared view, with the same columns', async () => {
+    // cases 9 and 10
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+    await mountView('/estoque')
+    const columns = wrapper!.findAll('thead th').map((cell) => cell.text())
+    expect(wrapper!.findAll('button').some((node) => node.text() === 'Ver lotes')).toBe(false)
+    expect(wrapper!.find('[data-part="lots-note"]').exists()).toBe(false)
+    wrapper!.unmount()
+
+    await mountView('/estoque?tipo=semi-preparado')
+    const verLotes = wrapper!.findAll('button').find((node) => node.text() === 'Ver lotes')!
+    expect(wrapper!.get('[data-part="lots-note"]').text()).toContain('Semi-preparados têm lote e validade.')
+    expect(wrapper!.findAll('thead th').map((cell) => cell.text())).toEqual(columns)
+    await verLotes.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('producao-lotes')
+  })
+
+  it('shows nothing of the lots on the raw view', async () => {
+    // case 9
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+    await mountView('/estoque?tipo=bruto')
+    expect(wrapper!.findAll('button').some((node) => node.text() === 'Ver lotes')).toBe(false)
   })
 })

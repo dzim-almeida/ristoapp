@@ -9,7 +9,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { inventoryKeys } from '../constants'
 import { inventoryService } from '../service'
-import type { HistoryEntry, Item } from '../types'
+import type { HistoryEntry, Item, ItemLot } from '../types'
 import ItemDetailView from './ItemDetailView.vue'
 
 const SECOS = { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos' }
@@ -67,6 +67,7 @@ const HISTORY: HistoryEntry[] = [
 interface StoryParameters {
   role?: Role
   item?: Item
+  lots?: ItemLot[]
 }
 
 /** "Voltar para Estoque" and the actions go to the other inventory pages. */
@@ -78,6 +79,9 @@ function useInventoryRoutes(): void {
     ['/estoque/insumos/:itemId/unidade-base', 'estoque-insumo-unidade-base'],
     // The reservations link to the production orders (Inventory 15)
     ['/producao/:orderId', 'producao-ordem'],
+    ['/producao/lotes', 'producao-lotes'],
+    ['/producao/lotes/:lotId', 'producao-lote'],
+    ['/fichas-tecnicas/:recipeId', 'ficha-tecnica'],
   ] as const) {
     if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
   }
@@ -94,7 +98,7 @@ const meta = {
   },
   decorators: [
     (_story, context) => {
-      const { role = 'admin', item = ITEM } = context.parameters as StoryParameters
+      const { role = 'admin', item = ITEM, lots = [] } = context.parameters as StoryParameters
       const pinia = createPinia()
       setActivePinia(pinia)
       useAuthStore(pinia).setSession({
@@ -112,6 +116,12 @@ const meta = {
         meta: { page: 1, page_size: 10, total_items: HISTORY.length, total_pages: 1 },
       })
       client.setQueryData(inventoryKeys.categoryOptions, [SECOS])
+      client.setQueryData(inventoryKeys.itemLots(item.id), lots)
+      client.setQueryData(inventoryKeys.recipeByItem(item.id), {
+        recipe: { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', code: 'REC-001', name: item.name, is_active: true },
+        unit: item.unit,
+        cost_per_unit: '3.2000',
+      })
       inventoryService.findSimilarItems = async () => []
       return {
         components: { BaseTooltipProvider },
@@ -168,5 +178,41 @@ export const WithReservations: Story = {
         },
       ],
     },
+  },
+}
+
+const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
+const lot = (code: string, fields: Partial<ItemLot>): ItemLot => ({
+  id: `7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e${code.slice(-2)}`,
+  code,
+  produced_at: inHours(-60),
+  expires_at: inHours(9),
+  status: 'valid',
+  conservation_mode: { name: 'Refrigerado', temperature_range: 'até 4 °C' },
+  balance: '5.000',
+  separated_quantity: '2.000',
+  ...fields,
+})
+
+/** Inventory 20: the "Lotes" block of a semi-prepared item (preview "Detalhe do Insumo - Lotes"). */
+export const SemiPreparedWithLots: Story = {
+  parameters: {
+    item: {
+      ...ITEM,
+      name: 'Molho de Tomate Base',
+      kind: 'semi_prepared',
+      unit: 'l',
+      base_unit: 'ml',
+      stock: '17.000',
+      is_newly_created: false,
+      unlotted_quantity: '2.000',
+      expired_quantity: '2.500',
+      separated_quantity: '6.000',
+    },
+    lots: [
+      lot('OP-2026-079', { status: 'expiring', balance: '5.000', separated_quantity: '2.000' }),
+      lot('OP-2026-084', { expires_at: inHours(50), balance: '7.500', separated_quantity: '4.000' }),
+      lot('OP-2026-071', { status: 'expired', expires_at: inHours(-90), balance: '2.500', separated_quantity: '0.000' }),
+    ],
   },
 }

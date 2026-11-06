@@ -1,5 +1,14 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-06 — Inventory 20 Lotes no detalhe do insumo e "Ver lotes" (telas)
+**Módulos afetados:** inventory (frontend), série da parte 3 do `production`
+### Adicionado
+- Bloco "Lotes" no detalhe do insumo semi-preparado: "Sem lote" primeiro com "Regularizar", lotes por validade com guardado, separado e situação, "Imprimir" (leva ao lote com `?imprimir=todas`), "Descartar lote" no vencido, "Mostrar esgotados", rodapé com a conta do saldo e "Ver em Lotes e Validade".
+- Botão "Ver lotes" e a nota na Visão Geral do Estoque com o seletor em "Semi-preparado"; a lista não muda (V7).
+- `item.schema.ts`: `unlotted_quantity`, `expired_quantity`, `separated_quantity`.
+### Verificado
+- 12 testes novos; suíte do `inventory` com 247 testes verdes; `vue-tsc` e lint limpos; axe sem violações na story "com lotes"; bloco conferido contra o preview.
+
 ## 2026-11-05 — Concorrência dos lotes provada e corrigida
 **Módulos afetados:** inventory (backend), production (testes)
 ### Corrigido

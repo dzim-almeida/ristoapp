@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Box, Plus, Tags } from '@lucide/vue'
+import { Box, Info, Layers, Plus, Tags } from '@lucide/vue'
 import { computed, nextTick, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -16,7 +16,7 @@ import { useInventoryFilters } from '../composables/useInventoryFilters'
 import { useInventoryItems } from '../composables/useInventoryItems'
 import { useInventorySummary } from '../composables/useInventorySummary'
 import { useItemStatusActions } from '../composables/useItemStatusActions'
-import { INVENTORY_PAGE_SIZE } from '../constants'
+import { INVENTORY_PAGE_SIZE, LOTS_ROUTE_NAME } from '../constants'
 import { ADD_ITEM_ROUTE_NAME, CATEGORIES_ROUTE_NAME } from '../route'
 import { readInventoryNotice } from '../schemas/item-form.schema'
 
@@ -102,6 +102,10 @@ const confirmOpen = computed({
       </div>
       <!-- "Categorias" (admin, Inventory 06) and "Novo Insumo" (admin and stockist, Inventory 07) -->
       <div data-part="header-actions" class="flex flex-wrap gap-3">
+        <!-- Decision 88 (V7): the lots of the semi-prepared items, before "Categorias" -->
+        <RouterLink v-if="filters.kind === 'semi_prepared'" v-slot="{ navigate }" :to="{ name: LOTS_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" :leading-icon="Layers" class="w-full sm:w-auto" @click="navigate">Ver lotes</BaseButton>
+        </RouterLink>
         <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
         <RouterLink v-if="isAdmin" v-slot="{ navigate }" :to="{ name: CATEGORIES_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="Tags" class="w-full sm:w-auto" @click="navigate">Categorias</BaseButton>
@@ -123,6 +127,12 @@ const confirmOpen = computed({
       :error="summary.isError.value"
       :show-value="canViewCosts"
     />
+
+    <!-- The list does not change (V7): the lots live in Produções -->
+    <BaseAlert v-if="filters.kind === 'semi_prepared'" data-part="lots-note" :icon="Info">
+      Semi-preparados têm lote e validade. O saldo da lista é a soma dos lotes e do sem lote; veja cada lote, o separado e a
+      validade em "Ver lotes".
+    </BaseAlert>
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <h2 id="inventory-items-title" tabindex="-1" class="sr-only">Insumos</h2>

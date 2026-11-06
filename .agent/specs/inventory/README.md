@@ -30,7 +30,7 @@
 | Inventory 17 | [`SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md`](./completed/SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md) | Backend | Concluída (2026-11-05) | Lotes, porções, alocações, "Sem lote", ordem automática, vencido, descarte, estorno (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 | Inventory 18 | [`SPEC-18-STOCK-SEPARATION-INVENTORY.md`](./completed/SPEC-18-STOCK-SEPARATION-INVENTORY.md) | Backend | Concluída (2026-11-05) | Separação, devolução com sobra, perda por validade, movimentações só no guardado (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 | Inventory 19 | [`SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md`](./completed/SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md) | Backend | Concluída (2026-11-05) | Etiquetas, impressões, histórico e origem do lote (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
-| Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](./SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Backlog | Lotes no detalhe do insumo e "Ver lotes" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](./completed/SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Concluída (2026-11-06) | Lotes no detalhe do insumo e "Ver lotes" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

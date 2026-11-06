@@ -26,7 +26,13 @@ export const inventoryKeys = {
   history: (itemId: string, page: number) => ['inventory', 'item', itemId, 'history', page] as const,
   // Starts with 'inventory': a movement also refreshes the theoretical cost (Inventory 13 §7)
   recipeByItem: (itemId: string) => ['inventory', 'item', itemId, 'recipe'] as const,
+  // Inventory 20 §7
+  itemLots: (itemId: string) => ['inventory', 'items', itemId, 'lots'] as const,
 }
+
+/** The lots page and the lot detail of Produções, written as text (Inventory 20 §5). */
+export const LOTS_ROUTE_NAME = 'producao-lotes'
+export const LOT_ROUTE_NAME = 'producao-lote'
 
 export const ITEM_GONE_NOTICE = 'Este insumo não existe mais. A lista foi atualizada.'
 
