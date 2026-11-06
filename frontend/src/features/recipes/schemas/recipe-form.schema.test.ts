@@ -143,6 +143,7 @@ describe('toRecipePatch', () => {
       },
     ],
     steps: [{ position: 1, text: 'Refogar o arroz' }],
+    shelf_lives: [],
     missing_cost: false,
     financials: {
       ingredients_cost: '7.73',
@@ -213,6 +214,7 @@ describe('sub-recipe (Tech-spec 08)', () => {
       minStock: '1.000',
       maxStock: '5.000',
       servingContainer: '',
+      shelfLives: [{ modeId: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d41', value: '3', unit: 'days', maxHours: 120 }],
       ...overrides,
     })
   }
@@ -265,6 +267,7 @@ describe('sub-recipe (Tech-spec 08)', () => {
       inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'kg', is_active: true },
       items: [],
       steps: [],
+      shelf_lives: [],
       missing_cost: false,
       financials: {
         ingredients_cost: '25.90',

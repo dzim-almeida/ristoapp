@@ -29,6 +29,7 @@ const row = (index: number, fields: Partial<RecipeListItem>): RecipeListItem => 
   cmv_percent: null,
   health: null,
   missing_cost: false,
+  has_shelf_life: null,
   ...fields,
 })
 

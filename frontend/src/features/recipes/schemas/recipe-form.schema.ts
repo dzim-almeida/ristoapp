@@ -4,6 +4,8 @@ import { z } from 'zod'
 
 import { compareDecimal } from '@/shared/utils/decimal'
 
+import { formatShelfLife, isShelfLifeInRange, SHELF_LIFE_RANGE_MESSAGE, shelfLifeHours } from './conservation-mode.schema'
+
 import type {
   CompositionLineValues,
   ControlUnit,
@@ -16,6 +18,8 @@ import type {
   RecipePatch,
   RecipePayload,
   RecipeType,
+  ShelfLifeLinePayload,
+  ShelfLifeLineValues,
   SubRecipePayload,
 } from '../types'
 
@@ -29,6 +33,8 @@ export const RECIPE_LIMITS = {
   portionsMax: 9999,
   hoursMax: 99,
   minutesMax: 59,
+  /** The company's limit of active conservation modes (Tech-spec 10). */
+  shelfLivesMax: 10,
 } as const
 
 /** Markup of a new final dish (Figma 398:493: "2.80x"). */
@@ -59,7 +65,19 @@ export function recipeFormDefaults(recipeType: RecipeType = 'final_dish'): Recip
     initialStock: null,
     minStock: null,
     maxStock: null,
+    // A new sub-recipe opens with one line to choose the mode (Tech-spec 11 §9.3)
+    shelfLives: recipeType === 'sub_recipe' ? [emptyShelfLine()] : [],
   }
+}
+
+/** A line of the "Validade" block before the mode is chosen. */
+export function emptyShelfLine(): ShelfLifeLineValues {
+  return { modeId: null, value: '', unit: 'days', maxHours: null }
+}
+
+/** "6 horas", "5 dias": a period stored in hours, as the API shows it (days when they divide by 24). */
+export function describeHours(hours: number): string {
+  return hours % 24 === 0 ? formatShelfLife({ value: hours / 24, unit: 'days' }) : formatShelfLife({ value: hours, unit: 'hours' })
 }
 
 /** A new line from the chosen item: its unit and default factor (Tech-spec 07 §8.1). */
@@ -151,6 +169,29 @@ export function checkSubRecipe(values: RecipeFormValues, issue: Issue, editing =
   }
 }
 
+/** The "Validade" block of a sub-recipe, new or edited (Tech-spec 11 §9.3); the API confirms. */
+export function checkShelfLives(values: RecipeFormValues, issue: Issue): void {
+  if (values.recipeType !== 'sub_recipe') return
+  if (values.shelfLives.length === 0) {
+    issue('Cadastre pelo menos um modo de conservação.', ['shelfLives'])
+    return
+  }
+  const seen = new Set<string>()
+  values.shelfLives.forEach((line, index) => {
+    const path = (field: string) => ['shelfLives', index, field]
+    if (!line.modeId) issue('Escolha o modo de conservação.', path('modeId'))
+    else if (seen.has(line.modeId)) issue('Este modo já está na ficha.', path('modeId'))
+    else seen.add(line.modeId)
+
+    const hours = shelfLifeHours(line.value, line.unit)
+    if (!line.value.trim()) issue('Informe o prazo.', path('value'))
+    else if (hours === null || !isShelfLifeInRange(hours)) issue(SHELF_LIFE_RANGE_MESSAGE, path('value'))
+    else if (line.maxHours !== null && hours > line.maxHours) {
+      issue(`Acima do teto do modo (${describeHours(line.maxHours)}).`, path('value'))
+    }
+  })
+}
+
 type Rule = (values: RecipeFormValues, issue: Issue) => void
 
 /** A form schema made of rules; the sub-recipe adds its own (Tech-spec 08). */
@@ -163,9 +204,15 @@ export function recipeSchemaOf(...rules: Rule[]): z.ZodType<RecipeFormValues, Re
   })
 }
 
-export const recipeFormSchema = recipeSchemaOf(checkCommon, checkFinalDish, checkSubRecipe)
+export const recipeFormSchema = recipeSchemaOf(checkCommon, checkFinalDish, checkSubRecipe, checkShelfLives)
 /** The edition: the stock of a sub-recipe is managed in the inventory (decision 8). */
-export const recipeEditSchema = recipeSchemaOf(checkCommon, checkFinalDish, (values, issue) => checkSubRecipe(values, issue, true))
+export const recipeEditSchema = recipeSchemaOf(
+  checkCommon,
+  checkFinalDish,
+  (values, issue) => checkSubRecipe(values, issue, true),
+  // An old sub-recipe without shelf life gets the block on its first edition (decision 56)
+  checkShelfLives,
+)
 
 // --- bodies ----------------------------------------------------------------------------------
 
@@ -184,6 +231,13 @@ export function toLines(items: CompositionLineValues[]): RecipeLinePayload[] {
     const base = { inventory_item_id: line.itemId, unit: line.unit, gross_quantity: line.gross ?? '0' }
     return line.lastEdited === 'net' ? { ...base, net_quantity: line.net ?? '0' } : { ...base, correction_factor: line.factor ?? '1.00' }
   })
+}
+
+/** The chosen lines, by position (the first is the default at completion). */
+export function toShelfLives(lines: ShelfLifeLineValues[]): ShelfLifeLinePayload[] {
+  return lines
+    .filter((line): line is ShelfLifeLineValues & { modeId: string } => line.modeId !== null)
+    .map((line) => ({ conservation_mode_id: line.modeId, value: Number(line.value.trim()), unit: line.unit }))
 }
 
 /** Blank steps stay out (D6). */
@@ -227,6 +281,7 @@ export function toSubRecipeBody(values: RecipeFormValues): SubRecipePayload {
     min_stock: values.minStock ?? '0',
     max_stock: values.maxStock ?? '0',
     initial_stock: values.initialStock ?? '0',
+    shelf_lives: toShelfLives(values.shelfLives),
   }
 }
 
@@ -276,6 +331,18 @@ export function recipeFormValues(recipe: Recipe): RecipeFormValues {
     initialStock: null,
     minStock: null,
     maxStock: null,
+    shelfLives:
+      recipe.recipe_type !== 'sub_recipe'
+        ? []
+        : recipe.shelf_lives.length > 0
+          ? recipe.shelf_lives.map((line) => ({
+              modeId: line.conservation_mode_id,
+              value: String(line.shelf_life.value),
+              unit: line.shelf_life.unit,
+              maxHours: line.max_shelf_life?.hours ?? null,
+            }))
+          : // An old sub-recipe without shelf life: one line to fill (decision 56)
+            [emptyShelfLine()],
   }
 }
 
@@ -304,8 +371,10 @@ export function toRecipePatch(recipe: Recipe, values: RecipeFormValues): RecipeP
     if (!sameDecimal(values.otherFees, initial.otherFees)) patch.other_fees = body.other_fees
     if (!sameDecimal(values.markup, initial.markup)) patch.markup = body.markup
     if (!sameDecimal(values.menuPrice, initial.menuPrice)) patch.menu_price = body.menu_price
-  } else if (!sameDecimal(values.lossesCost, initial.lossesCost)) {
-    patch.losses_cost = money(values.lossesCost)
+  } else {
+    if (!sameDecimal(values.lossesCost, initial.lossesCost)) patch.losses_cost = money(values.lossesCost)
+    const shelfLives = toShelfLives(values.shelfLives)
+    if (JSON.stringify(shelfLives) !== JSON.stringify(toShelfLives(initial.shelfLives))) patch.shelf_lives = shelfLives
   }
   return patch
 }
@@ -363,6 +432,9 @@ const TOP_LEVEL: Record<string, string> = {
 export function toFormField(apiField: string): string | null {
   const line = /^items\.(\d+)(?:\.|$)/.exec(apiField)
   if (line) return `items[${line[1]}]`
+  const shelfLife = /^shelf_lives\.(\d+)(?:\.|$)/.exec(apiField)
+  if (shelfLife) return `shelfLives[${shelfLife[1]}]`
+  if (apiField === 'shelf_lives') return 'shelfLives'
   if (apiField.startsWith('steps')) return 'steps'
   return TOP_LEVEL[apiField] ?? null
 }

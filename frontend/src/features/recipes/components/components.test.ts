@@ -109,6 +109,7 @@ function recipe(overrides: Partial<RecipeListItem> = {}): RecipeListItem {
     cmv_percent: '30.1',
     health: 'balanced',
     missing_cost: false,
+    has_shelf_life: null,
     ...overrides,
   }
 }
@@ -123,6 +124,20 @@ function mountRecipes(recipes: RecipeListItem[], props: Record<string, unknown> 
 const cell = (row: ReturnType<ReturnType<typeof mountRecipes>['get']>, part: string) => row.get(`[data-part="${part}"]`)
 
 describe('RecipesTable', () => {
+  it('shows "Sem validade" only on a sub-recipe without shelf life', () => {
+    // Tech-spec 11 case 15
+    const wrapper = mountRecipes([
+      recipe({ name: 'Creme de Confeiteiro', recipe_type: 'sub_recipe', has_shelf_life: false, menu_price: null }),
+      recipe({ name: 'Molho de Tomate Base', recipe_type: 'sub_recipe', has_shelf_life: true, menu_price: null }),
+      recipe({ name: 'Pizza Margherita', has_shelf_life: null }),
+    ])
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0]!.find('[data-part="no-shelf-life"]').text()).toBe('Sem validade')
+    expect(rows[1]!.find('[data-part="no-shelf-life"]').exists()).toBe(false)
+    expect(rows[2]!.find('[data-part="no-shelf-life"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('shows the health badges with their tones, the cost red only on the alert', () => {
     // case 05
     const wrapper = mountRecipes([

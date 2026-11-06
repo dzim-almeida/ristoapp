@@ -6,6 +6,12 @@ import type {
   recipeCategorySchema,
   suggestedRecipeCategoriesSchema,
 } from './schemas/category.schema'
+import type {
+  conservationModeOptionSchema,
+  conservationModeSchema,
+  shelfLifeUnitSchema,
+  suggestedConservationModesSchema,
+} from './schemas/conservation-mode.schema'
 import type { healthSchema, recipeTypeSchema, unitSchema } from './schemas/common.schema'
 import type { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import type {
@@ -58,6 +64,45 @@ export type RecipeCategoryAction =
   | { kind: 'deactivate' }
   | { kind: 'reactivate' }
   | { kind: 'delete' }
+
+// --- conservation modes (Tech-spec 11) ------------------------------------------------------
+
+export type ConservationMode = z.infer<typeof conservationModeSchema>
+export type ConservationModeOption = z.infer<typeof conservationModeOptionSchema>
+export type SuggestedConservationModes = z.infer<typeof suggestedConservationModesSchema>
+export type ShelfLifeUnit = z.infer<typeof shelfLifeUnitSchema>
+
+export interface ConservationModeFilters {
+  /** '' = no search */
+  search: string
+  /** null = every mode */
+  status: 'active' | 'inactive' | null
+  page: number
+}
+
+/** Actions of a row of the conservation mode table (Tech-spec 11 §10). */
+export type ConservationModeAction =
+  | { kind: 'edit' }
+  | { kind: 'deactivate' }
+  | { kind: 'reactivate' }
+  | { kind: 'delete' }
+
+/** A line of the "Validade" block: a mode and how long the sub-recipe lasts in it. */
+export interface ShelfLifeLineValues {
+  /** null while no mode was chosen. */
+  modeId: string | null
+  /** Whole number as text, '' while empty. */
+  value: string
+  unit: ShelfLifeUnit
+  /** Ceiling of the mode in hours (local check; the API confirms). Never sent. */
+  maxHours: number | null
+}
+
+export interface ShelfLifeLinePayload {
+  conservation_mode_id: string
+  value: number
+  unit: ShelfLifeUnit
+}
 
 // --- dashboard (Tech-spec 06) ------------------------------------------------------------------
 
@@ -142,6 +187,8 @@ export interface RecipeFormValues {
   initialStock: string | null
   minStock: string | null
   maxStock: string | null
+  /** Sub-recipe only, by position: the first is the default at completion (Tech-spec 11). */
+  shelfLives: ShelfLifeLineValues[]
 }
 
 /** Units of control of a sub-recipe (Tech-spec 03 §4.1). */
@@ -192,13 +239,18 @@ export interface SubRecipePayload {
   min_stock: string
   max_stock: string
   initial_stock: string
+  shelf_lives: ShelfLifeLinePayload[]
 }
 
 export type RecipePayload = FinalDishPayload | SubRecipePayload
 
 /** Body of PATCH /recipes/recipes/{id}: only what changed; never the type, the unit of control
  * nor the stock (Tech-spec 03 §4.6). */
-export type RecipePatch = Partial<Omit<FinalDishPayload, 'recipe_type'>> & { losses_cost?: string }
+export type RecipePatch = Partial<Omit<FinalDishPayload, 'recipe_type'>> & {
+  losses_cost?: string
+  /** The whole list when any line changed (Tech-spec 10 D2). */
+  shelf_lives?: ShelfLifeLinePayload[]
+}
 
 /** Body of POST /recipes/recipes/costing: everything optional but the type (Tech-spec 03 D1). */
 export interface CostingPayload {

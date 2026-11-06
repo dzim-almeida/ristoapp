@@ -2,11 +2,20 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-06) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 10, Inventory 16 |
 | Bloqueia     | — |
-| Referência   | [Acordo da parte 3](../../docs/production/batch/ACORDO.md) decisões 52, 53, 56, 83, 90, V8; [roteiro](../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 10; previews `Modos de Conservação (Light).svg`, `Novo Modo de Conservação (Light).svg`, `Ficha Técnica - Validade (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 52, 53, 56, 83, 90, V8; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 10; previews `Modos de Conservação (Light).svg`, `Novo Modo de Conservação (Light).svg`, `Ficha Técnica - Validade (Light).svg` |
+
+> **Revisão 1 (2026-11-06):** implementação.
+> - **`ApiError.details`** (aprovado pelo usuário): o `toApiError` guardava só a primeira mensagem de cada campo; o `ApiError` ganhou `details` (lista inteira, em ordem), sem mudar o resto, para o diálogo listar as fichas de `SHELF_LIFE_CEILING_BELOW_RECIPES`. Arquivos `shared/api/errors.ts` e o teste.
+> - **Padrão do sistema sobre o preview:** ações da linha no menu "⋮" (Editar, Inativar/Reativar, Excluir), como as Categorias, em vez do botão "Editar" por linha; status com o selo "Ativo"/"Inativo". No diálogo, um prazo por linha (as duas colunas quebravam o rótulo com a dica).
+> - **Filtros locais** (busca, status, página) em vez da URL: no máximo 10 modos ativos. O contador "N de 10 modos ativos" vem de `/conservation-modes/options` (só ativos).
+> - **"Gerenciar modos"** abre a página em outra aba (`BaseLink external`): sair do formulário perderia o que foi digitado. As opções recarregam ao voltar para a aba (`refetchOnWindowFocus`).
+> - **Bloco "Validade":** sub-receita nova abre com uma linha para escolher o modo; trocar o tipo para sub-receita acrescenta a linha; ficha antiga sem validade abre com uma linha vazia (caso 13). O teto fica na linha (`maxHours`, não enviado) para o erro local; o modo inativado depois aparece como "· inativo" só na própria linha.
+> - **Selo "Sem validade"** ao lado do nome, na `RecipesTable` (§9.4 e preview), não no `RecipeStatusBadge` da coluna Status, que fica como estava.
+> - **Arquivos fora da lista:** `components/ConservationModeFilters.vue` (busca, status e contador), `views/ConservationModesView.stories.ts`, `constants.ts` (chaves e textos), `types.ts`, `schemas/recipe-list.schema.ts` (`has_shelf_life`), `views/RecipesView.vue` (botão), testes e stories que ganharam `shelf_lives`/`has_shelf_life` nas fixtures, e a fixture da sub-receita do `recipe-form.schema.test.ts` com um modo (a regra nova exige).
 
 ---
 
@@ -120,10 +129,10 @@ Sub-receita com `has_shelf_life = false` ganha o selo âmbar "Sem validade" ao l
 
 ## 12. Critérios de aceite
 
-- [ ] Página só para o admin, com as ações e os erros da §10.
-- [ ] Bloco Validade em sub-receita nova e na edição; erro do teto ao vivo.
-- [ ] Selo "Sem validade" na lista.
-- [ ] `vue-tsc` e `lint` limpos; stories sem violações do axe.
+- [x] Página só para o admin, com as ações e os erros da §10.
+- [x] Bloco Validade em sub-receita nova e na edição; erro do teto ao vivo.
+- [x] Selo "Sem validade" na lista.
+- [x] `vue-tsc` e `lint` limpos; stories sem violações do axe.
 
 ## 13. Casos de teste
 

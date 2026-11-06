@@ -3,7 +3,7 @@ import { Tag, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseButton, BaseEmptyState, BaseTable, BaseTooltip, type TableColumn } from '@/shared/components'
+import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, BaseTooltip, type TableColumn } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import { RECIPE_ROUTE_NAME } from '../route'
@@ -78,7 +78,7 @@ const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' :
         <span class="font-mono text-xs whitespace-nowrap text-text-muted">{{ row.code }}</span>
       </template>
       <template #cell-name="{ row }">
-        <p class="flex max-w-48 min-w-0 items-center gap-2">
+        <p class="flex max-w-56 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <RouterLink
             :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: row.id } }"
             class="font-bold hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
@@ -93,6 +93,10 @@ const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' :
               <span class="sr-only">Algum ingrediente está sem custo.</span>
             </span>
           </BaseTooltip>
+          <!-- A sub-recipe without shelf life cannot be produced (production decision 56) -->
+          <BaseBadge v-if="row.has_shelf_life === false" data-part="no-shelf-life" tone="amber" size="sm" shape="pill" class="whitespace-nowrap">
+            Sem validade
+          </BaseBadge>
         </p>
       </template>
       <template #cell-category="{ row }">

@@ -1,5 +1,18 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-11-06 — Tech-spec 11 Modos de conservação e validade na ficha (telas)
+**Módulos afetados:** recipes (frontend), shared/api (`ApiError.details`), série da produção parte 3
+### Adicionado
+- Página "Modos de conservação" (`/fichas-tecnicas/modos-conservacao`, só admin) e botão ao lado de "Categorias": tabela com faixa, prazo padrão, teto ("Sem teto"), fichas e status; busca, status e "N de 10 modos ativos"; novo, editar (inclusive tirar o teto), inativar, reativar, excluir com a explicação de modo em uso e "Usar modos sugeridos" no estado vazio.
+- Diálogo do modo com os erros da API no campo (`CONSERVATION_MODE_ALREADY_EXISTS`, `DEFAULT_SHELF_LIFE_ABOVE_MAX`) e a lista de fichas de `SHELF_LIFE_CEILING_BELOW_RECIPES`.
+- Bloco "Validade" na sub-receita (nova e edição): modo com o prazo padrão, prazo em horas ou dias, teto do modo, "Padrão na conclusão" na primeira linha, subir e descer, remover, "Gerenciar modos" (admin, nova aba); erro do teto ao vivo e erros da API por linha.
+- Selo âmbar "Sem validade" ao lado do nome da sub-receita sem validade na lista.
+- `ApiError.details` com todos os detalhes do erro, em ordem.
+### Alterado
+- Sub-receita só salva com pelo menos um modo; a ficha antiga sem validade pede o bloco na primeira edição.
+### Verificado
+- 29 testes novos ou alterados; recipes e `shared/api` com 188 testes verdes; `vue-tsc` e lint limpos; axe sem violações em 5 stories (modos, vazio, sub-receita com e sem validade, cozinheiro).
+
 ## 2026-11-05 — Tech-spec 10 Validade na ficha técnica
 **Módulos afetados:** recipes (backend), inventory (consulta de uso dos modos), série da produção parte 3
 ### Adicionado

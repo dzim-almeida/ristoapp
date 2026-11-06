@@ -27,6 +27,7 @@ function recipe(index: number): RecipeListItem {
     cmv_percent: '30.1',
     health: 'balanced',
     missing_cost: false,
+    has_shelf_life: null,
   }
 }
 
@@ -49,6 +50,7 @@ async function mountView(role: Role = 'admin', path = '/fichas-tecnicas') {
     routes: [
       { path: '/fichas-tecnicas', name: 'fichas-tecnicas-visao-geral', component: { render: () => null } },
       { path: '/fichas-tecnicas/categorias', name: 'fichas-tecnicas-categorias', component: { render: () => null } },
+      { path: '/fichas-tecnicas/modos-conservacao', name: 'fichas-tecnicas-modos-conservacao', component: { render: () => null } },
       { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
       { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
     ],
@@ -86,6 +88,8 @@ describe('RecipesView', () => {
 
     expect(wrapper!.get('h1').text()).toBe('Visão Geral de Fichas Técnicas')
     expect(button('Categorias')).toBeDefined()
+    // Tech-spec 11 case 1
+    expect(button('Modos de conservação')).toBeDefined()
     expect(button('Ficha técnica')).toBeDefined()
     expect(wrapper!.findAll('[data-part="summary"] > li')).toHaveLength(3)
     // The total of the filters, at the right of the toolbar, as the stock overview
@@ -115,6 +119,7 @@ describe('RecipesView', () => {
 
     expect(button('Ficha técnica')).toBeDefined()
     expect(button('Categorias')).toBeUndefined()
+    expect(button('Modos de conservação')).toBeUndefined()
   })
 
   it('gives the cook one card, no health filter and no buttons, never sending the health', async () => {

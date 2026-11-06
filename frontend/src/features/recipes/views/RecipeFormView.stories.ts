@@ -8,7 +8,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { recipeKeys } from '../constants'
-import type { Recipe } from '../types'
+import type { ConservationModeOption, Recipe } from '../types'
 import RecipeFormView from './RecipeFormView.vue'
 
 const PRATOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71', name: 'Pratos Principais', is_active: true }
@@ -56,6 +56,7 @@ const RECIPE: Recipe = {
     line(4, 'Vinho Branco Seco', { gross: '0.050', net: '0.050', factor: '1.0000', unit: 'l', cost: '1.15' }),
   ],
   steps: [{ position: 1, text: 'Em uma panela de fundo grosso, aqueça o azeite e refogue a cebola até ficar translúcida.' }],
+  shelf_lives: [],
   missing_cost: false,
   financials: {
     ingredients_cost: '7.73',
@@ -78,6 +79,31 @@ const RECIPE: Recipe = {
   updated_at: '2026-10-22T15:00:00Z',
 }
 
+// The suggested modes (production decision 52)
+const MODES: ConservationModeOption[] = [
+  {
+    id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d41',
+    name: 'Refrigerado',
+    temperature_range: 'até 4 °C',
+    default_shelf_life: { value: 3, unit: 'days', hours: 72 },
+    max_shelf_life: { value: 5, unit: 'days', hours: 120 },
+  },
+  {
+    id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d42',
+    name: 'Congelado',
+    temperature_range: '−18 °C ou menos',
+    default_shelf_life: { value: 30, unit: 'days', hours: 720 },
+    max_shelf_life: null,
+  },
+  {
+    id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d43',
+    name: 'Quente',
+    temperature_range: 'acima de 60 °C',
+    default_shelf_life: { value: 4, unit: 'hours', hours: 4 },
+    max_shelf_life: { value: 6, unit: 'hours', hours: 6 },
+  },
+]
+
 // The Molho Pomodoro of the Figma (401:2189), fictitious data
 const SUB_RECIPE: Recipe = {
   ...RECIPE,
@@ -89,6 +115,24 @@ const SUB_RECIPE: Recipe = {
   yield_quantity: '2.500',
   portions: 10,
   inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'kg', is_active: true },
+  shelf_lives: [
+    {
+      conservation_mode_id: MODES[0]!.id,
+      name: 'Refrigerado',
+      temperature_range: 'até 4 °C',
+      is_active: true,
+      shelf_life: { value: 3, unit: 'days', hours: 72 },
+      max_shelf_life: { value: 5, unit: 'days', hours: 120 },
+    },
+    {
+      conservation_mode_id: MODES[1]!.id,
+      name: 'Congelado',
+      temperature_range: '−18 °C ou menos',
+      is_active: true,
+      shelf_life: { value: 30, unit: 'days', hours: 720 },
+      max_shelf_life: null,
+    },
+  ],
   items: [
     line(1, 'Tomate Pelati Italiano', { gross: '2.000', net: '1.900', factor: '1.0526', cost: '16.80' }),
     line(2, 'Cebola Roxa Picada', { gross: '0.350', net: '0.300', factor: '1.1667', cost: '2.10' }),
@@ -113,6 +157,7 @@ function filledClient(recipe: Recipe): QueryClient {
   client.setQueryData(recipeKeys.recipe(RECIPE_ID), recipe)
   client.setQueryData(recipeKeys.categoryOptions, [{ id: PRATOS.id, name: PRATOS.name }])
   client.setQueryData(recipeKeys.servingContainers, ['Bowl Porcelana 500ml', 'Prato raso 28 cm'])
+  client.setQueryData(recipeKeys.conservationModeOptions, MODES)
   return client
 }
 
@@ -133,6 +178,7 @@ function useRecipesRoutes(): void {
   for (const [path, name] of [
     ['/fichas-tecnicas', 'fichas-tecnicas-visao-geral'],
     ['/fichas-tecnicas/nova', 'ficha-tecnica-nova'],
+    ['/fichas-tecnicas/modos-conservacao', 'fichas-tecnicas-modos-conservacao'],
     ['/fichas-tecnicas/:recipeId', 'ficha-tecnica'],
   ] as const) {
     if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
@@ -178,3 +224,6 @@ export const Edition = screen('admin', RECIPE_ID)
 export const Inactive = screen('stockist', RECIPE_ID, { ...RECIPE, is_active: false })
 export const Cook = screen('cook', RECIPE_ID, { ...RECIPE, financials: null, items: RECIPE.items.map((item) => ({ ...item, cost: null })) })
 export const SubRecipeEdition = screen('admin', RECIPE_ID, SUB_RECIPE)
+/** An old sub-recipe without shelf life: the block asks for a mode (decision 56). */
+export const SubRecipeWithoutShelfLife = screen('admin', RECIPE_ID, { ...SUB_RECIPE, shelf_lives: [] })
+export const SubRecipeCook = screen('cook', RECIPE_ID, { ...SUB_RECIPE, financials: null })

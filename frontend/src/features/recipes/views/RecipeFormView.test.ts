@@ -11,13 +11,28 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { recipesService } from '../service'
-import type { ItemOption, Recipe, RecipeCosting } from '../types'
+import type { ConservationModeOption, ItemOption, Recipe, RecipeCosting } from '../types'
 import RecipeFormView from './RecipeFormView.vue'
 
 const PRATOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Pratos Principais' }
 const RECIPE_ID = '11111111-1111-4111-8111-111111111111'
 const ARROZ_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6'
 const VINHO_ID = '65fe7946-bb26-4a36-9c59-322acdeb072b'
+
+const REFRIGERADO: ConservationModeOption = {
+  id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d41',
+  name: 'Refrigerado',
+  temperature_range: 'até 4 °C',
+  default_shelf_life: { value: 3, unit: 'days', hours: 72 },
+  max_shelf_life: { value: 5, unit: 'days', hours: 120 },
+}
+const QUENTE: ConservationModeOption = {
+  id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d43',
+  name: 'Quente',
+  temperature_range: 'acima de 60 °C',
+  default_shelf_life: { value: 4, unit: 'hours', hours: 4 },
+  max_shelf_life: { value: 6, unit: 'hours', hours: 6 },
+}
 
 const ARROZ: ItemOption = {
   id: ARROZ_ID,
@@ -58,6 +73,7 @@ const RECIPE: Recipe = {
   inventory_item: null,
   items: [line(ARROZ_ID, 'Arroz Arbóreo Tipo 00', 1), line(VINHO_ID, 'Vinho Branco Seco', 2)],
   steps: [{ position: 1, text: 'Refogar o arroz' }],
+  shelf_lives: [],
   missing_cost: false,
   financials: {
     ingredients_cost: '7.73',
@@ -106,6 +122,7 @@ async function mountView(path: string, role: Role = 'admin') {
     routes: [
       { path: '/fichas-tecnicas', name: 'fichas-tecnicas-visao-geral', component: { render: () => null } },
       { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
+      { path: '/fichas-tecnicas/modos-conservacao', name: 'fichas-tecnicas-modos-conservacao', component: { render: () => null } },
       { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
     ],
@@ -163,6 +180,16 @@ async function fillDish() {
   await typeDecimal('menuPrice', '42,00')
 }
 
+const modeSelect = (index: number) =>
+  wrapper!.findAllComponents(BaseSelect).filter((select) => select.props('placeholder') === 'Escolha o modo')[index]!
+
+async function chooseMode(index: number, modeId: string) {
+  modeSelect(index).vm.$emit('update:modelValue', modeId)
+  await flushPromises()
+}
+
+const shelfLine = (index: number) => wrapper!.findAll('[data-part="shelf-life-line"]')[index]!
+
 async function submit() {
   await wrapper!.get('form').trigger('submit')
   await flushPromises()
@@ -175,6 +202,7 @@ beforeEach(() => {
   vi.spyOn(recipesService, 'searchItems').mockResolvedValue([ARROZ])
   vi.spyOn(recipesService, 'previewCosting').mockResolvedValue(COSTING)
   vi.spyOn(recipesService, 'getRecipe').mockResolvedValue(RECIPE)
+  vi.spyOn(recipesService, 'listConservationModeOptions').mockResolvedValue([REFRIGERADO, QUENTE])
 })
 
 afterEach(() => {
@@ -343,6 +371,16 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     yield_quantity: '2.500',
     portions: 10,
     inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'kg', is_active: true },
+    shelf_lives: [
+      {
+        conservation_mode_id: REFRIGERADO.id,
+        name: 'Refrigerado',
+        temperature_range: 'até 4 °C',
+        is_active: true,
+        shelf_life: { value: 3, unit: 'days', hours: 72 },
+        max_shelf_life: { value: 5, unit: 'days', hours: 120 },
+      },
+    ],
     financials: {
       ingredients_cost: '25.90',
       cost_per_portion: '2.59',
@@ -364,6 +402,7 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     await typeDecimal('maxStock', '5')
     await addItem('arr')
     await typeDecimal('items[0].gross', '0,120')
+    await chooseMode(0, REFRIGERADO.id)
   }
 
   it('creates the sub-recipe with its stock and tells that the item is in the inventory', async () => {
@@ -384,6 +423,7 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
         min_stock: '1.000',
         max_stock: '5.000',
         initial_stock: '0',
+        shelf_lives: [{ conservation_mode_id: REFRIGERADO.id, value: 3, unit: 'days' }],
       }),
     )
     expect(create.mock.calls[0]![0]).not.toHaveProperty('menu_price')
@@ -447,4 +487,130 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Molho da casa')
     expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(1)
   }, 15_000)
+})
+
+describe('RecipeFormView "Validade" block (Tech-spec 11)', () => {
+  async function newSubRecipe() {
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+    await typeText('name', 'Molho de Tomate Base')
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('placeholder') === 'Escolha a categoria')!.vm.$emit('update:modelValue', PRATOS.id)
+    await flushPromises()
+    await typeDecimal('yieldQuantity', '10')
+    await typeDecimal('minStock', '1')
+    await typeDecimal('maxStock', '5')
+    await addItem('arr')
+    await typeDecimal('items[0].gross', '0,120')
+  }
+
+  it('fills the default period of the chosen mode', async () => {
+    // case 9
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+
+    expect(wrapper!.get('[data-field="shelfLives"]').text()).toContain('Validade')
+    expect(wrapper!.findAll('[data-part="shelf-life-line"]')).toHaveLength(1)
+    await chooseMode(0, REFRIGERADO.id)
+
+    expect((shelfLine(0).get('input[name="shelfLives[0].value"]').element as HTMLInputElement).value).toBe('3')
+    expect(shelfLine(0).text()).toContain('dias')
+    expect(shelfLine(0).get('[data-part="ceiling"]').text()).toBe('5 dias')
+  })
+
+  it('shows the error of a period above the ceiling at once', async () => {
+    // case 10
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+    await chooseMode(0, QUENTE.id)
+    await typeText('shelfLives[0].value', '8')
+
+    expect(shelfLine(0).text()).toContain('Acima do teto do modo (6 horas).')
+  })
+
+  it('marks the first line as the default and moves it with the buttons', async () => {
+    // case 11
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+    await chooseMode(0, REFRIGERADO.id)
+    await button('Adicionar modo')!.trigger('click')
+    await flushPromises()
+    await chooseMode(1, QUENTE.id)
+
+    expect(shelfLine(0).text()).toContain('Padrão na conclusão')
+    expect(shelfLine(1).text()).not.toContain('Padrão na conclusão')
+
+    await wrapper!.get('button[aria-label="Mover modo 2 para cima"]').trigger('click')
+    await flushPromises()
+
+    expect(shelfLine(0).get('[data-part="ceiling"]').text()).toBe('6 horas')
+    expect(shelfLine(0).text()).toContain('Padrão na conclusão')
+  })
+
+  it('does not save a sub-recipe without a mode', async () => {
+    // case 12
+    const create = vi.spyOn(recipesService, 'createRecipe').mockResolvedValue(RECIPE)
+    await newSubRecipe()
+    await submit()
+
+    expect(create).not.toHaveBeenCalled()
+    expect(shelfLine(0).text()).toContain('Escolha o modo de conservação.')
+
+    await shelfLine(0).get('button[aria-label="Remover modo 1"]').trigger('click')
+    await flushPromises()
+    expect(wrapper!.get('[data-field="shelfLives"]').text()).toContain('Cadastre pelo menos um modo de conservação.')
+  }, 15_000)
+
+  it('shows SHELF_LIFE_REQUIRED and a refused line of the API on the block', async () => {
+    // case 12
+    const message = 'Acima do teto do modo (5 dias).'
+    vi.spyOn(recipesService, 'createRecipe').mockRejectedValue(
+      new ApiError(422, 'SHELF_LIFE_ABOVE_MAX', message, { 'shelf_lives.0.value': message }),
+    )
+    await newSubRecipe()
+    await chooseMode(0, REFRIGERADO.id)
+    await submit()
+
+    expect(shelfLine(0).text()).toContain(message)
+  }, 15_000)
+
+  it('asks for the block when editing an old sub-recipe without shelf life', async () => {
+    // case 13
+    const update = vi.spyOn(recipesService, 'updateRecipe').mockResolvedValue(RECIPE)
+    const old: Recipe = {
+      ...RECIPE,
+      recipe_type: 'sub_recipe',
+      name: 'Creme de Confeiteiro',
+      serving_container: null,
+      inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'kg', is_active: true },
+      shelf_lives: [],
+      financials: null,
+    }
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(old)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    await typeText('name', 'Creme de Confeiteiro Clássico')
+    await submit()
+    expect(update).not.toHaveBeenCalled()
+    expect(shelfLine(0).text()).toContain('Escolha o modo de conservação.')
+
+    await chooseMode(0, REFRIGERADO.id)
+    await submit()
+    expect(update).toHaveBeenCalledWith(RECIPE_ID, {
+      name: 'Creme de Confeiteiro Clássico',
+      shelf_lives: [{ conservation_mode_id: REFRIGERADO.id, value: 3, unit: 'days' }],
+    })
+  })
+
+  it('does not show the block on a final dish', async () => {
+    // case 14
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+    expect(wrapper!.find('[data-field="shelfLives"]').exists()).toBe(false)
+    wrapper!.unmount()
+    await mountView('/fichas-tecnicas/nova')
+    expect(wrapper!.find('[data-field="shelfLives"]').exists()).toBe(false)
+  })
+
+  it('links to the modes page for an admin only', async () => {
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+    expect(wrapper!.get('[data-field="shelfLives"]').find('a').text()).toContain('Gerenciar modos')
+    wrapper!.unmount()
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita', 'stockist')
+    expect(wrapper!.get('[data-field="shelfLives"]').find('a').exists()).toBe(false)
+  })
 })

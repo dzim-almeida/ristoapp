@@ -11,10 +11,12 @@ import RecipeDataSection from '../components/RecipeDataSection.vue'
 import RecipeFormFooter from '../components/RecipeFormFooter.vue'
 import RecipeFormHeader from '../components/RecipeFormHeader.vue'
 import RecipeSavedDialog from '../components/RecipeSavedDialog.vue'
+import RecipeShelfLifeSection from '../components/RecipeShelfLifeSection.vue'
 import RecipeStepsSection from '../components/RecipeStepsSection.vue'
 import SemiPreparedLinkNotice from '../components/SemiPreparedLinkNotice.vue'
 import SemiPreparedStockSection from '../components/SemiPreparedStockSection.vue'
 import SubRecipeFinancials from '../components/SubRecipeFinancials.vue'
+import { useConservationModeOptions } from '../composables/useConservationModes'
 import { useRecipe } from '../composables/useRecipe'
 import { useRecipeCosting } from '../composables/useRecipeCosting'
 import { useRecipeForm, type RecipeFieldErrors } from '../composables/useRecipeForm'
@@ -22,7 +24,14 @@ import { useSaveRecipe, type SaveResult } from '../composables/useSaveRecipe'
 import { useServingContainers } from '../composables/useServingContainers'
 import { NOTICE_MS } from '../constants'
 import { RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
-import { readPortions, recipeEditSchema, recipeFormDefaults, recipeFormSchema, recipeFormValues } from '../schemas/recipe-form.schema'
+import {
+  emptyShelfLine,
+  readPortions,
+  recipeEditSchema,
+  recipeFormDefaults,
+  recipeFormSchema,
+  recipeFormValues,
+} from '../schemas/recipe-form.schema'
 import type {
   CompositionLineValues,
   ControlUnit,
@@ -30,6 +39,7 @@ import type {
   Recipe,
   RecipeFormValues,
   RecipeType,
+  ShelfLifeLineValues,
   SubRecipeFinancials as SubRecipeFinancialsValues,
 } from '../types'
 
@@ -73,6 +83,7 @@ const alert = ref<string | null>(null)
 const serverErrors = ref<RecipeFieldErrors>({})
 const submitted = ref(false)
 const touchedRows = ref(new Set<number>())
+const touchedShelfLines = ref(new Set<number>())
 const prepTouched = ref(false)
 const gone = ref(false)
 const saved = ref<{ name: string; code: string; subRecipe: boolean } | null>(null)
@@ -123,6 +134,7 @@ function startFrom(current: Recipe): void {
   alert.value = null
   submitted.value = false
   touchedRows.value = new Set()
+  touchedShelfLines.value = new Set()
   costing.reset()
 }
 
@@ -160,6 +172,30 @@ const rowErrors = computed<Record<number, string>>(() => {
   return errors
 })
 const listError = computed(() => serverErrors.value.items ?? (submitted.value ? clientIssues.value.items : undefined))
+
+// "Validade" (Tech-spec 11): a touched line shows its error at once (the ceiling, §9.3)
+const shelfLineErrors = computed<Record<number, string>>(() => {
+  const errors: Record<number, string> = {}
+  values.value.shelfLives.forEach((_, index) => {
+    const server = serverErrors.value[`shelfLives[${index}]`]
+    const show = submitted.value || touchedShelfLines.value.has(index)
+    const client = show
+      ? Object.entries(clientIssues.value).find(([path]) => path.startsWith(`shelfLives.${index}.`))?.[1]
+      : undefined
+    const message = server ?? client
+    if (message) errors[index] = message
+  })
+  return errors
+})
+const shelfListError = computed(
+  () => serverErrors.value.shelfLives ?? (submitted.value || touchedShelfLines.value.size > 0 ? clientIssues.value.shelfLives : undefined),
+)
+
+function setShelfLives(lines: ShelfLifeLineValues[]): void {
+  const rest = Object.fromEntries(Object.entries(serverErrors.value).filter(([field]) => !field.startsWith('shelfLives')))
+  serverErrors.value = rest
+  form.setFieldValue('shelfLives', lines)
+}
 const prepTimeError = computed(
   () => serverErrors.value.prepTime ?? (submitted.value || prepTouched.value ? clientIssues.value.prepTime : undefined),
 )
@@ -180,6 +216,8 @@ function setItems(items: CompositionLineValues[]): void {
 function setType(type: RecipeType): void {
   // Name, category, composition, steps and labor stay (§9.1)
   form.setFieldValue('recipeType', type)
+  // A sub-recipe always shows a line to choose the mode (Tech-spec 11 §9.3)
+  if (type === 'sub_recipe' && values.value.shelfLives.length === 0) form.setFieldValue('shelfLives', [emptyShelfLine()])
 }
 
 // --- focus -----------------------------------------------------------------------------------
@@ -197,6 +235,7 @@ const FIELD_ORDER = [
   'maxStock',
   'items',
   'prepTime',
+  'shelfLives',
   'laborCost',
   'lossesCost',
   'additionalCosts',
@@ -272,6 +311,7 @@ function registerAnother(): void {
   baseline.value = fresh
   submitted.value = false
   touchedRows.value = new Set()
+  touchedShelfLines.value = new Set()
   prepTouched.value = false
   serverErrors.value = {}
   alert.value = null
@@ -302,6 +342,9 @@ const subtitle = computed(() =>
     ? 'Preencha as informações técnicas da receita.'
     : `${recipe.value.code} · ${TYPE_LABELS[recipe.value.recipe_type]}`,
 )
+// Active modes for the "Validade" block; the cook reads the saved ones only
+const modeOptions = useConservationModeOptions(computed(() => canEdit.value && recipeType.value === 'sub_recipe'))
+
 const saveLabel = computed(() => (recipeType.value === 'final_dish' ? 'Salvar Prato' : 'Salvar Sub-receita'))
 const isSubRecipe = computed(() => recipeType.value === 'sub_recipe')
 const savedMessage = computed(() =>
@@ -425,6 +468,20 @@ const savedMessage = computed(() =>
               }
             "
             @prep-time-blur="prepTouched = true"
+          />
+        </BaseCard>
+
+        <BaseCard v-if="isSubRecipe" size="lg" as="div">
+          <RecipeShelfLifeSection
+            :lines="values.shelfLives"
+            :options="modeOptions.data.value ?? []"
+            :saved="recipe?.shelf_lives ?? []"
+            :errors="shelfLineErrors"
+            :list-error="shelfListError"
+            :readonly="readonly"
+            :can-manage="isAdmin"
+            @update:lines="setShelfLives"
+            @touched="(index) => touchedShelfLines.add(index)"
           />
         </BaseCard>
 

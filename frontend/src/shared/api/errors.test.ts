@@ -56,6 +56,19 @@ describe('toApiError', () => {
     expect(result.fields).toEqual({ cnpj: 'CNPJ inválido.' })
   })
 
+  it('keeps every detail in order, for screens that list them', () => {
+    // Tech-spec 11 §10: the recipes above a lower ceiling (SHELF_LIFE_CEILING_BELOW_RECIPES)
+    const details = [
+      { field: 'max_shelf_life', message: 'Molho de Tomate Base: 5 dias' },
+      { field: 'max_shelf_life', message: 'Fundo de Legumes: 4 dias' },
+      { field: null, message: 'Sem campo' },
+    ]
+    const error = axiosError(409, errorBody({ code: 'SHELF_LIFE_CEILING_BELOW_RECIPES', message: '2 fichas.', details }))
+
+    expect(toApiError(error).details).toEqual(details)
+    expect(new ApiError(400, 'X', 'x').details).toEqual([])
+  })
+
   it('returns UNKNOWN when the error body is outside the contract', () => {
     // case 14
     const result = toApiError(axiosError(409, errorBody({ code: 123, message: 'x' })))

@@ -12,6 +12,7 @@ import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
 import {
+  CONSERVATION_MODES_ROUTE_NAME,
   RECIPE_CATEGORIES_ROUTE_NAME,
   RECIPE_NEW_ROUTE_NAME,
   RECIPE_ROUTE_NAME,
@@ -24,6 +25,7 @@ import {
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/RecipesView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/RecipeCategoriesView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/ConservationModesView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/RecipeFormView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
@@ -125,6 +127,25 @@ describe('recipes routes', () => {
     vi.spyOn(authService, 'refresh').mockResolvedValue(session(role))
 
     await router.push('/fichas-tecnicas/categorias')
+
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it('opens the conservation modes for an admin, inside Fichas Técnicas', async () => {
+    // Tech-spec 11 case 1
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+    await router.push('/fichas-tecnicas/modos-conservacao')
+
+    const { breadcrumb, activeName } = navigation('admin')
+    expect(router.currentRoute.value.name).toBe(CONSERVATION_MODES_ROUTE_NAME)
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Fichas Técnicas', 'Modos de conservação'])
+    expect(activeName.value).toBe(RECIPES_ROUTE_NAME)
+  })
+
+  it.each(['stockist', 'cook'] as const)('denies the conservation modes to a %s', async (role) => {
+    // Tech-spec 11 case 1
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session(role))
+    await router.push('/fichas-tecnicas/modos-conservacao')
 
     expect(router.currentRoute.value.name).toBe('forbidden')
   })

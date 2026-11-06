@@ -15,6 +15,12 @@ const errorBodySchema = z.object({
 
 // --- Public type ---------------------------------------------------------------------
 
+/** One entry of `details`, as the API sent it. */
+export interface ApiErrorDetail {
+  field: string | null
+  message: string
+}
+
 // Explicit fields instead of constructor parameter properties: the project
 // compiles with erasableSyntaxOnly.
 export class ApiError extends Error {
@@ -22,13 +28,22 @@ export class ApiError extends Error {
   readonly code: string
   /** Errors per field: { email: 'Este e-mail já está cadastrado.' } */
   readonly fields: Record<string, string>
+  /** Every detail, in order: some screens list them (Tech-spec 11 §10). */
+  readonly details: ApiErrorDetail[]
 
-  constructor(status: number, code: string, message: string, fields: Record<string, string> = {}) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    fields: Record<string, string> = {},
+    details: ApiErrorDetail[] = [],
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.fields = fields
+    this.details = details
   }
 }
 
@@ -77,5 +92,5 @@ export function toApiError(error: unknown): ApiError {
     // First message of each field wins
     if (detail.field) fields[detail.field] ??= detail.message
   }
-  return new ApiError(status, code, message, fields)
+  return new ApiError(status, code, message, fields, details)
 }
