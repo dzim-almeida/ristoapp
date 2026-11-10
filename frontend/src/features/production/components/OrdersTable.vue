@@ -99,17 +99,17 @@ const columns: TableColumn[] = [
               <BaseBadge :tone="LOW_YIELD_BADGE.tone" :icon="LOW_YIELD_BADGE.icon" shape="pill">{{ LOW_YIELD_BADGE.label }}</BaseBadge>
             </span>
           </BaseTooltip>
+          <!-- Pending with semi-prepared items: what is separated for it (V6), on the line of the
+               status while it fits (production review R11) -->
+          <BaseBadge
+            v-if="row.status === 'pending' && row.separation_status"
+            data-part="separation"
+            :tone="row.separation_status === 'separated' ? 'success' : 'neutral'"
+            shape="pill"
+          >
+            {{ row.separation_status === 'separated' ? 'Separado' : 'Falta separar' }}
+          </BaseBadge>
         </div>
-        <!-- Pending with semi-prepared items: what is separated for it (V6) -->
-        <BaseBadge
-          v-if="row.status === 'pending' && row.separation_status"
-          data-part="separation"
-          :tone="row.separation_status === 'separated' ? 'success' : 'neutral'"
-          shape="pill"
-          class="mt-1"
-        >
-          {{ row.separation_status === 'separated' ? 'Separado' : 'Falta separar' }}
-        </BaseBadge>
         <!-- Completed after the lots: the lot it became (Production 07) -->
         <RouterLink
           v-if="row.lot"

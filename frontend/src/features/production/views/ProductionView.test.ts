@@ -136,6 +136,10 @@ describe('ProductionView with the lots (Production 08)', () => {
     expect(wrapper!.find('[data-part="alert-expiring"]').exists()).toBe(false)
     expect(wrapper!.find('[data-part="alert-expired"]').exists()).toBe(false)
     expect(wrapper!.get('nav[aria-label="Seções de Produções"] [aria-current="page"]').text()).toBe('Visão Geral')
+    // Production 11 · cases 1 and 4: the look of the kind selector of the stock, and the module line
+    const current = wrapper!.get('nav[aria-label="Seções de Produções"] [aria-current="page"]')
+    expect(current.classes()).toEqual(expect.arrayContaining(['border-primary', 'bg-primary-soft', 'text-primary-hover']))
+    expect(wrapper!.get('header [data-part="eyebrow"]').text()).toBe('Módulo de produção')
   })
 
   it('shows the alerts with their links to the lots', async () => {
@@ -174,6 +178,9 @@ describe('ProductionView with the lots (Production 08)', () => {
 
     const rows = wrapper!.findAll('tbody tr')
     expect(rows[0]!.get('[data-part="separation"]').text()).toBe('Falta separar')
+    // Production 11 · case 2: on the line of the status badge, not under it
+    const separation = rows[0]!.get('[data-part="separation"]')
+    expect(separation.element.parentElement!.firstElementChild!.textContent).toContain('Pendente')
     expect(rows[1]!.get('[data-part="separation"]').text()).toBe('Separado')
     expect(rows[2]!.get('[data-part="lot"]').text()).toBe('Lote OP-2026-090')
     expect(rows[2]!.get('[data-part="lot"]').attributes('href')).toBe(`/producao/lotes/${lot.id}`)

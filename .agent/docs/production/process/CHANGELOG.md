@@ -1,5 +1,12 @@
 # Production — Histórico de alterações
 
+## 2026-11-10 — Production 11 Visão Geral: seções, cabeçalho e "Falta separar" (telas)
+**Módulos afetados:** production (frontend), série da revisão de estoque, fichas e produções
+### Alterado
+- As seções "Visão Geral · Lotes e Validade · Separação" ganharam o visual do seletor de tipo do Estoque (moldura com borda, seção atual em vermelho claro).
+- Visão Geral de Produção com a linha "Módulo de produção" acima do título, como as outras páginas.
+- "Falta separar" e "Separado" na mesma linha do selo de status da ordem.
+
 ## 2026-11-10 — Planejamento dos ajustes da revisão (PDF de estoque, fichas e produções)
 **Módulos afetados:** production (planejamento), inventory, tech-spec e components (specs novas); nenhum código alterado
 ### Adicionado

@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-10) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 04 e Production 10 (concluídas), UI 10 (cabeçalho) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../docs/production/revisao/ACORDO.md) decisões R10 e R11 · [PDF](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Produções · visão geral" |
+| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R10 e R11 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Produções · visão geral" |
 
 > **Imagens recebidas (acordo §0):** img 5 mostra os botões atuais da Visão Geral (container cinza com aba branca); img 6 mostra o "modelo de estoque" (filtro "Todos · Insumo bruto · Insumo semi-preparado", com borda e item ativo em vermelho claro). img 7 mostra a tag "Falta separar" quebrando a linha. A comparação lado a lado no navegador continua sendo o primeiro passo.
+
+> **Revisão 1 (2026-11-10) — implementação:** (1) **Botões de seção (imagens 5 e 6):** as seções são links de rota, então o `ProductionTabs.vue` não usa o `BaseSegmentedControl` (um grupo de rádio); repete as classes dele no tom `brand`: moldura com borda e a seção atual em vermelho claro com borda. Vale para as três páginas de Produções. (2) **Cabeçalho:** o que faltava na Visão Geral era a linha "Módulo de produção" com ícone, que Lotes e Validade e Separação já tinham; não mudou nenhum componente base (UI 10 revisão 1). (3) **"Falta separar" (imagem 7):** o selo entrou na mesma linha do selo "Pendente"; só quebra se a coluna não couber. O `OrderItemsTable.vue` não mudou. Testes no `ProductionView.test.ts`.
 
 ## 1. Objetivo
 

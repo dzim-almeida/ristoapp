@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { ChefHat, Plus } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -97,7 +97,12 @@ function announceSeparated(message: string): void {
   <section aria-labelledby="production-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0 flex-1 basis-96">
-        <h1 id="production-title" class="text-2xl font-bold tracking-tight text-text">Visão Geral de Produção</h1>
+        <!-- The line of the other overviews and of the other pages of Produções (review R10) -->
+        <p data-part="eyebrow" class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
+          <ChefHat class="size-3.5" aria-hidden="true" />
+          Módulo de produção
+        </p>
+        <h1 id="production-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Produção</h1>
         <p class="mt-1 text-sm text-text-muted">
           Gerencie suas preparações, acompanhe as ordens de produção e mantenha a rastreabilidade da cozinha.
         </p>

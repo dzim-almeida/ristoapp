@@ -95,7 +95,7 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 | 3 | Tech-spec 12 | [`../tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) |
 | 4 | Tech-spec 13 | [`../tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | Concluída (2026-11-10) |
 | 5 | Tech-spec 14 | [`../tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) |
-| 6 | Production 11 | [`SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](./SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) | Frontend | Backlog |
+| 6 | Production 11 | [`SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](./completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
 | 7 | Production 12 | [`SPEC-12-SEPARATION-RULES-PRODUCTION.md`](./SPEC-12-SEPARATION-RULES-PRODUCTION.md) | Backend | Backlog |
 | 8 | Production 13 | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Backlog |
 | 9 | Production 14 | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Backlog |
