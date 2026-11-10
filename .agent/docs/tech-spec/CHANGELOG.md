@@ -1,5 +1,11 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-11-10 — Tech-spec 12 Nomes dos cards da visão geral e aviso do teto do prazo (telas)
+**Módulos afetados:** tech-spec (frontend, feature `recipes`), série da revisão de estoque, fichas e produções
+### Alterado
+- Visão Geral de Fichas: "CMV médio do cardápio" virou "CMV do cardápio"; "Lucro médio operacional" virou "Lucro líquido unitário", com "/ porção, em média".
+- Modo de conservação: o aviso do formulário explica o prazo padrão e o teto opcional.
+
 ## 2026-11-06 — Tech-spec 11 Modos de conservação e validade na ficha (telas)
 **Módulos afetados:** recipes (frontend), shared/api (`ApiError.details`), série da produção parte 3
 ### Adicionado

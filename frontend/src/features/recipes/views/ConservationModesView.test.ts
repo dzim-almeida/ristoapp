@@ -187,7 +187,7 @@ describe('ConservationModesView', () => {
 
     await click('Novo modo')
     expect(dialog()!.textContent).toContain('Novo modo de conservação')
-    expect(dialog()!.textContent).toContain('Com teto, nenhuma ficha aceita prazo maior neste modo.')
+    expect(dialog()!.textContent).toContain('As fichas podem usar um prazo diferente do padrão. O teto é opcional: com ele, o prazo de nenhuma ficha passa desse limite.')
     await type('input[name="name"]', 'Refrigerado')
     await type('input[name="temperatureRange"]', 'até 4 °C, embalado')
     await type('input[name="defaultValue"]', '5')

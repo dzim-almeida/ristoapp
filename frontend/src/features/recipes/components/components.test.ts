@@ -221,7 +221,10 @@ describe('RecipesSummaryCards', () => {
     expect(wrapper.findAll('li')).toHaveLength(3)
     expect(wrapper.text()).toContain('28,4%')
     expect(wrapper.text()).toContain('R$ 41,20')
-    expect(wrapper.text()).toContain('/ porção')
+    expect(wrapper.text()).toContain('/ porção, em média')
+    // Tech-spec 12 · cases 1 and 2: the names after the review
+    const labels = wrapper.findAll('dt').map((label) => label.text())
+    expect(labels).toEqual(['Total de receitas', 'CMV do cardápio', 'Lucro líquido unitário'])
   })
 
   it('shows only the total to the cook', () => {

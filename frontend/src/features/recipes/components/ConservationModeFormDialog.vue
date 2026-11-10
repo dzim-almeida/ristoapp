@@ -256,7 +256,7 @@ function onSubmit(): void {
         </form.Field>
       </div>
 
-      <BaseAlert :icon="Info">Com teto, nenhuma ficha aceita prazo maior neste modo.</BaseAlert>
+      <BaseAlert :icon="Info">As fichas podem usar um prazo diferente do padrão. O teto é opcional: com ele, o prazo de nenhuma ficha passa desse limite.</BaseAlert>
     </form>
 
     <template #footer>
