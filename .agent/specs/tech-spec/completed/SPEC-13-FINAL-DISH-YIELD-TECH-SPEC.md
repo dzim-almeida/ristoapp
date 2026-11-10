@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-10) — revisão 1 |
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 01–04, Tech-spec 09 (concluídas) |
 | Bloqueia     | Tech-spec 14 |
-| Referência   | [acordo da revisão](../../docs/production/revisao/ACORDO.md) decisões R7 e P3 · [PDF](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Fichas técnicas · detalhes · 1" |
+| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R7 e P3 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Fichas técnicas · detalhes · 1" |
 
 > **Pendente antes de implementar (P3b):** o que fazer com pratos **já cadastrados** com rendimento diferente de 1 prato. Essa escolha muda o custo unitário desses pratos. A spec não altera dados existentes até o usuário responder (§7, decisão 4).
+
+> **Revisão 1 (2026-11-10) — implementação:** lendo o código, o rendimento do prato final **não entra em nenhum custo** (o custo divide pelas porções); é só um registro. Por isso: (1) a recusa é do serviço, com o código `FINAL_DISH_YIELD_FIXED` e o campo (`yield_quantity` ou `yield_unit`), no `POST` e no `PATCH` (a rota de edição é `PATCH`, não `PUT`); no schema os dois campos só ganharam o padrão 1 `un`. (2) `listing.py` não mudou. (3) **P3b respondida (manter com aviso):** prato salvo antes da regra continua com o rendimento antigo até alguém enviar um novo; o aviso é da tela (Tech-spec 14) e diz que o valor antigo é só registro, porque ele não muda o custo (o texto proposto ao usuário dizia o contrário e foi corrigido). (4) As "Nº de porções" do prato não mudaram. Testes em `tests/modules/recipes/test_recipes_final_dish_yield.py` (7 casos); o `pizza_body` das fixtures deixou de enviar rendimento.
 
 ## 1. Objetivo
 

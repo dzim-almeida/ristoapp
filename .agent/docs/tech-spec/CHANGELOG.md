@@ -1,5 +1,12 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-11-10 — Tech-spec 13 Prato final rende sempre 1 prato (backend)
+**Módulos afetados:** tech-spec (backend, módulo `recipes`), série da revisão de estoque, fichas e produções
+### Alterado
+- `POST /recipes` de prato final: `yield_quantity` e `yield_unit` opcionais, com padrão 1 `un`; outro valor volta `422 FINAL_DISH_YIELD_FIXED`. O `PATCH` recusa do mesmo jeito quando um dos dois é enviado.
+### Decisões
+- Prato salvo antes da regra mantém o rendimento antigo (P3b); ele nunca entrou no custo, que divide pelas porções.
+
 ## 2026-11-10 — Tech-spec 12 Nomes dos cards da visão geral e aviso do teto do prazo (telas)
 **Módulos afetados:** tech-spec (frontend, feature `recipes`), série da revisão de estoque, fichas e produções
 ### Alterado

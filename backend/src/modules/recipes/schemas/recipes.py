@@ -33,6 +33,8 @@ from src.modules.inventory.public import (
     to_hours,
 )
 from src.modules.recipes.constants import (
+    FINAL_DISH_YIELD_QUANTITY,
+    FINAL_DISH_YIELD_UNIT,
     DESCRIPTION_MAX_LENGTH,
     ITEMS_PER_RECIPE_MAX,
     RECIPE_NAME_MAX_LENGTH,
@@ -167,8 +169,9 @@ class CreateFinalDishRequest(BaseModel):
     name: RecipeName
     category_id: uuid.UUID
     serving_container: ServingContainerText = None
-    yield_quantity: Quantity3
-    yield_unit: Unit
+    # Always 1 un (Tech-spec 13): optional, and any other value is refused by the service
+    yield_quantity: Quantity3 = FINAL_DISH_YIELD_QUANTITY
+    yield_unit: Unit = Unit(FINAL_DISH_YIELD_UNIT)
     portions: Portions
     prep_time_minutes: PrepTime = None
     description: DescriptionText = None

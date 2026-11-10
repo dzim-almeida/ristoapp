@@ -283,8 +283,6 @@ def pizza_body(category_id, sauce_item_id, mozzarella_id, **overrides) -> dict:
         "name": "Pizza Margherita",
         "category_id": str(category_id),
         "serving_container": "Prato raso 30 cm",
-        "yield_quantity": "0.450",
-        "yield_unit": "kg",
         "portions": 1,
         "items": [
             {"inventory_item_id": str(sauce_item_id), "unit": "kg", "gross_quantity": "0.200", "correction_factor": "1.00"},

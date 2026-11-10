@@ -27,6 +27,10 @@ RECIPE_SEARCH_MAX_LENGTH = 120
 CODE_PREFIX = "REC-"
 CODE_MIN_DIGITS = 3  # REC-001 ... REC-999, REC-1000 (decision 14)
 
+# A final dish is one dish: it has no yield of its own (Tech-spec 13; production review R7)
+FINAL_DISH_YIELD_QUANTITY = Decimal(1)
+FINAL_DISH_YIELD_UNIT = "un"
+
 # Fixed in this phase (decision 4); the API returns the computed band, never the limits
 MAX_SUB_RECIPE_LEVELS = 5
 DEFAULT_MARKUP = Decimal("2.80")

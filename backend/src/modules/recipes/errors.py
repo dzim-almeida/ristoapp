@@ -149,6 +149,11 @@ def field_not_applicable(field: str) -> AppError:
     return _unprocessable("FIELD_NOT_APPLICABLE", "Este campo não se aplica a este tipo de ficha.", field)
 
 
+def final_dish_yield_fixed(field: str) -> AppError:
+    # Tech-spec 13: a dish is always 1 dish; dishes saved before keep what they had
+    return _unprocessable("FINAL_DISH_YIELD_FIXED", "Prato final rende sempre 1 prato.", field)
+
+
 # --- list (Tech-spec 04) ----------------------------------------------------------------------
 
 

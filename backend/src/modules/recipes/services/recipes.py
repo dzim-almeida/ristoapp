@@ -12,7 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.recipes import errors
-from src.modules.recipes.constants import DISPLAY_COST_PLACES, MONEY_PLACES, UNIT_COST_PLACES
+from src.modules.recipes.constants import (
+    DISPLAY_COST_PLACES,
+    FINAL_DISH_YIELD_QUANTITY,
+    FINAL_DISH_YIELD_UNIT,
+    MONEY_PLACES,
+    UNIT_COST_PLACES,
+)
 from src.modules.recipes.costing import (
     FinalDishFinancials,
     SubRecipeFinancials,
@@ -81,6 +87,14 @@ def _line_refs(lines: list[ValidLine]) -> list[DraftLineRef]:
 
 def _yield_base(quantity: Decimal, unit: inventory_public.Unit) -> Decimal:
     return inventory_public.to_base(quantity, inventory_public.factor_to_base(unit))
+
+
+def _check_dish_yield(quantity: Decimal | None, unit: inventory_public.Unit | None) -> None:
+    """A final dish is one dish (Tech-spec 13); None = not sent."""
+    if quantity is not None and quantity != FINAL_DISH_YIELD_QUANTITY:
+        raise errors.final_dish_yield_fixed("yield_quantity")
+    if unit is not None and unit != FINAL_DISH_YIELD_UNIT:
+        raise errors.final_dish_yield_fixed("yield_unit")
 
 
 async def _get_locked(session: AsyncSession, ctx: SecurityContext, recipe_id: uuid.UUID) -> Recipe:
@@ -270,6 +284,7 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
         "labor_cost": payload.labor_cost,
     }
     if isinstance(payload, CreateFinalDishRequest):
+        _check_dish_yield(payload.yield_quantity, payload.yield_unit)
         values |= {
             "serving_container": payload.serving_container,
             "yield_unit": payload.yield_unit,
@@ -320,6 +335,12 @@ async def update_recipe(
     for field in other_type_fields:
         if field in sent:
             raise errors.field_not_applicable(field)
+    if recipe_type == RecipeType.FINAL_DISH:
+        # Only what was sent: a dish saved before the rule keeps its old yield (decision 4)
+        _check_dish_yield(
+            payload.yield_quantity if "yield_quantity" in sent else None,
+            payload.yield_unit if "yield_unit" in sent else None,
+        )
 
     shelf_lives = None
     if recipe_type == RecipeType.SUB_RECIPE:
