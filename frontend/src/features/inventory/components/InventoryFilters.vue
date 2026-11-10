@@ -4,15 +4,17 @@ import { computed } from 'vue'
 
 import { BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
-import { SEARCH_MAX } from '../constants'
-import type { CategoryOption, ItemStatusFilter, StockLevelFilter } from '../types'
+import { SEARCH_MAX, SEMI_PREPARED_CATEGORY_NAME } from '../constants'
+import type { CategoryOption, ItemKind, ItemStatusFilter, StockLevelFilter } from '../types'
 import { itemsNoun } from '../utils'
 import { LEVEL_OPTIONS, STATUS_OPTIONS } from './stock-level-presentation'
 
-const { categoryId, status, level, categories, total } = defineProps<{
+const { categoryId, status, level, kind = null, categories, total } = defineProps<{
   categoryId: string | null
   status: ItemStatusFilter
   level: StockLevelFilter | null
+  /** The view of the page: the semi-prepared items live in one category (review R2). */
+  kind?: ItemKind | null
   /** Active categories by name (GET /categories/options). */
   categories: CategoryOption[]
   /** meta.total_items; null while the first page loads. */
@@ -30,7 +32,9 @@ const emit = defineEmits<{
 
 const categoryOptions = computed<SelectOption[]>(() => [
   { value: null, label: 'Todas as categorias' },
-  ...categories.map((category) => ({ value: category.id, label: category.name })),
+  ...categories
+    .filter((category) => kind !== 'semi_prepared' || category.name === SEMI_PREPARED_CATEGORY_NAME)
+    .map((category) => ({ value: category.id, label: category.name })),
 ])
 </script>
 
@@ -60,14 +64,7 @@ const categoryOptions = computed<SelectOption[]>(() => [
         class="md:w-48"
         @update:model-value="emit('update:categoryId', $event)"
       />
-      <BaseSelect
-        :model-value="status"
-        :options="STATUS_OPTIONS"
-        label="Filtrar por status"
-        :highlighted="status !== 'all'"
-        class="md:w-44"
-        @update:model-value="emit('update:status', ($event ?? 'all') as ItemStatusFilter)"
-      />
+      <!-- The level before the status (review R2): it is what the stock is read by -->
       <BaseSelect
         :model-value="level"
         :options="LEVEL_OPTIONS"
@@ -75,6 +72,14 @@ const categoryOptions = computed<SelectOption[]>(() => [
         :highlighted="level !== null"
         class="md:w-48"
         @update:model-value="emit('update:level', $event as StockLevelFilter | null)"
+      />
+      <BaseSelect
+        :model-value="status"
+        :options="STATUS_OPTIONS"
+        label="Filtrar por status"
+        :highlighted="status !== 'all'"
+        class="md:w-44"
+        @update:model-value="emit('update:status', ($event ?? 'all') as ItemStatusFilter)"
       />
     </div>
     <!-- Screen readers hear how many items the filters found -->

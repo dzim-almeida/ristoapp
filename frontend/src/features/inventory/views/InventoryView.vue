@@ -141,6 +141,7 @@ const confirmOpen = computed({
         :category-id="filters.categoryId"
         :status="filters.status"
         :level="filters.level"
+        :kind="filters.kind"
         :categories="categoryOptions.data.value ?? []"
         :total="page?.meta.total_items ?? null"
         class="border-b border-divider bg-surface-muted/40 p-5"

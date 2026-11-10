@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-10) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 16–20 (concluídas) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../docs/production/revisao/ACORDO.md) decisões R1 a R4 · [PDF](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Insumos" |
+| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R1 a R4 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Insumos" |
+
+> **Revisão 1 (2026-11-10) — implementação:** o que foi feito difere da §3 e da §6 em quatro pontos. (1) Custo: `displayUnitCost` em `features/inventory/utils.ts` mostra 2 casas e converte g → kg e **ml → L** (o mesmo problema de unidade pequena; a spec só citava o grama). `formatCostAmount` saiu. (2) `MovementCostSection.vue` e o `formatUnitCost` das movimentações **não mudaram**: lá o custo é por unidade digitada (inclusive embalagem) e alimenta o preço da compra; fica registrado como possível ajuste futuro. (3) Categoria: com a visão de semi-preparados o filtro oferece "Todas as categorias" e "Semi-preparados" (constante `SEMI_PREPARED_CATEGORY_NAME`, espelho do backend), e trocar o tipo limpa a categoria escolhida. (4) Detalhe: a linha "Última compra" some no semi-preparado (`ItemSummaryCards.vue`, não `ItemDetailView.vue`); o bruto já não mostrava custo teórico. O aviso em linha veio da UI 10, sem mudar a tela. Fora da lista: `InventoryFilters.vue`, `ItemSummaryCards.vue`, `constants.ts`, `composables/useInventoryFilters.ts`.
 
 ## 1. Objetivo
 

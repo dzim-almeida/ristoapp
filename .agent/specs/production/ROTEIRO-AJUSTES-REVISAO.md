@@ -47,7 +47,7 @@ flowchart LR
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills | Arquivo |
 |---|------|----------------------|--------|------------|--------|---------|
 | 1 | UI 10 — tip, régua e cabeçalho | `components` | Frontend | — | `tdd` | [`SPEC-10-ALERT-INLINE-WARNING-UI.md`](../components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) |
-| 2 | Inventory 21 — insumos semi-preparados | `inventory` | Frontend | UI 10 | `tdd` | [`SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../inventory/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) |
+| 2 | Inventory 21 — insumos semi-preparados | `inventory` | Frontend | UI 10 | `tdd` | [`SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) |
 | 3 | Tech-spec 12 — visão geral e teto | `tech-spec` | Frontend | UI 10 | `tdd` | [`SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../tech-spec/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) |
 | 4 | Tech-spec 13 — prato com rendimento fixo | `tech-spec` | Backend | P3b respondida | `tdd`, `migration` (só se P3b pedir) | [`SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../tech-spec/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) |
 | 5 | Tech-spec 14 — composição do prato | `tech-spec` | Frontend | Tech-spec 13, UI 10 | `tdd` | [`SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../tech-spec/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) |

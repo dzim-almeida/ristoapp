@@ -254,6 +254,29 @@ describe('StockLevelScale', () => {
 })
 
 describe('InventoryFilters', () => {
+  it('offers only "Semi-preparados" as the category of the semi-prepared view', async () => {
+    // Inventory 21 · case 2
+    const wrapper = mount(InventoryFilters, {
+      props: {
+        searchText: '',
+        categoryId: null,
+        status: 'all',
+        level: null,
+        kind: 'semi_prepared',
+        categories: [
+          { id: ITEM.category.id, name: 'Carnes' },
+          { id: '0b0b0b0b-0000-4000-8000-000000000001', name: 'Semi-preparados' },
+        ],
+        total: 1,
+      },
+    })
+    const labels = () => wrapper.findAllComponents({ name: 'BaseSelect' })[0]!.props('options').map((option: { label: string }) => option.label)
+
+    expect(labels()).toEqual(['Todas as categorias', 'Semi-preparados'])
+    await wrapper.setProps({ kind: null })
+    expect(labels()).toEqual(['Todas as categorias', 'Carnes', 'Semi-preparados'])
+  })
+
   function mountFilters(total: number) {
     return mount(InventoryFilters, {
       props: {
@@ -290,15 +313,15 @@ describe('InventoryFilters', () => {
     const selects = one.findAllComponents({ name: 'BaseSelect' })
     expect(selects.map((select) => select.props('label'))).toEqual([
       'Filtrar por categoria',
-      'Filtrar por status',
       'Filtrar por nível',
+      'Filtrar por status',
     ])
     expect(selects[0]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todas as categorias',
       'Carnes',
     ])
-    expect(selects[1]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os status', 'Ativos', 'Inativos'])
-    expect(selects[2]!.props('options').map((option: { label: string }) => option.label)).toEqual([
+    expect(selects[2]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os status', 'Ativos', 'Inativos'])
+    expect(selects[1]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todos os níveis',
       'Abaixo do mínimo',
       'Sem estoque',

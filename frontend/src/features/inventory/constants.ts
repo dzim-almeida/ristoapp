@@ -53,6 +53,9 @@ export const ITEM_KIND_OPTIONS: { value: ItemKind; label: string }[] = [
   { value: 'semi_prepared', label: 'Insumo semi-preparado' },
 ]
 
+/** Mirror of the API (inventory constants): the category every semi-prepared item is in. */
+export const SEMI_PREPARED_CATEGORY_NAME = 'Semi-preparados'
+
 /** The only cost of the stock (ADR-001): label of the cost line and of the detail card. */
 export const AVERAGE_COST_LABEL = 'Custo médio'
 /** Cost of the last purchase, shown as information only (ADR-001). */

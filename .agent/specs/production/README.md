@@ -91,7 +91,7 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 | Ordem | Spec | Arquivo | Camada | Situação |
 |-------|------|---------|--------|----------|
 | 1 | UI 10 | [`../components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md`](../components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | Backlog |
-| 2 | Inventory 21 | [`../inventory/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../inventory/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Backlog |
+| 2 | Inventory 21 | [`../inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída (2026-11-10) |
 | 3 | Tech-spec 12 | [`../tech-spec/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../tech-spec/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | Backlog |
 | 4 | Tech-spec 13 | [`../tech-spec/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../tech-spec/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | Backlog (aguarda P3b) |
 | 5 | Tech-spec 14 | [`../tech-spec/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../tech-spec/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Backlog |

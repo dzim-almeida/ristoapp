@@ -1,5 +1,14 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-10 — Inventory 21 Semi-preparados: filtros, custo e detalhe (telas)
+**Módulos afetados:** inventory (frontend), série da revisão de estoque, fichas e produções
+### Alterado
+- Custo unitário com 2 casas na lista e no detalhe; insumo em g ou ml mostra o custo por kg ou L (`displayUnitCost`). O valor guardado e as contas não mudam.
+- Filtro de nível antes do de status. Na visão de semi-preparados, a categoria oferece só "Semi-preparados"; trocar o tipo limpa a categoria escolhida.
+- Detalhe do semi-preparado sem "Última compra" (fica o custo teórico da ficha).
+### Decisões
+- As movimentações continuam com o custo por unidade digitada em até 4 casas (fora do pedido da revisão).
+
 ## 2026-11-06 — Inventory 20 Lotes no detalhe do insumo e "Ver lotes" (telas)
 **Módulos afetados:** inventory (frontend), série da parte 3 do `production`
 ### Adicionado

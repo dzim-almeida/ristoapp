@@ -592,6 +592,8 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     // case 13
     await mountView('admin')
     expect(wrapper!.get('[data-part="theoretical-cost"]').text()).toBe('Custo teórico da ficha: R$ 13,64 / kg')
+    // Inventory 21 · case 7: a semi-prepared item is never bought
+    expect(wrapper!.find('[data-part="last-purchase"]').exists()).toBe(false)
 
     wrapper!.unmount()
     vi.mocked(inventoryService.getRecipeByItem).mockResolvedValue({ ...BY_ITEM, cost_per_unit: null })
