@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-10) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 08 (página de lotes), Inventory 17 (`POST /lots/{id}/discard`), UI 10 (`BaseTip`) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../docs/production/revisao/ACORDO.md) decisões R12 a R15 · [PDF](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Lotes e validades" |
+| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R12 a R15 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Lotes e validades" |
 
 > **Referência recebida (P5, imagens 8 e 9 do acordo §0):** o layout desta spec segue a img 8 (agrupado por insumo, com as colunas da imagem). A img 9 mostra a página atual e o aviso cinza que vira card âmbar.
+
+> **Revisão 1 (2026-11-10) — implementação:** a leitura da imagem 8 mudou ao abrir o código: ela é a **tabela da Separação** (colunas "Lote / Porção", "Separado há", "Responsável", o rodapé do separado e o "Use primeiro", que só existe ali), não a lista de Lotes e Validade, que é paginada por lote na ordem de validade e não tem grupos. Por isso: (1) **Cartão por insumo (R13)** no `SeparationTable.vue`: cada insumo virou um cartão com borda, cabeçalho (nome, categoria, "N lotes", "Separado válido", selo "X vencidos" e a cobertura das OPs ou "Sem OP pendente") e uma tabela própria com as larguras do cabeçalho geral; "Use primeiro" fica na linha do selo de situação; o tempo de validade passou para a coluna da validade. As ações da separação continuam botões ("Devolver", "Registrar perda"): cada linha tem uma ação só, e um menu de um item custaria um clique a mais. (2) **Ações na lista de lotes (R15):** coluna "Ações" no `LotsTable.vue` com o menu `LotActionsMenu.vue` (novo): "Ver detalhes" e, no lote vencido com saldo, "Descartar lote", que abre o `LotDiscardDialog` na própria página e mostra "Lote X descartado: perda de Y lançada." (3) **Aviso sem lote (R14):** o aviso virou `BaseAlert` no tom `warning`, com "Ele não tem validade conhecida: na separação, use o sem lote antes dos lotes." e o botão "Ver insumos sem lote", que abre no próprio aviso a lista de insumos com o que está guardado sem lote. A lista de lotes não tem filtro de "sem lote" (sem lote não é um lote), então o botão não aplica filtro. Fora da lista: `SeparationTable.vue`, `LotActionsMenu.vue`.
 
 ## 1. Objetivo
 

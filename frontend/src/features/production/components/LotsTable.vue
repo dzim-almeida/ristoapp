@@ -8,6 +8,7 @@ import { LOT_ROUTE_NAME } from '../route'
 import type { LotListItem } from '../types'
 import { balancePercent, expiryText, formatDateTime, formatQuantity } from '../utils'
 import { LOT_BAR, LOT_DOT, LOT_STATUS_PRESENTATION } from './lot-presentation'
+import LotActionsMenu from './LotActionsMenu.vue'
 import LotStatusBadge from './LotStatusBadge.vue'
 
 const {
@@ -25,7 +26,7 @@ const {
   now?: Date
 }>()
 
-const emit = defineEmits<{ clearFilters: [] }>()
+const emit = defineEmits<{ clearFilters: []; discard: [lot: LotListItem] }>()
 
 // Frame 533-2; ordered by the API (expiry first, PVPS)
 const columns: TableColumn[] = [
@@ -35,6 +36,8 @@ const columns: TableColumn[] = [
   { key: 'balance', label: 'Saldo', align: 'end' },
   { key: 'status', label: 'Situação' },
   { key: 'author', label: 'Responsável' },
+  // Production review R15: the detail of the lot and the discard of an expired one
+  { key: 'actions', label: 'Ações', align: 'end' },
 ]
 
 const labelsNoun = (count: number) => (count === 1 ? '1 etiqueta' : `${count} etiquetas`)
@@ -104,6 +107,11 @@ const labelsNoun = (count: number) => (count === 1 ? '1 etiqueta' : `${count} et
           <BaseAvatar :name="row.created_by_name" size="sm" />
           <span class="max-w-32 truncate text-sm text-text-body" :title="row.created_by_name">{{ row.created_by_name }}</span>
         </span>
+      </template>
+      <template #cell-actions="{ row }">
+        <div class="flex justify-end">
+          <LotActionsMenu :lot="row" @discard="emit('discard', row)" />
+        </div>
       </template>
       <template #empty>
         <BaseEmptyState v-if="hasFilters" title="Nenhum lote encontrado com esses filtros." description="Ajuste a busca ou os filtros." as="h3">

@@ -90,6 +90,15 @@ export function yieldVariance(actual: string, planned: string): string | null {
 }
 
 /** "-20.00" → "−20,00%"; "20.00" → "+20,00%" (a real minus sign, as the screens write it). */
+/**
+ * "Foi 100% do previsto": how much of the planned yield came out, from the variance the API
+ * sends ("-7.50" → 92,5%). A yield on the mark read as an error when it showed "0,00%"
+ * (production review R20).
+ */
+export function formatYieldShare(variance: string): string {
+  return `Foi ${formatDecimal(addDecimal('100', variance, 2))}% do previsto`
+}
+
 export function formatVariance(variance: string): string {
   const text = formatDecimal(variance.replace(/^-/, ''), { minPlaces: 2, maxPlaces: 2 })
   if (variance.startsWith('-')) return `−${text}%`

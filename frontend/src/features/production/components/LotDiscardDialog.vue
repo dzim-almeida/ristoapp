@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { BaseAlert, BaseConfirmDialog } from '@/shared/components'
 
-import type { Lot } from '../types'
+import type { LotListItem } from '../types'
 import { formatQuantity } from '../utils'
 
 const { lot, busy = false, error = null } = defineProps<{
-  lot: Lot
+  /** A row of the list is enough (Production 14): the code, the balance and the unit. */
+  lot: Pick<LotListItem, 'code' | 'balance' | 'item'>
   busy?: boolean
   /** LOT_NOT_EXPIRED, LOT_DEPLETED: the message of the server (§10). */
   error?: string | null

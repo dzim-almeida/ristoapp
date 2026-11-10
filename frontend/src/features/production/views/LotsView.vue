@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import { Plus, Tag, TriangleAlert } from '@lucide/vue'
+import { ChevronDown, Plus, Tag, TriangleAlert } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
 
+import LotDiscardDialog from '../components/LotDiscardDialog.vue'
 import LotsFilters from '../components/LotsFilters.vue'
 import LotsSummaryCards from '../components/LotsSummaryCards.vue'
 import LotsTable from '../components/LotsTable.vue'
 import ProductionTabs from '../components/ProductionTabs.vue'
 import SeparateButton from '../components/SeparateButton.vue'
+import { useDiscardLot } from '../composables/useDiscardLot'
 import { useItemCategoryOptions, useLots, useLotsFilters, useLotsSummary } from '../composables/useLots'
+import { useUnlottedItems } from '../composables/useSeparate'
 import { LOTS_PAGE_SIZE, NOTICE_MS } from '../constants'
 import { NEW_PRODUCTION_ROUTE_NAME } from '../route'
+import type { LotListItem } from '../types'
+import { formatQuantity } from '../utils'
 
 const { filters, searchText, hasActiveFilters, applySearch, setStatus, setCategory, setPage, clear } = useLotsFilters()
 const lots = useLots(filters)
@@ -40,6 +45,39 @@ const shown = computed(() => {
   const from = (filters.value.page - 1) * LOTS_PAGE_SIZE + 1
   return { from, to: from + current.data.length - 1, total: current.meta.total_items }
 })
+
+// The items behind the "Sem lote" alert, read only when asked for (production review R14)
+const unlottedOpen = ref(false)
+const unlottedItems = useUnlottedItems(unlottedOpen)
+
+// "Descartar lote" from the row (review R15): the loss "Validade vencida" of the detail page
+const discarding = useDiscardLot()
+const discardTarget = ref<LotListItem | null>(null)
+const discardOpen = ref(false)
+const discardError = ref<string | null>(null)
+const discardedNotice = ref<string | null>(null)
+let discardedTimer: ReturnType<typeof setTimeout> | undefined
+
+function openDiscard(lot: LotListItem): void {
+  discardTarget.value = lot
+  discardError.value = null
+  discardOpen.value = true
+}
+
+async function discard(): Promise<void> {
+  const lot = discardTarget.value
+  if (!lot) return
+  discardError.value = null
+  const result = await discarding.discard(lot.id)
+  if ('error' in result) {
+    discardError.value = result.error
+    return
+  }
+  discardOpen.value = false
+  clearTimeout(discardedTimer)
+  discardedNotice.value = `Lote ${lot.code} descartado: perda de ${formatQuantity(lot.balance, lot.item.unit)} lançada.`
+  discardedTimer = setTimeout(() => (discardedNotice.value = null), NOTICE_MS)
+}
 
 // "Separar insumo" in the header (Production 09 §1): its notice stays a moment
 const separatedNotice = ref<string | null>(null)
@@ -89,13 +127,43 @@ function announceSeparated(message: string): void {
       </div>
     </BaseAlert>
 
-    <!-- Decision 49 (adjustment of decision 85): balance from before the lots -->
-    <BaseAlert v-if="unlotted > 0" data-part="unlotted-alert">
-      {{
-        unlotted === 1
-          ? '1 insumo semi-preparado tem saldo sem lote, de antes dos lotes. Ele é separado e consumido como "Sem lote".'
-          : `${unlotted} insumos semi-preparados têm saldo sem lote, de antes dos lotes. Eles são separados e consumidos como "Sem lote".`
-      }}
+    <BaseAlert v-if="discardedNotice" data-part="discarded-notice" tone="success" live>{{ discardedNotice }}</BaseAlert>
+
+    <!-- Decision 49 (adjustment of decision 85): balance from before the lots. In amber, with the
+         items and what to do with them (production review R14) -->
+    <BaseAlert v-if="unlotted > 0" data-part="unlotted-alert" tone="warning">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-semibold">
+            {{
+              unlotted === 1
+                ? '1 insumo semi-preparado tem saldo sem lote, de antes dos lotes'
+                : `${unlotted} insumos semi-preparados têm saldo sem lote, de antes dos lotes`
+            }}
+          </p>
+          <p>Ele não tem validade conhecida: na separação, use o sem lote antes dos lotes.</p>
+        </div>
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          :trailing-icon="ChevronDown"
+          :aria-expanded="unlottedOpen"
+          aria-controls="unlotted-items"
+          @click="unlottedOpen = !unlottedOpen"
+        >
+          {{ unlottedOpen ? 'Ocultar insumos' : 'Ver insumos sem lote' }}
+        </BaseButton>
+      </div>
+      <div v-if="unlottedOpen" id="unlotted-items" data-part="unlotted-items" class="mt-3 border-t border-amber-border pt-3">
+        <p v-if="!unlottedItems.loaded.value">Carregando…</p>
+        <p v-else-if="unlottedItems.items.value.length === 0">Todo o saldo sem lote já está separado.</p>
+        <ul v-else class="flex flex-col gap-1">
+          <li v-for="item in unlottedItems.items.value" :key="item.id" class="flex flex-wrap items-baseline justify-between gap-x-4">
+            <span class="font-medium">{{ item.name }}</span>
+            <span class="tabular-nums">{{ formatQuantity(item.unlotted_stored_quantity!, item.unit) }} guardados sem lote</span>
+          </li>
+        </ul>
+      </div>
     </BaseAlert>
 
     <LotsSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
@@ -120,7 +188,7 @@ function announceSeparated(message: string): void {
         @update:status="setStatus"
         @update:category-id="setCategory"
       />
-      <LotsTable :lots="rows" :loading="lots.isPending.value" :busy="lots.isPlaceholderData.value" :has-filters="hasActiveFilters || filters.page > 1" @clear-filters="clear">
+      <LotsTable :lots="rows" :loading="lots.isPending.value" :busy="lots.isPlaceholderData.value" :has-filters="hasActiveFilters || filters.page > 1" @clear-filters="clear" @discard="openDiscard">
         <template #empty-actions>
           <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
             <BaseButton :leading-icon="Plus" @click="navigate">Nova Produção</BaseButton>
@@ -145,5 +213,14 @@ function announceSeparated(message: string): void {
         </div>
       </footer>
     </div>
+
+    <LotDiscardDialog
+      v-if="discardTarget"
+      v-model:open="discardOpen"
+      :lot="discardTarget"
+      :busy="discarding.pending.value"
+      :error="discardError"
+      @confirm="discard"
+    />
   </section>
 </template>

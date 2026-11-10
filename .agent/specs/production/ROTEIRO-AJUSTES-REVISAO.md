@@ -54,8 +54,8 @@ flowchart LR
 | 6 | Production 11 — visão geral | `production` | Frontend | UI 10 | `tdd` | [`SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](./completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) |
 | 7 | Production 12 — regras da separação | `inventory` (código) e `production` | Backend | — | `tdd` | [`SPEC-12-SEPARATION-RULES-PRODUCTION.md`](./completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md) |
 | 8 | Production 13 — separação | `production` | Frontend | Production 12, UI 10 | `tdd` | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) |
-| 9 | Production 14 — tabela de lotes | `production` | Frontend | Production 12, UI 10 | `tdd` | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) |
-| 10 | Production 15 — proporção do previsto | `production` | Frontend | — | `tdd` | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) |
+| 9 | Production 14 — tabela de lotes | `production` | Frontend | Production 12, UI 10 | `tdd` | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) |
+| 10 | Production 15 — proporção do previsto | `production` | Frontend | — | `tdd` | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) |
 
 ---
 

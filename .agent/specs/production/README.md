@@ -98,5 +98,5 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 | 6 | Production 11 | [`SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](./completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
 | 7 | Production 12 | [`SPEC-12-SEPARATION-RULES-PRODUCTION.md`](./completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md) | Backend | Concluída (2026-11-10) |
 | 8 | Production 13 | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
-| 9 | Production 14 | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Backlog |
-| 10 | Production 15 | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) | Frontend | Backlog |
+| 9 | Production 14 | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
+| 10 | Production 15 | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |

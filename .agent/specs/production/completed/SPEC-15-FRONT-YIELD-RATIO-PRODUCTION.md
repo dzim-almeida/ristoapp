@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-10) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 06 e Production 10 (concluídas) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../docs/production/revisao/ACORDO.md) decisão R20 e pendência P6 · [PDF](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Detalhes da produção · 1" |
+| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisão R20 e pendência P6 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Detalhes da produção · 1" |
 
 > **Confirmado (P6, img 15):** a tela atual mostra "Rendido 12 un · Previsto: 12 un · 0,00% do previsto". A frase deve mostrar a **proporção** (rendido ÷ previsto): "Foi 100% do previsto".
+
+> **Revisão 1 (2026-11-10) — implementação:** a proporção sai da variação que a API já manda (100 + `yield_variance_percent`), sem dividir no navegador: `formatYieldShare` em `utils.ts`, com até 2 casas e sem zeros à direita ("Foi 100% do previsto", "Foi 92,5% do previsto"). Mudou só o cartão "Rendido" do detalhe da OP (`OrderYieldCard.vue`); a lista de ordens não tem essa frase (tem só a dica "Rendeu X% abaixo do previsto" no rendimento baixo, mantida). O "Desvio" do diálogo de concluir também ficou como estava.
 
 ## 1. Objetivo
 

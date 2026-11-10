@@ -1,5 +1,15 @@
 # Production — Histórico de alterações
 
+## 2026-11-10 — Production 14 e 15 Cartões da separação, ações dos lotes, aviso sem lote e "Foi X% do previsto"
+**Módulos afetados:** production (frontend), série da revisão
+### Alterado
+- Separação: um cartão por insumo, com cabeçalho próprio (lotes, separado válido, vencidos, cobertura) e "Use primeiro" na linha da situação.
+- Lotes e Validade: coluna "Ações" (ver detalhes; descartar o lote vencido pelo diálogo de perda, sem sair da página).
+- Aviso de saldo sem lote em âmbar, com a orientação de usar o sem lote primeiro e a lista dos insumos com o que está guardado.
+- Detalhe da OP concluída: "Foi 100% do previsto" no lugar de "0,00% do previsto".
+### Decisões
+- A imagem 8 da revisão é a tabela da Separação; a lista de lotes segue paginada por validade.
+
 ## 2026-11-10 — Production 12 e 13 Separação: código, vencido, resumo e sem lote
 **Módulos afetados:** production (frontend), inventory (backend), components (`BaseLotCodeInput`), série da revisão
 ### Corrigido
