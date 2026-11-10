@@ -81,4 +81,4 @@ Frames do Figma e SVGs versionados em [`../../docs/components/figma/`](../../doc
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| UI 10 | [`SPEC-10-TIP-RULER-HEADER-UI.md`](./SPEC-10-TIP-RULER-HEADER-UI.md) | Frontend | Backlog | `BaseTip` (inline e card), `BaseCompositionBar` e cabeçalho de visão geral (R9, R10, R12) |
+| UI 10 | [`SPEC-10-ALERT-INLINE-WARNING-UI.md`](./completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | Backlog | `BaseTip` (inline e card), `BaseCompositionBar` e cabeçalho de visão geral (R9, R10, R12) |

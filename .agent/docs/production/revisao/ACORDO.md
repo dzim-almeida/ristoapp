@@ -141,7 +141,7 @@ Nenhum endpoint novo. Mudanças de comportamento:
 
 | Ordem | Spec | Arquivo | Camada | Depende de | Decisões |
 |-------|------|---------|--------|------------|----------|
-| 1 | UI 10 | [`../../specs/components/SPEC-10-TIP-RULER-HEADER-UI.md`](../../../specs/components/SPEC-10-TIP-RULER-HEADER-UI.md) | Frontend | — | R9, R10, R12 |
+| 1 | UI 10 | [`../../specs/components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md`](../../../specs/components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | — | R9, R10, R12 |
 | 2 | Inventory 21 | [`../../specs/inventory/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../../../specs/inventory/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | UI 10 | R1–R4 |
 | 3 | Tech-spec 12 | [`../../specs/tech-spec/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../../../specs/tech-spec/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | UI 10 | R5, R6 |
 | 4 | Tech-spec 13 | [`../../specs/tech-spec/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../../../specs/tech-spec/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | P3b respondida | R7 |

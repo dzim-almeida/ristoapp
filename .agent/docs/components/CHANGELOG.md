@@ -1,5 +1,14 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-10 — UI 10 `BaseAlert`: uma linha alinhada ao ícone e tom de aviso
+**Módulos afetados:** components (série da revisão de estoque, fichas e produções)
+### Adicionado
+- Tom `warning` (âmbar, ícone `TriangleAlert`, `status` quando `live`).
+### Alterado
+- No tom neutro com ícone, o texto de uma linha fica no meio do ladrilho; com mais linhas, cresce a partir do topo (só CSS). Vale para todos os avisos das telas, sem mudar as telas.
+### Decisões
+- Escopo reduzido na Revisão 1 da spec: sem `BaseTip`, `BaseCompositionBar` e `MarginScale`; a régua fica na feature `recipes` (Tech-spec 14).
+
 ## 2026-11-06 — UI-09 Etiqueta 60×40 e impressão pelo navegador
 **Módulos afetados:** components (série da parte 3 do `production`)
 ### Adicionado
