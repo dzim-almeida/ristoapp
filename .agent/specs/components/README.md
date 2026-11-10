@@ -76,3 +76,9 @@ flowchart LR
 ## 5. Referências de design
 
 Frames do Figma e SVGs versionados em [`../../docs/components/figma/`](../../docs/components/figma/) (links com `node-id` em `LINKS.md`). Telas públicas (login, cadastro) e o logotipo em [`../../docs/auth/figma/`](../../docs/auth/figma/).
+
+## 6. Ajustes da revisão (planejados)
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| UI 10 | [`SPEC-10-TIP-RULER-HEADER-UI.md`](./SPEC-10-TIP-RULER-HEADER-UI.md) | Frontend | Backlog | `BaseTip` (inline e card), `BaseCompositionBar` e cabeçalho de visão geral (R9, R10, R12) |

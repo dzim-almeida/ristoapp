@@ -83,3 +83,20 @@ Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md);
 | 13 | 3 | Production 10 | [`SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md`](./completed/SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md) | Frontend | Concluída (2026-11-06) |
 | 14 | 3 | Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](../inventory/completed/SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Concluída (2026-11-06) |
 | 15 | 3 | Transactions 14 | [`SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/completed/SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) | Frontend | Concluída (2026-11-06) |
+
+## 6. Ajustes da revisão (planejados)
+
+Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisões R1 a R20 no [acordo da revisão](../../docs/production/revisao/ACORDO.md); ordem e passos no [roteiro](./ROTEIRO-AJUSTES-REVISAO.md). Nenhuma está ativada ainda.
+
+| Ordem | Spec | Arquivo | Camada | Situação |
+|-------|------|---------|--------|----------|
+| 1 | UI 10 | [`../components/SPEC-10-TIP-RULER-HEADER-UI.md`](../components/SPEC-10-TIP-RULER-HEADER-UI.md) | Frontend | Backlog |
+| 2 | Inventory 21 | [`../inventory/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../inventory/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Backlog |
+| 3 | Tech-spec 12 | [`../tech-spec/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../tech-spec/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | Backlog |
+| 4 | Tech-spec 13 | [`../tech-spec/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../tech-spec/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | Backlog (aguarda P3b) |
+| 5 | Tech-spec 14 | [`../tech-spec/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../tech-spec/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Backlog |
+| 6 | Production 11 | [`SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](./SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) | Frontend | Backlog |
+| 7 | Production 12 | [`SPEC-12-SEPARATION-RULES-PRODUCTION.md`](./SPEC-12-SEPARATION-RULES-PRODUCTION.md) | Backend | Backlog |
+| 8 | Production 13 | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Backlog |
+| 9 | Production 14 | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Backlog |
+| 10 | Production 15 | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) | Frontend | Backlog |

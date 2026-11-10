@@ -27,6 +27,9 @@ _Última atualização: 2026-11-06 (parte 3: lotes, validade e etiquetas; verifi
 - Depois de abrir, concluir ou cancelar, invalidar `['production']` e `['inventory']`.
 - Rotas por nome, escritas como texto nas outras features: `producao-ordem` (`params.orderId`), `producao-nova`.
 
+## Em planejamento (revisão de 2026-11-10)
+Dez specs do [roteiro de ajustes](../../../specs/production/ROTEIRO-AJUSTES-REVISAO.md) (UI 10, Inventory 21, Tech-spec 12 a 14, Production 11 a 15), em Backlog, com o [acordo da revisão](../revisao/ACORDO.md). Antes de implementar: respostas P1 a P6 e P3b (pratos com rendimento ≠ 1). Nenhum código alterado.
+
 ## Pendências conhecidas
 - Rolagem horizontal a 768 px nas páginas com tabela (também nas fichas técnicas).
 - Ponto da OP pendente com o token `amber` em vez do `#F59E0B` do Figma (Production 04, Revisão 1).

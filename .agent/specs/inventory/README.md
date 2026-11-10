@@ -90,3 +90,9 @@ Prefixo `/api/v1/inventory`, todos com `Cache-Control: no-store`. Papéis pela d
 - Acordo: [`../../docs/inventory/ACORDO.md`](../../docs/inventory/ACORDO.md)
 - Objetivos da fase: [`../../docs/inventory/OBJECTIVE.md`](../../docs/inventory/OBJECTIVE.md)
 - Figma: [`../../docs/inventory/figma/LINKS.md`](../../docs/inventory/figma/LINKS.md)
+
+## 5. Ajustes da revisão (planejados)
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 21 | [`SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](./SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Backlog | Filtros de semi-preparados, custo com 2 casas e por kg, detalhe por tipo de insumo (R1 a R4 do [acordo da revisão](../../docs/production/revisao/ACORDO.md)) |

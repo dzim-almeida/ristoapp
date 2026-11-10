@@ -70,3 +70,11 @@ Mudanças no estoque (`/api/v1/inventory`): acordo §4.1.
 - [Documento do módulo](../../docs/tech-spec/README.md).
 - PDF de contexto: [`docs/tech-spec/RistoApp — Fase 2 Módulo de Fichas Técnicas.pdf`](../../docs/tech-spec/RistoApp%20—%20Fase%202%20Módulo%20de%20Fichas%20Técnicas.pdf).
 - Figma: [`docs/tech-spec/figma/LINKS.md`](../../docs/tech-spec/figma/LINKS.md).
+
+## 5. Ajustes da revisão (planejados)
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 12 | [`SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](./SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | Backlog | Card "CMV do cardápio", sem "Lucro médio", tip do teto (R5, R6) |
+| Tech-spec 13 | [`SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](./SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | Backlog, aguarda P3b | Prato final com rendimento fixo de 1 prato (R7) |
+| Tech-spec 14 | [`SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](./SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Backlog | Prato sem campo de rendimento, ícone FC ↔ Qtd. líquida, régua nova (R7 a R9) |

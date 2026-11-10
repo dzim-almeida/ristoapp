@@ -1,5 +1,17 @@
 # Production — Histórico de alterações
 
+## 2026-11-10 — Planejamento dos ajustes da revisão (PDF de estoque, fichas e produções)
+**Módulos afetados:** production (planejamento), inventory, tech-spec e components (specs novas); nenhum código alterado
+### Adicionado
+- Acordo da revisão em [`docs/production/revisao/ACORDO.md`](../revisao/ACORDO.md) (decisões R1 a R20, pendências P1 a P6) com o PDF de origem copiado para a mesma pasta.
+- Roteiro [`specs/production/ROTEIRO-AJUSTES-REVISAO.md`](../../../specs/production/ROTEIRO-AJUSTES-REVISAO.md) e dez specs em Backlog: UI 10, Inventory 21, Tech-spec 12, 13 e 14, Production 11 a 15.
+- Índices atualizados: `specs/production/README.md` (§6), `specs/inventory/README.md` (§5), `specs/tech-spec/README.md` (§5) e `specs/components/README.md` (§6).
+### Pendente antes de implementar
+- Respostas P1 a P6 do acordo; a P3b (pratos já cadastrados com rendimento ≠ 1) bloqueia o passo 4 do roteiro.
+- Imagens do PDF: recebidas em 2026-11-10 (16 imagens, lidas no acordo §0 e aplicadas nas specs). Pendente só P1, P2, P3, P3b e P4 (escala de margem).
+- Figma sem autorização nesta sessão (`plugin:figma:figma`): nenhuma tela conferida no frame.
+- Branch da série (`feat/production-review`) a confirmar.
+
 ## 2026-11-06 — Verificação final da parte 3 (roteiro §4, V1 a V12)
 **Módulos afetados:** production, movements e inventory (frontend), série da parte 3
 ### Verificado
