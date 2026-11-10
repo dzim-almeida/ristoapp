@@ -52,8 +52,8 @@ flowchart LR
 | 4 | Tech-spec 13 — prato com rendimento fixo | `tech-spec` | Backend | P3b respondida | `tdd`, `migration` (só se P3b pedir) | [`SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) |
 | 5 | Tech-spec 14 — composição do prato | `tech-spec` | Frontend | Tech-spec 13, UI 10 | `tdd` | [`SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) |
 | 6 | Production 11 — visão geral | `production` | Frontend | UI 10 | `tdd` | [`SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](./completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) |
-| 7 | Production 12 — regras da separação | `inventory` (código) e `production` | Backend | — | `tdd` | [`SPEC-12-SEPARATION-RULES-PRODUCTION.md`](./SPEC-12-SEPARATION-RULES-PRODUCTION.md) |
-| 8 | Production 13 — separação | `production` | Frontend | Production 12, UI 10 | `tdd` | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) |
+| 7 | Production 12 — regras da separação | `inventory` (código) e `production` | Backend | — | `tdd` | [`SPEC-12-SEPARATION-RULES-PRODUCTION.md`](./completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md) |
+| 8 | Production 13 — separação | `production` | Frontend | Production 12, UI 10 | `tdd` | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) |
 | 9 | Production 14 — tabela de lotes | `production` | Frontend | Production 12, UI 10 | `tdd` | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) |
 | 10 | Production 15 — proporção do previsto | `production` | Frontend | — | `tdd` | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) |
 

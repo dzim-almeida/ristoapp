@@ -61,12 +61,13 @@ export function useLotLookup() {
   return { find }
 }
 
-/** Semi-prepared items with "Sem lote" balance (decision 63), for the third tab. */
+/** Semi-prepared items with "Sem lote" balance still stored (decision 63; Production 12), for
+ * the third tab; `loaded` tells an empty list from one still on its way. */
 export function useUnlottedItems(enabled: Ref<boolean>) {
   const query = useQuery({
     queryKey: separationKeys.unlottedItems(''),
     queryFn: () => productionService.searchUnlottedItems(''),
     enabled,
   })
-  return computed(() => query.data.value ?? [])
+  return { items: computed(() => query.data.value ?? []), loaded: computed(() => query.isSuccess.value) }
 }

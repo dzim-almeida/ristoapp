@@ -147,8 +147,8 @@ Nenhum endpoint novo. Mudanças de comportamento:
 | 4 | Tech-spec 13 | [`../../specs/tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../../../specs/tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | P3b respondida | R7 |
 | 5 | Tech-spec 14 | [`../../specs/tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../../../specs/tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Tech-spec 13, UI 10 | R7, R8, R9 |
 | 6 | Production 11 | [`../../specs/production/completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](../../../specs/production/completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) | Frontend | UI 10 | R10, R11 |
-| 7 | Production 12 | [`../../specs/production/SPEC-12-SEPARATION-RULES-PRODUCTION.md`](../../../specs/production/SPEC-12-SEPARATION-RULES-PRODUCTION.md) | Backend | — | R16 (se houver), R17, R19 |
-| 8 | Production 13 | [`../../specs/production/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](../../../specs/production/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Production 12, UI 10 | R12, R16–R19 |
+| 7 | Production 12 | [`../../specs/production/completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md`](../../../specs/production/completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md) | Backend | — | R16 (se houver), R17, R19 |
+| 8 | Production 13 | [`../../specs/production/completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](../../../specs/production/completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Production 12, UI 10 | R12, R16–R19 |
 | 9 | Production 14 | [`../../specs/production/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](../../../specs/production/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Production 12, UI 10 | R12–R15 |
 | 10 | Production 15 | [`../../specs/production/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](../../../specs/production/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) | Frontend | — | R20 |
 

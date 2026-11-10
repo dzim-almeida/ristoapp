@@ -282,6 +282,8 @@ class ItemOut(BaseModel):
     reservations: list[ReservationOut]  # active ones, oldest first
     # Semi-prepared only, display unit; null on a raw item (Inventory 17)
     unlotted_quantity: Decimal | None  # "Sem lote": stock − sum of the lots (decision 45)
+    # The part of it still stored, free to be separated: − what is separated "Sem lote" (Production 12)
+    unlotted_stored_quantity: Decimal | None
     expired_quantity: Decimal | None  # in expired lots, out of the free stock (decision 70)
     separated_quantity: Decimal | None  # read and taken to production (Inventory 18, decision 59)
     created_at: datetime

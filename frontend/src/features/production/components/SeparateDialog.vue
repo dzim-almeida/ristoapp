@@ -7,6 +7,7 @@ import { BaseButton, BaseDialog, BaseSegmentedControl } from '@/shared/component
 import type { SeparatePreset } from '../types'
 import SeparateByCode from './SeparateByCode.vue'
 import SeparateByQr from './SeparateByQr.vue'
+import { useUnlottedItems } from '../composables/useSeparate'
 import SeparateUnlotted from './SeparateUnlotted.vue'
 
 const { preset = null } = defineProps<{
@@ -18,13 +19,17 @@ const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ separated: [message: string] }>()
 
 type Tab = 'qr' | 'code' | 'unlotted'
-const TABS = [
+const TABS: { value: Tab; label: string }[] = [
   { value: 'qr', label: 'Ler QR Code' },
   { value: 'code', label: 'Digitar código' },
   { value: 'unlotted', label: 'Sem lote' },
 ]
 
 const tab = ref<Tab>('qr')
+// "Sem lote" only while some item still has it stored (production review R19)
+const unlotted = useUnlottedItems(open)
+const hasUnlotted = computed(() => unlotted.items.value.length > 0)
+const tabs = computed(() => TABS.filter((option) => option.value !== 'unlotted' || hasUnlotted.value))
 const qrCount = ref(0)
 const lotFromQr = ref<string | null>(null)
 const action = ref({ label: 'Separar', disabled: true, loading: false })
@@ -42,6 +47,11 @@ watch(
   },
   { immediate: true },
 )
+
+// The last "Sem lote" was separated, or a preset pointed to it and there is none: to the code
+watch([() => unlotted.loaded.value, hasUnlotted], ([loaded, some]) => {
+  if (loaded && !some && tab.value === 'unlotted') tab.value = 'code'
+})
 
 function openLot(lotId: string): void {
   lotFromQr.value = lotId
@@ -71,7 +81,7 @@ const qrDoneLabel = computed(() =>
 <template>
   <BaseDialog v-model:open="open" title="Separar insumo" description="Leia o QR Code da etiqueta ou digite o código do lote." :icon="ScanLine" size="md">
     <div class="flex flex-col gap-5">
-      <BaseSegmentedControl v-model="tab" :options="TABS" legend="Como separar" block />
+      <BaseSegmentedControl v-model="tab" :options="tabs" legend="Como separar" block />
 
       <!-- Kept mounted while the dialog is open: the reads of the QR tab survive a look at the code -->
       <SeparateByQr v-show="tab === 'qr'" :active="open && tab === 'qr'" @open-lot="openLot" @count="qrCount = $event" />

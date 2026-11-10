@@ -20,7 +20,7 @@ const emit = defineEmits<{
   action: [action: { label: string; disabled: boolean; loading: boolean }]
 }>()
 
-const items = useUnlottedItems(computed(() => active))
+const { items } = useUnlottedItems(computed(() => active))
 const { separate, pending } = useSeparate()
 
 const chosenId = ref<string | null>(itemId)
@@ -30,9 +30,9 @@ const error = ref<string | null>(null)
 
 const item = computed(() => items.value.find((candidate) => candidate.id === chosenId.value) ?? null)
 const options = computed<SelectOption[]>(() =>
-  items.value.map((candidate) => ({ value: candidate.id, label: `${candidate.name} · ${formatQuantity(candidate.unlotted_quantity!, candidate.unit)} sem lote` })),
+  items.value.map((candidate) => ({ value: candidate.id, label: `${candidate.name} · ${formatQuantity(candidate.unlotted_stored_quantity!, candidate.unit)} sem lote` })),
 )
-const shortcuts = computed(() => (item.value ? quantityShortcuts(item.value.unlotted_quantity!, item.value.unit) : []))
+const shortcuts = computed(() => (item.value ? quantityShortcuts(item.value.unlotted_stored_quantity!, item.value.unit) : []))
 
 const ready = computed(() => Boolean(item.value && quantity.value && compareDecimal(quantity.value, '0') > 0))
 const actionLabel = computed(() => (item.value && quantity.value ? `Separar ${formatQuantity(quantity.value, item.value.unit)}` : 'Separar'))
@@ -50,8 +50,8 @@ async function submit(): Promise<void> {
   if (!item.value || !ready.value) return
   quantityError.value = null
   error.value = null
-  if (compareDecimal(quantity.value!, item.value.unlotted_quantity!) > 0) {
-    quantityError.value = `Só ${formatQuantity(item.value.unlotted_quantity!, item.value.unit)} guardados sem lote.`
+  if (compareDecimal(quantity.value!, item.value.unlotted_stored_quantity!) > 0) {
+    quantityError.value = `Só ${formatQuantity(item.value.unlotted_stored_quantity!, item.value.unit)} guardados sem lote.`
     return
   }
   const outcome = await separate({ item_id: item.value.id, quantity: quantity.value! })
@@ -72,12 +72,11 @@ defineExpose({ submit })
     <BaseField label="Insumo semi-preparado">
       <BaseSelect v-model="chosenId" :options="options" placeholder="Escolha o insumo" />
     </BaseField>
-    <p v-if="items.length === 0" class="text-sm text-text-muted">Nenhum insumo tem saldo sem lote.</p>
 
     <template v-if="item">
       <BaseField
         label="Quantidade"
-        :hint="`Sem lote disponível: ${formatQuantity(item.unlotted_quantity!, item.unit)}`"
+        :hint="`Sem lote disponível: ${formatQuantity(item.unlotted_stored_quantity!, item.unit)}`"
         :error="quantityError ?? undefined"
       >
         <BaseDecimalInput v-model="quantity" :places="3" :suffix="UNIT_LABELS[item.unit]" name="unlottedQuantity" />

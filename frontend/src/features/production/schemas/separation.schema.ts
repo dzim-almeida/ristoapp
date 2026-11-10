@@ -56,10 +56,11 @@ export const semiPreparedRowSchema = z.object({
   stock: decimalTextSchema,
 })
 
-/** A semi-prepared item of the "Sem lote" tab, from its detail (GET /inventory/items/{id}). */
+/** A semi-prepared item of the "Sem lote" tab, from its detail (GET /inventory/items/{id}):
+ * what is still stored without lot, after what was already separated (Production 12). */
 export const unlottedItemSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),
   unit: unitSchema,
-  unlotted_quantity: decimalTextSchema.nullable(),
+  unlotted_stored_quantity: decimalTextSchema.nullable(),
 })

@@ -460,3 +460,27 @@ async def test_summary_cards(client, as_admin, separated_scene):
     response = await client.get(f"{URL}/summary", headers=as_admin)
 
     assert response.json()["data"] == {"items_count": 1, "short_items_count": 2, "expired_count": 1}
+
+
+async def test_item_out_tells_the_unlotted_still_stored(client, as_admin, as_admin_b, separate, molho, add_unlotted, make_lot, make_item):
+    """Production 12 · cases 1 to 3: what is left to separate "Sem lote", after what was separated."""
+    await add_unlotted(molho, 10_000)
+    await make_lot(molho, code="OP-2026-001", quantity=3000)
+    raw = await make_item(name="Tomate")
+    url = f"/api/v1/inventory/items/{molho.id}"
+
+    before = (await client.get(url, headers=as_admin)).json()["data"]
+    await separate(item_id=molho.id, quantity="4")
+    partly = (await client.get(url, headers=as_admin)).json()["data"]
+    await separate(item_id=molho.id, quantity="6")
+    nothing = (await client.get(url, headers=as_admin)).json()["data"]
+    plain = (await client.get(f"/api/v1/inventory/items/{raw.id}", headers=as_admin)).json()["data"]
+
+    # The total "Sem lote" does not change (decision 45): only the stored part goes down
+    assert [(item["unlotted_quantity"], item["unlotted_stored_quantity"]) for item in (before, partly, nothing)] == [
+        ("10.000", "10.000"),
+        ("10.000", "6.000"),
+        ("10.000", "0.000"),
+    ]
+    assert plain["unlotted_stored_quantity"] is None
+    assert (await client.get(url, headers=as_admin_b)).status_code == 404

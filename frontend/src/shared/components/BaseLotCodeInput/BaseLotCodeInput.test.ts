@@ -52,6 +52,17 @@ describe('BaseLotCodeInput', () => {
     expect(wrapper.emitted('submit')).toEqual([['OP-2027-084']])
   })
 
+  it('gives the button of the slot the same submit, with the prefix the parent never set', async () => {
+    // Production 13 (review R16)
+    const wrapper = mount({
+      components: { BaseLotCodeInput },
+      template: '<BaseLotCodeInput><template #append="{ submit }"><button class="search" @click="submit">Buscar</button></template></BaseLotCodeInput>',
+    })
+    await inputs(wrapper).number.setValue('008')
+    await wrapper.get('.search').trigger('click')
+    expect(wrapper.getComponent(BaseLotCodeInput).emitted('submit')).toEqual([['OP-2027-008']])
+  })
+
   it('does not submit without a number', async () => {
     const wrapper = mount(BaseLotCodeInput)
     await inputs(wrapper).number.trigger('keydown', { key: 'Enter' })

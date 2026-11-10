@@ -86,6 +86,15 @@ async function chooseTab(label: 'Ler QR Code' | 'Digitar código' | 'Sem lote') 
   await flushPromises()
 }
 
+/** Types the number of the lot, leaving the prefix as it starts, and clicks "Buscar". */
+async function searchCode(number: string) {
+  const field = [...dialog().querySelectorAll<HTMLInputElement>('input')][1]!
+  field.value = number
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await flushPromises()
+  await click('Buscar')
+}
+
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -260,7 +269,7 @@ describe('SeparateDialog by code', () => {
     await mountView()
     await openSeparate()
     await chooseTab('Digitar código')
-    await click('Buscar')
+    await searchCode('084')
 
     const chips = [...dialog().querySelectorAll<HTMLElement>('[data-part="portion-chip"]')]
     expect(chips[0]!.getAttribute('aria-disabled')).toBe('true')
@@ -276,13 +285,13 @@ describe('SeparateDialog by code', () => {
     await mountView()
     await openSeparate()
     await chooseTab('Digitar código')
-    await click('Buscar')
+    await searchCode('084')
 
     expect(bodyButton('2 porções')).toBeDefined()
     expect(bodyButton('Todas · 5')).toBeDefined()
     expect(bodyButton('10 porções')).toBeUndefined()
     await click('2 porções')
-    expect(dialog().querySelector('[data-part="separate-summary"]')!.textContent).toContain('Separar 2 porções · 4 L')
+    expect(dialog().querySelector('[data-part="separate-summary"]')!.textContent).toContain('Separar 2 porções')
     await click('Separar 2 porções')
 
     expect(separate).toHaveBeenCalledWith({ lot_id: LOT_ID, portion_numbers: [1, 2] })
@@ -300,7 +309,7 @@ describe('SeparateDialog by code', () => {
     await mountView()
     await openSeparate()
     await chooseTab('Digitar código')
-    await click('Buscar')
+    await searchCode('084')
     await click('2 porções')
     const listsBefore = vi.mocked(productionService.listSeparations).mock.calls.length
     await click('Separar 2 porções')
@@ -321,11 +330,62 @@ describe('SeparateDialog by code', () => {
     await mountView()
     await openSeparate()
     await chooseTab('Digitar código')
-    await click('Buscar')
+    await searchCode('084')
 
     expect(bodyButton('2 L')).toBeDefined()
     expect(bodyButton('5 L')).toBeDefined()
     expect(bodyButton('Tudo · 7,5 L')).toBeDefined()
+  })
+
+  it('searches the code as the fields show it when "Buscar" is clicked without touching the prefix', async () => {
+    // Production 13 · case 1 (review R16): the button searched "008", without "OP-2026-"
+    const byCode = vi.spyOn(productionService, 'getLotByCode').mockResolvedValue(LOT)
+    await mountView()
+    await openSeparate()
+    await chooseTab('Digitar código')
+    await searchCode('008')
+
+    expect(byCode).toHaveBeenCalledWith('OP-2026-008')
+    expect(dialog().textContent).not.toContain('Lote não encontrado.')
+  })
+
+  it('lets nothing be chosen in an expired lot', async () => {
+    // Production 13 · cases 4 and 6 (review R17)
+    vi.spyOn(productionService, 'getLotByCode').mockResolvedValue({ ...LOT, status: 'expired' })
+    const separate = vi.spyOn(productionService, 'separate')
+    await mountView()
+    await openSeparate()
+    await chooseTab('Digitar código')
+    await searchCode('084')
+
+    const chips = [...dialog().querySelectorAll<HTMLElement>('[data-part="portion-chip"]')]
+    expect(chips).toHaveLength(5)
+    expect(chips.every((chip) => chip.getAttribute('aria-disabled') === 'true')).toBe(true)
+    expect(chips[0]!.getAttribute('aria-label')).toBe('Porção 1: Lote vencido')
+    chips[0]!.click()
+    await flushPromises()
+    expect(dialog().querySelector('[data-part="expired-lot"]')!.textContent).toContain('Lote vencido não pode ser separado.')
+    expect(bodyButton('2 porções')).toBeUndefined()
+    expect(bodyButton('Separar')!.disabled).toBe(true)
+    expect(separate).not.toHaveBeenCalled()
+  })
+
+  it('writes the summary one fact per line', async () => {
+    // Production 13 · case 7 (review R18): the portions ran into the total ("12 unPorção 1")
+    vi.spyOn(productionService, 'getLotByCode').mockResolvedValue(LOT)
+    await mountView()
+    await openSeparate()
+    await chooseTab('Digitar código')
+    await searchCode('084')
+    await click('2 porções')
+
+    const summary = dialog().querySelector('[data-part="separate-summary"]')!
+    expect(summary.querySelector('dt')!.textContent).toBe('Separar 2 porções')
+    expect(summary.querySelector('dd')!.textContent).toBe('4 L')
+    expect(summary.querySelector('[data-part="separate-portions"]')!.textContent).toBe('Porção 1 e Porção 2')
+    expect(summary.querySelector('[data-part="separate-kept"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Ficam guardados 5,5 L · Porção 3, Porção 4 e Restante',
+    )
   })
 
   it('opens on the suggested lot of a preset', async () => {
@@ -347,10 +407,33 @@ describe('SeparateDialog by code', () => {
 })
 
 describe('SeparateDialog without lot', () => {
+  const tabLabels = () =>
+    wrapper!
+      .findAllComponents(BaseSegmentedControl)
+      .find((control) => control.props('legend') === 'Como separar')!
+      .props('options')
+      .map((option: { label: string }) => option.label)
+
+  it('offers "Sem lote" only while some item still has it stored', async () => {
+    // Production 13 · case 10 (review R19)
+    await mountView()
+    await openSeparate()
+    expect(tabLabels()).toEqual(['Ler QR Code', 'Digitar código'])
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+
+    vi.mocked(productionService.searchUnlottedItems).mockResolvedValue([
+      { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', name: 'Caldo de Frango', unit: 'l', unlotted_stored_quantity: '3.000' },
+    ])
+    await mountView()
+    await openSeparate()
+    expect(tabLabels()).toEqual(['Ler QR Code', 'Digitar código', 'Sem lote'])
+  })
+
   it('refuses a quantity above the unlotted balance', async () => {
     // case 12
     vi.mocked(productionService.searchUnlottedItems).mockResolvedValue([
-      { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', name: 'Caldo de Frango', unit: 'l', unlotted_quantity: '3.000' },
+      { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', name: 'Caldo de Frango', unit: 'l', unlotted_stored_quantity: '3.000' },
     ])
     const separate = vi.spyOn(productionService, 'separate')
     await mountView()

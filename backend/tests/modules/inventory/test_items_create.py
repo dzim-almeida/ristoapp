@@ -75,6 +75,7 @@ async def test_create_returns_the_item_with_the_initial_balance(client, as_admin
         "free_quantity": "12.000",
         "reservations": [],
         "unlotted_quantity": None,  # Inventory 17: semi-prepared only
+        "unlotted_stored_quantity": None,  # Production 12
         "expired_quantity": None,
         "separated_quantity": None,  # Inventory 18
     }

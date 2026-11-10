@@ -21,8 +21,12 @@ const number = defineModel<string>('number', { default: '' })
 const emit = defineEmits<{ submit: [code: string] }>()
 
 defineSlots<{
-  /** Button at the end of the row ("Buscar"): the action belongs to the feature. */
-  append?(): unknown
+  /**
+   * Button at the end of the row ("Buscar"): the action belongs to the feature. `submit` is the
+   * Enter of the fields: the code as shown, with the default prefix the parent may not hold yet
+   * (production review R16).
+   */
+  append?(props: { submit: () => void }): unknown
 }>()
 
 const MAX_DIGITS = 6
@@ -73,7 +77,7 @@ function selectAll(event: FocusEvent): void {
         class="min-w-0 flex-1"
         @keydown.enter.prevent="submit"
       />
-      <slot name="append" />
+      <slot name="append" :submit="submit" />
     </div>
   </BaseField>
 </template>

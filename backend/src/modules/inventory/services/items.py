@@ -321,6 +321,9 @@ def build_item_out(
     held_total = separated.total if separated and semi else Decimal(0)
     held_valid = separated.valid if separated and semi else Decimal(0)
     held_expired = separated.expired if separated and semi else Decimal(0)
+    unlotted = snapshot.balance - figures.lotted
+    # What a new separation "Sem lote" can still take, as `separate` checks it (Production 12)
+    unlotted_stored = max(unlotted - (separated.unlotted if separated else Decimal(0)), Decimal(0))
     free = snapshot.balance - held_total - (expired - held_expired) - max(reserved - held_valid, Decimal(0))
     return ItemOut(
         id=item.id,
@@ -356,7 +359,8 @@ def build_item_out(
         # The expired part of a semi-prepared item is never free (decision 70)
         free_quantity=to_display(max(free, Decimal(0)), unit),
         separated_quantity=to_display(held_total, unit) if semi else None,
-        unlotted_quantity=to_display(snapshot.balance - figures.lotted, unit) if semi else None,
+        unlotted_quantity=to_display(unlotted, unit) if semi else None,
+        unlotted_stored_quantity=to_display(unlotted_stored, unit) if semi else None,
         expired_quantity=to_display(expired, unit) if semi else None,
         reservations=[
             ReservationOut(

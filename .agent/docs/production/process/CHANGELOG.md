@@ -1,5 +1,17 @@
 # Production — Histórico de alterações
 
+## 2026-11-10 — Production 12 e 13 Separação: código, vencido, resumo e sem lote
+**Módulos afetados:** production (frontend), inventory (backend), components (`BaseLotCodeInput`), série da revisão
+### Corrigido
+- "Buscar" no modal "Separar insumo" procurava o número sem o prefixo "OP-AAAA-" e respondia "Lote não encontrado" até o prefixo ser editado. O botão agora usa o mesmo envio do campo.
+- A aba "Sem lote" listava insumos cujo saldo sem lote já estava todo separado.
+### Adicionado
+- `unlotted_stored_quantity` no detalhe do insumo semi-preparado: o sem lote ainda guardado.
+### Alterado
+- Lote vencido no modal: porções desligadas com o motivo, sem atalhos nem quantidade, e o aviso de descarte.
+- Resumo da separação em linhas (o que sai, as porções, o que fica guardado).
+- A aba "Sem lote" some quando não há sem lote guardado.
+
 ## 2026-11-10 — Production 11 Visão Geral: seções, cabeçalho e "Falta separar" (telas)
 **Módulos afetados:** production (frontend), série da revisão de estoque, fichas e produções
 ### Alterado

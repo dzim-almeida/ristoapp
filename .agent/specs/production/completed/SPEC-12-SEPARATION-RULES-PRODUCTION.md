@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-10) — revisão 1 |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 17, Inventory 18, Production 07, Production 09 (concluídas) |
 | Bloqueia     | Production 13 |
-| Referência   | [acordo da revisão](../../docs/production/revisao/ACORDO.md) decisões R16, R17 e R19 · [PDF](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Separação" |
+| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R16, R17 e R19 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Separação" |
+
+> **Revisão 1 (2026-11-10) — implementação:** (1) **Saldo sem lote (R19):** o `unlotted_quantity` **não mudou de sentido** (continua saldo − lotes, decisão 45, e a conta do bloco "Lotes" do insumo depende dele). Entrou um campo novo no detalhe do insumo, `unlotted_stored_quantity` = sem lote − separado sem lote (nunca abaixo de zero; `null` no insumo bruto), que é o mesmo limite que `separate` já conferia. Sem log de aviso. (2) **Código (R16):** a causa estava na tela (Production 13); `GET /lots/by-code` não mudou. (3) **Vencido (R17):** a recusa já tinha teste (`test_expired_and_depleted_lots`); nada novo. Teste novo: `test_item_out_tells_the_unlotted_still_stored` em `test_separations_api.py`.
 
 ## 1. Objetivo
 

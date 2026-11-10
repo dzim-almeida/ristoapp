@@ -113,7 +113,9 @@ const actionLabel = computed(() => {
   }
   return quantity.value ? `Separar ${show(quantity.value)}` : 'Separar'
 })
-const ready = computed(() => Boolean(lot.value) && (portioned.value ? chosen.value.length > 0 : Boolean(quantity.value && compareDecimal(quantity.value, '0') > 0)))
+/** An expired lot is only discarded: nothing in it can be chosen (production review R17). */
+const expired = computed(() => lot.value?.status === 'expired')
+const ready = computed(() => Boolean(lot.value) && !expired.value && (portioned.value ? chosen.value.length > 0 : Boolean(quantity.value && compareDecimal(quantity.value, '0') > 0)))
 
 watch(
   [actionLabel, ready, pending],
@@ -152,8 +154,10 @@ defineExpose({ submit })
 <template>
   <div class="flex flex-col gap-5">
     <BaseLotCodeInput v-model:prefix="prefix" v-model:number="number" :error="codeError ?? undefined" @submit="(text) => load({ code: text })">
-      <template #append>
-        <BaseButton variant="secondary" :loading="searching" @click="load({ code: `${prefix ?? ''}${number}` })">Buscar</BaseButton>
+      <!-- The field's own submit: the prefix starts inside the field, this ref only follows an
+           edit, so building the code here searched "008" without "OP-2026-" (review R16) -->
+      <template #append="{ submit: search }">
+        <BaseButton variant="secondary" :loading="searching" @click="search">Buscar</BaseButton>
       </template>
     </BaseLotCodeInput>
 
@@ -174,15 +178,18 @@ defineExpose({ submit })
       </div>
 
       <BaseAlert v-if="lotError" data-part="lot-error" tone="danger" live>{{ lotError }}</BaseAlert>
+      <BaseAlert v-if="expired" data-part="expired-lot" tone="danger">
+        Lote vencido não pode ser separado. Descarte o saldo em Lotes e Validade.
+      </BaseAlert>
 
       <template v-if="portioned">
         <section class="flex flex-col gap-3" aria-labelledby="portions-title">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h3 id="portions-title" class="text-xs font-semibold tracking-wider text-text-body uppercase">Porções para separar</h3>
-            <span class="text-xs text-text-muted">Toque para marcar ou use um atalho</span>
+            <span v-if="!expired" class="text-xs text-text-muted">Toque para marcar ou use um atalho</span>
           </div>
-          <PortionChips v-model="chosen" :portions="lot.portions" :unit="unit" />
-          <div v-if="shortcuts.length > 0" class="flex flex-wrap items-center gap-2">
+          <PortionChips v-model="chosen" :portions="lot.portions" :unit="unit" :blocked="expired ? 'Lote vencido' : undefined" />
+          <div v-if="shortcuts.length > 0 && !expired" class="flex flex-wrap items-center gap-2">
             <span class="text-xs text-text-muted">Atalhos</span>
             <BaseButton
               v-for="shortcut in shortcuts"
@@ -197,21 +204,28 @@ defineExpose({ submit })
             </BaseButton>
           </div>
         </section>
-        <div v-if="chosenPortions.length > 0" data-part="separate-summary" class="rounded-xl border border-border bg-surface-muted p-4">
-          <p class="text-sm">
-            <strong class="text-text">{{ actionLabel }} · {{ show(chosenTotal) }}</strong>
-            <span class="text-text-muted"> {{ joinLabels(chosenPortions.map((portion) => short(portion.label))) }}</span>
-          </p>
-          <p class="text-xs text-text-muted">
+        <!-- One fact per line (production review R18): what leaves, which portions, what stays -->
+        <dl v-if="chosenPortions.length > 0" data-part="separate-summary" class="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted p-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+            <dt class="text-sm font-semibold text-text">{{ actionLabel }}</dt>
+            <dd class="text-sm font-bold text-text tabular-nums">{{ show(chosenTotal) }}</dd>
+          </div>
+          <dd data-part="separate-portions" class="text-xs text-text-body">{{ joinLabels(chosenPortions.map((portion) => short(portion.label))) }}</dd>
+          <div data-part="separate-kept" class="border-t border-divider pt-2 text-xs text-text-muted">
             <template v-if="keptPortions.length > 0">
-              Ficam guardados {{ show(keptTotal) }} ({{ joinLabels(keptPortions.map((portion) => short(portion.label))) }}).
+              <dt class="inline">Ficam guardados</dt>
+              {{ ' ' }}
+              <dd class="inline">
+                <strong class="font-semibold text-text-body tabular-nums">{{ show(keptTotal) }}</strong> ·
+                {{ joinLabels(keptPortions.map((portion) => short(portion.label))) }}
+              </dd>
             </template>
-            <template v-else>Não fica nada guardado deste lote.</template>
-          </p>
-        </div>
+            <dd v-else>Não fica nada guardado deste lote.</dd>
+          </div>
+        </dl>
       </template>
 
-      <template v-else>
+      <template v-else-if="!expired">
         <BaseField label="Quantidade" :hint="`Guardado ${show(lot.stored_quantity)}`" :error="quantityError ?? undefined">
           <BaseDecimalInput v-model="quantity" :places="3" :suffix="UNIT_LABELS[unit]" name="lotQuantity" />
         </BaseField>

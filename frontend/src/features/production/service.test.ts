@@ -35,14 +35,14 @@ describe('productionService.searchUnlottedItems', () => {
       data: [listRow(SAUCE, 'Molho de tomate', '2.000'), listRow(BROTH, 'Caldo', '1.000'), listRow(EMPTY, 'Vazio', '0.000')],
       meta,
     })
-    mock.onGet(`/inventory/items/${SAUCE}`).reply(200, { success: true, data: { ...listRow(SAUCE, 'Molho de tomate', '2.000'), unlotted_quantity: '2.000' } })
-    mock.onGet(`/inventory/items/${BROTH}`).reply(200, { success: true, data: { ...listRow(BROTH, 'Caldo', '1.000'), unlotted_quantity: '0.000' } })
+    mock.onGet(`/inventory/items/${SAUCE}`).reply(200, { success: true, data: { ...listRow(SAUCE, 'Molho de tomate', '2.000'), unlotted_quantity: '2.000', unlotted_stored_quantity: '2.000' } })
+    mock.onGet(`/inventory/items/${BROTH}`).reply(200, { success: true, data: { ...listRow(BROTH, 'Caldo', '1.000'), unlotted_quantity: '1.000', unlotted_stored_quantity: '0.000' } })
 
     const items = await productionService.searchUnlottedItems('')
 
     expect(mock.history.get[0]!.params).toEqual({ kind: 'semi_prepared', status: 'active', page: 1, page_size: 50 })
-    // The item without stock is not read; the one without "Sem lote" is left out
+    // The item without stock is not read; the one whose "Sem lote" is all separated is left out (Production 12)
     expect(mock.history.get.map((request) => request.url)).not.toContain(`/inventory/items/${EMPTY}`)
-    expect(items).toEqual([{ id: SAUCE, name: 'Molho de tomate', unit: 'kg', unlotted_quantity: '2.000' }])
+    expect(items).toEqual([{ id: SAUCE, name: 'Molho de tomate', unit: 'kg', unlotted_stored_quantity: '2.000' }])
   })
 })

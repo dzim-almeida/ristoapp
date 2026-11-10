@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-10) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 09 e Production 12 (regras de backend), UI 10 (`BaseTip`) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../docs/production/revisao/ACORDO.md) decisões R12, R16 a R19 · [PDF](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Separação" |
+| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R12, R16 a R19 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Separação" |
+
+> **Revisão 1 (2026-11-10) — implementação:** (1) **Código (R16), causa achada:** o prefixo "OP-AAAA-" nasce dentro do `BaseLotCodeInput`; o `SeparateByCode` só recebia o valor depois de uma edição e o botão "Buscar" montava o código com o prefixo vazio ("008"). O Enter funcionava. Correção: o slot `append` do campo entrega o `submit` do próprio campo e o botão usa esse. Com o número vazio, "Buscar" não busca. (2) **Vencido (R17):** `PortionChips` ganhou `blocked`; no lote vencido todas as porções ficam desligadas com "Lote vencido", somem os atalhos e o campo de quantidade, e aparece "Lote vencido não pode ser separado. Descarte o saldo em Lotes e Validade." (3) **Resumo (R18):** uma informação por linha: o que sai e o total, as porções, o que fica guardado. (4) **Sem lote (R19):** a aba usa `unlotted_stored_quantity` e some do modal quando nenhum insumo tem sem lote guardado; o filtro "Sem lote" da lista da página não mudou (ele filtra o que já está separado). (5) O aviso em linha veio da UI 10. `PortioningFields.vue`, `SeparationFilters.vue`, `SeparationTable.vue` e `SeparationView.vue` não mudaram. Fora da lista: `useSeparate.ts`, `schemas/separation.schema.ts`, `service.ts`.
 
 ## 1. Objetivo
 

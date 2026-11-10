@@ -283,7 +283,7 @@ export const productionService = {
         return unlottedItemEnvelope.parse(detail).data
       }),
     )
-    return details.filter((item) => item.unlotted_quantity !== null && Number(item.unlotted_quantity) > 0)
+    return details.filter((item) => item.unlotted_stored_quantity !== null && Number(item.unlotted_stored_quantity) > 0)
   },
 
   /** Inventory categories of the lots filter. */
