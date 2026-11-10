@@ -174,7 +174,6 @@ async function fillDish() {
   await typeText('name', 'Risoto de Cogumelos Trufado')
   wrapper!.findAllComponents(BaseSelect).find((select) => select.props('placeholder') === 'Escolha a categoria')!.vm.$emit('update:modelValue', PRATOS.id)
   await flushPromises()
-  await typeDecimal('yieldQuantity', '0,350')
   await addItem('arr')
   await typeDecimal('items[0].gross', '0,120')
   await typeDecimal('menuPrice', '42,00')
@@ -228,8 +227,6 @@ describe('RecipeFormView registration', () => {
       name: 'Risoto de Cogumelos Trufado',
       category_id: PRATOS.id,
       serving_container: null,
-      yield_quantity: '0.350',
-      yield_unit: 'kg',
       portions: 1,
       prep_time_minutes: null,
       description: null,

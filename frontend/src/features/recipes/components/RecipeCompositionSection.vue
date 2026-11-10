@@ -70,6 +70,8 @@ async function add(item: ItemOption): Promise<void> {
             <th scope="col" class="pb-3 pr-3">Insumo / Sub-receita</th>
             <th scope="col" class="px-2 pb-3 text-center">Qtd. bruta</th>
             <th scope="col" class="px-2 pb-3 text-center">Qtd. líquida</th>
+            <!-- The link between the net quantity and the factor, drawn on each row (review R8) -->
+            <td class="pb-3" />
             <th scope="col" class="px-2 pb-3 text-center">Fator corr. (FC)</th>
             <th scope="col" class="px-2 pb-3 text-center">Unidade</th>
             <th v-if="showCosts" scope="col" class="pb-3 pl-2 text-right">Custo est. (R$)</th>
@@ -92,7 +94,7 @@ async function add(item: ItemOption): Promise<void> {
             @touched="emit('touched', index)"
           />
           <tr v-if="items.length === 0">
-            <td colspan="7" class="border-t border-divider py-6 text-center text-sm text-text-muted">Nenhum insumo na composição.</td>
+            <td colspan="8" class="border-t border-divider py-6 text-center text-sm text-text-muted">Nenhum insumo na composição.</td>
           </tr>
         </tbody>
       </table>

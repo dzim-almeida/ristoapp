@@ -134,7 +134,8 @@ export function checkCommon(values: RecipeFormValues, issue: Issue): void {
   if (name.length < 2) issue(nameMessage, ['name'])
   else if (name.length > RECIPE_LIMITS.nameMax) issue('O nome pode ter no máximo 120 caracteres.', ['name'])
   if (!values.categoryId) issue('Escolha a categoria.', ['categoryId'])
-  if (!isPositive(values.yieldQuantity)) issue('Informe o rendimento.', ['yieldQuantity'])
+  // A final dish is one dish: it has no yield to inform (Tech-spec 14)
+  if (values.recipeType === 'sub_recipe' && !isPositive(values.yieldQuantity)) issue('Informe o rendimento.', ['yieldQuantity'])
   if (readPortions(values.portions) === null) issue('Informe um número de porções entre 1 e 9999.', ['portions'])
   if (values.description.trim().length > RECIPE_LIMITS.descriptionMax) {
     issue('A descrição pode ter no máximo 1000 caracteres.', ['description'])
@@ -145,10 +146,9 @@ export function checkCommon(values: RecipeFormValues, issue: Issue): void {
   if (minutes && Number(minutes) > RECIPE_LIMITS.minutesMax) issue('Os minutos vão de 0 a 59.', ['prepTime'])
 }
 
-/** The final dish: yield unit, markup and menu price (Tech-spec 07 §9.4). */
+/** The final dish: markup and menu price (Tech-spec 07 §9.4). */
 export function checkFinalDish(values: RecipeFormValues, issue: Issue): void {
   if (values.recipeType !== 'final_dish') return
-  if (!values.yieldUnit) issue('Escolha a unidade do rendimento.', ['yieldUnit'])
   if (values.servingContainer.trim().length > RECIPE_LIMITS.servingContainerMax) {
     issue('O tipo de embalagem pode ter no máximo 80 caracteres.', ['servingContainer'])
   }
@@ -247,7 +247,6 @@ function commonBody(values: RecipeFormValues) {
   return {
     name: values.name.trim(),
     category_id: values.categoryId ?? '',
-    yield_quantity: values.yieldQuantity ?? '0',
     portions: readPortions(values.portions) ?? 1,
     prep_time_minutes: prepMinutes(values.prepTime),
     description: blankToNull(values.description),
@@ -263,7 +262,6 @@ export function toFinalDishBody(values: RecipeFormValues): FinalDishPayload {
     recipe_type: 'final_dish',
     ...commonBody(values),
     serving_container: blankToNull(values.servingContainer),
-    yield_unit: values.yieldUnit ?? 'kg',
     additional_costs: money(values.additionalCosts),
     other_fees: money(values.otherFees),
     markup: values.markup ?? DEFAULT_MARKUP,
@@ -277,6 +275,7 @@ export function toSubRecipeBody(values: RecipeFormValues): SubRecipePayload {
     recipe_type: 'sub_recipe',
     ...commonBody(values),
     control_unit: values.controlUnit ?? 'kg',
+    yield_quantity: values.yieldQuantity ?? '0',
     losses_cost: money(values.lossesCost),
     min_stock: values.minStock ?? '0',
     max_stock: values.maxStock ?? '0',
@@ -359,19 +358,19 @@ export function toRecipePatch(recipe: Recipe, values: RecipeFormValues): RecipeP
   if (values.categoryId && values.categoryId !== recipe.category.id) patch.category_id = values.categoryId
   if (body.description !== recipe.description) patch.description = body.description
   if (body.portions !== recipe.portions) patch.portions = body.portions
-  if (!sameDecimal(values.yieldQuantity, initial.yieldQuantity)) patch.yield_quantity = body.yield_quantity
   if (body.prep_time_minutes !== recipe.prep_time_minutes) patch.prep_time_minutes = body.prep_time_minutes
   if (!sameDecimal(values.laborCost, initial.laborCost)) patch.labor_cost = body.labor_cost
   if (JSON.stringify(toLines(values.items)) !== JSON.stringify(toLines(initial.items))) patch.items = body.items
   if (JSON.stringify(body.steps) !== JSON.stringify(toSteps(initial.steps))) patch.steps = body.steps
   if (recipe.recipe_type === 'final_dish') {
     if (body.serving_container !== recipe.serving_container) patch.serving_container = body.serving_container
-    if (values.yieldUnit && values.yieldUnit !== recipe.yield_unit) patch.yield_unit = values.yieldUnit
     if (!sameDecimal(values.additionalCosts, initial.additionalCosts)) patch.additional_costs = body.additional_costs
     if (!sameDecimal(values.otherFees, initial.otherFees)) patch.other_fees = body.other_fees
     if (!sameDecimal(values.markup, initial.markup)) patch.markup = body.markup
     if (!sameDecimal(values.menuPrice, initial.menuPrice)) patch.menu_price = body.menu_price
   } else {
+    // Only a sub-recipe has a yield: a dish is always 1 dish (Tech-spec 13)
+    if (!sameDecimal(values.yieldQuantity, initial.yieldQuantity)) patch.yield_quantity = values.yieldQuantity ?? '0'
     if (!sameDecimal(values.lossesCost, initial.lossesCost)) patch.losses_cost = money(values.lossesCost)
     const shelfLives = toShelfLives(values.shelfLives)
     if (JSON.stringify(shelfLives) !== JSON.stringify(toShelfLives(initial.shelfLives))) patch.shelf_lives = shelfLives
@@ -389,9 +388,9 @@ export function toCostingPayload(values: RecipeFormValues): CostingPayload {
   }
   const portions = readPortions(values.portions)
   if (portions !== null) payload.portions = portions
-  if (isPositive(values.yieldQuantity)) payload.yield_quantity = values.yieldQuantity
   if (values.laborCost !== null) payload.labor_cost = values.laborCost
   if (values.recipeType === 'sub_recipe') {
+    if (isPositive(values.yieldQuantity)) payload.yield_quantity = values.yieldQuantity
     if (values.controlUnit) payload.control_unit = values.controlUnit
     if (values.lossesCost !== null) payload.losses_cost = values.lossesCost
   } else {

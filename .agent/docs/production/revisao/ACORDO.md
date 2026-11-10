@@ -145,7 +145,7 @@ Nenhum endpoint novo. Mudanças de comportamento:
 | 2 | Inventory 21 | [`../../specs/inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../../../specs/inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | UI 10 | R1–R4 |
 | 3 | Tech-spec 12 | [`../../specs/tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../../../specs/tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | UI 10 | R5, R6 |
 | 4 | Tech-spec 13 | [`../../specs/tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../../../specs/tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | P3b respondida | R7 |
-| 5 | Tech-spec 14 | [`../../specs/tech-spec/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../../../specs/tech-spec/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Tech-spec 13, UI 10 | R7, R8, R9 |
+| 5 | Tech-spec 14 | [`../../specs/tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../../../specs/tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Tech-spec 13, UI 10 | R7, R8, R9 |
 | 6 | Production 11 | [`../../specs/production/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](../../../specs/production/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) | Frontend | UI 10 | R10, R11 |
 | 7 | Production 12 | [`../../specs/production/SPEC-12-SEPARATION-RULES-PRODUCTION.md`](../../../specs/production/SPEC-12-SEPARATION-RULES-PRODUCTION.md) | Backend | — | R16 (se houver), R17, R19 |
 | 8 | Production 13 | [`../../specs/production/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](../../../specs/production/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Production 12, UI 10 | R12, R16–R19 |

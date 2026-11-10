@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-10) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 13 (contrato do rendimento), UI 10 (`BaseCompositionBar`, `BaseTip`) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../docs/production/revisao/ACORDO.md) decisões R7, R8 e R9 · [PDF](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Fichas técnicas · detalhes" |
+| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R7, R8 e R9 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Fichas técnicas · detalhes" |
+
+> **Revisão 1 (2026-11-10) — implementação:** três diferenças da §3 e da §6. (1) **Régua (R9, P4):** o usuário decidiu que a escala de margem segue a imagem 4. O `MarginBar.vue` **não foi removido**: foi redesenhado no estilo da imagem (título e preço à direita, barra com três partes, três células com valor e "% do preço", margem com o selo da faixa e a escala Crítico/Regular/Meta com a marca). A escala vai de 0 a 60%, em três faixas iguais, que é a proporção da imagem (49,7% cai a 83% da largura). Não há `BaseCompositionBar` (UI 10 revisão 1). O "(Alcançada)" saiu: a faixa atingida fica em negrito. (2) **Prato (R7):** no lugar dos campos de rendimento e unidade há o campo só de leitura "Rendimento esperado: 1 prato" com a frase "O rendimento de um prato final é sempre o próprio prato."; a tela não envia mais `yield_quantity` nem `yield_unit` de prato (nem na prévia de custo) e a medida "Cada porção" ficou só na sub-receita. Prato antigo com outro rendimento mostra o aviso da P3b, com o texto corrigido: "…o valor antigo fica só como registro e não entra no custo." As "Nº de porções" do prato não mudaram. (3) **Ícone (R8):** coluna estreita entre "Qtd. líquida" e "Fator corr. (FC)" com o ícone de duas setas e a dica "Quantidade líquida e fator de correção se calculam um pelo outro: preencha um e o outro se ajusta."; não há legenda no cabeçalho. Fora da lista: `margin-presentation.ts`, `types.ts`, `schemas/recipe-form.schema.ts`.
 
 ## 1. Objetivo
 

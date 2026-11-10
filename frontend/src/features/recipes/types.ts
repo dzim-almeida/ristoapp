@@ -208,8 +208,6 @@ export interface FinalDishPayload {
   name: string
   category_id: string
   serving_container: string | null
-  yield_quantity: string
-  yield_unit: Unit
   portions: number
   prep_time_minutes: number | null
   description: string | null
@@ -247,6 +245,8 @@ export type RecipePayload = FinalDishPayload | SubRecipePayload
 /** Body of PATCH /recipes/recipes/{id}: only what changed; never the type, the unit of control
  * nor the stock (Tech-spec 03 §4.6). */
 export type RecipePatch = Partial<Omit<FinalDishPayload, 'recipe_type'>> & {
+  /** Sub-recipe only: a dish is always 1 dish (Tech-spec 13). */
+  yield_quantity?: string
   losses_cost?: string
   /** The whole list when any line changed (Tech-spec 10 D2). */
   shelf_lives?: ShelfLifeLinePayload[]

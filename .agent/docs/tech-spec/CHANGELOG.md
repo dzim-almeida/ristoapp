@@ -1,5 +1,12 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-11-10 — Tech-spec 14 Prato sem rendimento, vínculo líquida ↔ FC e composição do preço (telas)
+**Módulos afetados:** tech-spec (frontend, feature `recipes`), série da revisão de estoque, fichas e produções
+### Alterado
+- Ficha de prato final: "Rendimento esperado: 1 prato" (só leitura) no lugar do rendimento e da unidade; a tela não envia mais o rendimento do prato. Prato antigo com outro rendimento mostra o aviso de que o valor é só registro.
+- Composição: ícone de duas setas com dica entre "Qtd. líquida" e "Fator corr. (FC)".
+- "Composição do Preço no Cardápio" redesenhada (imagem 4 da revisão): preço em destaque, barra, três células com valor e parte do preço, margem com selo da faixa e escala Crítico/Regular/Meta com a marca.
+
 ## 2026-11-10 — Tech-spec 13 Prato final rende sempre 1 prato (backend)
 **Módulos afetados:** tech-spec (backend, módulo `recipes`), série da revisão de estoque, fichas e produções
 ### Alterado

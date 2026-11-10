@@ -77,4 +77,4 @@ Mudanças no estoque (`/api/v1/inventory`): acordo §4.1.
 |------|---------|--------|----------|---------------|
 | Tech-spec 12 | [`SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](./completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) | Card "CMV do cardápio", sem "Lucro médio", tip do teto (R5, R6) |
 | Tech-spec 13 | [`SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](./completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | Concluída (2026-11-10) | Prato final com rendimento fixo de 1 prato (R7) |
-| Tech-spec 14 | [`SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](./SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Backlog | Prato sem campo de rendimento, ícone FC ↔ Qtd. líquida, régua nova (R7 a R9) |
+| Tech-spec 14 | [`SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](./completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) | Prato sem campo de rendimento, ícone FC ↔ Qtd. líquida, régua nova (R7 a R9) |
