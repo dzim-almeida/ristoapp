@@ -5,7 +5,7 @@ import { toApiError, type ApiError } from '@/shared/api/errors'
 
 import { productionKeys } from '../constants'
 import { productionService } from '../service'
-import type { CancellationPayload } from '../types'
+import type { CancellationPayload, ClosedOrder, CompletionPayload } from '../types'
 
 /** What a dialog does after a refused closing (Production 06 §10). */
 export interface CloseFeedback {
@@ -14,7 +14,11 @@ export interface CloseFeedback {
   /** One line per item short of stock (INSUFFICIENT_STOCK details). */
   details: string[]
   /** API errors on the dialog fields. */
-  fields: Partial<Record<'actualQuantity' | 'justification' | 'category', string>>
+  fields: Partial<
+    Record<'actualQuantity' | 'justification' | 'category' | 'conservationMode' | 'portionQuantity' | 'portionUnit' | 'portionCount', string>
+  >
+  /** RECIPE_WITHOUT_SHELF_LIFE on an order from before the lots: the alert links the recipe. */
+  recipeLink: boolean
   /** The order is no longer pending (a race): the dialog closes and the page says why. */
   closeWith: string | null
   /** The order is gone. */
@@ -25,17 +29,26 @@ const FIELDS: Record<string, keyof CloseFeedback['fields']> = {
   actual_quantity: 'actualQuantity',
   justification: 'justification',
   category: 'category',
+  conservation_mode_id: 'conservationMode',
+  'portioning.portion_quantity': 'portionQuantity',
+  'portioning.portion_unit': 'portionUnit',
+  'portioning.portion_count': 'portionCount',
 }
 
 export function toCloseFeedback(error: ApiError): CloseFeedback {
-  const feedback: CloseFeedback = { alert: null, details: [], fields: {}, closeWith: null, notFound: false }
+  const feedback: CloseFeedback = { alert: null, details: [], fields: {}, closeWith: null, notFound: false, recipeLink: false }
   switch (error.code) {
     case 'INSUFFICIENT_STOCK':
       return { ...feedback, alert: error.message, details: Object.values(error.fields) }
-    case 'ORDER_NOT_PENDING':
-      return { ...feedback, closeWith: error.message }
-    case 'ORDER_NOT_FOUND':
-      return { ...feedback, notFound: true }
+    case 'SEPARATED_STOCK_INSUFFICIENT':
+      // Another order took the separated first: the detail reloads and shows what is missing
+      return { ...feedback, alert: error.message, details: error.details.map((detail) => detail.message) }
+    case 'RECIPE_WITHOUT_SHELF_LIFE':
+      return { ...feedback, alert: error.message, recipeLink: true }
+    case 'CONSERVATION_MODE_NOT_ALLOWED':
+    case 'PORTION_UNIT_NOT_COMPATIBLE':
+    case 'PORTIONING_EXCEEDS_YIELD':
+    case 'LABEL_LIMIT_EXCEEDED':
     case 'VALIDATION_ERROR': {
       for (const [field, message] of Object.entries(error.fields)) {
         const target = FIELDS[field]
@@ -44,12 +57,17 @@ export function toCloseFeedback(error: ApiError): CloseFeedback {
       if (Object.keys(feedback.fields).length > 0) return feedback
       return { ...feedback, alert: error.message }
     }
+    case 'ORDER_NOT_PENDING':
+      return { ...feedback, closeWith: error.message }
+    case 'ORDER_NOT_FOUND':
+      return { ...feedback, notFound: true }
     default:
       return { ...feedback, alert: error.message }
   }
 }
 
-export type CloseResult = { notice: string } | { feedback: CloseFeedback }
+/** A completion answers its lot: the labels preview opens on it (Production 10 D3). */
+export type CloseResult = { notice: string; closed: ClosedOrder | null } | { feedback: CloseFeedback }
 
 /**
  * Completes or cancels an order (Production 06 §8). Success or refusal, the production and stock
@@ -62,28 +80,28 @@ export function useCloseOrder() {
     void queryClient.invalidateQueries({ queryKey: ['inventory'] })
   }
   const completion = useMutation({
-    mutationFn: ({ id, quantity }: { id: string; quantity: string }) => productionService.completeOrder(id, quantity),
+    mutationFn: ({ id, payload }: { id: string; payload: CompletionPayload }) => productionService.completeOrder(id, payload),
   })
   const cancellation = useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: CancellationPayload }) => productionService.cancelOrder(id, payload),
   })
 
-  async function run(action: () => Promise<unknown>, notice: string): Promise<CloseResult> {
+  async function run(action: () => Promise<ClosedOrder>, notice: string): Promise<CloseResult> {
     try {
-      await action()
+      const closed = await action()
       reload()
-      return { notice }
+      return { notice, closed }
     } catch (error) {
       const feedback = toCloseFeedback(toApiError(error))
       // The balances or the order changed under the dialog
-      if (feedback.details.length > 0 || feedback.closeWith || feedback.notFound) reload()
+      if (feedback.details.length > 0 || feedback.closeWith || feedback.notFound || feedback.recipeLink) reload()
       return { feedback }
     }
   }
 
   return {
-    complete: (id: string, quantity: string) =>
-      run(() => completion.mutateAsync({ id, quantity }), 'Produção concluída.'),
+    complete: (id: string, payload: CompletionPayload) =>
+      run(() => completion.mutateAsync({ id, payload }), 'Produção concluída.'),
     cancel: (id: string, payload: CancellationPayload) =>
       run(
         () => cancellation.mutateAsync({ id, payload }),

@@ -28,6 +28,8 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | 14 | Transactions 10 | [`SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md`](./completed/SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md) | Frontend | Concluída | Remodelação da página e do modal no padrão do Figma |
 | — | Transactions 11 | [`SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md`](./completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) | Backend | Concluída | Lançamentos da ordem de produção: tipo `production_output`, origem e referência, estorno recusado (série do [`production`](../production/README.md)) |
 | — | Transactions 12 | [`SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md`](./completed/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md) | Frontend | Concluída | Movimentações com a produção: tipo novo, código da OP, origem, estorno indisponível, livre no modal (série do [`production`](../production/README.md)) |
+| — | Transactions 13 | [`SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md`](./completed/SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md) | Backend | Concluída (2026-11-05) | Lote opcional na Saída e no Ajuste positivo, lotes no `MovementOut` (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| — | Transactions 14 | [`SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md`](./completed/SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) | Frontend | Concluída (2026-11-06) | Lote no modal, "Consumo em OP" e lotes no histórico (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 
 
 ## 2. Dependências

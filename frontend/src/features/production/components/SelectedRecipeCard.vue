@@ -20,6 +20,13 @@ const { line, status, disabled = false } = defineProps<{
 const emit = defineEmits<{ 'update:quantity': [quantity: string | null]; remove: [] }>()
 
 const unit = computed(() => UNIT_LABELS[line.recipe.yield_unit])
+/** The first period of the recipe, the default at completion: "Refrigerado 3 dias" (Production 10 §9.4). */
+const shelfLife = computed(() => {
+  const first = line.recipe.shelf_lives[0]
+  if (!first) return null
+  const { value, unit: periodUnit } = first.shelf_life
+  return `${first.name} ${value} ${periodUnit === 'days' ? (value === 1 ? 'dia' : 'dias') : value === 1 ? 'hora' : 'horas'}`
+})
 // The API's error first; the local rule only shows once the field has some text
 const quantityMessage = computed(() => line.quantityError ?? (line.quantity === null ? null : volumeError(line.quantity)))
 </script>
@@ -42,6 +49,7 @@ const quantityMessage = computed(() => line.quantityError ?? (line.quantity === 
       <p class="mt-1 flex items-center gap-1.5 text-xs text-text-muted">
         <Archive class="size-3.5" aria-hidden="true" />
         Rendimento da ficha: <strong class="font-semibold text-text-body">{{ formatDecimal(line.recipe.yield_quantity) }} {{ unit }}</strong>
+        <template v-if="shelfLife"> · Validade: <span data-part="shelf-life">{{ shelfLife }}</span></template>
       </p>
       <p v-if="line.recipeError" data-part="recipe-error" role="alert" class="mt-2 text-xs font-medium text-danger-text">{{ line.recipeError }}</p>
     </div>

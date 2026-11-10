@@ -8,18 +8,24 @@ export function formatQuantity(value: string, unit: Unit): string {
   return `${formatDecimal(value)} ${UNIT_LABELS[unit]}`
 }
 
+/** Units too small to read a price in: the cost shows per the larger one (production review R3). */
+const COST_UNIT: Partial<Record<Unit, Unit>> = { g: 'kg', ml: 'l' }
+
 /**
- * Cost per display unit: "10.7500" + kg → "R$ 10,75 / kg"; up to 4 places because the cost
- * per gram has fractions of a cent ("R$ 0,0108 / g", Inventory 05 D8). null → null.
+ * A unit cost as the screens show it: 2 places, and per kg or L when the item is kept in g or ml
+ * ("0.0108" per g → R$ 10,80 per kg). Display only: the stored cost keeps its 4 places.
  */
-export function formatUnitCost(value: string | null, unit: Unit): string | null {
-  if (value === null) return null
-  return `${formatCostAmount(value)} / ${UNIT_LABELS[unit]}`
+export function displayUnitCost(value: string, unit: Unit): { amount: string; unit: string } {
+  const larger = COST_UNIT[unit]
+  const cost = larger ? multiplyDecimal(value, '1000', 4) : value
+  return { amount: `R$ ${formatDecimal(cost, { minPlaces: 2, maxPlaces: 2 })}`, unit: UNIT_LABELS[larger ?? unit] }
 }
 
-/** The amount of a unit cost, without the unit: "10.7500" → "R$ 10,75" (the detail cards). */
-export function formatCostAmount(value: string): string {
-  return `R$ ${formatDecimal(value, { minPlaces: 2, maxPlaces: 4 })}`
+/** Cost per display unit: "10.7500" + kg → "R$ 10,75 / kg"; "0.0108" + g → "R$ 10,80 / kg". null → null. */
+export function formatUnitCost(value: string | null, unit: Unit): string | null {
+  if (value === null) return null
+  const cost = displayUnitCost(value, unit)
+  return `${cost.amount} / ${cost.unit}`
 }
 
 /** "insumo" or "insumos" after the count of "Exibindo N ...". */

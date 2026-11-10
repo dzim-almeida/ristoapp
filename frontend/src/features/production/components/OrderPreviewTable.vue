@@ -18,13 +18,17 @@ const { preview, loading = false, error = null } = defineProps<{
 
 const emit = defineEmits<{ retry: [] }>()
 
-const columns: TableColumn[] = [
+const hasSemiPrepared = computed(() => preview?.items.some((item) => item.item.kind === 'semi_prepared') ?? false)
+
+const columns = computed<TableColumn[]>(() => [
   { key: 'item', label: 'Insumo consolidado' },
   { key: 'required', label: 'Qtd. necessária', align: 'end' },
   // The free stock: the reservations of pending orders are out (decision 4)
   { key: 'free', label: 'Saldo livre', align: 'end' },
+  // Informative (V4): the status follows the free stock
+  ...(hasSemiPrepared.value ? ([{ key: 'separated', label: 'Separado', align: 'end' }] satisfies TableColumn[]) : []),
   { key: 'status', label: 'Status estoque', align: 'end' },
-]
+])
 
 const short = computed(() => preview?.items.filter((item) => item.status !== 'available').length ?? 0)
 const shortText = computed(() =>
@@ -76,6 +80,12 @@ const shortText = computed(() =>
                 {{ formatQuantity(row.free_quantity, row.item.unit) }}
               </span>
             </template>
+            <template #cell-separated="{ row }">
+              <span v-if="row.separated_quantity !== null" data-part="separated" class="whitespace-nowrap text-text-body tabular-nums">
+                {{ formatQuantity(row.separated_quantity, row.item.unit) }}
+              </span>
+              <span v-else class="text-text-muted">—</span>
+            </template>
             <template #cell-status="{ row }">
               <StockStatusBadge :status="row.status" />
             </template>
@@ -83,6 +93,9 @@ const shortText = computed(() =>
         </div>
       </template>
 
+      <p v-if="hasSemiPrepared && !error" data-part="separated-note" class="border-t border-divider px-4 py-3 text-xs text-text-muted">
+        "Separado" mostra o que já está pronto para uso. Depois de abrir, separe os semi-preparados que faltam para poder concluir.
+      </p>
       <footer
         v-if="error"
         data-part="preview-footer"

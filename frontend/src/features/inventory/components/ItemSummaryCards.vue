@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Package, Receipt, Wallet } from '@lucide/vue'
+import { computed } from 'vue'
 
 import { BaseStatCard } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
-import { AVERAGE_COST_LABEL, LAST_PURCHASE_LABEL, UNIT_LABELS } from '../constants'
+import { AVERAGE_COST_LABEL, LAST_PURCHASE_LABEL } from '../constants'
 import type { Item, RecipeByItem } from '../types'
-import { formatCostAmount, formatQuantity, formatUnitCost } from '../utils'
+import { displayUnitCost, formatQuantity, formatUnitCost } from '../utils'
 
 const { item, showCosts, recipe = null } = defineProps<{
   item: Item
@@ -15,6 +16,8 @@ const { item, showCosts, recipe = null } = defineProps<{
   /** Recipe of a semi-prepared item: its theoretical cost goes under the average (decision 10). */
   recipe?: RecipeByItem | null
 }>()
+
+const averageCost = computed(() => (item.average_cost === null ? null : displayUnitCost(item.average_cost, item.unit)))
 </script>
 
 <template>
@@ -30,8 +33,8 @@ const { item, showCosts, recipe = null } = defineProps<{
           <!-- The unit as a suffix: "R$ 10,75" stays on one line -->
           <BaseStatCard
             :label="AVERAGE_COST_LABEL"
-            :value="item.average_cost === null ? '—' : formatCostAmount(item.average_cost)"
-            :suffix="item.average_cost === null ? undefined : `/ ${UNIT_LABELS[item.unit]}`"
+            :value="averageCost?.amount ?? '—'"
+            :suffix="averageCost ? `/ ${averageCost.unit}` : undefined"
             :icon="Receipt"
           />
         </li>
@@ -40,8 +43,9 @@ const { item, showCosts, recipe = null } = defineProps<{
         </li>
       </template>
     </ul>
-    <!-- Information only (ADR-001): never part of a value, so a line, not a fourth card (D1) -->
-    <p v-if="showCosts" data-part="last-purchase" class="mt-2 text-xs text-text-muted">
+    <!-- Information only (ADR-001): never part of a value, so a line, not a fourth card (D1).
+         A semi-prepared item is never bought: it shows the theoretical cost instead (review R4) -->
+    <p v-if="showCosts && item.kind === 'raw'" data-part="last-purchase" class="mt-2 text-xs text-text-muted">
       {{ LAST_PURCHASE_LABEL }}:
       {{ item.last_purchase_cost === null ? 'sem compras' : formatUnitCost(item.last_purchase_cost, item.unit) }}
     </p>

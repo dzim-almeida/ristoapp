@@ -1,4 +1,4 @@
-import type { ControlUnit, RecipeCategoryFilters, RecipesFilters, Unit } from './types'
+import type { ConservationModeFilters, ControlUnit, RecipeCategoryFilters, RecipesFilters, Unit } from './types'
 
 /** Pause after the last key before the search reaches the URL (as Inventory 06). */
 export const SEARCH_DEBOUNCE_MS = 300
@@ -27,7 +27,14 @@ export const recipeKeys = {
   recipe: (recipeId: string) => ['recipes', 'recipe', recipeId] as const,
   servingContainers: ['recipes', 'serving-containers'] as const,
   itemSearch: (search: string) => ['recipes', 'item-search', search] as const,
+  // Tech-spec 11 §8: under 'recipes', reloaded with the rest after a write
+  conservationModes: (filters: ConservationModeFilters) => ['recipes', 'conservation-modes', filters] as const,
+  conservationModeOptions: ['recipes', 'conservation-mode-options'] as const,
 }
+
+export const CONSERVATION_MODES_PAGE_SIZE = 20
+
+export const CONSERVATION_MODE_GONE_NOTICE = 'Este modo de conservação não existe mais. A lista foi atualizada.'
 
 /** Pause after the last change before the costs are asked again (Tech-spec 07 §8.2). */
 export const COSTING_DEBOUNCE_MS = 300

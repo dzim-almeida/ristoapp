@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { Trash2 } from '@lucide/vue'
+import { ArrowLeftRight, Trash2 } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseBadge, BaseDecimalInput, BaseIconButton, BaseSelect, type BadgeTone, type SelectOption } from '@/shared/components'
+import {
+  BaseBadge,
+  BaseDecimalInput,
+  BaseIconButton,
+  BaseSelect,
+  BaseTooltip,
+  type BadgeTone,
+  type SelectOption,
+} from '@/shared/components'
 import { compareDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { allowedUnits, divideDecimal, onFactor, onGross, onNet } from '../composition'
@@ -65,6 +73,9 @@ function setFactor(value: string | null): void {
   if (changed(value, line.factor, 2)) emit('update', onFactor(line, value))
 }
 
+/** Net quantity and factor fill each other (production review R8). */
+const LINK_TEXT = 'Quantidade líquida e fator de correção se calculam um pelo outro: preencha um e o outro se ajusta.'
+
 const quantity = (value: string | null) => (value === null ? '—' : formatDecimal(value, { minPlaces: 3 }))
 const factorText = (value: string | null) => (value === null ? '—' : formatDecimal(value, { minPlaces: 2, maxPlaces: 2 }))
 </script>
@@ -90,6 +101,7 @@ const factorText = (value: string | null) => (value === null ? '—' : formatDec
     <template v-if="readonly">
       <td class="px-2 py-3 text-center font-mono text-sm text-text tabular-nums">{{ quantity(line.gross) }}</td>
       <td class="px-2 py-3 text-center font-mono text-sm text-text tabular-nums">{{ quantity(line.net) }}</td>
+      <td />
       <td class="px-2 py-3 text-center font-mono text-sm text-text tabular-nums">{{ factorText(line.factor) }}</td>
       <td class="px-2 py-3 text-center text-sm text-text-body uppercase">{{ UNIT_LABELS[line.unit] }}</td>
     </template>
@@ -120,6 +132,13 @@ const factorText = (value: string | null) => (value === null ? '—' : formatDec
           @update:model-value="setNet"
           @blur="emit('touched')"
         />
+      </td>
+      <td data-part="net-factor-link" class="py-3 text-center">
+        <BaseTooltip :text="LINK_TEXT" side="top">
+          <span tabindex="0" role="img" :aria-label="LINK_TEXT" class="inline-flex rounded text-text-muted outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <ArrowLeftRight class="size-4" aria-hidden="true" />
+          </span>
+        </BaseTooltip>
       </td>
       <td class="px-2 py-3">
         <BaseDecimalInput
@@ -153,6 +172,6 @@ const factorText = (value: string | null) => (value === null ? '—' : formatDec
   </tr>
   <!-- The message of the row below it, the width of the table (§9.2) -->
   <tr v-if="error" data-part="row-error">
-    <td :colspan="7" class="pb-3 text-sm text-danger">{{ error }}</td>
+    <td :colspan="8" class="pb-3 text-sm text-danger">{{ error }}</td>
   </tr>
 </template>

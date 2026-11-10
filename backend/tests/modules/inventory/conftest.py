@@ -12,7 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.database.model import Company
 from src.modules.inventory.database.model import (
+    ConservationMode,
     InventoryAuditLog,
+    LotPortionKind,
+    StockLot,
+    StockLotAllocation,
+    StockLotPortion,
+    StockSeparation,
     InventoryCategory,
     InventoryItem,
     InventoryItemPackage,
@@ -393,6 +399,8 @@ async def purge_company(session: AsyncSession, company_id) -> None:
     # Items cascade to packages and ledger lines (the ledger guard lets the cascade through)
     await session.execute(delete(InventoryItem).where(InventoryItem.company_id == company_id))
     await session.execute(delete(InventoryCategory).where(InventoryCategory.company_id == company_id))
+    # After the recipes and orders that hold them (RESTRICT, Tech-spec 10 and Production 07)
+    await session.execute(delete(ConservationMode).where(ConservationMode.company_id == company_id))
 
 
 @pytest.fixture
@@ -453,3 +461,315 @@ async def admin_password(db_session, company_a) -> dict:
         db_session, company_a, name="Gerente A", role="admin", password_hash=await hash_password(ADMIN_PASSWORD)
     )
     return {"user": user, "headers": bearer(user, company_a, "admin")}
+
+
+@pytest.fixture
+def make_conservation_mode(db_session, company_a, admin_a, admin_b):
+    """Insert a conservation mode straight into the database (company A by default; hours)."""
+
+    async def factory(
+        company: Company | None = None,
+        *,
+        name: str = "Refrigerado",
+        temperature_range: str = "até 4 °C",
+        default_hours: int = 72,
+        max_hours: int | None = 120,
+        is_active: bool = True,
+    ) -> ConservationMode:
+        company = company or company_a
+        mode = ConservationMode(
+            company_id=company.id,
+            created_by=_creator_of(company, company_a, admin_a, admin_b),
+            name=name,
+            normalized_name=normalize_name(name),
+            temperature_range=temperature_range,
+            default_shelf_life_hours=default_hours,
+            max_shelf_life_hours=max_hours,
+            is_active=is_active,
+        )
+        db_session.add(mode)
+        await db_session.flush()
+        return mode
+
+    return factory
+
+
+@pytest.fixture
+def usage_checks(monkeypatch):
+    """Replace the registered usage checks of the conservation modes (Inventory 16 §6.6) with
+    the given fakes for one test; without arguments, no consumer is registered."""
+    from src.modules.inventory.services import conservation_modes
+
+    def install(*checks):
+        monkeypatch.setattr(conservation_modes, "_usage_checks", list(checks))
+
+    install()
+    return install
+
+
+@pytest.fixture
+def make_lot(db_session, add_movement, make_conservation_mode):
+    """A lot of a semi-prepared item straight into the database (Inventory 17 §10): an
+    Entrada de produção of `quantity` (base unit, at `cost` per base unit) carrying the lot,
+    its allocation, and the portions. Dates are relative to now: `expires_in` and
+    `produced_ago` in hours. `portions=(count, quantity)` portions the lot; None = whole."""
+    from datetime import UTC, datetime, timedelta
+
+    modes: dict = {}
+
+    async def factory(
+        item: InventoryItem,
+        *,
+        code: str,
+        quantity: str | int = "1000",
+        expires_in: float = 72,
+        produced_ago: float = 1,
+        portions: tuple[int, str] | None = None,
+        cost: str = "0.01",
+        origin_unlotted: bool = False,
+    ) -> StockLot:
+        now = datetime.now(UTC)
+        quantity = Decimal(str(quantity))
+        produced_at = now - timedelta(hours=produced_ago)
+        expires_at = now + timedelta(hours=expires_in)
+        if expires_at <= produced_at:
+            produced_at = expires_at - timedelta(hours=1)
+        mode = await _mode_of(item)
+        reference_id = uuid.uuid4()
+        if portions:
+            count, each = portions[0], Decimal(portions[1])
+            remainder = quantity - count * each
+        else:
+            count, each, remainder = None, None, None
+        lot = StockLot(
+            company_id=item.company_id,
+            created_by=item.created_by,
+            item_id=item.id,
+            code=code,
+            origin="production",
+            reference_id=reference_id,
+            conservation_mode_id=mode.id,
+            conservation_mode_name=mode.name,
+            temperature_range=mode.temperature_range,
+            shelf_life_hours=72,
+            produced_at=produced_at,
+            expires_at=expires_at,
+            origin_unlotted=origin_unlotted,
+            initial_quantity=quantity,
+            balance=quantity,
+            portioning="portions" if portions else "whole",
+            portion_quantity=each,
+            portion_count=count,
+            remainder_quantity=remainder or None,
+            created_by_name="Admin A",
+        )
+        db_session.add(lot)
+        await db_session.flush()
+        unit_cost = Decimal(cost)
+        previous = await db_session.scalar(
+            select(StockMovement.average_cost_after)
+            .where(StockMovement.item_id == item.id)
+            .order_by(StockMovement.entry_number.desc())
+            .limit(1)
+        )
+        balance = await db_session.scalar(
+            select(StockMovement.balance_after)
+            .where(StockMovement.item_id == item.id)
+            .order_by(StockMovement.entry_number.desc())
+            .limit(1)
+        ) or Decimal(0)
+        average = unit_cost if previous is None or balance == 0 else (
+            (balance * previous + quantity * unit_cost) / (balance + quantity)
+        ).quantize(Decimal("0.00000001"))
+        movement = await add_movement(
+            item,
+            movement_type="production_output",
+            quantity=str(quantity),
+            input_unit=item.base_unit,
+            total_value=(quantity * unit_cost).quantize(Decimal("0.01")),
+            unit_cost=unit_cost,
+            average_cost_after=average,
+            origin="production",
+            reference_id=reference_id,
+            reference_code=code,
+            lot_id=lot.id,
+        )
+        db_session.add(
+            StockLotAllocation(company_id=item.company_id, movement_id=movement.id, lot_id=lot.id, quantity=quantity)
+        )
+        if portions:
+            rows = [
+                StockLotPortion(company_id=item.company_id, lot_id=lot.id, number=n, kind=LotPortionKind.PORTION, quantity=each)
+                for n in range(1, count + 1)
+            ]
+            if remainder:
+                rows.append(
+                    StockLotPortion(
+                        company_id=item.company_id, lot_id=lot.id, number=count + 1, kind=LotPortionKind.REMAINDER, quantity=remainder
+                    )
+                )
+        else:
+            rows = [StockLotPortion(company_id=item.company_id, lot_id=lot.id, number=1, kind=LotPortionKind.WHOLE, quantity=quantity)]
+        db_session.add_all(rows)
+        await db_session.flush()
+        return lot
+
+    async def _mode_of(item: InventoryItem) -> ConservationMode:
+        if item.company_id not in modes:
+            company = await db_session.get(Company, item.company_id)
+            modes[item.company_id] = await make_conservation_mode(company, name="Refrigerado Lotes")
+        return modes[item.company_id]
+
+    return factory
+
+
+@pytest.fixture
+def add_unlotted(add_movement):
+    """Balance of a semi-prepared item outside any lot, as before the lots (decision 48): a
+    plain initial balance line at `cost` per base unit, without allocation."""
+
+    async def factory(item: InventoryItem, quantity: str | int, cost: str = "0.01") -> StockMovement:
+        quantity, unit_cost = Decimal(str(quantity)), Decimal(cost)
+        return await add_movement(
+            item,
+            quantity=str(quantity),
+            input_unit=item.base_unit,
+            total_value=(quantity * unit_cost).quantize(Decimal("0.01")),
+            unit_cost=unit_cost,
+            average_cost_after=unit_cost,
+        )
+
+    return factory
+
+
+async def assert_lot_invariants(session: AsyncSession, item: InventoryItem) -> None:
+    """Inventory 17 §6.5 (decision 50): the balance of each lot is the sum of its allocations;
+    the allocations of a line add up to its quantity; the lots never hold more than the item
+    (decision 44)."""
+    lots = list(await session.scalars(select(StockLot).where(StockLot.item_id == item.id)))
+    for lot in lots:
+        await session.refresh(lot)
+        total = await session.scalar(
+            select(func.coalesce(func.sum(StockLotAllocation.quantity), 0)).where(StockLotAllocation.lot_id == lot.id)
+        )
+        assert lot.balance == total, f"lot {lot.code}: balance {lot.balance} != allocations {total}"
+    allocated = (
+        await session.execute(
+            select(StockMovement.id, StockMovement.quantity, func.sum(StockLotAllocation.quantity))
+            .join(StockLotAllocation, StockLotAllocation.movement_id == StockMovement.id)
+            .where(StockMovement.item_id == item.id)
+            .group_by(StockMovement.id, StockMovement.quantity)
+        )
+    ).all()
+    for movement_id, quantity, total in allocated:
+        assert quantity == total, f"line {movement_id}: quantity {quantity} != allocations {total}"
+    balance = await session.scalar(
+        select(StockMovement.balance_after)
+        .where(StockMovement.item_id == item.id)
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+    ) or Decimal(0)
+    assert sum((lot.balance for lot in lots), Decimal(0)) <= balance
+
+
+@pytest.fixture
+def make_separation(db_session):
+    """A separation straight into the database (base unit), as the reading of a portion or a
+    quantity would leave it (Inventory 18 §10). With a portion, the portion becomes Separada."""
+
+    async def factory(item: InventoryItem, *, quantity: str | int, lot: StockLot | None = None, number: int | None = None, remaining=None, name: str = "Ana Souza"):
+        portion = None
+        if lot is not None and number is not None:
+            portion = await db_session.scalar(
+                select(StockLotPortion).where(StockLotPortion.lot_id == lot.id, StockLotPortion.number == number)
+            )
+            portion.status = "separated"
+        quantity = Decimal(str(quantity))
+        separation = StockSeparation(
+            company_id=item.company_id,
+            created_by=item.created_by,
+            item_id=item.id,
+            lot_id=lot.id if lot else None,
+            portion_id=portion.id if portion else None,
+            quantity=quantity,
+            remaining=Decimal(str(remaining)) if remaining is not None else quantity,
+            status="active",
+            created_by_name=name,
+        )
+        db_session.add(separation)
+        await db_session.flush()
+        return separation
+
+    return factory
+
+
+async def seed_committed_lot(
+    company_data,
+    *,
+    code: str = "OP-2026-001",
+    quantity: int = 2000,
+    expires_in: float = 48,
+    portions: tuple[int, int] | None = None,
+    separated: int | None = None,
+) -> tuple[InventoryItem, StockLot]:
+    """A semi-prepared item (ml shown in L) with one lot, committed in the company of
+    committed_company (concurrency tests). With `separated`, that quantity of the lot is
+    separated (whole lot: on its label; portioned: on portion 1)."""
+    from datetime import UTC, datetime, timedelta
+
+    company, admin_id = company_data["company"], company_data["admin_id"]
+    async with company_data["factory"]() as session:
+        item = InventoryItem(
+            company_id=company.id, created_by=admin_id, category_id=company_data["category"].id, name=f"Molho {code}",
+            normalized_name=normalize_name(f"Molho {code}"), base_unit="ml", unit="l", min_stock=Decimal(0),
+            max_stock=Decimal(100000), kind="semi_prepared",
+        )
+        mode = ConservationMode(
+            company_id=company.id, created_by=admin_id, name=f"Modo {code}", normalized_name=normalize_name(f"Modo {code}"),
+            temperature_range="até 4 °C", default_shelf_life_hours=72,
+        )
+        session.add_all([item, mode])
+        await session.flush()
+        now = datetime.now(UTC)
+        reference_id = uuid.uuid4()
+        lot = StockLot(
+            company_id=company.id, created_by=admin_id, item_id=item.id, code=code, origin="production",
+            reference_id=reference_id, conservation_mode_id=mode.id, conservation_mode_name=mode.name,
+            temperature_range=mode.temperature_range, shelf_life_hours=72,
+            produced_at=now - timedelta(hours=100), expires_at=now + timedelta(hours=expires_in),
+            origin_unlotted=False, initial_quantity=Decimal(quantity), balance=Decimal(quantity),
+            portioning="portions" if portions else "whole",
+            portion_quantity=Decimal(portions[1]) if portions else None, portion_count=portions[0] if portions else None,
+            created_by_name="Admin C",
+        )
+        session.add(lot)
+        await session.flush()
+        entry = StockMovement(
+            company_id=company.id, created_by=admin_id, item_id=item.id, movement_type="production_output",
+            input_quantity=Decimal(quantity), input_unit="ml", applied_factor=Decimal(1), quantity=Decimal(quantity),
+            total_value=(Decimal(quantity) * Decimal("0.01")).quantize(Decimal("0.01")), unit_cost=Decimal("0.01"),
+            average_cost_after=Decimal("0.01"), actor_name="Admin C", balance_after=Decimal(quantity),
+            origin="production", reference_id=reference_id, reference_code=code, lot_id=lot.id,
+        )
+        session.add(entry)
+        await session.flush()
+        session.add(StockLotAllocation(company_id=company.id, movement_id=entry.id, lot_id=lot.id, quantity=Decimal(quantity)))
+        if portions:
+            rows = [
+                StockLotPortion(company_id=company.id, lot_id=lot.id, number=n, kind=LotPortionKind.PORTION, quantity=Decimal(portions[1]))
+                for n in range(1, portions[0] + 1)
+            ]
+        else:
+            rows = [StockLotPortion(company_id=company.id, lot_id=lot.id, number=1, kind=LotPortionKind.WHOLE, quantity=Decimal(quantity))]
+        session.add_all(rows)
+        await session.flush()
+        if separated:
+            rows[0].status = "separated"
+            session.add(
+                StockSeparation(
+                    company_id=company.id, created_by=admin_id, item_id=item.id, lot_id=lot.id, portion_id=rows[0].id,
+                    quantity=Decimal(separated), remaining=Decimal(separated), status="active", created_by_name="Admin C",
+                )
+            )
+        await session.commit()
+    return item, lot

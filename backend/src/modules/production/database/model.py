@@ -25,9 +25,11 @@ from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin
 from src.modules.production.constants import (
     ACTOR_NAME_MAX_LENGTH,
     CATEGORY_NAME_MAX_LENGTH,
+    CONSERVATION_MODE_NAME_MAX_LENGTH,
     JUSTIFICATION_MAX_LENGTH,
     RECIPE_CODE_MAX_LENGTH,
     RECIPE_NAME_MAX_LENGTH,
+    TEMPERATURE_RANGE_MAX_LENGTH,
 )
 
 ORDER_UNIQUE_CODE_CONSTRAINT = "uq_production_orders_company_code"
@@ -84,6 +86,10 @@ class ProductionOrder(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
             " OR (cancel_kind IS DISTINCT FROM 'loss' AND loss_category IS NULL AND loss_cost IS NULL)",
             name="loss_columns_consistent",
         ),
+        # Lot of the completion (Production 07 D3): only orders completed after the lots have one
+        CheckConstraint("(portioning IS NULL) = (lot_id IS NULL)", name="lot_with_portioning"),
+        CheckConstraint("portioning IS NULL OR status = 'completed'", name="lot_only_completed"),
+        CheckConstraint("portioning IS NULL OR portioning IN ('whole', 'portions')", name="portioning_valid"),
         Index("ix_production_orders_company_status_created", "company_id", "status", "created_at"),
         Index("ix_production_orders_company_closed", "company_id", "closed_at"),
     )
@@ -124,6 +130,14 @@ class ProductionOrder(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     closed_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    # Completion with a lot (Production 07): mode chosen, portioning and the lot created
+    conservation_mode_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("conservation_modes.id", ondelete="RESTRICT")
+    )
+    portioning: Mapped[str | None] = mapped_column(String(10))
+    portion_quantity_base: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    portion_count: Mapped[int | None] = mapped_column(Integer)
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id"))
 
 
 class ProductionOrderItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
@@ -153,3 +167,26 @@ class ProductionOrderCounter(Base):
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"), primary_key=True)
     year: Mapped[int] = mapped_column(Integer, primary_key=True)
     last_number: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class ProductionOrderShelfLife(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """Shelf lives copied from the recipe at opening (decision 55), or at the completion of an
+    order opened before the lots (decision 57, `copied_at_completion`)."""
+
+    __tablename__ = "production_order_shelf_lives"
+    __table_args__ = (
+        UniqueConstraint("order_id", "position", name="uq_order_shelf_lives_position"),
+        CheckConstraint("shelf_life_hours >= 1", name="hours_positive"),
+    )
+
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("production_orders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)  # the first is the default
+    conservation_mode_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("conservation_modes.id", ondelete="RESTRICT"), nullable=False
+    )
+    conservation_mode_name: Mapped[str] = mapped_column(String(CONSERVATION_MODE_NAME_MAX_LENGTH), nullable=False)
+    temperature_range: Mapped[str] = mapped_column(String(TEMPERATURE_RANGE_MAX_LENGTH), nullable=False)
+    shelf_life_hours: Mapped[int] = mapped_column(Integer, nullable=False)
+    copied_at_completion: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))

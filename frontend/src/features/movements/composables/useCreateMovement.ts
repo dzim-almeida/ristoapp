@@ -34,6 +34,7 @@ const FIELDS: Record<string, keyof MovementFormValues> = {
   direction: 'direction',
   reason: 'reason',
   notes: 'notes',
+  lot_id: 'lotId',
 }
 
 export function toMovementFeedback(error: ApiError): MovementFeedback {
@@ -43,6 +44,16 @@ export function toMovementFeedback(error: ApiError): MovementFeedback {
     // The free stock changed under a reservation (Inventory 14): same treatment
     case 'INSUFFICIENT_FREE_STOCK':
       return { ...feedback, fields: { quantity: error.message }, reloadItem: true }
+    // The separated and the expired stock do not leave here (decisions 62 and 66)
+    case 'SEPARATED_STOCK_LOCKED':
+    case 'EXPIRED_STOCK_ONLY':
+    case 'INSUFFICIENT_STORED_STOCK':
+      return { ...feedback, fields: { quantity: error.message }, reloadItem: true }
+    case 'LOT_NOT_FOUND':
+    case 'LOT_ITEM_MISMATCH':
+    case 'LOT_EXPIRED':
+    case 'LOT_DEPLETED':
+      return { ...feedback, fields: { lotId: error.message }, reloadItem: true }
     case 'ITEM_INACTIVE':
       return { ...feedback, alert: 'Este insumo está inativo. Reative-o antes de continuar.', dropItem: true }
     case 'ITEM_NOT_FOUND':

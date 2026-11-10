@@ -3,15 +3,24 @@ import { z } from 'zod'
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { RECIPE_CATEGORIES_PAGE_SIZE, RECIPES_PAGE_SIZE } from './constants'
+import { CONSERVATION_MODES_PAGE_SIZE, RECIPE_CATEGORIES_PAGE_SIZE, RECIPES_PAGE_SIZE } from './constants'
 import {
   recipeCategoryOptionSchema,
   recipeCategorySchema,
   suggestedRecipeCategoriesSchema,
 } from './schemas/category.schema'
+import {
+  conservationModeOptionSchema,
+  conservationModeSchema,
+  suggestedConservationModesSchema,
+  type ConservationModeBody,
+} from './schemas/conservation-mode.schema'
 import { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
 import { itemOptionSchema, recipeCostingSchema, recipeSchema } from './schemas/recipe.schema'
 import type {
+  ConservationMode,
+  ConservationModeFilters,
+  ConservationModeOption,
   CostingPayload,
   RecipePayload,
   ItemOption,
@@ -26,6 +35,7 @@ import type {
   RecipesFilters,
   RecipesSummary,
   RecipeUsages,
+  SuggestedConservationModes,
   SuggestedRecipeCategories,
 } from './types'
 
@@ -40,6 +50,14 @@ const recipeEnvelope = successEnvelope(recipeSchema)
 const costingEnvelope = successEnvelope(recipeCostingSchema)
 const containersEnvelope = successEnvelope(z.array(z.string()))
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
+const modeEnvelope = successEnvelope(conservationModeSchema)
+const modeListEnvelope = paginatedEnvelope(conservationModeSchema)
+const modeOptionsEnvelope = successEnvelope(conservationModeOptionSchema.array())
+const suggestedModesEnvelope = successEnvelope(suggestedConservationModesSchema)
+
+// Routes of the inventory module, called here: features do not import each other (D2)
+const MODES_URL = '/inventory/conservation-modes'
+const modeUrl = (modeId: string) => `${MODES_URL}/${encodeURIComponent(modeId)}`
 
 /** Items offered for the composition (Tech-spec 07 §8.3): active only, up to 10. */
 export const ITEM_SEARCH_PAGE_SIZE = 10
@@ -105,6 +123,48 @@ export const recipesService = {
   async deleteCategory(categoryId: string): Promise<void> {
     // 204 without body: nothing to validate
     await http.delete(categoryUrl(categoryId))
+  },
+
+  // --- conservation modes (Tech-spec 11) -----------------------------------------------------
+
+  async listConservationModes(filters: ConservationModeFilters): Promise<Paginated<ConservationMode>> {
+    const params: Record<string, string | number> = { page: filters.page, page_size: CONSERVATION_MODES_PAGE_SIZE }
+    const search = filters.search.trim()
+    if (search) params.search = search
+    if (filters.status) params.status = filters.status
+    const { data } = await http.get<unknown>(MODES_URL, { params })
+    const parsed = modeListEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  /** Active modes, for the "Validade" block and the count of active ones. */
+  async listConservationModeOptions(): Promise<ConservationModeOption[]> {
+    const { data } = await http.get<unknown>(`${MODES_URL}/options`)
+    return modeOptionsEnvelope.parse(data).data
+  },
+
+  async createConservationMode(body: ConservationModeBody): Promise<ConservationMode> {
+    const { data } = await http.post<unknown>(MODES_URL, body)
+    return modeEnvelope.parse(data).data
+  },
+
+  async updateConservationMode(modeId: string, body: ConservationModeBody): Promise<ConservationMode> {
+    const { data } = await http.patch<unknown>(modeUrl(modeId), body)
+    return modeEnvelope.parse(data).data
+  },
+
+  async setConservationModeStatus(modeId: string, isActive: boolean): Promise<ConservationMode> {
+    const { data } = await http.patch<unknown>(`${modeUrl(modeId)}/status`, { is_active: isActive })
+    return modeEnvelope.parse(data).data
+  },
+
+  async deleteConservationMode(modeId: string): Promise<void> {
+    await http.delete(modeUrl(modeId))
+  },
+
+  async createSuggestedConservationModes(): Promise<SuggestedConservationModes> {
+    const { data } = await http.post<unknown>(`${MODES_URL}/suggested`)
+    return suggestedModesEnvelope.parse(data).data
   },
 
   // --- dashboard (Tech-spec 06) --------------------------------------------------------------

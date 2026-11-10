@@ -8,17 +8,22 @@ import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/co
 
 import CancelOrderDialog from '../components/CancelOrderDialog.vue'
 import CompleteOrderDialog from '../components/CompleteOrderDialog.vue'
+import LabelsPreviewDialog from '../components/LabelsPreviewDialog.vue'
 import OrderCancellationInfo from '../components/OrderCancellationInfo.vue'
 import OrderCostCard from '../components/OrderCostCard.vue'
 import OrderHeader from '../components/OrderHeader.vue'
 import OrderItemsTable from '../components/OrderItemsTable.vue'
+import OrderLotCard from '../components/OrderLotCard.vue'
+import OrderShelfLifeCard from '../components/OrderShelfLifeCard.vue'
 import OrderRecipeCard from '../components/OrderRecipeCard.vue'
 import OrderYieldCard from '../components/OrderYieldCard.vue'
+import SeparateDialog from '../components/SeparateDialog.vue'
 import { useCloseOrder, type CloseFeedback, type CloseResult } from '../composables/useCloseOrder'
 import { useOrder } from '../composables/useOrder'
 import { MOVEMENTS_ROUTE_NAME, NOTICE_MS } from '../constants'
 import { PRODUCTION_OVERVIEW_ROUTE_NAME } from '../route'
-import type { CancellationPayload } from '../types'
+import type { CancellationPayload, CompletionPayload, SeparatePreset } from '../types'
+import { formatQuantity } from '../utils'
 
 const props = defineProps<{ orderId: string }>()
 
@@ -95,10 +100,36 @@ async function handle(result: CloseResult, dialog: typeof completeOpen): Promise
   feedback.value = refused
 }
 
-async function complete(actualQuantity: string): Promise<void> {
+async function complete(payload: CompletionPayload): Promise<void> {
   feedback.value = null
-  await handle(await closing.complete(props.orderId, actualQuantity), completeOpen)
+  const result = await closing.complete(props.orderId, payload)
+  await handle(result, completeOpen)
+  // The labels preview opens on the new lot (D3, frame 537-2)
+  if ('closed' in result && result.closed?.lot && order.value) {
+    const lot = result.closed.lot
+    labelsPreview.value = {
+      lotId: lot.id,
+      message: `Produção concluída. O lote ${lot.code} entrou no estoque com ${formatQuantity(result.closed.actual_quantity ?? lot.balance, order.value.unit)}.`,
+    }
+    labelsOpen.value = true
+  }
 }
+
+// --- separation from the order (Production 09 reused, D2) ------------------------------------
+const separateOpen = ref(false)
+const separatePreset = ref<SeparatePreset | null>(null)
+function openSeparate(preset: SeparatePreset): void {
+  separatePreset.value = preset
+  separateOpen.value = true
+}
+// The coverage changed: the detail (and the dialog of completion) reloads
+function onSeparated(message: string): void {
+  announce(message, 'success')
+  void refetch()
+}
+
+const labelsOpen = ref(false)
+const labelsPreview = ref<{ lotId: string; message: string } | null>(null)
 
 async function cancel(payload: CancellationPayload): Promise<void> {
   feedback.value = null
@@ -150,15 +181,18 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
 
       <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
 
-      <div class="grid gap-6 md:grid-cols-2">
+      <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         <OrderYieldCard :order="order" />
         <OrderRecipeCard :order="order" />
+        <OrderShelfLifeCard :shelf-lives="order.shelf_lives" />
       </div>
+
+      <OrderLotCard v-if="order.lot" :lot="order.lot" :unit="order.output_item.unit" />
 
       <OrderCostCard v-if="canSeeValues && !pending && order.cancel_kind !== 'unused'" :order="order" />
       <OrderCancellationInfo v-if="order.status === 'cancelled'" :order="order" />
 
-      <OrderItemsTable :order="order" :show-values="canSeeValues" :movements-link="movementsLink" />
+      <OrderItemsTable :order="order" :show-values="canSeeValues" :movements-link="movementsLink" @separate="openSeparate" />
 
       <!-- Only on a pending order, as the Figma (480:868): the red outline of "Cancelar" overrides the
            secondary variant -->
@@ -177,7 +211,16 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
         </div>
       </footer>
 
-      <CompleteOrderDialog v-model:open="completeOpen" :order="order" :busy="closing.isPending.value" :feedback="feedback" @confirm="complete" />
+      <CompleteOrderDialog
+        v-model:open="completeOpen"
+        :order="order"
+        :busy="closing.isPending.value"
+        :feedback="feedback"
+        @confirm="complete"
+        @separate="openSeparate"
+      />
+      <SeparateDialog v-model:open="separateOpen" :preset="separatePreset" @separated="onSeparated" />
+      <LabelsPreviewDialog v-if="labelsPreview" v-model:open="labelsOpen" :lot-id="labelsPreview.lotId" :message="labelsPreview.message" />
       <CancelOrderDialog v-model:open="cancelOpen" :order="order" :busy="closing.isPending.value" :feedback="feedback" @confirm="cancel" />
     </template>
   </section>

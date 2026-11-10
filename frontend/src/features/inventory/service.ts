@@ -29,7 +29,9 @@ import type {
   RecipeByItem,
   SuggestedCategories,
   UpdateItemPayload,
+  ItemLot,
 } from './types'
+import { itemLotSchema } from './schemas/lot.schema'
 
 const listEnvelope = paginatedEnvelope(itemListSchema)
 const summaryEnvelope = successEnvelope(itemsSummarySchema)
@@ -70,7 +72,26 @@ function toCategoryParams(filters: CategoryFilters): Record<string, string | num
   return params
 }
 
+const itemLotsEnvelope = paginatedEnvelope(itemLotSchema)
+const lotEnvelope = successEnvelope(itemLotSchema)
+/** A semi-prepared item has a lot per completed order: one page holds them (Inventory 20 D2). */
+export const ITEM_LOTS_PAGE_SIZE = 100
+
 export const inventoryService = {
+  // --- lots of a semi-prepared item (Inventory 20) ---------------------------------------------
+
+  /** By expiry (PVPS), every status. */
+  async listItemLots(itemId: string): Promise<ItemLot[]> {
+    const { data } = await http.get<unknown>('/inventory/lots', { params: { item_id: itemId, page: 1, page_size: ITEM_LOTS_PAGE_SIZE } })
+    return itemLotsEnvelope.parse(data).data
+  },
+
+  /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */
+  async discardLot(lotId: string): Promise<ItemLot> {
+    const { data } = await http.post<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}/discard`)
+    return lotEnvelope.parse(data).data
+  },
+
   async listItems(filters: InventoryFilters): Promise<Paginated<ItemListEntry>> {
     const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters) })
     const parsed = listEnvelope.parse(data)

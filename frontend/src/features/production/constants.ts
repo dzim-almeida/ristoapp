@@ -1,6 +1,8 @@
 import type {
   CancelKind,
   DayPeriod,
+  LotsFilters,
+  SeparationsFilters,
   LossCategory,
   OrderLinePayload,
   OrdersQuery,
@@ -31,7 +33,34 @@ export const productionKeys = {
   subRecipeSearch: (term: string) => ['production', 'sub-recipe-search', term] as const,
   recipe: (recipeId: string) => ['production', 'recipe', recipeId] as const,
   categoryOptions: ['production', 'category-options'] as const,
+  itemCategoryOptions: ['production', 'item-category-options'] as const,
 }
+
+// The lots are a resource of the inventory (Production 08 §8): invalidating ['inventory'] after a
+// print or a discard reloads the item too
+export const lotKeys = {
+  all: ['inventory', 'lots'] as const,
+  list: (filters: LotsFilters) => ['inventory', 'lots', 'list', filters] as const,
+  summary: ['inventory', 'lots', 'summary'] as const,
+  lot: (lotId: string) => ['inventory', 'lots', 'lot', lotId] as const,
+  labels: (lotId: string) => ['inventory', 'lots', 'labels', lotId] as const,
+  movements: (lotId: string, page: number) => ['inventory', 'lots', 'movements', lotId, page] as const,
+  inputs: (lotId: string) => ['inventory', 'lots', 'inputs', lotId] as const,
+}
+
+export const separationKeys = {
+  all: ['inventory', 'separations'] as const,
+  list: (filters: SeparationsFilters) => ['inventory', 'separations', 'list', filters] as const,
+  summary: ['inventory', 'separations', 'summary'] as const,
+  unlottedItems: (search: string) => ['inventory', 'separations', 'unlotted-items', search] as const,
+}
+
+export const SEPARATIONS_PAGE_SIZE = 20
+
+export const LOTS_PAGE_SIZE = 20
+export const LOT_MOVEMENTS_PAGE_SIZE = 20
+/** The API accepts searches of up to 120 characters (Inventory 17). */
+export const LOT_SEARCH_MAX = 120
 
 /** The movements' options plus "Todo o período", the default (pending orders of any day). */
 export const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [

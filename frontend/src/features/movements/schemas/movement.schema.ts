@@ -51,6 +51,22 @@ export const movementSchema = z.object({
   origin: z.literal('production').nullable(),
   reference: movementReferenceSchema.nullable(),
   is_reversible: z.boolean(),
+  /** Semi-prepared: the lots the line touched, "Sem lote" (lot null) first (Transactions 13). */
+  lots: z
+    .array(z.object({ lot: z.object({ id: z.uuid(), code: z.string(), expires_at: z.string() }).nullable(), quantity: decimalTextSchema }))
+    .optional(),
+})
+
+/** A lot of the chosen item (GET /inventory/lots?item_id, Transactions 14 D1). */
+export const movementLotSchema = z.object({
+  id: z.uuid(),
+  code: z.string().min(1),
+  item: z.object({ id: z.uuid(), name: z.string() }),
+  expires_at: z.string().min(1),
+  status: z.enum(['valid', 'expiring', 'expired', 'depleted']),
+  balance: decimalTextSchema,
+  separated_quantity: decimalTextSchema,
+  conservation_mode: z.object({ name: z.string(), temperature_range: z.string() }),
 })
 
 export const movementsSummarySchema = z.object({
@@ -101,4 +117,7 @@ export const movementItemSchema = z.object({
   reserved_quantity: decimalTextSchema,
   free_quantity: decimalTextSchema,
   reservations: z.array(z.object({ reference_id: z.uuid(), reference_code: z.string(), quantity: decimalTextSchema })),
+  // Semi-prepared only (Inventory 17 and 18): the free line of the Saída (decisions 62 and 70)
+  separated_quantity: decimalTextSchema.nullish(),
+  expired_quantity: decimalTextSchema.nullish(),
 })

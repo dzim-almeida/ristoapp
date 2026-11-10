@@ -71,7 +71,8 @@ describe('recipe form rules', () => {
     // case 05
     expect(errors(risoto({ name: 'R' })).name).toBe('Informe o nome da receita.')
     expect(errors(risoto({ categoryId: null })).categoryId).toBe('Escolha a categoria.')
-    expect(errors(risoto({ yieldQuantity: '0' })).yieldQuantity).toBe('Informe o rendimento.')
+    // Tech-spec 14: a dish is one dish, it has no yield to inform
+    expect(errors(risoto({ yieldQuantity: null })).yieldQuantity).toBeUndefined()
     expect(errors(risoto({ portions: '0' })).portions).toBe('Informe um número de porções entre 1 e 9999.')
     expect(errors(risoto({ portions: '10000' })).portions).toBe('Informe um número de porções entre 1 e 9999.')
     expect(errors(risoto({ items: [] })).items).toBe('Inclua ao menos um insumo na composição.')
@@ -97,7 +98,10 @@ describe('toRecipeBody', () => {
       { inventory_item_id: ARROZ, unit: 'kg', gross_quantity: '0.120', correction_factor: '1.00' },
       { inventory_item_id: COGUMELO, unit: 'kg', gross_quantity: '0.080', net_quantity: '0.070' },
     ])
-    expect(body).toMatchObject({ recipe_type: 'final_dish', yield_quantity: '0.350', portions: 1, menu_price: '42.00' })
+    expect(body).toMatchObject({ recipe_type: 'final_dish', portions: 1, menu_price: '42.00' })
+    // Tech-spec 14 · case 3: the API fills the yield of a dish (1 un)
+    expect(body).not.toHaveProperty('yield_quantity')
+    expect(body).not.toHaveProperty('yield_unit')
   })
 
   it('leaves the blank steps out', () => {
@@ -143,6 +147,7 @@ describe('toRecipePatch', () => {
       },
     ],
     steps: [{ position: 1, text: 'Refogar o arroz' }],
+    shelf_lives: [],
     missing_cost: false,
     financials: {
       ingredients_cost: '7.73',
@@ -213,6 +218,7 @@ describe('sub-recipe (Tech-spec 08)', () => {
       minStock: '1.000',
       maxStock: '5.000',
       servingContainer: '',
+      shelfLives: [{ modeId: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d41', value: '3', unit: 'days', maxHours: 120 }],
       ...overrides,
     })
   }
@@ -225,6 +231,7 @@ describe('sub-recipe (Tech-spec 08)', () => {
     expect(errors(molho({ name: '' })).name).toBe('Informe o nome do insumo semi-preparado.')
     // No markup nor price for a sub-recipe (decision 22)
     expect(errors(molho({ markup: null, menuPrice: null }))).toEqual({})
+    expect(errors(molho({ yieldQuantity: '0' })).yieldQuantity).toBe('Informe o rendimento.')
   })
 
   it('builds the body of a sub-recipe without the fields of a dish', () => {
@@ -265,6 +272,7 @@ describe('sub-recipe (Tech-spec 08)', () => {
       inventory_item: { id: '44444444-4444-4444-8444-444444444444', unit: 'kg', is_active: true },
       items: [],
       steps: [],
+      shelf_lives: [],
       missing_cost: false,
       financials: {
         ingredients_cost: '25.90',

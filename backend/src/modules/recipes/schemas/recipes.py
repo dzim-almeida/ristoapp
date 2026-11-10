@@ -22,13 +22,25 @@ from pydantic_core import InitErrorDetails, PydanticCustomError
 
 from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
-from src.modules.inventory.public import ItemKind, StockLevel, Unit, clean_name
+from src.modules.inventory.public import (
+    ItemKind,
+    ShelfLifeOut,
+    ShelfLifeUnit,
+    StockLevel,
+    Unit,
+    check_shelf_life_hours,
+    clean_name,
+    to_hours,
+)
 from src.modules.recipes.constants import (
+    FINAL_DISH_YIELD_QUANTITY,
+    FINAL_DISH_YIELD_UNIT,
     DESCRIPTION_MAX_LENGTH,
     ITEMS_PER_RECIPE_MAX,
     RECIPE_NAME_MAX_LENGTH,
     RECIPE_SEARCH_MAX_LENGTH,
     SERVING_CONTAINER_MAX_LENGTH,
+    SHELF_LIVES_PER_RECIPE_MAX,
     STEP_TEXT_MAX_LENGTH,
     STEPS_PER_RECIPE_MAX,
 )
@@ -127,6 +139,29 @@ class LineRequest(BaseModel):
 Lines = Annotated[list[LineRequest], BeforeValidator(_check_items)]
 
 
+class ShelfLifeLineRequest(BaseModel):
+    """One conservation mode of a sub-recipe and how long it lasts in it (production decision 53)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    conservation_mode_id: uuid.UUID
+    value: Annotated[int, Field(ge=1, strict=True)]
+    unit: ShelfLifeUnit  # "hours" · "days"
+
+    @model_validator(mode="after")
+    def within_limit(self) -> Self:
+        check_shelf_life_hours(self.hours)  # 1 hour to 365 days
+        return self
+
+    @property
+    def hours(self) -> int:
+        return to_hours(self.value, self.unit)
+
+
+# Whole list, by position: the first is the default at completion (decision 53)
+ShelfLives = Annotated[list[ShelfLifeLineRequest], Field(min_length=1, max_length=SHELF_LIVES_PER_RECIPE_MAX)]
+
+
 class CreateFinalDishRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -134,8 +169,9 @@ class CreateFinalDishRequest(BaseModel):
     name: RecipeName
     category_id: uuid.UUID
     serving_container: ServingContainerText = None
-    yield_quantity: Quantity3
-    yield_unit: Unit
+    # Always 1 un (Tech-spec 13): optional, and any other value is refused by the service
+    yield_quantity: Quantity3 = FINAL_DISH_YIELD_QUANTITY
+    yield_unit: Unit = Unit(FINAL_DISH_YIELD_UNIT)
     portions: Portions
     prep_time_minutes: PrepTime = None
     description: DescriptionText = None
@@ -166,6 +202,8 @@ class CreateSubRecipeRequest(BaseModel):
     min_stock: StockQuantity
     max_stock: StockQuantity
     initial_stock: StockQuantity = Decimal("0")
+    # Required by the service with SHELF_LIFE_REQUIRED (decision 56); an empty list is a 422 here
+    shelf_lives: ShelfLives | None = None
 
     @model_validator(mode="after")
     def stock_range(self) -> Self:
@@ -183,7 +221,7 @@ CreateRecipeRequest = Annotated[CreateFinalDishRequest | CreateSubRecipeRequest,
 
 # Fields that only one type of recipe has (decisions 3 and 22)
 FINAL_DISH_ONLY = ("serving_container", "yield_unit", "additional_costs", "other_fees", "markup", "menu_price")
-SUB_RECIPE_ONLY = ("losses_cost",)
+SUB_RECIPE_ONLY = ("losses_cost", "shelf_lives")
 _NULLABLE = frozenset({"serving_container", "description", "prep_time_minutes"})
 
 
@@ -209,6 +247,7 @@ class UpdateRecipeRequest(BaseModel):
     losses_cost: Money | None = None
     markup: Markup | None = None
     menu_price: Price | None = None
+    shelf_lives: ShelfLives | None = None  # whole list; sub-recipe only (Tech-spec 10 D2)
 
     @model_validator(mode="after")
     def required_not_null(self) -> Self:
@@ -325,6 +364,15 @@ class SubRecipeFinancialsOut(BaseModel):
     cost_per_dose: Decimal | None
 
 
+class ShelfLifeLineOut(BaseModel):
+    conservation_mode_id: uuid.UUID
+    name: str  # current name of the mode
+    temperature_range: str
+    is_active: bool  # the mode may have been inactivated after
+    shelf_life: ShelfLifeOut  # value, unit, hours
+    max_shelf_life: ShelfLifeOut | None  # ceiling of the mode now ("Teto do modo")
+
+
 class RecipeOut(BaseModel):
     id: uuid.UUID
     code: str
@@ -341,6 +389,7 @@ class RecipeOut(BaseModel):
     inventory_item: RecipeItemRefOut | None
     items: list[RecipeLineOut]
     steps: list[RecipeStepOut]
+    shelf_lives: list[ShelfLifeLineOut]  # by position; empty on a final dish and on an old sub-recipe
     missing_cost: bool
     financials: FinalDishFinancialsOut | SubRecipeFinancialsOut | None  # null for cooks
     created_at: datetime
@@ -419,6 +468,7 @@ class RecipeListOut(BaseModel):
     cmv_percent: Decimal | None
     health: Health | None
     missing_cost: bool
+    has_shelf_life: bool | None  # null for a final dish; false shows "Sem validade" (decision 56)
 
 
 class RecipesSummaryOut(BaseModel):

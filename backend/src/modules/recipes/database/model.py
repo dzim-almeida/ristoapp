@@ -165,3 +165,24 @@ class RecipeCodeCounter(Base):
 
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"), primary_key=True)
     last_number: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class RecipeShelfLife(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """How long a sub-recipe lasts in one conservation mode (production decision 53).
+    Period in hours; the first position is the default at completion."""
+
+    __tablename__ = "recipe_shelf_lives"
+    __table_args__ = (
+        UniqueConstraint("recipe_id", "conservation_mode_id", name="uq_recipe_shelf_lives_mode"),
+        UniqueConstraint("recipe_id", "position", name="uq_recipe_shelf_lives_position"),
+        CheckConstraint("shelf_life_hours BETWEEN 1 AND 8760", name="hours_valid"),
+    )
+
+    recipe_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    conservation_mode_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("conservation_modes.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)  # from 0
+    shelf_life_hours: Mapped[int] = mapped_column(Integer, nullable=False)

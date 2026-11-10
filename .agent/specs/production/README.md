@@ -1,6 +1,6 @@
 # Specs da Produção (`production`) — RistoApp
 
-Índice das specs do módulo de produção: ordens de produção de sub-receitas, reserva de saldo, conclusão com custo real, cancelamento e perda. As decisões numeradas estão no [acordo](../../docs/production/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/production/README.md). O código fica no módulo `production` do backend e na feature `production` do frontend (acordo, decisão 1).
+Índice das specs do módulo de produção: ordens de produção de sub-receitas, reserva de saldo, conclusão com custo real, cancelamento e perda. As decisões numeradas estão no [acordo](../../docs/production/process/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/production/process/README.md). O código fica no módulo `production` do backend e na feature `production` do frontend (acordo, decisão 1).
 
 **Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As specs são escritas em três lotes de revisão (acordo, decisão 36); a ordem de implementação está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
@@ -56,6 +56,47 @@ Prefixo `/api/v1/production`, todos com `Cache-Control: no-store` e abertos a to
 
 ## 4. Referências
 
-- [Acordo](../../docs/production/ACORDO.md) — decisões 1 a 38
-- [Documento de visão](../../docs/production/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md)
-- [Figma](../../docs/production/figma/LINK.md) — `480-538`, `480-286`, `480-868` (o `480-2` saiu pela decisão 2)
+- [Acordo](../../docs/production/process/ACORDO.md) — decisões 1 a 38
+- [Documento de visão](../../docs/production/process/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md)
+- [Figma](../../docs/production/process/figma/LINK.md) — `480-538`, `480-286`, `480-868` (o `480-2` saiu pela decisão 2)
+
+## 5. Parte 3 — lotes, validade e etiquetas (planejada)
+
+Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame em [`previews/`](../../docs/production/batch/previews/README.md). As 15 specs foram escritas de uma vez (decisão 92) e aprovadas em 2026-11-05 (decisão 93); ficam na pasta de cada módulo.
+
+**Situação (2026-11-06):** as 15 specs estão concluídas e a verificação final do roteiro (§4, V1 a V12) foi feita; o resultado e as correções estão no [`CHANGELOG.md`](../../docs/production/process/CHANGELOG.md). O título da seção mantém "(planejada)" porque é âncora de links.
+
+| Ordem | Revisão | Spec | Arquivo | Camada | Situação |
+|-------|---------|------|------------------|--------|----------|
+| 1 | 1 | Inventory 16 | [`SPEC-16-CONSERVATION-MODES-INVENTORY.md`](../inventory/completed/SPEC-16-CONSERVATION-MODES-INVENTORY.md) | Backend | Concluída (2026-11-05) |
+| 2 | 1 | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/completed/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Concluída (2026-11-05) |
+| 3 | 1 | Inventory 17 | [`SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md`](../inventory/completed/SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md) | Backend | Concluída (2026-11-05) |
+| 4 | 1 | Inventory 18 | [`SPEC-18-STOCK-SEPARATION-INVENTORY.md`](../inventory/completed/SPEC-18-STOCK-SEPARATION-INVENTORY.md) | Backend | Concluída (2026-11-05) |
+| 5 | 2 | Transactions 13 | [`SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/completed/SPEC-13-LOT-MOVEMENTS-TRANSACTIONS.md) | Backend | Concluída (2026-11-05) |
+| 6 | 2 | Production 07 | [`SPEC-07-LOT-COMPLETION-PRODUCTION.md`](./completed/SPEC-07-LOT-COMPLETION-PRODUCTION.md) | Backend | Concluída (2026-11-05) |
+| 7 | 2 | Inventory 19 | [`SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md`](../inventory/completed/SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md) | Backend | Concluída (2026-11-05) |
+| 8 | 3 | UI 08 | [`SPEC-08-QR-READER-CODE-FIELD-UI.md`](../components/completed/SPEC-08-QR-READER-CODE-FIELD-UI.md) | Frontend | Concluída (2026-11-06) |
+| 9 | 3 | UI 09 | [`SPEC-09-LABEL-PRINT-UI.md`](../components/completed/SPEC-09-LABEL-PRINT-UI.md) | Frontend | Concluída (2026-11-06) |
+| 10 | 3 | Tech-spec 11 | [`SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md`](../tech-spec/completed/SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md) | Frontend | Concluída (2026-11-06) |
+| 11 | 3 | Production 08 | [`SPEC-08-FRONT-LOTS-PAGES-PRODUCTION.md`](./completed/SPEC-08-FRONT-LOTS-PAGES-PRODUCTION.md) | Frontend | Concluída (2026-11-06) |
+| 12 | 3 | Production 09 | [`SPEC-09-FRONT-SEPARATION-PRODUCTION.md`](./completed/SPEC-09-FRONT-SEPARATION-PRODUCTION.md) | Frontend | Concluída (2026-11-06) |
+| 13 | 3 | Production 10 | [`SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md`](./completed/SPEC-10-FRONT-COMPLETION-LABELS-PRODUCTION.md) | Frontend | Concluída (2026-11-06) |
+| 14 | 3 | Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](../inventory/completed/SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Concluída (2026-11-06) |
+| 15 | 3 | Transactions 14 | [`SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md`](../transactions/completed/SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) | Frontend | Concluída (2026-11-06) |
+
+## 6. Ajustes da revisão (planejados)
+
+Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisões R1 a R20 no [acordo da revisão](../../docs/production/revisao/ACORDO.md); ordem e passos no [roteiro](./ROTEIRO-AJUSTES-REVISAO.md). **Situação (2026-11-10):** as dez concluídas. O título mantém "(planejados)" porque é âncora de links.
+
+| Ordem | Spec | Arquivo | Camada | Situação |
+|-------|------|---------|--------|----------|
+| 1 | UI 10 | [`../components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md`](../components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | Concluída (2026-11-10) |
+| 2 | Inventory 21 | [`../inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída (2026-11-10) |
+| 3 | Tech-spec 12 | [`../tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) |
+| 4 | Tech-spec 13 | [`../tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | Concluída (2026-11-10) |
+| 5 | Tech-spec 14 | [`../tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) |
+| 6 | Production 11 | [`SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](./completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
+| 7 | Production 12 | [`SPEC-12-SEPARATION-RULES-PRODUCTION.md`](./completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md) | Backend | Concluída (2026-11-10) |
+| 8 | Production 13 | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
+| 9 | Production 14 | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
+| 10 | Production 15 | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |

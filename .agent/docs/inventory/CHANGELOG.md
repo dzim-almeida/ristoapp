@@ -1,5 +1,73 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-10 — Inventory 21 Semi-preparados: filtros, custo e detalhe (telas)
+**Módulos afetados:** inventory (frontend), série da revisão de estoque, fichas e produções
+### Alterado
+- Custo unitário com 2 casas na lista e no detalhe; insumo em g ou ml mostra o custo por kg ou L (`displayUnitCost`). O valor guardado e as contas não mudam.
+- Filtro de nível antes do de status. Na visão de semi-preparados, a categoria oferece só "Semi-preparados"; trocar o tipo limpa a categoria escolhida.
+- Detalhe do semi-preparado sem "Última compra" (fica o custo teórico da ficha).
+### Decisões
+- As movimentações continuam com o custo por unidade digitada em até 4 casas (fora do pedido da revisão).
+
+## 2026-11-06 — Inventory 20 Lotes no detalhe do insumo e "Ver lotes" (telas)
+**Módulos afetados:** inventory (frontend), série da parte 3 do `production`
+### Adicionado
+- Bloco "Lotes" no detalhe do insumo semi-preparado: "Sem lote" primeiro com "Regularizar", lotes por validade com guardado, separado e situação, "Imprimir" (leva ao lote com `?imprimir=todas`), "Descartar lote" no vencido, "Mostrar esgotados", rodapé com a conta do saldo e "Ver em Lotes e Validade".
+- Botão "Ver lotes" e a nota na Visão Geral do Estoque com o seletor em "Semi-preparado"; a lista não muda (V7).
+- `item.schema.ts`: `unlotted_quantity`, `expired_quantity`, `separated_quantity`.
+### Verificado
+- 12 testes novos; suíte do `inventory` com 247 testes verdes; `vue-tsc` e lint limpos; axe sem violações na story "com lotes"; bloco conferido contra o preview.
+
+## 2026-11-05 — Concorrência dos lotes provada e corrigida
+**Módulos afetados:** inventory (backend), production (testes)
+### Corrigido
+- Leituras com trava (`get_lot`, `lots_with_balance`, `active_separations`, `portions_for_update`, `get_conservation_mode`) relêem a linha (`populate_existing`): antes, um lote lido antes da trava voltava com o saldo antigo, e dois "Descartar lote" simultâneos gravavam a segunda Perda (recusada pelo banco com erro 500).
+### Adicionado
+- `test_lots_races.py`: dois descartes, separação × Saída com lote, duas devoluções e duas perdas por validade do mesmo lote; e conclusão × devolução do mesmo separado na produção. Todos os testes de concorrência da série foram provados falhando com as travas desligadas.
+
+## 2026-11-05 — Inventory 19 Etiquetas, impressões e histórico do lote
+**Módulos afetados:** inventory (backend), série da produção parte 3
+### Adicionado
+- Tabela `stock_lot_label_prints` (migração `f0803b682216`): uma linha por etiqueta pedida, com quem e quando.
+- `GET /lots/{id}/labels`: dados de cada etiqueta (rótulo, quantidade, situação da porção, datas do lote, modo e faixa, responsável, quantidade do lote), `printable` com o motivo e o resumo de impressões (`print_count`, última e quem); substituídas por último. Sem o nome da empresa (vem da sessão, decisão 91).
+- `POST /lots/{id}/label-prints`: registra a impressão das etiquetas pedidas (todos os papéis) e devolve só elas; lote vencido (`LOT_EXPIRED`), esgotado (`LOT_DEPLETED`) e porção Usada ou Substituída (`PORTION_NOT_PRINTABLE`) não imprimem; a sobra em "Etiqueta pendente" vira Guardada.
+- `GET /lots/{id}/movements`: histórico do lote, mais recente primeiro, com o rótulo ("Entrada de produção", "Consumo em OP", "Saída", "Perda", "Ajuste", "Estorno"), a OP de referência e o saldo corrido do lote.
+- `GET /lots/{id}/inputs`: origem do lote — insumos consumidos pela OP e, no semi-preparado, de quais lotes (ou "Sem lote") vieram.
+
+## 2026-11-05 — Inventory 18 Separação e devolução
+**Módulos afetados:** inventory (backend), transactions (motor), série da produção parte 3
+### Adicionado
+- Tabela `stock_separations` (migração `67bb664ff881`): quantidade separada e o que resta dela, por lote e porção ou do "Sem lote", com autor; sem lançamento no livro-razão.
+- Rotas (todos os papéis): `POST /separations` (porções lidas pelo QR ou escolhidas, quantidade de lote inteiro, quantidade do "Sem lote"), `POST /separations/returns` (intacta → Guardada; em parte → porção Substituída e sobra nova em "Etiqueta pendente", com as datas do lote; usada → Usada; "Sem lote" por quantidade), `POST /separations/expired-losses` (Perda "Validade vencida" do separado vencido), `GET /separations` (um grupo por insumo com a cobertura das reservas, entradas pelo PVPS, "Use primeiro") e `GET /separations/summary`.
+- Recusas: `PORTION_NOT_FOUND`, `PORTION_ALREADY_SEPARATED` (com quem e quando em `details`), `PORTION_USED`, `PORTION_REPLACED`, `PORTION_LABEL_PENDING`, `INSUFFICIENT_STORED_STOCK`, `ITEM_NOT_SEMI_PREPARED`, `RETURN_TOTAL_MISMATCH`, `SEPARATED_EXPIRED_NOT_RETURNABLE`, `SEPARATED_NOT_EXPIRED`, `LOT_EXPIRED`, e os novos `PORTIONS_REQUIRED` e `NOTHING_SEPARATED`.
+- Contrato: `get_separation_coverage`, `suggest_lots_to_separate`, `SeparationCoverage`, `SeparationSuggestion`, `SeparatedStockInsufficientError`; `use_separated` em `post_production_completion` (consome o separado pelo PVPS; porções Usadas quando o separado do lote zera) e em `post_production_loss` (separado primeiro).
+### Alterado
+- Saída, Perda e Ajuste negativo manuais só sobre o guardado (`409 SEPARATED_STOCK_LOCKED`); livre da Saída = guardado válido − max(reservas − separado válido, 0); a alocação manual tira só do guardado.
+- "Descartar lote" lança guardado e separado juntos e fecha as separações.
+- `ItemOut.separated_quantity`, `LotListOut.separated_quantity`, `LotOut.stored_quantity`.
+
+## 2026-11-05 — Inventory 17 Lotes, porções e alocações
+**Módulos afetados:** inventory (backend), transactions (motor), série da produção parte 3
+### Adicionado
+- Tabelas `stock_lots` (saldo gravado, validade, cópia do modo, porcionamento, "Origem sem lote", lote que limitou a validade), `stock_lot_portions` (etiquetas, sem saldo) e `stock_lot_allocations` (somente-inserção por gatilho; `lot_id` nulo = "Sem lote") e a FK de `stock_movements.lot_id` (migração `3ce6e0259042`). Índices da decisão 50; o `downgrade` recusa se houver lote.
+- Toda linha de insumo semi-preparado aloca nos lotes logo depois do `ledger.append`, com o insumo travado: Saída tira do "Sem lote" e dos lotes válidos pela validade (empate: produzido antes), nunca do vencido; Perda e Ajuste negativo tiram dos vencidos primeiro; Ajuste positivo e saldo inicial entram no "Sem lote"; estorno devolve aos mesmos lotes (lote esgotado volta a ter saldo; vencido continua vencido).
+- `409 EXPIRED_STOCK_ONLY` na Saída quando o vencido está no caminho; saldo livre sem o vencido no `ItemOut`, na Saída e na reserva; `ItemOut.unlotted_quantity` e `expired_quantity` (semi-preparado).
+- Rotas `GET /lots` (busca por insumo ou código, situação, categoria, insumo; ordem PVPS), `GET /lots/summary`, `GET /lots/by-code`, `GET /lots/{id}` (porções e rótulos) e `POST /lots/{id}/discard` (Perda "Validade vencida" do saldo do lote vencido, todos os papéis).
+- Contrato: `post_production_completion(..., lot=LotRequest)` cria o lote com o código da OP, porções e restante, validade pelo menor prazo e "Origem sem lote"; `PostedLine.allocations`, `ProductionPosting.lot`; leituras `get_lots` e `get_reference_allocations` para a produção.
+### Alterado
+- Excluir modo de conservação usado por lote → `409 CONSERVATION_MODE_IN_USE`.
+- `InventoryContractError` mora em `services/contract.py` (mesmo nome no `public.py`).
+
+## 2026-11-05 — Inventory 16 Modos de conservação
+**Módulos afetados:** inventory (backend), série da produção parte 3
+### Adicionado
+- Tabela `conservation_modes` (migração `f8883c6f2e2f`): nome único por empresa (sem acento e sem maiúsculas), faixa de temperatura, prazo padrão e teto opcional em horas (`CHECK` de 1 hora a 365 dias e prazo padrão ≤ teto), `is_active`. O `CHECK` da auditoria aceita `conservation_mode`.
+- Rotas `GET /conservation-modes` (busca, status, paginação, `recipe_count`), `GET /conservation-modes/options` (ativos por nome), `POST /conservation-modes`, `POST /conservation-modes/suggested` (Refrigerado até 4 °C 72 h/teto 5 dias, Congelado −18 °C 30 dias/sem teto, Quente acima de 60 °C 4 h/teto 6 h; só os que faltam, idempotente), `PATCH /conservation-modes/{id}` (parcial; `max_shelf_life: null` tira o teto), `PATCH .../status` e `DELETE`. Escrita só do admin, leitura de todos; prazos saem em dias quando as horas dividem por 24.
+- Limite de 10 modos ativos (`CONSERVATION_MODE_LIMIT_REACHED`) no cadastro, na reativação e nas sugeridas; `DEFAULT_SHELF_LIFE_ABOVE_MAX`; `SHELF_LIFE_CEILING_BELOW_RECIPES` com uma entrada por ficha em `details`; `CONSERVATION_MODE_IN_USE` também quando a FK `RESTRICT` de outra tabela barra a exclusão.
+- Contrato público: `ConservationModeInfo`, `ShelfLife`, `ShelfLifeOut`, `ShelfLifeUnit`, `get_conservation_modes`, `shelf_life_out`, `to_hours`, `check_shelf_life_hours`, `describe_shelf_life`, `ConservationModeUsage` e `register_usage_check` (vários consumidores; o `inventory` não importa quem usa o modo).
+### Decisões
+- `register_usage_check` acumula consumidores e a FK vira `409` (decisão 93 A). Além do contrato da spec, o `public.py` exporta `to_hours`, `check_shelf_life_hours` e `describe_shelf_life`, para a ficha falar os prazos como o estoque.
+
 ## 2026-10-29 — Inventory 15 Reservado e livre no detalhe do insumo
 **Módulos afetados:** inventory (frontend)
 ### Adicionado

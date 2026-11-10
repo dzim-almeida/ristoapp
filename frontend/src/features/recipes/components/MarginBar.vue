@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 
+import { BaseBadge, type BadgeTone } from '@/shared/components'
 import { addDecimal, compareDecimal, formatMoney } from '@/shared/utils/decimal'
 
-import type { FinalDishFinancials } from '../types'
+import type { FinalDishFinancials, MarginBand } from '../types'
 import { formatPercent } from '../utils'
 import { MARGIN_PRESENTATION, NO_PRICE_MESSAGE } from './margin-presentation'
 
@@ -49,6 +50,7 @@ const composition = computed(() => {
         amount: f.cost_per_portion,
         width: cmvWidth,
         barClass: 'bg-primary',
+        amountClass: 'text-text',
       },
       {
         part: 'others',
@@ -60,6 +62,7 @@ const composition = computed(() => {
             : subtract(f.consolidated_cost_per_portion, f.cost_per_portion, 2),
         width: othersWidth,
         barClass: 'bg-border-strong',
+        amountClass: 'text-text',
       },
       {
         part: 'profit',
@@ -68,34 +71,48 @@ const composition = computed(() => {
         amount: f.profit,
         width: profitWidth,
         barClass: presentation.value?.barClass ?? 'bg-success',
+        amountClass: presentation.value?.textClass ?? 'text-success-text',
       },
     ],
   }
 })
 
-/** What the bar draws, for screen readers: the shares only, the amounts are in the legend. */
+/** What the bar draws, for screen readers: the shares only, the amounts are in the cells. */
 const barLabel = computed(() =>
   composition.value?.segments.map((segment) => `${segment.label} ${formatPercent(segment.percent)}`).join(', '),
 )
 
 const width = (value: string) => (compareDecimal(value, '0') === 0 ? '0%' : `${value}%`)
+
+// The margin scale of the review (R9, image 4): three equal bands, 0 to 60%, and a mark at the margin
+const SCALE_MAX = 60
+const BADGE_TONES: Record<MarginBand, BadgeTone> = { target: 'success', regular: 'amber', critical: 'danger' }
+const BANDS: { band: MarginBand; label: string; barClass: string; align: string }[] = [
+  { band: 'critical', label: 'Crítico < 20%', barClass: 'bg-danger-border', align: 'text-left' },
+  { band: 'regular', label: 'Regular 20–40%', barClass: 'bg-amber-border', align: 'text-center' },
+  { band: 'target', label: 'Meta > 40%', barClass: 'bg-success-border', align: 'text-right' },
+]
+
+/** Where the mark sits, in % of the scale. A position only, so a float is enough. */
+const markPosition = computed(() => {
+  if (marginPercent.value === null) return null
+  return Math.min(100, Math.max(0, (Number(marginPercent.value) / SCALE_MAX) * 100))
+})
 </script>
 
 <template>
-  <!-- Figma 398:921, renamed after the manual test (2026-10-26): the bar is the split of the menu
-       price, and the margin is the profit part of it, read below with its band -->
-  <section data-part="margin-bar" :aria-labelledby="titleId" class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
-    <div class="flex items-center justify-between gap-3">
-      <h3 :id="titleId" class="text-xs font-bold text-text">Composição do Preço no Cardápio</h3>
-      <p data-part="price" class="font-mono text-xs font-semibold text-text">{{ formatMoney(composition?.price ?? null) }}</p>
+  <!-- Figma 398:921, redrawn by the production review (R9, image 4): the split of the menu price
+       in a bar and three cells, then the margin with its band and the scale of the bands -->
+  <section data-part="margin-bar" :aria-labelledby="titleId" class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h3 :id="titleId" class="text-sm font-bold text-text">Composição do Preço no Cardápio</h3>
+      <p class="flex items-baseline gap-2">
+        <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Preço no cardápio</span>
+        <span data-part="price" class="text-lg font-bold text-text tabular-nums">{{ formatMoney(composition?.price ?? null) }}</span>
+      </p>
     </div>
 
-    <div
-      v-if="composition"
-      class="flex h-3 overflow-hidden rounded-full bg-surface-subtle"
-      role="img"
-      :aria-label="barLabel"
-    >
+    <div v-if="composition" class="flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" :aria-label="barLabel">
       <div
         v-for="segment in composition.segments"
         :key="segment.part"
@@ -105,39 +122,72 @@ const width = (value: string) => (compareDecimal(value, '0') === 0 ? '0%' : `${v
         :style="{ width: width(segment.width) }"
       />
     </div>
-    <div v-else class="h-3 rounded-full bg-surface-subtle" aria-hidden="true" />
+    <div v-else class="h-2.5 rounded-full bg-surface-subtle" aria-hidden="true" />
 
-    <ul v-if="composition" data-part="composition-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-2xs text-text-body">
-      <li v-for="segment in composition.segments" :key="segment.part" class="flex items-center gap-1.5">
-        <span class="size-2 rounded-full" :class="segment.barClass" aria-hidden="true" />
-        <span class="font-mono">{{ segment.label }} {{ formatPercent(segment.percent) }} · {{ formatMoney(segment.amount) }}</span>
+    <ul
+      v-if="composition"
+      data-part="composition-legend"
+      class="grid grid-cols-1 divide-y divide-divider rounded-xl border border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+    >
+      <li v-for="segment in composition.segments" :key="segment.part" :data-part="`cell-${segment.part}`" class="flex flex-col gap-0.5 px-4 py-3">
+        <p class="flex items-center gap-2 text-2xs font-semibold tracking-wider text-text-muted uppercase">
+          <span class="size-2 rounded-full" :class="segment.barClass" aria-hidden="true" />
+          {{ segment.label }}
+        </p>
+        <p class="text-base font-bold tabular-nums" :class="segment.amountClass">{{ formatMoney(segment.amount) }}</p>
+        <p class="text-xs text-text-muted tabular-nums">{{ formatPercent(segment.percent) }} do preço</p>
       </li>
     </ul>
 
-    <!-- The margin and its band: the bands as text, no longer marks under the bar -->
-    <div class="flex flex-col gap-1.5 border-t border-divider pt-3">
-      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p class="flex items-center gap-2 text-xs">
-          <span class="size-2.5 rounded-full" :class="presentation?.barClass ?? 'bg-border-strong'" aria-hidden="true" />
-          <span data-part="margin-label" class="font-bold text-text">Margem de lucro real</span>
-          <span data-part="margin-value" class="font-mono font-semibold" :class="presentation?.textClass ?? 'text-text-muted'">
-            <template v-if="presentation && marginPercent !== null">{{ formatPercent(marginPercent) }} ({{ presentation.label }})</template>
-            <template v-else>—</template>
+    <div class="flex flex-col gap-4 border-t border-divider pt-4 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex min-w-0 flex-col gap-1">
+        <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span data-part="margin-label" class="text-sm font-semibold text-text">Margem de lucro real</span>
+          <span data-part="margin-value" class="text-xl font-bold tabular-nums" :class="presentation?.textClass ?? 'text-text-muted'">
+            {{ presentation && marginPercent !== null ? formatPercent(marginPercent) : '—' }}
           </span>
+          <BaseBadge
+            v-if="presentation && financials?.margin_band"
+            data-part="margin-band"
+            :tone="BADGE_TONES[financials.margin_band]"
+            shape="pill"
+            uppercase
+          >
+            {{ presentation.label }}
+          </BaseBadge>
         </p>
-        <p data-part="margin-bands" class="text-2xs text-text-muted">
-          Crítico &lt; 20% · Regular 20% a 40% ·
-          <span :class="financials?.margin_band === 'target' ? `font-semibold ${presentation?.textClass}` : undefined">{{
-            presentation?.target ?? 'Meta > 40%'
-          }}</span>
+        <p data-part="margin-message" class="text-xs text-text-body">
+          <template v-if="presentation">
+            <strong class="font-bold" :class="presentation.textClass">{{ presentation.lead }}</strong> {{ presentation.message }}
+          </template>
+          <template v-else>{{ NO_PRICE_MESSAGE }}</template>
         </p>
       </div>
-      <p data-part="margin-message" class="text-xs text-text-body">
-        <template v-if="presentation">
-          <strong class="font-bold" :class="presentation.textClass">{{ presentation.lead }}</strong> {{ presentation.message }}
-        </template>
-        <template v-else>{{ NO_PRICE_MESSAGE }}</template>
-      </p>
+
+      <!-- The scale repeats what the value and the band already say: hidden from screen readers -->
+      <div data-part="margin-scale" class="w-full shrink-0 lg:w-72" aria-hidden="true">
+        <div class="relative">
+          <div class="flex h-2 gap-0.5 overflow-hidden rounded-full">
+            <div v-for="band in BANDS" :key="band.band" class="h-full flex-1" :class="band.barClass" />
+          </div>
+          <span
+            v-if="markPosition !== null"
+            data-part="margin-mark"
+            class="absolute top-1/2 h-4 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text"
+            :style="{ left: `${markPosition}%` }"
+          />
+        </div>
+        <ul data-part="margin-bands" class="mt-1.5 flex text-2xs text-text-muted">
+          <li
+            v-for="band in BANDS"
+            :key="band.band"
+            class="flex-1"
+            :class="[band.align, financials?.margin_band === band.band && `font-bold ${presentation?.textClass}`]"
+          >
+            {{ band.label }}
+          </li>
+        </ul>
+      </div>
     </div>
   </section>
 </template>

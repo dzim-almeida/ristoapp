@@ -57,7 +57,8 @@ export function useInventoryFilters() {
     setCategory: (categoryId: string | null) => write({ ...filters.value, categoryId, page: 1 }),
     setStatus: (status: ItemStatusFilter) => write({ ...filters.value, status, page: 1 }),
     setLevel: (level: StockLevelFilter | null) => write({ ...filters.value, level, page: 1 }),
-    setKind: (kind: ItemKind | null) => write({ ...filters.value, kind, page: 1 }),
+    // The categories change with the kind (review R2): the chosen one does not follow
+    setKind: (kind: ItemKind | null) => write({ ...filters.value, kind, categoryId: null, page: 1 }),
     setPage: (page: number) => write({ ...filters.value, page }),
     clear: async () => {
       searchText.value = ''

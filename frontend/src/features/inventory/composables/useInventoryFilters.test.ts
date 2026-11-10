@@ -90,6 +90,15 @@ describe('useInventoryFilters', () => {
     expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'semi-preparado' } })
   })
 
+  it('drops the category when the kind changes', async () => {
+    // Inventory 21 · case 3
+    const { api, replace } = await setup('/estoque?categoria=0b0b0b0b-0000-4000-8000-000000000001')
+
+    await api.setKind('semi_prepared')
+
+    expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'semi-preparado' } })
+  })
+
   it('keeps the kind when the filters are cleared', async () => {
     // Inventory 13 · D2: the kind is a view, not a filter of the bar
     const { api, replace } = await setup('/estoque?tipo=bruto&busca=a')

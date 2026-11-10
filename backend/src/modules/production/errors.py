@@ -90,3 +90,63 @@ def insufficient_stock(
         message=_INSUFFICIENT_STOCK_MESSAGES[action],
         details=_shortage_details(shortages, items, "saldo"),
     )
+
+
+# --- shelf life, lot and separation (Production 07) -------------------------------------------
+
+
+def recipe_without_shelf_life(index: int) -> AppError:
+    return _unprocessable(
+        "RECIPE_WITHOUT_SHELF_LIFE",
+        "Cadastre a validade na ficha técnica para abrir esta produção (admin ou estoquista).",
+        _line_field(index),
+    )
+
+
+def recipe_without_shelf_life_on_completion() -> AppError:
+    # An order opened before the lots whose recipe still has no shelf life (decision 57)
+    return ConflictError(
+        code="RECIPE_WITHOUT_SHELF_LIFE",
+        message="Cadastre a validade na ficha técnica para concluir esta produção.",
+    )
+
+
+def conservation_mode_not_allowed() -> AppError:
+    return _unprocessable(
+        "CONSERVATION_MODE_NOT_ALLOWED", "Este modo não está na ficha desta ordem.", "conservation_mode_id"
+    )
+
+
+def portion_unit_not_compatible(units: str) -> AppError:
+    return _unprocessable(
+        "PORTION_UNIT_NOT_COMPATIBLE", f"Use uma medida da mesma grandeza ({units}).", "portioning.portion_unit"
+    )
+
+
+def portioning_exceeds_yield(count: int, portion: str, actual: str) -> AppError:
+    noun = "porção" if count == 1 else "porções"
+    return _unprocessable(
+        "PORTIONING_EXCEEDS_YIELD",
+        f"{count} {noun} de {portion} passam do rendimento de {actual}.",
+        "portioning.portion_count",
+    )
+
+
+def label_limit_exceeded(limit: int) -> AppError:
+    return _unprocessable(
+        "LABEL_LIMIT_EXCEEDED", f"No máximo {limit} etiquetas por produção.", "portioning.portion_count"
+    )
+
+
+def separated_stock_insufficient(
+    shortages: list[StockShortage], items: Mapping[uuid.UUID, StockItemInfo]
+) -> AppError:
+    """One detail per semi-prepared item: "Caldo de Frango: faltam 1 L separados" (decision 59)."""
+    details = []
+    for shortage in sorted(shortages, key=lambda s: items[s.item_id].name):
+        item = items[shortage.item_id]
+        lack = format_quantity(to_display(shortage.required - max(shortage.available, 0), item.unit), item.unit)
+        details.append(ErrorDetail(field=str(item.id), message=f"{item.name}: faltam {lack} separados"))
+    return ConflictError(
+        code="SEPARATED_STOCK_INSUFFICIENT", message="Separe os semi-preparados antes de concluir.", details=details
+    )

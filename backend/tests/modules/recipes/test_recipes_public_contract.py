@@ -191,3 +191,40 @@ async def test_recipe_ids_in_a_category_of_any_type_and_status(
     assert set(found) == {rustic["recipe"].id, inactive.id, dish.id}
     assert await get_recipe_ids_in_category(db_session, ctx, other.id) == []
     assert await get_recipe_ids_in_category(db_session, ctx, uuid.uuid4()) == []
+
+
+# --- shelf lives (Tech-spec 10 §6.4) ------------------------------------------------------------
+
+
+async def test_production_recipes_bring_the_shelf_lives_in_order(
+    db_session, ctx, rustic, make_conservation_mode, no_commit
+):
+    """Tech-spec 10 · case 21."""
+    from src.modules.recipes.database.model import RecipeShelfLife
+    from src.modules.recipes.public import ProductionShelfLife
+
+    recipe = rustic["recipe"]
+    frozen = await make_conservation_mode(name="Congelado", temperature_range="−18 °C", default_hours=720, max_hours=None)
+    db_session.add(
+        RecipeShelfLife(
+            company_id=recipe.company_id, recipe_id=recipe.id, conservation_mode_id=frozen.id, position=1, shelf_life_hours=480
+        )
+    )
+    await db_session.flush()
+
+    [found] = (await get_production_recipes(db_session, ctx, [recipe.id])).values()
+
+    assert [(line.name, line.temperature_range, line.hours) for line in found.shelf_lives] == [
+        ("Refrigerado", "até 4 °C", 72),
+        ("Congelado", "−18 °C", 480),
+    ]
+    assert all(isinstance(line, ProductionShelfLife) for line in found.shelf_lives)
+
+
+async def test_sub_recipe_without_shelf_life_comes_with_an_empty_list(db_session, ctx, make_recipe, no_commit):
+    """Tech-spec 10 · case 22."""
+    old = await make_recipe("Caldo Antigo", recipe_type=RecipeType.SUB_RECIPE, with_shelf_life=False)
+
+    [found] = (await get_production_recipes(db_session, ctx, [old.id])).values()
+
+    assert found.shelf_lives == []

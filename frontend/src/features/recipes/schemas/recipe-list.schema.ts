@@ -20,6 +20,8 @@ export const recipeListItemSchema = z.object({
   health: healthSchema.nullable(),
   /** Some ingredient has no cost yet: the costs are lower than real. */
   missing_cost: z.boolean(),
+  /** null on a final dish; false shows "Sem validade" (production decision 56). */
+  has_shelf_life: z.boolean().nullable(),
 })
 
 export const recipesSummarySchema = z.object({

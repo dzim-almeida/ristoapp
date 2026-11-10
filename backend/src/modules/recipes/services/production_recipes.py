@@ -10,11 +10,13 @@ from enum import StrEnum
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
+from src.modules.inventory import public as inventory_public
 from src.modules.inventory.public import Unit
 from src.modules.recipes.constants import UNIT_COST_PLACES
 from src.modules.recipes.costing import format_code, round_half_up
 from src.modules.recipes.database import repository
 from src.modules.recipes.services.costing import compute_costs
+from src.modules.recipes.services.shelf_lives import load_shelf_lives
 
 
 class ProductionRecipeType(StrEnum):
@@ -28,6 +30,16 @@ class ProductionRecipeType(StrEnum):
 class ProductionRecipeLine:
     item_id: uuid.UUID  # raw or semi-prepared item (production decision 6: no tree descent)
     gross_base: Decimal  # gross quantity for one recipe yield, base unit, 4 places
+
+
+@dataclass(frozen=True, slots=True)
+class ProductionShelfLife:
+    """A conservation mode the recipe accepts and its period (Tech-spec 10 §6.4)."""
+
+    conservation_mode_id: uuid.UUID
+    name: str
+    temperature_range: str
+    hours: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +57,7 @@ class ProductionRecipe:
     yield_unit: Unit  # unit of control of a sub-recipe: kg, l or un (inventory Unit)
     yield_base: Decimal  # g, ml or un, 4 places
     lines: list[ProductionRecipeLine]  # by position
+    shelf_lives: list[ProductionShelfLife]  # by position; empty = without shelf life (decision 56)
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +82,10 @@ async def get_production_recipes(
     )
     recipe_ids_found = [recipe.id for recipe, _ in rows]
     lines = await repository.load_lines(session, company_id=ctx.company_id, recipe_ids=recipe_ids_found)
+    shelf_lives = await load_shelf_lives(session, company_id=ctx.company_id, recipe_ids=recipe_ids_found)
+    modes = await inventory_public.get_conservation_modes(
+        session, ctx, {row.conservation_mode_id for rows in shelf_lives.values() for row in rows}
+    )
     return {
         recipe.id: ProductionRecipe(
             id=recipe.id,
@@ -85,6 +102,15 @@ async def get_production_recipes(
             lines=[
                 ProductionRecipeLine(item_id=line.inventory_item_id, gross_base=line.gross_base)
                 for line in lines.get(recipe.id, [])
+            ],
+            shelf_lives=[
+                ProductionShelfLife(
+                    conservation_mode_id=row.conservation_mode_id,
+                    name=modes[row.conservation_mode_id].name,
+                    temperature_range=modes[row.conservation_mode_id].temperature_range,
+                    hours=row.shelf_life_hours,
+                )
+                for row in shelf_lives.get(recipe.id, [])
             ],
         )
         for recipe, category_name in rows

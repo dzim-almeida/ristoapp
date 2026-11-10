@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { CircleAlert, CircleCheck } from '@lucide/vue'
+import { CircleAlert, CircleCheck, TriangleAlert } from '@lucide/vue'
 import { computed, type Component } from 'vue'
 
 import BaseIconTile from '../BaseIconTile/BaseIconTile.vue'
 
-export type AlertTone = 'neutral' | 'danger' | 'success'
+export type AlertTone = 'neutral' | 'danger' | 'success' | 'warning'
 
 const props = withDefaults(
   defineProps<{
@@ -28,12 +28,15 @@ const defaultIcons: Record<AlertTone, Component | undefined> = {
   neutral: undefined,
   danger: CircleAlert,
   success: CircleCheck,
+  warning: TriangleAlert,
 }
 
 const tones: Record<AlertTone, string> = {
   neutral: 'rounded-2xl border-border bg-surface-muted text-text-body',
   danger: 'rounded-xl border-danger-border bg-danger-soft text-danger-text',
   success: 'rounded-xl border-success-border bg-success-soft text-success-text',
+  // Attention without an error: the balance without lot (production review R14)
+  warning: 'rounded-xl border-amber-border bg-amber-soft text-amber',
 }
 
 const icon = computed(() => props.icon ?? defaultIcons[props.tone])
@@ -46,7 +49,8 @@ const role = computed(() => (props.live ? (props.tone === 'danger' ? 'alert' : '
     <BaseIconTile v-if="icon && tone === 'neutral'" :icon="icon" tone="neutral" size="sm" />
     <component :is="icon" v-else-if="icon" class="mt-0.5 size-4.5 shrink-0" aria-hidden="true" />
 
-    <div class="min-w-0 flex-1">
+    <!-- Next to the tile, one line sits at its middle; more lines grow down from its top (UI 10) -->
+    <div data-part="body" :class="['min-w-0 flex-1', icon && tone === 'neutral' && 'flex min-h-8 flex-col justify-center']">
       <!-- Not an h2–h4: the panel does not open a page section -->
       <div v-if="title || $slots.badge" class="mb-1 flex flex-wrap items-center gap-2">
         <p v-if="title" data-part="title" class="font-heading font-bold text-text">{{ title }}</p>

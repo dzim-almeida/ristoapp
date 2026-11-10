@@ -1,0 +1,125 @@
+"""Schemas of the lots (Inventory 17 §5; production decisions 43 to 58). No values in R$ (PDF §8)."""
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+
+from src.core.schemas import PaginationParams
+from src.modules.inventory.constants import LOT_SEARCH_MAX_LENGTH
+from src.modules.inventory.database.model import LotPortionKind, PortioningKind, PortionStatus
+from src.modules.inventory.schemas.conservation_modes import ShelfLifeOut
+from src.modules.inventory.schemas.items import Unit
+
+__all__ = [
+    "ListLotsQuery",
+    "LotItemOut",
+    "LotListOut",
+    "LotModeOut",
+    "LotOut",
+    "LotPortionKind",
+    "LotPortionOut",
+    "LotRefOut",
+    "LotStatus",
+    "LotsSummaryOut",
+    "PortionStatus",
+    "PortioningKind",
+]
+
+
+class LotStatus(StrEnum):
+    """Computed on read with the server clock (decision 58); no scheduled job."""
+
+    VALID = "valid"
+    EXPIRING = "expiring"  # less than 24 h
+    EXPIRED = "expired"
+    DEPLETED = "depleted"  # balance zero; wins over the others
+
+
+class ListLotsQuery(PaginationParams):
+    """Filters of GET /lots. Order: expiry, then production, then code (PVPS)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=LOT_SEARCH_MAX_LENGTH)] = None
+    status: LotStatus | None = None
+    category_id: uuid.UUID | None = None
+    item_id: uuid.UUID | None = None
+
+    @field_validator("search")
+    @classmethod
+    def blank_to_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class LotByCodeQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=LOT_SEARCH_MAX_LENGTH)]
+
+
+class LotItemOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    category_name: str
+    unit: Unit  # display unit of the item
+
+
+class LotModeOut(BaseModel):
+    name: str  # copied at completion (decision 52)
+    temperature_range: str
+    shelf_life: ShelfLifeOut  # the period of the mode chosen
+
+
+class LotRefOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    item_name: str
+    expires_at: datetime
+
+
+class LotListOut(BaseModel):
+    id: uuid.UUID
+    code: str  # "OP-2026-084" (decision 43)
+    item: LotItemOut
+    produced_at: datetime
+    expires_at: datetime
+    status: LotStatus
+    conservation_mode: LotModeOut
+    initial_quantity: Decimal  # display unit, 3 places ("de 10 kg")
+    balance: Decimal  # display unit, 3 places
+    label_count: int  # portions, remainder and leftovers not replaced; "Lote inteiro" counts 1
+    limited_by_shorter_expiry: bool  # "Menor prazo" (decision 54)
+    created_by_name: str  # "Responsável": who completed the order
+    separated_quantity: Decimal  # display unit (Inventory 18)
+
+
+class LotPortionOut(BaseModel):
+    id: uuid.UUID
+    number: int
+    kind: LotPortionKind
+    label: str  # "Porção 2 de 4", "Restante", "Lote inteiro", "Sobra da Porção 3"
+    quantity: Decimal  # display unit
+    status: PortionStatus
+
+
+class LotOut(LotListOut):
+    stored_quantity: Decimal  # balance − separated, display unit (Inventory 18)
+    reference_id: uuid.UUID  # the production order (link)
+    portioning: PortioningKind
+    portion_quantity: Decimal | None  # display unit
+    portion_count: int | None
+    remainder_quantity: Decimal | None  # display unit
+    origin_unlotted: bool  # "Origem sem lote" (decision 54)
+    limited_by: LotRefOut | None  # the consumed lot that set the expiry
+    portions: list[LotPortionOut]  # by number
+
+
+class LotsSummaryOut(BaseModel):
+    valid_count: int  # with balance, not expired
+    expiring_count: int  # with balance, expires in less than 24 h
+    expired_with_balance_count: int
+    unlotted_items_count: int  # semi-prepared items with "Sem lote" > 0 (decision 49)

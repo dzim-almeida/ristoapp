@@ -96,6 +96,8 @@ async function mountView(role: Role = 'admin', itemId = ITEM.id) {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
+      { path: '/producao/lotes', name: 'producao-lotes', component: { render: () => null } },
+      { path: '/producao/lotes/:lotId', name: 'producao-lote', component: { render: () => null } },
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId/unidade-base', name: 'estoque-insumo-unidade-base', component: { render: () => null } },
@@ -152,6 +154,7 @@ beforeEach(() => {
   vi.spyOn(inventoryService, 'getItemHistory').mockResolvedValue(historyPage(1))
   vi.spyOn(inventoryService, 'listCategoryOptions').mockResolvedValue([SECOS])
   vi.spyOn(inventoryService, 'findSimilarItems').mockResolvedValue([])
+  vi.spyOn(inventoryService, 'listItemLots').mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -168,6 +171,8 @@ describe('ItemDetailView', () => {
     await mountView('admin')
 
     expect(wrapper!.get('h1').text()).toBe('Milho em conserva')
+    // Inventory 20 case 1: a raw item has no lots block
+    expect(wrapper!.find('[data-part="item-lots"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="support-line"]').text()).toBe('Secos · SKU PRD-00124')
     // Revision 3: the level left the cards for the header, beside the name
     expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(3)
@@ -587,6 +592,8 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     // case 13
     await mountView('admin')
     expect(wrapper!.get('[data-part="theoretical-cost"]').text()).toBe('Custo teórico da ficha: R$ 13,64 / kg')
+    // Inventory 21 · case 7: a semi-prepared item is never bought
+    expect(wrapper!.find('[data-part="last-purchase"]').exists()).toBe(false)
 
     wrapper!.unmount()
     vi.mocked(inventoryService.getRecipeByItem).mockResolvedValue({ ...BY_ITEM, cost_per_unit: null })
@@ -599,6 +606,8 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     await mountView('admin')
 
     expect(button('Ações')).toBeUndefined()
+    // Inventory 20 case 1: the lots block only on a semi-prepared item
+    expect(wrapper!.find('[data-part="item-lots"]').exists()).toBe(true)
     expect(button('Adicionar embalagem')).toBeUndefined()
     expect(text()).toContain(
       'Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica.',

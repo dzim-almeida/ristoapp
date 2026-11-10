@@ -159,6 +159,37 @@ INVENTORY_PUBLIC_API = {
     "InsufficientStockError",
     "post_production_completion",
     "post_production_loss",
+    # Inventory 16 §6.6: conservation modes and shelf lives
+    "ConservationModeInfo",
+    "ConservationModeUsage",
+    "ShelfLife",
+    "ShelfLifeOut",
+    "ShelfLifeUnit",
+    "check_shelf_life_hours",
+    "describe_shelf_life",
+    "get_conservation_modes",
+    "register_usage_check",
+    "shelf_life_out",
+    "to_hours",
+    # Inventory 17 §6.6 and production decision 93 C: lots for the production orders
+    "CreatedLot",
+    "LotAllocationInfo",
+    "LotInfo",
+    "LotModeOut",
+    "LotRef",
+    "LotRefOut",
+    "LotRequest",
+    "LotStatus",
+    "PortioningKind",
+    "ReferenceAllocation",
+    "get_lots",
+    "get_reference_allocations",
+    # Inventory 18 §6.8: separated stock for the production orders
+    "SeparatedStockInsufficientError",
+    "SeparationCoverage",
+    "SeparationSuggestion",
+    "get_separation_coverage",
+    "suggest_lots_to_separate",
 }
 
 
@@ -179,10 +210,12 @@ RECIPES_PUBLIC_API = {
     "ProductionRecipe",
     "ProductionRecipeLine",
     "ProductionRecipeType",
+    "ProductionShelfLife",  # Tech-spec 10 §6.4
     "TheoreticalCost",
     "get_production_recipes",
     "get_recipe_ids_in_category",
     "get_theoretical_costs",
+    "conservation_mode_usage",  # Tech-spec 10 §6.5
 }
 
 

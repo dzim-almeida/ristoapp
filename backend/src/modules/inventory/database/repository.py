@@ -4,7 +4,7 @@ and none of them commits: the transaction belongs to the use case."""
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
@@ -15,7 +15,14 @@ from sqlalchemy.orm import aliased, selectinload
 from src.core.schemas import PaginationParams
 from src.modules.inventory.database.model import (
     CATEGORY_UNIQUE_NAME_CONSTRAINT,
+    CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT,
+    ConservationMode,
     InventoryAuditLog,
+    StockLot,
+    StockLotAllocation,
+    StockLotPortion,
+    StockSeparation,
+    StockLotLabelPrint,
     InventoryCategory,
     InventoryItem,
     InventoryItemPackage,
@@ -24,7 +31,7 @@ from src.modules.inventory.database.model import (
     StockMovement,
     StockReservation,
 )
-from src.modules.inventory.constants import CRITICAL_RATIO
+from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRING_SOON_HOURS
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import (
     ItemSort,
@@ -871,3 +878,609 @@ async def reference_has_reservations(
         )
     )
     return bool(await session.scalar(stmt))
+
+
+# --- conservation modes (Inventory 16) --------------------------------------------------------
+
+
+async def list_conservation_modes(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    search: str | None,
+    is_active: bool | None,
+    params: PaginationParams,
+) -> tuple[list[ConservationMode], int]:
+    stmt = select(ConservationMode).where(ConservationMode.company_id == company_id)
+    if search:
+        pattern = f"%{escape_like(normalize_name(search))}%"
+        stmt = stmt.where(ConservationMode.normalized_name.ilike(pattern, escape="\\"))
+    if is_active is not None:
+        stmt = stmt.where(ConservationMode.is_active.is_(is_active))
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(
+        case((ConservationMode.is_active, 0), else_=1), ConservationMode.normalized_name, ConservationMode.id
+    )
+    result = await session.scalars(page.limit(params.page_size).offset(params.offset))
+    return list(result), total
+
+
+async def list_active_conservation_modes(session: AsyncSession, *, company_id: uuid.UUID) -> list[ConservationMode]:
+    stmt = (
+        select(ConservationMode)
+        .where(ConservationMode.company_id == company_id, ConservationMode.is_active.is_(True))
+        .order_by(ConservationMode.normalized_name, ConservationMode.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def get_conservation_mode(
+    session: AsyncSession, *, company_id: uuid.UUID, mode_id: uuid.UUID, for_update: bool = False
+) -> ConservationMode | None:
+    stmt = select(ConservationMode).where(ConservationMode.company_id == company_id, ConservationMode.id == mode_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)  # a row read before the lock is refreshed
+    return await session.scalar(stmt)
+
+
+async def get_conservation_modes_by_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, mode_ids: list[uuid.UUID]
+) -> list[ConservationMode]:
+    if not mode_ids:
+        return []
+    stmt = select(ConservationMode).where(
+        ConservationMode.company_id == company_id, ConservationMode.id.in_(mode_ids)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def count_active_conservation_modes(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    stmt = select(func.count()).where(
+        ConservationMode.company_id == company_id, ConservationMode.is_active.is_(True)
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def find_conservation_mode_by_normalized_name(
+    session: AsyncSession, *, company_id: uuid.UUID, normalized_name: str
+) -> ConservationMode | None:
+    stmt = select(ConservationMode).where(
+        ConservationMode.company_id == company_id, ConservationMode.normalized_name == normalized_name
+    )
+    return await session.scalar(stmt)
+
+
+async def add_conservation_mode(session: AsyncSession, mode: ConservationMode) -> ConservationMode:
+    session.add(mode)
+    await session.flush()
+    return mode
+
+
+async def insert_conservation_modes_skipping_existing(
+    session: AsyncSession, *, company_id: uuid.UUID, created_by: uuid.UUID, rows: list[dict[str, object]]
+) -> list[ConservationMode]:
+    """Safe under concurrency: a name inserted meanwhile is simply not returned."""
+    if not rows:
+        return []
+    stmt = (
+        insert(ConservationMode)
+        .values([{"company_id": company_id, "created_by": created_by, **row} for row in rows])
+        .on_conflict_do_nothing(constraint=CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT)
+        .returning(ConservationMode)
+    )
+    result = await session.scalars(stmt, execution_options={"populate_existing": True})
+    return list(result)
+
+
+async def delete_conservation_mode(session: AsyncSession, mode: ConservationMode) -> None:
+    await session.delete(mode)
+    await session.flush()
+
+
+# --- lots and allocations (Inventory 17) -------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class LotFigures:
+    """Lots of one item, base unit: the sum of their balances and the part already expired."""
+
+    lotted: Decimal
+    expired: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class LotRow:
+    lot: StockLot
+    item: InventoryItem
+    category: InventoryCategory
+
+
+async def get_lot(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_id: uuid.UUID, for_update: bool = False
+) -> StockLot | None:
+    stmt = select(StockLot).where(StockLot.company_id == company_id, StockLot.id == lot_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)  # a row read before the lock is refreshed
+    return await session.scalar(stmt)
+
+
+async def get_lot_by_code(session: AsyncSession, *, company_id: uuid.UUID, code: str) -> StockLot | None:
+    stmt = select(StockLot).where(StockLot.company_id == company_id, StockLot.code == code.upper())
+    return await session.scalar(stmt)
+
+
+async def get_lots_by_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_ids: list[uuid.UUID]
+) -> list[StockLot]:
+    if not lot_ids:
+        return []
+    return list(await session.scalars(select(StockLot).where(StockLot.company_id == company_id, StockLot.id.in_(lot_ids))))
+
+
+async def get_lot_rows(session: AsyncSession, *, company_id: uuid.UUID, lot_ids: list[uuid.UUID]) -> list[LotRow]:
+    if not lot_ids:
+        return []
+    stmt = (
+        select(StockLot, InventoryItem, InventoryCategory)
+        .join(InventoryItem, InventoryItem.id == StockLot.item_id)
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(StockLot.company_id == company_id, StockLot.id.in_(lot_ids))
+    )
+    return [LotRow(lot, item, category) for lot, item, category in (await session.execute(stmt)).tuples()]
+
+
+async def lots_with_balance(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, for_update: bool = False
+) -> list[StockLot]:
+    """The lots of an item with balance in PVPS order (decision 66): expiry, then production,
+    then code. Uses ix_stock_lots_pvps; locked when the caller writes."""
+    stmt = (
+        select(StockLot)
+        .where(StockLot.company_id == company_id, StockLot.item_id == item_id, StockLot.balance > 0)
+        .order_by(StockLot.expires_at, StockLot.produced_at, StockLot.code)
+    )
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)  # a row read before the lock is refreshed
+    return list(await session.scalars(stmt))
+
+
+async def lot_figures_by_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], now: datetime
+) -> dict[uuid.UUID, LotFigures]:
+    """Sum of the lots and of the expired lots per item; items without lots are absent."""
+    if not item_ids:
+        return {}
+    expired = func.coalesce(func.sum(StockLot.balance).filter(StockLot.expires_at <= now), 0)
+    stmt = (
+        select(StockLot.item_id, func.sum(StockLot.balance), expired)
+        .where(StockLot.company_id == company_id, StockLot.item_id.in_(item_ids), StockLot.balance > 0)
+        .group_by(StockLot.item_id)
+    )
+    return {
+        item_id: LotFigures(lotted=Decimal(lotted), expired=Decimal(gone))
+        for item_id, lotted, gone in (await session.execute(stmt)).tuples()
+    }
+
+
+def lot_status_filter(status: str, now: datetime):
+    """SQL of a lot status, with the same clock as the Python one (Inventory 17 §6.4)."""
+    soon = now + timedelta(hours=EXPIRING_SOON_HOURS)
+    return {
+        "depleted": StockLot.balance == 0,
+        "expired": and_(StockLot.balance > 0, StockLot.expires_at <= now),
+        "expiring": and_(StockLot.balance > 0, StockLot.expires_at > now, StockLot.expires_at < soon),
+        "valid": and_(StockLot.balance > 0, StockLot.expires_at >= soon),
+    }[status]
+
+
+async def list_lots(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    search: str | None,
+    status: str | None,
+    category_id: uuid.UUID | None,
+    item_id: uuid.UUID | None,
+    now: datetime,
+    params: PaginationParams,
+) -> tuple[list[LotRow], int]:
+    stmt = (
+        select(StockLot, InventoryItem, InventoryCategory)
+        .join(InventoryItem, and_(InventoryItem.id == StockLot.item_id, InventoryItem.company_id == company_id))
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(StockLot.company_id == company_id)
+    )
+    if search:
+        name_pattern = f"%{escape_like(normalize_name(search))}%"
+        code_pattern = f"%{escape_like(search.upper())}%"
+        stmt = stmt.where(
+            or_(
+                InventoryItem.normalized_name.ilike(name_pattern, escape="\\"),
+                StockLot.code.ilike(code_pattern, escape="\\"),
+            )
+        )
+    if status is not None:
+        stmt = stmt.where(lot_status_filter(status, now))
+    if category_id is not None:
+        stmt = stmt.where(InventoryItem.category_id == category_id)
+    if item_id is not None:
+        stmt = stmt.where(StockLot.item_id == item_id)
+
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(StockLot.expires_at, StockLot.produced_at, StockLot.code).limit(params.page_size).offset(params.offset)
+    rows = (await session.execute(page)).tuples().all()
+    return [LotRow(lot, item, category) for lot, item, category in rows], total
+
+
+async def count_lots_by_status(session: AsyncSession, *, company_id: uuid.UUID, now: datetime) -> dict[str, int]:
+    soon = now + timedelta(hours=EXPIRING_SOON_HOURS)
+    stmt = select(
+        func.count().filter(StockLot.expires_at > now),
+        func.count().filter(StockLot.expires_at > now, StockLot.expires_at < soon),
+        func.count().filter(StockLot.expires_at <= now),
+    ).where(StockLot.company_id == company_id, StockLot.balance > 0)
+    valid, expiring, expired = (await session.execute(stmt)).one()
+    return {"valid": valid, "expiring": expiring, "expired": expired}
+
+
+async def unlotted_items_count(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    """Semi-prepared items whose balance is above the sum of their lots (decision 49)."""
+    latest = _latest_of_each_item(company_id)
+    lotted = (
+        select(func.coalesce(func.sum(StockLot.balance), 0))
+        .where(StockLot.company_id == company_id, StockLot.item_id == InventoryItem.id, StockLot.balance > 0)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(func.count())
+        .select_from(InventoryItem)
+        .outerjoin(latest, true())
+        .where(
+            InventoryItem.company_id == company_id,
+            InventoryItem.kind == "semi_prepared",
+            func.coalesce(latest.c.balance_after, 0) > lotted,
+        )
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def portions_of(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[StockLotPortion]]:
+    """Portions by lot, by number."""
+    if not lot_ids:
+        return {}
+    stmt = (
+        select(StockLotPortion)
+        .where(StockLotPortion.company_id == company_id, StockLotPortion.lot_id.in_(lot_ids))
+        .order_by(StockLotPortion.lot_id, StockLotPortion.number)
+    )
+    portions: dict[uuid.UUID, list[StockLotPortion]] = {}
+    for portion in await session.scalars(stmt):
+        portions.setdefault(portion.lot_id, []).append(portion)
+    return portions
+
+
+async def add_lot(session: AsyncSession, lot: StockLot, portions: list[StockLotPortion]) -> StockLot:
+    session.add(lot)
+    await session.flush()
+    for portion in portions:
+        portion.lot_id = lot.id
+    session.add_all(portions)
+    await session.flush()
+    return lot
+
+
+async def add_allocations(session: AsyncSession, allocations: list[StockLotAllocation]) -> None:
+    session.add_all(allocations)
+    await session.flush()
+
+
+async def allocations_of_movements(
+    session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[StockLotAllocation]]:
+    """Allocations by ledger line, in the order they were written (one query per page)."""
+    if not movement_ids:
+        return {}
+    stmt = (
+        select(StockLotAllocation)
+        .where(StockLotAllocation.company_id == company_id, StockLotAllocation.movement_id.in_(movement_ids))
+        .order_by(StockLotAllocation.movement_id, StockLotAllocation.created_at, StockLotAllocation.id)
+    )
+    allocations: dict[uuid.UUID, list[StockLotAllocation]] = {}
+    for allocation in await session.scalars(stmt):
+        allocations.setdefault(allocation.movement_id, []).append(allocation)
+    return allocations
+
+
+async def mode_used_by_lots(session: AsyncSession, *, company_id: uuid.UUID, mode_id: uuid.UUID) -> bool:
+    stmt = select(exists().where(StockLot.company_id == company_id, StockLot.conservation_mode_id == mode_id))
+    return bool(await session.scalar(stmt))
+
+
+async def reference_allocations(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_ids: list[uuid.UUID]
+) -> list[tuple[StockMovement, StockLotAllocation]]:
+    """Ledger lines written for the given documents with their allocations, in ledger order."""
+    if not reference_ids:
+        return []
+    stmt = (
+        select(StockMovement, StockLotAllocation)
+        .join(StockLotAllocation, StockLotAllocation.movement_id == StockMovement.id)
+        .where(StockMovement.company_id == company_id, StockMovement.reference_id.in_(reference_ids))
+        .order_by(StockMovement.entry_number, StockLotAllocation.created_at, StockLotAllocation.id)
+    )
+    return list((await session.execute(stmt)).tuples())
+
+
+# --- separation (Inventory 18) -----------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class SeparatedFigures:
+    """What is separated of one item (active separations), base unit."""
+
+    total: Decimal
+    valid: Decimal  # unlotted or in a lot not expired
+    expired: Decimal  # in expired lots
+    unlotted: Decimal
+    by_lot: dict[uuid.UUID, Decimal]
+
+
+async def separated_figures(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], now: datetime
+) -> dict[uuid.UUID, SeparatedFigures]:
+    """Items without an active separation are absent (one query)."""
+    if not item_ids:
+        return {}
+    stmt = (
+        select(StockSeparation.item_id, StockSeparation.lot_id, StockLot.expires_at, func.sum(StockSeparation.remaining))
+        .outerjoin(StockLot, StockLot.id == StockSeparation.lot_id)
+        .where(
+            StockSeparation.company_id == company_id,
+            StockSeparation.item_id.in_(item_ids),
+            StockSeparation.status == "active",
+        )
+        .group_by(StockSeparation.item_id, StockSeparation.lot_id, StockLot.expires_at)
+    )
+    raw: dict[uuid.UUID, list[tuple[uuid.UUID | None, datetime | None, Decimal]]] = {}
+    for item_id, lot_id, expires_at, remaining in (await session.execute(stmt)).all():
+        raw.setdefault(item_id, []).append((lot_id, expires_at, Decimal(remaining)))
+    figures = {}
+    for item_id, rows in raw.items():
+        expired = sum((q for lot_id, exp, q in rows if lot_id is not None and exp <= now), Decimal(0))
+        total = sum((q for _, _, q in rows), Decimal(0))
+        figures[item_id] = SeparatedFigures(
+            total=total,
+            valid=total - expired,
+            expired=expired,
+            unlotted=sum((q for lot_id, _, q in rows if lot_id is None), Decimal(0)),
+            by_lot={lot_id: q for lot_id, _, q in rows if lot_id is not None},
+        )
+    return figures
+
+
+async def separated_by_lot(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, Decimal]:
+    if not lot_ids:
+        return {}
+    stmt = (
+        select(StockSeparation.lot_id, func.sum(StockSeparation.remaining))
+        .where(
+            StockSeparation.company_id == company_id,
+            StockSeparation.lot_id.in_(lot_ids),
+            StockSeparation.status == "active",
+        )
+        .group_by(StockSeparation.lot_id)
+    )
+    return {lot_id: Decimal(total) for lot_id, total in (await session.execute(stmt)).all()}
+
+
+async def active_separations(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    item_ids: list[uuid.UUID] | None = None,
+    lot_id: uuid.UUID | None = None,
+    unlotted_of: uuid.UUID | None = None,
+    for_update: bool = False,
+) -> list[StockSeparation]:
+    """Active separations, oldest first (then by portion number): the order they are consumed in."""
+    stmt = (
+        select(StockSeparation)
+        .outerjoin(StockLotPortion, StockLotPortion.id == StockSeparation.portion_id)
+        .where(StockSeparation.company_id == company_id, StockSeparation.status == "active")
+        .order_by(StockSeparation.created_at, StockLotPortion.number.nulls_last(), StockSeparation.id)
+    )
+    if item_ids is not None:
+        stmt = stmt.where(StockSeparation.item_id.in_(item_ids))
+    if lot_id is not None:
+        stmt = stmt.where(StockSeparation.lot_id == lot_id)
+    if unlotted_of is not None:
+        stmt = stmt.where(StockSeparation.item_id == unlotted_of, StockSeparation.lot_id.is_(None))
+    if for_update:
+        stmt = stmt.with_for_update(of=StockSeparation).execution_options(populate_existing=True)  # a row read before the lock is refreshed
+    return list(await session.scalars(stmt))
+
+
+async def last_separation_of_portions(
+    session: AsyncSession, *, company_id: uuid.UUID, portion_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, StockSeparation]:
+    """The latest active separation of each portion (who separated it and when)."""
+    if not portion_ids:
+        return {}
+    stmt = (
+        select(StockSeparation)
+        .where(
+            StockSeparation.company_id == company_id,
+            StockSeparation.portion_id.in_(portion_ids),
+            StockSeparation.status == "active",
+        )
+        .order_by(StockSeparation.portion_id, StockSeparation.created_at.desc())
+        .distinct(StockSeparation.portion_id)
+    )
+    return {separation.portion_id: separation for separation in await session.scalars(stmt)}
+
+
+async def add_separations(session: AsyncSession, separations: list[StockSeparation]) -> None:
+    session.add_all(separations)
+    await session.flush()
+
+
+async def portions_for_update(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_id: uuid.UUID
+) -> list[StockLotPortion]:
+    stmt = (
+        select(StockLotPortion)
+        .where(StockLotPortion.company_id == company_id, StockLotPortion.lot_id == lot_id)
+        .order_by(StockLotPortion.number)
+        .with_for_update()
+        .execution_options(populate_existing=True)  # a row read before the lock is refreshed
+    )
+    return list(await session.scalars(stmt))
+
+
+async def separation_item_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, search: str | None
+) -> list[tuple[InventoryItem, InventoryCategory]]:
+    """Semi-prepared items with an active separation or an active reservation (the groups of
+    the Separação page), by name. `search` matches the item name or the code of a separated lot."""
+    has_separation = exists().where(
+        StockSeparation.company_id == company_id,
+        StockSeparation.item_id == InventoryItem.id,
+        StockSeparation.status == "active",
+    )
+    has_reservation = exists().where(
+        StockReservation.company_id == company_id,
+        StockReservation.item_id == InventoryItem.id,
+        StockReservation.status == ReservationStatus.ACTIVE,
+    )
+    stmt = (
+        select(InventoryItem, InventoryCategory)
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(InventoryItem.company_id == company_id, InventoryItem.kind == "semi_prepared", or_(has_separation, has_reservation))
+        .order_by(InventoryItem.normalized_name, InventoryItem.id)
+    )
+    if search:
+        name_pattern = f"%{escape_like(normalize_name(search))}%"
+        code_pattern = f"%{escape_like(search.upper())}%"
+        lot_code = exists().where(
+            StockSeparation.company_id == company_id,
+            StockSeparation.item_id == InventoryItem.id,
+            StockSeparation.status == "active",
+            StockLot.id == StockSeparation.lot_id,
+            StockLot.code.ilike(code_pattern, escape="\\"),
+        )
+        stmt = stmt.where(or_(InventoryItem.normalized_name.ilike(name_pattern, escape="\\"), lot_code))
+    return [(item, category) for item, category in (await session.execute(stmt)).tuples()]
+
+
+async def active_reservations_by_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[StockReservation]]:
+    if not item_ids:
+        return {}
+    stmt = (
+        select(StockReservation)
+        .where(
+            StockReservation.company_id == company_id,
+            StockReservation.item_id.in_(item_ids),
+            StockReservation.status == ReservationStatus.ACTIVE,
+        )
+        .order_by(StockReservation.created_at, StockReservation.reference_code)
+    )
+    reservations: dict[uuid.UUID, list[StockReservation]] = {}
+    for reservation in await session.scalars(stmt):
+        reservations.setdefault(reservation.item_id, []).append(reservation)
+    return reservations
+
+
+# --- labels and history of a lot (Inventory 19) ----------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class PrintSummary:
+    count: int
+    last_at: datetime | None
+    last_by: str | None
+
+
+async def label_prints_summary(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_id: uuid.UUID
+) -> dict[uuid.UUID, PrintSummary]:
+    """Count and last print of each portion of a lot (one query)."""
+    last = (
+        select(StockLotLabelPrint.portion_id, StockLotLabelPrint.printed_at, StockLotLabelPrint.printed_by_name)
+        .where(StockLotLabelPrint.company_id == company_id, StockLotLabelPrint.lot_id == lot_id)
+        .order_by(StockLotLabelPrint.portion_id, StockLotLabelPrint.printed_at.desc(), StockLotLabelPrint.id.desc())
+        .distinct(StockLotLabelPrint.portion_id)
+        .subquery()
+    )
+    counts = (
+        select(StockLotLabelPrint.portion_id, func.count().label("total"))
+        .where(StockLotLabelPrint.company_id == company_id, StockLotLabelPrint.lot_id == lot_id)
+        .group_by(StockLotLabelPrint.portion_id)
+        .subquery()
+    )
+    stmt = select(counts.c.portion_id, counts.c.total, last.c.printed_at, last.c.printed_by_name).join(
+        last, last.c.portion_id == counts.c.portion_id
+    )
+    return {
+        portion_id: PrintSummary(count=total, last_at=at, last_by=by)
+        for portion_id, total, at, by in (await session.execute(stmt)).all()
+    }
+
+
+async def add_label_prints(session: AsyncSession, rows: list[StockLotLabelPrint]) -> None:
+    session.add_all(rows)
+    await session.flush()
+
+
+async def lot_movements(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_id: uuid.UUID, params: PaginationParams
+) -> tuple[list[tuple[StockMovement, Decimal, Decimal]], int]:
+    """(line, quantity of this lot, running balance of the lot) newest first. The running sum is
+    in ledger order (entry_number), over the allocations of the lot (ix_stock_lot_allocations_lot)."""
+    running = (
+        select(
+            StockLotAllocation.movement_id,
+            StockLotAllocation.quantity,
+            func.sum(StockLotAllocation.quantity)
+            .over(order_by=(StockMovement.entry_number, StockLotAllocation.id))
+            .label("balance_after"),
+            StockMovement.entry_number,
+        )
+        .join(StockMovement, StockMovement.id == StockLotAllocation.movement_id)
+        .where(StockLotAllocation.company_id == company_id, StockLotAllocation.lot_id == lot_id)
+        .subquery()
+    )
+    total = await session.scalar(select(func.count()).select_from(running)) or 0
+    stmt = (
+        select(StockMovement, running.c.quantity, running.c.balance_after)
+        .join(running, running.c.movement_id == StockMovement.id)
+        .order_by(running.c.entry_number.desc())
+        .limit(params.page_size)
+        .offset(params.offset)
+    )
+    rows = (await session.execute(stmt)).all()
+    return [(movement, Decimal(quantity), Decimal(balance)) for movement, quantity, balance in rows], total
+
+
+async def lot_input_lines(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID
+) -> list[tuple[StockMovement, InventoryItem, InventoryCategory]]:
+    """The Saídas written for the order that made the lot, with their items, in ledger order."""
+    stmt = (
+        select(StockMovement, InventoryItem, InventoryCategory)
+        .join(InventoryItem, InventoryItem.id == StockMovement.item_id)
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.reference_id == reference_id,
+            StockMovement.movement_type == MovementType.PRODUCTION_USE,
+        )
+        .order_by(StockMovement.entry_number)
+    )
+    return [(m, i, c) for m, i, c in (await session.execute(stmt)).all()]

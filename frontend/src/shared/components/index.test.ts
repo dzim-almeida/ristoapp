@@ -20,6 +20,18 @@ const requiredProps: Record<string, Record<string, unknown>> = {
   // UI-06 case 16
   BaseCombobox: { modelValue: null, options: [], search: '' },
   BaseDateRangePicker: { modelValue: { start: null, end: null } },
+  // UI-09
+  BaseQrCode: { value: 'https://app.ristoapp.com.br/l/x', label: 'QR' },
+  BaseLabel: {
+    title: 'MOLHO',
+    lotLine: 'Lote OP-2026-084',
+    producedLine: 'Fabricação',
+    expiryLine: 'VALIDADE',
+    qrValue: 'https://app.ristoapp.com.br/l/x',
+    footerLines: [],
+  },
+  // UI-08: the camera stays off
+  BaseQrScanner: { active: false },
   BaseTable: { columns: [{ key: 'name', label: 'Nome' }], rows: [], rowKey: () => 'x' },
 }
 
@@ -59,9 +71,10 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 41 base components', () => {
-    // case 38 of UI-04 (36) and case 33 of UI-05: BaseTextarea, BaseDecimalInput, BaseSegmentedControl
-    expect(allNames).toHaveLength(41)
+  it('exports the 45 base components', () => {
+    // case 38 of UI-04 (36), case 33 of UI-05 (BaseTextarea, BaseDecimalInput, BaseSegmentedControl)
+    // UI-08 (BaseQrScanner, BaseLotCodeInput) and UI-09 (BaseQrCode, BaseLabel)
+    expect(allNames).toHaveLength(45)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

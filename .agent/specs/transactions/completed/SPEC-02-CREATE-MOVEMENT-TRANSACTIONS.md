@@ -22,6 +22,8 @@
 
 ---
 
+> **Revisão 7 (2026-11-05) — Transactions 13:** Saída e Ajuste positivo de insumo semi-preparado aceitam `lot_id` opcional; `MovementOut.lots` traz os lotes tocados.
+
 ## 1. Objetivo
 
 Lançar Entrada, Saída, Perda e Ajuste por uma rota única, processada na hora: o servidor trava o insumo, confere o saldo, calcula o custo pelo custo médio móvel e grava a linha no livro-razão por `ledger.append` (Transactions 01). Define também o `MovementOut`, o formato de um lançamento nas respostas, reaproveitado pelas Transactions 03 e 04.

@@ -21,6 +21,7 @@ const SUB: RecipeListItem = {
   cmv_percent: null,
   health: null,
   missing_cost: false,
+  has_shelf_life: true,
 }
 
 function setup() {

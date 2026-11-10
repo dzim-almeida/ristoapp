@@ -26,6 +26,8 @@ export interface MovementFormValues {
   cost: string | null
   reason: string
   notes: string
+  /** Semi-prepared, Saída and Ajuste "Acrescentar" only: the lot in hand (Transactions 13). */
+  lotId: string | null
 }
 
 /** What the rules need of the chosen item: its display unit and balance in it. */
@@ -37,6 +39,9 @@ export interface MovementContext {
   /** Held by production orders and what is left for a Saída, display unit (Inventory 14). */
   reserved: string
   free: string
+  /** Semi-prepared only (Inventory 18 and 17): read for production, and in expired lots. */
+  separated?: string | null
+  expired?: string | null
 }
 
 export const movementFormDefaults = (): MovementFormValues => ({
@@ -50,6 +55,7 @@ export const movementFormDefaults = (): MovementFormValues => ({
   cost: null,
   reason: '',
   notes: '',
+  lotId: null,
 })
 
 /** Saída, Perda and Ajuste "Retirar" take stock out at the average cost (decision 23). */
@@ -61,6 +67,11 @@ export function isOutgoing(values: Pick<MovementFormValues, 'movementType' | 'di
 /** Entrada and Ajuste "Acrescentar" carry a price (decisions 20 and 21). */
 export function takesCost(values: Pick<MovementFormValues, 'movementType' | 'direction'>): boolean {
   return values.movementType === 'purchase' || (values.movementType === 'stock_adjustment' && values.direction === 'increase')
+}
+
+/** The Saída and the Ajuste "Acrescentar" of a semi-prepared item take a lot (Transactions 14 §7.1). */
+export function takesLot(values: Pick<MovementFormValues, 'movementType' | 'direction'>): boolean {
+  return values.movementType === 'production_use' || (values.movementType === 'stock_adjustment' && values.direction === 'increase')
 }
 
 const isWhole = (value: string) => /^\d+(\.0*)?$/.test(value)
@@ -99,14 +110,26 @@ export function movementFormSchema(context: () => MovementContext | null) {
     } else if (item && unit && isOutgoing(values)) {
       const moved = inputToDisplay(quantity, { unit }, { unit: item.unit, base_unit: item.baseUnit })
       const label = UNIT_LABELS[item.unit]
+      const separated = item.separated ?? '0'
+      const stored = addDecimal(item.stock, `-${separated}`, 3)
       if (compareDecimal(moved, item.stock) > 0) {
         issue('quantity', `Saldo insuficiente: disponível ${formatDecimal(item.stock)} ${label}`)
+      } else if (compareDecimal(moved, stored) > 0) {
+        // Manual lines only touch the stored part: the same message as the API (decision 62)
+        issue('quantity', `${formatDecimal(separated)} ${label} separados. Devolva ou registre a perda na tela de Separação.`)
       } else if (values.movementType === 'production_use' && compareDecimal(moved, item.free) > 0) {
-        // Only the Saída respects the reservations; Perda and Ajuste record physical facts (decision 5)
-        issue(
-          'quantity',
-          `Saldo livre insuficiente: livre ${formatDecimal(item.free)} ${label} (${formatDecimal(item.reserved)} ${label} reservados para produção)`,
-        )
+        const expired = addDecimal(stored, `-${item.free}`, 3)
+        if (compareDecimal(item.reserved, '0') === 0 && compareDecimal(expired, '0') > 0) {
+          // Without reservations the free stock is the stored valid one (decision 70)
+          const verb = compareDecimal(expired, '1') === 0 ? 'está vencido' : 'estão vencidos'
+          issue('quantity', `Só ${formatDecimal(item.free)} ${label} válido. ${formatDecimal(expired)} ${label} ${verb}: descarte antes de usar.`)
+        } else {
+          // Only the Saída respects the reservations; Perda and Ajuste record physical facts (decision 5)
+          issue(
+            'quantity',
+            `Saldo livre insuficiente: livre ${formatDecimal(item.free)} ${label} (${formatDecimal(item.reserved)} ${label} reservados para produção)`,
+          )
+        }
       }
     }
 
@@ -142,6 +165,8 @@ export function toCreateMovementPayload(values: MovementFormValues): CreateMovem
       ...(reason ? { reason } : {}),
     }
   }
+  // Only the Saída and the Ajuste "Acrescentar" take a lot (Transactions 13 D1)
+  const lot = values.lotId && takesLot(values) ? { lot_id: values.lotId } : {}
   if (values.movementType === 'stock_adjustment') {
     return {
       movement_type: 'stock_adjustment',
@@ -149,10 +174,11 @@ export function toCreateMovementPayload(values: MovementFormValues): CreateMovem
       ...unit,
       direction: values.direction,
       ...(values.direction === 'increase' ? { unit_price: cost } : {}),
+      ...lot,
       reason,
     }
   }
-  return { movement_type: values.movementType, ...base, ...unit, reason }
+  return { movement_type: values.movementType, ...base, ...unit, ...lot, reason }
 }
 
 /** New balance in the item's display unit: stock ± quantity converted (the preview, §9.4). */

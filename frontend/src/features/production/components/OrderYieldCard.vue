@@ -5,7 +5,7 @@ import { formatDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from '../constants'
 import type { Order } from '../types'
-import { formatVariance } from '../utils'
+import { formatYieldShare } from '../utils'
 
 const { order } = defineProps<{ order: Order }>()
 
@@ -27,7 +27,7 @@ const completed = computed(() => order.status === 'completed' && order.actual_qu
         data-part="variance"
         :class="['mt-1 text-xs font-semibold', order.low_yield ? 'text-amber' : 'text-text-body']"
       >
-        {{ formatVariance(order.yield_variance_percent) }} do previsto
+        {{ formatYieldShare(order.yield_variance_percent) }}
       </p>
     </template>
     <template v-else>

@@ -100,3 +100,58 @@ export const Ajuste: Story = {
       </div>`,
   }),
 }
+
+// --- Transactions 14: the Saída of a semi-prepared item with a lot -----------------------------
+
+const SEMI_ID = '5a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
+const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
+const lotOf = (code: string, hours: number, status: 'valid' | 'expiring', balance: string, separated: string) => ({
+  id: `7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e${code.slice(-2)}`,
+  code,
+  item: { id: SEMI_ID, name: 'Molho de Tomate Base' },
+  expires_at: inHours(hours),
+  status,
+  balance,
+  separated_quantity: separated,
+  conservation_mode: { name: 'Refrigerado', temperature_range: 'até 4 °C' },
+})
+
+/** Preview "Saída com Lote": the lot chosen, the earlier one warned, the free line and the note. */
+export const SaidaComLote: Story = {
+  decorators: [
+    () => {
+      withSession()
+      const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
+      client.setQueryData(
+        movementsKeys.item(SEMI_ID),
+        movementItem({
+          id: SEMI_ID,
+          name: 'Molho de Tomate Base',
+          sku: null,
+          unit: 'l',
+          base_unit: 'ml',
+          stock: '17.000',
+          kind: 'semi_prepared',
+          packages: [],
+          free_quantity: '8.500',
+          separated_quantity: '6.000',
+          expired_quantity: '2.500',
+        }),
+      )
+      client.setQueryData(['inventory', 'movements', 'item-lots', SEMI_ID], [
+        lotOf('OP-2026-079', 9, 'expiring', '5.000', '2.000'),
+        lotOf('OP-2026-084', 50, 'valid', '7.500', '4.000'),
+      ])
+      return {
+        components: { BaseTooltipProvider },
+        provide: { [VUE_QUERY_CLIENT]: client },
+        template: '<BaseTooltipProvider><story /></BaseTooltipProvider>',
+      }
+    },
+  ],
+  render: () => ({
+    components: { MovementDrawer },
+    setup: () => ({ open: ref(true), preset: { itemId: SEMI_ID, lotId: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e84' } }),
+    template: '<MovementDrawer v-model:open="open" :preset="preset" />',
+  }),
+}
