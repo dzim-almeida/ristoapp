@@ -10,7 +10,9 @@ import type { SubRecipeOption } from '../types'
 
 /** "Molho de Tomate Rústico" with "REC-001 · Bases, Molhos & Caldos" under it (§9.2). */
 export function toComboboxOption(recipe: SubRecipeOption): ComboboxOption {
-  return { value: recipe.id, label: recipe.name, description: `${recipe.code} · ${recipe.category.name}` }
+  // Without shelf life the opening refuses it (V5): the suggestion says so before the choice
+  const blocked = recipe.has_shelf_life === false ? ' · Sem validade' : ''
+  return { value: recipe.id, label: recipe.name, description: `${recipe.code} · ${recipe.category.name}${blocked}` }
 }
 
 /**
@@ -27,6 +29,10 @@ export function useSubRecipeSearch(term: Ref<string>, chosenIds: Ref<string[]>) 
     placeholderData: keepPreviousData,
   })
   return {
+    /** The suggestions without shelf life, by id: the screen refuses them with the warning (V5). */
+    withoutShelfLife: computed(
+      () => new Map((query.data.value ?? []).filter((recipe) => recipe.has_shelf_life === false).map((recipe) => [recipe.id, recipe.name])),
+    ),
     options: computed(() =>
       enabled.value
         ? (query.data.value ?? []).filter((recipe) => !chosenIds.value.includes(recipe.id)).map(toComboboxOption)

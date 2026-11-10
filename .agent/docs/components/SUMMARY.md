@@ -1,6 +1,6 @@
 # Componentes — Resumo da implementação
 
-_Última atualização: 2026-10-13 (UI-06)_
+_Última atualização: 2026-11-06 (UI-08 e UI-09, série da parte 3 do `production`); 2026-10-13 (UI-06)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -25,6 +25,8 @@ _Última atualização: 2026-10-13 (UI-06)_
 | Tons | `violet`, `amber`, `info` (`BaseBadge`, com `dot`) e `violet`, `amber` (`BaseIconTile`); tokens `secret` e `secret-text`; animações de diálogo | UI-04 |
 | Storybook | Stories de todos os componentes; layout em "Layout/MainLayout" (desktop, recolhida, tablet, celular, gaveta e menu abertos) | UI-01 a UI-03 |
 | Testes | 474 no frontend; `index.test.ts` confere o elemento raiz dos 39 componentes exportados (com as exceções justificadas) | UI-01 a UI-04 |
+| Lotes | `BaseQrScanner` (câmera com `BarcodeDetector` e o polyfill `barcode-detector`, `qr-decoder.ts`), `BaseLotCodeInput` (prefixo do ano editável, Enter busca) | UI-08 |
+| Etiquetas | `BaseLabel` (60 × 40 mm em `--label-mm`, escala na tela), `BaseQrCode` (`qrcode`), `useLabelPrint` (`@page` só durante a impressão, `afterprint`), `shared/utils/lot-qr.ts` (`parseLotQr`), `ApiError.details` | UI-09 |
 
 ## Arquivos principais
 - `frontend/src/shared/assets/style.css`: tokens (e a regra que devolve o cursor `pointer` aos botões)
@@ -54,3 +56,4 @@ _Última atualização: 2026-10-13 (UI-06)_
 - Cargo do usuário: `toCurrentUser` devolve `role: null` até o módulo de cargos (`TODO(cargos)`).
 - Validar com o design as divergências D1–D13 da UI-01 §9 (placeholder D5 e borda do checkbox D6).
 - UI-04: validar pelas stories os estados não desenhados (paginação, select aberto, carregamento, vazio) e as divergências da Revisão 1 (selo `brand` e "ATIVO" mantidos por contraste).
+- UI-08 e UI-09: câmera e impressão reais não verificadas no container (decisão 87 da parte 3); conferir no tablet e na impressora de etiquetas.

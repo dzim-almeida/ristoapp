@@ -11,10 +11,13 @@ describe('inventory utils', () => {
     expect(formatQuantity('1.500', 'l')).toBe('1,5 L')
   })
 
-  it('formats the unit cost with 2 to 4 places', () => {
-    // case 11
+  it('formats the unit cost with 2 places, per kg or L for the small units', () => {
+    // case 11, changed by Inventory 21 · cases 4 to 6
     expect(formatUnitCost('10.7500', 'kg')).toBe('R$ 10,75 / kg')
-    expect(formatUnitCost('0.0108', 'g')).toBe('R$ 0,0108 / g')
+    expect(formatUnitCost('12.3456', 'l')).toBe('R$ 12,35 / L')
+    expect(formatUnitCost('0.0108', 'g')).toBe('R$ 10,80 / kg')
+    expect(formatUnitCost('0.0123', 'ml')).toBe('R$ 12,30 / L')
+    expect(formatUnitCost('1.5', 'un')).toBe('R$ 1,50 / un')
     expect(formatUnitCost(null, 'kg')).toBeNull()
   })
 

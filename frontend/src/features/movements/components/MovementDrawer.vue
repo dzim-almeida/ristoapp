@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Check, Clock } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { Check, Clock, Info } from '@lucide/vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
 import {
@@ -19,6 +19,7 @@ import { compareDecimal } from '@/shared/utils/decimal'
 
 import { DRAWER_DESCRIPTION, DRAWER_NOTICE, KIND_CARDS, NOTES_MAX, REASON_MAX, ROLE_LABELS } from '../constants'
 import { useCreateMovement, type MovementFeedback } from '../composables/useCreateMovement'
+import { useItemLots } from '../composables/useItemLots'
 import { useItemSearch } from '../composables/useItemSearch'
 import { useMovementForm } from '../composables/useMovementForm'
 import { useMovementItem } from '../composables/useMovementItem'
@@ -27,16 +28,24 @@ import {
   activePackage,
   movementFormDefaults,
   previewBalance,
+  takesLot,
   toCreateMovementPayload,
   type MovementContext,
   type MovementFormValues,
   type MovementKind,
 } from '../schemas/movement-form.schema'
 import type { Movement, Unit } from '../types'
+import { formatQuantity } from '../utils'
 import MovementCostSection from './MovementCostSection.vue'
 import MovementItemSummary from './MovementItemSummary.vue'
+import MovementLotField from './MovementLotField.vue'
 import MovementQuantityField from './MovementQuantityField.vue'
 import MovementTypeCards from './MovementTypeCards.vue'
+
+const { preset = null } = defineProps<{
+  /** Opens on a Saída of this item and lot (the lot page, Transactions 14 §5). */
+  preset?: { itemId: string; lotId: string | null } | null
+}>()
 
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ created: [movement: Movement] }>()
@@ -68,6 +77,8 @@ function context(): MovementContext | null {
     packages: current.packages,
     reserved: current.reserved_quantity,
     free: current.free_quantity,
+    separated: current.separated_quantity,
+    expired: current.expired_quantity,
   }
 }
 
@@ -139,6 +150,7 @@ function chooseKind(value: MovementKind): void {
   // Only an entry takes a package (decision 41)
   if (value !== 'purchase' && values.value.packageId) backToStockUnit()
   set('movementType', value)
+  set('lotId', null)
   set('direction', 'increase')
   set('cost', null)
 }
@@ -151,6 +163,7 @@ function chooseItem(option: ComboboxOption | null): void {
   set('unit', null)
   set('packageId', null)
   set('quantity', null)
+  set('lotId', null)
 }
 
 const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
@@ -161,13 +174,30 @@ watch(item, (current) => {
   if (current?.kind === 'semi_prepared' && values.value.movementType === 'purchase') chooseKind('production_use')
 })
 
+// --- lot of a semi-prepared item (Transactions 14) ------------------------------------------
+const lotsQuery = useItemLots(itemId, isSemiPrepared)
+const showLot = computed(() => isSemiPrepared.value && takesLot(values.value))
+const lotField = useTemplateRef<InstanceType<typeof MovementLotField>>('lotField')
+/** "Livre para saída" of a semi-prepared item: stored valid, without the separated and the expired (decisions 62 and 70). */
+const freeLine = computed(() => {
+  const current = item.value
+  if (!current || !isSemiPrepared.value || kind.value !== 'production_use') return null
+  const unit = current.unit === 'l' ? 'L' : current.unit
+  const parts = [
+    current.separated_quantity && compareDecimal(current.separated_quantity, '0') > 0 ? `o separado de ${formatQuantity(current.separated_quantity, unit)}` : null,
+    current.expired_quantity && compareDecimal(current.expired_quantity, '0') > 0 ? `o vencido de ${formatQuantity(current.expired_quantity, unit)}` : null,
+  ].filter(Boolean)
+  const without = parts.length > 0 ? ` sem ${parts.join(' e ')}` : ''
+  return { free: formatQuantity(current.free_quantity, unit), detail: `guardado válido (${formatQuantity(current.stock, unit)}${without})` }
+})
+
 const directions = [
   { value: 'increase', label: 'Acrescentar' },
   { value: 'decrease', label: 'Retirar' },
 ]
 
 const blocked = computed(() => !itemId.value)
-const confirmDisabled = computed(() => blocked.value || isPending.value || insufficient.value)
+const confirmDisabled = computed(() => blocked.value || isPending.value || insufficient.value || Boolean(showLot.value && lotField.value?.blocked))
 
 function confirm(): void {
   submitted.value = true
@@ -184,6 +214,23 @@ watch(open, (isOpen) => {
   alert.value = null
   serverErrors.value = {}
   submitted.value = false
+})
+
+// The lot page opens the panel on a Saída of its item and lot (Transactions 14 §5)
+watch(
+  () => (open.value ? preset : null),
+  (current) => {
+    if (!current) return
+    // A reset, not field by field: the fields start untouched, without errors
+    selected.value = { value: current.itemId, label: '' }
+    itemId.value = current.itemId
+    form.reset({ ...movementFormDefaults(), movementType: 'production_use', itemId: current.itemId, lotId: current.lotId })
+  },
+  { immediate: true },
+)
+// The name of an item chosen by the preset comes with its detail
+watch(item, (current) => {
+  if (current && selected.value?.value === current.id && !selected.value.label) selected.value = { value: current.id, label: current.name }
 })
 
 const responsible = computed(() => ({
@@ -218,6 +265,9 @@ const responsible = computed(() => ({
           />
         </BaseField>
         <MovementItemSummary v-if="itemId" :item="item" :loading="itemQuery.isPending.value" />
+        <p v-if="freeLine" data-part="free-line" class="text-xs text-text-body">
+          Livre para saída: <strong class="text-text">{{ freeLine.free }}</strong> · {{ freeLine.detail }}
+        </p>
       </section>
 
       <section v-if="kind === 'stock_adjustment'" class="flex flex-col gap-3">
@@ -247,6 +297,18 @@ const responsible = computed(() => ({
           @update:quantity="(value) => set('quantity', value)"
         />
       </section>
+
+      <MovementLotField
+        v-if="showLot && item"
+        ref="lotField"
+        :model-value="values.lotId"
+        :item-id="item.id"
+        :unit="item.unit"
+        :lots="lotsQuery.data.value ?? []"
+        :outgoing="kind === 'production_use'"
+        :error="message('lotId')"
+        @update:model-value="(value) => set('lotId', value)"
+      />
 
       <section class="flex flex-col gap-3">
         <MovementCostSection
@@ -304,6 +366,15 @@ const responsible = computed(() => ({
           @update:model-value="(value) => set('notes', value ?? '')"
         />
       </BaseField>
+
+      <div
+        v-if="isSemiPrepared"
+        data-part="semi-prepared-note"
+        class="flex items-start gap-2.5 rounded-xl border border-border bg-surface-muted p-4 text-2xs leading-relaxed text-text-body"
+      >
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <p>Separado e vencido não saem por aqui: devolva ou registre a perda na Separação, ou descarte o lote vencido.</p>
+      </div>
 
       <div
         data-part="notice"

@@ -149,9 +149,48 @@ def field_not_applicable(field: str) -> AppError:
     return _unprocessable("FIELD_NOT_APPLICABLE", "Este campo não se aplica a este tipo de ficha.", field)
 
 
+def final_dish_yield_fixed(field: str) -> AppError:
+    # Tech-spec 13: a dish is always 1 dish; dishes saved before keep what they had
+    return _unprocessable("FINAL_DISH_YIELD_FIXED", "Prato final rende sempre 1 prato.", field)
+
+
 # --- list (Tech-spec 04) ----------------------------------------------------------------------
 
 
 def health_filter_forbidden() -> AppError:
     # The health band reveals the CMV (decision 31): same code and text as the auth's 403
     return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")
+
+
+# --- shelf lives (Tech-spec 10) ---------------------------------------------------------------
+
+
+def shelf_life_required() -> AppError:
+    return _unprocessable("SHELF_LIFE_REQUIRED", "Cadastre pelo menos um modo de conservação.", "shelf_lives")
+
+
+def shelf_life_above_max(index: int, ceiling: str) -> AppError:
+    return _unprocessable("SHELF_LIFE_ABOVE_MAX", f"Acima do teto do modo ({ceiling}).", f"shelf_lives.{index}.value")
+
+
+def conservation_mode_not_found(index: int) -> AppError:
+    # A value of the form: 422 with the field, as the composition lines treat items
+    return _unprocessable(
+        "CONSERVATION_MODE_NOT_FOUND",
+        "Modo de conservação não encontrado.",
+        f"shelf_lives.{index}.conservation_mode_id",
+    )
+
+
+def conservation_mode_inactive(index: int) -> AppError:
+    return _unprocessable(
+        "CONSERVATION_MODE_INACTIVE",
+        "Este modo de conservação está inativo.",
+        f"shelf_lives.{index}.conservation_mode_id",
+    )
+
+
+def duplicate_conservation_mode(index: int) -> AppError:
+    return _unprocessable(
+        "DUPLICATE_CONSERVATION_MODE", "Este modo já está na ficha.", f"shelf_lives.{index}.conservation_mode_id"
+    )

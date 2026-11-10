@@ -75,14 +75,26 @@ describe('OrderYieldCard', () => {
     wrapper = mount(OrderYieldCard, { props: { order: COMPLETED_DETAIL } })
     expect(wrapper.text()).toContain('Rendido')
     expect(wrapper.text()).toContain('10,5 L')
-    expect(wrapper.get('[data-part="variance"]').text()).toBe('−30,00% do previsto')
+    expect(wrapper.get('[data-part="variance"]').text()).toBe('Foi 70% do previsto')
     expect(wrapper.get('[data-part="variance"]').classes()).toContain('text-amber')
     wrapper.unmount()
 
     wrapper = mount(OrderYieldCard, {
       props: { order: { ...COMPLETED_DETAIL, actual_quantity: '12.000', yield_variance_percent: '-20.00', low_yield: false } },
     })
-    expect(wrapper.get('[data-part="variance"]').text()).toBe('−20,00% do previsto')
+    expect(wrapper.get('[data-part="variance"]').text()).toBe('Foi 80% do previsto')
     expect(wrapper.get('[data-part="variance"]').classes()).not.toContain('text-amber')
+  })
+
+  it.each([
+    ['0.00', 'Foi 100% do previsto'],
+    ['-7.50', 'Foi 92,5% do previsto'],
+    ['5.00', 'Foi 105% do previsto'],
+    ['-66.67', 'Foi 33,33% do previsto'],
+  ])('tells how much of the planned yield came out (%s)', (variance, text) => {
+    // Production 15 · cases 1 to 4 (review R20): "0,00% do previsto" read as an error
+    wrapper = mount(OrderYieldCard, { props: { order: { ...COMPLETED_DETAIL, yield_variance_percent: variance, low_yield: false } } })
+
+    expect(wrapper.get('[data-part="variance"]').text()).toBe(text)
   })
 })

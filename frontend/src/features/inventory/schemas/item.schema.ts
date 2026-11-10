@@ -79,6 +79,12 @@ export const itemSchema = z.object({
   free_quantity: decimalTextSchema,
   /** Active ones, oldest first. */
   reservations: z.array(itemReservationSchema),
+  // Semi-prepared only, null on a raw item (Inventory 17 and 18)
+  /** "Sem lote": stock − the lots (production decision 45). */
+  unlotted_quantity: decimalTextSchema.nullish(),
+  /** In expired lots: out of the free stock (decision 70). */
+  expired_quantity: decimalTextSchema.nullish(),
+  separated_quantity: decimalTextSchema.nullish(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
 })

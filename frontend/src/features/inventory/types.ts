@@ -24,6 +24,7 @@ import type {
   recipeByItemSchema,
   similarItemSchema,
 } from './schemas/item.schema'
+import type { itemLotSchema, lotSituationSchema } from './schemas/lot.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
@@ -172,3 +173,9 @@ export interface HistoryContext {
   /** Name of a category id, or null when it is not among the options (inactive, deleted). */
   categoryName: (categoryId: string) => string | null
 }
+
+// --- lots of a semi-prepared item (Inventory 20) -------------------------------------------------
+
+export type ItemLot = z.infer<typeof itemLotSchema>
+export type LotSituation = z.infer<typeof lotSituationSchema>
+

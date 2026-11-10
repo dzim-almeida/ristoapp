@@ -16,6 +16,7 @@ FIELDS = {
     "recipe_type",
     "category",
     "is_active",
+    "has_shelf_life",  # Tech-spec 10
     "cost_per_portion",
     "menu_price",
     "cmv_percent",

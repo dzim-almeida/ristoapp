@@ -47,4 +47,29 @@ describe('BaseAlert', () => {
 
     expect(wrapper.find('svg').exists()).toBe(false)
   })
+
+  it('centers one line of text at the middle of the icon tile', () => {
+    // UI 10 · case 1
+    const wrapper = mount(BaseAlert, { props: { icon: ShieldCheck }, slots: { default: 'Uma linha' } })
+
+    expect(wrapper.get('[data-part="body"]').classes()).toEqual(expect.arrayContaining(['min-h-8', 'justify-center']))
+  })
+
+  it('keeps the body at the top without the icon tile', () => {
+    // UI 10 · case 2
+    const plain = mount(BaseAlert, { slots: { default: 'Texto' } })
+    const danger = mount(BaseAlert, { props: { tone: 'danger' }, slots: { default: 'Texto' } })
+
+    expect(plain.get('[data-part="body"]').classes()).not.toContain('min-h-8')
+    expect(danger.get('[data-part="body"]').classes()).not.toContain('min-h-8')
+  })
+
+  it('draws the warning tone in amber, with its icon, announced politely', () => {
+    // UI 10 · case 3
+    const wrapper = mount(BaseAlert, { props: { tone: 'warning', live: true }, slots: { default: 'Atenção' } })
+
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['border-amber-border', 'bg-amber-soft', 'text-amber']))
+    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
+    expect(wrapper.attributes('role')).toBe('status')
+  })
 })

@@ -5,7 +5,12 @@ from fastapi import status
 from decimal import Decimal
 
 from src.core.errors import AppError, ConflictError, NotFoundError
-from src.modules.inventory.constants import CATEGORY_LIMIT_PER_COMPANY, PACKAGES_PER_ITEM_MAX
+from src.core.schemas import ErrorDetail
+from src.modules.inventory.constants import (
+    CATEGORY_LIMIT_PER_COMPANY,
+    CONSERVATION_MODES_ACTIVE_MAX,
+    PACKAGES_PER_ITEM_MAX,
+)
 from src.modules.inventory.schemas.items import Unit
 from src.modules.inventory.units import format_quantity
 
@@ -234,3 +239,191 @@ def item_in_use() -> AppError:
     return ConflictError(
         code="ITEM_IN_USE", message="Este insumo é usado em fichas técnicas e não pode ser excluído."
     )
+
+
+# --- conservation modes (Inventory 16) --------------------------------------------------------
+
+
+def conservation_mode_not_found() -> AppError:
+    # Also for a mode of another company
+    return NotFoundError(code="CONSERVATION_MODE_NOT_FOUND", message="Modo de conservação não encontrado.")
+
+
+def conservation_mode_already_exists() -> AppError:
+    return ConflictError(
+        code="CONSERVATION_MODE_ALREADY_EXISTS",
+        message="Já existe um modo de conservação com este nome.",
+        field="name",
+    )
+
+
+def conservation_mode_limit_reached() -> AppError:
+    return ConflictError(
+        code="CONSERVATION_MODE_LIMIT_REACHED",
+        message=(
+            f"A empresa já tem {CONSERVATION_MODES_ACTIVE_MAX} modos de conservação ativos. "
+            "Inative um antes de ativar outro."
+        ),
+    )
+
+
+def conservation_mode_in_use() -> AppError:
+    return ConflictError(
+        code="CONSERVATION_MODE_IN_USE",
+        message="Este modo é usado por fichas, ordens ou lotes. Inative-o em vez de excluir.",
+    )
+
+
+def default_shelf_life_above_max() -> AppError:
+    return _unprocessable(
+        "DEFAULT_SHELF_LIFE_ABOVE_MAX", "O prazo padrão não pode passar do teto.", "default_shelf_life"
+    )
+
+
+def shelf_life_ceiling_below_recipes(recipes: list[tuple[str, str]]) -> AppError:
+    """`recipes`: (name, period in words) of each recipe above the proposed ceiling (decision 90)."""
+    count = len(recipes)
+    message = (
+        "1 ficha usa prazo acima deste teto. Ajuste-a antes."
+        if count == 1
+        else f"{count} fichas usam prazo acima deste teto. Ajuste-as antes."
+    )
+    return ConflictError(
+        code="SHELF_LIFE_CEILING_BELOW_RECIPES",
+        message=message,
+        field="max_shelf_life",
+        details=[ErrorDetail(field="max_shelf_life", message=f"{name}: {period}") for name, period in recipes],
+    )
+
+
+# --- lots (Inventory 17) ----------------------------------------------------------------------
+
+
+def lot_not_found() -> AppError:
+    # Also for a lot of another company, by id, by code or by the QR link (decision 79)
+    return NotFoundError(code="LOT_NOT_FOUND", message="Lote não encontrado.")
+
+
+def lot_not_expired() -> AppError:
+    return ConflictError(
+        code="LOT_NOT_EXPIRED",
+        message="Só lote vencido pode ser descartado por aqui. Para outra perda, use Movimentações.",
+    )
+
+
+def lot_depleted(field: str | None = None) -> AppError:
+    return ConflictError(code="LOT_DEPLETED", message="Este lote não tem saldo.", field=field)
+
+
+def expired_stock_only(valid: Decimal, expired: Decimal, unit: Unit) -> AppError:
+    """Saída when only expired stock is left on the way (decision 66)."""
+    return ConflictError(
+        code="EXPIRED_STOCK_ONLY",
+        message=(
+            f"Só {format_quantity(valid, unit)} válido. {format_quantity(expired, unit)} "
+            f"{'está vencido' if expired == 1 else 'estão vencidos'}: descarte antes de usar."
+        ),
+        field="quantity",
+    )
+
+
+# --- separation (Inventory 18) ----------------------------------------------------------------
+
+
+def lot_expired(message: str = "Lote vencido: não pode ser separado.", field: str | None = None) -> AppError:
+    return ConflictError(code="LOT_EXPIRED", message=message, field=field)
+
+
+def portion_not_found() -> AppError:
+    return NotFoundError(code="PORTION_NOT_FOUND", message="Porção não encontrada neste lote.")
+
+
+def portion_already_separated(label: str, by: str, at_iso: str) -> AppError:
+    """The date goes in `details` (ISO, UTC): the screen shows it in the device time zone
+    (decision 41), as the message cannot."""
+    return ConflictError(
+        code="PORTION_ALREADY_SEPARATED",
+        message=f"{label} já separada por {by}.",
+        details=[ErrorDetail(field="separated_at", message=at_iso), ErrorDetail(field="separated_by", message=by)],
+    )
+
+
+def portion_used() -> AppError:
+    return ConflictError(code="PORTION_USED", message="Esta porção já foi usada.")
+
+
+def portion_replaced() -> AppError:
+    return ConflictError(code="PORTION_REPLACED", message="Etiqueta substituída: use a etiqueta da sobra.")
+
+
+def portion_label_pending() -> AppError:
+    return ConflictError(code="PORTION_LABEL_PENDING", message="Imprima a etiqueta da sobra antes de separar.")
+
+
+def portions_required() -> AppError:
+    # A portioned lot is separated by its labels (decision 60): the screen reads or picks them
+    return _unprocessable("PORTIONS_REQUIRED", "Leia ou escolha as porções deste lote.", "portion_numbers")
+
+
+def insufficient_stored_stock(available: Decimal, unit: Unit, *, in_lot: bool = True, field: str = "quantity") -> AppError:
+    where = "guardados neste lote" if in_lot else "guardados sem lote"
+    return ConflictError(
+        code="INSUFFICIENT_STORED_STOCK", message=f"Só {format_quantity(available, unit)} {where}.", field=field
+    )
+
+
+def item_not_semi_prepared() -> AppError:
+    return _unprocessable("ITEM_NOT_SEMI_PREPARED", "Só insumo semi-preparado é separado.", "item_id")
+
+
+def return_total_mismatch(returned: Decimal, separated: Decimal, unit: Unit) -> AppError:
+    return _unprocessable(
+        "RETURN_TOTAL_MISMATCH",
+        f"A devolução soma {format_quantity(returned, unit)}, mas há {format_quantity(separated, unit)} separados deste lote.",
+        "portions",
+    )
+
+
+def separated_expired_not_returnable() -> AppError:
+    return ConflictError(
+        code="SEPARATED_EXPIRED_NOT_RETURNABLE", message="Separado vencido não volta ao estoque: registre a perda."
+    )
+
+
+def separated_not_expired() -> AppError:
+    return ConflictError(code="SEPARATED_NOT_EXPIRED", message="Este separado ainda está na validade.")
+
+
+def nothing_separated() -> AppError:
+    return ConflictError(code="NOTHING_SEPARATED", message="Não há nada separado deste lote.")
+
+
+def separated_stock_locked(separated: Decimal, unit: Unit) -> AppError:
+    """A manual Saída, Perda or Ajuste only takes the stored part (decision 62)."""
+    return ConflictError(
+        code="SEPARATED_STOCK_LOCKED",
+        message=f"{format_quantity(separated, unit)} separados. Devolva ou registre a perda na tela de Separação.",
+        field="quantity",
+    )
+
+
+# --- lot in the movements (Transactions 13) ---------------------------------------------------
+
+
+def lot_not_found_for_movement() -> AppError:
+    # As ITEM_NOT_FOUND of the same body
+    return NotFoundError(code="LOT_NOT_FOUND", message="Lote não encontrado.", field="lot_id")
+
+
+def lot_item_mismatch() -> AppError:
+    return _unprocessable("LOT_ITEM_MISMATCH", "Este lote é de outro insumo.", "lot_id")
+
+
+# --- labels (Inventory 19) --------------------------------------------------------------------
+
+PORTION_NOT_PRINTABLE_MESSAGE = "Esta porção não está mais no estoque."
+LOT_EXPIRED_PRINT_MESSAGE = "Lote vencido: não imprime etiqueta nova."
+
+
+def portion_not_printable() -> AppError:
+    return ConflictError(code="PORTION_NOT_PRINTABLE", message=PORTION_NOT_PRINTABLE_MESSAGE)

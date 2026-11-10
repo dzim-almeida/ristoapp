@@ -19,6 +19,8 @@ Specs dos componentes base do frontend (`frontend/src/shared/components/`), dos 
 | UI-05 | [`SPEC-05-FORM-INPUTS-UI.md`](./completed/SPEC-05-FORM-INPUTS-UI.md) | Concluída (2026-10-08) | `BaseTextarea`, `BaseDecimalInput`, `BaseSegmentedControl`, `BaseStatCard` clicável, `shared/utils/decimal.ts` (série do `inventory`, [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO.md)) |
 | UI-06 | [`SPEC-06-DATE-RANGE-COMBOBOX-UI.md`](./completed/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) | Concluída | `BaseDateRangePicker`, `BaseCombobox`, `BaseDrawer` com variante `panel` (série do `transactions`, [roteiro](../transactions/ROTEIRO-IMPLEMENTACAO.md)) |
 | UI-07 | [`SPEC-07-FIGMA-PARITY-MOVEMENTS-UI.md`](./completed/SPEC-07-FIGMA-PARITY-MOVEMENTS-UI.md) | Concluída | `BaseStatCard` e cartão de opção `compact` no padrão do Figma, tom `success`, `BaseIconTile` `look`, alternador que corta texto longo, painel sem a dica "Fechar" ao abrir (remodelação de Movimentações) |
+| UI-08 | [`SPEC-08-QR-READER-CODE-FIELD-UI.md`](./completed/SPEC-08-QR-READER-CODE-FIELD-UI.md) | Concluída (2026-11-06) | `BaseQrScanner`, `BaseLotCodeInput` e `parseLotQr` (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| UI-09 | [`SPEC-09-LABEL-PRINT-UI.md`](./completed/SPEC-09-LABEL-PRINT-UI.md) | Concluída (2026-11-06) | `BaseQrCode`, `BaseLabel` 60×40 e `useLabelPrint` (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 
 **Numeração:** componentes futuros continuam a série (Select passa a UI-04, ver UI-02). A navegação entre módulos tem série própria: [`../nav/README.md`](../nav/README.md).
 
@@ -74,3 +76,9 @@ flowchart LR
 ## 5. Referências de design
 
 Frames do Figma e SVGs versionados em [`../../docs/components/figma/`](../../docs/components/figma/) (links com `node-id` em `LINKS.md`). Telas públicas (login, cadastro) e o logotipo em [`../../docs/auth/figma/`](../../docs/auth/figma/).
+
+## 6. Ajustes da revisão (planejados)
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| UI 10 | [`SPEC-10-ALERT-INLINE-WARNING-UI.md`](./completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | Concluída (2026-11-10) | `BaseAlert`: uma linha alinhada ao ícone e tom `warning` (R12, R14) |

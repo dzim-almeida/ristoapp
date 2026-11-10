@@ -1,5 +1,36 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-10 — UI 10 `BaseAlert`: uma linha alinhada ao ícone e tom de aviso
+**Módulos afetados:** components (série da revisão de estoque, fichas e produções)
+### Adicionado
+- Tom `warning` (âmbar, ícone `TriangleAlert`, `status` quando `live`).
+### Alterado
+- No tom neutro com ícone, o texto de uma linha fica no meio do ladrilho; com mais linhas, cresce a partir do topo (só CSS). Vale para todos os avisos das telas, sem mudar as telas.
+### Decisões
+- Escopo reduzido na Revisão 1 da spec: sem `BaseTip`, `BaseCompositionBar` e `MarginScale`; a régua fica na feature `recipes` (Tech-spec 14).
+
+## 2026-11-06 — UI-09 Etiqueta 60×40 e impressão pelo navegador
+**Módulos afetados:** components (série da parte 3 do `production`)
+### Adicionado
+- `BaseQrCode`: QR em SVG desenhado a partir da matriz do `qrcode` (nível M, sem `v-html`), com texto alternativo; tamanho em px ou o da caixa.
+- `BaseLabel`: etiqueta sanitária genérica de 60 × 40 mm (frame `537-2`), linhas como props, validade em caixa, título cortado com reticências, `scale` para a prévia ampliada, QR de cerca de 17 mm.
+- `shared/composables/useLabelPrint`: imprime uma lista de etiquetas, uma por página, com `@page` de 60 × 40 mm só durante a impressão; `printing` até o `afterprint`.
+- `shared/assets/print.css` e a pasta `shared/composables/` (regra `frontend-architecture` §1).
+- Dependência `qrcode@1.5.4` (confirmada pelo usuário).
+### Verificado
+- 15 testes novos; `vue-tsc` e lint verdes; PDF do Chromium com 3 páginas de 60 × 40 mm; axe sem violações nas 7 stories. Impressora térmica: não verificado (teste do usuário, decisão 87).
+
+## 2026-11-06 — UI-08 Leitor de QR Code e campo de código do lote
+**Módulos afetados:** components (série da parte 3 do `production`)
+### Adicionado
+- `BaseQrScanner`: câmera traseira com leitura contínua, estados `requesting`, `scanning`, `denied`, `unavailable` e `insecure`, câmera desligada ao desativar ou desmontar; o mesmo QR só é emitido de novo depois de 2 s fora de vista.
+- `qr-decoder.ts`: adaptador entre o detector nativo (`BarcodeDetector`) e o ponyfill `barcode-detector@3.2.3` (ZXing em WebAssembly, `.wasm` servido pelo app).
+- `BaseLotCodeInput`: prefixo `OP-{ano}-` editável (selecionado ao focar), número só com dígitos (até 6), Enter emite o código, slot `append`.
+- `shared/utils/lot-qr.ts`: `parseLotQr` lê o link `/l/{lot_id}?p=&q=` da etiqueta, de qualquer origem.
+- Dependência `barcode-detector@3.2.3` (confirmada pelo usuário).
+### Verificado
+- 30 testes novos; `vue-tsc` e lint verdes; axe sem violações nas 8 stories. Câmera real: não verificado (teste no tablet, decisão 87).
+
 
 ## 2026-10-26 — UI-07 Revisão 3 (teste manual das fichas técnicas)
 **Módulos afetados:** components

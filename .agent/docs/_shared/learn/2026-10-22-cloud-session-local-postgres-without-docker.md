@@ -16,3 +16,5 @@ O container traz um cluster Postgres 16 do sistema, parado. Ligado e com o mesmo
 
 ## Como aplicar
 No começo de uma sessão na nuvem que roda testes do backend ou valida migração: ligue o cluster, confira os bancos e rode `TEST_DB=local uv run pytest`. O cluster para quando o container é reciclado: rode `pg_ctlcluster 16 main status` antes e ligue de novo se precisar.
+
+> **Atualização (2026-11-05):** o `alembic` carrega o `Settings` inteiro, não só as URLs: sem o `.env`, ele recusa por falta de `SECRET_KEY` e `CORS_ORIGINS` (e lê `ENVIRONMENT`, `JWT_*`, `REFRESH_*`). O arquivo no scratchpad exporta também esses valores, copiados dos que o `tests/conftest.py` fixa. A role `ristoapp` e os bancos não existem num container novo: criar com `su postgres -c "psql ..."`.

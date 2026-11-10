@@ -1,0 +1,239 @@
+"""Labels, prints, history and origin of a lot (Inventory 19; decisions 72, 74, 76, 77, 79, 80).
+
+The label data always come from the lot (reprinting never renews the expiry). The company
+name and the QR link are put together by the browser (decision 91, D1).
+"""
+
+import logging
+import uuid
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.core.schemas import PaginationParams
+from src.modules.auth.public import SecurityContext
+from src.modules.inventory import errors
+from src.modules.inventory.database import repository
+from src.modules.inventory.database.model import (
+    MovementType,
+    PortionStatus,
+    StockLot,
+    StockLotLabelPrint,
+    StockLotPortion,
+    StockOrigin,
+)
+from src.modules.inventory.schemas.items import ItemKind, Unit
+from src.modules.inventory.schemas.labels import (
+    LabelOut,
+    LabelPrintRequest,
+    LotInputOut,
+    LotLabelsOut,
+    LotMovementOut,
+    LotSourceOut,
+)
+from src.modules.inventory.schemas.lots import LotItemOut, LotRefOut, LotStatus
+from src.modules.inventory.schemas.movements import MovementReferenceOut
+from src.modules.inventory.services import lots
+from src.modules.inventory.services.movements import movement_code
+from src.modules.inventory.units import to_display
+
+logger = logging.getLogger(__name__)
+
+_GONE = (PortionStatus.USED, PortionStatus.REPLACED)
+
+
+def _reason_not_printable(lot_status: LotStatus, portion: StockLotPortion) -> str | None:
+    """Decision 77: no new label for an expired or depleted lot, nor for a pot no longer in stock."""
+    if lot_status is LotStatus.EXPIRED:
+        return errors.LOT_EXPIRED_PRINT_MESSAGE
+    if lot_status is LotStatus.DEPLETED:
+        return "Este lote não tem saldo."
+    if portion.status in _GONE:
+        return errors.PORTION_NOT_PRINTABLE_MESSAGE
+    return None
+
+
+async def _row(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) -> repository.LotRow:
+    rows = await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=[lot_id])
+    if not rows:
+        raise errors.lot_not_found()
+    return rows[0]
+
+
+async def _labels_out(
+    session: AsyncSession, ctx: SecurityContext, row: repository.LotRow, only: set[uuid.UUID] | None = None
+) -> LotLabelsOut:
+    lot, item = row.lot, row.item
+    unit = Unit(item.unit)
+    portions = (await repository.portions_of(session, company_id=ctx.company_id, lot_ids=[lot.id])).get(lot.id, [])
+    texts = lots.portion_labels(lot, portions)
+    prints = await repository.label_prints_summary(session, company_id=ctx.company_id, lot_id=lot.id)
+    status = lots.lot_status(lot, lots.now_utc())
+    ordered = sorted(portions, key=lambda p: (p.status == PortionStatus.REPLACED, p.number))
+    labels = []
+    for portion in ordered:
+        if only is not None and portion.id not in only:
+            continue
+        reason = _reason_not_printable(status, portion)
+        summary = prints.get(portion.id)
+        labels.append(
+            LabelOut(
+                portion_id=portion.id,
+                portion_number=portion.number,
+                label=texts[portion.id],
+                quantity=to_display(portion.quantity, unit),
+                status=PortionStatus(portion.status),
+                printable=reason is None,
+                not_printable_reason=reason,
+                last_printed_at=summary.last_at if summary else None,
+                last_printed_by_name=summary.last_by if summary else None,
+                print_count=summary.count if summary else 0,
+            )
+        )
+    return LotLabelsOut(
+        lot_id=lot.id,
+        code=lot.code,
+        item_name=item.name,
+        unit=unit,
+        produced_at=lot.produced_at,
+        expires_at=lot.expires_at,
+        conservation_mode_name=lot.conservation_mode_name,
+        temperature_range=lot.temperature_range,
+        responsible_name=lot.created_by_name,
+        lot_quantity=to_display(lot.initial_quantity, unit),
+        labels=labels,
+    )
+
+
+async def get_lot_labels(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) -> LotLabelsOut:
+    return await _labels_out(session, ctx, await _row(session, ctx, lot_id))
+
+
+async def register_label_prints(
+    session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID, payload: LabelPrintRequest
+) -> LotLabelsOut:
+    """Records the request of each label (who and when); a leftover pending its label becomes
+    stored (decision 80). Item, then lot, then portions: the lock order of the separation."""
+    found = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id)
+    if found is None:
+        raise errors.lot_not_found()
+    await repository.get_item(session, company_id=ctx.company_id, item_id=found.item_id, for_update=True)
+    lot: StockLot = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id, for_update=True)
+    status = lots.lot_status(lot, lots.now_utc())
+    if status is LotStatus.EXPIRED:
+        raise errors.lot_expired(errors.LOT_EXPIRED_PRINT_MESSAGE)
+    if status is LotStatus.DEPLETED:
+        raise errors.lot_depleted()
+    portions = {p.id: p for p in await repository.portions_for_update(session, company_id=ctx.company_id, lot_id=lot.id)}
+    wanted = list(dict.fromkeys(payload.portion_ids))
+    for portion_id in wanted:
+        portion = portions.get(portion_id)
+        if portion is None:
+            raise errors.portion_not_found()  # also a portion of another lot
+        if portion.status in _GONE:
+            raise errors.portion_not_printable()
+    await repository.add_label_prints(
+        session,
+        [
+            StockLotLabelPrint(
+                company_id=ctx.company_id,
+                created_by=ctx.user_id,
+                lot_id=lot.id,
+                portion_id=portion_id,
+                printed_by_name=ctx.name,
+            )
+            for portion_id in wanted
+        ],
+    )
+    for portion_id in wanted:
+        if portions[portion_id].status == PortionStatus.LABEL_PENDING:
+            portions[portion_id].status = PortionStatus.STORED
+    await session.commit()
+    logger.info(
+        "inventory_lot_labels_printed",
+        extra={"company_id": str(ctx.company_id), "lot_id": str(lot.id), "labels": len(wanted), "actor_id": str(ctx.user_id)},
+    )
+    return await _labels_out(session, ctx, await _row(session, ctx, lot_id), only=set(wanted))
+
+
+_LABELS = {
+    MovementType.PRODUCTION_OUTPUT: "Entrada de produção",
+    MovementType.PRODUCTION_USE: "Saída",
+    MovementType.WASTE: "Perda",
+    MovementType.STOCK_ADJUSTMENT: "Ajuste",
+    MovementType.REVERSAL: "Estorno",
+    MovementType.INITIAL_BALANCE: "Saldo inicial",
+    MovementType.PURCHASE: "Entrada",
+}
+
+
+def movement_label(movement_type: str, origin: str | None) -> str:
+    """"Consumo em OP" is the Saída written by an order: a label only, no type (decision 72)."""
+    if movement_type == MovementType.PRODUCTION_USE and origin == StockOrigin.PRODUCTION:
+        return "Consumo em OP"
+    return _LABELS[MovementType(movement_type)]
+
+
+async def list_lot_movements(
+    session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID, params: PaginationParams
+) -> tuple[list[LotMovementOut], int]:
+    row = await _row(session, ctx, lot_id)
+    unit = Unit(row.item.unit)
+    lines, total = await repository.lot_movements(session, company_id=ctx.company_id, lot_id=lot_id, params=params)
+    return [
+        LotMovementOut(
+            created_at=movement.created_at,
+            actor_name=movement.actor_name,
+            movement_type=MovementType(movement.movement_type),
+            label=movement_label(movement.movement_type, movement.origin),
+            movement_code=movement_code(movement.id),
+            reference=(
+                MovementReferenceOut(id=movement.reference_id, code=movement.reference_code) if movement.origin else None
+            ),
+            reason=movement.reason,
+            quantity=to_display(quantity, unit),
+            lot_balance_after=to_display(balance, unit),
+        )
+        for movement, quantity, balance in lines
+    ], total
+
+
+async def list_lot_inputs(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) -> list[LotInputOut]:
+    """What the order of the lot consumed, by item; for a semi-prepared input, the lots (or
+    "Sem lote") it came from (D2)."""
+    row = await _row(session, ctx, lot_id)
+    lines = await repository.lot_input_lines(session, company_id=ctx.company_id, reference_id=row.lot.reference_id)
+    allocations = await repository.allocations_of_movements(
+        session, company_id=ctx.company_id, movement_ids=[movement.id for movement, _, _ in lines]
+    )
+    source_ids = list({a.lot_id for rows in allocations.values() for a in rows if a.lot_id})
+    sources = {r.lot.id: r for r in await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=source_ids)}
+    inputs = []
+    for movement, item, category in lines:
+        unit = Unit(item.unit)
+        taken = allocations.get(movement.id, [])
+        unlotted = [a for a in taken if a.lot_id is None]
+        lotted = sorted((a for a in taken if a.lot_id), key=lambda a: (sources[a.lot_id].lot.expires_at, sources[a.lot_id].lot.code))
+        inputs.append(
+            LotInputOut(
+                item=LotItemOut(id=item.id, name=item.name, category_name=category.name, unit=unit),
+                kind=ItemKind(item.kind),
+                quantity=to_display(-movement.quantity, unit),
+                lots=[
+                    LotSourceOut(
+                        lot=(
+                            LotRefOut(
+                                id=a.lot_id,
+                                code=sources[a.lot_id].lot.code,
+                                item_name=sources[a.lot_id].item.name,
+                                expires_at=sources[a.lot_id].lot.expires_at,
+                            )
+                            if a.lot_id
+                            else None
+                        ),
+                        quantity=to_display(-a.quantity, unit),
+                    )
+                    for a in unlotted + lotted
+                ],
+            )
+        )
+    return inputs

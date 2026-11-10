@@ -6,11 +6,13 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 04 |
 | Bloqueia     | Production 01, Production 02 |
-| Referência   | [Acordo do `production`](../../../docs/production/ACORDO.md) decisões 1, 3, 6, 12, 19, 21 e 22; [acordo do `tech-spec`](../../../docs/tech-spec/ACORDO.md) decisões 2, 3, 10 (revisada), 18 e 21; `rules/backend-architecture.md` §4 |
+| Referência   | [Acordo do `production`](../../../docs/production/process/ACORDO.md) decisões 1, 3, 6, 12, 19, 21 e 22; [acordo do `tech-spec`](../../../docs/tech-spec/ACORDO.md) decisões 2, 3, 10 (revisada), 18 e 21; `rules/backend-architecture.md` §4 |
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) `get_theoretical_costs` lê o `yield_base` das fichas com mais uma consulta (`load_recipes`), porque o `RecipeCost` do `compute_costs` não o carrega; continua em número fixo de consultas e sem mudar o custeio. (2) `docs/tech-spec/SUMMARY.md` ganhou a linha do contrato em "Como usar" (pedido do §8), antes do fim da série.
 
 > **Revisão 2 (2026-10-30) — filtro de categoria das OPs:** `recipes/public.py` ganhou `get_recipe_ids_in_category(session, ctx, category_id)` (fichas de qualquer tipo e status que estão na categoria agora; vazio para categoria desconhecida ou de outra empresa; não commita) e o repositório, `recipe_ids_in_category`.
+
+> **Revisão 3 (2026-11-05) — Tech-spec 10:** `ProductionRecipe` ganhou `shelf_lives: list[ProductionShelfLife]` (modo, nome, faixa e prazo em horas, na ordem da ficha; lista vazia = ficha sem validade) e o `public.py` exporta `ProductionShelfLife` e `conservation_mode_usage` (registrada no `inventory` pelo `main.py`).
 
 ---
 

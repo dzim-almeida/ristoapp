@@ -22,10 +22,19 @@ from pydantic_core import InitErrorDetails, PydanticCustomError
 
 from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
-from src.modules.inventory.public import ItemKind, Unit
+from src.modules.inventory.public import (
+    ItemKind,
+    LotModeOut,
+    LotRefOut,
+    LotStatus,
+    PortioningKind,
+    ShelfLifeOut,
+    Unit,
+)
 from src.modules.production.constants import (
     JUSTIFICATION_MAX_LENGTH,
     JUSTIFICATION_MIN_LENGTH,
+    LABELS_PER_ORDER_MAX,
     SEARCH_MAX_LENGTH,
     SELECTION_MAX,
 )
@@ -52,10 +61,44 @@ class OrderSelectionRequest(BaseModel):
     lines: list[OrderLineRequest] = Field(min_length=1, max_length=SELECTION_MAX)
 
 
+def _field_error(title: str, field: str, message: str) -> ValidationError:
+    error = InitErrorDetails(type=PydanticCustomError("value_error", message), loc=("portioning", field), input=None)
+    return ValidationError.from_exception_data(title, [error])
+
+
+class PortioningRequest(BaseModel):
+    """"Lote inteiro" or "Porcionar" (decision 46): N portions of a quantity in the order's unit
+    or a smaller one of the same dimension (D2); what is left is the "Restante"."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: PortioningKind
+    portion_quantity: OrderQuantity | None = None  # required with "portions"
+    portion_unit: Unit | None = None
+    portion_count: Annotated[int, Field(ge=1, le=LABELS_PER_ORDER_MAX)] | None = None
+
+    @model_validator(mode="after")
+    def fields_follow_kind(self) -> Self:
+        title = type(self).__name__
+        given = (self.portion_quantity, self.portion_unit, self.portion_count)
+        if self.kind is PortioningKind.WHOLE and any(value is not None for value in given):
+            raise _field_error(title, "kind", "O lote inteiro não tem porções.")
+        if self.kind is PortioningKind.PORTIONS:
+            for field, value in zip(("portion_quantity", "portion_unit", "portion_count"), given, strict=True):
+                if value is None:
+                    raise _field_error(title, field, "Informe a porção: quantidade, medida e número de porções.")
+            # Whole grams and milliliters (decision 38)
+            if self.portion_unit in (Unit.G, Unit.ML) and self.portion_quantity != self.portion_quantity.to_integral_value():
+                raise _field_error(title, "portion_quantity", "Use uma quantidade inteira em g ou ml.")
+        return self
+
+
 class CompletionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     actual_quantity: OrderQuantity  # real yield in the order's unit of control (decision 14)
+    conservation_mode_id: uuid.UUID | None = None  # default: the first copied mode (decision 53, D1)
+    portioning: PortioningRequest | None = None  # default: whole lot (D1)
 
 
 def strip_text(value: object) -> object:
@@ -121,6 +164,32 @@ class PreviewItemOut(BaseModel):
     required_quantity: Decimal  # display unit, 3 places
     free_quantity: Decimal  # display unit, 3 places; below zero when a loss cut into a reservation
     status: StockStatus  # of the consolidated requirement of the item
+    separated_quantity: Decimal | None  # separated valid now; semi-prepared only, display unit (V4)
+
+
+class OrderShelfLifeOut(BaseModel):
+    conservation_mode_id: uuid.UUID
+    name: str
+    temperature_range: str
+    shelf_life: ShelfLifeOut
+
+
+class OrderLotOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    expires_at: datetime
+    status: LotStatus
+    conservation_mode: LotModeOut
+    label_count: int
+    balance: Decimal  # display unit
+    limited_by: LotRefOut | None
+    origin_unlotted: bool
+
+
+class ConsumedLotOut(BaseModel):
+    lot: LotRefOut | None  # null = "Sem lote"
+    quantity: Decimal  # display unit
+    portions_label: str | None  # planned: "Porção 1 de 6" from the separation (V3); consumed: null
 
 
 class PreviewOrderOut(BaseModel):
@@ -153,6 +222,7 @@ class ClosedOrderOut(BaseModel):
     cancel_kind: CancelKind | None
     actual_quantity: Decimal | None  # unit of control, 3 places
     yield_variance_percent: Decimal | None  # 2 places
+    lot: OrderLotOut | None  # the lot of a completion (Production 07)
 
 
 # --- reads (Production 03) --------------------------------------------------------------------
@@ -219,6 +289,8 @@ class OrderListOut(BaseModel):
     low_yield: bool  # completed with Δ% below −20% (decision 14)
     yield_variance_percent: Decimal | None  # 2 places
     author_name: str  # "Usuário" (decision 32)
+    separation_status: Literal["separated", "missing"] | None  # pending with semi-prepared items (V6)
+    lot: LotRefOut | None  # completed after the lots (Production 07)
 
 
 class OrdersSummaryOut(BaseModel):
@@ -234,6 +306,12 @@ class OrderItemOut(BaseModel):
     status: StockStatus | None  # balance against requirement; only while pending (decision 34)
     posted_total_value: Decimal | None  # R$ posted at closing, 2 places; null for cooks and before closing
     posted_unit_cost: Decimal | None  # R$ per display unit, 4 places; same nulls
+    # Semi-prepared items (Production 07, V3): coverage while pending, lots consumed when completed
+    separated_quantity: Decimal | None  # separated valid now; pending only
+    missing_quantity: Decimal | None  # required − separated, never below zero; pending only
+    suggested_lot: LotRefOut | None  # "Leia primeiro" (decision 60); pending only
+    planned_lots: list[ConsumedLotOut]  # what PVPS would consume from the separated now, cut at the requirement
+    consumed_lots: list[ConsumedLotOut]  # completed; empty for raw items
 
 
 class OrderOut(OrderListOut):
@@ -251,3 +329,5 @@ class OrderOut(OrderListOut):
     theoretical_unit_cost: Decimal | None
     theoretical_missing_cost: bool | None
     loss_cost: Decimal | None  # only when cancelled with loss
+    shelf_lives: list[OrderShelfLifeOut]  # copied at opening; empty on an order from before the lots
+    lot: OrderLotOut | None  # type: ignore[assignment]  # completed with a lot: the full lot

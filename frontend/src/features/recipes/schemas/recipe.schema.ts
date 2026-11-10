@@ -3,6 +3,7 @@
 import { z } from 'zod'
 
 import { decimalTextSchema, healthSchema, recipeTypeSchema, unitSchema } from './common.schema'
+import { shelfLifeSchema } from './conservation-mode.schema'
 import { recipeCategoryRefSchema } from './recipe-list.schema'
 
 export const itemKindSchema = z.enum(['raw', 'semi_prepared'])
@@ -60,6 +61,18 @@ export const subRecipeFinancialsSchema = z.object({
   cost_per_dose: decimalTextSchema.nullable(),
 })
 
+/** A conservation mode of a sub-recipe (Tech-spec 10 §5). */
+export const shelfLifeLineSchema = z.object({
+  conservation_mode_id: z.uuid(),
+  name: z.string().min(1),
+  temperature_range: z.string(),
+  /** The mode may have been inactivated after. */
+  is_active: z.boolean(),
+  shelf_life: shelfLifeSchema,
+  /** Ceiling of the mode now ("Teto do modo"). */
+  max_shelf_life: shelfLifeSchema.nullable(),
+})
+
 // No discriminator in the API: each financial has fields the other lacks
 const financialsSchema = z.union([finalDishFinancialsSchema, subRecipeFinancialsSchema])
 
@@ -80,6 +93,8 @@ export const recipeSchema = z.object({
   inventory_item: z.object({ id: z.uuid(), unit: unitSchema, is_active: z.boolean() }).nullable(),
   items: z.array(recipeLineSchema),
   steps: z.array(z.object({ position: z.number().int(), text: z.string() })),
+  /** By position; empty on a final dish and on an old sub-recipe (Tech-spec 10). */
+  shelf_lives: z.array(shelfLifeLineSchema),
   missing_cost: z.boolean(),
   financials: financialsSchema.nullable(),
   created_at: z.iso.datetime({ offset: true }),

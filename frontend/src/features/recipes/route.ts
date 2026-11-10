@@ -5,6 +5,7 @@ import type { RouteRecordRaw } from 'vue-router'
 export const RECIPES_ROUTE_NAME = 'fichas-tecnicas'
 export const RECIPES_OVERVIEW_ROUTE_NAME = 'fichas-tecnicas-visao-geral'
 export const RECIPE_CATEGORIES_ROUTE_NAME = 'fichas-tecnicas-categorias'
+export const CONSERVATION_MODES_ROUTE_NAME = 'fichas-tecnicas-modos-conservacao'
 // The recipe form (Tech-spec 07 §5)
 export const RECIPE_NEW_ROUTE_NAME = 'ficha-tecnica-nova'
 export const RECIPE_ROUTE_NAME = 'ficha-tecnica'
@@ -27,6 +28,13 @@ export const recipesRoutes: RouteRecordRaw[] = [
         name: RECIPE_CATEGORIES_ROUTE_NAME,
         component: () => import('./views/RecipeCategoriesView.vue'),
         meta: { title: 'Categorias', roles: ['admin'] },
+      },
+      {
+        // Only admins manage the conservation modes (production decision 83)
+        path: 'modos-conservacao',
+        name: CONSERVATION_MODES_ROUTE_NAME,
+        component: () => import('./views/ConservationModesView.vue'),
+        meta: { title: 'Modos de conservação', roles: ['admin'] },
       },
       {
         // Before ':recipeId'; the cook only reads (decision 31)

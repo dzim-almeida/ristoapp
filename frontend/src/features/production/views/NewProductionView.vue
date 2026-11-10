@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseCombobox, BaseField, type ComboboxOption } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseCombobox, BaseField, BaseLink, type ComboboxOption } from '@/shared/components'
 
 import OperatorCard from '../components/OperatorCard.vue'
 import OrderPreviewTable from '../components/OrderPreviewTable.vue'
@@ -14,7 +14,7 @@ import { useOpenOrders, type OpenFeedback } from '../composables/useOpenOrders'
 import { useOrderPreview } from '../composables/useOrderPreview'
 import { useOrderSelection } from '../composables/useOrderSelection'
 import { useSubRecipeSearch } from '../composables/useSubRecipeSearch'
-import { SELECTION_MAX } from '../constants'
+import { RECIPE_ROUTE_NAME, SELECTION_MAX } from '../constants'
 import { PRODUCTION_OVERVIEW_ROUTE_NAME } from '../route'
 
 const auth = useAuthStore()
@@ -28,12 +28,20 @@ const preview = useOrderPreview(selection.payload)
 const opening = useOpenOrders()
 const feedback = ref<OpenFeedback | null>(null)
 const loadError = ref<string | null>(null)
+/** A recipe without shelf life chosen in the search: not added, the warning and its link (V5). */
+const blocked = ref<{ id: string; name: string } | null>(null)
 
 async function choose(option: ComboboxOption | null): Promise<void> {
   if (!option) return
   search.value = ''
   searchKey.value += 1
   loadError.value = null
+  blocked.value = null
+  const withoutShelfLife = suggestions.withoutShelfLife.value.get(String(option.value))
+  if (withoutShelfLife) {
+    blocked.value = { id: String(option.value), name: withoutShelfLife }
+    return
+  }
   try {
     await selection.add(String(option.value))
   } catch (error) {
@@ -121,6 +129,13 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
           @update:search="search = $event"
         />
       </BaseField>
+      <BaseAlert v-if="blocked" data-part="recipe-without-shelf-life" class="mt-3 border-amber-border! bg-amber-soft! text-amber!" live>
+        <p>
+          <strong>{{ blocked.name }}</strong> está sem validade. Cadastre a validade na ficha técnica para abrir esta produção (admin ou
+          estoquista).
+        </p>
+        <BaseLink :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: blocked.id } }" external size="sm" class="mt-1">Abrir ficha técnica</BaseLink>
+      </BaseAlert>
     </section>
 
     <!-- "Pedidos": one card per recipe; the code only exists after the opening (decision 33) -->

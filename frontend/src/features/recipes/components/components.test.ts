@@ -109,6 +109,7 @@ function recipe(overrides: Partial<RecipeListItem> = {}): RecipeListItem {
     cmv_percent: '30.1',
     health: 'balanced',
     missing_cost: false,
+    has_shelf_life: null,
     ...overrides,
   }
 }
@@ -123,6 +124,20 @@ function mountRecipes(recipes: RecipeListItem[], props: Record<string, unknown> 
 const cell = (row: ReturnType<ReturnType<typeof mountRecipes>['get']>, part: string) => row.get(`[data-part="${part}"]`)
 
 describe('RecipesTable', () => {
+  it('shows "Sem validade" only on a sub-recipe without shelf life', () => {
+    // Tech-spec 11 case 15
+    const wrapper = mountRecipes([
+      recipe({ name: 'Creme de Confeiteiro', recipe_type: 'sub_recipe', has_shelf_life: false, menu_price: null }),
+      recipe({ name: 'Molho de Tomate Base', recipe_type: 'sub_recipe', has_shelf_life: true, menu_price: null }),
+      recipe({ name: 'Pizza Margherita', has_shelf_life: null }),
+    ])
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0]!.find('[data-part="no-shelf-life"]').text()).toBe('Sem validade')
+    expect(rows[1]!.find('[data-part="no-shelf-life"]').exists()).toBe(false)
+    expect(rows[2]!.find('[data-part="no-shelf-life"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('shows the health badges with their tones, the cost red only on the alert', () => {
     // case 05
     const wrapper = mountRecipes([
@@ -206,7 +221,10 @@ describe('RecipesSummaryCards', () => {
     expect(wrapper.findAll('li')).toHaveLength(3)
     expect(wrapper.text()).toContain('28,4%')
     expect(wrapper.text()).toContain('R$ 41,20')
-    expect(wrapper.text()).toContain('/ porção')
+    expect(wrapper.text()).toContain('/ porção, em média')
+    // Tech-spec 12 · cases 1 and 2: the names after the review
+    const labels = wrapper.findAll('dt').map((label) => label.text())
+    expect(labels).toEqual(['Total de receitas', 'CMV do cardápio', 'Lucro líquido unitário'])
   })
 
   it('shows only the total to the cook', () => {
@@ -254,6 +272,23 @@ function mountRow(line: CompositionLineValues, props: Record<string, unknown> = 
 }
 
 describe('RecipeCompositionRow', () => {
+  it('draws the link between the net quantity and the factor, which changes nothing', async () => {
+    // Tech-spec 14 · cases 4 and 5
+    const wrapper = mountRow(compositionLine())
+    const row = wrapper.getComponent(RecipeCompositionRow)
+
+    const link = wrapper.get('[data-part="net-factor-link"] [role="img"]')
+    expect(link.attributes('aria-label')).toBe(
+      'Quantidade líquida e fator de correção se calculam um pelo outro: preencha um e o outro se ajusta.',
+    )
+    // Between the net and the factor cells
+    const cells = wrapper.findAll('td')
+    expect(cells[3]!.attributes('data-part')).toBe('net-factor-link')
+    await link.trigger('click')
+    expect(row.emitted('update')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('tells an inactive semi-prepared item in the detail line', () => {
     // case 12 (the code of the sub-recipe is not in the line of the API: revision 1)
     const wrapper = mountRow(compositionLine({ kind: 'semi_prepared', isActive: false }))
@@ -346,8 +381,10 @@ describe('MarginBar', () => {
     expect(section.attributes('aria-labelledby')).toBe(heading.attributes('id'))
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('CMV 20,2%, Outros custos 15,4%, Lucro 64,4%')
     expect(wrapper.get('[data-part="margin-label"]').text()).toBe('Margem de lucro real')
-    // The bands are text, not marks spread under a bar that is no longer a margin scale
-    expect(wrapper.get('[data-part="margin-bands"]').text()).toBe('Crítico < 20% · Regular 20% a 40% · Meta > 40% (Alcançada)')
+    // Tech-spec 14 · the scale of the review (image 4): three bands, the reached one in bold
+    const bands = wrapper.get('[data-part="margin-bands"]').findAll('li')
+    expect(bands.map((band) => band.text())).toEqual(['Crítico < 20%', 'Regular 20–40%', 'Meta > 40%'])
+    expect(bands.map((band) => band.classes().includes('font-bold'))).toEqual([false, false, true])
   })
 
   it('splits the price into CMV, other costs and profit', () => {
@@ -358,22 +395,25 @@ describe('MarginBar', () => {
     expect(wrapper.get('[data-part="segment-cmv"]').attributes('style')).toContain('width: 20.2%')
     expect(wrapper.get('[data-part="segment-others"]').attributes('style')).toContain('width: 15.4%')
     expect(wrapper.get('[data-part="segment-profit"]').attributes('style')).toContain('width: 64.4%')
-    const legend = wrapper.get('[data-part="composition-legend"]').text()
-    expect(legend).toContain('CMV 20,2% · R$ 8,47')
-    expect(legend).toContain('Outros custos 15,4% · R$ 6,50')
-    expect(legend).toContain('Lucro 64,4% · R$ 27,03')
+    // Tech-spec 14: one cell per part, the amount over its share of the price
+    const cell = (part: string) => wrapper.get(`[data-part="cell-${part}"]`).findAll('p').map((line) => line.text())
+    expect(cell('cmv')).toEqual(['CMV', 'R$ 8,47', '20,2% do preço'])
+    expect(cell('others')).toEqual(['Outros custos', 'R$ 6,50', '15,4% do preço'])
+    expect(cell('profit')).toEqual(['Lucro', 'R$ 27,03', '64,4% do preço'])
   })
 
   it.each([
-    ['66.1', 'target', '66,1% (Ótimo)', 'Meta > 40% (Alcançada)', 'Excelente margem:'],
-    ['30.0', 'regular', '30,0% (Regular)', 'Meta > 40%', 'Margem aceitável:'],
-    ['10.0', 'critical', '10,0% (Crítico)', 'Meta > 40%', 'Margem crítica:'],
-  ] as const)('reads the margin %s', (margin, band, value, target, lead) => {
+    ['66.1', 'target', '66,1%', 'Ótimo', 'Excelente margem:', 'left: 100%'],
+    ['30.0', 'regular', '30,0%', 'Regular', 'Margem aceitável:', 'left: 50%'],
+    ['10.0', 'critical', '10,0%', 'Crítico', 'Margem crítica:', 'left: 16.6'],
+  ] as const)('reads the margin %s', (margin, band, value, label, lead, mark) => {
     // case 14
     const wrapper = mount(MarginBar, { props: { financials: { ...PIZZA, margin_percent: margin, margin_band: band } } })
 
     expect(wrapper.get('[data-part="margin-value"]').text()).toBe(value)
-    expect(wrapper.text()).toContain(target)
+    expect(wrapper.get('[data-part="margin-band"]').text()).toBe(label)
+    // The mark on a scale of 0 to 60%, held at its ends
+    expect(wrapper.get('[data-part="margin-mark"]').attributes('style')).toContain(mark)
     expect(wrapper.get('[data-part="margin-message"]').text()).toContain(lead)
   })
 
@@ -396,6 +436,7 @@ describe('MarginBar', () => {
     expect(wrapper.get('[data-part="price"]').text()).toBe('—')
     expect(wrapper.find('[data-part="composition-legend"]').exists()).toBe(false)
     expect(wrapper.get('[data-part="margin-value"]').text()).toBe('—')
+    expect(wrapper.find('[data-part="margin-mark"]').exists()).toBe(false)
     expect(wrapper.get('[data-part="margin-message"]').text()).toBe(
       'Informe o preço no cardápio para ver a composição do preço e a margem.',
     )
@@ -525,6 +566,56 @@ describe('RecipeDataSection after the manual test (2026-10-26)', () => {
 
     expect(wrapper.get('[data-part="portion-measure"]').text()).toBe('Cada porção: 0,25 L')
     wrapper.unmount()
+  })
+})
+
+describe('RecipeDataSection of a final dish (Tech-spec 14)', () => {
+  const dishForm = (values: Partial<RecipeFormValues>, editing = false) =>
+    mountWithForm(
+      (form) => h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false, editing }),
+      { recipeType: 'final_dish', yieldQuantity: null, portions: '1', ...values },
+    )
+
+  it('shows one dish in place of the yield fields', async () => {
+    // case 1
+    const { wrapper } = dishForm({})
+    await flushPromises()
+
+    expect(wrapper.find('input[name="yieldQuantity"]').exists()).toBe(false)
+    const field = wrapper.get('[data-field="dishYield"]')
+    expect(field.text()).toContain('Rendimento esperado')
+    expect((field.get('input').element as HTMLInputElement).value).toBe('1 prato')
+    expect(field.get('input').attributes('readonly')).toBeDefined()
+    expect(wrapper.find('[data-part="old-dish-yield"]').exists()).toBe(false)
+    expect(wrapper.find('[data-part="portion-measure"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps the yield field of a sub-recipe', async () => {
+    // case 2
+    const { wrapper } = mountWithForm((form) =>
+      h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false }),
+    )
+    await flushPromises()
+
+    expect(wrapper.find('input[name="yieldQuantity"]').exists()).toBe(true)
+    expect(wrapper.find('[data-field="dishYield"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('tells the old yield of a dish saved before the rule, and nothing at 1 un', async () => {
+    // decision P3b
+    const old = dishForm({ yieldQuantity: '0.450', yieldUnit: 'kg' }, true)
+    await flushPromises()
+    expect(old.wrapper.get('[data-part="old-dish-yield"]').text()).toBe(
+      'Este prato foi cadastrado com rendimento de 0,45 kg. Pratos finais agora rendem 1 prato; o valor antigo fica só como registro e não entra no custo.',
+    )
+    old.wrapper.unmount()
+
+    const current = dishForm({ yieldQuantity: '1.000', yieldUnit: 'un' }, true)
+    await flushPromises()
+    expect(current.wrapper.find('[data-part="old-dish-yield"]').exists()).toBe(false)
+    current.wrapper.unmount()
   })
 })
 

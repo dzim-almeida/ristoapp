@@ -1,6 +1,6 @@
 # Roteiro de implementação — Produção (`production`)
 
-_Criado em 2026-10-29, ao fechar o [acordo](../../docs/production/ACORDO.md). As specs foram escritas em três lotes de revisão (decisão 36) e aprovadas em 2026-10-29: lote 1 (passos 1 a 3), lote 2 (passos 4 a 6), lote 3 (passos 7 a 11). Série implementada em 2026-10-29: os 11 passos estão em `completed/` e a verificação final da §4 foi feita (V1 a V8 ✅, resultado no `CHANGELOG.md` do módulo)._
+_Criado em 2026-10-29, ao fechar o [acordo](../../docs/production/process/ACORDO.md). As specs foram escritas em três lotes de revisão (decisão 36) e aprovadas em 2026-10-29: lote 1 (passos 1 a 3), lote 2 (passos 4 a 6), lote 3 (passos 7 a 11). Série implementada em 2026-10-29: os 11 passos estão em `completed/` e a verificação final da §4 foi feita (V1 a V8 ✅, resultado no `CHANGELOG.md` do módulo)._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
@@ -19,8 +19,8 @@ Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da s
 
 | Arquivo | Por quê |
 |---------|---------|
-| [`@/docs/production/ACORDO.md`](../../docs/production/ACORDO.md) | Decisões numeradas (1 a 38) citadas pelas specs |
-| [`@/docs/production/README.md`](../../docs/production/README.md) | Conceitos (reserva, saldo livre, custo real) e ciclo de vida |
+| [`@/docs/production/process/ACORDO.md`](../../docs/production/process/ACORDO.md) | Decisões numeradas (1 a 38) citadas pelas specs |
+| [`@/docs/production/process/README.md`](../../docs/production/process/README.md) | Conceitos (reserva, saldo livre, custo real) e ciclo de vida |
 | [`@/docs/inventory/SUMMARY.md`](../../docs/inventory/SUMMARY.md) e [`@/docs/transactions/SUMMARY.md`](../../docs/transactions/SUMMARY.md) | `ledger.append`, `lock_item`, saldo pela última linha, contrato do `public.py` |
 | [`@/docs/tech-spec/SUMMARY.md`](../../docs/tech-spec/SUMMARY.md) | Sub-receita, insumo semi-preparado e custeio na leitura |
 

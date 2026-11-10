@@ -18,6 +18,7 @@ frontend/src/
 │   ├── api/             # client.ts, session.ts (ponte), errors.ts, query-client.ts
 │   ├── components/      # Primitivos Base* (um componente por pasta) + index.ts
 │   ├── layout/          # Layouts de página (AuthSplitLayout, PublicLayout...)
+│   ├── composables/     # Composables sem feature e sem tela (useLabelPrint, UI-09)
 │   ├── utils/           # Funções puras genéricas (cnpj, phone...)
 │   └── assets/          # style.css (tokens), fontes, brand/, imagens
 └── features/

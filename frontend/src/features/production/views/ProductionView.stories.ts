@@ -7,8 +7,8 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { productionKeys } from '../constants'
-import { ORDERS, page, PRODUCTION_TEST_ROUTES, SUMMARY } from '../fixtures'
+import { lotKeys, productionKeys } from '../constants'
+import { LOTS_SUMMARY, ORDERS, page, PRODUCTION_TEST_ROUTES, SUMMARY } from '../fixtures'
 import { dayPeriod } from '../utils'
 import ProductionView from './ProductionView.vue'
 
@@ -20,6 +20,7 @@ function filledClient(): QueryClient {
   client.setQueryData(productionKeys.list({ search: '', status: null, categoryId: null, period: null, page: 1 }), page(ORDERS, 18))
   client.setQueryData(productionKeys.categoryOptions, [{ id: MOLHO_CATEGORY_ID, name: 'Bases, Molhos & Caldos' }])
   client.setQueryData(productionKeys.summary(dayPeriod(new Date())), SUMMARY)
+  client.setQueryData(lotKeys.summary, LOTS_SUMMARY)
   return client
 }
 

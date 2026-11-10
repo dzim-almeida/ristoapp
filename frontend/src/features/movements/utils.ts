@@ -1,6 +1,7 @@
-import { addDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import type { BaseUnit, Movement, MovementItem, MovementPackage, Period, PeriodPreset, Unit } from './types'
+import { TYPE_LABELS } from './constants'
+import type { BaseUnit, Movement, MovementItem, MovementLot, MovementPackage, MovementType, Period, PeriodPreset, Unit } from './types'
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
@@ -166,3 +167,26 @@ export function createdNotice(movement: Movement): string {
       : formatQuantity(movement.quantity.replace(/^-/, ''), movement.quantity_unit)
   return `${label} de ${quantity} de ${movement.item.name} ${done}.`
 }
+
+// --- lots (Transactions 14) -----------------------------------------------------------------
+
+/**
+ * A stored valid lot of the same item that expires before the chosen one (decision 68): the
+ * warning of the field. It never blocks (Transactions 13 D3).
+ */
+export function earlierExpiring(chosen: MovementLot, lots: MovementLot[]): MovementLot | null {
+  const usable = lots.filter(
+    (lot) =>
+      lot.id !== chosen.id &&
+      (lot.status === 'valid' || lot.status === 'expiring') &&
+      compareDecimal(addDecimal(lot.balance, `-${lot.separated_quantity}`, 3), '0') > 0 &&
+      lot.expires_at < chosen.expires_at,
+  )
+  return usable.sort((a, b) => a.expires_at.localeCompare(b.expires_at))[0] ?? null
+}
+
+/** The label of a type; a Saída of a production order is "Consumo em OP" (decision 72). */
+export function typeLabel(type: MovementType, origin: 'production' | null): string {
+  return type === 'production_use' && origin === 'production' ? 'Consumo em OP' : TYPE_LABELS[type]
+}
+

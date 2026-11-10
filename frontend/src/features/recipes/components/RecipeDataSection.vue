@@ -10,10 +10,8 @@ import {
   BaseOptionCard,
   BaseOptionCardGroup,
   BaseSectionHeader,
-  BaseSelect,
   BaseTextarea,
   type ComboboxOption,
-  type SelectOption,
 } from '@/shared/components'
 import { compareDecimal, formatDecimal } from '@/shared/utils/decimal'
 
@@ -21,7 +19,7 @@ import { divideDecimal } from '../composition'
 import { CONTROL_UNIT_SUFFIXES, UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
 import { readPortions, RECIPE_LIMITS } from '../schemas/recipe-form.schema'
-import type { RecipeType, Unit } from '../types'
+import type { RecipeType } from '../types'
 import RecipeCategoryField from './RecipeCategoryField.vue'
 import SubRecipeDataFields from './SubRecipeDataFields.vue'
 
@@ -62,15 +60,24 @@ const yieldQuantity = form.useStore((state) => state.values.yieldQuantity)
 const yieldUnit = form.useStore((state) => state.values.yieldUnit)
 const portions = form.useStore((state) => state.values.portions)
 
-/** "Cada porção: 0,25 L": the yield split by the portions (manual test 2026-10-26, item 11). */
+/** "Cada porção: 0,25 L": the yield of a sub-recipe split by its doses (manual test 2026-10-26,
+ * item 11). A dish has no yield to split (Tech-spec 14). */
 const portionMeasure = computed(() => {
   const count = readPortions(portions.value)
-  const unit = isFinalDish.value
-    ? yieldUnit.value && UNIT_LABELS[yieldUnit.value]
-    : controlUnit.value && CONTROL_UNIT_SUFFIXES[controlUnit.value]
+  const unit = !isFinalDish.value && controlUnit.value && CONTROL_UNIT_SUFFIXES[controlUnit.value]
   if (count === null || !unit || !yieldQuantity.value || compareDecimal(yieldQuantity.value, '0') <= 0) return null
   const each = divideDecimal(yieldQuantity.value, String(count), 3)
   return each === null ? null : `Cada porção: ${formatDecimal(each)} ${unit}`
+})
+
+/**
+ * A dish saved before the rule of one dish (Tech-spec 13) keeps the yield it had, as a record:
+ * "0,45 kg". null for a new dish and for the ones already at 1 un.
+ */
+const oldDishYield = computed(() => {
+  if (!editing || !isFinalDish.value || !yieldQuantity.value || !yieldUnit.value) return null
+  if (yieldUnit.value === 'un' && compareDecimal(yieldQuantity.value, '1') === 0) return null
+  return `${formatDecimal(yieldQuantity.value)} ${UNIT_LABELS[yieldUnit.value]}`
 })
 
 // The texts of each type (Figma 398:493 and 401:2189, decision 41)
@@ -80,7 +87,6 @@ const texts = computed(() =>
         description: 'Identificação básica e classificação da receita no cardápio.',
         name: 'Nome da receita',
         namePlaceholder: 'Ex: Risoto de Cogumelos Trufado',
-        yield: 'Rendimento total',
         portions: 'Nº de porções',
         notes: 'Descrição do item (opcional)',
         notesPlaceholder: 'Breve descrição sensorial ou comercial do item para o cardápio e ficha técnica...',
@@ -89,7 +95,6 @@ const texts = computed(() =>
         description: 'Identificação básica, lote padrão de preparo e classificação técnica.',
         name: 'Nome do insumo semi-preparado',
         namePlaceholder: 'Ex: Molho Pomodoro Rústico Base',
-        yield: 'Rendimento total (lote padrão)',
         portions: 'Nº estimado de porções / doses',
         notes: 'Descrição do insumo semi-preparado / observações (opcional)',
         notesPlaceholder:
@@ -99,11 +104,6 @@ const texts = computed(() =>
 
 type Meta = Parameters<typeof fieldMessage>[0]
 const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[name], submitted)
-
-const YIELD_UNITS: SelectOption[] = (['kg', 'g', 'l', 'ml', 'un'] as const).map((unit) => ({
-  value: unit,
-  label: UNIT_LABELS[unit],
-}))
 
 // --- serving container: free text with suggestions (D4) ------------------------------------
 const servingContainer = form.useStore((state) => state.values.servingContainer)
@@ -257,55 +257,43 @@ function chooseContainer(option: ComboboxOption | null): void {
     </div>
 
     <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-      <!-- A dish has its unit in a select by the field (D3); a sub-recipe yields in its unit of
-           control, as a suffix (Figma 401:2189) -->
-      <div :class="isFinalDish ? 'grid grid-cols-[1fr_7rem] gap-3' : undefined">
-        <form.Field name="yieldQuantity">
-          <template #default="{ field }">
-            <div data-field="yieldQuantity">
-              <BaseField :label="texts.yield" :error="message(field.state.meta, 'yieldQuantity')" required>
-                <BaseDecimalInput
-                  :model-value="field.state.value"
-                  name="yieldQuantity"
-                  :places="3"
-                  fixed
-                  placeholder="0,000"
-                  :suffix="!isFinalDish && controlUnit ? CONTROL_UNIT_SUFFIXES[controlUnit] : undefined"
-                  :readonly="readonly"
-                  :invalid="Boolean(message(field.state.meta, 'yieldQuantity'))"
-                  @update:model-value="
-                    (value) => {
-                      field.handleChange(value)
-                      emit('edited', 'yieldQuantity')
-                    }
-                  "
-                  @blur="field.handleBlur"
-                />
-              </BaseField>
-            </div>
-          </template>
-        </form.Field>
-        <form.Field v-if="isFinalDish" name="yieldUnit">
-          <template #default="{ field }">
-            <div data-field="yieldUnit">
-              <BaseField label="Unidade" :error="message(field.state.meta, 'yieldUnit')" required>
-                <BaseSelect
-                  :model-value="field.state.value"
-                  :options="YIELD_UNITS"
-                  :disabled="readonly"
-                  @update:model-value="
-                    (value) => {
-                      field.handleChange(value as Unit | null)
-                      field.handleBlur()
-                      emit('edited', 'yieldUnit')
-                    }
-                  "
-                />
-              </BaseField>
-            </div>
-          </template>
-        </form.Field>
+      <!-- A dish is always one dish: nothing to type (production review R7). A sub-recipe yields
+           in its unit of control, as a suffix (Figma 401:2189) -->
+      <div v-if="isFinalDish" data-field="dishYield">
+        <BaseField label="Rendimento esperado">
+          <BaseInput model-value="1 prato" name="dishYield" readonly />
+        </BaseField>
+        <p data-part="dish-yield-hint" class="mt-1.5 text-xs text-text-muted">O rendimento de um prato final é sempre o próprio prato.</p>
+        <p v-if="oldDishYield" data-part="old-dish-yield" class="mt-1 text-xs text-amber">
+          Este prato foi cadastrado com rendimento de {{ oldDishYield }}. Pratos finais agora rendem 1 prato; o valor antigo fica
+          só como registro e não entra no custo.
+        </p>
       </div>
+      <form.Field v-else name="yieldQuantity">
+        <template #default="{ field }">
+          <div data-field="yieldQuantity">
+            <BaseField label="Rendimento total (lote padrão)" :error="message(field.state.meta, 'yieldQuantity')" required>
+              <BaseDecimalInput
+                :model-value="field.state.value"
+                name="yieldQuantity"
+                :places="3"
+                fixed
+                placeholder="0,000"
+                :suffix="controlUnit ? CONTROL_UNIT_SUFFIXES[controlUnit] : undefined"
+                :readonly="readonly"
+                :invalid="Boolean(message(field.state.meta, 'yieldQuantity'))"
+                @update:model-value="
+                  (value) => {
+                    field.handleChange(value)
+                    emit('edited', 'yieldQuantity')
+                  }
+                "
+                @blur="field.handleBlur"
+              />
+            </BaseField>
+          </div>
+        </template>
+      </form.Field>
       <form.Field name="portions">
         <template #default="{ field }">
           <div data-field="portions">

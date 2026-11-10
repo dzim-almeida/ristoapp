@@ -19,6 +19,7 @@ const DISH = {
   cmv_percent: '30.1',
   health: 'balanced',
   missing_cost: false,
+  has_shelf_life: null,
 }
 
 const DEFAULTS: RecipesFilters = { search: '', categoryId: null, type: null, status: null, health: null, page: 1 }
@@ -26,7 +27,7 @@ const DEFAULTS: RecipesFilters = { search: '', categoryId: null, type: null, sta
 describe('recipe list schemas', () => {
   it('accepts a sub-recipe without price, CMV and health', () => {
     // case 01
-    const sub = { ...DISH, recipe_type: 'sub_recipe', menu_price: null, cmv_percent: null, health: null }
+    const sub = { ...DISH, recipe_type: 'sub_recipe', menu_price: null, cmv_percent: null, health: null, has_shelf_life: false }
     expect(recipeListItemSchema.safeParse(sub).success).toBe(true)
     expect(recipeListItemSchema.safeParse({ ...DISH, health: 'healthy' }).success).toBe(false)
   })

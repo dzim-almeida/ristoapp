@@ -1,5 +1,25 @@
 # Transactions — Histórico de alterações
 
+## 2026-11-06 — Transactions 14 Revisão 2 (mensagem da Separação no modal)
+**Módulos afetados:** movements (frontend)
+### Corrigido
+- Saída, Perda e Ajuste "Retirar" acima do guardado de um semi-preparado mostram a mensagem da API ("0,5 kg separados. Devolva ou registre a perda na tela de Separação.") em vez da mensagem da reserva; a Saída sem reserva acima do válido mostra "Só X válido. Y vencido: descarte antes de usar.". Achado na verificação final da parte 3 (V7).
+
+## 2026-11-06 — Transactions 14 Lote nas movimentações (telas)
+**Módulos afetados:** movements (frontend), série da produção parte 3
+### Adicionado
+- Nova Movimentação: campo "Lote" na Saída e no Ajuste "Acrescentar" de insumo semi-preparado, pelo número (`BaseLotCodeInput`) ou pelo QR (`QrScanDialog`); o lote escolhido vira um cartão com situação, validade, modo e guardado. Lote vencido ou esgotado bloqueia a Saída; um lote que vence antes mostra o aviso, sem bloquear.
+- "Livre para saída" do semi-preparado (guardado válido sem o separado e o vencido) e a nota de que separado e vencido não saem por aqui.
+- `?novo=saida&insumo=…&lote=…` abre a Nova Movimentação preenchida (botão "Registrar Saída" da página do lote); a query sai da URL ao fechar.
+- Histórico: "Consumo em OP" para a Saída de ordem e a seção "Lotes" no painel de detalhes, com link para cada lote.
+- Erros novos ligados aos campos: `SEPARATED_STOCK_LOCKED`, `EXPIRED_STOCK_ONLY`, `INSUFFICIENT_STORED_STOCK` na quantidade; `LOT_*` no lote.
+
+## 2026-11-05 — Transactions 13 Lote nas movimentações
+**Módulos afetados:** inventory (backend), série da produção parte 3
+### Adicionado
+- `lot_id` opcional na Saída (tira só daquele lote, do guardado válido) e no Ajuste positivo (entra no lote, mesmo vencido ou esgotado) de insumo semi-preparado. Recusas: `404 LOT_NOT_FOUND`, `422 LOT_ITEM_MISMATCH` (outro insumo ou insumo bruto), `409 LOT_EXPIRED`, `409 LOT_DEPLETED`, `409 INSUFFICIENT_STORED_STOCK`; as regras do total (físico, separado, vencido, livre) continuam.
+- `MovementOut.lots`: os lotes tocados por linha ("Sem lote" com `lot: null`), com sinal, na lista, no detalhe, na criação e no estorno; duas consultas por página.
+
 ## 2026-10-29 — Transactions 12 Movimentações com a produção (telas)
 **Módulos afetados:** movements (frontend)
 ### Adicionado

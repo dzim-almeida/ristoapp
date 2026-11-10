@@ -37,18 +37,19 @@ const unavailable = computed(() => error || !summary)
       <template v-if="showValues">
         <li>
           <BaseStatCard
-            label="CMV médio do cardápio"
+            label="CMV do cardápio"
             :value="unavailable ? '—' : formatPercent(summary!.average_cmv_percent)"
             :icon="Percent"
             :loading="loading"
           />
         </li>
         <li>
-          <!-- "/ porção" as a suffix, as the Figma (398:1609) -->
+          <!-- The name of the recipe form, so both read as the same number; it is the average of
+               the dishes, said in the suffix (production review R5) -->
           <BaseStatCard
-            label="Lucro médio operacional"
+            label="Lucro líquido unitário"
             :value="unavailable || summary!.average_profit === null ? '—' : formatMoney(summary!.average_profit)"
-            :suffix="unavailable || summary!.average_profit === null ? undefined : '/ porção'"
+            :suffix="unavailable || summary!.average_profit === null ? undefined : '/ porção, em média'"
             :icon="DollarSign"
             :loading="loading"
           />

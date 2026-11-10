@@ -1,0 +1,27 @@
+Escopo Lotes e Validade
+
+LOTES E VALIDADE
+
+PROBLEMAS
+
+1. Como controlar porções e restante? Restante nem sempre será declarado como perda, mas sim utilizado em outro produto.
+2. Validade declarada diretamente na Ficha Técnica.
+3. Modos de conservação devem funcionar como categorias mas com valores padrão.
+4. Registrar porção e a quantidade das porções.
+5. Visualização de lotes em inventory com visualização em lote.
+6. Analisar o consumo de itens do lote. Especificar a leitura de QR code para baixa de insumos.
+7. Recomendação de lote dentro da visualização de itens para produção.
+
+ETIQUETA
+
+PROBLEMAS
+
+1. Concluir produção ganha campo para rendimento total, modo de conservação e número de porções - Caso o cozinheiro vá imprimir várias etiquetas.
+2. Previa de etiquetas apos a tela de concluir produção com modal no mesmo formato.
+3. Analisar baixa por QR Code e opção de digitar o número do lote rapidamente.
+4. QR code disponível para baixa de lote dentro de detalhes de lote.
+5. Impressão via navegador.
+
+DETALHES DO LOTE
+
+1. Link para detalhes do lote dentro do resumo da produção + Resumo simples do lote.

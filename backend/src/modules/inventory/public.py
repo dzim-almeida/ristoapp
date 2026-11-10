@@ -6,18 +6,51 @@ Other modules import from here and nowhere else in `inventory`. Rules for this f
 - functions exposed here never commit: the caller's use case owns the transaction;
 - the inventory never imports another business module (tech-spec decision 5).
 
-Used by the recipes module (Inventory 12) and the production module (Inventory 14).
+Used by the recipes module (Inventory 12 and 16) and the production module (Inventory 14).
 """
 
 from src.modules.inventory.database.model import StockOrigin
 from src.modules.inventory.normalization import clean_name, normalize_name
+from src.modules.inventory.schemas.conservation_modes import (
+    ShelfLifeOut,
+    ShelfLifeUnit,
+    check_shelf_life_hours,
+    describe_shelf_life,
+    shelf_life_out,
+    to_hours,
+)
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, StockLevel, Unit
+from src.modules.inventory.services.conservation_modes import (
+    ConservationModeInfo,
+    ConservationModeUsage,
+    ShelfLife,
+    get_conservation_modes,
+    register_usage_check,
+)
+from src.modules.inventory.schemas.lots import LotModeOut, LotRefOut, LotStatus, PortioningKind
+from src.modules.inventory.services.lots import (
+    CreatedLot,
+    LotAllocationInfo,
+    LotInfo,
+    LotRef,
+    LotRequest,
+    ReferenceAllocation,
+    get_lots,
+    get_reference_allocations,
+)
 from src.modules.inventory.services.production_ledger import (
     InsufficientStockError,
+    SeparatedStockInsufficientError,
     PostedLine,
     ProductionPosting,
     post_production_completion,
     post_production_loss,
+)
+from src.modules.inventory.services.separations import (
+    SeparationCoverage,
+    SeparationSuggestion,
+    get_separation_coverage,
+    suggest_lots_to_separate,
 )
 from src.modules.inventory.services.reservations import (
     FreeStock,
@@ -90,4 +123,35 @@ __all__ = [
     "InsufficientStockError",
     "post_production_completion",
     "post_production_loss",
+    # Conservation modes and shelf lives (Inventory 16): recipes and orders use the same periods
+    "ConservationModeInfo",
+    "ConservationModeUsage",
+    "ShelfLife",
+    "ShelfLifeOut",
+    "ShelfLifeUnit",
+    "check_shelf_life_hours",
+    "describe_shelf_life",
+    "get_conservation_modes",
+    "register_usage_check",
+    "shelf_life_out",
+    "to_hours",
+    # Lots of semi-prepared items (Inventory 17): created by the completion of an order and read by it
+    "CreatedLot",
+    "LotAllocationInfo",
+    "LotInfo",
+    "LotModeOut",
+    "LotRef",
+    "LotRefOut",
+    "LotRequest",
+    "LotStatus",
+    "PortioningKind",
+    "ReferenceAllocation",
+    "get_lots",
+    "get_reference_allocations",
+    # Separated stock (Inventory 18): what an order may consume, and what to read first
+    "SeparatedStockInsufficientError",
+    "SeparationCoverage",
+    "SeparationSuggestion",
+    "get_separation_coverage",
+    "suggest_lots_to_separate",
 ]

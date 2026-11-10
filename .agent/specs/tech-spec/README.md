@@ -24,6 +24,8 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 | 10 | 3 | Tech-spec 07 | [`SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md`](./completed/SPEC-07-FRONT-FINAL-DISH-FORM-TECH-SPEC.md) | Frontend | Concluída | Formulário da ficha (estrutura comum) e Prato Final |
 | 11 | 3 | Tech-spec 08 | [`SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md`](./completed/SPEC-08-FRONT-SUB-RECIPE-FORM-TECH-SPEC.md) | Frontend | Concluída | Cadastro e edição da Sub-receita |
 | — | — | Tech-spec 09 | [`SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md`](./completed/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) | Backend | Concluída | `recipes/public.py` com a ficha para a OP e o custo teórico dos insumos (série do [`production`](../production/README.md)) |
+| — | — | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](./completed/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Concluída (2026-11-05) | Validade por modo na sub-receita, selo "Sem validade", prazos para a OP (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| — | — | Tech-spec 11 | [`SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md`](./completed/SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md) | Frontend | Concluída (2026-11-06) | Modos de conservação e bloco "Validade" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 
 ## 2. Dependências
 
@@ -68,3 +70,11 @@ Mudanças no estoque (`/api/v1/inventory`): acordo §4.1.
 - [Documento do módulo](../../docs/tech-spec/README.md).
 - PDF de contexto: [`docs/tech-spec/RistoApp — Fase 2 Módulo de Fichas Técnicas.pdf`](../../docs/tech-spec/RistoApp%20—%20Fase%202%20Módulo%20de%20Fichas%20Técnicas.pdf).
 - Figma: [`docs/tech-spec/figma/LINKS.md`](../../docs/tech-spec/figma/LINKS.md).
+
+## 5. Ajustes da revisão (planejados)
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 12 | [`SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](./completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) | Card "CMV do cardápio", sem "Lucro médio", tip do teto (R5, R6) |
+| Tech-spec 13 | [`SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](./completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | Concluída (2026-11-10) | Prato final com rendimento fixo de 1 prato (R7) |
+| Tech-spec 14 | [`SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](./completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) | Prato sem campo de rendimento, ícone FC ↔ Qtd. líquida, régua nova (R7 a R9) |

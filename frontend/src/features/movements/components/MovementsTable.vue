@@ -72,7 +72,7 @@ const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
       </template>
       <template #cell-type="{ row }">
         <span class="flex flex-wrap items-center gap-1.5">
-          <MovementTypeBadge :type="row.movement_type" />
+          <MovementTypeBadge :type="row.movement_type" :origin="row.origin" />
           <BaseBadge v-if="row.reversed_by" size="sm" data-part="reversed">Estornado</BaseBadge>
         </span>
       </template>

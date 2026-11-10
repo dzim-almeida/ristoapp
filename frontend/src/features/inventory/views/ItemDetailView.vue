@@ -19,6 +19,7 @@ import {
 import ItemActionsButton from '../components/ItemActionsButton.vue'
 import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemHistoryList from '../components/ItemHistoryList.vue'
+import ItemLotsSection from '../components/ItemLotsSection.vue'
 import ItemPackagesList from '../components/ItemPackagesList.vue'
 import ItemReservations from '../components/ItemReservations.vue'
 import ItemSummaryCards from '../components/ItemSummaryCards.vue'
@@ -337,6 +338,8 @@ const supportLine = computed(() => {
       <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" />
       <!-- Every role: quantities only (Inventory 15) -->
       <ItemReservations :item="item" />
+      <!-- Inventory 20: the lots of a semi-prepared item, every role -->
+      <ItemLotsSection v-if="isSemiPrepared" :item="item" />
 
       <form ref="formElement" novalidate aria-labelledby="item-detail-title" @submit.prevent="onSubmit">
         <BaseCard size="lg" as="div">

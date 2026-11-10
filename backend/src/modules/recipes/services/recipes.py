@@ -12,7 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.recipes import errors
-from src.modules.recipes.constants import DISPLAY_COST_PLACES, MONEY_PLACES, UNIT_COST_PLACES
+from src.modules.recipes.constants import (
+    DISPLAY_COST_PLACES,
+    FINAL_DISH_YIELD_QUANTITY,
+    FINAL_DISH_YIELD_UNIT,
+    MONEY_PLACES,
+    UNIT_COST_PLACES,
+)
 from src.modules.recipes.costing import (
     FinalDishFinancials,
     SubRecipeFinancials,
@@ -49,6 +55,12 @@ from src.modules.recipes.schemas.recipes import (
 from src.modules.recipes.services.categories import constraint_name
 from src.modules.recipes.services.composition import ValidLine, to_rows, validate_lines
 from src.modules.recipes.services.costing import DraftLine, compute_costs, cost_lines
+from src.modules.recipes.services.shelf_lives import (
+    load_shelf_lives,
+    replace_shelf_lives,
+    shelf_lives_out,
+    validate_shelf_lives,
+)
 from src.modules.recipes.services.tree import DraftLineRef, RecipeRef, check_cycles, check_depth
 
 logger = logging.getLogger(__name__)
@@ -75,6 +87,14 @@ def _line_refs(lines: list[ValidLine]) -> list[DraftLineRef]:
 
 def _yield_base(quantity: Decimal, unit: inventory_public.Unit) -> Decimal:
     return inventory_public.to_base(quantity, inventory_public.factor_to_base(unit))
+
+
+def _check_dish_yield(quantity: Decimal | None, unit: inventory_public.Unit | None) -> None:
+    """A final dish is one dish (Tech-spec 13); None = not sent."""
+    if quantity is not None and quantity != FINAL_DISH_YIELD_QUANTITY:
+        raise errors.final_dish_yield_fixed("yield_quantity")
+    if unit is not None and unit != FINAL_DISH_YIELD_UNIT:
+        raise errors.final_dish_yield_fixed("yield_unit")
 
 
 async def _get_locked(session: AsyncSession, ctx: SecurityContext, recipe_id: uuid.UUID) -> Recipe:
@@ -138,6 +158,9 @@ async def get_recipe_out(session: AsyncSession, ctx: SecurityContext, recipe_id:
         recipe.id, []
     )
     steps = await repository.load_steps(session, company_id=ctx.company_id, recipe_id=recipe.id)
+    shelf_lives = (await load_shelf_lives(session, company_id=ctx.company_id, recipe_ids=[recipe.id])).get(
+        recipe.id, []
+    )
     cost = (await compute_costs(session, ctx, [recipe.id]))[recipe.id]
     item_ids = {line.inventory_item_id for line in lines}
     if recipe.inventory_item_id is not None:
@@ -190,6 +213,7 @@ async def get_recipe_out(session: AsyncSession, ctx: SecurityContext, recipe_id:
             for line, line_cost in zip(lines, cost.lines, strict=True)
         ],
         steps=[RecipeStepOut(position=step.position, text=step.text) for step in steps],
+        shelf_lives=await shelf_lives_out(session, ctx, shelf_lives),
         missing_cost=cost.missing_cost,
         financials=_financials_out(cost.financials) if shows_values else None,
         created_at=recipe.created_at,
@@ -236,6 +260,12 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
     await _check_name_free(session, ctx, normalized_name)
 
     recipe_type = RecipeType(payload.recipe_type)
+    shelf_lives = []
+    if isinstance(payload, CreateSubRecipeRequest):
+        # Decision 56: a new sub-recipe always has a shelf life
+        if payload.shelf_lives is None:
+            raise errors.shelf_life_required()
+        shelf_lives = await validate_shelf_lives(session, ctx, payload.shelf_lives)
     lines = await validate_lines(session, ctx, payload.items)
     # A new recipe can't be in a cycle: nothing uses it yet (Tech-spec 02 §6.6)
     await check_depth(session, ctx, recipe=None, recipe_type=recipe_type, lines=_line_refs(lines))
@@ -254,6 +284,7 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
         "labor_cost": payload.labor_cost,
     }
     if isinstance(payload, CreateFinalDishRequest):
+        _check_dish_yield(payload.yield_quantity, payload.yield_unit)
         values |= {
             "serving_container": payload.serving_container,
             "yield_unit": payload.yield_unit,
@@ -282,6 +313,8 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
     await _flush_name(session, write)
     session.add_all(to_rows(recipe, lines))
     await repository.replace_steps(session, recipe, payload.steps)
+    if shelf_lives:
+        await replace_shelf_lives(session, recipe, shelf_lives)
     await session.commit()
     _log("recipes_recipe_created", ctx, recipe.id, recipe_type=recipe_type.value, line_count=len(lines))
     return await get_recipe_out(session, ctx, recipe.id)
@@ -302,6 +335,26 @@ async def update_recipe(
     for field in other_type_fields:
         if field in sent:
             raise errors.field_not_applicable(field)
+    if recipe_type == RecipeType.FINAL_DISH:
+        # Only what was sent: a dish saved before the rule keeps its old yield (decision 4)
+        _check_dish_yield(
+            payload.yield_quantity if "yield_quantity" in sent else None,
+            payload.yield_unit if "yield_unit" in sent else None,
+        )
+
+    shelf_lives = None
+    if recipe_type == RecipeType.SUB_RECIPE:
+        # Checked before any write: an edit of a sub-recipe without a shelf life must bring
+        # one (decision 56); status changes are not edits (D3)
+        current = (await load_shelf_lives(session, company_id=ctx.company_id, recipe_ids=[recipe.id])).get(
+            recipe.id, []
+        )
+        if "shelf_lives" in sent:
+            shelf_lives = await validate_shelf_lives(
+                session, ctx, payload.shelf_lives, {row.conservation_mode_id for row in current}
+            )
+        elif not current:
+            raise errors.shelf_life_required()
 
     if "category_id" in sent and payload.category_id != recipe.category_id:
         await _check_category(session, ctx, payload.category_id)  # the current one may stay, even inactive
@@ -337,6 +390,9 @@ async def update_recipe(
 
     if "steps" in sent:
         await repository.replace_steps(session, recipe, payload.steps)
+
+    if shelf_lives is not None:
+        await replace_shelf_lives(session, recipe, shelf_lives)
 
     for field in (
         "serving_container",

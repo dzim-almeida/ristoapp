@@ -1,7 +1,7 @@
-import { formatDecimal } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS } from './constants'
-import type { DayPeriod, Period, PeriodPreset, Unit } from './types'
+import type { DayPeriod, LotStatus, Period, PeriodPreset, Unit } from './types'
 
 /** "0.750" + "kg" → "0,75 kg"; "15.000" + "l" → "15 L" (no trailing zeros, V8). */
 export function formatQuantity(value: string, unit: Unit): string {
@@ -90,6 +90,15 @@ export function yieldVariance(actual: string, planned: string): string | null {
 }
 
 /** "-20.00" → "−20,00%"; "20.00" → "+20,00%" (a real minus sign, as the screens write it). */
+/**
+ * "Foi 100% do previsto": how much of the planned yield came out, from the variance the API
+ * sends ("-7.50" → 92,5%). A yield on the mark read as an error when it showed "0,00%"
+ * (production review R20).
+ */
+export function formatYieldShare(variance: string): string {
+  return `Foi ${formatDecimal(addDecimal('100', variance, 2))}% do previsto`
+}
+
 export function formatVariance(variance: string): string {
   const text = formatDecimal(variance.replace(/^-/, ''), { minPlaces: 2, maxPlaces: 2 })
   if (variance.startsWith('-')) return `−${text}%`
@@ -118,4 +127,120 @@ export function readProductionNotice(state: unknown): string | null {
 /** "-30.00" → "30"; "-20.50" → "20,5": the hint of the low yield badge. */
 export function percentBelow(variance: string): string {
   return formatDecimal(variance.replace(/^-/, ''))
+}
+
+const MINUTE_MS = 60_000
+
+/** "24 min", "2 h", "1 dia", "3 dias": the gap of the expiry text. */
+function gap(ms: number): string {
+  if (ms < HOUR_MS) return `${Math.max(1, Math.floor(ms / MINUTE_MS))} min`
+  if (ms < DAY_MS) return `${Math.floor(ms / HOUR_MS)} h`
+  const days = Math.floor(ms / DAY_MS)
+  return days === 1 ? '1 dia' : `${days} dias`
+}
+
+/**
+ * The relative expiry of a lot (Production 08 §9.2), by the viewer's clock: "venceu há 2 h",
+ * "vence em 16 h". The status comes from the server clock (decision 58); a depleted lot has no
+ * date of depletion in the list: "sem saldo".
+ */
+export function expiryText(lot: { status: LotStatus; expires_at: string }, now: Date): string {
+  if (lot.status === 'depleted') return 'sem saldo'
+  const delta = new Date(lot.expires_at).getTime() - now.getTime()
+  return delta <= 0 ? `venceu há ${gap(-delta)}` : `vence em ${gap(delta)}`
+}
+
+// --- completion (Production 10) --------------------------------------------------------------
+
+/** Units of a portion: the order's and the smaller one of the same dimension (D2 of Production 07). */
+export function portionUnits(unit: Unit): Unit[] {
+  if (unit === 'l') return ['l', 'ml']
+  if (unit === 'kg') return ['kg', 'g']
+  return [unit]
+}
+
+export const LABELS_PER_ORDER_MAX = 50
+
+export type PortioningChoice = { kind: 'whole' } | { kind: 'portions'; quantity: string; unit: Unit; count: number }
+
+export interface PortioningSummary {
+  labels: number
+  /** "4 porções de 2 L + restante de 1,5 L". */
+  text: string
+  /** In the unit of the order; null without a remainder. */
+  remainder: string | null
+  /** The local check (the API confirms): above the yield or above 50 labels. */
+  error: string | null
+}
+
+/** The portions of a completion, as the API counts them (Production 07 §5). */
+export function portioningSummary(actual: string, unit: Unit, choice: PortioningChoice): PortioningSummary {
+  if (choice.kind === 'whole') return { labels: 1, text: 'Lote inteiro', remainder: null, error: null }
+  const { quantity, count } = choice
+  const inOrderUnit = choice.unit === unit ? quantity : multiplyDecimal(quantity, '0.001', 3)
+  const total = multiplyDecimal(inOrderUnit, String(count), 3)
+  const portion = formatQuantity(quantity, choice.unit)
+  const noun = count === 1 ? 'porção' : 'porções'
+  if (compareDecimal(total, actual) > 0) {
+    return { labels: count, text: '', remainder: null, error: `${count} ${noun} de ${portion} passam do rendimento de ${formatQuantity(actual, unit)}.` }
+  }
+  const left = addDecimal(actual, `-${total}`, 3)
+  const remainder = compareDecimal(left, '0') > 0 ? left : null
+  const labels = count + (remainder ? 1 : 0)
+  const text = `${count} ${noun} de ${portion}${remainder ? ` + restante de ${formatQuantity(remainder, unit)}` : ''}`
+  const error = labels > LABELS_PER_ORDER_MAX ? `No máximo ${LABELS_PER_ORDER_MAX} etiquetas por produção.` : null
+  return { labels, text, remainder, error }
+}
+
+/**
+ * The expiry the screen foresees (D1): now plus the period of the mode, or the earliest lot the
+ * PVPS will consume, when sooner (decision 54). The recorded one comes from the server.
+ */
+export function predictedExpiry(
+  now: Date,
+  shelfLifeHours: number,
+  plannedLots: { id: string; code: string; item_name: string; expires_at: string }[],
+): { expiresAt: Date; limitedBy: (typeof plannedLots)[number] | null; byRecipe: Date } {
+  const byRecipe = new Date(now.getTime() + shelfLifeHours * HOUR_MS)
+  const earliest = [...plannedLots].sort((a, b) => a.expires_at.localeCompare(b.expires_at))[0] ?? null
+  if (earliest && new Date(earliest.expires_at) < byRecipe) {
+    return { expiresAt: new Date(earliest.expires_at), limitedBy: earliest, byRecipe }
+  }
+  return { expiresAt: byRecipe, limitedBy: null, byRecipe }
+}
+
+const SHORTCUT_SIZES = [2, 5, 10]
+
+/** Portions of a lot (decision 60): 2, 5 and 10 that are fewer than the stored ones, and "Todas". */
+export function portionShortcuts(stored: number): { count: number; label: string }[] {
+  if (stored <= 0) return []
+  return [
+    ...SHORTCUT_SIZES.filter((size) => size < stored).map((size) => ({ count: size, label: `${size} porções` })),
+    { count: stored, label: `Todas · ${stored}` },
+  ]
+}
+
+/** A whole lot (decision 60): 2, 5 and 10 of its unit that are less than the stored, and "Tudo". */
+export function quantityShortcuts(stored: string, unit: Unit): { quantity: string; label: string }[] {
+  if (!(Number(stored) > 0)) return []
+  return [
+    ...SHORTCUT_SIZES.filter((size) => size < Number(stored)).map((size) => ({
+      quantity: String(size),
+      label: formatQuantity(String(size), unit),
+    })),
+    { quantity: stored, label: `Tudo · ${formatQuantity(stored, unit)}` },
+  ]
+}
+
+/** "A", "A e B", "A, B e C". */
+export function joinLabels(labels: string[]): string {
+  if (labels.length <= 1) return labels[0] ?? ''
+  return `${labels.slice(0, -1).join(', ')} e ${labels[labels.length - 1]}`
+}
+
+/** Balance over the initial quantity, 0 to 100: the width of the bar (display only). */
+export function balancePercent(balance: string, initial: string): number {
+  const total = Number(initial)
+  if (!(total > 0)) return 0
+  return Math.min(100, Math.max(0, Math.round((Number(balance) / total) * 100)))
 }

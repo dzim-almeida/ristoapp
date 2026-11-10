@@ -4,6 +4,7 @@ import type {
   categoryOptionSchema,
   itemOptionSchema,
   movementItemSchema,
+  movementLotSchema,
   movementPackageSchema,
   movementSchema,
   movementsSummarySchema,
@@ -87,6 +88,7 @@ export type CreateMovementPayload =
     } & ({ unit: Unit } | { package_id: string })
   | {
       movement_type: 'production_use' | 'waste'
+      lot_id?: string
       item_id: string
       quantity: string
       unit: Unit
@@ -95,6 +97,7 @@ export type CreateMovementPayload =
     }
   | {
       movement_type: 'stock_adjustment'
+      lot_id?: string
       item_id: string
       quantity: string
       unit: Unit
@@ -103,3 +106,6 @@ export type CreateMovementPayload =
       reason: string
       notes?: string
     }
+
+/** A lot of a semi-prepared item, for the Saída with lot (Transactions 14). */
+export type MovementLot = z.infer<typeof movementLotSchema>

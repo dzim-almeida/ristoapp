@@ -10,6 +10,8 @@ export const subRecipeOptionSchema = z.object({
   code: z.string().min(1),
   name: z.string().min(1),
   category: z.object({ name: z.string() }),
+  /** false: no shelf life yet, the opening refuses it (V5, decision 56). */
+  has_shelf_life: z.boolean().nullable(),
 })
 
 /** GET /recipes/recipes/{id}: the yield fills the volume of the card. */
@@ -21,6 +23,8 @@ export const chosenRecipeSchema = z.object({
   yield_quantity: decimalTextSchema,
   yield_unit: controlUnitSchema,
   is_active: z.boolean(),
+  /** The first one is the default at completion ("Validade: Refrigerado 3 dias"). */
+  shelf_lives: z.array(z.object({ name: z.string().min(1), shelf_life: z.object({ value: z.number().int(), unit: z.enum(['hours', 'days']) }) })),
 })
 
 export const stockStatusSchema = z.enum(['available', 'partial', 'missing'])
@@ -37,6 +41,8 @@ export const previewItemSchema = z.object({
   // Below zero when a loss cut into a reservation
   free_quantity: decimalTextSchema,
   status: stockStatusSchema,
+  /** Separated valid now; semi-prepared only (V4). */
+  separated_quantity: decimalTextSchema.nullable(),
 })
 
 export const previewOrderSchema = z.object({

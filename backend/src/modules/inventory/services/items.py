@@ -55,7 +55,7 @@ from src.modules.inventory.schemas.items import (
     UpdateItemRequest,
     UpdateItemStatusRequest,
 )
-from src.modules.inventory.services import audit, ledger
+from src.modules.inventory.services import audit, ledger, lots
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
 from src.modules.inventory.valuation import (
@@ -272,7 +272,7 @@ async def add_initial_balance(
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
     balance = latest.balance_after if latest else Decimal(0)
     average = latest.average_cost_after if latest else None
-    return await ledger.append(
+    movement = await ledger.append(
         session,
         ctx,
         StockMovement(
@@ -288,6 +288,9 @@ async def add_initial_balance(
             average_cost_after=moving_average_after(balance, average, quantity, total_value),
         ),
     )
+    # The initial balance of a sub-recipe goes to "Sem lote" (decision 45)
+    await lots.allocate(session, ctx, item, movement, order=lots.AllocationOrder.INCOMING)
+    return movement
 
 
 def display_cost(cost_per_base: Decimal | None, unit: Unit) -> Decimal | None:
@@ -305,9 +308,23 @@ def build_item_out(
     show_costs: bool,
     newly_created: bool,
     reservations: list[StockReservation],
+    lot_figures: repository.LotFigures | None = None,
+    separated: repository.SeparatedFigures | None = None,
 ) -> ItemOut:
+    """`lot_figures` and `separated` of a semi-prepared item (Inventory 17 and 18); None for a
+    raw one. Free = stored valid − max(reserved − separated valid, 0) (decision 62)."""
     unit = Unit(item.unit)
     reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
+    semi = item.kind == ItemKind.SEMI_PREPARED
+    figures = lot_figures or repository.LotFigures(lotted=Decimal(0), expired=Decimal(0))
+    expired = figures.expired if semi else Decimal(0)
+    held_total = separated.total if separated and semi else Decimal(0)
+    held_valid = separated.valid if separated and semi else Decimal(0)
+    held_expired = separated.expired if separated and semi else Decimal(0)
+    unlotted = snapshot.balance - figures.lotted
+    # What a new separation "Sem lote" can still take, as `separate` checks it (Production 12)
+    unlotted_stored = max(unlotted - (separated.unlotted if separated else Decimal(0)), Decimal(0))
+    free = snapshot.balance - held_total - (expired - held_expired) - max(reserved - held_valid, Decimal(0))
     return ItemOut(
         id=item.id,
         name=item.name,
@@ -339,7 +356,12 @@ def build_item_out(
             for package in item.packages
         ],
         reserved_quantity=to_display(reserved, unit),
-        free_quantity=to_display(max(snapshot.balance - reserved, Decimal(0)), unit),
+        # The expired part of a semi-prepared item is never free (decision 70)
+        free_quantity=to_display(max(free, Decimal(0)), unit),
+        separated_quantity=to_display(held_total, unit) if semi else None,
+        unlotted_quantity=to_display(unlotted, unit) if semi else None,
+        unlotted_stored_quantity=to_display(unlotted_stored, unit) if semi else None,
+        expired_quantity=to_display(expired, unit) if semi else None,
         reservations=[
             ReservationOut(
                 origin=StockOrigin(reservation.origin),
@@ -370,6 +392,16 @@ async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uui
         show_costs=can_view_costs(ctx),
         newly_created=await is_newly_created(session, ctx, item.id),
         reservations=await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id),
+        lot_figures=(
+            await repository.lot_figures_by_item(
+                session, company_id=ctx.company_id, item_ids=[item.id], now=lots.now_utc()
+            )
+        ).get(item.id),
+        separated=(
+            await repository.separated_figures(
+                session, company_id=ctx.company_id, item_ids=[item.id], now=lots.now_utc()
+            )
+        ).get(item.id),
     )
 
 

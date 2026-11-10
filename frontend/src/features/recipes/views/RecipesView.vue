@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, NotebookText, Plus } from '@lucide/vue'
+import { FileText, NotebookText, Plus, Snowflake } from '@lucide/vue'
 import { computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -16,7 +16,7 @@ import { useRecipesFilters } from '../composables/useRecipesFilters'
 import { useRecipesSummary } from '../composables/useRecipesSummary'
 import { useRecipeStatusActions } from '../composables/useRecipeStatusActions'
 import { RECIPES_PAGE_SIZE } from '../constants'
-import { RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_NEW_ROUTE_NAME } from '../route'
+import { CONSERVATION_MODES_ROUTE_NAME, RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_NEW_ROUTE_NAME } from '../route'
 
 const auth = useAuthStore()
 // The API also answers null values and 403: the role here is a convenience (decision 31)
@@ -103,6 +103,12 @@ const deactivateOpen = computed({
         <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
         <RouterLink v-if="isAdmin" v-slot="{ navigate }" :to="{ name: RECIPE_CATEGORIES_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="FileText" class="w-full sm:w-auto" @click="navigate">Categorias</BaseButton>
+        </RouterLink>
+        <!-- Next to "Categorias", admin only (Tech-spec 11 §5) -->
+        <RouterLink v-if="isAdmin" v-slot="{ navigate }" :to="{ name: CONSERVATION_MODES_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" :leading-icon="Snowflake" class="w-full sm:w-auto" @click="navigate">
+            Modos de conservação
+          </BaseButton>
         </RouterLink>
         <RouterLink v-if="canEdit" v-slot="{ navigate }" :to="{ name: RECIPE_NEW_ROUTE_NAME }" custom>
           <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="navigate">Ficha técnica</BaseButton>

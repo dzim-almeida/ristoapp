@@ -1,6 +1,6 @@
 # Fichas Técnicas (`tech-spec`) — Resumo da implementação
 
-_Última atualização: 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
+_Última atualização: 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -16,6 +16,8 @@ _Última atualização: 2026-10-26 (Tech-spec 08, fim da série; verificação f
 | Frontend | Painel `/fichas-tecnicas`: cards, busca e filtros na URL, tabela com selos de saúde, inativar e reativar (sub-receita lista as fichas afetadas) | Tech-spec 06 |
 | Frontend | Formulário `/fichas-tecnicas/nova` e `/fichas-tecnicas/:recipeId`: dados, composição (dois de três entre bruta, líquida e FC), modo de preparo, financeiro do Prato Final com prévia ao vivo e barra de margem; leitura do cozinheiro | Tech-spec 07 |
 | Frontend | Sub-receita no mesmo formulário: unidade de controle, estoque do insumo semi-preparado (inclusão), vínculo com o insumo (edição) e financeiro do lote | Tech-spec 08 |
+| Backend | Validade por modo de conservação na sub-receita (`recipe_shelf_lives`, teto do modo, `SHELF_LIFE_REQUIRED` na criação) e no `public.py` para a OP | Tech-spec 10 |
+| Frontend | Página "Modos de conservação" (`/fichas-tecnicas/modos-conservacao`, sugeridos, teto, inativar) e bloco "Validade" na sub-receita, com o erro do teto no campo | Tech-spec 11 |
 
 ## Arquivos principais
 - `backend/src/modules/recipes/` — `routers/`, `services/` (`recipes.py`, `listing.py`, `composition.py`, `costing.py`, `tree.py`), `costing.py` (contas puras), `database/`, `schemas/`

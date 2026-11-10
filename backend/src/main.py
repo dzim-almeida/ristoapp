@@ -10,10 +10,16 @@ from src.core.logging import setup_logging
 from src.core.schemas import ErrorResponse
 from src.modules.auth.router import router as auth_router
 from src.modules.inventory.routers.categories import router as inventory_categories_router
+from src.modules.inventory.routers.conservation_modes import router as inventory_conservation_modes_router
 from src.modules.inventory.routers.items import router as inventory_items_router
+from src.modules.inventory.routers.lots import router as inventory_lots_router
 from src.modules.inventory.routers.movements import router as inventory_movements_router
 from src.modules.inventory.routers.packages import router as inventory_packages_router
+from src.modules.inventory.routers.separations import router as inventory_separations_router
 from src.modules.production.routers.orders import router as production_orders_router
+from src.modules.production.services.shelf_lives import conservation_mode_usage as production_mode_usage
+from src.modules.inventory import public as inventory_public
+from src.modules.recipes import public as recipes_public
 from src.modules.recipes.routers.categories import router as recipes_categories_router
 from src.modules.recipes.routers.recipes import router as recipes_recipes_router
 from src.modules.team.router import router as team_router
@@ -58,6 +64,12 @@ def create_app() -> FastAPI:
 
     register_error_handlers(app)
 
+    # Modules that use a conservation mode report how, without the inventory importing them
+    # (Inventory 16 §6.6, Tech-spec 10 §6.5)
+    inventory_public.register_usage_check(recipes_public.conservation_mode_usage)
+    # Composition only: the production module stays out of every public.py (decision 1)
+    inventory_public.register_usage_check(production_mode_usage)
+
     # Auth responses carry tokens, team responses carry personal data and temporary
     # passwords, inventory responses carry the restaurant costs and employee names in the
     # history, recipes responses carry costs and prices, and production responses carry the
@@ -77,6 +89,9 @@ def create_app() -> FastAPI:
     app.include_router(inventory_items_router)
     app.include_router(inventory_packages_router)
     app.include_router(inventory_movements_router)
+    app.include_router(inventory_conservation_modes_router)
+    app.include_router(inventory_lots_router)
+    app.include_router(inventory_separations_router)
     app.include_router(recipes_categories_router)
     app.include_router(recipes_recipes_router)
     app.include_router(production_orders_router)

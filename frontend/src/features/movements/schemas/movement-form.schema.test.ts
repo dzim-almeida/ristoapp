@@ -71,6 +71,26 @@ describe('movement form schema', () => {
     expect(issues(values({ movementType: 'waste', quantity: '10', reason: 'Validade' }))).toEqual({})
   })
 
+  it('explains the separated and the expired stock of a semi-prepared item, in the order of the API', () => {
+    // Final verification V7: 3,5 kg in stock, 0,5 kg separated, 1 kg expired stored, no reservation, 2 kg free
+    const semi = movementFormSchema(() => ({ ...CONTEXT, stock: '3.500', separated: '0.500', expired: '1.000', free: '2.000' }))
+    const issues = (input: MovementFormValues) => {
+      const result = semi.safeParse(input)
+      return result.success ? {} : Object.fromEntries(result.error.issues.map((issue) => [String(issue.path[0]), issue.message]))
+    }
+
+    const separated = { quantity: '0,5 kg separados. Devolva ou registre a perda na tela de Separação.' }
+    expect(issues(values({ movementType: 'production_use', quantity: '3.5', reason: 'Evento' }))).toEqual(separated)
+    expect(issues(values({ movementType: 'waste', quantity: '3.2', reason: 'Validade' }))).toEqual(separated)
+    expect(issues(values({ movementType: 'stock_adjustment', direction: 'decrease', quantity: '3.2', reason: 'Balanço' }))).toEqual(separated)
+    expect(issues(values({ movementType: 'production_use', quantity: '2.5', reason: 'Evento' }))).toEqual({
+      quantity: 'Só 2 kg válido. 1 kg está vencido: descarte antes de usar.',
+    })
+    // Perda and Ajuste take the expired too (decision 70)
+    expect(issues(values({ movementType: 'waste', quantity: '3', reason: 'Validade' }))).toEqual({})
+    expect(issues(values({ movementType: 'production_use', quantity: '2', reason: 'Evento' }))).toEqual({})
+  })
+
   it('accepts an outgoing movement of the whole balance and in whole grams', () => {
     expect(errors(values({ movementType: 'waste', quantity: '45.5', reason: 'Validade' }))).toEqual({})
     expect(errors(values({ movementType: 'waste', unit: 'g', quantity: '500', reason: 'Validade' }))).toEqual({})

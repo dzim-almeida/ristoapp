@@ -13,6 +13,7 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.inventory.public import (
     BaseUnit,
+    ItemKind,
     FreeStock,
     InsufficientFreeStockError,
     ReservationLine,
@@ -30,6 +31,7 @@ from src.modules.production.constants import QUANTITY_PLACES, format_code
 from src.modules.production.database import repository
 from src.modules.production.database.model import OrderStatus, ProductionOrder, ProductionOrderItem
 from src.modules.production.quantities import required_base, stock_status
+from src.modules.production.services.shelf_lives import copies
 from src.modules.production.schemas.orders import (
     CreatedOrderOut,
     OrderItemRefOut,
@@ -96,6 +98,9 @@ async def _resolve(session: AsyncSession, ctx: SecurityContext, payload: OrderSe
     for index, line in enumerate(payload.lines):
         if not recipes[line.recipe_id].is_active:
             raise errors.recipe_inactive(index)  # an inactive recipe only leaves new orders (decision 19)
+    for index, line in enumerate(payload.lines):
+        if not recipes[line.recipe_id].shelf_lives:
+            raise errors.recipe_without_shelf_life(index)  # decision 56
 
     # Inactive items and semi-prepared items enter as they are (decisions 6 and 20)
     item_ids = {composition.item_id for recipe in recipes.values() for composition in recipe.lines}
@@ -143,7 +148,10 @@ async def preview_orders(
     selection = await _resolve(session, ctx, payload)
     required = selection.required()
     free: dict[uuid.UUID, FreeStock] = await inventory_public.get_free_stock(session, ctx, list(required))
+    # The status stays by the free stock; the separated part is only shown (V4)
     statuses = {item_id: stock_status(free[item_id].free, quantity) for item_id, quantity in required.items()}
+    semi = [item_id for item_id in required if selection.items[item_id].kind == ItemKind.SEMI_PREPARED]
+    coverage = await inventory_public.get_separation_coverage(session, ctx, semi)
 
     def item_out(item_id: uuid.UUID, quantity: Decimal) -> PreviewItemOut:
         item = selection.items[item_id]
@@ -152,6 +160,9 @@ async def preview_orders(
             required_quantity=to_display(quantity, item.unit),
             free_quantity=to_display(free[item_id].free, item.unit),
             status=statuses[item_id],
+            separated_quantity=(
+                to_display(coverage[item_id].separated_valid, item.unit) if item_id in coverage else None
+            ),
         )
 
     orders = []
@@ -242,6 +253,15 @@ async def open_orders(
             for line in order.lines
         )
     await repository.add_orders(session, orders, items)
+    # The shelf lives of the recipe, as the composition: editing the recipe later changes nothing (decision 55)
+    await repository.add_shelf_lives(
+        session,
+        [
+            row
+            for order, planned in zip(orders, selection.orders, strict=True)
+            for row in copies(order, planned.recipe.shelf_lives, at_completion=False)
+        ],
+    )
     await session.commit()
     # No names nor quantities in the log
     logger.info(

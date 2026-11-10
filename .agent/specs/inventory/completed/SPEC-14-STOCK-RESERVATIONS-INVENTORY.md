@@ -6,11 +6,15 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 12, Transactions 02 |
 | Bloqueia     | Transactions 11, Production 01, Inventory 15 |
-| Referência   | [Acordo do `production`](../../../docs/production/ACORDO.md) decisões 4, 5, 9, 17, 19, 20 e 35; documento de visão §2.1 e §3.2; `rules/backend-architecture.md` §4 |
+| Referência   | [Acordo do `production`](../../../docs/production/process/ACORDO.md) decisões 4, 5, 9, 17, 19, 20 e 35; documento de visão §2.1 e §3.2; `rules/backend-architecture.md` §4 |
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) `reserve_stock` também recusa, como `InventoryContractError`, o mesmo `reference.id` em dois pedidos da mesma chamada (o `UniqueConstraint` por insumo não cobriria um documento repetido com insumos diferentes); a checagem de "reserva prévia" usa a função nova `repository.reference_has_reservations`. (2) O §3 dizia que nenhum teste comparava o `ItemOut` inteiro, mas `test_items_create.py::test_create_returns_the_item_with_the_initial_balance` compara o dicionário completo: ganhou os três campos novos. (3) Fora da lista: `tests/modules/inventory/conftest.py` — `purge_company` apaga as reservas antes dos insumos (FK `RESTRICT`) e `make_reservation` aceita campos extras (`created_at`), porque `now()` empata na transação única do teste (caso 12). (4) `StockOrigin` e `ReservationStatus` ficam no `model.py` (§6.1); o `schemas/items.py` importa `StockOrigin` dele, como o `schemas/movements.py` já faz com `MovementType`.
 
 > **Revisão 2 (2026-10-29) — Production 01:** `format_quantity` entra no contrato público (Production 01 §6.9), para as mensagens da produção falarem quantidades como o estoque.
+
+> **Revisão 3 (2026-11-05) — Inventory 17:** no insumo semi-preparado, o saldo livre desconta o vencido (decisão 70 do acordo da produção): `FreeStock` ganha `expired` e `free = saldo − reservado − vencido` em `get_free_stock`, `reserve_stock`, na Saída manual e no `ItemOut`. Insumo bruto não muda.
+
+> **Revisão 4 (2026-11-05) — Inventory 18:** o livre da Saída manual de semi-preparado (e o `ItemOut.free_quantity`) passa a ser o da decisão 62: guardado válido − max(reservas − separado válido, 0). `get_free_stock` (abertura da OP) não desconta o separado.
 
 ---
 
