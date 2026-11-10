@@ -86,11 +86,11 @@ Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md);
 
 ## 6. Ajustes da revisão (planejados)
 
-Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisões R1 a R20 no [acordo da revisão](../../docs/production/revisao/ACORDO.md); ordem e passos no [roteiro](./ROTEIRO-AJUSTES-REVISAO.md). Nenhuma está ativada ainda.
+Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisões R1 a R20 no [acordo da revisão](../../docs/production/revisao/ACORDO.md); ordem e passos no [roteiro](./ROTEIRO-AJUSTES-REVISAO.md). **Situação (2026-11-10):** as dez concluídas. O título mantém "(planejados)" porque é âncora de links.
 
 | Ordem | Spec | Arquivo | Camada | Situação |
 |-------|------|---------|--------|----------|
-| 1 | UI 10 | [`../components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md`](../components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | Backlog |
+| 1 | UI 10 | [`../components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md`](../components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | Concluída (2026-11-10) |
 | 2 | Inventory 21 | [`../inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída (2026-11-10) |
 | 3 | Tech-spec 12 | [`../tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | Concluída (2026-11-10) |
 | 4 | Tech-spec 13 | [`../tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | Concluída (2026-11-10) |

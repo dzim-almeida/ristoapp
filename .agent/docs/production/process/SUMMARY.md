@@ -1,6 +1,6 @@
 # Production — Resumo da implementação
 
-_Última atualização: 2026-11-06 (parte 3: lotes, validade e etiquetas; verificação final V1 a V12 feita); 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
+_Última atualização: 2026-11-10 (revisão de estoque, fichas e produções: Production 11 a 15); 2026-11-06 (parte 3: lotes, validade e etiquetas; verificação final V1 a V12 feita); 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -27,8 +27,8 @@ _Última atualização: 2026-11-06 (parte 3: lotes, validade e etiquetas; verifi
 - Depois de abrir, concluir ou cancelar, invalidar `['production']` e `['inventory']`.
 - Rotas por nome, escritas como texto nas outras features: `producao-ordem` (`params.orderId`), `producao-nova`.
 
-## Em planejamento (revisão de 2026-11-10)
-Dez specs do [roteiro de ajustes](../../../specs/production/ROTEIRO-AJUSTES-REVISAO.md) (UI 10, Inventory 21, Tech-spec 12 a 14, Production 11 a 15), em Backlog, com o [acordo da revisão](../revisao/ACORDO.md). Antes de implementar: respostas P1 a P6 e P3b (pratos com rendimento ≠ 1). Nenhum código alterado.
+## Revisão de 2026-11-10 (estoque, fichas e produções)
+Dez specs do [roteiro de ajustes](../../../specs/production/ROTEIRO-AJUSTES-REVISAO.md), concluídas, com o [acordo da revisão](../revisao/ACORDO.md). Na produção: seções no visual do Estoque, "Falta separar" na linha do status, Separação em cartões por insumo, modal "Separar insumo" com a busca por código corrigida, lote vencido bloqueado, resumo em linhas e "Sem lote" só com saldo guardado; ações e aviso âmbar em Lotes e Validade; "Foi X% do previsto" no detalhe da OP. Nas fichas: prato final com 1 prato de rendimento e a composição do preço redesenhada. No estoque: custo com 2 casas por kg ou L.
 
 ## Pendências conhecidas
 - Rolagem horizontal a 768 px nas páginas com tabela (também nas fichas técnicas).

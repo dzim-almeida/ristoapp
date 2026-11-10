@@ -37,7 +37,7 @@ const columns: TableColumn[] = [
   { key: 'status', label: 'Situação' },
   { key: 'author', label: 'Responsável' },
   // Production review R15: the detail of the lot and the discard of an expired one
-  { key: 'actions', label: 'Ações', align: 'end' },
+  { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ]
 
 const labelsNoun = (count: number) => (count === 1 ? '1 etiqueta' : `${count} etiquetas`)
@@ -76,13 +76,14 @@ const labelsNoun = (count: number) => (count === 1 ? '1 etiqueta' : `${count} et
           </span>
           <BaseBadge v-if="row.limited_by_shorter_expiry" data-part="shorter-expiry" tone="info" size="sm">Menor prazo</BaseBadge>
         </p>
-        <p class="mt-0.5 flex items-center gap-1 text-xs whitespace-nowrap text-text-muted">
-          <Snowflake class="size-3" aria-hidden="true" />
+        <!-- May wrap: with the column of actions the table fits 1440 px without scrolling (review R15) -->
+        <p class="mt-0.5 flex items-start gap-1 text-xs text-text-muted">
+          <Snowflake class="mt-0.5 size-3 shrink-0" aria-hidden="true" />
           {{ row.conservation_mode.name }} · {{ row.conservation_mode.temperature_range }}
         </p>
       </template>
       <template #cell-balance="{ row }">
-        <div class="ml-auto flex w-32 flex-col items-end gap-1">
+        <div class="ml-auto flex w-24 flex-col items-end gap-1">
           <span class="text-sm font-bold whitespace-nowrap text-text tabular-nums">{{ formatQuantity(row.balance, row.item.unit) }}</span>
           <span class="h-1 w-full overflow-hidden rounded-full bg-surface-subtle" aria-hidden="true">
             <span
@@ -105,7 +106,7 @@ const labelsNoun = (count: number) => (count === 1 ? '1 etiqueta' : `${count} et
       <template #cell-author="{ row }">
         <span class="flex items-center gap-2">
           <BaseAvatar :name="row.created_by_name" size="sm" />
-          <span class="max-w-32 truncate text-sm text-text-body" :title="row.created_by_name">{{ row.created_by_name }}</span>
+          <span class="max-w-28 truncate text-sm text-text-body" :title="row.created_by_name">{{ row.created_by_name }}</span>
         </span>
       </template>
       <template #cell-actions="{ row }">

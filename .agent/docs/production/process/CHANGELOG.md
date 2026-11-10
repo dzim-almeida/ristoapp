@@ -1,5 +1,18 @@
 # Production — Histórico de alterações
 
+## 2026-11-10 — Verificação final da revisão (roteiro §5)
+**Módulos afetados:** production, recipes, inventory e components (frontend e backend), série da revisão
+### Verificado
+- Suítes completas: backend 1520 testes (`TEST_DB=local`), frontend 1465 testes; `vue-tsc` e lint limpos.
+- No navegador (1440 px), com uma empresa fictícia criada no banco local: Separação em cartões por insumo com "Use primeiro" na linha; "Separar insumo" acha o lote pelo código sem mexer no prefixo, bloqueia o lote vencido, mostra o resumo em linhas e a aba "Sem lote" lista só o que está guardado; Lotes e Validade com o aviso âmbar, a lista dos insumos sem lote e o descarte do vencido pelo menu da linha; Visão Geral com as seções no visual do Estoque; detalhe da OP com "Foi 100% do previsto"; ficha do prato com "1 prato", o ícone entre "Qtd. líquida" e "Fator corr." e a composição do preço com a escala de margem; estoque com custo por kg.
+- Não verificado no navegador: a tag "Falta separar" (precisa de uma OP que consome semi-preparado; coberta por teste) e os textos de Inventory 21 no detalhe do insumo (cobertos por teste).
+### Corrigido
+- Lotes e Validade: a coluna de ações empurrava a tabela para rolagem lateral a 1440 px; o rótulo "Ações" ficou só para leitor de tela e as colunas de saldo e conservação ficaram mais estreitas.
+- Separação: larguras das colunas para "Use primeiro" caber na linha da situação e o nome do responsável não cortar.
+### Pendências
+- O aviso âmbar conta os insumos com saldo sem lote, inclusive os que já estão todo separados; a lista aberta pelo botão mostra só os que têm sem lote guardado.
+- A empresa "Cantina Revisão" e a conta de verificação ficam no banco local.
+
 ## 2026-11-10 — Production 14 e 15 Cartões da separação, ações dos lotes, aviso sem lote e "Foi X% do previsto"
 **Módulos afetados:** production (frontend), série da revisão
 ### Alterado

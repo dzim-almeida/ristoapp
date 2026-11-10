@@ -1,6 +1,6 @@
 # Roteiro de implementação — Ajustes da revisão (estoque, fichas e produções)
 
-_Criado em 2026-11-10, a partir da análise do usuário em [`ESTOQUE_onlinenotepad.io.pdf`](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf). Decisões em [`ACORDO.md`](../../docs/production/revisao/ACORDO.md) (R1 a R20; pendências P1 a P6). Status: **planejado**, nenhuma spec ativada._
+_Criado em 2026-11-10, a partir da análise do usuário em [`ESTOQUE_onlinenotepad.io.pdf`](../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf). Decisões em [`ACORDO.md`](../../docs/production/revisao/ACORDO.md) (R1 a R20; pendências P1 a P6). Status: **concluído em 2026-11-10** (as dez specs em `completed/`, com nota de revisão do que mudou na implementação)._
 
 Este roteiro diz ao agente **em que ordem** implementar as dez specs da revisão, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 

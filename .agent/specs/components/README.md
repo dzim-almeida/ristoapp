@@ -81,4 +81,4 @@ Frames do Figma e SVGs versionados em [`../../docs/components/figma/`](../../doc
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| UI 10 | [`SPEC-10-ALERT-INLINE-WARNING-UI.md`](./completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | Backlog | `BaseTip` (inline e card), `BaseCompositionBar` e cabeçalho de visão geral (R9, R10, R12) |
+| UI 10 | [`SPEC-10-ALERT-INLINE-WARNING-UI.md`](./completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | Concluída (2026-11-10) | `BaseAlert`: uma linha alinhada ao ícone e tom `warning` (R12, R14) |

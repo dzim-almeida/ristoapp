@@ -1,6 +1,6 @@
 # Acordo — revisão de satisfação (estoque, fichas e produções)
 
-_Última atualização: 2026-11-10 · Status: **em discussão** (recomendações prontas; pontos da §6 aguardam a resposta do usuário)._
+_Última atualização: 2026-11-10 · Status: **fechado e implementado**. P1 a P6 aceitas como recomendadas em 2026-11-10, com duas mudanças do usuário: P3b mantém os pratos antigos com aviso; P4 mantém a escala de margem igual à imagem 4. As dez specs foram concluídas em 2026-11-10 na branch `feat/production-review`; o que mudou na implementação está na nota de revisão de cada spec._
 
 Registra a análise completa feita pelo usuário sobre o que ainda não atingiu a satisfação esperada nos módulos relacionados à produção, e o que o harness faz com cada ponto: spec, módulo, camada e decisão. As specs citam as decisões pelo número `R`.
 

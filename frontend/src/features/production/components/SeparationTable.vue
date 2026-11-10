@@ -29,7 +29,7 @@ const emit = defineEmits<{
 
 const HEADERS = ['Lote / Porção', 'Quantidade', 'Validade / Conservação', 'Situação', 'Separado há', 'Responsável', 'Ações']
 // One width per column, shared by the header and by the table of each item
-const WIDTHS = ['w-[21%]', 'w-[11%]', 'w-[22%]', 'w-[16%]', 'w-[10%]', 'w-[11%]', 'w-[9%]']
+const WIDTHS = ['w-[18%]', 'w-[9%]', 'w-[20%]', 'w-[20%]', 'w-[9%]', 'w-[14%]', 'w-[10%]']
 const headerClass = (index: number) => [
   'px-5 py-3 text-2xs font-semibold tracking-wider whitespace-nowrap text-text-muted uppercase',
   index === 1 || index === HEADERS.length - 1 ? 'text-right' : 'text-left',
