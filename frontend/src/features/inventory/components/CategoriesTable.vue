@@ -39,7 +39,7 @@ const emit = defineEmits<{
 const COLUMNS: TableColumn[] = [
   { key: 'name', label: 'Categoria' },
   { key: 'items', label: 'Insumos', align: 'end' },
-  { key: 'createdAt', label: 'Criada em' },
+  { key: 'createdAt', label: 'Criada em', class: 'hidden md:table-cell' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ]
 </script>

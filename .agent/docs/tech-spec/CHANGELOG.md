@@ -1,5 +1,17 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-11-11 — Auditoria de responsividade: título do Modo de Preparo no celular
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Alterado
+- Seção "Modo de Preparo": no celular o título ocupa a linha inteira e o tempo de preparo fica abaixo dele, sem sobrepor ou apertar o título (ISSUE-006 e ISSUE-007). A partir de 640 px o layout é o mesmo de antes.
+
+## 2026-11-11 — Auditoria de responsividade: nome da ficha fixo, composição e categorias
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Alterado
+- Lista de fichas técnicas: no celular saem Código/ID e Categoria; o nome do prato fica visível ao rolar (ENH-005).
+- Composição da ficha: o insumo fica visível ao rolar na horizontal (ENH-006).
+- Mensagens de sucesso de categorias de ficha: flutuam na parte de baixo da tela, sem empurrar filtros e tabela (ENH-003).
+
 ## 2026-11-11 — Auditoria de responsividade: cabeçalho, composição e tempo de preparo
 **Módulos afetados:** tech-spec (frontend, feature `recipes`)
 ### Alterado

@@ -1,5 +1,10 @@
 # Transactions — Histórico de alterações
 
+## 2026-11-11 — Auditoria de responsividade: forma do custo sem corte
+**Módulos afetados:** transactions (frontend, feature `movements`)
+### Alterado
+- Forma do custo do lançamento usa `wrap` (`BaseSegmentedControl`), então as duas opções aparecem inteiras no celular.
+
 ## 2026-11-06 — Transactions 14 Revisão 2 (mensagem da Separação no modal)
 **Módulos afetados:** movements (frontend)
 ### Corrigido

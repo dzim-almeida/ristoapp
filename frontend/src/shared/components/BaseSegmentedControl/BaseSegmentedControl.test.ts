@@ -58,6 +58,22 @@ describe('BaseSegmentedControl', () => {
     expect(wrapper.get('[role="radiogroup"]').attributes('aria-orientation')).toBe('horizontal')
   })
 
+  it('breaks a label into lines with wrap, and keeps the ellipsis by default', () => {
+    // audit ISSUE-002 / ISSUE-010: the option shows the whole label on a phone
+    const label = 'Insumo semi-preparado'
+    const wrapped = mount(BaseSegmentedControl, {
+      props: { options: [{ value: 'semi', label }, options[0]!], modelValue: 'semi', wrap: true },
+    })
+    const plain = mount(BaseSegmentedControl, {
+      props: { options: [{ value: 'semi', label }, options[0]!], modelValue: 'semi' },
+    })
+
+    const [wrappedOption] = wrapped.findAll('[role="radio"]')
+    expect(wrappedOption!.classes()).toEqual(expect.arrayContaining(['whitespace-normal', 'h-auto']))
+    expect(wrappedOption!.classes()).not.toContain('truncate')
+    expect(plain.findAll('[role="radio"]')[0]!.classes()).toContain('truncate')
+  })
+
   it('cuts a long label with an ellipsis and keeps it whole in the title', () => {
     // UI-07 case 01
     const label = 'Preço por Caixa de papelão com 24 unidades de 1 kg'

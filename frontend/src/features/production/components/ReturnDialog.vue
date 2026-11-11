@@ -208,6 +208,7 @@ const leftoverNote = (portion: LotPortion) =>
             :options="OUTCOME_OPTIONS"
             :legend="`Como volta a ${portion.label}`"
             class="min-w-0 flex-1"
+            wrap
             @update:model-value="(value) => (outcomes[portion.id] = value as Outcome)"
           />
           <BaseDecimalInput

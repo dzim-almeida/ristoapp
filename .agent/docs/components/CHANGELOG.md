@@ -1,5 +1,18 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-11 — `BaseSegmentedControl` com `wrap`: rótulos quebram em linhas no celular
+**Módulos afetados:** components
+### Adicionado
+- Prop `wrap` (padrão `false`): o rótulo de cada opção quebra em linhas em vez de terminar em reticências. Sem a prop, o componente é igual ao anterior.
+### Decisões
+- Opt-in, para não mudar telas que já funcionam. Usado em: tipo de insumo, separação, devolução, forma do custo do insumo e da movimentação.
+
+## 2026-11-11 — Auditoria de responsividade: colunas fixas e mensagens que não empurram o conteúdo
+**Módulos afetados:** components (`BaseTable`, tipo `TableColumn`)
+### Adicionado
+- `TableColumn.sticky`: marca a coluna que fica visível ao rolar na horizontal. Sem marcação, vale a primeira coluna, como antes.
+- `TableColumn.class`: classes extras do cabeçalho e das células da coluna (ex.: `hidden sm:table-cell`, para tirar a coluna do celular).
+
 ## 2026-11-11 — Auditoria de responsividade: `BaseTable` sem rolagem da página e estado vazio visível
 **Módulos afetados:** components (`BaseTable`), telas de estoque, fichas, produção, movimentações e equipe (ver `inventory` e `tech-spec`)
 ### Alterado

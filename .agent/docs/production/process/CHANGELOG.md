@@ -1,5 +1,22 @@
 # Production — Histórico de alterações
 
+## 2026-11-11 — Auditoria de responsividade: devolução e separação sem corte
+**Módulos afetados:** production (frontend)
+### Alterado
+- Devolução de porção: as opções "Intacta", "Usada em parte" e "Usada" usam `wrap` no celular (ISSUE-010 e família).
+- Separação: usa `wrap` em vez do ajuste local.
+
+## 2026-11-11 — Auditoria de responsividade: métodos de separação legíveis no celular
+**Módulos afetados:** production (frontend)
+### Alterado
+- Modal "Separar insumo": os três métodos (Ler QR Code, Digitar código, Sem lote) quebram em duas linhas no celular, em vez de terminar em "Ler Q..." e "Digit..." (ISSUE-010).
+
+## 2026-11-11 — Auditoria de responsividade: nome da ficha fixo e pré-visualização da etiqueta
+**Módulos afetados:** production (frontend)
+### Alterado
+- Tabela de ordens de produção: a coluna "Ficha técnica" fica visível ao rolar na horizontal (no celular, o código da OP sai da tela ao rolar).
+- Pré-visualização ampliada da etiqueta: escala 1× no celular e 1,6× a partir de 640 px, para caber na largura da tela.
+
 ## 2026-11-10 — Verificação final da revisão (roteiro §5)
 **Módulos afetados:** production, recipes, inventory e components (frontend e backend), série da revisão
 ### Verificado

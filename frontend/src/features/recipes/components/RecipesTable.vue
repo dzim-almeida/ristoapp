@@ -42,9 +42,10 @@ const emit = defineEmits<{
 }>()
 
 const columns = computed<TableColumn[]>(() => [
-  { key: 'code', label: 'Código / ID' },
-  { key: 'name', label: 'Prato / Receita' },
-  { key: 'category', label: 'Categoria' },
+  // Phone: the code and the category leave the row; the name stays while the table scrolls (audit ENH-005)
+  { key: 'code', label: 'Código / ID', class: 'hidden sm:table-cell' },
+  { key: 'name', label: 'Prato / Receita', sticky: true },
+  { key: 'category', label: 'Categoria', class: 'hidden sm:table-cell' },
   ...(showValues
     ? ([
         { key: 'cost', label: 'Custo porção (CMV)', align: 'end' },

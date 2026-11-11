@@ -43,6 +43,12 @@ const aligns: Record<NonNullable<TableColumn['align']>, string> = {
   end: 'text-right',
 }
 
+// The column that stays visible: the one marked `sticky`, else the first (UI-04 D7)
+function stickyIndex(): number {
+  const marked = columns.findIndex((column) => column.sticky)
+  return marked >= 0 ? marked : 0
+}
+
 function cellClasses(column: TableColumn, index: number): string[] {
   return [
     // 24 px of the Figma from 1024 px of table; narrower, 16 px, so a table of five
@@ -50,8 +56,9 @@ function cellClasses(column: TableColumn, index: number): string[] {
     'px-4 @5xl:px-6',
     aligns[column.align ?? 'start'],
     column.width ?? '',
+    column.class ?? '',
     // The fixed cell needs its own background, or the scrolled cells show through
-    stickyFirstColumn && index === 0 ? 'sticky left-0 z-10 bg-inherit' : '',
+    stickyFirstColumn && index === stickyIndex() ? 'sticky left-0 z-10 bg-inherit' : '',
   ]
 }
 
