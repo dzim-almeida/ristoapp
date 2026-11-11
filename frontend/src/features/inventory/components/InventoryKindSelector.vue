@@ -21,5 +21,11 @@ const choice = computed({
 </script>
 
 <template>
-  <BaseSegmentedControl v-model="choice" :options="options" legend="Tipo de insumo" tone="brand" />
+  <!-- Phone: the three options wrap inside their buttons instead of ending in "To..." / "Insumo ..."
+       (audit ISSUE-002). Overrides the segmented control's one-line truncation from this feature only -->
+  <div
+    class="max-w-full [&_[role=radio]]:h-auto [&_[role=radio]]:min-h-9 [&_[role=radio]]:px-3 [&_[role=radio]]:py-1.5 [&_[role=radio]]:leading-tight [&_[role=radio]]:whitespace-normal [&_[role=radio]]:overflow-visible sm:[&_[role=radio]]:px-5"
+  >
+    <BaseSegmentedControl v-model="choice" :options="options" legend="Tipo de insumo" tone="brand" />
+  </div>
 </template>

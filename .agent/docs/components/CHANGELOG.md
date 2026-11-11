@@ -1,5 +1,13 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-11 — Auditoria de responsividade: `BaseTable` sem rolagem da página e estado vazio visível
+**Módulos afetados:** components (`BaseTable`), telas de estoque, fichas, produção, movimentações e equipe (ver `inventory` e `tech-spec`)
+### Alterado
+- `BaseTable`: o wrapper é `relative`, então o título oculto e o rótulo "Ações" ficam dentro da área de rolagem. Antes, eles alargavam a página inteira no celular (664–825 px num viewport de 375 px).
+- `BaseTable`: a mensagem de estado vazio ocupa a largura visível da tabela e fica fixa à esquerda ao rolar, sem sair da tela.
+### Verificação
+- Medido em 375, 768 e 1024 px nas telas de estoque, fichas, produção, movimentações, equipe e modos de conservação: sem rolagem horizontal da página. Testes do `BaseTable` e suíte completa passam.
+
 ## 2026-11-10 — UI 10 `BaseAlert`: uma linha alinhada ao ícone e tom de aviso
 **Módulos afetados:** components (série da revisão de estoque, fichas e produções)
 ### Adicionado

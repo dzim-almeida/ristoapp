@@ -1,5 +1,10 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-11 — Auditoria de responsividade: filtro de tipo de insumo no celular
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Filtro "Todos / Insumo bruto / Insumo semi-preparado" (`InventoryKindSelector`): no celular os rótulos quebram em duas linhas em vez de terminar em "To..." ou "Insumo ...". O ajuste fica no componente da feature, sem mudar `BaseSegmentedControl`.
+
 ## 2026-11-10 — Inventory 21 Semi-preparados: filtros, custo e detalhe (telas)
 **Módulos afetados:** inventory (frontend), série da revisão de estoque, fichas e produções
 ### Alterado

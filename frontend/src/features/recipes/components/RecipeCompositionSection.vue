@@ -62,7 +62,8 @@ async function add(item: ItemOption): Promise<void> {
 
     <BaseAlert v-if="listError" tone="danger" live>{{ listError }}</BaseAlert>
 
-    <div class="overflow-x-auto">
+    <!-- relative: keeps the hidden caption and "Ações" label inside this scroll area (audit ISSUE-001) -->
+    <div class="relative overflow-x-auto">
       <table ref="table" class="w-full text-left">
         <caption class="sr-only">Composição da ficha</caption>
         <thead>

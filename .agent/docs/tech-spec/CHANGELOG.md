@@ -1,5 +1,12 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-11-11 — Auditoria de responsividade: cabeçalho, composição e tempo de preparo
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Alterado
+- Cabeçalho de Fichas Técnicas: os botões "Categorias", "Modos de conservação" e "Ficha técnica" empilham em largura total no celular, sem passar da borda.
+- Composição da ficha: a tabela fica dentro da própria área de rolagem (título oculto e "Ações" não alargam a página).
+- Tempo de preparo: a linha quebra em duas partes no celular em vez de sair da tela.
+
 ## 2026-11-10 — Tech-spec 14 Prato sem rendimento, vínculo líquida ↔ FC e composição do preço (telas)
 **Módulos afetados:** tech-spec (frontend, feature `recipes`), série da revisão de estoque, fichas e produções
 ### Alterado

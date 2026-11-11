@@ -61,7 +61,7 @@ function text(row: Row, key: string): unknown {
 </script>
 
 <template>
-  <div class="@container overflow-x-auto rounded-2xl border border-border bg-surface">
+  <div class="@container relative overflow-x-auto rounded-2xl border border-border bg-surface">
     <!-- Measures of the team list (Figma 225:209): 11 px uppercase header, 64 px rows, 24 px gutters -->
     <table class="w-full border-collapse text-sm" :aria-busy="loading || undefined">
       <caption v-if="caption" class="sr-only">{{ caption }}</caption>
@@ -90,7 +90,11 @@ function text(row: Row, key: string): unknown {
       <tbody v-else-if="rows.length === 0">
         <tr class="border-t border-divider bg-surface">
           <td :colspan="columns.length" class="px-6 py-10">
-            <slot name="empty" />
+            <!-- The message takes the visible width of the scroll area and stays on screen when the table is
+                 scrolled sideways (audit ISSUE-009): the cell is as wide as all the columns -->
+            <div class="sticky left-0 w-[calc(100cqw-3rem)]">
+              <slot name="empty" />
+            </div>
           </td>
         </tr>
       </tbody>
