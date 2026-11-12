@@ -53,8 +53,11 @@ function move(index: number, offset: -1 | 1): void {
 
 <template>
   <section class="flex flex-col gap-5" aria-labelledby="recipe-steps-title" data-field="steps">
+    <!-- Phone: the title takes its own line and the preparation time wraps under it, so the title is not squeezed
+         into a narrow column (audit ISSUE-006). From 640 px the time stays on the right, as the Figma -->
     <BaseSectionHeader
       id="recipe-steps-title"
+      class="flex-wrap [&>div:nth-child(2)]:basis-full sm:[&>div:nth-child(2)]:basis-0"
       title="Modo de Preparo (opcional)"
       description="Instruções detalhadas para a execução padronizada da receita."
       :icon="ListOrdered"

@@ -82,7 +82,8 @@ const factorText = (value: string | null) => (value === null ? '—' : formatDec
 
 <template>
   <tr data-part="composition-row" class="border-t border-divider" :data-row="index">
-    <td class="py-3 pr-3 align-middle">
+    <!-- The ingredient stays visible while the composition scrolls sideways (audit ENH-006) -->
+    <td class="sticky left-0 z-10 bg-surface py-3 pr-3 align-middle">
       <div class="flex min-w-40 flex-col gap-0.5">
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-sm font-medium text-text">{{ line.itemName }}</span>

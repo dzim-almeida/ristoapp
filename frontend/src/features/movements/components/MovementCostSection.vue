@@ -190,6 +190,7 @@ const box = computed(() => {
           :options="modes"
           legend="Forma do custo"
           :disabled="disabled"
+          wrap
           @update:model-value="changeMode"
         />
       </div>

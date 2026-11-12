@@ -81,7 +81,8 @@ const qrDoneLabel = computed(() =>
 <template>
   <BaseDialog v-model:open="open" title="Separar insumo" description="Leia o QR Code da etiqueta ou digite o código do lote." :icon="ScanLine" size="md">
     <div class="flex flex-col gap-5">
-      <BaseSegmentedControl v-model="tab" :options="tabs" legend="Como separar" block />
+      <!-- wrap: the methods break into lines on phones instead of ending in "Ler Q..." / "Digit..." (audit ISSUE-010) -->
+      <BaseSegmentedControl v-model="tab" :options="tabs" legend="Como separar" block wrap />
 
       <!-- Kept mounted while the dialog is open: the reads of the QR tab survive a look at the code -->
       <SeparateByQr v-show="tab === 'qr'" :active="open && tab === 'qr'" @open-lot="openLot" @count="qrCount = $event" />

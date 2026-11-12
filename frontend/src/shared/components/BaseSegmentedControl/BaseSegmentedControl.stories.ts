@@ -35,6 +35,22 @@ export const Default = story({ options: OPTIONS, modelValue: 'total', legend: 'F
 export const SecondChecked = story({ options: OPTIONS, modelValue: 'unit', legend: 'Forma do custo inicial' })
 export const Block = story({ options: OPTIONS, modelValue: 'total', legend: 'Forma do custo inicial', block: true }, '360px')
 
+/** With wrap, the three kinds of item fit a phone: each label breaks into lines (audit ISSUE-002). */
+export const WrapOnPhone = story(
+  {
+    options: [
+      { value: 'all', label: 'Todos' },
+      { value: 'raw', label: 'Insumo bruto' },
+      { value: 'semi_prepared', label: 'Insumo semi-preparado' },
+    ],
+    modelValue: 'all',
+    legend: 'Tipo de insumo',
+    block: true,
+    wrap: true,
+  },
+  '375px',
+)
+
 /** A long package name ends in an ellipsis and shows whole on hover (UI-07 §6.1). */
 export const LongLabel = story(
   {

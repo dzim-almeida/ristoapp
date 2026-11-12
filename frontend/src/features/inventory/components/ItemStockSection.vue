@@ -204,6 +204,7 @@ function setCostMode(mode: string): void {
                 :options="costModes"
                 legend="Forma do custo inicial"
                 block
+                wrap
                 :disabled="!unit"
                 class="sm:mt-6"
                 @update:model-value="setCostMode"

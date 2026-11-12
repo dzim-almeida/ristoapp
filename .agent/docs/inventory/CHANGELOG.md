@@ -1,5 +1,23 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-11 — Auditoria de responsividade: forma do custo inicial sem corte
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Forma do custo inicial do insumo usa `wrap`, então "Preço por ..." e "Valor total" aparecem inteiros no celular. O filtro de tipo passa a usar `wrap` (ISSUE-002), sem o ajuste local de antes.
+
+## 2026-11-11 — Auditoria de responsividade: enhancements de insumos e categorias
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Tabela de insumos: no celular saem as colunas Código e Categoria; o nome do insumo fica visível ao rolar (ENH-001).
+- Tabela de categorias: a coluna "Criada em" some no celular (até 768 px), para as ações ficarem ao alcance (ENH-002).
+- Mensagens de sucesso de categorias: passam a flutuar na parte de baixo da tela e não empurram filtros e tabela (ENH-003).
+- Aviso de nome semelhante no cadastro de insumo: flutua sobre os campos abaixo, sem deslocá-los (ENH-004). Mensagem de nome idêntico continua embaixo do campo.
+
+## 2026-11-11 — Auditoria de responsividade: filtro de tipo de insumo no celular
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Filtro "Todos / Insumo bruto / Insumo semi-preparado" (`InventoryKindSelector`): no celular os rótulos quebram em duas linhas em vez de terminar em "To..." ou "Insumo ...". O ajuste fica no componente da feature, sem mudar `BaseSegmentedControl`.
+
 ## 2026-11-10 — Inventory 21 Semi-preparados: filtros, custo e detalhe (telas)
 **Módulos afetados:** inventory (frontend), série da revisão de estoque, fichas e produções
 ### Alterado

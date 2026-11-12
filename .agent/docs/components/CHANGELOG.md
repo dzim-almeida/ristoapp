@@ -1,5 +1,26 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-11 — `BaseSegmentedControl` com `wrap`: rótulos quebram em linhas no celular
+**Módulos afetados:** components
+### Adicionado
+- Prop `wrap` (padrão `false`): o rótulo de cada opção quebra em linhas em vez de terminar em reticências. Sem a prop, o componente é igual ao anterior.
+### Decisões
+- Opt-in, para não mudar telas que já funcionam. Usado em: tipo de insumo, separação, devolução, forma do custo do insumo e da movimentação.
+
+## 2026-11-11 — Auditoria de responsividade: colunas fixas e mensagens que não empurram o conteúdo
+**Módulos afetados:** components (`BaseTable`, tipo `TableColumn`)
+### Adicionado
+- `TableColumn.sticky`: marca a coluna que fica visível ao rolar na horizontal. Sem marcação, vale a primeira coluna, como antes.
+- `TableColumn.class`: classes extras do cabeçalho e das células da coluna (ex.: `hidden sm:table-cell`, para tirar a coluna do celular).
+
+## 2026-11-11 — Auditoria de responsividade: `BaseTable` sem rolagem da página e estado vazio visível
+**Módulos afetados:** components (`BaseTable`), telas de estoque, fichas, produção, movimentações e equipe (ver `inventory` e `tech-spec`)
+### Alterado
+- `BaseTable`: o wrapper é `relative`, então o título oculto e o rótulo "Ações" ficam dentro da área de rolagem. Antes, eles alargavam a página inteira no celular (664–825 px num viewport de 375 px).
+- `BaseTable`: a mensagem de estado vazio ocupa a largura visível da tabela e fica fixa à esquerda ao rolar, sem sair da tela.
+### Verificação
+- Medido em 375, 768 e 1024 px nas telas de estoque, fichas, produção, movimentações, equipe e modos de conservação: sem rolagem horizontal da página. Testes do `BaseTable` e suíte completa passam.
+
 ## 2026-11-10 — UI 10 `BaseAlert`: uma linha alinhada ao ícone e tom de aviso
 **Módulos afetados:** components (série da revisão de estoque, fichas e produções)
 ### Adicionado

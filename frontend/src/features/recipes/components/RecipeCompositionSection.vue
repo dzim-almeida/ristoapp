@@ -62,12 +62,13 @@ async function add(item: ItemOption): Promise<void> {
 
     <BaseAlert v-if="listError" tone="danger" live>{{ listError }}</BaseAlert>
 
-    <div class="overflow-x-auto">
+    <!-- relative: keeps the hidden caption and "Ações" label inside this scroll area (audit ISSUE-001) -->
+    <div class="relative overflow-x-auto">
       <table ref="table" class="w-full text-left">
         <caption class="sr-only">Composição da ficha</caption>
         <thead>
           <tr class="text-2xs font-bold tracking-wider text-text-body uppercase">
-            <th scope="col" class="pb-3 pr-3">Insumo / Sub-receita</th>
+            <th scope="col" class="sticky left-0 z-10 bg-surface pb-3 pr-3">Insumo / Sub-receita</th>
             <th scope="col" class="px-2 pb-3 text-center">Qtd. bruta</th>
             <th scope="col" class="px-2 pb-3 text-center">Qtd. líquida</th>
             <!-- The link between the net quantity and the factor, drawn on each row (review R8) -->

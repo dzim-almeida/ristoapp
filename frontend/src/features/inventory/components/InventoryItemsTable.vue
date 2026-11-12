@@ -49,9 +49,10 @@ const emit = defineEmits<{
 }>()
 
 const columns = computed<TableColumn[]>(() => [
-  { key: 'sku', label: 'Código' },
-  { key: 'name', label: 'Insumo' },
-  { key: 'category', label: 'Categoria' },
+  // Phone: the code and the category leave the row; the item name stays while the table scrolls (audit ENH-001)
+  { key: 'sku', label: 'Código', class: 'hidden sm:table-cell' },
+  { key: 'name', label: 'Insumo', sticky: true },
+  { key: 'category', label: 'Categoria', class: 'hidden sm:table-cell' },
   { key: 'stock', label: 'Saldo', align: 'end' },
   { key: 'minStock', label: 'Mínimo', align: 'end' },
   ...(showValues ? [{ key: 'value', label: 'Valor em estoque', align: 'end' } satisfies TableColumn] : []),

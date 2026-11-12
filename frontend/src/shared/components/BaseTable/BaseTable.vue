@@ -43,6 +43,12 @@ const aligns: Record<NonNullable<TableColumn['align']>, string> = {
   end: 'text-right',
 }
 
+// The column that stays visible: the one marked `sticky`, else the first (UI-04 D7)
+function stickyIndex(): number {
+  const marked = columns.findIndex((column) => column.sticky)
+  return marked >= 0 ? marked : 0
+}
+
 function cellClasses(column: TableColumn, index: number): string[] {
   return [
     // 24 px of the Figma from 1024 px of table; narrower, 16 px, so a table of five
@@ -50,8 +56,9 @@ function cellClasses(column: TableColumn, index: number): string[] {
     'px-4 @5xl:px-6',
     aligns[column.align ?? 'start'],
     column.width ?? '',
+    column.class ?? '',
     // The fixed cell needs its own background, or the scrolled cells show through
-    stickyFirstColumn && index === 0 ? 'sticky left-0 z-10 bg-inherit' : '',
+    stickyFirstColumn && index === stickyIndex() ? 'sticky left-0 z-10 bg-inherit' : '',
   ]
 }
 
@@ -61,7 +68,7 @@ function text(row: Row, key: string): unknown {
 </script>
 
 <template>
-  <div class="@container overflow-x-auto rounded-2xl border border-border bg-surface">
+  <div class="@container relative overflow-x-auto rounded-2xl border border-border bg-surface">
     <!-- Measures of the team list (Figma 225:209): 11 px uppercase header, 64 px rows, 24 px gutters -->
     <table class="w-full border-collapse text-sm" :aria-busy="loading || undefined">
       <caption v-if="caption" class="sr-only">{{ caption }}</caption>
@@ -90,7 +97,11 @@ function text(row: Row, key: string): unknown {
       <tbody v-else-if="rows.length === 0">
         <tr class="border-t border-divider bg-surface">
           <td :colspan="columns.length" class="px-6 py-10">
-            <slot name="empty" />
+            <!-- The message takes the visible width of the scroll area and stays on screen when the table is
+                 scrolled sideways (audit ISSUE-009): the cell is as wide as all the columns -->
+            <div class="sticky left-0 w-[calc(100cqw-3rem)]">
+              <slot name="empty" />
+            </div>
           </td>
         </tr>
       </tbody>
