@@ -12,3 +12,23 @@ Abrir `index.html` no navegador. Ele reúne quatro seções, cada uma embutida p
 | `telas-responsavel-pin.html` | Nova Produção com responsável provisório, conclusão com PIN, cancelamento, perda, histórico de responsáveis e estados de PIN | 40, 43, 45, 47, 48 |
 
 Estados de PIN (incorreto, cozinheiro bloqueado e dispositivo bloqueado) estão na seção 6 de `telas-responsavel-pin.html`. Devolução com tela própria e design para celular ficam para depois.
+
+## Telas em SVG (tamanho de tablet)
+
+A pasta `svg/` tem cada tela final em SVG, em 1280 × 800 (tablet na horizontal). Modais aparecem sobre a tela real de fundo, com o escurecimento do modal. Os arquivos seguem a ordem de revisão:
+
+| Arquivo | Tela |
+|---------|------|
+| `01-nova-producao-responsavel.svg` | Nova Produção, com o componente de responsável (faixa LIFO) |
+| `02` a `04` | Concluir produção: dados, responsável e PIN, grade completa ("Outros") |
+| `05` e `06` | Cancelar produção: tipo e justificativa, responsável e PIN |
+| `07` | Registrar perda: responsável e PIN |
+| `08` a `11` | Descarte de lote e perda de vencidos: revisão e responsável e PIN |
+| `12` a `14` | Estados de PIN: incorreto, cozinheiro bloqueado, dispositivo bloqueado |
+| `15` a `18` | Pareamento (vazio, código incorreto, expirado) e dispositivo revogado |
+| `19` e `20` | Administração: lista de dispositivos e código de pareamento |
+| `21` a `23` | Meu PIN: cadastro, senha incorreta e sucesso |
+| `24` | Produções no dispositivo, com o menu da linha aberto |
+| `25` | Histórico de responsáveis da OP |
+
+As fontes são Inter, com fallback para Helvetica e Arial. Sem a Inter instalada, o texto pode ter largura um pouco diferente.
