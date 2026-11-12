@@ -163,11 +163,11 @@ A ordem da série segue as dependências. Specs 04 e 05 podem sair em paralelo d
 
 ## 6. Pontos pendentes
 
-Não bloqueiam o acordo, mas precisam de confirmação antes da spec correspondente.
+Não bloqueiam o acordo. Em 2026-11-12, P1 e P3 a P8 foram aceitos com as recomendações; P2 (números de bloqueio e de pareamento) ainda aguarda confirmação.
 
 | # | Ponto | Recomendação | Spec |
 |---|-------|--------------|------|
-| P1 | Simplificação da decisão 14: remover o token intermediário de autorização, levantado antes, e autenticar na própria requisição | Confirmar. Menos superfície e nenhuma tabela de autorização | 03 |
+| P1 | Simplificação da decisão 14: remover o token intermediário de autorização e autenticar na própria requisição | **Confirmado em 2026-11-12.** Decisão 14 vale como está | 03 |
 | P2 | Números de bloqueio (5 erros/5 min por funcionário, 20 erros/10 min por dispositivo) e de pareamento (10 min, 5 tentativas) | Confirmar ou ajustar | 02, 01 |
 | P3 | Campo `name` do dispositivo obrigatório | Sim | 01 |
 | P4 | Armazenamento do token no navegador do dispositivo (ex.: IndexedDB ou localStorage, como no login atual) | Revisar em conjunto com a equipe antes da spec 06 | 06 |
