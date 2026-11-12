@@ -109,6 +109,10 @@ Registra o planejamento do Modo Operacional: um Dispositivo Operacional cadastra
 | 39 | **Separar insumo e devolver** são ações protegidas por PIN, como as demais de estoque da produção. Movimentam estoque e têm autor, por isso entram na lista da seção 2 |
 | 40 | **"Responsável" mantido** como rótulo do campo de autoria da OP e do lote. Significa sempre quem abriu, e não quem executou o preparo |
 | 41 | **Sem indicação de cozinheiro no cabeçalho do dispositivo.** Nenhuma tag ou chip mostra identidade logada. A identidade aparece só na coluna de autoria, depois da ação |
+| 42 | **Separação e devolução em lote, com um PIN por confirmação.** As leituras de QR formam uma lista de pendentes, sem gravar. Um PIN confirma a lista inteira, e o endpoint de lote aceita porções de vários lotes numa só requisição, atômica. A devolução é tratada como parte da separação (premissa a confirmar) |
+| 43 | **Demais ações protegidas com um PIN por ação:** abrir OP, concluir, cancelar por insumo não usado, registrar perda, descarte de lote e perda de vencido. Leitura, consulta, navegação e reimpressão de etiquetas não pedem PIN |
+| 44 | **Ordem LIFO na seleção de cozinheiros, por dispositivo.** O cozinheiro selecionado por último aparece primeiro. Quem nunca foi selecionado no dispositivo vem depois, em ordem alfabética. A ordem é guardada no servidor, em uma linha por dispositivo e cozinheiro, e não se reordena enquanto a tela está aberta. Pendente: se "selecionado" é o toque ou a identificação bem-sucedida (recomendação: identificação) |
+| 45 | **Um diálogo em etapas, sem modais empilhados.** A identificação do cozinheiro acontece como segunda etapa do próprio diálogo da ação (conclusão, cancelamento, perda). A seleção mostra uma faixa com os três primeiros da ordem LIFO e um botão "Outros" para a grade completa. Ao voltar, os dados do formulário são preservados. Foco vai para o primeiro campo da nova etapa, e a mudança é anunciada a leitores de tela |
 
 ---
 
