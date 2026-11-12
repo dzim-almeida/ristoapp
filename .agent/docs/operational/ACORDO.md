@@ -58,7 +58,7 @@ Registra o planejamento do Modo Operacional: um Dispositivo Operacional cadastra
 | 8 | **Perfil do dispositivo = perfil de `cook`.** O aparelho acessa só o que um cozinheiro acessa: produção, fichas e leitura de estoque na forma que `cook` já tem. Não acessa telas de administração, equipe, configurações da empresa nem escrita de estoque manual |
 | 9 | **Leitura não exige PIN.** Consultar OPs, fichas e a lista de cozinheiros para seleção é liberado pelo token do dispositivo |
 | 10 | **Ação protegida exige dupla condição:** token de dispositivo ativo **e** PIN de um cozinheiro ativo da mesma empresa com papel `cook`. Um dispositivo sozinho nunca executa ação protegida |
-| 11 | **Ações protegidas:** abrir pedido de produção (lote), concluir OP, cancelar por insumo não usado, registrar perda. Confirmar pedido, concluir, cancelar e registrar perda, como no fluxo atual |
+| 11 | **Ações protegidas:** abrir pedido de produção (lote), concluir OP, cancelar por insumo não usado, registrar perda, separar insumo e devolver (decisão 39) |
 | 12 | **Sem sessão de funcionário.** Cada ação protegida exige PIN. Nenhuma identidade permanece selecionada depois da ação |
 | 13 | **Abertura em lote:** um PIN autoriza o pedido inteiro. Cada preparo vira uma OP com o mesmo autor de abertura |
 | 14 | **Autenticação na própria requisição.** O PIN é enviado junto com a ação e verificado na mesma transação da gravação. Não existe token intermediário de autorização. Isto simplifica a versão anterior do levantamento, que previa uma autorização de uso único. Ver ponto pendente P1 |
@@ -106,6 +106,9 @@ Registra o planejamento do Modo Operacional: um Dispositivo Operacional cadastra
 | 36 | **Seleção de cozinheiro + teclado de PIN** é um componente compartilhado, reaproveitado em todas as ações protegidas, com o mesmo comportamento da seção 10.5 do documento de origem: sem seleção ou com credencial inválida, a confirmação não é habilitada |
 | 37 | **Responsivo**, sem exigência de tipo de aparelho |
 | 38 | **Cliente HTTP do dispositivo** envia o token do dispositivo em cabeçalho próprio e não usa o JWT da sessão |
+| 39 | **Separar insumo e devolver** são ações protegidas por PIN, como as demais de estoque da produção. Movimentam estoque e têm autor, por isso entram na lista da seção 2 |
+| 40 | **"Responsável" mantido** como rótulo do campo de autoria da OP e do lote. Significa sempre quem abriu, e não quem executou o preparo |
+| 41 | **Sem indicação de cozinheiro no cabeçalho do dispositivo.** Nenhuma tag ou chip mostra identidade logada. A identidade aparece só na coluna de autoria, depois da ação |
 
 ---
 
