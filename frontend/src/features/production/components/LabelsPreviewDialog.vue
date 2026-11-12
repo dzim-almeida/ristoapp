@@ -22,6 +22,8 @@ const labelsQuery = useLotLabelsQuery(computed(() => lotId), open)
 const printing = useLotLabels()
 
 const source = computed(() => labelsQuery.data.value ?? null)
+// 60 mm at 1.6x is wider than a phone screen: the enlarged preview fits the width on phones (audit ENH-008)
+const previewScale = (window.matchMedia?.('(min-width: 640px)').matches ?? true) ? 1.6 : 1
 const printable = computed(() => source.value?.labels.filter((label) => label.printable) ?? [])
 const previews = computed(() =>
   source.value ? lotLabels(source.value, source.value.labels, auth.company?.trade_name ?? '', window.location.origin) : [],
@@ -65,7 +67,7 @@ async function print(): Promise<void> {
         </div>
 
         <div class="flex flex-col items-center gap-2 overflow-x-auto rounded-2xl bg-surface-subtle p-6">
-          <BaseLabel v-if="current" v-bind="current" :scale="1.6" class="rounded-lg border border-border-strong shadow-card" />
+          <BaseLabel v-if="current" v-bind="current" :scale="previewScale" class="rounded-lg border border-border-strong shadow-card" />
           <p class="text-xs text-text-body">Etiqueta de 60 × 40 mm, em escala ampliada</p>
         </div>
 

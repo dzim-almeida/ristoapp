@@ -115,7 +115,12 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
                 Ver ficha técnica
               </RouterLink>
             </p>
-            <SimilarItemsNotice :id="similarId" :similar="similar" />
+            <!-- Overlays the fields below instead of pushing them when a similar name shows up (audit ENH-004) -->
+            <div class="relative">
+              <div class="absolute inset-x-0 top-0 z-10">
+                <SimilarItemsNotice :id="similarId" :similar="similar" />
+              </div>
+            </div>
           </div>
         </template>
       </form.Field>

@@ -21,5 +21,6 @@ const choice = computed({
 </script>
 
 <template>
-  <BaseSegmentedControl v-model="choice" :options="options" legend="Tipo de insumo" tone="brand" />
+  <!-- wrap: the labels break into lines on phones instead of ending in "To..." / "Insumo ..." (audit ISSUE-002) -->
+  <BaseSegmentedControl v-model="choice" :options="options" legend="Tipo de insumo" tone="brand" wrap />
 </template>

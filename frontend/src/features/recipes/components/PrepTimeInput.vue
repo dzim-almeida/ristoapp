@@ -19,7 +19,7 @@ const digits = (value: string | null | undefined) => (value ?? '').replace(/\D/g
   <!-- "TEMPO DE PREPARO: 00 h : 35 m" of the Figma (431:48) -->
   <fieldset
     data-part="prep-time"
-    class="flex items-center gap-2 rounded-lg border px-3 py-1.5"
+    class="relative flex max-w-full flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border px-3 py-1.5"
     :class="invalid ? 'border-danger' : 'border-border'"
   >
     <legend class="sr-only">Tempo de preparo (opcional)</legend>

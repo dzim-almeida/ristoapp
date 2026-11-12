@@ -117,4 +117,20 @@ describe('BaseTable', () => {
       expect(cell.classes()).not.toContain('px-6')
     }
   })
+
+  it('keeps the column marked sticky visible instead of the first one, and applies the column class', () => {
+    const wrapper = mountTable({
+      columns: [
+        { key: 'role', label: 'Cargo', class: 'hidden sm:table-cell' },
+        { key: 'name', label: 'Colaborador', sticky: true },
+        { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
+      ],
+    })
+
+    const [role, name] = wrapper.findAll('th')
+    expect(role!.classes()).toEqual(expect.arrayContaining(['hidden', 'sm:table-cell']))
+    expect(role!.classes()).not.toContain('sticky')
+    expect(name!.classes()).toContain('sticky')
+    expect(name!.classes()).toContain('left-0')
+  })
 })

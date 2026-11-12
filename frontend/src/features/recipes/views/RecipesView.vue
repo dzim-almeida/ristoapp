@@ -99,7 +99,8 @@ const deactivateOpen = computed({
         </p>
       </div>
       <!-- "Categorias" (admin, Tech-spec 05) and "Ficha técnica" (admin and stockist, Tech-spec 07), Figma 420:2 -->
-      <div data-part="header-actions" class="flex shrink-0 flex-wrap gap-3">
+      <!-- Phone: stacked, full width, so no button runs past the screen edge (audit ISSUE-001 family) -->
+      <div data-part="header-actions" class="flex w-full min-w-0 flex-col gap-3 sm:w-auto sm:shrink-0 sm:flex-row sm:flex-wrap">
         <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
         <RouterLink v-if="isAdmin" v-slot="{ navigate }" :to="{ name: RECIPE_CATEGORIES_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="FileText" class="w-full sm:w-auto" @click="navigate">Categorias</BaseButton>

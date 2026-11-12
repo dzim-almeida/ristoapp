@@ -6,7 +6,7 @@ export interface SegmentedOption {
   label: string
 }
 
-const { options, legend, block = false, disabled = false, tone = 'neutral' } = defineProps<{
+const { options, legend, block = false, disabled = false, tone = 'neutral', wrap = false } = defineProps<{
   options: SegmentedOption[]
   /** Accessible name of the group (or aria-labelledby). */
   legend?: string
@@ -17,6 +17,9 @@ const { options, legend, block = false, disabled = false, tone = 'neutral' } = d
   /** brand: the chosen option on the light brand background with the primary border (the kind
    * of item of the inventory overview, manual test 2026-10-26). */
   tone?: 'neutral' | 'brand'
+  /** The label breaks into lines inside its option instead of ending in an ellipsis; for narrow
+   * screens where the options would otherwise be cut (audit ISSUE-002, ISSUE-010). Off by default. */
+  wrap?: boolean
 }>()
 
 // Single choice, always filled: there is no "unselect" (UI-05 R3)
@@ -45,7 +48,9 @@ const model = defineModel<string>({ required: true })
       :class="[
         // 20 px each side: the options read as buttons, not as packed labels (UI-05 revision 4).
         // A label that does not fit ends in an ellipsis, whole in the title (a package name, UI-07)
-        'h-9 min-w-0 truncate rounded-lg px-5 text-sm font-medium outline-none transition-colors',
+        wrap
+          ? 'h-auto min-h-9 min-w-0 whitespace-normal overflow-visible rounded-lg px-3 py-1.5 text-sm leading-tight font-medium outline-none transition-colors sm:px-5'
+          : 'h-9 min-w-0 truncate rounded-lg px-5 text-sm font-medium outline-none transition-colors',
         'focus-visible:ring-4 focus-visible:ring-focus-ring motion-reduce:transition-none',
         tone === 'brand' && 'border',
         option.value === model

@@ -40,7 +40,8 @@ const emit = defineEmits<{ clearFilters: [] }>()
 // Decision 32: no values in R$ here (decision 26)
 const columns: TableColumn[] = [
   { key: 'code', label: 'Código / Data' },
-  { key: 'recipe', label: 'Ficha técnica' },
+  // The recipe name stays while the table scrolls: it is what the cook reads (audit ENH-007)
+  { key: 'recipe', label: 'Ficha técnica', sticky: true },
   { key: 'planned', label: 'Previsto', align: 'end' },
   { key: 'actual', label: 'Rendido', align: 'end' },
   { key: 'status', label: 'Status' },
