@@ -292,5 +292,62 @@
   </div>
 </div>
 
+<!-- ============ 6. ESTADOS DE PIN (etapa 2, formato final) ============ -->
+<div class="caption"><strong>6. Estados de PIN (etapa 2)</strong>Mesmo diálogo de duas etapas. Os três estados de erro ficam no lugar da identificação normal: o erro comum, o bloqueio do cozinheiro e o bloqueio do dispositivo.</div>
+<div class="row">
+  <div class="stage">
+    <p class="stage-label">PIN incorreto (a partir do 2º erro)</p>
+    <div class="dialog">
+      <div class="head"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0"/></svg></div>
+        <div><h3>Quem está concluindo?</h3><p class="sub">Digite o PIN para gravar a conclusão da <span class="code">OP-2026-001</span>.</p></div>
+        <span class="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+      <div class="steps"><span class="s done"><span class="n">✓</span>Dados</span><span class="sep"></span><span class="s on"><span class="n">2</span>Responsável e PIN</span></div>
+      <div class="body">
+        <div class="picked" style="margin-top:0"><strong>Bruno Costa</strong><a>Trocar responsável</a></div>
+        <div class="dots"><span class="dot e"></span><span class="dot e"></span><span class="dot e"></span><span class="dot e"></span></div>
+        <div class="msg err">PIN incorreto. Restam 3 tentativas.</div>
+        <div class="keypad"><button class="key">1</button><button class="key">2</button><button class="key">3</button><button class="key">4</button><button class="key">5</button><button class="key">6</button><button class="key">7</button><button class="key">8</button><button class="key">9</button><button class="key s">Limpar</button><button class="key">0</button><button class="key">⌫</button></div>
+      </div>
+      <div class="foot"><button class="btn">← Voltar</button><span class="note">Os dados da etapa 1 são preservados.</span></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <p class="stage-label">Cozinheiro bloqueado (5 erros seguidos)</p>
+    <div class="dialog">
+      <div class="head"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0"/></svg></div>
+        <div><h3>Quem está concluindo?</h3><p class="sub">Escolha outro responsável para gravar a conclusão da <span class="code">OP-2026-001</span>.</p></div>
+        <span class="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+      <div class="steps"><span class="s done"><span class="n">✓</span>Dados</span><span class="sep"></span><span class="s on"><span class="n">2</span>Responsável e PIN</span></div>
+      <div class="body">
+        <div class="banner" style="background:var(--danger-soft);border-color:var(--danger-border);color:var(--danger-text)"><strong>Marcos Silva está bloqueado.</strong> Tente de novo em <strong>4:32</strong>, ou escolha outro responsável.</div>
+        <div class="chips" style="grid-template-columns:repeat(3,1fr) auto">
+          <div class="chip" style="opacity:.45">Marcos Silva<small>bloqueado</small></div><div class="chip on">Bruno Costa<small>selecionado</small></div><div class="chip">Juliana Alves</div><div class="chip other">Outros</div>
+        </div>
+        <div class="dots" style="margin-top:14px"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="msg">Digite o PIN de Bruno Costa para gravar a conclusão.</div>
+        <div class="keypad"><button class="key">1</button><button class="key">2</button><button class="key">3</button><button class="key">4</button><button class="key">5</button><button class="key">6</button><button class="key">7</button><button class="key">8</button><button class="key">9</button><button class="key s">Limpar</button><button class="key">0</button><button class="key">⌫</button></div>
+      </div>
+      <div class="foot"><button class="btn">← Voltar</button><span class="note">Marcos Silva só volta a operar após o bloqueio.</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="stage">
+    <p class="stage-label">Dispositivo bloqueado (20 erros em 10 min)</p>
+    <div class="dialog">
+      <div class="head"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16v.5"/></svg></div>
+        <div><h3>Confirmações bloqueadas neste aparelho</h3><p class="sub">Muitas tentativas de PIN foram feitas a partir deste aparelho.</p></div></div>
+      <div class="steps"><span class="s done"><span class="n">✓</span>Dados</span><span class="sep"></span><span class="s on"><span class="n">2</span>Responsável e PIN</span></div>
+      <div class="body">
+        <div class="banner" style="background:var(--danger-soft);border-color:var(--danger-border);color:var(--danger-text)">As confirmações ficam indisponíveis por <strong>9:40</strong>. O administrador foi avisado. A consulta de produções continua disponível.</div>
+        <p class="hint" style="margin:0">Nenhum nome e nenhum teclado aparecem enquanto o aparelho estiver bloqueado. Os dados da etapa 1 ficam guardados para quando o bloqueio terminar.</p>
+      </div>
+      <div class="foot"><button class="btn">Voltar à produção</button><span></span></div>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
