@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ações protegidas — abrir, cancelar, perda e descarte (decisões 43 e 45)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Tokens from frontend/src/shared/assets/style.css (light theme) */
+  :root {
+    --primary: #dc2626; --primary-soft: #fff1f2; --primary-soft-border: #ffe4e6;
+    --surface: #ffffff; --surface-muted: #f8fafc; --surface-subtle: #f1f5f9;
+    --border: #e2e8f0; --border-strong: #cbd5e1; --divider: #f1f5f9;
+    --text: #0f172a; --text-body: #475569; --text-muted: #64748b; --placeholder: #94a3b8;
+    --danger-soft: #fef2f2; --danger-border: #fecaca; --danger-text: #991b1b;
+    --success-soft: #ecfdf5; --success-border: #a7f3d0; --success-text: #065f46;
+    --amber-soft: #fffbeb; --amber-border: #fde68a; --amber: #b45309;
+    --key-text: #1e293b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; background: #d7dde4; color: var(--text); padding: 32px 16px 64px; }
+  .caption { max-width: 1200px; margin: 0 auto 10px; font-size: 13px; color: var(--text-muted); }
+  .caption strong { color: var(--text); font-size: 15px; display: block; margin-bottom: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; margin-bottom: 44px; }
+  .stage { background: rgb(15 23 42 / .6); padding: 30px 26px; border-radius: 12px; }
+  .stage-label { font-size: 12px; font-weight: 600; color: #e2e8f0; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; }
+
+  .dialog { width: 600px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 50px rgb(15 23 42 / .25); overflow: hidden; }
+  .head { display: flex; gap: 14px; padding: 20px 24px; border-bottom: 1px solid var(--divider); position: relative; align-items: flex-start; }
+  .tile { width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); border: 1px solid var(--primary-soft-border); display: grid; place-items: center; flex: none; color: var(--primary); }
+  .tile svg { width: 22px; height: 22px; }
+  .head h3 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+  .head p { margin: 6px 0 0; font-size: 14px; color: var(--text-muted); line-height: 1.45; }
+  .close { position: absolute; right: 16px; top: 16px; width: 32px; height: 32px; display: grid; place-items: center; color: var(--placeholder); }
+  .close svg { width: 18px; height: 18px; }
+  .steps { display: flex; gap: 8px; align-items: center; padding: 12px 24px 0; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .steps .s { display: inline-flex; align-items: center; gap: 6px; }
+  .steps .n { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: 11px; }
+  .steps .s.on { color: var(--text); }
+  .steps .s.on .n { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .steps .s.done .n { background: var(--success-soft); border-color: var(--success-border); color: var(--success-text); }
+  .steps .sep { flex: 1; height: 1px; background: var(--border); }
+  .body { padding: 18px 24px 20px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--divider); background: var(--surface-muted); }
+  .btn { height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-body); font: 600 14px/1 'Inter', sans-serif; display: inline-flex; align-items: center; gap: 8px; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 4px 12px rgb(220 38 38 / .25); }
+  .btn[disabled] { opacity: .45; }
+  .summary { display: flex; justify-content: space-between; align-items: center; background: var(--surface-muted); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+  .summary .k { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .summary .v { font-size: 15px; font-weight: 600; margin-top: 3px; }
+  .code { font-family: 'JetBrains Mono', ui-monospace, monospace; color: var(--primary); font-weight: 600; font-size: 13px; }
+  .list { background: var(--surface-muted); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; }
+  .list div { display: flex; justify-content: space-between; padding: 5px 0; color: var(--text-body); }
+  .list div b { color: var(--text); }
+  .list .tot { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 9px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 500; color: var(--text-body); margin-bottom: 6px; }
+  .input { min-height: 42px; width: 100%; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-muted); padding: 10px 12px; font: 14px 'Inter', sans-serif; color: var(--text-muted); }
+  .input.filled { color: var(--text); }
+  .area { min-height: 84px; }
+  .hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .reasons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .reason { height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; padding: 0 12px; font-size: 14px; color: var(--text-body); font-weight: 500; }
+  .reason.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+  .lbl { font-size: 13px; font-weight: 600; color: var(--text-body); margin: 0 0 10px; }
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; }
+  .chip { height: 52px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+  .chip small { font-weight: 500; font-size: 11px; color: var(--text-muted); }
+  .chip.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+  .chip.other { border-style: dashed; font-weight: 500; color: var(--text-body); padding: 0 14px; }
+  .picked { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 12px; background: var(--surface-muted); border: 1px solid var(--border); margin: 14px 0; }
+  .picked strong { font-size: 15px; }
+  .picked a { color: var(--primary); font-size: 13px; font-weight: 500; }
+  .dots { display: flex; justify-content: center; gap: 16px; margin: 6px 0 4px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface-muted); }
+  .dot.f { background: var(--text); border-color: var(--text); }
+  .dot.e { background: var(--primary); border-color: var(--primary); }
+  .msg { text-align: center; font-size: 13px; color: var(--text-muted); margin: 8px 0 10px; }
+  .msg.err { color: var(--danger-text); }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .key { height: 48px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-muted); font-size: 20px; color: var(--key-text); font-weight: 500; }
+  .key.s { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--text-body); text-transform: uppercase; }
+  .banner { border-radius: 12px; border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger-text); padding: 12px 14px; font-size: 13px; margin-bottom: 14px; }
+  .banner.warn { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+  .note { font-size: 12px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. ABRIR EM LOTE ============ -->
+<!-- ============ 4. DESCARTE DE LOTE E PERDA DE VENCIDOS ============ -->
+<div class="caption"><strong>4. Descarte de lote e perda de vencidos (decisão 43)</strong>Os dois fluxos seguem o padrão de duas etapas: revisão e depois identificação com PIN. O cozinheiro é escolhido na faixa de recentes, como nas demais telas.</div>
+<div class="row">
+  <div class="stage">
+    <p class="stage-label">Descarte — etapa 1, revisão</p>
+    <div class="dialog">
+      <div class="head"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></div>
+        <div><h3>Descartar lote</h3><p>O saldo deste lote sai do estoque como perda.</p></div><span class="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+      <div class="steps"><span class="s on"><span class="n">1</span>Revisão</span><span class="sep"></span><span class="s"><span class="n">2</span>Identificação</span></div>
+      <div class="body">
+        <div class="list">
+          <div><span>Lote</span><b class="code">OP-2026-002</b></div>
+          <div><span>Insumo</span><b>Milanesa · Semi-preparados</b></div>
+          <div><span>Saldo que sai como perda</span><b>1 kg</b></div>
+          <div class="tot"><span>Vence em</span><b>12/12/2026 13:59</b></div>
+        </div>
+        <div class="banner">Esta ação não pode ser desfeita. Quem confirmar fica registrado como autor do descarte.</div>
+      </div>
+      <div class="foot"><button class="btn">Voltar</button><button class="btn primary">Continuar →</button></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <p class="stage-label">Descarte — etapa 2, identificação</p>
+    
+    <div class="dialog">
+      <div class="head"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0"/></svg></div>
+        <div><h3>Quem está descartando?</h3><p>Digite o PIN para descartar o lote <span class="code">OP-2026-002</span>.</p></div><span class="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+      <div class="steps"><span class="s done"><span class="n">✓</span>Revisão</span><span class="sep"></span><span class="s on"><span class="n">2</span>Identificação</span></div>
+      <div class="body">
+        <div class="chips"><div class="chip on">Marcos Silva</div><div class="chip">Bruno Costa</div><div class="chip">Juliana Alves</div><div class="chip other">Outros</div></div>
+        <p class="hint" style="margin:10px 0 0">Recentes primeiro. Toque no seu nome para escolher.</p>
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="msg">Digite 4 dígitos. O descarte é gravado ao completar o PIN.</div>
+        <div class="keypad"><button class="key">1</button><button class="key">2</button><button class="key">3</button><button class="key">4</button><button class="key">5</button><button class="key">6</button><button class="key">7</button><button class="key">8</button><button class="key">9</button><button class="key s">Limpar</button><button class="key">0</button><button class="key">⌫</button></div>
+      </div>
+      <div class="foot"><button class="btn">← Voltar</button><button class="btn primary" disabled>Descartar lote</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="stage">
+    <p class="stage-label">Perda de vencidos — etapa 1, revisão</p>
+    <div class="dialog">
+      <div class="head"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <div><h3>Registrar perda de vencidos</h3><p>2 lotes vencidos com saldo. Os saldos saem do estoque como perda.</p></div><span class="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+      <div class="steps"><span class="s on"><span class="n">1</span>Revisão</span><span class="sep"></span><span class="s"><span class="n">2</span>Identificação</span></div>
+      <div class="body">
+        <div class="list">
+          <div><span>Milanesa · OP-2026-002</span><b>0,4 kg</b></div>
+          <div><span>Molho Branco · OP-2026-003</span><b>0,5 kg</b></div>
+          <div class="tot"><span>Total</span><b>0,9 kg em 2 lotes</b></div>
+        </div>
+      </div>
+      <div class="foot"><button class="btn">Voltar</button><button class="btn primary">Continuar →</button></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <p class="stage-label">Perda de vencidos — etapa 2, identificação</p>
+    
+    <div class="dialog">
+      <div class="head"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0"/></svg></div>
+        <div><h3>Quem está registrando?</h3><p>Digite o PIN para registrar a perda dos 2 lotes vencidos.</p></div><span class="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+      <div class="steps"><span class="s done"><span class="n">✓</span>Revisão</span><span class="sep"></span><span class="s on"><span class="n">2</span>Identificação</span></div>
+      <div class="body">
+        <div class="chips"><div class="chip on">Marcos Silva</div><div class="chip">Bruno Costa</div><div class="chip">Juliana Alves</div><div class="chip other">Outros</div></div>
+        <p class="hint" style="margin:10px 0 0">Recentes primeiro. Toque no seu nome para escolher.</p>
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="msg">Digite 4 dígitos. A perda é gravada ao completar o PIN.</div>
+        <div class="keypad"><button class="key">1</button><button class="key">2</button><button class="key">3</button><button class="key">4</button><button class="key">5</button><button class="key">6</button><button class="key">7</button><button class="key">8</button><button class="key">9</button><button class="key s">Limpar</button><button class="key">0</button><button class="key">⌫</button></div>
+      </div>
+      <div class="foot"><button class="btn">← Voltar</button><button class="btn primary" disabled>Registrar perda</button></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

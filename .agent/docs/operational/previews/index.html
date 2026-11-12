@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Modo Operacional — design</title>
+<style>
+  :root { --bg: #f4f5f7; --fg: #0f172a; --muted: #5b6577; --line: #dde2ea; --accent: #c81e1e; --card: #ffffff; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e1320; --fg: #e8ecf3; --muted: #9aa5b8; --line: #263045; --accent: #ef5350; --card: #151c2e; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0e1320; --fg: #e8ecf3; --muted: #9aa5b8; --line: #263045; --accent: #ef5350; --card: #151c2e; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 'Inter', ui-sans-serif, system-ui, sans-serif; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--card); border-bottom: 1px solid var(--line); padding-block: 14px; margin-inline: -16px; padding-inline: 16px; }
+  h1 { font-size: 18px; font-weight: 800; margin: 0 0 8px; letter-spacing: -.01em; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  nav a { color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
+  nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { display: flex; flex-direction: column; gap: 36px; padding-block: 24px 48px; }
+  section h2 { font-size: 17px; font-weight: 700; margin: 0 0 4px; text-wrap: balance; }
+  section p.note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  iframe { width: 100%; height: 1500px; border: 1px solid var(--line); border-radius: 12px; background: #d7dde4; display: block; }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Modo Operacional — design</h1>
+  <nav>
+    <a href="#producoes">Produções</a>
+    <a href="#operacional">Pareamento, PIN e Meu PIN</a>
+    <a href="#acoes">Descarte e perda de vencidos</a>
+    <a href="#responsavel">Responsável, PIN e histórico</a>
+  </nav>
+</header>
+<main>
+  <section id="producoes">
+    <h2>Produções no app e no dispositivo</h2>
+    <p class="note">Visão geral, separação e configurações de dispositivos. Ações em menu "⋯", cadeado só nas ações com PIN.</p>
+    <iframe title="Produções no app e no dispositivo" src="production-real-screens.html" onload="fit(this)"></iframe>
+  </section>
+  <section id="operacional">
+    <h2>Pareamento, PIN e Meu PIN</h2>
+    <p class="note">Pareamento e erros, dispositivo revogado, alertas de bloqueio, Meu PIN.</p>
+    <iframe title="Pareamento, PIN e Meu PIN" src="operational-screens.html" onload="fit(this)"></iframe>
+  </section>
+  <section id="acoes">
+    <h2>Descarte de lote e perda de vencidos</h2>
+    <p class="note">Confirmação em duas etapas, com PIN. Sem alteração de separação ou devolução.</p>
+    <iframe title="Descarte de lote e perda de vencidos" src="telas-acoes-protegidas.html" onload="fit(this)"></iframe>
+  </section>
+  <section id="responsavel">
+    <h2>Responsável, PIN e histórico</h2>
+    <p class="note">Abertura sem PIN com responsável provisório, conclusão com PIN, cancelamento e perda com PIN, histórico de responsáveis.</p>
+    <iframe title="Responsável, PIN e histórico" src="telas-responsavel-pin.html" onload="fit(this)"></iframe>
+  </section>
+</main>
+<script>
+  function fit(frame) {
+    try {
+      frame.style.height = frame.contentDocument.documentElement.scrollHeight + 'px';
+    } catch (e) { /* keep the default height when the frame cannot be read */ }
+  }
+</script>
+</body>
+</html>
