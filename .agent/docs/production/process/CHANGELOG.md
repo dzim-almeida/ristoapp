@@ -1,5 +1,18 @@
 # Production — Histórico de alterações
 
+## 2026-11-13 — Production 17 Contrato da produção para o Modo Operacional
+**Módulos afetados:** production, inventory (lançamentos), operational (consumidor)
+### Adicionado
+- Colunas `production_orders.opened_device_id` e `closed_device_id` (UUID nulo, sem FK; migração `08920836af76`).
+- `responsible_name` em `OrderListOut` e `OrderOut`: quem encerrou nas OPs encerradas, quem abriu nas pendentes (decisão 48 do `operational`).
+- `device_id` opcional em `open_orders`, `complete_order` e `cancel_order`, gravado na OP e repassado aos lançamentos.
+- `public.py` exporta leituras, prévia, abertura, conclusão, cancelamento e seus schemas.
+- `tests/modules/production/test_production_device_contract.py`.
+### Alterado
+- Leituras e prévia tipam `TenantContext` (CORE-02). As rotas do app não mudaram de corpo.
+### Decisões
+- Decisão 1 do acordo (nenhum módulo usa o `production`) revista pela decisão 51 do `operational`: só o `operational` usa o `public.py`.
+
 ## 2026-11-11 — Auditoria de responsividade: devolução e separação sem corte
 **Módulos afetados:** production (frontend)
 ### Alterado

@@ -30,7 +30,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Production 17 | [`SPEC-17-DEVICE-CONTRACT-PRODUCTION.md`](./SPEC-17-DEVICE-CONTRACT-PRODUCTION.md) | Backend | Backlog | Leituras por `TenantContext`, `opened_device_id`, `closed_device_id`, `responsible_name`, exportação no `public.py` |
+| Production 17 | [`SPEC-17-DEVICE-CONTRACT-PRODUCTION.md`](./completed/SPEC-17-DEVICE-CONTRACT-PRODUCTION.md) | Backend | Concluída | Leituras por `TenantContext`, `opened_device_id`, `closed_device_id`, `responsible_name`, exportação no `public.py` |
 | Production 18 | [`SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md`](./SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md) | Frontend | Backlog | "Responsável" no app e formulários de ação reutilizáveis |
 | Production 19 | [`SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md`](./SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) | Frontend | Backlog | Produção no aparelho: telas, identificação e diálogos de duas etapas |
 

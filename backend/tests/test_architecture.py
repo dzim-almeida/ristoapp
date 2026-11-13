@@ -280,8 +280,35 @@ def test_recipes_public_contract_exposes_the_production_api_and_no_model():
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
 
 
-def test_production_public_contract_is_empty():
-    """Production 01 · case 25: no module uses production (production decision 1)."""
-    public = importlib.import_module("src.modules.production.public")
+# Production 17: what the operational device reads and writes (operational decision 51)
+PRODUCTION_PUBLIC_API = {
+    "get_order_out",
+    "get_orders_summary",
+    "list_orders",
+    "preview_orders",
+    "cancel_order",
+    "complete_order",
+    "open_orders",
+    "CancellationRequest",
+    "ClosedOrderOut",
+    "CompletionRequest",
+    "CreatedOrderOut",
+    "OrderListOut",
+    "OrderOut",
+    "OrderPreviewOut",
+    "OrderSelectionRequest",
+    "OrdersQuery",
+    "OrdersSummaryOut",
+    "OrdersSummaryQuery",
+}
 
-    assert public.__all__ == []
+
+def test_production_public_contract_exposes_the_operational_api_and_no_model():
+    """Production 01 · case 25, revised by Production 17: only the operational module uses it."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.production.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == PRODUCTION_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]

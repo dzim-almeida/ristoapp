@@ -289,6 +289,8 @@ class OrderListOut(BaseModel):
     low_yield: bool  # completed with Δ% below −20% (decision 14)
     yield_variance_percent: Decimal | None  # 2 places
     author_name: str  # "Usuário" (decision 32)
+    # Who closed a closed order, who opened a pending one (operational decision 48)
+    responsible_name: str
     separation_status: Literal["separated", "missing"] | None  # pending with semi-prepared items (V6)
     lot: LotRefOut | None  # completed after the lots (Production 07)
 

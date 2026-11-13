@@ -108,7 +108,7 @@ Contrato atual do `inventory` (`src/modules/inventory/public.py`, Inventory 12 �
 
 Contrato atual do `recipes` (`src/modules/recipes/public.py`, Tech-spec 09), usado pelo `production`: enum `ProductionRecipeType`; DTOs `ProductionRecipe`, `ProductionRecipeLine`, `TheoreticalCost`; funções `get_production_recipes`, `get_theoretical_costs` e `get_recipe_ids_in_category` (filtro de categoria da lista de OPs). Tech-spec 10: DTO `ProductionShelfLife` (`ProductionRecipe.shelf_lives`) e `conservation_mode_usage`, que o `main.py` registra no `inventory` (`register_usage_check`). Implementação em `services/production_recipes.py`. Tech-spec 15, para o `operational`: leituras por `TenantContext` `list_recipes`, `get_recipe_out` e `list_recipe_category_options`, com os schemas `ListRecipesQuery`, `RecipeListOut`, `RecipeOut` e `RecipeCategoryOptionOut`. O `recipes` nunca importa o `production`; o `tests/test_architecture.py` confere a lista.
 
-Contrato do `production` (`src/modules/production/public.py`, Production 01): vazio. Nenhum módulo importa o `production` (acordo do `production`, decisão 1); o `tests/test_architecture.py` confere.
+Contrato do `production` (`src/modules/production/public.py`, Production 17): só o `operational` o usa (decisão 51 do `operational`, que revê a decisão 1 do `production`). Leituras por `TenantContext` (`list_orders`, `get_orders_summary`, `get_order_out`, `preview_orders`), gravações com `device_id` (`open_orders`, `complete_order`, `cancel_order`) e os schemas dessas rotas. O `tests/test_architecture.py` confere a lista.
 
 ---
 

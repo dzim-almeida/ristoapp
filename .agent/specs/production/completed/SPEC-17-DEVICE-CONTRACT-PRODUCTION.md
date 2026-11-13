@@ -2,13 +2,22 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-02, Transactions 15, Inventory 22 |
 | Bloqueia     | Operational 03, Operational 04, Operational 05 |
-| Referência   | [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 28, 29, 30, 47, 48, 52; série do `operational` ([roteiro](../operational/ROTEIRO-IMPLEMENTACAO.md)) |
+| Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 28, 29, 30, 47, 48, 52; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
 
 > Numeração: a Production 16 está reservada pelo redesenho da devolução, na branch `feat/production-return-redesign`.
+
+> **Revisão 1 (2026-11-13):** implementação, com decisão do usuário.
+> - **Reservas sem `device_id`** (decisão do usuário, 2026-11-13): a abertura só grava reservas, que não têm coluna de dispositivo nem linha no livro-razão. O aparelho da abertura fica em `production_orders.opened_device_id`, e o rastro da gravação declarada no evento `declared_action` do `operational` (Operational 04). O caso 2 confere `opened_device_id` e o autor declarado.
+> - Conclusão: o `device_id` vai às Saídas e à Entrada de produção (`post_production_completion`, Inventory 22). Cancelamento por perda: às Perdas (`post_production_loss`). Cancelamento sem uso não grava livro-razão.
+> - `closed_device_id` é preenchido junto das colunas de fechamento, sem consulta no meio (aprendizado do `CHECK` por status com autoflush).
+> - `responsible_name` entra em `OrderListOut` (e por herança em `OrderOut`); `ClosedOrderOut`, a resposta da conclusão e do cancelamento, não mudou.
+> - Leituras com `TenantContext`: `list_orders`, `get_summary` (exportada como `get_orders_summary`), `get_order_out`, `preview_orders` e os auxiliares `_can_view_costs`, `_separation_statuses` e `_resolve`.
+> - O `public.py` deixa de ser vazio: a decisão 1 do acordo do `production` ("nenhum módulo usa o `production`") é revista pela decisão 51 do `operational`. `tests/test_architecture.py` passa a conferir a lista (fora da lista da spec).
+> - O schema zod do frontend não mudou: o campo novo é opcional para o cliente e entra na tela pela Production 18.
 
 ## 1. Objetivo
 
@@ -66,11 +75,11 @@ Preparar o `production` para ser chamado pelo módulo `operational` sem mudar re
 
 ## 9. Critérios de aceite
 
-- [ ] As leituras exportadas aceitam um contexto só com `company_id` e `role`.
-- [ ] Abertura e encerramento com `device_id` gravam as colunas e o `device_id` nos lançamentos.
-- [ ] `responsible_name` segue a regra da decisão 48 na lista e no detalhe.
-- [ ] As rotas atuais funcionam como antes, e a suíte atual passa sem mudança de teste além do campo novo.
-- [ ] A migração sobe e desce no banco local, e `alembic check` não aponta diferenças.
+- [x] As leituras exportadas aceitam um contexto só com `company_id` e `role`.
+- [x] Abertura e encerramento com `device_id` gravam as colunas e o `device_id` nos lançamentos.
+- [x] `responsible_name` segue a regra da decisão 48 na lista e no detalhe.
+- [x] As rotas atuais funcionam como antes, e a suíte atual passa sem mudança de teste além do campo novo.
+- [x] A migração sobe e desce no banco local, e `alembic check` não aponta diferenças.
 
 ## 10. Casos de teste
 

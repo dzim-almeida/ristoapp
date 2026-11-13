@@ -5,6 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.inventory.public import (
@@ -44,7 +45,7 @@ from src.modules.production.schemas.orders import (
 )
 
 
-def _can_view_costs(ctx: SecurityContext) -> bool:
+def _can_view_costs(ctx: TenantContext) -> bool:
     # The inventory's rule (its can_view_costs is not in the contract): cooks never see R$
     return ctx.role != CompanyRole.COOK
 
@@ -53,6 +54,13 @@ def _per_display_unit(cost_per_base: Decimal | None, unit: Unit) -> Decimal | No
     if cost_per_base is None:
         return None
     return (cost_per_base * factor_to_base(unit)).quantize(DISPLAY_COST_PLACES, rounding=ROUND_HALF_UP)
+
+
+def _responsible_name(order: ProductionOrder) -> str:
+    """Derived on read, no column (operational decision 48)."""
+    if order.status != OrderStatus.PENDING and order.closed_by_name:
+        return order.closed_by_name
+    return order.created_by_name
 
 
 def _list_fields(order: ProductionOrder, separation_status: str | None = None, lot: LotRefOut | None = None) -> dict:
@@ -74,13 +82,14 @@ def _list_fields(order: ProductionOrder, separation_status: str | None = None, l
         "low_yield": order.status == OrderStatus.COMPLETED and variance is not None and variance < LOW_YIELD_PERCENT,
         "yield_variance_percent": variance,
         "author_name": order.created_by_name,
+        "responsible_name": _responsible_name(order),
         "separation_status": separation_status,
         "lot": lot,
     }
 
 
 async def list_orders(
-    session: AsyncSession, ctx: SecurityContext, query: OrdersQuery
+    session: AsyncSession, ctx: TenantContext, query: OrdersQuery
 ) -> tuple[list[OrderListOut], int]:
     recipe_ids = None
     if query.category_id is not None:
@@ -112,7 +121,7 @@ def _ref_of(info):
 
 
 async def _separation_statuses(
-    session: AsyncSession, ctx: SecurityContext, pending: list[ProductionOrder]
+    session: AsyncSession, ctx: TenantContext, pending: list[ProductionOrder]
 ) -> dict[uuid.UUID, str]:
     """"separated" when the separated valid stock covers each semi-prepared item of the order on
     its own, "missing" otherwise (decision 59: between orders, whoever completes first takes it).
@@ -131,7 +140,7 @@ async def _separation_statuses(
     return result
 
 
-async def get_summary(session: AsyncSession, ctx: SecurityContext, query: OrdersSummaryQuery) -> OrdersSummaryOut:
+async def get_summary(session: AsyncSession, ctx: TenantContext, query: OrdersSummaryQuery) -> OrdersSummaryOut:
     pending, completed, cancelled = await repository.count_summary(
         session, company_id=ctx.company_id, day_from=query.day_from, day_to=query.day_to
     )
@@ -196,7 +205,7 @@ def _item_out(
     )
 
 
-async def get_order_out(session: AsyncSession, ctx: SecurityContext, order_id: uuid.UUID) -> OrderOut:
+async def get_order_out(session: AsyncSession, ctx: TenantContext, order_id: uuid.UUID) -> OrderOut:
     order = await repository.get_order(session, company_id=ctx.company_id, order_id=order_id)
     if order is None:
         raise errors.order_not_found()

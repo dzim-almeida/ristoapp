@@ -19,6 +19,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
@@ -130,6 +131,10 @@ class ProductionOrder(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     closed_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    # The operational device that opened and closed the order (decision 48); empty from the app.
+    # No foreign key: production never depends on the operational module (Production 17)
+    opened_device_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    closed_device_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     # Completion with a lot (Production 07): mode chosen, portioning and the lot created
     conservation_mode_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("conservation_modes.id", ondelete="RESTRICT")
