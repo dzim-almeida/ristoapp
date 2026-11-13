@@ -1,3 +1,5 @@
+import type { AxiosInstance } from 'axios'
+
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
@@ -49,6 +51,7 @@ import type {
   LotsFilters,
   LotsSummary,
   Order,
+  OperatorIdentity,
   OrderLinePayload,
   OrderListItem,
   OrderPreview,
@@ -119,176 +122,188 @@ export function toListParams(query: OrdersQuery): Record<string, string | number
   return params
 }
 
-export const productionService = {
-  async listOrders(query: OrdersQuery): Promise<Paginated<OrderListItem>> {
-    const { data } = await http.get<unknown>('/production/orders', { params: toListParams(query) })
-    const parsed = listEnvelope.parse(data)
-    return { data: parsed.data, meta: parsed.meta }
-  },
+/**
+ * The calls of the production. The app and the shared device (Production 19) share the paths: the
+ * device client points to /api/v1/operational, and its writes carry who did them (`operator`:
+ * the declared cook, or the cook and the PIN). The app never passes an operator.
+ */
+export function createProductionService(client: AxiosInstance) {
+  return {
+    async listOrders(query: OrdersQuery): Promise<Paginated<OrderListItem>> {
+      const { data } = await client.get<unknown>('/production/orders', { params: toListParams(query) })
+      const parsed = listEnvelope.parse(data)
+      return { data: parsed.data, meta: parsed.meta }
+    },
 
-  async getSummary(day: DayPeriod): Promise<OrdersSummary> {
-    const { data } = await http.get<unknown>('/production/orders/summary', {
-      params: { day_from: day.dayFrom, day_to: day.dayTo },
-    })
-    return summaryEnvelope.parse(data).data
-  },
+    async getSummary(day: DayPeriod): Promise<OrdersSummary> {
+      const { data } = await client.get<unknown>('/production/orders/summary', {
+        params: { day_from: day.dayFrom, day_to: day.dayTo },
+      })
+      return summaryEnvelope.parse(data).data
+    },
 
-  /** Active recipe categories for the filter (no import from features/recipes). */
-  async listCategoryOptions(): Promise<CategoryOption[]> {
-    const { data } = await http.get<unknown>('/recipes/categories/options')
-    return categoryOptionsEnvelope.parse(data).data
-  },
+    /** Active recipe categories for the filter (no import from features/recipes). */
+    async listCategoryOptions(): Promise<CategoryOption[]> {
+      const { data } = await client.get<unknown>('/recipes/categories/options')
+      return categoryOptionsEnvelope.parse(data).data
+    },
 
-  // --- Nova Produção (Production 05) ---------------------------------------------------------
+    // --- Nova Produção (Production 05) ---------------------------------------------------------
 
-  /** Active sub-recipes by name, category or ingredient (the recipes list, Tech-spec 04). */
-  async searchSubRecipes(search: string): Promise<SubRecipeOption[]> {
-    const { data } = await http.get<unknown>('/recipes/recipes', {
-      params: { search, recipe_type: 'sub_recipe', status: 'active', page_size: RECIPE_SEARCH_SIZE },
-    })
-    return subRecipesEnvelope.parse(data).data
-  },
+    /** Active sub-recipes by name, category or ingredient (the recipes list, Tech-spec 04). */
+    async searchSubRecipes(search: string): Promise<SubRecipeOption[]> {
+      const { data } = await client.get<unknown>('/recipes/recipes', {
+        params: { search, recipe_type: 'sub_recipe', status: 'active', page_size: RECIPE_SEARCH_SIZE },
+      })
+      return subRecipesEnvelope.parse(data).data
+    },
 
-  async getRecipe(recipeId: string): Promise<ChosenRecipe> {
-    const { data } = await http.get<unknown>(`/recipes/recipes/${encodeURIComponent(recipeId)}`)
-    return recipeEnvelope.parse(data).data
-  },
+    async getRecipe(recipeId: string): Promise<ChosenRecipe> {
+      const { data } = await client.get<unknown>(`/recipes/recipes/${encodeURIComponent(recipeId)}`)
+      return recipeEnvelope.parse(data).data
+    },
 
-  async previewOrders(lines: OrderLinePayload[]): Promise<OrderPreview> {
-    const { data } = await http.post<unknown>('/production/orders/preview', { lines })
-    return previewEnvelope.parse(data).data
-  },
+    async previewOrders(lines: OrderLinePayload[]): Promise<OrderPreview> {
+      const { data } = await client.post<unknown>('/production/orders/preview', { lines })
+      return previewEnvelope.parse(data).data
+    },
 
-  async openOrders(lines: OrderLinePayload[]): Promise<CreatedOrder[]> {
-    const { data } = await http.post<unknown>('/production/orders', { lines })
-    return createdEnvelope.parse(data).data
-  },
+    async openOrders(lines: OrderLinePayload[], operator?: OperatorIdentity): Promise<CreatedOrder[]> {
+      const { data } = await client.post<unknown>('/production/orders', { lines, ...operator })
+      return createdEnvelope.parse(data).data
+    },
 
-  // --- detail and closing (Production 06) ----------------------------------------------------
+    // --- detail and closing (Production 06) ----------------------------------------------------
 
-  async getOrder(orderId: string): Promise<Order> {
-    const { data } = await http.get<unknown>(orderUrl(orderId))
-    return orderEnvelope.parse(data).data
-  },
+    async getOrder(orderId: string): Promise<Order> {
+      const { data } = await client.get<unknown>(orderUrl(orderId))
+      return orderEnvelope.parse(data).data
+    },
 
-  async completeOrder(orderId: string, payload: CompletionPayload): Promise<ClosedOrder> {
-    const { data } = await http.post<unknown>(`${orderUrl(orderId)}/completion`, payload)
-    return closedEnvelope.parse(data).data
-  },
+    async completeOrder(orderId: string, payload: CompletionPayload, operator?: OperatorIdentity): Promise<ClosedOrder> {
+      const { data } = await client.post<unknown>(`${orderUrl(orderId)}/completion`, { ...payload, ...operator })
+      return closedEnvelope.parse(data).data
+    },
 
-  async cancelOrder(orderId: string, payload: CancellationPayload): Promise<ClosedOrder> {
-    const { data } = await http.post<unknown>(`${orderUrl(orderId)}/cancellation`, payload)
-    return closedEnvelope.parse(data).data
-  },
+    async cancelOrder(orderId: string, payload: CancellationPayload, operator?: OperatorIdentity): Promise<ClosedOrder> {
+      const { data } = await client.post<unknown>(`${orderUrl(orderId)}/cancellation`, { ...payload, ...operator })
+      return closedEnvelope.parse(data).data
+    },
 
-  // --- lots (Production 08) ------------------------------------------------------------------
+    // --- lots (Production 08) ------------------------------------------------------------------
 
-  async listLots(filters: LotsFilters): Promise<Paginated<LotListItem>> {
-    const { data } = await http.get<unknown>('/inventory/lots', { params: toLotsParams(filters) })
-    const parsed = lotListEnvelope.parse(data)
-    return { data: parsed.data, meta: parsed.meta }
-  },
+    async listLots(filters: LotsFilters): Promise<Paginated<LotListItem>> {
+      const { data } = await client.get<unknown>('/inventory/lots', { params: toLotsParams(filters) })
+      const parsed = lotListEnvelope.parse(data)
+      return { data: parsed.data, meta: parsed.meta }
+    },
 
-  async getLotsSummary(): Promise<LotsSummary> {
-    const { data } = await http.get<unknown>('/inventory/lots/summary')
-    return lotsSummaryEnvelope.parse(data).data
-  },
+    async getLotsSummary(): Promise<LotsSummary> {
+      const { data } = await client.get<unknown>('/inventory/lots/summary')
+      return lotsSummaryEnvelope.parse(data).data
+    },
 
-  async getLot(lotId: string): Promise<Lot> {
-    const { data } = await http.get<unknown>(lotUrl(lotId))
-    return lotEnvelope.parse(data).data
-  },
+    async getLot(lotId: string): Promise<Lot> {
+      const { data } = await client.get<unknown>(lotUrl(lotId))
+      return lotEnvelope.parse(data).data
+    },
 
-  async getLotLabels(lotId: string): Promise<LotLabels> {
-    const { data } = await http.get<unknown>(`${lotUrl(lotId)}/labels`)
-    return lotLabelsEnvelope.parse(data).data
-  },
+    async getLotLabels(lotId: string): Promise<LotLabels> {
+      const { data } = await client.get<unknown>(`${lotUrl(lotId)}/labels`)
+      return lotLabelsEnvelope.parse(data).data
+    },
 
-  /** Records the print before window.print() (decision 77, D2); answers the labels again. */
-  async registerLabelPrints(lotId: string, portionIds: string[]): Promise<LotLabels> {
-    const { data } = await http.post<unknown>(`${lotUrl(lotId)}/label-prints`, { portion_ids: portionIds })
-    return lotLabelsEnvelope.parse(data).data
-  },
+    /** Records the print before window.print() (decision 77, D2); answers the labels again. */
+    async registerLabelPrints(lotId: string, portionIds: string[], operator?: OperatorIdentity): Promise<LotLabels> {
+      const { data } = await client.post<unknown>(`${lotUrl(lotId)}/label-prints`, { portion_ids: portionIds, ...operator })
+      return lotLabelsEnvelope.parse(data).data
+    },
 
-  async listLotMovements(lotId: string, page: number): Promise<Paginated<LotMovement>> {
-    const { data } = await http.get<unknown>(`${lotUrl(lotId)}/movements`, {
-      params: { page, page_size: LOT_MOVEMENTS_PAGE_SIZE },
-    })
-    const parsed = lotMovementsEnvelope.parse(data)
-    return { data: parsed.data, meta: parsed.meta }
-  },
+    async listLotMovements(lotId: string, page: number): Promise<Paginated<LotMovement>> {
+      const { data } = await client.get<unknown>(`${lotUrl(lotId)}/movements`, {
+        params: { page, page_size: LOT_MOVEMENTS_PAGE_SIZE },
+      })
+      const parsed = lotMovementsEnvelope.parse(data)
+      return { data: parsed.data, meta: parsed.meta }
+    },
 
-  async listLotInputs(lotId: string): Promise<LotInput[]> {
-    const { data } = await http.get<unknown>(`${lotUrl(lotId)}/inputs`)
-    return lotInputsEnvelope.parse(data).data
-  },
+    async listLotInputs(lotId: string): Promise<LotInput[]> {
+      const { data } = await client.get<unknown>(`${lotUrl(lotId)}/inputs`)
+      return lotInputsEnvelope.parse(data).data
+    },
 
-  /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */
-  async discardLot(lotId: string): Promise<Lot> {
-    const { data } = await http.post<unknown>(`${lotUrl(lotId)}/discard`)
-    return lotEnvelope.parse(data).data
-  },
+    /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */
+    async discardLot(lotId: string, operator?: OperatorIdentity): Promise<Lot> {
+      // The app posts no body; the device, who confirms with the PIN
+      const { data } = await client.post<unknown>(`${lotUrl(lotId)}/discard`, operator)
+      return lotEnvelope.parse(data).data
+    },
 
-  async getLotByCode(code: string): Promise<Lot> {
-    const { data } = await http.get<unknown>('/inventory/lots/by-code', { params: { code } })
-    return lotEnvelope.parse(data).data
-  },
+    async getLotByCode(code: string): Promise<Lot> {
+      const { data } = await client.get<unknown>('/inventory/lots/by-code', { params: { code } })
+      return lotEnvelope.parse(data).data
+    },
 
-  // --- separation (Production 09) ------------------------------------------------------------
+    // --- separation (Production 09) ------------------------------------------------------------
 
-  async listSeparations(filters: SeparationsFilters): Promise<Paginated<SeparationGroup>> {
-    const params: Record<string, string | number> = { page: filters.page, page_size: SEPARATIONS_PAGE_SIZE }
-    const search = filters.search.trim()
-    if (search) params.search = search
-    if (filters.status) params.status = filters.status
-    const { data } = await http.get<unknown>('/inventory/separations', { params })
-    const parsed = separationListEnvelope.parse(data)
-    return { data: parsed.data, meta: parsed.meta }
-  },
+    async listSeparations(filters: SeparationsFilters): Promise<Paginated<SeparationGroup>> {
+      const params: Record<string, string | number> = { page: filters.page, page_size: SEPARATIONS_PAGE_SIZE }
+      const search = filters.search.trim()
+      if (search) params.search = search
+      if (filters.status) params.status = filters.status
+      const { data } = await client.get<unknown>('/inventory/separations', { params })
+      const parsed = separationListEnvelope.parse(data)
+      return { data: parsed.data, meta: parsed.meta }
+    },
 
-  async getSeparationsSummary(): Promise<SeparationsSummary> {
-    const { data } = await http.get<unknown>('/inventory/separations/summary')
-    return separationsSummaryEnvelope.parse(data).data
-  },
+    async getSeparationsSummary(): Promise<SeparationsSummary> {
+      const { data } = await client.get<unknown>('/inventory/separations/summary')
+      return separationsSummaryEnvelope.parse(data).data
+    },
 
-  /** One call per read (V1, D1). */
-  async separate(payload: SeparatePayload): Promise<SeparationResult> {
-    const { data } = await http.post<unknown>('/inventory/separations', payload)
-    return separationResultEnvelope.parse(data).data
-  },
+    /** One call per read (V1, D1). */
+    async separate(payload: SeparatePayload, operator?: OperatorIdentity): Promise<SeparationResult> {
+      const { data } = await client.post<unknown>('/inventory/separations', { ...payload, ...operator })
+      return separationResultEnvelope.parse(data).data
+    },
 
-  async returnSeparated(payload: ReturnPayload): Promise<ReturnResult> {
-    const { data } = await http.post<unknown>('/inventory/separations/returns', payload)
-    return returnResultEnvelope.parse(data).data
-  },
+    async returnSeparated(payload: ReturnPayload, operator?: OperatorIdentity): Promise<ReturnResult> {
+      const { data } = await client.post<unknown>('/inventory/separations/returns', { ...payload, ...operator })
+      return returnResultEnvelope.parse(data).data
+    },
 
-  /** The loss of an expired separated (decision 64). */
-  async registerExpiredLoss(lotId: string): Promise<Lot> {
-    const { data } = await http.post<unknown>('/inventory/separations/expired-losses', { lot_id: lotId })
-    return lotEnvelope.parse(data).data
-  },
+    /** The loss of an expired separated (decision 64). */
+    async registerExpiredLoss(lotId: string, operator?: OperatorIdentity): Promise<Lot> {
+      const { data } = await client.post<unknown>('/inventory/separations/expired-losses', { lot_id: lotId, ...operator })
+      return lotEnvelope.parse(data).data
+    },
 
-  /**
-   * Semi-prepared items for the "Sem lote" tab, with their unlotted balance. The list of items
-   * carries no lot figures: the detail of each item with stock gives them (final verification V11).
-   */
-  async searchUnlottedItems(search: string): Promise<UnlottedItem[]> {
-    const params: Record<string, string | number> = { kind: 'semi_prepared', status: 'active', page: 1, page_size: 50 }
-    if (search.trim()) params.search = search.trim()
-    const { data } = await http.get<unknown>('/inventory/items', { params })
-    const withStock = semiPreparedListEnvelope.parse(data).data.filter((row) => Number(row.stock) > 0)
-    const details = await Promise.all(
-      withStock.map(async (row) => {
-        const { data: detail } = await http.get<unknown>(`/inventory/items/${encodeURIComponent(row.id)}`)
-        return unlottedItemEnvelope.parse(detail).data
-      }),
-    )
-    return details.filter((item) => item.unlotted_stored_quantity !== null && Number(item.unlotted_stored_quantity) > 0)
-  },
+    /**
+     * Semi-prepared items for the "Sem lote" tab, with their unlotted balance. The list of items
+     * carries no lot figures: the detail of each item with stock gives them (final verification V11).
+     */
+    async searchUnlottedItems(search: string): Promise<UnlottedItem[]> {
+      const params: Record<string, string | number> = { kind: 'semi_prepared', status: 'active', page: 1, page_size: 50 }
+      if (search.trim()) params.search = search.trim()
+      const { data } = await client.get<unknown>('/inventory/items', { params })
+      const withStock = semiPreparedListEnvelope.parse(data).data.filter((row) => Number(row.stock) > 0)
+      const details = await Promise.all(
+        withStock.map(async (row) => {
+          const { data: detail } = await client.get<unknown>(`/inventory/items/${encodeURIComponent(row.id)}`)
+          return unlottedItemEnvelope.parse(detail).data
+        }),
+      )
+      return details.filter((item) => item.unlotted_stored_quantity !== null && Number(item.unlotted_stored_quantity) > 0)
+    },
 
-  /** Inventory categories of the lots filter. */
-  async listItemCategoryOptions(): Promise<ItemCategoryOption[]> {
-    const { data } = await http.get<unknown>('/inventory/categories/options')
-    return itemCategoryOptionsEnvelope.parse(data).data
-  },
+    /** Inventory categories of the lots filter. */
+    async listItemCategoryOptions(): Promise<ItemCategoryOption[]> {
+      const { data } = await client.get<unknown>('/inventory/categories/options')
+      return itemCategoryOptionsEnvelope.parse(data).data
+    },
+  }
 }
+
+export type ProductionService = ReturnType<typeof createProductionService>
+
+export const productionService = createProductionService(http)

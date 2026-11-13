@@ -28,7 +28,7 @@ Uma branch para a s√©rie (`feat/operational-device`), um commit por spec conclu√
 | 18 | [Operational 08](./completed/SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md) | `operational` | Frontend | 3, 9, 15 | `doc`, `tdd`, `design`, `verify` |
 | 19 | [Production 18](../production/completed/SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md) | `production` | Frontend | 8 | `doc`, `tdd`, `design` |
 | 20 | [Tech-spec 16](../tech-spec/completed/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) | `tech-spec` | Frontend | 9, 15, 18 | `doc`, `tdd`, `verify` |
-| 21 | [Production 19](../production/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) | `production` | Frontend | 9, 10, 11, 12, 13, 15, 18, 19 | `doc`, `tdd`, `design`, `verify` |
+| 21 | [Production 19](../production/completed/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) | `production` | Frontend | 9, 10, 11, 12, 13, 15, 18, 19 | `doc`, `tdd`, `design`, `verify` |
 
 ```mermaid
 graph LR

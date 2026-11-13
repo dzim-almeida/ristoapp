@@ -4,7 +4,9 @@ import { RouterLink } from 'vue-router'
 
 import { RECIPE_ROUTE_NAME } from '../constants'
 import type { Order } from '../types'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const { order } = defineProps<{ order: Order }>()
 </script>
 
@@ -19,7 +21,7 @@ const { order } = defineProps<{ order: Order }>()
       <p class="mt-1 font-semibold text-text">{{ order.recipe.code }} · {{ order.recipe.name }}</p>
       <RouterLink
         data-part="recipe-link"
-        :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: order.recipe.id } }"
+        :to="{ name: routeName(RECIPE_ROUTE_NAME), params: { recipeId: order.recipe.id } }"
         class="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
       >
         Abrir ficha técnica

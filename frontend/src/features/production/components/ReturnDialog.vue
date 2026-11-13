@@ -13,16 +13,27 @@ import {
 } from '@/shared/components'
 import { addDecimal, compareDecimal, formatDecimal } from '@/shared/utils/decimal'
 
+import { useOperators } from '../composables/useOperators'
+import { useProductionApi } from '../composables/useProductionApi'
 import { useLotForReturn, useReturnSeparated } from '../composables/useReturnSeparated'
 import { UNIT_LABELS } from '../constants'
-import type { LotPortion, PortionReturnPayload, ReturnResult, SeparationEntry, SeparationGroup } from '../types'
+import type { LotPortion, OperatorIdentity, PortionReturnPayload, ReturnResult, SeparationEntry, SeparationGroup } from '../types'
 import { formatQuantity, joinLabels } from '../utils'
 import LotStatusBadge from './LotStatusBadge.vue'
+import OperatorStep from './OperatorStep.vue'
+import StepBars from './StepBars.vue'
 
 const { group, entry } = defineProps<{ group: SeparationGroup; entry: SeparationEntry }>()
 
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ returned: [result: ReturnResult, summary: string] }>()
+const emit = defineEmits<{ returned: [result: ReturnResult, summary: string, operator?: OperatorIdentity] }>()
+
+// On the device the return carries the cook declared at the opening, no PIN (decisions 42 and 50)
+const { device } = useProductionApi()
+const operatorId = ref<string | null>(null)
+const operators = useOperators(computed(() => open.value && device))
+const identifying = computed(() => device && operatorId.value === null)
+const declared = (): OperatorIdentity | undefined => (device && operatorId.value ? { operator_id: operatorId.value } : undefined)
 
 type Outcome = PortionReturnPayload['outcome']
 
@@ -57,8 +68,9 @@ const totalError = ref<string | null>(null)
 
 watch(
   [open, separated],
-  ([isOpen, portions]) => {
+  ([isOpen, portions], previous) => {
     if (!isOpen) return
+    if (!previous?.[0]) operatorId.value = null
     error.value = null
     totalError.value = null
     unlottedQuantity.value = entry.quantity
@@ -147,7 +159,8 @@ async function submit(): Promise<void> {
     }
     payload = { lot_id: entry.lot.id, portions: portions.map((portion) => ({ portion_id: portion.id, outcome: 'intact' as const })) }
   }
-  const outcome = await returnSeparated(payload)
+  const operator = declared()
+  const outcome = await returnSeparated(payload, operator)
   if ('error' in outcome) {
     if (outcome.error.code === 'RETURN_TOTAL_MISMATCH' || outcome.error.code === 'INSUFFICIENT_STORED_STOCK') totalError.value = outcome.error.message
     else error.value = outcome.error.message
@@ -155,7 +168,7 @@ async function submit(): Promise<void> {
   }
   const returned = entry.lot ? (consumed.value ? returnedTotal.value : leaving.value) : unlottedQuantity.value!
   const lotPart = entry.lot ? ` do lote ${entry.lot.code}` : ' sem lote'
-  emit('returned', outcome.result, `Devolvido ao estoque: ${quantity(returned)}${lotPart}.`)
+  emit('returned', outcome.result, `Devolvido ao estoque: ${quantity(returned)}${lotPart}.`, operator)
   open.value = false
 }
 
@@ -164,8 +177,26 @@ const leftoverNote = (portion: LotPortion) =>
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" title="Devolver ao estoque" :description="`${group.item.name}${entry.lot ? ` · ${entry.lot.code}` : ' · Sem lote'}`" :icon="CornerUpLeft" icon-tone="neutral" size="md">
-    <div class="flex flex-col gap-5">
+  <BaseDialog
+    v-model:open="open"
+    :title="identifying ? 'Quem está devolvendo?' : 'Devolver ao estoque'"
+    :description="identifying ? 'Escolha seu nome. A devolução deste diálogo fica com ele.' : `${group.item.name}${entry.lot ? ` · ${entry.lot.code}` : ' · Sem lote'}`"
+    :icon="CornerUpLeft"
+    icon-tone="neutral"
+    size="md"
+  >
+    <!-- The device (Production 19): the name first, as the separation (preview 25) -->
+    <StepBars v-if="device" class="mb-5" :steps="['Quem devolve', 'Devolução']" :current="identifying ? 1 : 2" />
+    <OperatorStep
+      v-if="identifying"
+      v-model="operatorId"
+      :operators="operators.operators.value"
+      :load-error="operators.error.value"
+      mode="declared"
+      hint="Tocar no nome abre a devolução. Nenhum PIN é pedido."
+      @retry="operators.reload"
+    />
+    <div v-else class="flex flex-col gap-5">
       <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>
 
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted p-4">
@@ -235,8 +266,9 @@ const leftoverNote = (portion: LotPortion) =>
     </div>
 
     <template #footer>
+      <p v-if="identifying" class="mr-auto text-xs text-text-muted">O nome vale até fechar este diálogo.</p>
       <BaseButton variant="secondary" size="sm" :disabled="pending" @click="open = false">Cancelar</BaseButton>
-      <BaseButton size="sm" :leading-icon="CornerUpLeft" :loading="pending" @click="submit">
+      <BaseButton v-if="!identifying" size="sm" :leading-icon="CornerUpLeft" :loading="pending" @click="submit">
         {{ leftovers.length > 0 ? 'Devolver e ver etiqueta' : 'Devolver' }}
       </BaseButton>
     </template>

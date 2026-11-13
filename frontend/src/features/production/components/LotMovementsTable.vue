@@ -9,7 +9,9 @@ import { LOT_MOVEMENTS_PAGE_SIZE, UNIT_LABELS } from '../constants'
 import { ORDER_ROUTE_NAME } from '../route'
 import type { LotMovement, Paginated, Unit } from '../types'
 import { formatDateTime, formatQuantity } from '../utils'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const {
   movements,
   unit,
@@ -83,7 +85,7 @@ function signed(value: string): string {
         <template #cell-reference="{ row }">
           <RouterLink
             v-if="row.reference"
-            :to="{ name: ORDER_ROUTE_NAME, params: { orderId: row.reference.id } }"
+            :to="{ name: routeName(ORDER_ROUTE_NAME), params: { orderId: row.reference.id } }"
             class="font-mono text-xs font-bold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
           >
             {{ row.reference.code }}

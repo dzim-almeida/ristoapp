@@ -63,3 +63,5 @@ Criar a infraestrutura de frontend do aparelho:
 2. `401 DEVICE_REVOKED` chama `onRevoked`; `401 DEVICE_NOT_PAIRED` chama `onNotPaired`.
 3. Rota com `meta.device` e `public` não redireciona ao login.
 4. `/dispositivo/qualquer` não cai no not-found do app.
+
+> **Revisão 2 (2026-11-13):** com as rotas da Production 19, `/dispositivo` redireciona para a visão geral da produção do aparelho (`dispositivo-producao-visao-geral`), e o curinga chega lá pelo mesmo caminho. Os casos 3 e 4 do `router.test.ts` passaram a esperar esse destino, ainda dentro da área do aparelho.

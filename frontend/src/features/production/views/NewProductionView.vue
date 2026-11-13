@@ -8,15 +8,19 @@ import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseCombobox, BaseField, BaseLink, type ComboboxOption } from '@/shared/components'
 
 import OperatorCard from '../components/OperatorCard.vue'
+import OperatorStep from '../components/OperatorStep.vue'
 import OrderPreviewTable from '../components/OrderPreviewTable.vue'
 import SelectedRecipeCard from '../components/SelectedRecipeCard.vue'
+import { useOperators } from '../composables/useOperators'
 import { useOpenOrders, type OpenFeedback } from '../composables/useOpenOrders'
 import { useOrderPreview } from '../composables/useOrderPreview'
 import { useOrderSelection } from '../composables/useOrderSelection'
 import { useSubRecipeSearch } from '../composables/useSubRecipeSearch'
 import { RECIPE_ROUTE_NAME, SELECTION_MAX } from '../constants'
 import { PRODUCTION_OVERVIEW_ROUTE_NAME } from '../route'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName, device } = useProductionApi()
 const auth = useAuthStore()
 
 const selection = useOrderSelection()
@@ -74,15 +78,24 @@ const count = computed(() => {
 
 // The opening would be refused with items short of free stock (D3)
 const short = computed(() => preview.preview.value?.can_open === false)
+// On the device the opening carries the declared responsible, no PIN (decisions 47 and 50)
+const responsibleId = ref<string | null>(null)
+const operators = useOperators(ref(device))
+
 const canConfirm = computed(
-  () => selection.valid.value && preview.current.value && !short.value && !opening.isPending.value,
+  () =>
+    selection.valid.value &&
+    preview.current.value &&
+    !short.value &&
+    !opening.isPending.value &&
+    (!device || responsibleId.value !== null),
 )
 
 async function confirm(): Promise<void> {
   const lines = selection.payload.value
   if (!lines || !canConfirm.value) return
   feedback.value = null
-  const result = await opening.open(lines)
+  const result = await opening.open(lines, device && responsibleId.value ? { operator_id: responsibleId.value } : undefined)
   if (!result) return
   feedback.value = result
   selection.setErrors(result.lines)
@@ -95,7 +108,7 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
 <template>
   <section aria-labelledby="new-production-title" class="flex flex-col gap-6">
     <div>
-      <RouterLink v-slot="{ navigate }" :to="{ name: PRODUCTION_OVERVIEW_ROUTE_NAME }" custom>
+      <RouterLink v-slot="{ navigate }" :to="{ name: routeName(PRODUCTION_OVERVIEW_ROUTE_NAME) }" custom>
         <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Produções</BaseButton>
       </RouterLink>
       <h1 id="new-production-title" class="mt-4 text-3xl font-bold tracking-tight text-text">Nova Produção</h1>
@@ -134,7 +147,7 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
           <strong>{{ blocked.name }}</strong> está sem validade. Cadastre a validade na ficha técnica para abrir esta produção (admin ou
           estoquista).
         </p>
-        <BaseLink :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: blocked.id } }" external size="sm" class="mt-1">Abrir ficha técnica</BaseLink>
+        <BaseLink :to="{ name: routeName(RECIPE_ROUTE_NAME), params: { recipeId: blocked.id } }" external size="sm" class="mt-1">Abrir ficha técnica</BaseLink>
       </BaseAlert>
     </section>
 
@@ -181,7 +194,27 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
       @retry="preview.refetch"
     />
 
-    <OperatorCard :name="auth.user?.name ?? ''" :role="auth.role ?? ''" />
+    <!-- The device (preview 01): who opens is chosen here, without PIN -->
+    <section
+      v-if="device"
+      data-part="responsible"
+      aria-labelledby="responsible-title"
+      class="rounded-2xl border border-border/90 bg-surface p-6 shadow-field"
+    >
+      <h2 id="responsible-title" class="text-base font-semibold text-text">Responsável</h2>
+      <p class="text-xs text-text-muted">Quem está abrindo estas ordens. Pode ser trocado ao concluir.</p>
+      <div class="mt-4">
+        <OperatorStep
+          v-model="responsibleId"
+          :operators="operators.operators.value"
+          :load-error="operators.error.value"
+          mode="declared"
+          hint="Sem PIN na abertura. Quem concluir ou cancelar com PIN passa a ser o responsável."
+          @retry="operators.reload"
+        />
+      </div>
+    </section>
+    <OperatorCard v-else :name="auth.user?.name ?? ''" :role="auth.role ?? ''" />
 
     <BaseAlert v-if="feedback?.alert" tone="danger" live>
       <p>{{ feedback.alert }}</p>
@@ -192,7 +225,7 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
 
     <footer class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex items-center gap-4">
-        <RouterLink v-slot="{ navigate }" :to="{ name: PRODUCTION_OVERVIEW_ROUTE_NAME }" custom>
+        <RouterLink v-slot="{ navigate }" :to="{ name: routeName(PRODUCTION_OVERVIEW_ROUTE_NAME) }" custom>
           <BaseButton variant="secondary" @click="navigate">Cancelar</BaseButton>
         </RouterLink>
         <button

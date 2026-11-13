@@ -3,13 +3,15 @@ import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import { LOTS_ROUTE_NAME, PRODUCTION_OVERVIEW_ROUTE_NAME, SEPARATION_ROUTE_NAME } from '../route'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const route = useRoute()
 
 const tabs = computed(() => [
-  { label: 'Visão Geral', name: PRODUCTION_OVERVIEW_ROUTE_NAME },
-  { label: 'Lotes e Validade', name: LOTS_ROUTE_NAME },
-  { label: 'Separação', name: SEPARATION_ROUTE_NAME },
+  { label: 'Visão Geral', name: routeName(PRODUCTION_OVERVIEW_ROUTE_NAME) },
+  { label: 'Lotes e Validade', name: routeName(LOTS_ROUTE_NAME) },
+  { label: 'Separação', name: routeName(SEPARATION_ROUTE_NAME) },
 ])
 </script>
 

@@ -6,32 +6,39 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseBadge, BaseButton, BaseDialog, BaseLabel } from '@/shared/components'
 
 import { useLotLabels, useLotLabelsQuery } from '../composables/useLotLabels'
+import { useProductionApi } from '../composables/useProductionApi'
 import { lotLabels, shortDateTime } from '../labels'
+import type { OperatorIdentity } from '../types'
 
-const { lotId, leftoverIds, summary } = defineProps<{
+const { lotId, leftoverIds, summary, operator } = defineProps<{
   lotId: string
   /** The new portions in "Etiqueta pendente" (decision 80). */
   leftoverIds: string[]
   /** "Devolvido ao estoque: 2,5 L do lote OP-2026-084." */
   summary: string
+  /** On the device: who returned prints the leftover label (decision 50). */
+  operator?: OperatorIdentity
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
 
 const auth = useAuthStore()
+// The device reads no user session (decision 34): its labels go without the company name
+const { device } = useProductionApi()
+const companyName = device ? '' : (auth.company?.trade_name ?? '')
 const labelsQuery = useLotLabelsQuery(computed(() => lotId), open)
 const printing = useLotLabels()
 
 const source = computed(() => labelsQuery.data.value ?? null)
 const leftovers = computed(() => source.value?.labels.filter((label) => leftoverIds.includes(label.portion_id)) ?? [])
 const previews = computed(() =>
-  source.value ? lotLabels(source.value, leftovers.value, auth.company?.trade_name ?? '', window.location.origin) : [],
+  source.value ? lotLabels(source.value, leftovers.value, companyName, window.location.origin) : [],
 )
 const printLabel = computed(() => (leftovers.value.length === 1 ? 'Imprimir 1 etiqueta' : `Imprimir ${leftovers.value.length} etiquetas`))
 
 async function print(): Promise<void> {
   if (!source.value) return
-  if (await printing.print(source.value, leftoverIds)) open.value = false
+  if (await printing.print(source.value, leftoverIds, operator)) open.value = false
 }
 </script>
 

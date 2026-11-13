@@ -1,5 +1,15 @@
 # Production — Histórico de alterações
 
+## 2026-11-13 — Production 19 Produção no modo dispositivo
+**Módulos afetados:** production (frontend), operational (consumidor), `router.ts`
+### Adicionado
+- Rotas `/dispositivo/producao` (visão geral, nova, separação, lotes, lote e OP), com "Produções" no menu do aparelho; `/dispositivo` abre a visão geral.
+- `device/service.ts`, `useProductionApi`, `OperatorStep`, `DeviceActionDialog`, `StepBars`, `DeclaredOperatorDialog`, `usePinErrors`, `useOperators` e `useDeclaredOperator`.
+- Testes `views/production-device.test.ts` (11 casos).
+### Alterado
+- No aparelho: concluir, cancelar, descartar lote e perda de vencidos pedem nome e PIN em duas etapas; abertura, separação, devolução e reimpressão pedem só o nome. Menus "⋯" com cadeado nas ações protegidas. Sem custos, sem "Registrar Saída" e sem a aba "Sem lote".
+- `service.ts` virou a fábrica `createProductionService`, usada pelo app e pelo aparelho. O app continua igual.
+
 ## 2026-11-13 — Production 18 "Responsável" no app e formulários de ação reutilizáveis
 **Módulos afetados:** production (frontend)
 ### Adicionado

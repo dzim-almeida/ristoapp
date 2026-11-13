@@ -1,6 +1,6 @@
 # Operational — Resumo da implementação
 
-_Última atualização: 2026-11-13 (Operational 05; backend da série concluído, frontend pendente)_
+_Última atualização: 2026-11-13 (série concluída: backend e frontend, passos 1 a 21 do roteiro)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -13,6 +13,12 @@ _Última atualização: 2026-11-13 (Operational 05; backend da série concluído
 | Backend | Leituras do aparelho (produção, lotes, separação, insumos, fichas) e `GET /operators` em ordem LIFO | 03 |
 | Backend | Gravações declaradas: abertura, separação, devolução, reimpressão | 04 |
 | Backend | Ações com PIN: concluir, cancelar (sem uso e perda), descartar lote, perda de vencidos | 05 |
+| Frontend | Componentes do aparelho: `PinInput`, `PinPad`, `OperatorStrip`, `OperatorGrid`, `useTouchInput` e `DeviceLayout` | UI 11–13 |
+| Frontend | Área `/dispositivo` (cliente `deviceHttp`, `meta.device`, menu próprio); a home abre Produções | NAV-02, Production 19 |
+| Frontend | `Configurações › Dispositivos operacionais` (admin) e `Minha conta › Meu PIN` (cook) | 06, 07 |
+| Frontend | Pareamento, guarda do aparelho e "Dispositivo desativado" | 08 |
+| Frontend | Produção no aparelho: leituras e gravações por `/api/v1/operational`, nome declarado e diálogos de duas etapas com PIN, cadeado nos menus | Production 18–19 |
+| Frontend | Fichas técnicas em leitura no aparelho | Tech-spec 16 |
 | Outros módulos | `TenantContext` (CORE-02); contrato no `auth.public` (Auth 17); `device_id` no livro-razão (Transactions 15); leituras e gravações do aparelho no `public.py` do `inventory`, `recipes` e `production` (Inventory 22, Tech-spec 15, Production 17) | — |
 
 ## Arquivos principais
@@ -23,14 +29,24 @@ _Última atualização: 2026-11-13 (Operational 05; backend da série concluído
 - `backend/src/modules/operational/services/actions.py` — autor das gravações do aparelho (declarado ou com PIN), seleção e eventos
 - `backend/src/modules/operational/database/model.py` — `operational_devices`, `operational_pairing_codes`, `operational_pairing_attempts`, `operational_device_events`, `operator_pins`, `operator_lockouts`, `device_pin_failures`, `operator_selections`
 
+- `frontend/src/shared/api/device.ts` — cliente e estado do aparelho
+- `frontend/src/features/operational/` — dispositivos (admin), Meu PIN, pareamento e guarda
+- `frontend/src/features/production/{device/service.ts,composables/useProductionApi.ts,components/OperatorStep.vue,components/DeviceActionDialog.vue}` — produção no aparelho
+- `frontend/src/features/recipes/{device/service.ts,composables/useRecipesApi.ts}` — fichas no aparelho
+
 ## Como usar / integrar
 - O aparelho fala só com `/api/v1/operational/...`, com o cookie `ristoapp_device` (HttpOnly, `Path=/api/v1/operational`). As rotas do app não aceitam o cookie, e um `401` do aparelho (`DEVICE_NOT_PAIRED`, `DEVICE_REVOKED`) nunca é renovação de sessão.
 - Gravação declarada: corpo do app + `operator_id`. Ação protegida: corpo do app + `operator_id` + `pin`. Erros de PIN: `INVALID_PIN` (403, `details.remaining_attempts`), `OPERATOR_BLOCKED` e `DEVICE_BLOCKED` (423, `details.locked_until`), `OPERATOR_NOT_ALLOWED`, `PIN_NOT_SET` (403).
 - `details` segue o envelope atual: `[{ "field": "locked_until", "message": "<ISO 8601>" }]`.
+- Frontend: uma view serve o app e o aparelho. `useProductionApi()` e `useRecipesApi()` escolhem o serviço, as chaves de cache (prefixo `device`) e as rotas (`dispositivo-…`) pelo `meta.device` da rota. No aparelho nada lê a sessão de usuário.
 - O rastro do aparelho: `device_id` nas linhas do livro-razão (descarte, perda de vencidos, conclusão, perda da OP), `opened_device_id`/`closed_device_id` na OP e os eventos `declared_action`/`protected_action`.
 
 ## Pendências conhecidas
-- Frontend da série (passos 12 a 21 do roteiro): UI 11 a 13, NAV-02, Operational 06 a 08, Production 18 e 19, Tech-spec 16, com a verificação final ponta a ponta.
+- **Guard de auth nas rotas do aparelho:** `features/auth/route.ts` ainda chama `POST /auth/refresh` em `/dispositivo/*`. Num navegador com sessão de usuário, a sessão é aberta mesmo no aparelho (contra a decisão 34). As views do aparelho não leem a sessão, mas o guard precisa pular essas rotas (mudança na feature `auth`, a decidir).
+- **"Sem lote" no aparelho:** a aba não aparece, porque a Operational 03 não expõe o detalhe do item (`GET /inventory/items/{id}`), de onde vem o saldo sem lote.
+- **Etiquetas do aparelho sem o nome da empresa:** `GET /device` não traz o nome fantasia.
+- **Marcação de quem abriu a OP:** casa pelo `responsible_name` (a OP não traz o `id`), só quando o nome é único.
+- **Verificação final ponta a ponta:** feita em parte no navegador (pareamento, lista LIFO, abertura e conclusão com PIN, PIN errado, separação e reimpressão com nome, telas sem rolagem horizontal). Não feitos no navegador: bloqueio do cozinheiro após 5 PINs errados, bloqueio do aparelho após 20 erros e os alertas do admin, "Gerar novo código" derrubando o aparelho atual. Esses casos estão cobertos pelos testes do backend e do frontend.
 - Suíte do backend no Neon antes do PR (combinado rodar só local nesta sessão).
 - Configurar `OPERATIONAL_PAIRING_SECRET` no Render antes do deploy.
 - Logs do módulo não têm arquivo próprio em `core/logging.py` (como `production` e `recipes`).

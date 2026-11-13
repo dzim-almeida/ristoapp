@@ -14,7 +14,9 @@ import { formatQuantity, formatVariance, portioningSummary, predictedExpiry, yie
 import CompletionSummary from './CompletionSummary.vue'
 import PortioningFields from './PortioningFields.vue'
 import SeparatedCoverageList from './SeparatedCoverageList.vue'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const {
   order,
   busy = false,
@@ -138,7 +140,7 @@ defineExpose({ submit, deviates, blockReason })
       <RouterLink
         v-if="feedback.recipeLink"
         data-part="recipe-link"
-        :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: order.recipe.id } }"
+        :to="{ name: routeName(RECIPE_ROUTE_NAME), params: { recipeId: order.recipe.id } }"
         class="mt-1 inline-block font-semibold underline"
       >
         Abrir ficha técnica

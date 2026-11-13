@@ -8,7 +8,9 @@ import { LOT_ROUTE_NAME } from '../route'
 import type { OrderLot, Unit } from '../types'
 import { formatDateTime, formatQuantity } from '../utils'
 import LotStatusBadge from './LotStatusBadge.vue'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const { lot, unit } = defineProps<{ lot: OrderLot; unit: Unit }>()
 </script>
 
@@ -24,7 +26,7 @@ const { lot, unit } = defineProps<{ lot: OrderLot; unit: Unit }>()
         </div>
       </div>
       <!-- Prints every printable label in the lot detail (Production 08 §5) -->
-      <RouterLink v-slot="{ navigate }" :to="{ name: LOT_ROUTE_NAME, params: { lotId: lot.id }, query: { imprimir: 'todas' } }" custom>
+      <RouterLink v-slot="{ navigate }" :to="{ name: routeName(LOT_ROUTE_NAME), params: { lotId: lot.id }, query: { imprimir: 'todas' } }" custom>
         <BaseButton variant="secondary" size="sm" :leading-icon="Printer" @click="navigate">Imprimir etiquetas</BaseButton>
       </RouterLink>
     </header>
@@ -34,7 +36,7 @@ const { lot, unit } = defineProps<{ lot: OrderLot; unit: Unit }>()
         <dd class="mt-1 flex flex-wrap items-center gap-2">
           <RouterLink
             data-part="lot-link"
-            :to="{ name: LOT_ROUTE_NAME, params: { lotId: lot.id } }"
+            :to="{ name: routeName(LOT_ROUTE_NAME), params: { lotId: lot.id } }"
             class="font-mono text-sm font-bold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
           >
             {{ lot.code }}

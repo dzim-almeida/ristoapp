@@ -21,7 +21,7 @@ export const recipesDeviceRoutes: RouteRecordRaw[] = [
     path: 'fichas', // relative: child of /dispositivo
     name: 'dispositivo-fichas-raiz',
     redirect: { name: DEVICE_RECIPES_ROUTE_NAME },
-    // After Produções (10) and Lotes (20) of the device
+    // After Produções (10) of the device
     meta: { ...device, title: 'Fichas Técnicas', nav: { icon: FileText, order: 30 } },
     children: [
       { path: '', name: DEVICE_RECIPES_ROUTE_NAME, component: () => import('./views/RecipesView.vue'), meta: device },

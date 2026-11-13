@@ -7,26 +7,29 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { LOT_SEARCH_MAX, lotKeys, productionKeys, SEARCH_DEBOUNCE_MS } from '../constants'
 import { readLotsQuery, toLotsQuery } from '../schemas/lots-filters.schema'
-import { productionService } from '../service'
 import type { LotsFilters, LotStatus } from '../types'
+import { useProductionApi } from './useProductionApi'
 
 export function useLots(filters: Ref<LotsFilters>) {
+  const { api, key } = useProductionApi()
   return useQuery({
-    queryKey: computed(() => lotKeys.list(filters.value)),
-    queryFn: () => productionService.listLots(filters.value),
+    queryKey: computed(() => key(lotKeys.list(filters.value))),
+    queryFn: () => api.listLots(filters.value),
     placeholderData: keepPreviousData,
   })
 }
 
 /** Cards of the lots page and the alerts of the overview. */
 export function useLotsSummary() {
-  return useQuery({ queryKey: lotKeys.summary, queryFn: () => productionService.getLotsSummary() })
+  const { api, key } = useProductionApi()
+  return useQuery({ queryKey: key(lotKeys.summary), queryFn: () => api.getLotsSummary() })
 }
 
 export function useItemCategoryOptions() {
+  const { api, key } = useProductionApi()
   return useQuery({
-    queryKey: productionKeys.itemCategoryOptions,
-    queryFn: () => productionService.listItemCategoryOptions(),
+    queryKey: key(productionKeys.itemCategoryOptions),
+    queryFn: () => api.listItemCategoryOptions(),
     staleTime: 60_000,
   })
 }

@@ -19,7 +19,7 @@ import {
   operationalDeviceRoutes,
   operationalSettingsRoutes,
 } from '@/features/operational/route'
-import { productionDeviceRoutes, productionRoutes } from '@/features/production/route'
+import { DEVICE_PRODUCTION_HOME_ROUTE_NAME, productionDeviceRoutes, productionRoutes } from '@/features/production/route'
 import { purchasingRoutes } from '@/features/purchasing/route'
 import { recipesDeviceRoutes, recipesRoutes } from '@/features/recipes/route'
 import { createSettingsRoutes } from '@/features/settings/route'
@@ -83,6 +83,8 @@ const deviceShellRoute: RouteRecordRaw = {
   path: '/dispositivo',
   name: DEVICE_HOME_ROUTE_NAME,
   component: () => import('@/shared/layout/DeviceLayout/DeviceLayout.vue'),
+  // The home of the device is its production overview (Production 19); only /dispositivo itself
+  redirect: { name: DEVICE_PRODUCTION_HOME_ROUTE_NAME },
   meta: { device: true, public: true },
   children: [
     ...productionDeviceRoutes,

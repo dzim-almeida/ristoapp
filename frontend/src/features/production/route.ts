@@ -14,8 +14,64 @@ export const SEPARATION_ROUTE_NAME = 'producao-separacao'
 /** The link printed in the QR of a label (decision 79). */
 export const LOT_QR_ROUTE_NAME = 'lote-qr'
 
-/** Production on the shared device, children of /dispositivo (NAV-02; filled by Production 19). */
-export const productionDeviceRoutes: RouteRecordRaw[] = []
+// --- shared device (Production 19) ---------------------------------------------------------------
+
+/** The device name of each app route: the same name with the "dispositivo-" prefix. */
+export const deviceRouteName = (name: string) => `dispositivo-${name}`
+/** The home of the device (router.ts redirects /dispositivo here). */
+export const DEVICE_PRODUCTION_HOME_ROUTE_NAME = deviceRouteName(PRODUCTION_OVERVIEW_ROUTE_NAME)
+
+const device = { device: true, public: true }
+
+/**
+ * Production on the shared device, children of /dispositivo (NAV-02, Production 19): the views of
+ * the app, read and written through the device client. No QR route: the label opens the app.
+ */
+export const productionDeviceRoutes: RouteRecordRaw[] = [
+  {
+    path: 'producao', // relative: child of /dispositivo
+    name: deviceRouteName(PRODUCTION_ROUTE_NAME),
+    redirect: { name: deviceRouteName(PRODUCTION_OVERVIEW_ROUTE_NAME) },
+    // First of the device sidebar, before Fichas Técnicas (30)
+    meta: { ...device, title: 'Produções', nav: { icon: CookingPot, order: 10 } },
+    children: [
+      { path: '', name: deviceRouteName(PRODUCTION_OVERVIEW_ROUTE_NAME), component: () => import('./views/ProductionView.vue'), meta: device },
+      {
+        path: 'nova',
+        name: deviceRouteName(NEW_PRODUCTION_ROUTE_NAME),
+        component: () => import('./views/NewProductionView.vue'),
+        meta: { ...device, title: 'Nova Produção' },
+      },
+      {
+        path: 'separacao',
+        name: deviceRouteName(SEPARATION_ROUTE_NAME),
+        component: () => import('./views/SeparationView.vue'),
+        meta: { ...device, title: 'Separação' },
+      },
+      {
+        path: 'lotes',
+        meta: { ...device, title: 'Lotes e Validade' },
+        children: [
+          { path: '', name: deviceRouteName(LOTS_ROUTE_NAME), component: () => import('./views/LotsView.vue'), meta: device },
+          {
+            path: ':lotId',
+            name: deviceRouteName(LOT_ROUTE_NAME),
+            component: () => import('./views/LotDetailView.vue'),
+            props: true,
+            meta: { ...device, title: 'Lote' },
+          },
+        ],
+      },
+      {
+        path: ':orderId',
+        name: deviceRouteName(ORDER_ROUTE_NAME),
+        component: () => import('./views/OrderDetailView.vue'),
+        props: true,
+        meta: { ...device, title: 'Ordem de Produção' },
+      },
+    ],
+  },
+]
 
 export const productionRoutes: RouteRecordRaw[] = [
   {

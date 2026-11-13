@@ -7,7 +7,9 @@ import { BaseBadge, BaseIconTile, BaseTable, type TableColumn } from '@/shared/c
 import { LOT_ROUTE_NAME } from '../route'
 import type { LotInput } from '../types'
 import { formatDateTime, formatQuantity } from '../utils'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const { inputs, loading = false } = defineProps<{ inputs: LotInput[]; loading?: boolean }>()
 
 const columns: TableColumn[] = [
@@ -47,7 +49,7 @@ const dateOnly = (iso: string) => formatDateTime(iso).split(' ')[0]
             <li v-for="(source, index) in row.lots" :key="source.lot?.id ?? `none-${index}`" data-part="origin-lot">
               <template v-if="source.lot">
                 <RouterLink
-                  :to="{ name: LOT_ROUTE_NAME, params: { lotId: source.lot.id } }"
+                  :to="{ name: routeName(LOT_ROUTE_NAME), params: { lotId: source.lot.id } }"
                   class="font-mono text-xs font-bold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
                 >
                   {{ source.lot.code }}

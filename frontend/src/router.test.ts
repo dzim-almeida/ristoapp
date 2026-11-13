@@ -6,6 +6,7 @@ import { computed } from 'vue'
 import { createMemoryHistory, RouterView, type Router, type RouteRecordRaw } from 'vue-router'
 
 import { installAuthGuard } from './features/auth/route'
+import { DEVICE_PRODUCTION_HOME_ROUTE_NAME } from './features/production/route'
 import { authService } from './features/auth/service'
 import type { AuthResponse } from './features/auth/types'
 import { CHUNK_RELOAD_KEY, createAppRouter, NOT_FOUND_ROUTE_NAME, routes, scrollBehavior } from './router'
@@ -199,7 +200,9 @@ describe('device area', () => {
 
     await router.push('/dispositivo')
 
-    expect(current().name).toBe(DEVICE_HOME_ROUTE_NAME)
+    // The home of the device is its production overview (Production 19)
+    expect(current().name).toBe(DEVICE_PRODUCTION_HOME_ROUTE_NAME)
+    expect(current().matched[0]!.name).toBe(DEVICE_HOME_ROUTE_NAME)
     expect(current().meta).toMatchObject({ device: true, public: true })
   })
 
@@ -209,7 +212,7 @@ describe('device area', () => {
 
     await router.push('/dispositivo/qualquer')
 
-    expect(current().name).toBe(DEVICE_HOME_ROUTE_NAME)
+    expect(current().name).toBe(DEVICE_PRODUCTION_HOME_ROUTE_NAME)
     expect(current().matched[0]!.path).toBe('/dispositivo')
   })
 
