@@ -7,6 +7,8 @@ declare module 'vue-router' {
     /** Page name: breadcrumb, title on phones and label of the sidebar item. */
     title?: string
     /** Present = the route shows in the sidebar. */
+    /** Route of the shared device (NAV-02): it shows only in the DeviceLayout menu. */
+    device?: boolean
     nav?: {
       icon: Component
       /** Position in the sidebar, ascending. */
@@ -23,3 +25,6 @@ export const HOME_ROUTE_NAME = 'painel'
  * because shared/ must not import from features/.
  */
 export const LOGOUT_ROUTE_NAME = 'logout'
+
+/** Home of the shared device: "Início" in its breadcrumb leads to it (UI 13, NAV-02). */
+export const DEVICE_HOME_ROUTE_NAME = 'dispositivo'

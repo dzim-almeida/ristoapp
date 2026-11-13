@@ -11,7 +11,7 @@
 > **Revisão 1 (2026-11-13):** a antiga spec 08 ("Modo do dispositivo no navegador") foi dividida. O P4 foi fechado: o token vai em cookie HttpOnly, sem armazenamento no navegador (decisão 38).
 
 > **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4).
-> - **Casca do aparelho:** vai para a [UI 13](../components/SPEC-13-DEVICE-LAYOUT-UI.md).
+> - **Casca do aparelho:** vai para a [UI 13](../components/completed/SPEC-13-DEVICE-LAYOUT-UI.md).
 > - **Cliente HTTP e rota-mãe `/dispositivo`:** vão para a [NAV-02](../nav/SPEC-02-DEVICE-AREA-NAV.md).
 > - **Telas de produção e de fichas no aparelho:** vão para a [Production 19](../production/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) e a [Tech-spec 16](../tech-spec/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md), porque uma feature não importa componentes de outra (`rules/frontend-architecture.md`).
 > - **O que fica nesta spec:** pareamento, dispositivo desativado, guarda do aparelho e registro dos handlers do cliente.

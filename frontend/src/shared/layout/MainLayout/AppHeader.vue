@@ -4,11 +4,13 @@ import { Bell, Menu, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { BaseBreadcrumb, BaseIconButton } from '@/shared/components'
 
 import AppUserMenu from './AppUserMenu.vue'
-import { useNavigation } from './useNavigation'
+import { useNavigation, useNavigationScope } from './useNavigation'
 import { useSidebar } from './useSidebar'
 
 const { isDesktop, collapsed, drawerOpen, toggle } = useSidebar()
 const { breadcrumb } = useNavigation()
+// No account on the device: no notifications nor user menu (UI 13)
+const { device } = useNavigationScope()
 </script>
 
 <template>
@@ -31,7 +33,7 @@ const { breadcrumb } = useNavigation()
 
     <!-- -mr-1.5: the 32 px avatar sits centered in its 44 px button; this puts the
          avatar itself on the 32 px margin of the Figma, keeping the touch area -->
-    <div class="-mr-1.5 flex shrink-0 items-center gap-2">
+    <div v-if="!device" class="-mr-1.5 flex shrink-0 items-center gap-2">
       <!-- No notifications module yet: disabled, focusable, no red dot (D8) -->
       <BaseIconButton :icon="Bell" label="Notificações (em breve)" disabled />
       <AppUserMenu />

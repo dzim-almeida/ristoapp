@@ -1,5 +1,13 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-13 — UI 13 Layout do dispositivo
+**Módulos afetados:** components (`shared/layout`), nav (escopo de navegação)
+### Adicionado
+- `DeviceLayout`: o `MainLayout` no escopo do aparelho (menu só com rotas `meta.device`, cartão do aparelho, sem notificações nem menu de conta).
+- `DeviceSidebarCard`, `shared/api/device.ts` (`deviceState`), `RouteMeta.device` e `DEVICE_HOME_ROUTE_NAME`.
+### Alterado
+- `useNavigation` aceita um `NavigationScope` (injetado); o menu do app passa a excluir as rotas do aparelho.
+
 ## 2026-11-13 — UI 12 Seleção de pessoa: faixa de recentes e grade
 **Módulos afetados:** components (production consome)
 ### Adicionado

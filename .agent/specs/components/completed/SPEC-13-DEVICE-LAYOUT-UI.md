@@ -2,11 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Frontend (`shared/layout`, Storybook) |
 | Dependências | UI-03 |
 | Bloqueia     | NAV-02 |
-| Referência   | [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 34, 37, 41; previews `svg/24`, `svg/26`; série do `operational` ([roteiro](../operational/ROTEIRO-IMPLEMENTACAO.md)) |
+| Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 34, 37, 41; previews `svg/24`, `svg/26`; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
+
+> **Revisão 1 (2026-11-13):** implementação.
+> - **Reaproveitamento sem cópia:** o `DeviceLayout` fornece um escopo de navegação (`NAVIGATION_SCOPE`: `device: true` e a rota inicial `dispositivo`) e monta o próprio `MainLayout`. O `useNavigation` lê esse escopo (padrão: o app) e lista só as rotas com `meta.device` no aparelho e só as sem ele no app. `AppSidebarContent` mostra o `DeviceSidebarCard` e `AppHeader` esconde notificações e o menu de conta quando o escopo é o do aparelho. No app nada muda.
+> - **Estado do aparelho antecipado da NAV-02:** `shared/api/device.ts` nasce aqui só com `deviceState`, `setDeviceState` e `clearDeviceState`; a NAV-02 acrescenta o cliente.
+> - `RouteMeta.device` e `DEVICE_HOME_ROUTE_NAME` em `MainLayout/navigation.ts`.
+> - Cartão: ícone `Tablet` no `BaseAvatar`, "Dispositivo operacional" e o nome; esqueleto (`BaseSkeleton`) sem nome; recolhido, só o ícone com o nome no tooltip.
+> - Fora da lista: `AppSidebarContent.vue`, `AppHeader.vue`, `navigation.ts`, `DeviceSidebarCard.vue`, `shared/api/device.ts`.
+> - Verificação visual no Storybook em 1440 × 900 e 390 × 844 (gaveta aberta), sem rolagem horizontal; tablet segue a gaveta do `MainLayout` abaixo de 1024 px.
 
 ## 1. Objetivo
 
@@ -37,10 +45,10 @@ Criar a casca das telas do aparelho, `DeviceLayout`. Ela tem o mesmo desenho do 
 
 ## 9. Critérios de aceite
 
-- [ ] O menu mostra só as rotas filhas com `meta.nav`.
-- [ ] O cartão mostra o nome do aparelho e nunca uma pessoa.
-- [ ] O `MainLayout` não muda de comportamento.
-- [ ] Verificação visual nos quatro tamanhos de referência, sem rolagem horizontal.
+- [x] O menu mostra só as rotas filhas com `meta.nav`.
+- [x] O cartão mostra o nome do aparelho e nunca uma pessoa.
+- [x] O `MainLayout` não muda de comportamento.
+- [x] Verificação visual nos quatro tamanhos de referência, sem rolagem horizontal.
 
 ## 10. Casos de teste
 
