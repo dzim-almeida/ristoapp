@@ -100,7 +100,7 @@ class InventoryAuditLog(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     entity_name: Mapped[str] = mapped_column(String(120), nullable=False)  # name at the time
     action: Mapped[str] = mapped_column(String(20), nullable=False)
     changes: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    device_id: Mapped[str | None] = mapped_column(String(100), nullable=True)  # decision 15: empty in phase 1
+    device_id: Mapped[str | None] = mapped_column(String(100), nullable=True)  # the operational device that wrote it (operational decision 30), empty from the app
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -243,7 +243,7 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     # Filled only on the Entrada de produção (decision 47). NO ACTION, not RESTRICT: the item
     # cascade removes lines and lots in the same statement
     lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id"))
-    device_id: Mapped[str | None] = mapped_column(String(100))  # decision 15: empty in phase 1
+    device_id: Mapped[str | None] = mapped_column(String(100))  # the operational device that wrote it (operational decision 30), empty from the app
     # Transactions 01: reason (or reversal justification), notes, author's name at the time
     # and the item balance after this line, in the base unit (decision 7)
     reason: Mapped[str | None] = mapped_column(String(MOVEMENT_REASON_MAX_LENGTH))

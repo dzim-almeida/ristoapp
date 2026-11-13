@@ -12,7 +12,7 @@ Uma branch para a série (`feat/operational-device`), um commit por spec conclu�
 | 2 | [Auth 17](../auth/completed/SPEC-17-OPERATIONAL-CONTRACT-AUTH.md) | `auth` | Backend | — | `doc`, `tdd` |
 | 3 | [Operational 01](./completed/SPEC-01-DEVICE-OPERATIONAL.md) | `operational` | Backend | 1, 2 | `doc`, `tdd`, `migration` |
 | 4 | [Operational 02](./completed/SPEC-02-PIN-OPERATIONAL.md) | `operational` | Backend | 2, 3 | `doc`, `tdd`, `migration` |
-| 5 | [Transactions 15](../transactions/SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md) | `transactions` | Backend | — | `doc`, `tdd` |
+| 5 | [Transactions 15](../transactions/completed/SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md) | `transactions` | Backend | — | `doc`, `tdd` |
 | 6 | [Inventory 22](../inventory/SPEC-22-DEVICE-CONTRACT-INVENTORY.md) | `inventory` | Backend | 1, 5 | `doc`, `tdd` |
 | 7 | [Tech-spec 15](../tech-spec/SPEC-15-TENANT-READS-TECH-SPEC.md) | `tech-spec` | Backend | 1 | `doc`, `tdd` |
 | 8 | [Production 17](../production/SPEC-17-DEVICE-CONTRACT-PRODUCTION.md) | `production` | Backend | 1, 5, 6 | `doc`, `tdd`, `migration` |

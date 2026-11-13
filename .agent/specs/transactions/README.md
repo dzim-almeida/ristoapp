@@ -38,7 +38,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Transactions 15 | [`SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md`](./SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md) | Backend | Backlog | `device_id` no livro-razão e na auditoria (revoga a decisão 15) |
+| Transactions 15 | [`SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md`](./completed/SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md) | Backend | Concluída | `device_id` no livro-razão e na auditoria (revoga a decisão 15) |
 
 ## 2. Dependências
 
