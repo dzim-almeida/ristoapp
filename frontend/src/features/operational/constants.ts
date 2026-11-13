@@ -5,6 +5,7 @@ export const operationalKeys = {
 }
 
 export const DEVICES_ROUTE_NAME = 'dispositivos'
+export const MY_PIN_ROUTE_NAME = 'meu-pin'
 
 export const DEVICE_STATUS_LABELS = {
   pending: 'Aguardando pareamento',

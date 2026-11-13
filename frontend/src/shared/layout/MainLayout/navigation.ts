@@ -7,6 +7,11 @@ declare module 'vue-router' {
     /** Page name: breadcrumb, title on phones and label of the sidebar item. */
     title?: string
     /** Present = the route shows in the sidebar. */
+    /** Present = the route shows in the user menu ("Minha conta", Operational 07). */
+    accountMenu?: {
+      icon: Component
+      order: number
+    }
     /** Route of the shared device (NAV-02): it shows only in the DeviceLayout menu. */
     device?: boolean
     nav?: {

@@ -24,7 +24,7 @@ Uma branch para a série (`feat/operational-device`), um commit por spec conclu�
 | 14 | [UI 13](../components/completed/SPEC-13-DEVICE-LAYOUT-UI.md) | `components` | Frontend | — | `doc`, `tdd`, `design` |
 | 15 | [NAV-02](../nav/completed/SPEC-02-DEVICE-AREA-NAV.md) | `nav` | Frontend | 14 | `doc`, `tdd` |
 | 16 | [Operational 06](./completed/SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md) | `operational` | Frontend | 3, 4 | `doc`, `tdd`, `design`, `verify` |
-| 17 | [Operational 07](./SPEC-07-FRONT-MY-PIN-OPERATIONAL.md) | `operational` | Frontend | 4, 12 | `doc`, `tdd`, `design`, `verify` |
+| 17 | [Operational 07](./completed/SPEC-07-FRONT-MY-PIN-OPERATIONAL.md) | `operational` | Frontend | 4, 12 | `doc`, `tdd`, `design`, `verify` |
 | 18 | [Operational 08](./SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md) | `operational` | Frontend | 3, 9, 15 | `doc`, `tdd`, `design`, `verify` |
 | 19 | [Production 18](../production/SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md) | `production` | Frontend | 8 | `doc`, `tdd`, `design` |
 | 20 | [Tech-spec 16](../tech-spec/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) | `tech-spec` | Frontend | 9, 15, 18 | `doc`, `tdd`, `verify` |

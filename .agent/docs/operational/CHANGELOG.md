@@ -1,5 +1,12 @@
 # CHANGELOG — `operational`
 
+## 2026-11-13 — Operational 07 "Meu PIN" (frontend)
+**Módulos afetados:** operational (frontend), layout (menu do usuário)
+### Adicionado
+- `MyPinView` em `Minha conta › Meu PIN` (só `cook`): senha da conta, novo PIN e confirmação; teclado na tela só em toque; erro de senha no campo; "PIN atualizado" e "o bloqueio foi removido" com `unlocked`.
+- `setMyPin` no service, `useMyPin`, `MyPinForm`, schema e testes.
+- Item "Meu PIN" no menu do usuário, a partir de `meta.accountMenu`.
+
 ## 2026-11-13 — Operational 06 Administração de dispositivos (frontend)
 **Módulos afetados:** operational (frontend), settings (abas)
 ### Adicionado

@@ -14,7 +14,11 @@ import type { Role } from '@/features/auth/types'
 import { dashboardRoutes } from '@/features/dashboard/route'
 import { inventoryRoutes } from '@/features/inventory/route'
 import { movementsRoutes } from '@/features/movements/route'
-import { operationalDeviceRoutes, operationalSettingsRoutes } from '@/features/operational/route'
+import {
+  operationalAccountRoutes,
+  operationalDeviceRoutes,
+  operationalSettingsRoutes,
+} from '@/features/operational/route'
 import { productionDeviceRoutes, productionRoutes } from '@/features/production/route'
 import { purchasingRoutes } from '@/features/purchasing/route'
 import { recipesDeviceRoutes, recipesRoutes } from '@/features/recipes/route'
@@ -61,6 +65,7 @@ const appShellRoute: RouteRecordRaw = {
     ...stockCountRoutes,
     ...purchasingRoutes,
     ...createSettingsRoutes([...teamRoutes, ...operationalSettingsRoutes]),
+    ...operationalAccountRoutes,
     {
       path: ':pathMatch(.*)*',
       name: NOT_FOUND_ROUTE_NAME,
