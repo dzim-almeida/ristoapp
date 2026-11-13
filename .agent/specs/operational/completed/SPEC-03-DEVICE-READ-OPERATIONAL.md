@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Operational 01, 02; Inventory 22; Tech-spec 15; Production 17 |
 | Bloqueia     | Operational 04, 08; Production 19; Tech-spec 16 |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 8, 9, 22, 29, 44, 51, 52 |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 8, 9, 22, 29, 44, 51, 52 |
 
 > **Revisão 1 (2026-11-13):** a antiga spec 03 ("Contrato de ação") foi dividida.
 > - **Fica nesta spec:** a leitura no dispositivo, com o `TenantContext` no `core` (decisão 29), as rotas próprias de leitura em `/api/v1/operational` (decisão 51), `GET /operators` e a ordem LIFO.
@@ -14,7 +14,14 @@
 > - **Vai para a spec 05:** a verificação de PIN nas ações.
 > - **Muda:** as rotas existentes não aceitam mais o token do dispositivo. A seleção LIFO é gravada pela própria gravação (specs 04 e 05), sem rota avulsa.
 
-> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). O `TenantContext` vai para a CORE-02; a tipagem e a exportação das leituras vão para Inventory 22, Tech-spec 15 e Production 17.
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). O `TenantContext` vai para a CORE-02; a tipagem e a exportação das leituras vão para Inventory 22, Tech-spec 15 e Production 17.
+
+> **Revisão 3 (2026-11-13):** implementação.
+> - `DeviceReadContext` fica em `services/operators.py`, com `company_id`, `device_id` e `role = cook`; `get_device_read_context` (em `dependencies.py`) o monta a partir de `get_operational_device`.
+> - **Lista de leituras conferida contra as chamadas das telas:** é a da §4, sem acréscimo. `POST /production/orders/preview` também passa por `verify_origin`, por ser `POST` com cookie, embora não grave nada.
+> - **`GET /operators`:** parte de quem tem PIN (`operator_pins`) e confere cada um com `get_active_member_by_user` (Auth 17), que lê usuário, vínculo e empresa ativos. Uma consulta por cozinheiro com PIN: o contrato do `auth` não tem busca em lote, e a lista de uma cozinha é curta. A ordem por nome ignora maiúsculas (`casefold`), com o id como desempate.
+> - `record_selection` (upsert em `operator_selections`) entrou nesta spec junto da tabela; as specs 04 e 05 a chamam.
+> - Fora da lista: `schemas.py` (`OperatorOut`), `database/repository.py` (consultas de seleção e de quem tem PIN) e `tests/modules/operational/conftest.py` (importa os fixtures da produção).
 
 ## 1. Objetivo
 
@@ -100,12 +107,12 @@ Erros: `401 DEVICE_NOT_PAIRED`, `401 DEVICE_REVOKED` (spec 01).
 
 ## 9. Critérios de aceite
 
-- [ ] Leitura de OPs, lotes, separação, insumos e fichas funciona com o cookie do dispositivo e sem sessão.
-- [ ] A resposta de cada rota do aparelho é igual à da rota do app para um `cook` da mesma empresa.
-- [ ] As rotas do app continuam recusando o cookie do dispositivo e funcionando com o JWT.
-- [ ] `GET /operators` lista só cozinheiros ativos com PIN, o último selecionado primeiro e os nunca selecionados em ordem alfabética.
-- [ ] Dispositivo revogado recebe `DEVICE_REVOKED` em todas as leituras.
-- [ ] Nenhuma regra de leitura de `production`, `inventory` ou `recipes` mudou: a suíte atual desses módulos passa sem alteração de teste.
+- [x] Leitura de OPs, lotes, separação, insumos e fichas funciona com o cookie do dispositivo e sem sessão.
+- [x] A resposta de cada rota do aparelho é igual à da rota do app para um `cook` da mesma empresa.
+- [x] As rotas do app continuam recusando o cookie do dispositivo e funcionando com o JWT.
+- [x] `GET /operators` lista só cozinheiros ativos com PIN, o último selecionado primeiro e os nunca selecionados em ordem alfabética.
+- [x] Dispositivo revogado recebe `DEVICE_REVOKED` em todas as leituras.
+- [x] Nenhuma regra de leitura de `production`, `inventory` ou `recipes` mudou: a suíte atual desses módulos passa sem alteração de teste.
 
 ## 10. Casos de teste
 

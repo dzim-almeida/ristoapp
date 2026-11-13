@@ -78,3 +78,11 @@ class SecurityAlertOut(BaseModel):
     operator_name: str | None
     locked_until: datetime
     created_at: datetime
+
+
+# --- reads of the device (Operational 03) --------------------------------------------------------
+
+
+class OperatorOut(BaseModel):
+    id: uuid.UUID
+    name: str

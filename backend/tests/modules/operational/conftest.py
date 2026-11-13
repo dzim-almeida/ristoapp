@@ -42,9 +42,11 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     error,
     stockist_a,
 )
+from tests.modules.production.conftest import *  # noqa: F401,F403 - kitchen, recipes, lots and orders
+from tests.modules.production.conftest import ORDERS_URL, open_order, selection  # noqa: F401
 from tests.modules.team.conftest import bearer, create_company, create_member  # noqa: F401
 
-API = "/api/v1/operational"
+API ="/api/v1/operational"
 COOKIE = "ristoapp_device"
 
 

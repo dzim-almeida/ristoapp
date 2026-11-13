@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import AsyncSessionLocal, get_db
 from src.modules.operational import security
-from src.modules.operational.services import devices
+from src.modules.operational.services import devices, operators
 from src.modules.operational.services.devices import OperationalDeviceContext
+from src.modules.operational.services.operators import DeviceReadContext
 
 
 async def get_counter_session() -> AsyncIterator[AsyncSession]:
@@ -31,5 +32,13 @@ async def get_operational_device(
     return device
 
 
+async def get_device_read_context(
+    device: OperationalDeviceContext = Depends(get_operational_device),
+) -> DeviceReadContext:
+    """The cook profile of a paired device, for the reads (decisions 8 and 9)."""
+    return operators.read_context(device)
+
+
 DeviceContext = Annotated[OperationalDeviceContext, Depends(get_operational_device)]
+DeviceReadCtx = Annotated[DeviceReadContext, Depends(get_device_read_context)]
 CounterSession = Annotated[AsyncSession, Depends(get_counter_session)]

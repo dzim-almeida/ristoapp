@@ -16,6 +16,7 @@ from src.modules.operational.database.model import (
     OperationalPairingCode,
     OperatorLockout,
     OperatorPin,
+    OperatorSelection,
 )
 
 # --- devices -------------------------------------------------------------------------------------
@@ -265,3 +266,33 @@ async def block_device_actions(
         .execution_options(synchronize_session=False)
     )
     return result.rowcount > 0
+
+
+async def list_pin_holders(session: AsyncSession, *, company_id: uuid.UUID) -> list[uuid.UUID]:
+    """Users of the company with a PIN (decision 22)."""
+    return list(await session.scalars(select(OperatorPin.user_id).where(OperatorPin.company_id == company_id)))
+
+
+# --- LIFO selection (Operational 03) ---------------------------------------------------------------
+
+
+async def selections_of(
+    session: AsyncSession, *, company_id: uuid.UUID, device_id: uuid.UUID
+) -> dict[uuid.UUID, datetime]:
+    stmt = select(OperatorSelection.operator_id, OperatorSelection.selected_at).where(
+        OperatorSelection.company_id == company_id, OperatorSelection.device_id == device_id
+    )
+    return {operator_id: selected_at for operator_id, selected_at in (await session.execute(stmt)).all()}
+
+
+async def upsert_selection(
+    session: AsyncSession, *, company_id: uuid.UUID, device_id: uuid.UUID, operator_id: uuid.UUID, now: datetime
+) -> None:
+    stmt = insert(OperatorSelection).values(
+        company_id=company_id, device_id=device_id, operator_id=operator_id, selected_at=now
+    )
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[OperatorSelection.device_id, OperatorSelection.operator_id], set_={"selected_at": now}
+        )
+    )

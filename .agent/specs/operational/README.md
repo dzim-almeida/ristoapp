@@ -19,7 +19,7 @@ Specs do módulo `operational`:
 |------|---------|--------|----------|------------|
 | Operational 01 | [`SPEC-01-DEVICE-OPERATIONAL.md`](./completed/SPEC-01-DEVICE-OPERATIONAL.md) | Backend | Concluída | CORE-02, Auth 17 |
 | Operational 02 | [`SPEC-02-PIN-OPERATIONAL.md`](./completed/SPEC-02-PIN-OPERATIONAL.md) | Backend | Concluída | 01, Auth 17 |
-| Operational 03 | [`SPEC-03-DEVICE-READ-OPERATIONAL.md`](./SPEC-03-DEVICE-READ-OPERATIONAL.md) | Backend | Backlog | 01, 02, Inventory 22, Tech-spec 15, Production 17 |
+| Operational 03 | [`SPEC-03-DEVICE-READ-OPERATIONAL.md`](./completed/SPEC-03-DEVICE-READ-OPERATIONAL.md) | Backend | Concluída | 01, 02, Inventory 22, Tech-spec 15, Production 17 |
 | Operational 04 | [`SPEC-04-DECLARED-WRITES-OPERATIONAL.md`](./SPEC-04-DECLARED-WRITES-OPERATIONAL.md) | Backend | Backlog | 03, Inventory 22, Production 17 |
 | Operational 05 | [`SPEC-05-PROTECTED-ACTIONS-OPERATIONAL.md`](./SPEC-05-PROTECTED-ACTIONS-OPERATIONAL.md) | Backend | Backlog | 04 |
 | Operational 06 | [`SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md`](./SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md) | Frontend | Backlog | 01, 02 |

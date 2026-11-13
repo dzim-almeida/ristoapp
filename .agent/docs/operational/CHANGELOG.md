@@ -1,5 +1,13 @@
 # CHANGELOG — `operational`
 
+## 2026-11-13 — Operational 03 Leitura no dispositivo e ordem LIFO
+**Módulos afetados:** operational, production, inventory e recipes (leituras pelo `public.py`)
+### Adicionado
+- `routers/reading.py`: leituras do aparelho em `/api/v1/operational` (OPs, resumo, detalhe e prévia; lotes, etiquetas, histórico e insumos do lote; separação; insumos e categorias; fichas e categorias de ficha), com a mesma query e a mesma resposta das rotas do app e o perfil `cook`.
+- `GET /api/v1/operational/operators`: cozinheiros ativos com PIN, o último selecionado no aparelho primeiro e os outros por nome.
+- Tabela `operator_selections` (migração `20954fe6c0e1`), `DeviceReadContext`, `get_device_read_context` e `record_selection`.
+- `tests/modules/operational/test_operational_device_read.py`.
+
 ## 2026-11-13 — Operational 02 PIN do cozinheiro, verificação e bloqueios
 **Módulos afetados:** operational
 ### Adicionado

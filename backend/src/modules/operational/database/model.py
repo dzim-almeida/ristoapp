@@ -160,3 +160,20 @@ class DevicePinFailure(UUIDPrimaryKeyMixin, Base):
         UUID(as_uuid=True), ForeignKey("operational_devices.id", ondelete="CASCADE"), nullable=False
     )
     failed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# --- LIFO order of the cooks, per device (Operational 03; decision 44) --------------------------------
+
+
+class OperatorSelection(TenantMixin, Base):
+    """The last time a cook was chosen on a device for a write (declared or with PIN)."""
+
+    __tablename__ = "operator_selections"
+
+    device_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("operational_devices.id", ondelete="CASCADE"), primary_key=True
+    )
+    operator_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True
+    )
+    selected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
