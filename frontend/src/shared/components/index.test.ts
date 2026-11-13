@@ -35,6 +35,9 @@ const requiredProps: Record<string, Record<string, unknown>> = {
   BaseTable: { columns: [{ key: 'name', label: 'Nome' }], rows: [], rowKey: () => 'x' },
   // UI 11
   PinInput: { label: 'PIN' },
+  // UI 12
+  OperatorStrip: { options: [{ id: 'a', name: 'Ana' }] },
+  OperatorGrid: { options: [{ id: 'a', name: 'Ana' }] },
 }
 
 // Components without a root element of their own, with the reason
@@ -73,10 +76,10 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 47 base components', () => {
+  it('exports the 49 base components', () => {
     // case 38 of UI-04 (36), case 33 of UI-05 (BaseTextarea, BaseDecimalInput, BaseSegmentedControl)
-    // UI-08 (BaseQrScanner, BaseLotCodeInput), UI-09 (BaseQrCode, BaseLabel) and UI 11 (PinInput, PinPad)
-    expect(allNames).toHaveLength(47)
+    // UI-08 (BaseQrScanner, BaseLotCodeInput), UI-09 (BaseQrCode, BaseLabel) UI 11 (PinInput, PinPad) and UI 12 (OperatorStrip, OperatorGrid)
+    expect(allNames).toHaveLength(49)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

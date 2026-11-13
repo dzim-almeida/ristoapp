@@ -1,5 +1,11 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-13 — UI 12 Seleção de pessoa: faixa de recentes e grade
+**Módulos afetados:** components (production consome)
+### Adicionado
+- `OperatorStrip` (até três nomes, rótulo do escolhido, opção desativada com motivo, "Outros") e `OperatorGrid` (lista completa, busca local que mantém a ordem, "Mostrando N de M", `listbox` com teclado, "Voltar").
+- Tipo `OperatorOption`; slot `empty` nos dois; stories e testes.
+
 ## 2026-11-13 — UI 11 Entrada de PIN: campo e teclado na tela
 **Módulos afetados:** components (operational e production consomem)
 ### Adicionado
