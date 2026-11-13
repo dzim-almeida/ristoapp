@@ -4,122 +4,143 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | — |
+| Dependências | CORE-02, Auth 17 |
 | Bloqueia     | Operational 02, 03, 06 |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 1 a 7, 34, 38, 49; [previews](../../docs/operational/previews/README.md) (pareamento, revogado) |
+| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 1 a 7, 31, 34, 38, 54; [previews](../../docs/operational/previews/README.md) (`svg/15` a `svg/20`) |
+
+> **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. Prefixo `/api/v1/operational`. O token vai em cookie HttpOnly, e não no corpo nem em cabeçalho (decisão 38). O código de pareamento tem hash HMAC, com limite de erros por IP e global; sai o limite de 5 tentativas por código, que não tinha como ser implementado (decisão 4). Entram o status `pending`, o `last_seen_at` e o "novo código" no lugar de `/regenerate` (decisões 3 e 54). Erros com status do acordo §4.
+
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). O segredo do HMAC, os parâmetros do cookie e os cabeçalhos de proxy vão para a CORE-02. A reexportação de `verify_origin` vai para a Auth 17.
 
 ## 1. Objetivo
 
-Criar o módulo `operational` com a entidade `operational_devices`, o pareamento de um aparelho por código de uso único, a emissão e a validação do token do dispositivo e a revogação imediata. Nenhuma ação de produção muda nesta spec.
+Criar o módulo `operational` com a entidade `operational_devices`. O admin cadastra o aparelho com nome e gera um código de uso único. O aparelho troca o código por um cookie de dispositivo, e o admin pode revogar ou gerar novo código. Nenhuma ação de produção muda nesta spec.
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- Módulo `modules/operational/` com `public.py`, models, repository, service, schemas e router.
-- Tabelas `operational_devices` e `operational_pairing_codes`.
-- Geração de código de pareamento pelo admin.
-- Troca do código por token pelo aparelho.
-- Listagem, revogação e regeneração de token pelo admin.
-- Dependência `get_operational_device` que valida o token do cabeçalho `X-Operational-Device-Token` (nome em inglês, cabeçalho próprio, decisão 38).
+- Módulo `modules/operational/` com `public.py`, models, repository, service, schemas, errors, dependencies e router.
+- Tabelas `operational_devices`, `operational_pairing_codes`, `operational_pairing_attempts` e `operational_device_events` (só os tipos de dispositivo; a spec 02 acrescenta os de PIN).
+- Cadastro com nome e primeiro código, novo código, revogação e listagem para o admin.
+- Pareamento público com limite por IP e global.
+- Dependência `get_operational_device`, que lê o cookie, confere o status no banco e atualiza `last_seen_at`.
+- `GET /device` para a guarda de rota do aparelho.
 
 **Fora do escopo**
-- PIN e bloqueios: Operational 02.
-- Ações protegidas e `device_id`: Operational 03.
-- Telas de administração: Operational 06.
-- Offline e identificação biométrica: fora do escopo do acordo (§7).
+- PIN, bloqueios e alertas: Operational 02.
+- Leituras e ações do aparelho: Operational 03 a 05.
+- Telas: Operational 06 e 08.
 
 ## 3. Arquivos afetados
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/operational/__init__.py`, `public.py` | criar | Contrato público: DTOs, exceções e a dependência do dispositivo |
-| `backend/src/modules/operational/database/model.py` | criar | `OperationalDevice`, `OperationalPairingCode` |
-| `backend/src/modules/operational/database/repository.py` | criar | Consultas por `company_id` |
-| `backend/src/modules/operational/service.py` | criar | Regras de pareamento, revogação e regeneração |
+| `backend/src/modules/operational/__init__.py`, `public.py` | criar | `OperationalDeviceContext`, `get_operational_device` e erros públicos |
+| `backend/src/modules/operational/database/model.py` | criar | `OperationalDevice`, `OperationalPairingCode`, `OperationalPairingAttempt`, `OperationalDeviceEvent` |
+| `backend/src/modules/operational/database/repository.py` | criar | Consultas filtradas por `company_id` |
+| `backend/src/modules/operational/services/devices.py` | criar | Cadastro, código, pareamento, revogação |
+| `backend/src/modules/operational/services/events.py` | criar | Escrita append-only de eventos |
+| `backend/src/modules/operational/security.py` | criar | Geração de código e token, HMAC do código, SHA-256 do token, cookie do dispositivo |
 | `backend/src/modules/operational/schemas.py` | criar | Corpos e respostas |
-| `backend/src/modules/operational/errors.py` | criar | `INVALID_PAIRING_CODE`, `PAIRING_CODE_EXPIRED`, `DEVICE_REVOKED` |
+| `backend/src/modules/operational/errors.py` | criar | `INVALID_PAIRING_CODE`, `PAIRING_BLOCKED`, `DEVICE_NOT_PAIRED`, `DEVICE_REVOKED` |
 | `backend/src/modules/operational/dependencies.py` | criar | `get_operational_device` |
-| `backend/src/modules/operational/router.py` | criar | Rotas de `/api/operational/devices` |
+| `backend/src/modules/operational/router.py` | criar | Rotas de `/api/v1/operational` |
 | `backend/src/main.py` | alterar | Registrar o router |
-| `backend/alembic/env.py` | alterar | Importar os models do módulo (ver checklist: um módulo esquecido faz o autogenerate remover tabelas) |
-| `backend/alembic/versions/*_operational_devices.py` | criar | Migração das duas tabelas |
-| `backend/tests/operational/` | criar | Testes desta spec |
+| `backend/alembic/env.py` | alterar | Importar os models do módulo (um módulo esquecido faz o autogenerate remover tabelas) |
+| `backend/alembic/versions/*_operational_devices.py` | criar | Migração das quatro tabelas |
+| `backend/tests/modules/operational/test_operational_devices.py` | criar | Testes desta spec |
 
 ## 4. Contrato da API
 
-Prefixo `/api/operational`. Rotas de admin usam sessão (`AdminContext`). Rotas de dispositivo usam o cabeçalho `X-Operational-Device-Token`.
+Prefixo `/api/v1/operational`. Rotas de admin usam `AdminContext`. Rotas do aparelho usam o cookie do dispositivo.
 
 | Método | Rota | Quem chama | Corpo | Resposta | Erros |
 |--------|------|------------|-------|----------|-------|
-| POST | `/devices` | admin | `{ "name": str }` | 201 `{ id, name, status }` | `422` nome vazio |
-| POST | `/devices/{id}/pairing-codes` | admin | — | 201 `{ code, expires_at }` | `404` dispositivo de outra empresa; `409` dispositivo revogado |
-| POST | `/devices/pair` | dispositivo | `{ "code": str }` | 200 `{ device_id, token }` | `400 INVALID_PAIRING_CODE`; `400 PAIRING_CODE_EXPIRED` |
-| GET | `/devices` | admin | — | 200 lista `{ id, name, status, paired_at }` | — |
-| POST | `/devices/{id}/revoke` | admin | — | 200 `{ id, status: "revoked" }` | `404`; `409` já revogado |
-| POST | `/devices/{id}/regenerate` | admin | — | 200 `{ token }` | `409` dispositivo revogado |
+| POST | `/devices` | admin | `{ "name": str }` | 201 `{ device: DeviceOut, pairing_code: PairingCodeOut }` | `422` nome inválido; `409 DEVICE_NAME_TAKEN` nome repetido entre não revogados |
+| GET | `/devices` | admin | — | 200 lista de `DeviceOut` | — |
+| POST | `/devices/{id}/pairing-code` | admin | — | 201 `PairingCodeOut` | `404` outra empresa ou inexistente |
+| POST | `/devices/{id}/revoke` | admin | — | 200 `DeviceOut` | `404`; `409 DEVICE_ALREADY_REVOKED` |
+| POST | `/pair` | aparelho, sem sessão | `{ "code": str }` | 200 `{ device: { id, name } }` com `Set-Cookie` | `400 INVALID_PAIRING_CODE`; `423 PAIRING_BLOCKED` com `locked_until` |
+| GET | `/device` | aparelho | — | 200 `{ id, name, status }` | `401 DEVICE_NOT_PAIRED`; `401 DEVICE_REVOKED` |
 
-- O token aparece **uma única vez**, na resposta de pareamento ou de regeneração. Depois, só o hash existe no banco.
-- Código de pareamento: 6 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (sem caracteres ambíguos), gerado com `secrets`.
-- Erros seguem `rules/api-contract.md`. Mensagens em PT-BR, códigos em inglês.
+- O token **nunca** aparece no corpo. Vai só no `Set-Cookie` do pareamento.
+- `POST /pair` passa por `verify_origin` (decisão 38).
+- Código: 6 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (sem caracteres ambíguos), gerado com `secrets`. A entrada é normalizada (maiúsculas, sem espaço nem hífen) antes do HMAC.
+- Erros seguem `rules/api-contract.md`: mensagens em PT-BR, códigos em inglês. `INVALID_PAIRING_CODE` usa uma mensagem só ("Código inválido ou expirado") para inexistente, expirado e já usado.
 
 ## 5. Schemas
 
-- `DeviceCreate { name: str (1–60, sem espaços só) }`
-- `PairRequest { code: str (6 caracteres) }`
-- `DeviceOut { id, name, status: "active" | "revoked", paired_at | null }`
+- `DeviceCreate { name: str }`: 1 a 60 caracteres depois do `strip`.
+- `PairRequest { code: str }`: até 10 caracteres antes da normalização.
+- `DeviceOut { id, name, status: "pending" | "active" | "revoked", paired_at | null, last_seen_at | null, revoked_at | null }`
 - `PairingCodeOut { code, expires_at }`
 
 ## 6. Especificação técnica
 
-**`OperationalDevice`:** `id`, `company_id`, `name`, `status`, `token_hash`, `paired_by`, `paired_at`, `revoked_by`, `revoked_at`, mais `created_by` e `created_at` pelo `AuditMixin`. Índice único `(company_id, name)` entre ativos.
+**`OperationalDevice`:** `id`, `company_id`, `name`, `status`, `token_hash` (nulo em `pending`), `paired_by` (nulo: o pareamento é feito pelo aparelho; guarda o admin que gerou o código usado), `paired_at`, `revoked_by`, `revoked_at`, `last_seen_at`, mais `AuditMixin`. Índice único parcial `(company_id, lower(name))` onde `status <> 'revoked'`. Índice único em `token_hash`.
 
-**`OperationalPairingCode`:** `id`, `company_id`, `device_id`, `code_hash`, `expires_at`, `used_at`, `failed_attempts`. Um código vale por 10 minutos e é de uso único. Após 5 tentativas erradas, `failed_attempts` chega a 5 e o código fica inválido.
+**`OperationalPairingCode`:** `id`, `company_id`, `device_id`, `code_hash` (HMAC-SHA256 com `OPERATIONAL_PAIRING_SECRET`, índice único), `created_by`, `expires_at`, `used_at`, `invalidated_at`.
 
-**Pareamento:** o serviço procura códigos ativos da empresa pelo hash do código informado. Se não encontra, incrementa `failed_attempts` do código mais recente pendente e devolve `INVALID_PAIRING_CODE`. Se o código existe e passou de `expires_at`, devolve `PAIRING_CODE_EXPIRED`. Se acerta, marca `used_at`, gera o token, grava `token_hash` e `paired_at`. Tudo em uma transação.
+**Cadastro (`POST /devices`):** cria o dispositivo em `pending`, gera o primeiro código e grava o evento `device_created`.
 
-**Token:** 32 bytes aleatórios em base64url, prefixo `odt_`. Hash com SHA-256 (token tem alta entropia, não precisa de KDF).
+**Novo código (`POST /devices/{id}/pairing-code`, decisão 54):** vale para qualquer status. Na mesma transação: marca `invalidated_at` nos códigos pendentes do dispositivo, apaga `token_hash`, passa o status para `pending` e limpa `revoked_*` (o aparelho atual perde acesso na hora) e gera o código. Evento `pairing_code_issued`.
 
-**Revogação:** `status = revoked`, `revoked_by`, `revoked_at`. A dependência `get_operational_device` consulta o banco em cada requisição e rejeita dispositivo revogado com `DEVICE_REVOKED`. Isso garante efeito imediato (decisão 6).
+**Pareamento (`POST /pair`):**
+1. Pega o IP de `request.client.host`. Se o IP tem 10 erros nos últimos 10 minutos em `operational_pairing_attempts`, responde `PAIRING_BLOCKED` com `locked_until` (último erro + 10 minutos). Se a soma global de erros nos últimos 10 minutos chegou a **200**, responde `PAIRING_BLOCKED` para todos até a janela baixar.
+2. Busca o código por `code_hash`, com `FOR UPDATE`. Se não existe, expirou, foi usado ou invalidado, grava uma tentativa (`ip`, `failed_at`) e responde `INVALID_PAIRING_CODE`.
+3. Se acerta: marca `used_at`, gera o token (32 bytes de `secrets`, base64url, prefixo `odt_`), grava `token_hash` (SHA-256), `status = active`, `paired_at`, e o evento `device_paired`. Devolve o cookie.
+4. A tentativa errada é gravada em **sessão própria com commit**, para que o rollback da resposta de erro não a desfaça (mesma regra do contador de PIN, decisão 14).
 
-**`public.py`** expõe: `OperationalDeviceContext` (dataclass com `device_id`, `company_id`), `get_operational_device` e as exceções. Não expõe o model.
+**Cookie do dispositivo (decisão 38):** chave `ristoapp_device`, `HttpOnly`, `Secure` e `SameSite` iguais aos do refresh, `Path=/api/v1/operational`, `Max-Age` de 400 dias (limite dos navegadores). O token não expira no servidor (decisão 5), então a dependência regrava o cookie quando renova `last_seen_at`, para o navegador não descartá-lo.
 
-**Isolamento:** todas as consultas filtram por `company_id` vindo do `SecurityContext` do admin ou do contexto do dispositivo, nunca do corpo da requisição.
+**`get_operational_device`:** lê o cookie, busca por `token_hash`. Sem cookie ou sem dispositivo com aquele hash: `DEVICE_NOT_PAIRED`. Revogado: `DEVICE_REVOKED`. Atualiza `last_seen_at` no máximo uma vez a cada 5 minutos, para não gravar em toda leitura. Devolve `OperationalDeviceContext(device_id, company_id, device_name)`. Sem cache: a revogação vale na próxima requisição (decisão 6). As rotas de escrita do aparelho também dependem de `verify_origin`.
+
+**Revogação:** `status = revoked`, `revoked_by`, `revoked_at`, códigos pendentes invalidados, evento `device_revoked`. O `token_hash` fica guardado só para o aparelho revogado receber `DEVICE_REVOKED` (tela "Dispositivo desativado") em vez de `DEVICE_NOT_PAIRED`. O novo código apaga o hash, e o aparelho antigo volta à tela de pareamento.
+
+**Eventos (`operational_device_events`, decisão 31):** `id`, `company_id`, `device_id`, `operator_id` (nulo nesta spec), `actor_user_id` (admin, quando houver), `type`, `details` (JSON, sem segredo), `created_at`. Append-only: o repositório não tem `update` nem `delete`.
+
+**Isolamento:** rotas de admin filtram pelo `company_id` do `SecurityContext`. O aparelho só conhece o `company_id` do próprio registro. O pareamento não recebe empresa: o código já identifica o dispositivo.
 
 ## 7. Decisões desta spec
 
-1. Token com hash SHA-256, sem KDF, porque tem 256 bits de entropia (motivo: custo baixo a cada requisição do dispositivo).
-2. Revogação checada no banco em cada requisição, sem cache (motivo: decisão 6, efeito imediato).
-3. Falha de pareamento incrementa o código, não o dispositivo (motivo: o código é o alvo da tentativa; o limite por dispositivo é da spec 02).
+1. Token com SHA-256, sem KDF, porque tem 256 bits de entropia (motivo: custo baixo em cada requisição do aparelho).
+2. Código com HMAC-SHA256 e segredo do servidor (motivo: a busca é pelo próprio código, então o hash precisa ser determinístico, e o segredo impede adivinhar códigos a partir de um vazamento do banco).
+3. Teto global de 200 erros em 10 minutos (motivo: com 31⁶ códigos possíveis e poucos códigos ativos, o teto torna inviável a varredura por muitos IPs).
+4. `last_seen_at` gravado no máximo a cada 5 minutos (motivo: evitar uma escrita por leitura).
 
 ## 8. Ajustes em outras specs
 
-Nenhum.
+- Spec 02 acrescenta os tipos de evento de PIN e os contadores.
+- Spec 06 consome as rotas de admin.
+- Spec 08 consome `/pair` e `/device`.
 
 ## 9. Critérios de aceite
 
-- [ ] Admin cria dispositivo com nome e recebe código válido por 10 minutos.
+- [ ] Admin cadastra o dispositivo com nome e recebe um código válido por 10 minutos.
 - [ ] Código usado uma vez não pareia de novo.
-- [ ] Sexto erro no mesmo código o invalida mesmo com a senha certa depois.
-- [ ] Token emitido aparece só na resposta de pareamento e de regeneração.
+- [ ] O token nunca aparece no corpo de nenhuma resposta, só no `Set-Cookie`, e o banco guarda só o hash.
+- [ ] Dez códigos errados do mesmo IP em 10 minutos devolvem `PAIRING_BLOCKED` com `locked_until`, mesmo para um código certo.
+- [ ] A tentativa errada continua gravada depois da resposta de erro.
 - [ ] Revogação faz a próxima requisição do aparelho receber `DEVICE_REVOKED`.
-- [ ] Dispositivo de outra empresa responde `404` para todas as rotas de admin.
-- [ ] Migração sobe e desce no banco local sem perda, sem `DROP` de outras tabelas.
-- [ ] `alembic check` não aponta diferenças.
+- [ ] Novo código derruba o aparelho atual na hora e permite parear de novo, inclusive um revogado.
+- [ ] Dispositivo de outra empresa responde `404` em todas as rotas de admin.
+- [ ] Migração sobe e desce no banco local, e `alembic check` não aponta diferenças.
 
 ## 10. Casos de teste
 
-Arquivo `backend/tests/operational/test_devices.py`:
+Arquivo `backend/tests/modules/operational/test_operational_devices.py`:
 
-1. Criar dispositivo com nome válido retorna 201.
-2. Criar dispositivo com nome só de espaços retorna 422.
-3. Gerar código para dispositivo revogado retorna 409.
-4. Parear com código correto retorna token e marca `used_at`.
-5. Reutilizar código pareado retorna `INVALID_PAIRING_CODE`.
-6. Código expirado retorna `PAIRING_CODE_EXPIRED`.
-7. Cinco códigos errados invalidam o código; o sexto correto também falha.
-8. Token é guardado só como hash (nenhuma coluna contém o texto do token).
-9. Revogar dispositivo: a próxima requisição com o token retorna `DEVICE_REVOKED`.
-10. Revogar dispositivo já revogado retorna 409.
-11. Regenerar token invalida o token anterior.
-12. Admin de outra empresa não lista, não revoga e não gera código para o dispositivo.
+1. Cadastrar com nome válido retorna 201, status `pending` e código.
+2. Nome só com espaços retorna 422. Nome repetido entre não revogados retorna 409.
+3. Parear com o código certo grava o cookie com os atributos esperados e muda o status para `active`.
+4. Reutilizar código usado, código expirado e código invalidado retornam o mesmo `INVALID_PAIRING_CODE`.
+5. Dez erros do mesmo IP bloqueiam aquele IP; outro IP continua pareando.
+6. Teto global: 200 erros de IPs diferentes bloqueiam o pareamento.
+7. Erro de pareamento continua gravado depois do rollback da requisição (teste com sessão real, fora da transação do fixture).
+8. Nenhuma coluna nem resposta contém o texto do token ou do código.
+9. Revogar: a próxima chamada a `/device` retorna `DEVICE_REVOKED`. Revogar de novo retorna 409.
+10. Novo código: o cookie antigo passa a receber `DEVICE_NOT_PAIRED`, o código anterior fica inválido e o novo pareia, inclusive num dispositivo revogado.
+11. `/pair` com `Origin` fora da lista é recusado.
+12. Admin de outra empresa não lista, não revoga e não gera código.
 13. Corrida: dois pareamentos simultâneos com o mesmo código, só um vence.
+14. `last_seen_at` não é regravado em duas leituras seguidas dentro de 5 minutos.

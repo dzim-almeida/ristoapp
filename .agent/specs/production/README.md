@@ -24,6 +24,16 @@ A série cruza módulos: as specs do estoque, das movimentações e das fichas f
 | 10 | 3 | Production 05 | [`SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md`](./completed/SPEC-05-FRONT-NEW-ORDER-PRODUCTION.md) | Frontend | Concluída (2026-10-29) | Nova Produção com prévia consolidada |
 | 11 | 3 | Production 06 | [`SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md`](./completed/SPEC-06-FRONT-ORDER-DETAIL-PRODUCTION.md) | Frontend | Concluída (2026-10-29) | Detalhe da OP e diálogos de concluir e cancelar |
 
+### Série do `operational` (planejada)
+
+Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Production 17 | [`SPEC-17-DEVICE-CONTRACT-PRODUCTION.md`](./SPEC-17-DEVICE-CONTRACT-PRODUCTION.md) | Backend | Backlog | Leituras por `TenantContext`, `opened_device_id`, `closed_device_id`, `responsible_name`, exportação no `public.py` |
+| Production 18 | [`SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md`](./SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md) | Frontend | Backlog | "Responsável" no app e formulários de ação reutilizáveis |
+| Production 19 | [`SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md`](./SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) | Frontend | Backlog | Produção no aparelho: telas, identificação e diálogos de duas etapas |
+
 ## 2. Dependências
 
 ```mermaid

@@ -48,6 +48,14 @@
 
 ---
 
+### Série do `operational` (planejada)
+
+Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| 17 | [`SPEC-17-OPERATIONAL-CONTRACT-AUTH.md`](./SPEC-17-OPERATIONAL-CONTRACT-AUTH.md) | Backend | Backlog | `verify_origin`, `hash_password`, `verify_password` e `get_active_member_by_user` no `public.py` |
+
 ## 2. Dependências e ordem de implementação
 
 ```mermaid

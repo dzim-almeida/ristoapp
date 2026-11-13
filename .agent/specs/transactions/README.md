@@ -32,6 +32,14 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | — | Transactions 14 | [`SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md`](./completed/SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) | Frontend | Concluída (2026-11-06) | Lote no modal, "Consumo em OP" e lotes no histórico (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 
 
+### Série do `operational` (planejada)
+
+Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Transactions 15 | [`SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md`](./SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md) | Backend | Backlog | `device_id` no livro-razão e na auditoria (revoga a decisão 15) |
+
 ## 2. Dependências
 
 ```mermaid

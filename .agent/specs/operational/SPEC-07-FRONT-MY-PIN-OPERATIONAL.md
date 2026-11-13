@@ -4,9 +4,13 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Operational 02 |
+| Dependências | Operational 02, UI 11 |
 | Bloqueia     | — |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 19 a 22, 24, 37; [previews](../../docs/operational/previews/README.md) (`svg/21` a `svg/23`) |
+| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 18 a 22, 24, 37; [previews](../../docs/operational/previews/README.md) (`svg/21` a `svg/23`) |
+
+> **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. Rota `PUT /api/v1/operational/me/pin`. A mensagem de bloqueio removido vem do campo `unlocked` da resposta (spec 02). Conta com senha provisória é orientada a trocar a senha antes. O `PinPad` e o `PinInput` são reaproveitados pela Production 19.
+
+> **Revisão 2 (2026-11-13):** `PinInput`, `PinPad` e `useTouchInput` saíram desta spec para a [UI 11](../components/SPEC-11-PIN-INPUT-PAD-UI.md), da série UI (skill `spec` §2.4). Esta spec só os usa.
 
 ## 1. Objetivo
 
@@ -21,7 +25,7 @@ Tela na conta pessoal do cozinheiro para cadastrar e trocar o PIN de 4 dígitos,
 - Estados: salvando, senha incorreta, sucesso.
 
 **Fora do escopo**
-- Verificação do PIN em ações: Operational 08.
+- Verificação do PIN em ações: Production 19.
 - Recuperação de senha: pós-MVP (acordo, P8).
 
 ## 3. Arquivos afetados
@@ -33,16 +37,13 @@ Tela na conta pessoal do cozinheiro para cadastrar e trocar o PIN de 4 dígitos,
 | `frontend/src/features/operational/components/MyPinForm.vue` | criar | Formulário com TanStack Form e zod |
 | `frontend/src/features/operational/schemas/my-pin.schema.ts` | criar | Senha obrigatória, PIN de 4 dígitos, confirmação igual |
 | `frontend/src/features/operational/service.ts` | alterar | `setMyPin` |
-| `frontend/src/shared/components/PinInput/PinInput.vue` | criar | Campo de 4 dígitos com `inputmode="numeric"` e máscara; não tem teclado próprio |
-| `frontend/src/shared/components/PinPad/PinPad.vue` | criar | Teclado na tela, renderizado só quando `(pointer: coarse)` casa |
-| `frontend/src/shared/composables/useTouchInput.ts` | criar | Detecta toque com `matchMedia('(pointer: coarse)')` |
 | `frontend/src/features/operational/**/*.test.ts` | criar | Testes desta spec |
 
 ## 4. Contrato consumido
 
 | Ação | Endpoint | Erros tratados |
 |------|----------|----------------|
-| Trocar PIN | `PUT /api/operational/me/pin` | `401` senha errada (campo senha); `403 OPERATOR_NOT_ALLOWED` (mensagem geral); `422` formato |
+| Trocar PIN | `PUT /api/v1/operational/me/pin` | erro de senha do Auth 16 (campo senha); senha provisória (mensagem geral com o caminho para trocar a senha); `403 OPERATOR_NOT_ALLOWED` (mensagem geral); `422` formato |
 
 ## 5. Schemas (frontend)
 
@@ -57,7 +58,9 @@ Tela na conta pessoal do cozinheiro para cadastrar e trocar o PIN de 4 dígitos,
 
 **Senha:** campo `type="password"`, sem exibição. Nunca vai para o cache do vue-query (`gcTime: 0` e `reset()` após o envio, como na tela de login).
 
-**Sucesso:** mensagem "PIN atualizado" e, se o bloqueio existia, a frase "o bloqueio foi removido" (acordo, decisão 24).
+**Sucesso:** mensagem "PIN atualizado" e, quando a resposta traz `unlocked: true`, a frase "o bloqueio foi removido" (acordo, decisão 24).
+
+**Menu:** o item "Meu PIN" em "Minha conta" aparece só para `cook`.
 
 **Responsividade:** formulário em coluna única até 640 px; em tablet, até 640 px de largura centralizada; em desktop, coluna central com largura máxima.
 
@@ -88,7 +91,7 @@ Nenhum.
 2. Campo de PIN rejeita letras em desktop.
 3. Em modo toque, o `PinPad` aparece e preenche o campo focado.
 4. Confirmação diferente de PIN mostra erro sem chamar a API.
-5. Senha errada (401) mostra erro no campo senha.
+5. Senha errada mostra erro no campo senha, sem limpar os PINs.
 6. Sucesso limpa os campos e mostra a mensagem.
-7. Mensagem de bloqueio removido aparece só se havia bloqueio.
+7. Mensagem de bloqueio removido aparece só com `unlocked: true`.
 8. Visual em 390 × 844: formulário em coluna única.

@@ -1,4 +1,4 @@
-# Operational 06 — Administração de dispositivos: lista, pareamento, revogação e alertas
+# Operational 06 — Administração de dispositivos: lista, cadastro, código, revogação e alertas
 
 | Campo        | Valor |
 |--------------|-------|
@@ -6,26 +6,33 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Operational 01, 02 |
 | Bloqueia     | — |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 2, 3, 4, 5, 6, 26, 37; [previews](../../docs/operational/previews/README.md) (`svg/19`, `svg/20`) |
+| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 2 a 7, 26, 37, 54; [previews](../../docs/operational/previews/README.md) (`svg/19`, `svg/20`, `svg/28`) |
+
+> **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo.
+> - **Rotas:** prefixo `/api/v1/operational`.
+> - **Cadastro:** já devolve o primeiro código.
+> - **Novo código:** sai "Regenerar token", e entra "Gerar novo código", que também reativa um dispositivo revogado (decisão 54).
+> - **Status e colunas:** entram o status "Aguardando pareamento" (`pending`) e a coluna "Último uso" (`last_seen_at`).
+> - **Alertas:** em `GET /devices/alerts`, com os dois tipos de bloqueio (decisão 26).
 
 ## 1. Objetivo
 
-Tela de Configurações para o admin cadastrar dispositivos, gerar o código de pareamento, revogar e regenerar token e ver os alertas de bloqueio, com layout responsivo para tablet e celular.
+Tela de Configurações em que o admin cadastra dispositivos com nome, mostra o código de pareamento, gera novo código, revoga e acompanha os alertas de bloqueio, com layout responsivo.
 
 ## 2. Escopo
 
 **Dentro do escopo**
 - Rota `Configurações › Dispositivos operacionais`, só para `admin`.
-- Lista de dispositivos com status, data de pareamento e ações.
-- Diálogo de cadastro do dispositivo (nome obrigatório).
-- Diálogo de código de pareamento com contagem de 10 minutos.
-- Revogar e regenerar, com confirmação.
-- Lista de alertas de bloqueio.
+- Lista com nome, status, pareado em, último uso e menu de ações.
+- Diálogo de cadastro (nome obrigatório) que termina mostrando o código.
+- Diálogo de código com contagem de 10 minutos.
+- "Gerar novo código" e "Revogar", com confirmação.
+- Lista de alertas de bloqueio dos últimos 7 dias.
 
 **Fora do escopo**
-- Telas do aparelho: Operational 08.
+- Telas do aparelho: Operational 08, Production 19 e Tech-spec 16.
 - "Meu PIN": Operational 07.
-- Aviso por e-mail (acordo, P7): fora do MVP.
+- Aviso por e-mail (acordo, P7).
 
 ## 3. Arquivos afetados
 
@@ -33,80 +40,82 @@ Tela de Configurações para o admin cadastrar dispositivos, gerar o código de 
 |---------|------|-------|
 | `frontend/src/features/operational/route.ts` | criar | Rota `/configuracoes/dispositivos`, `meta.roles: ['admin']` |
 | `frontend/src/features/operational/views/DevicesView.vue` | criar | Monta a página |
-| `frontend/src/features/operational/components/DeviceTable.vue` | criar | Tabela em desktop e tablet, cartões em celular |
-| `frontend/src/features/operational/components/DeviceCreateDialog.vue` | criar | Cadastro |
+| `frontend/src/features/operational/components/DeviceTable.vue` | criar | Tabela em tablet e desktop, cartões no celular |
+| `frontend/src/features/operational/components/DeviceCreateDialog.vue` | criar | Cadastro, seguido do código |
 | `frontend/src/features/operational/components/PairingCodeDialog.vue` | criar | Código e contagem |
-| `frontend/src/features/operational/components/DeviceConfirmDialog.vue` | criar | Confirmação de revogar e regenerar |
-| `frontend/src/features/operational/components/SecurityAlerts.vue` | criar | Lista de alertas |
-| `frontend/src/features/operational/service.ts` | criar | Chamadas HTTP das rotas de admin |
-| `frontend/src/features/operational/schemas/device.schema.ts` | criar | Validação de nome com zod |
+| `frontend/src/features/operational/components/SecurityAlerts.vue` | criar | Alertas |
+| `frontend/src/features/operational/service.ts` | criar | Chamadas das rotas de admin |
+| `frontend/src/features/operational/schemas/device.schema.ts` | criar | Validação do nome com zod |
 | `frontend/src/features/operational/types.ts` | criar | Tipos de dispositivo e alerta |
-| `frontend/src/features/operational/route.ts` (registro) | alterar | Registrar a rota no `router.ts` |
 | `frontend/src/features/operational/**/*.test.ts` | criar | Testes desta spec |
+
+A confirmação de revogar e de novo código usa o `BaseConfirmDialog` de `shared/components/`.
 
 ## 4. Contrato consumido
 
 | Ação | Endpoint | Erros tratados na tela |
 |------|----------|------------------------|
-| Listar | `GET /api/operational/devices` | falha de rede: mensagem com botão tentar de novo |
-| Cadastrar | `POST /api/operational/devices` | `422` nome vazio (campo) |
-| Gerar código | `POST /api/operational/devices/{id}/pairing-codes` | `409` dispositivo revogado |
-| Revogar | `POST /api/operational/devices/{id}/revoke` | `409` já revogado |
-| Regenerar | `POST /api/operational/devices/{id}/regenerate` | `409` revogado |
-| Alertas | `GET /api/operational/security-alerts` | lista vazia com texto próprio |
-
-`GET /security-alerts` é uma rota nova a ser incluída na spec 02 (retorna eventos `device_blocked` e `operator_blocked` dos últimos 7 dias).
+| Listar | `GET /api/v1/operational/devices` | falha de rede: mensagem com "Tentar de novo" |
+| Cadastrar | `POST /api/v1/operational/devices` | `422` no campo nome; `409 DEVICE_NAME_TAKEN` no campo nome |
+| Gerar novo código | `POST /api/v1/operational/devices/{id}/pairing-code` | `404`: atualiza a lista |
+| Revogar | `POST /api/v1/operational/devices/{id}/revoke` | `409 DEVICE_ALREADY_REVOKED`: atualiza a lista |
+| Alertas | `GET /api/v1/operational/devices/alerts` | lista vazia com texto próprio |
 
 ## 5. Schemas (frontend)
 
-- `DeviceCreateSchema`: `name` obrigatório, 1 a 60 caracteres, sem só espaços.
-- `DeviceRowSchema`: `id`, `name`, `status`, `paired_at`.
-- `SecurityAlertSchema`: `type`, `device_name | null`, `operator_name | null`, `until`, `created_at`.
+- `DeviceCreateSchema`: `name` obrigatório, 1 a 60 caracteres depois do `trim`.
+- `DeviceRowSchema`: `id`, `name`, `status` (`pending`, `active`, `revoked`), `paired_at`, `last_seen_at`, `revoked_at`.
+- `SecurityAlertSchema`: `type`, `device_name`, `operator_name | null`, `locked_until`, `created_at`.
 
 ## 6. Especificação técnica
 
-**Estados visuais:** lista vazia, carregando, erro, dispositivos, e alertas vazios. Dispositivo revogado aparece com status "Revogado" e ações desabilitadas.
+**Status:** "Aguardando pareamento" (`pending`), "Ativo" (`active`), "Revogado" (`revoked`), com `BaseBadge`.
 
-**Código de pareamento:** o código aparece uma vez, com contagem regressiva de 10 minutos. Ao zerar, o diálogo mostra "Código expirado" e oferece gerar outro. O código não é guardado em `localStorage` nem na URL.
+**Menu da linha:**
+- Ativo: "Gerar novo código" e "Revogar".
+- Aguardando: "Gerar novo código" (o anterior deixa de valer) e "Revogar".
+- Revogado: só "Gerar novo código", que reativa o registro.
 
-**Ações destrutivas:** revogar e regenerar pedem confirmação em diálogo próprio. Regenerar avisa que o aparelho atual deixa de operar até parear de novo.
+**Confirmações:** "Gerar novo código" num dispositivo ativo avisa que o aparelho atual para de funcionar na hora e precisa ser pareado de novo. "Revogar" avisa que o aparelho perde o acesso e que as ações já gravadas ficam.
 
-**Responsividade:** em celular, a tabela vira cartões empilhados. Em tablet e desktop, tabela com as ações num menu "⋯" por linha, como no design. Nenhum botão de ação some em celular.
+**Código de pareamento:** aparece formatado `K7P-2M9`, com "Expira em mm:ss". Ao zerar, o diálogo mostra "Código expirado" e oferece "Gerar outro código". O código fica só em memória: nunca vai para `localStorage`, URL ou cache do vue-query.
 
-**Teclado:** esta tela não usa teclado de PIN.
+**Alertas:** "Dispositivo "Praça" bloqueado por 10 min" e "Marcos Silva bloqueado por 5 min" (a duração vem de `locked_until − created_at`), com data, hora e o aparelho.
 
-**Acessibilidade:** foco volta ao botão que abriu o diálogo ao fechar. A contagem anuncia o fim por `aria-live`.
+**Responsividade:** no celular, cartões empilhados com o menu de ações visível. Em tablet e desktop, tabela com menu "⋯" por linha. Nenhuma ação some em nenhum tamanho.
+
+**Acessibilidade:** o foco volta ao botão que abriu o diálogo. O fim da contagem é anunciado por `aria-live`.
 
 ## 7. Decisões desta spec
 
-1. Código de pareamento só em memória da tela (motivo: decisão 4, código de uso único não deve persistir no navegador).
-2. Tabela vira cartões no celular (motivo: decisão 37, responsivo sem tipo de aparelho).
-3. Ações em menu "⋯" nas tabelas (motivo: padrão do sistema, pedido do usuário).
+1. Código só em memória da tela (motivo: decisão 4, código de uso único).
+2. "Gerar novo código" como única forma de trocar o aparelho ou reativar (motivo: decisão 54).
+3. Tabela vira cartões no celular (motivo: decisão 37).
 
 ## 8. Ajustes em outras specs
 
-- Spec 02: incluir a rota `GET /api/operational/security-alerts`.
+Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Tela só aparece para `admin`; cozinheiro é redirecionado.
-- [ ] Cadastro sem nome não envia requisição e mostra o erro no campo.
-- [ ] Código aparece com contagem de 10 minutos e some ao sair do diálogo.
-- [ ] Revogar e regenerar pedem confirmação.
-- [ ] Verificação visual em 390 × 844, 768 × 1024, 1280 × 800 e 1440 × 900: sem rolagem horizontal, sem texto cortado, ações acessíveis.
-- [ ] Verificação visual comparada ao sistema de design (tokens, componentes de `shared/components/`), não ao HTML do preview.
-- [ ] Nenhum teclado na tela neste fluxo.
+- [ ] Só `admin` acessa; os outros papéis são redirecionados.
+- [ ] Cadastro sem nome não chama a API e mostra o erro no campo; nome repetido mostra o erro do servidor no campo.
+- [ ] Cadastro válido mostra o código com contagem de 10 minutos e atualiza a lista com "Aguardando pareamento".
+- [ ] O menu oferece as ações certas para cada status.
+- [ ] "Gerar novo código" e "Revogar" pedem confirmação com o aviso certo.
+- [ ] A lista mostra o último uso.
+- [ ] Os alertas mostram bloqueios de dispositivo e de cozinheiro.
+- [ ] Verificação visual em 390 × 844, 768 × 1024, 1280 × 800 e 1440 × 900, sem rolagem horizontal, comparada ao sistema de design e não ao HTML do preview.
 
 ## 10. Casos de teste
 
-1. Lista renderiza dispositivos e status.
+1. Lista renderiza os três status e o último uso.
 2. Cadastro vazio mostra erro sem chamar a API.
-3. Cadastro válido fecha o diálogo e atualiza a lista.
-4. Código de pareamento mostra contagem de 10 minutos.
-5. Contagem zerada mostra "Código expirado".
-6. Revogar exige confirmação e atualiza o status.
-7. Regenerar exige confirmação.
-8. Dispositivo revogado tem ações desabilitadas.
-9. Lista de alertas vazia mostra texto próprio.
-10. Visual em 390 × 844: cartões, sem rolagem horizontal.
-11. Visual em 1440 × 900: tabela com menu "⋯".
+3. `409 DEVICE_NAME_TAKEN` aparece no campo nome.
+4. Cadastro válido abre o código e atualiza a lista.
+5. Contagem zerada mostra "Código expirado" e "Gerar outro código".
+6. Dispositivo revogado tem só "Gerar novo código" no menu.
+7. "Revogar" pede confirmação e atualiza o status.
+8. Alertas vazios mostram texto próprio; alertas dos dois tipos aparecem com a duração certa.
+9. Visual em 390 × 844: cartões, sem rolagem horizontal.
+10. Visual em 1440 × 900: tabela com menu "⋯".

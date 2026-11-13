@@ -177,7 +177,7 @@
 <!-- ============ 1. PAREAMENTO ============ -->
 <section class="section">
   <h2>1. Pareamento do dispositivo</h2>
-  <p class="note">Decisões 4 e 5: código de 6 caracteres, 10 minutos, uso único, 5 tentativas. Tela cheia no dispositivo, sem menu de navegação.</p>
+  <p class="note">Decisões 4 e 5: código de 6 caracteres, 10 minutos, uso único. Erros limitados por IP, com mensagem única. Tela cheia no dispositivo, sem menu de navegação.</p>
   <div class="row">
     <div>
       <p class="cap">1.1 Não pareado</p>
@@ -207,7 +207,7 @@
           <div class="code">
             <div class="c error">K</div><div class="c error">7</div><div class="c error">P</div><div class="dash"></div><div class="c error">2</div><div class="c error">M</div><div class="c error">8</div>
           </div>
-          <div class="banner error" style="margin-top:18px;text-align:left"><span>Código inválido. Restam 3 tentativas. Confira os caracteres no painel.</span></div>
+          <div class="banner error" style="margin-top:18px;text-align:left"><span>Código inválido ou expirado. Confira os caracteres ou peça um novo código.</span></div>
           <button class="btn primary block" style="margin-top:20px">Parear dispositivo</button>
         </div>
       </div>
@@ -216,12 +216,12 @@
 
   <div class="row" style="margin-top:24px">
     <div>
-      <p class="cap">1.3 Código expirado ou esgotado</p>
+      <p class="cap">1.3 Muitas tentativas</p>
       <div class="fullscreen">
         <div class="panel">
           <div class="icon-tile warn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-          <h3>Este código não é mais válido</h3>
-          <p>Ele expirou ou atingiu o limite de tentativas. Peça ao administrador um novo código de pareamento no painel.</p>
+          <h3>Muitas tentativas neste aparelho</h3>
+          <p>O pareamento fica bloqueado até as 14:42. Depois disso, digite o código de novo ou peça um novo ao administrador.</p>
           <button class="btn block" style="margin-top:24px">Tentar outro código</button>
         </div>
       </div>
@@ -240,7 +240,7 @@
         <div class="panel">
           <div class="icon-tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></div>
           <h3>Dispositivo desativado</h3>
-          <p>Este aparelho não está mais autorizado a operar o RistoApp. Peça ao administrador do restaurante para parear o dispositivo novamente.</p>
+          <p>Este aparelho não está mais autorizado a operar o RistoApp. Peça ao administrador do restaurante para gerar um novo código para este aparelho.</p>
         </div>
       </div>
     </div>
@@ -249,12 +249,12 @@
 
 <!-- ============ 6. ADMIN ============ -->
 <section class="section">
-  <h2>6. Administração — dispositivos e alertas</h2>
-  <p class="note">Decisões 1 a 3, 5 e 26: lista de dispositivos com revogação e regeneração, geração de código com contagem de 10 minutos e lista de alertas de bloqueio.</p>
+  <h2>3. Administração — dispositivos e alertas</h2>
+  <p class="note">Decisões 1 a 3, 26 e 54: cadastro com nome, lista com último uso, novo código (troca ou reativa o aparelho), revogação e alertas de bloqueio dos últimos 7 dias.</p>
 
   <div class="row" style="margin-top:24px">
     <div>
-      <p class="cap">6.2 Gerar código de pareamento</p>
+      <p class="cap">3.2 Gerar código de pareamento</p>
       <div class="stage">
         <div class="dialog">
           <div class="head">
@@ -276,15 +276,15 @@
 
   <div class="row" style="margin-top:24px">
     <div>
-      <p class="cap">6.3 Alertas de bloqueio</p>
+      <p class="cap">3.3 Alertas de bloqueio</p>
       <div class="stage plain" style="padding:0;background:none">
         <div class="shell" style="background:var(--app-background);width:620px">
           <div class="content">
             <div class="page-head" style="margin-bottom:12px"><div><h4 style="font-size:18px">Alertas de segurança</h4><p>Bloqueios de PIN registrados nos últimos 7 dias</p></div></div>
             <div class="stack">
               <div class="banner error"><span><strong>Dispositivo "Praça" bloqueado por 10 min.</strong> 20 erros de PIN em 10 minutos. 11/11/2026 14:32</span></div>
-              <div class="banner warn"><span><strong>Marcos Silva bloqueado por 5 min.</strong> 5 erros seguidos de PIN na seleção de operação. 11/11/2026 12:08</span></div>
-              <div class="empty" style="padding:16px"><strong>Sem alertas anteriores</strong>Os bloqueios ficam registrados por 90 dias.</div>
+              <div class="banner warn"><span><strong>Marcos Silva bloqueado por 5 min.</strong> 5 erros seguidos de PIN. 11/11/2026 12:08</span></div>
+              <div class="empty" style="padding:16px"><strong>Sem alertas anteriores</strong>O histórico completo dos bloqueios fica guardado.</div>
             </div>
           </div>
         </div>
@@ -293,9 +293,9 @@
   </div>
 </section>
 
-<!-- ============ 7. MEU PIN ============ -->
+<!-- ============ 4. MEU PIN ============ -->
 <section class="section">
-  <h2>7. Meu PIN (conta pessoal do cozinheiro)</h2>
+  <h2>4. Meu PIN (conta pessoal do cozinheiro)</h2>
   <p class="note">Decisões 16, 19 a 21 e 24. Troca exige a senha da conta. O PIN atual não é pedido, porque o esquecimento usa o mesmo caminho. Trocar o PIN remove o bloqueio.</p>
   <div class="row">
     <div>

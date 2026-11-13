@@ -34,6 +34,14 @@
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
+### Série do `operational` (planejada)
+
+Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 22 | [`SPEC-22-DEVICE-CONTRACT-INVENTORY.md`](./SPEC-22-DEVICE-CONTRACT-INVENTORY.md) | Backend | Backlog | Leituras por `TenantContext`, exportação no `public.py` e `device_id` nas gravações do aparelho |
+
 ## 2. Dependências
 
 ```mermaid

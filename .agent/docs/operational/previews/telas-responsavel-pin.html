@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Responsável e PIN — abertura, conclusão, cancelamento e perda (decisões 40, 43, 47)</title>
+<title>Responsável e PIN — abertura, conclusão, cancelamento e perda (decisões 43, 47, 48 e 50)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -35,13 +35,15 @@
   .head .sub { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); }
   .close { position: absolute; right: 16px; top: 16px; width: 32px; height: 32px; display: grid; place-items: center; color: var(--placeholder); }
   .close svg { width: 18px; height: 18px; }
-  .steps { display: flex; gap: 8px; align-items: center; padding: 12px 24px 0; font-size: 12px; font-weight: 600; color: var(--text-muted); }
-  .steps .s { display: inline-flex; align-items: center; gap: 6px; }
-  .steps .n { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: 11px; }
-  .steps .s.on { color: var(--text); }
-  .steps .s.on .n { background: var(--primary); border-color: var(--primary); color: #fff; }
-  .steps .s.done .n { background: var(--success-soft); border-color: var(--success-border); color: var(--success-text); }
-  .steps .sep { flex: 1; height: 1px; background: var(--border); }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 24px 0; font-size: 12px; font-weight: 600; color: #94a3b8; }
+  .steps .s { position: relative; display: block; padding-top: 12px; }
+  .steps .s::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--border); }
+  .steps .s.on::before, .steps .s.done::before { background: var(--primary); }
+  .steps .s.on { color: var(--text); font-weight: 700; }
+  .steps .s.done { color: var(--success-text); }
+  .steps .n { display: none; }
+  .steps .s.done .n { display: inline; margin-right: 6px; }
+  .steps .sep { display: none; }
   .body { padding: 18px 24px 20px; }
   .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--divider); background: var(--surface-muted); }
   .btn { height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-body); font: 600 14px/1 'Inter', sans-serif; display: inline-flex; align-items: center; gap: 8px; }
@@ -113,8 +115,8 @@
 </head>
 <body>
 
-<!-- ============ 1. NOVA PRODUÇÃO: RESPONSÁVEL PROVISÓRIO, SEM PIN ============ -->
-<div class="caption"><strong>1. Nova Produção — responsável provisório, sem PIN (decisão 47)</strong>O cartão "Responsável" passa a escolher o cozinheiro pela faixa de recentes (LIFO). Não há PIN na abertura. Os valores da tela atual foram mantidos.</div>
+<!-- ============ 1. NOVA PRODUÇÃO: RESPONSÁVEL DECLARADO, SEM PIN ============ -->
+<div class="caption"><strong>1. Nova Produção — responsável declarado, sem PIN (decisões 47 e 50)</strong>O cartão "Responsável" passa a escolher o cozinheiro pela faixa de recentes (LIFO). Não há PIN na abertura. Os valores da tela atual foram mantidos.</div>
 <div class="row">
   <div style="width:1100px;background:var(--surface-muted);border:1px solid var(--border);border-radius:14px;padding:22px 26px">
     <div class="card" style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:14px">
@@ -128,7 +130,7 @@
         <div class="chip">Juliana Alves</div>
         <div class="chip other">Outros</div>
       </div>
-      <p class="hint">Escolha provisória, para agilizar. Quem concluir a OP é o responsável final.</p>
+      <p class="hint">Sem PIN na abertura. Quem concluir ou cancelar com PIN passa a ser o responsável.</p>
     </div>
     <div class="card" style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center">
       <span class="note" style="font-size:14px;color:var(--text-body)"><b style="color:var(--text)">1 sub-receita</b> selecionada · Milanesa, 1 kg</span>
@@ -138,7 +140,7 @@
 </div>
 
 <!-- ============ 2. CONCLUIR: DADOS, DEPOIS IDENTIFICAÇÃO COM PIN ============ -->
-<div class="caption"><strong>2. Concluir produção — dados e depois PIN (decisão 43 e 47)</strong>Etapa 1 mantém o formulário atual. A etapa 2 traz o responsável provisório pré-selecionado. Quem confirma com PIN vira o responsável final, e a troca fica registrada no histórico.</div>
+<div class="caption"><strong>2. Concluir produção — dados e depois PIN (decisões 43 e 47)</strong>Etapa 1 mantém o formulário atual. A etapa 2 traz quem abriu pré-selecionado. Quem confirma com PIN passa a ser o responsável da OP.</div>
 <div class="row">
   <div class="stage">
     <p class="stage-label">Etapa 1 — dados da produção</p>
@@ -149,6 +151,7 @@
       <div class="steps"><span class="s on"><span class="n">1</span>Dados</span><span class="sep"></span><span class="s"><span class="n">2</span>Responsável e PIN</span></div>
       <div class="body">
         <div class="field"><div class="lbl">Rendimento real <span>Previsto: 1 kg</span></div><div class="input"><span style="color:var(--placeholder)">0</span><span class="u">KG</span></div></div>
+        <div class="field"><div class="lbl">Modo de conservação <span>Validade: 3 dias</span></div><div class="input"><span>Refrigerado (0 a 5 °C)</span><span class="u">⌄</span></div></div>
         <div class="field"><div class="lbl">Porcionamento <span>Uma etiqueta por porção</span></div><div class="seg"><span class="on">Lote inteiro</span><span>Porcionar</span></div></div>
         <div class="banner" style="background:var(--surface-muted);border-color:var(--border);color:var(--text-body)">1 etiqueta · Lote inteiro. Os insumos saem do estoque com o rendimento informado. A ordem não pode ser editada depois.</div>
       </div>
@@ -164,11 +167,11 @@
         <span class="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
       <div class="steps"><span class="s done"><span class="n">✓</span>Dados</span><span class="sep"></span><span class="s on"><span class="n">2</span>Responsável e PIN</span></div>
       <div class="body">
-        <div class="who"><span class="av">MS</span><div><strong>Marcos Silva</strong><small>Responsável provisório da abertura</small></div></div>
+        <div class="who"><span class="av">MS</span><div><strong>Marcos Silva</strong><small>Abriu a OP</small></div></div>
         <div class="chips" style="grid-template-columns:repeat(3,1fr) auto">
           <div class="chip on">Marcos Silva</div><div class="chip">Bruno Costa</div><div class="chip">Juliana Alves</div><div class="chip other">Outros</div>
         </div>
-        <p class="hint" style="margin:8px 0 0">Para concluir como outro cozinheiro, toque nele. A troca fica no histórico.</p>
+        <p class="hint" style="margin:8px 0 0">Para concluir como outro cozinheiro, toque nele. Quem confirma com PIN vira o responsável.</p>
         <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
         <div class="msg">Ao completar o PIN, a conclusão é gravada.</div>
         <div class="keypad"><button class="key">1</button><button class="key">2</button><button class="key">3</button><button class="key">4</button><button class="key">5</button><button class="key">6</button><button class="key">7</button><button class="key">8</button><button class="key">9</button><button class="key s">Limpar</button><button class="key">0</button><button class="key">⌫</button></div>
@@ -268,32 +271,8 @@
   </div>
 </div>
 
-<!-- ============ 5. HISTÓRICO DE RESPONSÁVEIS NA OP ============ -->
-<div class="caption"><strong>5. Histórico de responsáveis na OP (decisões 47 e 48)</strong>Três campos de autoria e a linha do tempo. Uma troca de responsável aparece como evento, sem apagar a anterior.</div>
-<div class="row">
-  <div class="ov">
-    <h4>Autoria da OP-2026-001</h4>
-    <p>Milanesa · Pendente</p>
-    <div class="card">
-      <h5>Responsáveis</h5>
-      <div class="hist">
-        <div class="r h"><span>Campo</span><span>Quem</span><span>Quando</span></div>
-        <div class="r"><span>Aberta por <i style="color:var(--text-muted)">(declarado)</i></span><b>Marcos Silva</b><span>03/11/2026 14:34</span></div>
-        <div class="r"><span>Encerrada por <i style="color:var(--text-muted)">(autenticado)</i></span><b>—</b><span>pendente</span></div>
-        <div class="r"><span>Responsável atual</span><b>Marcos Silva</b><span>provisório</span></div>
-      </div>
-      <h5 style="margin-top:16px">Linha do tempo</h5>
-      <div class="hist">
-        <div class="r"><span>Aberta</span><b>Marcos Silva</b><span>03/11/2026 14:34</span></div>
-        <div class="r"><span>Responsável trocado para Bruno Costa</span><b>Bruno Costa</b><span>11/11/2026 16:02</span></div>
-      </div>
-      <p class="note" style="margin-top:12px">Exemplo: o responsável de abertura foi Marcos; quem concluiu foi Bruno, com PIN. As duas informações ficam registradas.</p>
-    </div>
-  </div>
-</div>
-
-<!-- ============ 6. ESTADOS DE PIN (etapa 2, formato final) ============ -->
-<div class="caption"><strong>6. Estados de PIN (etapa 2)</strong>Mesmo diálogo de duas etapas. Os três estados de erro ficam no lugar da identificação normal: o erro comum, o bloqueio do cozinheiro e o bloqueio do dispositivo.</div>
+<!-- ============ 5. ESTADOS DE PIN (etapa 2, formato final) ============ -->
+<div class="caption"><strong>5. Estados de PIN (etapa 2)</strong>Mesmo diálogo de duas etapas. Os três estados de erro ficam no lugar da identificação normal: o erro comum, o bloqueio do cozinheiro e o bloqueio do dispositivo.</div>
 <div class="row">
   <div class="stage">
     <p class="stage-label">PIN incorreto (a partir do 2º erro)</p>
