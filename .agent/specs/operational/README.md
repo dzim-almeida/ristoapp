@@ -22,7 +22,7 @@ Specs do módulo `operational`:
 | Operational 03 | [`SPEC-03-DEVICE-READ-OPERATIONAL.md`](./completed/SPEC-03-DEVICE-READ-OPERATIONAL.md) | Backend | Concluída | 01, 02, Inventory 22, Tech-spec 15, Production 17 |
 | Operational 04 | [`SPEC-04-DECLARED-WRITES-OPERATIONAL.md`](./completed/SPEC-04-DECLARED-WRITES-OPERATIONAL.md) | Backend | Concluída | 03, Inventory 22, Production 17 |
 | Operational 05 | [`SPEC-05-PROTECTED-ACTIONS-OPERATIONAL.md`](./completed/SPEC-05-PROTECTED-ACTIONS-OPERATIONAL.md) | Backend | Concluída | 04 |
-| Operational 06 | [`SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md`](./SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md) | Frontend | Backlog | 01, 02 |
+| Operational 06 | [`SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md`](./completed/SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md) | Frontend | Concluída | 01, 02 |
 | Operational 07 | [`SPEC-07-FRONT-MY-PIN-OPERATIONAL.md`](./SPEC-07-FRONT-MY-PIN-OPERATIONAL.md) | Frontend | Backlog | 02, UI 11 |
 | Operational 08 | [`SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md`](./SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md) | Frontend | Backlog | 01, 03, NAV-02 |
 

@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Operational 01, 02 |
 | Bloqueia     | — |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 2 a 7, 26, 37, 54; [previews](../../docs/operational/previews/README.md) (`svg/19`, `svg/20`, `svg/28`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 2 a 7, 26, 37, 54; [previews](../../../docs/operational/previews/README.md) (`svg/19`, `svg/20`, `svg/28`) |
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo.
 > - **Rotas:** prefixo `/api/v1/operational`.
@@ -14,6 +14,15 @@
 > - **Novo código:** sai "Regenerar token", e entra "Gerar novo código", que também reativa um dispositivo revogado (decisão 54).
 > - **Status e colunas:** entram o status "Aguardando pareamento" (`pending`) e a coluna "Último uso" (`last_seen_at`).
 > - **Alertas:** em `GET /devices/alerts`, com os dois tipos de bloqueio (decisão 26).
+
+> **Revisão 2 (2026-11-13):** implementação, com decisão do usuário.
+> - **Abas em Configurações** (decisão do usuário, 2026-11-13): Configurações só redirecionava para Equipe e não tinha caminho para a página nova. `createSettingsRoutes` monta as abas a partir das páginas recebidas (`meta.settingsTabs` no pai) e a `SettingsView` (preguiçosa, como toda página da área logada) mostra a barra "Equipe | Dispositivos operacionais" acima do `RouterView`. A página de Equipe não mudou.
+> - Rota `/configuracoes/dispositivos` (`dispositivos`), em `operationalSettingsRoutes`, juntada pelo `router.ts`; o papel `admin` vem do pai.
+> - **Código só em memória:** `useDeviceActions` grava o código em `shown` e devolve nada à mutação (`gcTime: 0` e `reset()`), como o `useMemberActions` da equipe.
+> - **Tabela e cartões:** `BaseTable` a partir de `md` e lista de cartões no celular, com o menu "⋯" sempre visível. `DeviceActionsMenu` separado (fora da lista).
+> - **Erros:** `DEVICE_NAME_TAKEN` no campo nome; `404` e `DEVICE_ALREADY_REVOKED` fecham a confirmação e recarregam a lista; o resto aparece na própria confirmação.
+> - Fora da lista: `features/settings/route.ts`, `features/settings/views/SettingsView.vue`, `components/DeviceActionsMenu.vue`, `constants.ts`, `utils.ts`, `composables/useDevices.ts`, `composables/useDeviceActions.ts`, `route.test.ts`.
+> - Verificação no app com o backend local: cadastro com código e contagem, lista em 390 × 844 (cartões), 768 × 1024, 1280 × 800 e 1440 × 900 (tabela), sem rolagem horizontal.
 
 ## 1. Objetivo
 
@@ -98,14 +107,14 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Só `admin` acessa; os outros papéis são redirecionados.
-- [ ] Cadastro sem nome não chama a API e mostra o erro no campo; nome repetido mostra o erro do servidor no campo.
-- [ ] Cadastro válido mostra o código com contagem de 10 minutos e atualiza a lista com "Aguardando pareamento".
-- [ ] O menu oferece as ações certas para cada status.
-- [ ] "Gerar novo código" e "Revogar" pedem confirmação com o aviso certo.
-- [ ] A lista mostra o último uso.
-- [ ] Os alertas mostram bloqueios de dispositivo e de cozinheiro.
-- [ ] Verificação visual em 390 × 844, 768 × 1024, 1280 × 800 e 1440 × 900, sem rolagem horizontal, comparada ao sistema de design e não ao HTML do preview.
+- [x] Só `admin` acessa; os outros papéis são redirecionados.
+- [x] Cadastro sem nome não chama a API e mostra o erro no campo; nome repetido mostra o erro do servidor no campo.
+- [x] Cadastro válido mostra o código com contagem de 10 minutos e atualiza a lista com "Aguardando pareamento".
+- [x] O menu oferece as ações certas para cada status.
+- [x] "Gerar novo código" e "Revogar" pedem confirmação com o aviso certo.
+- [x] A lista mostra o último uso.
+- [x] Os alertas mostram bloqueios de dispositivo e de cozinheiro.
+- [x] Verificação visual em 390 × 844, 768 × 1024, 1280 × 800 e 1440 × 900, sem rolagem horizontal, comparada ao sistema de design e não ao HTML do preview.
 
 ## 10. Casos de teste
 

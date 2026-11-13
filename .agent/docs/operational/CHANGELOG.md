@@ -1,5 +1,13 @@
 # CHANGELOG — `operational`
 
+## 2026-11-13 — Operational 06 Administração de dispositivos (frontend)
+**Módulos afetados:** operational (frontend), settings (abas)
+### Adicionado
+- `features/operational`: `DevicesView` em `Configurações › Dispositivos operacionais` (admin), com tabela no tablet e desktop e cartões no celular, cadastro com nome, código de pareamento com contagem de 10 minutos, "Gerar novo código" e "Revogar" com confirmação, e alertas de bloqueio dos últimos 7 dias.
+- Service, schemas zod, tipos, composables (`useDevices`, `useDeviceActions`) e testes.
+### Alterado
+- Configurações ganha a barra de abas montada das páginas (decisão do usuário).
+
 ## 2026-11-13 — Operational 05 Ações protegidas com PIN
 **Módulos afetados:** operational, production e inventory (encerramento, descarte e perda pelo `public.py`)
 ### Adicionado
