@@ -2,19 +2,27 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Operational 01, Operational 03, NAV-02 |
 | Bloqueia     | Production 19, Tech-spec 16 |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 4 a 6, 34, 38, 41; [previews](../../docs/operational/previews/README.md) (`svg/15` a `svg/18`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 4 a 6, 34, 38, 41; [previews](../../../docs/operational/previews/README.md) (`svg/15` a `svg/18`) |
 
 > **Revisão 1 (2026-11-13):** a antiga spec 08 ("Modo do dispositivo no navegador") foi dividida. O P4 foi fechado: o token vai em cookie HttpOnly, sem armazenamento no navegador (decisão 38).
 
-> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4).
-> - **Casca do aparelho:** vai para a [UI 13](../components/completed/SPEC-13-DEVICE-LAYOUT-UI.md).
-> - **Cliente HTTP e rota-mãe `/dispositivo`:** vão para a [NAV-02](../nav/completed/SPEC-02-DEVICE-AREA-NAV.md).
-> - **Telas de produção e de fichas no aparelho:** vão para a [Production 19](../production/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) e a [Tech-spec 16](../tech-spec/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md), porque uma feature não importa componentes de outra (`rules/frontend-architecture.md`).
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4).
+> - **Casca do aparelho:** vai para a [UI 13](../../components/completed/SPEC-13-DEVICE-LAYOUT-UI.md).
+> - **Cliente HTTP e rota-mãe `/dispositivo`:** vão para a [NAV-02](../../nav/completed/SPEC-02-DEVICE-AREA-NAV.md).
+> - **Telas de produção e de fichas no aparelho:** vão para a [Production 19](../../production/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) e a [Tech-spec 16](../../tech-spec/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md), porque uma feature não importa componentes de outra (`rules/frontend-architecture.md`).
 > - **O que fica nesta spec:** pareamento, dispositivo desativado, guarda do aparelho e registro dos handlers do cliente.
+
+> **Revisão 3 (2026-11-13):** implementação.
+> - **Guarda** (`device/guard.ts`): só age em rotas com `meta.device`, fora das telas de pareamento e de desativado; guarda o resultado de `GET /device` por 60 s (`DEVICE_CHECK_TTL_MS`); sem rede ou com erro do servidor, deixa a navegação seguir. `installDeviceGuard` também registra os handlers do `deviceHttp`, e o `main.ts` a instala depois da guarda do `auth` (reexportada por `route.ts`).
+> - **Telas cheias** numa casca própria (`device/components/DeviceScreen.vue`), sem menu e sem link para o login (o `PublicLayout` leva ao login pelo logotipo).
+> - **Pareamento bloqueado:** o horário vem de `fields.locked_until` (o `details` do envelope) e aparece como "a partir das HH:MM", com "Voltar ao pareamento".
+> - **Desativado:** sem ações, como a spec pede; quando o admin gera um novo código, a próxima abertura vai para o pareamento.
+> - Fora da lista: `device/components/DeviceScreen.vue`, `device/guard.test.ts`, `device/views/DevicePairView.test.ts`.
+> - Verificação no app com o backend local: sem pareamento, `/dispositivo` foi para `/dispositivo/parear`; código errado mostrou a mensagem única; `wma-5y8` pareou (enviado como `WMA5Y8`) e abriu `/dispositivo` com "Bancada quente"; o token não apareceu em `document.cookie`, `localStorage` nem `sessionStorage`; depois de recarregar, `GET /device` respondeu 200; a revogação levou a "Dispositivo desativado"; a sessão do cozinheiro no mesmo navegador continuou valendo. As telas não têm rolagem horizontal em 390, 768 e 1280; 1440 tem o mesmo layout centralizado.
 
 ## 1. Objetivo
 
@@ -76,11 +84,11 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Sem pareamento, qualquer rota `/dispositivo/*` leva ao pareamento; revogado leva à tela de desativado.
-- [ ] Pareamento com código certo grava o cookie e abre `/dispositivo`; com código errado mostra a mensagem única.
-- [ ] Nenhum token aparece em `localStorage`, `sessionStorage`, IndexedDB ou URL.
-- [ ] Um `401` do aparelho nunca dispara a renovação de sessão do app.
-- [ ] Verificação visual nos quatro tamanhos de referência, sem rolagem horizontal.
+- [x] Sem pareamento, qualquer rota `/dispositivo/*` leva ao pareamento; revogado leva à tela de desativado.
+- [x] Pareamento com código certo grava o cookie e abre `/dispositivo`; com código errado mostra a mensagem única.
+- [x] Nenhum token aparece em `localStorage`, `sessionStorage`, IndexedDB ou URL.
+- [x] Um `401` do aparelho nunca dispara a renovação de sessão do app.
+- [x] Verificação visual nos quatro tamanhos de referência, sem rolagem horizontal.
 
 ## 10. Casos de teste
 

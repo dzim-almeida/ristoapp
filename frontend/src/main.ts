@@ -6,6 +6,7 @@ import { createWebHistory } from 'vue-router'
 import App from './App.vue'
 import { installAuthGuard } from './features/auth/route'
 import { useAuthStore } from './features/auth/store'
+import { installDeviceGuard } from './features/operational/route'
 import { createAppRouter } from './router'
 import { queryClient } from './shared/api/query-client'
 import { configureSession } from './shared/api/session'
@@ -42,5 +43,7 @@ app.provide(
 
 // Needs the active Pinia, and must exist before app.use(router) starts the first navigation
 installAuthGuard(router)
+// The shared device: checks /dispositivo/* and handles the 401 of its client (Operational 08)
+installDeviceGuard(router)
 app.use(router)
 app.mount('#app')

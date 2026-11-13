@@ -24,7 +24,7 @@ Specs do módulo `operational`:
 | Operational 05 | [`SPEC-05-PROTECTED-ACTIONS-OPERATIONAL.md`](./completed/SPEC-05-PROTECTED-ACTIONS-OPERATIONAL.md) | Backend | Concluída | 04 |
 | Operational 06 | [`SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md`](./completed/SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md) | Frontend | Concluída | 01, 02 |
 | Operational 07 | [`SPEC-07-FRONT-MY-PIN-OPERATIONAL.md`](./completed/SPEC-07-FRONT-MY-PIN-OPERATIONAL.md) | Frontend | Concluída | 02, UI 11 |
-| Operational 08 | [`SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md`](./SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md) | Frontend | Backlog | 01, 03, NAV-02 |
+| Operational 08 | [`SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md`](./completed/SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md) | Frontend | Concluída | 01, 03, NAV-02 |
 
 Specs da série em outros módulos (cada uma no índice do seu módulo):
 

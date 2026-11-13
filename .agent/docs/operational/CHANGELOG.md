@@ -1,5 +1,12 @@
 # CHANGELOG — `operational`
 
+## 2026-11-13 — Operational 08 Pareamento, guarda e dispositivo desativado (frontend)
+**Módulos afetados:** operational (frontend), `main.ts`
+### Adicionado
+- `/dispositivo/parear` (código normalizado, mensagem única, bloqueio com horário) e `/dispositivo/desativado`, em tela cheia.
+- `installDeviceGuard`: confere o aparelho antes de `/dispositivo/*` e trata os `401` do cliente do aparelho, sem abrir nem ler sessão de usuário.
+- `device/service.ts` (`getDevice`, `pair`), schema do código e testes.
+
 ## 2026-11-13 — Operational 07 "Meu PIN" (frontend)
 **Módulos afetados:** operational (frontend), layout (menu do usuário)
 ### Adicionado
