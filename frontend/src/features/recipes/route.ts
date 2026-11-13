@@ -10,6 +10,9 @@ export const CONSERVATION_MODES_ROUTE_NAME = 'fichas-tecnicas-modos-conservacao'
 export const RECIPE_NEW_ROUTE_NAME = 'ficha-tecnica-nova'
 export const RECIPE_ROUTE_NAME = 'ficha-tecnica'
 
+/** Recipes on the shared device, read only, children of /dispositivo (NAV-02; filled by Tech-spec 16). */
+export const recipesDeviceRoutes: RouteRecordRaw[] = []
+
 export const recipesRoutes: RouteRecordRaw[] = [
   {
     path: 'fichas-tecnicas', // relative: child of the MainLayout

@@ -1,6 +1,11 @@
-// The paired device of this browser (NAV-02): its state, read by the DeviceLayout. The device
-// never has a user session: its token lives only in an HttpOnly cookie (operational decision 38).
+// The paired device of this browser (NAV-02): its HTTP client and its state, read by the
+// DeviceLayout. The device never has a user session: its token lives only in an HttpOnly cookie
+// with Path=/api/v1/operational (operational decision 38), so this client sends no Authorization
+// and a 401 here is never an expired session.
+import axios, { AxiosError } from 'axios'
 import { reactive } from 'vue'
+
+import { readErrorCode } from './errors'
 
 export type DeviceStatus = 'pending' | 'active' | 'revoked'
 
@@ -20,3 +25,41 @@ export function setDeviceState(value: { id: string; name: string; status: Device
 export function clearDeviceState(): void {
   Object.assign(deviceState, { id: null, name: null, status: null })
 }
+
+// --- client --------------------------------------------------------------------------------------
+
+export const deviceHttp = axios.create({
+  baseURL: `${import.meta.env.VITE_API_BASE_URL ?? ''}/api/v1/operational`,
+  // The device cookie goes cross-origin, as the refresh cookie of the app
+  withCredentials: true,
+  timeout: 15_000,
+  headers: { 'Content-Type': 'application/json' },
+})
+
+export interface DeviceHandlers {
+  /** No cookie or an unknown token: the device must pair. */
+  onNotPaired: () => void
+  /** Revoked by the admin: the "Dispositivo desativado" screen. */
+  onRevoked: () => void
+}
+
+let handlers: DeviceHandlers | null = null
+
+/** The operational feature registers what to do; main.ts is the composition point. */
+export function setDeviceHandlers(value: DeviceHandlers | null): void {
+  handlers = value
+}
+
+deviceHttp.interceptors.response.use(undefined, (error: AxiosError) => {
+  if (error.response?.status === 401) {
+    const code = readErrorCode(error.response.data)
+    if (code === 'DEVICE_REVOKED') {
+      clearDeviceState()
+      handlers?.onRevoked()
+    } else if (code === 'DEVICE_NOT_PAIRED') {
+      clearDeviceState()
+      handlers?.onNotPaired()
+    }
+  }
+  throw error
+})

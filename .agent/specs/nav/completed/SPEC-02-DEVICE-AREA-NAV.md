@@ -2,11 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Frontend (`shared/api`, `router.ts`, `main.ts`) |
 | Dependências | NAV-01, UI 13 |
 | Bloqueia     | Operational 08, Production 19, Tech-spec 16 |
-| Referência   | [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 34, 38, 51; série do `operational` ([roteiro](../operational/ROTEIRO-IMPLEMENTACAO.md)) |
+| Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 34, 38, 51; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
+
+> **Revisão 1 (2026-11-13):** implementação.
+> - `shared/api/device.ts` exporta `deviceHttp` (base `/api/v1/operational`, `withCredentials`, sem `Authorization` nem renovação), `setDeviceHandlers` e o `deviceState` criado na UI 13. Um `401 DEVICE_NOT_PAIRED` ou `DEVICE_REVOKED` limpa o estado e chama o handler; os outros erros seguem para quem chamou. Não há `shared/api/index.ts`: os imports são por arquivo, como no resto de `shared/api`.
+> - Rota-mãe `/dispositivo` (nome `dispositivo`, `DeviceLayout`, `meta.device` e `public`), com as filhas de `productionDeviceRoutes` e `recipesDeviceRoutes` e um curinga que volta para `/dispositivo`, para um endereço desconhecido não cair no not-found do app. `operationalDeviceRoutes` entra antes, em tela cheia.
+> - **`main.ts` fica para a Operational 08:** a guarda do aparelho e o registro dos handlers são dela; sem a guarda, não há o que instalar aqui.
+> - A guarda do `auth` continua rodando nas rotas do aparelho, que são `public`: ela não pede login e a vigilância de sessão não redireciona rotas públicas.
 
 ## 1. Objetivo
 
@@ -46,10 +52,10 @@ Criar a infraestrutura de frontend do aparelho:
 
 ## 9. Critérios de aceite
 
-- [ ] Requisições pelo cliente do aparelho não levam `Authorization` e enviam cookies.
-- [ ] `401 DEVICE_NOT_PAIRED` e `401 DEVICE_REVOKED` chamam os handlers registrados e não a renovação de sessão.
-- [ ] `/dispositivo` abre sem sessão de usuário e não cai no login.
-- [ ] As rotas do app continuam iguais, e a suíte do router passa.
+- [x] Requisições pelo cliente do aparelho não levam `Authorization` e enviam cookies.
+- [x] `401 DEVICE_NOT_PAIRED` e `401 DEVICE_REVOKED` chamam os handlers registrados e não a renovação de sessão.
+- [x] `/dispositivo` abre sem sessão de usuário e não cai no login.
+- [x] As rotas do app continuam iguais, e a suíte do router passa.
 
 ## 10. Casos de teste
 

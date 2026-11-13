@@ -14,13 +14,14 @@ import type { Role } from '@/features/auth/types'
 import { dashboardRoutes } from '@/features/dashboard/route'
 import { inventoryRoutes } from '@/features/inventory/route'
 import { movementsRoutes } from '@/features/movements/route'
-import { productionRoutes } from '@/features/production/route'
+import { operationalDeviceRoutes } from '@/features/operational/route'
+import { productionDeviceRoutes, productionRoutes } from '@/features/production/route'
 import { purchasingRoutes } from '@/features/purchasing/route'
-import { recipesRoutes } from '@/features/recipes/route'
+import { recipesDeviceRoutes, recipesRoutes } from '@/features/recipes/route'
 import { createSettingsRoutes } from '@/features/settings/route'
 import { stockCountRoutes } from '@/features/stock-count/route'
 import { teamRoutes } from '@/features/team/route'
-import { HOME_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+import { DEVICE_HOME_ROUTE_NAME, HOME_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -32,6 +33,11 @@ declare module 'vue-router' {
     roles?: Role[]
     /** Page name: tab title, breadcrumb and sidebar label (UI-03 §10.7). */
     title?: string
+    /**
+     * Route of the shared device (NAV-02): no user session, the device guard of the operational
+     * feature decides. Device routes also carry `public`, so the auth guard asks for no login.
+     */
+    device?: boolean
   }
 }
 
@@ -64,8 +70,25 @@ const appShellRoute: RouteRecordRaw = {
   ],
 }
 
-// Public routes first: the not-found route of the signed-in area must not catch /login
-export const routes: RouteRecordRaw[] = [...authRoutes, appShellRoute]
+/**
+ * Area of the shared device (NAV-02): the DeviceLayout with the routes each feature declares for
+ * the device. Before the signed-in area: its not-found must not catch /dispositivo/*.
+ */
+const deviceShellRoute: RouteRecordRaw = {
+  path: '/dispositivo',
+  name: DEVICE_HOME_ROUTE_NAME,
+  component: () => import('@/shared/layout/DeviceLayout/DeviceLayout.vue'),
+  meta: { device: true, public: true },
+  children: [
+    ...productionDeviceRoutes,
+    ...recipesDeviceRoutes,
+    // An unknown device address stays in the device area
+    { path: ':pathMatch(.*)*', redirect: { name: DEVICE_HOME_ROUTE_NAME } },
+  ],
+}
+
+// Public routes first: the not-found route of the signed-in area must not catch /login nor the device
+export const routes: RouteRecordRaw[] = [...authRoutes, ...operationalDeviceRoutes, deviceShellRoute, appShellRoute]
 
 /** Back/forward keeps the position; an anchor scrolls to it; any other page starts at the top. */
 export const scrollBehavior: RouterScrollBehavior = (to, _from, savedPosition) => {

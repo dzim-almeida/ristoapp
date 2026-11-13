@@ -14,6 +14,9 @@ export const SEPARATION_ROUTE_NAME = 'producao-separacao'
 /** The link printed in the QR of a label (decision 79). */
 export const LOT_QR_ROUTE_NAME = 'lote-qr'
 
+/** Production on the shared device, children of /dispositivo (NAV-02; filled by Production 19). */
+export const productionDeviceRoutes: RouteRecordRaw[] = []
+
 export const productionRoutes: RouteRecordRaw[] = [
   {
     path: 'producao', // relative: child of the MainLayout

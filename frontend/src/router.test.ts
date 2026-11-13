@@ -9,7 +9,7 @@ import { installAuthGuard } from './features/auth/route'
 import { authService } from './features/auth/service'
 import type { AuthResponse } from './features/auth/types'
 import { CHUNK_RELOAD_KEY, createAppRouter, NOT_FOUND_ROUTE_NAME, routes, scrollBehavior } from './router'
-import { HOME_ROUTE_NAME } from './shared/layout/MainLayout/navigation'
+import { DEVICE_HOME_ROUTE_NAME, HOME_ROUTE_NAME } from './shared/layout/MainLayout/navigation'
 import { CURRENT_USER } from './shared/layout/MainLayout/useCurrentUser'
 
 const SESSION: AuthResponse = {
@@ -189,6 +189,32 @@ describe('router', () => {
     expect(scrollBehavior(to, to, saved)).toBe(saved)
     expect(scrollBehavior(to, to, null)).toEqual({ top: 0 })
     expect(scrollBehavior({ ...to, hash: '#conteudo' }, to, null)).toEqual({ el: '#conteudo' })
+  })
+})
+
+describe('device area', () => {
+  it('opens /dispositivo without a user session and never goes to the login', async () => {
+    // NAV-02 · case 3
+    withoutSession()
+
+    await router.push('/dispositivo')
+
+    expect(current().name).toBe(DEVICE_HOME_ROUTE_NAME)
+    expect(current().meta).toMatchObject({ device: true, public: true })
+  })
+
+  it('keeps an unknown device address in the device area', async () => {
+    // NAV-02 · case 4
+    withoutSession()
+
+    await router.push('/dispositivo/qualquer')
+
+    expect(current().name).toBe(DEVICE_HOME_ROUTE_NAME)
+    expect(current().matched[0]!.path).toBe('/dispositivo')
+  })
+
+  it('keeps the device routes out of the signed-in area', () => {
+    expect(shellChildren().some((route) => route.meta?.device)).toBe(false)
   })
 })
 

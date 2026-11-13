@@ -39,7 +39,7 @@ Specs da série em outros módulos (cada uma no índice do seu módulo):
 | [UI 11](../components/completed/SPEC-11-PIN-INPUT-PAD-UI.md) | `components` | Frontend | `PinInput`, `PinPad`, `useTouchInput` |
 | [UI 12](../components/completed/SPEC-12-OPERATOR-PICKER-UI.md) | `components` | Frontend | `OperatorStrip`, `OperatorGrid` |
 | [UI 13](../components/completed/SPEC-13-DEVICE-LAYOUT-UI.md) | `components` | Frontend | `DeviceLayout` |
-| [NAV-02](../nav/SPEC-02-DEVICE-AREA-NAV.md) | `nav` | Frontend | Cliente HTTP do aparelho e rota-mãe `/dispositivo` |
+| [NAV-02](../nav/completed/SPEC-02-DEVICE-AREA-NAV.md) | `nav` | Frontend | Cliente HTTP do aparelho e rota-mãe `/dispositivo` |
 | [Production 18](../production/SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md) | `production` | Frontend | "Responsável" no app e formulários de ação reutilizáveis |
 | [Tech-spec 16](../tech-spec/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) | `tech-spec` | Frontend | Fichas em leitura no aparelho |
 | [Production 19](../production/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) | `production` | Frontend | Produção no aparelho: telas, identificação e diálogos |

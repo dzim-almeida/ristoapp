@@ -22,7 +22,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| NAV-02 | [`SPEC-02-DEVICE-AREA-NAV.md`](./SPEC-02-DEVICE-AREA-NAV.md) | Frontend | Backlog | Cliente HTTP do aparelho em `shared/api` e rota-mãe `/dispositivo` |
+| NAV-02 | [`SPEC-02-DEVICE-AREA-NAV.md`](./completed/SPEC-02-DEVICE-AREA-NAV.md) | Frontend | Concluída | Cliente HTTP do aparelho em `shared/api` e rota-mãe `/dispositivo` |
 
 ## 2. Dependências
 
