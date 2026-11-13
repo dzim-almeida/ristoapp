@@ -2,11 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-02, Transactions 15 |
 | Bloqueia     | Operational 03, Operational 04, Operational 05 |
-| Referência   | [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 28, 29, 30, 42, 50, 53; série do `operational` ([roteiro](../operational/ROTEIRO-IMPLEMENTACAO.md)) |
+| Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 28, 29, 30, 42, 50, 53; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
+
+> **Revisão 1 (2026-11-13):** implementação, com decisão do usuário.
+> - **`device_id` só onde há linha no livro-razão** (decisão do usuário, 2026-11-13). `separate`, `return_separated` e `register_label_prints` não gravam linha no livro-razão nem na auditoria, e `stock_separations` e `stock_lot_label_prints` não têm coluna de dispositivo. Essas três funções não ganham `device_id`: o rastro do aparelho delas é o evento `declared_action` em `operational_device_events` (Operational 04). Os casos 3 e 4 passam a conferir que a separação e a devolução gravam o cozinheiro do contexto como autor, sem linha no livro-razão.
+> - **Descarte e perda de vencidos** não gravam auditoria hoje (só a linha de Perda). O `device_id` vai na linha do livro-razão; nenhuma auditoria nova foi criada.
+> - **Lançamentos da produção:** `post_production_completion` e `post_production_loss` ganham `device_id` (repassado às Saídas, à Entrada de produção e às Perdas), para a Production 17 gravar o aparelho nos lançamentos da OP. É código do `inventory`, então entra aqui.
+> - **Leituras com `TenantContext`** (lista conferida contra as chamadas das telas): lotes (`list_lots`, `get_lots_summary`, `get_lot_out`, `get_lot_by_code_out`, `get_lot_labels`, `list_lot_movements`, `list_lot_inputs`), separação (`list_separations`, `get_separations_summary`), `list_items` e `list_category_options`. Também as leituras que a produção chama ao ler e prever OPs: `get_lots`, `get_reference_allocations`, `get_separation_coverage`, `suggest_lots_to_separate`, `get_stock_items`, `search_item_ids` e `get_free_stock`. Nenhuma delas usa `user_id` ou `name`.
+> - **`public.py`** exporta as leituras, as gravações e os schemas de entrada e saída que as rotas do aparelho usam. Os dois `get_summary` saem com nome próprio (`get_lots_summary`, `get_separations_summary`).
+> - Fora da lista: `services/reservations.py`, `services/stock_items.py` e `services/production_ledger.py` (tipagem e `device_id` acima); `tests/test_architecture.py` (contrato do `inventory`).
 
 ## 1. Objetivo
 
@@ -55,9 +63,9 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] As leituras exportadas aceitam um contexto sem `user_id` (dataclass com `company_id` e `role`).
-- [ ] As gravações exportadas gravam o `device_id` nas movimentações e na auditoria quando recebem.
-- [ ] A suíte atual do `inventory` passa sem mudança de teste.
+- [x] As leituras exportadas aceitam um contexto sem `user_id` (dataclass com `company_id` e `role`).
+- [x] As gravações exportadas gravam o `device_id` nas movimentações e na auditoria quando recebem.
+- [x] A suíte atual do `inventory` passa sem mudança de teste.
 
 ## 10. Casos de teste
 

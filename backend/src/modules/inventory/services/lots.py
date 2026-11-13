@@ -16,6 +16,7 @@ from enum import StrEnum
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.constants import EXPIRED_LOSS_REASON, EXPIRING_SOON_HOURS, MONEY_PLACES
@@ -102,7 +103,7 @@ def _info(lot: StockLot | None, quantity: Decimal) -> LotAllocationInfo:
     )
 
 
-async def _unlotted(session: AsyncSession, ctx: SecurityContext, balance: Decimal, lots: list[StockLot]) -> Decimal:
+async def _unlotted(session: AsyncSession, ctx: TenantContext, balance: Decimal, lots: list[StockLot]) -> Decimal:
     unlotted = balance - sum((lot.balance for lot in lots), Decimal(0))
     if unlotted < 0:
         # Decision 44 (production decision 93 B): the lots never hold more than the item
@@ -450,7 +451,7 @@ def label_count(portions: list[StockLotPortion]) -> int:
 
 
 async def _limited_refs(
-    session: AsyncSession, ctx: SecurityContext, lots: list[StockLot]
+    session: AsyncSession, ctx: TenantContext, lots: list[StockLot]
 ) -> dict[uuid.UUID, LotRefOut]:
     ids = list({lot.limited_by_lot_id for lot in lots if lot.limited_by_lot_id})
     rows = await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=ids)
@@ -485,7 +486,7 @@ def _list_out(row: repository.LotRow, portions: list[StockLotPortion], now: date
 
 
 async def build_lot_outs(
-    session: AsyncSession, ctx: SecurityContext, rows: list[repository.LotRow], now: datetime
+    session: AsyncSession, ctx: TenantContext, rows: list[repository.LotRow], now: datetime
 ) -> list[LotOut]:
     portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=[row.lot.id for row in rows])
     limited = await _limited_refs(session, ctx, [row.lot for row in rows])
@@ -526,7 +527,7 @@ async def build_lot_outs(
 
 
 async def list_lots(
-    session: AsyncSession, ctx: SecurityContext, query: ListLotsQuery
+    session: AsyncSession, ctx: TenantContext, query: ListLotsQuery
 ) -> tuple[list[LotListOut], int]:
     now = now_utc()
     rows, total = await repository.list_lots(
@@ -548,7 +549,7 @@ async def list_lots(
     ], total
 
 
-async def get_lot_out(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) -> LotOut:
+async def get_lot_out(session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID) -> LotOut:
     rows = await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=[lot_id])
     if not rows:
         raise errors.lot_not_found()
@@ -556,14 +557,14 @@ async def get_lot_out(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.
     return out
 
 
-async def get_lot_by_code_out(session: AsyncSession, ctx: SecurityContext, code: str) -> LotOut:
+async def get_lot_by_code_out(session: AsyncSession, ctx: TenantContext, code: str) -> LotOut:
     lot = await repository.get_lot_by_code(session, company_id=ctx.company_id, code=code)
     if lot is None:
         raise errors.lot_not_found()
     return await get_lot_out(session, ctx, lot.id)
 
 
-async def get_summary(session: AsyncSession, ctx: SecurityContext) -> LotsSummaryOut:
+async def get_summary(session: AsyncSession, ctx: TenantContext) -> LotsSummaryOut:
     counts = await repository.count_lots_by_status(session, company_id=ctx.company_id, now=now_utc())
     return LotsSummaryOut(
         valid_count=counts["valid"],
@@ -576,9 +577,12 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext) -> LotsSummar
 # --- "Descartar lote" (§6.8) ---------------------------------------------------------------------
 
 
-async def discard_lot(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) -> LotOut:
+async def discard_lot(
+    session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID, *, device_id: uuid.UUID | None = None
+) -> LotOut:
     """A Perda "Validade vencida" of the whole balance of an expired lot, at the average of the
-    moment, allocated only to it (decision 69). Every role; never automatic."""
+    moment, allocated only to it (decision 69). Every role; never automatic. device_id: the
+    operational device that discards it (Inventory 22), None from the app."""
     found = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id)
     if found is None:
         raise errors.lot_not_found()
@@ -610,7 +614,7 @@ async def discard_lot(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.
         average_cost_after=average,
         reason=EXPIRED_LOSS_REASON,
     )
-    await ledger.append(session, ctx, movement)
+    await ledger.append(session, ctx, movement, device_id=device_id)
     await allocate(session, ctx, item, movement, order=AllocationOrder.LOSS, lot=lot)
     # Stored and separated go together (Inventory 18 §6.7): the separations are lost and every
     # label still in the stock is spent
@@ -677,7 +681,7 @@ def _lot_ref(row: repository.LotRow) -> LotRef:
 
 
 async def get_lots(
-    session: AsyncSession, ctx: SecurityContext, lot_ids: list[uuid.UUID]
+    session: AsyncSession, ctx: TenantContext, lot_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, LotInfo]:
     """Lots of the context's company by id; unknown ids and other companies' are left out."""
     rows = await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=list(set(lot_ids)))
@@ -714,7 +718,7 @@ async def get_lots(
 
 
 async def get_reference_allocations(
-    session: AsyncSession, ctx: SecurityContext, reference_ids: list[uuid.UUID]
+    session: AsyncSession, ctx: TenantContext, reference_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, list[ReferenceAllocation]]:
     """Allocations of the lines written for each document, in ledger order (raw items have none)."""
     pairs = await repository.reference_allocations(session, company_id=ctx.company_id, reference_ids=reference_ids)

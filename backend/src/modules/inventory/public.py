@@ -72,6 +72,44 @@ from src.modules.inventory.services.semi_prepared import (
     set_semi_prepared_status,
 )
 from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items, search_item_ids
+# Operational mode (Inventory 22): the reads the device makes, by TenantContext, and its writes,
+# which take the device_id. Implementation in the services; this file only re-exports.
+from src.modules.inventory.schemas.categories import CategoryOptionOut
+from src.modules.inventory.schemas.items import ItemListOut, ListItemsQuery
+from src.modules.inventory.schemas.labels import LabelPrintRequest, LotInputOut, LotLabelsOut, LotMovementOut
+from src.modules.inventory.schemas.lots import ListLotsQuery, LotByCodeQuery, LotListOut, LotOut, LotsSummaryOut
+from src.modules.inventory.schemas.separations import (
+    ExpiredLossRequest,
+    ListSeparationsQuery,
+    ReturnRequest,
+    ReturnResultOut,
+    SeparateRequest,
+    SeparationGroupOut,
+    SeparationResultOut,
+    SeparationsSummaryOut,
+)
+from src.modules.inventory.services.categories import list_category_options
+from src.modules.inventory.services.items import list_items
+from src.modules.inventory.services.labels import (
+    get_lot_labels,
+    list_lot_inputs,
+    list_lot_movements,
+    register_label_prints,
+)
+from src.modules.inventory.services.lots import (
+    discard_lot,
+    get_lot_by_code_out,
+    get_lot_out,
+    list_lots,
+)
+from src.modules.inventory.services.lots import get_summary as get_lots_summary
+from src.modules.inventory.services.separations import get_summary as get_separations_summary
+from src.modules.inventory.services.separations import (
+    list_separations,
+    register_expired_loss,
+    return_separated,
+    separate,
+)
 from src.modules.inventory.units import (
     base_unit_of,
     factor_to_base,
@@ -154,4 +192,41 @@ __all__ = [
     "SeparationSuggestion",
     "get_separation_coverage",
     "suggest_lots_to_separate",
+    # Operational mode (Inventory 22)
+    "list_lots",
+    "get_lots_summary",
+    "get_lot_out",
+    "get_lot_by_code_out",
+    "get_lot_labels",
+    "list_lot_movements",
+    "list_lot_inputs",
+    "list_separations",
+    "get_separations_summary",
+    "list_items",
+    "list_category_options",
+    "separate",
+    "return_separated",
+    "register_label_prints",
+    "discard_lot",
+    "register_expired_loss",
+    "ListLotsQuery",
+    "LotByCodeQuery",
+    "LotListOut",
+    "LotOut",
+    "LotsSummaryOut",
+    "LabelPrintRequest",
+    "LotInputOut",
+    "LotLabelsOut",
+    "LotMovementOut",
+    "ListSeparationsQuery",
+    "SeparationGroupOut",
+    "SeparationsSummaryOut",
+    "SeparateRequest",
+    "SeparationResultOut",
+    "ReturnRequest",
+    "ReturnResultOut",
+    "ExpiredLossRequest",
+    "ListItemsQuery",
+    "ItemListOut",
+    "CategoryOptionOut",
 ]

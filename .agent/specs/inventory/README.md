@@ -40,7 +40,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Inventory 22 | [`SPEC-22-DEVICE-CONTRACT-INVENTORY.md`](./SPEC-22-DEVICE-CONTRACT-INVENTORY.md) | Backend | Backlog | Leituras por `TenantContext`, exportação no `public.py` e `device_id` nas gravações do aparelho |
+| Inventory 22 | [`SPEC-22-DEVICE-CONTRACT-INVENTORY.md`](./completed/SPEC-22-DEVICE-CONTRACT-INVENTORY.md) | Backend | Concluída | Leituras por `TenantContext`, exportação no `public.py` e `device_id` nas gravações do aparelho |
 
 ## 2. Dependências
 

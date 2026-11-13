@@ -1,5 +1,16 @@
 # Inventory — Histórico de alterações
 
+## 2026-11-13 — Inventory 22 Contrato do estoque para o Modo Operacional
+**Módulos afetados:** inventory, operational (consumidor), production (lançamentos)
+### Adicionado
+- `public.py` exporta as leituras do aparelho (lotes, etiquetas, histórico e insumos do lote, separação, insumos e opções de categoria), as gravações (`separate`, `return_separated`, `register_label_prints`, `discard_lot`, `register_expired_loss`) e os schemas que elas usam.
+- `device_id` opcional em `discard_lot`, `register_expired_loss`, `post_production_completion` e `post_production_loss`, gravado nas linhas do livro-razão.
+- `tests/modules/inventory/test_inventory_device_contract.py`.
+### Alterado
+- Leituras de lotes, separação, insumos, categorias, reservas e da produção tipam `TenantContext` (CORE-02). Nenhuma regra mudou.
+### Decisões
+- Separação, devolução e reimpressão não ganham `device_id` (não gravam livro-razão nem auditoria); o rastro do aparelho fica no evento `declared_action` do `operational` (decisão do usuário, 2026-11-13).
+
 ## 2026-11-11 — Auditoria de responsividade: forma do custo inicial sem corte
 **Módulos afetados:** inventory (frontend)
 ### Alterado

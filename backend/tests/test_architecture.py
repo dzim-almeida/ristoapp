@@ -194,11 +194,48 @@ INVENTORY_PUBLIC_API = {
     "SeparationSuggestion",
     "get_separation_coverage",
     "suggest_lots_to_separate",
+    # Inventory 22: what the operational device reads and writes
+    "list_lots",
+    "get_lots_summary",
+    "get_lot_out",
+    "get_lot_by_code_out",
+    "get_lot_labels",
+    "list_lot_movements",
+    "list_lot_inputs",
+    "list_separations",
+    "get_separations_summary",
+    "list_items",
+    "list_category_options",
+    "separate",
+    "return_separated",
+    "register_label_prints",
+    "discard_lot",
+    "register_expired_loss",
+    "ListLotsQuery",
+    "LotByCodeQuery",
+    "LotListOut",
+    "LotOut",
+    "LotsSummaryOut",
+    "LabelPrintRequest",
+    "LotInputOut",
+    "LotLabelsOut",
+    "LotMovementOut",
+    "ListSeparationsQuery",
+    "SeparationGroupOut",
+    "SeparationsSummaryOut",
+    "SeparateRequest",
+    "SeparationResultOut",
+    "ReturnRequest",
+    "ReturnResultOut",
+    "ExpiredLossRequest",
+    "ListItemsQuery",
+    "ItemListOut",
+    "CategoryOptionOut",
 }
 
 
 def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
-    """Inventory 12 · case 18; Inventory 14 · case 20; Transactions 11 · case 19."""
+    """Inventory 12 · case 18; Inventory 14 · case 20; Transactions 11 · case 19; Inventory 22."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.inventory.public")
