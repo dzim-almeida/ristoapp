@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.recipes import errors
@@ -31,7 +32,7 @@ from src.modules.recipes.services.shelf_lives import has_shelf_life
 _STATUS_FILTER = {RecipeStatusFilter.ACTIVE: True, RecipeStatusFilter.INACTIVE: False}
 
 
-def _shows_values(ctx: SecurityContext) -> bool:
+def _shows_values(ctx: TenantContext) -> bool:
     return ctx.role != CompanyRole.COOK  # decision 31
 
 
@@ -59,7 +60,7 @@ def _row(
 
 
 async def list_recipes(
-    session: AsyncSession, ctx: SecurityContext, query: ListRecipesQuery
+    session: AsyncSession, ctx: TenantContext, query: ListRecipesQuery
 ) -> tuple[list[RecipeListOut], int]:
     shows_values = _shows_values(ctx)
     if query.health is not None and not shows_values:

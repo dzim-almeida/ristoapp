@@ -33,7 +33,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Tech-spec 15 | [`SPEC-15-TENANT-READS-TECH-SPEC.md`](./SPEC-15-TENANT-READS-TECH-SPEC.md) | Backend | Backlog | Leituras de fichas por `TenantContext` e exportação no `public.py` |
+| Tech-spec 15 | [`SPEC-15-TENANT-READS-TECH-SPEC.md`](./completed/SPEC-15-TENANT-READS-TECH-SPEC.md) | Backend | Concluída | Leituras de fichas por `TenantContext` e exportação no `public.py` |
 | Tech-spec 16 | [`SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md`](./SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) | Frontend | Backlog | Fichas em leitura no aparelho |
 
 ## 2. Dependências

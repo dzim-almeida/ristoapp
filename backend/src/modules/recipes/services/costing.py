@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.recipes.costing import (
@@ -132,7 +133,7 @@ def financials_of(recipe: Recipe, ingredients: Decimal) -> FinalDishFinancials |
     )
 
 
-async def _load_graph(session: AsyncSession, ctx: SecurityContext, roots: Collection[uuid.UUID]) -> _Graph:
+async def _load_graph(session: AsyncSession, ctx: TenantContext, roots: Collection[uuid.UUID]) -> _Graph:
     """Always the same queries, whatever the size of the tree."""
     recipe_ids = await repository.closure_down(session, company_id=ctx.company_id, recipe_ids=roots)
     recipes = await repository.load_recipes(session, company_id=ctx.company_id, recipe_ids=recipe_ids)
@@ -143,7 +144,7 @@ async def _load_graph(session: AsyncSession, ctx: SecurityContext, roots: Collec
 
 
 async def compute_costs(
-    session: AsyncSession, ctx: SecurityContext, recipe_ids: Collection[uuid.UUID]
+    session: AsyncSession, ctx: TenantContext, recipe_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, RecipeCost]:
     """Costs of the given recipes on read (decision 2), in a fixed number of queries.
     Ids of another company or unknown ones are absent from the result."""

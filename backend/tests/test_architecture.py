@@ -257,11 +257,19 @@ RECIPES_PUBLIC_API = {
     "get_recipe_ids_in_category",
     "get_theoretical_costs",
     "conservation_mode_usage",  # Tech-spec 10 §6.5
+    # Tech-spec 15: the recipe reads of the operational device
+    "ListRecipesQuery",
+    "RecipeCategoryOptionOut",
+    "RecipeListOut",
+    "RecipeOut",
+    "get_recipe_out",
+    "list_recipe_category_options",
+    "list_recipes",
 }
 
 
 def test_recipes_public_contract_exposes_the_production_api_and_no_model():
-    """Tech-spec 09 · case 09."""
+    """Tech-spec 09 · case 09; Tech-spec 15."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.recipes.public")

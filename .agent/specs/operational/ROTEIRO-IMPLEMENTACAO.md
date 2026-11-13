@@ -14,7 +14,7 @@ Uma branch para a série (`feat/operational-device`), um commit por spec conclu�
 | 4 | [Operational 02](./completed/SPEC-02-PIN-OPERATIONAL.md) | `operational` | Backend | 2, 3 | `doc`, `tdd`, `migration` |
 | 5 | [Transactions 15](../transactions/completed/SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md) | `transactions` | Backend | — | `doc`, `tdd` |
 | 6 | [Inventory 22](../inventory/completed/SPEC-22-DEVICE-CONTRACT-INVENTORY.md) | `inventory` | Backend | 1, 5 | `doc`, `tdd` |
-| 7 | [Tech-spec 15](../tech-spec/SPEC-15-TENANT-READS-TECH-SPEC.md) | `tech-spec` | Backend | 1 | `doc`, `tdd` |
+| 7 | [Tech-spec 15](../tech-spec/completed/SPEC-15-TENANT-READS-TECH-SPEC.md) | `tech-spec` | Backend | 1 | `doc`, `tdd` |
 | 8 | [Production 17](../production/SPEC-17-DEVICE-CONTRACT-PRODUCTION.md) | `production` | Backend | 1, 5, 6 | `doc`, `tdd`, `migration` |
 | 9 | [Operational 03](./SPEC-03-DEVICE-READ-OPERATIONAL.md) | `operational` | Backend | 3, 4, 6, 7, 8 | `doc`, `tdd`, `migration` |
 | 10 | [Operational 04](./SPEC-04-DECLARED-WRITES-OPERATIONAL.md) | `operational` | Backend | 6, 8, 9 | `doc`, `tdd` |
