@@ -36,7 +36,7 @@ Specs da série em outros módulos (cada uma no índice do seu módulo):
 | [Inventory 22](../inventory/completed/SPEC-22-DEVICE-CONTRACT-INVENTORY.md) | `inventory` | Backend | Leituras por `TenantContext` e `device_id` nas gravações |
 | [Tech-spec 15](../tech-spec/completed/SPEC-15-TENANT-READS-TECH-SPEC.md) | `tech-spec` | Backend | Leituras de fichas por `TenantContext` |
 | [Production 17](../production/completed/SPEC-17-DEVICE-CONTRACT-PRODUCTION.md) | `production` | Backend | Leituras por `TenantContext`, colunas de dispositivo, `responsible_name` |
-| [UI 11](../components/SPEC-11-PIN-INPUT-PAD-UI.md) | `components` | Frontend | `PinInput`, `PinPad`, `useTouchInput` |
+| [UI 11](../components/completed/SPEC-11-PIN-INPUT-PAD-UI.md) | `components` | Frontend | `PinInput`, `PinPad`, `useTouchInput` |
 | [UI 12](../components/SPEC-12-OPERATOR-PICKER-UI.md) | `components` | Frontend | `OperatorStrip`, `OperatorGrid` |
 | [UI 13](../components/SPEC-13-DEVICE-LAYOUT-UI.md) | `components` | Frontend | `DeviceLayout` |
 | [NAV-02](../nav/SPEC-02-DEVICE-AREA-NAV.md) | `nav` | Frontend | Cliente HTTP do aparelho e rota-mãe `/dispositivo` |

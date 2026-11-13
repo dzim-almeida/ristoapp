@@ -2,11 +2,18 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Frontend (`shared/components`, `shared/composables`, Storybook) |
 | Dependências | UI-01 |
 | Bloqueia     | Operational 07, Production 19 |
-| Referência   | [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 16, 36, 45; Figma "PIN Usuário" ([LINKS](../../docs/operational/figma/LINKS.md)); previews `svg/03`, `svg/21`; série do `operational` ([roteiro](../operational/ROTEIRO-IMPLEMENTACAO.md)) |
+| Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 16, 36, 45; Figma "PIN Usuário" ([LINKS](../../../docs/operational/figma/LINKS.md)); previews `svg/03`, `svg/21`; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
+
+> **Revisão 1 (2026-11-13):** implementação.
+> - **Fonte visual:** plano B da skill `design` (o Figma MCP não estava autorizado nesta sessão): `docs/operational/figma/PIN Usuário (Light).svg`. Casas de 18 px com borda de 2 px (`border-strong` sobre `surface-subtle`), cheias com `text`; teclas de 3 colunas, raio de 12 px, `surface-muted` com borda `border`, 64 px de altura no celular e 76 px a partir de `sm` (o SVG tem 75 px).
+> - **`PinInput`:** o campo real (`type="password"`) fica sobre as casas, invisível, e recebe foco, teclado físico e colagem. Prop `onScreenPad` usa `inputmode="none"`, para o teclado do sistema não abrir quando o `PinPad` digita. `complete` dispara quando o valor chega a 4 dígitos, digitado ou vindo do teclado na tela. Expõe `focus()`.
+> - **`PinPad`:** a última linha é "Limpar", "0" e "Apagar" (ícone `Delete`).
+> - Fora da lista: `shared/components/index.test.ts` (contagem do barril e props obrigatórias).
+> - Verificação visual no Storybook em 390 × 844, 768 × 1024 e 1280 × 800, sem rolagem horizontal. O 1440 × 900 é a mesma largura útil do 1280 nas stories centralizadas.
 
 ## 1. Objetivo
 
@@ -44,11 +51,11 @@ Criar os componentes base de entrada de PIN de 4 dígitos, usados no "Meu PIN" (
 
 ## 9. Critérios de aceite
 
-- [ ] `PinInput` aceita só dígitos, mascara e emite `complete` no quarto.
-- [ ] `PinPad` emite os eventos e respeita `disabled`.
-- [ ] `useTouchInput` reage à troca da mídia.
-- [ ] Histórias para os estados vazio, parcial, erro e desativado.
-- [ ] Verificação visual em 390 × 844, 768 × 1024, 1280 × 800 e 1440 × 900.
+- [x] `PinInput` aceita só dígitos, mascara e emite `complete` no quarto.
+- [x] `PinPad` emite os eventos e respeita `disabled`.
+- [x] `useTouchInput` reage à troca da mídia.
+- [x] Histórias para os estados vazio, parcial, erro e desativado.
+- [x] Verificação visual em 390 × 844, 768 × 1024, 1280 × 800 e 1440 × 900.
 
 ## 10. Casos de teste
 

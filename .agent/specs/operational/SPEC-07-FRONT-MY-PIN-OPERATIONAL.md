@@ -10,7 +10,7 @@
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. Rota `PUT /api/v1/operational/me/pin`. A mensagem de bloqueio removido vem do campo `unlocked` da resposta (spec 02). Conta com senha provisória é orientada a trocar a senha antes. O `PinPad` e o `PinInput` são reaproveitados pela Production 19.
 
-> **Revisão 2 (2026-11-13):** `PinInput`, `PinPad` e `useTouchInput` saíram desta spec para a [UI 11](../components/SPEC-11-PIN-INPUT-PAD-UI.md), da série UI (skill `spec` §2.4). Esta spec só os usa.
+> **Revisão 2 (2026-11-13):** `PinInput`, `PinPad` e `useTouchInput` saíram desta spec para a [UI 11](../components/completed/SPEC-11-PIN-INPUT-PAD-UI.md), da série UI (skill `spec` §2.4). Esta spec só os usa.
 
 ## 1. Objetivo
 

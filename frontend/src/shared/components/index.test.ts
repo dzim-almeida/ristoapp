@@ -33,6 +33,8 @@ const requiredProps: Record<string, Record<string, unknown>> = {
   // UI-08: the camera stays off
   BaseQrScanner: { active: false },
   BaseTable: { columns: [{ key: 'name', label: 'Nome' }], rows: [], rowKey: () => 'x' },
+  // UI 11
+  PinInput: { label: 'PIN' },
 }
 
 // Components without a root element of their own, with the reason
@@ -71,10 +73,10 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 45 base components', () => {
+  it('exports the 47 base components', () => {
     // case 38 of UI-04 (36), case 33 of UI-05 (BaseTextarea, BaseDecimalInput, BaseSegmentedControl)
-    // UI-08 (BaseQrScanner, BaseLotCodeInput) and UI-09 (BaseQrCode, BaseLabel)
-    expect(allNames).toHaveLength(45)
+    // UI-08 (BaseQrScanner, BaseLotCodeInput), UI-09 (BaseQrCode, BaseLabel) and UI 11 (PinInput, PinPad)
+    expect(allNames).toHaveLength(47)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

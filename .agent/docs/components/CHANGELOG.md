@@ -1,5 +1,13 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-13 — UI 11 Entrada de PIN: campo e teclado na tela
+**Módulos afetados:** components (operational e production consomem)
+### Adicionado
+- `PinInput` (quatro casas mascaradas, só dígitos, `complete` no quarto dígito, estados de erro e desativado, anúncio "Dígito N de 4").
+- `PinPad` (0–9, "Limpar" e "Apagar", alvos de 64 px ou mais).
+- `useTouchInput` em `shared/composables` (`(pointer: coarse)`, reativo).
+- Stories e testes dos três.
+
 ## 2026-11-11 — `BaseSegmentedControl` com `wrap`: rótulos quebram em linhas no celular
 **Módulos afetados:** components
 ### Adicionado

@@ -19,7 +19,7 @@ Uma branch para a série (`feat/operational-device`), um commit por spec conclu�
 | 9 | [Operational 03](./completed/SPEC-03-DEVICE-READ-OPERATIONAL.md) | `operational` | Backend | 3, 4, 6, 7, 8 | `doc`, `tdd`, `migration` |
 | 10 | [Operational 04](./completed/SPEC-04-DECLARED-WRITES-OPERATIONAL.md) | `operational` | Backend | 6, 8, 9 | `doc`, `tdd` |
 | 11 | [Operational 05](./completed/SPEC-05-PROTECTED-ACTIONS-OPERATIONAL.md) | `operational` | Backend | 10 | `doc`, `tdd` |
-| 12 | [UI 11](../components/SPEC-11-PIN-INPUT-PAD-UI.md) | `components` | Frontend | — | `doc`, `tdd`, `design` |
+| 12 | [UI 11](../components/completed/SPEC-11-PIN-INPUT-PAD-UI.md) | `components` | Frontend | — | `doc`, `tdd`, `design` |
 | 13 | [UI 12](../components/SPEC-12-OPERATOR-PICKER-UI.md) | `components` | Frontend | — | `doc`, `tdd`, `design` |
 | 14 | [UI 13](../components/SPEC-13-DEVICE-LAYOUT-UI.md) | `components` | Frontend | — | `doc`, `tdd`, `design` |
 | 15 | [NAV-02](../nav/SPEC-02-DEVICE-AREA-NAV.md) | `nav` | Frontend | 14 | `doc`, `tdd` |
