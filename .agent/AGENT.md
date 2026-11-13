@@ -21,7 +21,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (11 specs na `feat/transactions`; verificação final feita; lote nas movimentações: Transactions 13–14) | `@/docs/transactions/` | `@/specs/transactions/` |
 | `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita; validade por modo de conservação: Tech-spec 10–11) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
 | `production` (ordens de produção da cozinha) | Implementado (Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06; parte 3, lotes, validade e etiquetas: Production 07–10 com as specs do roteiro; verificação final das duas partes feita) | `@/docs/production/` | `@/specs/production/` |
-| `operational` (dispositivo compartilhado da cozinha e PIN) | Planejado (acordo revisado em 2026-11-13; série de 21 specs em backlog: Operational 01–08 e specs de core, auth, transactions, inventory, tech-spec, production, UI e NAV; ordem no roteiro do operational) | `@/docs/operational/` | `@/specs/operational/` |
+| `operational` (dispositivo compartilhado da cozinha e PIN) | Backend implementado (Operational 01–05 com CORE-02, Auth 17, Transactions 15, Inventory 22, Tech-spec 15 e Production 17); frontend em backlog (UI 11–13, NAV-02, Operational 06–08, Production 18–19, Tech-spec 16), na ordem do roteiro do operational | `@/docs/operational/` | `@/specs/operational/` |
 
 ### Stack
 

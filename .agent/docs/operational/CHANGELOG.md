@@ -1,5 +1,15 @@
 # CHANGELOG — `operational`
 
+## 2026-11-13 — Operational 05 Ações protegidas com PIN
+**Módulos afetados:** operational, production e inventory (encerramento, descarte e perda pelo `public.py`)
+### Adicionado
+- `routers/protected.py`: `POST /api/v1/operational/production/orders/{id}/completion`, `/production/orders/{id}/cancellation` (insumos não usados e perda), `/inventory/lots/{id}/discard` e `/inventory/separations/expired-losses`, com o corpo do app mais `operator_id` e `pin` e `verify_origin`.
+- PIN conferido antes de qualquer trava, cozinheiro conferido de novo na transação da gravação; quem confirma é o autor e, na OP, o responsável final (`closed_by`, `closed_device_id`).
+- Evento `protected_action` e seleção LIFO na transação da ação.
+- `tests/modules/operational/test_operational_protected_actions.py`.
+### Alterado
+- `rules/api-contract.md`: exceção do `PUT /me/pin` e o status `423` dos bloqueios.
+
 ## 2026-11-13 — Operational 04 Gravações declaradas no dispositivo
 **Módulos afetados:** operational, production e inventory (gravações pelo `public.py`)
 ### Adicionado

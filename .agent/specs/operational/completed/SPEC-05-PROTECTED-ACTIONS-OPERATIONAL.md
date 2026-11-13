@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Operational 04 |
 | Bloqueia     | Production 19 |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 10, 14, 15, 23, 31, 32, 40, 43, 47, 48, 52, 53; F10 |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 10, 14, 15, 23, 31, 32, 40, 43, 47, 48, 52, 53; F10 |
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo.
 > - **Rotas:** as ações ficam em rotas próprias em `/api/v1/operational` (decisão 51). As rotas do app não mudam e continuam aceitando a sessão de usuário (decisão 52). A versão anterior recusava o app com `401`, o que quebraria o app web.
@@ -15,7 +15,14 @@
 > - **"Registrar perda":** é o cancelamento com `kind = loss` (F10).
 > - **Responsável:** sai o histórico de responsáveis. Entram `closed_device_id` e o campo derivado `responsible_name` (decisão 48).
 
-> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). `closed_device_id`, o repasse do `device_id` e o `responsible_name` vão para a Production 17 e a Inventory 22.
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). `closed_device_id`, o repasse do `device_id` e o `responsible_name` vão para a Production 17 e a Inventory 22.
+
+> **Revisão 3 (2026-11-13):** implementação.
+> - **Corpo separado:** as rotas leem o corpo como objeto, tiram `operator_id` e `pin` (validados por `ProtectedOperator`) e validam o resto com o schema do app, que mantém o `extra="forbid"`. Assim o cancelamento usa a mesma união discriminada do app, sem alterar o `production`, e os erros saem pelo nome do campo, sem o rótulo `unused`/`loss` (como a rota do app). O descarte aceita só `operator_id` e `pin`.
+> - **Ordem:** cookie do aparelho, PIN na sessão própria (`verify_operator_pin`), cozinheiro conferido de novo na sessão da rota, seleção LIFO e evento `protected_action` (`action` e `order_id`/`lot_id`; no cancelamento também `kind`) e, por fim, a função de negócio com `device_id`, que faz o commit. Se ela recusa, só o contador de PIN fica gravado.
+> - O cookie do aparelho é resolvido antes do corpo, para um aparelho não pareado receber `401` e não `422`.
+> - O teste do cozinheiro desativado entre o PIN e a gravação foi provado: sem a segunda checagem, a conclusão passa.
+> - Fora da lista: `services/actions.py` (`protected`, criado na spec 04), `schemas.py` (`ProtectedOperator`).
 
 ## 1. Objetivo
 
@@ -94,15 +101,15 @@ O "responsável final" é o próprio `operator_id` que confirma com PIN (decisã
 
 ## 9. Critérios de aceite
 
-- [ ] Concluir pelo aparelho com PIN certo grava `closed_by`, `closed_device_id`, `device_id` nos lançamentos e o evento `protected_action`.
-- [ ] PIN errado, cozinheiro bloqueado ou dispositivo bloqueado não gravam nada além do contador.
-- [ ] Os dois tipos de cancelamento pedem PIN; o de perda lança a perda com `device_id`.
-- [ ] Descarte de lote e perda de vencidos (um lote) pedem PIN e gravam o autor e o `device_id`.
-- [ ] Cozinheiro desativado entre a verificação e a gravação é recusado.
-- [ ] OP encerrada em outro aparelho devolve o erro de estado, sem contar erro de PIN.
-- [ ] `responsible_name` mostra quem encerrou nas OPs encerradas e quem abriu nas pendentes.
-- [ ] As rotas do app continuam funcionando com sessão, sem PIN, e a suíte atual passa sem mudança de teste.
-- [ ] Cálculo de custo, rendimento e saldo não muda.
+- [x] Concluir pelo aparelho com PIN certo grava `closed_by`, `closed_device_id`, `device_id` nos lançamentos e o evento `protected_action`.
+- [x] PIN errado, cozinheiro bloqueado ou dispositivo bloqueado não gravam nada além do contador.
+- [x] Os dois tipos de cancelamento pedem PIN; o de perda lança a perda com `device_id`.
+- [x] Descarte de lote e perda de vencidos (um lote) pedem PIN e gravam o autor e o `device_id`.
+- [x] Cozinheiro desativado entre a verificação e a gravação é recusado.
+- [x] OP encerrada em outro aparelho devolve o erro de estado, sem contar erro de PIN.
+- [x] `responsible_name` mostra quem encerrou nas OPs encerradas e quem abriu nas pendentes.
+- [x] As rotas do app continuam funcionando com sessão, sem PIN, e a suíte atual passa sem mudança de teste.
+- [x] Cálculo de custo, rendimento e saldo não muda.
 
 ## 10. Casos de teste
 
@@ -121,3 +128,4 @@ Arquivo `backend/tests/modules/operational/test_operational_protected_actions.py
 11. Concluir pela rota do app com sessão continua funcionando sem PIN.
 12. Evento `protected_action` gravado com ação e alvo, sem o PIN.
 13. Dispositivo de outra empresa não age sobre OP ou lote da empresa (404).
+

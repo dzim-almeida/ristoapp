@@ -18,6 +18,7 @@ from src.modules.inventory.routers.packages import router as inventory_packages_
 from src.modules.inventory.routers.separations import router as inventory_separations_router
 from src.modules.operational.routers.declared import router as operational_declared_router
 from src.modules.operational.routers.devices import router as operational_devices_router
+from src.modules.operational.routers.protected import router as operational_protected_router
 from src.modules.operational.routers.reading import router as operational_reading_router
 from src.modules.production.routers.orders import router as production_orders_router
 from src.modules.production.services.shelf_lives import conservation_mode_usage as production_mode_usage
@@ -103,6 +104,7 @@ def create_app() -> FastAPI:
     app.include_router(operational_devices_router)
     app.include_router(operational_reading_router)
     app.include_router(operational_declared_router)
+    app.include_router(operational_protected_router)
 
     return app
 

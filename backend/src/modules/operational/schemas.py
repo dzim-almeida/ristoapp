@@ -109,3 +109,13 @@ class DeclaredReturnRequest(inventory.ReturnRequest):
 
 class DeclaredLabelPrintRequest(inventory.LabelPrintRequest):
     operator_id: uuid.UUID
+
+
+# --- protected actions (Operational 05): the body of the app route plus operator_id and pin -----
+
+
+class ProtectedOperator(_Request):
+    """Who confirms a protected action, read from the body next to the app's fields."""
+
+    operator_id: uuid.UUID
+    pin: PinText
