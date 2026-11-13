@@ -2,15 +2,25 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-02, Auth 17 |
 | Bloqueia     | Operational 02, 03, 06 |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 1 a 7, 31, 34, 38, 54; [previews](../../docs/operational/previews/README.md) (`svg/15` a `svg/20`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 1 a 7, 31, 34, 38, 54; [previews](../../../docs/operational/previews/README.md) (`svg/15` a `svg/20`) |
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. Prefixo `/api/v1/operational`. O token vai em cookie HttpOnly, e não no corpo nem em cabeçalho (decisão 38). O código de pareamento tem hash HMAC, com limite de erros por IP e global; sai o limite de 5 tentativas por código, que não tinha como ser implementado (decisão 4). Entram o status `pending`, o `last_seen_at` e o "novo código" no lugar de `/regenerate` (decisões 3 e 54). Erros com status do acordo §4.
 
-> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). O segredo do HMAC, os parâmetros do cookie e os cabeçalhos de proxy vão para a CORE-02. A reexportação de `verify_origin` vai para a Auth 17.
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). O segredo do HMAC, os parâmetros do cookie e os cabeçalhos de proxy vão para a CORE-02. A reexportação de `verify_origin` vai para a Auth 17.
+
+> **Revisão 3 (2026-11-13):** implementação.
+> - **Router em pasta:** `routers/devices.py` em vez de `router.py`, porque as specs 03 a 05 acrescentam `routers/reading.py`, `declared.py` e `protected.py` (regra "um arquivo = arquivo; vários = pasta"). Limites em `constants.py`; `OperationalDeviceContext` em `services/devices.py`, reexportado no `public.py`.
+> - **`get_counter_session` antecipada da spec 02:** a tentativa errada de pareamento já precisa da sessão própria (§6, passo 4). Fica em `dependencies.py`, como a spec 02 descreve.
+> - **Erros:** `DEVICE_NOT_FOUND` (404) para dispositivo inexistente ou de outra empresa. `INVALID_PAIRING_CODE` com `field: "code"`. O `locked_until` vai em `details` no formato do envelope atual (`[{ "field": "locked_until", "message": "<ISO 8601>" }]`), que o `toApiError` do frontend lê como `fields.locked_until`; o envelope do `core` não mudou.
+> - **Teto global:** o `locked_until` é o 200º erro mais recente mais 10 minutos, quando a janela baixa do teto. Requisição bloqueada não grava tentativa (senão o bloqueio nunca terminaria).
+> - **`GET /devices`** devolve `SuccessResponse[list[DeviceOut]]` sem paginação, como a spec pede, ordenada pelo nome.
+> - O pareamento também grava `last_seen_at`. `CHECK`s extras amarram o status ao token (`pending` sem token, `active` com token, `revoked` com data).
+> - Um código malformado (tamanho ou letra fora do alfabeto) é tratado como inexistente: grava a tentativa e responde `INVALID_PAIRING_CODE`, sem consultar o banco.
+> - Fora da lista: `constants.py`, `tests/modules/operational/conftest.py`.
 
 ## 1. Objetivo
 
@@ -116,15 +126,15 @@ Prefixo `/api/v1/operational`. Rotas de admin usam `AdminContext`. Rotas do apar
 
 ## 9. Critérios de aceite
 
-- [ ] Admin cadastra o dispositivo com nome e recebe um código válido por 10 minutos.
-- [ ] Código usado uma vez não pareia de novo.
-- [ ] O token nunca aparece no corpo de nenhuma resposta, só no `Set-Cookie`, e o banco guarda só o hash.
-- [ ] Dez códigos errados do mesmo IP em 10 minutos devolvem `PAIRING_BLOCKED` com `locked_until`, mesmo para um código certo.
-- [ ] A tentativa errada continua gravada depois da resposta de erro.
-- [ ] Revogação faz a próxima requisição do aparelho receber `DEVICE_REVOKED`.
-- [ ] Novo código derruba o aparelho atual na hora e permite parear de novo, inclusive um revogado.
-- [ ] Dispositivo de outra empresa responde `404` em todas as rotas de admin.
-- [ ] Migração sobe e desce no banco local, e `alembic check` não aponta diferenças.
+- [x] Admin cadastra o dispositivo com nome e recebe um código válido por 10 minutos.
+- [x] Código usado uma vez não pareia de novo.
+- [x] O token nunca aparece no corpo de nenhuma resposta, só no `Set-Cookie`, e o banco guarda só o hash.
+- [x] Dez códigos errados do mesmo IP em 10 minutos devolvem `PAIRING_BLOCKED` com `locked_until`, mesmo para um código certo.
+- [x] A tentativa errada continua gravada depois da resposta de erro.
+- [x] Revogação faz a próxima requisição do aparelho receber `DEVICE_REVOKED`.
+- [x] Novo código derruba o aparelho atual na hora e permite parear de novo, inclusive um revogado.
+- [x] Dispositivo de outra empresa responde `404` em todas as rotas de admin.
+- [x] Migração sobe e desce no banco local, e `alembic check` não aponta diferenças.
 
 ## 10. Casos de teste
 

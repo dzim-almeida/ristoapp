@@ -1,0 +1,110 @@
+"""Models of the operational module (Operational 01 §6)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func, text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
+from src.modules.operational.constants import DEVICE_NAME_MAX_LENGTH, EVENT_TYPE_MAX_LENGTH, IP_MAX_LENGTH
+
+
+class DeviceStatus(StrEnum):
+    PENDING = "pending"  # registered, never paired or waiting for a new code (decision 54)
+    ACTIVE = "active"
+    REVOKED = "revoked"
+
+
+class DeviceEventType(StrEnum):
+    DEVICE_CREATED = "device_created"
+    PAIRING_CODE_ISSUED = "pairing_code_issued"
+    DEVICE_PAIRED = "device_paired"
+    DEVICE_REVOKED = "device_revoked"
+
+
+def _values(enum: type[StrEnum]) -> str:
+    return ", ".join(f"'{member.value}'" for member in enum)
+
+
+def _user_fk() -> ForeignKey:
+    return ForeignKey("users.id", ondelete="RESTRICT")
+
+
+class OperationalDevice(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """A shared device of the kitchen (decision 2): never a user, never an author."""
+
+    __tablename__ = "operational_devices"
+    __table_args__ = (
+        CheckConstraint(f"status IN ({_values(DeviceStatus)})", name="status_valid"),
+        CheckConstraint("status <> 'pending' OR token_hash IS NULL", name="pending_without_token"),
+        CheckConstraint("status <> 'active' OR token_hash IS NOT NULL", name="active_with_token"),
+        CheckConstraint("status <> 'revoked' OR revoked_at IS NOT NULL", name="revoked_with_date"),
+        # A name is taken among the devices not revoked (Operational 01 §6)
+        Index(
+            "uq_operational_devices_company_name",
+            "company_id",
+            func.lower(text("name")),
+            unique=True,
+            postgresql_where=text("status <> 'revoked'"),
+        ),
+    )
+
+    name: Mapped[str] = mapped_column(String(DEVICE_NAME_MAX_LENGTH), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'pending'"))
+    # SHA-256 of the device token (decision 5); kept after a revocation so the old device gets
+    # DEVICE_REVOKED, cleared by a new code
+    token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    paired_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), _user_fk())  # issuer of the code used
+    paired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), _user_fk())
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OperationalPairingCode(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """A single-use pairing code (decision 4), stored as HMAC-SHA256 only."""
+
+    __tablename__ = "operational_pairing_codes"
+    __table_args__ = (Index("ix_operational_pairing_codes_device", "device_id"),)
+
+    device_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("operational_devices.id", ondelete="CASCADE"), nullable=False
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    invalidated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OperationalPairingAttempt(UUIDPrimaryKeyMixin, Base):
+    """A wrong code on the public pairing route, by IP (decision 4). No company: the route has none."""
+
+    __tablename__ = "operational_pairing_attempts"
+    __table_args__ = (
+        Index("ix_operational_pairing_attempts_ip_failed", "ip", "failed_at"),
+        Index("ix_operational_pairing_attempts_failed_at", "failed_at"),
+    )
+
+    ip: Mapped[str] = mapped_column(String(IP_MAX_LENGTH), nullable=False)
+    failed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class OperationalDeviceEvent(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """Append-only history of a device (decision 31): the repository has no update nor delete."""
+
+    __tablename__ = "operational_device_events"
+    __table_args__ = (Index("ix_operational_device_events_company_type", "company_id", "type", "created_at"),)
+
+    device_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("operational_devices.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    operator_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), _user_fk())
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), _user_fk())
+    type: Mapped[str] = mapped_column(String(EVENT_TYPE_MAX_LENGTH), nullable=False)
+    details: Mapped[dict | None] = mapped_column(JSONB)  # never a secret (code, token, PIN)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

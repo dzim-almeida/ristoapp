@@ -1,5 +1,18 @@
 # CHANGELOG — `operational`
 
+## 2026-11-13 — Operational 01 Dispositivo: cadastro, pareamento e revogação
+**Módulos afetados:** operational (novo), main (`main.py`, `alembic/env.py`)
+### Adicionado
+- Módulo `backend/src/modules/operational/` com `public.py`, `constants.py`, `security.py`, `errors.py`, `schemas.py`, `dependencies.py`, `database/{model,repository}.py`, `services/{devices,events}.py` e `routers/devices.py`.
+- Tabelas `operational_devices`, `operational_pairing_codes`, `operational_pairing_attempts` e `operational_device_events` (migração `e71faa1b9ae8`).
+- Rotas `POST/GET /api/v1/operational/devices`, `POST /devices/{id}/pairing-code`, `POST /devices/{id}/revoke` (admin), `POST /pair` (pública, com `verify_origin`) e `GET /device` (cookie do aparelho).
+- Código de 6 caracteres com HMAC-SHA256, uso único e 10 minutos; token de 256 bits só no cookie `ristoapp_device`, guardado como SHA-256; limite de 10 erros por IP e teto global de 200 em 10 minutos, com a tentativa gravada em sessão própria.
+- `get_operational_device`: confere o token no banco a cada requisição e renova `last_seen_at` e o cookie no máximo a cada 5 minutos.
+- `/api/v1/operational` no `NO_STORE_PREFIXES`.
+- `tests/modules/operational/{conftest,test_operational_devices}.py`.
+### Decisões
+- Router em `routers/`, `get_counter_session` antecipada da spec 02 e `locked_until` no `details` do envelope atual (revisão 3 da spec).
+
 ## 2026-11-13 — Série reorganizada por módulo e telas que faltavam
 
 - **Specs por módulo:** as mudanças em outros módulos saíram das specs do `operational` para specs dos próprios módulos (skill `spec` §2.4):
