@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Operational 01, Auth 17 |
 | Bloqueia     | Operational 03, 06, 07 |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 14, 16 a 27, 31; [previews](../../docs/operational/previews/README.md) (`svg/12` a `svg/14`, `svg/19`, `svg/21` a `svg/23`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 14, 16 a 27, 31; [previews](../../../docs/operational/previews/README.md) (`svg/12` a `svg/14`, `svg/19`, `svg/21` a `svg/23`) |
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo:
 > - Sai a rota `verify-pin`, que conferia o PIN sem contar no bloqueio.
@@ -16,7 +16,18 @@
 > - Status de erro conforme o acordo §4, com `locked_until` e `remaining_attempts`.
 > - `GET /operators` passa para a spec 03, junto com a ordem LIFO.
 
-> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). `hash_password`, `verify_password` e a consulta do membro apto (`get_active_member_by_user`) vêm da Auth 17.
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). `hash_password`, `verify_password` e a consulta do membro apto (`get_active_member_by_user`) vêm da Auth 17.
+
+> **Revisão 3 (2026-11-13):** implementação.
+> - **Evento sem aparelho:** `pin_changed` acontece na conta pessoal, fora de um dispositivo. `operational_device_events.device_id` passou a aceitar nulo nesta migração (o downgrade apaga esses eventos antes de voltar ao `NOT NULL`).
+> - **Senha errada no "Meu PIN":** `422 INVALID_PASSWORD` no campo `password`, o mesmo código da reautenticação do inventário (Auth 16), pela regra "mesmo significado, mesmo código".
+> - **`details`:** `remaining_attempts` e `locked_until` vão no formato do envelope atual (`[{ "field": ..., "message": ... }]`), como na spec 01.
+> - **Concorrência:** o `UPDATE ... RETURNING` só conta enquanto o cozinheiro não está bloqueado. A tentativa que chega depois do bloqueio recebe `OPERATOR_BLOCKED` sem contar acima de 5. O bloqueio do aparelho usa a mesma guarda (um evento `device_blocked` por bloqueio).
+> - **Resposta do erro que bloqueia:** o 5º erro devolve `OPERATOR_BLOCKED`; o 20º erro do aparelho devolve `DEVICE_BLOCKED`, mesmo que também bloqueie o cozinheiro.
+> - **Alertas:** o nome do cozinheiro vai em `details.operator_name` no momento do bloqueio, porque o `operational` não lê `users`; o nome do aparelho é o atual.
+> - **Senha provisória:** `get_valid_operator` aceita cozinheiro com senha provisória (o PIN sobrevive a ela, decisão 21). Só o "Meu PIN" recusa, pelo `verify_user_password`.
+> - `verify_operator_pin` faz commit da `counter_session` que recebe (decisão 14); o docstring do `public.py` registra a exceção.
+> - Fora da lista: `constants.py` (limites do PIN), `services/devices.py` (relógio `now_utc` reaproveitado), `tests/modules/operational/conftest.py`.
 
 ## 1. Objetivo
 
@@ -121,15 +132,15 @@ A rota de ação confere de novo a validade do cozinheiro (`get_valid_operator`)
 
 ## 9. Critérios de aceite
 
-- [ ] PIN guardado só como hash; nenhuma resposta, log, evento ou exceção contém o PIN.
-- [ ] Cinco erros seguidos bloqueiam o cozinheiro por 5 minutos; o bloqueio seguinte dura 15 e os demais 60, com `locked_until`.
-- [ ] O acerto zera a contagem e o nível.
-- [ ] Vinte erros em 10 minutos, somando cozinheiros, bloqueiam as ações do dispositivo por 10 minutos.
-- [ ] O contador continua gravado depois que a requisição de ação falha e faz rollback.
-- [ ] Troca de PIN com senha certa remove o bloqueio e devolve `unlocked: true`; com senha errada não muda nada.
-- [ ] Cozinheiro inativo, sem papel `cook` ou sem PIN é recusado sem contar erro.
-- [ ] Tentativas simultâneas não passam do limite.
-- [ ] Alertas listam os dois tipos de bloqueio dos últimos 7 dias, só da empresa do admin.
+- [x] PIN guardado só como hash; nenhuma resposta, log, evento ou exceção contém o PIN.
+- [x] Cinco erros seguidos bloqueiam o cozinheiro por 5 minutos; o bloqueio seguinte dura 15 e os demais 60, com `locked_until`.
+- [x] O acerto zera a contagem e o nível.
+- [x] Vinte erros em 10 minutos, somando cozinheiros, bloqueiam as ações do dispositivo por 10 minutos.
+- [x] O contador continua gravado depois que a requisição de ação falha e faz rollback.
+- [x] Troca de PIN com senha certa remove o bloqueio e devolve `unlocked: true`; com senha errada não muda nada.
+- [x] Cozinheiro inativo, sem papel `cook` ou sem PIN é recusado sem contar erro.
+- [x] Tentativas simultâneas não passam do limite.
+- [x] Alertas listam os dois tipos de bloqueio dos últimos 7 dias, só da empresa do admin.
 
 ## 10. Casos de teste
 

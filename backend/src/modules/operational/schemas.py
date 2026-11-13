@@ -55,3 +55,26 @@ class CurrentDeviceOut(BaseModel):
     id: uuid.UUID
     name: str
     status: DeviceStatusOut
+
+
+# --- PIN (Operational 02 §5) ---------------------------------------------------------------------
+
+PinText = Annotated[str, StringConstraints(pattern=r"^\d{4}$")]
+
+
+class PinSetRequest(_Request):
+    password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+    pin: PinText
+
+
+class PinSetOut(BaseModel):
+    pin_set_at: datetime
+    unlocked: bool
+
+
+class SecurityAlertOut(BaseModel):
+    type: Literal["device_blocked", "operator_blocked"]
+    device_name: str
+    operator_name: str | None
+    locked_until: datetime
+    created_at: datetime

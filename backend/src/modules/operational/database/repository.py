@@ -5,13 +5,17 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.operational.database.model import (
+    DevicePinFailure,
     OperationalDevice,
     OperationalDeviceEvent,
     OperationalPairingAttempt,
     OperationalPairingCode,
+    OperatorLockout,
+    OperatorPin,
 )
 
 # --- devices -------------------------------------------------------------------------------------
@@ -127,3 +131,137 @@ async def nth_latest_failure(session: AsyncSession, *, since: datetime, n: int) 
 async def add_event(session: AsyncSession, event: OperationalDeviceEvent) -> None:
     session.add(event)
     await session.flush()
+
+
+async def list_events(
+    session: AsyncSession, *, company_id: uuid.UUID, types: list[str], since: datetime
+) -> list[tuple[OperationalDeviceEvent, str | None]]:
+    """Events of these types since `since`, newest first, with the current device name."""
+    stmt = (
+        select(OperationalDeviceEvent, OperationalDevice.name)
+        .outerjoin(
+            OperationalDevice,
+            (OperationalDevice.id == OperationalDeviceEvent.device_id)
+            & (OperationalDevice.company_id == OperationalDeviceEvent.company_id),
+        )
+        .where(
+            OperationalDeviceEvent.company_id == company_id,
+            OperationalDeviceEvent.type.in_(types),
+            OperationalDeviceEvent.created_at >= since,
+        )
+        .order_by(OperationalDeviceEvent.created_at.desc(), OperationalDeviceEvent.id)
+    )
+    return [(event, name) for event, name in (await session.execute(stmt)).all()]
+
+
+# --- PIN (Operational 02) ---------------------------------------------------------------------------
+
+
+async def get_pin(session: AsyncSession, *, company_id: uuid.UUID, user_id: uuid.UUID) -> OperatorPin | None:
+    stmt = select(OperatorPin).where(OperatorPin.company_id == company_id, OperatorPin.user_id == user_id)
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
+async def upsert_pin(
+    session: AsyncSession, *, company_id: uuid.UUID, user_id: uuid.UUID, pin_hash: str, now: datetime
+) -> None:
+    stmt = insert(OperatorPin).values(company_id=company_id, user_id=user_id, pin_hash=pin_hash, pin_set_at=now)
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[OperatorPin.user_id], set_={"pin_hash": pin_hash, "pin_set_at": now}
+        )
+    )
+
+
+async def get_lockout(session: AsyncSession, *, company_id: uuid.UUID, user_id: uuid.UUID) -> OperatorLockout | None:
+    stmt = select(OperatorLockout).where(OperatorLockout.company_id == company_id, OperatorLockout.user_id == user_id)
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
+async def ensure_lockout(session: AsyncSession, *, company_id: uuid.UUID, user_id: uuid.UUID) -> None:
+    await session.execute(
+        insert(OperatorLockout)
+        .values(company_id=company_id, user_id=user_id)
+        .on_conflict_do_nothing(index_elements=[OperatorLockout.user_id])
+    )
+
+
+async def count_failure(
+    session: AsyncSession, *, company_id: uuid.UUID, user_id: uuid.UUID, now: datetime
+) -> tuple[int, int] | None:
+    """Atomic +1 on the wrong PINs in a row, only while the cook is not blocked: the row stays
+    locked until the commit, so concurrent attempts count one after another. (count, level), or
+    None when another attempt has just blocked the cook."""
+    stmt = (
+        update(OperatorLockout)
+        .where(
+            OperatorLockout.company_id == company_id,
+            OperatorLockout.user_id == user_id,
+            (OperatorLockout.locked_until.is_(None)) | (OperatorLockout.locked_until <= now),
+        )
+        .values(failed_count=OperatorLockout.failed_count + 1)
+        .returning(OperatorLockout.failed_count, OperatorLockout.lock_level)
+        .execution_options(synchronize_session=False)
+    )
+    row = (await session.execute(stmt)).first()
+    return (row[0], row[1]) if row else None
+
+
+async def block_operator(
+    session: AsyncSession, *, company_id: uuid.UUID, user_id: uuid.UUID, level: int, until: datetime
+) -> None:
+    await session.execute(
+        update(OperatorLockout)
+        .where(OperatorLockout.company_id == company_id, OperatorLockout.user_id == user_id)
+        .values(failed_count=0, lock_level=level, locked_until=until)
+        .execution_options(synchronize_session=False)
+    )
+
+
+async def reset_lockout(session: AsyncSession, *, company_id: uuid.UUID, user_id: uuid.UUID, now: datetime) -> bool:
+    """Zero count and level and lift the block; True when a block was still running."""
+    current = await get_lockout(session, company_id=company_id, user_id=user_id)
+    if current is None:
+        return False
+    was_blocked = current.locked_until is not None and current.locked_until > now
+    await session.execute(
+        update(OperatorLockout)
+        .where(OperatorLockout.company_id == company_id, OperatorLockout.user_id == user_id)
+        .values(failed_count=0, lock_level=0, locked_until=None)
+        .execution_options(synchronize_session=False)
+    )
+    return was_blocked
+
+
+async def add_device_failure(session: AsyncSession, *, device_id: uuid.UUID, failed_at: datetime) -> None:
+    session.add(DevicePinFailure(device_id=device_id, failed_at=failed_at))
+    await session.flush()
+
+
+async def count_device_failures(session: AsyncSession, *, device_id: uuid.UUID, since: datetime) -> int:
+    stmt = select(func.count()).where(DevicePinFailure.device_id == device_id, DevicePinFailure.failed_at >= since)
+    return await session.scalar(stmt) or 0
+
+
+async def get_actions_locked_until(session: AsyncSession, *, company_id: uuid.UUID, device_id: uuid.UUID) -> datetime | None:
+    stmt = select(OperationalDevice.actions_locked_until).where(
+        OperationalDevice.company_id == company_id, OperationalDevice.id == device_id
+    )
+    return await session.scalar(stmt)
+
+
+async def block_device_actions(
+    session: AsyncSession, *, company_id: uuid.UUID, device_id: uuid.UUID, now: datetime, until: datetime
+) -> bool:
+    """Block once: False when the device is already blocked (a concurrent attempt did it)."""
+    result = await session.execute(
+        update(OperationalDevice)
+        .where(
+            OperationalDevice.company_id == company_id,
+            OperationalDevice.id == device_id,
+            (OperationalDevice.actions_locked_until.is_(None)) | (OperationalDevice.actions_locked_until <= now),
+        )
+        .values(actions_locked_until=until)
+        .execution_options(synchronize_session=False)
+    )
+    return result.rowcount > 0

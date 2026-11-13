@@ -23,3 +23,11 @@ LAST_SEEN_INTERVAL = timedelta(minutes=5)  # Operational 01 decision 4
 
 IP_MAX_LENGTH = 45  # IPv6 text form
 EVENT_TYPE_MAX_LENGTH = 40
+
+# PIN (decisions 24 and 25)
+OPERATOR_MAX_FAILURES = 5  # wrong PINs in a row that block the cook
+# First block, second in a row, and every one after
+OPERATOR_BLOCK_DURATIONS = (timedelta(minutes=5), timedelta(minutes=15), timedelta(minutes=60))
+DEVICE_PIN_MAX_FAILURES = 20
+DEVICE_PIN_WINDOW = timedelta(minutes=10)
+DEVICE_BLOCK_DURATION = timedelta(minutes=10)

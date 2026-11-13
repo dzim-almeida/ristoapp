@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import SuccessResponse
-from src.modules.auth.public import AdminContext, verify_origin
+from src.modules.auth.public import AdminContext, CurrentContext, verify_origin
 from src.modules.operational import security
 from src.modules.operational.dependencies import CounterSession, DeviceContext
 from src.modules.operational.schemas import (
@@ -16,8 +16,11 @@ from src.modules.operational.schemas import (
     PairedDeviceOut,
     PairingCodeOut,
     PairRequest,
+    PinSetOut,
+    PinSetRequest,
+    SecurityAlertOut,
 )
-from src.modules.operational.services import devices
+from src.modules.operational.services import devices, pins
 
 router = APIRouter(prefix="/api/v1/operational", tags=["operational"])
 
@@ -35,6 +38,12 @@ async def create_device(
 @router.get("/devices", response_model=SuccessResponse[list[DeviceOut]])
 async def list_devices(ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[list[DeviceOut]]:
     return SuccessResponse(data=await devices.list_devices(session, ctx))
+
+
+@router.get("/devices/alerts", response_model=SuccessResponse[list[SecurityAlertOut]])
+async def list_alerts(ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[list[SecurityAlertOut]]:
+    """Device and cook blocks of the last 7 days, newest first (Operational 02; decision 26)."""
+    return SuccessResponse(data=await pins.list_alerts(session, ctx))
 
 
 @router.post(
@@ -76,3 +85,13 @@ async def pair(
 @router.get("/device", response_model=SuccessResponse[CurrentDeviceOut])
 async def get_device(device: DeviceContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[CurrentDeviceOut]:
     return SuccessResponse(data=await devices.get_current_device(session, device))
+
+
+# --- "Meu PIN": the cook's personal account (Operational 02) ---------------------------------------
+
+
+@router.put("/me/pin", response_model=SuccessResponse[PinSetOut])
+async def set_my_pin(
+    ctx: CurrentContext, payload: PinSetRequest, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PinSetOut]:
+    return SuccessResponse(data=await pins.set_pin(session, ctx, payload))

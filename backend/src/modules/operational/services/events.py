@@ -13,7 +13,7 @@ async def record(
     session: AsyncSession,
     *,
     company_id: uuid.UUID,
-    device_id: uuid.UUID,
+    device_id: uuid.UUID | None,
     type: str,
     actor_user_id: uuid.UUID | None = None,
     operator_id: uuid.UUID | None = None,

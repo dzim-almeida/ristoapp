@@ -1,5 +1,17 @@
 # CHANGELOG — `operational`
 
+## 2026-11-13 — Operational 02 PIN do cozinheiro, verificação e bloqueios
+**Módulos afetados:** operational
+### Adicionado
+- Tabelas `operator_pins`, `operator_lockouts` e `device_pin_failures`; coluna `operational_devices.actions_locked_until`; `operational_device_events.device_id` aceita nulo (migração `4a3b278fd19d`).
+- `services/pins.py`: `get_valid_operator` (membro ativo, `cook`, empresa ativa e PIN cadastrado, lido do banco) e `verify_operator_pin` (sessão própria com commit antes do erro; bloqueio progressivo de 5, 15 e 60 minutos; 20 erros em 10 minutos bloqueiam as ações do aparelho por 10 minutos).
+- `PUT /api/v1/operational/me/pin` (cozinheiro, com a senha da conta; tira o bloqueio) e `GET /api/v1/operational/devices/alerts` (bloqueios dos últimos 7 dias).
+- Eventos `pin_invalid`, `operator_blocked`, `device_blocked` e `pin_changed`.
+- `public.py` exporta `ValidatedOperator`, `get_valid_operator` e `verify_operator_pin`.
+- `tests/modules/operational/test_operational_pin.py`.
+### Decisões
+- `INVALID_PASSWORD` reaproveitado no "Meu PIN"; evento sem aparelho para a troca de PIN (revisão 3 da spec).
+
 ## 2026-11-13 — Operational 01 Dispositivo: cadastro, pareamento e revogação
 **Módulos afetados:** operational (novo), main (`main.py`, `alembic/env.py`)
 ### Adicionado

@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,6 +25,11 @@ class DeviceEventType(StrEnum):
     PAIRING_CODE_ISSUED = "pairing_code_issued"
     DEVICE_PAIRED = "device_paired"
     DEVICE_REVOKED = "device_revoked"
+    # PIN (Operational 02)
+    PIN_INVALID = "pin_invalid"
+    OPERATOR_BLOCKED = "operator_blocked"
+    DEVICE_BLOCKED = "device_blocked"
+    PIN_CHANGED = "pin_changed"  # in the personal account: no device
 
 
 def _values(enum: type[StrEnum]) -> str:
@@ -64,6 +69,8 @@ class OperationalDevice(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
     revoked_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), _user_fk())
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # PIN actions of the device blocked after 20 wrong PINs in 10 minutes (decision 25)
+    actions_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class OperationalPairingCode(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
@@ -100,11 +107,56 @@ class OperationalDeviceEvent(UUIDPrimaryKeyMixin, TenantMixin, Base):
     __tablename__ = "operational_device_events"
     __table_args__ = (Index("ix_operational_device_events_company_type", "company_id", "type", "created_at"),)
 
-    device_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("operational_devices.id", ondelete="RESTRICT"), nullable=False, index=True
+    # NULL only for what happens outside a device (the PIN change in the personal account)
+    device_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("operational_devices.id", ondelete="RESTRICT"), index=True
     )
     operator_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), _user_fk())
     actor_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), _user_fk())
     type: Mapped[str] = mapped_column(String(EVENT_TYPE_MAX_LENGTH), nullable=False)
     details: Mapped[dict | None] = mapped_column(JSONB)  # never a secret (code, token, PIN)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+# --- PIN (Operational 02) ---------------------------------------------------------------------------
+
+
+class OperatorPin(TenantMixin, Base):
+    """The 4-digit PIN of a cook (decisions 16 to 18), as an Argon2id hash only."""
+
+    __tablename__ = "operator_pins"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True
+    )
+    pin_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    pin_set_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class OperatorLockout(TenantMixin, Base):
+    """Wrong PINs in a row of a cook and the progressive block (decision 24)."""
+
+    __tablename__ = "operator_lockouts"
+    __table_args__ = (
+        CheckConstraint("failed_count >= 0", name="failed_count_not_negative"),
+        CheckConstraint("lock_level BETWEEN 0 AND 3", name="lock_level_valid"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True
+    )
+    failed_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    lock_level: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DevicePinFailure(UUIDPrimaryKeyMixin, Base):
+    """A wrong PIN on a device, of any cook: 20 in 10 minutes block the device (decision 25)."""
+
+    __tablename__ = "device_pin_failures"
+    __table_args__ = (Index("ix_device_pin_failures_device_failed", "device_id", "failed_at"),)
+
+    device_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("operational_devices.id", ondelete="CASCADE"), nullable=False
+    )
+    failed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

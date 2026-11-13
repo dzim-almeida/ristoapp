@@ -9,19 +9,24 @@ use real sessions and clean up what they wrote.
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.auth.security.password import _hash
 from src.modules.operational import security
 from src.modules.operational.database.model import (
     OperationalDevice,
     OperationalDeviceEvent,
     OperationalPairingAttempt,
     OperationalPairingCode,
+    OperatorLockout,
+    OperatorPin,
 )
+from src.modules.operational.services.devices import OperationalDeviceContext
 
 # Fixtures of the inventory tests reused here
 from tests.modules.inventory.conftest import (  # noqa: F401
@@ -151,6 +156,8 @@ async def events_of(session: AsyncSession, device_id: uuid.UUID) -> list[Operati
 
 async def purge_operational(session: AsyncSession, company_id: uuid.UUID) -> None:
     """Remove the operational rows of a company committed by a test (test code only)."""
+    await session.execute(delete(OperatorPin).where(OperatorPin.company_id == company_id))
+    await session.execute(delete(OperatorLockout).where(OperatorLockout.company_id == company_id))
     await session.execute(delete(OperationalDeviceEvent).where(OperationalDeviceEvent.company_id == company_id))
     await session.execute(delete(OperationalPairingCode).where(OperationalPairingCode.company_id == company_id))
     await session.execute(delete(OperationalDevice).where(OperationalDevice.company_id == company_id))
@@ -158,3 +165,37 @@ async def purge_operational(session: AsyncSession, company_id: uuid.UUID) -> Non
 
 async def purge_attempts(session: AsyncSession, ips: list[str]) -> None:
     await session.execute(delete(OperationalPairingAttempt).where(OperationalPairingAttempt.ip.in_(ips)))
+
+
+PIN = "4821"
+PASSWORD = "Senha@2026"
+
+
+@lru_cache
+def hashed(secret: str) -> str:
+    """Argon2id hash computed once per value: the suite does not pay one hash per test."""
+    return _hash(secret)
+
+
+async def give_pin(session: AsyncSession, user, company, pin: str = PIN) -> None:
+    session.add(OperatorPin(user_id=user.id, company_id=company.id, pin_hash=hashed(pin)))
+    await session.flush()
+
+
+def context_of(device: OperationalDevice) -> OperationalDeviceContext:
+    return OperationalDeviceContext(device_id=device.id, company_id=device.company_id, device_name=device.name)
+
+
+@pytest.fixture
+def make_cook(db_session, company_a):
+    """make_cook(name, company=None, pin=PIN | None, **member) -> user, with a PIN unless pin=None."""
+
+    async def factory(name: str = "Marcos", company=None, *, pin: str | None = PIN, **member):
+        company = company or company_a
+        member.setdefault("password_hash", hashed(PASSWORD))
+        user, _ = await create_member(db_session, company, name=name, role=member.pop("role", "cook"), **member)
+        if pin is not None:
+            await give_pin(db_session, user, company, pin)
+        return user
+
+    return factory
