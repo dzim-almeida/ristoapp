@@ -31,7 +31,7 @@ Specs da série em outros módulos (cada uma no índice do seu módulo):
 | Spec | Módulo | Camada | O que entrega |
 |------|--------|--------|---------------|
 | [CORE-02](../core/completed/SPEC-02-TENANT-CONTEXT-CORE.md) | `core` | Backend | `TenantContext`, segredo do pareamento, cookie do aparelho, IP real atrás do proxy |
-| [Auth 17](../auth/SPEC-17-OPERATIONAL-CONTRACT-AUTH.md) | `auth` | Backend | `verify_origin`, hash de senha e membro apto no `public.py` |
+| [Auth 17](../auth/completed/SPEC-17-OPERATIONAL-CONTRACT-AUTH.md) | `auth` | Backend | `verify_origin`, hash de senha e membro apto no `public.py` |
 | [Transactions 15](../transactions/SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md) | `transactions` | Backend | `device_id` no livro-razão e na auditoria |
 | [Inventory 22](../inventory/SPEC-22-DEVICE-CONTRACT-INVENTORY.md) | `inventory` | Backend | Leituras por `TenantContext` e `device_id` nas gravações |
 | [Tech-spec 15](../tech-spec/SPEC-15-TENANT-READS-TECH-SPEC.md) | `tech-spec` | Backend | Leituras de fichas por `TenantContext` |

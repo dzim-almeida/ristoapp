@@ -177,6 +177,25 @@ async def get_member(
     return (row[0], row[1]) if row else None
 
 
+async def get_active_member_by_user(
+    session: AsyncSession, company_id: uuid.UUID, user_id: uuid.UUID
+) -> tuple[CompanyMember, User] | None:
+    """The membership of the user in this company, only if user, link and company are active
+    (Auth 17). A pending temporary password does not matter here: the PIN outlives it."""
+    stmt = (
+        _members_of(company_id)
+        .join(Company, Company.id == CompanyMember.company_id)
+        .where(
+            CompanyMember.user_id == user_id,
+            CompanyMember.is_active.is_(True),
+            User.is_active.is_(True),
+            Company.is_active.is_(True),
+        )
+    )
+    row = (await session.execute(stmt)).first()
+    return (row[0], row[1]) if row else None
+
+
 def _escape_like(value: str) -> str:
     """Make % and _ literal in an ILIKE pattern (escape character: backslash)."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

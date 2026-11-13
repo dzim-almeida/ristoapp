@@ -129,6 +129,16 @@ async def get_member(
     return _to_info(*row) if row else None
 
 
+async def get_active_member_by_user(
+    session: AsyncSession, *, company_id: uuid.UUID, user_id: uuid.UUID
+) -> MemberInfo | None:
+    """The member able to operate (Auth 17; operational decision 23): active user, active link
+    and active company, read from the database. None never says why, so nothing of another
+    company leaks."""
+    row = await repository.get_active_member_by_user(session, company_id, user_id)
+    return _to_info(*row) if row else None
+
+
 async def list_members(
     session: AsyncSession, *, company_id: uuid.UUID, filters: MemberFilters, params: PaginationParams
 ) -> tuple[list[MemberInfo], int]:

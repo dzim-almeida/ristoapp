@@ -72,6 +72,9 @@ AUTH_SECURITY_API = {
 # Auth 16: reauthentication for sensitive actions (stock reversal)
 AUTH_REAUTH_API = {"verify_user_password"}
 
+# Auth 17: what the operational module uses (origin check, PIN hash, member able to operate)
+AUTH_OPERATIONAL_API = {"get_active_member_by_user", "hash_password", "verify_origin", "verify_password"}
+
 AUTH_MEMBERS_API = {
     "MemberInfo",
     "IssuedTemporaryPassword",
@@ -97,23 +100,24 @@ AUTH_MEMBERS_API = {
 
 
 def test_auth_public_contract_exposes_the_security_and_members_api():
-    """Spec 13 · case 39; Auth 16."""
+    """Spec 13 · case 39; Auth 16; Auth 17."""
     public = importlib.import_module("src.modules.auth.public")
 
-    assert set(public.__all__) == AUTH_SECURITY_API | AUTH_MEMBERS_API | AUTH_REAUTH_API
+    assert set(public.__all__) == AUTH_SECURITY_API | AUTH_MEMBERS_API | AUTH_REAUTH_API | AUTH_OPERATIONAL_API
     for name in public.__all__:
         assert getattr(public, name) is not None
 
 
 def test_auth_public_contract_exposes_no_model_nor_password_function():
-    """Spec 13 · case 40: the team module never handles ORM models nor passwords (decision 2)."""
+    """Spec 13 · case 40: no module handles ORM models nor generates passwords (team decision 2).
+    Auth 17 exposes hash_password and verify_password only for the operational PIN (decision 16)."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.auth.public")
     exported = [getattr(public, name) for name in public.__all__]
 
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
-    for forbidden in ("hash_password", "verify_password", "generate_temporary_password"):
+    for forbidden in ("generate_temporary_password",):
         assert forbidden not in public.__all__
         assert not hasattr(public, forbidden)
 

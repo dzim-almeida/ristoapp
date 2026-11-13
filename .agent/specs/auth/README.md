@@ -54,7 +54,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| 17 | [`SPEC-17-OPERATIONAL-CONTRACT-AUTH.md`](./SPEC-17-OPERATIONAL-CONTRACT-AUTH.md) | Backend | Backlog | `verify_origin`, `hash_password`, `verify_password` e `get_active_member_by_user` no `public.py` |
+| 17 | [`SPEC-17-OPERATIONAL-CONTRACT-AUTH.md`](./completed/SPEC-17-OPERATIONAL-CONTRACT-AUTH.md) | Backend | Concluída | `verify_origin`, `hash_password`, `verify_password` e `get_active_member_by_user` no `public.py` |
 
 ## 2. Dependências e ordem de implementação
 

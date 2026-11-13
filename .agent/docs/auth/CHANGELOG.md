@@ -1,5 +1,14 @@
 # Auth — Histórico de alterações
 
+## 2026-11-13 — Auth 17 Contrato público para o Modo Operacional
+**Módulos afetados:** auth, operational (consumidor)
+### Adicionado
+- `get_active_member_by_user(session, *, company_id, user_id)` em `members.py` (consulta em `database/repository.py`): `MemberInfo` só com usuário, vínculo e empresa ativos; `None` sem dizer o motivo.
+- `auth/public.py` reexporta `verify_origin`, `hash_password`, `verify_password` e a função nova.
+- `tests/modules/auth/test_auth_operational_contract.py`.
+### Alterado
+- `tests/test_architecture.py` e `rules/backend-architecture.md` §4: `hash_password` e `verify_password` entram no contrato para o PIN (acordo do `operational`, decisão 16); `generate_temporary_password` continua fora.
+
 ## 2026-10-13 — SPEC-16 Conferir a senha do usuário logado (reautenticação)
 **Módulos afetados:** auth (contrato público), inventory (consumidor futuro: Transactions 04)
 ### Adicionado

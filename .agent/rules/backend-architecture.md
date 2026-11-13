@@ -90,7 +90,8 @@ Contrato atual do `auth` (`src/modules/auth/public.py`):
 
 - **Segurança (Spec 08):** `SecurityContext`, `CurrentContext`, `AdminContext`, `get_security_context`, `require_roles`, `CompanyRole`.
 - **Membros, para o `team` (Spec 13 §6):** DTOs `MemberInfo`, `IssuedTemporaryPassword`, `MemberFilters`; enums `EmailStatus`, `MemberStatusFilter`; exceções `MemberContractError`, `EmailAlreadyInUseError`, `MemberAlreadyVerifiedError`; funções `get_email_status`, `create_member_user`, `get_member`, `list_members`, `count_active_members_by_role`, `lock_active_admins`, `update_member_role`, `set_member_active`, `update_member_profile`, `reset_temporary_password`, `delete_pending_member`, `revoke_member_sessions`. Implementação em `members.py`; o `public.py` só reexporta.
-- **Fora do contrato de propósito:** `hash_password`, `verify_password` e `generate_temporary_password`. Senha é só do `auth` (acordo do `team`, decisão 2). O `tests/test_architecture.py` confere a lista.
+- **Modo Operacional, para o `operational` (Auth 17):** `verify_origin` (checagem de origem das rotas com cookie), `hash_password` e `verify_password` (o PIN usa o mesmo Argon2id da senha, acordo do `operational`, decisão 16) e `get_active_member_by_user` (membro apto: usuário, vínculo e empresa ativos, lido do banco).
+- **Fora do contrato de propósito:** `generate_temporary_password`. Senha provisória é só do `auth` (acordo do `team`, decisão 2). O `tests/test_architecture.py` confere a lista.
 
 Contrato atual do `inventory` (`src/modules/inventory/public.py`, Inventory 12 §6.1 e Inventory 14 §6.5), usado pelo `recipes` e pelo `production`:
 
