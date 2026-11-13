@@ -36,4 +36,6 @@ EXPOSE 8000
 
 # Production (Render): apply pending migrations, then serve on the port Render provides.
 # exec: the server receives the stop signals directly (graceful shutdown on redeploy).
-CMD ["sh", "-c", "alembic upgrade head && exec fastapi run src/main.py --host 0.0.0.0 --port ${PORT:-8000}"]
+# Proxy headers: request.client.host is the client's IP from X-Forwarded-For (pairing limit
+# per IP, CORE-02). Trusting '*' is safe because Render only reaches the service through its proxy.
+CMD ["sh", "-c", "alembic upgrade head && exec fastapi run src/main.py --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

@@ -8,7 +8,7 @@ Uma branch para a série (`feat/operational-device`), um commit por spec conclu�
 
 | Passo | Spec | Módulo | Camada | Depende de | Skills |
 |-------|------|--------|--------|------------|--------|
-| 1 | [CORE-02](../core/SPEC-02-TENANT-CONTEXT-CORE.md) | `core` | Backend | — | `doc`, `tdd` |
+| 1 | [CORE-02](../core/completed/SPEC-02-TENANT-CONTEXT-CORE.md) | `core` | Backend | — | `doc`, `tdd` |
 | 2 | [Auth 17](../auth/SPEC-17-OPERATIONAL-CONTRACT-AUTH.md) | `auth` | Backend | — | `doc`, `tdd` |
 | 3 | [Operational 01](./SPEC-01-DEVICE-OPERATIONAL.md) | `operational` | Backend | 1, 2 | `doc`, `tdd`, `migration` |
 | 4 | [Operational 02](./SPEC-02-PIN-OPERATIONAL.md) | `operational` | Backend | 2, 3 | `doc`, `tdd`, `migration` |

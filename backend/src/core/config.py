@@ -1,8 +1,12 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# Development and test only: production refuses to start without OPERATIONAL_PAIRING_SECRET
+_LOCAL_PAIRING_SECRET = b"ristoapp-local-only-pairing-secret-not-for-production"
 
 
 class Settings(BaseSettings):
@@ -27,6 +31,10 @@ class Settings(BaseSettings):
     REFRESH_COOKIE_SAMESITE: str = "none"
     REFRESH_COOKIE_DOMAIN: str | None = None
 
+    # HMAC key of the device pairing codes (CORE-02; operational decision 4). Its own secret,
+    # not SECRET_KEY, so each one rotates alone. Required outside development and test.
+    OPERATIONAL_PAIRING_SECRET: SecretStr | None = None
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
@@ -49,6 +57,27 @@ class Settings(BaseSettings):
             "httponly": True,  # fixed, never configurable
             "samesite": self.REFRESH_COOKIE_SAMESITE,
             "domain": self.REFRESH_COOKIE_DOMAIN or None,
+        }
+
+    @property
+    def operational_pairing_secret(self) -> bytes:
+        """HMAC key of the pairing codes. Development and test fall back to a fixed local key."""
+        if self.OPERATIONAL_PAIRING_SECRET is None:
+            return _LOCAL_PAIRING_SECRET
+        return self.OPERATIONAL_PAIRING_SECRET.get_secret_value().encode()
+
+    @property
+    def operational_cookie_params(self) -> dict:
+        """Device cookie (operational decision 38): the refresh cookie's secure, samesite and
+        domain, with its own key and a path limited to the operational routes."""
+        refresh = self.refresh_cookie_params
+        return {
+            "key": "ristoapp_device",
+            "path": "/api/v1/operational",
+            "secure": refresh["secure"],
+            "httponly": True,  # fixed, never configurable
+            "samesite": refresh["samesite"],
+            "domain": refresh["domain"],
         }
 
     @model_validator(mode="after")
@@ -77,6 +106,12 @@ class Settings(BaseSettings):
                 raise ValueError("SECRET_KEY must be at least 32 characters long in production.")
             if not self.REFRESH_COOKIE_SECURE:
                 raise ValueError("REFRESH_COOKIE_SECURE must be true in production.")
+
+        pairing_secret = self.OPERATIONAL_PAIRING_SECRET
+        if pairing_secret is None and self.ENVIRONMENT not in ("development", "test"):
+            raise ValueError("OPERATIONAL_PAIRING_SECRET is required outside development and test.")
+        if pairing_secret is not None and len(pairing_secret.get_secret_value()) < 32:
+            raise ValueError("OPERATIONAL_PAIRING_SECRET must be at least 32 characters long.")
 
         return self
 

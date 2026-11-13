@@ -40,7 +40,7 @@ services:
       - ./backend/alembic.ini:/app/alembic.ini
     networks:
       - ristoapp-network
-    command: fastapi dev ./src/main.py --host 0.0.0.0
+    command: fastapi dev ./src/main.py --host 0.0.0.0 --proxy-headers --forwarded-allow-ips='*'
 
   frontend:
     build:

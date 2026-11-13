@@ -14,7 +14,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| CORE-02 | [`SPEC-02-TENANT-CONTEXT-CORE.md`](./SPEC-02-TENANT-CONTEXT-CORE.md) | Backend | Backlog | `TenantContext`, segredo do pareamento, parâmetros do cookie do aparelho, IP real atrás do proxy |
+| CORE-02 | [`SPEC-02-TENANT-CONTEXT-CORE.md`](./completed/SPEC-02-TENANT-CONTEXT-CORE.md) | Backend | Concluída | `TenantContext`, segredo do pareamento, parâmetros do cookie do aparelho, IP real atrás do proxy |
 
 ## 2. Dependências
 
