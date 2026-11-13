@@ -6,8 +6,10 @@ import { BaseDropdownMenu, BaseDropdownMenuItem, BaseIconButton } from '@/shared
 import { RECIPE_ROUTE_NAME } from '../route'
 import type { RecipeAction, RecipeListItem } from '../types'
 
-const { recipe, canEdit, disabled = false } = defineProps<{
+const { recipe, canEdit, disabled = false, detailRouteName = RECIPE_ROUTE_NAME } = defineProps<{
   recipe: RecipeListItem
+  /** The detail of the app, or of the device (Tech-spec 16). */
+  detailRouteName?: string
   /** Admin and stockist edit and change the status; the cook only reads (decision 31). */
   canEdit: boolean
   /** Another action is running. */
@@ -26,7 +28,7 @@ const emit = defineEmits<{ request: [action: RecipeAction, recipe: RecipeListIte
 
     <!-- "Ver detalhes" for every role, as the stock table (manual test 2026-10-26); the page
          itself tells who may edit -->
-    <BaseDropdownMenuItem :icon="Eye" :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: recipe.id } }">Ver detalhes</BaseDropdownMenuItem>
+    <BaseDropdownMenuItem :icon="Eye" :to="{ name: detailRouteName, params: { recipeId: recipe.id } }">Ver detalhes</BaseDropdownMenuItem>
     <template v-if="canEdit">
       <BaseDropdownMenuItem v-if="recipe.is_active" :icon="PackageX" @select="emit('request', { kind: 'deactivate' }, recipe)">
         Inativar

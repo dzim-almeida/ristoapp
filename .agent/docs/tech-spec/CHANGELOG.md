@@ -1,5 +1,14 @@
 # Tech-spec — Histórico de alterações
 
+## 2026-11-13 — Tech-spec 16 Fichas técnicas em leitura no aparelho
+**Módulos afetados:** tech-spec (frontend, feature `recipes`), operational (consumidor)
+### Adicionado
+- Rotas `/dispositivo/fichas` e `/dispositivo/fichas/:recipeId`, com "Fichas Técnicas" no menu do aparelho.
+- `recipes/device/service.ts` (leituras pelo cliente do aparelho) e `useRecipesApi`, que escolhe serviço, chaves de cache, permissões e rotas pela rota atual.
+- `views/recipes-device.test.ts`.
+### Alterado
+- No aparelho, lista e detalhe são só leitura: sem criar, editar, duplicar, inativar ou excluir, sem custos e sem os cards de resumo. O app continua igual.
+
 ## 2026-11-13 — Tech-spec 15 Leitura de fichas pelo contrato de tenant
 **Módulos afetados:** tech-spec (código em `recipes`), operational (consumidor)
 ### Adicionado
