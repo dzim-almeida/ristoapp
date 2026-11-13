@@ -6,7 +6,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
+from src.modules.inventory import public as inventory
 from src.modules.operational.constants import DEVICE_NAME_MAX_LENGTH, PAIRING_CODE_INPUT_MAX_LENGTH
+from src.modules.production import public as production
 
 DeviceStatusOut = Literal["pending", "active", "revoked"]
 
@@ -86,3 +88,24 @@ class SecurityAlertOut(BaseModel):
 class OperatorOut(BaseModel):
     id: uuid.UUID
     name: str
+
+
+# --- declared writes (Operational 04): the body of the app route plus the declared cook -----------
+# Subclasses keep the app's fields, validators and extra="forbid": company_id or device_id in
+# the body is refused.
+
+
+class DeclaredOrderSelectionRequest(production.OrderSelectionRequest):
+    operator_id: uuid.UUID
+
+
+class DeclaredSeparateRequest(inventory.SeparateRequest):
+    operator_id: uuid.UUID
+
+
+class DeclaredReturnRequest(inventory.ReturnRequest):
+    operator_id: uuid.UUID
+
+
+class DeclaredLabelPrintRequest(inventory.LabelPrintRequest):
+    operator_id: uuid.UUID

@@ -1,5 +1,14 @@
 # CHANGELOG — `operational`
 
+## 2026-11-13 — Operational 04 Gravações declaradas no dispositivo
+**Módulos afetados:** operational, production e inventory (gravações pelo `public.py`)
+### Adicionado
+- `routers/declared.py`: `POST /api/v1/operational/production/orders`, `/inventory/separations`, `/inventory/separations/returns` e `/inventory/lots/{id}/label-prints`, com o corpo do app mais `operator_id` e `verify_origin`.
+- `services/actions.py`: cozinheiro declarado conferido no banco (ativo, `cook`, com PIN; bloqueio de PIN não impede), `SecurityContext` montado com ele, seleção LIFO e evento `declared_action` na transação da gravação.
+- `tests/modules/operational/test_operational_declared_writes.py`.
+### Decisões
+- O rastro do aparelho nessas gravações é o evento `declared_action` (e `opened_device_id` na abertura), por decisão do usuário.
+
 ## 2026-11-13 — Operational 03 Leitura no dispositivo e ordem LIFO
 **Módulos afetados:** operational, production, inventory e recipes (leituras pelo `public.py`)
 ### Adicionado

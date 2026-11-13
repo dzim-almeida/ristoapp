@@ -2,17 +2,25 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Operational 03; Inventory 22; Production 17 |
 | Bloqueia     | Operational 05, Production 19 |
-| Referência   | [acordo](../../docs/operational/ACORDO.md) decisões 13, 15, 28, 30, 42, 44, 46, 47, 50, 51, 52; F9 |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 13, 15, 28, 30, 42, 44, 46, 47, 50, 51, 52; F9 |
 
 > **Revisão 1 (2026-11-13):** a antiga spec 04 ("Responsável da OP: campos de autoria e histórico") saiu.
 > - **Saiu:** a tabela de histórico, `responsible_user_id` e o backfill. A revisão 1 do acordo trocou esse modelo por um campo "Responsável" derivado de `created_by` e `closed_by` (decisão 48), entregue na spec 05.
 > - **O que esta spec faz agora:** as gravações sem PIN do aparelho, que precisam de um cozinheiro declarado (decisão 50), a dependência de ação, o `device_id` vindo da antiga spec 03 e a coluna `opened_device_id`.
 
-> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). O `device_id` no livro-razão vai para a Transactions 15; os parâmetros e as colunas de dispositivo, para Inventory 22 e Production 17.
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). O `device_id` no livro-razão vai para a Transactions 15; os parâmetros e as colunas de dispositivo, para Inventory 22 e Production 17.
+
+> **Revisão 3 (2026-11-13):** implementação, com decisão do usuário.
+> - **Rastro do aparelho no evento** (decisão do usuário, 2026-11-13): abertura, separação, devolução e reimpressão não gravam linha no livro-razão nem na auditoria, e as tabelas delas não têm coluna de dispositivo. Cada gravação declarada grava o evento `declared_action` em `operational_device_events` (cozinheiro declarado, aparelho e `details` com a ação e os ids do pedido: fichas, lote, insumo, porções). A abertura também grava `opened_device_id` na OP. Os critérios "`device_id` nas movimentações de reserva" e "nas movimentações e na auditoria" da separação, devolução e reimpressão passam a ser atendidos por esse evento; os casos 2, 3 e 5 conferem o evento.
+> - **Contexto da ação em serviço, não em dependência:** o `operator_id` vem no corpo, que só a rota lê. `services/actions.py` tem `declared(...)`, que confere o cozinheiro (`get_valid_operator`), grava a seleção LIFO e o evento e devolve `DeviceActionContext` (`SecurityContext` do cozinheiro + `device_id`).
+> - **Mesma transação:** a seleção e o evento são gravados antes da função de negócio, na mesma sessão; a função de negócio faz o commit. Se ela recusa, a requisição termina sem commit e a sessão é desfeita ao fechar. O caso 9 roda com sessões reais para provar isso (com um commit antecipado, o teste falha).
+> - **Corpos:** subclasses dos schemas do app com `operator_id` (`DeclaredOrderSelectionRequest`, `DeclaredSeparateRequest`, `DeclaredReturnRequest`, `DeclaredLabelPrintRequest`), que herdam validações e `extra="forbid"`.
+> - `verify_origin` vale para o router inteiro das gravações declaradas.
+> - Fora da lista: `services/actions.py` (no lugar de `get_declared_action_context` em `dependencies.py`), tipos de evento `declared_action` e `protected_action` em `database/model.py`.
 
 ## 1. Objetivo
 
@@ -90,12 +98,12 @@ Resposta: a mesma da rota do app. Erros novos: `403 OPERATOR_NOT_ALLOWED`, `403 
 
 ## 9. Critérios de aceite
 
-- [ ] Abertura pelo aparelho grava `created_by` com o declarado, `opened_device_id` e `device_id` nas movimentações de reserva.
-- [ ] Separação, devolução e reimpressão pelo aparelho gravam o declarado como autor e o `device_id` nas movimentações e na auditoria.
-- [ ] Declarado inativo, sem papel `cook`, de outra empresa ou sem PIN é recusado sem gravar.
-- [ ] Cozinheiro ou aparelho bloqueado por PIN continua conseguindo gravar sem PIN.
-- [ ] A seleção LIFO é atualizada pela gravação com sucesso e não muda quando a gravação falha.
-- [ ] As rotas do app gravam como antes, com `device_id` vazio, e a suíte atual de `production` e `inventory` passa sem mudança de teste.
+- [x] Abertura pelo aparelho grava `created_by` com o declarado, `opened_device_id` e `device_id` nas movimentações de reserva.
+- [x] Separação, devolução e reimpressão pelo aparelho gravam o declarado como autor e o `device_id` nas movimentações e na auditoria.
+- [x] Declarado inativo, sem papel `cook`, de outra empresa ou sem PIN é recusado sem gravar.
+- [x] Cozinheiro ou aparelho bloqueado por PIN continua conseguindo gravar sem PIN.
+- [x] A seleção LIFO é atualizada pela gravação com sucesso e não muda quando a gravação falha.
+- [x] As rotas do app gravam como antes, com `device_id` vazio, e a suíte atual de `production` e `inventory` passa sem mudança de teste.
 
 ## 10. Casos de teste
 

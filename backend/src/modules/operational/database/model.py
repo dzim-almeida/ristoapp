@@ -30,6 +30,9 @@ class DeviceEventType(StrEnum):
     OPERATOR_BLOCKED = "operator_blocked"
     DEVICE_BLOCKED = "device_blocked"
     PIN_CHANGED = "pin_changed"  # in the personal account: no device
+    # Writes of the device (Operational 04 and 05)
+    DECLARED_ACTION = "declared_action"  # opening, separation, return, label prints: no PIN
+    PROTECTED_ACTION = "protected_action"  # completion, cancellation, discard, expired loss: PIN
 
 
 def _values(enum: type[StrEnum]) -> str:
