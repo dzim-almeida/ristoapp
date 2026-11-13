@@ -13,6 +13,7 @@ import OrderCancellationInfo from '../components/OrderCancellationInfo.vue'
 import OrderCostCard from '../components/OrderCostCard.vue'
 import OrderHeader from '../components/OrderHeader.vue'
 import OrderItemsTable from '../components/OrderItemsTable.vue'
+import OperatorCard from '../components/OperatorCard.vue'
 import OrderLotCard from '../components/OrderLotCard.vue'
 import OrderShelfLifeCard from '../components/OrderShelfLifeCard.vue'
 import OrderRecipeCard from '../components/OrderRecipeCard.vue'
@@ -188,6 +189,12 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
       </div>
 
       <OrderLotCard v-if="order.lot" :lot="order.lot" :unit="order.output_item.unit" />
+
+      <!-- One "Responsável" (operational decision 48): who closed it, or who opened it while pending -->
+      <OperatorCard
+        :name="order.responsible_name"
+        description="Quem encerrou a ordem, ou quem abriu enquanto ela está pendente"
+      />
 
       <OrderCostCard v-if="canSeeValues && !pending && order.cancel_kind !== 'unused'" :order="order" />
       <OrderCancellationInfo v-if="order.status === 'cancelled'" :order="order" />

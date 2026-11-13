@@ -45,7 +45,7 @@ const columns: TableColumn[] = [
   { key: 'planned', label: 'Previsto', align: 'end' },
   { key: 'actual', label: 'Rendido', align: 'end' },
   { key: 'status', label: 'Status' },
-  { key: 'author', label: 'Usuário' },
+  { key: 'author', label: 'Responsável' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ]
 </script>
@@ -126,8 +126,8 @@ const columns: TableColumn[] = [
       </template>
       <template #cell-author="{ row }">
         <span class="flex items-center gap-2">
-          <BaseAvatar :name="row.author_name" size="sm" />
-          <span class="max-w-32 truncate text-sm text-text-body" :title="row.author_name">{{ row.author_name }}</span>
+          <BaseAvatar :name="row.responsible_name" size="sm" />
+          <span class="max-w-32 truncate text-sm text-text-body" :title="row.responsible_name">{{ row.responsible_name }}</span>
         </span>
       </template>
       <template #cell-actions="{ row }">

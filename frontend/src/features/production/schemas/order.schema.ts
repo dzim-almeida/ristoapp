@@ -35,6 +35,8 @@ export const orderListItemSchema = z.object({
   low_yield: z.boolean(),
   yield_variance_percent: decimalTextSchema.nullable(),
   author_name: z.string().min(1),
+  /** Who closed a closed order, who opened a pending one (operational decision 48). */
+  responsible_name: z.string().min(1),
   /** Pending with semi-prepared items: "Falta separar" or "Separado" (V6). */
   separation_status: z.enum(['separated', 'missing']).nullable(),
   /** The lot of a completion (Production 07). */

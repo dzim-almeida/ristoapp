@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { BaseAlert, BaseConfirmDialog } from '@/shared/components'
+import { BaseConfirmDialog } from '@/shared/components'
 
 import type { LotListItem } from '../types'
-import { formatQuantity } from '../utils'
+import LotDiscardReview from './LotDiscardReview.vue'
 
 const { lot, busy = false, error = null } = defineProps<{
   /** A row of the list is enough (Production 14): the code, the balance and the unit. */
@@ -25,8 +25,6 @@ const emit = defineEmits<{ confirm: [] }>()
     :loading="busy"
     @confirm="emit('confirm')"
   >
-    <p>Lançar perda de {{ formatQuantity(lot.balance, lot.item.unit) }} com o motivo "Validade vencida"?</p>
-    <p class="mt-2">O lote fica sem saldo e as etiquetas deixam de valer.</p>
-    <BaseAlert v-if="error" tone="danger" live class="mt-4">{{ error }}</BaseAlert>
+    <LotDiscardReview :lot="lot" :error="error" />
   </BaseConfirmDialog>
 </template>

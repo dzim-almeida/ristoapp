@@ -1,5 +1,13 @@
 # Production — Histórico de alterações
 
+## 2026-11-13 — Production 18 "Responsável" no app e formulários de ação reutilizáveis
+**Módulos afetados:** production (frontend)
+### Adicionado
+- Cartão "Responsável" no detalhe da OP e coluna "Responsável" na lista, com `responsible_name`.
+- `CompleteOrderForm`, `CancelOrderForm`, `LotDiscardReview` e `ExpiredLossReview`, montáveis sem o diálogo (a Production 19 os usa como etapa 1).
+### Alterado
+- Os diálogos de concluir, cancelar, descartar e perda de vencidos passam a montar esses componentes, com o mesmo comportamento.
+
 ## 2026-11-13 — Production 17 Contrato da produção para o Modo Operacional
 **Módulos afetados:** production, inventory (lançamentos), operational (consumidor)
 ### Adicionado
