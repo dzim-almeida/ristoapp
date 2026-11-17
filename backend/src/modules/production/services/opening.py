@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.inventory.public import (
@@ -80,7 +81,7 @@ class _Selection:
         return total
 
 
-async def _resolve(session: AsyncSession, ctx: SecurityContext, payload: OrderSelectionRequest) -> _Selection:
+async def _resolve(session: AsyncSession, ctx: TenantContext, payload: OrderSelectionRequest) -> _Selection:
     """The same resolution for the preview and the opening (D7). First error by kind, in the
     order duplicated → not found → not a sub-recipe → inactive (§4)."""
     seen: set[uuid.UUID] = set()
@@ -141,7 +142,7 @@ def _item_ref(item: StockItemInfo) -> OrderItemRefOut:
 
 
 async def preview_orders(
-    session: AsyncSession, ctx: SecurityContext, payload: OrderSelectionRequest
+    session: AsyncSession, ctx: TenantContext, payload: OrderSelectionRequest
 ) -> OrderPreviewOut:
     """What the opening would reserve, and whether the free stock covers it. Never refuses for
     lack of stock: it shows it. No lock and no write."""
@@ -190,10 +191,15 @@ async def preview_orders(
 
 
 async def open_orders(
-    session: AsyncSession, ctx: SecurityContext, payload: OrderSelectionRequest
+    session: AsyncSession,
+    ctx: SecurityContext,
+    payload: OrderSelectionRequest,
+    *,
+    device_id: uuid.UUID | None = None,
 ) -> list[CreatedOrderOut]:
     """One order per recipe of the selection, with its code and its reservations; all or
-    nothing (decision 2). Any role may open (decision 17)."""
+    nothing (decision 2). Any role may open (decision 17). device_id: the operational device
+    that opens them (Production 17), None from the app."""
     selection = await _resolve(session, ctx, payload)
     year = datetime.now(UTC).year  # D4
     codes: list[tuple[uuid.UUID, int]] = []  # (order id, code number), in the order sent
@@ -226,6 +232,7 @@ async def open_orders(
                 company_id=ctx.company_id,
                 created_by=ctx.user_id,
                 created_by_name=ctx.name,
+                opened_device_id=device_id,
                 code_year=year,
                 code_number=number,
                 recipe_id=recipe.id,

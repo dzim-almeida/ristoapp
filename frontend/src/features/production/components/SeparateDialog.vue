@@ -4,11 +4,16 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 
 import { BaseButton, BaseDialog, BaseSegmentedControl } from '@/shared/components'
 
+import { provideDeclaredOperator } from '../composables/useDeclaredOperator'
+import { useOperators } from '../composables/useOperators'
+import { useProductionApi } from '../composables/useProductionApi'
 import type { SeparatePreset } from '../types'
+import OperatorStep from './OperatorStep.vue'
 import SeparateByCode from './SeparateByCode.vue'
 import SeparateByQr from './SeparateByQr.vue'
 import { useUnlottedItems } from '../composables/useSeparate'
 import SeparateUnlotted from './SeparateUnlotted.vue'
+import StepBars from './StepBars.vue'
 
 const { preset = null } = defineProps<{
   /** Opens on the code tab with the suggested lot (Production 10). */
@@ -25,9 +30,16 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'unlotted', label: 'Sem lote' },
 ]
 
+// On the device the cook chooses the name at the opening; every read of the dialog carries it and
+// nothing stays after it closes (decision 50, preview 25). The device reads no "Sem lote" (D2)
+const { device } = useProductionApi()
+const operatorId = provideDeclaredOperator()
+const operators = useOperators(computed(() => open.value && device))
+const identifying = computed(() => device && operatorId.value === null)
+
 const tab = ref<Tab>('qr')
 // "Sem lote" only while some item still has it stored (production review R19)
-const unlotted = useUnlottedItems(open)
+const unlotted = useUnlottedItems(computed(() => open.value && !device))
 const hasUnlotted = computed(() => unlotted.items.value.length > 0)
 const tabs = computed(() => TABS.filter((option) => option.value !== 'unlotted' || hasUnlotted.value))
 const qrCount = ref(0)
@@ -43,7 +55,8 @@ watch(
     if (!isOpen) return
     qrCount.value = 0
     lotFromQr.value = null
-    tab.value = preset?.suggestedLotCode ? 'code' : preset ? 'unlotted' : 'qr'
+    operatorId.value = null
+    tab.value = preset?.suggestedLotCode || (preset && device) ? 'code' : preset ? 'unlotted' : 'qr'
   },
   { immediate: true },
 )
@@ -79,8 +92,24 @@ const qrDoneLabel = computed(() =>
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" title="Separar insumo" description="Leia o QR Code da etiqueta ou digite o código do lote." :icon="ScanLine" size="md">
-    <div class="flex flex-col gap-5">
+  <BaseDialog
+    v-model:open="open"
+    :title="identifying ? 'Quem está separando?' : 'Separar insumo'"
+    :description="identifying ? 'Escolha seu nome. As leituras de QR deste diálogo ficam nele.' : 'Leia o QR Code da etiqueta ou digite o código do lote.'"
+    :icon="ScanLine"
+    size="md"
+  >
+    <StepBars v-if="device" class="mb-5" :steps="['Quem separa', 'Leitura do QR']" :current="identifying ? 1 : 2" />
+    <OperatorStep
+      v-if="identifying"
+      v-model="operatorId"
+      :operators="operators.operators.value"
+      :load-error="operators.error.value"
+      mode="declared"
+      hint="Tocar no nome abre a leitura do QR. Nenhum PIN é pedido."
+      @retry="operators.reload"
+    />
+    <div v-else class="flex flex-col gap-5">
       <!-- wrap: the methods break into lines on phones instead of ending in "Ler Q..." / "Digit..." (audit ISSUE-010) -->
       <BaseSegmentedControl v-model="tab" :options="tabs" legend="Como separar" block wrap />
 
@@ -105,7 +134,11 @@ const qrDoneLabel = computed(() =>
     </div>
 
     <template #footer>
-      <template v-if="tab === 'qr'">
+      <template v-if="identifying">
+        <p class="mr-auto text-xs text-text-muted">O nome vale até fechar este diálogo.</p>
+        <BaseButton variant="secondary" size="sm" @click="open = false">Cancelar</BaseButton>
+      </template>
+      <template v-else-if="tab === 'qr'">
         <BaseButton variant="secondary" size="sm" @click="open = false">Fechar</BaseButton>
         <BaseButton size="sm" :leading-icon="Check" @click="finishQr">{{ qrDoneLabel }}</BaseButton>
       </template>

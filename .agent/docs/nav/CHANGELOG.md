@@ -1,5 +1,13 @@
 # Navegação — Histórico de alterações
 
+## 2026-11-13 — NAV-02 Área do dispositivo: cliente HTTP e rota-mãe
+**Módulos afetados:** nav (`router.ts`), components (`shared/api/device.ts`), production, recipes e operational (listas de rotas)
+### Adicionado
+- `deviceHttp` e `setDeviceHandlers` em `shared/api/device.ts`; `RouteMeta.device`.
+- Rota `/dispositivo` com o `DeviceLayout`, as filhas declaradas pelas features e o curinga do aparelho.
+- `productionDeviceRoutes`, `recipesDeviceRoutes` e `operationalDeviceRoutes` (vazias até as specs seguintes).
+- Testes em `shared/api/device.test.ts` e `router.test.ts`.
+
 ## 2026-10-08 — Stories da AppShell após o Inventory
 **Módulos afetados:** nav (stories), inventory (causa)
 ### Corrigido

@@ -9,6 +9,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.recipes import errors
@@ -148,7 +149,7 @@ def _financials_out(
 # --- read ---------------------------------------------------------------------------------------
 
 
-async def get_recipe_out(session: AsyncSession, ctx: SecurityContext, recipe_id: uuid.UUID) -> RecipeOut:
+async def get_recipe_out(session: AsyncSession, ctx: TenantContext, recipe_id: uuid.UUID) -> RecipeOut:
     """Values in R$ only for whoever sees them (decision 31): the cook gets null."""
     recipe = await repository.get_recipe(session, company_id=ctx.company_id, recipe_id=recipe_id)
     if recipe is None:

@@ -10,7 +10,9 @@ import { balancePercent, expiryText, formatDateTime, formatQuantity } from '../u
 import { LOT_BAR, LOT_DOT, LOT_STATUS_PRESENTATION } from './lot-presentation'
 import LotActionsMenu from './LotActionsMenu.vue'
 import LotStatusBadge from './LotStatusBadge.vue'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const {
   lots,
   loading = false,
@@ -55,7 +57,7 @@ const labelsNoun = (count: number) => (count === 1 ? '1 etiqueta' : `${count} et
     >
       <template #cell-code="{ row }">
         <RouterLink
-          :to="{ name: LOT_ROUTE_NAME, params: { lotId: row.id } }"
+          :to="{ name: routeName(LOT_ROUTE_NAME), params: { lotId: row.id } }"
           class="font-mono text-xs font-bold whitespace-nowrap text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
         >
           {{ row.code }}

@@ -7,7 +7,9 @@ import { BaseButton } from '@/shared/components'
 import { LOTS_ROUTE_NAME } from '../route'
 import { LOT_STATUS_TO_URL } from '../schemas/lots-filters.schema'
 import type { LotsSummary } from '../types'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const { summary } = defineProps<{ summary: LotsSummary | null }>()
 
 const lotsNoun = (count: number) => (count === 1 ? '1 lote' : `${count} lotes`)
@@ -32,7 +34,7 @@ const lotsNoun = (count: number) => (count === 1 ? '1 lote' : `${count} lotes`)
           {{ summary.expiring_count === 1 ? 'sai' : 'saem' }} primeiro nas próximas saídas
         </p>
       </div>
-      <RouterLink v-slot="{ navigate }" :to="{ name: LOTS_ROUTE_NAME, query: { situacao: LOT_STATUS_TO_URL.expiring } }" custom>
+      <RouterLink v-slot="{ navigate }" :to="{ name: routeName(LOTS_ROUTE_NAME), query: { situacao: LOT_STATUS_TO_URL.expiring } }" custom>
         <BaseButton variant="secondary" size="sm" class="shrink-0" @click="navigate">Ver lotes</BaseButton>
       </RouterLink>
     </section>
@@ -53,7 +55,7 @@ const lotsNoun = (count: number) => (count === 1 ? '1 lote' : `${count} lotes`)
           {{ summary.expired_with_balance_count === 1 ? 'bloqueado' : 'bloqueados' }} até o descarte
         </p>
       </div>
-      <RouterLink v-slot="{ navigate }" :to="{ name: LOTS_ROUTE_NAME, query: { situacao: LOT_STATUS_TO_URL.expired } }" custom>
+      <RouterLink v-slot="{ navigate }" :to="{ name: routeName(LOTS_ROUTE_NAME), query: { situacao: LOT_STATUS_TO_URL.expired } }" custom>
         <BaseButton variant="secondary" size="sm" class="shrink-0" @click="navigate">Ver vencidos</BaseButton>
       </RouterLink>
     </section>

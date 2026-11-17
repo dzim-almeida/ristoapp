@@ -35,7 +35,9 @@ async def record(
     entity_name: str,
     action: AuditAction,
     changes: Changes | None,
+    device_id: uuid.UUID | None = None,
 ) -> None:
+    """device_id: the operational device behind the change (Transactions 15), None from the app."""
     await repository.add_audit_log(
         session,
         InventoryAuditLog(
@@ -48,5 +50,6 @@ async def record(
             entity_name=entity_name,
             action=action,
             changes=changes,
+            device_id=str(device_id) if device_id else None,
         ),
     )

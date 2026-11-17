@@ -1,23 +1,14 @@
 <script setup lang="ts">
-import { CircleX, Flame, PackageOpen } from '@lucide/vue'
+import { ArrowRight, CircleX } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
-import {
-  BaseAlert,
-  BaseButton,
-  BaseDialog,
-  BaseField,
-  BaseOptionCard,
-  BaseOptionCardGroup,
-  BaseSelect,
-  BaseTextarea,
-  type SelectOption,
-} from '@/shared/components'
+import { BaseButton, BaseDialog } from '@/shared/components'
 
 import type { CloseFeedback } from '../composables/useCloseOrder'
-import { LOSS_CATEGORY_LABELS } from '../constants'
-import { cancelFormSchema, JUSTIFICATION_MAX } from '../schemas/closing-form.schema'
-import type { CancellationPayload, CancelKind, LossCategory, Order } from '../types'
+import { useProductionApi } from '../composables/useProductionApi'
+import type { CancellationPayload, OperatorIdentity, Order } from '../types'
+import CancelOrderForm from './CancelOrderForm.vue'
+import DeviceActionDialog from './DeviceActionDialog.vue'
 
 const { order, busy = false, feedback = null } = defineProps<{
   order: Order
@@ -26,50 +17,69 @@ const { order, busy = false, feedback = null } = defineProps<{
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ confirm: [payload: CancellationPayload] }>()
+const emit = defineEmits<{ confirm: [payload: CancellationPayload, operator?: OperatorIdentity] }>()
 
-// Nothing chosen at first: the system cannot know whether the items left the pantry (D1)
-const kind = ref<CancelKind | null>(null)
-const category = ref<LossCategory | null>(null)
-const justification = ref('')
-const submitted = ref(false)
+const { device } = useProductionApi()
 
+const form = ref<InstanceType<typeof CancelOrderForm>>()
+const deviceDialog = ref<{ back: () => void }>()
+// A new form at each opening: nothing chosen every time
+const formKey = ref(0)
 watch(open, (isOpen) => {
-  if (isOpen) {
-    kind.value = null
-    category.value = null
-    justification.value = ''
-    submitted.value = false
-  }
+  if (isOpen) formKey.value += 1
 })
 
-const CATEGORY_OPTIONS: SelectOption[] = (Object.entries(LOSS_CATEGORY_LABELS) as [LossCategory, string][]).map(
-  ([value, label]) => ({ value, label }),
+watch(
+  () => feedback,
+  (refused) => {
+    if (refused && !refused.pin) deviceDialog.value?.back()
+  },
 )
 
-const parsed = computed(() =>
-  cancelFormSchema.safeParse({ kind: kind.value, category: kind.value === 'loss' ? category.value : null, justification: justification.value }),
+// Both kinds ask for the PIN; the loss is the "Registrar perda" of the production (previews 05 to 07)
+const loss = computed(() => form.value?.kind === 'loss')
+const identify = computed(() =>
+  loss.value
+    ? {
+        title: 'Registrar perda',
+        description: `Quem está declarando a perda da ${order.code}? Os insumos saem do estoque como perda. O registro identifica quem declarou, não quem causou.`,
+        hint: 'Ao completar o PIN, a perda é gravada.',
+      }
+    : { title: 'Quem está cancelando?', description: `Digite o PIN para cancelar a ${order.code}.`, hint: 'A reserva é liberada ao completar o PIN.' },
 )
-const errorOf = (field: 'category' | 'justification') => {
-  if (feedback?.fields[field]) return feedback.fields[field]
-  if (!submitted.value || parsed.value.success) return undefined
-  return parsed.value.error.issues.find((issue) => issue.path[0] === field)?.message
-}
-
-function confirm(): void {
-  submitted.value = true
-  if (!parsed.value.success || busy || kind.value === null) return
-  const text = justification.value.trim()
-  emit(
-    'confirm',
-    kind.value === 'loss' ? { kind: 'loss', category: category.value!, justification: text } : { kind: 'unused', justification: text },
-  )
-}
 </script>
 
 <template>
+  <DeviceActionDialog
+    v-if="device"
+    ref="deviceDialog"
+    v-model:open="open"
+    title="Cancelar produção"
+    :description="`${order.recipe.name} · ${order.code}`"
+    :icon="CircleX"
+    icon-tone="brand"
+    size="md"
+    first-step="Tipo"
+    :identify-title="identify.title"
+    :identify-description="identify.description"
+    empty-description="Ninguém pode confirmar o cancelamento neste aparelho agora."
+    :pin-hint="identify.hint"
+    :preferred-name="order.responsible_name"
+    :busy="busy"
+    :pin-error="feedback?.pin ?? null"
+    @confirm="(payload, operator) => emit('confirm', payload as CancellationPayload, operator)"
+  >
+    <template #default="{ next }">
+      <CancelOrderForm :key="formKey" ref="form" :busy="busy" :feedback="feedback" @confirm="next" />
+    </template>
+    <template #continue>
+      <BaseButton :trailing-icon="ArrowRight" :disabled="busy || !form?.kind" @click="form?.submit()">Continuar</BaseButton>
+    </template>
+  </DeviceActionDialog>
+
   <!-- No frame (decision 7): two cards, "Insumos não usados" or "Houve perda" (decision 34) -->
   <BaseDialog
+    v-else
     v-model:open="open"
     title="Cancelar produção"
     :description="`${order.recipe.name} · ${order.code}`"
@@ -78,56 +88,12 @@ function confirm(): void {
     size="md"
     :dismissible="!busy"
   >
-    <form class="flex flex-col gap-5" novalidate @submit.prevent="confirm">
-      <BaseAlert v-if="feedback?.alert" tone="danger" live>
-        <p>{{ feedback.alert }}</p>
-        <ul v-if="feedback.details.length > 0" data-part="shortages" class="mt-1 list-disc pl-5">
-          <li v-for="detail in feedback.details" :key="detail">{{ detail }}</li>
-        </ul>
-      </BaseAlert>
-
-      <BaseOptionCardGroup v-model="kind" legend="O que aconteceu com os insumos?" :columns="1">
-        <BaseOptionCard
-          value="unused"
-          title="Insumos não usados"
-          description="Os insumos não saíram da despensa. A reserva é liberada e nada é lançado no estoque."
-          :icon="PackageOpen"
-          tone="success"
-        />
-        <BaseOptionCard
-          value="loss"
-          title="Houve perda"
-          description="Os insumos foram usados e perdidos. Eles saem do estoque como perda e não voltam para a despensa."
-          :icon="Flame"
-          tone="brand"
-        />
-      </BaseOptionCardGroup>
-
-      <BaseField v-if="kind === 'loss'" label="Motivo da perda" :error="errorOf('category')" required>
-        <BaseSelect
-          :model-value="category"
-          :options="CATEGORY_OPTIONS"
-          placeholder="Escolha o motivo"
-          @update:model-value="category = $event as LossCategory | null"
-        />
-      </BaseField>
-
-      <BaseField label="Justificativa" hint="Mínimo de 10 caracteres." :error="errorOf('justification')" required>
-        <BaseTextarea
-          :model-value="justification"
-          name="justification"
-          :rows="3"
-          counter
-          :maxlength="JUSTIFICATION_MAX"
-          @update:model-value="justification = $event ?? ''"
-        />
-      </BaseField>
-    </form>
+    <CancelOrderForm :key="formKey" ref="form" :busy="busy" :feedback="feedback" @confirm="emit('confirm', $event)" />
 
     <template #footer>
       <BaseButton variant="secondary" :disabled="busy" @click="open = false">Voltar</BaseButton>
-      <BaseButton :loading="busy" :disabled="busy || kind === null" @click="confirm">
-        {{ kind === 'loss' ? 'Registrar perda' : 'Cancelar produção' }}
+      <BaseButton :loading="busy" :disabled="busy || !form?.kind" @click="form?.submit()">
+        {{ form?.kind === 'loss' ? 'Registrar perda' : 'Cancelar produção' }}
       </BaseButton>
     </template>
   </BaseDialog>

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.auth.public import SecurityContext
+from src.core.context import TenantContext
 from src.modules.inventory.constants import CORRECTION_FACTOR_PLACES
 from src.modules.inventory.database import repository
 from src.modules.inventory.normalization import normalize_name
@@ -32,7 +32,7 @@ class StockItemInfo:
 
 
 async def get_stock_items(
-    session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, StockItemInfo]:
     """Items of the caller's company, in one query plus the batch snapshot. Ids of another
     company or unknown ones are simply absent: the caller decides what that means."""
@@ -62,7 +62,7 @@ async def get_stock_items(
 
 
 async def search_item_ids(
-    session: AsyncSession, ctx: SecurityContext, search: str, *, limit: int = 500
+    session: AsyncSession, ctx: TenantContext, search: str, *, limit: int = 500
 ) -> set[uuid.UUID]:
     """Ids of the company's items (any kind, active or not) whose normalized name contains
     the normalized search, as GET /items does (Revision 1). Bounded: the caller turns them

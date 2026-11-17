@@ -9,7 +9,7 @@ from enum import StrEnum
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.auth.public import SecurityContext
+from src.core.context import TenantContext
 from src.modules.inventory import public as inventory_public
 from src.modules.inventory.public import Unit
 from src.modules.recipes.constants import UNIT_COST_PLACES
@@ -71,7 +71,7 @@ class TheoreticalCost:
 
 
 async def get_production_recipes(
-    session: AsyncSession, ctx: SecurityContext, recipe_ids: Collection[uuid.UUID]
+    session: AsyncSession, ctx: TenantContext, recipe_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, ProductionRecipe]:
     """Recipes of any type and status, in two queries; ids of another company or unknown ones
     are absent. Refusing a final dish or an inactive recipe is the caller's rule (D1)."""
@@ -118,7 +118,7 @@ async def get_production_recipes(
 
 
 async def get_recipe_ids_in_category(
-    session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID
+    session: AsyncSession, ctx: TenantContext, category_id: uuid.UUID
 ) -> list[uuid.UUID]:
     """Recipes of any type and status now in the category: the order list filters by the
     current category, not the name copied at opening. Unknown or another company's: empty."""
@@ -126,7 +126,7 @@ async def get_recipe_ids_in_category(
 
 
 async def get_theoretical_costs(
-    session: AsyncSession, ctx: SecurityContext, recipe_ids: Collection[uuid.UUID]
+    session: AsyncSession, ctx: TenantContext, recipe_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, TheoreticalCost]:
     """Ingredients cost of one yield and per base unit (D2, D3). A sub-recipe in the composition
     enters at its own consolidated cost, as the recipe screen shows it. R$ regardless of the

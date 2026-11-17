@@ -13,6 +13,7 @@ import OrderCancellationInfo from '../components/OrderCancellationInfo.vue'
 import OrderCostCard from '../components/OrderCostCard.vue'
 import OrderHeader from '../components/OrderHeader.vue'
 import OrderItemsTable from '../components/OrderItemsTable.vue'
+import OperatorCard from '../components/OperatorCard.vue'
 import OrderLotCard from '../components/OrderLotCard.vue'
 import OrderShelfLifeCard from '../components/OrderShelfLifeCard.vue'
 import OrderRecipeCard from '../components/OrderRecipeCard.vue'
@@ -22,16 +23,19 @@ import { useCloseOrder, type CloseFeedback, type CloseResult } from '../composab
 import { useOrder } from '../composables/useOrder'
 import { MOVEMENTS_ROUTE_NAME, NOTICE_MS } from '../constants'
 import { PRODUCTION_OVERVIEW_ROUTE_NAME } from '../route'
-import type { CancellationPayload, CompletionPayload, SeparatePreset } from '../types'
+import type { CancellationPayload, CompletionPayload, OperatorIdentity, SeparatePreset } from '../types'
 import { formatQuantity } from '../utils'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName, device } = useProductionApi()
 const props = defineProps<{ orderId: string }>()
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 // R$ and the movements page: admin and stockist (decisions 26 and 37)
-const canSeeValues = computed(() => auth.hasRole('admin', 'stockist'))
+// Never on the device: it reads no user session there (operational decision 34)
+const canSeeValues = computed(() => !device && auth.hasRole('admin', 'stockist'))
 
 const { order, loading, notFound, error, refetch } = useOrder(computed(() => props.orderId))
 const closing = useCloseOrder()
@@ -100,15 +104,18 @@ async function handle(result: CloseResult, dialog: typeof completeOpen): Promise
   feedback.value = refused
 }
 
-async function complete(payload: CompletionPayload): Promise<void> {
+// On the device, with who confirmed with the PIN (Production 19); never in the app
+async function complete(payload: CompletionPayload, operator?: OperatorIdentity): Promise<void> {
   feedback.value = null
-  const result = await closing.complete(props.orderId, payload)
+  const result = await closing.complete(props.orderId, payload, operator)
   await handle(result, completeOpen)
   // The labels preview opens on the new lot (D3, frame 537-2)
   if ('closed' in result && result.closed?.lot && order.value) {
     const lot = result.closed.lot
     labelsPreview.value = {
       lotId: lot.id,
+      // Who completed prints the labels of the lot on the device (decision 50)
+      operator: operator ? { operator_id: operator.operator_id } : undefined,
       message: `Produção concluída. O lote ${lot.code} entrou no estoque com ${formatQuantity(result.closed.actual_quantity ?? lot.balance, order.value.unit)}.`,
     }
     labelsOpen.value = true
@@ -129,11 +136,11 @@ function onSeparated(message: string): void {
 }
 
 const labelsOpen = ref(false)
-const labelsPreview = ref<{ lotId: string; message: string } | null>(null)
+const labelsPreview = ref<{ lotId: string; message: string; operator?: OperatorIdentity } | null>(null)
 
-async function cancel(payload: CancellationPayload): Promise<void> {
+async function cancel(payload: CancellationPayload, operator?: OperatorIdentity): Promise<void> {
   feedback.value = null
-  await handle(await closing.cancel(props.orderId, payload), cancelOpen)
+  await handle(await closing.cancel(props.orderId, payload, operator), cancelOpen)
 }
 
 /** Movements of the order: the search by its code on the day it closed (D3). */
@@ -150,7 +157,7 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
 <template>
   <section aria-labelledby="order-title" class="flex flex-col gap-6">
     <div>
-      <RouterLink v-slot="{ navigate }" :to="{ name: PRODUCTION_OVERVIEW_ROUTE_NAME }" custom>
+      <RouterLink v-slot="{ navigate }" :to="{ name: routeName(PRODUCTION_OVERVIEW_ROUTE_NAME) }" custom>
         <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Produções</BaseButton>
       </RouterLink>
     </div>
@@ -163,7 +170,7 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
 
     <BaseEmptyState v-else-if="notFound" title="Ordem de produção não encontrada." description="Ela pode ter sido de outra empresa ou o endereço está errado." as="h1">
       <template #actions>
-        <RouterLink v-slot="{ navigate }" :to="{ name: PRODUCTION_OVERVIEW_ROUTE_NAME }" custom>
+        <RouterLink v-slot="{ navigate }" :to="{ name: routeName(PRODUCTION_OVERVIEW_ROUTE_NAME) }" custom>
           <BaseButton @click="navigate">Voltar para Produções</BaseButton>
         </RouterLink>
       </template>
@@ -188,6 +195,12 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
       </div>
 
       <OrderLotCard v-if="order.lot" :lot="order.lot" :unit="order.output_item.unit" />
+
+      <!-- One "Responsável" (operational decision 48): who closed it, or who opened it while pending -->
+      <OperatorCard
+        :name="order.responsible_name"
+        description="Quem encerrou a ordem, ou quem abriu enquanto ela está pendente"
+      />
 
       <OrderCostCard v-if="canSeeValues && !pending && order.cancel_kind !== 'unused'" :order="order" />
       <OrderCancellationInfo v-if="order.status === 'cancelled'" :order="order" />
@@ -220,7 +233,7 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
         @separate="openSeparate"
       />
       <SeparateDialog v-model:open="separateOpen" :preset="separatePreset" @separated="onSeparated" />
-      <LabelsPreviewDialog v-if="labelsPreview" v-model:open="labelsOpen" :lot-id="labelsPreview.lotId" :message="labelsPreview.message" />
+      <LabelsPreviewDialog v-if="labelsPreview" v-model:open="labelsOpen" :lot-id="labelsPreview.lotId" :message="labelsPreview.message" :operator="labelsPreview.operator" />
       <CancelOrderDialog v-model:open="cancelOpen" :order="order" :busy="closing.isPending.value" :feedback="feedback" @confirm="cancel" />
     </template>
   </section>

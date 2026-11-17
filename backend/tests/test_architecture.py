@@ -72,6 +72,9 @@ AUTH_SECURITY_API = {
 # Auth 16: reauthentication for sensitive actions (stock reversal)
 AUTH_REAUTH_API = {"verify_user_password"}
 
+# Auth 17: what the operational module uses (origin check, PIN hash, member able to operate)
+AUTH_OPERATIONAL_API = {"get_active_member_by_user", "hash_password", "verify_origin", "verify_password"}
+
 AUTH_MEMBERS_API = {
     "MemberInfo",
     "IssuedTemporaryPassword",
@@ -97,23 +100,24 @@ AUTH_MEMBERS_API = {
 
 
 def test_auth_public_contract_exposes_the_security_and_members_api():
-    """Spec 13 · case 39; Auth 16."""
+    """Spec 13 · case 39; Auth 16; Auth 17."""
     public = importlib.import_module("src.modules.auth.public")
 
-    assert set(public.__all__) == AUTH_SECURITY_API | AUTH_MEMBERS_API | AUTH_REAUTH_API
+    assert set(public.__all__) == AUTH_SECURITY_API | AUTH_MEMBERS_API | AUTH_REAUTH_API | AUTH_OPERATIONAL_API
     for name in public.__all__:
         assert getattr(public, name) is not None
 
 
 def test_auth_public_contract_exposes_no_model_nor_password_function():
-    """Spec 13 · case 40: the team module never handles ORM models nor passwords (decision 2)."""
+    """Spec 13 · case 40: no module handles ORM models nor generates passwords (team decision 2).
+    Auth 17 exposes hash_password and verify_password only for the operational PIN (decision 16)."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.auth.public")
     exported = [getattr(public, name) for name in public.__all__]
 
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
-    for forbidden in ("hash_password", "verify_password", "generate_temporary_password"):
+    for forbidden in ("generate_temporary_password",):
         assert forbidden not in public.__all__
         assert not hasattr(public, forbidden)
 
@@ -190,11 +194,48 @@ INVENTORY_PUBLIC_API = {
     "SeparationSuggestion",
     "get_separation_coverage",
     "suggest_lots_to_separate",
+    # Inventory 22: what the operational device reads and writes
+    "list_lots",
+    "get_lots_summary",
+    "get_lot_out",
+    "get_lot_by_code_out",
+    "get_lot_labels",
+    "list_lot_movements",
+    "list_lot_inputs",
+    "list_separations",
+    "get_separations_summary",
+    "list_items",
+    "list_category_options",
+    "separate",
+    "return_separated",
+    "register_label_prints",
+    "discard_lot",
+    "register_expired_loss",
+    "ListLotsQuery",
+    "LotByCodeQuery",
+    "LotListOut",
+    "LotOut",
+    "LotsSummaryOut",
+    "LabelPrintRequest",
+    "LotInputOut",
+    "LotLabelsOut",
+    "LotMovementOut",
+    "ListSeparationsQuery",
+    "SeparationGroupOut",
+    "SeparationsSummaryOut",
+    "SeparateRequest",
+    "SeparationResultOut",
+    "ReturnRequest",
+    "ReturnResultOut",
+    "ExpiredLossRequest",
+    "ListItemsQuery",
+    "ItemListOut",
+    "CategoryOptionOut",
 }
 
 
 def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
-    """Inventory 12 · case 18; Inventory 14 · case 20; Transactions 11 · case 19."""
+    """Inventory 12 · case 18; Inventory 14 · case 20; Transactions 11 · case 19; Inventory 22."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.inventory.public")
@@ -216,11 +257,19 @@ RECIPES_PUBLIC_API = {
     "get_recipe_ids_in_category",
     "get_theoretical_costs",
     "conservation_mode_usage",  # Tech-spec 10 §6.5
+    # Tech-spec 15: the recipe reads of the operational device
+    "ListRecipesQuery",
+    "RecipeCategoryOptionOut",
+    "RecipeListOut",
+    "RecipeOut",
+    "get_recipe_out",
+    "list_recipe_category_options",
+    "list_recipes",
 }
 
 
 def test_recipes_public_contract_exposes_the_production_api_and_no_model():
-    """Tech-spec 09 · case 09."""
+    """Tech-spec 09 · case 09; Tech-spec 15."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.recipes.public")
@@ -231,8 +280,35 @@ def test_recipes_public_contract_exposes_the_production_api_and_no_model():
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
 
 
-def test_production_public_contract_is_empty():
-    """Production 01 · case 25: no module uses production (production decision 1)."""
-    public = importlib.import_module("src.modules.production.public")
+# Production 17: what the operational device reads and writes (operational decision 51)
+PRODUCTION_PUBLIC_API = {
+    "get_order_out",
+    "get_orders_summary",
+    "list_orders",
+    "preview_orders",
+    "cancel_order",
+    "complete_order",
+    "open_orders",
+    "CancellationRequest",
+    "ClosedOrderOut",
+    "CompletionRequest",
+    "CreatedOrderOut",
+    "OrderListOut",
+    "OrderOut",
+    "OrderPreviewOut",
+    "OrderSelectionRequest",
+    "OrdersQuery",
+    "OrdersSummaryOut",
+    "OrdersSummaryQuery",
+}
 
-    assert public.__all__ == []
+
+def test_production_public_contract_exposes_the_operational_api_and_no_model():
+    """Production 01 · case 25, revised by Production 17: only the operational module uses it."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.production.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == PRODUCTION_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]

@@ -7,6 +7,7 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import normalize_name
 from src.modules.recipes import errors
@@ -102,7 +103,7 @@ async def list_categories(
     return [_to_out(row, counts.get(row.id, 0)) for row in rows], total
 
 
-async def list_category_options(session: AsyncSession, ctx: SecurityContext) -> list[RecipeCategoryOptionOut]:
+async def list_category_options(session: AsyncSession, ctx: TenantContext) -> list[RecipeCategoryOptionOut]:
     rows = await repository.list_active_categories(session, company_id=ctx.company_id)
     return [RecipeCategoryOptionOut.model_validate(row) for row in rows]
 

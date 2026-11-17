@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { BrandLogo } from '@/shared/components'
 
+import DeviceSidebarCard from '../DeviceLayout/DeviceSidebarCard.vue'
 import AppSidebarNav from './AppSidebarNav.vue'
 import AppSidebarUserCard from './AppSidebarUserCard.vue'
+import { useNavigationScope } from './useNavigation'
 
 withDefaults(defineProps<{ collapsed?: boolean }>(), { collapsed: false })
+
+// The device shows its own name, never a person (UI 13; operational decision 41)
+const { device } = useNavigationScope()
 </script>
 
 <template>
@@ -18,7 +23,8 @@ withDefaults(defineProps<{ collapsed?: boolean }>(), { collapsed: false })
     </div>
     <AppSidebarNav :collapsed="collapsed" />
     <div class="mt-auto pt-6">
-      <AppSidebarUserCard :collapsed="collapsed" />
+      <DeviceSidebarCard v-if="device" :collapsed="collapsed" />
+      <AppSidebarUserCard v-else :collapsed="collapsed" />
     </div>
   </div>
 </template>

@@ -15,6 +15,7 @@ from src.modules.auth.dependencies import (
     SecurityContext,
     get_security_context,
     require_roles,
+    verify_origin,
 )
 from src.modules.auth.members import (
     EmailAlreadyInUseError,
@@ -28,6 +29,7 @@ from src.modules.auth.members import (
     count_active_members_by_role,
     create_member_user,
     delete_pending_member,
+    get_active_member_by_user,
     get_email_status,
     get_member,
     list_members,
@@ -38,6 +40,7 @@ from src.modules.auth.members import (
     update_member_profile,
     update_member_role,
 )
+from src.modules.auth.security.password import hash_password, verify_password
 
 __all__ = [
     # Security (Spec 08)
@@ -70,4 +73,10 @@ __all__ = [
     "update_member_role",
     # Reauthentication (Auth 16)
     "verify_user_password",
+    # Operational mode (Auth 17): origin check of the device cookie routes, the PIN hash
+    # (same algorithm as the password, operational decision 16) and the member able to operate
+    "get_active_member_by_user",
+    "hash_password",
+    "verify_origin",
+    "verify_password",
 ]

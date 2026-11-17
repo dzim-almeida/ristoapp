@@ -21,6 +21,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (11 specs na `feat/transactions`; verificação final feita; lote nas movimentações: Transactions 13–14) | `@/docs/transactions/` | `@/specs/transactions/` |
 | `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita; validade por modo de conservação: Tech-spec 10–11) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
 | `production` (ordens de produção da cozinha) | Implementado (Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06; parte 3, lotes, validade e etiquetas: Production 07–10 com as specs do roteiro; verificação final das duas partes feita) | `@/docs/production/` | `@/specs/production/` |
+| `operational` (dispositivo compartilhado da cozinha e PIN) | Implementado (backend: Operational 01–05 com CORE-02, Auth 17, Transactions 15, Inventory 22, Tech-spec 15 e Production 17; frontend: UI 11–13, NAV-02, Operational 06–08, Production 18–19 e Tech-spec 16; verificação final em parte, ver o SUMMARY) | `@/docs/operational/` | `@/specs/operational/` |
 
 ### Stack
 
@@ -151,7 +152,7 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 |------|----------|
 | Git (leitura) | `git status`, `git diff`, `git log`, `git show`, `git branch --show-current` |
 | Backend (em `backend/`) | `uv run pytest ...`, `uv sync`, `uv run alembic current / history / heads / check`, `uv run alembic revision --autogenerate -m "..."`, `uv run alembic upgrade head` (**só banco local ou de testes**) |
-| Frontend (em `frontend/`) | `npm run dev`, `npm run build`, `npm run test`, `npm run lint`, `npx vitest run`, `npx vitest related ... --run`, `npx vue-tsc --noEmit`, `npm run storybook` |
+| Frontend (em `frontend/`) | `npm run dev`, `npm run build`, `npm run test`, `npm run lint`, `npx vitest run`, `npx vitest related ... --run`, `npx vue-tsc --noEmit -p tsconfig.app.json` (sem o `-p` não checa nada: o `tsconfig.json` da raiz só tem referências), `npm run storybook` |
 | Docker | `docker compose up [-d] [--build]`, `docker compose ps`, `docker compose logs`, `docker compose exec backend ...`, `docker compose stop`, `docker compose down` (sem `-v`) |
 | Diagnóstico | `Get-NetTCPConnection` (portas em uso, skill `verify` §1.1) |
 | Arquivos | Ler, buscar e editar arquivos do repositório; `git mv` dentro de `.agent/specs/` |

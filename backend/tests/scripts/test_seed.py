@@ -74,6 +74,7 @@ def test_main_refuses_to_run_in_production(monkeypatch, run_calls):
     """Spec 03 · case 45."""
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("REFRESH_COOKIE_SECURE", "true")
+    monkeypatch.setenv("OPERATIONAL_PAIRING_SECRET", "pairing-secret-with-at-least-32-characters")  # CORE-02
     get_settings.cache_clear()
     try:
         with pytest.raises(SystemExit, match="production"):

@@ -9,38 +9,46 @@ import { useLabelPrint } from '@/shared/composables/useLabelPrint'
 
 import { lotKeys } from '../constants'
 import { lotLabels } from '../labels'
-import { productionService } from '../service'
-import type { LotLabels } from '../types'
+import type { LotLabels, OperatorIdentity } from '../types'
+import { useDeclaredOperator } from './useDeclaredOperator'
+import { useProductionApi } from './useProductionApi'
 
 /** The labels of a lot, read when needed (the leftover label after a return). */
 export function useLotLabelsQuery(lotId: Ref<string>, enabled: Ref<boolean>) {
+  const { api, key } = useProductionApi()
   return useQuery({
-    queryKey: computed(() => lotKeys.labels(lotId.value)),
-    queryFn: () => productionService.getLotLabels(lotId.value),
+    queryKey: computed(() => key(lotKeys.labels(lotId.value))),
+    queryFn: () => api.getLotLabels(lotId.value),
     enabled,
   })
 }
 
 export function useLotLabels(options: { origin?: string } = {}) {
+  const { api, key, device } = useProductionApi()
   const queryClient = useQueryClient()
   const auth = useAuthStore()
   const printer = useLabelPrint()
   const error = ref<string | null>(null)
 
   const mutation = useMutation({
-    mutationFn: ({ lotId, portionIds }: { lotId: string; portionIds: string[] }) =>
-      productionService.registerLabelPrints(lotId, portionIds),
+    mutationFn: ({ lotId, portionIds, operator }: { lotId: string; portionIds: string[]; operator?: OperatorIdentity }) =>
+      operator ? api.registerLabelPrints(lotId, portionIds, operator) : api.registerLabelPrints(lotId, portionIds),
     gcTime: 0,
   })
 
-  /** Prints the given portions; without them, every printable label of the lot. */
-  async function print(source: LotLabels, portionIds?: string[]): Promise<boolean> {
+  const declared = useDeclaredOperator()
+
+  /**
+   * Prints the given portions; without them, every printable label of the lot. On the device the
+   * print carries who reprints (decision 50): the given cook, or the one declared in the dialog.
+   */
+  async function print(source: LotLabels, portionIds?: string[], operator: OperatorIdentity | undefined = declared()): Promise<boolean> {
     error.value = null
     const chosen = portionIds ?? source.labels.filter((label) => label.printable).map((label) => label.portion_id)
     if (chosen.length === 0) return false
     let recorded: LotLabels
     try {
-      recorded = await mutation.mutateAsync({ lotId: source.lot_id, portionIds: chosen })
+      recorded = await mutation.mutateAsync({ lotId: source.lot_id, portionIds: chosen, operator })
     } catch (failure) {
       // LOT_EXPIRED, LOT_DEPLETED, PORTION_NOT_PRINTABLE: nothing is printed (§10)
       error.value = toApiError(failure).message
@@ -48,10 +56,11 @@ export function useLotLabels(options: { origin?: string } = {}) {
     } finally {
       mutation.reset()
     }
-    queryClient.setQueryData(lotKeys.labels(source.lot_id), recorded)
-    void queryClient.invalidateQueries({ queryKey: ['inventory'] })
+    queryClient.setQueryData(key(lotKeys.labels(source.lot_id)), recorded)
+    void queryClient.invalidateQueries({ queryKey: key(['inventory']) })
     const labels = recorded.labels.filter((label) => chosen.includes(label.portion_id))
-    const company = auth.company?.trade_name ?? ''
+    // The device reads no user session (decision 34): no company name there
+    const company = device ? '' : (auth.company?.trade_name ?? '')
     await printer.print(lotLabels(recorded, labels, company, options.origin ?? window.location.origin))
     return true
   }

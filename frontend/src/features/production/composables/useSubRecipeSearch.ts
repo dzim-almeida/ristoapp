@@ -5,8 +5,8 @@ import { computed, type Ref } from 'vue'
 import type { ComboboxOption } from '@/shared/components'
 
 import { productionKeys, RECIPE_SEARCH_MIN, SEARCH_DEBOUNCE_MS } from '../constants'
-import { productionService } from '../service'
 import type { SubRecipeOption } from '../types'
+import { useProductionApi } from './useProductionApi'
 
 /** "Molho de Tomate Rústico" with "REC-001 · Bases, Molhos & Caldos" under it (§9.2). */
 export function toComboboxOption(recipe: SubRecipeOption): ComboboxOption {
@@ -20,11 +20,12 @@ export function toComboboxOption(recipe: SubRecipeOption): ComboboxOption {
  * already chosen leave the suggestions: a repeated one never enters the selection.
  */
 export function useSubRecipeSearch(term: Ref<string>, chosenIds: Ref<string[]>) {
+  const { api, key } = useProductionApi()
   const debounced = refDebounced(computed(() => term.value.trim()), SEARCH_DEBOUNCE_MS)
   const enabled = computed(() => debounced.value.length >= RECIPE_SEARCH_MIN)
   const query = useQuery({
-    queryKey: computed(() => productionKeys.subRecipeSearch(debounced.value)),
-    queryFn: () => productionService.searchSubRecipes(debounced.value),
+    queryKey: computed(() => key(productionKeys.subRecipeSearch(debounced.value))),
+    queryFn: () => api.searchSubRecipes(debounced.value),
     enabled,
     placeholderData: keepPreviousData,
   })

@@ -4,17 +4,18 @@ import { computed, type Ref } from 'vue'
 import { toApiError } from '@/shared/api/errors'
 
 import { recipeKeys } from '../constants'
-import { recipesService } from '../service'
+import { useRecipesApi } from './useRecipesApi'
 import type { Recipe } from '../types'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** The recipe of the edition page; null id = a new recipe (Tech-spec 07 §5). */
 export function useRecipe(recipeId: Ref<string | null>) {
+  const { reader, scope } = useRecipesApi()
   const valid = computed(() => recipeId.value !== null && UUID.test(recipeId.value))
   const query = useQuery({
-    queryKey: computed(() => recipeKeys.recipe(recipeId.value ?? '')),
-    queryFn: () => recipesService.getRecipe(recipeId.value!),
+    queryKey: computed(() => [...scope, ...recipeKeys.recipe(recipeId.value ?? '')]),
+    queryFn: () => reader.getRecipe(recipeId.value!),
     enabled: valid,
   })
 

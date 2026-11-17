@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.recipes import errors
@@ -92,7 +93,7 @@ async def replace_shelf_lives(session: AsyncSession, recipe: Recipe, shelf_lives
 
 
 async def shelf_lives_out(
-    session: AsyncSession, ctx: SecurityContext, rows: list[RecipeShelfLife]
+    session: AsyncSession, ctx: TenantContext, rows: list[RecipeShelfLife]
 ) -> list[ShelfLifeLineOut]:
     """With the mode as it is now: name, range, status and ceiling."""
     modes = await inventory_public.get_conservation_modes(session, ctx, [row.conservation_mode_id for row in rows])

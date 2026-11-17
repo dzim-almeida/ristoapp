@@ -5,8 +5,8 @@ import { computed, ref, watch, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { LOT_SEARCH_MAX, SEARCH_DEBOUNCE_MS, separationKeys } from '../constants'
-import { productionService } from '../service'
 import type { SeparationsFilters, SeparationStatus } from '../types'
+import { useProductionApi } from './useProductionApi'
 
 const STATUS_FROM_URL: Record<string, SeparationStatus> = {
   valido: 'valid',
@@ -77,13 +77,15 @@ export function useSeparationsFilters() {
 }
 
 export function useSeparations(filters: Ref<SeparationsFilters>) {
+  const { api, key } = useProductionApi()
   return useQuery({
-    queryKey: computed(() => separationKeys.list(filters.value)),
-    queryFn: () => productionService.listSeparations(filters.value),
+    queryKey: computed(() => key(separationKeys.list(filters.value))),
+    queryFn: () => api.listSeparations(filters.value),
     placeholderData: keepPreviousData,
   })
 }
 
 export function useSeparationsSummary() {
-  return useQuery({ queryKey: separationKeys.summary, queryFn: () => productionService.getSeparationsSummary() })
+  const { api, key } = useProductionApi()
+  return useQuery({ queryKey: key(separationKeys.summary), queryFn: () => api.getSeparationsSummary() })
 }

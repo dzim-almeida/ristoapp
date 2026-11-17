@@ -12,10 +12,26 @@ import {
   BaseIconButton,
 } from '@/shared/components'
 
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+
 import { LOGOUT_ROUTE_NAME } from './navigation'
 import { useCurrentUser } from './useCurrentUser'
 
-const { name, displayName, secondary } = useCurrentUser()
+const { name, displayName, secondary, accessRole } = useCurrentUser()
+const router = useRouter()
+
+// "Minha conta" pages come from the route meta, as the sidebar items; roles filter them
+const accountItems = computed(() =>
+  router
+    .getRoutes()
+    .flatMap((record) =>
+      record.meta.accountMenu && typeof record.name === 'string' ? [{ record, menu: record.meta.accountMenu, name: record.name }] : [],
+    )
+    .filter(({ record }) => !record.meta.roles || (accessRole.value !== null && (record.meta.roles as string[]).includes(accessRole.value)))
+    .sort((a, b) => a.menu.order - b.menu.order)
+    .map(({ record, menu, name: routeName }) => ({ name: routeName, label: record.meta.title ?? routeName, icon: menu.icon })),
+)
 </script>
 
 <template>
@@ -36,6 +52,13 @@ const { name, displayName, secondary } = useCurrentUser()
       </div>
     </div>
     <BaseDropdownMenuSeparator />
+
+    <template v-if="accountItems.length > 0">
+      <BaseDropdownMenuItem v-for="item in accountItems" :key="item.name" :to="{ name: item.name }" :icon="item.icon">
+        {{ item.label }}
+      </BaseDropdownMenuItem>
+      <BaseDropdownMenuSeparator />
+    </template>
 
     <!-- Fixed on "Claro" until the theme switch exists -->
     <BaseDropdownMenuRadioGroup model-value="light" label="Tema" disabled>

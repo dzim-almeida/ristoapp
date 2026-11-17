@@ -7,7 +7,9 @@ import { BaseAvatar, BaseIconTile } from '@/shared/components'
 import { LOT_ROUTE_NAME, ORDER_ROUTE_NAME } from '../route'
 import type { Lot } from '../types'
 import { formatDateTime, formatQuantity } from '../utils'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const { lot } = defineProps<{ lot: Lot }>()
 </script>
 
@@ -25,7 +27,7 @@ const { lot } = defineProps<{ lot: Lot }>()
         <dt class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Ordem de produção</dt>
         <dd class="mt-1">
           <RouterLink
-            :to="{ name: ORDER_ROUTE_NAME, params: { orderId: lot.reference_id } }"
+            :to="{ name: routeName(ORDER_ROUTE_NAME), params: { orderId: lot.reference_id } }"
             class="font-mono text-sm font-bold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
           >
             {{ lot.code }}
@@ -57,7 +59,7 @@ const { lot } = defineProps<{ lot: Lot }>()
         <dd class="mt-1 text-sm font-medium text-text">
           <RouterLink
             v-if="lot.limited_by"
-            :to="{ name: LOT_ROUTE_NAME, params: { lotId: lot.limited_by.id } }"
+            :to="{ name: routeName(LOT_ROUTE_NAME), params: { lotId: lot.limited_by.id } }"
             class="font-mono font-bold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
           >
             {{ lot.limited_by.code }}

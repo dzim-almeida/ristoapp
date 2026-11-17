@@ -28,7 +28,7 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 | Apagar | `DELETE /{recursos}/{id}` | `204` | Sem corpo (`return Response(status_code=204)`) |
 | Ação que não é CRUD | `POST /{recursos}/{id}/{acao-em-kebab}` | `200` (ou `201` se cria algo) | `SuccessResponse[T]` |
 
-- Não usamos `PUT`. Alteração é sempre parcial (`PATCH`), e o schema de entrada tem só os campos alteráveis.
+- Não usamos `PUT`. Alteração é sempre parcial (`PATCH`), e o schema de entrada tem só os campos alteráveis. Exceção única: `PUT /api/v1/operational/me/pin`, que cadastra ou substitui o PIN inteiro (Operational 02, decisão do usuário em 2026-11-13).
 - Toda rota com corpo declara `response_model=...`, para o Swagger mostrar o contrato real.
 - O router embrulha (`SuccessResponse(data=...)`, `PaginatedResponse.build(...)`). O service devolve DTO e não conhece o envelope.
 
@@ -81,6 +81,7 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 | `403` | Autenticado, mas sem permissão para a ação (papel, regra de acesso) | `FORBIDDEN`, `CANNOT_MODIFY_SELF` |
 | `404` | Recurso não existe **ou é de outra empresa** (nunca `403` nesse caso: não revela que existe) | `MEMBER_NOT_FOUND` |
 | `409` | Conflito com o estado atual: duplicidade, regra de estado | `MEMBER_ALREADY_EXISTS`, `LAST_ADMIN_CANNOT_BE_REMOVED` |
+| `423` | Bloqueio temporário por excesso de tentativas. `details` traz `{ "field": "locked_until", "message": "<ISO 8601>" }` | `PAIRING_BLOCKED`, `OPERATOR_BLOCKED`, `DEVICE_BLOCKED` (Modo Operacional) |
 | `422` | Entrada inválida. O FastAPI gera `VALIDATION_ERROR` sozinho. Regra de negócio ligada a **um campo** também usa `422`, com código próprio e `field` | `VALIDATION_ERROR`, `PASSWORD_REUSED` |
 | `500` | Falha inesperada. Nunca lançado de propósito | `INTERNAL_ERROR` |
 

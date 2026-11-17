@@ -3,9 +3,9 @@ import { computed, ref } from 'vue'
 
 import { productionKeys, SELECTION_MAX } from '../constants'
 import { orderVolumeSchema } from '../schemas/new-order.schema'
-import { productionService } from '../service'
 import type { OrderLinePayload, SelectionLine } from '../types'
 import { trimDecimal } from '../utils'
+import { useProductionApi } from './useProductionApi'
 
 /** "Informe um volume maior que zero." or null: the same rule as the API's OrderQuantity. */
 export function volumeError(quantity: string | null): string | null {
@@ -18,6 +18,7 @@ export function volumeError(quantity: string | null): string | null {
  * recipe enters once; its volume starts at the recipe's yield (decision 33).
  */
 export function useOrderSelection() {
+  const { api, key } = useProductionApi()
   const queryClient = useQueryClient()
   const lines = ref<SelectionLine[]>([])
   const adding = ref(false)
@@ -31,8 +32,8 @@ export function useOrderSelection() {
     adding.value = true
     try {
       const recipe = await queryClient.fetchQuery({
-        queryKey: productionKeys.recipe(recipeId),
-        queryFn: () => productionService.getRecipe(recipeId),
+        queryKey: key(productionKeys.recipe(recipeId)),
+        queryFn: () => api.getRecipe(recipeId),
       })
       // A second click while the first one loaded
       if (full.value || chosenIds.value.includes(recipeId)) return false

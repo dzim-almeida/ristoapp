@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory.constants import REFERENCE_CODE_MAX_LENGTH
 from src.modules.inventory.database import repository
@@ -104,7 +105,7 @@ async def _lock_items(
 
 
 async def get_free_stock(
-    session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, FreeStock]:
     """Balance, reserved and free stock of the company's items, in two queries. Unknown ids and
     other companies' are left out. No lock: whoever reserves checks again with the items locked."""
