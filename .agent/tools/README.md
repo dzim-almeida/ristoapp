@@ -55,9 +55,4 @@ Regras:
 
 ## Estado conhecido
 
-Em 2026-11-17, o validador completo ainda acusa dois grupos de achados antigos, fora do escopo de quem os encontrou:
-
-- `links`: links relativos quebrados em specs concluídas. A maioria é `../../docs/...` onde devia ser `../../../docs/...` (o aprendizado `2026-10-22-completed-spec-links-one-level-deeper` descreve a causa).
-- `docs`: `docs/operational/` não tem `README.md` na raiz.
-
-Por isso os testes do repositório real cobrem só `active`, `modules`, `indexes`, `code-readmes`, `codemap` e `learnings`. Quando os dois grupos forem corrigidos, inclua `links` e `docs` em `test_the_real_repository_is_clean` e rode o validador completo no pre-commit.
+Em 2026-11-17, o validador completo roda limpo e **todas** as checagens estão nos testes do repositório real (`test_the_real_repository_is_clean`). Um achado novo em qualquer uma delas falha a suíte do validador. Falta só ligar o validador completo ao pre-commit.

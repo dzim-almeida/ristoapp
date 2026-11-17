@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 09 |
 | Bloqueia     | Transactions 02 |
-| Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 5, 6, 7, 7.1 e 29; [documento do módulo](../../docs/transactions/README.md) §6 e §7; [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 3 e 20 |
+| Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 5, 6, 7, 7.1 e 29; [documento do módulo](../../../docs/transactions/README.md) §6 e §7; [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 3 e 20 |
 
 > **Revisão 1 (2026-10-13) — sem índice de busca por código (análise pré-aprovação, decisão do usuário):** sai o índice de expressão `ix_stock_movements_company_code`. A busca da Transactions 03 põe o código num `OR` com buscas "contém" em outra tabela, e o Postgres nunca leria esse índice (acordo, decisão 29 revisada). D4 reescrita; D6 nova.
 
@@ -65,7 +65,7 @@ Nenhum.
 
 ### 6.1. Migração
 
-Ler antes o aprendizado [`2026-10-08-host-alembic-uses-neon.md`](../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md).
+Ler antes o aprendizado [`2026-10-08-host-alembic-uses-neon.md`](../../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md).
 
 ```python
 """transactions: extend stock_movements (reason, notes, actor_name, balance_after)
@@ -260,7 +260,7 @@ O fixture continua inserindo direto no banco, agora com:
 
 ## 8. Ajustes em outras specs
 
-- [Roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3, passo 6: a Transactions 03 não cria índice (D4 e D6); skills só `tdd`. Aplicado no roteiro em 2026-10-13.
+- [Roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3, passo 6: a Transactions 03 não cria índice (D4 e D6); skills só `tdd`. Aplicado no roteiro em 2026-10-13.
 - Inventory 02: "Revisão N (data) — Transactions 01: linhas do livro-razão ganham `reason`, `notes`, `actor_name` e `balance_after`; gravação por `ledger.append`; saldo lido da última linha."
 - Inventory 03: "Revisão N — Transactions 01: `list_items` lê o saldo pelo `balance_after` (`LATERAL`), não mais por `SUM`."
 

@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Transactions 02 |
 | Bloqueia     | Transactions 09 |
-| Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 22 (revisada), 41 e 20; Transactions 02 §4 e §6; Inventory 04 (embalagens) |
+| Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 22 (revisada), 41 e 20; Transactions 02 §4 e §6; Inventory 04 (embalagens) |
 
 > **Revisão 1 (2026-10-14) — `stock_quantity` no `MovementOut` (Transactions 09 §12, aprovada pelo usuário):** cada lançamento passa a trazer `stock_quantity`, a quantidade com sinal na unidade de exibição do insumo (3 casas), nula nas linhas da troca de unidade base (Transactions 02 D5), como o `balance_after`. Motivo: o diálogo de estorno calculava o efeito no saldo convertendo `quantity` por `quantity_unit`, que numa linha por embalagem é um nome ("Caixa 12 kg"), sem conversão possível, e o fator pode ter mudado desde o lançamento. Em `build_movement_outs`: `stock_quantity=None if old_base else to_display(movement.quantity, unit)`. Arquivos: `schemas/movements.py` (`MovementOut`) e `services/movements.py` (§3). Casos: 26 com `stock_quantity` `24.000`; 36 (Saída de 500 g, `-0.500`); estorno 21 com `-24.000` (§10).
 

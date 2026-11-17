@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | UI-01 (`BaseInput`, `BaseField`, tokens), UI-02 (`reka-ui` e convenções), UI-04 (`BaseStatCard`, `BaseOptionCardGroup` como referência de grupo de rádio) |
 | Bloqueia     | Inventory 05, Inventory 06, Inventory 07 |
-| Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 10, 18, 21, 23, 24, 26; Figma "Cadastro de Insumo (Light)" (`277-1352`) e "Visão Geral de Estoque (Light)" (`259-2`) ([`LINKS.md`](../../docs/inventory/figma/LINKS.md)); regra `api-contract` (decimais como string, Inventory 02 §6.12) |
+| Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 10, 18, 21, 23, 24, 26; Figma "Cadastro de Insumo (Light)" (`277-1352`) e "Visão Geral de Estoque (Light)" (`259-2`) ([`LINKS.md`](../../../docs/inventory/figma/LINKS.md)); regra `api-contract` (decimais como string, Inventory 02 §6.12) |
 
 > **Revisão 1 (2026-10-07) — zeros à direita (Inventory 05 §12, aprovada pelo usuário):** o `formatDecimal` remove os zeros à direita **além do `minPlaces`** também com opções, como já faz sem elas: `formatDecimal("45.8300", { minPlaces: 2, maxPlaces: 4 })` → "45,83"; `("0.0108", { minPlaces: 2, maxPlaces: 4 })` → "0,0108"; `("10.0000", { minPlaces: 2, maxPlaces: 4 })` → "10,00". O caso 27 ganha esses três exemplos.
 

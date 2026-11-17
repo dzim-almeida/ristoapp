@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Transactions 02, Auth 16 |
 | Bloqueia     | Transactions 07 |
-| Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 8 a 14, 19 e 28; [documento do módulo](../../docs/transactions/README.md) §4 |
+| Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 8 a 14, 19 e 28; [documento do módulo](../../../docs/transactions/README.md) §4 |
 
 > **Revisão 1 (2026-10-13) — diferença entre o livro e o valor do estoque (análise pré-aprovação, decisão do usuário):** registrada a consequência aceita da decisão 13 (revisada): com baixas entre o lançamento estornado e o estorno, a soma dos valores do livro deixa de bater com saldo × custo médio. Sem mudança de comportamento: §1, §6.3, D5 e caso 03 documentam e fixam a diferença.
 

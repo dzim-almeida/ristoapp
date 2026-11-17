@@ -5,8 +5,8 @@
 | Status       | Concluída (2026-10-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Transactions 04, Transactions 05 (e o `useMovementItem` da Transactions 06) |
-| Bloqueia     | — (última da série; depois, a verificação final do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §4) |
-| Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 8, 9, 11, 12, 14 e 36; sem frame no Figma (decisão 8 do `inventory`: o agente desenha com os componentes existentes) |
+| Bloqueia     | — (última da série; depois, a verificação final do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §4) |
+| Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 8, 9, 11, 12, 14 e 36; sem frame no Figma (decisão 8 do `inventory`: o agente desenha com os componentes existentes) |
 
 > **Revisão 1 (2026-10-13) — implementação:** (1) O diálogo usa TanStack Form com o `reversalFormSchema` (regra do frontend §4). (2) O `useReverseMovement` guarda a mutação com `gcTime: 0` e `reset()` a cada envio: a senha não fica no cache. (3) Os casos 11 e 12 testam o `toReversalFeedback` e o composable; o caso 10 também no diálogo (senha limpa e com foco, justificativa mantida). (4) A story cobre "normal" e "saldo insuficiente"; "senha incorreta" depende da resposta da API, que a story não chama (coberto pelos testes). (5) O aviso de "já estornado" ou "não existe mais" aparece na página em tom neutro. (6) Navegador e axe: na verificação final da série.
 

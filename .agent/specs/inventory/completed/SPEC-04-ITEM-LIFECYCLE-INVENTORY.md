@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 02 |
 | Bloqueia     | Inventory 08 |
-| Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 3, 9, 12, 16, 17, 19, 20; plano do time ([`README.md`](../../docs/inventory/README.md)) §4, §7 e §8 |
+| Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 3, 9, 12, 16, 17, 19, 20; plano do time ([`README.md`](../../../docs/inventory/README.md)) §4, §7 e §8 |
 
 > **Revisão 1 (2026-10-08) — implementação:** (1) **`PackageOut` fica em `schemas/items.py`** (aprovado pelo usuário): movê-lo para `schemas/packages.py` criaria import circular, porque o `packages.py` usa `Unit`, `UnitQuantity` e `PackageName` do `items.py`. O `packages.py` nasce só com os requests. (2) A base comum do cadastro e da troca de unidade é a classe `UnitDependentRequest` (§5: "mixin ou funções compartilhadas"). (3) `repository.delete_item` usa `DELETE` direto em vez de `session.delete`: com as embalagens carregadas, o ORM tentaria mexer nelas antes do insumo. (4) Na troca de unidade base, embalagem nova com o nome de uma antiga mantida inativa responde `409 PACKAGE_ALREADY_EXISTS` com `field: "packages.{i}.name"` (caso não previsto; mesmo código do §4.7). (5) Os casos 55 e 56 rodam com `commit` real (fixture `committed_company`, também usada na concorrência): dentro da transação única do `db_session` todos os registros têm o mesmo `created_at` e a ordem "mais recentes primeiro" não aparece. (6) **Bug da Inventory 02 corrigido aqui:** `sku` e `description` com `null` explícito respondiam `500`, porque o `StringConstraints` valia para a união com `None`; a restrição ficou só no ramo `str`, com teste de regressão em `test_items_create.py`.
 

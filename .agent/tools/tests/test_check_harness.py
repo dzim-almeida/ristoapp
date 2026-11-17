@@ -441,9 +441,9 @@ def test_main_exits_zero_when_clean_and_one_with_findings(repo, capsys):
 # ------------------------------------------------------------ the real repository
 
 
-@pytest.mark.parametrize("check", ["active", "modules", "indexes", "code-readmes", "codemap", "learnings"])
+@pytest.mark.parametrize("check", sorted(check_harness.CHECKS))
 def test_the_real_repository_is_clean(check):
-    """Checks that must stay green. `links` and `docs` are not here yet: see the README of tools/."""
+    """Every check must stay green on the real repository."""
     findings = check_harness.CHECKS[check](REPO)
 
     assert messages(findings) == []

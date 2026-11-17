@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Transactions 02 |
 | Bloqueia     | Transactions 05 |
-| Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 1, 26, 27, 29 e 32; [documento do módulo](../../docs/transactions/README.md) §8 e §9.1 |
+| Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 1, 26, 27, 29 e 32; [documento do módulo](../../../docs/transactions/README.md) §8 e §9.1 |
 
 > **Revisão 1 (2026-10-13) — busca sem índice (análise pré-aprovação, decisão do usuário):** a Transactions 01 não cria mais o índice de prefixo do código, que esta consulta nunca usaria (o `OR` com buscas "contém"). Sai o critério do `EXPLAIN`; D7 nova com `pg_trgm` como melhoria futura (acordo, decisão 29 revisada).
 

@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 01 |
 | Bloqueia     | Inventory 03, Inventory 04, Inventory 06, Inventory 07 |
-| Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 1, 3, 4, 5, 9, 10, 11, 12, 14, 15, 16, 18, 20, 23; plano do time ([`README.md`](../../docs/inventory/README.md)) §3 a §6 e §9 |
+| Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 1, 3, 4, 5, 9, 10, 11, 12, 14, 15, 16, 18, 20, 23; plano do time ([`README.md`](../../../docs/inventory/README.md)) §3 a §6 e §9 |
 
 > **Revisão 1 (2026-10-07) — auditoria e `is_newly_created` (Inventory 04 §8, aprovada pelo usuário):** (1) o `create_item` (§6.7.1, passo 8) passa `item_id` e `entity_name` ao `audit.record` (revisão 2 da Inventory 01): no registro do insumo, `item_id` = id do insumo e `entity_name` = nome do insumo; em cada embalagem, `item_id` = id do insumo e `entity_name` = nome da embalagem. O caso 30 confere os dois campos. (2) Os casos 28 e 49 passam a esperar o campo `is_newly_created` no `ItemOut`, acrescentado pela Inventory 04 (implementada depois desta; até lá, os casos seguem sem o campo).
 

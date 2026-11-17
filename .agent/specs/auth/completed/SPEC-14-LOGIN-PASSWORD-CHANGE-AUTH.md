@@ -378,7 +378,7 @@ Mensagens na §4. O nome provisório "token de etapa inválido" do acordo (§4.3
 
 ## 8. Ajustes em outras specs e docs
 
-- **Spec 05** ganha a nota: "> **Revisão 3 (data) — etapa de troca de senha ([Spec 14](../SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md)):** o `200` do login passa a trazer `next_step`. Com `session`, o corpo é o `AuthResponse` mais `next_step`; com `change_password`, vem o token de etapa e nenhum cookie. Nova ordem das checagens em 14 §6.2."
+- **Spec 05** ganha a nota: "> **Revisão 3 (data) — etapa de troca de senha ([Spec 14](./SPEC-14-LOGIN-PASSWORD-CHANGE-AUTH.md)):** o `200` do login passa a trazer `next_step`. Com `session`, o corpo é o `AuthResponse` mais `next_step`; com `change_password`, vem o token de etapa e nenhum cookie. Nova ordem das checagens em 14 §6.2."
 - **`specs/auth/README.md`**: §5 com o novo `200` do `/login` e a linha do `/change-password`; §6 com `TEMPORARY_PASSWORD_EXPIRED`, `STEP_TOKEN_INVALID` e `PASSWORD_REUSED`; §7 com `CHALLENGE_TOKEN_TTL_MINUTES`.
 - **`docs/auth/README.md`**: exemplo do `/login` com `next_step` e a seção do `/change-password`. O README é do time; a aprovação desta spec vale como aprovação dessa mudança.
 

@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 08 (`SecurityContext`, mixins de tenant), CORE-01 |
 | Bloqueia     | Inventory 02, Inventory 06 |
-| Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 1, 2, 3, 13, 16, 17, 18, 19; plano do time ([`README.md`](../../docs/inventory/README.md)) §2 e §8 |
+| Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 1, 2, 3, 13, 16, 17, 18, 19; plano do time ([`README.md`](../../../docs/inventory/README.md)) §2 e §8 |
 
 > **Revisão 1 (2026-10-07) — exceção do trigger (verificação ao escrever a Inventory 02):** o `RAISE` do PL/pgSQL (SQLSTATE `P0001`) chega pelo psycopg 3 como `psycopg.errors.RaiseException`, subclasse de `ProgrammingError`, e o SQLAlchemy o entrega como `sqlalchemy.exc.ProgrammingError`, **não** `InternalError`. Onde esta spec diz `InternalError` (§6.3, D10 e casos 10 a 12), leia-se `ProgrammingError`. A conclusão não muda: não é `IntegrityError`, então nunca é confundido com duplicidade e sobe como `500`.
 
