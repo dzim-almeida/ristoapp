@@ -1,5 +1,11 @@
 # Auth — Histórico de alterações
 
+## 2026-11-17 — Guard sem sessão nas rotas do aparelho
+**Módulos afetados:** auth (frontend), `App.vue`, operational (consumidor)
+### Corrigido
+- O guard de auth não chama `bootstrap`/`POST /auth/refresh` em rotas `meta.device`: o tablet da cozinha nunca abre a sessão de um usuário logado no mesmo navegador (decisão 34 do `operational`).
+- `App.vue` não mostra "Verificando sua sessão" nem o aviso de sem conexão na área do aparelho.
+
 ## 2026-11-13 — Auth 17 Contrato público para o Modo Operacional
 **Módulos afetados:** auth, operational (consumidor)
 ### Adicionado

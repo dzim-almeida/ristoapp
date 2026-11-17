@@ -89,6 +89,9 @@ export function installAuthGuard(router: Router): void {
 
   router.beforeEach(async (to) => {
     pending = to
+    // The shared device never opens nor reads a user session (operational decision 34): no
+    // refresh there, even when the browser still holds the cookie of a signed-in user
+    if (to.matched.some((record) => record.meta.device)) return true
     const auth = useAuthStore()
     await auth.bootstrap()
 

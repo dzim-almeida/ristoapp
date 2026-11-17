@@ -98,3 +98,5 @@ Nenhum.
 4. `INVALID_PAIRING_CODE` mostra a mensagem única; `PAIRING_BLOCKED` mostra o horário.
 5. Sucesso preenche o `deviceState` com o nome do aparelho.
 6. Handler de `DEVICE_REVOKED` durante uma leitura leva à tela de desativado.
+
+> **Revisão 4 (2026-11-17):** fechada a pendência do guard de auth: as rotas do aparelho não chamam mais `POST /auth/refresh` (ver Auth 12, revisão 4). Verificado no navegador com um admin logado: pareamento e Produções sem nenhuma chamada a `/auth/refresh`.

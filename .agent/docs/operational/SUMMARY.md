@@ -1,6 +1,6 @@
 # Operational — Resumo da implementação
 
-_Última atualização: 2026-11-13 (série concluída: backend e frontend, passos 1 a 21 do roteiro)_
+_Última atualização: 2026-11-17 (série concluída; guard de auth fora da área do aparelho e aviso de bloqueio corrigidos)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -42,7 +42,7 @@ _Última atualização: 2026-11-13 (série concluída: backend e frontend, passo
 - O rastro do aparelho: `device_id` nas linhas do livro-razão (descarte, perda de vencidos, conclusão, perda da OP), `opened_device_id`/`closed_device_id` na OP e os eventos `declared_action`/`protected_action`.
 
 ## Pendências conhecidas
-- **Guard de auth nas rotas do aparelho:** `features/auth/route.ts` ainda chama `POST /auth/refresh` em `/dispositivo/*`. Num navegador com sessão de usuário, a sessão é aberta mesmo no aparelho (contra a decisão 34). As views do aparelho não leem a sessão, mas o guard precisa pular essas rotas (mudança na feature `auth`, a decidir).
+- **"Último uso" do aparelho:** é regravado no máximo a cada 5 minutos (decisão 4 da Operational 01), então uso logo após o pareamento não muda o horário. Comportamento esperado.
 - **"Sem lote" no aparelho:** a aba não aparece, porque a Operational 03 não expõe o detalhe do item (`GET /inventory/items/{id}`), de onde vem o saldo sem lote.
 - **Etiquetas do aparelho sem o nome da empresa:** `GET /device` não traz o nome fantasia.
 - **Marcação de quem abriu a OP:** casa pelo `responsible_name` (a OP não traz o `id`), só quando o nome é único.

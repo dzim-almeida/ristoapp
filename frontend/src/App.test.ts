@@ -42,6 +42,7 @@ beforeEach(() => {
       { path: '/', name: 'painel', component: page('Início') },
       { path: '/login', name: 'login', component: page('Login'), meta: { guestOnly: true, title: 'Entrar' } },
       { path: '/estoque', name: 'stock', component: page('Estoque'), meta: { title: 'Estoque' } },
+      { path: '/dispositivo/parear', name: 'device-pair', component: page('Parear'), meta: { device: true, public: true } },
     ],
   })
   installAuthGuard(router)
@@ -83,6 +84,16 @@ describe('App', () => {
     const wrapper = await openApp('/estoque')
 
     expect(wrapper.get('[data-part="page"]').text()).toBe('Estoque')
+  })
+
+  it('shows a device route without the session splash nor a refresh', async () => {
+    // Operational decision 34: the device never checks a user session
+    const refresh = vi.spyOn(authService, 'refresh').mockReturnValue(new Promise(() => {}))
+
+    const wrapper = await openApp('/dispositivo/parear')
+
+    expect(wrapper.get('[data-part="page"]').text()).toBe('Parear')
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('announces the page title after each navigation', async () => {

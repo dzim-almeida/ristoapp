@@ -511,3 +511,5 @@ Com `vitest`, um router de teste criado com `createMemoryHistory` e a store com 
 | 29 | `readLoginPrefill({ email: '<script>' })` | `null` |
 | 30 | `readLoginPrefill(null)` | `null` |
 | 31 | Login aberto com e-mail no estado | Campo preenchido, foco na senha |
+
+> **Revisão 4 (2026-11-17):** o guard não consulta a sessão nas rotas com `meta.device` (Modo Operacional, decisão 34 do acordo do `operational`): sem `bootstrap` nem `POST /auth/refresh` em `/dispositivo/*`, mesmo com o cookie de um usuário no navegador. O `App.vue` também não mostra a tela "Verificando sua sessão" nem o aviso de sem conexão nessas rotas. Ao sair para uma rota do app, a sessão é consultada como antes. Testes em `features/auth/route.test.ts` e `App.test.ts`.
