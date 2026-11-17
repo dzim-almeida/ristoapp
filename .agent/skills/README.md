@@ -31,6 +31,7 @@ Arquivos de apoio (modelos, scripts, exemplos) ficam na mesma pasta da skill.
 | [`code-review`](./code-review/SKILL.md) | Antes de concluir uma spec, na versão curta da trilha leve e quando o usuário pedir revisão |
 | [`spec`](./spec/SKILL.md) | Planejar um módulo ou série e escrever specs no modelo padrão, com checklist de validação |
 | [`handbook`](./handbook/SKILL.md) | Documentar um módulo implementado para pessoas em três artefatos (Visão Geral, Especificação de Negócio, Documentação Técnica), publicados no ClickUp. Modelos em `handbook/templates/` |
+| [`pr-loop`](./pr-loop/SKILL.md) | Acompanhar um PR já aberto: reagir a CI vermelho e a comentários, corrigir, verificar e enviar, com limites e proibições fixos. Só a pedido do usuário |
 
 ## Contrato
 
