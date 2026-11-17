@@ -21,6 +21,7 @@ const {
   busy = false,
   actionsDisabled = false,
   hasFilters = false,
+  detailRouteName = RECIPE_ROUTE_NAME,
 } = defineProps<{
   recipes: RecipeListItem[]
   /** Cost, price and CMV columns: hidden from cooks (decision 31). */
@@ -34,6 +35,8 @@ const {
   /** Another action is running. */
   actionsDisabled?: boolean
   hasFilters?: boolean
+  /** The detail of the app, or of the device (Tech-spec 16). */
+  detailRouteName?: string
 }>()
 
 const emit = defineEmits<{
@@ -81,7 +84,7 @@ const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' :
       <template #cell-name="{ row }">
         <p class="flex max-w-56 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <RouterLink
-            :to="{ name: RECIPE_ROUTE_NAME, params: { recipeId: row.id } }"
+            :to="{ name: detailRouteName, params: { recipeId: row.id } }"
             class="font-bold hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
             :class="strongText(row)"
           >
@@ -135,6 +138,7 @@ const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' :
             :recipe="row"
             :can-edit="canEdit"
             :disabled="actionsDisabled"
+            :detail-route-name="detailRouteName"
             @request="(action, recipe) => emit('request', action, recipe)"
           />
         </div>

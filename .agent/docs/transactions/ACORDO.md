@@ -108,7 +108,7 @@ Registra o planejamento do motor transacional: entradas, saídas, perdas, ajuste
 
 | # | Decisão |
 |---|---------|
-| 15 | **Identificador do dispositivo cortado nesta fase** (L5, decisão do usuário). `device_id` continua vazio no livro-razão e na auditoria (como na decisão 15 do `inventory`); o histórico não mostra dispositivo. |
+| 15 | ~~**Identificador do dispositivo cortado nesta fase** (L5, decisão do usuário). `device_id` continua vazio no livro-razão e na auditoria (como na decisão 15 do `inventory`); o histórico não mostra dispositivo.~~ **Revogada em 2026-11-13** pela decisão 30 do acordo do `operational` (Transactions 15): `ledger.append` e `audit.record` gravam o id do dispositivo operacional que fez a gravação, como texto e sem chave estrangeira. As gravações do app continuam com o campo vazio, e o histórico ainda não mostra o dispositivo. |
 
 ### F. Tipos, motivo e papéis (Lote 3A, fechado em 2026-10-12)
 

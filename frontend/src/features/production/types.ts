@@ -25,6 +25,7 @@ import type {
   stockStatusSchema,
   subRecipeOptionSchema,
 } from './schemas/new-order.schema'
+import type { operatorSchema } from './schemas/operator.schema'
 
 import type {
   itemCategoryOptionSchema,
@@ -210,3 +211,13 @@ export interface CompletionPayload {
   portioning?: { kind: 'whole' } | { kind: 'portions'; portion_quantity: string; portion_unit: Unit; portion_count: number }
 }
 
+// --- shared device (Production 19) ---------------------------------------------------------------
+
+/** A cook of the device selection, in the LIFO order of the device (GET /operators). */
+export type Operator = z.infer<typeof operatorSchema>
+
+/** Who does a write on the device: the declared cook, plus the PIN on a protected action. */
+export interface OperatorIdentity {
+  operator_id: string
+  pin?: string
+}

@@ -3,7 +3,6 @@ import { FileText, NotebookText, Plus, Snowflake } from '@lucide/vue'
 import { computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
 
 import RecipeDeactivateDialog from '../components/RecipeDeactivateDialog.vue'
@@ -12,17 +11,16 @@ import RecipesSummaryCards from '../components/RecipesSummaryCards.vue'
 import RecipesTable from '../components/RecipesTable.vue'
 import { useRecipeCategoryOptions } from '../composables/useRecipeCategoryOptions'
 import { useRecipes } from '../composables/useRecipes'
+import { useRecipesApi } from '../composables/useRecipesApi'
 import { useRecipesFilters } from '../composables/useRecipesFilters'
 import { useRecipesSummary } from '../composables/useRecipesSummary'
 import { useRecipeStatusActions } from '../composables/useRecipeStatusActions'
 import { RECIPES_PAGE_SIZE } from '../constants'
 import { CONSERVATION_MODES_ROUTE_NAME, RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_NEW_ROUTE_NAME } from '../route'
 
-const auth = useAuthStore()
-// The API also answers null values and 403: the role here is a convenience (decision 31)
-const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
-const isAdmin = computed(() => auth.hasRole('admin'))
-const canViewCosts = computed(() => !auth.hasRole('cook'))
+// The API also answers null values and 403: the role here is a convenience (decision 31). On the
+// shared device the reader is the cook profile, read only (Tech-spec 16)
+const { device, canEdit, isAdmin, canViewCosts, detailRouteName } = useRecipesApi()
 
 const {
   filters,
@@ -39,7 +37,7 @@ const {
 // The cook never sends the health: the API refuses it (D3), even from an old link
 const listFilters = computed(() => (canViewCosts.value ? filters.value : { ...filters.value, health: null }))
 const recipes = useRecipes(listFilters)
-const summary = useRecipesSummary()
+const summary = useRecipesSummary(!device)
 const categoryOptions = useRecipeCategoryOptions()
 const actions = useRecipeStatusActions()
 
@@ -48,7 +46,7 @@ const rows = computed(() => (recipes.isError.value ? [] : (page.value?.data ?? [
 
 function retry(): void {
   void recipes.refetch()
-  void summary.refetch()
+  if (!device) void summary.refetch()
 }
 
 // The page asked is past the end (e.g. the last recipe of the last page was deactivated)
@@ -120,6 +118,7 @@ const deactivateOpen = computed({
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
     <RecipesSummaryCards
+      v-if="!device"
       :summary="summary.data.value ?? null"
       :loading="summary.isPending.value"
       :error="summary.isError.value"
@@ -157,6 +156,7 @@ const deactivateOpen = computed({
         :recipes="rows"
         :show-values="canViewCosts"
         :can-edit="canEdit"
+        :detail-route-name="detailRouteName"
         :loading="recipes.isPending.value"
         :busy="recipes.isPlaceholderData.value"
         :actions-disabled="actions.busy.value"

@@ -114,7 +114,7 @@ Aplique com critério. O objetivo é código simples de mudar, não código "che
 ### ❔ Perguntas
 ...
 
-**Verificações executadas:** `uv run pytest` (48 passed), `npx vue-tsc --noEmit` (ok)
+**Verificações executadas:** `uv run pytest` (48 passed), `npx vue-tsc --noEmit -p tsconfig.app.json` (ok)
 ```
 
 Seções vazias são omitidas. Se não houver achados, diga isso e liste o que foi verificado.

@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { CircleCheck, CircleX, Ellipsis, Eye } from '@lucide/vue'
+import { CircleCheck, CircleX, Ellipsis, Eye, Lock } from '@lucide/vue'
 
 import { BaseDropdownMenu, BaseDropdownMenuItem, BaseIconButton } from '@/shared/components'
 
 import { ORDER_ROUTE_NAME } from '../route'
 import type { OrderListItem } from '../types'
+import { useProductionApi } from '../composables/useProductionApi'
 
+// On the device the protected actions show a padlock: they ask for the PIN (Production 19)
+const { routeName, device } = useProductionApi()
 const { order } = defineProps<{ order: Pick<OrderListItem, 'id' | 'code' | 'status'> }>()
 
 // "Concluir" and "Cancelar" open the detail with the dialog: one place for the dialogs, and the
 // cook checks the items before completing (D3)
 const detail = (action?: 'concluir' | 'cancelar') => ({
-  name: ORDER_ROUTE_NAME,
+  name: routeName(ORDER_ROUTE_NAME),
   params: { orderId: order.id },
   ...(action ? { query: { acao: action } } : {}),
 })
@@ -26,8 +29,20 @@ const detail = (action?: 'concluir' | 'cancelar') => ({
 
     <BaseDropdownMenuItem :icon="Eye" :to="detail()">Ver detalhes</BaseDropdownMenuItem>
     <template v-if="order.status === 'pending'">
-      <BaseDropdownMenuItem :icon="CircleCheck" :to="detail('concluir')">Concluir produção</BaseDropdownMenuItem>
-      <BaseDropdownMenuItem :icon="CircleX" :to="detail('cancelar')">Cancelar produção</BaseDropdownMenuItem>
+      <BaseDropdownMenuItem :icon="CircleCheck" :to="detail('concluir')" text-value="Concluir produção">
+        Concluir produção
+        <template v-if="device" #trailing>
+          <Lock data-part="pin-lock" class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          <span class="sr-only">(pede PIN)</span>
+        </template>
+      </BaseDropdownMenuItem>
+      <BaseDropdownMenuItem :icon="CircleX" :to="detail('cancelar')" text-value="Cancelar produção">
+        Cancelar produção
+        <template v-if="device" #trailing>
+          <Lock data-part="pin-lock" class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          <span class="sr-only">(pede PIN)</span>
+        </template>
+      </BaseDropdownMenuItem>
     </template>
   </BaseDropdownMenu>
 </template>

@@ -7,6 +7,7 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.constants import CATEGORY_LIMIT_PER_COMPANY, SUGGESTED_CATEGORIES
@@ -128,7 +129,7 @@ async def list_categories(
     return [_to_out(row, counts.get(row.id, 0)) for row in rows], total
 
 
-async def list_category_options(session: AsyncSession, ctx: SecurityContext) -> list[CategoryOptionOut]:
+async def list_category_options(session: AsyncSession, ctx: TenantContext) -> list[CategoryOptionOut]:
     rows = await repository.list_active_categories(session, company_id=ctx.company_id)
     return [CategoryOptionOut.model_validate(row) for row in rows]
 

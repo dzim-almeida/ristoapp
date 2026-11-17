@@ -11,7 +11,9 @@ import {
 import { ORDER_ROUTE_NAME } from '../route'
 import type { Lot } from '../types'
 import LotStatusBadge from './LotStatusBadge.vue'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const {
   lot,
   canRegisterExit,
@@ -55,7 +57,7 @@ const discardable = () => lot.status === 'expired' && Number(lot.balance) > 0
         <template #trigger>
           <BaseIconButton :icon="EllipsisVertical" label="Mais ações do lote" />
         </template>
-        <BaseDropdownMenuItem :icon="FileText" :to="{ name: ORDER_ROUTE_NAME, params: { orderId: lot.reference_id } }">
+        <BaseDropdownMenuItem :icon="FileText" :to="{ name: routeName(ORDER_ROUTE_NAME), params: { orderId: lot.reference_id } }">
           Ver ordem de produção
         </BaseDropdownMenuItem>
         <BaseDropdownMenuItem v-if="discardable()" :icon="Trash2" @select="emit('discard')">Descartar lote</BaseDropdownMenuItem>

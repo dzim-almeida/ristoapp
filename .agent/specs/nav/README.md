@@ -16,6 +16,14 @@ Specs das rotas da área autenticada: a rota-mãe com o `MainLayout`, uma rota p
 
 ---
 
+### Série do `operational` (planejada)
+
+Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| NAV-02 | [`SPEC-02-DEVICE-AREA-NAV.md`](./completed/SPEC-02-DEVICE-AREA-NAV.md) | Frontend | Concluída | Cliente HTTP do aparelho em `shared/api` e rota-mãe `/dispositivo` |
+
 ## 2. Dependências
 
 ```mermaid

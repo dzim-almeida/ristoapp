@@ -10,6 +10,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.schemas import PaginationParams
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.database import repository
@@ -52,7 +53,7 @@ def _reason_not_printable(lot_status: LotStatus, portion: StockLotPortion) -> st
     return None
 
 
-async def _row(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) -> repository.LotRow:
+async def _row(session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID) -> repository.LotRow:
     rows = await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=[lot_id])
     if not rows:
         raise errors.lot_not_found()
@@ -60,7 +61,7 @@ async def _row(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) -
 
 
 async def _labels_out(
-    session: AsyncSession, ctx: SecurityContext, row: repository.LotRow, only: set[uuid.UUID] | None = None
+    session: AsyncSession, ctx: TenantContext, row: repository.LotRow, only: set[uuid.UUID] | None = None
 ) -> LotLabelsOut:
     lot, item = row.lot, row.item
     unit = Unit(item.unit)
@@ -104,7 +105,7 @@ async def _labels_out(
     )
 
 
-async def get_lot_labels(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) -> LotLabelsOut:
+async def get_lot_labels(session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID) -> LotLabelsOut:
     return await _labels_out(session, ctx, await _row(session, ctx, lot_id))
 
 
@@ -174,7 +175,7 @@ def movement_label(movement_type: str, origin: str | None) -> str:
 
 
 async def list_lot_movements(
-    session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID, params: PaginationParams
+    session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID, params: PaginationParams
 ) -> tuple[list[LotMovementOut], int]:
     row = await _row(session, ctx, lot_id)
     unit = Unit(row.item.unit)
@@ -197,7 +198,7 @@ async def list_lot_movements(
     ], total
 
 
-async def list_lot_inputs(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) -> list[LotInputOut]:
+async def list_lot_inputs(session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID) -> list[LotInputOut]:
     """What the order of the lot consumed, by item; for a semi-prepared input, the lots (or
     "Sem lote") it came from (D2)."""
     row = await _row(session, ctx, lot_id)

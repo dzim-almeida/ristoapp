@@ -2,7 +2,6 @@
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
-import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
 import FinalDishFinancials from '../components/FinalDishFinancials.vue'
@@ -18,12 +17,12 @@ import SemiPreparedStockSection from '../components/SemiPreparedStockSection.vue
 import SubRecipeFinancials from '../components/SubRecipeFinancials.vue'
 import { useConservationModeOptions } from '../composables/useConservationModes'
 import { useRecipe } from '../composables/useRecipe'
+import { useRecipesApi } from '../composables/useRecipesApi'
 import { useRecipeCosting } from '../composables/useRecipeCosting'
 import { useRecipeForm, type RecipeFieldErrors } from '../composables/useRecipeForm'
 import { useSaveRecipe, type SaveResult } from '../composables/useSaveRecipe'
 import { useServingContainers } from '../composables/useServingContainers'
 import { NOTICE_MS } from '../constants'
-import { RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
 import {
   emptyShelfLine,
   readPortions,
@@ -50,10 +49,9 @@ const { recipeId = null } = defineProps<{
 
 const route = useRoute()
 const router = useRouter()
-const auth = useAuthStore()
-// The API also answers 403 and null values: the role here is a convenience (decision 31)
-const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
-const isAdmin = computed(() => auth.hasRole('admin'))
+// The API also answers 403 and null values: the role here is a convenience (decision 31). On the
+// shared device the reader is the cook profile: the page only reads (Tech-spec 16)
+const { canEdit, isAdmin, overviewRouteName } = useRecipesApi()
 const readonly = computed(() => !canEdit.value)
 const isNew = computed(() => recipeId === null)
 // The edition does not check the stock of a sub-recipe: it is managed in the inventory (decision 8)
@@ -283,13 +281,13 @@ const lineCosts = computed<Record<string, { cost: string | null; missingCost: bo
 })
 
 // --- navigation ------------------------------------------------------------------------------
-const overviewPath = router.resolve({ name: RECIPES_OVERVIEW_ROUTE_NAME }).path
+const overviewPath = router.resolve({ name: overviewRouteName }).path
 
 /** Back to the dashboard with its filters when it is the page left behind (§5). */
 function backToDashboard(): void {
   const back: unknown = history.state?.back
   if (typeof back === 'string' && router.resolve(back).path === overviewPath) router.back()
-  else void router.push({ name: RECIPES_OVERVIEW_ROUTE_NAME })
+  else void router.push({ name: overviewRouteName })
 }
 
 const discardOpen = ref(false)
@@ -364,7 +362,7 @@ const savedMessage = computed(() =>
       as="h1"
     >
       <template #actions>
-        <RouterLink v-slot="{ navigate }" :to="{ name: RECIPES_OVERVIEW_ROUTE_NAME }" custom>
+        <RouterLink v-slot="{ navigate }" :to="{ name: overviewRouteName }" custom>
           <BaseButton variant="secondary" @click="navigate">Voltar ao painel</BaseButton>
         </RouterLink>
       </template>

@@ -12,7 +12,9 @@ import { shortDateTime } from '../labels'
 import type { Order, OrderItem, SeparatePreset } from '../types'
 import { formatQuantity, joinLabels } from '../utils'
 import StockStatusBadge from './StockStatusBadge.vue'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const { order, showValues, movementsLink = null } = defineProps<{
   order: Order
   /** "Valor" of the posted lines: admin and stockist (decision 26). */
@@ -115,7 +117,7 @@ const unitCost = (row: OrderItem) =>
               <li v-for="(used, index) in row.consumed_lots" :key="used.lot?.id ?? `none-${index}`">
                 <template v-if="used.lot">
                   <RouterLink
-                    :to="{ name: LOT_ROUTE_NAME, params: { lotId: used.lot.id } }"
+                    :to="{ name: routeName(LOT_ROUTE_NAME), params: { lotId: used.lot.id } }"
                     class="font-mono font-bold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
                   >{{ used.lot.code }}</RouterLink
                   > · {{ formatQuantity(used.quantity, row.item.unit) }}

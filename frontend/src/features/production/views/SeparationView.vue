@@ -18,8 +18,10 @@ import { useExpiredLoss } from '../composables/useExpiredLoss'
 import { useSeparations, useSeparationsFilters, useSeparationsSummary } from '../composables/useSeparations'
 import { NOTICE_MS, SEPARATIONS_PAGE_SIZE } from '../constants'
 import { NEW_PRODUCTION_ROUTE_NAME } from '../route'
-import type { ReturnResult, SeparationEntry, SeparationGroup } from '../types'
+import type { OperatorIdentity, ReturnResult, SeparationEntry, SeparationGroup } from '../types'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const { filters, searchText, hasActiveFilters, applySearch, setStatus, setPage, clear } = useSeparationsFilters()
 const separations = useSeparations(filters)
 const summary = useSeparationsSummary()
@@ -50,7 +52,7 @@ const target = shallowRef<{ group: SeparationGroup; entry: SeparationEntry } | n
 const returnOpen = ref(false)
 const lossOpen = ref(false)
 const lossError = ref<string | null>(null)
-const leftover = shallowRef<{ lotId: string; ids: string[]; summary: string } | null>(null)
+const leftover = shallowRef<{ lotId: string; ids: string[]; summary: string; operator?: OperatorIdentity } | null>(null)
 const leftoverOpen = ref(false)
 
 function openReturn(group: SeparationGroup, entry: SeparationEntry): void {
@@ -65,22 +67,24 @@ function openLoss(group: SeparationGroup, entry: SeparationEntry): void {
 }
 
 // With a leftover the new label shows at once (decision 80)
-function onReturned(result: ReturnResult, message: string): void {
+// On the device the leftover label is printed by who returned (decision 50)
+function onReturned(result: ReturnResult, message: string, operator?: OperatorIdentity): void {
   if (result.lot && result.leftovers.length > 0) {
-    leftover.value = { lotId: result.lot.id, ids: result.leftovers.map((portion) => portion.id), summary: message }
+    leftover.value = { lotId: result.lot.id, ids: result.leftovers.map((portion) => portion.id), summary: message, operator }
     leftoverOpen.value = true
     return
   }
   announce(message)
 }
 
-async function registerLoss(): Promise<void> {
+// On the device, with who confirms with the PIN (Production 19); a PIN refusal stays in its step
+async function registerLoss(operator?: OperatorIdentity): Promise<void> {
   const lot = target.value?.entry.lot
   if (!lot) return
   lossError.value = null
-  const error = await expiredLoss.register(lot.id)
+  const error = await expiredLoss.register(lot.id, operator)
   if (error) {
-    lossError.value = error
+    if (!expiredLoss.pinError.value) lossError.value = error
     return
   }
   lossOpen.value = false
@@ -109,7 +113,7 @@ const shown = computed(() => {
       </div>
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <SeparateButton @separated="announce" />
-        <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
+        <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
           <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
         </RouterLink>
       </div>
@@ -196,8 +200,9 @@ const shown = computed(() => {
       :entry="target.entry"
       :busy="expiredLoss.pending.value"
       :error="lossError"
+      :pin-error="expiredLoss.pinError.value"
       @confirm="registerLoss"
     />
-    <LeftoverLabelDialog v-if="leftover" v-model:open="leftoverOpen" :lot-id="leftover.lotId" :leftover-ids="leftover.ids" :summary="leftover.summary" />
+    <LeftoverLabelDialog v-if="leftover" v-model:open="leftoverOpen" :lot-id="leftover.lotId" :leftover-ids="leftover.ids" :summary="leftover.summary" :operator="leftover.operator" />
   </section>
 </template>

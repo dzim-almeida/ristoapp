@@ -27,6 +27,15 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 | — | — | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](./completed/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Concluída (2026-11-05) | Validade por modo na sub-receita, selo "Sem validade", prazos para a OP (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 | — | — | Tech-spec 11 | [`SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md`](./completed/SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md) | Frontend | Concluída (2026-11-06) | Modos de conservação e bloco "Validade" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 
+### Série do `operational` (planejada)
+
+Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 15 | [`SPEC-15-TENANT-READS-TECH-SPEC.md`](./completed/SPEC-15-TENANT-READS-TECH-SPEC.md) | Backend | Concluída | Leituras de fichas por `TenantContext` e exportação no `public.py` |
+| Tech-spec 16 | [`SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md`](./completed/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) | Frontend | Concluída | Fichas em leitura no aparelho |
+
 ## 2. Dependências
 
 ```mermaid

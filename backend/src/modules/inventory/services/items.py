@@ -8,6 +8,7 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.constants import (
@@ -84,7 +85,7 @@ async def is_newly_created(session: AsyncSession, ctx: SecurityContext, item_id:
     return not await repository.has_reservations(session, company_id=ctx.company_id, item_id=item_id)
 
 
-def can_view_costs(ctx: SecurityContext) -> bool:
+def can_view_costs(ctx: TenantContext) -> bool:
     """Values in R$ are hidden from cooks (decision 16)."""
     return ctx.role != CompanyRole.COOK
 
@@ -449,7 +450,7 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
 
 
 async def list_items(
-    session: AsyncSession, ctx: SecurityContext, query: ListItemsQuery
+    session: AsyncSession, ctx: TenantContext, query: ListItemsQuery
 ) -> tuple[list[ItemListOut], int]:
     rows, total = await repository.list_items(session, company_id=ctx.company_id, query=query)
     # One query for the costs of the whole page, never one per row

@@ -16,6 +16,10 @@ from src.modules.inventory.routers.lots import router as inventory_lots_router
 from src.modules.inventory.routers.movements import router as inventory_movements_router
 from src.modules.inventory.routers.packages import router as inventory_packages_router
 from src.modules.inventory.routers.separations import router as inventory_separations_router
+from src.modules.operational.routers.declared import router as operational_declared_router
+from src.modules.operational.routers.devices import router as operational_devices_router
+from src.modules.operational.routers.protected import router as operational_protected_router
+from src.modules.operational.routers.reading import router as operational_reading_router
 from src.modules.production.routers.orders import router as production_orders_router
 from src.modules.production.services.shelf_lives import conservation_mode_usage as production_mode_usage
 from src.modules.inventory import public as inventory_public
@@ -35,6 +39,7 @@ NO_STORE_PREFIXES = (
     "/api/v1/inventory",
     "/api/v1/recipes",
     "/api/v1/production",
+    "/api/v1/operational",
 )
 
 
@@ -73,8 +78,9 @@ def create_app() -> FastAPI:
     # Auth responses carry tokens, team responses carry personal data and temporary
     # passwords, inventory responses carry the restaurant costs and employee names in the
     # history, recipes responses carry costs and prices, and production responses carry the
-    # real cost of the orders: never cache them, errors included (Spec 08 §6, Team 01 §6.4,
-    # Inventory 01 §6.9, Tech-spec 01, Production 01)
+    # real cost of the orders, and operational responses carry pairing codes and the device cookie:
+    # never cache them, errors included (Spec 08 §6, Team 01 §6.4, Inventory 01 §6.9, Tech-spec 01,
+    # Production 01, Operational 01)
     @app.middleware("http")
     async def no_store_sensitive_responses(request: Request, call_next):
         response = await call_next(request)
@@ -95,6 +101,10 @@ def create_app() -> FastAPI:
     app.include_router(recipes_categories_router)
     app.include_router(recipes_recipes_router)
     app.include_router(production_orders_router)
+    app.include_router(operational_devices_router)
+    app.include_router(operational_reading_router)
+    app.include_router(operational_declared_router)
+    app.include_router(operational_protected_router)
 
     return app
 

@@ -153,7 +153,12 @@ def _out(order: ProductionOrder, lot=None) -> ClosedOrderOut:
 
 
 async def complete_order(
-    session: AsyncSession, ctx: SecurityContext, order_id: uuid.UUID, payload: CompletionRequest
+    session: AsyncSession,
+    ctx: SecurityContext,
+    order_id: uuid.UUID,
+    payload: CompletionRequest,
+    *,
+    device_id: uuid.UUID | None = None,
 ) -> ClosedOrderOut:
     """Posts the reserved items, the output at the real cost, and records the yield variance and
     the theoretical cost of the moment (decisions 14, 21 and 22). Inactive recipe and items
@@ -188,6 +193,7 @@ async def complete_order(
                 produced_at=now,
             ),
             use_separated=True,  # the semi-prepared items leave only the separated stock (decision 59)
+            device_id=device_id,
         )
     except InsufficientStockError as exc:
         raise await _shortage_error(session, ctx, exc, action="completion") from None
@@ -219,6 +225,7 @@ async def complete_order(
     order.portion_quantity_base = portion_base
     order.portion_count = portion_count
     order.lot_id = posting.lot.id
+    order.closed_device_id = device_id
     _close(order, ctx, now)
     await session.commit()
     # No values in R$ in the log
@@ -237,10 +244,16 @@ async def complete_order(
 
 
 async def cancel_order(
-    session: AsyncSession, ctx: SecurityContext, order_id: uuid.UUID, payload: CancellationRequest
+    session: AsyncSession,
+    ctx: SecurityContext,
+    order_id: uuid.UUID,
+    payload: CancellationRequest,
+    *,
+    device_id: uuid.UUID | None = None,
 ) -> ClosedOrderOut:
     """Without use: the reservation is released and nothing enters the ledger (decision 15).
-    With a loss: the items leave as Perdas, never back to the shelf (decision 16)."""
+    With a loss: the items leave as Perdas, never back to the shelf (decision 16). device_id:
+    the operational device that cancels it (Production 17), None from the app."""
     order = await _lock_pending(session, ctx, order_id)
     if isinstance(payload, LossCancellationRequest):
         category = LOSS_CATEGORY_LABELS[payload.category]
@@ -248,7 +261,7 @@ async def cancel_order(
         try:
             # The semi-prepared items leave the separated stock first (decision 73)
             posting = await inventory_public.post_production_loss(
-                session, ctx, _reference(order), reason=reason, use_separated=True
+                session, ctx, _reference(order), reason=reason, use_separated=True, device_id=device_id
             )
         except InsufficientStockError as exc:
             raise await _shortage_error(session, ctx, exc, action="loss") from None
@@ -264,6 +277,7 @@ async def cancel_order(
         order.cancel_kind = CancelKind.UNUSED
     order.status = OrderStatus.CANCELLED
     order.justification = payload.justification
+    order.closed_device_id = device_id
     _close(order, ctx)
     await session.commit()
     # Never the justification: typed texts stay out of the log

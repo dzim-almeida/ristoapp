@@ -6,18 +6,25 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseBadge, BaseButton, BaseDialog, BaseLabel } from '@/shared/components'
 
 import { useLotLabels, useLotLabelsQuery } from '../composables/useLotLabels'
+import { useProductionApi } from '../composables/useProductionApi'
 import { lotLabels, shortDateTime } from '../labels'
+import type { OperatorIdentity } from '../types'
 import { formatQuantity } from '../utils'
 
-const { lotId, message } = defineProps<{
+const { lotId, message, operator } = defineProps<{
   lotId: string
   /** "Produção concluída. O lote OP-2026-084 entrou no estoque com 9,5 L." */
   message: string
+  /** On the device: who completed the order prints its labels (decision 50). */
+  operator?: OperatorIdentity
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
 
 const auth = useAuthStore()
+// The device reads no user session (decision 34): its labels go without the company name
+const { device } = useProductionApi()
+const companyName = device ? '' : (auth.company?.trade_name ?? '')
 const labelsQuery = useLotLabelsQuery(computed(() => lotId), open)
 const printing = useLotLabels()
 
@@ -26,7 +33,7 @@ const source = computed(() => labelsQuery.data.value ?? null)
 const previewScale = (window.matchMedia?.('(min-width: 640px)').matches ?? true) ? 1.6 : 1
 const printable = computed(() => source.value?.labels.filter((label) => label.printable) ?? [])
 const previews = computed(() =>
-  source.value ? lotLabels(source.value, source.value.labels, auth.company?.trade_name ?? '', window.location.origin) : [],
+  source.value ? lotLabels(source.value, source.value.labels, companyName, window.location.origin) : [],
 )
 const selected = ref(0)
 watch(open, (isOpen) => {
@@ -43,7 +50,7 @@ const printLabel = computed(() => (printable.value.length === 1 ? 'Imprimir 1 Et
 // The print is recorded first (decision 77); closing without printing loses nothing (D3)
 async function print(): Promise<void> {
   if (!source.value) return
-  if (await printing.print(source.value)) open.value = false
+  if (await printing.print(source.value, undefined, operator)) open.value = false
 }
 </script>
 

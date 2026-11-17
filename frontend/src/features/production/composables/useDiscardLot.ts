@@ -3,26 +3,34 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
-import { toApiError } from '@/shared/api/errors'
+import { toApiError, type ApiError } from '@/shared/api/errors'
 
 import { lotKeys, productionKeys } from '../constants'
-import { productionService } from '../service'
-import type { Lot } from '../types'
+import type { Lot, OperatorIdentity } from '../types'
+import { isPinError } from './usePinErrors'
+import { useProductionApi } from './useProductionApi'
 
 export function useDiscardLot() {
+  const { api, key } = useProductionApi()
   const queryClient = useQueryClient()
-  const mutation = useMutation({ mutationFn: (lotId: string) => productionService.discardLot(lotId), gcTime: 0 })
+  // The operator only on the device: who confirms with the PIN (Production 19)
+  const mutation = useMutation({
+    mutationFn: ({ lotId, operator }: { lotId: string; operator?: OperatorIdentity }) =>
+      operator ? api.discardLot(lotId, operator) : api.discardLot(lotId),
+    gcTime: 0,
+  })
 
-  /** The lot after the discard, or the message of the refusal (LOT_NOT_EXPIRED, LOT_DEPLETED). */
-  async function discard(lotId: string): Promise<{ lot: Lot } | { error: string }> {
+  /** The lot after the discard, or the refusal (LOT_NOT_EXPIRED, LOT_DEPLETED; `pin` on the device). */
+  async function discard(lotId: string, operator?: OperatorIdentity): Promise<{ lot: Lot } | { error: string; pin?: ApiError }> {
     try {
-      const lot = await mutation.mutateAsync(lotId)
-      queryClient.setQueryData(lotKeys.lot(lotId), lot)
-      void queryClient.invalidateQueries({ queryKey: ['inventory'] })
-      void queryClient.invalidateQueries({ queryKey: productionKeys.all })
+      const lot = await mutation.mutateAsync({ lotId, operator })
+      queryClient.setQueryData(key(lotKeys.lot(lotId)), lot)
+      void queryClient.invalidateQueries({ queryKey: key(['inventory']) })
+      void queryClient.invalidateQueries({ queryKey: key(productionKeys.all) })
       return { lot }
     } catch (error) {
-      return { error: toApiError(error).message }
+      const refused = toApiError(error)
+      return isPinError(refused) ? { error: refused.message, pin: refused } : { error: refused.message }
     } finally {
       mutation.reset()
     }

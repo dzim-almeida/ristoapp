@@ -31,6 +31,12 @@ function makeRouter(): Router {
         meta: { roles: ['admin'] },
         children: [{ path: 'cmv', name: 'reports-cmv', component: stub }],
       },
+      // The shared device (operational decision 34): no user session there
+      {
+        path: '/dispositivo',
+        meta: { device: true, public: true },
+        children: [{ path: 'producao', name: 'device-production', component: stub, meta: { device: true, public: true } }],
+      },
     ],
   })
   installAuthGuard(router)
@@ -261,6 +267,27 @@ describe('installAuthGuard', () => {
     await flushPromises()
 
     expect(current().name).toBe('register')
+  })
+
+  it('never opens nor reads the user session on a device route', async () => {
+    // Operational decision 34: the device area does not call the refresh, even with a session cookie
+    const refresh = withSession()
+
+    await router.push('/dispositivo/producao')
+
+    expect(refresh).not.toHaveBeenCalled()
+    expect(current().name).toBe('device-production')
+    expect(useAuthStore().isAuthenticated).toBe(false)
+  })
+
+  it('opens the session when leaving the device area for the app', async () => {
+    const refresh = withSession()
+    await router.push('/dispositivo/producao')
+
+    await router.push('/estoque')
+
+    expect(refresh).toHaveBeenCalledOnce()
+    expect(current().name).toBe('stock')
   })
 
   it('makes one refresh call for many navigations right after the page opens', async () => {

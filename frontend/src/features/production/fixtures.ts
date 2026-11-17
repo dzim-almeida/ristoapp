@@ -46,6 +46,7 @@ export function order(fields: Partial<OrderListItem> = {}): OrderListItem {
     low_yield: false,
     yield_variance_percent: null,
     author_name: 'Rafael Souza',
+    responsible_name: 'Rafael Souza',
     separation_status: null,
     lot: null,
     ...fields,
@@ -63,6 +64,7 @@ export const LOW_YIELD = order({
   low_yield: true,
   yield_variance_percent: '-30.00',
   author_name: 'Juliana Prado',
+  responsible_name: 'Juliana Prado',
 })
 export const COMPLETED = order({
   id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c03',

@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.constants import EXPIRED_LOSS_REASON, MONEY_PLACES
@@ -306,9 +307,11 @@ async def _return_unlotted(session: AsyncSession, ctx: SecurityContext, item_id:
 # --- expired loss (§6.7; decision 64) ------------------------------------------------------------
 
 
-async def register_expired_loss(session: AsyncSession, ctx: SecurityContext, payload: ExpiredLossRequest):
+async def register_expired_loss(
+    session: AsyncSession, ctx: SecurityContext, payload: ExpiredLossRequest, *, device_id: uuid.UUID | None = None
+):
     """A Perda "Validade vencida" of the separated part of an expired lot, never automatic; the
-    only Perda a cook may register (decision 64)."""
+    only Perda a cook may register (decision 64). device_id: the operational device (Inventory 22)."""
     item, lot = await _lock_lot(session, ctx, payload.lot_id)
     status = lots.lot_status(lot, lots.now_utc())
     if status is LotStatus.DEPLETED:
@@ -336,7 +339,7 @@ async def register_expired_loss(session: AsyncSession, ctx: SecurityContext, pay
         average_cost_after=average,
         reason=EXPIRED_LOSS_REASON,
     )
-    await ledger.append(session, ctx, movement)
+    await ledger.append(session, ctx, movement, device_id=device_id)
     await lots.write_parts(session, ctx, movement, [(lot, -quantity)])
     for separation in separations:
         close_separation(separation, SeparationStatus.LOST)
@@ -372,7 +375,7 @@ class _Entry:
 
 
 async def _entries(
-    session: AsyncSession, ctx: SecurityContext, item_ids: list[uuid.UUID], now: datetime
+    session: AsyncSession, ctx: TenantContext, item_ids: list[uuid.UUID], now: datetime
 ) -> dict[uuid.UUID, list[_Entry]]:
     """Separated entries per item in PVPS order: "Sem lote" first, then the lots by expiry."""
     separations = await repository.active_separations(session, company_id=ctx.company_id, item_ids=item_ids)
@@ -421,7 +424,7 @@ def _entry_out(entry: _Entry, unit: Unit, item_name: str, use_first: bool) -> Se
     )
 
 
-async def _groups(session: AsyncSession, ctx: SecurityContext, search: str | None) -> list[SeparationGroupOut]:
+async def _groups(session: AsyncSession, ctx: TenantContext, search: str | None) -> list[SeparationGroupOut]:
     now = lots.now_utc()
     rows = await repository.separation_item_ids(session, company_id=ctx.company_id, search=search)
     item_ids = [item.id for item, _ in rows]
@@ -457,7 +460,7 @@ def _matches(group: SeparationGroupOut, status: str | None) -> bool:
 
 
 async def list_separations(
-    session: AsyncSession, ctx: SecurityContext, query: ListSeparationsQuery
+    session: AsyncSession, ctx: TenantContext, query: ListSeparationsQuery
 ) -> tuple[list[SeparationGroupOut], int]:
     """One group per semi-prepared item with something separated or requested by a pending
     order (V2). Paged by item after the status filter (few items per company)."""
@@ -465,7 +468,7 @@ async def list_separations(
     return groups[query.offset : query.offset + query.page_size], len(groups)
 
 
-async def get_summary(session: AsyncSession, ctx: SecurityContext) -> SeparationsSummaryOut:
+async def get_summary(session: AsyncSession, ctx: TenantContext) -> SeparationsSummaryOut:
     groups = await _groups(session, ctx, None)
     return SeparationsSummaryOut(
         items_count=sum(1 for g in groups if g.entries),
@@ -492,7 +495,7 @@ class SeparationSuggestion:
 
 
 async def get_separation_coverage(
-    session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, SeparationCoverage]:
     """Every requested item gets an entry (zero when nothing is separated). No lock."""
     ids = list(set(item_ids))
@@ -521,7 +524,7 @@ async def get_separation_coverage(
 
 
 async def suggest_lots_to_separate(
-    session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, SeparationSuggestion]:
     """The first valid lot with stored stock of each item, by PVPS (decision 60)."""
     now = lots.now_utc()

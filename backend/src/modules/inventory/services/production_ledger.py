@@ -109,6 +109,7 @@ async def _post_outgoing(
     reason: str | None,
     now: datetime,
     use_separated: bool = False,
+    device_id: uuid.UUID | None = None,
 ) -> list[PostedLine]:
     """One outgoing line per reservation at the average of the moment; all or nothing (D2).
     Inactive items are posted too (production decision 20). A Saída of a semi-prepared item
@@ -172,6 +173,7 @@ async def _post_outgoing(
                 reference_id=reference.id,
                 reference_code=reference.code,
             ),
+            device_id=device_id,
         )
         order = lots.AllocationOrder.OUTGOING if movement_type == MovementType.PRODUCTION_USE else lots.AllocationOrder.LOSS
         allocations = await lots.allocate(
@@ -221,6 +223,7 @@ async def post_production_completion(
     reason: str | None,
     lot: LotRequest | None = None,
     use_separated: bool = False,
+    device_id: uuid.UUID | None = None,
 ) -> ProductionPosting:
     """Saídas of the reserved items and the Entrada de produção of the semi-prepared item at the
     real cost: Σ (quantity × average of the moment) ÷ output (production decision 21). With
@@ -254,6 +257,7 @@ async def post_production_completion(
         reason=reason,
         now=now,
         use_separated=use_separated,
+        device_id=device_id,
     )
     total = sum((line.total_value for line in posted), Decimal("0.00"))
     stock_lot = created = None
@@ -300,6 +304,7 @@ async def post_production_completion(
             reference_id=reference.id,
             reference_code=reference.code,
         ),
+        device_id=device_id,
     )
     await lots.allocate(session, ctx, output, entry, order=lots.AllocationOrder.INCOMING, lot=stock_lot, now=now)
     await _consume(session, ctx, reference, expected=len(reservations), kind="completion", lines=len(posted) + 1)
@@ -307,7 +312,13 @@ async def post_production_completion(
 
 
 async def post_production_loss(
-    session: AsyncSession, ctx: SecurityContext, reference: StockReference, *, reason: str, use_separated: bool = False
+    session: AsyncSession,
+    ctx: SecurityContext,
+    reference: StockReference,
+    *,
+    reason: str,
+    use_separated: bool = False,
+    device_id: uuid.UUID | None = None,
 ) -> ProductionPosting:
     """One Perda per reserved item; nothing comes back to the stock (document §3.3). The reason
     comes ready from the caller (D3). With `use_separated`, a semi-prepared line leaves the
@@ -326,6 +337,7 @@ async def post_production_loss(
         reason=reason,
         now=lots.now_utc(),
         use_separated=use_separated,
+        device_id=device_id,
     )
     await _consume(session, ctx, reference, expected=len(reservations), kind="loss", lines=len(posted))
     total = sum((line.total_value for line in posted), Decimal("0.00"))

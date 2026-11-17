@@ -4,8 +4,9 @@ import { computed } from 'vue'
 import { toApiError, type ApiError } from '@/shared/api/errors'
 
 import { productionKeys } from '../constants'
-import { productionService } from '../service'
-import type { CancellationPayload, ClosedOrder, CompletionPayload } from '../types'
+import { isPinError } from './usePinErrors'
+import type { CancellationPayload, ClosedOrder, CompletionPayload, OperatorIdentity } from '../types'
+import { useProductionApi } from './useProductionApi'
 
 /** What a dialog does after a refused closing (Production 06 §10). */
 export interface CloseFeedback {
@@ -23,6 +24,8 @@ export interface CloseFeedback {
   closeWith: string | null
   /** The order is gone. */
   notFound: boolean
+  /** A refusal of the PIN on the device (Production 19): the dialog stays on the identification. */
+  pin?: ApiError | null
 }
 
 const FIELDS: Record<string, keyof CloseFeedback['fields']> = {
@@ -37,6 +40,7 @@ const FIELDS: Record<string, keyof CloseFeedback['fields']> = {
 
 export function toCloseFeedback(error: ApiError): CloseFeedback {
   const feedback: CloseFeedback = { alert: null, details: [], fields: {}, closeWith: null, notFound: false, recipeLink: false }
+  if (isPinError(error)) return { ...feedback, pin: error }
   switch (error.code) {
     case 'INSUFFICIENT_STOCK':
       return { ...feedback, alert: error.message, details: Object.values(error.fields) }
@@ -74,16 +78,19 @@ export type CloseResult = { notice: string; closed: ClosedOrder | null } | { fee
  * screens reload: the closing, or someone else's, changed balances and reservations.
  */
 export function useCloseOrder() {
+  const { api, key } = useProductionApi()
   const queryClient = useQueryClient()
   const reload = () => {
-    void queryClient.invalidateQueries({ queryKey: productionKeys.all })
-    void queryClient.invalidateQueries({ queryKey: ['inventory'] })
+    void queryClient.invalidateQueries({ queryKey: key(productionKeys.all) })
+    void queryClient.invalidateQueries({ queryKey: key(['inventory']) })
   }
   const completion = useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: CompletionPayload }) => productionService.completeOrder(id, payload),
+    mutationFn: ({ id, payload, operator }: { id: string; payload: CompletionPayload; operator?: OperatorIdentity }) =>
+      operator ? api.completeOrder(id, payload, operator) : api.completeOrder(id, payload),
   })
   const cancellation = useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: CancellationPayload }) => productionService.cancelOrder(id, payload),
+    mutationFn: ({ id, payload, operator }: { id: string; payload: CancellationPayload; operator?: OperatorIdentity }) =>
+      operator ? api.cancelOrder(id, payload, operator) : api.cancelOrder(id, payload),
   })
 
   async function run(action: () => Promise<ClosedOrder>, notice: string): Promise<CloseResult> {
@@ -100,11 +107,12 @@ export function useCloseOrder() {
   }
 
   return {
-    complete: (id: string, payload: CompletionPayload) =>
-      run(() => completion.mutateAsync({ id, payload }), 'Produção concluída.'),
-    cancel: (id: string, payload: CancellationPayload) =>
+    // The operator: who confirms with the PIN on the device (Production 19); never in the app
+    complete: (id: string, payload: CompletionPayload, operator?: OperatorIdentity) =>
+      run(() => completion.mutateAsync({ id, payload, operator }), 'Produção concluída.'),
+    cancel: (id: string, payload: CancellationPayload, operator?: OperatorIdentity) =>
       run(
-        () => cancellation.mutateAsync({ id, payload }),
+        () => cancellation.mutateAsync({ id, payload, operator }),
         payload.kind === 'loss' ? 'Perda registrada.' : 'Produção cancelada. A reserva foi liberada.',
       ),
     isPending: computed(() => completion.isPending.value || cancellation.isPending.value),

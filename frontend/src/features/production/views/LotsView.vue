@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ChevronDown, Plus, Tag, TriangleAlert } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import type { ApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
 
 import LotDiscardDialog from '../components/LotDiscardDialog.vue'
@@ -16,9 +17,12 @@ import { useItemCategoryOptions, useLots, useLotsFilters, useLotsSummary } from 
 import { useUnlottedItems } from '../composables/useSeparate'
 import { LOTS_PAGE_SIZE, NOTICE_MS } from '../constants'
 import { NEW_PRODUCTION_ROUTE_NAME } from '../route'
-import type { LotListItem } from '../types'
+import type { LotListItem, OperatorIdentity } from '../types'
 import { formatQuantity } from '../utils'
+import { useProductionApi } from '../composables/useProductionApi'
 
+// The device has its own lines (previews 02 and 26)
+const { routeName, device } = useProductionApi()
 const { filters, searchText, hasActiveFilters, applySearch, setStatus, setCategory, setPage, clear } = useLotsFilters()
 const lots = useLots(filters)
 const summary = useLotsSummary()
@@ -55,22 +59,27 @@ const discarding = useDiscardLot()
 const discardTarget = ref<LotListItem | null>(null)
 const discardOpen = ref(false)
 const discardError = ref<string | null>(null)
+/** A refusal of the PIN on the device (Production 19): the dialog stays on the identification. */
+const discardPinError = shallowRef<ApiError | null>(null)
 const discardedNotice = ref<string | null>(null)
 let discardedTimer: ReturnType<typeof setTimeout> | undefined
 
 function openDiscard(lot: LotListItem): void {
   discardTarget.value = lot
   discardError.value = null
+  discardPinError.value = null
   discardOpen.value = true
 }
 
-async function discard(): Promise<void> {
+// On the device, with who confirms with the PIN (Production 19)
+async function discard(operator?: OperatorIdentity): Promise<void> {
   const lot = discardTarget.value
   if (!lot) return
   discardError.value = null
-  const result = await discarding.discard(lot.id)
+  const result = await discarding.discard(lot.id, operator)
   if ('error' in result) {
-    discardError.value = result.error
+    if (result.pin) discardPinError.value = result.pin
+    else discardError.value = result.error
     return
   }
   discardOpen.value = false
@@ -99,12 +108,13 @@ function announceSeparated(message: string): void {
         </p>
         <h1 id="lots-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Lotes e Validade</h1>
         <p class="mt-1 text-sm text-text-muted">
-          Acompanhe o saldo e a validade de cada lote de insumo semi-preparado e descarte o que venceu.
+          <template v-if="device">Lotes produzidos e o que vence primeiro. Descartar pede o PIN de quem executa.</template>
+          <template v-else>Acompanhe o saldo e a validade de cada lote de insumo semi-preparado e descarte o que venceu.</template>
         </p>
       </div>
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <SeparateButton @separated="announceSeparated" />
-        <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
+        <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
           <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
         </RouterLink>
       </div>
@@ -190,7 +200,7 @@ function announceSeparated(message: string): void {
       />
       <LotsTable :lots="rows" :loading="lots.isPending.value" :busy="lots.isPlaceholderData.value" :has-filters="hasActiveFilters || filters.page > 1" @clear-filters="clear" @discard="openDiscard">
         <template #empty-actions>
-          <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
+          <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
             <BaseButton :leading-icon="Plus" @click="navigate">Nova Produção</BaseButton>
           </RouterLink>
         </template>
@@ -220,6 +230,7 @@ function announceSeparated(message: string): void {
       :lot="discardTarget"
       :busy="discarding.pending.value"
       :error="discardError"
+      :pin-error="discardPinError"
       @confirm="discard"
     />
   </section>

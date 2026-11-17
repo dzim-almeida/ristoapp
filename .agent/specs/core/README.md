@@ -8,6 +8,14 @@ Specs da infraestrutura transversal do backend (`backend/src/core/`). O que est�
 |------|---------|--------|---------------|
 | CORE-01 | [`SPEC-01-API-RESPONSES-CORE.md`](./completed/SPEC-01-API-RESPONSES-CORE.md) | Backend | Envelope de respostas (`SuccessResponse`, `PaginatedResponse`, `ErrorResponse`), `AppError` e subclasses, handlers globais (422, 404, 405, 500) |
 
+### Série do `operational` (planejada)
+
+Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| CORE-02 | [`SPEC-02-TENANT-CONTEXT-CORE.md`](./completed/SPEC-02-TENANT-CONTEXT-CORE.md) | Backend | Concluída | `TenantContext`, segredo do pareamento, parâmetros do cookie do aparelho, IP real atrás do proxy |
+
 ## 2. Dependências
 
 CORE-01 não depende de nada. Ela **altera** o formato de resposta das specs de auth 04 a 09 (notas de revisão nessas specs).

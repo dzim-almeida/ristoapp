@@ -26,6 +26,16 @@ Specs dos componentes base do frontend (`frontend/src/shared/components/`), dos 
 
 ---
 
+### Série do `operational` (planejada)
+
+Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| UI 11 | [`SPEC-11-PIN-INPUT-PAD-UI.md`](./completed/SPEC-11-PIN-INPUT-PAD-UI.md) | Frontend | Concluída | `PinInput`, `PinPad` e `useTouchInput` |
+| UI 12 | [`SPEC-12-OPERATOR-PICKER-UI.md`](./completed/SPEC-12-OPERATOR-PICKER-UI.md) | Frontend | Concluída | `OperatorStrip` e `OperatorGrid` |
+| UI 13 | [`SPEC-13-DEVICE-LAYOUT-UI.md`](./completed/SPEC-13-DEVICE-LAYOUT-UI.md) | Frontend | Concluída | `DeviceLayout`, a casca do aparelho |
+
 ## 2. Dependências e ordem de implementação
 
 ```mermaid

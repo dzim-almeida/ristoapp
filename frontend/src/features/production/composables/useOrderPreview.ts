@@ -3,22 +3,23 @@ import { refDebounced } from '@vueuse/core'
 import { computed, type Ref } from 'vue'
 
 import { PREVIEW_DEBOUNCE_MS, productionKeys } from '../constants'
-import { productionService } from '../service'
 import type { OrderLinePayload } from '../types'
+import { useProductionApi } from './useProductionApi'
 
 /**
  * The live preview of the selection (decision 10): 400 ms after the last change (D4), only with
  * every card valid. The table keeps the last preview while the next one loads.
  */
 export function useOrderPreview(payload: Ref<OrderLinePayload[] | null>) {
+  const { api, key } = useProductionApi()
   // Compared as text: a new array with the same lines is not a change
   const text = computed(() => (payload.value ? JSON.stringify(payload.value) : null))
   const debounced = refDebounced(text, PREVIEW_DEBOUNCE_MS)
   const lines = computed<OrderLinePayload[]>(() => (debounced.value ? (JSON.parse(debounced.value) as OrderLinePayload[]) : []))
   const enabled = computed(() => lines.value.length > 0)
   const query = useQuery({
-    queryKey: computed(() => productionKeys.preview(lines.value)),
-    queryFn: () => productionService.previewOrders(lines.value),
+    queryKey: computed(() => key(productionKeys.preview(lines.value))),
+    queryFn: () => api.previewOrders(lines.value),
     enabled,
     placeholderData: keepPreviousData,
   })

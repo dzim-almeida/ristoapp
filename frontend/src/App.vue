@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import SessionOfflineNotice from '@/features/auth/components/SessionOfflineNotice.vue'
@@ -9,6 +9,8 @@ import { useAuthStore } from '@/features/auth/store'
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+// The shared device checks no user session (operational decision 34): no splash nor offline notice there
+const deviceArea = computed(() => route.matched.some((record) => record.meta.device))
 
 // A single-page app does not reload between screens: screen readers hear the new title here
 const announcement = ref('')
@@ -39,11 +41,11 @@ async function retry(): Promise<void> {
 
 <template>
   <SessionOfflineNotice
-    v-if="auth.bootstrapError === 'offline' || retrying"
+    v-if="!deviceArea && (auth.bootstrapError === 'offline' || retrying)"
     :retrying="retrying"
     @retry="retry"
   />
-  <SessionSplash v-else-if="auth.status === 'unknown'" />
+  <SessionSplash v-else-if="!deviceArea && auth.status === 'unknown'" />
   <RouterView v-else />
 
   <p class="sr-only" aria-live="polite">{{ announcement }}</p>

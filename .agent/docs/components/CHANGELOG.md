@@ -1,5 +1,32 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-17 — Aviso de bloqueio inteiro na seleção de cozinheiro
+**Módulos afetados:** components (`OperatorStrip`, `OperatorGrid`)
+### Corrigido
+- O texto "bloqueado, m:ss" do cozinheiro bloqueado quebra linha em vez de ser cortado.
+
+## 2026-11-13 — UI 13 Layout do dispositivo
+**Módulos afetados:** components (`shared/layout`), nav (escopo de navegação)
+### Adicionado
+- `DeviceLayout`: o `MainLayout` no escopo do aparelho (menu só com rotas `meta.device`, cartão do aparelho, sem notificações nem menu de conta).
+- `DeviceSidebarCard`, `shared/api/device.ts` (`deviceState`), `RouteMeta.device` e `DEVICE_HOME_ROUTE_NAME`.
+### Alterado
+- `useNavigation` aceita um `NavigationScope` (injetado); o menu do app passa a excluir as rotas do aparelho.
+
+## 2026-11-13 — UI 12 Seleção de pessoa: faixa de recentes e grade
+**Módulos afetados:** components (production consome)
+### Adicionado
+- `OperatorStrip` (até três nomes, rótulo do escolhido, opção desativada com motivo, "Outros") e `OperatorGrid` (lista completa, busca local que mantém a ordem, "Mostrando N de M", `listbox` com teclado, "Voltar").
+- Tipo `OperatorOption`; slot `empty` nos dois; stories e testes.
+
+## 2026-11-13 — UI 11 Entrada de PIN: campo e teclado na tela
+**Módulos afetados:** components (operational e production consomem)
+### Adicionado
+- `PinInput` (quatro casas mascaradas, só dígitos, `complete` no quarto dígito, estados de erro e desativado, anúncio "Dígito N de 4").
+- `PinPad` (0–9, "Limpar" e "Apagar", alvos de 64 px ou mais).
+- `useTouchInput` em `shared/composables` (`(pointer: coarse)`, reativo).
+- Stories e testes dos três.
+
 ## 2026-11-11 — `BaseSegmentedControl` com `wrap`: rótulos quebram em linhas no celular
 **Módulos afetados:** components
 ### Adicionado

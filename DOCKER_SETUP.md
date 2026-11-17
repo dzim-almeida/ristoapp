@@ -128,3 +128,9 @@ docker compose down -v
 ## Seguranca
 
 As credenciais neste arquivo sao **apenas para desenvolvimento local**. Para producao, use variaveis de ambiente secretas e senhas fortes.
+
+### IP do cliente atras do proxy (CORE-02)
+
+O backend roda com `--proxy-headers --forwarded-allow-ips='*'` (no `backend/Dockerfile` e no `docker-compose.yml`), para `request.client.host` ser o IP do cliente lido do `X-Forwarded-For`. O limite de tentativas do pareamento do Modo Operacional e por IP e depende disso. No Render, o servico so e alcancado pelo proxy da plataforma, entao confiar em `*` nao abre falsificacao de IP. Fora de um proxy confiavel, troque `*` pelos IPs do proxy.
+
+`OPERATIONAL_PAIRING_SECRET` (segredo do HMAC dos codigos de pareamento) e obrigatorio em producao: configure no painel do Render, diferente do `SECRET_KEY`.

@@ -9,6 +9,32 @@ export const CONSERVATION_MODES_ROUTE_NAME = 'fichas-tecnicas-modos-conservacao'
 // The recipe form (Tech-spec 07 §5)
 export const RECIPE_NEW_ROUTE_NAME = 'ficha-tecnica-nova'
 export const RECIPE_ROUTE_NAME = 'ficha-tecnica'
+// The recipes on the shared device, read only (Tech-spec 16)
+export const DEVICE_RECIPES_ROUTE_NAME = 'dispositivo-fichas'
+export const DEVICE_RECIPE_ROUTE_NAME = 'dispositivo-ficha'
+
+const device = { device: true, public: true }
+
+/** Recipes on the shared device, read only, children of /dispositivo (NAV-02, Tech-spec 16). */
+export const recipesDeviceRoutes: RouteRecordRaw[] = [
+  {
+    path: 'fichas', // relative: child of /dispositivo
+    name: 'dispositivo-fichas-raiz',
+    redirect: { name: DEVICE_RECIPES_ROUTE_NAME },
+    // After Produções (10) of the device
+    meta: { ...device, title: 'Fichas Técnicas', nav: { icon: FileText, order: 30 } },
+    children: [
+      { path: '', name: DEVICE_RECIPES_ROUTE_NAME, component: () => import('./views/RecipesView.vue'), meta: device },
+      {
+        path: ':recipeId',
+        name: DEVICE_RECIPE_ROUTE_NAME,
+        component: () => import('./views/RecipeFormView.vue'),
+        props: true,
+        meta: { ...device, title: 'Ficha Técnica' },
+      },
+    ],
+  },
+]
 
 export const recipesRoutes: RouteRecordRaw[] = [
   {

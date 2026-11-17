@@ -116,3 +116,5 @@ export const YIELD_WARNING_PERCENT = 20
 export const MOVEMENTS_ROUTE_NAME = 'movimentacoes'
 /** The recipe of the order (decision 34). */
 export const RECIPE_ROUTE_NAME = 'ficha-tecnica'
+/** The recipe on the shared device, read only (Tech-spec 16). */
+export const DEVICE_RECIPE_ROUTE_NAME = 'dispositivo-ficha'

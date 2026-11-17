@@ -1,5 +1,15 @@
 # Transactions — Histórico de alterações
 
+## 2026-11-13 — Transactions 15 `device_id` no livro-razão e na auditoria
+**Módulos afetados:** transactions (código no `inventory`), operational (consumidor)
+### Adicionado
+- `ledger.append(..., *, device_id=None)` e `audit.record(..., device_id=None)` gravam o id do dispositivo como texto; sem ele, a coluna fica vazia como antes.
+- `tests/modules/inventory/test_ledger_device.py`.
+### Alterado
+- Comentário das colunas `device_id` de `stock_movements` e `inventory_audit_logs` (decisão 30 do `operational`).
+### Decisões
+- Decisão 15 deste acordo revogada pela decisão 30 do `operational`. O estorno não herda o `device_id` do lançamento original.
+
 ## 2026-11-11 — Auditoria de responsividade: forma do custo sem corte
 **Módulos afetados:** transactions (frontend, feature `movements`)
 ### Alterado

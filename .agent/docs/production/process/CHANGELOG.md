@@ -1,5 +1,36 @@
 # Production — Histórico de alterações
 
+## 2026-11-13 — Production 19 Produção no modo dispositivo
+**Módulos afetados:** production (frontend), operational (consumidor), `router.ts`
+### Adicionado
+- Rotas `/dispositivo/producao` (visão geral, nova, separação, lotes, lote e OP), com "Produções" no menu do aparelho; `/dispositivo` abre a visão geral.
+- `device/service.ts`, `useProductionApi`, `OperatorStep`, `DeviceActionDialog`, `StepBars`, `DeclaredOperatorDialog`, `usePinErrors`, `useOperators` e `useDeclaredOperator`.
+- Testes `views/production-device.test.ts` (11 casos).
+### Alterado
+- No aparelho: concluir, cancelar, descartar lote e perda de vencidos pedem nome e PIN em duas etapas; abertura, separação, devolução e reimpressão pedem só o nome. Menus "⋯" com cadeado nas ações protegidas. Sem custos, sem "Registrar Saída" e sem a aba "Sem lote".
+- `service.ts` virou a fábrica `createProductionService`, usada pelo app e pelo aparelho. O app continua igual.
+
+## 2026-11-13 — Production 18 "Responsável" no app e formulários de ação reutilizáveis
+**Módulos afetados:** production (frontend)
+### Adicionado
+- Cartão "Responsável" no detalhe da OP e coluna "Responsável" na lista, com `responsible_name`.
+- `CompleteOrderForm`, `CancelOrderForm`, `LotDiscardReview` e `ExpiredLossReview`, montáveis sem o diálogo (a Production 19 os usa como etapa 1).
+### Alterado
+- Os diálogos de concluir, cancelar, descartar e perda de vencidos passam a montar esses componentes, com o mesmo comportamento.
+
+## 2026-11-13 — Production 17 Contrato da produção para o Modo Operacional
+**Módulos afetados:** production, inventory (lançamentos), operational (consumidor)
+### Adicionado
+- Colunas `production_orders.opened_device_id` e `closed_device_id` (UUID nulo, sem FK; migração `08920836af76`).
+- `responsible_name` em `OrderListOut` e `OrderOut`: quem encerrou nas OPs encerradas, quem abriu nas pendentes (decisão 48 do `operational`).
+- `device_id` opcional em `open_orders`, `complete_order` e `cancel_order`, gravado na OP e repassado aos lançamentos.
+- `public.py` exporta leituras, prévia, abertura, conclusão, cancelamento e seus schemas.
+- `tests/modules/production/test_production_device_contract.py`.
+### Alterado
+- Leituras e prévia tipam `TenantContext` (CORE-02). As rotas do app não mudaram de corpo.
+### Decisões
+- Decisão 1 do acordo (nenhum módulo usa o `production`) revista pela decisão 51 do `operational`: só o `operational` usa o `public.py`.
+
 ## 2026-11-11 — Auditoria de responsividade: devolução e separação sem corte
 **Módulos afetados:** production (frontend)
 ### Alterado

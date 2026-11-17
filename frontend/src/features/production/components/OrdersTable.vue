@@ -17,7 +17,9 @@ import { formatDateTime, formatQuantity, openedFor, percentBelow } from '../util
 import OrderActionsMenu from './OrderActionsMenu.vue'
 import { LOSS_BADGE, LOW_YIELD_BADGE, ORDER_STATUS_DOT } from './order-status-presentation'
 import OrderStatusBadge from './OrderStatusBadge.vue'
+import { useProductionApi } from '../composables/useProductionApi'
 
+const { routeName } = useProductionApi()
 const {
   orders,
   loading = false,
@@ -45,7 +47,7 @@ const columns: TableColumn[] = [
   { key: 'planned', label: 'Previsto', align: 'end' },
   { key: 'actual', label: 'Rendido', align: 'end' },
   { key: 'status', label: 'Status' },
-  { key: 'author', label: 'Usuário' },
+  { key: 'author', label: 'Responsável' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ]
 </script>
@@ -64,7 +66,7 @@ const columns: TableColumn[] = [
       <template #cell-code="{ row }">
         <!-- The API code, without "#" (D2) -->
         <RouterLink
-          :to="{ name: ORDER_ROUTE_NAME, params: { orderId: row.id } }"
+          :to="{ name: routeName(ORDER_ROUTE_NAME), params: { orderId: row.id } }"
           class="font-mono text-xs font-bold whitespace-nowrap text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
         >
           {{ row.code }}
@@ -115,7 +117,7 @@ const columns: TableColumn[] = [
         <RouterLink
           v-if="row.lot"
           data-part="lot"
-          :to="{ name: LOT_ROUTE_NAME, params: { lotId: row.lot.id } }"
+          :to="{ name: routeName(LOT_ROUTE_NAME), params: { lotId: row.lot.id } }"
           class="mt-1 block font-mono text-xs font-bold whitespace-nowrap text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
         >
           Lote {{ row.lot.code }}
@@ -126,8 +128,8 @@ const columns: TableColumn[] = [
       </template>
       <template #cell-author="{ row }">
         <span class="flex items-center gap-2">
-          <BaseAvatar :name="row.author_name" size="sm" />
-          <span class="max-w-32 truncate text-sm text-text-body" :title="row.author_name">{{ row.author_name }}</span>
+          <BaseAvatar :name="row.responsible_name" size="sm" />
+          <span class="max-w-32 truncate text-sm text-text-body" :title="row.responsible_name">{{ row.responsible_name }}</span>
         </span>
       </template>
       <template #cell-actions="{ row }">

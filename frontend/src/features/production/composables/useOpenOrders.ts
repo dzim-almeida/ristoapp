@@ -6,9 +6,9 @@ import { toApiError, type ApiError } from '@/shared/api/errors'
 
 import { productionKeys } from '../constants'
 import { PRODUCTION_OVERVIEW_ROUTE_NAME } from '../route'
-import { productionService } from '../service'
-import type { OrderLinePayload } from '../types'
+import type { OperatorIdentity, OrderLinePayload } from '../types'
 import { createdNotice } from '../utils'
+import { useProductionApi } from './useProductionApi'
 
 /** What the page does after a refused opening (Production 05 §10). */
 export interface OpenFeedback {
@@ -45,17 +45,22 @@ export function toOpenFeedback(error: ApiError): OpenFeedback {
  * screens reload (reservations changed) and the page goes back to the overview with the codes.
  */
 export function useOpenOrders() {
+  const { api, key, routeName } = useProductionApi()
   const queryClient = useQueryClient()
   const router = useRouter()
-  const mutation = useMutation({ mutationFn: (lines: OrderLinePayload[]) => productionService.openOrders(lines) })
+  const mutation = useMutation({
+    mutationFn: ({ lines, operator }: { lines: OrderLinePayload[]; operator?: OperatorIdentity }) =>
+      operator ? api.openOrders(lines, operator) : api.openOrders(lines),
+  })
 
-  async function open(lines: OrderLinePayload[]): Promise<OpenFeedback | null> {
+  /** The operator: the cook declared as responsible, on the device (decision 47). */
+  async function open(lines: OrderLinePayload[], operator?: OperatorIdentity): Promise<OpenFeedback | null> {
     try {
-      const created = await mutation.mutateAsync(lines)
-      void queryClient.invalidateQueries({ queryKey: productionKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['inventory'] })
+      const created = await mutation.mutateAsync({ lines, operator })
+      void queryClient.invalidateQueries({ queryKey: key(productionKeys.all) })
+      void queryClient.invalidateQueries({ queryKey: key(['inventory']) })
       await router.push({
-        name: PRODUCTION_OVERVIEW_ROUTE_NAME,
+        name: routeName(PRODUCTION_OVERVIEW_ROUTE_NAME),
         state: { productionNotice: createdNotice(created.map((order) => order.code)) },
       })
       return null

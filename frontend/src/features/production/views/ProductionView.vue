@@ -20,7 +20,10 @@ import { NOTICE_MS, ORDERS_PAGE_SIZE } from '../constants'
 import { NEW_PRODUCTION_ROUTE_NAME } from '../route'
 import type { OrdersQuery } from '../types'
 import { periodRange, readProductionNotice, todayText } from '../utils'
+import { useProductionApi } from '../composables/useProductionApi'
 
+// The device has its own lines (previews 02 and 26)
+const { routeName, device } = useProductionApi()
 const {
   filters,
   periodChoice,
@@ -104,14 +107,15 @@ function announceSeparated(message: string): void {
         </p>
         <h1 id="production-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Produção</h1>
         <p class="mt-1 text-sm text-text-muted">
-          Gerencie suas preparações, acompanhe as ordens de produção e mantenha a rastreabilidade da cozinha.
+          <template v-if="device">Consulte as ordens da cozinha. Ações com cadeado pedem o PIN de quem executa.</template>
+          <template v-else>Gerencie suas preparações, acompanhe as ordens de produção e mantenha a rastreabilidade da cozinha.</template>
         </p>
       </div>
       <!-- Every role opens orders (decision 17). BaseButton is always a <button>: RouterLink custom
            gives it the navigation -->
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <SeparateButton @separated="announceSeparated" />
-        <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
+        <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
           <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
         </RouterLink>
       </div>
@@ -161,7 +165,7 @@ function announceSeparated(message: string): void {
         @clear-filters="clear"
       >
         <template #empty-actions>
-          <RouterLink v-slot="{ navigate }" :to="{ name: NEW_PRODUCTION_ROUTE_NAME }" custom>
+          <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
             <BaseButton :leading-icon="Plus" @click="navigate">Nova Produção</BaseButton>
           </RouterLink>
         </template>

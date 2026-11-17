@@ -1,5 +1,15 @@
 # Core — Histórico de alterações
 
+## 2026-11-13 — CORE-02 Contexto de tenant e configuração do Modo Operacional
+**Módulos afetados:** core, infraestrutura (`Dockerfile`, `docker-compose.yml`)
+### Adicionado
+- `src/core/context.py` com o `Protocol` `TenantContext` (`company_id`, `role: str`), `runtime_checkable`. `SecurityContext` o satisfaz sem mudar.
+- `Settings.OPERATIONAL_PAIRING_SECRET` (`SecretStr`, mínimo de 32 caracteres, obrigatório fora de `development`/`test`), a propriedade `operational_pairing_secret` e `operational_cookie_params` (`ristoapp_device`, `Path=/api/v1/operational`, `HttpOnly`, `secure`/`samesite`/`domain` do refresh).
+- `tests/core/test_tenant_context.py`.
+### Alterado
+- Uvicorn com `--proxy-headers --forwarded-allow-ips='*'` no `backend/Dockerfile` e no `docker-compose.yml`, para o IP real do cliente atrás do proxy do Render (`DOCKER_SETUP.md`).
+- `backend/.env.example` com `OPERATIONAL_PAIRING_SECRET`; fixture `production_app` de `tests/core/test_app.py` com o segredo.
+
 ## 2026-10-01 — Logger do módulo `team`
 **Módulos afetados:** core (`logging.py`), team (testes de log)
 ### Adicionado
