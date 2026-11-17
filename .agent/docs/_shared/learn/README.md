@@ -26,6 +26,7 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [Fixture de lista copiada do detalhe: o teste passa e a tela quebra no navegador](./2026-11-06-list-fixture-copied-from-detail.md) | frontend · testes · contrato | Ao ler um campo de uma rota de lista no frontend ou montar a fixture dela, e com "API response outside the contract" no console |
 | [O `git mv` que ativa a spec fica no índice e entra no próximo commit](./2026-11-13-activated-spec-rename-sweeps-into-commit.md) | ambiente do agente · git | Numa série com um commit por spec, antes de um `--amend` ou de um commit de correção com uma spec já ativada |
 | [Argumento opcional repassado como `undefined` quebra o `toHaveBeenCalledWith`](./2026-11-13-optional-trailing-arg-breaks-called-with.md) | testes · frontend | Ao acrescentar um parâmetro opcional a uma função de serviço que os testes conferem com `toHaveBeenCalledWith` |
+| [`npx vue-tsc --noEmit` na raiz do frontend não checa nada](./2026-11-17-root-vue-tsc-checks-nothing.md) | ferramentas · frontend | **Antes de toda checagem de tipos do frontend** e antes de abrir PR |
 
 ## Promovidos em 2026-10-05
 

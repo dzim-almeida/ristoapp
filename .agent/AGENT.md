@@ -152,7 +152,7 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 |------|----------|
 | Git (leitura) | `git status`, `git diff`, `git log`, `git show`, `git branch --show-current` |
 | Backend (em `backend/`) | `uv run pytest ...`, `uv sync`, `uv run alembic current / history / heads / check`, `uv run alembic revision --autogenerate -m "..."`, `uv run alembic upgrade head` (**só banco local ou de testes**) |
-| Frontend (em `frontend/`) | `npm run dev`, `npm run build`, `npm run test`, `npm run lint`, `npx vitest run`, `npx vitest related ... --run`, `npx vue-tsc --noEmit`, `npm run storybook` |
+| Frontend (em `frontend/`) | `npm run dev`, `npm run build`, `npm run test`, `npm run lint`, `npx vitest run`, `npx vitest related ... --run`, `npx vue-tsc --noEmit -p tsconfig.app.json` (sem o `-p` não checa nada: o `tsconfig.json` da raiz só tem referências), `npm run storybook` |
 | Docker | `docker compose up [-d] [--build]`, `docker compose ps`, `docker compose logs`, `docker compose exec backend ...`, `docker compose stop`, `docker compose down` (sem `-v`) |
 | Diagnóstico | `Get-NetTCPConnection` (portas em uso, skill `verify` §1.1) |
 | Arquivos | Ler, buscar e editar arquivos do repositório; `git mv` dentro de `.agent/specs/` |
