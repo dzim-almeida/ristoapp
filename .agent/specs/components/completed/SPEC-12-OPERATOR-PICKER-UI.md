@@ -63,3 +63,5 @@ Criar os componentes base da escolha de cozinheiro no aparelho:
 3. "Outros" emite `more`.
 4. A busca "ju" mantém a ordem recebida.
 5. Lista vazia mostra o slot.
+
+> **Revisão 2 (2026-11-17):** o aviso do cozinheiro bloqueado (`hint`, ex.: "bloqueado, 4:32") quebra linha em vez de ser cortado com reticências, na faixa e na grade. Na verificação, num diálogo estreito, ele aparecia como "bloquea…".

@@ -1,5 +1,10 @@
 # Componentes — Histórico de alterações
 
+## 2026-11-17 — Aviso de bloqueio inteiro na seleção de cozinheiro
+**Módulos afetados:** components (`OperatorStrip`, `OperatorGrid`)
+### Corrigido
+- O texto "bloqueado, m:ss" do cozinheiro bloqueado quebra linha em vez de ser cortado.
+
 ## 2026-11-13 — UI 13 Layout do dispositivo
 **Módulos afetados:** components (`shared/layout`), nav (escopo de navegação)
 ### Adicionado

@@ -102,7 +102,8 @@ function onKeydown(event: KeyboardEvent, index: number): void {
           <BaseAvatar :name="option.name" :tone="model === option.id ? 'brand' : 'neutral'" />
           <span class="flex min-w-0 flex-col">
             <span class="line-clamp-2 text-sm font-semibold break-words text-text">{{ option.name }}</span>
-            <span v-if="option.disabled && option.hint" class="truncate text-xs text-text-muted">{{ option.hint }}</span>
+            <!-- Wraps instead of truncating: the countdown is the information ("bloqueado, 4:32") -->
+            <span v-if="option.disabled && option.hint" class="text-xs leading-snug break-words text-text-muted">{{ option.hint }}</span>
           </span>
         </li>
       </ul>
