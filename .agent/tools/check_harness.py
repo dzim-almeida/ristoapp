@@ -11,6 +11,10 @@ Checks (run all by default, or pick with `--check`):
                    is linked from the README that indexes its folder.
 * ``modules``      the module table of ``AGENT.md`` points to docs/specs folders that exist.
 * ``docs``         every ``docs/<module>/`` has a ``README.md`` (or sub-modules with one).
+* ``learnings``    every learning of ``docs/**/learn/`` follows ``rules/session-learnings.md`` §3
+                   (title, fields, sections, size) and no two of one folder look like duplicates.
+* ``codemap``      ``.agent/CODEMAP.md`` only cites paths that exist, and maps every code folder,
+                   every ``docs/<module>/`` and every ``specs/<module>/``.
 * ``code-readmes`` every important code folder has a ``README.md`` with the required sections,
                    and it names every top-level entry of the folder (drift guard).
 
@@ -52,6 +56,12 @@ REQUIRED_HEADINGS = (
 
 # Standard support folders of a docs module: they never count as a sub-module.
 DOC_SUPPORT_DIRS = {"learn", "figma", "adr", "archive", "previews", "claude"}
+
+# Learnings (rules/session-learnings.md §3). The rule's size target is 20 lines; 25 is the limit.
+LEARNING_TYPES = {"armadilha", "decisão", "padrão validado", "ambiente"}
+LEARNING_SECTIONS = ("## Contexto", "## Aprendizado", "## Como aplicar")
+LEARNING_FIELDS = ("Data", "Módulo", "Tipo")
+MAX_LEARNING_LINES = 25
 
 # Entries of a code folder that the README does not need to mention.
 IGNORED_ENTRIES = {"__pycache__", "__init__.py", "node_modules", ".DS_Store", "README.md"}
@@ -315,6 +325,113 @@ def check_code_readmes(root: Path) -> list[Finding]:
     return findings
 
 
+# ------------------------------------------------------------------------ learnings
+
+
+def learning_files(root: Path) -> list[Path]:
+    docs = root / ".agent" / "docs"
+    if not docs.is_dir():
+        return []
+    return sorted(p for p in docs.rglob("*.md") if "learn" in p.relative_to(docs).parts and p.name != "README.md")
+
+
+def check_learnings(root: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    titles: dict[Path, list[tuple[str, set[str]]]] = {}
+    docs = root / ".agent" / "docs"
+
+    for path in learning_files(root):
+        where = rel(path, root)
+        text = path.read_text(encoding="utf-8")
+        lines = text.splitlines()
+
+        def add(message: str, where: str = where) -> None:
+            findings.append(Finding("learnings", where, message))
+
+        if not lines or not lines[0].startswith("# "):
+            add("first line must be the '# ' title")
+        fields = dict(re.findall(r"^- \*\*([^:*]+):\*\*\s*(.*)$", text, re.M))
+        for name in LEARNING_FIELDS:
+            if not fields.get(name, "").strip():
+                add(f"missing field '{name}'")
+        for heading in LEARNING_SECTIONS:
+            if not re.search(rf"^{re.escape(heading)}\s*$", text, re.M):
+                add(f"missing section '{heading}'")
+
+        tipo = fields.get("Tipo", "").strip()
+        if tipo and tipo not in LEARNING_TYPES:
+            add(f"Tipo '{tipo}' is not one of: {', '.join(sorted(LEARNING_TYPES))}")
+        date = re.match(r"(\d{4}-\d{2}-\d{2})-", path.name)
+        if not date:
+            add("file name must start with YYYY-MM-DD-")
+        elif fields.get("Data", "").strip() and fields["Data"].strip() != date.group(1):
+            add(f"field Data {fields['Data'].strip()} does not match the file name date {date.group(1)}")
+        module = path.relative_to(docs).parts[0]
+        if fields.get("Módulo", "").strip() and fields["Módulo"].strip() != module:
+            add(f"field Módulo '{fields['Módulo'].strip()}' does not match the folder '{module}'")
+        if len(lines) > MAX_LEARNING_LINES:
+            add(f"{len(lines)} lines, the limit is {MAX_LEARNING_LINES} (target 20)")
+
+        if lines:
+            titles.setdefault(path.parent, []).append((path.name, set(re.findall(r"`([^`]+)`", lines[0]))))
+
+    # Two learnings of one folder whose titles share a backticked term are probably the same one.
+    for folder, items in titles.items():
+        for i, (name_a, terms_a) in enumerate(items):
+            for name_b, terms_b in items[i + 1 :]:
+                shared = terms_a & terms_b
+                if shared:
+                    findings.append(
+                        Finding(
+                            "learnings",
+                            rel(folder, root),
+                            f"{name_a} and {name_b} share {', '.join(sorted(shared))} in the title: "
+                            "merge them (rules/session-learnings.md §4)",
+                        )
+                    )
+    return findings
+
+
+# -------------------------------------------------------------------------- codemap
+
+CODEMAP = Path(".agent") / "CODEMAP.md"
+MAPPED_PREFIXES = ("backend/", "frontend/", ".agent/")
+
+
+def check_codemap(root: Path) -> list[Finding]:
+    codemap = root / CODEMAP
+    where = CODEMAP.as_posix()
+    if not codemap.exists():
+        return [Finding("codemap", where, "file does not exist")]
+
+    findings: list[Finding] = []
+    mapped = {
+        name.strip("/")
+        for name in backticked_names(codemap.read_text(encoding="utf-8"))
+        if name.startswith(MAPPED_PREFIXES)
+    }
+    for path in sorted(mapped):
+        if not (root / path).exists():
+            findings.append(Finding("codemap", where, f"cites `{path}` but it does not exist"))
+
+    def covered(path: str) -> bool:
+        return any(m == path or m.startswith(path + "/") for m in mapped)
+
+    required = [rel(folder, root) for folder in code_dirs(root)]
+    for kind in ("docs", "specs"):
+        base = root / ".agent" / kind
+        if base.is_dir():
+            required += [
+                rel(p, root)
+                for p in sorted(base.iterdir())
+                if p.is_dir() and not p.name.startswith("_") and p.name != "active"
+            ]
+    for path in required:
+        if not covered(path):
+            findings.append(Finding("codemap", where, f"does not map `{path}`"))
+    return findings
+
+
 # ----------------------------------------------------------------------------- cli
 
 CHECKS: dict[str, Callable[[Path], list[Finding]]] = {
@@ -324,6 +441,8 @@ CHECKS: dict[str, Callable[[Path], list[Finding]]] = {
     "modules": check_modules,
     "docs": check_docs,
     "code-readmes": check_code_readmes,
+    "codemap": check_codemap,
+    "learnings": check_learnings,
 }
 
 

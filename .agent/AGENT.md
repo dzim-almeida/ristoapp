@@ -46,6 +46,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `@/specs/{module}/` | O que implementar: specs numeradas, índice e ordem de dependência | Depois dos docs, para achar a spec certa |
 | `@/specs/active/` | A spec em andamento (no máximo uma) | Ao começar e ao retomar trabalho |
 | `@/evals/` | Cenários para avaliar se o agente segue este Harness | Só quando pedido ou ao alterar o Harness |
+| `@/CODEMAP.md` | Mapa módulo → backend → frontend → docs → specs, e dependências entre módulos | Quando você sabe só o módulo (ou só a pasta de código) e precisa achar o resto |
 | `@/tools/` | Validador do Harness e dos READMEs de código (`check_harness.py`) | Ao mexer na estrutura do Harness ou de uma pasta de código com README (§5); ao fim da sessão (§8) |
 
 Cada pasta tem um `README.md` com o contrato dela.

@@ -3,7 +3,7 @@
 - **Data:** 2026-11-17
 - **Módulo:** _shared
 - **Spec relacionada:** Production 19 (erro achado no build do PR #28)
-- **Tipo:** ferramentas · frontend
+- **Tipo:** armadilha
 
 ## Contexto
 A série do `operational` passou por `npx vue-tsc --noEmit` "limpo" em todas as specs, e o `npm run build` (que roda `vue-tsc -b`) falhou no PR com dois `TS2345` em `CompleteOrderDialog` e `CancelOrderDialog`.

@@ -70,6 +70,8 @@ Tamanho alvo: menos de 20 linhas.
 - Se um aprendizado ficar errado ou obsoleto (ex.: a biblioteca corrigiu o bug), **atualize ou apague** o arquivo e mencione isso no resumo final ao usuário.
 - Se um aprendizado virar regra permanente, proponha ao usuário movê-lo para `@/rules/`, para a skill do assunto (ex.: armadilhas de teste na `tdd` §5) ou para a spec. Aprovado: apague o arquivo, tire a linha do índice, registre o destino na tabela "Promovidos" do índice e corrija as referências ao arquivo (`grep -rn "<nome-do-arquivo>" .agent`).
 - Ao atualizar ou apagar um aprendizado, atualize também a linha dele no índice.
+- O validador confere o que dá para conferir sozinho: `python3 .agent/tools/check_harness.py --check learnings` (formato do §3, `Tipo` entre `armadilha`, `decisão`, `padrão validado` e `ambiente`, limite de 25 linhas e títulos que repetem um termo entre crases, sinal de duplicado) e `--check indexes` (todo aprendizado está no índice).
+- Aprendizado de **ambiente do agente** (Docker, sandbox, navegador, nuvem, git) entra também na tabela "Ambiente do agente: por sintoma" do índice de `_shared`, com o sintoma que a pessoa vai ver. Quem chega com um erro e não sabe qual aprendizado abrir começa por ela.
 
 ---
 

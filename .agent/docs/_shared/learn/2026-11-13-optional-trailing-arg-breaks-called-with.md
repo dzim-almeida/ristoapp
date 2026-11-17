@@ -3,7 +3,7 @@
 - **Data:** 2026-11-13
 - **Módulo:** _shared
 - **Spec relacionada:** Production 19
-- **Tipo:** testes · frontend
+- **Tipo:** armadilha
 
 ## Contexto
 Na Production 19, as gravações do serviço da produção ganharam um último parâmetro opcional (`operator`, só do aparelho). Os composables passavam a chamar `api.completeOrder(id, payload, operator)`, com `operator` `undefined` no app. O teste do app `expect(completeOrder).toHaveBeenCalledWith(id, payload)` falhou.

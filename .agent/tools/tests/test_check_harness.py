@@ -280,6 +280,151 @@ def test_code_dirs_expands_the_star_pattern(tmp_path, monkeypatch):
     assert names == ["auth", "team"]
 
 
+# ---------------------------------------------------------------------- learnings
+
+LEARNING = """# Title with `thing`
+
+- **Data:** 2026-10-08
+- **Módulo:** m
+- **Tipo:** armadilha
+
+## Contexto
+c
+
+## Aprendizado
+a
+
+## Como aplicar
+h
+"""
+
+
+def learning(repo: Path, name: str = "2026-10-08-a.md", text: str = LEARNING, module: str = "m") -> Path:
+    return write(repo, f".agent/docs/{module}/learn/{name}", text)
+
+
+def test_learnings_accepts_a_conforming_learning_and_ignores_the_index(repo):
+    learning(repo)
+    write(repo, ".agent/docs/m/learn/README.md", "# index\n")
+
+    assert check_harness.check_learnings(repo) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("# Title with `thing`\n", "Title without hash\n", "first line must be the '# ' title"),
+        ("- **Tipo:** armadilha\n", "", "missing field 'Tipo'"),
+        ("## Como aplicar\nh\n", "", "missing section '## Como aplicar'"),
+        ("armadilha", "testes · frontend", "Tipo 'testes · frontend' is not one of:"),
+        ("2026-10-08\n- **Módulo", "2026-10-09\n- **Módulo", "does not match the file name date 2026-10-08"),
+        ("- **Módulo:** m", "- **Módulo:** other", "does not match the folder 'm'"),
+    ],
+)
+def test_learnings_flags_each_format_problem(repo, old, new, expected):
+    assert old in LEARNING
+    learning(repo, text=LEARNING.replace(old, new))
+
+    found = messages(check_harness.check_learnings(repo))
+
+    assert len(found) == 1 and expected in found[0]
+
+
+def test_learnings_flags_a_file_name_without_a_date_and_a_learning_that_is_too_long(repo):
+    learning(repo, name="no-date.md")
+    learning(repo, name="2026-10-08-long.md", text=LEARNING + "x\n" * check_harness.MAX_LEARNING_LINES)
+
+    found = messages(check_harness.check_learnings(repo))
+
+    assert any("must start with YYYY-MM-DD-" in m for m in found)
+    assert any("lines, the limit is" in m for m in found)
+
+
+def test_learnings_flags_two_learnings_sharing_a_term_in_the_title_as_duplicates(repo):
+    first = LEARNING.replace("# Title with `thing`", "# Host without `VITE_API_BASE_URL` gets 404")
+    second = LEARNING.replace("# Title with `thing`", "# `VITE_API_BASE_URL` missing: API goes to Vite").replace(
+        "2026-10-08", "2026-10-14"
+    )
+    learning(repo, name="2026-10-08-a.md", text=first)
+    learning(repo, name="2026-10-14-b.md", text=second)
+
+    found = messages(check_harness.check_learnings(repo))
+
+    assert len(found) == 1
+    assert "share VITE_API_BASE_URL" in found[0] and "merge them" in found[0]
+
+
+def test_learnings_does_not_compare_titles_across_folders(repo):
+    learning(repo, name="2026-10-08-a.md", module="m")
+    learning(repo, name="2026-10-08-a.md", module="n", text=LEARNING.replace("**Módulo:** m", "**Módulo:** n"))
+
+    assert check_harness.check_learnings(repo) == []
+
+
+# ------------------------------------------------------------------------ codemap
+
+
+@pytest.fixture
+def mapped(repo, monkeypatch):
+    """A repository whose CODEMAP maps its only code folder, docs module and specs module."""
+    monkeypatch.setattr(check_harness, "CODE_DIRS", ("backend/src/core",))
+    write(repo, ".agent/docs/core/SUMMARY.md")
+    write(repo, ".agent/specs/core/README.md")
+    write(
+        repo,
+        ".agent/CODEMAP.md",
+        "| `core` | `backend/src/core/` | `.agent/docs/core/` | `.agent/specs/core/` |\n",
+    )
+    return repo
+
+
+def test_codemap_accepts_a_complete_map(mapped):
+    assert check_harness.check_codemap(mapped) == []
+
+
+def test_codemap_flags_a_missing_file(repo):
+    found = messages(check_harness.check_codemap(repo))
+
+    assert found == ["[codemap] .agent/CODEMAP.md: file does not exist"]
+
+
+def test_codemap_flags_a_cited_path_that_does_not_exist(mapped):
+    text = (mapped / ".agent/CODEMAP.md").read_text() + "| `x` | `backend/src/gone/` |\n"
+    write(mapped, ".agent/CODEMAP.md", text)
+
+    found = messages(check_harness.check_codemap(mapped))
+
+    assert found == ["[codemap] .agent/CODEMAP.md: cites `backend/src/gone` but it does not exist"]
+
+
+def test_codemap_flags_a_new_code_folder_docs_module_and_specs_module_left_out(mapped, monkeypatch):
+    monkeypatch.setattr(check_harness, "CODE_DIRS", ("backend/src/core", "backend/src/modules/*"))
+    write(mapped, "backend/src/modules/billing/router.py")
+    write(mapped, ".agent/docs/billing/README.md")
+    write(mapped, ".agent/specs/billing/README.md")
+    write(mapped, ".agent/specs/active/SPEC-01.md")  # active/ is not a module
+    write(mapped, ".agent/docs/_shared/learn/README.md")  # _shared is not a module
+
+    found = messages(check_harness.check_codemap(mapped))
+
+    assert sorted(found) == [
+        "[codemap] .agent/CODEMAP.md: does not map `.agent/docs/billing`",
+        "[codemap] .agent/CODEMAP.md: does not map `.agent/specs/billing`",
+        "[codemap] .agent/CODEMAP.md: does not map `backend/src/modules/billing`",
+    ]
+
+
+def test_codemap_counts_a_subfolder_as_covering_its_parent(mapped):
+    write(mapped, ".agent/docs/core/process/SUMMARY.md")
+    write(
+        mapped,
+        ".agent/CODEMAP.md",
+        "`backend/src/core/` `.agent/docs/core/process/` `.agent/specs/core/`\n",
+    )
+
+    assert check_harness.check_codemap(mapped) == []
+
+
 # --------------------------------------------------------------------------- cli
 
 
@@ -296,7 +441,7 @@ def test_main_exits_zero_when_clean_and_one_with_findings(repo, capsys):
 # ------------------------------------------------------------ the real repository
 
 
-@pytest.mark.parametrize("check", ["active", "modules", "indexes", "code-readmes"])
+@pytest.mark.parametrize("check", ["active", "modules", "indexes", "code-readmes", "codemap", "learnings"])
 def test_the_real_repository_is_clean(check):
     """Checks that must stay green. `links` and `docs` are not here yet: see the README of tools/."""
     findings = check_harness.CHECKS[check](REPO)

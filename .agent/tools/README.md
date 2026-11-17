@@ -34,6 +34,8 @@ cd backend && uv run pytest ../.agent/tools/tests
 | `indexes` | Um arquivo de `rules/`, `skills/`, `learn/` ou `specs/{module}/` (inclusive `completed/`) não é citado no `README.md` que indexa a pasta |
 | `modules` | Uma linha da tabela de módulos do `AGENT.md` aponta para uma pasta de `docs/` ou `specs/` que não existe |
 | `docs` | Um módulo de `docs/` não tem `README.md` (nem um submódulo real com README; `learn/`, `figma/`, `adr/`, `archive/`, `previews/` e `claude/` não contam) |
+| `codemap` | O [`CODEMAP.md`](../CODEMAP.md) cita (entre crases, com `backend/`, `frontend/` ou `.agent/`) um caminho que não existe, ou deixa sem linha uma pasta de código, um `docs/{module}/` ou um `specs/{module}/` |
+| `learnings` | Um aprendizado de `docs/**/learn/` foge da regra `session-learnings` §3 (título, campos `Data`/`Módulo`/`Tipo`, as três seções, `Tipo` fora de `armadilha`, `decisão`, `padrão validado` ou `ambiente`, `Data` diferente da do nome do arquivo, `Módulo` diferente da pasta, mais de 25 linhas), ou dois aprendizados da mesma pasta repetem um termo entre crases no título (provável duplicado: funda-os) |
 | `code-readmes` | Uma pasta de código não tem `README.md`, falta uma seção obrigatória, o `## Arquivos` não cita uma entrada da pasta, ou cita uma que não existe mais |
 
 ## READMEs de código
@@ -58,4 +60,4 @@ Em 2026-11-17, o validador completo ainda acusa dois grupos de achados antigos, 
 - `links`: links relativos quebrados em specs concluídas. A maioria é `../../docs/...` onde devia ser `../../../docs/...` (o aprendizado `2026-10-22-completed-spec-links-one-level-deeper` descreve a causa).
 - `docs`: `docs/operational/` não tem `README.md` na raiz.
 
-Por isso os testes do repositório real cobrem só `active`, `modules`, `indexes` e `code-readmes`. Quando os dois grupos forem corrigidos, inclua `links` e `docs` em `test_the_real_repository_is_clean` e rode o validador completo no pre-commit.
+Por isso os testes do repositório real cobrem só `active`, `modules`, `indexes`, `code-readmes`, `codemap` e `learnings`. Quando os dois grupos forem corrigidos, inclua `links` e `docs` em `test_the_real_repository_is_clean` e rode o validador completo no pre-commit.

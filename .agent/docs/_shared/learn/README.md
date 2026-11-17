@@ -9,10 +9,9 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [Sandbox do terminal do agente esconde o Docker e o Postgres local](./2026-10-07-agent-sandbox-hides-docker.md) | ambiente do agente · Docker | Quando `docker` ou uma conexão em `localhost:5432` falha com o Docker Desktop aberto |
 | [Arquivos de teste do backend precisam de nome único em toda a pasta `tests/`](./2026-10-07-pytest-unique-test-basenames.md) | testes · backend | Ao criar um arquivo de teste no backend, ou quando a suíte completa falha na coleta com "import file mismatch" |
 | [Pydantic: `StringConstraints` numa união com `None` quebra com `null` explícito](./2026-10-08-pydantic-optional-string-constraints.md) | backend · schemas | Ao declarar um campo de texto opcional com limite de tamanho ou padrão num schema Pydantic |
-| [Frontend no host: sem `VITE_API_BASE_URL`, a API vai para a porta do Vite e volta 404](./2026-10-14-host-vite-needs-api-base-url.md) | verificação · ambiente | Na skill `verify`, opção A, quando o login falha com 404 em `localhost:5173/api` |
 | [O `alembic` rodado do host usa o `backend/.env`, que aponta para o Neon de desenvolvimento](./2026-10-08-host-alembic-uses-neon.md) | migrações · ambiente | **Antes de qualquer comando do Alembic** fora da suíte de testes (validar migração, `check`, `autogenerate`) |
 | [Story com "Cannot read properties of undefined" no render: o erro real é do setup](./2026-10-08-storybook-setup-error-hidden-by-render.md) | Storybook · frontend | Quando uma story quebra no render com "reading X of undefined", ou ao criar uma story que monta views reais (rotas ou composição) |
-| [Vite do host sem `VITE_API_BASE_URL`: a API responde 404 em `localhost:5173/api/v1`](./2026-10-08-host-vite-without-api-url.md) | verificação · frontend | Ao subir o frontend no host para a skill `verify` (opção A) ou quando o login local falha com 404 |
+| [Frontend no host: sem `VITE_API_BASE_URL`, a API vai para a porta do Vite e volta 404](./2026-10-08-host-vite-without-api-url.md) | verificação · ambiente | Na skill `verify`, opção A, quando o login falha com 404 em `localhost:5173/api` |
 | [Alembic em cadeia com pipe para o `tail`: um `upgrade` que falha deixa o `downgrade -1` desfazer a migração anterior](./2026-10-13-alembic-chain-hides-failed-upgrade.md) | migrações · ambiente do agente | **Antes de validar uma migração** com `upgrade` → `downgrade -1` → `upgrade`, e ao apagar uma constraint nomeada numa migração |
 | [Painel do navegador oculto: a aba fica com largura 0, cai no layout de celular e congela as animações](./2026-10-13-hidden-browser-pane-zero-viewport.md) | verificação · ambiente do agente | Na skill `verify`, quando o `read_page` volta vazio ("Viewport: 0x0"), o menu some ou um painel fica fora da tela |
 | [Sessão na nuvem: imagem do Figma MCP bloqueada pelo proxy; renderizar o SVG versionado](./2026-10-13-figma-screenshot-blocked-render-svg.md) | ambiente do agente · Figma | Quando o download da imagem do `get_screenshot` falhar com `403` do proxy, ou para ver uma tela a partir do SVG de `docs/{module}/figma/` |
@@ -27,6 +26,23 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [O `git mv` que ativa a spec fica no índice e entra no próximo commit](./2026-11-13-activated-spec-rename-sweeps-into-commit.md) | ambiente do agente · git | Numa série com um commit por spec, antes de um `--amend` ou de um commit de correção com uma spec já ativada |
 | [Argumento opcional repassado como `undefined` quebra o `toHaveBeenCalledWith`](./2026-11-13-optional-trailing-arg-breaks-called-with.md) | testes · frontend | Ao acrescentar um parâmetro opcional a uma função de serviço que os testes conferem com `toHaveBeenCalledWith` |
 | [`npx vue-tsc --noEmit` na raiz do frontend não checa nada](./2026-11-17-root-vue-tsc-checks-nothing.md) | ferramentas · frontend | **Antes de toda checagem de tipos do frontend** e antes de abrir PR |
+
+## Ambiente do agente: por sintoma
+
+Quando algo do ambiente falha e você ainda não sabe qual aprendizado abrir, comece por aqui. Cada linha aponta para o aprendizado que já existe acima.
+
+| Sintoma | Abra |
+|---------|------|
+| `docker` falha, ou `localhost:5432` recusa, com o Docker Desktop aberto | [Sandbox do terminal esconde o Docker](./2026-10-07-agent-sandbox-hides-docker.md) |
+| Sessão na nuvem, sem Docker, e preciso do banco para a suíte ou uma migração | [Postgres 16 do sistema como banco local](./2026-10-22-cloud-session-local-postgres-without-docker.md) |
+| `alembic` rodado do host mexe no banco errado | [`alembic` do host usa o `backend/.env` (Neon)](./2026-10-08-host-alembic-uses-neon.md) |
+| `upgrade` → `downgrade -1` em cadeia desfaz a migração errada | [Cadeia do Alembic esconde um `upgrade` que falhou](./2026-10-13-alembic-chain-hides-failed-upgrade.md) |
+| Script de edição longo no Bash quebra por causa das aspas | [Heredoc longo com aspas simples](./2026-10-01-agent-bash-heredoc-with-quotes.md) |
+| Login com `404` em `localhost:5173/api/v1` na verificação | [Frontend no host sem `VITE_API_BASE_URL`](./2026-10-08-host-vite-without-api-url.md) |
+| `read_page` volta vazio ("Viewport: 0x0") ou o menu some | [Painel do navegador oculto, aba com largura 0](./2026-10-13-hidden-browser-pane-zero-viewport.md) |
+| Campo com máscara fica com o texto anexado ao digitar | [Digitar em campo com máscara já preenchido](./2026-10-26-masked-field-typing-appends.md) |
+| `get_screenshot` do Figma devolve `403` do proxy | [Imagem do Figma MCP bloqueada, renderizar o SVG](./2026-10-13-figma-screenshot-blocked-render-svg.md) |
+| O `git mv` que ativou a spec foi parar num commit errado | [`git mv` da spec ativada entra no próximo commit](./2026-11-13-activated-spec-rename-sweeps-into-commit.md) |
 
 ## Promovidos em 2026-10-05
 
