@@ -183,19 +183,55 @@ def test_modules_flags_a_table_row_pointing_to_a_missing_folder(repo):
 # --------------------------------------------------------------------------- docs
 
 
-def test_docs_requires_a_module_readme_or_a_real_submodule_readme(repo):
+def test_docs_requires_a_readme_at_the_root_of_every_module(repo):
     write(repo, ".agent/docs/ok/README.md")
-    write(repo, ".agent/docs/split/process/README.md")
-    write(repo, ".agent/docs/_shared/learn/README.md")
-    write(repo, ".agent/docs/bad/previews/README.md")  # a support folder does not count
+    write(repo, ".agent/docs/_shared/learn/README.md")  # _shared is not a module
+    write(repo, ".agent/docs/split/process/README.md")  # a sub-folder README does not count
+    write(repo, ".agent/docs/bad/previews/README.md")
     write(repo, ".agent/docs/empty/SUMMARY.md")
 
     found = messages(check_harness.check_docs(repo))
 
     assert sorted(found) == [
-        "[docs] .agent/docs/bad: module has no README.md",
-        "[docs] .agent/docs/empty: module has no README.md",
+        "[docs] .agent/docs/bad: module has no README.md at its root",
+        "[docs] .agent/docs/empty: module has no README.md at its root",
+        "[docs] .agent/docs/split: module has no README.md at its root",
     ]
+
+
+# ----------------------------------------------------------------------- environment
+
+
+SKILL = ".agent/skills/environment/SKILL.md"
+
+
+def environment_learning(repo: Path, name: str, tipo: str, module: str = "_shared") -> None:
+    write(repo, f".agent/docs/{module}/learn/{name}", LEARNING.replace("armadilha", tipo))
+
+
+def test_environment_flags_a_missing_skill(repo):
+    found = messages(check_harness.check_environment(repo))
+
+    assert found == ["[environment] .agent/skills/environment/SKILL.md: file does not exist"]
+
+
+def test_environment_requires_every_shared_environment_learning_to_be_linked(repo):
+    environment_learning(repo, "2026-10-08-linked.md", "ambiente")
+    environment_learning(repo, "2026-10-08-missing.md", "ambiente")
+    environment_learning(repo, "2026-10-08-trap.md", "armadilha")  # other Tipo: not required
+    environment_learning(repo, "2026-10-08-other.md", "ambiente", module="m")  # other module: not required
+    write(repo, SKILL, "| x | [a](../../docs/_shared/learn/2026-10-08-linked.md) |\n")
+
+    found = messages(check_harness.check_environment(repo))
+
+    assert found == [f"[environment] {SKILL}: does not link the environment learning 2026-10-08-missing.md"]
+
+
+def test_environment_accepts_a_link_with_an_anchor(repo):
+    environment_learning(repo, "2026-10-08-linked.md", "ambiente")
+    write(repo, SKILL, "[a](../../docs/_shared/learn/2026-10-08-linked.md#x)\n")
+
+    assert check_harness.check_environment(repo) == []
 
 
 # ------------------------------------------------------------- code READMEs

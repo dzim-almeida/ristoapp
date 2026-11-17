@@ -33,7 +33,8 @@ cd backend && uv run pytest ../.agent/tools/tests
 | `active` | Há mais de uma spec em `specs/active/` |
 | `indexes` | Um arquivo de `rules/`, `skills/`, `learn/` ou `specs/{module}/` (inclusive `completed/`) não é citado no `README.md` que indexa a pasta |
 | `modules` | Uma linha da tabela de módulos do `AGENT.md` aponta para uma pasta de `docs/` ou `specs/` que não existe |
-| `docs` | Um módulo de `docs/` não tem `README.md` (nem um submódulo real com README; `learn/`, `figma/`, `adr/`, `archive/`, `previews/` e `claude/` não contam) |
+| `docs` | Um módulo de `docs/` não tem `README.md` na raiz dele (`_shared` fica de fora). O README de um submódulo não basta |
+| `environment` | Um aprendizado `Tipo: ambiente` de `docs/_shared/learn/` não está linkado na skill [`environment`](../skills/environment/SKILL.md) |
 | `codemap` | O [`CODEMAP.md`](../CODEMAP.md) cita (entre crases, com `backend/`, `frontend/` ou `.agent/`) um caminho que não existe, ou deixa sem linha uma pasta de código, um `docs/{module}/` ou um `specs/{module}/` |
 | `learnings` | Um aprendizado de `docs/**/learn/` foge da regra `session-learnings` §3 (título, campos `Data`/`Módulo`/`Tipo`, as três seções, `Tipo` fora de `armadilha`, `decisão`, `padrão validado` ou `ambiente`, `Data` diferente da do nome do arquivo, `Módulo` diferente da pasta, mais de 25 linhas), ou dois aprendizados da mesma pasta repetem um termo entre crases no título (provável duplicado: funda-os) |
 | `code-readmes` | Uma pasta de código não tem `README.md`, falta uma seção obrigatória, o `## Arquivos` não cita uma entrada da pasta, ou cita uma que não existe mais |

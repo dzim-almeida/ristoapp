@@ -10,9 +10,11 @@ Checks (run all by default, or pick with `--check`):
 * ``indexes``      every file of ``rules/``, ``skills/``, ``learn/`` and ``specs/<module>/``
                    is linked from the README that indexes its folder.
 * ``modules``      the module table of ``AGENT.md`` points to docs/specs folders that exist.
-* ``docs``         every ``docs/<module>/`` has a ``README.md`` (or sub-modules with one).
+* ``docs``         every ``docs/<module>/`` has a ``README.md`` at its root (``_shared`` is exempt).
 * ``learnings``    every learning of ``docs/**/learn/`` follows ``rules/session-learnings.md`` §3
                    (title, fields, sections, size) and no two of one folder look like duplicates.
+* ``environment``  every ``_shared`` learning of ``Tipo: ambiente`` is linked from
+                   ``skills/environment/SKILL.md``.
 * ``codemap``      ``.agent/CODEMAP.md`` only cites paths that exist, and maps every code folder,
                    every ``docs/<module>/`` and every ``specs/<module>/``.
 * ``code-readmes`` every important code folder has a ``README.md`` with the required sections,
@@ -53,9 +55,6 @@ REQUIRED_HEADINGS = (
     "## Testes",
     "## Docs e specs",
 )
-
-# Standard support folders of a docs module: they never count as a sub-module.
-DOC_SUPPORT_DIRS = {"learn", "figma", "adr", "archive", "previews", "claude"}
 
 # Learnings (rules/session-learnings.md §3). The rule's size target is 20 lines; 25 is the limit.
 LEARNING_TYPES = {"armadilha", "decisão", "padrão validado", "ambiente"}
@@ -242,18 +241,11 @@ def check_modules(root: Path) -> list[Finding]:
 
 def check_docs(root: Path) -> list[Finding]:
     docs = root / ".agent" / "docs"
-    findings: list[Finding] = []
-    for module in sorted(p for p in docs.iterdir() if p.is_dir() and not p.name.startswith("_")):
-        if (module / "README.md").exists():
-            continue
-        children = [
-            p
-            for p in module.iterdir()
-            if p.is_dir() and p.name not in DOC_SUPPORT_DIRS and (p / "README.md").exists()
-        ]
-        if not children:
-            findings.append(Finding("docs", rel(module, root), "module has no README.md"))
-    return findings
+    return [
+        Finding("docs", rel(module, root), "module has no README.md at its root")
+        for module in sorted(p for p in docs.iterdir() if p.is_dir() and not p.name.startswith("_"))
+        if not (module / "README.md").exists()
+    ]
 
 
 # ------------------------------------------------------------------- code READMEs
@@ -392,6 +384,28 @@ def check_learnings(root: Path) -> list[Finding]:
     return findings
 
 
+# ----------------------------------------------------------------------- environment
+
+ENVIRONMENT_SKILL = Path(".agent") / "skills" / "environment" / "SKILL.md"
+
+
+def check_environment(root: Path) -> list[Finding]:
+    skill = root / ENVIRONMENT_SKILL
+    where = ENVIRONMENT_SKILL.as_posix()
+    if not skill.exists():
+        return [Finding("environment", where, "file does not exist")]
+
+    linked = {Path(unquote(p)).name for p in re.findall(r"\]\(([^)\s]+\.md)(?:#[^)]*)?\)", skill.read_text(encoding="utf-8"))}
+    findings: list[Finding] = []
+    for path in learning_files(root):
+        if path.relative_to(root / ".agent" / "docs").parts[0] != "_shared":
+            continue
+        fields = dict(re.findall(r"^- \*\*([^:*]+):\*\*\s*(.*)$", path.read_text(encoding="utf-8"), re.M))
+        if fields.get("Tipo", "").strip() == "ambiente" and path.name not in linked:
+            findings.append(Finding("environment", where, f"does not link the environment learning {path.name}"))
+    return findings
+
+
 # -------------------------------------------------------------------------- codemap
 
 CODEMAP = Path(".agent") / "CODEMAP.md"
@@ -442,6 +456,7 @@ CHECKS: dict[str, Callable[[Path], list[Finding]]] = {
     "docs": check_docs,
     "code-readmes": check_code_readmes,
     "codemap": check_codemap,
+    "environment": check_environment,
     "learnings": check_learnings,
 }
 

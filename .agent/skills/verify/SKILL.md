@@ -24,6 +24,8 @@ description: Verificação ponta a ponta local do RistoApp. Sobe a stack conferi
 
 ## 1. Preparar o ambiente
 
+> Nuvem ou máquina local? Descubra antes com a skill `environment` (`@/skills/environment/SKILL.md`): ela diz o que muda e traz as falhas conhecidas de ambiente.
+
 ### 1.1. Conferir as portas antes de subir
 
 ```powershell

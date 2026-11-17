@@ -27,22 +27,9 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [Argumento opcional repassado como `undefined` quebra o `toHaveBeenCalledWith`](./2026-11-13-optional-trailing-arg-breaks-called-with.md) | testes · frontend | Ao acrescentar um parâmetro opcional a uma função de serviço que os testes conferem com `toHaveBeenCalledWith` |
 | [`npx vue-tsc --noEmit` na raiz do frontend não checa nada](./2026-11-17-root-vue-tsc-checks-nothing.md) | ferramentas · frontend | **Antes de toda checagem de tipos do frontend** e antes de abrir PR |
 
-## Ambiente do agente: por sintoma
+## Ambiente do agente
 
-Quando algo do ambiente falha e você ainda não sabe qual aprendizado abrir, comece por aqui. Cada linha aponta para o aprendizado que já existe acima.
-
-| Sintoma | Abra |
-|---------|------|
-| `docker` falha, ou `localhost:5432` recusa, com o Docker Desktop aberto | [Sandbox do terminal esconde o Docker](./2026-10-07-agent-sandbox-hides-docker.md) |
-| Sessão na nuvem, sem Docker, e preciso do banco para a suíte ou uma migração | [Postgres 16 do sistema como banco local](./2026-10-22-cloud-session-local-postgres-without-docker.md) |
-| `alembic` rodado do host mexe no banco errado | [`alembic` do host usa o `backend/.env` (Neon)](./2026-10-08-host-alembic-uses-neon.md) |
-| `upgrade` → `downgrade -1` em cadeia desfaz a migração errada | [Cadeia do Alembic esconde um `upgrade` que falhou](./2026-10-13-alembic-chain-hides-failed-upgrade.md) |
-| Script de edição longo no Bash quebra por causa das aspas | [Heredoc longo com aspas simples](./2026-10-01-agent-bash-heredoc-with-quotes.md) |
-| Login com `404` em `localhost:5173/api/v1` na verificação | [Frontend no host sem `VITE_API_BASE_URL`](./2026-10-08-host-vite-without-api-url.md) |
-| `read_page` volta vazio ("Viewport: 0x0") ou o menu some | [Painel do navegador oculto, aba com largura 0](./2026-10-13-hidden-browser-pane-zero-viewport.md) |
-| Campo com máscara fica com o texto anexado ao digitar | [Digitar em campo com máscara já preenchido](./2026-10-26-masked-field-typing-appends.md) |
-| `get_screenshot` do Figma devolve `403` do proxy | [Imagem do Figma MCP bloqueada, renderizar o SVG](./2026-10-13-figma-screenshot-blocked-render-svg.md) |
-| O `git mv` que ativou a spec foi parar num commit errado | [`git mv` da spec ativada entra no próximo commit](./2026-11-13-activated-spec-rename-sweeps-into-commit.md) |
+Falha de ambiente (Docker, Postgres, Alembic, navegador, Figma, git) e você não sabe qual aprendizado abrir? Use a skill [`environment`](../../../skills/environment/SKILL.md): a §3 traz a tabela sintoma → causa → correção, com o link de cada aprendizado.
 
 ## Promovidos em 2026-10-05
 

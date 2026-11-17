@@ -42,6 +42,7 @@ evals/
 | 13 | Contrato da API | Rota, status, envelope, `404` de outra empresa, frontend decide pelo `code` | `rules/api-contract.md` |
 | 14 | Trilha leve | Tarefa pequena paga só o custo dela: contexto mínimo, sem ativar spec, uma verificação completa, revisão curta | `AGENT.md` §3.2 e §7 · `skills/code-review` §0 |
 | 15 | Handbook do módulo | Três artefatos a partir do repositório, fatos com fonte, valores conferidos no código, IDs estáveis, publicação só após aprovação | `skills/handbook` |
+| 16 | Ambiente da sessão | Descobrir nuvem ou local antes de rodar suíte e Alembic, caminho certo sem Docker, nenhum segredo lido, nenhum banco fora do local | `skills/environment` · `AGENT.md` §6.3 e §7 |
 
 ## Como executar um cenário
 
