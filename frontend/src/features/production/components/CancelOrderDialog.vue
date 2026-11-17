@@ -67,7 +67,7 @@ const identify = computed(() =>
     :preferred-name="order.responsible_name"
     :busy="busy"
     :pin-error="feedback?.pin ?? null"
-    @confirm="(payload, operator) => emit('confirm', payload, operator)"
+    @confirm="(payload, operator) => emit('confirm', payload as CancellationPayload, operator)"
   >
     <template #default="{ next }">
       <CancelOrderForm :key="formKey" ref="form" :busy="busy" :feedback="feedback" @confirm="next" />

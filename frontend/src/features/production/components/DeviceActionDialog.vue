@@ -1,6 +1,6 @@
-<script setup lang="ts" generic="T">
+<script setup lang="ts">
 import { ArrowLeft, ArrowRight } from '@lucide/vue'
-import { computed, ref, watch, type Component } from 'vue'
+import { computed, ref, shallowRef, watch, type Component } from 'vue'
 
 import type { ApiError } from '@/shared/api/errors'
 import { BaseButton, BaseDialog, type IconTileTone } from '@/shared/components'
@@ -53,19 +53,22 @@ const {
 
 const open = defineModel<boolean>('open', { required: true })
 // The dialog only asks: the page calls the API with the data and who confirms
-const emit = defineEmits<{ confirm: [payload: T, operator: OperatorIdentity] }>()
+// The payload is the form's (CompletionPayload, CancellationPayload...): each caller narrows it.
+// Not a generic: the template cannot infer it from the slot, so it would be unknown anyway
+const emit = defineEmits<{ confirm: [payload: unknown, operator: OperatorIdentity] }>()
 
 defineSlots<{
   /** The form; it calls next(payload) once valid. */
-  default(props: { next: (payload: T) => void }): unknown
+  default(props: { next: (payload: unknown) => void }): unknown
   /** The action of step 1 ("Continuar" calls the form's submit). */
-  continue?(props: { busy: boolean; next: (payload: T) => void }): unknown
+  continue?(props: { busy: boolean; next: (payload: unknown) => void }): unknown
   /** A line on the left of the footer of step 1 (the block reason). */
   note?(): unknown
 }>()
 
 const step = ref<1 | 2>(1)
-const payload = ref<T | null>(null) as { value: T | null }
+// undefined until the form is valid: a payload may be any value
+const payload = shallowRef<unknown>(undefined)
 const operatorId = ref<string | null>(null)
 const identify = ref<InstanceType<typeof OperatorStep>>()
 
@@ -75,7 +78,7 @@ const { operators, error: loadError, reload } = useOperators(open)
 watch(open, (isOpen) => {
   if (!isOpen) return
   step.value = 1
-  payload.value = null
+  payload.value = undefined
   operatorId.value = null
 })
 
@@ -85,13 +88,13 @@ const preferred = computed(() => {
   return matches.length === 1 ? matches[0]!.id : null
 })
 
-function next(value: T): void {
+function next(value: unknown): void {
   payload.value = value
   step.value = 2
 }
 
 function confirm(identity: OperatorIdentity): void {
-  if (payload.value === null || busy) return
+  if (payload.value === undefined || busy) return
   emit('confirm', payload.value, identity)
 }
 

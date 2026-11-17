@@ -66,7 +66,7 @@ watch(
     :preferred-name="order.responsible_name"
     :busy="busy"
     :pin-error="feedback?.pin ?? null"
-    @confirm="(payload, operator) => emit('confirm', payload, operator)"
+    @confirm="(payload, operator) => emit('confirm', payload as CompletionPayload, operator)"
   >
     <template #default="{ next }">
       <CompleteOrderForm
