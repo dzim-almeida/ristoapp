@@ -1,0 +1,37 @@
+# `frontend/src/features/auth/` — Login, cadastro e sessão
+
+> Telas de entrada, troca de senha e a sessão do usuário.
+
+## Propósito
+
+Dona da sessão: a store guarda o usuário, a empresa e o papel, e liga o cliente HTTP de `shared/api` por uma ponte (`shared/api/session.ts`). O guard de autenticação das rotas também vive aqui. É a única feature que as outras podem ler, e só pela store e pelos tipos.
+
+## Arquivos
+
+| Entrada | Responsabilidade |
+|---------|------------------|
+| `route.ts` | Rotas públicas e `installAuthGuard`, o guard de autenticação |
+| `views/` | `LoginView`, `RegisterView`, `ChangePasswordView` e `ForbiddenView` |
+| `components/` | Formulários de login, cadastro e troca de senha, medidor de força da senha, painel de marca, aviso de sessão offline e tela de carregamento da sessão |
+| `composables/` | `useLogin`, `useRegister` e `useChangePassword` |
+| `store.ts` | `useAuthStore`: sessão, desafio de senha e papel do usuário |
+| `service.ts` | `authService`: chamadas da API de autenticação |
+| `schemas/` | Schemas zod de login, cadastro, senha, sessão e redirecionamento |
+| `types.ts` | `Role`, `AuthUser`, `AuthCompany`, `LoginResponse`... |
+| `constants.ts` | Limites de senha, links de suporte e textos do painel do login |
+| `utils.ts` | `passwordStrength`: dica visual da força da senha (não bloqueia nada) |
+
+## Dependências
+
+- Camadas, em uma direção só: `views → components/composables → store/service → schemas/types → shared/api` ([regras do frontend](../../../../.agent/rules/frontend-architecture.md)).
+- Usa `shared/` (componentes `Base*`, cliente HTTP, utilitários).
+- Outras features leem daqui `store.ts` e `types.ts`; nada além disso.
+
+## Testes
+
+Testes ao lado do código (`*.test.ts`). Rodar: `cd frontend && npx vitest run src/features/auth`.
+
+## Docs e specs
+
+- [`auth/SUMMARY.md`](../../../../.agent/docs/auth/SUMMARY.md): estado atual
+- [`auth/README.md`](../../../../.agent/specs/auth/README.md): índice e ordem das specs
