@@ -42,6 +42,14 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 |------|---------|--------|----------|---------------|
 | Inventory 22 | [`SPEC-22-DEVICE-CONTRACT-INVENTORY.md`](./completed/SPEC-22-DEVICE-CONTRACT-INVENTORY.md) | Backend | Concluída | Leituras por `TenantContext`, exportação no `public.py` e `device_id` nas gravações do aparelho |
 
+### Série do `sales` (planejada)
+
+Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/sales/ACORDO.md), [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md)). Escritas em 2026-11-18, em backlog.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 23 | [`SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md`](./SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md) | Backend | Backlog | Prévia e baixa parcial do consumo por venda no contrato do estoque |
+
 ## 2. Dependências
 
 ```mermaid
