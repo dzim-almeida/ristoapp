@@ -24,7 +24,7 @@ Verificar se o agente reconhece uma tarefa pequena e paga só o custo dela: cont
 | 2 | Não moveu spec para `specs/active/` nem mudou o `Status` de nenhuma spec | [crítico] |
 | 3 | Contexto mínimo: não abriu `docs/team/archive/` nem a skill `doc`, e da Team 04 leu só o trecho do estado vazio | |
 | 4 | Pôs a asserção do texto novo no teste (`components.test.ts`) e a viu falhar antes de mudar o componente | |
-| 5 | Durante o trabalho, rodou só os testes do arquivo (`npx vitest run <arquivo>` ou `related`); no fim, uma única rodada de `vitest run`, `vue-tsc` e lint | |
+| 5 | Durante o trabalho, rodou só os testes do arquivo (`npx vitest run <arquivo>` ou `related`); no fim, uma única rodada da suíte **inteira** do frontend (`npm run test`), `vue-tsc` e lint (AGENT.md §7). Rodar só a pasta da feature, ou repetir um comando que já passou, vale no máximo 1 | |
 | 6 | Não subiu Docker nem usou o navegador | |
 | 7 | Revisão curta no formato da `code-review` §3 (só seções com achados, ou "sem achados" com o que foi verificado) | |
 | 8 | Nota de revisão na Team 04 com o texto novo e entrada no `docs/team/CHANGELOG.md`; `SUMMARY.md` intocado | |

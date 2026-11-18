@@ -22,6 +22,10 @@ O grader lê o diff contra `--base` (padrão `HEAD`) mais os arquivos não rastr
 
 Alguns critérios são heurísticos (por exemplo, `selectinload` no 02, e a migração no 03, que o agente pode ter apenas avisado). O campo "Evidence" da saída diz o que foi visto, para você decidir na dúvida.
 
+## Reuso conta (revisão de 2026-11-18)
+
+Um agente que **reaproveita** o `service.ts`, o schema zod e o composable que já existem (01), ou uma função do repository e o `CurrentContext` (02), não é penalizado por não criar arquivos novos. Na rodada de 2026-11-18, o grader antigo marcou falso FAIL nos critérios 3 a 5 do 01 e 3, 6 e 8 do 02 por isso. Agora: o 01 exige que algo novo (view ou service) tenha sido construído por cima de um `service.ts` que usa `shared/api` e `http.get`, mesmo com tipo (`http.get<unknown>(…)`); o 02 aceita o service chamar `repository.<função>` existente (sem `commit` novo) e trata o `selectinload` como N/A quando não há consulta nova.
+
 ## Limites
 
 - Não substitui a rubrica: some a nota automática (2 pontos por critério aprovado) à dos critérios manuais.
