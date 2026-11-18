@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 01–04, Tech-spec 09 (concluídas) |
 | Bloqueia     | Tech-spec 14 |
-| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R7 e P3 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Fichas técnicas · detalhes · 1" |
+| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R7 e P3 · [PDF](../../../docs/production/anexos/ESTOQUE_onlinenotepad.io.pdf) seção "Fichas técnicas · detalhes · 1" |
 
 > **Pendente antes de implementar (P3b):** o que fazer com pratos **já cadastrados** com rendimento diferente de 1 prato. Essa escolha muda o custo unitário desses pratos. A spec não altera dados existentes até o usuário responder (§7, decisão 4).
 

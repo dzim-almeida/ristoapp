@@ -33,7 +33,7 @@ Abre a ordem reservando estoque e fecha lançando consumo e produção no livro-
 
 ## Docs e specs
 
-- [`production/process/SUMMARY.md`](../../../../.agent/docs/production/process/SUMMARY.md): estado atual (ordens de produção)
-- [`production/batch/ACORDO.md`](../../../../.agent/docs/production/batch/ACORDO.md): decisões da parte 3 (lotes, validade e etiquetas)
+- [`production/SUMMARY.md`](../../../../.agent/docs/production/SUMMARY.md): estado atual do módulo (ordens, lotes, revisão e aparelho)
+- [`production/ACORDO-LOTES.md`](../../../../.agent/docs/production/ACORDO-LOTES.md): decisões da parte 3 (lotes, validade e etiquetas)
 - [`specs/production/`](../../../../.agent/specs/production/README.md): índice e ordem das specs
 - [Contrato da API](../../../../.agent/rules/api-contract.md): rotas, status, envelope e erros

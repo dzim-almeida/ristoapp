@@ -21,7 +21,7 @@ Notas:
 
 - `transactions` **não tem pasta própria no backend**: o motor de movimentações vive dentro de `inventory`. No frontend é a feature `movements`.
 - `tech-spec` é o nome do módulo nos docs e nas specs. O código se chama `recipes` (backend e frontend).
-- `production` tem os docs divididos em `process/` (ordens de produção) e `batch/` (lotes, validade e etiquetas).
+- `production` tem três acordos na mesma pasta de docs: `ACORDO.md` (ordens de produção), `ACORDO-LOTES.md` (parte 3: lotes, validade e etiquetas) e `ACORDO-REVISAO.md` (revisão de satisfação). O `SUMMARY.md` e o `CHANGELOG.md` cobrem o módulo inteiro.
 - `operational` usa também os blocos do aparelho de `frontend/src/shared/components/` (`OperatorGrid`, `OperatorStrip`, `PinInput`, `PinPad`).
 
 ## Frontend transversal

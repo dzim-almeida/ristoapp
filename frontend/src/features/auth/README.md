@@ -34,4 +34,4 @@ Testes ao lado do código (`*.test.ts`). Rodar: `cd frontend && npx vitest run s
 ## Docs e specs
 
 - [`auth/SUMMARY.md`](../../../../.agent/docs/auth/SUMMARY.md): estado atual
-- [`auth/README.md`](../../../../.agent/specs/auth/README.md): índice e ordem das specs
+- [`specs/auth/`](../../../../.agent/specs/auth/README.md): índice e ordem das specs

@@ -25,4 +25,4 @@ Sem testes próprios por enquanto. `frontend/src/router.test.ts` testa o roteado
 ## Docs e specs
 
 - [`nav/SUMMARY.md`](../../../../.agent/docs/nav/SUMMARY.md): rotas da área autenticada
-- [`nav/README.md`](../../../../.agent/specs/nav/README.md): NAV-01
+- [`specs/nav/`](../../../../.agent/specs/nav/README.md): NAV-01

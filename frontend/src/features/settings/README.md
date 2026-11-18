@@ -25,4 +25,4 @@
 ## Docs e specs
 
 - [`nav/SUMMARY.md`](../../../../.agent/docs/nav/SUMMARY.md): rotas da área autenticada
-- [`team/README.md`](../../../../.agent/specs/team/README.md): Team 04 (abas de Configurações)
+- [`specs/team/`](../../../../.agent/specs/team/README.md): Team 04 (abas de Configurações)

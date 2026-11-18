@@ -28,7 +28,7 @@ _Última atualização: 2026-11-10 (revisão de estoque, fichas e produções: P
 - Rotas por nome, escritas como texto nas outras features: `producao-ordem` (`params.orderId`), `producao-nova`.
 
 ## Revisão de 2026-11-10 (estoque, fichas e produções)
-Dez specs do [roteiro de ajustes](../../../specs/production/ROTEIRO-AJUSTES-REVISAO.md), concluídas, com o [acordo da revisão](../revisao/ACORDO.md). Na produção: seções no visual do Estoque, "Falta separar" na linha do status, Separação em cartões por insumo, modal "Separar insumo" com a busca por código corrigida, lote vencido bloqueado, resumo em linhas e "Sem lote" só com saldo guardado; ações e aviso âmbar em Lotes e Validade; "Foi X% do previsto" no detalhe da OP. Nas fichas: prato final com 1 prato de rendimento e a composição do preço redesenhada. No estoque: custo com 2 casas por kg ou L.
+Dez specs do [roteiro de ajustes](../../specs/production/ROTEIRO-AJUSTES-REVISAO.md), concluídas, com o [acordo da revisão](ACORDO-REVISAO.md). Na produção: seções no visual do Estoque, "Falta separar" na linha do status, Separação em cartões por insumo, modal "Separar insumo" com a busca por código corrigida, lote vencido bloqueado, resumo em linhas e "Sem lote" só com saldo guardado; ações e aviso âmbar em Lotes e Validade; "Foi X% do previsto" no detalhe da OP. Nas fichas: prato final com 1 prato de rendimento e a composição do preço redesenhada. No estoque: custo com 2 casas por kg ou L.
 
 ## Pendências conhecidas
 - Rolagem horizontal a 768 px nas páginas com tabela (também nas fichas técnicas).

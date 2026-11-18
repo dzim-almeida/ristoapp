@@ -1,24 +1,66 @@
-# 🍳 Produção — RistoApp
+# Produção (`production`) — ordens de produção da cozinha
 
-Série **Production** (`@/specs/production/`): as ordens de produção da cozinha, com reserva de estoque, conclusão pelo custo real, lotes com validade e etiquetas, e a produção no aparelho compartilhado. Esta pasta se divide em três porque o módulo foi planejado em três momentos.
+Documento do módulo: resume o plano do time ([documento de visão](./anexos/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md), 2026-10-29) com as decisões do [acordo](./ACORDO.md). O documento de visão é a fonte das regras de negócio e o Figma, do layout (acordo, decisão 8); quando o acordo diverge dos dois, vale o acordo. Mudanças neste documento são propostas pelo agente e aprovadas pelo time.
 
-> Rascunho criado pelo agente (módulo com a documentação em subpastas pede um índice na raiz, ver `@/docs/README.md`). O time pode reescrevê-lo.
+O código fica no módulo `production` (backend `src/modules/production/`, frontend `features/production/`, rota `/producao`). Os impactos no estoque e nas fichas são specs do `inventory`, do `transactions` e do `tech-spec` (acordo, decisão 1).
 
-## Por onde começar
+## Arquivos desta pasta
 
-**`process/` é a pasta principal.** O `README.md`, o `SUMMARY.md`, o `CHANGELOG.md` e os aprendizados (`learn/`) dela cobrem o módulo inteiro, inclusive as partes que vieram depois. As outras duas pastas guardam só o acordo do momento em que foram planejadas.
+O módulo foi planejado em três momentos, e cada um deixou o seu acordo. O estado atual e o histórico cobrem o módulo inteiro.
 
-| Pasta | O que é | Abra quando |
-|-------|---------|-------------|
-| [`process/`](./process/README.md) | Módulo base: Ordem de Produção (abertura, reserva, conclusão, cancelamento). Traz o [`SUMMARY.md`](./process/SUMMARY.md) (estado atual), o [`CHANGELOG.md`](./process/CHANGELOG.md) e o [`ACORDO.md`](./process/ACORDO.md) | **Sempre**, primeiro: é o estado atual do módulo |
-| `batch/` | Parte 3: lotes, validade e etiquetas. Só o [`ACORDO.md`](./batch/ACORDO.md), os materiais anexos (`Escopo_Lotes_e_Validade_onlinenotepad.io.txt` e o PDF da parte 3) e as telas de referência (`figma/`, `previews/`) | Para o motivo de uma decisão de lote, de validade ou de etiqueta (as specs citam as decisões do acordo pelo número) |
-| `revisao/` | Revisão de satisfação de estoque, fichas e produções, implementada em 2026-11-10. Só o [`ACORDO.md`](./revisao/ACORDO.md) e o anexo `ESTOQUE_onlinenotepad.io.pdf` | Para o motivo de um ajuste da revisão (decisões `R`) |
+| Arquivo ou pasta | O que é |
+|------------------|---------|
+| [`SUMMARY.md`](./SUMMARY.md) | Estado atual do módulo inteiro: ordens, parte 3, revisão e modo dispositivo. **Abra primeiro** |
+| [`CHANGELOG.md`](./CHANGELOG.md) | Histórico por spec concluída |
+| [`ACORDO.md`](./ACORDO.md) | Decisões do módulo base: ordens de produção |
+| [`ACORDO-LOTES.md`](./ACORDO-LOTES.md) | Parte 3: lotes, validade e etiquetas |
+| [`ACORDO-REVISAO.md`](./ACORDO-REVISAO.md) | Revisão de satisfação de estoque, fichas e produções, implementada em 2026-11-10 (decisões `R`) |
+| [`learn/`](./learn/README.md) | Aprendizados do módulo |
+| [`figma/`](./figma/LINKS.md) | SVGs dos frames e os links do Figma |
+| [`previews/`](./previews/README.md) | Telas da parte 3 que não têm frame no Figma |
+| `anexos/` | Materiais anexos aos acordos: o documento de visão do time, o escopo e o PDF da parte 3 e o PDF da revisão |
+
+As specs citam as decisões pelo número. Cada acordo tem a sua numeração: abra o acordo que a spec indica no cabeçalho.
 
 ## Onde está o código
 
 - Backend: [`backend/src/modules/production/`](../../../backend/src/modules/production/README.md)
 - Frontend: [`frontend/src/features/production/`](../../../frontend/src/features/production/README.md), rota `/producao`
 - A produção no aparelho compartilhado (`/dispositivo/producao`) é descrita em [`@/docs/operational/`](../operational/README.md)
-- Os efeitos no estoque, nas movimentações e nas fichas são specs do `inventory`, do `transactions` e do `tech-spec`
-- Mapa completo: [`CODEMAP.md`](../../CODEMAP.md)
-- Specs: [`@/specs/production/`](../../specs/production/README.md)
+- Mapa completo: [`CODEMAP.md`](../../CODEMAP.md) · specs: [`@/specs/production/`](../../specs/production/README.md)
+
+## 1. O que o módulo entrega
+
+- **Ordem de Produção (OP)** de uma sub-receita ativa, aberta pelo volume desejado: reserva os insumos, sem lançamento no livro-razão.
+- **Conclusão** com o rendimento real: baixa dos insumos, entrada do insumo semi-preparado pelo custo real e Δ% de rendimento.
+- **Cancelamento** sem uso (só libera a reserva) ou com perda (baixa definitiva como perda culposa, com categoria e justificativa).
+- **Visão Geral de Produção**, **Nova Produção** (várias fichas de uma vez, com prévia consolidada) e **detalhe da OP**.
+- **Reservado e Livre** no estoque, com a Saída manual barrada acima do livre.
+
+Fora desta fase: lotes, PVPS, validade, etiquetas, PIN, trava de tolerância, OP de Prato Final e custos indiretos (acordo §7). Lotes, PVPS, validade e etiquetas vieram na parte 3 ([`ACORDO-LOTES.md`](./ACORDO-LOTES.md)); o PIN está no módulo [`operational`](../operational/README.md).
+
+## 2. Conceitos
+
+| Termo | O que é |
+|-------|---------|
+| Estoque Seco | Os insumos brutos (`kind = raw`) |
+| Estoque de Produção | Os insumos semi-preparados (`kind = semi_prepared`), um por sub-receita. Mesmo livro-razão do Estoque Seco, separado pelo tipo (decisão 9) |
+| Ordem de Produção (OP) | Pedido de produzir um volume de uma sub-receita. Código `OP-AAAA-NNN`. Status Pendente, Concluída ou Cancelada; nunca é editada |
+| Reserva | Quantidade de um insumo prometida a uma OP pendente. Vive no `inventory` (decisão 4) |
+| Saldo livre | Saldo físico − reservas ativas. A abertura da OP e a Saída manual conferem o livre; Perda e Ajuste não (decisão 5) |
+| Custo real da produção | Σ (quantidade baixada × custo médio do insumo) ÷ rendimento real. É o custo da Entrada de produção do semi-preparado (decisão 21) |
+| Δ% de rendimento | (rendido − previsto) ÷ previsto × 100. Gravado; abaixo de −20% a OP ganha o selo "Rendimento baixo" (decisão 14) |
+
+## 3. Ciclo de vida
+
+```mermaid
+stateDiagram-v2
+  [*] --> Pendente: abrir (reserva os insumos)
+  Pendente --> Concluída: concluir com o rendimento real (baixa, entrada do semi-preparado, consome a reserva)
+  Pendente --> Cancelada: cancelar sem uso (libera a reserva)
+  Pendente --> Cancelada: registrar perda (baixa como Perda, consome a reserva)
+```
+
+## 4. Dependências entre módulos
+
+`production` → `recipes/public.py` (ficha para a OP, custo teórico) e `inventory/public.py` (reservas, saldo livre, lançamentos). Nem o `inventory` nem o `recipes` importam o `production`; o livro-razão guarda só o código da OP como texto (decisão 24).

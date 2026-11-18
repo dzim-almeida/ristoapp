@@ -36,7 +36,7 @@ Planeja o Modo Operacional: um Dispositivo Operacional cadastrado pelo admin per
 | [`../team/PREOCUPACOES-OPERACIONAIS.md`](../team/PREOCUPACOES-OPERACIONAIS.md) | Discussão anterior: solução A (aparelho confiável + PIN). Este acordo a detalha e reduz |
 | [`../auth/SUMMARY.md`](../auth/SUMMARY.md) | Login, sessões, `SecurityContext` por JWT, reautenticação por senha (Auth 16), recuperação de senha pós-MVP |
 | [`../team/`](../team/) (Team 03) | `reset_temporary_password`, `set_member_active`, `update_member_role` |
-| [`../production/process/ACORDO.md`](../production/process/ACORDO.md) | Autoria da OP, trava da OP pendente na conclusão (`_lock_pending`), papéis de produção |
+| [`../production/ACORDO.md`](../production/ACORDO.md) | Autoria da OP, trava da OP pendente na conclusão (`_lock_pending`), papéis de produção |
 | [`../inventory/ACORDO.md`](../inventory/ACORDO.md) (decisão 15) e [`../transactions/ACORDO.md`](../transactions/ACORDO.md) (decisão 15) | `device_id` vazio em `stock_movements` e na auditoria |
 | Código | `auth/dependencies.py`, `auth/public.py`, `auth/credentials.py`, `auth/security/cookies.py`, `core/database/base.py`, `inventory/database/model.py`, `inventory/services/{separations,labels,lots,ledger,audit}.py`, `production/database/model.py`, `production/services/{opening,closing}.py`, `frontend/src/shared/api/client.ts`, `features/production/components/OperatorCard.vue` |
 

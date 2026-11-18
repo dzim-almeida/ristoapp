@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 04 |
 | Bloqueia     | Production 01, Production 02 |
-| Referência   | [Acordo do `production`](../../../docs/production/process/ACORDO.md) decisões 1, 3, 6, 12, 19, 21 e 22; [acordo do `tech-spec`](../../../docs/tech-spec/ACORDO.md) decisões 2, 3, 10 (revisada), 18 e 21; `rules/backend-architecture.md` §4 |
+| Referência   | [Acordo do `production`](../../../docs/production/ACORDO.md) decisões 1, 3, 6, 12, 19, 21 e 22; [acordo do `tech-spec`](../../../docs/tech-spec/ACORDO.md) decisões 2, 3, 10 (revisada), 18 e 21; `rules/backend-architecture.md` §4 |
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) `get_theoretical_costs` lê o `yield_base` das fichas com mais uma consulta (`load_recipes`), porque o `RecipeCost` do `compute_costs` não o carrega; continua em número fixo de consultas e sem mudar o custeio. (2) `docs/tech-spec/SUMMARY.md` ganhou a linha do contrato em "Como usar" (pedido do §8), antes do fim da série.
 

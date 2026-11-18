@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 14, Transactions 04 |
 | Bloqueia     | Production 02, Transactions 12 |
-| Referência   | [Acordo do `production`](../../../docs/production/process/ACORDO.md) decisões 6, 14, 16, 20, 21, 23, 24, 25, 27 e P5; documento de visão §2.2, §2.3, §4.2 e §4.3; [Inventory 14](../../inventory/completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) |
+| Referência   | [Acordo do `production`](../../../docs/production/ACORDO.md) decisões 6, 14, 16, 20, 21, 23, 24, 25, 27 e P5; documento de visão §2.2, §2.3, §4.2 e §4.3; [Inventory 14](../../inventory/completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) |
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) Ao consumir as reservas, o contrato confere que o `UPDATE` atingiu todas as reservas lidas no passo 1; se outra transação as fechou no meio, levanta `InventoryContractError` em vez de lançar duas vezes (o `production` já serializa pela trava da OP, Production 02 D2; isto é só a última defesa). (2) O `CHECK` `movement_type_valid` é recriado com `op.f(...)` no `drop_constraint`, como manda o [aprendizado do `alembic`](../../../docs/_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md); o `downgrade` recusa com `RAISE EXCEPTION` quando há linha de produção. (3) Fora da lista: `tests/modules/inventory/conftest.py` ganhou `with_cost` (saldo inicial com custo na base) e `production_scenario` (§10: Tomate, Cebola, Molho Rústico e as reservas da OP-2026-084), usados pelos dois arquivos de teste. (4) `docs/transactions/README.md` §3 ganhou a linha do `production_output` (pedido do §8).
 

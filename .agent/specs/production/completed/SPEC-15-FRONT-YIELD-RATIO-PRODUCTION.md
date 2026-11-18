@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 06 e Production 10 (concluídas) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisão R20 e pendência P6 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Detalhes da produção · 1" |
+| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisão R20 e pendência P6 · [PDF](../../../docs/production/anexos/ESTOQUE_onlinenotepad.io.pdf) seção "Detalhes da produção · 1" |
 
 > **Confirmado (P6, img 15):** a tela atual mostra "Rendido 12 un · Previsto: 12 un · 0,00% do previsto". A frase deve mostrar a **proporção** (rendido ÷ previsto): "Foi 100% do previsto".
 

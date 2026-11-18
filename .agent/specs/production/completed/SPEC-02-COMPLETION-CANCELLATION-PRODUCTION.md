@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Production 01, Transactions 11 |
 | Bloqueia     | Production 03 |
-| Referência   | [Acordo](../../../docs/production/process/ACORDO.md) decisões 14, 15, 16, 17, 19, 20, 21, 22, 23, 26 e 38; documento de visão §2.2, §2.3, §3, §4; [Transactions 11](../../transactions/completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md); [Tech-spec 09](../../tech-spec/completed/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) |
+| Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 14, 15, 16, 17, 19, 20, 21, 22, 23, 26 e 38; documento de visão §2.2, §2.3, §3, §4; [Transactions 11](../../transactions/completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md); [Tech-spec 09](../../tech-spec/completed/SPEC-09-PUBLIC-CONTRACT-PRODUCTION-TECH-SPEC.md) |
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) Os valores lançados em cada `ProductionOrderItem` são gravados **antes** das colunas de fechamento da OP: ler as linhas dispara o autoflush, e o `CHECK` `status_columns_consistent` recusa uma OP "meio fechada" (por exemplo, `cancel_kind` preenchido com `status` ainda `pending`). (2) `LOSS_CATEGORY_LABELS` usa os valores de `LossCategory` como chave (`"burn"`…), porque o `constants.py` não importa o model; o `StrEnum` acha a chave do mesmo jeito. (3) O corpo do cancelamento é validado por `cancellation_body`, como o `create_movement_body` do estoque: o erro sai com `field` `justification`, sem a tag `unused`/`loss` no caminho (caso 15). (4) Fora da lista: `tests/modules/production/conftest.py` ganhou `open_order` (abre pela rota) e `seed_committed_molho` (cenário com `commit` real, também usado pelo caso 24 da Production 01).
 
