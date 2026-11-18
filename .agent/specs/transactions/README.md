@@ -40,6 +40,14 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 |------|---------|--------|----------|---------------|
 | Transactions 15 | [`SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md`](./completed/SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md) | Backend | Concluída | `device_id` no livro-razão e na auditoria (revoga a decisão 15) |
 
+### Série do `sales` (planejada)
+
+Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/sales/ACORDO.md), [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md)). Escritas em 2026-11-18, em backlog.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Transactions 16 | [`SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md`](./SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md) | Backend | Backlog | Tipo `sale_consumption` e origem `sales` no livro-razão, migração, estorno de linha de venda recusado com mensagem própria |
+
 ## 2. Dependências
 
 ```mermaid

@@ -14,7 +14,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 
 | Spec | Camada | Situação | O que entrega |
 |------|--------|----------|---------------|
-| Transactions 16 | Backend | Backlog (a escrever) | Tipo `sale_consumption` e origem `sales` no livro, migração, estorno de linha recusado com mensagem própria |
+| [Transactions 16](../transactions/SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md) | Backend | Backlog | Tipo `sale_consumption` e origem `sales` no livro, migração, estorno de linha recusado com mensagem própria |
 | Transactions 17 | Frontend | Backlog (a escrever) | Movimentações com "Consumo por venda", origem `sales`, filtro e nota |
 | Inventory 23 | Backend | Backlog (a escrever) | Prévia e baixa parcial por venda no contrato do estoque |
 | Transactions 18 | Backend | Backlog (a escrever) | Estorno do lançamento inteiro; `replay_average` com conjunto |
