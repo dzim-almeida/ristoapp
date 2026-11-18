@@ -2,21 +2,17 @@
 
 Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **Vendas** (as telas existentes ficam na página "RistoApp - Board"). Desenhados pelo agente em 2026-11-18 a partir das telas existentes (Movimentações, Visão Geral de Estoque, Nova Produção) e dos tokens de `frontend/src/shared/assets/style.css`. Frames de 1280 px de largura, como os outros.
 
-Situação: **rodada 1 de 3, aguardando a aprovação do usuário.** Enquanto um frame não for aprovado, as specs de frontend que dependem dele não começam (roteiro, §1.2).
+Situação: **rodada 1 de 3 aprovada em 2026-11-18; rodada 2 desenhada, aguardando a aprovação.** Enquanto um frame não for aprovado, as specs de frontend que dependem dele não começam (roteiro, §1.2).
 
 | Frame | `node-id` | Link | Rodada | Situação | SVG versionado |
 |-------|-----------|------|--------|----------|----------------|
-| Histórico de Vendas (Light) | `640:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=640-2 | 1 | Para aprovar (tabela no padrão final do estoque) | a exportar na aprovação |
-| Novo Lançamento - Envio (Light) | `644:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=644-2 | 1 | Para aprovar | a exportar na aprovação |
-| Pareamento (Light) - tabela atualizada | `649:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=649-2 | 1 | Para aprovar (tabela no padrão final do estoque) | a exportar na aprovação |
-| Pareamento (Light) - versão anterior | `644:271` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=644-271 | 1 | Só para comparação; sai do arquivo quando a atualizada for aprovada | não exportar |
-
-## Previstos
-
-| Rodada | Frames |
-|--------|--------|
-| 2 | Registro manual · Conferência (resumo e "Ver tudo") · Resultado do lançamento e diálogo "Estornar lançamento" |
-| 3 | Divergências · Aviso de saldo desatualizado no estoque (admin e estoquista) com o lembrete só do admin · Ritmo de lançamento |
+| Histórico de Vendas (Light) | `640:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=640-2 | 1 | Aprovado em 2026-11-18 | a exportar |
+| Novo Lançamento - Envio (Light) | `644:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=644-2 | 1 | Aprovado em 2026-11-18 | a exportar |
+| Pareamento (Light) | `649:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=649-2 | 1 | Aprovado em 2026-11-18 (tabela no padrão final do estoque) | a exportar |
+| Registro Manual (Light) | `653:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=653-2 | 2 | Para aprovar | a exportar |
+| Conferência (Light) | `653:327` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=653-327 | 2 | Para aprovar | a exportar |
+| Resultado do Lançamento (Light) | `654:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=654-2 | 2 | Para aprovar | a exportar |
+| Estornar Lançamento - Diálogo (Light) | `654:419` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=654-419 | 2 | Para aprovar (diálogo no padrão do `BaseDialog` md: 512 px, com senha e justificativa) | a exportar |
 
 ## Padrão das tabelas
 
