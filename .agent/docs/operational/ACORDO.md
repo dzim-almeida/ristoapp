@@ -1,6 +1,6 @@
 # Acordo — `operational` (Dispositivo Operacional e Modo Operacional)
 
-_Última atualização: 2026-11-13 · Status: **fechado** (revisão 1). 21 specs na ordem do [roteiro](../../specs/operational/ROTEIRO-IMPLEMENTACAO.md). Backend implementado em 2026-11-13 (passos 1 a 11); frontend em backlog._
+_Última atualização: 2026-11-13 (status em 2026-11-18) · Status: **fechado** (revisão 1) e **implementado**. 21 specs na ordem do [roteiro](../../specs/operational/ROTEIRO-IMPLEMENTACAO.md). Backend implementado em 2026-11-13 (passos 1 a 11); frontend implementado (Operational 06 a 08 em 2026-11-13 e as specs dos outros módulos da série), série concluída em 2026-11-17. O que ficou pendente e o que foi verificado está no [`SUMMARY.md`](./SUMMARY.md)._
 
 Planeja o Modo Operacional: um Dispositivo Operacional cadastrado pelo admin permite que vários cozinheiros usem o mesmo aparelho na cozinha. A identificação individual acontece por PIN de 4 dígitos, só nas ações que alteram estoque de forma irreversível. As demais gravações no aparelho levam um cozinheiro declarado, sem PIN. As specs citam as decisões pelo número. As telas de referência estão em [`previews/`](./previews/README.md).
 

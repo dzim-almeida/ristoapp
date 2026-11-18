@@ -10,7 +10,8 @@ Checks (run all by default, or pick with `--check`):
 * ``indexes``      every file of ``rules/``, ``skills/``, ``learn/`` and ``specs/<module>/``
                    is linked from the README that indexes its folder.
 * ``modules``      the module table of ``AGENT.md`` points to docs/specs folders that exist.
-* ``docs``         every ``docs/<module>/`` has a ``README.md`` at its root (``_shared`` is exempt).
+* ``docs``         every ``docs/<module>/`` has a ``README.md`` at its root and only the allowed
+                   sub-folders (``_shared`` is exempt).
 * ``learnings``    every learning of ``docs/**/learn/`` follows ``rules/session-learnings.md`` §3
                    (title, fields, sections, size) and no two of one folder look like duplicates.
 * ``environment``  every ``_shared`` learning of ``Tipo: ambiente`` is linked from
@@ -55,6 +56,10 @@ REQUIRED_HEADINGS = (
     "## Testes",
     "## Docs e specs",
 )
+
+# Folders a docs module may hold (docs/README.md). Anything else, such as process/ or batch/,
+# means the module is split again: keep one flat folder and put each agreement in ACORDO-*.md.
+DOC_MODULE_DIRS = {"adr", "anexos", "archive", "claude", "figma", "learn", "previews"}
 
 # Learnings (rules/session-learnings.md §3). The rule's size target is 20 lines; 25 is the limit.
 LEARNING_TYPES = {"armadilha", "decisão", "padrão validado", "ambiente"}
@@ -241,11 +246,20 @@ def check_modules(root: Path) -> list[Finding]:
 
 def check_docs(root: Path) -> list[Finding]:
     docs = root / ".agent" / "docs"
-    return [
-        Finding("docs", rel(module, root), "module has no README.md at its root")
-        for module in sorted(p for p in docs.iterdir() if p.is_dir() and not p.name.startswith("_"))
-        if not (module / "README.md").exists()
-    ]
+    findings: list[Finding] = []
+    for module in sorted(p for p in docs.iterdir() if p.is_dir() and not p.name.startswith("_")):
+        if not (module / "README.md").exists():
+            findings.append(Finding("docs", rel(module, root), "module has no README.md at its root"))
+        for folder in sorted(p.name for p in module.iterdir() if p.is_dir()):
+            if folder not in DOC_MODULE_DIRS:
+                findings.append(
+                    Finding(
+                        "docs",
+                        rel(module, root),
+                        f"unexpected folder '{folder}' (allowed: {', '.join(sorted(DOC_MODULE_DIRS))})",
+                    )
+                )
+    return findings
 
 
 # ------------------------------------------------------------------- code READMEs

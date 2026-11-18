@@ -212,5 +212,5 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 - [ ] Trilha completa: spec ativa movida ou com status atualizado (skill `doc`)
 - [ ] Aprendizados importantes registrados em `@/docs/{module}/learn/` (regra `@/rules/session-learnings.md`)
 - [ ] `CHANGELOG.md` do módulo atualizado por spec concluída (ou por mudança de comportamento na trilha leve); `SUMMARY.md` na spec avulsa ou no fim da série
-- [ ] Mexeu na estrutura de uma pasta com README (§5) ou do Harness: `python3 .agent/tools/check_harness.py --check code-readmes` (ou o validador completo) sem achados novos
+- [ ] Mexeu na estrutura de uma pasta com README (§5) ou do Harness: `python3 .agent/tools/check_harness.py` sem achados. O hook `pre-commit` (`.githooks/`, ative com `git config core.hooksPath .githooks`) roda o mesmo validador a cada commit
 - [ ] Resumo final para o usuário: trilha usada, o que foi feito, o que foi verificado (e como), o que ficou "não verificado" (e por quê) e o que ficou pendente

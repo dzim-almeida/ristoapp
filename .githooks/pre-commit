@@ -1,0 +1,22 @@
+#!/bin/sh
+# Pre-commit: validates the Harness (.agent/) and the code folder READMEs.
+# Enable once per clone:  git config core.hooksPath .githooks
+# Details: .agent/tools/README.md
+
+root="$(git rev-parse --show-toplevel)" || exit 1
+cd "$root" || exit 1
+
+for py in python3 python; do
+  if command -v "$py" >/dev/null 2>&1 && "$py" -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" 2>/dev/null; then
+    PYTHONDONTWRITEBYTECODE=1 "$py" .agent/tools/check_harness.py
+    status=$?
+    if [ "$status" -ne 0 ]; then
+      echo "" >&2
+      echo "pre-commit: the Harness validator found problems (see above). Fix them and commit again." >&2
+    fi
+    exit "$status"
+  fi
+done
+
+echo "pre-commit: Python 3.11+ not found, Harness validation skipped." >&2
+exit 0

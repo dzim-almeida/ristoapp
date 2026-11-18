@@ -54,6 +54,18 @@ Regras:
 - **Criou, renomeou ou apagou um arquivo ou subpasta do primeiro nível?** Atualize a tabela na mesma tarefa. O validador falha se esquecer.
 - **Pasta nova de código** (módulo do backend, feature do frontend): crie o `README.md` com as cinco seções. O padrão `modules/*` e `features/*` já a cobre sozinho.
 
+## Pre-commit
+
+O hook [`.githooks/pre-commit`](../../.githooks/pre-commit) roda o validador completo a cada `git commit` (menos de um segundo) e **bloqueia** o commit se houver achados. Sem Python 3.11+ no PATH ele avisa e deixa passar.
+
+Ative uma vez por clone (o Git não versiona a configuração de hooks):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Não use `--no-verify` para contornar: o `AGENT.md` §6.3 proíbe, e o achado volta no próximo commit. Corrija o que o validador apontou.
+
 ## Estado conhecido
 
 Em 2026-11-17, o validador completo roda limpo e **todas** as checagens estão nos testes do repositório real (`test_the_real_repository_is_clean`). Um achado novo em qualquer uma delas falha a suíte do validador. Falta só ligar o validador completo ao pre-commit.

@@ -186,17 +186,35 @@ def test_modules_flags_a_table_row_pointing_to_a_missing_folder(repo):
 def test_docs_requires_a_readme_at_the_root_of_every_module(repo):
     write(repo, ".agent/docs/ok/README.md")
     write(repo, ".agent/docs/_shared/learn/README.md")  # _shared is not a module
-    write(repo, ".agent/docs/split/process/README.md")  # a sub-folder README does not count
-    write(repo, ".agent/docs/bad/previews/README.md")
+    write(repo, ".agent/docs/bad/learn/README.md")  # a sub-folder README does not count
     write(repo, ".agent/docs/empty/SUMMARY.md")
 
     found = messages(check_harness.check_docs(repo))
 
-    assert sorted(found) == [
+    assert found == [
         "[docs] .agent/docs/bad: module has no README.md at its root",
         "[docs] .agent/docs/empty: module has no README.md at its root",
-        "[docs] .agent/docs/split: module has no README.md at its root",
     ]
+
+
+def test_docs_accepts_every_allowed_subfolder(repo):
+    write(repo, ".agent/docs/m/README.md")
+    for folder in sorted(check_harness.DOC_MODULE_DIRS):
+        write(repo, f".agent/docs/m/{folder}/x.md")
+
+    assert check_harness.check_docs(repo) == []
+
+
+def test_docs_flags_a_module_split_into_sub_modules_again(repo):
+    write(repo, ".agent/docs/m/README.md")
+    write(repo, ".agent/docs/m/process/SUMMARY.md")
+    write(repo, ".agent/docs/m/batch/ACORDO.md")
+
+    found = messages(check_harness.check_docs(repo))
+
+    assert len(found) == 2
+    assert all(f.startswith("[docs] .agent/docs/m: unexpected folder '") for f in found)
+    assert any("'batch'" in f for f in found) and any("'process'" in f for f in found)
 
 
 # ----------------------------------------------------------------------- environment
