@@ -7,7 +7,8 @@ Scripts que **verificam** o Harness e os READMEs de código. Não fazem parte da
 | Arquivo | O que faz |
 |---------|-----------|
 | [`check_harness.py`](./check_harness.py) | Validador estrutural do Harness (`.agent/`) e dos READMEs de código |
-| [`tests/test_check_harness.py`](./tests/test_check_harness.py) | Testes do validador, mais as checagens que precisam ficar verdes no repositório real |
+| [`rotate_changelogs.py`](./rotate_changelogs.py) | Move as entradas antigas de um `CHANGELOG.md` acima do limite para `archive/CHANGELOG.md` (mantém as 10 mais novas, refaz os links relativos, sem perder entrada). `--dry-run` mostra o que moveria |
+| [`tests/`](./tests/) | Testes do validador (incluindo as checagens que precisam ficar verdes no repositório real) e do `rotate_changelogs.py` |
 
 ## Como rodar
 
@@ -36,6 +37,8 @@ cd backend && uv run pytest ../.agent/tools/tests
 | `docs` | Um módulo de `docs/` não tem `README.md` na raiz dele (`_shared` fica de fora). O README de um submódulo não basta |
 | `environment` | Um aprendizado `Tipo: ambiente` de `docs/_shared/learn/` não está linkado na skill [`environment`](../skills/environment/SKILL.md) |
 | `codemap` | O [`CODEMAP.md`](../CODEMAP.md) cita (entre crases, com `backend/`, `frontend/` ou `.agent/`) um caminho que não existe, ou deixa sem linha uma pasta de código, um `docs/{module}/` ou um `specs/{module}/` |
+| `specs` | O `Status` do cabeçalho de uma spec ou a coluna `Situação` do índice do módulo contradiz a pasta onde a spec está (`completed/` = Concluída; fora dela, não) |
+| `changelogs` | Um `docs/{module}/CHANGELOG.md` passa de 200 linhas. Rode `rotate_changelogs.py` |
 | `learnings` | Um aprendizado de `docs/**/learn/` foge da regra `session-learnings` §3 (título, campos `Data`/`Módulo`/`Tipo`, as três seções, `Tipo` fora de `armadilha`, `decisão`, `padrão validado` ou `ambiente`, `Data` diferente da do nome do arquivo, `Módulo` diferente da pasta, mais de 25 linhas), ou dois aprendizados da mesma pasta repetem um termo entre crases no título (provável duplicado: funda-os) |
 | `code-readmes` | Uma pasta de código não tem `README.md`, falta uma seção obrigatória, o `## Arquivos` não cita uma entrada da pasta, ou cita uma que não existe mais |
 

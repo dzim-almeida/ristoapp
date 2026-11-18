@@ -14,6 +14,10 @@ Checks (run all by default, or pick with `--check`):
                    sub-folders (``_shared`` is exempt).
 * ``learnings``    every learning of ``docs/**/learn/`` follows ``rules/session-learnings.md`` §3
                    (title, fields, sections, size) and no two of one folder look like duplicates.
+* ``changelogs``   no ``docs/<module>/CHANGELOG.md`` is longer than the limit; older entries move to
+                   ``archive/CHANGELOG.md`` with ``tools/rotate_changelogs.py``.
+* ``specs``        a spec's ``Status`` header and the ``Situação`` column of its module index agree with
+                   the folder it lives in (``completed/`` = Concluída, anywhere else = not Concluída).
 * ``environment``  every ``_shared`` learning of ``Tipo: ambiente`` is linked from
                    ``skills/environment/SKILL.md``.
 * ``codemap``      ``.agent/CODEMAP.md`` only cites paths that exist, and maps every code folder,
@@ -60,6 +64,9 @@ REQUIRED_HEADINGS = (
 # Folders a docs module may hold (docs/README.md). Anything else, such as process/ or batch/,
 # means the module is split again: keep one flat folder and put each agreement in ACORDO-*.md.
 DOC_MODULE_DIRS = {"adr", "anexos", "archive", "claude", "figma", "learn", "previews"}
+
+# A CHANGELOG longer than this costs reading time (the skill `doc` reads only recent entries).
+MAX_CHANGELOG_LINES = 200
 
 # Learnings (rules/session-learnings.md §3). The rule's size target is 20 lines; 25 is the limit.
 LEARNING_TYPES = {"armadilha", "decisão", "padrão validado", "ambiente"}
@@ -398,6 +405,73 @@ def check_learnings(root: Path) -> list[Finding]:
     return findings
 
 
+# ------------------------------------------------------------------------ changelogs
+
+
+def check_changelogs(root: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    for changelog in sorted((root / ".agent" / "docs").glob("*/CHANGELOG.md")):
+        lines = len(changelog.read_text(encoding="utf-8").splitlines())
+        if lines > MAX_CHANGELOG_LINES:
+            findings.append(
+                Finding(
+                    "changelogs",
+                    rel(changelog, root),
+                    f"{lines} lines, the limit is {MAX_CHANGELOG_LINES}: run python3 .agent/tools/rotate_changelogs.py",
+                )
+            )
+    return findings
+
+
+# ---------------------------------------------------------------------------- specs
+
+STATUS_HEADER = re.compile(r"^\|\s*Status\s*\|\s*(.*?)\s*\|?\s*$", re.M)
+SPEC_ROW_LINK = re.compile(r"\]\(([^)\s]*SPEC-[^)\s]+\.md)\)")
+
+
+def spec_files(root: Path) -> Iterator[tuple[Path, bool]]:
+    """Yield (path, in_completed) for every SPEC-*.md under .agent/specs."""
+    specs = root / ".agent" / "specs"
+    for path in sorted(specs.rglob("SPEC-*.md")):
+        yield path, path.parent.name == "completed"
+
+
+def check_specs(root: Path) -> list[Finding]:
+    findings: list[Finding] = []
+
+    for path, completed in spec_files(root):
+        header = "\n".join(path.read_text(encoding="utf-8").splitlines()[:20])
+        match = STATUS_HEADER.search(header)
+        if not match:
+            continue  # header without a Status row: not this check's business
+        is_done = match.group(1).lower().startswith("conclu")
+        if completed and not is_done:
+            findings.append(Finding("specs", rel(path, root), f"is in completed/ but its Status is '{match.group(1)}'"))
+        if not completed and is_done:
+            findings.append(Finding("specs", rel(path, root), "has Status Concluída but is not in completed/"))
+
+    for readme in sorted((root / ".agent" / "specs").glob("*/README.md")):
+        column = None
+        for number, line in enumerate(readme.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.startswith("|"):
+                column = None
+                continue
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if "Situação" in cells:
+                column = cells.index("Situação")
+                continue
+            link = SPEC_ROW_LINK.search(line)
+            if column is None or not link or column >= len(cells):
+                continue
+            says_done = cells[column].lower().startswith("conclu")
+            in_completed = "/completed/" in link.group(1)
+            if in_completed and not says_done:
+                findings.append(Finding("specs", f"{rel(readme, root)}:{number}", "links a completed spec but Situação is not Concluída"))
+            if not in_completed and says_done:
+                findings.append(Finding("specs", f"{rel(readme, root)}:{number}", "says Concluída but the spec is not in completed/"))
+    return findings
+
+
 # ----------------------------------------------------------------------- environment
 
 ENVIRONMENT_SKILL = Path(".agent") / "skills" / "environment" / "SKILL.md"
@@ -471,6 +545,8 @@ CHECKS: dict[str, Callable[[Path], list[Finding]]] = {
     "code-readmes": check_code_readmes,
     "codemap": check_codemap,
     "environment": check_environment,
+    "specs": check_specs,
+    "changelogs": check_changelogs,
     "learnings": check_learnings,
 }
 

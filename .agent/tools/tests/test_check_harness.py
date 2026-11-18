@@ -217,6 +217,77 @@ def test_docs_flags_a_module_split_into_sub_modules_again(repo):
     assert any("'batch'" in f for f in found) and any("'process'" in f for f in found)
 
 
+# ------------------------------------------------------------------------ changelogs
+
+
+def test_changelogs_flags_only_a_changelog_above_the_limit(repo):
+    write(repo, ".agent/docs/ok/CHANGELOG.md", "x\n" * check_harness.MAX_CHANGELOG_LINES)
+    write(repo, ".agent/docs/big/CHANGELOG.md", "x\n" * (check_harness.MAX_CHANGELOG_LINES + 1))
+
+    found = messages(check_harness.check_changelogs(repo))
+
+    assert len(found) == 1
+    assert ".agent/docs/big/CHANGELOG.md" in found[0] and "rotate_changelogs.py" in found[0]
+
+
+# ---------------------------------------------------------------------------- specs
+
+
+def spec(repo: Path, relative: str, status: str | None) -> None:
+    header = "# Spec\n\n| Campo | Valor |\n|---|---|\n" + (f"| Status | {status} |\n" if status else "") + "| Camada | Backend |\n"
+    write(repo, f".agent/specs/{relative}", header)
+
+
+def test_specs_accepts_consistent_specs_and_ignores_a_spec_without_a_status_row(repo):
+    spec(repo, "m/completed/SPEC-01-A.md", "Concluída (2026-10-01) — revisão 2")
+    spec(repo, "m/SPEC-02-B.md", "Backlog")
+    spec(repo, "active/SPEC-03-C.md", "Em andamento")
+    spec(repo, "m/completed/SPEC-04-D.md", None)
+
+    assert check_harness.check_specs(repo) == []
+
+
+def test_specs_flags_a_completed_spec_that_is_not_marked_done_and_the_reverse(repo):
+    spec(repo, "m/completed/SPEC-01-A.md", "Em andamento")
+    spec(repo, "m/SPEC-02-B.md", "Concluída (2026-10-01)")
+
+    found = messages(check_harness.check_specs(repo))
+
+    assert sorted(found) == [
+        "[specs] .agent/specs/m/SPEC-02-B.md: has Status Concluída but is not in completed/",
+        "[specs] .agent/specs/m/completed/SPEC-01-A.md: is in completed/ but its Status is 'Em andamento'",
+    ]
+
+
+def test_specs_checks_the_situacao_column_of_the_module_index(repo):
+    write(
+        repo,
+        ".agent/specs/m/README.md",
+        "| Spec | Arquivo | Situação |\n|---|---|---|\n"
+        "| 01 | [a](./completed/SPEC-01-A.md) | Concluída |\n"
+        "| 02 | [b](./completed/SPEC-02-B.md) | Backlog |\n"
+        "| 03 | [c](./SPEC-03-C.md) | Concluída |\n"
+        "| 04 | [d](./SPEC-04-D.md) | Backlog |\n",
+    )
+
+    found = messages(check_harness.check_specs(repo))
+
+    assert found == [
+        "[specs] .agent/specs/m/README.md:4: links a completed spec but Situação is not Concluída",
+        "[specs] .agent/specs/m/README.md:5: says Concluída but the spec is not in completed/",
+    ]
+
+
+def test_specs_ignores_an_index_without_a_situacao_column(repo):
+    write(
+        repo,
+        ".agent/specs/m/README.md",
+        "| Spec | Arquivo | Camada |\n|---|---|---|\n| 01 | [a](./completed/SPEC-01-A.md) | Backend |\n",
+    )
+
+    assert check_harness.check_specs(repo) == []
+
+
 # ----------------------------------------------------------------------- environment
 
 
