@@ -16,6 +16,7 @@ Os caminhos aqui são conferidos por `python3 .agent/tools/check_harness.py --ch
 | `tech-spec` | `backend/src/modules/recipes/` | `frontend/src/features/recipes/` | `.agent/docs/tech-spec/` | `.agent/specs/tech-spec/` |
 | `production` | `backend/src/modules/production/` | `frontend/src/features/production/` | `.agent/docs/production/` | `.agent/specs/production/` |
 | `operational` | `backend/src/modules/operational/` | `frontend/src/features/operational/` | `.agent/docs/operational/` | `.agent/specs/operational/` |
+| `sales` | a criar (`modules/sales` no backend) | a criar (`features/sales` no frontend) | `.agent/docs/sales/` | `.agent/specs/sales/` |
 
 Notas:
 
