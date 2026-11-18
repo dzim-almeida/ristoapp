@@ -8,6 +8,8 @@
 | Bloqueia     | Inventory 25, Sales 03, Sales 04 |
 | Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisões 25, 28 e 29 e fatos F16 e F17; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.5 |
 
+> **Revisão 1 (2026-11-18) — leitura de `is_resale` pelo contrato (Sales 03):** o `sales` valida o destino do vínculo lendo `StockItemInfo` (`get_stock_items`), que não trazia a marcação. `StockItemInfo` ganha `is_resale: bool` (aditivo; `services/stock_items.py`, §6.8 e caso 19). Os leitores atuais (`recipes`) ignoram o campo.
+
 ---
 
 ## 1. Objetivo
@@ -39,6 +41,7 @@ Marcar quais insumos o restaurante **revende como vêm** (bebida, sobremesa pron
 | `backend/src/modules/inventory/services/items.py` | alterar | Snapshot, criação, edição, saídas (§6.3) |
 | `backend/src/modules/inventory/services/resale.py` | criar | `mark_resale` e `ResaleMark` (§6.4) |
 | `backend/src/modules/inventory/database/repository.py` | alterar | Filtro `is_resale` em `list_items` (§6.5) |
+| `backend/src/modules/inventory/services/stock_items.py` | alterar | `StockItemInfo.is_resale` (§6.8) |
 | `backend/src/modules/inventory/errors.py` | alterar | `resale_not_allowed` (§6.6) |
 | `backend/src/modules/inventory/public.py` | alterar | Reexporta `ResaleMark` e `mark_resale` (§6.7) |
 | `backend/tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` com os dois nomes (caso 18) |
@@ -46,7 +49,7 @@ Marcar quais insumos o restaurante **revende como vêm** (bebida, sobremesa pron
 | `backend/tests/modules/inventory/test_items_list.py` | alterar | Item esperado da lista ganha `is_resale` (§8) |
 | `backend/tests/modules/inventory/test_item_models.py` | alterar | Caso 14 (`CHECK`) |
 | `backend/tests/modules/inventory/test_item_resale_api.py` | criar | Casos 01 a 13 |
-| `backend/tests/modules/inventory/test_item_resale_public.py` | criar | Casos 15 a 17 |
+| `backend/tests/modules/inventory/test_item_resale_public.py` | criar | Casos 15 a 17 e 19 |
 
 Conferido no código (2026-11-18):
 - `InventoryItem` não tem a coluna; a lista de `CHECK`s está em `model.py:115-127` (`kind_valid` na linha 125; o `CHECK` novo entra ao lado). A convenção gera `ck_inventory_items_<nome>`.
@@ -159,6 +162,10 @@ def resale_not_allowed() -> AppError:
 
 Entram no `__all__`: `ResaleMark`, `mark_resale`.
 
+### 6.8. `services/stock_items.py`
+
+`StockItemInfo` ganha `is_resale: bool` (depois de `is_active`) e `get_stock_items` o preenche com `item.is_resale`. Nenhum teste monta `StockItemInfo` à mão (`grep -rn "StockItemInfo(" backend/tests`, 2026-11-18).
+
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
@@ -222,6 +229,7 @@ Entram no `__all__`: `ResaleMark`, `mark_resale`.
 | 15 | `mark_resale` de um bruto ativo | `changed` True; `is_resale` true; uma entrada de auditoria `update` com o autor; sem `commit` |
 | 16 | Segunda chamada | `changed` False; nenhuma entrada nova |
 | 17 | Semi-preparado; inativo; inexistente; da empresa B | `InventoryContractError`; nada gravado |
+| 19 | `get_stock_items` de um insumo marcado e de outro não | `StockItemInfo.is_resale` true e false |
 
 **`tests/test_architecture.py`**
 
