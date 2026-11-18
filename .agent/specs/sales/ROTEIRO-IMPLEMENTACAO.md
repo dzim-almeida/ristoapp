@@ -20,7 +20,7 @@ Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo
 | Arquivo | Por quê |
 |---------|---------|
 | [`@/docs/sales/ACORDO.md`](../../docs/sales/ACORDO.md) | Decisões numeradas (1 a 36) citadas pelas specs, fatos do sistema e pendências |
-| [`@/docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md`](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) | Estorno do lançamento inteiro, sem senha, e divergência fora do livro |
+| [`@/docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md`](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) | Estorno do lançamento inteiro, com senha, e divergência fora do livro |
 | [`@/docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md`](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md) | Upload multipart, arquivo não guardado, sem estado entre os passos |
 | [`@/docs/sales/anexos/DOCUMENTO-DE-VISAO.md`](../../docs/sales/anexos/DOCUMENTO-DE-VISAO.md) | A fonte das regras de negócio |
 | [`@/docs/production/SUMMARY.md`](../../docs/production/SUMMARY.md) e o [acordo da parte 3](../../docs/production/ACORDO-LOTES.md) | O padrão de contrato entre `inventory` e `production`, que o `sales` repete |
@@ -29,7 +29,7 @@ Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo
 
 - **ADR-001 e ADR-002 estão "Proposta".** Antes do passo 1, o usuário as aprova. Aprovadas, proponha na mesma tarefa as atualizações de `@/rules/api-contract.md`, `@/rules/backend-architecture.md` §4, `AGENT.md` e `CODEMAP.md` (acordo §6.3). Não edite as regras em silêncio.
 - **Dependência do Excel (acordo §6.1):** `openpyxl`, **confirmada pelo usuário em 2026-11-18**. Instale só no passo 8, depois do teste descartável no scratchpad (`uv add openpyxl` em `backend/`).
-- **Telas sem Figma:** o usuário decidiu em 2026-11-18 que o agente **desenha as telas no Figma** (não em HTML), seguindo estritamente o padrão das telas existentes. Os frames, aprovados pelo usuário, ficam em `@/docs/sales/figma/LINKS.md`. Sem eles, os passos 16 a 21 e o 23 não começam (skill `design`).
+- **Telas sem Figma:** o usuário decidiu em 2026-11-18 que o agente **desenha as telas no Figma** (não em HTML), seguindo estritamente o padrão das telas existentes. Os frames, aprovados pelo usuário, ficam em `@/docs/sales/figma/LINKS.md` (rodada 1 de 3 desenhada em 2026-11-18). Sem eles, os passos 16 a 21 e o 23 não começam (skill `design`).
 - **Fora do escopo, divergência a perguntar:** qualquer código de produção fora da lista "Arquivos afetados" de cada spec (`AGENT.md` §7).
 
 ---
@@ -178,7 +178,7 @@ Depois do passo 23, com backend e frontend locais, percorra os fluxos no navegad
 | V7 | Reenviar o mesmo arquivo | Bloqueado. Depois do estorno, liberado com o aviso do estorno |
 | V8 | Período sobreposto, futuro e maior que 92 dias | Aviso, recusa e recusa, com a mensagem da regra |
 | V9 | Entrada do insumo faltante e "Resolver divergência" | A baixa pendente é aplicada, do lançamento mais antigo para o mais novo; resolução parcial quando o saldo não cobre |
-| V10 | Estornar o lançamento (só justificativa) | O estoque volta ao que era, o custo médio é refeito, os lotes voltam; divergências pendentes encerradas |
+| V10 | Estornar o lançamento (senha do admin e justificativa; senha errada responde `INVALID_PASSWORD` no campo) | O estoque volta ao que era, o custo médio é refeito, os lotes voltam; divergências pendentes encerradas |
 | V11 | Semi-preparado com lote vencido | Não baixa do vencido; divergência "só havia lote vencido" |
 | V12 | Estado das vendas | Admin e estoquista veem o aviso ao lado do saldo; só o admin vê o lembrete de atraso; o cozinheiro não vê nada e recebe `403` em `GET /sales/status`; o aparelho da cozinha não muda |
 | V13 | Papéis e tenant | Estoquista e cozinheiro não abrem `/vendas`; empresa B recebe `404` nos lançamentos da A |

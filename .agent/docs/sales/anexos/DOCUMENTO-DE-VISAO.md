@@ -1,6 +1,6 @@
 # Vendas e baixa de estoque — Documento de Visão
 
-> **Cópia** do Claude Docs de 2026-11-17 (<https://claude.ai/artifact/A1Qb5BCUC5gRSzEEqkZBVq>), feita em 2026-11-18 para o planejamento não depender de um link externo. O conteúdo é o original, sem edição. Os "Pontos técnicos para o ACORDO" no fim foram respondidos no [acordo](../ACORDO.md); o texto abaixo não é atualizado.
+> **Cópia** do Claude Docs de 2026-11-17 (<https://claude.ai/artifact/A1Qb5BCUC5gRSzEEqkZBVq>), feita em 2026-11-18 para o planejamento não depender de um link externo. O conteúdo é o original, sem edição. Os "Pontos técnicos para o ACORDO" no fim foram respondidos no [acordo](../ACORDO.md); o texto abaixo não é atualizado. **Divergência conhecida:** o documento diz que o estorno de vendas é "sem senha"; o usuário decidiu em 2026-11-18 que **a senha do admin é exigida** ([ADR-001](../adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md), decisão 2).
 
 ## O problema
 

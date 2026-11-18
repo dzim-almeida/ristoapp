@@ -24,7 +24,7 @@ Fonte completa: [documento de visão](./anexos/DOCUMENTO-DE-VISAO.md).
 - Módulo novo do backend (`modules/sales`) e da feature `sales` do frontend, só para o admin.
 - O `sales` nunca grava no livro-razão: usa o contrato do `inventory/public.py`, como o `production`. Depende de `auth`, `inventory` e `recipes`. Nenhum módulo importa o `sales`.
 - Mudanças fora do módulo, cada uma em spec do módulo dono: tipo e origem de venda no livro e o estorno do conjunto (`transactions`), baixa parcial e flag `is_resale` (`inventory`), rótulo nas Movimentações e aviso de saldo desatualizado.
-- Decisões que mudam premissas do projeto: [ADR-001](./adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) (estorno por documento, sem senha, divergência fora do livro) e [ADR-002](./adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md) (upload multipart, arquivo não guardado).
+- Decisões que mudam premissas do projeto: [ADR-001](./adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) (estorno por documento, com senha, divergência fora do livro) e [ADR-002](./adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md) (upload multipart, arquivo não guardado).
 
 ## 5. Fases
 

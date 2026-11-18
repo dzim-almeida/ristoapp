@@ -1,4 +1,4 @@
-# ADR-001 — Baixa por documento de origem: estorno do lançamento inteiro, sem senha, e divergência fora do livro-razão
+# ADR-001 — Baixa por documento de origem: estorno do lançamento inteiro, com senha, e divergência fora do livro-razão
 
 | Campo | Valor |
 |-------|-------|
@@ -25,7 +25,7 @@ A venda quebra as duas premissas ao mesmo tempo:
 ## 2. Decisão
 
 1. **Estorno por documento de origem.** Linhas com `origin = sales` continuam **não estornáveis uma a uma** (a regra atual se mantém, com mensagem própria `SALE_MOVEMENT_NOT_REVERSIBLE`). O módulo dono do documento (`sales`) pode desfazer o **conjunto inteiro** de linhas do seu lançamento por uma função do `inventory/public.py` (`reverse_sale_posting`). A função grava uma linha `reversal` por linha original, na mesma transação, nos mesmos lotes, com o custo médio refeito como se o conjunto nunca tivesse existido (`replay_average` passa a aceitar um conjunto de ids). O índice único `uq_stock_movements_reversal_of_id` continua garantindo um estorno por linha, inclusive sob concorrência.
-2. **Sem senha.** O estorno de um lançamento de vendas pede só a justificativa e um resumo do que será desfeito. O autor e o motivo ficam gravados. É a decisão do documento de visão, e vale só para esse caminho: o estorno de uma linha manual continua com senha.
+2. **Com a senha do admin** (decisão do usuário em 2026-11-18, que muda o documento de visão, onde constava "sem senha"). O estorno de um lançamento de vendas pede a senha do próprio admin e a justificativa, depois de um resumo do que será desfeito. O autor e o motivo ficam gravados. É a mesma exigência do estorno de uma linha manual (Transactions 04): o `sales` confere a senha com `verify_user_password`, antes de travar os insumos, e recusa com `422 INVALID_PASSWORD`.
 3. **Divergência fora do livro.** O livro nunca guarda a falta. O `inventory` baixa o que o saldo guardado e válido cobre e **devolve o resto** à função chamadora; o `sales` grava a divergência (insumo, pedido, baixado, falta, motivo) e resolve depois chamando a mesma função com a quantidade pendente.
 4. **Escopo do conjunto.** O conjunto desfeito por `reverse_sale_posting` é o de um lançamento: as linhas da confirmação e as da resolução de divergências, identificadas pela referência (`origin = sales`, `reference_id` do lançamento).
 
@@ -36,7 +36,7 @@ A venda quebra as duas premissas ao mesmo tempo:
 | **Gravar a venda como Saída (`production_use`) ou Perda** | Mistura o consumo de vendas com a Saída manual e a OP nos cards, nos filtros e no "Consumo em OP". Perde a referência ao lançamento e impede o estorno do conjunto |
 | **Permitir saldo negativo no livro** | Quebra o `CHECK` e todo o cálculo de custo médio e de lotes (que assume saldo não negativo) |
 | **Estornar linha a linha pelo `reverse_movement`** | Dezenas de passos, cada um com senha, e o custo médio fica errado se alguma linha for esquecida |
-| **Exigir a senha do admin também no lançamento** | Repete uma confirmação que o resumo prévio já dá. O documento de visão decidiu sem senha |
+| **Estorno sem senha**, só com justificativa (o que dizia o documento de visão) | O usuário preferiu manter a senha: desfazer dezenas de linhas de uma vez é mais grave que estornar uma linha, então a exigência não pode ser menor |
 | **Guardar a divergência no `inventory`** | Faz o livro conhecer um documento de vendas, e a regra de "resolver" é do `sales` |
 
 ## 4. Consequências
@@ -50,7 +50,7 @@ A venda quebra as duas premissas ao mesmo tempo:
 ### 4.2. Negativas e limitações
 
 - O `inventory/public.py` ganha funções de escrita de um segundo módulo, mais um contrato para manter e testar (`test_architecture`).
-- Há dois caminhos de estorno (linha manual, com senha; lançamento de vendas, sem senha). A mensagem de uma linha de venda explica o caminho certo.
+- Há dois caminhos de estorno (linha manual; lançamento de vendas), os dois com senha e justificativa. A mensagem de uma linha de venda explica o caminho certo.
 - A diferença aceita no estorno de uma entrada com baixas no meio (decisão 13 das Movimentações) vale também aqui: as baixas ficam com o custo de quando saíram.
 - Estornar um lançamento que ainda tem divergências pendentes cancela as pendências (o `sales` as marca como encerradas).
 

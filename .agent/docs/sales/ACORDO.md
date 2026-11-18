@@ -76,7 +76,7 @@ Registra o planejamento do módulo `sales`: o administrador lança as vendas do 
 5. **Tipo e origem novos no livro** `[V]`: tipo `sale_consumption` (rótulo "Consumo por venda") e origem `sales`. A referência da linha é o lançamento, com código `VD-AAAA-NNN` (contador por empresa e ano, como a OP; único; nunca reaproveitado). Os `CHECK` do livro passam a aceitar `sales`; **reservas e lotes continuam só com `production`**, por lista própria no model, para o enum compartilhado não afrouxar as duas tabelas (a confirmar `[A]`).
 6. **Baixa parcial** `[V]`: a função do `inventory` baixa o que o guardado válido cobre e devolve o resto. O livro nunca fica negativo (F2). O resto vira divergência no `sales` (decisão 16).
 7. **Uma linha do livro por insumo por lançamento**, na confirmação `[V]`. A resolução de divergência soma linhas com a mesma referência. A tabela `sale_posting_lines` do `sales` guarda o detalhe por produto.
-8. **Estorno só do lançamento inteiro** `[V]`: função `reverse_sale_posting` no `inventory`, com uma linha `reversal` por linha original (inclusive as da resolução de divergência), nos mesmos lotes, e o custo médio refeito como se o conjunto não existisse (`replay_average` aceita um conjunto de ids). **Sem senha**: pede só a justificativa (mínimo de 10 caracteres, como o estorno de movimentação, a confirmar `[A]`) e mostra antes um resumo do que será desfeito. A linha de estorno leva a mesma origem e a mesma referência (a confirmar `[A]`). Linha solta: `409 SALE_MOVEMENT_NOT_REVERSIBLE`. [ADR-001](./adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md).
+8. **Estorno só do lançamento inteiro** `[V]`: função `reverse_sale_posting` no `inventory`, com uma linha `reversal` por linha original (inclusive as da resolução de divergência), nos mesmos lotes, e o custo médio refeito como se o conjunto não existisse (`replay_average` aceita um conjunto de ids). **Com a senha do admin** `[L4]` (muda o documento de visão, que dizia "sem senha"): pede a senha do próprio admin e a justificativa (mínimo de 10 caracteres, como o estorno de movimentação, a confirmar `[A]`) e mostra antes um resumo do que será desfeito. O `sales` confere a senha com `auth.public.verify_user_password`, antes de travar os insumos (o Argon2 é lento), e recusa com `422 INVALID_PASSWORD`, o mesmo código do estorno de movimentação. O estorno de vendas e o de movimentação passam a ter a mesma exigência. A linha de estorno leva a mesma origem e a mesma referência (a confirmar `[A]`). Linha solta: `409 SALE_MOVEMENT_NOT_REVERSIBLE`. [ADR-001](./adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md).
 9. **Sem rascunho, sem estado no servidor entre os passos** `[L1 item 2B]`. O arquivo **não é guardado**: só nome, tamanho e SHA-256. O envio devolve as linhas lidas, o hash, o nome e a hora do envio; a tela os repassa como vieram, sem selo assinado `[L2 item 1C]`. Recarregar a página significa reenviar o arquivo; os vínculos e o perfil de colunas continuam salvos. [ADR-002](./adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md).
 10. **Confirmação em rota única** `[L2 item 1C]`: `POST /sales/postings` recebe linhas, período e origem (`file` ou `manual`, com hash, nome e hora do envio quando for arquivo). O registro manual e a importação usam a mesma conferência e a mesma confirmação.
 
@@ -153,7 +153,7 @@ Todas com `AdminContext`, exceto `GET /status`.
 | `POST /postings/preview` | Conferência, sem gravar |
 | `POST /postings` | Confirma e baixa (`201`) |
 | `GET /postings`, `GET /postings/{posting_id}` | Histórico e resultado |
-| `POST /postings/{posting_id}/reversal` | Estorna o lançamento inteiro |
+| `POST /postings/{posting_id}/reversal` | Estorna o lançamento inteiro (corpo: senha do admin e justificativa) |
 | `GET /shortfalls` e `POST /shortfalls/resolve` | Pendências por insumo e resolução |
 | `GET /status` | `posted_until`, `last_confirmed_at`, ritmo. Admin e estoquista |
 | `GET /settings` e `PATCH /settings` | Ritmo de lançamento |
@@ -182,6 +182,7 @@ Todas com `AdminContext`, exceto `GET /status`.
 | `LINK_TARGET_INVALID` | 422 | Ficha inativa ou de outro tipo, ou insumo que não é de revenda |
 | `POSTING_NOT_FOUND` | 404 | Lançamento inexistente ou de outra empresa |
 | `POSTING_ALREADY_REVERSED` | 409 | Estorno repetido |
+| `INVALID_PASSWORD` | 422 | Senha do admin incorreta no estorno (nunca `401`: o frontend lê `401` como sessão expirada) |
 | `SALE_MOVEMENT_NOT_REVERSIBLE` | 409 | Estorno de uma linha solta no livro |
 | `NOTHING_TO_POST` | 422 | Todos os produtos em "Ignorar" |
 
@@ -229,7 +230,7 @@ Numeração provisória, a fixar ao escrever cada spec. Detalhes e ordem de impl
 
    Escolhida: **A**, com um teste descartável no scratchpad na spec Sales 02, antes de instalar.
 2. **Revisar os itens "(a confirmar)"**: decisões 5 (lista própria nos `CHECK` de reservas e lotes), 8 (10 caracteres; origem na linha de estorno), 18 (alternativa Windows-1252), 20 (código repetido recusa) e 36.
-3. **Telas sem design** `[L4]`. Não há frames do Figma para as telas de Vendas (conferência, pareamento, resultado, histórico, divergências). Decisão do usuário em 2026-11-18: **o agente desenha as telas no Figma, não em HTML**, seguindo **estritamente** o padrão das telas existentes do sistema (lidas pelo Figma MCP ou pelo sandbox do Docker). O usuário valida o desenho antes de cada spec de frontend. Bloqueia as specs Sales 10 a 15 e Inventory 26 até o desenho existir e ser aprovado; os frames entram em `docs/sales/figma/LINKS.md`.
+3. **Telas sem design** `[L4]`. Não há frames do Figma para as telas de Vendas (conferência, pareamento, resultado, histórico, divergências). Decisão do usuário em 2026-11-18: **o agente desenha as telas no Figma, não em HTML**, seguindo **estritamente** o padrão das telas existentes do sistema (lidas pelo Figma MCP ou pelo sandbox do Docker). O usuário valida o desenho antes de cada spec de frontend. Bloqueia as specs Sales 10 a 15 e Inventory 26 até o desenho existir e ser aprovado; os frames entram em `docs/sales/figma/LINKS.md`. **Andamento (2026-11-18):** a rodada 1 de 3 (Histórico, Novo lançamento e Pareamento) está desenhada na página "Vendas" do arquivo RistoApp, aguardando a aprovação.
 
 ### 6.2. Hipóteses do documento de visão (a validar, não são decisões)
 

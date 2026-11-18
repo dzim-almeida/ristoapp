@@ -83,4 +83,4 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 
 - Documento de visão: [`../../docs/sales/anexos/DOCUMENTO-DE-VISAO.md`](../../docs/sales/anexos/DOCUMENTO-DE-VISAO.md)
 - Amostras do relatório do caixa: [`../../docs/sales/anexos/`](../../docs/sales/anexos/)
-- Figma: **ainda não há** (pendência do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §1.2)
+- Figma: [`../../docs/sales/figma/LINKS.md`](../../docs/sales/figma/LINKS.md) (rodada 1 de 3 desenhada, aguardando aprovação; ver o [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §1.2)
