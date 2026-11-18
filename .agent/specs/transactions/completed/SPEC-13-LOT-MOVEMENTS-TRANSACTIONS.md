@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 18 |
 | Bloqueia     | Transactions 14 |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 49, 62, 66, 68, 72; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 5; preview `Saída com Lote (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 49, 62, 66, 68, 72; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 5; preview `Saída com Lote (Light).svg` |
 
 ---
 

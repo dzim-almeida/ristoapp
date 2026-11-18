@@ -7,7 +7,7 @@ Integração contínua (GitHub Actions) e o loop de PR do agente. Não mexe no c
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | CI-01 | [`SPEC-01-WORKFLOW-CI.md`](./completed/SPEC-01-WORKFLOW-CI.md) | Infraestrutura | Concluída | `.github/workflows/ci.yml`: jobs `backend`, `frontend` e `ci-ok` |
-| CI-02 | [`SPEC-02-PR-LOOP-CI.md`](./completed/SPEC-02-PR-LOOP-CI.md) | Harness | Concluída | Skill `pr-loop`, cenário de eval 16 |
+| CI-02 | [`SPEC-02-PR-LOOP-CI.md`](./completed/SPEC-02-PR-LOOP-CI.md) | Harness | Concluída | Skill `pr-loop`, cenário de eval 17 |
 
 ## 2. Dependências
 
@@ -31,4 +31,4 @@ graph LR
 |---------|------|
 | `.github/workflows/ci.yml` | CI-01 |
 | `.agent/skills/pr-loop/SKILL.md` | CI-02 |
-| `.agent/evals/scenarios/16-pr-loop/` | CI-02 |
+| `.agent/evals/scenarios/17-pr-loop/` | CI-02 |

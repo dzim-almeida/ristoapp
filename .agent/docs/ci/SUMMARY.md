@@ -7,7 +7,7 @@ _Última atualização: 2026-11-17 (CI-01 e CI-02)_
 |------|---------|------|
 | Infraestrutura | `.github/workflows/ci.yml`: jobs `backend`, `frontend` e `ci-ok`; gatilhos em PR e push para `develop`/`main` e manual | CI-01 |
 | Harness | Skill `pr-loop`: acompanhar um PR aberto, ler o log do job, corrigir falha de código, limites e proibições | CI-02 |
-| Harness | Cenário de eval 16 (`.agent/evals/scenarios/16-pr-loop/`) | CI-02 |
+| Harness | Cenário de eval 17 (`.agent/evals/scenarios/17-pr-loop/`) | CI-02 |
 
 ## Arquivos principais
 - `.github/workflows/ci.yml` — o workflow.
@@ -27,5 +27,5 @@ Os comandos dos jobs rodaram no host com sucesso (pytest 1651, Vitest 1562, lint
 - `actionlint` não rodou (instalação negada pelo ambiente).
 - Marcar `CI result` como check obrigatório em Settings → Branches (`develop` e `main`): configuração do GitHub, de quem administra o repositório.
 - **Decisão do usuário:** versionar o `frontend/package-lock.json` (hoje no `.gitignore`) e trocar `npm install` por `npm ci` com cache do `setup-node`. Até lá o CI pode ficar vermelho por uma dependência que mudou dentro do intervalo do `package.json`.
-- Cenário de eval 16 não executado; a regra de `@/rules/README.md` pede a rodada quando skills mudam.
+- Cenário de eval 17 não executado; a regra de `@/rules/README.md` pede a rodada quando skills mudam.
 - O loop não foi exercitado com um PR real.

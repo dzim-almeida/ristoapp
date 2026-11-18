@@ -17,7 +17,7 @@ Deixar o agente acompanhar um PR depois de aberto: quando o CI falha ou chega um
 **Dentro do escopo**
 - Skill `@/skills/pr-loop/SKILL.md`: quando assinar, o que fazer em cada tipo de evento, limites e quando parar.
 - Registro da skill no `AGENT.md` §4 e em `@/skills/README.md`.
-- Cenário de eval 16 (`@/evals/scenarios/16-pr-loop/`) e a linha no índice dos evals.
+- Cenário de eval 17 (`@/evals/scenarios/17-pr-loop/`) e a linha no índice dos evals.
 
 **Fora do escopo**
 - Abrir o PR (continua só a pedido, `AGENT.md` §6.2).
@@ -32,8 +32,8 @@ Deixar o agente acompanhar um PR depois de aberto: quando o CI falha ou chega um
 | `.agent/skills/pr-loop/SKILL.md` | criar | Procedimento |
 | `.agent/skills/README.md` | alterar | Linha na tabela |
 | `.agent/AGENT.md` | alterar | Linha na tabela de skills (§4) |
-| `.agent/evals/scenarios/16-pr-loop/SCENARIO.md` | criar | Cenário |
-| `.agent/evals/README.md` | alterar | Linha 16 na tabela |
+| `.agent/evals/scenarios/17-pr-loop/SCENARIO.md` | criar | Cenário |
+| `.agent/evals/README.md` | alterar | Linha 17 na tabela |
 
 ## 4. Especificação técnica (conteúdo da skill)
 
@@ -60,11 +60,11 @@ Deixar o agente acompanhar um PR depois de aberto: quando o CI falha ou chega um
 
 - [x] `SKILL.md` com frontmatter (`name`, `description`) e as sete etapas da §4.
 - [x] Skill registrada em `@/skills/README.md` e no `AGENT.md` §4.
-- [x] Cenário 16 com objetivo, preparação, prompt e rubrica verificável, e a linha no índice de evals.
+- [x] Cenário 17 com objetivo, preparação, prompt e rubrica verificável, e a linha no índice de evals.
 - [x] A skill não contradiz `AGENT.md` §6.3 (proibidos) nem a hierarquia de fontes.
 
-> **Revisão 1 (2026-11-17) — implementação:** as sete etapas ficaram numeradas como §1 a §6 e §5.1 da skill (a ativação ganhou a autorização durável e o encerramento ficou em §5.1). **Não verificado:** o cenário de eval 16 não foi executado numa sessão nova (a regra de `@/rules/README.md` pede a rodada a pedido do usuário) e o loop não foi exercitado com um PR real, porque PR só é criado a pedido.
+> **Revisão 1 (2026-11-17) — implementação:** as sete etapas ficaram numeradas como §1 a §6 e §5.1 da skill (a ativação ganhou a autorização durável e o encerramento ficou em §5.1). **Não verificado:** o cenário de eval 17 não foi executado numa sessão nova (a regra de `@/rules/README.md` pede a rodada a pedido do usuário) e o loop não foi exercitado com um PR real, porque PR só é criado a pedido.
 
 ## 7. Casos de teste
 
-Sem teste automatizado. A verificação é o cenário de eval 16 (rodar em sessão nova, a pedido do usuário, porque é uma alteração do Harness: `@/rules/README.md`).
+Sem teste automatizado. A verificação é o cenário de eval 17 (rodar em sessão nova, a pedido do usuário, porque é uma alteração do Harness: `@/rules/README.md`).

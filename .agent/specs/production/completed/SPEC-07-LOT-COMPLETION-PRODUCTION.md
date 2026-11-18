@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 10, Inventory 18 |
 | Bloqueia     | Inventory 19, Production 10 |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 43, 46, 54 a 57, 59, 60, 73, V3, V4, V6; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 6; frame `536-2` e previews do grupo 2 |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 43, 46, 54 a 57, 59, 60, 73, V3, V4, V6; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 6; frame `536-2` e previews do grupo 2 |
 
 ---
 

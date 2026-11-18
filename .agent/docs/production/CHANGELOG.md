@@ -1,5 +1,13 @@
 # Production — Histórico de alterações
 
+## 2026-11-18 — Docs do módulo numa pasta só
+**Módulos afetados:** docs de `production` (sem mudança de comportamento)
+### Alterado
+- `docs/production/` deixou de ser três pastas (`process/`, `batch/`, `revisao/`) e passou a seguir a estrutura dos outros módulos: `README.md`, `SUMMARY.md`, `CHANGELOG.md`, `learn/`, `figma/` e `previews/` na raiz.
+- Os três acordos ficam lado a lado, cada um com a sua numeração de decisões: `ACORDO.md` (ordens), `ACORDO-LOTES.md` (parte 3, antes `batch/ACORDO.md`) e `ACORDO-REVISAO.md` (revisão, antes `revisao/ACORDO.md`).
+- Os materiais anexos (documento de visão, escopo e PDFs) foram para `anexos/`. Os dois `figma/LINK.md` viraram um `figma/LINKS.md`.
+- Links e menções às pastas antigas atualizados em specs, docs e READMEs. A entrada de 2026-10-29 abaixo cita `process/` e `batch/` como eram na época.
+
 ## 2026-11-13 — Production 19 Produção no modo dispositivo
 **Módulos afetados:** production (frontend), operational (consumidor), `router.ts`
 ### Adicionado
@@ -93,8 +101,8 @@
 ## 2026-11-10 — Planejamento dos ajustes da revisão (PDF de estoque, fichas e produções)
 **Módulos afetados:** production (planejamento), inventory, tech-spec e components (specs novas); nenhum código alterado
 ### Adicionado
-- Acordo da revisão em [`docs/production/revisao/ACORDO.md`](../revisao/ACORDO.md) (decisões R1 a R20, pendências P1 a P6) com o PDF de origem copiado para a mesma pasta.
-- Roteiro [`specs/production/ROTEIRO-AJUSTES-REVISAO.md`](../../../specs/production/ROTEIRO-AJUSTES-REVISAO.md) e dez specs em Backlog: UI 10, Inventory 21, Tech-spec 12, 13 e 14, Production 11 a 15.
+- Acordo da revisão em [`docs/production/ACORDO-REVISAO.md`](ACORDO-REVISAO.md) (decisões R1 a R20, pendências P1 a P6) com o PDF de origem copiado para a mesma pasta.
+- Roteiro [`specs/production/ROTEIRO-AJUSTES-REVISAO.md`](../../specs/production/ROTEIRO-AJUSTES-REVISAO.md) e dez specs em Backlog: UI 10, Inventory 21, Tech-spec 12, 13 e 14, Production 11 a 15.
 - Índices atualizados: `specs/production/README.md` (§6), `specs/inventory/README.md` (§5), `specs/tech-spec/README.md` (§5) e `specs/components/README.md` (§6).
 ### Pendente antes de implementar
 - Respostas P1 a P6 do acordo; a P3b (pratos já cadastrados com rendimento ≠ 1) bloqueia o passo 4 do roteiro.

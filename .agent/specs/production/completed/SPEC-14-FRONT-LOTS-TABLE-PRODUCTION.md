@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 08 (página de lotes), Inventory 17 (`POST /lots/{id}/discard`), UI 10 (`BaseTip`) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R12 a R15 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Lotes e validades" |
+| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R12 a R15 · [PDF](../../../docs/production/anexos/ESTOQUE_onlinenotepad.io.pdf) seção "Lotes e validades" |
 
 > **Referência recebida (P5, imagens 8 e 9 do acordo §0):** o layout desta spec segue a img 8 (agrupado por insumo, com as colunas da imagem). A img 9 mostra a página atual e o aviso cinza que vira card âmbar.
 

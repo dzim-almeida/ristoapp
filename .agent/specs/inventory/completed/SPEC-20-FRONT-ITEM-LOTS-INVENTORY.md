@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 17, Inventory 18, Production 08 |
 | Bloqueia     | — |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 45, 49, 58, 59, 69, 70, 76, 88, V7; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 14; previews `Detalhe do Insumo - Lotes (Light).svg` e `Estoque Semi-preparado - Ver Lotes (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 45, 49, 58, 59, 69, 70, 76, 88, V7; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 14; previews `Detalhe do Insumo - Lotes (Light).svg` e `Estoque Semi-preparado - Ver Lotes (Light).svg` |
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **Campos novos do insumo** (`unlotted_quantity`, `expired_quantity`, `separated_quantity`) entram como `nullish` no `item.schema.ts`: a API sempre os manda (nulos no bruto), e as fixtures antigas dos testes continuam válidas.

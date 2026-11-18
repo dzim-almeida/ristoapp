@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | UI-01 (`BaseInput`, `BaseField`, tokens), UI-04 (`BaseDialog`) |
 | Bloqueia     | Production 09, Production 10, Transactions 14 |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 60, 65, 78, 79, V1; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 8; previews `Separar Insumo - Ler QR Code (Light).svg` e `Separar Insumo - Digitar Código (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 60, 65, 78, 79, V1; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 8; previews `Separar Insumo - Ler QR Code (Light).svg` e `Separar Insumo - Digitar Código (Light).svg` |
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **Biblioteca (§6.1):** `qr-scanner` reprovada (última publicação em 2022, fora dos 24 meses). Escolhida `barcode-detector@3.2.3` (MIT, publicada em 2026-10), com o `zxing-wasm@3.1.6` dela; o `.wasm` sai do próprio app (`zxing-wasm/reader/zxing_reader.wasm?url`, conferido no Storybook: nenhum pedido a CDN). Instalada com a confirmação do usuário. O detector nativo é usado quando o navegador lê `qr_code`; o ponyfill só é carregado quando falta (import dinâmico).

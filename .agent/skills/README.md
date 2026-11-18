@@ -28,6 +28,7 @@ Arquivos de apoio (modelos, scripts, exemplos) ficam na mesma pasta da skill.
 | [`migration`](./migration/SKILL.md) | Criar ou alterar models; gerar, revisar e aplicar migrações Alembic |
 | [`design`](./design/SKILL.md) | Telas e componentes visuais a partir do Figma (MCP; SVGs de `docs/{module}/figma/` como plano B) |
 | [`verify`](./verify/SKILL.md) | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador, evidência) quando um critério de aceite pedir, ao fim de uma série e a pedido |
+| [`environment`](./environment/SKILL.md) | Descobrir se o agente está na nuvem ou na máquina local e aplicar o caminho certo (banco de testes, migração, navegador, Figma, git); tabela sintoma → causa → correção das falhas de ambiente |
 | [`code-review`](./code-review/SKILL.md) | Antes de concluir uma spec, na versão curta da trilha leve e quando o usuário pedir revisão |
 | [`spec`](./spec/SKILL.md) | Planejar um módulo ou série e escrever specs no modelo padrão, com checklist de validação |
 | [`handbook`](./handbook/SKILL.md) | Documentar um módulo implementado para pessoas em três artefatos (Visão Geral, Especificação de Negócio, Documentação Técnica), publicados no ClickUp. Modelos em `handbook/templates/` |

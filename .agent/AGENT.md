@@ -47,6 +47,8 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `@/specs/{module}/` | O que implementar: specs numeradas, índice e ordem de dependência | Depois dos docs, para achar a spec certa |
 | `@/specs/active/` | A spec em andamento (no máximo uma) | Ao começar e ao retomar trabalho |
 | `@/evals/` | Cenários para avaliar se o agente segue este Harness | Só quando pedido ou ao alterar o Harness |
+| `@/CODEMAP.md` | Mapa módulo → backend → frontend → docs → specs, e dependências entre módulos | Quando você sabe só o módulo (ou só a pasta de código) e precisa achar o resto |
+| `@/tools/` | Validador do Harness e dos READMEs de código (`check_harness.py`) | Ao mexer na estrutura do Harness ou de uma pasta de código com README (§5); ao fim da sessão (§8) |
 
 Cada pasta tem um `README.md` com o contrato dela.
 
@@ -70,12 +72,12 @@ Segue a skill **`doc`** (`@/skills/doc/SKILL.md`). Resumo:
 1. **Identificar o módulo** da intenção (`auth`, `inventory`, `components`...). Na dúvida, perguntar.
 2. **Ler `@/docs/{module}/`**: `SUMMARY.md`, `CHANGELOG.md` (entradas recentes), o índice `learn/README.md` (e o de `@/docs/_shared/learn/`) e **todo** aprendizado que a tarefa toca. Do `README.md` do módulo, só as seções que a tarefa toca.
 3. **Ir para `@/specs/{module}/README.md`** e escolher a spec pela ordem de dependência. Se houver algo em `@/specs/active/`, retomar essa spec. Sem spec para a tarefa: planejar e escrever com a skill `spec`.
-4. **Ativar a spec** (mover para `@/specs/active/`), implementar com as skills necessárias e cumprir os critérios de aceite.
+4. **Ativar a spec** (mover para `@/specs/active/`), implementar com as skills necessárias e cumprir os critérios de aceite. Antes de editar uma pasta de código, leia o `README.md` dela (§5).
 5. **Concluir**: rodar a verificação completa uma vez, revisar (skill `code-review`), verificar no navegador quando um critério de aceite pedir e ao fim da série (skill `verify`), mover a spec para `@/specs/{module}/completed/`, atualizar `CHANGELOG.md` (e `SUMMARY.md` na spec avulsa ou no fim da série) e registrar aprendizados (regra `session-learnings`).
 
 ### 3.2. Trilha leve
 
-1. **Contexto mínimo:** `SUMMARY.md` do módulo, os índices de `learn/` (módulo e `_shared`) e só os aprendizados que a tarefa toca. Spec e `README.md` do módulo só na seção que a tarefa pede. Não leia skills que a tarefa não usa.
+1. **Contexto mínimo:** `SUMMARY.md` do módulo, os índices de `learn/` (módulo e `_shared`) e só os aprendizados que a tarefa toca. Spec e `README.md` do módulo só na seção que a tarefa pede. Não leia skills que a tarefa não usa. Para achar o arquivo certo, comece pelo `README.md` da pasta de código (§5).
 2. **Sem ativar spec.** Se a mudança altera um comportamento descrito numa spec concluída, acrescente nela uma nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`).
 3. **Testes:** mudança de comportamento segue a skill `tdd`, rodando só os testes dos arquivos tocados. A verificação completa do lado afetado roda uma vez, quando o usuário encerrar a rodada ou ao fim da tarefa.
 4. **Sem `verify`**, salvo pedido do usuário.
@@ -105,6 +107,7 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 | `migration` | `@/skills/migration/SKILL.md` | Criar ou alterar models SQLAlchemy, gerar ou aplicar migrações Alembic |
 | `design` | `@/skills/design/SKILL.md` | Implementar ou ajustar telas e componentes visuais a partir do Figma (frame lido pelo Figma MCP; SVGs de `@/docs/{module}/figma/` como snapshot e plano B) |
 | `verify` | `@/skills/verify/SKILL.md` | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador) quando um critério de aceite pedir o navegador, ao fim de uma série de specs e quando o usuário pedir |
+| `environment` | `@/skills/environment/SKILL.md` | Antes de rodar a suíte do backend, validar migração ou verificar no navegador, e quando um comando falhar por causa do ambiente (Docker, Postgres, porta, proxy, navegador) |
 | `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec, na versão curta ao fim da trilha leve (§3.2) e quando o usuário pedir revisão |
 | `spec` | `@/skills/spec/SKILL.md` | Planejar um módulo ou série (acordo, ADR, roteiro) e escrever ou revisar specs no modelo padrão, com o checklist de validação |
 | `handbook` | `@/skills/handbook/SKILL.md` | Documentar um módulo implementado para pessoas em três artefatos (Visão Geral, Especificação de Negócio, Documentação Técnica), publicados na pasta do módulo no ClickUp. Sob demanda, ou quando a skill `doc` §7.4 sugerir |
@@ -139,6 +142,12 @@ modules/{module}/                  um módulo por domínio (auth, inventory...)
 ```
 
 Dependência em uma direção só: `router → service → repository → model`. Entre módulos, só pelo `public.py` do outro módulo. Todo dado de negócio é filtrado por `company_id` vindo do `SecurityContext`, nunca do cliente.
+
+### READMEs de código
+
+Cada pasta importante tem um `README.md` que diz o que há nela e onde achar cada arquivo: `backend/src/core`, `backend/src/modules/*`, `frontend/src/features/*` e `frontend/src/shared/{api,components,composables,layout,utils}`. **Leia o README da pasta antes de varrê-la ou editá-la.** Ele indexa só o primeiro nível, não substitui spec nem `SUMMARY.md`.
+
+Criou, renomeou ou apagou um arquivo ou subpasta do primeiro nível de uma dessas pastas? Atualize a tabela do README na mesma tarefa. O formato e as checagens estão em `@/tools/README.md`.
 
 ---
 
@@ -206,4 +215,5 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 - [ ] Trilha completa: spec ativa movida ou com status atualizado (skill `doc`)
 - [ ] Aprendizados importantes registrados em `@/docs/{module}/learn/` (regra `@/rules/session-learnings.md`)
 - [ ] `CHANGELOG.md` do módulo atualizado por spec concluída (ou por mudança de comportamento na trilha leve); `SUMMARY.md` na spec avulsa ou no fim da série
+- [ ] Mexeu na estrutura de uma pasta com README (§5) ou do Harness: `python3 .agent/tools/check_harness.py` sem achados. O hook `pre-commit` (`.githooks/`, ative com `git config core.hooksPath .githooks`) roda o mesmo validador a cada commit
 - [ ] Resumo final para o usuário: trilha usada, o que foi feito, o que foi verificado (e como), o que ficou "não verificado" (e por quê) e o que ficou pendente

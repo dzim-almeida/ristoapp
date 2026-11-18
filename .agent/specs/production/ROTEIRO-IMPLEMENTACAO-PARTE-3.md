@@ -1,6 +1,6 @@
 # Roteiro de implementação — Produção, parte 3 (lotes, validade e etiquetas)
 
-_Criado em 2026-11-04, ao fechar os lotes de discussão do [acordo da parte 3](../../docs/production/batch/ACORDO.md) (decisões 39 a 88). As 15 specs foram escritas de uma vez em 2026-11-04 (decisão 92) e aprovadas em 2026-11-05 (decisão 93); a ordem de implementação abaixo não muda. O roteiro das partes 1 e 2 está em [`ROTEIRO-IMPLEMENTACAO.md`](./ROTEIRO-IMPLEMENTACAO.md)._
+_Criado em 2026-11-04, ao fechar os lotes de discussão do [acordo da parte 3](../../docs/production/ACORDO-LOTES.md) (decisões 39 a 88). As 15 specs foram escritas de uma vez em 2026-11-04 (decisão 92) e aprovadas em 2026-11-05 (decisão 93); a ordem de implementação abaixo não muda. O roteiro das partes 1 e 2 está em [`ROTEIRO-IMPLEMENTACAO.md`](./ROTEIRO-IMPLEMENTACAO.md)._
 
 Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
@@ -20,10 +20,10 @@ Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da s
 
 | Arquivo | Por quê |
 |---------|---------|
-| [`@/docs/production/batch/ACORDO.md`](../../docs/production/batch/ACORDO.md) | Decisões 39 a 88, endpoints (§4) e mapeamento (§5) |
-| [`@/docs/production/batch/previews/README.md`](../../docs/production/batch/previews/README.md) | Telas sem frame validadas (V1 a V8); referência de layout, traduzida para os componentes do sistema |
-| [`@/docs/production/batch/figma/LINK.md`](../../docs/production/batch/figma/LINK.md) | Frames `533-2`, `535-2`, `536-2` e `537-2`, com os ajustes da decisão 85 |
-| [`@/docs/production/process/ACORDO.md`](../../docs/production/process/ACORDO.md) | Decisões 1 a 38 (reserva, OP, livro-razão); decisão 5 revisada pela 62 |
+| [`@/docs/production/ACORDO-LOTES.md`](../../docs/production/ACORDO-LOTES.md) | Decisões 39 a 88, endpoints (§4) e mapeamento (§5) |
+| [`@/docs/production/previews/README.md`](../../docs/production/previews/README.md) | Telas sem frame validadas (V1 a V8); referência de layout, traduzida para os componentes do sistema |
+| [`@/docs/production/figma/LINKS.md`](../../docs/production/figma/LINKS.md) | Frames `533-2`, `535-2`, `536-2` e `537-2`, com os ajustes da decisão 85 |
+| [`@/docs/production/ACORDO.md`](../../docs/production/ACORDO.md) | Decisões 1 a 38 (reserva, OP, livro-razão); decisão 5 revisada pela 62 |
 | [`@/docs/inventory/SUMMARY.md`](../../docs/inventory/SUMMARY.md) e [`@/docs/transactions/SUMMARY.md`](../../docs/transactions/SUMMARY.md) | `ledger.append`, `lock_item`, reservas, contrato do `public.py` |
 | [`@/docs/tech-spec/SUMMARY.md`](../../docs/tech-spec/SUMMARY.md) | Sub-receita, insumo semi-preparado e ficha para a OP |
 

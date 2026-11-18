@@ -21,9 +21,9 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 
 | Material | Conteúdo |
 |----------|----------|
-| [`RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md`](./RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md) (2026-10-29) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
-| Figma ([`figma/LINK.md`](./figma/LINK.md)) | `Visão Geral de Produção` (`480-538`), `Nova Produção - Seleção de Preparos` (`480-286`), `Ordem de Produção #OP-2026-084` (`480-2`), `Produção de Molho de Tomate Rústico` (`480-868`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
-| [`../../inventory/SUMMARY.md`](../../inventory/SUMMARY.md), [`../../transactions/SUMMARY.md`](../../transactions/SUMMARY.md), [`../../tech-spec/SUMMARY.md`](../../tech-spec/SUMMARY.md), [`../../tech-spec/ACORDO.md`](../../tech-spec/ACORDO.md) | O que estoque, motor de movimentações e fichas técnicas já entregam |
+| [`RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md`](./anexos/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md) (2026-10-29) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
+| Figma ([`figma/LINKS.md`](./figma/LINKS.md)) | `Visão Geral de Produção` (`480-538`), `Nova Produção - Seleção de Preparos` (`480-286`), `Ordem de Produção #OP-2026-084` (`480-2`), `Produção de Molho de Tomate Rústico` (`480-868`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
+| [`../../inventory/SUMMARY.md`](../inventory/SUMMARY.md), [`../../transactions/SUMMARY.md`](../transactions/SUMMARY.md), [`../../tech-spec/SUMMARY.md`](../tech-spec/SUMMARY.md), [`../../tech-spec/ACORDO.md`](../tech-spec/ACORDO.md) | O que estoque, motor de movimentações e fichas técnicas já entregam |
 | Código | `inventory/database/model.py` (`MovementType`, `StockMovement`), `inventory/services/ledger.py`, `inventory/services/movements.py`, `inventory/public.py`, `inventory/dependencies.py`, `recipes/database/model.py`, `recipes/public.py`, `recipes/dependencies.py`, `frontend/src/features/*/route.ts` |
 
 ### 1.2. Fatos do sistema que moldam as decisões
@@ -81,7 +81,7 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 | 2 | **Uma OP por ficha, com seleção múltipla na abertura.** A Nova Produção aceita várias fichas e cria uma OP por ficha, cada uma com código próprio, numa única transação: ou todas são criadas ou nenhuma (melhoria aceita). O frame consolidado `Ordem de Produção #OP-2026-084` (`480-2`) sai; o frame por ficha (`480-868`) vira o detalhe da OP. Descartados: OP com várias fichas e status derivado (código compartilhado, OP meio concluída) e uma ficha por tela. |
 | 3 | **Só sub-receita ativa abre OP** (V2). O Prato Final do Figma é sobra de design: não tem insumo para receber o crédito e o documento o exclui. |
 | 4 | **Reserva no `inventory`.** Tabela de reservas no estoque (insumo, quantidade na base, referência textual da OP, situação), escrita só pelo `inventory/public.py` (reservar, liberar, consumir). Saldo livre = saldo físico − reservas ativas. O estoque mostra "Reservado" e "Livre" no detalhe do insumo e no modal de movimentação (melhoria aceita). Descartados: reserva calculada só no `production` (o estoque não a enxerga) e contador no insumo (deriva). |
-| 5 | **Movimentação manual × reserva:** a Saída manual acima do saldo livre é recusada ("Só 5 kg livres; 45 kg reservados pela OP-2026-084"); Perda e Ajuste nunca são barrados pela reserva, porque registram fatos físicos, e o modal avisa quando o físico fica abaixo do reservado. Descartados: só avisar (a falta aparece só na conclusão) e bloquear os três (o estoque deixaria de refletir perdas e contagens reais). **Revisada em 2026-11-04 pela decisão 62 do [acordo da parte 3](../batch/ACORDO.md):** Saída, Ajuste e Perda manuais não tiram do estoque Separado do semi-preparado. |
+| 5 | **Movimentação manual × reserva:** a Saída manual acima do saldo livre é recusada ("Só 5 kg livres; 45 kg reservados pela OP-2026-084"); Perda e Ajuste nunca são barrados pela reserva, porque registram fatos físicos, e o modal avisa quando o físico fica abaixo do reservado. Descartados: só avisar (a falta aparece só na conclusão) e bloquear os três (o estoque deixaria de refletir perdas e contagens reais). **Revisada em 2026-11-04 pela decisão 62 do [acordo da parte 3](ACORDO-LOTES.md):** Saída, Ajuste e Perda manuais não tiram do estoque Separado do semi-preparado. |
 | 6 | **Insumo semi-preparado na composição baixa só no primeiro nível**: sai do saldo dele no Estoque de Produção, que precisa ter sido produzido antes. A árvore não é descida. Atalho "Abrir OP do semi-preparado em falta" registrado como melhoria futura. |
 | 10 | **Prévia consolidada dos insumos na Nova Produção** (melhoria aceita): antes de confirmar, tabela com insumo, quantidade necessária, saldo livre e status, somando as fichas selecionadas. É a tabela "Insumos" do frame `480-2` levada para a abertura. |
 | 11 | **O cozinheiro abre e conclui OPs** (decisão do usuário). É a primeira escrita do papel `cook` no sistema; ele continua sem ver valores em R$. Demais ações na decisão 17. |
@@ -194,7 +194,7 @@ Validações de campo (volume e rendimento > 0 com até 3 casas, justificativa d
 
 ## 5. Mapeamento das specs
 
-A série cruza módulos: as specs ficam na pasta de cada módulo. Ordem e passos no [roteiro](../../../specs/production/ROTEIRO-IMPLEMENTACAO.md).
+A série cruza módulos: as specs ficam na pasta de cada módulo. Ordem e passos no [roteiro](../../specs/production/ROTEIRO-IMPLEMENTACAO.md).
 
 | Lote | Ordem | Spec | Camada | Conteúdo | Depende de |
 |------|-------|------|--------|----------|------------|

@@ -5,7 +5,7 @@
 ### Adicionado
 - `.github/workflows/ci.yml`: jobs `backend` (pytest, Postgres 16 service, `TEST_DB=local`), `frontend` (lint, Vitest, build com `vue-tsc -b`) e `ci-ok` (check único). Gatilhos: PR e push para `develop`/`main`, e manual. Token somente leitura, sem segredos, cancela a execução anterior do mesmo ref.
 - Skill `pr-loop` (`.agent/skills/pr-loop/SKILL.md`): assinar o PR, ler o log do job, separar falha de código de falha de ambiente, corrigir com TDD, limites e proibições.
-- Cenário de eval 16 (`.agent/evals/scenarios/16-pr-loop/`).
+- Cenário de eval 17 (`.agent/evals/scenarios/17-pr-loop/`).
 - Aprendizado `_shared`: `package-lock.json` do frontend no `.gitignore`.
 ### Alterado
 - `AGENT.md`: linha do módulo `ci` (§1), skill `pr-loop` (§4) e bullet de CI (§7). Índices de skills, specs e evals.

@@ -4,9 +4,9 @@ _Última atualização: 2026-11-10 · Status: **fechado e implementado**. P1 a P
 
 Registra a análise completa feita pelo usuário sobre o que ainda não atingiu a satisfação esperada nos módulos relacionados à produção, e o que o harness faz com cada ponto: spec, módulo, camada e decisão. As specs citam as decisões pelo número `R`.
 
-**Numeração:** prefixo `R` (revisão), para não colidir com as decisões do acordo do módulo ([partes 1 e 2](../process/ACORDO.md), decisões 1 a 38; [parte 3](../batch/ACORDO.md), decisões 39 a 93).
+**Numeração:** prefixo `R` (revisão), para não colidir com as decisões do acordo do módulo ([partes 1 e 2](ACORDO.md), decisões 1 a 38; [parte 3](ACORDO-LOTES.md), decisões 39 a 93).
 
-**Material lido:** [`ESTOQUE_onlinenotepad.io.pdf`](./ESTOQUE_onlinenotepad.io.pdf) (cópia do PDF enviado em 2026-11-10). O PDF tem sete blocos (Insumos; Fichas técnicas visão geral, modos e detalhes; Produções visão geral, lotes e separação; Detalhes da produção) e 20 pontos numerados.
+**Material lido:** [`ESTOQUE_onlinenotepad.io.pdf`](./anexos/ESTOQUE_onlinenotepad.io.pdf) (cópia do PDF enviado em 2026-11-10). O PDF tem sete blocos (Insumos; Fichas técnicas visão geral, modos e detalhes; Produções visão geral, lotes e separação; Detalhes da produção) e 20 pontos numerados.
 
 **Imagens:** em 2026-11-10 o usuário enviou as 16 imagens do PDF, na ordem em que aparecem no documento. A leitura de cada uma está na §0. Com elas, P4, P5 e P6 deixam de ser provisórias, e R6, R8, R9, R10, R13, R16 e R17 ganharam evidência visual. O Figma continua sem autorização nesta sessão (`plugin:figma:figma`), então as telas foram conferidas só pelas imagens, não pelo frame.
 
@@ -141,16 +141,16 @@ Nenhum endpoint novo. Mudanças de comportamento:
 
 | Ordem | Spec | Arquivo | Camada | Depende de | Decisões |
 |-------|------|---------|--------|------------|----------|
-| 1 | UI 10 | [`../../specs/components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md`](../../../specs/components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | — | R9, R10, R12 |
-| 2 | Inventory 21 | [`../../specs/inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../../../specs/inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | UI 10 | R1–R4 |
-| 3 | Tech-spec 12 | [`../../specs/tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../../../specs/tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | UI 10 | R5, R6 |
-| 4 | Tech-spec 13 | [`../../specs/tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../../../specs/tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | P3b respondida | R7 |
-| 5 | Tech-spec 14 | [`../../specs/tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../../../specs/tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Tech-spec 13, UI 10 | R7, R8, R9 |
-| 6 | Production 11 | [`../../specs/production/completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](../../../specs/production/completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) | Frontend | UI 10 | R10, R11 |
-| 7 | Production 12 | [`../../specs/production/completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md`](../../../specs/production/completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md) | Backend | — | R16 (se houver), R17, R19 |
-| 8 | Production 13 | [`../../specs/production/completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](../../../specs/production/completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Production 12, UI 10 | R12, R16–R19 |
-| 9 | Production 14 | [`../../specs/production/completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](../../../specs/production/completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Production 12, UI 10 | R12–R15 |
-| 10 | Production 15 | [`../../specs/production/completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](../../../specs/production/completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) | Frontend | — | R20 |
+| 1 | UI 10 | [`../../specs/components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md`](../../specs/components/completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) | Frontend | — | R9, R10, R12 |
+| 2 | Inventory 21 | [`../../specs/inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](../../specs/inventory/completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | UI 10 | R1–R4 |
+| 3 | Tech-spec 12 | [`../../specs/tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md`](../../specs/tech-spec/completed/SPEC-12-FRONT-OVERVIEW-TECH-SPEC.md) | Frontend | UI 10 | R5, R6 |
+| 4 | Tech-spec 13 | [`../../specs/tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md`](../../specs/tech-spec/completed/SPEC-13-FINAL-DISH-YIELD-TECH-SPEC.md) | Backend | P3b respondida | R7 |
+| 5 | Tech-spec 14 | [`../../specs/tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md`](../../specs/tech-spec/completed/SPEC-14-FRONT-DISH-COMPOSITION-TECH-SPEC.md) | Frontend | Tech-spec 13, UI 10 | R7, R8, R9 |
+| 6 | Production 11 | [`../../specs/production/completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md`](../../specs/production/completed/SPEC-11-FRONT-OVERVIEW-SECTIONS-PRODUCTION.md) | Frontend | UI 10 | R10, R11 |
+| 7 | Production 12 | [`../../specs/production/completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md`](../../specs/production/completed/SPEC-12-SEPARATION-RULES-PRODUCTION.md) | Backend | — | R16 (se houver), R17, R19 |
+| 8 | Production 13 | [`../../specs/production/completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](../../specs/production/completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Production 12, UI 10 | R12, R16–R19 |
+| 9 | Production 14 | [`../../specs/production/completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](../../specs/production/completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Production 12, UI 10 | R12–R15 |
+| 10 | Production 15 | [`../../specs/production/completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](../../specs/production/completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) | Frontend | — | R20 |
 
 ---
 

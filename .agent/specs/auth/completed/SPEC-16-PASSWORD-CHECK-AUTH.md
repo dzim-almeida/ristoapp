@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 08 (`SecurityContext`), Auth 13 (contrato público de membros) |
 | Bloqueia     | Transactions 04 |
-| Referência   | [acordo do `transactions`](../../docs/transactions/ACORDO.md) decisões 8, 9 e 10; [roteiro](../transactions/ROTEIRO-IMPLEMENTACAO.md) passo 1 |
+| Referência   | [acordo do `transactions`](../../../docs/transactions/ACORDO.md) decisões 8, 9 e 10; [roteiro](../../transactions/ROTEIRO-IMPLEMENTACAO.md) passo 1 |
 
 ---
 

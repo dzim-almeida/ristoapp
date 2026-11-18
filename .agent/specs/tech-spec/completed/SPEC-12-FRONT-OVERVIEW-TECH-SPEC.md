@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 10, Tech-spec 11 (concluídas) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R5 e R6 · [PDF](../../../docs/production/revisao/ESTOQUE_onlinenotepad.io.pdf) seção "Fichas técnicas" |
+| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R5 e R6 · [PDF](../../../docs/production/anexos/ESTOQUE_onlinenotepad.io.pdf) seção "Fichas técnicas" |
 
 > **Revisão 1 (2026-11-10) — implementação:** com a imagem 1 em mãos, os cards são os da Visão Geral de Fichas (`RecipesSummaryCards.vue`), não o `FinalDishFinancials.vue` da §3. O segundo card passou de "CMV médio do cardápio" para **"CMV do cardápio"**. O terceiro passou de "Lucro médio operacional" para **"Lucro líquido unitário"** (P2), o mesmo nome do formulário da ficha, com o sufixo "/ porção, em média", porque o número é a média dos pratos. Nada foi removido: não havia card duplicado. O aviso do teto continua um `BaseAlert` (não há `BaseTip`, UI 10 revisão 1), com o texto "As fichas podem usar um prazo diferente do padrão. O teto é opcional: com ele, o prazo de nenhuma ficha passa desse limite." (o prazo igual ao teto é aceito, por isso não "sempre menor").
 

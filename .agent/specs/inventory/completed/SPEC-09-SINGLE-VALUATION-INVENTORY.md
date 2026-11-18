@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 04 |
 | Bloqueia     | Inventory 10, Transactions 01 |
-| Referência   | [ADR-001](../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md); [acordo do `transactions`](../../docs/transactions/ACORDO.md) decisões 23 e 24; [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 4, 16 e 23 (revisadas) |
+| Referência   | [ADR-001](../../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md); [acordo do `transactions`](../../../docs/transactions/ACORDO.md) decisões 23 e 24; [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 4, 16 e 23 (revisadas) |
 
 ---
 
@@ -119,7 +119,7 @@ class ItemListOut(BaseModel):
 
 ### 6.1. Migração
 
-Ler antes o aprendizado [`2026-10-08-host-alembic-uses-neon.md`](../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md): `upgrade`/`downgrade` só contra o banco local ou de testes.
+Ler antes o aprendizado [`2026-10-08-host-alembic-uses-neon.md`](../../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md): `upgrade`/`downgrade` só contra o banco local ou de testes.
 
 ```python
 """inventory: drop valuation_method (ADR-001)

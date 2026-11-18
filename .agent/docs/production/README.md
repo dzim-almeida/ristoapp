@@ -1,8 +1,33 @@
 # Produção (`production`) — ordens de produção da cozinha
 
-Documento do módulo: resume o plano do time ([documento de visão](./RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md), 2026-10-29) com as decisões do [acordo](./ACORDO.md). O documento de visão é a fonte das regras de negócio e o Figma, do layout (acordo, decisão 8); quando o acordo diverge dos dois, vale o acordo. Mudanças neste documento são propostas pelo agente e aprovadas pelo time.
+Documento do módulo: resume o plano do time ([documento de visão](./anexos/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md), 2026-10-29) com as decisões do [acordo](./ACORDO.md). O documento de visão é a fonte das regras de negócio e o Figma, do layout (acordo, decisão 8); quando o acordo diverge dos dois, vale o acordo. Mudanças neste documento são propostas pelo agente e aprovadas pelo time.
 
 O código fica no módulo `production` (backend `src/modules/production/`, frontend `features/production/`, rota `/producao`). Os impactos no estoque e nas fichas são specs do `inventory`, do `transactions` e do `tech-spec` (acordo, decisão 1).
+
+## Arquivos desta pasta
+
+O módulo foi planejado em três momentos, e cada um deixou o seu acordo. O estado atual e o histórico cobrem o módulo inteiro.
+
+| Arquivo ou pasta | O que é |
+|------------------|---------|
+| [`SUMMARY.md`](./SUMMARY.md) | Estado atual do módulo inteiro: ordens, parte 3, revisão e modo dispositivo. **Abra primeiro** |
+| [`CHANGELOG.md`](./CHANGELOG.md) | Histórico por spec concluída |
+| [`ACORDO.md`](./ACORDO.md) | Decisões do módulo base: ordens de produção |
+| [`ACORDO-LOTES.md`](./ACORDO-LOTES.md) | Parte 3: lotes, validade e etiquetas |
+| [`ACORDO-REVISAO.md`](./ACORDO-REVISAO.md) | Revisão de satisfação de estoque, fichas e produções, implementada em 2026-11-10 (decisões `R`) |
+| [`learn/`](./learn/README.md) | Aprendizados do módulo |
+| [`figma/`](./figma/LINKS.md) | SVGs dos frames e os links do Figma |
+| [`previews/`](./previews/README.md) | Telas da parte 3 que não têm frame no Figma |
+| `anexos/` | Materiais anexos aos acordos: o documento de visão do time, o escopo e o PDF da parte 3 e o PDF da revisão |
+
+As specs citam as decisões pelo número. Cada acordo tem a sua numeração: abra o acordo que a spec indica no cabeçalho.
+
+## Onde está o código
+
+- Backend: [`backend/src/modules/production/`](../../../backend/src/modules/production/README.md)
+- Frontend: [`frontend/src/features/production/`](../../../frontend/src/features/production/README.md), rota `/producao`
+- A produção no aparelho compartilhado (`/dispositivo/producao`) é descrita em [`@/docs/operational/`](../operational/README.md)
+- Mapa completo: [`CODEMAP.md`](../../CODEMAP.md) · specs: [`@/specs/production/`](../../specs/production/README.md)
 
 ## 1. O que o módulo entrega
 
@@ -12,7 +37,7 @@ O código fica no módulo `production` (backend `src/modules/production/`, front
 - **Visão Geral de Produção**, **Nova Produção** (várias fichas de uma vez, com prévia consolidada) e **detalhe da OP**.
 - **Reservado e Livre** no estoque, com a Saída manual barrada acima do livre.
 
-Fora desta fase: lotes, PVPS, validade, etiquetas, PIN, trava de tolerância, OP de Prato Final e custos indiretos (acordo §7).
+Fora desta fase: lotes, PVPS, validade, etiquetas, PIN, trava de tolerância, OP de Prato Final e custos indiretos (acordo §7). Lotes, PVPS, validade e etiquetas vieram na parte 3 ([`ACORDO-LOTES.md`](./ACORDO-LOTES.md)); o PIN está no módulo [`operational`](../operational/README.md).
 
 ## 2. Conceitos
 

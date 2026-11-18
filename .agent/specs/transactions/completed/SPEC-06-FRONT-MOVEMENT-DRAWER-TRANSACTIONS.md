@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Transactions 02, Transactions 05, Inventory 10, UI-06 |
 | Bloqueia     | — |
-| Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 2, 16 a 23, 28, 34 e 35; Figma `Entrada de Estoque (Slide Lateral Light)` (`317-585`) e `Saída de Estoque (Slide Lateral Light)` (`317-2`) ([`LINKS.md`](../../docs/transactions/figma/LINKS.md)) |
+| Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 2, 16 a 23, 28, 34 e 35; Figma `Entrada de Estoque (Slide Lateral Light)` (`317-585`) e `Saída de Estoque (Slide Lateral Light)` (`317-2`) ([`LINKS.md`](../../../docs/transactions/figma/LINKS.md)) |
 
 > **Revisão 1 (2026-10-13) — quantidade inteira em g e ml (análise pré-aprovação, decisão do usuário):** a quantidade em `g` e `ml` só aceita inteiros (acordo, decisão 22 revisada; Transactions 02 D8). O campo usa 0 casas nessas unidades (remonta ao trocar a unidade, que passa a limpar a quantidade), o schema do formulário recusa fração e o "Tudo" zera exatamente. §6, §9.4, D6 e casos 04, 09 e 10 ajustados.
 

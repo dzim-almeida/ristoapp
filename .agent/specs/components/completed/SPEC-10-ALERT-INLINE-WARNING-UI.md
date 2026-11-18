@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript, `shared/components`) |
 | Dependências | UI-01 (`BaseAlert`) |
 | Bloqueia     | Production 14 (card âmbar); os avisos de Inventory 21 e Production 13 melhoram sem mudar código |
-| Referência   | [acordo da revisão](../../../docs/production/revisao/ACORDO.md) decisões R12 e R14 · imagens 9 e 16 |
+| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R12 e R14 · imagens 9 e 16 |
 
 > **Revisão 1 (2026-11-10) — escopo reduzido ao abrir o código (implementação):** a primeira versão criava `BaseTip`, `BaseCompositionBar` e `MarginScale`. Lendo o código: (a) os "tips" das telas já são o `BaseAlert` neutro com ícone, e o defeito é só o texto de uma linha ficar no topo, desalinhado do ícone; (b) a régua de composição é o `MarginBar.vue` da feature `recipes`, com regra de negócio (faixas de margem), e não cabe em `shared/`: a refatoração para o estilo da imagem 4 fica inteira na Tech-spec 14; (c) o cabeçalho que falta na Visão Geral de Produção é a linha "Módulo de produção" que as outras páginas já escrevem na própria view (Production 11). Arquivo renomeado de `SPEC-10-TIP-RULER-HEADER-UI.md`.
 

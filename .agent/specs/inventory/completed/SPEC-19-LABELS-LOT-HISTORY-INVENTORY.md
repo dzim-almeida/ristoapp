@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 18, Production 07 |
 | Bloqueia     | Production 08, Production 10 |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 65, 72, 74, 76, 77, 79, 80, 91; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 7; frames `535-2` e `537-2`; preview `Etiqueta da Sobra (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 65, 72, 74, 76, 77, 79, 80, 91; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 7; frames `535-2` e `537-2`; preview `Etiqueta da Sobra (Light).svg` |
 
 ---
 

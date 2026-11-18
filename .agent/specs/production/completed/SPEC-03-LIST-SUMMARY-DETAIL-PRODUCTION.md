@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Production 02 |
 | Bloqueia     | Production 04, Production 05, Production 06 |
-| Referência   | [Acordo](../../../docs/production/process/ACORDO.md) decisões 14, 16, 17, 18, 26, 30, 31, 32 e 34; Figma `Visão Geral de Produção` (`480-538`) e `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINK.md`](../../../docs/production/process/figma/LINK.md) |
+| Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 14, 16, 17, 18, 26, 30, 31, 32 e 34; Figma `Visão Geral de Produção` (`480-538`) e `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINKS.md`](../../../docs/production/figma/LINKS.md) |
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) O erro de período invertido do `OrdersSummaryQuery` sai com `field` `day_to`, montado como o `field_error` do estoque (que não está no contrato). (2) Fora da lista: `tests/modules/production/conftest.py` ganhou `five_orders` (OPs A a E do §10, com mais 50 kg de Tomate pelo mesmo custo médio, porque A, B e D somam 90 kg e a cozinha tem 50; `created_at` um minuto à parte, porque `now()` empata na transação do teste).
 

@@ -1,6 +1,6 @@
-# Previews das telas sem frame — `production/batch`
+# Previews das telas sem frame — `production` (parte 3)
 
-Previews feitos pelo agente e validados pelo usuário em 2026-11-04 ([acordo](../ACORDO.md), decisão 84). São **referência de layout e de conteúdo**: a implementação traduz cada tela para os componentes, os tokens e os padrões do sistema (decisão do usuário), não copia o preview. Os frames no Figma entram depois. Dados fictícios; o QR é ilustrativo.
+Previews feitos pelo agente e validados pelo usuário em 2026-11-04 ([acordo](../ACORDO-LOTES.md), decisão 84). São **referência de layout e de conteúdo**: a implementação traduz cada tela para os componentes, os tokens e os padrões do sistema (decisão do usuário), não copia o preview. Os frames no Figma entram depois. Dados fictícios; o QR é ilustrativo.
 
 | Grupo | Preview | SVG | Decisões |
 |-------|---------|-----|----------|

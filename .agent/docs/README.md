@@ -16,7 +16,10 @@ docs/
     ├── adr/                   # Decisões que mudam uma premissa do projeto (ADR-NNN-TITULO.md)
     ├── archive/               # Documentos superados (ex.: plano original do `team`), lidos só para histórico
     ├── learn/                 # Aprendizados da sessão: YYYY-MM-DD-slug.md + README.md (índice)
-    └── figma/                 # Exportações do Figma (SVG), assets de marca e LINKS.md (links dos frames com node-id)
+    ├── figma/                 # Exportações do Figma (SVG), assets de marca e LINKS.md (links dos frames com node-id)
+    ├── previews/              # Telas em HTML estático ou SVG sem frame no Figma, como referência de fluxo
+    ├── anexos/                # Materiais anexos aos acordos (documentos de origem, PDFs)
+    └── claude/                # Só o team: MEMORY.md, a memória do planejamento
 ```
 
 ## Quem escreve o quê
@@ -35,3 +38,4 @@ docs/
 - Nada que já esteja no código ou na spec é repetido aqui. Docs explicam o **porquê** e o **estado**.
 - Sem segredos, URLs de banco ou dados pessoais.
 - Módulo novo → criar `docs/{module}/` com pelo menos `README.md` e `learn/`.
+- **Uma pasta por módulo, sem submódulos.** Um módulo planejado em fases guarda um acordo por fase na mesma pasta (`ACORDO.md`, `ACORDO-LOTES.md`...), com a numeração de decisões de cada um. O validador (`--check docs`) só aceita as subpastas acima.
