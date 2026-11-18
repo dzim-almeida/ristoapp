@@ -147,7 +147,7 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. As specs de bac
 ### 3.8. Sales 03 a 09 — backend
 
 - **03:** a sugestão de ficha usa `recipes.public.list_recipes` paginado, sem tocar `recipes` (decisão 26). Na amostra, a sugestão de "Ignorar" deve marcar os 5 produtos a R$ 0,01 e os 3 nomes entre parênteses.
-- **04:** regras do período (fim ≤ amanhã, ≤ 92 dias); lista do registro manual com pratos ativos e insumos `is_resale`.
+- **04:** regras do período (fim ≤ amanhã, ≤ 92 dias); busca do registro manual (`GET /options/products`: pratos ativos, insumos `is_resale` e, em grupo à parte, insumos ainda não marcados, que entram com a marcação da decisão 28).
 - **05:** a prévia usa a mesma função de cálculo da confirmação; cobertura por receita e por unidades.
 - **06:** tudo ou nada. O contador `VD` e a baixa ficam na mesma transação. Índice único parcial por `(company_id, file_hash)` entre os lançamentos confirmados e não estornados, para a corrida do duplo clique (decisão 23).
 - **07:** resolução por insumo, do lançamento mais antigo para o mais novo; teste de resolução parcial.

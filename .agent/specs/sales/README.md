@@ -72,7 +72,7 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 |---------------|------|
 | `POST /imports` | Sales 02 |
 | `POST /links/resolve`, `POST /links`, `DELETE /links/{link_id}`, `POST /links/accept-suggestions` | Sales 03 |
-| `GET /options/dishes`, `GET /options/items` | Sales 04 |
+| `GET /options/products` | Sales 04 |
 | `POST /postings/preview` | Sales 05 |
 | `POST /postings` | Sales 06 |
 | `GET /shortfalls`, `POST /shortfalls/resolve` | Sales 07 |

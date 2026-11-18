@@ -106,7 +106,7 @@ Registra o planejamento do módulo `sales`: o administrador lança as vendas do 
 ### D. Insumo de revenda
 
 28. **Flag `is_resale`** `[L1 item 4B][L2 item 2B]`: coluna no insumo `raw` (nunca no semi-preparado, por `CHECK`), padrão `false`, editável no cadastro e no detalhe do estoque (admin e estoquista), com filtro na lista. O pareamento oferece "Marcar como item de revenda e ligar" para um insumo ainda não marcado, por função de escrita no `public.py` do `inventory`, com auditoria. Desmarcar é livre; os vínculos existentes continuam, porque a flag só filtra o que é oferecido.
-29. **Registro manual** `[V]`: a lista traz os pratos finais ativos e os insumos com `is_resale` ativos, com a quantidade vendida de cada um e o período. Segue para a mesma conferência e confirmação.
+29. **Registro manual** `[V]` **(corrigido em 2026-11-18, `[L4]`)**: o admin **pesquisa e adiciona** os itens vendidos; a lista só mostra o que foi adicionado, com a quantidade ao lado, e cada linha pode ser removida (a versão anterior, uma lista pré-preenchida com todos os pratos e itens de revenda, foi descartada). A busca é um campo só, com até 20 resultados por grupo: pratos finais ativos, insumos `is_resale` ativos e, num grupo à parte, insumos brutos ativos ainda não marcados, que entram com "Marcar como revenda e adicionar" (a função da decisão 28). Item já adicionado aparece como "Já adicionado". Enter adiciona e leva o cursor para a quantidade. Segue para a mesma conferência e confirmação.
 
 ### E. Estado das vendas e instrumentação
 
@@ -149,7 +149,7 @@ Todas com `AdminContext`, exceto `GET /status`.
 | `POST /links/resolve` | Corpo com as linhas. Devolve vínculos existentes, sugestões, cobertura e a ordem do pareamento |
 | `POST /links` e `DELETE /links/{link_id}` | Cria ou troca o vínculo de um produto; remove |
 | `POST /links/accept-suggestions` | Aplica as sugestões de alta confiança |
-| `GET /options/dishes` e `GET /options/items` | Pratos ativos e insumos de revenda, para o registro manual e o pareamento |
+| `GET /options/products?search=` | Busca do registro manual e do pareamento: pratos finais ativos, insumos de revenda e, em grupo à parte, insumos brutos ainda não marcados (até 20 por grupo). Lê `recipes.public.list_recipes` e `inventory.public.list_items` |
 | `POST /postings/preview` | Conferência, sem gravar |
 | `POST /postings` | Confirma e baixa (`201`) |
 | `GET /postings`, `GET /postings/{posting_id}` | Histórico e resultado |
