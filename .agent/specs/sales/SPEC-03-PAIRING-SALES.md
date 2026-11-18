@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 05 |
 | Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 2, 12, 20, 25 a 28 e fato F16; Figma "Pareamento" (`649:2`); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 1 (2026-11-18) — só unidades (Sales 05):** o insumo de revenda precisa ter **base `un`** ("1 vendido = 1 baixado" não tem conversão em g ou ml). `LINK_TARGET_INVALID` ganha a mensagem "O item de revenda precisa estar em unidades (un)." (`field` `item_id`) e o caso 37.
+
 ---
 
 ## 1. Objetivo
@@ -66,7 +68,7 @@ Prefixo `/api/v1/sales`, só admin, `no-store`. Todas respondem no envelope padr
 
 | Código | Status | Quando | Mensagem |
 |--------|--------|--------|----------|
-| `LINK_TARGET_INVALID` | 422 | Ficha que não existe, está inativa ou não é prato final (`field` `recipe_id`); insumo inexistente, inativo, semi-preparado ou **não de revenda sem `mark_as_resale`** (`field` `item_id`) | "Escolha uma ficha ativa de prato final." · "Escolha um insumo bruto ativo." · "Este insumo não é um item de revenda." |
+| `LINK_TARGET_INVALID` | 422 | Ficha que não existe, está inativa ou não é prato final (`field` `recipe_id`); insumo inexistente, inativo, semi-preparado, **fora de `un`** ou **não de revenda sem `mark_as_resale`** (`field` `item_id`) | "Escolha uma ficha ativa de prato final." · "Escolha um insumo bruto ativo." · "O item de revenda precisa estar em unidades (un)." · "Este insumo não é um item de revenda." |
 | `LINK_NOT_FOUND` | 404 | `DELETE` de vínculo inexistente ou de outra empresa | "Vínculo não encontrado." |
 | `IMPORT_DUPLICATED_CODES` | 422 | `rows` com a mesma chave depois de normalizar | Mesma da Sales 02 |
 
@@ -150,7 +152,7 @@ class AcceptedOut(BaseModel):
 ### 6.1. Regras de negócio
 
 - **Chave do vínculo** = `normalize_product_code(code)` (Sales 02 §6.4); o original aparece na tela (decisão 20).
-- **Destinos aceitos** (decisões 12 e 25, sempre revalidados na gravação): `recipe` = ficha **ativa** de **prato final** da empresa; `resale_item` = insumo `raw` **ativo** da empresa com `is_resale` verdadeiro (ou marcado na hora); `ignore` = nada.
+- **Destinos aceitos** (decisões 12 e 25, sempre revalidados na gravação): `recipe` = ficha **ativa** de **prato final** da empresa; `resale_item` = insumo `raw` **ativo**, de base `un`, da empresa com `is_resale` verdadeiro (ou marcado na hora); `ignore` = nada.
 - **Cobertura** (decisão 25): cobre o que tem vínculo `recipe` ou `resale_item`. `ignore`, sugestão e pendência **não** cobrem. `revenue` considera só as linhas que têm `revenue`; `units` todas. `percent = covered ÷ total × 100`, 1 casa, half up.
 
 ### 6.2. `constants.py`
@@ -280,4 +282,5 @@ Fichas finais ativas da empresa A (`make_recipe`): "Pizza Grande", "Parmegiana d
 | 33 | Empresa B: o vínculo da A para o mesmo código | `resolve` da B devolve `pending`; `POST /links` da B cria o dela sem tocar o da A |
 | 34 | Duas requisições simultâneas `POST /links` com o mesmo código (`committed_company`) | Um só vínculo; sem `IntegrityError` |
 | 35 | `resolve` sem nenhuma linha sem vínculo | `recipes.list_recipes` não é chamada (espião) |
+| 37 | Insumo de revenda com base `g` ou `ml` (com ou sem `mark_as_resale`) | `422 LINK_TARGET_INVALID`, `field` `item_id`, "O item de revenda precisa estar em unidades (un)."; sem marcação |
 | 36 | `RECIPE_PAGES_MAX` reduzido para 2 (`monkeypatch`) e 201 fichas finais ativas | Lê 2 páginas (200 fichas) e sugere só entre elas; `resolve` responde `200` |

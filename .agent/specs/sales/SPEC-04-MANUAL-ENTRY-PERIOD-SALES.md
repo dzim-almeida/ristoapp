@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 05 |
 | Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 10, 22, 24, 28 e 29; Figma "Registro Manual" (`653:2`); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 1 (2026-11-18) — só unidades (Sales 05):** os dois grupos de insumos usam `ListItemsQuery(base_unit=un)` (Inventory 24, revisão 2) e a marcação na hora recusa insumo fora de `un`; texto de `ITEM_NOT_MARKABLE`: "Só insumos brutos ativos em unidades (un) podem ser itens de revenda.".
+
 ---
 
 ## 1. Objetivo
@@ -63,7 +65,7 @@ Prefixo `/api/v1/sales`, só admin, `no-store`.
 | Código | Status | Quando | Mensagem |
 |--------|--------|--------|----------|
 | `ITEM_NOT_FOUND` | 404 | Insumo inexistente ou de outra empresa | "Insumo não encontrado." |
-| `ITEM_NOT_MARKABLE` | 422 | Semi-preparado ou inativo | "Só insumos brutos ativos podem ser itens de revenda." |
+| `ITEM_NOT_MARKABLE` | 422 | Semi-preparado, inativo ou de base `g`/`ml` | "Só insumos brutos ativos em unidades (un) podem ser itens de revenda." |
 
 Erros de período (usados pelas rotas da Sales 05 e 06; definidos aqui):
 
@@ -147,11 +149,11 @@ A regra de cruzamento é `p.period_start <= fim AND p.period_end >= início`; or
 **`search_products(session, ctx: TenantContext, search: str | None) -> ProductOptionsOut`**
 - Texto: `search` aparado; com menos de `OPTIONS_SEARCH_MIN` caracteres é tratado como vazio.
 - **Fichas:** `recipes.list_recipes(ListRecipesQuery(recipe_type=final_dish, status=active, search=<texto ou None>, page_size=100, page=n))` até `OPTIONS_RECIPE_PAGES_MAX` páginas ou até juntar 20 depois do filtro; com texto, mantém só as fichas cujo **nome ou código normalizado** (`inventory.normalize_name`) contém o texto normalizado (a busca da lista também casa ingredientes, §3); ordena por nome normalizado, depois id; corta em 20.
-- **Insumos:** duas chamadas a `inventory.list_items(ListItemsQuery(search=..., kind=raw, status=active, is_resale=True|False, page_size=20))` (grupo "revenda" e grupo "ainda não marcados"); a lista do estoque já ordena por nome.
+- **Insumos:** duas chamadas a `inventory.list_items(ListItemsQuery(search=..., kind=raw, status=active, base_unit=un, is_resale=True|False, page_size=20))` (grupo "revenda" e grupo "ainda não marcados"); a lista do estoque já ordena por nome.
 - Nunca devolve insumo semi-preparado, inativo ou ficha que não seja prato final ativo.
 
 **`mark_item_as_resale(session, ctx: SecurityContext, item_id) -> ItemOptionOut`**
-1. `inventory.get_stock_items(ctx, [item_id])`: ausente → `item_not_found()`; `kind != raw` ou inativo → `item_not_markable()`.
+1. `inventory.get_stock_items(ctx, [item_id])`: ausente → `item_not_found()`; `kind != raw`, inativo ou `base_unit != un` → `item_not_markable()`.
 2. `inventory.mark_resale(session, ctx, item_id)` (idempotente, com auditoria) e `commit`.
 3. Devolve o `ItemOptionOut` (com `is_resale` true). Log `sales_item_marked_resale` (`company_id`, `actor_id`, `item_id`).
 
@@ -214,13 +216,13 @@ A regra de cruzamento é `p.period_start <= fim AND p.period_end >= início`; or
 | 14 | `?search=pizza` | Fichas cujo nome contém "pizza"; os insumos de revenda e não marcados que casam |
 | 15 | `?search=tomate` com uma ficha "Pizza Margherita" que **leva** tomate e outra "Molho de Tomate" | Só "Molho de Tomate" (a busca por ingrediente é descartada) |
 | 16 | Busca com acento e caixa ("PARMEGIANA", "Filé") | Casa "Parmegiana de Frango" e "File Mignon" |
-| 17 | Ficha inativa, sub-receita, insumo inativo, semi-preparado | Nunca aparecem |
+| 17 | Ficha inativa, sub-receita, insumo inativo, semi-preparado, insumo em g ou ml | Nunca aparecem |
 | 18 | Insumo marcado como revenda aparece só em `resale_items`; o outro só em `unmarked_items` | Sim |
 | 19 | `?search=a` (1 caractere) | Tratada como vazia: 20 primeiros de cada grupo |
 | 20 | Dados da empresa B | Não aparecem para a A |
 | 21 | `POST /options/items/{id}/resale` num bruto ativo | `200`, `is_resale` true; auditoria `update`; o insumo passa a aparecer em `resale_items` |
 | 22 | Segunda chamada | `200`, sem auditoria nova |
-| 23 | Semi-preparado; insumo inativo | `422 ITEM_NOT_MARKABLE` |
+| 23 | Semi-preparado; insumo inativo; insumo em g ou ml | `422 ITEM_NOT_MARKABLE` |
 | 24 | Insumo inexistente; da empresa B | `404 ITEM_NOT_FOUND` |
 | 25 | Estoquista e cozinheiro nas duas rotas | `403 FORBIDDEN_ROLE`; sem token `401` |
 | 26 | `GET /options/products` | `Cache-Control: no-store` |

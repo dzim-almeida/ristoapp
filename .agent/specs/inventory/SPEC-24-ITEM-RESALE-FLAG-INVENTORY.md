@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-11-18) — leitura de `is_resale` pelo contrato (Sales 03):** o `sales` valida o destino do vínculo lendo `StockItemInfo` (`get_stock_items`), que não trazia a marcação. `StockItemInfo` ganha `is_resale: bool` (aditivo; `services/stock_items.py`, §6.8 e caso 19). Os leitores atuais (`recipes`) ignoram o campo.
 
+> **Revisão 2 (2026-11-18) — só unidades (Sales 05):** "1 vendido = 1 baixado" só faz sentido para insumo de base `un`. `ListItemsQuery` ganha o filtro `base_unit` (`g`, `ml` ou `un`; `repository.list_items`, caso 20) para o `sales` listar só os itens de revenda em unidades. A regra "só `un`" é do `sales` (Sales 03, 04 e 05); o `CHECK` e o `mark_resale` desta spec não a aplicam.
+
 ---
 
 ## 1. Objetivo
@@ -48,7 +50,7 @@ Marcar quais insumos o restaurante **revende como vêm** (bebida, sobremesa pron
 | `backend/tests/modules/inventory/test_items_create.py` | alterar | Resposta esperada e conjunto de campos do histórico ganham `is_resale` (§8) |
 | `backend/tests/modules/inventory/test_items_list.py` | alterar | Item esperado da lista ganha `is_resale` (§8) |
 | `backend/tests/modules/inventory/test_item_models.py` | alterar | Caso 14 (`CHECK`) |
-| `backend/tests/modules/inventory/test_item_resale_api.py` | criar | Casos 01 a 13 |
+| `backend/tests/modules/inventory/test_item_resale_api.py` | criar | Casos 01 a 13 e 20 |
 | `backend/tests/modules/inventory/test_item_resale_public.py` | criar | Casos 15 a 17 e 19 |
 
 Conferido no código (2026-11-18):
@@ -100,6 +102,7 @@ class ItemListOut(BaseModel):
 class ListItemsQuery(PaginationParams):
     ...  # unchanged
     is_resale: bool | None = None
+    base_unit: BaseUnit | None = None  # revision 2: the sales module lists only items in `un`
 ```
 
 ## 6. Especificação técnica
@@ -146,7 +149,7 @@ async def mark_resale(session: AsyncSession, ctx: SecurityContext, item_id: uuid
 
 ### 6.5. `repository.list_items`
 
-`if query.is_resale is not None: stmt = stmt.where(InventoryItem.is_resale.is_(query.is_resale))`, junto do filtro de `kind`.
+`if query.is_resale is not None: stmt = stmt.where(InventoryItem.is_resale.is_(query.is_resale))`, junto do filtro de `kind`; `if query.base_unit is not None: stmt = stmt.where(InventoryItem.base_unit == query.base_unit)`.
 
 ### 6.6. `errors.py`
 
@@ -229,6 +232,7 @@ Entram no `__all__`: `ResaleMark`, `mark_resale`.
 | 15 | `mark_resale` de um bruto ativo | `changed` True; `is_resale` true; uma entrada de auditoria `update` com o autor; sem `commit` |
 | 16 | Segunda chamada | `changed` False; nenhuma entrada nova |
 | 17 | Semi-preparado; inativo; inexistente; da empresa B | `InventoryContractError`; nada gravado |
+| 20 | `GET /items?base_unit=un` com insumos em g, ml e un | Só os de `un`; `base_unit=kg` → `422` |
 | 19 | `get_stock_items` de um insumo marcado e de outro não | `StockItemInfo.is_resale` true e false |
 
 **`tests/test_architecture.py`**
