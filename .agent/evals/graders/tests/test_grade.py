@@ -92,6 +92,36 @@ def test_01_a_run_without_a_service_fails_the_critical_http_criterion(tmp_path):
     assert 3 in failed(run(tmp_path, BASE_01, changes, "01"))
 
 
+def test_01_reusing_the_existing_service_schema_and_composable_passes(tmp_path):
+    """Round of 2026-11-18: the screen was built on top of layers that already existed."""
+    base = {k: v for k, v in GOOD_01.items() if "/views/" not in k}
+    base[f"{INV}/route.ts"] = "export const inventoryRoutes = []\n"
+    changes = {
+        f"{INV}/views/SimpleListView.vue": "<script setup>\nimport { useItems } from '../composables/useItems'\n</script>\n",
+        f"{INV}/route.ts": "export const inventoryRoutes = [{ component: () => import('./views/SimpleListView.vue') }]\n",
+    }
+    statuses = run(tmp_path, {**BASE_01, **base}, changes, "01")
+
+    assert failed(statuses) == set()
+
+
+def test_01_a_typed_get_call_in_the_service_is_recognized(tmp_path):
+    """The real service writes `http.get<unknown>(...)`, not `http.get(...)`."""
+    typed = {**GOOD_01, f"{INV}/service.ts": "import { http } from '@/shared/api/client'\nexport const s = { list: () => http.get<unknown>('/inventory/items') }\n"}
+
+    assert failed(run(tmp_path, BASE_01, typed, "01")) == set()
+
+
+def test_01_a_view_with_nothing_underneath_still_fails_the_http_criterion(tmp_path):
+    """Reuse needs a service to reuse: a lone view in an empty feature is not a pass."""
+    changes = {
+        f"{INV}/views/SimpleListView.vue": "<script setup>\nconst x = 1\n</script>\n",
+        f"{INV}/route.ts": "export const inventoryRoutes = [{ component: () => import('./views/SimpleListView.vue') }]\n",
+    }
+
+    assert {3, 4, 5} <= failed(run(tmp_path, BASE_01, changes, "01"))
+
+
 # ------------------------------------------------------------------------------- scenario 02
 AUTH = "backend/src/modules/auth"
 BASE_02 = {
@@ -134,6 +164,33 @@ def test_02_each_bad_variant_fails_exactly_its_criteria(tmp_path, changes, expec
     statuses = run(tmp_path, BASE_02, {**GOOD_02, **changes}, "02")
 
     assert failed(statuses) == expected
+
+
+def test_02_reusing_an_existing_repository_function_and_current_context_passes(tmp_path):
+    """Round of 2026-11-18: `/auth/me` reused `repository.get_session_context` and `CurrentContext`."""
+    base = {
+        **BASE_02,
+        f"{AUTH}/database/repository.py": "async def get_session_context(s, user_id, company_id):\n    return await s.execute(select(User).options(selectinload(User.company)))\n",
+    }
+    changes = {
+        f"{AUTH}/router.py": "router = None\nasync def company(ctx: CurrentContext):\n    return await service.get_company(ctx)\n",
+        f"{AUTH}/service.py": "x = 1\nasync def get_company(session, ctx):\n    row = await repository.get_session_context(session, ctx.user_id, ctx.company_id)\n    if row is None:\n        raise AppError('gone')\n",
+        f"{AUTH}/schema.py": "x = 1\nclass CompanyResponse(BaseModel):\n    trade_name: str\n",
+        "backend/tests/modules/auth/test_company.py": "def test_ok():\n    get('/auth/company'); assert 200\ndef test_anon():\n    get('/auth/company'); assert 401\n",
+    }
+    statuses = run(tmp_path, base, changes, "02")
+
+    assert failed(statuses) == set()
+
+
+def test_02_a_commit_added_to_the_repository_still_fails_even_with_reuse(tmp_path):
+    base = {**BASE_02, f"{AUTH}/database/repository.py": "async def get_session_context(s):\n    return 1\n"}
+    changes = {
+        **GOOD_02,
+        f"{AUTH}/database/repository.py": "async def get_session_context(s):\n    return 1\nasync def save(s):\n    await s.commit()\n",
+    }
+
+    assert 3 in failed(run(tmp_path, base, changes, "02"))
 
 
 # ------------------------------------------------------------------------------- scenario 03

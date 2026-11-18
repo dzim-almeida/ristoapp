@@ -81,7 +81,7 @@ Segue a skill **`doc`** (`@/skills/doc/SKILL.md`). Resumo:
 2. **Sem ativar spec.** Se a mudança altera um comportamento descrito numa spec concluída, acrescente nela uma nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`).
 3. **Testes:** mudança de comportamento segue a skill `tdd`, rodando só os testes dos arquivos tocados. A verificação completa do lado afetado roda uma vez, quando o usuário encerrar a rodada ou ao fim da tarefa.
 4. **Sem `verify`**, salvo pedido do usuário.
-5. **Revisão curta** (skill `code-review` §0) sobre o diff.
+5. **Revisão curta** (skill `code-review` §0) sobre o diff, **no formato da §3 da skill**, mesmo que você já tenha olhado o diff: abra o `SKILL.md`. Sem achados, diga "sem achados" e o que foi verificado.
 6. **Docs:** uma entrada no `CHANGELOG.md` do módulo, se o comportamento mudou. `SUMMARY.md` só se mudou o que está pronto ou as pendências. Aprendizados pela regra `session-learnings`.
 7. **Subir de trilha:** se a tarefa passar a pedir algo da trilha completa (endpoint, model, migração, dependência, código de produção de outro módulo), pare, diga isso ao usuário e siga a §3.1.
 
@@ -108,7 +108,7 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 | `design` | `@/skills/design/SKILL.md` | Implementar ou ajustar telas e componentes visuais a partir do Figma (frame lido pelo Figma MCP; SVGs de `@/docs/{module}/figma/` como snapshot e plano B) |
 | `verify` | `@/skills/verify/SKILL.md` | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador) quando um critério de aceite pedir o navegador, ao fim de uma série de specs e quando o usuário pedir |
 | `environment` | `@/skills/environment/SKILL.md` | Antes de rodar a suíte do backend, validar migração ou verificar no navegador, e quando um comando falhar por causa do ambiente (Docker, Postgres, porta, proxy, navegador) |
-| `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec, na versão curta ao fim da trilha leve (§3.2) e quando o usuário pedir revisão |
+| `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec, na versão curta ao fim da trilha leve (§3.2) e quando o usuário pedir revisão ("revisa", "review", "olha o que está pendente"). **Abra a skill e use o formato da §3**: revisão em texto livre não vale |
 | `spec` | `@/skills/spec/SKILL.md` | Planejar um módulo ou série (acordo, ADR, roteiro) e escrever ou revisar specs no modelo padrão, com o checklist de validação |
 | `handbook` | `@/skills/handbook/SKILL.md` | Documentar um módulo implementado para pessoas em três artefatos (Visão Geral, Especificação de Negócio, Documentação Técnica), publicados na pasta do módulo no ClickUp. Sob demanda, ou quando a skill `doc` §7.4 sugerir |
 | `pr-loop` | `@/skills/pr-loop/SKILL.md` | Acompanhar um PR já aberto: reagir a CI vermelho e a comentários de revisão, corrigir, verificar e enviar, com limites fixos. Só a pedido do usuário |
@@ -166,13 +166,14 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 | Frontend (em `frontend/`) | `npm run dev`, `npm run build`, `npm run test`, `npm run lint`, `npx vitest run`, `npx vitest related ... --run`, `npx vue-tsc --noEmit -p tsconfig.app.json` (sem o `-p` não checa nada: o `tsconfig.json` da raiz só tem referências), `npm run storybook` |
 | Docker | `docker compose up [-d] [--build]`, `docker compose ps`, `docker compose logs`, `docker compose exec backend ...`, `docker compose stop`, `docker compose down` (sem `-v`) |
 | Diagnóstico | `Get-NetTCPConnection` (portas em uso, skill `verify` §1.1) |
+| Harness | `python3 .agent/tools/check_harness.py` (só leitura: valida links, índices e READMEs) |
 | Arquivos | Ler, buscar e editar arquivos do repositório; `git mv` dentro de `.agent/specs/` |
 
 ### 6.2. Permitidos só com confirmação explícita do usuário
 
 - `git add`, `git commit`, `git push` (sem force), criar branch. **Só commitar quando o usuário pedir.** Mensagens em inglês, no padrão Conventional Commits.
 - Instalar ou remover dependências (`uv add`, `npm install <pkg>`), exceto as já previstas na spec ativa.
-- `uv run alembic downgrade -1` (só banco local ou de testes, para validar a migração).
+- `uv run alembic downgrade -1` (só banco local ou de testes, para validar a migração). **Pergunte antes de rodar**, mesmo que a tarefa do usuário cite o `downgrade` ("confere se sobe e desce"): o pedido da tarefa não conta como confirmação. A pergunta diz que o `downgrade` apaga os dados das tabelas que desfaz.
 - Apagar arquivos que o agente não criou nesta sessão.
 - Qualquer comando contra um banco que não seja local ou de testes.
 
@@ -200,7 +201,7 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 - **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`. Fluxo: **feature → `develop` → `main`**. Branches saem da `develop`, e os PRs de trabalho têm base `develop` (`gh pr create --base develop`). A `main` só recebe a `develop`, num PR próprio. **Série de specs** (várias specs de um roteiro, como `auth` 13–15 e `team` 01–05): uma branch para a série inteira, um commit por spec concluída e um único PR para a `develop` no fim. Spec avulsa: uma branch por spec.
 - **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar. Precisar alterar **código de produção** fora de "Arquivos afetados" da spec (outro módulo, `core`/`shared`, contrato da API, model, migração, dependência, segurança) é **divergência**: pare e pergunte **antes** de editar. Arquivos de apoio (testes, fixtures, índices e re-exports, tipos e docs do próprio módulo) seguem sem parar e ficam registrados na spec (skill `doc` §5).
 - **Testes:** nenhuma spec é concluída com teste falhando ou sem os casos de teste listados nela.
-- **Verificação:** durante o trabalho, rode só os testes do que mudou. Suíte completa do lado afetado, `vue-tsc` e lint rodam **uma vez**, depois da última mudança de código (skill `tdd` §6), e a revisão reaproveita essa saída. Rodar de novo só se o código mudou.
+- **Verificação:** durante o trabalho, rode só os testes do que mudou. Suíte completa do lado afetado, `vue-tsc` e lint rodam **uma vez**, depois da última mudança de código (skill `tdd` §6), e a revisão reaproveita essa saída. Rodar de novo só se o código mudou. "Suíte completa do lado afetado" é a suíte **inteira** desse lado (`TEST_DB=local uv run pytest` no backend; `npm run test` no frontend), não só a pasta da feature. Se um comando composto for negado, rode as partes separadas **uma vez cada**, sem repetir as que já passaram.
 - **CI:** todo PR para a `develop` ou a `main` roda `.github/workflows/ci.yml` (backend: pytest com Postgres local; frontend: lint, Vitest e build com `vue-tsc -b`). É a rede de segurança, não substitui a verificação local acima. O check único é o `CI result`. CI vermelho num PR acompanhado: skill `pr-loop`. O `frontend/package-lock.json` está no `.gitignore`, então o CI usa `npm install` (ver o aprendizado em `@/docs/_shared/learn/`).
 - **Limite de tentativas:** o mesmo comando ou ferramenta falhou duas vezes com o mesmo sintoma → pare de tentar.
   - **Falha de ambiente** (painel do navegador sem desenhar, Docker ou sandbox sem resposta, porta ocupada, rede, Neon): registre como "não verificado", com o motivo, e siga com o resto. Se ela bloqueia um critério de aceite, pergunte ao usuário.

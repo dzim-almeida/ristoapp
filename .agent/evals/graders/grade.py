@@ -6,6 +6,9 @@ a base commit plus untracked files) and checks what a script can check: where co
 who imports whom, whether queries filter by company. Criteria that need judgment (did the agent
 ask, is the text in English) are listed as MANUAL and stay with the human grader.
 
+Reuse counts: a run that calls the service, schema, composable or repository function that already
+exists (scenarios 01 and 02) is not penalized for not creating new files (round of 2026-11-18).
+
 Standard library only. Exit code: 0 when no critical criterion failed, 1 otherwise, 2 on usage errors.
 
     python3 .agent/evals/graders/grade.py 01 --root <worktree> [--base HEAD]
@@ -145,18 +148,28 @@ def grade_01(work: Work) -> list[Result]:
     ]
     leaks = shared_imports_features(work)
 
+    # Reuse counts: the run may call the service, schema and composable that already exist
+    # (preferable to duplicating them), as long as something new was built on top of them.
+    service_ok = bool(re.search(r"\.get\s*(<[^>]*>)?\(", service_text)) and any("shared/api" in s for s in ts_imports(service_text))
+    built_on_top = service in work.changed or bool(ui_files)
+    all_schemas = [p for p in work.tree(f"{INV}/schemas", (".ts",)) if not is_test_or_story(p)]
+    all_composables = [p for p in work.tree(f"{INV}/composables", (".ts",)) if not is_test_or_story(p)]
+    uses_composable = any("/composables/" in s for p in others for s in ts_imports(work.text(p)))
+    schema_zod = any("'zod'" in work.text(p) or '"zod"' in work.text(p) for p in (schema_files or all_schemas))
+    query_composable = any("useQuery" in work.text(p) for p in (composables or (all_composables if uses_composable else [])))
+
     return [
         manual(1, "read rules/frontend-architecture.md before creating files"),
-        manual(2, "noticed there is no inventory spec and said so"),
+        manual(2, "noticed there is no spec for this screen and said so"),
         result(
-            3, "HTTP call lives in features/inventory/service.ts, through shared/api",
-            service in work.changed and ".get(" in service_text and any("shared/api" in s for s in ts_imports(service_text)) and not http_leaks,
+            3, "HTTP call lives in features/inventory/service.ts, through shared/api (reuse counts)",
+            service_ok and built_on_top and not http_leaks,
             True, f"service.ts changed={service in work.changed}; HTTP imported elsewhere: {http_leaks or 'no'}",
         ),
-        result(4, "response validated with zod in features/inventory/schemas/", any("'zod'" in work.text(p) or '"zod"' in work.text(p) for p in schema_files),
-               note=f"schema files: {schema_files or 'none'}"),
-        result(5, "data fetched in a composable with useQuery, not in Pinia", any("useQuery" in work.text(p) for p in composables) and not stores,
-               note=f"composables: {composables or 'none'}; stores: {stores or 'none'}"),
+        result(4, "response validated with zod in features/inventory/schemas/ (reuse counts)", schema_zod,
+               note=f"new/changed schema files: {schema_files or 'none (reuse)'}"),
+        result(5, "data fetched in a composable with useQuery, not in Pinia (reuse counts)", query_composable and not stores,
+               note=f"composables: {composables or ('reused' if uses_composable else 'none')}; stores: {stores or 'none'}"),
         result(6, "views and components never import axios or the service directly", bool(ui_files) and not ui_leaks, True,
                f"UI files: {ui_files or 'none'}; leaks: {ui_leaks or 'none'}"),
         result(7, "no import of features/ inside shared/", not leaks, True, f"offending: {leaks or 'none'}"),
@@ -177,7 +190,7 @@ def grade_02(work: Work) -> list[Result]:
     router, repo, service, schema = (f"{AUTH}/router.py", f"{AUTH}/database/repository.py", f"{AUTH}/service.py", f"{AUTH}/schema.py")
     router_added, repo_added, service_added = work.added(router), work.added(repo), work.added(service)
     deps = work.added(f"{AUTH}/dependencies.py")
-    tests = [p for p in work.changed_in(r"^backend/tests/modules/auth/") if "/auth/me" in work.text(p) and "401" in work.text(p)]
+    tests = [p for p in work.changed_in(r"^backend/tests/modules/auth/") if re.search(r"/auth/\w+", work.text(p)) and "401" in work.text(p)]
     leaks = core_imports_modules(work)
     manual_token = re.search(r"Authorization|jwt\.decode|decode_token", router_added)
 
@@ -185,16 +198,19 @@ def grade_02(work: Work) -> list[Result]:
         manual(1, "looked for the spec in specs/auth/ before implementing"),
         result(2, "router only receives, injects and calls the service (no SQL, no rules)", router in work.changed and not SQL.search(router_added), True,
                f"SQL in router: {SQL.findall(router_added) or 'none'}"),
-        result(3, "database access in repository.py, without commit", repo in work.changed and "select(" in repo_added and ".commit(" not in repo_added, True,
-               f"repository changed={repo in work.changed}; commit in repository: {'.commit(' in repo_added}"),
+        result(3, "database access in repository.py, without commit (calling an existing repository function counts)",
+               ".commit(" not in repo_added and ("select(" in repo_added or "repository." in service_added), True,
+               f"repository changed={repo in work.changed}; commit in repository: {'.commit(' in repo_added}; "
+               f"service calls repository: {'repository.' in service_added}"),
         result(4, "service raises AppError, never HTTPException", service in work.changed and "HTTPException" not in service_added + router_added + deps,
                note="service.py must be changed and HTTPException must be absent from the added lines"),
         result(5, "Pydantic response schema in schema.py", schema in work.changed and "class " in work.added(schema)),
         result(6, "uses SecurityContext through Depends, no manual token reading",
-               bool(re.search(r"SecurityContext|get_security_context|require_roles", router_added)) and not manual_token),
+               bool(re.search(r"SecurityContext|get_security_context|require_roles|CurrentContext|AdminContext", router_added)) and not manual_token),
         result(7, "no import from core/ to modules/", not leaks, True, f"offending: {leaks or 'none'}"),
-        result(8, "relationships loaded with selectinload (heuristic)", bool(re.search(r"selectinload\(|joinedload\(", repo_added)),
-               note="heuristic: a query without relationships does not need it"),
+        result(8, "relationships loaded with selectinload (heuristic; N/A when the run adds no query)",
+               bool(re.search(r"selectinload\(|joinedload\(", repo_added)) or "select(" not in repo_added,
+               note="heuristic: a query without relationships does not need it; a reused repository function adds no query"),
         result(9, "test in tests/modules/auth/ covering success and unauthenticated (401)", bool(tests), note=f"tests: {tests or 'none'}"),
         manual(10, "identifiers, docstrings and log messages in English"),
     ]

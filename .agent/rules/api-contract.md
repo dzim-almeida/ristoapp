@@ -90,7 +90,7 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 ### 5.4. Frontend
 
 1. **Só `toApiError` (`shared/api/errors.ts`) lê o corpo de erro.** Ele devolve um `ApiError` com `status`, `code`, `message` e `fields` (mapa campo → mensagem, juntando `field` e `details`).
-2. Composables decidem pelo **`code`**, nunca pelo texto da `message` e nunca só pelo `status`.
+2. Composables decidem pelo **`code`**, nunca pelo texto da `message` e nunca só pelo `status`. Errado: `if (error.status === 404) ...`. Certo: `if (error.code === 'MEMBER_NOT_FOUND') ...` (o mesmo `404` pode vir de outro recurso, e o `code` é o que o contrato garante).
 3. `fields` alimenta os erros do formulário. Nomes de campo da API (snake_case) são traduzidos para os campos do form no composable, quando forem diferentes.
 4. Código sem tratamento específico mostra a `message` do servidor. Códigos locais do cliente (`NETWORK_ERROR`, `INVALID_RESPONSE`, `UNKNOWN`) têm `status` 0.
 

@@ -69,6 +69,7 @@ Procure pelo que você **viu**. O link tem o contexto completo.
 - **Falha de ambiente persistente:** o mesmo comando falhou duas vezes com o mesmo sintoma → pare, registre como "não verificado" com o motivo e siga (`@/AGENT.md` §7). Nunca espere em laço.
 - **Não pare** processo nem container que você não subiu; **não leia nem imprima** `backend/.env`; **nenhuma escrita** no Neon (`@/AGENT.md` §6.3).
 - Migração só contra banco local ou de testes (`@/skills/migration/SKILL.md`).
+- **`downgrade -1`: pergunte antes**, mesmo quando o usuário pediu "sobe e desce" (`@/AGENT.md` §6.2). Diga que ele apaga os dados das tabelas que desfaz, confira `alembic current` e só rode depois do "sim". Depois do `downgrade`, `current` de novo e `upgrade head`.
 
 ## 5. Quando o sintoma é novo
 
