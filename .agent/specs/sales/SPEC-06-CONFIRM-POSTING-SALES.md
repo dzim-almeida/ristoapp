@@ -45,7 +45,7 @@ Conferido no código (2026-11-18):
 - **Contador:** o `production` usa `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` (`production/database/repository.py:22-33`): a linha do contador fica **travada até o fim da transação**, então duas confirmações da mesma empresa se serializam nele antes de tocar os insumos (sem deadlock, porque o contador é sempre o primeiro). Uma transação revertida devolve o número.
 - **Contrato do estoque:** `post_sale_consumption` (Inventory 23) trava os insumos um por vez em ordem de id, grava uma linha por insumo com cobertura, devolve `requested/posted/shortfall/reason/total_value` e **não faz `commit`**. O `UUIDPrimaryKeyMixin` gera o `id` do lançamento no Python (`core/database/base.py:24-30`), então o id existe antes do `flush` e serve de `reference_id`.
 - **Código:** `reference_code` até 30 caracteres (`inventory/constants.py:49`); "VD-2026-001" cabe.
-- **Duplo clique:** o índice `uq_stock_movements_reversal_of_id` do estoque é o modelo de índice único parcial (`model.py:203-208`); o nome do `IntegrityError` é lido por `constraint_name(exc)` (`services/movements.py`, usado no estorno).
+- **Duplo clique:** o índice `uq_stock_movements_reversal_of_id` do estoque é o modelo de índice único parcial (`model.py:203-208`); o nome do `IntegrityError` é lido por um auxiliar `constraint_name(exc)` que **cada módulo define para si** (`inventory/services/categories.py:40`, `recipes/services/categories.py:37`; `inventory` não pode ser importado por trás do `public.py`): o `sales` define o seu em `services/confirming.py`.
 - `ctx.name` (nome do autor) é o que `ledger.append` grava em `actor_name` (`services/ledger.py`).
 
 ## 4. Contrato da API
