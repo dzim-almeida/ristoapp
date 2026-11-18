@@ -23,7 +23,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 01](./SPEC-01-STRUCTURE-SALES.md) | Backend | Backlog | Fundação: models, migração, contador `VD`, `public.py`, rotas admin |
 | [Sales 02](./SPEC-02-IMPORT-FILE-SALES.md) | Backend | Backlog | Importação de CSV e `.xlsx`, perfil de colunas, hash, limites |
 | [Sales 03](./SPEC-03-PAIRING-SALES.md) | Backend | Backlog | Pareamento, sugestões e cobertura |
-| Sales 04 | Backend | Backlog (a escrever) | Registro manual e regras do período |
+| [Sales 04](./SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md) | Backend | Backlog | Registro manual e regras do período |
 | Sales 05 | Backend | Backlog (a escrever) | Conferência |
 | Sales 06 | Backend | Backlog (a escrever) | Confirmação |
 | Sales 07 | Backend | Backlog (a escrever) | Divergências e resolução |

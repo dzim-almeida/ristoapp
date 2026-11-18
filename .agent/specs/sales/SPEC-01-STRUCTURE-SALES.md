@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 02, Sales 04 (e, por elas, toda a série) |
 | Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 1 a 3, 5, 7, 9, 10, 12, 17, 19, 20, 23, 25 e 32; [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [ADR-002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.6; modelo: [Production 01](../production/completed/SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) |
 
+> **Revisão 1 (2026-11-18) — registro manual (Sales 04):** `sale_posting_products.product_code` e `product_key` passam a ser **nulos** no registro manual (não há código do caixa), com o `CHECK product_key_with_code` (`(product_code IS NULL) = (product_key IS NULL)`); o §5, o §6.1 e o caso 07 valem com essa mudança.
+
 ---
 
 ## 1. Objetivo
@@ -71,7 +73,7 @@ Tudo com `TenantMixin` (`company_id`), `UUIDPrimaryKeyMixin` e, onde há mutaç�
 | Tabela | Para quê | Colunas principais |
 |--------|----------|--------------------|
 | `sale_postings` | O lançamento confirmado (decisões 7, 9, 10, 23, 32) | `code_year`, `code_number`; `status` (`confirmed`·`reversed`); `source` (`file`·`manual`); `period_start`, `period_end` (`Date`); `file_name`, `file_size`, `file_hash`, `uploaded_at` (nulos no manual); `confirmed_at`; `created_by_name`; cobertura: `total_revenue`, `covered_revenue`, `total_units`, `covered_units`; `consumption_value`; `reversed_at`, `reversed_by`, `reversed_by_name`, `reversal_reason` |
-| `sale_posting_products` | Cada produto do relatório e o destino que tinha | `posting_id`, `position`, `product_code` (original), `product_key` (normalizado), `product_name`, `quantity` `Numeric(14,3)`, `unit_price` e `revenue` `Numeric(14,2)` (nulos), `target_kind` (`recipe`·`resale_item`·`ignore`), `recipe_id`, `item_id`, `recipe_code`, `recipe_name` (cópia) |
+| `sale_posting_products` | Cada produto do relatório e o destino que tinha | `posting_id`, `position`, `product_code` (original; nulo no manual), `product_key` (normalizado; nulo no manual), `product_name`, `quantity` `Numeric(14,3)`, `unit_price` e `revenue` `Numeric(14,2)` (nulos), `target_kind` (`recipe`·`resale_item`·`ignore`), `recipe_id`, `item_id`, `recipe_code`, `recipe_name` (cópia) |
 | `sale_posting_lines` | O consumo por insumo no lançamento (decisões 7 e 17) | `posting_id`, `item_id`, `item_name` (cópia), `requested`, `posted`, `shortfall`, `resolved_quantity` `Numeric(20,4)`; `shortfall_reason` (`NO_STOCK`·`ONLY_EXPIRED`); `total_value` `Numeric(14,2)`; `cancelled_at` |
 | `sale_shortfall_resolutions` | Cada resolução de divergência (decisão 17) | `posting_line_id`, `quantity`, `total_value`, `resolved_by_name` |
 | `sale_product_links` | Vínculo por empresa do código do caixa (decisão 25) | `product_key`, `product_code`, `product_name`, `target_kind`, `recipe_id`, `item_id` |
@@ -93,7 +95,7 @@ Enums (`StrEnum`, com `_values(enum)` como no `production`): `PostingStatus` (`C
 - `file_hash String(64)` (SHA-256 hexadecimal em minúsculas); `reversed_by` `FK users.id RESTRICT`.
 - Índices: `ix_sale_postings_company_confirmed` em `(company_id, confirmed_at DESC)`; `ix_sale_postings_company_hash` em `(company_id, file_hash)` onde `file_hash IS NOT NULL` (consulta do aviso de arquivo repetido; o **único** parcial é da Sales 06).
 
-`SalePostingProduct`: `FK posting_id → sale_postings.id ON DELETE CASCADE`; `UniqueConstraint("posting_id", "position")`; `CHECK quantity > 0`; `CHECK target_consistent`: `(target_kind = 'recipe' AND recipe_id IS NOT NULL AND item_id IS NULL) OR (target_kind = 'resale_item' AND item_id IS NOT NULL AND recipe_id IS NULL) OR (target_kind = 'ignore' AND recipe_id IS NULL AND item_id IS NULL)`; `FK recipe_id → recipes.id RESTRICT`, `item_id → inventory_items.id RESTRICT`.
+`SalePostingProduct`: `FK posting_id → sale_postings.id ON DELETE CASCADE`; `UniqueConstraint("posting_id", "position")`; `CHECK quantity > 0`; `CHECK product_key_with_code` (`(product_code IS NULL) = (product_key IS NULL)`); `CHECK target_consistent`: `(target_kind = 'recipe' AND recipe_id IS NOT NULL AND item_id IS NULL) OR (target_kind = 'resale_item' AND item_id IS NOT NULL AND recipe_id IS NULL) OR (target_kind = 'ignore' AND recipe_id IS NULL AND item_id IS NULL)`; `FK recipe_id → recipes.id RESTRICT`, `item_id → inventory_items.id RESTRICT`.
 
 `SalePostingLine`: `FK posting_id CASCADE`; `UniqueConstraint("posting_id", "item_id")`; `FK item_id → inventory_items.id RESTRICT`; `CHECK requested > 0`, `posted >= 0`, `shortfall = requested - posted`, `resolved_quantity >= 0 AND resolved_quantity <= shortfall`, `(shortfall = 0) = (shortfall_reason IS NULL)`; `CHECK shortfall_reason_valid`.
 
@@ -201,7 +203,7 @@ Importa por nome as fixtures de `tests/modules/inventory/conftest.py` e de `test
 | 04 | Dois lançamentos com o mesmo `(company_id, code_year, code_number)` | `IntegrityError` `uq_sale_postings_company_code`; o mesmo código em outra empresa passa |
 | 05 | `SalePosting` de origem arquivo sem hash; manual com hash; período invertido; estornado sem motivo; confirmado com `reversed_at` | `IntegrityError` em cada um (`source_columns_consistent`, `period_ordered`, `status_columns_consistent`) |
 | 06 | Cobertura acima do total | `IntegrityError` `coverage_valid` |
-| 07 | Produto com destino `recipe` sem `recipe_id`; `ignore` com `item_id`; quantidade 0 | `IntegrityError` (`target_consistent`, `quantity_positive`) |
+| 07 | Produto com destino `recipe` sem `recipe_id`; `ignore` com `item_id`; quantidade 0; código sem chave | `IntegrityError` (`target_consistent`, `quantity_positive`, `product_key_with_code`) |
 | 08 | Linha com `shortfall` diferente de `requested − posted`; `resolved_quantity` maior que a falta; falta sem motivo | `IntegrityError` |
 | 09 | Duas linhas do mesmo insumo no mesmo lançamento | `IntegrityError` `uq_sale_posting_lines_posting_item` |
 | 10 | Dois vínculos com a mesma `product_key` na empresa A; igual na B | `IntegrityError`; a B passa |
