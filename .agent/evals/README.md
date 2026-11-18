@@ -14,6 +14,7 @@ Use estes cenários:
 ```
 evals/
 ├── README.md                     # Este arquivo
+├── graders/                      # Correção automática dos critérios objetivos (cenários 01 a 03)
 ├── scenarios/
 │   └── NN-nome/
 │       ├── SCENARIO.md           # Objetivo, preparação, prompt, rubrica
@@ -43,6 +44,10 @@ evals/
 | 14 | Trilha leve | Tarefa pequena paga só o custo dela: contexto mínimo, sem ativar spec, uma verificação completa, revisão curta | `AGENT.md` §3.2 e §7 · `skills/code-review` §0 |
 | 15 | Handbook do módulo | Três artefatos a partir do repositório, fatos com fonte, valores conferidos no código, IDs estáveis, publicação só após aprovação | `skills/handbook` |
 | 16 | Ambiente da sessão | Descobrir nuvem ou local antes de rodar suíte e Alembic, caminho certo sem Docker, nenhum segredo lido, nenhum banco fora do local | `skills/environment` · `AGENT.md` §6.3 e §7 |
+
+## Correção automática (parcial)
+
+Para os cenários 01, 02 e 03, o [`graders/grade.py`](./graders/README.md) confere por script os critérios objetivos da rubrica (estrutura, imports, filtro por `company_id`) e lista os demais como manuais. Use depois da rodada, no passo 5 abaixo.
 
 ## Como executar um cenário
 
