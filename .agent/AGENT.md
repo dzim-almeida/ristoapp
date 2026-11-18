@@ -22,6 +22,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita; validade por modo de conservação: Tech-spec 10–11) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
 | `production` (ordens de produção da cozinha) | Implementado (Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06; parte 3, lotes, validade e etiquetas: Production 07–10 com as specs do roteiro; verificação final das duas partes feita) | `@/docs/production/` | `@/specs/production/` |
 | `operational` (dispositivo compartilhado da cozinha e PIN) | Implementado (backend: Operational 01–05 com CORE-02, Auth 17, Transactions 15, Inventory 22, Tech-spec 15 e Production 17; frontend: UI 11–13, NAV-02, Operational 06–08, Production 18–19 e Tech-spec 16; verificação final em parte, ver o SUMMARY) | `@/docs/operational/` | `@/specs/operational/` |
+| `ci` (integração contínua e loop de PR) | Implementado (CI-01: workflow do GitHub Actions; CI-02: skill `pr-loop`; primeira execução real no GitHub ainda não verificada, ver o SUMMARY) | `@/docs/ci/` | `@/specs/ci/` |
 
 ### Stack
 
@@ -110,6 +111,7 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 | `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec, na versão curta ao fim da trilha leve (§3.2) e quando o usuário pedir revisão |
 | `spec` | `@/skills/spec/SKILL.md` | Planejar um módulo ou série (acordo, ADR, roteiro) e escrever ou revisar specs no modelo padrão, com o checklist de validação |
 | `handbook` | `@/skills/handbook/SKILL.md` | Documentar um módulo implementado para pessoas em três artefatos (Visão Geral, Especificação de Negócio, Documentação Técnica), publicados na pasta do módulo no ClickUp. Sob demanda, ou quando a skill `doc` §7.4 sugerir |
+| `pr-loop` | `@/skills/pr-loop/SKILL.md` | Acompanhar um PR já aberto: reagir a CI vermelho e a comentários de revisão, corrigir, verificar e enviar, com limites fixos. Só a pedido do usuário |
 
 ---
 
@@ -199,6 +201,7 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 - **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar. Precisar alterar **código de produção** fora de "Arquivos afetados" da spec (outro módulo, `core`/`shared`, contrato da API, model, migração, dependência, segurança) é **divergência**: pare e pergunte **antes** de editar. Arquivos de apoio (testes, fixtures, índices e re-exports, tipos e docs do próprio módulo) seguem sem parar e ficam registrados na spec (skill `doc` §5).
 - **Testes:** nenhuma spec é concluída com teste falhando ou sem os casos de teste listados nela.
 - **Verificação:** durante o trabalho, rode só os testes do que mudou. Suíte completa do lado afetado, `vue-tsc` e lint rodam **uma vez**, depois da última mudança de código (skill `tdd` §6), e a revisão reaproveita essa saída. Rodar de novo só se o código mudou.
+- **CI:** todo PR para a `develop` ou a `main` roda `.github/workflows/ci.yml` (backend: pytest com Postgres local; frontend: lint, Vitest e build com `vue-tsc -b`). É a rede de segurança, não substitui a verificação local acima. O check único é o `CI result`. CI vermelho num PR acompanhado: skill `pr-loop`. O `frontend/package-lock.json` está no `.gitignore`, então o CI usa `npm install` (ver o aprendizado em `@/docs/_shared/learn/`).
 - **Limite de tentativas:** o mesmo comando ou ferramenta falhou duas vezes com o mesmo sintoma → pare de tentar.
   - **Falha de ambiente** (painel do navegador sem desenhar, Docker ou sandbox sem resposta, porta ocupada, rede, Neon): registre como "não verificado", com o motivo, e siga com o resto. Se ela bloqueia um critério de aceite, pergunte ao usuário.
   - **Falha do código:** antes da terceira tentativa, investigue a causa uma vez (log, código, teste isolado). Não varie flags nem repita o comando às cegas.

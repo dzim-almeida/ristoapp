@@ -24,6 +24,14 @@ Notas:
 - `production` tem três acordos na mesma pasta de docs: `ACORDO.md` (ordens de produção), `ACORDO-LOTES.md` (parte 3: lotes, validade e etiquetas) e `ACORDO-REVISAO.md` (revisão de satisfação). O `SUMMARY.md` e o `CHANGELOG.md` cobrem o módulo inteiro.
 - `operational` usa também os blocos do aparelho de `frontend/src/shared/components/` (`OperatorGrid`, `OperatorStrip`, `PinInput`, `PinPad`).
 
+## Infraestrutura do repositório
+
+Módulos sem código de aplicação.
+
+| Módulo | Onde | Docs | Specs |
+|--------|------|------|-------|
+| `ci` | `.github/workflows/ci.yml` (workflow) · `.agent/skills/pr-loop/` (loop de PR) | `.agent/docs/ci/` | `.agent/specs/ci/` |
+
 ## Frontend transversal
 
 Código que não pertence a um módulo de negócio. `shared/` nunca importa de `features/`.
