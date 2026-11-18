@@ -20,7 +20,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Transactions 18](../transactions/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Backlog | Estorno do lançamento inteiro; `replay_average` com conjunto |
 | [Inventory 24](../inventory/SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Backlog | `is_resale` no insumo e função de marcar |
 | [Inventory 25](../inventory/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Backlog | `is_resale` no cadastro, no detalhe e no filtro |
-| Sales 01 | Backend | Backlog (a escrever) | Fundação: models, migração, contador `VD`, `public.py`, rotas admin |
+| [Sales 01](./SPEC-01-STRUCTURE-SALES.md) | Backend | Backlog | Fundação: models, migração, contador `VD`, `public.py`, rotas admin |
 | Sales 02 | Backend | Backlog (a escrever) | Importação de CSV e `.xlsx`, perfil de colunas, hash, limites |
 | Sales 03 | Backend | Backlog (a escrever) | Pareamento, sugestões e cobertura |
 | Sales 04 | Backend | Backlog (a escrever) | Registro manual e regras do período |
