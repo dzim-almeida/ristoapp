@@ -20,7 +20,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Transactions 18](../transactions/completed/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Concluída | Estorno do lançamento inteiro; `replay_average` com conjunto |
 | [Inventory 24](../inventory/completed/SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Concluída | `is_resale` no insumo e função de marcar |
 | [Inventory 25](../inventory/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Backlog | `is_resale` no cadastro, no detalhe e no filtro |
-| [Sales 01](./SPEC-01-STRUCTURE-SALES.md) | Backend | Backlog | Fundação: models, migração, contador `VD`, `public.py`, rotas admin |
+| [Sales 01](./completed/SPEC-01-STRUCTURE-SALES.md) | Backend | Concluída | Fundação: models, migração, contador `VD`, `public.py`, rotas admin |
 | [Sales 02](./SPEC-02-IMPORT-FILE-SALES.md) | Backend | Backlog | Importação de CSV e `.xlsx`, perfil de colunas, hash, limites |
 | [Sales 03](./SPEC-03-PAIRING-SALES.md) | Backend | Backlog | Pareamento, sugestões e cobertura |
 | [Sales 04](./SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md) | Backend | Backlog | Registro manual e regras do período |

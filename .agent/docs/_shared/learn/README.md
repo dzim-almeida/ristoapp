@@ -27,6 +27,7 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [Argumento opcional repassado como `undefined` quebra o `toHaveBeenCalledWith`](./2026-11-13-optional-trailing-arg-breaks-called-with.md) | testes · frontend | Ao acrescentar um parâmetro opcional a uma função de serviço que os testes conferem com `toHaveBeenCalledWith` |
 | [`npx vue-tsc --noEmit` na raiz do frontend não checa nada](./2026-11-17-root-vue-tsc-checks-nothing.md) | ferramentas · frontend | **Antes de toda checagem de tipos do frontend** e antes de abrir PR |
 | [`frontend/package-lock.json` está no `.gitignore`: `npm ci` falha no CI e numa worktree limpa](./2026-11-17-frontend-lock-gitignored-npm-ci-fails.md) | CI · frontend · ferramentas | Ao mexer no `.github/workflows/ci.yml` ou no `frontend/Dockerfile`, quando o CI do frontend falha na instalação ou por uma versão de dependência que mudou, e ao rodar `npm ci` numa worktree |
+| [Migração editada antes do commit: o banco de testes local continua com a versão antiga](./2026-11-19-test-db-keeps-old-migration.md) | ambiente do agente · migrações · testes | Ao corrigir uma migração ainda não commitada, e quando a suíte local falha igual depois da correção |
 
 ## Ambiente do agente
 

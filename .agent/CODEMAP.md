@@ -16,7 +16,7 @@ Os caminhos aqui são conferidos por `python3 .agent/tools/check_harness.py --ch
 | `tech-spec` | `backend/src/modules/recipes/` | `frontend/src/features/recipes/` | `.agent/docs/tech-spec/` | `.agent/specs/tech-spec/` |
 | `production` | `backend/src/modules/production/` | `frontend/src/features/production/` | `.agent/docs/production/` | `.agent/specs/production/` |
 | `operational` | `backend/src/modules/operational/` | `frontend/src/features/operational/` | `.agent/docs/operational/` | `.agent/specs/operational/` |
-| `sales` | a criar (`modules/sales` no backend) | a criar (`features/sales` no frontend) | `.agent/docs/sales/` | `.agent/specs/sales/` |
+| `sales` | `backend/src/modules/sales/` | a criar (`features/sales`, Sales 10) | `.agent/docs/sales/` | `.agent/specs/sales/` |
 
 Notas:
 
@@ -59,5 +59,6 @@ Só por `public.py` do outro módulo (testado em `backend/tests/test_architectur
 | `recipes` | `auth`, `inventory` |
 | `production` | `auth`, `inventory`, `recipes` |
 | `operational` | `auth`, `inventory`, `production`, `recipes` |
+| `sales` | `auth`, `inventory`, `recipes` |
 
 No frontend, as features só leem a sessão de `auth` (`store.ts` e `types.ts`). `settings` não importa as páginas que agrupa: o `router.ts` as junta.

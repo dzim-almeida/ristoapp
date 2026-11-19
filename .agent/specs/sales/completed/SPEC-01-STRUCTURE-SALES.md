@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 23 |
 | Bloqueia     | Sales 02, Sales 04 (e, por elas, toda a série) |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 1 a 3, 5, 7, 9, 10, 12, 17, 19, 20, 23, 25 e 32; [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [ADR-002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.6; modelo: [Production 01](../production/completed/SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 1 a 3, 5, 7, 9, 10, 12, 17, 19, 20, 23, 25 e 32; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [ADR-002](../../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.6; modelo: [Production 01](../../production/completed/SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) |
 
 > **Revisão 1 (2026-11-18) — registro manual (Sales 04):** `sale_posting_products.product_code` e `product_key` passam a ser **nulos** no registro manual (não há código do caixa), com o `CHECK product_key_with_code` (`(product_code IS NULL) = (product_key IS NULL)`); o §5, o §6.1 e o caso 07 valem com essa mudança.
 
 > **Revisão 2 (2026-11-18) — saldo depois da baixa (Sales 14):** `sale_posting_lines` ganha `balance_after Numeric(20,4)` (saldo do insumo, em base, logo depois da baixa do lançamento; `CHECK balance_after >= 0`), para a coluna "Saldo após" do resultado (frame `654:2`). O §5, o §6.1 e o caso 08 valem com a coluna.
+
+> **Revisão 3 (2026-11-19) — implementação:** (1) `total_revenue` e `covered_revenue` são **nulos** juntos quando não há valor de venda (registro manual, arquivo sem preço nem total: Sales 08 caso 02 mostra receita `null`); o `coverage_valid` exige os dois nulos ou os dois preenchidos dentro da faixa. O caso 06 pegou a primeira versão, que deixava passar `covered_revenue` nulo (o `CHECK` com NULL não recusa). (2) `CHECK`s a mais, coerentes com o §6.1: `target_kind_valid` (produtos e vínculos) e `file_hash_format` (64 caracteres hexadecimais minúsculos, D4). (3) Tamanhos não fixados no §5: `file_name` 200 (o `IMPORT_FILE_NAME_MAX_LENGTH` da Sales 02), `item_name` 120, `recipe_code` 20 e `recipe_name` 120 (como no `production`). (4) Os casos de `CHECK` foram escritos junto com o model (declarativo); os demais falharam antes. (5) Fora da lista: nenhum arquivo de produção; o `conftest.py` reaproveita `audit_rows` do estoque.
 
 ---
 
@@ -187,11 +189,11 @@ Importa por nome as fixtures de `tests/modules/inventory/conftest.py` e de `test
 
 ## 9. Critérios de aceite
 
-- [ ] Sete tabelas criadas com os `CHECK` e índices do §6.1; `alembic check` limpo; `upgrade`/`downgrade -1`/`upgrade` validados no banco local.
-- [ ] `format_code(2026, 1)` = "VD-2026-001"; o contador é por empresa e ano e só avança se a transação confirma (uma transação revertida devolve o número, como na OP).
-- [ ] O router existe com prefixo `/api/v1/sales`, dependência de admin e `Cache-Control: no-store`.
-- [ ] `test_architecture` verde com o módulo novo; README de código valida (`check_harness.py`).
-- [ ] Casos da §10 e suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.
+- [x] Sete tabelas criadas com os `CHECK` e índices do §6.1; `alembic check` limpo; `upgrade`/`downgrade -1`/`upgrade` validados no banco local.
+- [x] `format_code(2026, 1)` = "VD-2026-001"; o contador é por empresa e ano e só avança se a transação confirma (uma transação revertida devolve o número, como na OP).
+- [x] O router existe com prefixo `/api/v1/sales`, dependência de admin e `Cache-Control: no-store`.
+- [x] `test_architecture` verde com o módulo novo; README de código valida (`check_harness.py`).
+- [x] Casos da §10 e suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.
 
 ## 10. Casos de teste
 
