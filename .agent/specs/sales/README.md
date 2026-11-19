@@ -30,7 +30,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 08](./SPEC-08-REVERSAL-HISTORY-SALES.md) | Backend | Backlog | Estorno do lançamento e histórico |
 | [Sales 09](./SPEC-09-STATUS-RHYTHM-SALES.md) | Backend | Backlog | Estado das vendas e ritmo |
 | [Sales 10](./SPEC-10-FRONT-MENU-HISTORY-RHYTHM-SALES.md) | Frontend | Backlog | Menu, rotas, histórico e ritmo |
-| Sales 11 | Frontend | Backlog (a escrever) | Envio e período |
+| [Sales 11](./SPEC-11-FRONT-UPLOAD-PERIOD-SALES.md) | Frontend | Backlog | Envio e período |
 | Sales 12 | Frontend | Backlog (a escrever) | Pareamento |
 | Sales 13 | Frontend | Backlog (a escrever) | Registro manual |
 | Sales 14 | Frontend | Backlog (a escrever) | Conferência e resultado |
@@ -72,7 +72,7 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 |---------------|------|
 | `POST /imports` | Sales 02 |
 | `POST /links/resolve`, `POST /links`, `DELETE /links/{link_id}`, `POST /links/accept-suggestions` | Sales 03 |
-| `GET /options/products` | Sales 04 |
+| `GET /options/products`, `POST /options/items/{item_id}/resale`, `GET /periods/check` | Sales 04 |
 | `POST /postings/preview` | Sales 05 |
 | `POST /postings` | Sales 06 |
 | `GET /shortfalls`, `POST /shortfalls/resolve` | Sales 07 |

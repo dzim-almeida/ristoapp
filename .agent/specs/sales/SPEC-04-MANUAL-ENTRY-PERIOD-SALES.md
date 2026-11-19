@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-11-18) — só unidades (Sales 05):** os dois grupos de insumos usam `ListItemsQuery(base_unit=un)` (Inventory 24, revisão 2) e a marcação na hora recusa insumo fora de `un`; texto de `ITEM_NOT_MARKABLE`: "Só insumos brutos ativos em unidades (un) podem ser itens de revenda.".
 
+> **Revisão 2 (2026-11-18) — conferir o período antes da prévia (Sales 11):** a tela de envio e a de registro manual mostram o aviso de sobreposição e os erros do período **antes** da conferência (frame `644:2`). Entra `GET /sales/periods/check?period_start=&period_end=` (§4, §6.3 e casos 31 a 33), que só chama `validate_period` e `find_overlaps`.
+
 ---
 
 ## 1. Objetivo
@@ -59,6 +61,7 @@ Prefixo `/api/v1/sales`, só admin, `no-store`.
 |------|-----------|
 | `GET /options/products?search=` | Até 20 resultados por grupo, por nome (A–Z). `search` é opcional; com 1 caractere ou menos devolve os 20 primeiros de cada grupo |
 | `POST /options/items/{item_id}/resale` | Marca o insumo bruto ativo como item de revenda e devolve o item (`200`); já marcado também é `200` |
+| `GET /periods/check?period_start=&period_end=` | Valida o período (erros abaixo) e devolve `{ "overlaps": OverlapOut[] }` (`SuccessResponse[PeriodCheckOut]`); não grava nada |
 
 `GET /options/products` → `SuccessResponse[ProductOptionsOut]`. Erros da segunda rota:
 
@@ -102,6 +105,10 @@ class ManualLineIn(BaseModel):
     # validator: recipe_id only for recipe, item_id only for resale_item; quantity > 0 and <= 999999.999
 
 
+class PeriodCheckOut(BaseModel):
+    overlaps: list[OverlapOut]  # confirmed, not reversed, up to 10 (decision 24)
+
+
 class OverlapOut(BaseModel):
     posting_id: uuid.UUID
     code: str  # "VD-2026-004"
@@ -143,6 +150,8 @@ async def find_overlaps(session, *, company_id, period) -> list[OverlapOut]:
 ```
 
 A regra de cruzamento é `p.period_start <= fim AND p.period_end >= início`; ordem do mais recente para o mais antigo por `confirmed_at`, no máximo 10. Lançamentos estornados **não** entram.
+
+`check_period(session, ctx, period) -> PeriodCheckOut` chama `validate_period` e depois `find_overlaps`; a rota `GET /periods/check` recebe as duas datas como query (`PostingPeriodIn` como modelo de query, um só modelo por rota) e responde `422 VALIDATION_ERROR` para data malformada.
 
 ### 6.4. `services/options.py`
 
@@ -229,4 +238,7 @@ A regra de cruzamento é `p.period_start <= fim AND p.period_end >= início`; or
 | 27 | `ManualLineIn` válido (`recipe` com `recipe_id`; `resale_item` com `item_id`; quantidade 6.5) | Aceito |
 | 28 | `recipe` com `item_id`; `resale_item` sem `item_id`; `target_kind: ignore`; quantidade 0, −1, 1000000 e 0,0004 | `VALIDATION_ERROR` em cada um |
 | 29 | `PostingPeriodIn` com texto em vez de data | `VALIDATION_ERROR` |
+| 31 | `GET /periods/check` com período válido e dois lançamentos cruzando | `200`, `overlaps` com os dois (código, período, `confirmed_at`, autor) |
+| 32 | O mesmo com período inválido, longo ou futuro | `422 PERIOD_INVALID` / `PERIOD_TOO_LONG` com o `field` do §4; nada gravado |
+| 33 | Data malformada; estoquista e cozinheiro; sem token; empresa B | `VALIDATION_ERROR`; `403`; `401`; sem sobreposição da empresa A |
 | 30 | Marcação na hora e depois `POST /links` (Sales 03) para o mesmo insumo sem `mark_as_resale` | O vínculo é aceito (o insumo já é de revenda) |
