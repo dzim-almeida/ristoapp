@@ -13,7 +13,7 @@ O administrador lança as vendas de um período e o módulo baixa os insumos no 
 | `public.py` | Contrato público (vazio: nenhum módulo consome o `sales`) |
 | `router.py` | Router do admin (`/api/v1/sales`), sem cache |
 | `schemas/` | Corpos de entrada e saída |
-| `services/` | Casos de uso: `importing` (leitura do arquivo do caixa, com `readers` e `codes`), `pairing` e `links` (pareamento e vínculos, com `similarity`) |
+| `services/` | Casos de uso: `importing` (leitura do arquivo do caixa, com `readers` e `codes`), `pairing` e `links` (pareamento e vínculos, com `similarity`), `options` e `periods` (registro manual e período) |
 | `database/` | Models (lançamentos, produtos, linhas por insumo, resoluções de divergência, vínculos, perfil de colunas e contador `VD`) e o repository |
 | `errors.py` | Fábricas dos erros do módulo |
 | `constants.py` | Limites e `format_code` |

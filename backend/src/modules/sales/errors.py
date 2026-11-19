@@ -81,3 +81,28 @@ def link_target_invalid(field: str, message: str) -> AppError:
 
 def link_not_found() -> AppError:
     return NotFoundError(code="LINK_NOT_FOUND", message="Vínculo não encontrado.")
+
+
+# --- period and manual entry (Sales 04) ---------------------------------------------------------
+
+PERIOD_END_BEFORE_START = "O fim do período deve ser depois do início."
+PERIOD_END_AFTER_TOMORROW = "O fim do período não pode passar de amanhã."
+PERIOD_START_AFTER_TOMORROW = "O início do período não pode passar de amanhã."
+
+
+def period_invalid(field: str, message: str) -> AppError:
+    return _unprocessable("PERIOD_INVALID", message, field)
+
+
+def period_too_long() -> AppError:
+    return _unprocessable("PERIOD_TOO_LONG", "O período pode ter no máximo 92 dias.", "period_end")
+
+
+def item_not_markable() -> AppError:
+    return _unprocessable(
+        "ITEM_NOT_MARKABLE", "Só insumos brutos ativos em unidades (un) podem ser itens de revenda.", "item_id"
+    )
+
+
+def item_not_found() -> AppError:
+    return NotFoundError(code="ITEM_NOT_FOUND", message="Insumo não encontrado.")

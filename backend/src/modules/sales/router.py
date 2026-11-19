@@ -6,7 +6,9 @@ status read, open to the stockist too, gets its own router (Sales 09)."""
 import uuid
 from collections.abc import AsyncGenerator
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
@@ -18,7 +20,9 @@ from src.modules.sales import errors
 from src.modules.sales.constants import IMPORT_MAX_BYTES, IMPORT_MULTIPART_OVERHEAD
 from src.modules.sales.schemas.imports import ImportOut
 from src.modules.sales.schemas.links import AcceptedOut, LinkIn, LinkOut, ProductRowsIn, ResolveOut
-from src.modules.sales.services import importing, links, pairing
+from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
+from src.modules.sales.schemas.postings import PeriodCheckOut, PostingPeriodIn
+from src.modules.sales.services import importing, links, options, pairing, periods
 
 router = APIRouter(
     prefix="/api/v1/sales", tags=["sales"], dependencies=[Depends(require_roles(CompanyRole.ADMIN))]
@@ -123,3 +127,27 @@ async def save_link(payload: LinkIn, ctx: AdminContext, session: AsyncSession = 
 async def delete_link(link_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> Response:
     await links.delete_link(session, ctx, link_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- manual entry and period (Sales 04) ---------------------------------------------------------
+
+
+@router.get("/options/products", response_model=SuccessResponse[ProductOptionsOut])
+async def search_product_options(
+    query: Annotated[ProductOptionsQuery, Query()], ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ProductOptionsOut]:
+    return SuccessResponse(data=await options.search_products(session, ctx, query.search))
+
+
+@router.post("/options/items/{item_id}/resale", response_model=SuccessResponse[ItemOptionOut])
+async def mark_item_as_resale(
+    item_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ItemOptionOut]:
+    return SuccessResponse(data=await options.mark_item_as_resale(session, ctx, item_id))
+
+
+@router.get("/periods/check", response_model=SuccessResponse[PeriodCheckOut])
+async def check_period(
+    query: Annotated[PostingPeriodIn, Query()], ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PeriodCheckOut]:
+    return SuccessResponse(data=await periods.check_period(session, ctx, query))

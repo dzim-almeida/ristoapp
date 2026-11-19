@@ -41,6 +41,16 @@ RESOLVE_MAX_ROWS = 5_000  # as the import
 RECIPE_PAGES_MAX = 20  # list_recipes pages read for suggestions: 2,000 recipes (page_size 100)
 RECIPE_PAGE_SIZE = 100
 
+# Manual entry and period (Sales 04; decisions 22, 24 and 29)
+PERIOD_MAX_DAYS = 92  # both ends counted (decision 22)
+PERIOD_OVERLAPS_SHOWN = 10  # decision 24
+OPTIONS_PER_GROUP = 20  # decision 29
+OPTIONS_SEARCH_MIN = 2  # shorter text lists the first of each group
+OPTIONS_RECIPE_PAGES_MAX = 3  # list_recipes pages read for the recipe filter (Sales 04 D2)
+OPTIONS_SEARCH_MAX_LENGTH = 120
+MANUAL_LINES_MAX = 200
+MANUAL_QUANTITY_MAX = Decimal("999999.999")
+
 
 def format_code(year: int, number: int) -> str:
     """VD-2026-001: per company, restarting every year, never reused (decision 5)."""

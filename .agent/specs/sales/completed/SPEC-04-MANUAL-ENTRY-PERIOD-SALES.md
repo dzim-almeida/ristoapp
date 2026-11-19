@@ -2,17 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 01, Inventory 24 |
 | Bloqueia     | Sales 05 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 10, 22, 24, 28 e 29; Figma "Registro Manual" (`653:2`); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 10, 22, 24, 28 e 29; Figma "Registro Manual" (`653:2`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
 > **Revisão 1 (2026-11-18) — só unidades (Sales 05):** os dois grupos de insumos usam `ListItemsQuery(base_unit=un)` (Inventory 24, revisão 2) e a marcação na hora recusa insumo fora de `un`; texto de `ITEM_NOT_MARKABLE`: "Só insumos brutos ativos em unidades (un) podem ser itens de revenda.".
 
 > **Revisão 2 (2026-11-18) — conferir o período antes da prévia (Sales 11):** a tela de envio e a de registro manual mostram o aviso de sobreposição e os erros do período **antes** da conferência (frame `644:2`). Entra `GET /sales/periods/check?period_start=&period_end=` (§4, §6.3 e casos 31 a 33), que só chama `validate_period` e `find_overlaps`.
 
 > **Revisão 3 (2026-11-18) — categoria nas opções (Sales 12 e 13):** os frames mostram "REC-014 · Pizzas" e "Insumo · Bebidas" em cada opção. `RecipeOptionOut` e `ItemOptionOut` ganham `category: str` (nome da categoria; `RecipeListOut.category.name` e `ItemListOut.category.name` já trazem), e os casos 13 e 14 conferem o campo.
+
+> **Revisão 4 (2026-11-19) — implementação:** (1) `GET /options/products` recebe a query num modelo próprio (`ProductOptionsQuery`, um modelo por rota, `api-contract` §4). (2) A resposta do `POST /options/items/{id}/resale` sai de `inventory.list_items` (busca pelo nome, filtrada pelo id), porque `StockItemInfo` não traz SKU nem categoria; nenhum contrato novo no `inventory`. (3) Os testes passaram de primeira; o filtro de ingrediente (D1, caso 15) e a exclusão dos estornados (D5, caso 12) foram provados falhando com a regra desligada. (4) Fora da lista: nenhum arquivo de produção.
 
 ---
 
@@ -192,11 +194,11 @@ A regra de cruzamento é `p.period_start <= fim AND p.period_end >= início`; or
 
 ## 9. Critérios de aceite
 
-- [ ] `GET /options/products` devolve os três grupos, de até 20 itens, sem semi-preparado, inativo ou ficha que não seja prato final; a busca por ingrediente não traz prato que só o leva.
-- [ ] `POST /options/items/{id}/resale` marca, audita e é idempotente; semi-preparado e inativo → `ITEM_NOT_MARKABLE`.
-- [ ] `validate_period` aplica as quatro regras na ordem do §6.3; `find_overlaps` ignora estornados e outras empresas.
-- [ ] Papéis (`403`) e tenant (`404`) como nas outras rotas do módulo.
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] `GET /options/products` devolve os três grupos, de até 20 itens, sem semi-preparado, inativo ou ficha que não seja prato final; a busca por ingrediente não traz prato que só o leva.
+- [x] `POST /options/items/{id}/resale` marca, audita e é idempotente; semi-preparado e inativo → `ITEM_NOT_MARKABLE`.
+- [x] `validate_period` aplica as quatro regras na ordem do §6.3; `find_overlaps` ignora estornados e outras empresas.
+- [x] Papéis (`403`) e tenant (`404`) como nas outras rotas do módulo.
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

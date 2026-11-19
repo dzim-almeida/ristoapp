@@ -2,6 +2,7 @@
 them commits: the transaction belongs to the use case."""
 
 import uuid
+from datetime import date
 from typing import Protocol
 
 from sqlalchemy import func, select
@@ -117,3 +118,24 @@ async def upsert_link(
 async def delete_link(session: AsyncSession, link: SaleProductLink) -> None:
     await session.delete(link)
     await session.flush()
+
+
+# --- period (Sales 04) -------------------------------------------------------------------------
+
+
+async def overlapping_postings(
+    session: AsyncSession, *, company_id: uuid.UUID, period_start: date, period_end: date, limit: int
+) -> list[SalePosting]:
+    """Confirmed postings whose period crosses [period_start, period_end], newest first (decision 24)."""
+    stmt = (
+        select(SalePosting)
+        .where(
+            SalePosting.company_id == company_id,
+            SalePosting.status == "confirmed",
+            SalePosting.period_start <= period_end,
+            SalePosting.period_end >= period_start,
+        )
+        .order_by(SalePosting.confirmed_at.desc(), SalePosting.id.desc())
+        .limit(limit)
+    )
+    return list(await session.scalars(stmt))
