@@ -215,6 +215,7 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 ## 8. Ao terminar qualquer sessão
 
 - [ ] Trilha completa: spec ativa movida ou com status atualizado (skill `doc`)
+- [ ] Revisão da skill `code-review` entregue **no formato da §3 da skill**, sobre o diff de cada spec concluída (antes do commit dela; numa série, a cada spec, não só no fim) e, na versão curta, ao fim da trilha leve. Revisão de cabeça não conta (aprendizado `@/docs/_shared/learn/2026-11-19-series-skips-code-review-format.md`)
 - [ ] Aprendizados importantes registrados em `@/docs/{module}/learn/` (regra `@/rules/session-learnings.md`)
 - [ ] `CHANGELOG.md` do módulo atualizado por spec concluída (ou por mudança de comportamento na trilha leve); `SUMMARY.md` na spec avulsa ou no fim da série
 - [ ] Mexeu na estrutura de uma pasta com README (§5) ou do Harness: `python3 .agent/tools/check_harness.py` sem achados. O hook `pre-commit` (`.githooks/`, ative com `git config core.hooksPath .githooks`) roda o mesmo validador a cada commit
