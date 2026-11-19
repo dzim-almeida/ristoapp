@@ -17,6 +17,7 @@ from src.modules.sales.constants import (
     PRODUCTS_MAX,
 )
 from src.modules.sales.schemas.imports import PostingNoticeOut
+from src.modules.sales.database.model import LinkTarget
 from src.modules.sales.schemas.links import CoverageOut, ProductRowIn
 
 ManualQuantity = Annotated[Decimal, DecimalText, Field(gt=0, le=MANUAL_QUANTITY_MAX, decimal_places=3)]
@@ -160,3 +161,64 @@ class PreviewOut(BaseModel):
     summary: PreviewSummaryOut
     warnings: list[PreviewWarningOut]  # decision 12: inactive recipes still count
     items: list[PreviewItemOut]  # problems first (§6.4)
+
+
+# --- the confirmed posting (Sales 06 §5) -------------------------------------------------------
+
+
+class PostingItemOut(BaseModel):
+    item_id: uuid.UUID
+    name: str  # the copy kept at the posting
+    category: str
+    kind: ItemKind
+    is_resale: bool
+    unit: Unit  # display unit; the quantities are in it
+    requested: Decimal
+    posted: Decimal
+    shortfall: Decimal
+    resolved: Decimal  # filled by the shortfall resolutions (Sales 07)
+    min_stock: Decimal  # display unit
+    balance_after: Decimal  # the item's balance right after the posting's write-off (stored)
+    reason: Literal["NO_STOCK", "ONLY_EXPIRED"] | None
+    total_value: Decimal  # 2 places, what was written off
+    balance_now: Decimal  # the item's balance as of this response
+    level_now: StockLevel
+    below_minimum: bool
+
+
+class PostingProductOut(BaseModel):
+    position: int
+    code: str | None
+    name: str
+    quantity: Decimal
+    unit_price: Decimal | None
+    revenue: Decimal | None
+    target_kind: LinkTarget
+    recipe_code: str | None
+    recipe_name: str | None
+    item_id: uuid.UUID | None
+
+
+class PostingFileOut(BaseModel):
+    name: str
+    size: int
+    sha256: str
+    uploaded_at: datetime
+
+
+class PostingOut(BaseModel):
+    id: uuid.UUID
+    code: str  # "VD-2026-004"
+    status: Literal["confirmed", "reversed"]
+    source: Literal["file", "manual"]
+    period_start: date
+    period_end: date
+    file: PostingFileOut | None
+    confirmed_at: datetime
+    created_by_name: str
+    coverage: CoverageOut  # stored at the posting
+    consumption_value: Decimal  # 2 places, written off at the confirmation
+    items: list[PostingItemOut]  # problems first: shortfall, then below minimum, then by name
+    products: list[PostingProductOut]  # file order
+    below_minimum: list[uuid.UUID]  # item ids below the minimum now (the result screen links to the stock)
+    shortfalls_pending: int  # items with a pending shortfall

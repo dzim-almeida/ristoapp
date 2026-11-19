@@ -9,7 +9,14 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.sales.database.model import SaleColumnProfile, SalePosting, SalePostingCounter, SaleProductLink
+from src.modules.sales.database.model import (
+    SaleColumnProfile,
+    SalePosting,
+    SalePostingCounter,
+    SalePostingLine,
+    SalePostingProduct,
+    SaleProductLink,
+)
 
 
 class Columns(Protocol):
@@ -137,5 +144,41 @@ async def overlapping_postings(
         )
         .order_by(SalePosting.confirmed_at.desc(), SalePosting.id.desc())
         .limit(limit)
+    )
+    return list(await session.scalars(stmt))
+
+
+# --- postings (Sales 06) -----------------------------------------------------------------------
+
+
+async def add_posting(session: AsyncSession, posting: SalePosting) -> None:
+    session.add(posting)
+    await session.flush()
+
+
+async def add_products(session: AsyncSession, rows: list[SalePostingProduct]) -> None:
+    session.add_all(rows)
+    await session.flush()
+
+
+async def add_lines(session: AsyncSession, rows: list[SalePostingLine]) -> None:
+    session.add_all(rows)
+    await session.flush()
+
+
+async def products_of(session: AsyncSession, *, company_id: uuid.UUID, posting_id: uuid.UUID) -> list[SalePostingProduct]:
+    stmt = (
+        select(SalePostingProduct)
+        .where(SalePostingProduct.company_id == company_id, SalePostingProduct.posting_id == posting_id)
+        .order_by(SalePostingProduct.position)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def lines_of(session: AsyncSession, *, company_id: uuid.UUID, posting_id: uuid.UUID) -> list[SalePostingLine]:
+    stmt = (
+        select(SalePostingLine)
+        .where(SalePostingLine.company_id == company_id, SalePostingLine.posting_id == posting_id)
+        .execution_options(populate_existing=True)
     )
     return list(await session.scalars(stmt))

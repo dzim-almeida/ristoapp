@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 05, Inventory 23, Transactions 16 |
 | Bloqueia     | Sales 07, Sales 08, Sales 09 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 5 a 10, 14, 15, 17, 23 e 32; fatos F2, F5, F9 e F15; [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [ADR-002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 5 a 10, 14, 15, 17, 23 e 32; fatos F2, F5, F9 e F15; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [ADR-002](../../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
 > **Revisão 1 (2026-11-18) — colunas do resultado (Sales 14):** `PostingItemOut` ganha `category`, `kind`, `is_resale`, `min_stock` (de `get_stock_items`) e `balance_after` (gravado em `sale_posting_lines.balance_after`, Sales 01 revisão 2) para o resultado (frame `654:2`): "Revenda · Bebidas", "Semi-preparado", "mínimo" e "Saldo após". O lote do semi-preparado **não** é guardado no lançamento: o resultado mostra só "Semi-preparado" (o lote aparece na conferência).
+
+> **Revisão 2 (2026-11-19) — implementação:** (1) Migração `d6fb03f96507` (índice único parcial), validada com `upgrade`, `downgrade -1`, `upgrade` e `alembic check` no banco local. (2) Os passos 3 a 6 rodam dentro de um `begin_nested()`: uma falha depois da baixa desfaz o lançamento, as linhas, o contador e as linhas do livro mesmo na sessão compartilhada dos testes (casos 14 e 15); em produção o savepoint fica dentro da mesma transação. (3) `build_posting_out` (resultado a partir do que foi gravado, com os saldos de agora) fica em `confirming.py` e é reaproveitado pelo detalhe da Sales 08; `pending_of` ignora linhas canceladas. (4) A receita guardada é nula quando nenhuma linha tem valor (manual ou arquivo sem preço nem total), como a Sales 01 revisão 3. (5) `pairing._share` virou `pairing.share` (público no módulo). (6) O duplo clique (caso 26) foi provado falhando sem a tradução do índice. (7) Fora da lista: `services/pairing.py` (o nome), `tests/modules/sales/conftest.py` (`make_link_committed`).
 
 ---
 
@@ -180,12 +182,12 @@ A prévia (Sales 05) e a confirmação usam o **mesmo** `build_plan`; a diferen�
 
 ## 9. Critérios de aceite
 
-- [ ] A confirmação grava o lançamento (`VD-AAAA-NNN`), os produtos, as linhas e as linhas `sale_consumption` do livro numa transação, com `reference_id` do lançamento e o motivo do §6.2.
-- [ ] Falta de saldo gera divergência (`shortfall`, motivo) e o livro nunca fica negativo; insumo sem cobertura não gera linha do livro, mas gera a linha do lançamento.
-- [ ] Mesmo arquivo já lançado e não estornado é recusado (`409`) inclusive no duplo clique; estornado é liberado.
-- [ ] Falha em qualquer passo desfaz tudo, inclusive o contador.
-- [ ] Instrumentação gravada: `uploaded_at`, `confirmed_at`, cobertura e divergências.
-- [ ] Casos da §10 e a suíte completa do backend (`TEST_DB=local uv run pytest`) verdes; `alembic check` limpo.
+- [x] A confirmação grava o lançamento (`VD-AAAA-NNN`), os produtos, as linhas e as linhas `sale_consumption` do livro numa transação, com `reference_id` do lançamento e o motivo do §6.2.
+- [x] Falta de saldo gera divergência (`shortfall`, motivo) e o livro nunca fica negativo; insumo sem cobertura não gera linha do livro, mas gera a linha do lançamento.
+- [x] Mesmo arquivo já lançado e não estornado é recusado (`409`) inclusive no duplo clique; estornado é liberado.
+- [x] Falha em qualquer passo desfaz tudo, inclusive o contador.
+- [x] Instrumentação gravada: `uploaded_at`, `confirmed_at`, cobertura e divergências.
+- [x] Casos da §10 e a suíte completa do backend (`TEST_DB=local uv run pytest`) verdes; `alembic check` limpo.
 
 ## 10. Casos de teste
 

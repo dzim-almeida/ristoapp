@@ -136,7 +136,7 @@ def ordering_key(product: ProductOut) -> tuple:
     return (not product.no_value, -weight, -product.quantity, normalize_name(product.name), product.key)
 
 
-def _share(covered: Decimal, total: Decimal) -> CoverageShare:
+def share(covered: Decimal, total: Decimal) -> CoverageShare:
     percent = None
     if total > 0:
         percent = (covered / total * 100).quantize(_PERCENT, rounding=ROUND_HALF_UP)
@@ -146,11 +146,11 @@ def _share(covered: Decimal, total: Decimal) -> CoverageShare:
 def coverage_of(entries: Sequence[tuple[bool, Decimal, Decimal | None]]) -> CoverageOut:
     """(covered, quantity, revenue) per product. Revenue only over the rows that have it (D7)."""
     return CoverageOut(
-        revenue=_share(
+        revenue=share(
             sum((revenue for covered, _, revenue in entries if covered and revenue is not None), Decimal("0.00")),
             sum((revenue for _, _, revenue in entries if revenue is not None), Decimal("0.00")),
         ),
-        units=_share(
+        units=share(
             sum((quantity for covered, quantity, _ in entries if covered), Decimal("0.000")),
             sum((quantity for _, quantity, _ in entries), Decimal("0.000")),
         ),

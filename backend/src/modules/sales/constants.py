@@ -54,6 +54,9 @@ MANUAL_QUANTITY_MAX = Decimal("999999.999")
 # Review (Sales 05)
 PRODUCTS_MAX = IMPORT_MAX_ROWS
 
+# Confirmation (Sales 06)
+POSTING_REASON = "Vendas de {start} a {end}"  # the ledger reason, PT-BR, dates as dd/mm/yyyy
+
 
 def format_code(year: int, number: int) -> str:
     """VD-2026-001: per company, restarting every year, never reused (decision 5)."""

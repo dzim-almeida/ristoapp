@@ -38,6 +38,7 @@ from src.modules.sales.constants import (
 )
 
 POSTING_UNIQUE_CODE_CONSTRAINT = "uq_sale_postings_company_code"
+POSTING_UNIQUE_FILE_CONSTRAINT = "uq_sale_postings_company_file_hash"
 LINK_UNIQUE_KEY_CONSTRAINT = "uq_sale_product_links_company_key"
 
 
@@ -113,6 +114,14 @@ class SalePosting(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, 
             "company_id",
             "file_hash",
             postgresql_where=text("file_hash IS NOT NULL"),
+        ),
+        # The same file is posted once while not reversed, also on a double click (decision 23; Sales 06)
+        Index(
+            POSTING_UNIQUE_FILE_CONSTRAINT,
+            "company_id",
+            "file_hash",
+            unique=True,
+            postgresql_where=text("status = 'confirmed' AND file_hash IS NOT NULL"),
         ),
     )
 

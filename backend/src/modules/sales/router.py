@@ -21,8 +21,8 @@ from src.modules.sales.constants import IMPORT_MAX_BYTES, IMPORT_MULTIPART_OVERH
 from src.modules.sales.schemas.imports import ImportOut
 from src.modules.sales.schemas.links import AcceptedOut, LinkIn, LinkOut, ProductRowsIn, ResolveOut
 from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
-from src.modules.sales.schemas.postings import PeriodCheckOut, PostingPeriodIn, PostingRequest, PreviewOut
-from src.modules.sales.services import importing, links, options, pairing, periods, review
+from src.modules.sales.schemas.postings import PeriodCheckOut, PostingOut, PostingPeriodIn, PostingRequest, PreviewOut
+from src.modules.sales.services import confirming, importing, links, options, pairing, periods, review
 
 router = APIRouter(
     prefix="/api/v1/sales", tags=["sales"], dependencies=[Depends(require_roles(CompanyRole.ADMIN))]
@@ -162,3 +162,11 @@ async def preview_posting(
 ) -> SuccessResponse[PreviewOut]:
     """What the posting would write off; nothing is written (Sales 05)."""
     return SuccessResponse(data=await review.preview_posting(session, ctx, payload))
+
+
+@router.post("/postings", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[PostingOut])
+async def confirm_posting(
+    payload: PostingRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PostingOut]:
+    """Confirms the posting and writes the stock off, all or nothing (Sales 06)."""
+    return SuccessResponse(data=await confirming.confirm_posting(session, ctx, payload))

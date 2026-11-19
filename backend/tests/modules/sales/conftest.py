@@ -211,3 +211,22 @@ def link_recipe(make_link):
         return await make_link(key=code.lstrip("0") or "0", code=code, name=name or recipe.name.upper(), target_kind="recipe", recipe_id=recipe.id)
 
     return link
+
+
+@pytest.fixture
+def make_link_committed():
+    """A link committed in the company of committed_sales_company (concurrency tests)."""
+
+    async def link(company_data, code: str, recipe):
+        from src.modules.sales.database.model import SaleProductLink
+
+        async with company_data["factory"]() as session:
+            session.add(
+                SaleProductLink(
+                    company_id=company_data["company"].id, created_by=company_data["admin_id"], product_key=code,
+                    product_code=code, product_name=recipe.name.upper(), target_kind="recipe", recipe_id=recipe.id,
+                )  # fmt: skip
+            )
+            await session.commit()
+
+    return link
