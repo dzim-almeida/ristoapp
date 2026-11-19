@@ -14,7 +14,7 @@ from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
 from src.core.database.session import get_db
-from src.core.schemas import SuccessResponse
+from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import AdminContext, CompanyRole, require_roles
 from src.modules.sales import errors
 from src.modules.sales.constants import IMPORT_MAX_BYTES, IMPORT_MULTIPART_OVERHEAD
@@ -22,7 +22,14 @@ from src.modules.sales.schemas.imports import ImportOut
 from src.modules.sales.schemas.links import AcceptedOut, LinkIn, LinkOut, ProductRowsIn, ResolveOut
 from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
 from src.modules.sales.schemas.postings import PeriodCheckOut, PostingOut, PostingPeriodIn, PostingRequest, PreviewOut
-from src.modules.sales.services import confirming, importing, links, options, pairing, periods, review
+from src.modules.sales.schemas.shortfalls import (
+    ResolutionOut,
+    ResolveShortfallIn,
+    ShortfallOut,
+    ShortfallsQuery,
+    ShortfallsSummaryOut,
+)
+from src.modules.sales.services import confirming, importing, links, options, pairing, periods, review, shortfalls
 
 router = APIRouter(
     prefix="/api/v1/sales", tags=["sales"], dependencies=[Depends(require_roles(CompanyRole.ADMIN))]
@@ -170,3 +177,26 @@ async def confirm_posting(
 ) -> SuccessResponse[PostingOut]:
     """Confirms the posting and writes the stock off, all or nothing (Sales 06)."""
     return SuccessResponse(data=await confirming.confirm_posting(session, ctx, payload))
+
+
+# --- shortfalls (Sales 07) ----------------------------------------------------------------------
+
+
+@router.get("/shortfalls", response_model=PaginatedResponse[ShortfallOut])
+async def list_shortfalls(
+    query: Annotated[ShortfallsQuery, Query()], ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> PaginatedResponse[ShortfallOut]:
+    items, total = await shortfalls.list_shortfalls(session, ctx, query)
+    return PaginatedResponse.build(items, total, query)
+
+
+@router.get("/shortfalls/summary", response_model=SuccessResponse[ShortfallsSummaryOut])
+async def shortfalls_summary(ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[ShortfallsSummaryOut]:
+    return SuccessResponse(data=await shortfalls.get_summary(session, ctx))
+
+
+@router.post("/shortfalls/resolve", response_model=SuccessResponse[ResolutionOut])
+async def resolve_shortfall(
+    payload: ResolveShortfallIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ResolutionOut]:
+    return SuccessResponse(data=await shortfalls.resolve_shortfall(session, ctx, payload.item_id))

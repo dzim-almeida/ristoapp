@@ -57,6 +57,11 @@ PRODUCTS_MAX = IMPORT_MAX_ROWS
 # Confirmation (Sales 06)
 POSTING_REASON = "Vendas de {start} a {end}"  # the ledger reason, PT-BR, dates as dd/mm/yyyy
 
+# Shortfalls (Sales 07)
+RESOLUTION_REASON = "Resolução de divergência · {code}"  # the ledger reason, PT-BR
+SHORTFALLS_SEARCH_MAX_LENGTH = 120
+SHORTFALLS_CODES_SHOWN = 3
+
 
 def format_code(year: int, number: int) -> str:
     """VD-2026-001: per company, restarting every year, never reused (decision 5)."""

@@ -127,3 +127,20 @@ def nothing_to_post() -> AppError:
 
 def duplicated_line(index: int) -> AppError:
     return _unprocessable("DUPLICATED_LINE", "Este item já foi adicionado.", f"lines.{index}")
+
+
+# --- shortfalls (Sales 07) ----------------------------------------------------------------------
+
+
+def shortfall_not_found() -> AppError:
+    return NotFoundError(code="SHORTFALL_NOT_FOUND", message="Não há divergência pendente para este insumo.")
+
+
+def shortfall_not_covered() -> AppError:
+    return ConflictError(
+        code="SHORTFALL_NOT_COVERED",
+        message=(
+            "O estoque guardado e válido ainda não cobre esta divergência. "
+            "Registre uma Entrada ou um Ajuste e tente de novo."
+        ),
+    )

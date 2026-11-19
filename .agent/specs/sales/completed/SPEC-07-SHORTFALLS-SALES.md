@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 06 |
 | Bloqueia     | Sales 15 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 6, 7, 13 e 17; Figma "Divergências" (`659:2`) e "Resolver Divergência - Diálogo" (`659:296`); [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) decisão 3; [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 6, 7, 13 e 17; Figma "Divergências" (`659:2`) e "Resolver Divergência - Diálogo" (`659:296`); [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) decisão 3; [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
 > **Revisão 1 (2026-11-18) — cartões e filtros da tela (Sales 15):** o frame `659:2` mostra quatro cartões (insumos com divergência, lançamentos afetados, a mais antiga, as que podem ser resolvidas agora) e os filtros "Buscar insumo..." e "Todos os motivos". Entram `GET /shortfalls/summary` (`ShortfallsSummaryOut`) e os filtros `search` e `reason` em `GET /shortfalls` (§4, §5, §6.3 e casos 26 a 30).
+
+> **Revisão 2 (2026-11-19) — implementação:** (1) `GET /shortfalls` recebe `ShortfallsQuery` (página, `search` e `reason` num só modelo, `api-contract` §4) e `POST /shortfalls/resolve` o corpo `ResolveShortfallIn`. (2) O caso 23 usa saldo que cobre a falta inteira (2000 g para 500 g): só assim a trava das linhas pendentes é o que impede a segunda resolução de baixar de novo; com saldo menor, a trava do insumo já bastava e o teste passava sem a trava das linhas. Provado falhando com a trava desligada. (3) O caso 15 monta o custo do dia com uma Entrada a outro preço depois do saldo inicial. (4) A ordem da trava é linhas pendentes → insumos (pelo contrato); a Sales 08 trava as linhas do lançamento antes de chamar o estorno do estoque, para não cruzar com uma resolução. (5) Os testes foram escritos antes do código da rota, mas passaram na primeira rodada. (6) Fora da lista: nenhum arquivo de produção.
 
 ---
 
@@ -166,11 +168,11 @@ RESOLUTION_REASON = "Resolução de divergência · {code}"  # the ledger reason
 
 ## 9. Critérios de aceite
 
-- [ ] `GET /shortfalls` agrupa por insumo, ordena do lançamento mais antigo e devolve `coverable`, `coverable_value` e o motivo.
-- [ ] `POST /shortfalls/resolve` baixa do mais antigo para o mais novo, ao custo médio do dia, com a referência do lançamento; pode ser parcial; nada coberto é `409`.
-- [ ] O livro nunca fica negativo; lote vencido nunca é usado; a resolução respeita o separado.
-- [ ] Linha cancelada (lançamento estornado) não conta.
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] `GET /shortfalls` agrupa por insumo, ordena do lançamento mais antigo e devolve `coverable`, `coverable_value` e o motivo.
+- [x] `POST /shortfalls/resolve` baixa do mais antigo para o mais novo, ao custo médio do dia, com a referência do lançamento; pode ser parcial; nada coberto é `409`.
+- [x] O livro nunca fica negativo; lote vencido nunca é usado; a resolução respeita o separado.
+- [x] Linha cancelada (lançamento estornado) não conta.
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

@@ -16,6 +16,7 @@ from src.modules.sales.database.model import (
     SalePostingLine,
     SalePostingProduct,
     SaleProductLink,
+    SaleShortfallResolution,
 )
 
 
@@ -182,3 +183,44 @@ async def lines_of(session: AsyncSession, *, company_id: uuid.UUID, posting_id: 
         .execution_options(populate_existing=True)
     )
     return list(await session.scalars(stmt))
+
+
+# --- shortfalls (Sales 07) ---------------------------------------------------------------------
+
+
+def _pending(company_id: uuid.UUID):
+    """Lines still short in confirmed postings, oldest posting first (decision 17; D2)."""
+    return (
+        select(SalePostingLine, SalePosting)
+        .join(SalePosting, SalePosting.id == SalePostingLine.posting_id)
+        .where(
+            SalePostingLine.company_id == company_id,
+            SalePosting.company_id == company_id,
+            SalePosting.status == "confirmed",
+            SalePostingLine.cancelled_at.is_(None),
+            SalePostingLine.shortfall - SalePostingLine.resolved_quantity > 0,
+        )
+        .order_by(SalePosting.confirmed_at, SalePosting.id)
+    )
+
+
+async def pending_lines(session: AsyncSession, *, company_id: uuid.UUID) -> list[tuple[SalePostingLine, SalePosting]]:
+    return [(line, posting) for line, posting in (await session.execute(_pending(company_id))).tuples().all()]
+
+
+async def lock_pending_lines(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
+) -> list[tuple[SalePostingLine, SalePosting]]:
+    """The item's pending lines, locked: two resolutions of the same item take turns here."""
+    stmt = (
+        _pending(company_id)
+        .where(SalePostingLine.item_id == item_id)
+        .with_for_update(of=SalePostingLine)
+        .execution_options(populate_existing=True)  # a line read before the lock is refreshed
+    )
+    return [(line, posting) for line, posting in (await session.execute(stmt)).tuples().all()]
+
+
+async def add_resolution(session: AsyncSession, resolution: SaleShortfallResolution) -> None:
+    session.add(resolution)
+    await session.flush()
