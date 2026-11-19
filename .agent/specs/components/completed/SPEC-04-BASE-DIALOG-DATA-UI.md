@@ -34,6 +34,8 @@
 > 11. **Testes:** o jsdom não move o foco da `RovingFocus` da Reka; os casos 18 e 22 movem o foco no teste e a navegação por setas foi conferida no navegador. O `index.test.ts` trata o `BaseOptionCard` como parte de grupo e a `BasePagination` como exceção (raiz conferida no próprio teste). A story `BaseSelect/Open` desliga a regra `aria-hidden-focus`: com a lista aberta, a Reka esconde a página e mantém o foco na lista.
 > 12. **D4, a validar com o design pelas stories:** paginação, select aberto, carregamento e vazio.
 
+> **Revisão 7 (2026-11-19) — Sales 10:** `BaseOptionCard` (variante padrão) ganha o espaço opcional `badge`, ao lado da marca do rádio na primeira linha e depois do texto na ordem de leitura, pedido pelo diálogo do ritmo de Vendas (Sales 10, frame `663:558`); decisão do usuário. Sem o espaço, o cartão não muda.
+
 ---
 
 ## 1. Objetivo

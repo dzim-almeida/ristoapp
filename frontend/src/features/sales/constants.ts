@@ -1,0 +1,61 @@
+import type { SelectOption } from '@/shared/components'
+
+import type { PeriodPreset, PostingsQuery, Rhythm } from './types'
+
+// --- routes (Sales 10 §5) ------------------------------------------------------------------------
+// Every name is fixed here; each later spec registers its own route (D1).
+
+export const SALES_ROUTE_NAME = 'vendas'
+export const NEW_POSTING_ROUTE_NAME = 'vendas-novo'
+export const PAIRING_ROUTE_NAME = 'vendas-pareamento'
+export const REVIEW_ROUTE_NAME = 'vendas-conferencia'
+/** Also written as text by the movements feature (Transactions 17). */
+export const POSTING_ROUTE_NAME = 'vendas-lancamento'
+export const SHORTFALLS_ROUTE_NAME = 'vendas-divergencias'
+
+// --- cache --------------------------------------------------------------------------------------
+
+/** Every key starts with 'sales': one invalidation of ['sales'] reaches every screen. */
+export const salesKeys = {
+  all: ['sales'] as const,
+  list: (query: PostingsQuery) => ['sales', 'postings', 'list', query] as const,
+  summary: (confirmedFrom: string | null) => ['sales', 'postings', 'summary', confirmedFrom] as const,
+  status: ['sales', 'status'] as const,
+  settings: ['sales', 'settings'] as const,
+}
+
+// --- history ------------------------------------------------------------------------------------
+
+export const POSTINGS_PAGE_SIZE = 20
+export const SEARCH_MAX = 120
+export const SEARCH_DEBOUNCE_MS = 300
+
+export const STATUS_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Todas as situações' },
+  { value: 'confirmed', label: 'Confirmado' },
+  { value: 'reversed', label: 'Estornado' },
+]
+
+export const SOURCE_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Todas as origens' },
+  { value: 'file', label: 'Arquivo (CSV ou Excel)' },
+  { value: 'manual', label: 'Registro manual' },
+]
+
+export const PERIOD_OPTIONS: { value: PeriodPreset | null; label: string }[] = [
+  { value: null, label: 'Todo o período' },
+  { value: 'mes', label: 'Este mês' },
+  { value: '30-dias', label: 'Últimos 30 dias' },
+  { value: '90-dias', label: 'Últimos 90 dias' },
+]
+
+// --- rhythm (Sales 09; decision 30) ----------------------------------------------------------------
+
+/** "Avisa depois de N dias": the rhythm days plus the tolerance of the backend (1+1, 7+2, 30+5). */
+export const RHYTHM_OPTIONS: { value: Rhythm; label: string; description: string; warnAfterDays: number }[] = [
+  { value: 'daily', label: 'Diário', description: 'Lanço as vendas todo dia', warnAfterDays: 2 },
+  { value: 'weekly', label: 'Semanal', description: 'Lanço as vendas toda semana', warnAfterDays: 9 },
+  { value: 'monthly', label: 'Mensal', description: 'Lanço as vendas todo mês', warnAfterDays: 35 },
+]
+
+export const RHYTHM_LABELS: Record<Rhythm, string> = { daily: 'Diário', weekly: 'Semanal', monthly: 'Mensal' }

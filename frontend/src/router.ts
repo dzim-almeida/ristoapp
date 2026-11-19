@@ -22,6 +22,7 @@ import {
 import { DEVICE_PRODUCTION_HOME_ROUTE_NAME, productionDeviceRoutes, productionRoutes } from '@/features/production/route'
 import { purchasingRoutes } from '@/features/purchasing/route'
 import { recipesDeviceRoutes, recipesRoutes } from '@/features/recipes/route'
+import { salesRoutes } from '@/features/sales/route'
 import { createSettingsRoutes } from '@/features/settings/route'
 import { stockCountRoutes } from '@/features/stock-count/route'
 import { teamRoutes } from '@/features/team/route'
@@ -62,6 +63,7 @@ const appShellRoute: RouteRecordRaw = {
     ...recipesRoutes,
     ...productionRoutes,
     ...movementsRoutes,
+    ...salesRoutes,
     ...stockCountRoutes,
     ...purchasingRoutes,
     ...createSettingsRoutes([...teamRoutes, ...operationalSettingsRoutes]),

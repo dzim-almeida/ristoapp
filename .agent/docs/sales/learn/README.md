@@ -5,3 +5,4 @@ Leia este índice no início de toda tarefa do módulo (skill `doc` §2) e abra 
 | Aprendizado | Área | Quando abrir |
 |-------------|------|--------------|
 | [As listagens públicas de fichas e insumos têm limites que o `sales` precisa cobrir](./2026-11-19-other-modules-list-search-limits.md) | backend · contratos | Ao buscar fichas ou insumos pelo `public.py` de `recipes` ou `inventory` (busca por código, item específico numa lista paginada) |
+| [Os frames de Vendas pedem mais do que os componentes `Base*` oferecem: confira antes de codar](./2026-11-19-figma-frames-ask-more-than-base-components.md) | frontend · Figma · componentes | Antes de implementar cada tela do `sales` a partir do frame |

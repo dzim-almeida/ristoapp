@@ -63,4 +63,16 @@ describe('BaseStatCard in the Movements Figma (UI-07)', () => {
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['items-start', 'p-5', 'border-border/80']))
     expect(wrapper.classes()).not.toContain('shadow-field')
   })
+
+  it('shows a caption under the value only when given', () => {
+    // Sales 10 (user decision 2026-11-19): "Último: 03/11 a 09/11" under the value of the sales cards
+    const plain = mount(BaseStatCard, { props: { label: 'Lançamentos no mês', value: 6, icon: Users } })
+    expect(plain.find('[data-part="caption"]').exists()).toBe(false)
+
+    const wrapper = mount(BaseStatCard, { props: { label: 'Lançamentos no mês', value: 6, icon: Users, caption: 'Último: 03/11 a 09/11' } })
+    const caption = wrapper.get('[data-part="caption"]')
+    expect(caption.text()).toBe('Último: 03/11 a 09/11')
+    expect(caption.classes()).toEqual(expect.arrayContaining(['text-xs', 'text-text-muted']))
+    expect(wrapper.classes()).toContain('h-full')
+  })
 })

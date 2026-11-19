@@ -1,0 +1,89 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { h } from 'vue'
+import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router'
+
+import { BaseTooltipProvider } from '@/shared/components'
+
+import { POSTING_ROUTE_NAME } from '../constants'
+import { POSTINGS } from '../fixtures'
+import type { PostingListEntry } from '../types'
+import PostingsTable from './PostingsTable.vue'
+
+let wrapper: VueWrapper | undefined
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+})
+
+async function mountTable(props: { postings: PostingListEntry[] } & Record<string, unknown>, { withPostingRoute = false } = {}) {
+  const stub = { render: () => null }
+  const routes: RouteRecordRaw[] = [{ path: '/', component: stub }]
+  if (withPostingRoute) routes.push({ path: '/vendas/:postingId', name: POSTING_ROUTE_NAME, component: stub })
+  const router = createRouter({ history: createMemoryHistory(), routes })
+  await router.push('/')
+  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(PostingsTable, props)) }, { attachTo: document.body, global: { plugins: [router] } })
+  await flushPromises()
+  return wrapper
+}
+
+describe('PostingsTable', () => {
+  it('shows each posting as the frame', async () => {
+    // Sales 10 · case 06
+    const view = await mountTable({ postings: POSTINGS })
+    const rows = view.findAll('tbody tr')
+
+    expect(rows).toHaveLength(5)
+    const first = rows[0]!
+    expect(first.get('[data-part="code"]').text()).toBe('VD-2026-007')
+    expect(first.get('[data-part="confirmed-at"]').text()).toMatch(/^10\/11\/2026 · \d{2}:12$/)
+    expect(first.get('[data-part="period"]').text()).toBe('03/11 a 09/11/2026')
+    expect(first.get('[data-part="origin"]').text()).toBe('Excel · 169 produtos')
+    expect(first.get('[data-part="revenue"]').text()).toBe('92%')
+    expect(first.get('[data-part="units"]').text()).toBe('88% unidades')
+    expect(first.get('[data-part="items"]').text()).toBe('48')
+    expect(first.get('[data-part="shortfall"]').text()).toBe('3 com divergência')
+    expect(first.get('[data-part="status"]').text()).toBe('Confirmado')
+    expect(first.text()).toContain('Carlos André')
+    expect(rows[1]!.get('[data-part="shortfall"]').text()).toBe('sem divergência')
+    const reversed = rows[2]!.getComponent({ name: 'PostingStatusBadge' }).getComponent({ name: 'BaseBadge' })
+    expect(reversed.text()).toBe('Estornado')
+    expect(reversed.props('tone')).toBe('amber')
+  })
+
+  it('links the code to the posting only when its route exists', async () => {
+    // Sales 10 · D4
+    const without = await mountTable({ postings: POSTINGS })
+    expect(without.find('[data-part="posting-link"]').exists()).toBe(false)
+    without.unmount()
+
+    const linked = await mountTable({ postings: POSTINGS }, { withPostingRoute: true })
+    expect(linked.get('[data-part="posting-link"]').attributes('href')).toBe(`/vendas/${POSTINGS[0]!.id}`)
+  })
+
+  it('tells an empty history, empty filters and a failed load apart', async () => {
+    // Sales 10 · case 07
+    const empty = await mountTable({ postings: [] })
+    expect(empty.text()).toContain('Nenhum lançamento ainda.')
+    expect(empty.text()).toContain('Envie o relatório do caixa para começar.')
+    empty.unmount()
+
+    const filtered = await mountTable({ postings: [], hasFilters: true })
+    expect(filtered.text()).toContain('Nenhum lançamento encontrado com esses filtros.')
+    await filtered.findAll('button').find((button) => button.text() === 'Limpar filtros')!.trigger('click')
+    expect(filtered.findComponent(PostingsTable).emitted('clearFilters')).toHaveLength(1)
+    filtered.unmount()
+
+    const failed = await mountTable({ postings: [], error: 'Não foi possível carregar os lançamentos.' })
+    expect(failed.text()).toContain('Não foi possível carregar os lançamentos.')
+    await failed.findAll('button').find((button) => button.text() === 'Tentar novamente')!.trigger('click')
+    expect(failed.findComponent(PostingsTable).emitted('retry')).toHaveLength(1)
+  })
+})

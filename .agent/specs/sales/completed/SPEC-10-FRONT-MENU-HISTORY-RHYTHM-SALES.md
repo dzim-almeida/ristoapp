@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Sales 08, Sales 09, Transactions 17 |
 | Bloqueia     | Sales 11, Sales 13 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 2, 30, 33 e 34; Figma "Histórico de Vendas (Light)" (`640:2`) e "Ritmo de Lançamento - Diálogo (Light)" (`663:558`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`, em [`figma/LINKS.md`](../../docs/sales/figma/LINKS.md); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 2, 30, 33 e 34; Figma "Histórico de Vendas (Light)" (`640:2`) e "Ritmo de Lançamento - Diálogo (Light)" (`663:558`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`, em [`figma/LINKS.md`](../../../docs/sales/figma/LINKS.md); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+
+> **Revisão 1 (2026-11-19) — implementação e decisões do usuário:** (1) **Rodapé:** o frame `640:2` tem dois **cartões** de orientação com o texto visível, não links; o usuário mandou ignorar os diálogos: `components/SalesGuidanceCards.vue` reproduz os cartões com o texto do frame e o `HelpDialog` (§9.6, D5) **não existe** (a Sales 15 decide o "Como funciona" dela). (2) **`shared` aprovado pelo usuário:** `BaseStatCard` ganhou `caption` (as legendas dos cartões) e `BaseOptionCard` o espaço `badge` ("Avisa depois de N dias"), com testes e stories; revisões na UI-07 e na UI-04. (3) O lembrete usa o `BaseAlert` `warning` com o botão no corpo (o espaço `actions` chega na UI-14); `PostingReminder` emite `post` e a página navega. (4) A linha não é clicável inteira (o `BaseTable` não tem clique de linha): o código é link e o menu da linha tem "Ver lançamento", os dois só com a rota registrada (D4); "Novo Lançamento" (cabeçalho e estado vazio) também só aparece com a rota da Sales 11. (5) O ritmo vem do `GET /status`; `useSalesSettings` só grava e invalida `status` e `settings`. O cartão de consumo segue o período do filtro (`GET /postings/summary?confirmed_from=`). (6) Diferenças de aparência pelo padrão do sistema, a aprovar nas capturas: botão "Ritmo" `secondary`, ícone do lembrete sem quadro, avatar de 32 px, rádio à direita, campos de 16 px; a busca tem 240 px para o placeholder caber. (7) Fora da lista: `shared/components/BaseStatCard/*` e `BaseOptionCardGroup/BaseOptionCard.vue` e testes e stories (aprovados), `src/router.test.ts` (o menu ganha "Vendas" e o app passa a ter nove módulos). (8) Verificado: axe sem violações nas stories Padrão, Vazio e Atrasado; capturas em 1280, 1440 e 390 px sem rolagem horizontal. O caso 01 e os testes da view passaram de primeira (escritos junto ou depois do código); os demais foram vistos falhando por asserção. (9) Revisão `code-review`: aprovado com ressalvas.
 
 ---
 

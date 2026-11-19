@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-19 — Sales 10: legenda no `BaseStatCard` e selo no `BaseOptionCard`
+**Módulos afetados:** components, sales (consumidor)
+### Adicionado
+- `BaseStatCard` `caption`: linha de 12 px sob o valor ("Último: 03/11 a 09/11"); story `WithCaption`.
+- `BaseOptionCard` espaço `badge`: selo ao lado da marca do rádio ("Avisa depois de 9 dias"); story `WithBadge`.
+### Decisões
+- Mudanças em `shared` aprovadas pelo usuário em 2026-11-19 (a tela de Vendas pedia o que os componentes não tinham). Revisões na UI-07 e na UI-04.
+
 ## 2026-11-17 — Aviso de bloqueio inteiro na seleção de cozinheiro
 **Módulos afetados:** components (`OperatorStrip`, `OperatorGrid`)
 ### Corrigido
