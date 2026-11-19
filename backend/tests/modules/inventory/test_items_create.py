@@ -71,6 +71,7 @@ async def test_create_returns_the_item_with_the_initial_balance(client, as_admin
         "is_newly_created": True,  # Inventory 04 §4.1 (Inventory 02, revision 1)
         "kind": "raw",  # Inventory 11
         "correction_factor": "1.00",
+        "is_resale": False,  # Inventory 24
         "reserved_quantity": "0.000",  # Inventory 14
         "free_quantity": "12.000",
         "reservations": [],
@@ -136,7 +137,7 @@ async def test_create_audits_the_item_and_each_package(client, as_admin, item_pa
     assert item_row.changes["category_id"]["to"] == response.json()["data"]["category"]["id"]
     assert set(item_row.changes) == {
         "name", "sku", "category_id", "description", "base_unit", "unit",
-        "min_stock", "max_stock", "is_active", "kind", "correction_factor",
+        "min_stock", "max_stock", "is_active", "kind", "correction_factor", "is_resale",
     }  # fmt: skip
     lata = next(row for row in rows if row.entity_name == "Lata")
     assert lata.changes == {

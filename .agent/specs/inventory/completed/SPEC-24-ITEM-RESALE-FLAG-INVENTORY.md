@@ -2,17 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Transactions 16 (cabeça das migrações), [Inventory 12](./completed/SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) |
+| Dependências | Transactions 16 (cabeça das migrações), [Inventory 12](./SPEC-12-PUBLIC-CONTRACT-SEMI-PREPARED-INVENTORY.md) |
 | Bloqueia     | Inventory 25, Sales 03, Sales 04 |
-| Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisões 25, 28 e 29 e fatos F16 e F17; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.5 |
+| Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 25, 28 e 29 e fatos F16 e F17; [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.5 |
 
 > **Revisão 1 (2026-11-18) — leitura de `is_resale` pelo contrato (Sales 03):** o `sales` valida o destino do vínculo lendo `StockItemInfo` (`get_stock_items`), que não trazia a marcação. `StockItemInfo` ganha `is_resale: bool` (aditivo; `services/stock_items.py`, §6.8 e caso 19). Os leitores atuais (`recipes`) ignoram o campo.
 
 > **Revisão 2 (2026-11-18) — só unidades (Sales 05):** "1 vendido = 1 baixado" só faz sentido para insumo de base `un`. `ListItemsQuery` ganha o filtro `base_unit` (`g`, `ml` ou `un`; `repository.list_items`, caso 20) para o `sales` listar só os itens de revenda em unidades. A regra "só `un`" é do `sales` (Sales 03, 04 e 05); o `CHECK` e o `mark_resale` desta spec não a aplicam.
 
 > **Revisão 3 (2026-11-18) — mínimo no contrato (Sales 05):** `StockItemInfo` ganha também `min_stock: Decimal` (base, 4 casas; o `sales` converte com `to_display`), para a conferência mostrar "mínimo 2 L". Mesmo ponto do §6.8 e do caso 19.
+
+> **Revisão 4 (2026-11-19) — implementação:** fora da lista, `test_item_resale_api.py` importa `make_device`, `device_cookie` e `API` de `tests/modules/operational/conftest.py` (caso 12); `services/items.py` ganhou `is_resale` também no `ItemListOut`; o README de código do `inventory` cita `resale.py`; nota no `CHANGELOG` do `operational` (§8). O autogenerate não detectou o `CHECK`: entrou à mão na migração.
 
 ---
 
@@ -195,11 +197,11 @@ Entram no `__all__`: `ResaleMark`, `mark_resale`.
 
 ## 9. Critérios de aceite
 
-- [ ] Coluna `is_resale` com padrão `false` e `CHECK` de só-bruto; `alembic check` limpo; `upgrade`/`downgrade -1`/`upgrade` validados no banco local.
-- [ ] `POST /items` e `PATCH /items/{id}` aceitam, gravam e auditam `is_resale`; semi-preparado marcado → `422 RESALE_NOT_ALLOWED`.
-- [ ] `GET /items` filtra por `is_resale`; `ItemOut` e `ItemListOut` trazem o campo; cozinheiro continua sem poder editar (`403`).
-- [ ] `mark_resale` marca e audita, é idempotente, não faz `commit` e recusa semi-preparado, inativo e insumo de outra empresa.
-- [ ] Casos da §10, `test_architecture` e a suíte completa do backend verdes.
+- [x] Coluna `is_resale` com padrão `false` e `CHECK` de só-bruto; `alembic check` limpo; `upgrade`/`downgrade -1`/`upgrade` validados no banco local.
+- [x] `POST /items` e `PATCH /items/{id}` aceitam, gravam e auditam `is_resale`; semi-preparado marcado → `422 RESALE_NOT_ALLOWED`.
+- [x] `GET /items` filtra por `is_resale`; `ItemOut` e `ItemListOut` trazem o campo; cozinheiro continua sem poder editar (`403`).
+- [x] `mark_resale` marca e audita, é idempotente, não faz `commit` e recusa semi-preparado, inativo e insumo de outra empresa.
+- [x] Casos da §10, `test_architecture` e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

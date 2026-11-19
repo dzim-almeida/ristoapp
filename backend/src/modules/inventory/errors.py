@@ -98,6 +98,11 @@ def unit_not_allowed(field: str, message: str = UNIT_NOT_ALLOWED_MESSAGE) -> App
     return _unprocessable("UNIT_NOT_ALLOWED", message, field)
 
 
+def resale_not_allowed() -> AppError:
+    """Only raw items are resale items (sales decision 28)."""
+    return _unprocessable("RESALE_NOT_ALLOWED", "Só insumos brutos podem ser itens de revenda.", "is_resale")
+
+
 def initial_cost_required() -> AppError:
     return _unprocessable("INITIAL_COST_REQUIRED", "Informe o custo do estoque inicial.", "initial_cost")
 

@@ -18,7 +18,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Transactions 17](../transactions/SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) | Frontend | Backlog | Movimentações com "Consumo por venda", origem `sales`, filtro e nota |
 | [Inventory 23](../inventory/completed/SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md) | Backend | Concluída | Prévia e baixa parcial por venda no contrato do estoque |
 | [Transactions 18](../transactions/completed/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Concluída | Estorno do lançamento inteiro; `replay_average` com conjunto |
-| [Inventory 24](../inventory/SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Backlog | `is_resale` no insumo e função de marcar |
+| [Inventory 24](../inventory/completed/SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Concluída | `is_resale` no insumo e função de marcar |
 | [Inventory 25](../inventory/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Backlog | `is_resale` no cadastro, no detalhe e no filtro |
 | [Sales 01](./SPEC-01-STRUCTURE-SALES.md) | Backend | Backlog | Fundação: models, migração, contador `VD`, `public.py`, rotas admin |
 | [Sales 02](./SPEC-02-IMPORT-FILE-SALES.md) | Backend | Backlog | Importação de CSV e `.xlsx`, perfil de colunas, hash, limites |

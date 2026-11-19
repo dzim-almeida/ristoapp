@@ -47,6 +47,7 @@ from src.modules.inventory.services.production_ledger import (
     post_production_completion,
     post_production_loss,
 )
+from src.modules.inventory.services.resale import ResaleMark, mark_resale
 from src.modules.inventory.services.sales_ledger import (
     ReversedSaleLine,
     SaleReversal,
@@ -174,6 +175,9 @@ __all__ = [
     "InsufficientStockError",
     "post_production_completion",
     "post_production_loss",
+    # Resale items (Inventory 24): the sales module marks one while pairing a product
+    "ResaleMark",
+    "mark_resale",
     # Ledger lines of a sale posting (Inventory 23): the sales module is the only writer
     "SaleShortfallReason",
     "SaleConsumptionRequest",

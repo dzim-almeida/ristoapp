@@ -184,6 +184,7 @@ class CreateItemRequest(UnitDependentRequest):
     category_id: uuid.UUID
     description: DescriptionText = None
     correction_factor: CorrectionFactor = Decimal("1.00")
+    is_resale: bool = False  # sold as it comes (sales decision 28)
     # Deprecated (ADR-001): accepted and ignored until Inventory 10 is in production, so an
     # open tab of the old screen can still register items. Removal: SUMMARY, pending items.
     valuation_method: Literal["moving_average", "last_purchase"] | None = None
@@ -206,6 +207,7 @@ class UpdateItemRequest(BaseModel):
     min_stock: Quantity | None = None
     max_stock: Quantity | None = None
     correction_factor: CorrectionFactor | None = None
+    is_resale: bool | None = None
 
     @model_validator(mode="after")
     def partial_rules(self) -> Self:
@@ -213,7 +215,7 @@ class UpdateItemRequest(BaseModel):
         sent = self.model_fields_set
         if not sent:
             raise ValueError("Informe ao menos um campo para alterar.")
-        for field in ("name", "category_id", "correction_factor"):
+        for field in ("name", "category_id", "correction_factor", "is_resale"):
             if field in sent and getattr(self, field) is None:
                 raise field_error(title, (field,), "Este campo não pode ficar vazio.", None)
         # Always together: the schema checks the range without reading the database (D1)
@@ -276,6 +278,7 @@ class ItemOut(BaseModel):
     is_newly_created: bool  # only initial balances and reversals: delete and base change allowed
     kind: ItemKind
     correction_factor: Decimal  # 2 places
+    is_resale: bool  # sold as it comes; raw items only (sales decision 28)
     packages: list[PackageOut]
     reserved_quantity: Decimal  # display unit, 3 places; sum of the active reservations
     free_quantity: Decimal  # free for a Saída (decision 62): stored valid − max(reserved − separated valid, 0)
@@ -341,6 +344,8 @@ class ListItemsQuery(PaginationParams):
     status: ItemStatusFilter = ItemStatusFilter.ACTIVE  # plan §3: active by default
     stock_level: StockLevelFilter | None = None
     kind: ItemKind | None = None
+    is_resale: bool | None = None  # sales decision 28
+    base_unit: BaseUnit | None = None  # the sales module lists only resale items in `un` (Inventory 24 rev. 2)
     sort: ItemSort = ItemSort.NAME
 
     @field_validator("search")
@@ -363,6 +368,7 @@ class ItemListOut(BaseModel):
     is_active: bool
     kind: ItemKind
     correction_factor: Decimal  # the recipe form pre-fills a line with it
+    is_resale: bool  # sold as it comes; raw items only (sales decision 28)
 
 
 class ItemsSummaryQuery(BaseModel):

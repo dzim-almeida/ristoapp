@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-19 — Inventory 24 Insumo de revenda (`is_resale`)
+**Módulos afetados:** inventory (backend), operational (leitura), série do `sales`
+### Adicionado
+- Coluna `inventory_items.is_resale` (padrão `false`) com o `CHECK resale_only_raw`; migração `2189bbaa3a5c` (validada com `upgrade`, `downgrade -1`, `upgrade` e `alembic check` no banco local).
+- `POST /items` e `PATCH /items/{id}` aceitam `is_resale` (auditado; `null` recusado; semi-preparado marcado → `422 RESALE_NOT_ALLOWED`); `ItemOut` e `ItemListOut` trazem o campo; `GET /items` filtra por `is_resale` e por `base_unit`.
+- `services/resale.py`: `mark_resale` (bruto ativo, idempotente, auditado, sem `commit`) e `ResaleMark`, exportados no `public.py`. `StockItemInfo` ganha `is_resale` e `min_stock`.
+- Testes: `test_item_resale_api.py` (casos 01 a 13 e 20), `test_item_resale_public.py` (15 a 17 e 19), caso 14 em `test_item_models.py`.
+### Alterado
+- O histórico de criação e de exclusão do insumo guarda `is_resale` (o texto do campo no histórico vem na Inventory 25).
+
 ## 2026-11-19 — Inventory 23 Contrato de consumo por venda: prévia e baixa parcial
 **Módulos afetados:** inventory (backend), série do `sales`
 ### Adicionado

@@ -1,5 +1,10 @@
 # CHANGELOG — `operational`
 
+## 2026-11-19 — Inventory 24 `is_resale` na lista de insumos do aparelho
+**Módulos afetados:** operational (leitura), inventory
+### Alterado
+- `GET /operational/inventory/items` reaproveita `ListItemsQuery` e `ItemListOut` do estoque: passa a aceitar o filtro `is_resale` (e `base_unit`) e a trazer o campo `is_resale`. Sem mudança de código nem de tela no aparelho (Inventory 24 D5).
+
 ## 2026-11-13 — Operational 08 Pareamento, guarda e dispositivo desativado (frontend)
 **Módulos afetados:** operational (frontend), `main.ts`
 ### Adicionado

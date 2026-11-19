@@ -128,6 +128,7 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
         CheckConstraint("max_stock > min_stock", name="max_stock_above_min"),
         CheckConstraint("name <> ''", name="name_not_blank"),
         CheckConstraint("kind IN ('raw', 'semi_prepared')", name="kind_valid"),
+        CheckConstraint("kind = 'raw' OR is_resale = false", name="resale_only_raw"),
         CheckConstraint("correction_factor >= 1", name="correction_factor_min"),
     )
 
@@ -146,6 +147,8 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     # Tech-spec decision 3: semi-prepared items are created and kept in sync by a recipe
     kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'raw'"))
+    # Sales decision 28: sold as it comes (drinks, ready desserts); never a semi-prepared item
+    is_resale: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     # Default FC (gross ÷ net) for recipe lines (tech-spec decision 35)
     correction_factor: Mapped[Decimal] = mapped_column(
         Numeric(4, 2), nullable=False, server_default=text("1.00")

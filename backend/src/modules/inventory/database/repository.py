@@ -749,6 +749,10 @@ async def list_items(
         stmt = stmt.where(InventoryItem.category_id == query.category_id)
     if query.kind is not None:
         stmt = stmt.where(InventoryItem.kind == query.kind)
+    if query.is_resale is not None:
+        stmt = stmt.where(InventoryItem.is_resale.is_(query.is_resale))
+    if query.base_unit is not None:
+        stmt = stmt.where(InventoryItem.base_unit == query.base_unit)
     if query.status is ItemStatusFilter.ACTIVE:
         stmt = stmt.where(InventoryItem.is_active.is_(True))
     elif query.status is ItemStatusFilter.INACTIVE:
