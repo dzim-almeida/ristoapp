@@ -1,15 +1,19 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { h } from 'vue'
+import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { useItemForm } from '../composables/useItemForm'
+import { RESALE_HINT } from '../constants'
+import { itemFormDefaults, itemFormSchema } from '../schemas/item-form.schema'
 import type { ItemListEntry, ItemsSummary } from '../types'
 import InventoryFilters from './InventoryFilters.vue'
 import InventoryKindSelector from './InventoryKindSelector.vue'
 import InventoryItemsTable from './InventoryItemsTable.vue'
 import InventorySummaryCards from './InventorySummaryCards.vue'
+import ItemDetailsSection from './ItemDetailsSection.vue'
 import StockLevelBadge from './StockLevelBadge.vue'
 import StockLevelScale from './StockLevelScale.vue'
 
@@ -29,6 +33,7 @@ const ITEM: ItemListEntry = {
   is_active: true,
   kind: 'raw',
   correction_factor: '1.00',
+  is_resale: false,
 }
 
 function mountCards(props: Partial<InstanceType<typeof InventorySummaryCards>['$props']> = {}) {
@@ -299,9 +304,9 @@ describe('InventoryFilters', () => {
     const highlighted = () => wrapper.findAllComponents({ name: 'BaseSelect' }).map((select) => select.props('highlighted'))
 
     expect(wrapper.text()).not.toContain('Filtro ativo')
-    expect(highlighted()).toEqual([false, false, false])
-    await wrapper.setProps({ categoryId: ITEM.category.id, status: 'inactive', level: 'low' })
-    expect(highlighted()).toEqual([true, true, true])
+    expect(highlighted()).toEqual([false, false, false, false])
+    await wrapper.setProps({ categoryId: ITEM.category.id, status: 'inactive', level: 'low', resale: 'sim' })
+    expect(highlighted()).toEqual([true, true, true, true])
     wrapper.unmount()
   })
 
@@ -314,13 +319,20 @@ describe('InventoryFilters', () => {
     expect(selects.map((select) => select.props('label'))).toEqual([
       'Filtrar por categoria',
       'Filtrar por nível',
+      'Filtrar por revenda',
       'Filtrar por status',
     ])
     expect(selects[0]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todas as categorias',
       'Carnes',
     ])
-    expect(selects[2]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os status', 'Ativos', 'Inativos'])
+    expect(selects[3]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os status', 'Ativos', 'Inativos'])
+    // Inventory 25 §3
+    expect(selects[2]!.props('options').map((option: { label: string }) => option.label)).toEqual([
+      'Revenda e demais',
+      'Só revenda',
+      'Sem revenda',
+    ])
     expect(selects[1]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todos os níveis',
       'Abaixo do mínimo',
@@ -394,6 +406,51 @@ describe('InventoryItemsTable with a semi-prepared item (Inventory 13)', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect([...document.querySelectorAll('[role="menuitem"]')].map((node) => node.textContent?.trim())).toEqual(['Ver detalhes'])
+    wrapper.unmount()
+  })
+})
+
+describe('resale item (Inventory 25)', () => {
+  it('shows the "Revenda" badge only on the resale item', () => {
+    // Inventory 25 · case 07
+    const resale = { ...ITEM, id: '3fa85f64-5717-4562-b3fc-2c963f66afa7', name: 'Água mineral 500 ml', is_resale: true }
+    const wrapper = mountTable([ITEM, resale])
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0]!.find('[data-part="resale"]').exists()).toBe(false)
+    expect(rows[1]!.get('[data-part="resale"]').text()).toBe('Revenda')
+    wrapper.unmount()
+  })
+
+  function mountDetails(props: Record<string, unknown> = {}) {
+    const Harness = defineComponent({
+      setup() {
+        const form = useItemForm({ schema: itemFormSchema, defaultValues: itemFormDefaults(), onSubmit: () => {} })
+        return () => h(ItemDetailsSection, { form, serverErrors: {}, submitted: false, canManageCategories: false, ...props })
+      },
+    })
+    return mount(Harness, { global: { stubs: { CategoryField: true } } })
+  }
+
+  it('offers the resale box with its help on a raw item, and hides it on a semi-prepared one', () => {
+    // Inventory 25 · case 08
+    const raw = mountDetails()
+    const field = raw.get('[data-field="isResale"]')
+    expect(field.text()).toContain('Item de revenda')
+    expect(field.get('[data-part="resale-hint"]').text()).toBe(RESALE_HINT)
+    expect(field.get<HTMLInputElement>('input[type="checkbox"]').element.checked).toBe(false)
+    raw.unmount()
+
+    const semi = mountDetails({ resaleAllowed: false })
+    expect(semi.find('[data-field="isResale"]').exists()).toBe(false)
+    semi.unmount()
+  })
+
+  it('shows RESALE_NOT_ALLOWED under the box', () => {
+    // Inventory 25 · case 08
+    const wrapper = mountDetails({ serverErrors: { isResale: 'Só insumos brutos podem ser itens de revenda.' } })
+
+    expect(wrapper.get('[data-field="isResale"] [data-part="error"]').text()).toBe('Só insumos brutos podem ser itens de revenda.')
     wrapper.unmount()
   })
 })

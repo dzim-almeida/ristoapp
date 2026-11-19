@@ -19,7 +19,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Inventory 23](../inventory/completed/SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md) | Backend | Concluída | Prévia e baixa parcial por venda no contrato do estoque |
 | [Transactions 18](../transactions/completed/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Concluída | Estorno do lançamento inteiro; `replay_average` com conjunto |
 | [Inventory 24](../inventory/completed/SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Concluída | `is_resale` no insumo e função de marcar |
-| [Inventory 25](../inventory/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Backlog | `is_resale` no cadastro, no detalhe e no filtro |
+| [Inventory 25](../inventory/completed/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Concluída | `is_resale` no cadastro, no detalhe e no filtro |
 | [Sales 01](./completed/SPEC-01-STRUCTURE-SALES.md) | Backend | Concluída | Fundação: models, migração, contador `VD`, `public.py`, rotas admin |
 | [Sales 02](./completed/SPEC-02-IMPORT-FILE-SALES.md) | Backend | Concluída | Importação de CSV e `.xlsx`, perfil de colunas, hash, limites |
 | [Sales 03](./completed/SPEC-03-PAIRING-SALES.md) | Backend | Concluída | Pareamento, sugestões e cobertura |

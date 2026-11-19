@@ -36,6 +36,7 @@ const ITEM: Item = {
   reservations: [],
   kind: 'raw',
   correction_factor: '1.00',
+  is_resale: false,
   packages: [
     { id: '11111111-1111-4111-8111-111111111111', name: 'Lata', factor: '1200.0000', factor_display: '1.200', is_active: true, in_use: true },
     { id: '22222222-2222-4222-8222-222222222222', name: 'Caixa', factor: '14400.0000', factor_display: '14.400', is_active: true, in_use: false },

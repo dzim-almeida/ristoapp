@@ -92,6 +92,7 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
           >
             {{ row.name }}
           </RouterLink>
+          <BaseBadge v-if="row.is_resale" tone="info" size="sm" data-part="resale">Revenda</BaseBadge>
           <BaseBadge v-if="!row.is_active" size="sm">Inativo</BaseBadge>
         </p>
       </template>

@@ -4,15 +4,17 @@ import { computed } from 'vue'
 
 import { BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
-import { SEARCH_MAX, SEMI_PREPARED_CATEGORY_NAME } from '../constants'
-import type { CategoryOption, ItemKind, ItemStatusFilter, StockLevelFilter } from '../types'
+import { RESALE_OPTIONS, SEARCH_MAX, SEMI_PREPARED_CATEGORY_NAME } from '../constants'
+import type { CategoryOption, ItemKind, ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
 import { itemsNoun } from '../utils'
 import { LEVEL_OPTIONS, STATUS_OPTIONS } from './stock-level-presentation'
 
-const { categoryId, status, level, kind = null, categories, total } = defineProps<{
+const { categoryId, status, level, resale = null, kind = null, categories, total } = defineProps<{
   categoryId: string | null
   status: ItemStatusFilter
   level: StockLevelFilter | null
+  /** null = resale and the others (Inventory 25). */
+  resale?: ResaleFilter | null
   /** The view of the page: the semi-prepared items live in one category (review R2). */
   kind?: ItemKind | null
   /** Active categories by name (GET /categories/options). */
@@ -28,6 +30,7 @@ const emit = defineEmits<{
   'update:categoryId': [categoryId: string | null]
   'update:status': [status: ItemStatusFilter]
   'update:level': [level: StockLevelFilter | null]
+  'update:resale': [resale: ResaleFilter | null]
 }>()
 
 const categoryOptions = computed<SelectOption[]>(() => [
@@ -42,7 +45,7 @@ const categoryOptions = computed<SelectOption[]>(() => [
   <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
     <!-- Same toolbar as the team list (decision 26): search with its X, selects that apply at
          once and stand out while in use (revision 3), and the count at the right -->
-    <div class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center xl:max-w-[900px] xl:flex-1 xl:flex-nowrap">
+    <div class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center xl:max-w-[900px] xl:flex-1">
       <BaseInput
         v-model="searchText"
         type="search"
@@ -72,6 +75,16 @@ const categoryOptions = computed<SelectOption[]>(() => [
         :highlighted="level !== null"
         class="md:w-48"
         @update:model-value="emit('update:level', $event as StockLevelFilter | null)"
+      />
+      <!-- After the level; a semi-prepared item is never resale (Inventory 25 §3) -->
+      <BaseSelect
+        v-if="kind !== 'semi_prepared'"
+        :model-value="resale"
+        :options="RESALE_OPTIONS"
+        label="Filtrar por revenda"
+        :highlighted="resale !== null"
+        class="md:w-48"
+        @update:model-value="emit('update:resale', $event as ResaleFilter | null)"
       />
       <BaseSelect
         :model-value="status"

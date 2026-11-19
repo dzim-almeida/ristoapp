@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 24 |
 | Bloqueia     | Sales 12 e Sales 13 em ambiente real (o pareamento e a busca oferecem só o que foi marcado ou marcam na hora) |
-| Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisão 28; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.5; Figma "Estoque - Visão Geral com aviso" (`663:2`, só como base visual da lista, sem elemento de revenda) |
+| Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisão 28; [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.5; Figma "Estoque - Visão Geral com aviso" (`663:2`, só como base visual da lista, sem elemento de revenda) |
+
+> **Revisão 1 (2026-11-19) — implementação:** (1) **D4 decidido pelo usuário (2026-11-19):** implementar com os componentes desta spec, sem frame novo, e aprovar pelas capturas da tela pronta no fim da série; o critério "desenho aprovado" fica pendente dessa aprovação. (2) A faixa de filtros da Visão Geral passa a quebrar linha no `xl` (saiu o `xl:flex-nowrap`): com o quinto controle, "Todos os status" ficava cortado e o contador sumia. É o mesmo comportamento de Movimentações e difere do frame `663:2` (uma linha); vai junto na aprovação das capturas. (3) O schema da lista se chama `itemListSchema` (não `itemListEntrySchema`); o mapa `is_resale → isResale` mora em `composables/useCreateItem.ts` (`TOP_LEVEL`), não no `constants.ts`; `isResale` entra em `ITEM_FORM_FIELD_ORDER`. (4) `toListParams` passa a aceitar booleano (`is_resale: true|false`). `hasActiveFilters` conta o filtro de revenda e "Limpar filtros" o zera. (5) `ItemDetailsSection` ganhou a prop `resaleAllowed` (o detalhe passa `!isSemiPrepared`); o cozinheiro vê a caixa desabilitada. (6) `AddItemView.vue` não precisou mudar (padrão e envio vêm de `itemFormDefaults` e `toCreateItemPayload`). (7) Fora da lista: nenhum arquivo de produção; testes que contavam os selects da faixa (`components.test.ts`) e o `InventoryFilters` de `useInventoryFilters.test.ts` ganharam o campo novo; story `InventoryView` com "Água mineral 500 ml" de revenda. (8) axe sem violações em 8 stories do estoque. (9) Revisão `code-review`: aprovado com ressalvas (ajuda sem `aria-describedby` no `BaseCheckbox`; `correction_factor` fora do mapa de erros, pré-existente).
 
 ---
 

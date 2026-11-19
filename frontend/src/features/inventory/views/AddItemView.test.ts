@@ -147,6 +147,19 @@ describe('AddItemView', () => {
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ correction_factor: '1.15' }))
   })
 
+  it('sends is_resale when the box is checked', async () => {
+    // Inventory 25 · case 09
+    const create = vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ name: 'Milho em conserva' } as Item)
+    await mountView()
+    await fillValidForm()
+
+    await wrapper!.get('[data-field="isResale"] input[type="checkbox"]').setValue(true)
+    await flushPromises()
+    await submit()
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ is_resale: true }))
+  })
+
   it('starts over on "Cadastrar outro"', async () => {
     // case 42
     vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ name: 'Milho em conserva' } as Item)

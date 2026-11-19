@@ -326,6 +326,7 @@ const supportLine = computed(() => {
             <h1 id="item-detail-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ item.name }}</h1>
             <!-- The level is a status, as "Inativo": by the name, not among the numbers -->
             <StockLevelBadge :level="item.stock_level" />
+            <BaseBadge v-if="item.is_resale" tone="info" size="sm" data-part="resale">Revenda</BaseBadge>
             <BaseBadge v-if="!item.is_active" size="sm" uppercase>Inativo</BaseBadge>
           </div>
           <p data-part="support-line" class="mt-1 text-sm text-text-muted">{{ supportLine }}</p>
@@ -358,6 +359,7 @@ const supportLine = computed(() => {
               :current-category="item.category"
               :unit-hint="unitHint"
               :name-locked="isSemiPrepared"
+              :resale-allowed="!isSemiPrepared"
               :recipe-link="recipeLink"
               @edited="onEdited"
             />

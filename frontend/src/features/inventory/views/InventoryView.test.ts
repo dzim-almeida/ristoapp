@@ -7,9 +7,9 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
-import { BaseTooltipProvider } from '@/shared/components'
+import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { inventoryService } from '../service'
+import { inventoryService, toListParams } from '../service'
 import type { Item, ItemListEntry, Paginated } from '../types'
 import InventoryView from './InventoryView.vue'
 
@@ -30,6 +30,7 @@ function item(index: number, overrides: Partial<ItemListEntry> = {}): ItemListEn
     is_active: true,
     kind: 'raw',
     correction_factor: '1.00',
+    is_resale: false,
     ...overrides,
   }
 }
@@ -248,5 +249,26 @@ describe('InventoryView with the lots (Inventory 20)', () => {
     vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
     await mountView('/estoque?tipo=bruto')
     expect(wrapper!.findAll('button').some((node) => node.text() === 'Ver lotes')).toBe(false)
+  })
+})
+
+describe('InventoryView resale filter (Inventory 25)', () => {
+  it('asks only the resale items, writes the URL and hides the filter on the semi-prepared view', async () => {
+    // Inventory 25 · case 10
+    const list = vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+    await mountView()
+    const resaleSelect = () =>
+      wrapper!.findAllComponents(BaseSelect).find((component) => component.props('label') === 'Filtrar por revenda')
+
+    resaleSelect()!.vm.$emit('update:modelValue', 'sim')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ revenda: 'sim' })
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ resale: 'sim', page: 1 }))
+    expect(toListParams(list.mock.lastCall![0])).toMatchObject({ is_resale: true })
+
+    await router.push('/estoque?tipo=semi-preparado')
+    await flushPromises()
+    expect(resaleSelect()).toBeUndefined()
   })
 })

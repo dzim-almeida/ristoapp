@@ -19,6 +19,7 @@ export function itemEditValues(item: Item): ItemFormValues {
     minStock: item.min_stock,
     maxStock: item.max_stock,
     correctionFactor: item.correction_factor,
+    isResale: item.is_resale,
   }
 }
 
@@ -39,6 +40,8 @@ export function toUpdateItemPayload(item: Item, values: ItemFormValues): UpdateI
   if (values.correctionFactor !== null && !sameDecimal(values.correctionFactor, item.correction_factor)) {
     payload.correction_factor = values.correctionFactor
   }
+  // The API refuses the flag on a semi-prepared item (Inventory 25 D1)
+  if (values.isResale !== item.is_resale && item.kind !== 'semi_prepared') payload.is_resale = values.isResale
 
   const unitChanged = values.unit !== null && values.unit !== item.unit
   if (unitChanged) payload.unit = values.unit!

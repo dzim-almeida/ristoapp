@@ -26,6 +26,7 @@ export const itemFormDefaults = (): ItemFormValues => ({
   minStock: null,
   maxStock: null,
   correctionFactor: '1.00',
+  isResale: false,
   packages: [],
 })
 
@@ -166,6 +167,7 @@ export function toCreateItemPayload(values: ItemFormValues): CreateItemPayload {
         ? { quantity, package_index: choice.index }
         : { quantity, unit: choice?.kind === 'unit' ? choice.unit : (values.unit as Unit) },
     correction_factor: values.correctionFactor ?? '1.00',
+    is_resale: values.isResale,
   }
   if (isPositive(quantity) && values.initialCost !== null) {
     payload.initial_cost =

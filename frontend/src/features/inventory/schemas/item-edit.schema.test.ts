@@ -29,6 +29,7 @@ const ITEM: Item = {
   reservations: [],
   kind: 'raw',
   correction_factor: '1.00',
+  is_resale: false,
   packages: [],
   created_at: '2026-10-08T17:00:37.762082Z',
   updated_at: '2026-10-08T17:00:37.762082Z',
@@ -79,6 +80,16 @@ describe('item detail schemas', () => {
     expect(values.correctionFactor).toBe('1.00')
     expect(toUpdateItemPayload(ITEM, { ...values, correctionFactor: '1.0' })).toEqual({})
     expect(toUpdateItemPayload(ITEM, { ...values, correctionFactor: '1.15' })).toEqual({ correction_factor: '1.15' })
+  })
+
+  it('sends is_resale only when it changed, never for a semi-prepared item', () => {
+    // Inventory 25 · case 03
+    const values = itemEditValues(ITEM)
+    expect(values.isResale).toBe(false)
+    expect(toUpdateItemPayload(ITEM, values)).toEqual({})
+    expect(toUpdateItemPayload(ITEM, { ...values, isResale: true })).toEqual({ is_resale: true })
+    const semi = { ...ITEM, kind: 'semi_prepared' as const }
+    expect(toUpdateItemPayload(semi, { ...itemEditValues(semi), isResale: true })).toEqual({})
   })
 
   it('never sends the name of a semi-prepared item', () => {

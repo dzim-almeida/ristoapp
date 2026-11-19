@@ -2,6 +2,19 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-19 — Inventory 25 Item de revenda no cadastro, no detalhe e na lista
+**Módulos afetados:** inventory (frontend), série do `sales`
+### Adicionado
+- Caixa "Item de revenda" com a ajuda, no cadastro e no detalhe do insumo bruto (oculta para semi-preparado; desabilitada para o cozinheiro); `RESALE_NOT_ALLOWED` aparece embaixo dela.
+- Selo "Revenda" (tom `info`) na lista e no título do detalhe.
+- Filtro "Revenda e demais / Só revenda / Sem revenda" na Visão Geral, guardado em `?revenda=sim|nao` e enviado como `is_resale`; some e é limpo na visão "Insumo semi-preparado".
+- Histórico: "Item de revenda: Não → Sim" e "Sim → Não".
+### Alterado
+- `is_resale` obrigatório em `itemSchema` e `itemListSchema`; `isResale` nos valores do formulário, enviado no cadastro e, no `PATCH`, só quando muda.
+- A faixa de filtros da Visão Geral quebra linha no `xl` com o quinto controle (como Movimentações).
+### Decisões
+- D4: implementado sem frame novo; o usuário aprova pelas capturas no fim da série (decisão de 2026-11-19). Ver [Inventory 25](../../specs/inventory/completed/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md), revisão 1.
+
 ## 2026-11-19 — Inventory 24 revisão 5: categoria no `StockItemInfo`
 **Módulos afetados:** inventory (contrato), sales (consumidor)
 ### Adicionado

@@ -34,6 +34,7 @@ const {
   setCategory,
   setStatus,
   setLevel,
+  setResale,
   setKind,
   setPage,
   clear,
@@ -141,6 +142,7 @@ const confirmOpen = computed({
         :category-id="filters.categoryId"
         :status="filters.status"
         :level="filters.level"
+        :resale="filters.resale"
         :kind="filters.kind"
         :categories="categoryOptions.data.value ?? []"
         :total="page?.meta.total_items ?? null"
@@ -149,6 +151,7 @@ const confirmOpen = computed({
         @update:category-id="setCategory"
         @update:status="setStatus"
         @update:level="setLevel"
+        @update:resale="setResale"
       />
       <InventoryItemsTable
         :items="loadError ? [] : (page?.data ?? [])"

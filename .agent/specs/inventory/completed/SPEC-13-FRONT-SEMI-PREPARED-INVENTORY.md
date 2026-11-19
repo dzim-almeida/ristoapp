@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-26) — teste manual do usuário:** (1) O seletor de tipo usa o `BaseSegmentedControl` com `tone="brand"`: a opção escolhida fica no fundo claro da marca com borda `primary`. (2) O selo "Semi-preparado" sai: a coluna da categoria mostra "Semi-preparado" como texto, com o ícone de etiqueta, igual às outras categorias; a coluna do nome fica sem selo. (3) A dica do FC padrão ("Bruto ÷ líquido. Usado ao incluir o insumo numa ficha técnica.") sai do lado do rótulo e vai para baixo do campo, que volta ao alinhamento dos outros campos da linha.
 
+> **Revisão 3 (2026-11-19):** campo `is_resale` (caixa "Item de revenda", oculta para semi-preparado, selo "Revenda" e filtro da lista), na [Inventory 25](./SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md).
+
 ---
 
 ## 1. Objetivo

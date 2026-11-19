@@ -61,6 +61,7 @@ describe('item form schema', () => {
       initial_stock: { quantity: '10.000', package_index: 0 },
       initial_cost: { total_value: '129.00' },
       correction_factor: '1.00',
+      is_resale: false,
     })
   })
 
@@ -155,6 +156,13 @@ describe('item form schema', () => {
     expect(payload.description).toBeNull()
     expect(payload.initial_cost).toBeUndefined()
     expect(payload.initial_stock).toEqual({ quantity: '0.000', unit: 'kg' })
+  })
+
+  it('sends is_resale, false by default', () => {
+    // Inventory 25 · case 02
+    expect(itemFormDefaults().isResale).toBe(false)
+    expect(toCreateItemPayload(milho()).is_resale).toBe(false)
+    expect(toCreateItemPayload(milho({ isResale: true })).is_resale).toBe(true)
   })
 })
 

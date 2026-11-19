@@ -90,6 +90,18 @@ describe('useInventoryFilters', () => {
     expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'semi-preparado' } })
   })
 
+  it('writes the resale filter on page 1 and drops it for the semi-prepared view', async () => {
+    // Inventory 25 · case 06
+    const { api, replace } = await setup('/estoque?pagina=3')
+
+    await api.setResale('sim')
+    expect(replace).toHaveBeenLastCalledWith({ query: { revenda: 'sim' } })
+    expect(api.hasActiveFilters.value).toBe(true)
+
+    await api.setKind('semi_prepared')
+    expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'semi-preparado' } })
+  })
+
   it('drops the category when the kind changes', async () => {
     // Inventory 21 · case 3
     const { api, replace } = await setup('/estoque?categoria=0b0b0b0b-0000-4000-8000-000000000001')
@@ -138,7 +150,7 @@ describe('inventoryService.listItems', () => {
     mock.restore()
   })
 
-  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, kind: null, page: 1 }
+  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 }
 
   it('sorts by severity only with a level', async () => {
     // case 19

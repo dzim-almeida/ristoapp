@@ -40,6 +40,7 @@ const FIELD_ORDER = [
   'min_stock',
   'max_stock',
   'correction_factor',
+  'is_resale',
   'valuation_method',
   'factor',
 ]
@@ -49,6 +50,7 @@ const quantity = (value: unknown, base: BaseUnit): string =>
   typeof value === 'string' ? `${formatDecimal(value)} ${base}` : text(value)
 const factor = (value: unknown): string =>
   typeof value === 'string' ? formatDecimal(value, { minPlaces: 2, maxPlaces: 2 }) : text(value)
+const yesNo = (value: unknown): string => (value === true ? 'Sim' : value === false ? 'Não' : '—')
 const unitLabel = (value: unknown): string => UNIT_LABELS[value as Unit] ?? text(value)
 // Old audit entries only: the valuation rule was removed (ADR-001), the log keeps its changes
 const LEGACY_VALUATION_LABELS: Record<string, string> = {
@@ -84,6 +86,8 @@ function line(field: string, change: Change, changes: Changes, context: HistoryC
       return `Estoque máximo: ${quantity(change.from, fromBase)} → ${quantity(change.to, toBase)}`
     case 'correction_factor':
       return `Fator de correção alterado de ${factor(change.from)} para ${factor(change.to)}`
+    case 'is_resale':
+      return `Item de revenda: ${yesNo(change.from)} → ${yesNo(change.to)}`
     case 'valuation_method':
       return `Regra de valoração: ${valuationLabel(change.from)} → ${valuationLabel(change.to)}`
     case 'factor':

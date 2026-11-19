@@ -45,8 +45,8 @@ const historyEnvelope = paginatedEnvelope(historyEntrySchema)
 const recipeByItemEnvelope = successEnvelope(recipeByItemSchema)
 
 /** Only the filled filters go to the API; with a level, the most critical comes first (D1). */
-export function toListParams(filters: InventoryFilters): Record<string, string | number> {
-  const params: Record<string, string | number> = { page: filters.page, page_size: INVENTORY_PAGE_SIZE }
+export function toListParams(filters: InventoryFilters): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = { page: filters.page, page_size: INVENTORY_PAGE_SIZE }
   const search = filters.search.trim()
   if (search) params.search = search
   if (filters.categoryId) params.category_id = filters.categoryId
@@ -56,6 +56,7 @@ export function toListParams(filters: InventoryFilters): Record<string, string |
     params.sort = 'stock_level'
   }
   if (filters.kind) params.kind = filters.kind
+  if (filters.resale) params.is_resale = filters.resale === 'sim'
   return params
 }
 
