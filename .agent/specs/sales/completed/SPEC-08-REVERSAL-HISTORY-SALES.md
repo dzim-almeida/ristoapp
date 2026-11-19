@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 06, Transactions 18 |
 | Bloqueia     | Sales 10, Sales 15 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 8, 23, 32 e 34; [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); Figma "Histórico de Vendas" (`640:2`), "Resultado do Lançamento" (`654:2`) e "Estornar Lançamento - Diálogo" (`654:419`); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 8, 23, 32 e 34; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); Figma "Histórico de Vendas" (`640:2`), "Resultado do Lançamento" (`654:2`) e "Estornar Lançamento - Diálogo" (`654:419`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
+
+> **Revisão 1 (2026-11-19) — implementação:** (1) **Senha vazia ou longa demais:** o §5 declarava `password` com `min_length=1` e `max_length`, o que daria `VALIDATION_ERROR`, mas o caso 20 e o critério de aceite pedem `INVALID_PASSWORD` nos três. Venceu o caso: o schema aceita qualquer texto e o serviço confere o tamanho antes do Argon2 (senha acima de 128 nunca chega ao hash). (2) A busca casa o código ("VD-2026-004", "2026-004", sem caixa) e o nome do arquivo sem acento, com `translate` no banco e o termo normalizado por `normalize_name`. (3) `items_with_shortfall` é 0 para lançamento estornado (as linhas canceladas não contam). (4) Concorrência: o caso 34 (estorno × resolução) foi provado falhando sem a trava das linhas antes dos insumos; o caso 33 continua passando sem a trava do lançamento, porque a trava das linhas e o `SaleReversalConflictError` (índice único do estorno, Transactions 18) também barram o segundo estorno. (5) O caso 32 usa um segundo admin com senha real (o Admin A das fixtures não tem hash Argon2). (6) Fora da lista: `schemas/history.py` (os schemas do §5), `tests/modules/sales/conftest.py` sem mudança.
 
 ---
 
@@ -185,12 +187,12 @@ O arquivo do lançamento estornado volta a poder ser enviado (o índice único p
 
 ## 9. Critérios de aceite
 
-- [ ] O estorno pede senha e justificativa (10 a 400 caracteres); senha errada → `422 INVALID_PASSWORD` sem alterar nada.
-- [ ] O estorno desfaz todas as linhas do lançamento (confirmação e resoluções) nos mesmos lotes, com o custo médio refeito, encerra as divergências e libera o arquivo.
-- [ ] Estorno repetido, ou simultâneo, termina em `409 POSTING_ALREADY_REVERSED` e nunca estorna duas vezes.
-- [ ] O histórico filtra por situação, origem, busca e período; os cartões batem com os dados.
-- [ ] O resultado mostra o lançamento gravado e o estado atual do estoque.
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] O estorno pede senha e justificativa (10 a 400 caracteres); senha errada → `422 INVALID_PASSWORD` sem alterar nada.
+- [x] O estorno desfaz todas as linhas do lançamento (confirmação e resoluções) nos mesmos lotes, com o custo médio refeito, encerra as divergências e libera o arquivo.
+- [x] Estorno repetido, ou simultâneo, termina em `409 POSTING_ALREADY_REVERSED` e nunca estorna duas vezes.
+- [x] O histórico filtra por situação, origem, busca e período; os cartões batem com os dados.
+- [x] O resultado mostra o lançamento gravado e o estado atual do estoque.
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

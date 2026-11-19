@@ -62,6 +62,10 @@ RESOLUTION_REASON = "Resolução de divergência · {code}"  # the ledger reason
 SHORTFALLS_SEARCH_MAX_LENGTH = 120
 SHORTFALLS_CODES_SHOWN = 3
 
+# Reversal and history (Sales 08)
+REVERSAL_REASON = "Estorno de {code}: {reason}"  # the ledger reason of each reversal line, PT-BR
+POSTINGS_SEARCH_MAX_LENGTH = 120
+
 
 def format_code(year: int, number: int) -> str:
     """VD-2026-001: per company, restarting every year, never reused (decision 5)."""

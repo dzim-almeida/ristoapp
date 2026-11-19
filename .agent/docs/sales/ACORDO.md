@@ -264,7 +264,7 @@ Registradas aqui para o usuário rever; nenhuma muda uma decisão numerada, toda
 | Decisão 28 | O item de revenda só vale com base `un` ("1 vendido = 1 baixado" não tem conversão em g ou ml) | Sales 03, 04 e 05; Inventory 24 rev. 2 |
 | Decisões 22 e 24 | `GET /sales/periods/check` valida o período e lista as sobreposições antes da conferência (o frame de envio mostra o aviso) | Sales 04 rev. 2 |
 | Decisão 17 | `GET /sales/shortfalls/summary` e os filtros `search` e `reason` da lista (cartões e filtros do frame) | Sales 07 rev. 1 |
-| Decisão 8 | Lançamento sem nenhuma linha no livro (todo insumo sem cobertura) é estornado sem chamar o `inventory` | Sales 08 D3 |
+| Decisão 8 | Lançamento sem nenhuma linha no livro (todo insumo sem cobertura) é estornado sem chamar o `inventory` (implementado em 2026-11-19) | Sales 08 D3 |
 | Decisão 8 | A justificativa do estorno tem no máximo **400** caracteres (o motivo do livro cabe em 500 com o prefixo); o frame `654:419` mostra "/ 500" e precisa de ajuste | Sales 08, Sales 15 |
 | Decisão 36 | Teste descartável: sem ajuste, o `axios` envia o `FormData` como JSON com o cabeçalho padrão; `Content-Type: undefined` resolve (axios 1.20.0, Node; navegador a conferir na skill `verify`) | Sales 11 |
 | Decisão 21 | O `request.form(max_part_size=)` do Starlette não limita o arquivo; o teto é por soma de blocos com `MultiPartParser` próprio (testado) | Sales 02 D1 |

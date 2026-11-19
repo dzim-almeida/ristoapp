@@ -144,3 +144,19 @@ def shortfall_not_covered() -> AppError:
             "Registre uma Entrada ou um Ajuste e tente de novo."
         ),
     )
+
+
+# --- reversal and history (Sales 08) ------------------------------------------------------------
+
+
+def posting_not_found() -> AppError:
+    return NotFoundError(code="POSTING_NOT_FOUND", message="Lançamento não encontrado.")
+
+
+def posting_already_reversed() -> AppError:
+    return ConflictError(code="POSTING_ALREADY_REVERSED", message="Este lançamento já foi estornado.")
+
+
+def invalid_password() -> AppError:
+    # Never 401: the frontend reads 401 as an expired session (Sales 08 D2), as the ledger reversal
+    return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")

@@ -2,10 +2,10 @@
 them commits: the transaction belongs to the use case."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol
 
-from sqlalchemy import func, select
+from sqlalchemy import Integer, String, case, cast, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -224,3 +224,166 @@ async def lock_pending_lines(
 async def add_resolution(session: AsyncSession, resolution: SaleShortfallResolution) -> None:
     session.add(resolution)
     await session.flush()
+
+
+# --- history and reversal (Sales 08) -------------------------------------------------------------
+
+_ACCENTED = "áàâãäéèêëíìîïóòôõöúùûüç"
+_PLAIN = "aaaaaeeeeiiiiooooouuuuc"
+
+
+def _code_text():
+    """"VD-2026-004", as format_code, for the search."""
+    return func.concat(
+        "VD-", cast(SalePosting.code_year, String), "-", func.lpad(cast(SalePosting.code_number, String), 3, "0")
+    )
+
+
+def _postings_filter(stmt, *, company_id: uuid.UUID, status, source, search: str | None, confirmed_from, confirmed_to):
+    stmt = stmt.where(SalePosting.company_id == company_id)
+    if status is not None:
+        stmt = stmt.where(SalePosting.status == status)
+    if source is not None:
+        stmt = stmt.where(SalePosting.source == source)
+    if confirmed_from is not None:
+        stmt = stmt.where(SalePosting.confirmed_at >= confirmed_from)
+    if confirmed_to is not None:
+        stmt = stmt.where(SalePosting.confirmed_at < confirmed_to)
+    if search:
+        # The term arrives normalized (no accent, lowercase); the file name is folded the same way
+        pattern = f"%{search}%"
+        file_name = func.translate(func.lower(func.coalesce(SalePosting.file_name, "")), _ACCENTED, _PLAIN)
+        stmt = stmt.where((func.lower(_code_text()).like(pattern)) | (file_name.like(pattern)))
+    return stmt
+
+
+async def list_postings(
+    session: AsyncSession, *, company_id: uuid.UUID, status, source, search, confirmed_from, confirmed_to, offset: int, limit: int
+) -> tuple[list[SalePosting], int]:
+    filters = {"status": status, "source": source, "search": search, "confirmed_from": confirmed_from, "confirmed_to": confirmed_to}
+    total = await session.scalar(_postings_filter(select(func.count()).select_from(SalePosting), company_id=company_id, **filters))
+    stmt = (
+        _postings_filter(select(SalePosting), company_id=company_id, **filters)
+        .order_by(SalePosting.confirmed_at.desc(), SalePosting.id.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+    return list(await session.scalars(stmt)), total or 0
+
+
+async def posting_aggregates(
+    session: AsyncSession, *, company_id: uuid.UUID, posting_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, tuple[int, int, int]]:
+    """(products, lines, lines still short) per posting, in two queries for the whole page."""
+    if not posting_ids:
+        return {}
+    products = dict(
+        (
+            await session.execute(
+                select(SalePostingProduct.posting_id, func.count())
+                .where(SalePostingProduct.company_id == company_id, SalePostingProduct.posting_id.in_(posting_ids))
+                .group_by(SalePostingProduct.posting_id)
+            )
+        ).tuples().all()
+    )
+    short = case(
+        (
+            (SalePostingLine.cancelled_at.is_(None)) & (SalePostingLine.shortfall - SalePostingLine.resolved_quantity > 0),
+            1,
+        ),
+        else_=0,
+    )
+    lines = {
+        posting_id: (count, shortfalls or 0)
+        for posting_id, count, shortfalls in (
+            await session.execute(
+                select(SalePostingLine.posting_id, func.count(), func.sum(cast(short, Integer)))
+                .where(SalePostingLine.company_id == company_id, SalePostingLine.posting_id.in_(posting_ids))
+                .group_by(SalePostingLine.posting_id)
+            )
+        ).tuples().all()
+    }
+    return {
+        posting_id: (products.get(posting_id, 0), *lines.get(posting_id, (0, 0)))
+        for posting_id in posting_ids
+    }
+
+
+async def last_confirmed(session: AsyncSession, *, company_id: uuid.UUID) -> SalePosting | None:
+    stmt = (
+        select(SalePosting)
+        .where(SalePosting.company_id == company_id, SalePosting.status == "confirmed")
+        .order_by(SalePosting.confirmed_at.desc(), SalePosting.id.desc())
+        .limit(1)
+    )
+    return await session.scalar(stmt)
+
+
+async def confirmed_count_since(session: AsyncSession, *, company_id: uuid.UUID, since: datetime) -> int:
+    stmt = select(func.count()).where(
+        SalePosting.company_id == company_id, SalePosting.status == "confirmed", SalePosting.confirmed_at >= since
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def consumption_of_confirmed(
+    session: AsyncSession, *, company_id: uuid.UUID, confirmed_from: datetime | None, confirmed_to: datetime | None
+):
+    """What the confirmed postings of the range wrote off: at the confirmation and by the resolutions."""
+    filters = {"status": "confirmed", "source": None, "search": None, "confirmed_from": confirmed_from, "confirmed_to": confirmed_to}
+    posted = await session.scalar(
+        _postings_filter(select(func.coalesce(func.sum(SalePosting.consumption_value), 0)), company_id=company_id, **filters)
+    )
+    resolved = await session.scalar(
+        _postings_filter(
+            select(func.coalesce(func.sum(SaleShortfallResolution.total_value), 0))
+            .select_from(SaleShortfallResolution)
+            .join(SalePostingLine, SalePostingLine.id == SaleShortfallResolution.posting_line_id)
+            .join(SalePosting, SalePosting.id == SalePostingLine.posting_id),
+            company_id=company_id,
+            **filters,
+        )
+    )
+    return posted + resolved
+
+
+async def get_posting(
+    session: AsyncSession, *, company_id: uuid.UUID, posting_id: uuid.UUID, for_update: bool = False
+) -> SalePosting | None:
+    stmt = select(SalePosting).where(SalePosting.company_id == company_id, SalePosting.id == posting_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    return await session.scalar(stmt)
+
+
+async def lock_lines(session: AsyncSession, *, company_id: uuid.UUID, posting_id: uuid.UUID) -> list[SalePostingLine]:
+    """Every line of the posting, by item: locked before the items, as the resolution (Sales 08 D9)."""
+    stmt = (
+        select(SalePostingLine)
+        .where(SalePostingLine.company_id == company_id, SalePostingLine.posting_id == posting_id)
+        .order_by(SalePostingLine.item_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def cancel_lines(session: AsyncSession, *, company_id: uuid.UUID, posting_id: uuid.UUID, at: datetime) -> None:
+    await session.execute(
+        update(SalePostingLine)
+        .where(SalePostingLine.company_id == company_id, SalePostingLine.posting_id == posting_id)
+        .values(cancelled_at=at)
+        .execution_options(synchronize_session="fetch")
+    )
+
+
+async def resolutions_of(
+    session: AsyncSession, *, company_id: uuid.UUID, posting_id: uuid.UUID
+) -> list[tuple[SaleShortfallResolution, SalePostingLine]]:
+    stmt = (
+        select(SaleShortfallResolution, SalePostingLine)
+        .join(SalePostingLine, SalePostingLine.id == SaleShortfallResolution.posting_line_id)
+        .where(SaleShortfallResolution.company_id == company_id, SalePostingLine.posting_id == posting_id)
+        .order_by(SaleShortfallResolution.created_at, SaleShortfallResolution.id)
+    )
+    return [(resolution, line) for resolution, line in (await session.execute(stmt)).tuples().all()]

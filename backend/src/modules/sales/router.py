@@ -29,7 +29,26 @@ from src.modules.sales.schemas.shortfalls import (
     ShortfallsQuery,
     ShortfallsSummaryOut,
 )
-from src.modules.sales.services import confirming, importing, links, options, pairing, periods, review, shortfalls
+from src.modules.sales.schemas.history import (
+    PostingDetailOut,
+    PostingListOut,
+    PostingsQuery,
+    PostingsSummaryOut,
+    PostingsSummaryQuery,
+    ReversalIn,
+)
+from src.modules.sales.services import (
+    confirming,
+    history,
+    importing,
+    links,
+    options,
+    pairing,
+    periods,
+    reversing,
+    review,
+    shortfalls,
+)
 
 router = APIRouter(
     prefix="/api/v1/sales", tags=["sales"], dependencies=[Depends(require_roles(CompanyRole.ADMIN))]
@@ -200,3 +219,36 @@ async def resolve_shortfall(
     payload: ResolveShortfallIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ResolutionOut]:
     return SuccessResponse(data=await shortfalls.resolve_shortfall(session, ctx, payload.item_id))
+
+
+# --- history and reversal (Sales 08) ------------------------------------------------------------
+
+
+@router.get("/postings", response_model=PaginatedResponse[PostingListOut])
+async def list_postings(
+    query: Annotated[PostingsQuery, Query()], ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> PaginatedResponse[PostingListOut]:
+    items, total = await history.list_postings(session, ctx, query)
+    return PaginatedResponse.build(items, total, query)
+
+
+@router.get("/postings/summary", response_model=SuccessResponse[PostingsSummaryOut])
+async def postings_summary(
+    query: Annotated[PostingsSummaryQuery, Query()], ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PostingsSummaryOut]:
+    return SuccessResponse(data=await history.get_summary(session, ctx, query))
+
+
+@router.get("/postings/{posting_id}", response_model=SuccessResponse[PostingDetailOut])
+async def get_posting(
+    posting_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PostingDetailOut]:
+    return SuccessResponse(data=await history.get_posting(session, ctx, posting_id))
+
+
+@router.post("/postings/{posting_id}/reversal", response_model=SuccessResponse[PostingDetailOut])
+async def reverse_posting(
+    posting_id: uuid.UUID, payload: ReversalIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PostingDetailOut]:
+    """The whole posting, with the admin's password and a justification (decision 8; ADR-001)."""
+    return SuccessResponse(data=await reversing.reverse_posting(session, ctx, posting_id, payload))
