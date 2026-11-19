@@ -125,6 +125,13 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
 # Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
 # what the production module reserves
 INVENTORY_PUBLIC_API = {
+    # Ledger lines of a sale posting (Inventory 23 · case 21)
+    "SaleShortfallReason",
+    "SaleConsumptionRequest",
+    "SaleConsumptionLine",
+    "SaleConsumption",
+    "preview_sale_consumption",
+    "post_sale_consumption",
     "BaseUnit",
     "ItemKind",
     "StockLevel",

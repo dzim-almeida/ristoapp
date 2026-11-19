@@ -4,7 +4,7 @@
 
 ## Propósito
 
-Também abriga o motor de movimentações (`transactions`): o livro-razão é gravado só por `services/ledger.py`. O `public.py` expõe a leitura de insumos, reservas e lançamentos para `recipes`, `production` e `operational`. As regras de unidade e custo são funções puras, sem banco.
+Também abriga o motor de movimentações (`transactions`): o livro-razão é gravado só por `services/ledger.py`. O `public.py` expõe a leitura de insumos, reservas e lançamentos para `recipes`, `production`, `operational` e `sales`. As regras de unidade e custo são funções puras, sem banco.
 
 ## Arquivos
 
@@ -13,7 +13,7 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 | `public.py` | Contrato público: unidades, leitura e criação de insumos, reservas e lançamentos de documentos de outros módulos |
 | `routers/` | Rotas por assunto: `categories`, `conservation_modes`, `items`, `lots`, `movements`, `packages` e `separations` |
 | `schemas/` | Corpos de entrada e saída, um arquivo por assunto (inclui `history` e `labels`) |
-| `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `reservations.py`, `production_ledger.py` e `semi_prepared.py` sustentam o `public.py` |
+| `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `reservations.py`, `production_ledger.py`, `sales_ledger.py` e `semi_prepared.py` sustentam o `public.py` |
 | `database/` | Models (categorias, insumos, embalagens, movimentações, reservas, modos de conservação, lotes, porções, alocações, separações e impressões de etiqueta) e o repository |
 | `dependencies.py` | `InventoryWriterContext`: quem cadastra e edita (admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |
@@ -27,7 +27,7 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
 - Depende só de `auth` (via `auth.public`).
-- Quem usa, por `public.py`: `recipes`, `production` e `operational`.
+- Quem usa, por `public.py`: `recipes`, `production`, `operational` e `sales`.
 - Outros módulos só entram por `public.py` (verificado por `backend/tests/test_architecture.py`).
 
 ## Testes

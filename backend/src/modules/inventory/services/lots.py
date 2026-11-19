@@ -128,11 +128,13 @@ async def _outgoing_parts(
     order: AllocationOrder,
     now: datetime,
     use_separated: bool,
+    lock: bool = True,
 ) -> list[tuple[StockLot | None, Decimal, bool]]:
     """Manual lines take only the stored part (decision 62). An order's Saída takes only the
     separated part, by PVPS (decision 59); an order's loss takes the separated part first,
-    expired included, then the stored part in the loss order (decision 73)."""
-    lots = await repository.lots_with_balance(session, company_id=ctx.company_id, item_id=item.id, for_update=True)
+    expired included, then the stored part in the loss order (decision 73). Without `lock`,
+    the lots are only read (the preview of a sale posting, Inventory 23 §6.4)."""
+    lots = await repository.lots_with_balance(session, company_id=ctx.company_id, item_id=item.id, for_update=lock)
     unlotted = await _unlotted(session, ctx, balance_before, lots)
     figures = (
         await repository.separated_figures(session, company_id=ctx.company_id, item_ids=[item.id], now=now)
@@ -166,6 +168,32 @@ async def _outgoing_parts(
     if need > 0:
         raise InventoryContractError("the lots do not cover the outgoing quantity")
     return parts
+
+
+async def plan_outgoing_parts(
+    session: AsyncSession,
+    ctx: TenantContext,
+    item: InventoryItem,
+    *,
+    need: Decimal,
+    balance_before: Decimal,
+    now: datetime,
+    lock: bool,
+) -> list[LotAllocationInfo]:
+    """The lots a Saída of `need` would take, in the order of the Saída, without writing
+    (Inventory 23 §6.4). The caller limits `need` to what the stored valid stock covers."""
+    parts = await _outgoing_parts(
+        session,
+        ctx,
+        item,
+        need=need,
+        balance_before=balance_before,
+        order=AllocationOrder.OUTGOING,
+        now=now,
+        use_separated=False,
+        lock=lock,
+    )
+    return [_info(lot, quantity) for lot, quantity, _ in parts]
 
 
 async def write_parts(

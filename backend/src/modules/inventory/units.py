@@ -48,6 +48,12 @@ def is_exact_in_base(base_quantity: Decimal, base: BaseUnit) -> bool:
     return base_quantity == base_quantity.to_integral_value()
 
 
+def round_to_base(quantity: Decimal, base: BaseUnit) -> Decimal:
+    """Half up to what the stock accepts: a whole g or ml, or up to 3 places in un (sales decision 16, F6)."""
+    places = QUANTITY_PLACES if base is BaseUnit.UN else Decimal(1)
+    return quantity.quantize(places, rounding=ROUND_HALF_UP)
+
+
 def unit_label(unit: Unit) -> str:
     """Label shown next to a quantity: "L" for liters, the code itself for the others."""
     return "L" if unit is Unit.L else unit.value

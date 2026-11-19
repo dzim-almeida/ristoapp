@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-19 — Inventory 23 Contrato de consumo por venda: prévia e baixa parcial
+**Módulos afetados:** inventory (backend), série do `sales`
+### Adicionado
+- `services/sales_ledger.py`: `preview_sale_consumption` (sem gravar e sem trava) e `post_sale_consumption` (insumos travados um por vez em ordem de id; uma linha `sale_consumption` por insumo com cobertura, origem `sales` e a referência do lançamento). Uma só conta para as duas (`_plan`): cobertura da Saída manual sem reservas (separado e lote vencido intocados), arredondamento único half up, falta com motivo `NO_STOCK` ou `ONLY_EXPIRED`, custo médio do momento, nível depois da baixa. Nunca recusa por falta de saldo; insumo sem cobertura não gera linha.
+- `units.round_to_base`; `lots.plan_outgoing_parts` (alocação PVPS sem gravar); `_outgoing_parts` com `lock`.
+- `public.py` e `test_architecture`: `SaleShortfallReason`, `SaleConsumptionRequest`, `SaleConsumptionLine`, `SaleConsumption`, `preview_sale_consumption`, `post_sale_consumption`.
+- Testes: `test_sale_ledger_public.py` (casos 01 a 16, com a paridade com a Saída manual) e `test_sale_ledger_concurrency.py` (casos 17 a 20, provados falhando sem a trava do insumo).
+### Decisões
+- A cobertura é arredondada **para baixo** à precisão da base (g e ml inteiros, `un` com 3 casas) antes de comparar com o pedido: um saldo legado fracionário nunca gera uma linha inexata. Sem efeito nos saldos exatos (revisão 1 da spec).
+
 ## 2026-11-13 — Inventory 22 Contrato do estoque para o Modo Operacional
 **Módulos afetados:** inventory, operational (consumidor), production (lançamentos)
 ### Adicionado

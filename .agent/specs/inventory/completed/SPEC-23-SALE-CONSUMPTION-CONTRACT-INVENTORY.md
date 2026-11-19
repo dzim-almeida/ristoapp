@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Transactions 16, [Inventory 17](./completed/SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md) |
+| Dependências | Transactions 16, [Inventory 17](./SPEC-17-LOTS-ALLOCATIONS-INVENTORY.md) |
 | Bloqueia     | Transactions 18, Sales 01 |
-| Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisões 3, 5 a 7, 11, 13 a 16 e fatos F2, F5 e F6; [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) decisões 3 e 4; [Transactions 11](../transactions/completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) (o contrato que este repete); [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.3 |
+| Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 3, 5 a 7, 11, 13 a 16 e fatos F2, F5 e F6; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) decisões 3 e 4; [Transactions 11](../../transactions/completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) (o contrato que este repete); [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.3 |
+
+> **Revisão 1 (2026-11-19):** na implementação, a cobertura é arredondada para baixo à precisão da base (g e ml inteiros, `un` com 3 casas) antes de `posted = min(requested, available)`, para um saldo legado fracionário nunca gerar linha inexata (§6.2 passo 4). Sem efeito nos saldos exatos. Fora da lista "Arquivos afetados": `backend/src/modules/inventory/README.md` (novo arquivo em `services/` e o `sales` como consumidor) e `rules/backend-architecture.md` §4 (pedido pela §8).
 
 ---
 
@@ -200,13 +202,13 @@ Entram no `__all__`: `SaleShortfallReason`, `SaleConsumptionRequest`, `SaleConsu
 
 ## 9. Critérios de aceite
 
-- [ ] `post_sale_consumption` grava uma linha `sale_consumption` por insumo com cobertura, com origem, referência, motivo, custo médio do momento e saldo certos; nunca faz `commit`; nunca deixa o saldo negativo.
-- [ ] Falta de saldo não levanta erro: o resultado traz `posted`, `shortfall` e `reason`; insumo sem cobertura não gera linha.
-- [ ] A cobertura é a da Saída manual sem reservas: separado e lote vencido intocados; reservas ignoradas.
-- [ ] `preview_sale_consumption` devolve os mesmos números que a baixa e não grava nada.
-- [ ] Arredondamento uma vez, half up, g e ml inteiros e `un` com 3 casas.
-- [ ] Dois lançamentos concorrentes no mesmo insumo nunca baixam mais que o saldo; sem deadlock com insumos em ordem oposta.
-- [ ] Casos da §10, teste de arquitetura e suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.
+- [x] `post_sale_consumption` grava uma linha `sale_consumption` por insumo com cobertura, com origem, referência, motivo, custo médio do momento e saldo certos; nunca faz `commit`; nunca deixa o saldo negativo.
+- [x] Falta de saldo não levanta erro: o resultado traz `posted`, `shortfall` e `reason`; insumo sem cobertura não gera linha.
+- [x] A cobertura é a da Saída manual sem reservas: separado e lote vencido intocados; reservas ignoradas.
+- [x] `preview_sale_consumption` devolve os mesmos números que a baixa e não grava nada.
+- [x] Arredondamento uma vez, half up, g e ml inteiros e `un` com 3 casas.
+- [x] Dois lançamentos concorrentes no mesmo insumo nunca baixam mais que o saldo; sem deadlock com insumos em ordem oposta.
+- [x] Casos da §10, teste de arquitetura e suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.
 
 ## 10. Casos de teste
 
