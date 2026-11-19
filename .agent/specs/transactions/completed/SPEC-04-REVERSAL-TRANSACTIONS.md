@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-29) — Produção (Transactions 11):** lançamento de ordem de produção não é estornável: `409 PRODUCTION_MOVEMENT_NOT_REVERSIBLE` (depois da senha, antes das outras regras) e `is_reversible = false`.
 
+> **Revisão 4 (2026-11-19) — Vendas (Transactions 18):** `replay_average` aceita um id ou um conjunto de ids; o estorno do lançamento de vendas inteiro é do contrato do `sales` (`reverse_sale_posting`), e a linha solta de venda continua recusada (Transactions 16).
+
 ---
 
 ## 1. Objetivo

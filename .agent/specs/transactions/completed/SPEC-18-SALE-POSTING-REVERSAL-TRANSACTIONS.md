@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Transactions 16, Inventory 23, [Transactions 04](./completed/SPEC-04-REVERSAL-TRANSACTIONS.md) |
+| Dependências | Transactions 16, Inventory 23, [Transactions 04](./SPEC-04-REVERSAL-TRANSACTIONS.md) |
 | Bloqueia     | Sales 08 |
-| Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisões 7 e 8 e fatos F3 e F4; [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) decisões 1, 2 e 4; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.4 |
+| Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 7 e 8 e fatos F3 e F4; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) decisões 1, 2 e 4; [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.4 |
+
+> **Revisão 1 (2026-11-19) — implementação:** D2 (estorno com insumo inativo) foi aprovada pelo usuário no acordo de 2026-11-19. Fora da lista: `test_sale_reversal_concurrency.py` reaproveita `_ctx`, `_raw_item` e `slow_balance_read` de `test_sale_ledger_concurrency.py` (apoio de teste). Os casos 13 a 15 foram provados falhando sem a trava do insumo (14 e 15) e sem a tradução da corrida perdida no índice único (13).
 
 ---
 
@@ -168,12 +170,12 @@ Entram no `__all__`: `ReversedSaleLine`, `SaleReversal`, `SaleReversalConflictEr
 
 ## 9. Critérios de aceite
 
-- [ ] `reverse_sale_posting` grava uma linha `reversal` por linha original (inclusive as da resolução), com a mesma origem e referência, nos mesmos lotes, sem `commit`.
-- [ ] O saldo de cada insumo volta ao que seria sem o conjunto e a média é a do replay sem o conjunto, inclusive com Entradas no meio.
-- [ ] Segundo estorno, ou estorno parcial, → `SaleReversalConflictError`, nada gravado; corrida entre dois estornos termina com um só.
-- [ ] Funciona com insumo inativo e devolve para lote vencido ou esgotado.
-- [ ] Cards de Movimentações líquidos (Transactions 16) e `is_reversible` falso nas linhas.
-- [ ] Casos da §10, teste de arquitetura e suíte completa do backend verdes.
+- [x] `reverse_sale_posting` grava uma linha `reversal` por linha original (inclusive as da resolução), com a mesma origem e referência, nos mesmos lotes, sem `commit`.
+- [x] O saldo de cada insumo volta ao que seria sem o conjunto e a média é a do replay sem o conjunto, inclusive com Entradas no meio.
+- [x] Segundo estorno, ou estorno parcial, → `SaleReversalConflictError`, nada gravado; corrida entre dois estornos termina com um só.
+- [x] Funciona com insumo inativo e devolve para lote vencido ou esgotado.
+- [x] Cards de Movimentações líquidos (Transactions 16) e `is_reversible` falso nas linhas.
+- [x] Casos da §10, teste de arquitetura e suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

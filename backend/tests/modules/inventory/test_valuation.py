@@ -125,3 +125,26 @@ def test_skipping_the_only_entry_with_cost_leaves_no_average():
     only = _line("purchase", "1000", "10.00")
 
     assert replay_average([only], skip=only.id) is None
+
+
+def _sale_history() -> tuple[ReplayLine, ReplayLine, list[ReplayLine]]:
+    """10 kg at R$ 0.01/g, two sale lines of 4 and 2 kg, then 6 kg for R$ 120.00."""
+    initial = _line("initial_balance", "10000", "100.00")
+    sale_a = _line("sale_consumption", "-4000", "-40.00")
+    sale_b = _line("sale_consumption", "-2000", "-20.00")
+    purchase = _line("purchase", "6000", "120.00")
+    return sale_a, sale_b, [initial, sale_a, sale_b, purchase]
+
+
+def test_replay_skips_a_set_of_lines():
+    """Transactions 18 · case 16: the entry weighs on the balance without both outgoing lines."""
+    sale_a, sale_b, lines = _sale_history()
+
+    assert replay_average(lines, skip={sale_a.id, sale_b.id}) == D("0.01375000")
+
+
+def test_replay_with_one_id_keeps_its_behaviour():
+    """Transactions 18 · case 17."""
+    sale_a, _, lines = _sale_history()
+
+    assert replay_average(lines, skip=sale_a.id) == D("0.01428571")

@@ -29,6 +29,7 @@ from src.modules.inventory.database.model import (
     MovementType,
     ReservationStatus,
     StockMovement,
+    StockOrigin,
     StockReservation,
 )
 from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRING_SOON_HOURS
@@ -491,6 +492,22 @@ async def summary_totals(
     )
     totals = dict((await session.execute(sums)).tuples().all())
     return totals, await session.scalar(reversals) or 0
+
+
+async def sale_lines_of(session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID) -> list[StockMovement]:
+    """The consumption lines of a sale posting (confirmation and shortfall resolutions), by item
+    and ledger order (Transactions 18 §6.2). Uses ix_stock_movements_company_reference."""
+    stmt = (
+        select(StockMovement)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.reference_id == reference_id,
+            StockMovement.origin == StockOrigin.SALES,
+            StockMovement.movement_type == MovementType.SALE_CONSUMPTION,
+        )
+        .order_by(StockMovement.item_id, StockMovement.entry_number)
+    )
+    return list(await session.scalars(stmt))
 
 
 async def reversal_links(

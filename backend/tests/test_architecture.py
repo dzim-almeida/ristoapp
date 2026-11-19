@@ -132,6 +132,11 @@ INVENTORY_PUBLIC_API = {
     "SaleConsumption",
     "preview_sale_consumption",
     "post_sale_consumption",
+    # The whole sale posting is reversed (Transactions 18 · case 18)
+    "ReversedSaleLine",
+    "SaleReversal",
+    "SaleReversalConflictError",
+    "reverse_sale_posting",
     "BaseUnit",
     "ItemKind",
     "StockLevel",

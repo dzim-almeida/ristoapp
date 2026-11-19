@@ -48,6 +48,10 @@ from src.modules.inventory.services.production_ledger import (
     post_production_loss,
 )
 from src.modules.inventory.services.sales_ledger import (
+    ReversedSaleLine,
+    SaleReversal,
+    SaleReversalConflictError,
+    reverse_sale_posting,
     SaleConsumption,
     SaleConsumptionLine,
     SaleConsumptionRequest,
@@ -177,6 +181,11 @@ __all__ = [
     "SaleConsumption",
     "preview_sale_consumption",
     "post_sale_consumption",
+    # The whole sale posting is reversed, never a loose line (Transactions 18)
+    "ReversedSaleLine",
+    "SaleReversal",
+    "SaleReversalConflictError",
+    "reverse_sale_posting",
     # Conservation modes and shelf lives (Inventory 16): recipes and orders use the same periods
     "ConservationModeInfo",
     "ConservationModeUsage",

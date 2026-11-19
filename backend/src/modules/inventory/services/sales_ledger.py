@@ -16,6 +16,7 @@ from datetime import datetime
 from decimal import ROUND_DOWN, Decimal
 from enum import StrEnum
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
@@ -30,13 +31,16 @@ from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import InventoryItem, MovementType, StockMovement, StockOrigin
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, StockLevel, Unit
 from src.modules.inventory.services import ledger, lots
+from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.services.contract import InventoryContractError
 from src.modules.inventory.services.lots import LotAllocationInfo
 from src.modules.inventory.services.reservations import StockReference
 from src.modules.inventory.units import factor_to_base, round_to_base, to_display
-from src.modules.inventory.valuation import BELOW_MINIMUM_LEVELS, round_half_up, stock_level
+from src.modules.inventory.valuation import BELOW_MINIMUM_LEVELS, replay_average, round_half_up, stock_level
 
 logger = logging.getLogger(__name__)
+
+_REVERSAL_UNIQUE_INDEX = "uq_stock_movements_reversal_of_id"
 
 
 class SaleShortfallReason(StrEnum):
@@ -190,6 +194,29 @@ def _total(lines: list[SaleConsumptionLine]) -> Decimal:
     return sum((line.total_value for line in lines), Decimal("0.00"))
 
 
+@dataclass(frozen=True, slots=True)
+class ReversedSaleLine:
+    """What came back to the stock of one item. Base unit; values positive."""
+
+    item_id: uuid.UUID
+    quantity: Decimal  # sum of the reversed lines of the item
+    total_value: Decimal  # 2 places, the sum of the original values
+    lines: int  # how many ledger lines were reversed for the item
+    average_cost_after: Decimal | None  # the replayed average, 8 places; None when the balance stays 0
+
+
+@dataclass(frozen=True, slots=True)
+class SaleReversal:
+    lines: list[ReversedSaleLine]  # one per item, ordered by item id
+    total_value: Decimal  # sum, 2 places
+    reversed_lines: int  # ledger lines written
+
+
+class SaleReversalConflictError(InventoryContractError):
+    """The posting's lines are already reversed (or reversed in part): the sales module maps it
+    to POSTING_ALREADY_REVERSED."""
+
+
 async def preview_sale_consumption(
     session: AsyncSession, ctx: TenantContext, requests: list[SaleConsumptionRequest]
 ) -> SaleConsumption:
@@ -281,3 +308,98 @@ async def post_sale_consumption(
         },
     )
     return SaleConsumption(lines=lines, total_value=_total(lines))
+
+
+async def reverse_sale_posting(
+    session: AsyncSession, ctx: SecurityContext, reference: StockReference, *, reason: str
+) -> SaleReversal:
+    """Reverses every consumption line of a sale posting (confirmation and shortfall resolutions),
+    as a whole or not at all (ADR-001; D1): one reversal line per original line, back to the same
+    lots, with the average replayed as if the whole set had never existed. The items are locked
+    one at a time in id order; inactive items are reversed too (D2). The sales module checks the
+    password and locks the posting first; the unique index on reversal_of_id is the last defence
+    (D4). Never commits (D6)."""
+    if reference.origin != StockOrigin.SALES:
+        raise InventoryContractError("a sale posting carries the sales origin")
+    if not 1 <= len(reason) <= MOVEMENT_REASON_MAX_LENGTH:
+        raise InventoryContractError(f"the reason must have 1 to {MOVEMENT_REASON_MAX_LENGTH} characters")
+    originals = await repository.sale_lines_of(session, company_id=ctx.company_id, reference_id=reference.id)
+    if not originals:
+        # Unknown, of another company, or a posting that wrote no line
+        raise InventoryContractError("the reference has no sale consumption line")
+    if any(line.reference_code != reference.code for line in originals):
+        raise InventoryContractError("the reference does not match its lines")
+    links = await repository.reversal_links(
+        session, company_id=ctx.company_id, movement_ids=[line.id for line in originals]
+    )
+    if links:
+        raise SaleReversalConflictError("the posting is already reversed")
+
+    by_item: dict[uuid.UUID, list[StockMovement]] = {}
+    for line in originals:  # already by item and ledger order
+        by_item.setdefault(line.item_id, []).append(line)
+    reversed_lines: list[ReversedSaleLine] = []
+    for item_id in sorted(by_item):
+        item = await repository.get_item(session, company_id=ctx.company_id, item_id=item_id, for_update=True)
+        if item is None:
+            raise InventoryContractError("unknown item")
+        lines = by_item[item_id]
+        history = await repository.ledger_for_replay(session, company_id=ctx.company_id, item_id=item_id)
+        # The same average for every line of the item (D3): the set leaves the replay together
+        average = replay_average(history, skip={line.id for line in lines})
+        for original in lines:
+            latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item_id)
+            assert latest is not None  # the original itself is a line of the item
+            parts = await lots.plan_reversal(session, ctx, item, original, latest.balance_after)
+            assert parts is not None  # a Saída coming back always fits its lots (decision 71)
+            reversal = StockMovement(
+                item_id=item_id,
+                movement_type=MovementType.REVERSAL,
+                reversal_of_id=original.id,
+                input_quantity=-original.input_quantity,
+                input_unit=original.input_unit,
+                package_id=original.package_id,
+                applied_factor=original.applied_factor,
+                quantity=-original.quantity,
+                total_value=-original.total_value if original.total_value is not None else None,
+                unit_cost=original.unit_cost,  # an outgoing line comes back at the cost it left with
+                average_cost_after=average,
+                reason=reason,
+                origin=original.origin,
+                reference_id=original.reference_id,
+                reference_code=original.reference_code,
+            )
+            try:
+                async with session.begin_nested():
+                    await ledger.append(session, ctx, reversal)
+                    await lots.write_parts(session, ctx, reversal, parts)
+            except IntegrityError as exc:
+                # A race lost on the unique index: the caller rolls the whole transaction back
+                if constraint_name(exc) == _REVERSAL_UNIQUE_INDEX:
+                    raise SaleReversalConflictError("the posting is already reversed") from None
+                raise
+        reversed_lines.append(
+            ReversedSaleLine(
+                item_id=item_id,
+                quantity=-sum((line.quantity for line in lines), Decimal(0)),
+                total_value=-sum((line.total_value or Decimal(0) for line in lines), Decimal("0.00")),
+                lines=len(lines),
+                average_cost_after=average,
+            )
+        )
+    # No values, as the other logs of the module
+    logger.info(
+        "inventory_sale_reversed",
+        extra={
+            "company_id": str(ctx.company_id),
+            "actor_id": str(ctx.user_id),
+            "reference_id": str(reference.id),
+            "lines": len(originals),
+            "items": len(reversed_lines),
+        },
+    )
+    return SaleReversal(
+        lines=reversed_lines,
+        total_value=sum((line.total_value for line in reversed_lines), Decimal("0.00")),
+        reversed_lines=len(originals),
+    )

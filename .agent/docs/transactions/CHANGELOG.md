@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-19 — Transactions 18 Estorno do lançamento de vendas inteiro
+**Módulos afetados:** transactions (código no `inventory`), série do `sales`
+### Adicionado
+- `reverse_sale_posting` em `services/sales_ledger.py`: uma linha `reversal` por linha de consumo do lançamento (confirmação e resoluções de divergência), com a mesma origem e referência, nos mesmos lotes (inclusive vencido ou esgotado), insumos travados um por vez em ordem de id, insumo inativo aceito, sem `commit`. Já estornado (ou estornado em parte) → `SaleReversalConflictError`, sem gravar; a corrida perdida no índice único dá o mesmo erro.
+- `repository.sale_lines_of`; `public.py` e `test_architecture`: `ReversedSaleLine`, `SaleReversal`, `SaleReversalConflictError`, `reverse_sale_posting`.
+- Testes: `test_sale_reversal_public.py` (casos 01 a 12), `test_sale_reversal_concurrency.py` (casos 13 a 15, provados falhando sem a trava e sem a defesa do índice) e casos 16 e 17 em `test_valuation.py`.
+### Alterado
+- `valuation.replay_average(lines, skip=)` aceita um id ou um conjunto: o conjunto sai do replay junto, e a média de todas as linhas de estorno de um insumo é a do replay sem ele (D3).
+### Decisões
+- D2 (estorno com insumo inativo) aprovado pelo usuário no acordo do `sales` (2026-11-19).
+
 ## 2026-11-19 — Transactions 16 tipo `sale_consumption` e origem `sales` no livro-razão
 **Módulos afetados:** transactions (código no `inventory`), sales (consumidor futuro)
 ### Adicionado
