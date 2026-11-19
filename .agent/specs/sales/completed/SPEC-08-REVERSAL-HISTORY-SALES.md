@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-11-19) — implementação:** (1) **Senha vazia ou longa demais:** o §5 declarava `password` com `min_length=1` e `max_length`, o que daria `VALIDATION_ERROR`, mas o caso 20 e o critério de aceite pedem `INVALID_PASSWORD` nos três. Venceu o caso: o schema aceita qualquer texto e o serviço confere o tamanho antes do Argon2 (senha acima de 128 nunca chega ao hash). (2) A busca casa o código ("VD-2026-004", "2026-004", sem caixa) e o nome do arquivo sem acento, com `translate` no banco e o termo normalizado por `normalize_name`. (3) `items_with_shortfall` é 0 para lançamento estornado (as linhas canceladas não contam). (4) Concorrência: o caso 34 (estorno × resolução) foi provado falhando sem a trava das linhas antes dos insumos; o caso 33 continua passando sem a trava do lançamento, porque a trava das linhas e o `SaleReversalConflictError` (índice único do estorno, Transactions 18) também barram o segundo estorno. (5) O caso 32 usa um segundo admin com senha real (o Admin A das fixtures não tem hash Argon2). (6) Fora da lista: `schemas/history.py` (os schemas do §5), `tests/modules/sales/conftest.py` sem mudança.
 
+> **Revisão 2 (2026-11-19) — revisão de código:** a busca do histórico escapa `%` e `_` (`escape_like`, como os outros módulos): buscar "%" não traz mais tudo. Teste novo em `test_sales_history_api.py`.
+
 ---
 
 ## 1. Objetivo

@@ -230,3 +230,9 @@ async def test_no_cache(client, as_admin, three):
     """Case 18."""
     for url in (URL, f"{URL}/summary", f"{URL}/{three['csv']['id']}"):
         assert (await client.get(url, headers=as_admin)).headers["cache-control"] == "no-store"
+
+
+async def test_like_wildcards_are_literal(client, as_admin, three):
+    """Code review: "%" and "_" in the search are plain characters."""
+    for search in ("%", "_"):
+        assert (await _list(client, as_admin, search=search))["data"] == [], search

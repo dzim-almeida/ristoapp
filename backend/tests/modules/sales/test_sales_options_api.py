@@ -273,3 +273,25 @@ async def test_period_check_malformed_and_foreign(client, as_admin, as_admin_b, 
 
     assert (malformed.status_code, error(malformed)["code"]) == (422, "VALIDATION_ERROR")
     assert foreign.json()["data"]["overlaps"] == []
+
+
+async def test_a_recipe_found_by_its_code(client, as_admin, make_recipe):
+    """Code review (Sales 04 §6.4): the recipe search matches the code too."""
+    recipe = await make_recipe("Pizza Grande")
+    code = (await _options(client, as_admin))["recipes"][0]["code"]
+
+    found = await _options(client, as_admin, code.lower())
+
+    assert [option["id"] for option in found["recipes"]] == [str(recipe.id)]
+
+
+async def test_marking_an_item_among_many_similar_names(client, as_admin, make_item):
+    """Code review: the item is found past the first page of similar names."""
+    for n in range(101):
+        await make_item(name=f"A Coca {n:03d}", **UNITS)
+    coca = await make_item(name="Coca", **UNITS)
+
+    response = await client.post(_mark_url(coca.id), headers=as_admin)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["id"] == str(coca.id)

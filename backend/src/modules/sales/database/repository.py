@@ -231,6 +231,11 @@ async def add_resolution(session: AsyncSession, resolution: SaleShortfallResolut
 
 # --- history and reversal (Sales 08) -------------------------------------------------------------
 
+def escape_like(value: str) -> str:
+    """Make % and _ literal in a LIKE pattern (escape character: backslash), as the other modules."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 _ACCENTED = "áàâãäéèêëíìîïóòôõöúùûüç"
 _PLAIN = "aaaaaeeeeiiiiooooouuuuc"
 
@@ -254,9 +259,9 @@ def _postings_filter(stmt, *, company_id: uuid.UUID, status, source, search: str
         stmt = stmt.where(SalePosting.confirmed_at < confirmed_to)
     if search:
         # The term arrives normalized (no accent, lowercase); the file name is folded the same way
-        pattern = f"%{search}%"
+        pattern = f"%{escape_like(search)}%"
         file_name = func.translate(func.lower(func.coalesce(SalePosting.file_name, "")), _ACCENTED, _PLAIN)
-        stmt = stmt.where((func.lower(_code_text()).like(pattern)) | (file_name.like(pattern)))
+        stmt = stmt.where(func.lower(_code_text()).like(pattern, escape="\\") | file_name.like(pattern, escape="\\"))
     return stmt
 
 

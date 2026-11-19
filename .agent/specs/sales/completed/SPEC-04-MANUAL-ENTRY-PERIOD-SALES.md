@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-11-19) — implementação:** (1) `GET /options/products` recebe a query num modelo próprio (`ProductOptionsQuery`, um modelo por rota, `api-contract` §4). (2) A resposta do `POST /options/items/{id}/resale` sai de `inventory.list_items` (busca pelo nome, filtrada pelo id), porque `StockItemInfo` não traz SKU nem categoria; nenhum contrato novo no `inventory`. (3) Os testes passaram de primeira; o filtro de ingrediente (D1, caso 15) e a exclusão dos estornados (D5, caso 12) foram provados falhando com a regra desligada. (4) Fora da lista: nenhum arquivo de produção.
 
+> **Revisão 5 (2026-11-19) — revisão de código:** (1) A busca de fichas não achava pelo código: `list_recipes` só casa nome, categoria e ingrediente. Texto com dígito ("REC-014", "14") passa a ler também sem o `search` da lista (até as 3 páginas do D2) e aplica o mesmo filtro de nome ou código. (2) A resposta de `POST /options/items/{id}/resale` procurava o insumo só na primeira página de `list_items` e respondia 500 com mais de 100 nomes parecidos antes dele; agora percorre as páginas. Testes novos em `test_sales_options_api.py`.
+
 ---
 
 ## 1. Objetivo

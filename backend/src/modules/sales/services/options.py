@@ -36,14 +36,11 @@ def _item_option(item: ItemListOut) -> ItemOptionOut:
     )
 
 
-async def _recipes(session: AsyncSession, ctx: TenantContext, text: str | None) -> list[RecipeOptionOut]:
-    """Active final dishes whose normalized name or code contains the text. The recipe list also
-    matches ingredients, so its result is filtered here (D1), over up to 3 pages (D2)."""
-    wanted = normalize_name(text) if text else None
+async def _read_recipes(session: AsyncSession, ctx: TenantContext, search: str | None, wanted: str | None) -> list[RecipeListOut]:
     found: list[RecipeListOut] = []
     for page in range(1, OPTIONS_RECIPE_PAGES_MAX + 1):
         query = ListRecipesQuery(
-            recipe_type="final_dish", status="active", search=text, page=page, page_size=RECIPE_PAGE_SIZE
+            recipe_type="final_dish", status="active", search=search, page=page, page_size=RECIPE_PAGE_SIZE
         )
         recipes, total = await list_recipes(session, ctx, query)
         found.extend(
@@ -53,10 +50,21 @@ async def _recipes(session: AsyncSession, ctx: TenantContext, text: str | None) 
         )
         if len(found) >= OPTIONS_PER_GROUP or page * RECIPE_PAGE_SIZE >= total:
             break
-    found.sort(key=lambda recipe: (normalize_name(recipe.name), str(recipe.id)))
+    return found
+
+
+async def _recipes(session: AsyncSession, ctx: TenantContext, text: str | None) -> list[RecipeListOut]:
+    """Active final dishes whose normalized name or code contains the text. The recipe list also
+    matches ingredients, so its result is filtered here (D1), over up to 3 pages (D2). It never
+    matches the code: a text with a digit ("REC-014", "14") is also read without the list's search."""
+    wanted = normalize_name(text) if text else None
+    found = {recipe.id: recipe for recipe in await _read_recipes(session, ctx, text, wanted)}
+    if wanted is not None and any(char.isdigit() for char in wanted):
+        found |= {recipe.id: recipe for recipe in await _read_recipes(session, ctx, None, wanted)}
+    ordered = sorted(found.values(), key=lambda recipe: (normalize_name(recipe.name), str(recipe.id)))
     return [
         RecipeOptionOut(id=recipe.id, code=recipe.code, name=recipe.name, category=recipe.category.name)
-        for recipe in found[:OPTIONS_PER_GROUP]
+        for recipe in ordered[:OPTIONS_PER_GROUP]
     ]
 
 
@@ -92,9 +100,18 @@ async def mark_item_as_resale(session: AsyncSession, ctx: SecurityContext, item_
         "sales_item_marked_resale",
         extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "item_id": str(item_id)},
     )
-    [option] = [
-        _item_option(listed)
-        for listed in (await list_items(session, ctx, ListItemsQuery(search=item.name, status="all", page_size=100)))[0]
-        if listed.id == item_id
-    ]
-    return option
+    return await _listed_option(session, ctx, item.name, item_id)
+
+
+async def _listed_option(session: AsyncSession, ctx: TenantContext, name: str, item_id: uuid.UUID) -> ItemOptionOut:
+    """The item as the list shows it (SKU and category are not in StockItemInfo), page by page:
+    many items may contain its name and sort before it."""
+    page = 1
+    while True:
+        listed, total = await list_items(session, ctx, ListItemsQuery(search=name, status="all", page=page, page_size=100))
+        for row in listed:
+            if row.id == item_id:
+                return _item_option(row)
+        if page * 100 >= total:
+            raise errors.item_not_found()  # unreachable: the item contains its own name
+        page += 1

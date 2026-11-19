@@ -22,6 +22,7 @@ from src.modules.sales.schemas.imports import ImportOut
 from src.modules.sales.schemas.links import AcceptedOut, LinkIn, LinkOut, ProductRowsIn, ResolveOut
 from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
 from src.modules.sales.schemas.postings import PeriodCheckOut, PostingOut, PostingPeriodIn, PostingRequest, PreviewOut
+from src.modules.sales.schemas.status import SalesStatusOut, SettingsIn, SettingsOut
 from src.modules.sales.schemas.shortfalls import (
     ResolutionOut,
     ResolveShortfallIn,
@@ -50,7 +51,6 @@ from src.modules.sales.services import (
     shortfalls,
 )
 from src.modules.sales.services import status as sales_status
-from src.modules.sales.schemas.status import SalesStatusOut, SettingsIn, SettingsOut
 
 router = APIRouter(
     prefix="/api/v1/sales", tags=["sales"], dependencies=[Depends(require_roles(CompanyRole.ADMIN))]
