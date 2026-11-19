@@ -28,7 +28,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md) | Backend | Backlog | Confirmação |
 | [Sales 07](./SPEC-07-SHORTFALLS-SALES.md) | Backend | Backlog | Divergências e resolução |
 | [Sales 08](./SPEC-08-REVERSAL-HISTORY-SALES.md) | Backend | Backlog | Estorno do lançamento e histórico |
-| Sales 09 | Backend | Backlog (a escrever) | Estado das vendas e ritmo |
+| [Sales 09](./SPEC-09-STATUS-RHYTHM-SALES.md) | Backend | Backlog | Estado das vendas e ritmo |
 | Sales 10 | Frontend | Backlog (a escrever) | Menu, rotas, histórico e ritmo |
 | Sales 11 | Frontend | Backlog (a escrever) | Envio e período |
 | Sales 12 | Frontend | Backlog (a escrever) | Pareamento |
