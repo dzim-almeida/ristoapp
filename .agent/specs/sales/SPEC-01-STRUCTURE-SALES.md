@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-11-18) — registro manual (Sales 04):** `sale_posting_products.product_code` e `product_key` passam a ser **nulos** no registro manual (não há código do caixa), com o `CHECK product_key_with_code` (`(product_code IS NULL) = (product_key IS NULL)`); o §5, o §6.1 e o caso 07 valem com essa mudança.
 
+> **Revisão 2 (2026-11-18) — saldo depois da baixa (Sales 14):** `sale_posting_lines` ganha `balance_after Numeric(20,4)` (saldo do insumo, em base, logo depois da baixa do lançamento; `CHECK balance_after >= 0`), para a coluna "Saldo após" do resultado (frame `654:2`). O §5, o §6.1 e o caso 08 valem com a coluna.
+
 ---
 
 ## 1. Objetivo
@@ -74,7 +76,7 @@ Tudo com `TenantMixin` (`company_id`), `UUIDPrimaryKeyMixin` e, onde há mutaç�
 |--------|----------|--------------------|
 | `sale_postings` | O lançamento confirmado (decisões 7, 9, 10, 23, 32) | `code_year`, `code_number`; `status` (`confirmed`·`reversed`); `source` (`file`·`manual`); `period_start`, `period_end` (`Date`); `file_name`, `file_size`, `file_hash`, `uploaded_at` (nulos no manual); `confirmed_at`; `created_by_name`; cobertura: `total_revenue`, `covered_revenue`, `total_units`, `covered_units`; `consumption_value`; `reversed_at`, `reversed_by`, `reversed_by_name`, `reversal_reason` |
 | `sale_posting_products` | Cada produto do relatório e o destino que tinha | `posting_id`, `position`, `product_code` (original; nulo no manual), `product_key` (normalizado; nulo no manual), `product_name`, `quantity` `Numeric(14,3)`, `unit_price` e `revenue` `Numeric(14,2)` (nulos), `target_kind` (`recipe`·`resale_item`·`ignore`), `recipe_id`, `item_id`, `recipe_code`, `recipe_name` (cópia) |
-| `sale_posting_lines` | O consumo por insumo no lançamento (decisões 7 e 17) | `posting_id`, `item_id`, `item_name` (cópia), `requested`, `posted`, `shortfall`, `resolved_quantity` `Numeric(20,4)`; `shortfall_reason` (`NO_STOCK`·`ONLY_EXPIRED`); `total_value` `Numeric(14,2)`; `cancelled_at` |
+| `sale_posting_lines` | O consumo por insumo no lançamento (decisões 7 e 17) | `posting_id`, `item_id`, `item_name` (cópia), `requested`, `posted`, `shortfall`, `resolved_quantity`, `balance_after` `Numeric(20,4)`; `shortfall_reason` (`NO_STOCK`·`ONLY_EXPIRED`); `total_value` `Numeric(14,2)`; `cancelled_at` |
 | `sale_shortfall_resolutions` | Cada resolução de divergência (decisão 17) | `posting_line_id`, `quantity`, `total_value`, `resolved_by_name` |
 | `sale_product_links` | Vínculo por empresa do código do caixa (decisão 25) | `product_key`, `product_code`, `product_name`, `target_kind`, `recipe_id`, `item_id` |
 | `sale_column_profiles` | Colunas escolhidas no arquivo, por empresa (decisão 19) | `company_id` único, `code_column`, `name_column`, `quantity_column`, `price_column`, `total_column` (nomes de cabeçalho; os dois últimos nulos) |
@@ -97,7 +99,7 @@ Enums (`StrEnum`, com `_values(enum)` como no `production`): `PostingStatus` (`C
 
 `SalePostingProduct`: `FK posting_id → sale_postings.id ON DELETE CASCADE`; `UniqueConstraint("posting_id", "position")`; `CHECK quantity > 0`; `CHECK product_key_with_code` (`(product_code IS NULL) = (product_key IS NULL)`); `CHECK target_consistent`: `(target_kind = 'recipe' AND recipe_id IS NOT NULL AND item_id IS NULL) OR (target_kind = 'resale_item' AND item_id IS NOT NULL AND recipe_id IS NULL) OR (target_kind = 'ignore' AND recipe_id IS NULL AND item_id IS NULL)`; `FK recipe_id → recipes.id RESTRICT`, `item_id → inventory_items.id RESTRICT`.
 
-`SalePostingLine`: `FK posting_id CASCADE`; `UniqueConstraint("posting_id", "item_id")`; `FK item_id → inventory_items.id RESTRICT`; `CHECK requested > 0`, `posted >= 0`, `shortfall = requested - posted`, `resolved_quantity >= 0 AND resolved_quantity <= shortfall`, `(shortfall = 0) = (shortfall_reason IS NULL)`; `CHECK shortfall_reason_valid`.
+`SalePostingLine`: `FK posting_id CASCADE`; `UniqueConstraint("posting_id", "item_id")`; `FK item_id → inventory_items.id RESTRICT`; `CHECK requested > 0`, `posted >= 0`, `balance_after >= 0`, `shortfall = requested - posted`, `resolved_quantity >= 0 AND resolved_quantity <= shortfall`, `(shortfall = 0) = (shortfall_reason IS NULL)`; `CHECK shortfall_reason_valid`.
 
 `SaleShortfallResolution`: `FK posting_line_id → sale_posting_lines.id CASCADE`; `CHECK quantity > 0`; `TenantMixin`, `AuditMixin`, `created_at`.
 

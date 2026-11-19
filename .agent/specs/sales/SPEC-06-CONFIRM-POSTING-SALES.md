@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 07, Sales 08, Sales 09 |
 | Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 5 a 10, 14, 15, 17, 23 e 32; fatos F2, F5, F9 e F15; [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [ADR-002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 1 (2026-11-18) — colunas do resultado (Sales 14):** `PostingItemOut` ganha `category`, `kind`, `is_resale`, `min_stock` (de `get_stock_items`) e `balance_after` (gravado em `sale_posting_lines.balance_after`, Sales 01 revisão 2) para o resultado (frame `654:2`): "Revenda · Bebidas", "Semi-preparado", "mínimo" e "Saldo após". O lote do semi-preparado **não** é guardado no lançamento: o resultado mostra só "Semi-preparado" (o lote aparece na conferência).
+
 ---
 
 ## 1. Objetivo
@@ -69,11 +71,16 @@ Conferido no código (2026-11-18):
 class PostingItemOut(BaseModel):
     item_id: uuid.UUID
     name: str  # the copy kept at the posting
+    category: str
+    kind: Literal["raw", "semi_prepared"]
+    is_resale: bool
     unit: Unit  # display unit; the quantities are in it
     requested: Decimal
     posted: Decimal
     shortfall: Decimal
     resolved: Decimal  # filled by the shortfall resolutions (Sales 07); 0 here
+    min_stock: Decimal  # display unit
+    balance_after: Decimal  # the item's balance right after the posting's write-off (stored)
     reason: Literal["NO_STOCK", "ONLY_EXPIRED"] | None
     total_value: Decimal  # 2 places, what was written off
     balance_now: Decimal  # the item's balance as of this response
@@ -140,7 +147,7 @@ POSTING_REASON = "Vendas de {start} a {end}"  # the ledger reason, PT-BR, dates 
 3. `year = confirmed_at.year` (UTC); `number = repository.next_code_number(...)`; `code = format_code(year, number)`.
 4. Cria `SalePosting` (`status confirmed`, `source`, período, `file_*` e `uploaded_at` do corpo, `created_by_name = ctx.name`, `confirmed_at = now(UTC)`, cobertura de `plan.coverage`) e os `SalePostingProduct` (um por produto do plano, com as cópias de ficha). `flush` dentro de `begin_nested()`: `IntegrityError` com `constraint_name == "uq_sale_postings_company_file_hash"` → `file_already_posted(...)`.
 5. `result = inventory.post_sale_consumption(session, ctx, StockReference(origin=StockOrigin.SALES, id=posting.id, code=code), plan.requests, reason=POSTING_REASON.format(...))` (Inventory 23; trava os insumos em ordem de id e **não** faz `commit`).
-6. Para cada linha do resultado com `requested > 0` cria `SalePostingLine` (`item_name` copiado de `get_stock_items`, `requested`, `posted`, `shortfall`, `shortfall_reason`, `total_value`, `resolved_quantity = 0`). `consumption_value = Σ total_value`; atualiza o lançamento.
+6. Para cada linha do resultado com `requested > 0` cria `SalePostingLine` (`item_name` copiado de `get_stock_items`, `requested`, `posted`, `shortfall`, `shortfall_reason`, `total_value`, `balance_after` do resultado do contrato, `resolved_quantity = 0`). `consumption_value = Σ total_value`; atualiza o lançamento.
 7. `commit` único. Qualquer exceção antes dele desfaz tudo: lançamento, linhas, contador e linhas do livro (a sessão é uma só).
 8. Monta `PostingOut` (§5): quantidades em unidade de exibição (`to_display`), `balance_now` e `level_now` por `get_stock_items`, `below_minimum` pelos itens com nível abaixo do mínimo, `shortfalls_pending` pelos itens com `shortfall > 0`.
 9. Log `sales_posting_confirmed` (`company_id`, `actor_id`, `posting_id`, `source`, produtos, itens, itens com falta, **sem** valores nem nomes).

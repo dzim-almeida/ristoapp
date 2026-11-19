@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 06 |
 | Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 10 a 16, 24, 25 e 34; Figma "Conferência" (`653:327`); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 1 (2026-11-18) — colunas da conferência (Sales 14):** `PreviewItemOut` ganha `category: str` (nome da categoria do insumo) e `min_stock: Decimal` (mínimo, unidade de exibição, 3 casas), para a linha "Proteínas" e o "mínimo 2 L" do frame `653:327`; ambos de `get_stock_items`/`StockItemInfo` (o `min_stock` entra no contrato do estoque como `StockItemInfo.min_stock`, Inventory 24, revisão 3).
+
 ---
 
 ## 1. Objetivo
@@ -107,8 +109,10 @@ class PreviewLotOut(BaseModel):
 class PreviewItemOut(BaseModel):
     item_id: uuid.UUID
     name: str
+    category: str  # the item's category name
     unit: Unit  # display unit; every quantity below is in it
     kind: ItemKind
+    min_stock: Decimal  # display unit, 3 places
     requested: Decimal
     posted: Decimal
     shortfall: Decimal

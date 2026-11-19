@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-11-18) — só unidades (Sales 05):** "1 vendido = 1 baixado" só faz sentido para insumo de base `un`. `ListItemsQuery` ganha o filtro `base_unit` (`g`, `ml` ou `un`; `repository.list_items`, caso 20) para o `sales` listar só os itens de revenda em unidades. A regra "só `un`" é do `sales` (Sales 03, 04 e 05); o `CHECK` e o `mark_resale` desta spec não a aplicam.
 
+> **Revisão 3 (2026-11-18) — mínimo no contrato (Sales 05):** `StockItemInfo` ganha também `min_stock: Decimal` (base, 4 casas; o `sales` converte com `to_display`), para a conferência mostrar "mínimo 2 L". Mesmo ponto do §6.8 e do caso 19.
+
 ---
 
 ## 1. Objetivo
@@ -167,7 +169,7 @@ Entram no `__all__`: `ResaleMark`, `mark_resale`.
 
 ### 6.8. `services/stock_items.py`
 
-`StockItemInfo` ganha `is_resale: bool` (depois de `is_active`) e `get_stock_items` o preenche com `item.is_resale`. Nenhum teste monta `StockItemInfo` à mão (`grep -rn "StockItemInfo(" backend/tests`, 2026-11-18).
+`StockItemInfo` ganha `is_resale: bool` (depois de `is_active`) e `min_stock: Decimal` (base, depois de `stock_level`); `get_stock_items` os preenche com `item.is_resale` e `item.min_stock`. Nenhum teste monta `StockItemInfo` à mão (`grep -rn "StockItemInfo(" backend/tests`, 2026-11-18).
 
 ## 7. Decisões desta spec
 
@@ -233,7 +235,7 @@ Entram no `__all__`: `ResaleMark`, `mark_resale`.
 | 16 | Segunda chamada | `changed` False; nenhuma entrada nova |
 | 17 | Semi-preparado; inativo; inexistente; da empresa B | `InventoryContractError`; nada gravado |
 | 20 | `GET /items?base_unit=un` com insumos em g, ml e un | Só os de `un`; `base_unit=kg` → `422` |
-| 19 | `get_stock_items` de um insumo marcado e de outro não | `StockItemInfo.is_resale` true e false |
+| 19 | `get_stock_items` de um insumo marcado e de outro não | `StockItemInfo.is_resale` true e false; `min_stock` = o do cadastro (base) |
 
 **`tests/test_architecture.py`**
 
