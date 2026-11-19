@@ -106,3 +106,24 @@ def item_not_markable() -> AppError:
 
 def item_not_found() -> AppError:
     return NotFoundError(code="ITEM_NOT_FOUND", message="Insumo não encontrado.")
+
+
+# --- review (Sales 05) --------------------------------------------------------------------------
+
+PRODUCTS_NOT_LINKED_SHOWN = 20
+
+
+def product_not_linked(codes: Iterable[str]) -> AppError:
+    return ConflictError(
+        code="PRODUCT_NOT_LINKED",
+        message="Há produtos sem vínculo. Volte ao pareamento.",
+        details=[ErrorDetail(field="code", message=code) for code in list(codes)[:PRODUCTS_NOT_LINKED_SHOWN]],
+    )
+
+
+def nothing_to_post() -> AppError:
+    return _unprocessable("NOTHING_TO_POST", "Nada para lançar: todos os produtos estão em Ignorar.")
+
+
+def duplicated_line(index: int) -> AppError:
+    return _unprocessable("DUPLICATED_LINE", "Este item já foi adicionado.", f"lines.{index}")

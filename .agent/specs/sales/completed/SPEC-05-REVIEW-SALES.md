@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 03, Sales 04, Inventory 23 |
 | Bloqueia     | Sales 06 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 10 a 16, 24, 25 e 34; Figma "Conferência" (`653:327`); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 10 a 16, 24, 25 e 34; Figma "Conferência" (`653:327`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
 > **Revisão 1 (2026-11-18) — colunas da conferência (Sales 14):** `PreviewItemOut` ganha `category: str` (nome da categoria do insumo) e `min_stock: Decimal` (mínimo, unidade de exibição, 3 casas), para a linha "Proteínas" e o "mínimo 2 L" do frame `653:327`; ambos de `get_stock_items`/`StockItemInfo` (o `min_stock` entra no contrato do estoque como `StockItemInfo.min_stock`, Inventory 24, revisão 3).
+
+> **Revisão 2 (2026-11-19) — implementação:** (1) A `category` não existia no `StockItemInfo`; o usuário decidiu em 2026-11-19 acrescentá-la ao contrato do estoque (Inventory 24, revisão 5), feito nesta spec. (2) Item de revenda cuja base deixou de ser `un` depois do vínculo responde `LINK_TARGET_INVALID` com `field` `rows.N.code` (arquivo) ou `lines.N.item_id` (manual), pelo D4. (3) `pairing.check_recipe_target`/`check_item_target` ganharam o parâmetro `field`, e a cobertura virou `pairing.coverage_of`, reaproveitada por `planning.compute_coverage`. (4) O caso 25 aqui confere que a prévia passa pelo `build_plan` (espião); a igualdade prévia × confirmação fica na Sales 06, onde a confirmação existe. (5) O caso 36 conta as consultas com `before_cursor_execute` e confere que a contagem é maior que zero. (6) Os testes foram escritos antes do código da rota, mas passaram na primeira rodada. (7) Fora da lista: `inventory/services/stock_items.py`, `inventory/database/repository.py` (decisão do usuário), `sales/services/pairing.py` (refatoração), `tests/modules/sales/conftest.py` (cenário `kitchen` e helpers de corpo).
 
 ---
 
@@ -220,11 +222,11 @@ Passos de `build_plan`:
 
 ## 9. Critérios de aceite
 
-- [ ] A fórmula usa a quantidade **bruta** dividida pelo rendimento e soma por insumo no lançamento inteiro; arredondamento uma vez (no `inventory`).
-- [ ] A prévia não grava nada (nem vínculo, perfil, divergência, contador ou linha do livro) e usa o mesmo `build_plan` da confirmação.
-- [ ] A resposta traz período, sobreposição, cobertura (receita e unidades), consumo, custo, divergências, abaixo do mínimo, avisos e a tabela por insumo com os problemas primeiro e o lote dos semi-preparados.
-- [ ] Arquivo estornado avisa; arquivo já lançado, produto sem vínculo e "tudo ignorado" respondem como o §4.
-- [ ] Tenant e papéis como nas outras rotas; casos da §10 e a suíte completa do backend verdes.
+- [x] A fórmula usa a quantidade **bruta** dividida pelo rendimento e soma por insumo no lançamento inteiro; arredondamento uma vez (no `inventory`).
+- [x] A prévia não grava nada (nem vínculo, perfil, divergência, contador ou linha do livro) e usa o mesmo `build_plan` da confirmação.
+- [x] A resposta traz período, sobreposição, cobertura (receita e unidades), consumo, custo, divergências, abaixo do mínimo, avisos e a tabela por insumo com os problemas primeiro e o lote dos semi-preparados.
+- [x] Arquivo estornado avisa; arquivo já lançado, produto sem vínculo e "tudo ignorado" respondem como o §4.
+- [x] Tenant e papéis como nas outras rotas; casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

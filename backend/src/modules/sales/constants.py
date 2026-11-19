@@ -51,6 +51,9 @@ OPTIONS_SEARCH_MAX_LENGTH = 120
 MANUAL_LINES_MAX = 200
 MANUAL_QUANTITY_MAX = Decimal("999999.999")
 
+# Review (Sales 05)
+PRODUCTS_MAX = IMPORT_MAX_ROWS
+
 
 def format_code(year: int, number: int) -> str:
     """VD-2026-001: per company, restarting every year, never reused (decision 5)."""

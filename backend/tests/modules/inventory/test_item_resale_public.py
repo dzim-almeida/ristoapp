@@ -82,3 +82,13 @@ async def test_stock_items_carry_the_flag_and_the_minimum(db_session, ctx, make_
 
     assert (infos[marked.id].is_resale, infos[marked.id].min_stock) == (True, Decimal(10))
     assert (infos[plain.id].is_resale, infos[plain.id].min_stock) == (False, Decimal(5000))
+
+
+async def test_stock_items_carry_the_category_name(db_session, ctx, make_item, make_category):
+    """Inventory 24 revision 5 (Sales 05 revision 2): the review shows the item's category."""
+    drinks = await make_category(name="Bebidas")
+    coca = await make_item(category=drinks, name="Coca Lata")
+
+    info = (await get_stock_items(db_session, ctx, [coca.id]))[coca.id]
+
+    assert info.category == "Bebidas"

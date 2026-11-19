@@ -139,3 +139,75 @@ def make_link(db_session, company_a, admin_a):
 
 def a_date(day: int) -> date:
     return date(2026, 11, day)
+
+
+# --- the kitchen of the posting specs (Sales 05 §10) ------------------------------------------
+
+
+@pytest.fixture
+async def kitchen(make_item, with_cost, make_lot, make_recipe):
+    """Pizza Grande (final dish, yield 1 un): Farinha 300 g, Queijo 200 g, Molho Base 80 ml;
+    1/2 Pizza Grande: 150 g, 100 g, 40 ml; Pizza antiga (yield_base 2): Farinha 600 g; Coca Lata
+    (resale, un). Farinha 6000 g at 0.010; Queijo 10000 g at 0.030; Molho Base 2000 ml expired
+    (OP-2026-079) and 3000 ml valid (OP-2026-080); Coca 40 un at 4.00. Minimum 5000 / 30000."""
+    farinha = await make_item(name="Farinha")
+    queijo = await make_item(name="Queijo")
+    molho = await make_item(name="Molho Base", kind="semi_prepared", base_unit="ml", unit="l")
+    coca = await make_item(name="Coca Lata", base_unit="un", unit="un", min_stock=Decimal(10), max_stock=Decimal(100), is_resale=True)
+    await with_cost(farinha, 6000, "0.010")
+    await with_cost(queijo, 10000, "0.030")
+    await with_cost(coca, 40, "4.00")
+    expired = await make_lot(molho, code="OP-2026-079", quantity=2000, expires_in=-2, produced_ago=80)
+    valid = await make_lot(molho, code="OP-2026-080", quantity=3000, expires_in=48)
+    pizza = await make_recipe("Pizza Grande", lines=[(farinha, 300), (queijo, 200), (molho, 80)])
+    half = await make_recipe("1/2 Pizza Grande", lines=[(farinha, 150), (queijo, 100), (molho, 40)])
+    old = await make_recipe("Pizza antiga", lines=[(farinha, 600)], yield_base=Decimal(2))
+    return {
+        "farinha": farinha, "queijo": queijo, "molho": molho, "coca": coca,
+        "expired": expired, "valid": valid, "pizza": pizza, "half": half, "old": old,
+    }  # fmt: skip
+
+
+SAMPLE_SHA = "b" * 64
+
+
+def file_body(*rows: dict, sha: str = SAMPLE_SHA, start: date | None = None, end: date | None = None) -> dict:
+    """A PostingRequest of a file: rows as the import returned them."""
+    today = datetime.now(UTC).date()
+    return {
+        "source": "file",
+        "period_start": (start or today).isoformat(),
+        "period_end": (end or today).isoformat(),
+        "file": {"name": "vendas.csv", "size": 1234, "sha256": sha, "uploaded_at": datetime.now(UTC).isoformat()},
+        "rows": list(rows),
+    }
+
+
+def manual_body(*lines: dict, start: date | None = None, end: date | None = None) -> dict:
+    today = datetime.now(UTC).date()
+    return {
+        "source": "manual",
+        "period_start": (start or today).isoformat(),
+        "period_end": (end or today).isoformat(),
+        "lines": list(lines),
+    }
+
+
+def sold(code: str, name: str, quantity: str, revenue: str | None = "10.00", unit_price: str | None = None) -> dict:
+    return {"code": code, "name": name, "quantity": quantity, "revenue": revenue, "unit_price": unit_price}
+
+
+def recipe_line(recipe, quantity: str) -> dict:
+    return {"target_kind": "recipe", "recipe_id": str(recipe.id), "quantity": quantity}
+
+
+def resale_line(item, quantity: str) -> dict:
+    return {"target_kind": "resale_item", "item_id": str(item.id), "quantity": quantity}
+
+
+@pytest.fixture
+def link_recipe(make_link):
+    async def link(code: str, recipe, name: str | None = None):
+        return await make_link(key=code.lstrip("0") or "0", code=code, name=name or recipe.name.upper(), target_kind="recipe", recipe_id=recipe.id)
+
+    return link

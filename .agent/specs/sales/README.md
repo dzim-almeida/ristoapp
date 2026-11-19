@@ -24,7 +24,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 02](./completed/SPEC-02-IMPORT-FILE-SALES.md) | Backend | Concluída | Importação de CSV e `.xlsx`, perfil de colunas, hash, limites |
 | [Sales 03](./completed/SPEC-03-PAIRING-SALES.md) | Backend | Concluída | Pareamento, sugestões e cobertura |
 | [Sales 04](./completed/SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md) | Backend | Concluída | Registro manual e regras do período |
-| [Sales 05](./SPEC-05-REVIEW-SALES.md) | Backend | Backlog | Conferência |
+| [Sales 05](./completed/SPEC-05-REVIEW-SALES.md) | Backend | Concluída | Conferência |
 | [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md) | Backend | Backlog | Confirmação |
 | [Sales 07](./SPEC-07-SHORTFALLS-SALES.md) | Backend | Backlog | Divergências e resolução |
 | [Sales 08](./SPEC-08-REVERSAL-HISTORY-SALES.md) | Backend | Backlog | Estorno do lançamento e histórico |

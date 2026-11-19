@@ -234,14 +234,17 @@ async def get_item(
 
 
 async def get_items_by_ids(
-    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], with_category: bool = False
 ) -> list[InventoryItem]:
-    """Items of the company among the ids; unknown ids and other companies' are left out."""
+    """Items of the company among the ids; unknown ids and other companies' are left out. With
+    `with_category`, the category comes in one more query for the whole batch."""
     stmt = (
         select(InventoryItem)
         .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
         .execution_options(populate_existing=True)
     )
+    if with_category:
+        stmt = stmt.options(selectinload(InventoryItem.category))
     return list(await session.scalars(stmt))
 
 

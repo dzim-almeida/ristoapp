@@ -26,6 +26,7 @@ class StockItemInfo:
     base_unit: BaseUnit
     is_active: bool
     is_resale: bool  # sold as it comes (Inventory 24)
+    category: str  # the category name (Inventory 24 rev. 5: the sales review shows it)
     correction_factor: Decimal  # default FC, 2 places
     balance: Decimal  # base unit
     stock_level: StockLevel
@@ -40,7 +41,9 @@ async def get_stock_items(
     company or unknown ones are simply absent: the caller decides what that means."""
     if not item_ids:
         return {}
-    items = await repository.get_items_by_ids(session, company_id=ctx.company_id, item_ids=list(set(item_ids)))
+    items = await repository.get_items_by_ids(
+        session, company_id=ctx.company_id, item_ids=list(set(item_ids)), with_category=True
+    )
     snapshots = await repository.get_stock_snapshots(
         session, company_id=ctx.company_id, item_ids=[item.id for item in items]
     )
@@ -55,6 +58,7 @@ async def get_stock_items(
             base_unit=BaseUnit(item.base_unit),
             is_active=item.is_active,
             is_resale=item.is_resale,
+            category=item.category.name,
             correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
             balance=snapshots[item.id].balance,
             stock_level=stock_level(snapshots[item.id].balance, item.min_stock, item.max_stock),

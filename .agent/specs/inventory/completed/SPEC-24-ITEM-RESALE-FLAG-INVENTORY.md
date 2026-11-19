@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-11-19) — implementação:** fora da lista, `test_item_resale_api.py` importa `make_device`, `device_cookie` e `API` de `tests/modules/operational/conftest.py` (caso 12); `services/items.py` ganhou `is_resale` também no `ItemListOut`; o README de código do `inventory` cita `resale.py`; nota no `CHANGELOG` do `operational` (§8). O autogenerate não detectou o `CHECK`: entrou à mão na migração.
 
+> **Revisão 5 (2026-11-19) — categoria no contrato (Sales 05):** `StockItemInfo` ganha `category: str` (nome da categoria do insumo), pedido pela conferência e pelo resultado das vendas (Sales 05 revisão 1, Sales 06 revisão 1), que o supunham no contrato sem que nenhuma spec o criasse. Decisão do usuário em 2026-11-19. `get_stock_items` carrega a categoria com `selectinload` (`repository.get_items_by_ids(with_category=True)`), uma consulta a mais por chamada, nunca por insumo. Teste em `test_item_resale_public.py`. Aditivo: nenhum leitor atual muda.
+
 ---
 
 ## 1. Objetivo

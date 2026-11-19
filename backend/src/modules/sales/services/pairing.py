@@ -143,20 +143,23 @@ def _share(covered: Decimal, total: Decimal) -> CoverageShare:
     return CoverageShare(covered=covered, total=total, percent=percent)
 
 
-def coverage(products: Sequence[ProductOut]) -> CoverageOut:
-    """What a recipe or a resale item covers; ignore, suggestion and pending do not (decision 25).
-    Revenue only over the rows that have it (D7)."""
-    covered = [product for product in products if product.status == "linked"]
+def coverage_of(entries: Sequence[tuple[bool, Decimal, Decimal | None]]) -> CoverageOut:
+    """(covered, quantity, revenue) per product. Revenue only over the rows that have it (D7)."""
     return CoverageOut(
         revenue=_share(
-            sum((p.revenue for p in covered if p.revenue is not None), Decimal("0.00")),
-            sum((p.revenue for p in products if p.revenue is not None), Decimal("0.00")),
+            sum((revenue for covered, _, revenue in entries if covered and revenue is not None), Decimal("0.00")),
+            sum((revenue for _, _, revenue in entries if revenue is not None), Decimal("0.00")),
         ),
         units=_share(
-            sum((p.quantity for p in covered), Decimal("0.000")),
-            sum((p.quantity for p in products), Decimal("0.000")),
+            sum((quantity for covered, quantity, _ in entries if covered), Decimal("0.000")),
+            sum((quantity for _, quantity, _ in entries), Decimal("0.000")),
         ),
     )
+
+
+def coverage(products: Sequence[ProductOut]) -> CoverageOut:
+    """What a recipe or a resale item covers; ignore, suggestion and pending do not (decision 25)."""
+    return coverage_of([(p.status == "linked", p.quantity, p.revenue) for p in products])
 
 
 def counts(products: Sequence[ProductOut]) -> ResolveCountsOut:
@@ -214,20 +217,20 @@ async def resolve_products(session: AsyncSession, ctx: TenantContext, rows: Sequ
     return ResolveOut(products=products, coverage=coverage(products), counts=counts(products))
 
 
-def check_recipe_target(recipe: ProductionRecipe | None) -> ProductionRecipe:
+def check_recipe_target(recipe: ProductionRecipe | None, *, field: str = "recipe_id") -> ProductionRecipe:
     """An active final dish of the company (decisions 12 and 25)."""
     if recipe is None or not recipe.is_active or recipe.recipe_type != "final_dish":
-        raise errors.link_target_invalid("recipe_id", errors.RECIPE_TARGET_MESSAGE)
+        raise errors.link_target_invalid(field, errors.RECIPE_TARGET_MESSAGE)
     return recipe
 
 
-def check_item_target(item: StockItemInfo | None, *, may_mark: bool) -> StockItemInfo:
+def check_item_target(item: StockItemInfo | None, *, may_mark: bool, field: str = "item_id") -> StockItemInfo:
     """An active raw item in units that is (or will be marked as) a resale item (decision 28;
     Sales 03 revision 1)."""
     if item is None or not item.is_active or item.kind != ItemKind.RAW:
-        raise errors.link_target_invalid("item_id", errors.ITEM_TARGET_MESSAGE)
+        raise errors.link_target_invalid(field, errors.ITEM_TARGET_MESSAGE)
     if item.base_unit != BaseUnit.UN:
-        raise errors.link_target_invalid("item_id", errors.ITEM_NOT_IN_UNITS_MESSAGE)
+        raise errors.link_target_invalid(field, errors.ITEM_NOT_IN_UNITS_MESSAGE)
     if not item.is_resale and not may_mark:
-        raise errors.link_target_invalid("item_id", errors.ITEM_NOT_RESALE_MESSAGE)
+        raise errors.link_target_invalid(field, errors.ITEM_NOT_RESALE_MESSAGE)
     return item

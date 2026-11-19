@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-19 — Inventory 24 revisão 5: categoria no `StockItemInfo`
+**Módulos afetados:** inventory (contrato), sales (consumidor)
+### Adicionado
+- `StockItemInfo.category` (nome da categoria), carregado por `get_stock_items` numa consulta a mais por chamada (`get_items_by_ids(with_category=True)`). Pedido pela conferência das vendas (Sales 05); decisão do usuário.
+
 ## 2026-11-19 — Inventory 24 Insumo de revenda (`is_resale`)
 **Módulos afetados:** inventory (backend), operational (leitura), série do `sales`
 ### Adicionado

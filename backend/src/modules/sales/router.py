@@ -21,8 +21,8 @@ from src.modules.sales.constants import IMPORT_MAX_BYTES, IMPORT_MULTIPART_OVERH
 from src.modules.sales.schemas.imports import ImportOut
 from src.modules.sales.schemas.links import AcceptedOut, LinkIn, LinkOut, ProductRowsIn, ResolveOut
 from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
-from src.modules.sales.schemas.postings import PeriodCheckOut, PostingPeriodIn
-from src.modules.sales.services import importing, links, options, pairing, periods
+from src.modules.sales.schemas.postings import PeriodCheckOut, PostingPeriodIn, PostingRequest, PreviewOut
+from src.modules.sales.services import importing, links, options, pairing, periods, review
 
 router = APIRouter(
     prefix="/api/v1/sales", tags=["sales"], dependencies=[Depends(require_roles(CompanyRole.ADMIN))]
@@ -151,3 +151,14 @@ async def check_period(
     query: Annotated[PostingPeriodIn, Query()], ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[PeriodCheckOut]:
     return SuccessResponse(data=await periods.check_period(session, ctx, query))
+
+
+# --- review and confirmation (Sales 05 and 06) --------------------------------------------------
+
+
+@router.post("/postings/preview", response_model=SuccessResponse[PreviewOut])
+async def preview_posting(
+    payload: PostingRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PreviewOut]:
+    """What the posting would write off; nothing is written (Sales 05)."""
+    return SuccessResponse(data=await review.preview_posting(session, ctx, payload))
