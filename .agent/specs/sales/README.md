@@ -35,7 +35,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 13](./SPEC-13-FRONT-MANUAL-ENTRY-SALES.md) | Frontend | Backlog | Registro manual |
 | [Sales 14](./SPEC-14-FRONT-REVIEW-RESULT-SALES.md) | Frontend | Backlog | Conferência e resultado |
 | [Sales 15](./SPEC-15-FRONT-SHORTFALLS-REVERSAL-SALES.md) | Frontend | Backlog | Divergências e estorno |
-| UI-14 | Frontend | Backlog (a escrever) | Aviso de saldo desatualizado em `shared/components` |
+| [UI-14](../components/SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Backlog | Aviso de saldo desatualizado em `shared/components` |
 | Inventory 26 | Frontend | Backlog (a escrever) | Aviso na Visão Geral e no detalhe do insumo |
 
 Ordem de implementação, pontos de atenção e verificação final: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
