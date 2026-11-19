@@ -32,7 +32,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 10](./SPEC-10-FRONT-MENU-HISTORY-RHYTHM-SALES.md) | Frontend | Backlog | Menu, rotas, histórico e ritmo |
 | [Sales 11](./SPEC-11-FRONT-UPLOAD-PERIOD-SALES.md) | Frontend | Backlog | Envio e período |
 | [Sales 12](./SPEC-12-FRONT-PAIRING-SALES.md) | Frontend | Backlog | Pareamento |
-| Sales 13 | Frontend | Backlog (a escrever) | Registro manual |
+| [Sales 13](./SPEC-13-FRONT-MANUAL-ENTRY-SALES.md) | Frontend | Backlog | Registro manual |
 | Sales 14 | Frontend | Backlog (a escrever) | Conferência e resultado |
 | Sales 15 | Frontend | Backlog (a escrever) | Divergências e estorno |
 | UI-14 | Frontend | Backlog (a escrever) | Aviso de saldo desatualizado em `shared/components` |
