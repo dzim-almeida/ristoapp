@@ -251,6 +251,24 @@ Numeração provisória, a fixar ao escrever cada spec. Detalhes e ordem de impl
 - **Tolerâncias do atraso (1, 2 e 5 dias)** são constantes do código; ajustar é mudar uma linha.
 - **Atualizações propostas após a aprovação das ADRs:** `rules/api-contract.md` (upload multipart), `rules/backend-architecture.md` §4 (contratos novos do `inventory` e do `sales`), `AGENT.md` §1 e `CODEMAP.md` (módulo `sales` implementado) e `tests/test_architecture.py`.
 
+### 6.4. Revisões feitas ao escrever as specs (2026-11-18)
+
+Registradas aqui para o usuário rever; nenhuma muda uma decisão numerada, todas a detalham.
+
+| Tema | O que ficou decidido | Spec |
+|------|----------------------|------|
+| Decisão 18 | O CSV aceita também o separador `;` (o Excel em português o usa), escolhido pelo cabeçalho | Sales 02 D5 |
+| §4.3 | Códigos novos: `IMPORT_EMPTY`, `LINK_NOT_FOUND`, `ITEM_NOT_FOUND`, `ITEM_NOT_MARKABLE`, `DUPLICATED_LINE`, `SHORTFALL_NOT_FOUND`, `SHORTFALL_NOT_COVERED` | Sales 02 a 08 |
+| Decisão 28 | O item de revenda só vale com base `un` ("1 vendido = 1 baixado" não tem conversão em g ou ml) | Sales 03, 04 e 05; Inventory 24 rev. 2 |
+| Decisões 22 e 24 | `GET /sales/periods/check` valida o período e lista as sobreposições antes da conferência (o frame de envio mostra o aviso) | Sales 04 rev. 2 |
+| Decisão 17 | `GET /sales/shortfalls/summary` e os filtros `search` e `reason` da lista (cartões e filtros do frame) | Sales 07 rev. 1 |
+| Decisão 8 | Lançamento sem nenhuma linha no livro (todo insumo sem cobertura) é estornado sem chamar o `inventory` | Sales 08 D3 |
+| Decisão 8 | A justificativa do estorno tem no máximo **400** caracteres (o motivo do livro cabe em 500 com o prefixo); o frame `654:419` mostra "/ 500" e precisa de ajuste | Sales 08, Sales 15 |
+| Decisão 36 | Teste descartável: sem ajuste, o `axios` envia o `FormData` como JSON com o cabeçalho padrão; `Content-Type: undefined` resolve (axios 1.20.0, Node; navegador a conferir na skill `verify`) | Sales 11 |
+| Decisão 21 | O `request.form(max_part_size=)` do Starlette não limita o arquivo; o teto é por soma de blocos com `MultiPartParser` próprio (testado) | Sales 02 D1 |
+| Resultado | O lote do semi-preparado não é guardado no lançamento: o resultado mostra só "Semi-preparado"; a conferência mostra o lote | Sales 06 rev. 1, Sales 14 |
+| Estoque | `StockItemInfo` ganha `is_resale` e `min_stock`; `ListItemsQuery` ganha `base_unit` | Inventory 24 rev. 1 a 3 |
+
 ## 7. Fora do escopo (registrado)
 
 - Integração automática com o caixa ou com aplicativos de delivery; relatório em PDF.

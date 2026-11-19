@@ -1,6 +1,6 @@
 # Roteiro de implementação — Vendas e baixa de estoque (`sales`)
 
-_Criado em 2026-11-18. **Proposta, aguardando a revisão do usuário.** As specs ainda não foram escritas: cada uma é escrita, entregue e aprovada uma por vez, com a skill `spec`, antes de ser implementada. A numeração é provisória._
+_Criado em 2026-11-18. **Proposta, aguardando a revisão do usuário.** As 23 specs foram escritas em 2026-11-18 (backlog), a pedido do usuário e sem conferência uma a uma; numeração e nomes de arquivo definitivos, em [`README.md`](./README.md). **Revisão (2026-11-18):** a Sales 13 passou a depender também da Sales 11 (altera a `NewPostingView`); a Sales 04 ganhou `GET /periods/check`; a Sales 07, `GET /shortfalls/summary`; o item de revenda só vale em unidades (`un`); o `BaseTable` e o `BaseAlert` ganham espaços na UI-14. Detalhes nas notas de revisão de cada spec._
 
 Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo** cada passo ativa na skill `doc` e **o que conferir** antes de passar para o próximo. Ele não substitui as specs: o que fazer estará nelas; aqui estão só a ordem, as dependências e os pontos de atenção.
 
@@ -88,7 +88,7 @@ A ordem numerada respeita todas as setas. **O passo 2 precede qualquer confirma�
 | 16 | Sales 10 — menu, rotas, histórico e ritmo | `sales` | Frontend | 14, 15, 2 | `tdd`, `design` |
 | 17 | Sales 11 — envio e período | `sales` | Frontend | 8, 16 | `tdd`, `design` |
 | 18 | Sales 12 — pareamento | `sales` | Frontend | 9, 17 | `tdd`, `design` |
-| 19 | Sales 13 — registro manual | `sales` | Frontend | 10, 16 | `tdd`, `design` |
+| 19 | Sales 13 — registro manual | `sales` | Frontend | 10, 16, 17 | `tdd`, `design` |
 | 20 | Sales 14 — conferência e resultado | `sales` | Frontend | 11, 12, 18, 19 | `tdd`, `design` |
 | 21 | Sales 15 — divergências e estorno | `sales` | Frontend | 13, 14, 20 | `tdd`, `design` |
 | 22 | UI-14 — aviso de saldo desatualizado | `components` | Frontend | — | `tdd`, `design` |

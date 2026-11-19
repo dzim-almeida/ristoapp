@@ -2,7 +2,7 @@
 
 Índice das specs do módulo `sales`: o administrador lança as vendas por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. O planejamento está no [acordo](../../docs/sales/ACORDO.md), nas ADRs ([001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) e [002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md)) e no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
-**Situação do módulo:** planejado, **sem nenhuma spec escrita**. As specs são escritas e aprovadas uma por vez (skill `spec`). Os arquivos da tabela abaixo ainda não existem; a numeração é provisória.
+**Situação do módulo:** planejado, **as 23 specs escritas em 2026-11-18 (todas em backlog), sem código**. O usuário dispensou a conferência uma a uma; cada spec traz a seção "Conferido no código" com a validação feita. Revisões feitas durante a escrita estão como notas no topo das specs afetadas (Inventory 24, Sales 01, 03, 04, 05, 06, 07 e UI 14). A numeração das tabelas abaixo é a definitiva.
 
 **Como usar este índice:** encontre a spec na tabela e abra só ela, quando existir.
 
@@ -57,7 +57,7 @@ flowchart LR
   T18 & S06 --> S08["Sales 08"]
   S06 --> S09["Sales 09"]
   S09 --> S10["Sales 10"] --> S11["Sales 11"] --> S12["Sales 12"]
-  S10 --> S13["Sales 13"]
+  S10 & S11 --> S13["Sales 13"]
   S12 & S13 --> S14["Sales 14"]
   S07 & S08 & S14 --> S15["Sales 15"]
   UI14["UI-14"] --> I26["Inventory 26"]
