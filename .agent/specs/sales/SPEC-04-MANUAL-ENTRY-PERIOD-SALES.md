@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-11-18) — conferir o período antes da prévia (Sales 11):** a tela de envio e a de registro manual mostram o aviso de sobreposição e os erros do período **antes** da conferência (frame `644:2`). Entra `GET /sales/periods/check?period_start=&period_end=` (§4, §6.3 e casos 31 a 33), que só chama `validate_period` e `find_overlaps`.
 
+> **Revisão 3 (2026-11-18) — categoria nas opções (Sales 12 e 13):** os frames mostram "REC-014 · Pizzas" e "Insumo · Bebidas" em cada opção. `RecipeOptionOut` e `ItemOptionOut` ganham `category: str` (nome da categoria; `RecipeListOut.category.name` e `ItemListOut.category.name` já trazem), e os casos 13 e 14 conferem o campo.
+
 ---
 
 ## 1. Objetivo
@@ -81,10 +83,10 @@ Erros de período (usados pelas rotas da Sales 05 e 06; definidos aqui):
 
 ```python
 class RecipeOptionOut(BaseModel):
-    id: uuid.UUID; code: str; name: str
+    id: uuid.UUID; code: str; name: str; category: str
 
 class ItemOptionOut(BaseModel):
-    id: uuid.UUID; name: str; sku: str | None; unit: Unit; is_resale: bool
+    id: uuid.UUID; name: str; sku: str | None; category: str; unit: Unit; is_resale: bool
 
 class ProductOptionsOut(BaseModel):
     recipes: list[RecipeOptionOut]  # active final dishes
@@ -222,7 +224,7 @@ A regra de cruzamento é `p.period_start <= fim AND p.period_end >= início`; or
 | # | Caso | Esperado |
 |---|------|----------|
 | 13 | `GET /options/products` sem `search`, com 25 fichas finais ativas, 25 insumos de revenda e 25 não marcados | 20 em cada grupo, por nome |
-| 14 | `?search=pizza` | Fichas cujo nome contém "pizza"; os insumos de revenda e não marcados que casam |
+| 14 | `?search=pizza` | Fichas cujo nome contém "pizza"; os insumos de revenda e não marcados que casam; cada opção com `category` (nome da categoria) |
 | 15 | `?search=tomate` com uma ficha "Pizza Margherita" que **leva** tomate e outra "Molho de Tomate" | Só "Molho de Tomate" (a busca por ingrediente é descartada) |
 | 16 | Busca com acento e caixa ("PARMEGIANA", "Filé") | Casa "Parmegiana de Frango" e "File Mignon" |
 | 17 | Ficha inativa, sub-receita, insumo inativo, semi-preparado, insumo em g ou ml | Nunca aparecem |
