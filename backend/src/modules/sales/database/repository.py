@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.sales.database.model import SaleColumnProfile, SalePosting, SalePostingCounter
+from src.modules.sales.database.model import SaleColumnProfile, SalePosting, SalePostingCounter, SaleProductLink
 
 
 class Columns(Protocol):
@@ -68,3 +68,52 @@ async def postings_by_hash(session: AsyncSession, *, company_id: uuid.UUID, file
         .order_by(SalePosting.confirmed_at.desc(), SalePosting.id.desc())
     )
     return list(await session.scalars(stmt))
+
+
+# --- product links (Sales 03) ------------------------------------------------------------------
+
+
+async def links_by_keys(session: AsyncSession, *, company_id: uuid.UUID, keys: list[str]) -> dict[str, SaleProductLink]:
+    if not keys:
+        return {}
+    stmt = select(SaleProductLink).where(SaleProductLink.company_id == company_id, SaleProductLink.product_key.in_(keys))
+    return {link.product_key: link for link in await session.scalars(stmt)}
+
+
+async def get_link(session: AsyncSession, *, company_id: uuid.UUID, link_id: uuid.UUID) -> SaleProductLink | None:
+    stmt = select(SaleProductLink).where(SaleProductLink.company_id == company_id, SaleProductLink.id == link_id)
+    return await session.scalar(stmt)
+
+
+async def upsert_link(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    key: str,
+    code: str,
+    name: str,
+    kind: str,
+    recipe_id: uuid.UUID | None,
+    item_id: uuid.UUID | None,
+) -> SaleProductLink:
+    """One link per code of the company (decision 25): the last code and name seen win. The
+    conflict clause makes two concurrent saves of the same code end with one row."""
+    values = {"product_code": code, "product_name": name, "target_kind": kind, "recipe_id": recipe_id, "item_id": item_id}
+    stmt = (
+        insert(SaleProductLink)
+        .values(company_id=company_id, created_by=actor_id, product_key=key, **values)
+        .on_conflict_do_update(constraint="uq_sale_product_links_company_key", set_=values | {"updated_at": func.now()})
+        .returning(SaleProductLink.id)
+    )
+    link_id = (await session.execute(stmt)).scalar_one()
+    link = await session.scalar(
+        select(SaleProductLink).where(SaleProductLink.id == link_id).execution_options(populate_existing=True)
+    )
+    assert link is not None
+    return link
+
+
+async def delete_link(session: AsyncSession, link: SaleProductLink) -> None:
+    await session.delete(link)
+    await session.flush()

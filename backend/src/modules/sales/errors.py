@@ -65,3 +65,19 @@ def file_already_posted(posting_id: uuid.UUID, code: str, confirmed_at: datetime
         message=f"Este arquivo já foi lançado em {confirmed_at:%d/%m/%Y} ({code}).",
         details=[ErrorDetail(field=str(posting_id), message=code)],
     )
+
+
+# --- pairing (Sales 03) -----------------------------------------------------------------------
+
+RECIPE_TARGET_MESSAGE = "Escolha uma ficha ativa de prato final."
+ITEM_TARGET_MESSAGE = "Escolha um insumo bruto ativo."
+ITEM_NOT_IN_UNITS_MESSAGE = "O item de revenda precisa estar em unidades (un)."
+ITEM_NOT_RESALE_MESSAGE = "Este insumo não é um item de revenda."
+
+
+def link_target_invalid(field: str, message: str) -> AppError:
+    return _unprocessable("LINK_TARGET_INVALID", message, field)
+
+
+def link_not_found() -> AppError:
+    return NotFoundError(code="LINK_NOT_FOUND", message="Vínculo não encontrado.")

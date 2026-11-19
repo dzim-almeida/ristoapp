@@ -1,5 +1,7 @@
 """Constants of the sales module."""
 
+from decimal import Decimal
+
 CODE_PREFIX = "VD-"
 CODE_MIN_DIGITS = 3  # VD-2026-001 ... VD-2026-999, VD-2026-1000 (sales decision 5)
 ACTOR_NAME_MAX_LENGTH = 150  # as the ledger
@@ -30,6 +32,14 @@ COLUMN_SYNONYMS = {  # normalized header (no accent, lowercase, only letters and
     "price": ("valor", "valorunitario", "preco", "precounitario", "vlrunit"),
     "total": ("total", "valortotal", "vlrtotal"),
 }
+
+# Pairing (Sales 03; decisions 25 and 26)
+SUGGESTION_HIGH = Decimal("0.8")  # same name or >= 0.8 enters "accept all"
+SUGGESTION_REVIEW = Decimal("0.4")  # from 0.4 to 0.8: shown as "review"
+PLACEHOLDER_PRICE = Decimal("0.01")  # "R$ 0,01" markers (decision 25)
+RESOLVE_MAX_ROWS = 5_000  # as the import
+RECIPE_PAGES_MAX = 20  # list_recipes pages read for suggestions: 2,000 recipes (page_size 100)
+RECIPE_PAGE_SIZE = 100
 
 
 def format_code(year: int, number: int) -> str:

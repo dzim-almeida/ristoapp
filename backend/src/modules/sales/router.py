@@ -3,9 +3,10 @@
 The admin dependency sits on the router, so every route added here is the admin's. The sales
 status read, open to the stockist too, gets its own router (Sales 09)."""
 
+import uuid
 from collections.abc import AsyncGenerator
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
@@ -16,7 +17,8 @@ from src.modules.auth.public import AdminContext, CompanyRole, require_roles
 from src.modules.sales import errors
 from src.modules.sales.constants import IMPORT_MAX_BYTES, IMPORT_MULTIPART_OVERHEAD
 from src.modules.sales.schemas.imports import ImportOut
-from src.modules.sales.services import importing
+from src.modules.sales.schemas.links import AcceptedOut, LinkIn, LinkOut, ProductRowsIn, ResolveOut
+from src.modules.sales.services import importing, links, pairing
 
 router = APIRouter(
     prefix="/api/v1/sales", tags=["sales"], dependencies=[Depends(require_roles(CompanyRole.ADMIN))]
@@ -93,3 +95,31 @@ async def import_sales_file(
     result = await importing.import_file(session, ctx, name=name, data=data, mapping=mapping)
     await session.commit()  # the column profile (D2)
     return SuccessResponse(data=result)
+
+
+# --- pairing (Sales 03) -----------------------------------------------------------------------
+
+
+@router.post("/links/resolve", response_model=SuccessResponse[ResolveOut])
+async def resolve_links(
+    payload: ProductRowsIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ResolveOut]:
+    return SuccessResponse(data=await pairing.resolve_products(session, ctx, payload.rows))
+
+
+@router.post("/links/accept-suggestions", response_model=SuccessResponse[AcceptedOut])
+async def accept_link_suggestions(
+    payload: ProductRowsIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[AcceptedOut]:
+    return SuccessResponse(data=await links.accept_suggestions(session, ctx, payload.rows))
+
+
+@router.post("/links", response_model=SuccessResponse[LinkOut])
+async def save_link(payload: LinkIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[LinkOut]:
+    return SuccessResponse(data=await links.save_link(session, ctx, payload))
+
+
+@router.delete("/links/{link_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_link(link_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> Response:
+    await links.delete_link(session, ctx, link_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

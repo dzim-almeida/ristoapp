@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 02, Inventory 24 |
 | Bloqueia     | Sales 05 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 2, 12, 20, 25 a 28 e fato F16; Figma "Pareamento" (`649:2`); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 2, 12, 20, 25 a 28 e fato F16; Figma "Pareamento" (`649:2`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
 > **Revisão 1 (2026-11-18) — só unidades (Sales 05):** o insumo de revenda precisa ter **base `un`** ("1 vendido = 1 baixado" não tem conversão em g ou ml). `LINK_TARGET_INVALID` ganha a mensagem "O item de revenda precisa estar em unidades (un)." (`field` `item_id`) e o caso 37.
+
+> **Revisão 2 (2026-11-19) — implementação:** (1) Os valores de similaridade da spec (casos 01 e 13) foram conferidos contra a implementação antes dos testes: os oito batem. (2) `save_link` e `accept_suggestions` gravam dentro de `begin_nested()`: uma falha depois do `mark_resale` ou no meio das sugestões desfaz a marcação e os vínculos (casos 20 e 29), provado tirando o savepoint. (3) O `upsert_link` usa `ON CONFLICT` na constraint do vínculo, e o caso 34 (dois `POST` simultâneos) termina com um registro. (4) A validação de destino ficou em `pairing.check_recipe_target`/`check_item_target`, reaproveitada pela Sales 05. (5) O corpo usa `DecimalText` (números como texto), como as outras rotas do projeto. (6) Os testes foram escritos antes, mas o código também foi escrito inteiro antes da primeira rodada. (7) Fora da lista: nenhum arquivo de produção.
 
 ---
 
@@ -228,11 +230,11 @@ Nome normalizado idêntico dá `1.000` e `reason = SAME_NAME`.
 
 ## 9. Critérios de aceite
 
-- [ ] `resolve` devolve vínculos, sugestões, cobertura, contagens e a ordem do §6.5; a amostra do caixa sugere "Ignorar" para os 5 produtos a R$ 0,01 e os 3 nomes entre parênteses, e agrupa no topo as 15 linhas sem valor e sem total.
-- [ ] `POST /links` valida o destino, marca o insumo de revenda na mesma transação e grava na hora; `DELETE` remove.
-- [ ] `accept-suggestions` aplica só as de alta confiança, tudo ou nada.
-- [ ] Empresa B nunca vê nem altera vínculos da A; estoquista e cozinheiro recebem `403`.
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] `resolve` devolve vínculos, sugestões, cobertura, contagens e a ordem do §6.5; a amostra do caixa sugere "Ignorar" para os 5 produtos a R$ 0,01 e os 3 nomes entre parênteses, e agrupa no topo as 15 linhas sem valor e sem total.
+- [x] `POST /links` valida o destino, marca o insumo de revenda na mesma transação e grava na hora; `DELETE` remove.
+- [x] `accept-suggestions` aplica só as de alta confiança, tudo ou nada.
+- [x] Empresa B nunca vê nem altera vínculos da A; estoquista e cozinheiro recebem `403`.
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 
