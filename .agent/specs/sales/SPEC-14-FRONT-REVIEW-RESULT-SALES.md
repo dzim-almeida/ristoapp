@@ -86,7 +86,7 @@ Conferido no código (2026-11-18):
 - O corpo é o `PostingRequest` único (arquivo: `rows` + `file`; manual: `lines`; os dois com o período); o estado vem do `store.ts` das Sales 11 a 13.
 - O frontend de Movimentações só aceita a origem `sales` depois da Transactions 17: **sem ela, a primeira confirmação em ambiente real quebraria a lista** (acordo F13); o roteiro põe a Transactions 17 antes.
 - `BaseStatCard`, `BaseTable`, `BasePagination`, `BaseBadge`, `BaseAlert`, `BaseTooltip`, `BaseSegmentedControl`, `BaseButton` já existem; o nível de estoque tem selo no estoque (`StockLevelBadge` em `features/inventory`), mas **o `sales` não importa de outra feature**: os selos de nível e de situação são locais.
-- O link "Ver no estoque" leva à rota do detalhe do insumo do estoque pelo nome escrito como texto, `estoque-insumo` com o parâmetro do insumo (`ITEM_DETAIL_ROUTE_NAME`, `features/inventory/route.ts:8`; conferir o nome do parâmetro na linha 41 da mesma rota).
+- O link "Ver no estoque" leva à rota do detalhe do insumo do estoque pelo nome escrito como texto, `estoque-insumo` com o parâmetro `itemId` (`ITEM_DETAIL_ROUTE_NAME`, `features/inventory/route.ts:8`; caminho `insumos/:itemId`, linha 41).
 
 ## 5. Rota e navegação
 

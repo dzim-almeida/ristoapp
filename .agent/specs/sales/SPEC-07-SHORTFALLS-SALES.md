@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 15 |
 | Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 6, 7, 13 e 17; Figma "Divergências" (`659:2`) e "Resolver Divergência - Diálogo" (`659:296`); [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) decisão 3; [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 1 (2026-11-18) — cartões e filtros da tela (Sales 15):** o frame `659:2` mostra quatro cartões (insumos com divergência, lançamentos afetados, a mais antiga, as que podem ser resolvidas agora) e os filtros "Buscar insumo..." e "Todos os motivos". Entram `GET /shortfalls/summary` (`ShortfallsSummaryOut`) e os filtros `search` e `reason` em `GET /shortfalls` (§4, §5, §6.3 e casos 26 a 30).
+
 ---
 
 ## 1. Objetivo
@@ -51,7 +53,8 @@ Prefixo `/api/v1/sales`, só admin, `no-store`.
 
 | Rota | O que faz |
 |------|-----------|
-| `GET /shortfalls?page=&page_size=` | Pendências por insumo (`PaginatedResponse[ShortfallOut]`), do insumo com o lançamento pendente mais antigo para o mais novo, depois nome |
+| `GET /shortfalls?page=&page_size=&search=&reason=` | Pendências por insumo (`PaginatedResponse[ShortfallOut]`), do insumo com o lançamento pendente mais antigo para o mais novo, depois nome. `search`: nome do insumo (contém, sem acento nem caixa, até 120 caracteres); `reason`: `NO_STOCK` ou `ONLY_EXPIRED` (um insumo `MIXED` entra nos dois) |
+| `GET /shortfalls/summary` | Cartões (`SuccessResponse[ShortfallsSummaryOut]`), sobre **todas** as pendências, sem filtro |
 | `POST /shortfalls/resolve` | Corpo `{ "item_id": uuid }`. `200` `SuccessResponse[ResolutionOut]` |
 
 | Código | Status | Quando | Mensagem |
@@ -92,6 +95,15 @@ class ResolutionPostingOut(BaseModel):
     still_pending: Decimal
 
 
+class ShortfallsSummaryOut(BaseModel):
+    items: int  # items with a pending shortfall
+    postings: int  # postings that still have one
+    posting_codes: list[str]  # up to 3, oldest first ("VD-2026-004 e VD-2026-007")
+    oldest_posting_code: str | None
+    oldest_confirmed_at: datetime | None
+    resolvable_items: int  # items whose coverable > 0 now
+
+
 class ResolutionOut(BaseModel):
     item_id: uuid.UUID
     name: str
@@ -120,6 +132,8 @@ RESOLUTION_REASON = "Resolução de divergência · {code}"  # the ledger reason
 1. `repository.pending_lines(session, company_id=...)`: linhas com `shortfall − resolved_quantity > 0`, `cancelled_at IS NULL` e lançamento `confirmed`, com o lançamento (código, período, `confirmed_at`), agrupadas por insumo; a página corta os **insumos** (não as linhas), na ordem do §4.
 2. `inventory.get_stock_items` (nome, unidade, saldo) e `inventory.preview_sale_consumption(requests = [pendência total do insumo])`: `posted` é o `coverable`, `total_value` o `coverable_value`, `unit_cost` o `average_cost`.
 3. Quantidades convertidas para a unidade de exibição (`to_display`); `reason` é `MIXED` se os lançamentos têm motivos diferentes. Dentro de cada insumo, os lançamentos do mais antigo (`confirmed_at`, depois `posting_id`) para o mais novo.
+
+`list_shortfalls` aplica `search` (nome normalizado do insumo, pelo `inventory.get_stock_items`/`normalize_name`) e `reason` sobre os insumos agrupados antes de paginar. **`get_summary(session, ctx) -> ShortfallsSummaryOut`:** conta insumos e lançamentos das linhas pendentes, pega os 3 primeiros códigos e o lançamento mais antigo, e `resolvable_items` = insumos com `coverable > 0` (uma só chamada a `preview_sale_consumption` com todos os pendentes).
 
 **`resolve_shortfall(session, ctx, item_id) -> ResolutionOut`**
 1. Trava as linhas pendentes do insumo (`SELECT ... FOR UPDATE`, mais antigo primeiro, `repository.lock_pending_lines`): duas resoluções do mesmo insumo se serializam aqui. Sem nenhuma → `shortfall_not_found()`.
@@ -188,6 +202,11 @@ Cenário: VD-001 (10/11–16/11) com Farinha faltando 1200 g (NO_STOCK) e Queijo
 | 20 | `POST /resolve` com corpo sem `item_id` ou id inválido | `VALIDATION_ERROR` |
 | 21 | Resposta | `Cache-Control: no-store` |
 | 22 | A resolução de um insumo não mexe nas pendências de outro | Queijo continua pendente |
+| 26 | `GET /shortfalls/summary` com o cenário do caso 01 | `items` 2, `postings` 2, `posting_codes` [VD-2026-001, VD-2026-002], `oldest_posting_code` VD-2026-001 e a data, `resolvable_items` 0; depois da Entrada do caso 02: 1 |
+| 27 | `GET /shortfalls?search=farinha` e `?search=FARINHA`, `?search=xyz` | Só a Farinha (sem acento e caixa); lista vazia |
+| 28 | `GET /shortfalls?reason=ONLY_EXPIRED` e `=NO_STOCK`; `reason=outro` | Filtra pelo motivo (o `MIXED` aparece nos dois); `422 VALIDATION_ERROR` |
+| 29 | `summary` ignora linhas canceladas e lançamentos estornados; empresa B | Não contam |
+| 30 | `summary`: estoquista, cozinheiro, sem token | `403`, `403`, `401` |
 
 **`test_sales_shortfalls_concurrency.py`** (`committed_company`)
 

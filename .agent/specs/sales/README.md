@@ -34,7 +34,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 12](./SPEC-12-FRONT-PAIRING-SALES.md) | Frontend | Backlog | Pareamento |
 | [Sales 13](./SPEC-13-FRONT-MANUAL-ENTRY-SALES.md) | Frontend | Backlog | Registro manual |
 | [Sales 14](./SPEC-14-FRONT-REVIEW-RESULT-SALES.md) | Frontend | Backlog | Conferência e resultado |
-| Sales 15 | Frontend | Backlog (a escrever) | Divergências e estorno |
+| [Sales 15](./SPEC-15-FRONT-SHORTFALLS-REVERSAL-SALES.md) | Frontend | Backlog | Divergências e estorno |
 | UI-14 | Frontend | Backlog (a escrever) | Aviso de saldo desatualizado em `shared/components` |
 | Inventory 26 | Frontend | Backlog (a escrever) | Aviso na Visão Geral e no detalhe do insumo |
 
@@ -75,7 +75,7 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 | `GET /options/products`, `POST /options/items/{item_id}/resale`, `GET /periods/check` | Sales 04 |
 | `POST /postings/preview` | Sales 05 |
 | `POST /postings` | Sales 06 |
-| `GET /shortfalls`, `POST /shortfalls/resolve` | Sales 07 |
+| `GET /shortfalls`, `GET /shortfalls/summary`, `POST /shortfalls/resolve` | Sales 07 |
 | `GET /postings`, `GET /postings/{posting_id}`, `POST /postings/{posting_id}/reversal` | Sales 08 |
 | `GET /status`, `GET /settings`, `PATCH /settings` | Sales 09 |
 
