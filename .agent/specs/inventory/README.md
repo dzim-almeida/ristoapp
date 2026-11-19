@@ -51,6 +51,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Inventory 23 | [`SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md`](./SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md) | Backend | Backlog | Prévia e baixa parcial do consumo por venda no contrato do estoque |
 | Inventory 24 | [`SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md`](./SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Backlog | `is_resale` no insumo bruto, filtro, auditoria e `mark_resale` no contrato público |
 | Inventory 25 | [`SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md`](./SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Backlog | Campo, selo e filtro de item de revenda no cadastro, no detalhe e na lista |
+| Inventory 26 | [`SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md`](./SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Backlog | Marcador, legenda e lembrete de saldo desatualizado na Visão Geral e no detalhe do insumo |
 
 ## 2. Dependências
 

@@ -8,6 +8,8 @@
 | Bloqueia     | Inventory 26 |
 | Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisões 30 e 31; Figma "UI-14 - Aviso de saldo desatualizado (componente)" (`663:417`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.9 |
 
+> **Revisão 1 (2026-11-18) — cabeçalho com marcador (Inventory 26):** o `BaseTable` só aceita texto no cabeçalho (`BaseTable.vue:83-84`); para o marcador ao lado de "SALDO" ele ganha o espaço opcional `header-{key}` (§6.7 e caso 16).
+
 ---
 
 ## 1. Objetivo
@@ -54,6 +56,8 @@ Quem vê o quê (tabela da folha, "ACORDO, DECISÃO 31"): administrador vê marc
 | `frontend/src/shared/components/StaleBalance/StaleBalanceCaption.test.ts` | criar | Casos 09 e 10 |
 | `frontend/src/shared/components/StaleBalance/StaleBalanceReminder.test.ts` | criar | Casos 11 e 12 |
 | `frontend/src/shared/components/BaseAlert/BaseAlert.vue` | alterar | Espaço `actions` à direita (§6.5) |
+| `frontend/src/shared/components/BaseTable/BaseTable.vue` | alterar | Espaço `header-{key}` no cabeçalho (§6.7) |
+| `frontend/src/shared/components/BaseTable/BaseTable.test.ts` | alterar | Caso 16 |
 | `frontend/src/shared/components/BaseAlert/BaseAlert.test.ts` | alterar | Caso 13 |
 | `frontend/src/shared/components/index.ts` | alterar | Exporta os três componentes e o tipo (§6.6) |
 | `frontend/src/shared/components/index.test.ts` | alterar | Os nomes novos na lista de exportações (§8) |
@@ -115,6 +119,10 @@ Linha `flex items-center gap-1.5` com o ícone `Clock` de 12 px e o `short` em `
 
 Novo espaço opcional `actions?()`, renderizado depois do corpo, à direita: `<div v-if="$slots.actions" data-part="actions" class="ml-auto flex shrink-0 items-center self-center pl-3"><slot name="actions" /></div>`; no celular (< 640 px) o alerta quebra a linha e a ação vai para baixo do texto (`flex-wrap`). Nenhum uso atual muda.
 
+### 6.7. `BaseTable` — espaço `header-{key}`
+
+No `<th>`, o rótulo passa a ser o conteúdo padrão de `<slot :name="`header-${column.key}`" :column="column">`: `hideLabel` continua mostrando só o texto para leitor de tela; sem o espaço o DOM é o de hoje. O marcador do saldo entra por `#header-stock` ao lado do texto (`flex items-center gap-1.5`, a cargo de quem usa).
+
 ### 6.6. Exportações
 
 `index.ts`: `StaleBalanceMarker`, `StaleBalanceCaption`, `StaleBalanceReminder` e o tipo `StaleBalanceState` (a função `describeStaleBalance` também, para o teste e para quem precisar só do texto).
@@ -142,7 +150,7 @@ Novo espaço opcional `actions?()`, renderizado depois do corpo, à direita: `<d
 
 - [ ] Os três componentes mostram os textos e os tons do §3 e usam `describeStaleBalance`.
 - [ ] O marcador tem tooltip por foco e por mouse e nome acessível; o lembrete não renderiza em dia.
-- [ ] `BaseAlert` aceita `actions` sem mudar nenhum uso atual.
+- [ ] `BaseAlert` aceita `actions` e `BaseTable` aceita `header-{key}` sem mudar nenhum uso atual.
 - [ ] Stories no tema claro (o único desenhado) com `axe` sem violações; nenhuma importação de `features/`.
 - [ ] `vue-tsc`, lint e `npm run test` inteiros verdes.
 
@@ -165,3 +173,4 @@ Novo espaço opcional `actions?()`, renderizado depois do corpo, à direita: `<d
 | 13 | `BaseAlert.test.ts` | Com e sem o espaço `actions` | Com: `data-part="actions"` à direita; sem: o DOM de antes |
 | 14 | `StaleBalance.stories.ts` | Stories do marcador (3 estados), da legenda (3) e do lembrete (2) | `axe` sem violações |
 | 15 | `index.test.ts` | Lista de exportações | Contém os quatro nomes novos |
+| 16 | `BaseTable.test.ts` | Coluna com e sem o espaço `header-stock`; coluna `hideLabel` | Com: o conteúdo do espaço no `<th>`; sem: o rótulo como hoje; `hideLabel` continua `sr-only` |
