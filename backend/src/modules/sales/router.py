@@ -3,10 +3,93 @@
 The admin dependency sits on the router, so every route added here is the admin's. The sales
 status read, open to the stockist too, gets its own router (Sales 09)."""
 
-from fastapi import APIRouter, Depends
+from collections.abc import AsyncGenerator
 
-from src.modules.auth.public import CompanyRole, require_roles
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
+
+from src.core.database.session import get_db
+from src.core.schemas import SuccessResponse
+from src.modules.auth.public import AdminContext, CompanyRole, require_roles
+from src.modules.sales import errors
+from src.modules.sales.constants import IMPORT_MAX_BYTES, IMPORT_MULTIPART_OVERHEAD
+from src.modules.sales.schemas.imports import ImportOut
+from src.modules.sales.services import importing
 
 router = APIRouter(
     prefix="/api/v1/sales", tags=["sales"], dependencies=[Depends(require_roles(CompanyRole.ADMIN))]
 )
+
+# The route reads the body itself (Sales 02 D1), so the OpenAPI is described by hand
+MULTIPART_OPENAPI = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["file"],
+                    "properties": {
+                        "file": {"type": "string", "format": "binary"},
+                        **{
+                            field: {"type": "string"}
+                            for field in ("code_column", "name_column", "quantity_column", "price_column", "total_column")
+                        },
+                    },
+                }
+            }
+        },
+    }
+}
+
+
+async def _bounded(stream: AsyncGenerator[bytes, None], limit: int) -> AsyncGenerator[bytes, None]:
+    """The body chunk by chunk, refused once their sum passes `limit` (with or without
+    Content-Length): the rest is never read (decision 21; ADR-002)."""
+    total = 0
+    async for chunk in stream:
+        total += len(chunk)
+        if total > limit:
+            raise errors.import_file_too_large()
+        yield chunk
+
+
+async def _read_upload(request: Request) -> tuple[str, bytes, importing.ColumnMapping]:
+    if not request.headers.get("content-type", "").startswith("multipart/form-data"):
+        raise errors.import_file_unsupported()
+    stream = _bounded(request.stream(), IMPORT_MAX_BYTES + IMPORT_MULTIPART_OVERHEAD)
+    try:
+        form = await MultiPartParser(request.headers, stream, max_files=1, max_fields=8).parse()
+    except MultiPartException:
+        raise errors.import_file_unsupported() from None
+    try:
+        upload = form.get("file")
+        if not isinstance(upload, UploadFile):
+            raise errors.import_file_unsupported()
+        data = await upload.read()
+        if len(data) > IMPORT_MAX_BYTES:
+            raise errors.import_file_too_large()
+        texts = {key: value for key, value in form.items() if isinstance(value, str)}
+        mapping = importing.ColumnMapping(
+            code=texts.get("code_column"),
+            name=texts.get("name_column"),
+            quantity=texts.get("quantity_column"),
+            price=texts.get("price_column"),
+            total=texts.get("total_column"),
+        )
+        return upload.filename or "", data, mapping
+    finally:
+        await form.close()  # the parser's temporary spool goes away with the request
+
+
+@router.post("/imports", response_model=SuccessResponse[ImportOut], openapi_extra=MULTIPART_OPENAPI)
+async def import_sales_file(
+    request: Request, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ImportOut]:
+    """Reads the cash register report without storing it (Sales 02; ADR-002)."""
+    name, data, mapping = await _read_upload(request)
+    result = await importing.import_file(session, ctx, name=name, data=data, mapping=mapping)
+    await session.commit()  # the column profile (D2)
+    return SuccessResponse(data=result)

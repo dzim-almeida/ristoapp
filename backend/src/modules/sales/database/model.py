@@ -34,6 +34,7 @@ from src.modules.sales.constants import (
     RECIPE_CODE_MAX_LENGTH,
     RECIPE_NAME_MAX_LENGTH,
     REVERSAL_REASON_MAX_LENGTH,
+    format_code,
 )
 
 POSTING_UNIQUE_CODE_CONSTRAINT = "uq_sale_postings_company_code"
@@ -138,6 +139,10 @@ class SalePosting(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, 
     reversed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     reversed_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
     reversal_reason: Mapped[str | None] = mapped_column(String(REVERSAL_REASON_MAX_LENGTH))
+
+    @property
+    def code(self) -> str:
+        return format_code(self.code_year, self.code_number)
 
 
 class SalePostingProduct(UUIDPrimaryKeyMixin, TenantMixin, Base):

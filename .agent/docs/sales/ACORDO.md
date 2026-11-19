@@ -229,6 +229,8 @@ Numeração provisória, a fixar ao escrever cada spec. Detalhes e ordem de impl
    | C | `python-calamine` | Lê `.xlsx` e `.xls`, mas o `.xls` não é necessário, e a dependência é de código nativo |
 
    Escolhida: **A**, com um teste descartável no scratchpad na spec Sales 02, antes de instalar.
+
+   **Instalada em 2026-11-19** (Sales 02): `openpyxl` 3.1.5, depois do teste descartável (169 linhas iguais às do CSV; o expat 2.8.1 recusa a expansão de entidades e não resolve entidade externa, então `defusedxml` não foi necessário).
 2. **Revisar os itens "(a confirmar)"**: decisões 5 (lista própria nos `CHECK` de reservas e lotes), 8 (10 caracteres; origem na linha de estorno), 18 (alternativa Windows-1252), 20 (código repetido recusa) e 36.
 3. **Telas sem design** `[L4]`. Não há frames do Figma para as telas de Vendas (conferência, pareamento, resultado, histórico, divergências). Decisão do usuário em 2026-11-18: **o agente desenha as telas no Figma, não em HTML**, seguindo **estritamente** o padrão das telas existentes do sistema (lidas pelo Figma MCP ou pelo sandbox do Docker). O usuário valida o desenho antes de cada spec de frontend. Bloqueia as specs Sales 10 a 15 e Inventory 26 até o desenho existir e ser aprovado; os frames entram em `docs/sales/figma/LINKS.md`. **Andamento (2026-11-18):** as três rodadas de telas foram aprovadas (Histórico, Novo lançamento, Pareamento, Registro manual, Conferência, Resultado, diálogo de estorno, Divergências, Resolver divergência, Visão Geral do estoque com o aviso, folha do componente UI-14 e Ritmo de lançamento) e estão no board principal do arquivo RistoApp, listadas em `docs/sales/figma/LINKS.md`. As specs de frontend deixam de estar bloqueadas pelo desenho.
 

@@ -51,7 +51,7 @@ O fluxo tem quatro telas (envio, pareamento, conferência, confirmação), e as 
 ## 5. Atualizações propostas após a aprovação
 
 - `rules/api-contract.md`: seção "Upload de arquivo" com a rota multipart, os limites e o formato do erro.
-- `backend/pyproject.toml`: a dependência `openpyxl` para ler `.xlsx` (confirmada pelo usuário em 2026-11-18, acordo §6.1), instalada na Sales 02 depois do teste descartável.
+- `backend/pyproject.toml`: a dependência `openpyxl` para ler `.xlsx` (confirmada pelo usuário em 2026-11-18, acordo §6.1), instalada na Sales 02 depois do teste descartável. **Cumprido em 2026-11-19:** `openpyxl` 3.1.5 instalado depois do teste descartável (Sales 02, revisão 1).
 
 ## 6. Como reverter
 

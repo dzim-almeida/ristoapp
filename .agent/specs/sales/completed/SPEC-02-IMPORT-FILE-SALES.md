@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 01 |
 | Bloqueia     | Sales 03 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 9, 18 a 21 e 23, fatos F11 e F12 e achados A1 a A7; [ADR-002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.7; amostras em [`anexos/`](../../docs/sales/anexos/) |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 9, 18 a 21 e 23, fatos F11 e F12 e achados A1 a A7; [ADR-002](../../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.7; amostras em [`anexos/`](../../../docs/sales/anexos/) |
+
+> **Revisão 1 (2026-11-19) — implementação:** (1) **Teste descartável (§6.1)**, num ambiente virtual no scratchpad, fora do projeto, com `openpyxl` 3.1.5: (a) a amostra `.xlsx` em `read_only=True, data_only=True` dá 170 linhas (cabeçalho + 169), códigos como texto (`001577`) e **0 células diferentes** do CSV; (b) números como `float`, lidos por `Decimal(repr(valor))`; (c) o tamanho descompactado sai de `ZipFile.infolist()` antes de abrir (70.933 bytes na amostra); (d) um arquivo gerado por `Workbook()` e salvo é lido; (e) **sem `defusedxml`** (nem `lxml`), o expat 2.8.1 do Python recusa a "billion laughs" (`limit on input amplification factor`) e não resolve entidade externa (`undefined entity`): a leitura cai em `IMPORT_FILE_UNSUPPORTED`, sem dependência nova. Só então `uv add openpyxl` (traz `et-xmlfile` 2.0.0). (2) Formulário: campo enviado vazio para código, nome ou quantidade também responde `IMPORT_COLUMNS_NOT_FOUND` com o `field` do campo; campos não enviados vêm do perfil ou da detecção (caso 21). (3) `SalePosting.code` virou propriedade do model (`format_code`), usada aqui e nas specs seguintes. (4) Os testes foram escritos antes do código, mas o código foi escrito inteiro antes da primeira rodada (sem ciclo vermelho por caso); o critério "sem ler o corpo por inteiro" ganhou um teste próprio do `_bounded`, provado falhando com o teto desligado. (5) Fora da lista: `database/model.py` (propriedade `code`). `IMPORT_FILE_NAME_MAX_LENGTH` reaproveita o `FILE_NAME_MAX_LENGTH` da Sales 01.
 
 ---
 
@@ -237,13 +239,13 @@ async def import_sales_file(request: Request, ctx: AdminContext, session: AsyncS
 
 ## 9. Critérios de aceite
 
-- [ ] O teste descartável do §6.1 foi feito e registrado; `openpyxl` instalado só depois.
-- [ ] A amostra CSV e a `.xlsx` produzem **as mesmas 169 linhas** e as mesmas colunas detectadas.
-- [ ] 5 MB e 5.000 linhas respeitados; o corpo maior que o teto é recusado **sem** ser lido por inteiro.
-- [ ] PDF, `.xls`, `.xlsx` malformado e corpo não multipart → `IMPORT_FILE_UNSUPPORTED`.
-- [ ] Código repetido, colunas ausentes e arquivo já lançado respondem como o §4; arquivo estornado devolve o aviso.
-- [ ] O arquivo não é guardado: o app não o grava (só o spool temporário do parser, apagado ao fim da requisição) e o banco recebe, na confirmação, só o hash, o nome e o tamanho.
-- [ ] Casos da §10 e a suíte completa do backend verdes.
+- [x] O teste descartável do §6.1 foi feito e registrado; `openpyxl` instalado só depois.
+- [x] A amostra CSV e a `.xlsx` produzem **as mesmas 169 linhas** e as mesmas colunas detectadas.
+- [x] 5 MB e 5.000 linhas respeitados; o corpo maior que o teto é recusado **sem** ser lido por inteiro.
+- [x] PDF, `.xls`, `.xlsx` malformado e corpo não multipart → `IMPORT_FILE_UNSUPPORTED`.
+- [x] Código repetido, colunas ausentes e arquivo já lançado respondem como o §4; arquivo estornado devolve o aviso.
+- [x] O arquivo não é guardado: o app não o grava (só o spool temporário do parser, apagado ao fim da requisição) e o banco recebe, na confirmação, só o hash, o nome e o tamanho.
+- [x] Casos da §10 e a suíte completa do backend verdes.
 
 ## 10. Casos de teste
 
