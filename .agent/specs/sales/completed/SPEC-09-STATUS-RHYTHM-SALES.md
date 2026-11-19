@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 06 |
 | Bloqueia     | Sales 10, Inventory 26 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 22, 30 e 31 e itens fora do escopo (§7: aparelho da cozinha); Figma "Ritmo de Lançamento - Diálogo" (`663:558`); [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.8 |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 22, 30 e 31 e itens fora do escopo (§7: aparelho da cozinha); Figma "Ritmo de Lançamento - Diálogo" (`663:558`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
+
+> **Revisão 1 (2026-11-19) — implementação:** (1) Migração `6eefddedecbd`, validada com `upgrade`, `downgrade -1`, `upgrade` e `alembic check` no banco local. (2) O caso 16/17 pegou um defeito: o upsert por SQL não atualiza a linha já carregada na sessão, e o `GET` seguinte devolvia o ritmo antigo; `repository.get_settings` passou a usar `populate_existing`, e a mesma proteção entrou em `get_column_profile` (Sales 02), que tem o mesmo padrão. (3) "Hoje" sai de `status.today_utc()`, trocada nos testes. (4) O caso 21 confere também que nenhum arquivo de `src/modules/operational` cita `src.modules.sales` e que o aparelho não tem rota de vendas (`404`). (5) Fora da lista: `sales/database/repository.py` (`get_column_profile`, correção do mesmo defeito).
 
 ---
 
@@ -152,11 +154,11 @@ com `GET /status`; `GET /settings` e `PATCH /settings` ficam no `router` do admi
 
 ## 9. Critérios de aceite
 
-- [ ] `GET /status` devolve `posted_until`, `last_confirmed_at`, ritmo, `today`, `days_behind` e `overdue`; admin e estoquista leem, o cozinheiro recebe `403`.
-- [ ] O ritmo se lê e muda só pelo admin; padrão `weekly`.
-- [ ] O atraso segue a conta estrita do §6.3; estornar o último lançamento recua o estado.
-- [ ] O aparelho da cozinha não alcança as rotas.
-- [ ] Casos da §10 e a suíte completa do backend verdes; `alembic check` limpo.
+- [x] `GET /status` devolve `posted_until`, `last_confirmed_at`, ritmo, `today`, `days_behind` e `overdue`; admin e estoquista leem, o cozinheiro recebe `403`.
+- [x] O ritmo se lê e muda só pelo admin; padrão `weekly`.
+- [x] O atraso segue a conta estrita do §6.3; estornar o último lançamento recua o estado.
+- [x] O aparelho da cozinha não alcança as rotas.
+- [x] Casos da §10 e a suíte completa do backend verdes; `alembic check` limpo.
 
 ## 10. Casos de teste
 

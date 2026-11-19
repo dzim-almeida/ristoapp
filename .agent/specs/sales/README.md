@@ -2,7 +2,7 @@
 
 Índice das specs do módulo `sales`: o administrador lança as vendas por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. O planejamento está no [acordo](../../docs/sales/ACORDO.md), nas ADRs ([001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) e [002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md)) e no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
-**Situação do módulo:** planejado, **as 23 specs escritas em 2026-11-18 (todas em backlog), sem código**. O usuário dispensou a conferência uma a uma; cada spec traz a seção "Conferido no código" com a validação feita. Revisões feitas durante a escrita estão como notas no topo das specs afetadas (Inventory 24, Sales 01, 03, 04, 05, 06, 07 e UI 14). A numeração das tabelas abaixo é a definitiva.
+**Situação do módulo:** backend implementado em 2026-11-19 (Inventory 23 e 24, Transactions 18, Sales 01 a 09, na `feat/sales`); frontend (Transactions 17, Inventory 25 e 26, Sales 10 a 15, UI-14) em backlog. As 23 specs foram escritas em 2026-11-18; revisões feitas na escrita e na implementação estão como notas no topo de cada spec. A numeração das tabelas abaixo é a definitiva.
 
 **Como usar este índice:** encontre a spec na tabela e abra só ela, quando existir.
 
@@ -28,7 +28,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 06](./completed/SPEC-06-CONFIRM-POSTING-SALES.md) | Backend | Concluída | Confirmação |
 | [Sales 07](./completed/SPEC-07-SHORTFALLS-SALES.md) | Backend | Concluída | Divergências e resolução |
 | [Sales 08](./completed/SPEC-08-REVERSAL-HISTORY-SALES.md) | Backend | Concluída | Estorno do lançamento e histórico |
-| [Sales 09](./SPEC-09-STATUS-RHYTHM-SALES.md) | Backend | Backlog | Estado das vendas e ritmo |
+| [Sales 09](./completed/SPEC-09-STATUS-RHYTHM-SALES.md) | Backend | Concluída | Estado das vendas e ritmo |
 | [Sales 10](./SPEC-10-FRONT-MENU-HISTORY-RHYTHM-SALES.md) | Frontend | Backlog | Menu, rotas, histórico e ritmo |
 | [Sales 11](./SPEC-11-FRONT-UPLOAD-PERIOD-SALES.md) | Frontend | Backlog | Envio e período |
 | [Sales 12](./SPEC-12-FRONT-PAIRING-SALES.md) | Frontend | Backlog | Pareamento |

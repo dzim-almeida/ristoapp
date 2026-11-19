@@ -17,6 +17,7 @@ from src.modules.sales.database.model import (
     SalePostingLine,
     SalePostingProduct,
     SaleProductLink,
+    SaleSettings,
     SaleShortfallResolution,
 )
 
@@ -72,6 +73,7 @@ async def purge_sales(session, company_id) -> None:
     await session.execute(delete(SaleProductLink).where(SaleProductLink.company_id == company_id))
     await session.execute(delete(SaleColumnProfile).where(SaleColumnProfile.company_id == company_id))
     await session.execute(delete(SalePostingCounter).where(SalePostingCounter.company_id == company_id))
+    await session.execute(delete(SaleSettings).where(SaleSettings.company_id == company_id))
 
 
 @pytest.fixture

@@ -66,6 +66,11 @@ SHORTFALLS_CODES_SHOWN = 3
 REVERSAL_REASON = "Estorno de {code}: {reason}"  # the ledger reason of each reversal line, PT-BR
 POSTINGS_SEARCH_MAX_LENGTH = 120
 
+# Sales status and rhythm (Sales 09; decision 30): code constants, not settings (D6)
+RHYTHM_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}
+RHYTHM_TOLERANCE_DAYS = {"daily": 1, "weekly": 2, "monthly": 5}
+DEFAULT_RHYTHM = "weekly"
+
 
 def format_code(year: int, number: int) -> str:
     """VD-2026-001: per company, restarting every year, never reused (decision 5)."""

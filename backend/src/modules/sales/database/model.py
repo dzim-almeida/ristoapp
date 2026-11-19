@@ -58,6 +58,14 @@ class LinkTarget(StrEnum):
     IGNORE = "ignore"  # combos, counters, placeholders
 
 
+class Rhythm(StrEnum):
+    """How often the company posts its sales (decision 30)."""
+
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
+
+
 class ShortfallReason(StrEnum):
     NO_STOCK = "NO_STOCK"
     ONLY_EXPIRED = "ONLY_EXPIRED"
@@ -274,3 +282,17 @@ class SalePostingCounter(Base):
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"), primary_key=True)
     year: Mapped[int] = mapped_column(Integer, primary_key=True)
     last_number: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class SaleSettings(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
+    """The posting rhythm of the company (decision 30). Born on the first PATCH; without it the
+    default (weekly) holds (Sales 09 D7)."""
+
+    __tablename__ = "sales_settings"
+    __table_args__ = (
+        UniqueConstraint("company_id", name="uq_sales_settings_company"),
+        CheckConstraint(f"rhythm IN ({_values(Rhythm)})", name="rhythm_valid"),
+    )
+
+    rhythm: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'weekly'"))
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))

@@ -16,6 +16,7 @@ from src.modules.sales.database.model import (
     SalePostingLine,
     SalePostingProduct,
     SaleProductLink,
+    SaleSettings,
     SaleShortfallResolution,
 )
 
@@ -47,7 +48,9 @@ async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID, year
 
 
 async def get_column_profile(session: AsyncSession, *, company_id: uuid.UUID) -> SaleColumnProfile | None:
-    return await session.scalar(select(SaleColumnProfile).where(SaleColumnProfile.company_id == company_id))
+    """Refreshed: the upsert is plain SQL and never updates a row already in the session."""
+    stmt = select(SaleColumnProfile).where(SaleColumnProfile.company_id == company_id).execution_options(populate_existing=True)
+    return await session.scalar(stmt)
 
 
 async def save_column_profile(
@@ -387,3 +390,31 @@ async def resolutions_of(
         .order_by(SaleShortfallResolution.created_at, SaleShortfallResolution.id)
     )
     return [(resolution, line) for resolution, line in (await session.execute(stmt)).tuples().all()]
+
+
+# --- status and settings (Sales 09) -------------------------------------------------------------
+
+
+async def posting_status_figures(session: AsyncSession, *, company_id: uuid.UUID) -> tuple[date | None, datetime | None]:
+    """The latest period end and confirmation among the confirmed postings (reversed ones are out)."""
+    stmt = select(func.max(SalePosting.period_end), func.max(SalePosting.confirmed_at)).where(
+        SalePosting.company_id == company_id, SalePosting.status == "confirmed"
+    )
+    posted_until, last_confirmed_at = (await session.execute(stmt)).one()
+    return posted_until, last_confirmed_at
+
+
+async def get_settings(session: AsyncSession, *, company_id: uuid.UUID) -> SaleSettings | None:
+    """Refreshed: the upsert is plain SQL and never updates a row already in the session."""
+    stmt = select(SaleSettings).where(SaleSettings.company_id == company_id).execution_options(populate_existing=True)
+    return await session.scalar(stmt)
+
+
+async def upsert_settings(session: AsyncSession, *, company_id: uuid.UUID, actor_id: uuid.UUID, rhythm: str) -> None:
+    values = {"rhythm": rhythm, "updated_by": actor_id}
+    stmt = (
+        insert(SaleSettings)
+        .values(company_id=company_id, **values)
+        .on_conflict_do_update(constraint="uq_sales_settings_company", set_=values | {"updated_at": func.now()})
+    )
+    await session.execute(stmt)

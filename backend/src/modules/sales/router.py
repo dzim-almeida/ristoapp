@@ -15,7 +15,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
-from src.modules.auth.public import AdminContext, CompanyRole, require_roles
+from src.modules.auth.public import AdminContext, CompanyRole, CurrentContext, require_roles
 from src.modules.sales import errors
 from src.modules.sales.constants import IMPORT_MAX_BYTES, IMPORT_MULTIPART_OVERHEAD
 from src.modules.sales.schemas.imports import ImportOut
@@ -49,9 +49,17 @@ from src.modules.sales.services import (
     review,
     shortfalls,
 )
+from src.modules.sales.services import status as sales_status
+from src.modules.sales.schemas.status import SalesStatusOut, SettingsIn, SettingsOut
 
 router = APIRouter(
     prefix="/api/v1/sales", tags=["sales"], dependencies=[Depends(require_roles(CompanyRole.ADMIN))]
+)
+# The only read open to the stockist too: the sales status next to the balance (decision 31; Sales 09 D1)
+status_router = APIRouter(
+    prefix="/api/v1/sales",
+    tags=["sales"],
+    dependencies=[Depends(require_roles(CompanyRole.ADMIN, CompanyRole.STOCKIST))],
 )
 
 # The route reads the body itself (Sales 02 D1), so the OpenAPI is described by hand
@@ -252,3 +260,23 @@ async def reverse_posting(
 ) -> SuccessResponse[PostingDetailOut]:
     """The whole posting, with the admin's password and a justification (decision 8; ADR-001)."""
     return SuccessResponse(data=await reversing.reverse_posting(session, ctx, posting_id, payload))
+
+
+# --- status and rhythm (Sales 09) ---------------------------------------------------------------
+
+
+@status_router.get("/status", response_model=SuccessResponse[SalesStatusOut])
+async def get_sales_status(ctx: CurrentContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[SalesStatusOut]:
+    return SuccessResponse(data=await sales_status.get_status(session, ctx))
+
+
+@router.get("/settings", response_model=SuccessResponse[SettingsOut])
+async def get_settings(ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[SettingsOut]:
+    return SuccessResponse(data=await sales_status.get_settings(session, ctx))
+
+
+@router.patch("/settings", response_model=SuccessResponse[SettingsOut])
+async def update_settings(
+    payload: SettingsIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[SettingsOut]:
+    return SuccessResponse(data=await sales_status.update_settings(session, ctx, payload))
