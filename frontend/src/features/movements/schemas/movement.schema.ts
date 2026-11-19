@@ -16,11 +16,16 @@ export const movementTypeSchema = z.enum([
   'stock_adjustment',
   // Output of a production order: written only by the production module (Transactions 11)
   'production_output',
+  // Consumption of a sale posting: written only by the sales contract (Transactions 16)
+  'sale_consumption',
 ])
+
+/** "production" for lines of a production order, "sales" for a sale posting; null on manual lines. */
+export const movementOriginSchema = z.enum(['production', 'sales'])
 
 const movementRefSchema = z.object({ id: z.uuid(), code: z.string() })
 
-/** The production order of a line (Transactions 11 §5): the screen links to it. */
+/** The production order or the sale posting of a line (Transactions 11 §5, 17): the screen links to it. */
 export const movementReferenceSchema = z.object({ id: z.uuid(), code: z.string() })
 
 export const movementSchema = z.object({
@@ -47,8 +52,7 @@ export const movementSchema = z.object({
   notes: z.string().nullable(),
   reversal_of: movementRefSchema.nullable(),
   reversed_by: movementRefSchema.nullable(),
-  /** "production" on lines of a production order; null on manual lines. */
-  origin: z.literal('production').nullable(),
+  origin: movementOriginSchema.nullable(),
   reference: movementReferenceSchema.nullable(),
   is_reversible: z.boolean(),
   /** Semi-prepared: the lots the line touched, "Sem lote" (lot null) first (Transactions 13). */

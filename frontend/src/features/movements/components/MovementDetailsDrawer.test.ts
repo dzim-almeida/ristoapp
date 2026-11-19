@@ -7,7 +7,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { OUTGOING, PRODUCTION_OUTPUT, movement } from '../fixtures'
+import { OUTGOING, PRODUCTION_OUTPUT, SALE_CONSUMPTION, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
 
@@ -84,7 +84,7 @@ describe('MovementDetailsDrawer', () => {
   })
 
   it('shows the production order and why an admin cannot reverse its line', async () => {
-    // Transactions 12 · case 05
+    // Transactions 12 · case 05; Transactions 17 · case 13
     useAuthStore().setSession({
       access_token: 't',
       token_type: 'bearer',
@@ -113,5 +113,49 @@ describe('MovementDetailsDrawer', () => {
     )
     expect([...dialog.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
   })
-})
 
+  describe('a sale line (Transactions 17)', () => {
+    function signIn(role: 'admin' | 'stockist') {
+      useAuthStore().setSession({
+        access_token: 't',
+        token_type: 'bearer',
+        user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+        company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+      })
+    }
+
+    async function openSale() {
+      const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
+      await router.push('/')
+      wrapper = mount(
+        { render: () => h(BaseTooltipProvider, () => h(MovementDetailsDrawer, { open: true, movement: SALE_CONSUMPTION })) },
+        { attachTo: document.body, global: { plugins: [router] } },
+      )
+      await flushPromises()
+      return document.querySelector<HTMLElement>('[role="dialog"]')!
+    }
+
+    it('names the posting and tells the admin it is reversed only as a whole', async () => {
+      // Transactions 17 · case 11
+      signIn('admin')
+      const dialog = await openSale()
+
+      expect(dialog.querySelector('[data-part="reference-label"]')!.textContent?.trim()).toBe('Lançamento de vendas')
+      expect(dialog.querySelector('[data-part="posting-code"]')!.textContent).toBe('VD-2026-001')
+      expect(dialog.querySelector('[data-type="sale_consumption"]')!.textContent).toBe('Consumo por venda')
+      expect(dialog.querySelector('[data-part="not-reversible"]')!.textContent?.trim()).toBe(
+        'Lançamentos de vendas só podem ser estornados pelo lançamento inteiro, na tela de Vendas.',
+      )
+      expect([...dialog.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
+    })
+
+    it('shows no note to the stockist', async () => {
+      // Transactions 17 · case 12
+      signIn('stockist')
+      const dialog = await openSale()
+
+      expect(dialog.querySelector('[data-part="posting-code"]')!.textContent).toBe('VD-2026-001')
+      expect(dialog.querySelector('[data-part="not-reversible"]')).toBeNull()
+    })
+  })
+})

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Transactions 16 |
 | Bloqueia     | Sales 06 em ambiente real (roteiro §3.2) |
-| Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisão 35 e fatos F13 e F14; [Transactions 12](./completed/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md) (o mesmo desenho para a produção); sem frame próprio no Figma (ver §3) |
+| Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisão 35 e fatos F13 e F14; [Transactions 12](./SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md) (o mesmo desenho para a produção); sem frame próprio no Figma (ver §3) |
+
+> **Revisão 1 (2026-11-19) — implementação:** (1) `MovementReference` traz só as classes comuns (mono, cor, foco); tamanho e peso vêm do chamador por `class` (tabela `text-xs font-bold`, painel `font-semibold`), para as classes da OP não mudarem. (2) O rótulo do painel ganhou `data-part="reference-label"` e o bloco aparece com `reference` **e** `origin`. (3) O caso 04 já passava antes (o `toListParams` só repassa os campos); o 14 roda o parse real do `service` com o `axios-mock-adapter` e falha com o schema antigo. (4) axe sem violações nas stories `ComVenda` e `Admin`. (5) Fora da lista: `components/MovementTypeBadge.test.ts` (o teste fixa a tabela de tons inteira e ganhou `sale_consumption`); no `MovementsView.test.ts`, a rota `producao-ordem` no router do teste (a linha de OP precisa dela). (6) Revisão `code-review`: aprovado, sem achados.
 
 ---
 

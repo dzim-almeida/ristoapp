@@ -2,13 +2,13 @@
 import { BaseBadge } from '@/shared/components'
 
 import { TYPE_TONES } from '../constants'
-import type { MovementType } from '../types'
+import type { MovementOrigin, MovementType } from '../types'
 import { typeLabel } from '../utils'
 
 const { type, origin = null } = defineProps<{
   type: MovementType
   /** "production": a Saída of an order reads "Consumo em OP" (decision 72). */
-  origin?: 'production' | null
+  origin?: MovementOrigin | null
 }>()
 </script>
 

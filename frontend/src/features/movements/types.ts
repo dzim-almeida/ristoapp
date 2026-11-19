@@ -5,6 +5,7 @@ import type {
   itemOptionSchema,
   movementItemSchema,
   movementLotSchema,
+  movementOriginSchema,
   movementPackageSchema,
   movementSchema,
   movementsSummarySchema,
@@ -32,8 +33,9 @@ export type MovementTypeFilter =
   | 'ajuste'
   | 'estorno'
   | 'saldo-inicial'
-/** Who wrote a line through the contract: only production for now (Transactions 11). */
-export type MovementOrigin = 'production'
+  | 'consumo-venda'
+/** Who wrote a line through the contract: production (Transactions 11) or sales (Transactions 17). */
+export type MovementOrigin = z.infer<typeof movementOriginSchema>
 export type PeriodPreset = 'hoje' | '7-dias' | 'mes' | 'personalizado'
 
 /** Filters of the page as kept in the URL. from/to only with "personalizado" (YYYY-MM-DD). */

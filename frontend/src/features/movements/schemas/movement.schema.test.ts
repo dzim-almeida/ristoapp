@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { movement, PRODUCTION_OUTPUT } from '../fixtures'
+import { movement, PRODUCTION_OUTPUT, SALE_CONSUMPTION } from '../fixtures'
 import { movementSchema, movementsSummarySchema } from './movement.schema'
 
 describe('movementSchema', () => {
@@ -20,6 +20,20 @@ describe('movementSchema', () => {
     // Transactions 12 · case 01
     expect(movementSchema.parse(PRODUCTION_OUTPUT).reference).toEqual({ id: PRODUCTION_OUTPUT.reference!.id, code: 'OP-2026-084' })
     expect(movementSchema.parse(movement())).toMatchObject({ origin: null, reference: null })
+  })
+
+  it('accepts a consumption of a sale posting', () => {
+    // Transactions 17 · case 01
+    const parsed = movementSchema.parse(SALE_CONSUMPTION)
+
+    expect(parsed).toMatchObject({ movement_type: 'sale_consumption', origin: 'sales' })
+    expect(parsed.reference?.code).toBe('VD-2026-001')
+  })
+
+  it('refuses an unknown origin and an unknown type', () => {
+    // Transactions 17 · case 02
+    expect(movementSchema.safeParse({ ...SALE_CONSUMPTION, origin: 'kitchen' }).success).toBe(false)
+    expect(movementSchema.safeParse({ ...SALE_CONSUMPTION, movement_type: 'sale_return' }).success).toBe(false)
   })
 
   it('refuses numbers where the API sends decimal text', () => {

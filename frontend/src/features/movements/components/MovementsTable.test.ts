@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter, RouterLink } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { OUTGOING, PRODUCTION_OUTPUT, movement } from '../fixtures'
+import { OUTGOING, PRODUCTION_OUTPUT, SALE_CONSUMPTION, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementsTable from './MovementsTable.vue'
 
@@ -88,5 +88,22 @@ describe('MovementsTable', () => {
     const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
     expect(items).not.toContain('Estornar')
   })
-})
 
+  it('shows a sale line with its type, its posting code and no reversal', async () => {
+    // Transactions 17 · case 10
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
+    await router.push('/')
+    wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(MovementsTable, { movements: [SALE_CONSUMPTION] })) }, {
+      attachTo: document.body,
+      global: { plugins: [router] },
+    })
+    const row = wrapper.get('tbody tr')
+
+    expect(row.get('[data-type="sale_consumption"]').text()).toBe('Consumo por venda')
+    expect(row.get('[data-part="posting-code"]').text()).toBe('VD-2026-001')
+    await row.get('button[aria-label^="Ações"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
+    expect(items).not.toContain('Estornar')
+  })
+})

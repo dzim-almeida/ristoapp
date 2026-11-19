@@ -47,7 +47,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Transactions 16 | [`SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md`](./completed/SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md) | Backend | Concluída | Tipo `sale_consumption` e origem `sales` no livro-razão, migração, estorno de linha de venda recusado com mensagem própria |
-| Transactions 17 | [`SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md`](./SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) | Frontend | Backlog | Movimentações com "Consumo por venda", origem `sales`, filtros e nota no painel |
+| Transactions 17 | [`SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md`](./completed/SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) | Frontend | Concluída | Movimentações com "Consumo por venda", origem `sales`, filtros e nota no painel |
 | Transactions 18 | [`SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Concluída | Estorno do lançamento de vendas inteiro: uma linha de estorno por linha, mesmos lotes, custo médio refeito |
 
 ## 2. Dependências

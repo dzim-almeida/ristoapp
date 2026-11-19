@@ -7,8 +7,8 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { movementsKeys } from '../constants'
-import { movement, OUTGOING, page, PRODUCTION_OUTPUT, SUMMARY } from '../fixtures'
+import { movementsKeys, POSTING_ROUTE_NAME } from '../constants'
+import { movement, OUTGOING, page, PRODUCTION_OUTPUT, SALE_CONSUMPTION, SUMMARY } from '../fixtures'
 import { periodRange } from '../utils'
 import MovementsView from './MovementsView.vue'
 
@@ -57,12 +57,12 @@ const MOVEMENTS = [
 ]
 
 /** A query client already holding today's data: the story never calls the API. */
-function filledClient(): QueryClient {
+function filledClient(movements = MOVEMENTS): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   const period = periodRange('hoje', new Date())
   client.setQueryData(
     movementsKeys.list({ search: '', type: null, origin: null, categoryId: null, period, page: 1 }),
-    page(MOVEMENTS, { total_items: 124, total_pages: 7 }),
+    page(movements, { total_items: 124, total_pages: 7 }),
   )
   client.setQueryData(movementsKeys.summary(period), SUMMARY)
   client.setQueryData(movementsKeys.categoryOptions, [
@@ -90,6 +90,8 @@ function useMovementsRoute(): void {
     router.addRoute({ path: '/movimentacoes', name: 'movimentacoes', component: { render: () => null } })
     // The order code of a production line links to it (Transactions 12)
     if (!router.hasRoute('producao-ordem')) router.addRoute({ path: '/producao/:orderId', name: 'producao-ordem', component: { render: () => null } })
+    // The posting code of a sale line links to it, for the admin (Transactions 17)
+    if (!router.hasRoute(POSTING_ROUTE_NAME)) router.addRoute({ path: '/vendas/:postingId', name: POSTING_ROUTE_NAME, component: { render: () => null } })
   }
 }
 
@@ -106,7 +108,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function screen(role: Role): Story {
+function screen(role: Role, movements = MOVEMENTS): Story {
   return {
     decorators: [
       () => {
@@ -114,7 +116,7 @@ function screen(role: Role): Story {
         return {
           components: { BaseTooltipProvider },
           setup: useMovementsRoute,
-          provide: { [VUE_QUERY_CLIENT]: filledClient() },
+          provide: { [VUE_QUERY_CLIENT]: filledClient(movements) },
           template:
             '<BaseTooltipProvider><div class="mx-auto max-w-[1280px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',
         }
@@ -125,3 +127,5 @@ function screen(role: Role): Story {
 
 export const Admin = screen('admin')
 export const Stockist = screen('stockist')
+/** A manual line, a production line and a sale line together (Transactions 17), for the axe. */
+export const ComVenda = screen('admin', [movement(), PRODUCTION_OUTPUT, SALE_CONSUMPTION])

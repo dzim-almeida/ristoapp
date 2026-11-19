@@ -2,6 +2,19 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-19 — Transactions 17 Movimentações com "Consumo por venda"
+**Módulos afetados:** transactions (frontend, feature `movements`), série do `sales`
+### Adicionado
+- Tipo `sale_consumption` ("Consumo por venda", selo neutro) e origem `sales` no schema, nos tipos e nos rótulos; a lista não cai mais em "resposta fora do contrato" com uma linha de venda.
+- Filtros "Vendas" (origem) e "Consumo por venda" (tipo), guardados na URL como `origem=vendas` e `tipo=consumo-venda`.
+- `components/MovementReference.vue`: o código da OP (link) ou do lançamento de vendas (link só para o admin com a rota `vendas-lancamento` registrada; texto nos outros casos).
+- Painel de detalhes: "Lançamento de vendas" e a nota "Lançamentos de vendas só podem ser estornados pelo lançamento inteiro, na tela de Vendas." (só admin).
+- Fixture `SALE_CONSUMPTION` e story `ComVenda` (axe sem violações).
+### Alterado
+- Tabela e painel usam `MovementReference` no lugar do link da OP duplicado; o comportamento da OP não muda.
+### Decisões
+- Ver [Transactions 17](../../specs/transactions/completed/SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) D1 a D5 e a revisão 1.
+
 ## 2026-11-19 — Transactions 18 Estorno do lançamento de vendas inteiro
 **Módulos afetados:** transactions (código no `inventory`), série do `sales`
 ### Adicionado

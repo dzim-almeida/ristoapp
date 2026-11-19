@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-29) — implementação:** (1) O `MovementContext` do formulário ganhou `reserved` e `free` (na unidade de exibição), preenchidos pelo `MovementDrawer` a partir do insumo; é por eles que a regra da Saída contra o livre roda. (2) `ReversalFeedback` ganhou `blocked`: com `PRODUCTION_MOVEMENT_NOT_REVERSIBLE` o diálogo mostra a mensagem da API, desabilita "Confirmar estorno" e recarrega `['inventory']`. (3) O caso 02 confere o filtro na URL (`tipo: 'entrada-producao'`, `origin: 'production'`) e o mapeamento `TYPE_FILTERS` para `production_output`; o caso 03 (parâmetro `origin`) ficou em `filters.schema.test.ts`, junto do `toListParams`, porque a feature não tem `service.test.ts`. (4) Conferido no navegador com dado real: filtro "Produção", selo violeta "Entrada de produção", código da OP com link, painel com "Ordem de produção" e o texto do estorno indisponível (o menu da linha só oferece "Ver detalhes"), modal com "Reservado para produção: 30 kg · Livre: 5 kg", Saída de 6 kg recusada pelo livre, "Tudo" com 5 kg na Saída e aviso amarelo numa Perda de 10 kg; axe-core sem violações na página. (5) Fora da lista: `components/ReversalDialog.vue` só no `disabled` do botão; testes e fixtures da feature (`fixtures.ts` com `PRODUCTION_OUTPUT`, `MovementTypeBadge.test.ts`, `useReverseMovement.test.ts`, `movement-form.schema.test.ts`), e a story `MovementsView` com a linha de OP e a rota `producao-ordem`.
 
+> **Revisão 2 (2026-11-19):** `MovementReference` substitui o link direto da OP na tabela e no painel; a origem `sales` é aceita ([Transactions 17](./SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md)). Comportamento e classes do link da OP não mudam.
+
 ---
 
 ## 1. Objetivo

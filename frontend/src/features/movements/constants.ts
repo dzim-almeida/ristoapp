@@ -1,6 +1,6 @@
 import type { BadgeTone, IconTileTone, SelectOption } from '@/shared/components'
 
-import type { MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
+import type { MovementOrigin, MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
 
 /**
  * Query keys start with 'inventory': one invalidation of ['inventory'] after a movement
@@ -28,6 +28,7 @@ export const TYPE_FILTERS: Record<MovementTypeFilter, MovementType> = {
   ajuste: 'stock_adjustment',
   estorno: 'reversal',
   'saldo-inicial': 'initial_balance',
+  'consumo-venda': 'sale_consumption',
 }
 
 export const TYPE_LABELS: Record<MovementType, string> = {
@@ -38,6 +39,7 @@ export const TYPE_LABELS: Record<MovementType, string> = {
   reversal: 'Estorno',
   initial_balance: 'Saldo inicial',
   production_output: 'Entrada de produção',
+  sale_consumption: 'Consumo por venda',
 }
 
 export const TYPE_TONES: Record<MovementType, BadgeTone> = {
@@ -49,6 +51,8 @@ export const TYPE_TONES: Record<MovementType, BadgeTone> = {
   initial_balance: 'brand',
   // Apart from the purchase (green) without a new tone (Transactions 12 D4)
   production_output: 'violet',
+  // The same nature as the Saída; the label tells them apart (Transactions 17 D4)
+  sale_consumption: 'neutral',
 }
 
 export const TYPE_OPTIONS: SelectOption[] = [
@@ -56,6 +60,7 @@ export const TYPE_OPTIONS: SelectOption[] = [
   { value: 'entrada', label: 'Entrada' },
   { value: 'entrada-producao', label: 'Entrada de produção' },
   { value: 'saida', label: 'Saída' },
+  { value: 'consumo-venda', label: 'Consumo por venda' },
   { value: 'perda', label: 'Perda' },
   { value: 'ajuste', label: 'Ajuste' },
   { value: 'estorno', label: 'Estorno' },
@@ -66,16 +71,26 @@ export const TYPE_OPTIONS: SelectOption[] = [
 export const ORIGIN_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todas as origens' },
   { value: 'production', label: 'Produção' },
+  { value: 'sales', label: 'Vendas' },
 ]
+
+/** URL word of each origin (the URL stays in Portuguese). */
+export const ORIGIN_QUERY: Record<MovementOrigin, string> = { production: 'producao', sales: 'vendas' }
 
 /** The order page, written as text: features do not import each other (Transactions 12 §5). */
 export const ORDER_ROUTE_NAME = 'producao-ordem'
+/** The posting page, written as text: features do not import each other (Transactions 12 §5). Route of Sales 10. */
+export const POSTING_ROUTE_NAME = 'vendas-lancamento'
 /** The lot page of Produções, written as text (Transactions 14). */
 export const LOT_ROUTE_NAME = 'producao-lote'
 
 /** Lines of a production order never change (production decision 25). */
 export const PRODUCTION_NOT_REVERSIBLE =
   'Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste.'
+
+/** Lines of a sale posting are reversed only with the posting (Transactions 16 D6). */
+export const SALE_NOT_REVERSIBLE =
+  'Lançamentos de vendas só podem ser estornados pelo lançamento inteiro, na tela de Vendas.'
 
 export const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [
   { value: 'hoje', label: 'Hoje' },
