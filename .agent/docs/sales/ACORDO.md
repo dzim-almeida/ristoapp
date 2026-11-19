@@ -1,6 +1,6 @@
 # Acordo — `sales` (vendas e baixa de estoque)
 
-_Última atualização: 2026-11-18 · Status: **em discussão**. Lotes de discussão 1 a 3 fechados em 2026-11-18. Dependência do Excel confirmada pelo usuário em 2026-11-18 (§6.1). Falta o usuário aprovar as ADRs e revisar os itens marcados "(a confirmar)"._
+_Última atualização: 2026-11-19 · Status: **fechado**. Em 2026-11-19 o usuário aprovou as ADR-001 e ADR-002, os itens "(a confirmar)", as revisões da §6.4 (inclusive estorno com insumo inativo e o texto do `ITEM_IN_USE`), os textos e estados de tela propostos nas specs e autorizou implementar sem os frames que faltam._
 
 Registra o planejamento do módulo `sales`: o administrador lança as vendas do restaurante por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. As specs vão citar as decisões pelo número.
 

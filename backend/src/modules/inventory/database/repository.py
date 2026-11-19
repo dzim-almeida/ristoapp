@@ -457,7 +457,7 @@ async def list_ledger(
     return [LedgerRow(*row) for row in (await session.execute(page)).tuples().all()], total
 
 
-_CARD_TYPES = (MovementType.PURCHASE, MovementType.PRODUCTION_USE, MovementType.WASTE)
+_CARD_TYPES = (MovementType.PURCHASE, MovementType.PRODUCTION_USE, MovementType.SALE_CONSUMPTION, MovementType.WASTE)
 
 
 async def summary_totals(
@@ -486,6 +486,7 @@ async def summary_totals(
             in_period,
             StockMovement.movement_type == MovementType.REVERSAL,
             original.movement_type != MovementType.INITIAL_BALANCE,
+            StockMovement.origin.is_(None),  # a posting reversal writes many lines: not a user reversal
         )
     )
     totals = dict((await session.execute(sums)).tuples().all())

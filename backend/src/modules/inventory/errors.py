@@ -208,6 +208,14 @@ def production_movement_not_reversible() -> AppError:
     )
 
 
+def sale_movement_not_reversible() -> AppError:
+    """Lines of a sale posting are reversed only with the posting (sales decision 8)."""
+    return ConflictError(
+        code="SALE_MOVEMENT_NOT_REVERSIBLE",
+        message="Lançamentos de vendas só podem ser estornados pelo lançamento inteiro, na tela de Vendas.",
+    )
+
+
 def movement_already_reversed() -> AppError:
     return ConflictError(code="MOVEMENT_ALREADY_REVERSED", message="Este lançamento já foi estornado.")
 

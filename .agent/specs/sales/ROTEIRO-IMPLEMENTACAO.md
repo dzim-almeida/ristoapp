@@ -27,7 +27,7 @@ Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo
 
 ### 1.2. Conflitos e bloqueios conhecidos
 
-- **ADR-001 e ADR-002 estão "Proposta".** Antes do passo 1, o usuário as aprova. Aprovadas, proponha na mesma tarefa as atualizações de `@/rules/api-contract.md`, `@/rules/backend-architecture.md` §4, `AGENT.md` e `CODEMAP.md` (acordo §6.3). Não edite as regras em silêncio.
+- **ADR-001 e ADR-002 aceitas em 2026-11-19.** Aprovadas, proponha na mesma tarefa as atualizações de `@/rules/api-contract.md`, `@/rules/backend-architecture.md` §4, `AGENT.md` e `CODEMAP.md` (acordo §6.3). Não edite as regras em silêncio.
 - **Dependência do Excel (acordo §6.1):** `openpyxl`, **confirmada pelo usuário em 2026-11-18**. Instale só no passo 8, depois do teste descartável no scratchpad (`uv add openpyxl` em `backend/`).
 - **Telas sem Figma:** o usuário decidiu em 2026-11-18 que o agente **desenha as telas no Figma** (não em HTML), seguindo estritamente o padrão das telas existentes. Os frames, aprovados pelo usuário, ficam em `@/docs/sales/figma/LINKS.md` (as três rodadas aprovadas em 2026-11-18, no board principal). Aprovados, o bloqueio dos passos 16 a 21 e do 23 cai (skill `design`).
 - **Fora do escopo, divergência a perguntar:** qualquer código de produção fora da lista "Arquivos afetados" de cada spec (`AGENT.md` §7).

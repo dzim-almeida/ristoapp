@@ -196,7 +196,7 @@ class MovementOut(BaseModel):
     notes: str | None
     reversal_of: MovementRefOut | None  # this line reverses that one
     reversed_by: MovementRefOut | None  # that line reverses this one
-    origin: StockOrigin | None  # "production" for lines of a production order; null for manual lines
+    origin: StockOrigin | None  # "production" or "sales"; null for manual lines
     reference: MovementReferenceOut | None
     is_reversible: bool  # reversible type, not reversed yet (decision 11) and without origin (production decision 25)
     lots: list[MovementLotOut]  # semi-prepared: the lots touched, "Sem lote" first; empty for a raw item
@@ -229,7 +229,7 @@ class ListMovementsQuery(PaginationParams, MovementPeriod):
         str | None, StringConstraints(strip_whitespace=True, max_length=MOVEMENT_HISTORY_SEARCH_MAX_LENGTH)
     ] = None
     movement_type: MovementType | None = None
-    origin: StockOrigin | None = None  # production decision 27
+    origin: StockOrigin | None = None  # production decision 27; "production" or "sales"
     category_id: uuid.UUID | None = None
     item_id: uuid.UUID | None = None
 

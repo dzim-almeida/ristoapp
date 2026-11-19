@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-19) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Transactions 11](./completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md); [ADR-001 do `sales`](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) aprovada |
+| Dependências | [Transactions 11](./SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md); [ADR-001 do `sales`](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) aprovada |
 | Bloqueia     | Transactions 17, Inventory 23, Transactions 18 |
-| Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisões 5 e 8 e fatos F1, F3 e F17; [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.1 |
+| Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 5 e 8 e fatos F1, F3 e F17; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.1 |
+
+> **Revisão 1 (2026-11-19) — implementação:** (1) o `CHECK sale_consumption_has_sales_origin` virou `movement_type <> 'sale_consumption' OR (origin IS NOT NULL AND origin = 'sales')`: com `origin = 'sales'` sozinho a origem nula dava `NULL` e o banco aceitava a linha sem origem (pego pelo caso 08). (2) A migração é a `3c7a91d4e5b2`. (3) `upgrade` e `alembic check` validados no banco local; o `downgrade -1` **não foi rodado** (pede confirmação, `AGENT.md` §6.2). (4) Fora da lista: `schemas/movements.py` só nos comentários (já previsto).
 
 ---
 
@@ -128,9 +130,9 @@ Skill `migration`. Arquivo `<rev>_inventory_add_sale_ledger_lines.py`, `down_rev
 2. `drop_constraint(op.f("ck_stock_movements_origin_valid"))` e `create_check_constraint("origin_valid", "stock_movements", "origin IS NULL OR origin IN ('production', 'sales')")`.
 3. Os dois `CHECK` do §6.1, com os mesmos nomes e textos.
 
-`downgrade`: antes de tudo, `DO $$ ... RAISE EXCEPTION 'stock_movements has sale lines: the downgrade would erase ledger history' ...` quando existir `origin = 'sales' OR movement_type = 'sale_consumption'`; depois remove os dois `CHECK` novos e recria `origin_valid` e `movement_type_valid` com as listas antigas (`op.f(...)` em cada `drop_constraint`, aprendizado [`2026-10-13-alembic-chain-hides-failed-upgrade`](../../docs/_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md)).
+`downgrade`: antes de tudo, `DO $$ ... RAISE EXCEPTION 'stock_movements has sale lines: the downgrade would erase ledger history' ...` quando existir `origin = 'sales' OR movement_type = 'sale_consumption'`; depois remove os dois `CHECK` novos e recria `origin_valid` e `movement_type_valid` com as listas antigas (`op.f(...)` em cada `drop_constraint`, aprendizado [`2026-10-13-alembic-chain-hides-failed-upgrade`](../../../docs/_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md)).
 
-Validação: `upgrade` → `downgrade -1` → `upgrade` no banco **local ou de testes** (o `downgrade` pede confirmação do usuário, `AGENT.md` §6.2, e apaga só o que a migração criou) e `uv run alembic check` limpo. Os aprendizados [`2026-10-08-host-alembic-uses-neon`](../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md) e [`2026-10-22-cloud-session-local-postgres-without-docker`](../../docs/_shared/learn/2026-10-22-cloud-session-local-postgres-without-docker.md) dizem como não cair no Neon.
+Validação: `upgrade` → `downgrade -1` → `upgrade` no banco **local ou de testes** (o `downgrade` pede confirmação do usuário, `AGENT.md` §6.2, e apaga só o que a migração criou) e `uv run alembic check` limpo. Os aprendizados [`2026-10-08-host-alembic-uses-neon`](../../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md) e [`2026-10-22-cloud-session-local-postgres-without-docker`](../../../docs/_shared/learn/2026-10-22-cloud-session-local-postgres-without-docker.md) dizem como não cair no Neon.
 
 ### 6.3. `services/labels.py`
 

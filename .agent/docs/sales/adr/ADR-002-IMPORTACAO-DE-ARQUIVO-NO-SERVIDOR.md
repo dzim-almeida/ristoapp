@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | Proposta (2026-11-18), aguardando aprovação do usuário |
+| Status | **Aceita** (2026-11-19, pelo usuário; a ADR-001 com a senha do admin no estorno) |
 | Módulos | `sales`, `rules/api-contract.md` |
 | Decisores | Jardel Batista |
 | Substitui | Nada. Acrescenta uma exceção à premissa implícita de que todo corpo da API é JSON |

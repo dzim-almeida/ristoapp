@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-19 — Transactions 16 tipo `sale_consumption` e origem `sales` no livro-razão
+**Módulos afetados:** transactions (código no `inventory`), sales (consumidor futuro)
+### Adicionado
+- `MovementType.SALE_CONSUMPTION` ("Consumo por venda") e `StockOrigin.SALES`; migração `3c7a91d4e5b2` com os dois `CHECK` novos (`sale_consumption_has_sales_origin`, `sales_origin_types`).
+- `SALE_MOVEMENT_NOT_REVERSIBLE` (`409`) no estorno de linha solta de venda.
+- `tests/modules/inventory/test_sale_origin_api.py` e `test_sale_origin_checks.py`.
+### Alterado
+- Reservas e lotes seguem só com `production` (lista própria `_RESERVATION_ORIGINS`); `reserve_stock` recusa referência que não seja de produção.
+- O card "Saídas" soma a venda, líquida de estorno; `reversals_count` não conta estorno com origem.
+### Decisões
+- Ver [Transactions 16](../../specs/transactions/completed/SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md) D1 a D7.
+
 ## 2026-11-13 — Transactions 15 `device_id` no livro-razão e na auditoria
 **Módulos afetados:** transactions (código no `inventory`), operational (consumidor)
 ### Adicionado
