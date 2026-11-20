@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-20) |
 | Camada       | Frontend (`shared/components`, Storybook) |
-| Dependências | [UI 10](./completed/SPEC-10-ALERT-INLINE-WARNING-UI.md) (`BaseAlert`) |
+| Dependências | [UI 10](./SPEC-10-ALERT-INLINE-WARNING-UI.md) (`BaseAlert`) |
 | Bloqueia     | Inventory 26 |
-| Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisões 30 e 31; Figma "UI-14 - Aviso de saldo desatualizado (componente)" (`663:417`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.9 |
+| Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 30 e 31; Figma "UI-14 - Aviso de saldo desatualizado (componente)" (`663:417`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.9 |
 
 > **Revisão 1 (2026-11-18) — cabeçalho com marcador (Inventory 26):** o `BaseTable` só aceita texto no cabeçalho (`BaseTable.vue:83-84`); para o marcador ao lado de "SALDO" ele ganha o espaço opcional `header-{key}` (§6.7 e caso 16).
+
+> **Revisão 2 (2026-11-20) — implementação:** (1) O lembrete usa o ícone `CircleAlert` do frame (`663:417`), não o triângulo padrão do tom `warning`. (2) O marcador passa `decorative` ao `BaseTooltip`: o `aria-label` já é o mesmo texto, sem repetir por `aria-describedby`. (3) `needsReminder(state)` também é exportada por `stale-balance.ts` (o lembrete e o teste usam a mesma regra); o barrel exporta ainda o tipo `StaleBalanceText`. (4) `index.test.ts`: o barrel passa de 49 para 53 exportações; o marcador entra na lista de componentes sem raiz própria (a raiz é o tooltip) e `describeStaleBalance` como função. (5) O frame desenha a legenda dentro do cartão de saldo; a spec a deixa fora do `BaseStatCard` (D3) e a decisão de onde montá-la fica com a Inventory 26. (6) Stories `Base/StaleBalance` (marcador, legenda e lembrete em cada estado) com axe sem violações. (7) Revisão `code-review`: sem achados.
 
 ---
 
@@ -148,11 +150,11 @@ No `<th>`, o rótulo passa a ser o conteúdo padrão de `<slot :name="`header-${
 
 ## 9. Critérios de aceite
 
-- [ ] Os três componentes mostram os textos e os tons do §3 e usam `describeStaleBalance`.
-- [ ] O marcador tem tooltip por foco e por mouse e nome acessível; o lembrete não renderiza em dia.
-- [ ] `BaseAlert` aceita `actions` e `BaseTable` aceita `header-{key}` sem mudar nenhum uso atual.
-- [ ] Stories no tema claro (o único desenhado) com `axe` sem violações; nenhuma importação de `features/`.
-- [ ] `vue-tsc`, lint e `npm run test` inteiros verdes.
+- [x] Os três componentes mostram os textos e os tons do §3 e usam `describeStaleBalance`.
+- [x] O marcador tem tooltip por foco e por mouse e nome acessível; o lembrete não renderiza em dia.
+- [x] `BaseAlert` aceita `actions` e `BaseTable` aceita `header-{key}` sem mudar nenhum uso atual.
+- [x] Stories no tema claro (o único desenhado) com `axe` sem violações; nenhuma importação de `features/`.
+- [x] `vue-tsc`, lint e `npm run test` inteiros verdes.
 
 ## 10. Casos de teste
 

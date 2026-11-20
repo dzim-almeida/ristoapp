@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Sales 09, [UI 14](../components/SPEC-14-STALE-BALANCE-NOTICE-UI.md), [Inventory 08](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) |
+| Dependências | Sales 09, [UI 14](../components/completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md), [Inventory 08](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) |
 | Bloqueia     | — |
 | Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisões 30, 31 e 36 (fora do escopo: aparelho da cozinha); Figma "Estoque - Visão Geral com aviso (Light)" (`663:2`) e "UI-14 - Aviso de saldo desatualizado (componente)" (`663:417`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
 

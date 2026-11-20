@@ -155,5 +155,24 @@ describe('BaseTable group rows', () => {
   it('has no group rows without groupOf', () => {
     expect(mountTable().findAll('tbody tr[data-part="group"]')).toHaveLength(0)
   })
-})
 
+  it('fills a header cell through header-{key}, the others as before', () => {
+    // UI 14 · case 16
+    const wrapper = mount(BaseTable, {
+      props: {
+        columns: [
+          { key: 'name', label: 'Insumo' },
+          { key: 'stock', label: 'Saldo' },
+          { key: 'actions', label: 'Ações', hideLabel: true },
+        ],
+        rows: [],
+        rowKey: () => 'x',
+      },
+      slots: { 'header-stock': '<span data-part="custom">Saldo + marcador</span>' },
+    })
+    const headers = wrapper.findAll('th')
+    expect(headers[0]!.text()).toBe('Insumo')
+    expect(headers[1]!.find('[data-part="custom"]').text()).toBe('Saldo + marcador')
+    expect(headers[2]!.get('.sr-only').text()).toBe('Ações')
+  })
+})

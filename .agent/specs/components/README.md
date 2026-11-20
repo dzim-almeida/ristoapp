@@ -42,7 +42,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| UI-14 | [`SPEC-14-STALE-BALANCE-NOTICE-UI.md`](./SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Backlog | Marcador, legenda e lembrete de saldo desatualizado em `shared/components` |
+| UI-14 | [`SPEC-14-STALE-BALANCE-NOTICE-UI.md`](./completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Concluída | Marcador, legenda e lembrete de saldo desatualizado em `shared/components` |
 
 ## 2. Dependências e ordem de implementação
 

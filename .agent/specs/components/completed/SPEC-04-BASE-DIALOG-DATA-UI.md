@@ -38,6 +38,8 @@
 
 > **Revisão 8 (2026-11-20) — Sales 12:** `BaseTable` ganha `groupOf(row, index)` e o espaço `group`: uma linha na largura toda (`th` com `scope="colgroup"`) antes da linha que abre um grupo, pedida pelos grupos do pareamento de Vendas (frame `649:2`); decisão do usuário. Sem `groupOf`, a tabela não muda.
 
+> **Revisão 9 (2026-11-20) — UI 14:** `BaseTable` ganha o espaço `header-{key}` (com `column`): o conteúdo de uma célula do cabeçalho, para o marcador de saldo desatualizado ao lado de "SALDO" (Inventory 26). O padrão continua o rótulo, e `hideLabel` segue só para leitor de tela.
+
 ---
 
 ## 1. Objetivo

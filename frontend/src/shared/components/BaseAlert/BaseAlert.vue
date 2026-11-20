@@ -22,6 +22,8 @@ defineSlots<{
   default(): unknown
   /** Badge next to the title ("ISOLADO"). */
   badge?(): unknown
+  /** An action at the right of the text ("Lançar vendas", UI 14); below it on a phone. */
+  actions?(): unknown
 }>()
 
 const defaultIcons: Record<AlertTone, Component | undefined> = {
@@ -45,7 +47,7 @@ const role = computed(() => (props.live ? (props.tone === 'danger' ? 'alert' : '
 </script>
 
 <template>
-  <div :role="role" :class="['flex items-start gap-3 border p-4 text-sm', tones[tone]]">
+  <div :role="role" :class="['flex items-start gap-3 border p-4 text-sm', $slots.actions && 'flex-wrap sm:flex-nowrap', tones[tone]]">
     <BaseIconTile v-if="icon && tone === 'neutral'" :icon="icon" tone="neutral" size="sm" />
     <component :is="icon" v-else-if="icon" class="mt-0.5 size-4.5 shrink-0" aria-hidden="true" />
 
@@ -57,6 +59,9 @@ const role = computed(() => (props.live ? (props.tone === 'danger' ? 'alert' : '
         <slot name="badge" />
       </div>
       <div><slot /></div>
+    </div>
+    <div v-if="$slots.actions" data-part="actions" class="ml-auto flex shrink-0 items-center self-center sm:pl-3">
+      <slot name="actions" />
     </div>
   </div>
 </template>

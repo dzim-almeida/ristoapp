@@ -36,6 +36,9 @@ defineSlots<
     /** Content of a cell; without it the cell shows row[key] as text. */
     [cell: `cell-${string}`]: ((props: { row: Row }) => unknown) | undefined
   } & {
+    /** Content of a header cell; without it the header shows the label (UI 14). */
+    [header: `header-${string}`]: ((props: { column: TableColumn }) => unknown) | undefined
+  } & {
     /** Shown when there are no rows and nothing is loading. */
     empty?: () => unknown
     /** Title of a group of rows (see groupOf). */
@@ -86,8 +89,11 @@ function text(row: Row, key: string): unknown {
             scope="col"
             :class="[...cellClasses(column, index), 'py-3 text-2xs font-semibold tracking-wider whitespace-nowrap text-text-muted uppercase']"
           >
-            <span v-if="column.hideLabel" class="sr-only">{{ column.label }}</span>
-            <template v-else>{{ column.label }}</template>
+            <!-- header-{key}: the label with something beside it (the stale balance marker, UI 14) -->
+            <slot :name="`header-${column.key}`" :column="column">
+              <span v-if="column.hideLabel" class="sr-only">{{ column.label }}</span>
+              <template v-else>{{ column.label }}</template>
+            </slot>
           </th>
         </tr>
       </thead>

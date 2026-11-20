@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — UI 14: aviso de saldo desatualizado
+**Módulos afetados:** components, inventory (consumidor na Inventory 26)
+### Adicionado
+- Pasta `StaleBalance/`: `StaleBalanceMarker` (relógio com tooltip ao lado de "SALDO"), `StaleBalanceCaption` (legenda do cartão de saldo), `StaleBalanceReminder` (lembrete âmbar, só quando atrasado ou sem lançamento) e `describeStaleBalance`; stories `Base/StaleBalance`.
+- `BaseAlert`: espaço `actions` à direita do texto. `BaseTable`: espaço `header-{key}` no cabeçalho.
+### Decisões
+- Componentes de apresentação: o estado vem por props e quem usa decide quem vê (decisão 31 do acordo de vendas). Revisões na UI-10 (2) e na UI-04 (9).
+
 ## 2026-11-20 — Sales 13: grupos e busca sem seleção no `BaseCombobox`
 **Módulos afetados:** components, sales (consumidor)
 ### Adicionado
