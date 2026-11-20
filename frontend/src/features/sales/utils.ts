@@ -1,5 +1,9 @@
 // Pure helpers of the sales screens: dates, percentages and the texts of a line (Sales 10 §9.2).
-import type { PeriodPreset, PostingListEntry, PostingPeriod } from './types'
+import { addDecimal, formatMoney } from '@/shared/utils/decimal'
+
+import type { Coverage, PairingCounts, PairingProduct, PeriodPreset, PostingListEntry, PostingPeriod } from './types'
+
+export type ProductGroup = 'no-value' | 'top-sellers'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -137,4 +141,67 @@ export function uploadFileError(file: File, maxBytes: number, extensions: string
   }
   if (file.size > maxBytes) return 'O arquivo passa de 5 MB. Gere o relatório de um período menor.'
   return null
+}
+
+// --- pairing (Sales 12) ------------------------------------------------------------------------------
+
+const sumOf = (values: string[], places: number) => values.reduce((total, value) => addDecimal(total, value, places), '0')
+
+/** Half up to one place, as the backend (Sales 03 §6.1); null when there is nothing to cover. */
+function shareOf(covered: string, total: string): Coverage['revenue'] {
+  const percent = Number(total) > 0 ? (Math.round((Number(covered) / Number(total)) * 1000 + Number.EPSILON) / 10).toFixed(1) : null
+  return { covered, total, percent }
+}
+
+/**
+ * The coverage the backend computes, again on the screen after each link (D1): only a recipe or a
+ * resale item covers; the revenue is over the rows that have it.
+ */
+export function computeCoverage(products: PairingProduct[]): Coverage {
+  const withRevenue = products.filter((product) => product.revenue !== null)
+  const linked = (product: PairingProduct) => product.status === 'linked'
+  return {
+    revenue: shareOf(
+      sumOf(withRevenue.filter(linked).map((product) => product.revenue!), 2),
+      sumOf(withRevenue.map((product) => product.revenue!), 2),
+    ),
+    units: shareOf(sumOf(products.filter(linked).map((product) => product.quantity), 3), sumOf(products.map((product) => product.quantity), 3)),
+  }
+}
+
+export function computeCounts(products: PairingProduct[]): PairingCounts {
+  const count = (status: PairingProduct['status']) => products.filter((product) => product.status === status).length
+  return { total: products.length, linked: count('linked'), ignored: count('ignored'), suggested: count('suggested'), pending: count('pending') }
+}
+
+/** "R$ 740,00" and "8%": the revenue left in "Ignorar" and its share of the whole revenue. */
+export function ignoredShare(products: PairingProduct[]): { value: string; percent: string } {
+  const revenues = (list: PairingProduct[]) => sumOf(list.flatMap((product) => (product.revenue === null ? [] : [product.revenue])), 2)
+  const ignored = revenues(products.filter((product) => product.status === 'ignored'))
+  const total = revenues(products)
+  const percent = Number(total) > 0 ? Math.round((Number(ignored) / Number(total)) * 100) : 0
+  return { value: formatMoney(ignored), percent: `${percent}%` }
+}
+
+/** The order of the backend with the group each row opens: no value first, then the best sellers. */
+export function groupProducts(products: PairingProduct[]): { product: PairingProduct; group: ProductGroup | null }[] {
+  const noValue = products.filter((product) => product.no_value)
+  const rest = products.filter((product) => !product.no_value)
+  return [
+    ...noValue.map((product, index) => ({ product, group: index === 0 ? ('no-value' as const) : null })),
+    ...rest.map((product, index) => ({ product, group: index === 0 ? ('top-sellers' as const) : null })),
+  ]
+}
+
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+
+/** By name or code, without accents or case; a blank term finds everything. */
+export function matchesSearch(product: PairingProduct, term: string): boolean {
+  const wanted = plain(term)
+  return !wanted || plain(product.name).includes(wanted) || plain(product.code).includes(wanted)
 }

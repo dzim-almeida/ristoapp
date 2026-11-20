@@ -1,5 +1,16 @@
 // Sales responses as the API answers them, for tests and stories. Names are fictitious.
-import type { ImportResult, Overlap, Paginated, PostingListEntry, PostingsSummary, SalesStatus } from './types'
+import type {
+  ImportResult,
+  Overlap,
+  Paginated,
+  PairingLink,
+  PairingProduct,
+  PostingListEntry,
+  PostingsSummary,
+  ProductOptions,
+  SalesStatus,
+  Suggestion,
+} from './types'
 
 export function posting(overrides: Partial<PostingListEntry> = {}): PostingListEntry {
   return {
@@ -160,4 +171,71 @@ export const OVERLAP: Overlap = {
   period_end: '2026-11-09',
   confirmed_at: '2026-11-10T12:12:00Z',
   created_by_name: 'Carlos André',
+}
+
+// --- pairing (Sales 12) ------------------------------------------------------------------------------
+
+export const RECIPE_NHOQUE = { id: '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c63', code: 'REC-063', name: 'Nhoque ao Molho Bolonhesa', is_active: true }
+export const RECIPE_CALABRESA = { id: '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c14', code: 'REC-014', name: 'Pizza de Calabresa G', is_active: true }
+export const ITEM_CHOPP = { id: '3b4c5d6e-7f80-4a9b-8c1d-2e3f4a5b6c01', name: 'Chopp Brahma', unit: 'un' as const, is_active: true }
+
+export function pairingProduct(overrides: Partial<PairingProduct> = {}): PairingProduct {
+  return {
+    code: '774',
+    key: '774',
+    name: 'CALABRESA G',
+    quantity: '6.500',
+    unit_price: '48.29',
+    revenue: '313.89',
+    no_value: false,
+    status: 'pending',
+    link: null,
+    suggestion: null,
+    ...overrides,
+  }
+}
+
+export function linkOf(product: PairingProduct, target: Partial<PairingLink>): PairingLink {
+  return {
+    id: '4c5d6e7f-8091-4aab-9c2d-3e4f5a6b7c' + product.key.padStart(2, '0').slice(-2),
+    code: product.code,
+    key: product.key,
+    name: product.name,
+    target_kind: 'recipe',
+    recipe: null,
+    item: null,
+    warning: null,
+    ...target,
+  }
+}
+
+const highRecipe = (recipe: typeof RECIPE_NHOQUE): Suggestion => ({
+  kind: 'recipe',
+  recipe,
+  similarity: '0.920',
+  confidence: 'high',
+  reason: 'SIMILAR_NAME',
+})
+
+/** The rows of the frame 649:2, in the order of the backend: no value first, then by revenue. */
+export function pairingProducts(): PairingProduct[] {
+  const calabresa = pairingProduct({ status: 'suggested', suggestion: highRecipe(RECIPE_CALABRESA) })
+  const linked = pairingProduct({ code: '1577', key: '1577', name: 'PIZZA MARGHERITA G', quantity: '42.000', unit_price: '69.90', revenue: '2935.80', status: 'linked' })
+  const ignored = pairingProduct({ code: '001066', key: '1066', name: '(RISOTTO)', quantity: '1.000', unit_price: '0.00', revenue: '0.00', status: 'ignored' })
+  ignored.link = linkOf(ignored, { target_kind: 'ignore' })
+  return [
+    pairingProduct({ code: '001548', key: '1548', name: 'NHOQUE AO MOLHO BOLONHESA RODIZIO', quantity: '4.000', unit_price: null, revenue: null, no_value: true, status: 'suggested', suggestion: highRecipe(RECIPE_NHOQUE) }),
+    pairingProduct({ code: '001549', key: '1549', name: 'FETTUCCINE AO BECHAMEL E TIRAS DE FRANGO', quantity: '6.000', unit_price: null, revenue: null, no_value: true, status: 'suggested', suggestion: { ...highRecipe(RECIPE_NHOQUE), confidence: 'review', similarity: '0.610' } }),
+    { ...linked, link: linkOf(linked, { recipe: { ...RECIPE_CALABRESA, code: 'REC-020', name: 'Pizza Margherita G' } }) },
+    calabresa,
+    pairingProduct({ code: '001038', key: '1038', name: 'CHOPP BRAHMA HAPPY HOUR', quantity: '29.000', unit_price: '8.69', revenue: '252.01' }),
+    pairingProduct({ code: '2093', key: '2093', name: 'MORANGO', quantity: '5.000', unit_price: '0.01', revenue: '0.05', status: 'suggested', suggestion: { kind: 'ignore', recipe: null, similarity: null, confidence: 'high', reason: 'PLACEHOLDER_PRICE' } }),
+    ignored,
+  ]
+}
+
+export const PRODUCT_OPTIONS: ProductOptions = {
+  recipes: [{ id: RECIPE_CALABRESA.id, code: 'REC-014', name: 'Pizza de Calabresa G', category: 'Pizzas' }],
+  resale_items: [{ id: '3b4c5d6e-7f80-4a9b-8c1d-2e3f4a5b6c02', name: 'Água mineral 500 ml', sku: 'BEB-0201', category: 'Bebidas', unit: 'un', is_resale: true }],
+  unmarked_items: [{ id: ITEM_CHOPP.id, name: 'Chopp Brahma', sku: null, category: 'Bebidas', unit: 'un', is_resale: false }],
 }

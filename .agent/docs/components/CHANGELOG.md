@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Sales 12: linhas de grupo no `BaseTable`
+**Módulos afetados:** components, sales (consumidor)
+### Adicionado
+- `BaseTable` `groupOf` e espaço `group`: linha de grupo na largura toda antes da linha que abre o grupo; story `Grouped`.
+### Decisões
+- Mudança em `shared` aprovada pelo usuário em 2026-11-20. Revisão na UI-04.
+
 ## 2026-11-19 — Sales 10: legenda no `BaseStatCard` e selo no `BaseOptionCard`
 **Módulos afetados:** components, sales (consumidor)
 ### Adicionado

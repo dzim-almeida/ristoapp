@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { importResult, OVERLAP, postingsPage, POSTINGS } from './fixtures'
+import { importResult, ITEM_CHOPP, linkOf, OVERLAP, pairingProduct, postingsPage, POSTINGS, PRODUCT_OPTIONS } from './fixtures'
 import { salesService, toListParams } from './service'
 
 describe('salesService', () => {
@@ -85,4 +85,30 @@ describe('salesService', () => {
     expect(await salesService.checkPeriod({ start: '2026-11-08', end: '2026-11-17' })).toEqual([OVERLAP])
     expect(mock.history.get[0]!.params).toEqual({ period_start: '2026-11-08', period_end: '2026-11-17' })
   })
+
+  it('saves a link with the id of its kind only', async () => {
+    // Sales 12 · case 06
+    mock.onPost('/sales/links').reply(200, { success: true, data: linkOf(pairingProduct(), { target_kind: 'ignore' }) })
+
+    await salesService.saveLink({ code: '001038', name: 'CHOPP', target_kind: 'resale_item', item_id: ITEM_CHOPP.id, mark_as_resale: true })
+    await salesService.saveLink({ code: '2093', name: 'MORANGO', target_kind: 'ignore' })
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({
+      code: '001038',
+      name: 'CHOPP',
+      target_kind: 'resale_item',
+      item_id: ITEM_CHOPP.id,
+      mark_as_resale: true,
+    })
+    expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ code: '2093', name: 'MORANGO', target_kind: 'ignore' })
+  })
+
+  it('searches the targets and checks the answer', async () => {
+    // Sales 12 · case 07
+    mock.onGet('/sales/options/products').reply(200, { success: true, data: PRODUCT_OPTIONS })
+
+    expect(await salesService.searchProductOptions('pizza')).toEqual(PRODUCT_OPTIONS)
+    expect(mock.history.get[0]!.params).toEqual({ search: 'pizza' })
+  })
 })
+

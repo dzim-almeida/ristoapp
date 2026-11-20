@@ -134,3 +134,26 @@ describe('BaseTable', () => {
     expect(name!.classes()).toContain('left-0')
   })
 })
+
+describe('BaseTable group rows', () => {
+  it('opens a full-width group row before the rows that start a group', () => {
+    // Sales 12 (user decision 2026-11-20): "Sem valor de venda" and "Mais vendidos" inside the pairing table
+    const wrapper = mountTable(
+      { groupOf: (row: Person, index: number) => (index === 0 ? 'active' : row.active ? null : 'inactive') },
+      { group: ({ group }: { group: string }) => h('span', `Grupo ${group}`) },
+    )
+    const rows = wrapper.findAll('tbody tr')
+
+    expect(rows.map((row) => row.attributes('data-part') ?? 'row')).toEqual(['group', 'row', 'group', 'row'])
+    const header = rows[0]!.get('th')
+    expect(header.text()).toBe('Grupo active')
+    expect(header.attributes('colspan')).toBe('3')
+    expect(header.attributes('scope')).toBe('colgroup')
+    expect(rows[2]!.text()).toBe('Grupo inactive')
+  })
+
+  it('has no group rows without groupOf', () => {
+    expect(mountTable().findAll('tbody tr[data-part="group"]')).toHaveLength(0)
+  })
+})
+

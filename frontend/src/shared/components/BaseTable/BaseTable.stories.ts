@@ -45,7 +45,16 @@ function table(props: string, rows: Sample[] = ROWS): Story {
   return {
     render: () => ({
       components: { BaseTable, BaseAvatar, BaseBadge, BaseEmptyState },
-      setup: () => ({ COLUMNS, rows, Shield, Boxes, rowKey: (row: Sample) => row.id, muted: (row: Sample) => row.status === 'off' }),
+      setup: () => ({
+        COLUMNS,
+        rows,
+        Shield,
+        Boxes,
+        rowKey: (row: Sample) => row.id,
+        muted: (row: Sample) => row.status === 'off',
+        // A group opens where the kind changes (Sales 12, the pairing groups)
+        byKind: (row: Sample, index: number) => (index === 0 || rows[index - 1]!.kind !== row.kind ? row.kind : null),
+      }),
       template: `
         <div class="max-w-[960px]">
           <BaseTable :columns="COLUMNS" :rows="rows" :row-key="rowKey" caption="Tabela de exemplo" ${props}>
@@ -69,6 +78,9 @@ function table(props: string, rows: Sample[] = ROWS): Story {
               </BaseBadge>
             </template>
             <template #cell-actions>…</template>
+            <template #group="{ group }">
+              <p class="bg-surface-muted px-4 py-2.5 text-2xs font-semibold tracking-wider text-text-muted uppercase">Tipo {{ group.toUpperCase() }}</p>
+            </template>
             <template #empty>
               <BaseEmptyState title="Nada encontrado" description="Ajuste a busca ou os filtros." as="h3" />
             </template>
@@ -82,3 +94,5 @@ export const WithData = table(':row-muted="muted"')
 export const Loading = table(':loading="true"', [])
 export const Empty = table('', [])
 export const Phone: Story = { ...table(':row-muted="muted"'), globals: { viewport: { value: 'phone', isRotated: false } } }
+/** Rows in groups, each opened by a full-width row (Sales 12). */
+export const Grouped = table(':group-of="byKind"')

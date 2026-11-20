@@ -10,6 +10,7 @@ const {
   loading = false,
   skeletonRows = 5,
   rowMuted,
+  groupOf,
   stickyFirstColumn = true,
 } = defineProps<{
   columns: TableColumn[]
@@ -23,6 +24,9 @@ const {
   skeletonRows?: number
   /** Dimmed row (the Figma dims inactive members); the semantics do not change. */
   rowMuted?: (row: Row) => boolean
+  /** The group a row opens, or null when it continues the one above: a full-width row with the
+   * `group` slot comes before it (Sales 12, the pairing groups). */
+  groupOf?: (row: Row, index: number) => string | null
   /** First column fixed while the table scrolls sideways (UI-04 D7). */
   stickyFirstColumn?: boolean
 }>()
@@ -34,6 +38,8 @@ defineSlots<
   } & {
     /** Shown when there are no rows and nothing is loading. */
     empty?: () => unknown
+    /** Title of a group of rows (see groupOf). */
+    group?: (props: { group: string; row: Row }) => unknown
   }
 >()
 
@@ -107,19 +113,24 @@ function text(row: Row, key: string): unknown {
       </tbody>
 
       <tbody v-else :class="['transition-opacity motion-reduce:transition-none', loading && 'opacity-60']">
-        <tr
-          v-for="row in rows"
-          :key="rowKey(row)"
-          :data-key="rowKey(row)"
-          :class="[
-            'h-16 border-t border-divider bg-surface hover:bg-surface-muted',
-            rowMuted?.(row) && 'text-text-muted',
-          ]"
-        >
-          <td v-for="(column, index) in columns" :key="column.key" :class="[...cellClasses(column, index), 'py-3']">
-            <slot :name="`cell-${column.key}`" :row="row">{{ text(row, column.key) }}</slot>
-          </td>
-        </tr>
+        <template v-for="(row, rowIndex) in rows" :key="rowKey(row)">
+          <tr v-if="groupOf?.(row, rowIndex)" data-part="group" class="border-t border-divider">
+            <th :colspan="columns.length" scope="colgroup" class="p-0 text-left font-normal">
+              <slot name="group" :group="groupOf(row, rowIndex)!" :row="row" />
+            </th>
+          </tr>
+          <tr
+            :data-key="rowKey(row)"
+            :class="[
+              'h-16 border-t border-divider bg-surface hover:bg-surface-muted',
+              rowMuted?.(row) && 'text-text-muted',
+            ]"
+          >
+            <td v-for="(column, index) in columns" :key="column.key" :class="[...cellClasses(column, index), 'py-3']">
+              <slot :name="`cell-${column.key}`" :row="row">{{ text(row, column.key) }}</slot>
+            </td>
+          </tr>
+        </template>
       </tbody>
     </table>
   </div>

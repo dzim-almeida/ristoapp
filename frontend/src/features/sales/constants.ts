@@ -25,6 +25,7 @@ export const salesKeys = {
   status: ['sales', 'status'] as const,
   settings: ['sales', 'settings'] as const,
   periodCheck: (period: PostingPeriod | null) => ['sales', 'period-check', period] as const,
+  options: (term: string) => ['sales', 'options', term] as const,
 }
 
 // --- history ------------------------------------------------------------------------------------
@@ -70,3 +71,8 @@ export const IMPORT_TIMEOUT_MS = 60_000
 export const IMPORT_MAX_BYTES = 5 * 1024 * 1024
 export const IMPORT_EXTENSIONS = ['.csv', '.xlsx']
 export const PERIOD_CHECK_DEBOUNCE_MS = 300
+
+// --- pairing (Sales 12) ------------------------------------------------------------------------------
+
+export const PAIRING_PAGE_SIZE = 10
+export const OPTIONS_STALE_MS = 30_000

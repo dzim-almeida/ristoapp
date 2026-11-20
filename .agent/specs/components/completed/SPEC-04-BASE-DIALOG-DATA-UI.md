@@ -36,6 +36,8 @@
 
 > **Revisão 7 (2026-11-19) — Sales 10:** `BaseOptionCard` (variante padrão) ganha o espaço opcional `badge`, ao lado da marca do rádio na primeira linha e depois do texto na ordem de leitura, pedido pelo diálogo do ritmo de Vendas (Sales 10, frame `663:558`); decisão do usuário. Sem o espaço, o cartão não muda.
 
+> **Revisão 8 (2026-11-20) — Sales 12:** `BaseTable` ganha `groupOf(row, index)` e o espaço `group`: uma linha na largura toda (`th` com `scope="colgroup"`) antes da linha que abre um grupo, pedida pelos grupos do pareamento de Vendas (frame `649:2`); decisão do usuário. Sem `groupOf`, a tabela não muda.
+
 ---
 
 ## 1. Objetivo

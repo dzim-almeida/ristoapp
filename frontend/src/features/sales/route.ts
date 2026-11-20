@@ -2,7 +2,7 @@
 import { Receipt } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
-import { NEW_POSTING_ROUTE_NAME, SALES_HISTORY_ROUTE_NAME, SALES_ROUTE_NAME } from './constants'
+import { NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, SALES_HISTORY_ROUTE_NAME, SALES_ROUTE_NAME } from './constants'
 
 /**
  * Only the admin posts sales (decision 33): the stockist and the cook do not see the item and are
@@ -23,6 +23,12 @@ export const salesRoutes: RouteRecordRaw[] = [
         name: NEW_POSTING_ROUTE_NAME,
         component: () => import('./views/NewPostingView.vue'),
         meta: { title: 'Novo Lançamento' },
+      },
+      {
+        path: 'novo/pareamento',
+        name: PAIRING_ROUTE_NAME,
+        component: () => import('./views/PairingView.vue'),
+        meta: { title: 'Pareamento' },
       },
     ],
   },

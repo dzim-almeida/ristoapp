@@ -16,6 +16,16 @@ import type {
   postingNoticeSchema,
   skippedRowSchema,
 } from './schemas/import.schema'
+import type {
+  coverageSchema,
+  linkSchema,
+  linkTargetKindSchema,
+  pairingCountsSchema,
+  pairingProductSchema,
+  productOptionsSchema,
+  resolveSchema,
+  suggestionSchema,
+} from './schemas/pairing.schema'
 
 export type Rhythm = z.infer<typeof rhythmSchema>
 export type PostingListEntry = z.infer<typeof postingListSchema>
@@ -82,3 +92,31 @@ export interface PostingPeriod {
   start: string
   end: string
 }
+
+// --- pairing (Sales 12) ------------------------------------------------------------------------------
+
+export type LinkTargetKind = z.infer<typeof linkTargetKindSchema>
+export type PairingLink = z.infer<typeof linkSchema>
+export type Suggestion = z.infer<typeof suggestionSchema>
+export type PairingProduct = z.infer<typeof pairingProductSchema>
+export type Coverage = z.infer<typeof coverageSchema>
+export type PairingCounts = z.infer<typeof pairingCountsSchema>
+export type ResolveResult = z.infer<typeof resolveSchema>
+export type ProductOptions = z.infer<typeof productOptionsSchema>
+export type PairingTab = 'pending' | 'paired' | 'ignored'
+
+/** A row of the upload as POST /links/resolve takes it. */
+export interface ProductRowInput {
+  code: string
+  name: string
+  quantity: string
+  unit_price: string | null
+  revenue: string | null
+}
+
+/** Body of POST /links: only the id of the kind chosen (Sales 03 §5). */
+export type LinkInput = { code: string; name: string } & (
+  | { target_kind: 'recipe'; recipe_id: string }
+  | { target_kind: 'resale_item'; item_id: string; mark_as_resale?: boolean }
+  | { target_kind: 'ignore' }
+)

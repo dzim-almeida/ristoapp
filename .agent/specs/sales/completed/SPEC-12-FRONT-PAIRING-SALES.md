@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-20) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Sales 03, Sales 04, Sales 11, Inventory 25 |
 | Bloqueia     | Sales 14 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 12, 20 e 25 a 28; Figma "Pareamento (Light)" (`649:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 12, 20 e 25 a 28; Figma "Pareamento (Light)" (`649:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+
+> **Revisão 1 (2026-11-20) — implementação e decisões do usuário:** (1) **`shared` aprovado:** `BaseTable` ganhou `groupOf` e o espaço `group` (linha de grupo na largura toda, `scope="colgroup"`), para "Sem valor de venda" e "Mais vendidos" dentro da tabela; teste e story `Grouped`; revisão na UI-04. (2) **Seletor:** lista plana do `BaseCombobox` (decisão do usuário), "Ignorar" primeiro e as opções na ordem dos grupos, cada uma com a descrição do grupo ("Ficha · REC-014 · Pizzas", "Item de revenda · Bebidas", "Insumo, ainda não é de revenda · Bebidas"); "Ignorar" tem a descrição "Não baixa estoque" (proposta). O rótulo do campo fica só para leitor de tela (padrão da Nova Produção). (3) **Contrato real:** `POST /links/accept-suggestions` devolve `{ applied, result }` (o `ResolveOut` vem em `result`); o corpo usa decimais em texto. (4) O cartão de cobertura segue o frame (um cartão com a barra) e a nota do frame, escrita para a amostra ("Pizza grande"), virou o texto geral da Sales 14, mostrado quando há ignorados. A descrição do cabeçalho é a do frame. (5) A aba da tabela é um `v-model` opcional (`tab`), para a story "Pareados". (6) A página volta à última que tem linhas quando uma linha sai da aba (achado da revisão). (7) Fora da lista: `fixtures.ts` (pareamento), `store.ts` (`pairing`, `setPairing`, `updateProduct`), constantes e chaves de cache. (8) axe sem violações nas stories Pendentes, SemValorNoTopo, TudoPareado e Pareados; capturas em 1280 e 390 px sem rolagem horizontal. Os testes da view foram escritos depois dela. (9) Revisão `code-review`: aprovado com ressalvas (`busyKey` de uma linha só).
 
 ---
 

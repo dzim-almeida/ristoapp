@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { POSTINGS, posting } from './fixtures'
+import { pairingProduct, pairingProducts, POSTINGS, posting } from './fixtures'
+import type { PairingProduct } from './types'
 import {
   addDays,
+  computeCounts,
+  computeCoverage,
+  groupProducts,
+  ignoredShare,
+  matchesSearch,
   daysAgoLabel,
   formatFileSize,
   localDay,
@@ -90,5 +96,56 @@ describe('upload and period utils (Sales 11)', () => {
     const now = new Date(2026, 10, 18, 23, 30)
     expect(localDay(now)).toBe('2026-11-18')
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01')
+  })
+})
+
+describe('pairing utils (Sales 12)', () => {
+  const product = (status: PairingProduct['status'], quantity: string, revenue: string | null) =>
+    pairingProduct({ code: `${status}-${quantity}`, key: `${status}-${quantity}`, status, quantity, revenue, unit_price: null, no_value: revenue === null })
+
+  it('computes the coverage as the backend: revenue only over the rows that have it', () => {
+    // Sales 12 · case 02 (the numbers of Sales 03 · case 07)
+    const coverage = computeCoverage([
+      product('linked', '10.000', '100.00'),
+      product('pending', '10.000', '100.00'),
+      product('linked', '1.000', null),
+    ])
+
+    expect(coverage.revenue).toEqual({ covered: '100.00', total: '200.00', percent: '50.0' })
+    expect(coverage.units).toEqual({ covered: '11.000', total: '21.000', percent: '52.4' })
+    expect(computeCoverage([product('pending', '1.000', null)]).revenue.percent).toBeNull()
+  })
+
+  it('counts by status and sums the ignored revenue', () => {
+    // Sales 12 · case 03
+    const products = [product('linked', '1.000', '8510.00'), product('ignored', '2.000', '740.00'), product('pending', '1.000', '0.00')]
+
+    expect(computeCounts(products)).toEqual({ total: 3, linked: 1, ignored: 1, suggested: 0, pending: 1 })
+    expect(ignoredShare(products)).toEqual({ value: 'R$ 740,00', percent: '8%' })
+  })
+
+  it('puts the products without value first, keeping the order of the backend', () => {
+    // Sales 12 · case 04
+    const noValue = pairingProducts().find((item) => item.no_value)!
+    const rest = pairingProducts().filter((item) => !item.no_value)
+    const groups = groupProducts([rest[0]!, noValue, rest[1]!])
+
+    expect(groups.map((item) => [item.group, item.product.name])).toEqual([
+      ['no-value', noValue.name],
+      ['top-sellers', rest[0]!.name],
+      [null, rest[1]!.name],
+    ])
+  })
+
+  it('finds by name or code, without accents or case', () => {
+    // Sales 12 · case 05
+    const calabresa = pairingProduct({ name: 'CALABRESA G', code: '774' })
+    const pao = pairingProduct({ name: 'Pão de Queijo', code: '12' })
+
+    expect(matchesSearch(calabresa, 'calabresa')).toBe(true)
+    expect(matchesSearch(calabresa, '774')).toBe(true)
+    expect(matchesSearch(pao, 'pao de')).toBe(true)
+    expect(matchesSearch(pao, 'pizza')).toBe(false)
+    expect(matchesSearch(pao, '  ')).toBe(true)
   })
 })

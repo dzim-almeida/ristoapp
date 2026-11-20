@@ -3,11 +3,17 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { IMPORT_TIMEOUT_MS, POSTINGS_PAGE_SIZE } from './constants'
 import { importResultSchema, periodCheckSchema } from './schemas/import.schema'
+import { acceptedSchema, linkSchema, productOptionsSchema, resolveSchema } from './schemas/pairing.schema'
 import { postingListSchema, postingsSummarySchema, salesStatusSchema, settingsSchema } from './schemas/posting.schema'
 import type {
   ColumnMapping,
   ImportResult,
+  LinkInput,
   Overlap,
+  PairingLink,
+  ProductOptions,
+  ProductRowInput,
+  ResolveResult,
   Paginated,
   PostingListEntry,
   PostingPeriod,
@@ -24,6 +30,10 @@ const statusEnvelope = successEnvelope(salesStatusSchema)
 const settingsEnvelope = successEnvelope(settingsSchema)
 const importEnvelope = successEnvelope(importResultSchema)
 const periodCheckEnvelope = successEnvelope(periodCheckSchema)
+const resolveEnvelope = successEnvelope(resolveSchema)
+const linkEnvelope = successEnvelope(linkSchema)
+const acceptedEnvelope = successEnvelope(acceptedSchema)
+const optionsEnvelope = successEnvelope(productOptionsSchema)
 
 /** Parameters of GET /sales/postings (Sales 08 §5): only the filters in use. */
 export function toListParams(query: PostingsQuery): Record<string, string | number> {
@@ -82,6 +92,34 @@ export const salesService = {
       params: { period_start: period.start, period_end: period.end },
     })
     return periodCheckEnvelope.parse(data).data.overlaps
+  },
+
+  // --- pairing (Sales 12) -------------------------------------------------------------------------
+
+  /** Links, suggestions, counts and coverage of the uploaded rows (Sales 03). */
+  async resolveProducts(rows: ProductRowInput[]): Promise<ResolveResult> {
+    const { data } = await http.post<unknown>('/sales/links/resolve', { rows })
+    return resolveEnvelope.parse(data).data
+  },
+
+  async saveLink(link: LinkInput): Promise<PairingLink> {
+    const { data } = await http.post<unknown>('/sales/links', link)
+    return linkEnvelope.parse(data).data
+  },
+
+  async deleteLink(linkId: string): Promise<void> {
+    await http.delete(`/sales/links/${encodeURIComponent(linkId)}`)
+  },
+
+  /** Only the high-confidence suggestions, all or nothing; the whole pairing comes back. */
+  async acceptSuggestions(rows: ProductRowInput[]): Promise<{ applied: number; result: ResolveResult }> {
+    const { data } = await http.post<unknown>('/sales/links/accept-suggestions', { rows })
+    return acceptedEnvelope.parse(data).data
+  },
+
+  async searchProductOptions(search: string): Promise<ProductOptions> {
+    const { data } = await http.get<unknown>('/sales/options/products', { params: { search } })
+    return optionsEnvelope.parse(data).data
   },
 
   async updateSettings(rhythm: Rhythm): Promise<SalesSettings> {
