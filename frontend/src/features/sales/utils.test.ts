@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { POSTINGS, posting } from './fixtures'
 import {
+  addDays,
   daysAgoLabel,
+  formatFileSize,
+  localDay,
+  overlapDays,
+  periodDays,
+  suggestPeriod,
   formatDateTime,
   formatDay,
   formatPercent,
@@ -49,5 +55,40 @@ describe('sales utils', () => {
     expect(periodStart('mes', now)).toBe('2026-11-01T00:00:00.000Z')
     expect(periodStart('30-dias', now)).toBe('2026-10-20T00:00:00.000Z')
     expect(periodStart('90-dias', now)).toBe('2026-08-21T00:00:00.000Z')
+  })
+})
+
+describe('upload and period utils (Sales 11)', () => {
+  it('suggests the period from the day after the last posting until yesterday', () => {
+    // Sales 11 · case 06
+    expect(suggestPeriod('2026-11-09', '2026-11-18')).toEqual({ start: '2026-11-10', end: '2026-11-17' })
+    expect(suggestPeriod(null, '2026-11-18')).toBeNull()
+    expect(suggestPeriod('2026-11-17', '2026-11-18')).toEqual({ start: '2026-11-17', end: '2026-11-17' })
+  })
+
+  it('counts both days of a period', () => {
+    // Sales 11 · case 07
+    expect(periodDays('2026-11-08', '2026-11-17')).toBe('10 dias')
+    expect(periodDays('2026-11-08', '2026-11-08')).toBe('1 dia')
+  })
+
+  it('writes the days shared with a posting', () => {
+    // Sales 11 · case 08
+    const period = { start: '2026-11-08', end: '2026-11-17' }
+    expect(overlapDays(period, { period_start: '2026-11-03', period_end: '2026-11-09' })).toBe('08/11 e 09/11')
+    expect(overlapDays(period, { period_start: '2026-11-10', period_end: '2026-11-10' })).toBe('10/11')
+    expect(overlapDays(period, { period_start: '2026-11-01', period_end: '2026-11-20' })).toBe('de 08/11 a 17/11')
+  })
+
+  it('writes the file size as the frame', () => {
+    // Sales 11 · case 09
+    expect(formatFileSize(14336)).toBe('14 KB')
+    expect(formatFileSize(1258291)).toBe('1,2 MB')
+  })
+
+  it('takes the day of the browser, and tomorrow', () => {
+    const now = new Date(2026, 10, 18, 23, 30)
+    expect(localDay(now)).toBe('2026-11-18')
+    expect(addDays('2026-11-30', 1)).toBe('2026-12-01')
   })
 })

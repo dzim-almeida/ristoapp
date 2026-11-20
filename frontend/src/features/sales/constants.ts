@@ -1,11 +1,13 @@
 import type { SelectOption } from '@/shared/components'
 
-import type { PeriodPreset, PostingsQuery, Rhythm } from './types'
+import type { PeriodPreset, PostingPeriod, PostingsQuery, Rhythm } from './types'
 
 // --- routes (Sales 10 §5) ------------------------------------------------------------------------
 // Every name is fixed here; each later spec registers its own route (D1).
 
+/** The module (menu, breadcrumb); it opens the history. */
 export const SALES_ROUTE_NAME = 'vendas'
+export const SALES_HISTORY_ROUTE_NAME = 'vendas-historico'
 export const NEW_POSTING_ROUTE_NAME = 'vendas-novo'
 export const PAIRING_ROUTE_NAME = 'vendas-pareamento'
 export const REVIEW_ROUTE_NAME = 'vendas-conferencia'
@@ -22,6 +24,7 @@ export const salesKeys = {
   summary: (confirmedFrom: string | null) => ['sales', 'postings', 'summary', confirmedFrom] as const,
   status: ['sales', 'status'] as const,
   settings: ['sales', 'settings'] as const,
+  periodCheck: (period: PostingPeriod | null) => ['sales', 'period-check', period] as const,
 }
 
 // --- history ------------------------------------------------------------------------------------
@@ -59,3 +62,11 @@ export const RHYTHM_OPTIONS: { value: Rhythm; label: string; description: string
 ]
 
 export const RHYTHM_LABELS: Record<Rhythm, string> = { daily: 'Diário', weekly: 'Semanal', monthly: 'Mensal' }
+
+// --- upload (Sales 11) ----------------------------------------------------------------------------
+
+/** The client waits 15 s by default: too short for a 5 MB file (D1). */
+export const IMPORT_TIMEOUT_MS = 60_000
+export const IMPORT_MAX_BYTES = 5 * 1024 * 1024
+export const IMPORT_EXTENSIONS = ['.csv', '.xlsx']
+export const PERIOD_CHECK_DEBOUNCE_MS = 300

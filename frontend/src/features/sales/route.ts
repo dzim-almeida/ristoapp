@@ -2,18 +2,28 @@
 import { Receipt } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
-import { SALES_ROUTE_NAME } from './constants'
+import { NEW_POSTING_ROUTE_NAME, SALES_HISTORY_ROUTE_NAME, SALES_ROUTE_NAME } from './constants'
 
 /**
  * Only the admin posts sales (decision 33): the stockist and the cook do not see the item and are
- * stopped by URL. The next screens enter as children of /vendas through their own specs (D1).
+ * stopped by URL; the roles of the parent apply to the children. Each screen enters as a child of
+ * /vendas through its own spec (Sales 10 D1).
  */
 export const salesRoutes: RouteRecordRaw[] = [
   {
     path: 'vendas', // relative: child of the MainLayout
     name: SALES_ROUTE_NAME,
-    component: () => import('./views/SalesView.vue'),
+    redirect: { name: SALES_HISTORY_ROUTE_NAME },
     // Between Movimentações (30) and Contagem (40)
     meta: { title: 'Vendas', nav: { icon: Receipt, order: 35 }, roles: ['admin'] },
+    children: [
+      { path: '', name: SALES_HISTORY_ROUTE_NAME, component: () => import('./views/SalesView.vue') },
+      {
+        path: 'novo',
+        name: NEW_POSTING_ROUTE_NAME,
+        component: () => import('./views/NewPostingView.vue'),
+        meta: { title: 'Novo Lançamento' },
+      },
+    ],
   },
 ]

@@ -1,10 +1,10 @@
 import MockAdapter from 'axios-mock-adapter'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { postingsPage, POSTINGS } from './fixtures'
+import { importResult, OVERLAP, postingsPage, POSTINGS } from './fixtures'
 import { salesService, toListParams } from './service'
 
 describe('salesService', () => {
@@ -17,6 +17,7 @@ describe('salesService', () => {
 
   afterEach(() => {
     mock.restore()
+    vi.restoreAllMocks()
   })
 
   it('sends the filters of the history as the API names them', async () => {
@@ -48,5 +49,40 @@ describe('salesService', () => {
     expect((await salesService.getStatus()).posted_until).toBeNull()
     expect(await salesService.updateSettings('monthly')).toEqual({ rhythm: 'monthly' })
     expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ rhythm: 'monthly' })
+  })
+
+  it('sends the file as multipart, with a longer timeout', async () => {
+    // Sales 11 · case 04 (D1): the JSON default of the client must not reach the FormData. The real
+    // multipart body is checked in the browser (V1): jsdom's FormData is not the browser's.
+    const post = vi.spyOn(http, 'post').mockResolvedValue({ data: { success: true, data: importResult() } })
+    const upload = new File(['codigo;nome;quantidade'], 'curva.csv', { type: 'text/csv' })
+
+    const result = await salesService.importFile(upload)
+
+    const [url, body, config] = post.mock.calls[0]!
+    expect(url).toBe('/sales/imports')
+    expect(body).toBeInstanceOf(FormData)
+    expect((body as FormData).get('file')).toBeInstanceOf(File)
+    expect([...(body as FormData).keys()]).toEqual(['file'])
+    expect(config).toEqual({ headers: { 'Content-Type': undefined }, timeout: 60_000 })
+    expect(result.rows).toHaveLength(3)
+  })
+
+  it('sends every column of a mapping, empty to turn an optional one off', async () => {
+    // Sales 11 · case 05 (revision 1: an empty field is "Nenhuma" in the backend)
+    mock.onPost('/sales/imports').reply(200, { success: true, data: importResult() })
+    const mapping = { code_column: 'codigo', name_column: 'nome', quantity_column: 'qtd', price_column: '', total_column: 'total' }
+
+    await salesService.importFile(new File(['x'], 'curva.csv'), mapping)
+
+    const body = mock.history.post[0]!.data as FormData
+    expect(Object.fromEntries([...body.entries()].filter(([key]) => key !== 'file'))).toEqual(mapping)
+  })
+
+  it('checks a period', async () => {
+    mock.onGet('/sales/periods/check').reply(200, { success: true, data: { overlaps: [OVERLAP] } })
+
+    expect(await salesService.checkPeriod({ start: '2026-11-08', end: '2026-11-17' })).toEqual([OVERLAP])
+    expect(mock.history.get[0]!.params).toEqual({ period_start: '2026-11-08', period_end: '2026-11-17' })
   })
 })

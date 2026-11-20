@@ -11,9 +11,10 @@ Telas do módulo `sales` (só admin, decisão 33): o administrador lança as ven
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `route.ts` | `salesRoutes` (`/vendas`) |
-| `views/` | `SalesView` (histórico, cartões, lembrete e ritmo) |
-| `components/` | Cartões, filtros e tabela do histórico, selo da situação, lembrete de atraso, cartões de orientação e diálogo do ritmo |
-| `composables/` | `usePostings`, `usePostingsSummary`, `usePostingsFilters`, `useSalesStatus`, `useSalesSettings` |
+| `views/` | `SalesView` (histórico, cartões, lembrete e ritmo) e `NewPostingView` (envio e período) |
+| `components/` | Histórico (cartões, filtros, tabela, selo, lembrete, orientação, ritmo) e envio (etapas, arquivo, colunas, período, sobreposição, linhas ignoradas) |
+| `composables/` | Histórico (`usePostings`, `usePostingsFilters`, `useSalesStatus`, `useSalesSettings`...) e envio (`useImportFile`, `usePeriodCheck`, `usePostingDraftGuard`) |
+| `store.ts` | `usePostingDraftStore`: o lançamento em curso (arquivo, colunas, período), só na memória |
 | `service.ts` | `salesService`: chamadas de `/sales` e os parâmetros da lista |
 | `schemas/` | Schemas zod das respostas e dos filtros na URL |
 | `types.ts` | `PostingListEntry`, `PostingsSummary`, `SalesStatus`, `Rhythm`, filtros... |

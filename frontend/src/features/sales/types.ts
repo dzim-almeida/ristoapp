@@ -7,6 +7,15 @@ import type {
   salesStatusSchema,
   settingsSchema,
 } from './schemas/posting.schema'
+import type {
+  importColumnsSchema,
+  importedFileSchema,
+  importedRowSchema,
+  importResultSchema,
+  overlapSchema,
+  postingNoticeSchema,
+  skippedRowSchema,
+} from './schemas/import.schema'
 
 export type Rhythm = z.infer<typeof rhythmSchema>
 export type PostingListEntry = z.infer<typeof postingListSchema>
@@ -47,4 +56,29 @@ export interface PaginationMeta {
 export interface Paginated<T> {
   data: T[]
   meta: PaginationMeta
+}
+
+// --- new posting: upload and period (Sales 11) -------------------------------------------------
+
+export type ImportResult = z.infer<typeof importResultSchema>
+export type ImportedFile = z.infer<typeof importedFileSchema>
+export type ImportColumns = z.infer<typeof importColumnsSchema>
+export type ImportedRow = z.infer<typeof importedRowSchema>
+export type SkippedRow = z.infer<typeof skippedRowSchema>
+export type PostingNotice = z.infer<typeof postingNoticeSchema>
+export type Overlap = z.infer<typeof overlapSchema>
+
+/** The five form fields of POST /sales/imports: '' turns an optional column off ("Nenhuma"). */
+export interface ColumnMapping {
+  code_column: string
+  name_column: string
+  quantity_column: string
+  price_column: string
+  total_column: string
+}
+
+/** The days the sales cover, "YYYY-MM-DD", both counted. */
+export interface PostingPeriod {
+  start: string
+  end: string
 }

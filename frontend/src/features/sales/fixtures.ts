@@ -1,5 +1,5 @@
 // Sales responses as the API answers them, for tests and stories. Names are fictitious.
-import type { Paginated, PostingListEntry, PostingsSummary, SalesStatus } from './types'
+import type { ImportResult, Overlap, Paginated, PostingListEntry, PostingsSummary, SalesStatus } from './types'
 
 export function posting(overrides: Partial<PostingListEntry> = {}): PostingListEntry {
   return {
@@ -117,3 +117,47 @@ export function salesStatus(overrides: Partial<SalesStatus> = {}): SalesStatus {
 /** Nine days behind on a weekly rhythm is not yet overdue (strict, Sales 09 D2): ten is. */
 export const OVERDUE_STATUS = salesStatus({ today: '2026-11-19', days_behind: 10, overdue: true })
 export const NEVER_POSTED_STATUS = salesStatus({ posted_until: null, last_confirmed_at: null, days_behind: null, overdue: false })
+
+// --- upload (Sales 11) ----------------------------------------------------------------------------
+
+/** The answer of POST /sales/imports for the sample file, cut to three rows. */
+export function importResult(overrides: Partial<ImportResult> = {}): ImportResult {
+  return {
+    file: {
+      name: 'curva_abc_de_vendas_17_11_2026.csv',
+      size: 14336,
+      sha256: 'a'.repeat(64),
+      uploaded_at: '2026-11-18T12:00:00Z',
+      format: 'csv',
+    },
+    columns: {
+      headers: ['codigo', 'nome', 'quantidade', 'valor', 'total'],
+      code: 'codigo',
+      name: 'nome',
+      quantity: 'quantidade',
+      price: 'valor',
+      total: 'total',
+      source: 'detected',
+    },
+    rows: [
+      { line: 2, code: '001577', key: '1577', name: 'Pizza Margherita G', quantity: '42.000', unit_price: '69.90', total: '2935.80', revenue: '2935.80' },
+      { line: 3, code: '000210', key: '210', name: 'Refrigerante lata', quantity: '120.000', unit_price: '6.50', total: '780.00', revenue: '780.00' },
+      { line: 4, code: '000999', key: '999', name: '(Pizza grande)', quantity: '42.000', unit_price: '0.01', total: '0.42', revenue: '0.42' },
+    ],
+    skipped: [],
+    total_units: '204.000',
+    total_revenue: '3716.22',
+    reversed_postings: [],
+    ...overrides,
+  }
+}
+
+/** The posting VD-2026-007 of the frame 644:2, overlapping 08/11 to 17/11. */
+export const OVERLAP: Overlap = {
+  posting_id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e07',
+  code: 'VD-2026-007',
+  period_start: '2026-11-03',
+  period_end: '2026-11-09',
+  confirmed_at: '2026-11-10T12:12:00Z',
+  created_by_name: 'Carlos André',
+}

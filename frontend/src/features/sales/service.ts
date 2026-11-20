@@ -1,14 +1,29 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { POSTINGS_PAGE_SIZE } from './constants'
+import { IMPORT_TIMEOUT_MS, POSTINGS_PAGE_SIZE } from './constants'
+import { importResultSchema, periodCheckSchema } from './schemas/import.schema'
 import { postingListSchema, postingsSummarySchema, salesStatusSchema, settingsSchema } from './schemas/posting.schema'
-import type { Paginated, PostingListEntry, PostingsQuery, PostingsSummary, Rhythm, SalesSettings, SalesStatus } from './types'
+import type {
+  ColumnMapping,
+  ImportResult,
+  Overlap,
+  Paginated,
+  PostingListEntry,
+  PostingPeriod,
+  PostingsQuery,
+  PostingsSummary,
+  Rhythm,
+  SalesSettings,
+  SalesStatus,
+} from './types'
 
 const listEnvelope = paginatedEnvelope(postingListSchema)
 const summaryEnvelope = successEnvelope(postingsSummarySchema)
 const statusEnvelope = successEnvelope(salesStatusSchema)
 const settingsEnvelope = successEnvelope(settingsSchema)
+const importEnvelope = successEnvelope(importResultSchema)
+const periodCheckEnvelope = successEnvelope(periodCheckSchema)
 
 /** Parameters of GET /sales/postings (Sales 08 §5): only the filters in use. */
 export function toListParams(query: PostingsQuery): Record<string, string | number> {
@@ -46,6 +61,27 @@ export const salesService = {
   async getSettings(): Promise<SalesSettings> {
     const { data } = await http.get<unknown>('/sales/settings')
     return settingsEnvelope.parse(data).data
+  },
+
+  /** The cash register report (multipart, ADR-002); a mapping reads it again with other columns. */
+  async importFile(file: File, mapping?: ColumnMapping): Promise<ImportResult> {
+    const body = new FormData()
+    body.append('file', file)
+    for (const [key, value] of Object.entries(mapping ?? {})) body.append(key, value)
+    // The default header is JSON: without this the body would not be multipart (D1, api-contract §7.1)
+    const { data } = await http.post<unknown>('/sales/imports', body, {
+      headers: { 'Content-Type': undefined },
+      timeout: IMPORT_TIMEOUT_MS,
+    })
+    return importEnvelope.parse(data).data
+  },
+
+  /** The confirmed postings that share days with the period (Sales 04, revision 2). */
+  async checkPeriod(period: PostingPeriod): Promise<Overlap[]> {
+    const { data } = await http.get<unknown>('/sales/periods/check', {
+      params: { period_start: period.start, period_end: period.end },
+    })
+    return periodCheckEnvelope.parse(data).data.overlaps
   },
 
   async updateSettings(rhythm: Rhythm): Promise<SalesSettings> {

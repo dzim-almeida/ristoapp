@@ -30,7 +30,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 08](./completed/SPEC-08-REVERSAL-HISTORY-SALES.md) | Backend | Concluída | Estorno do lançamento e histórico |
 | [Sales 09](./completed/SPEC-09-STATUS-RHYTHM-SALES.md) | Backend | Concluída | Estado das vendas e ritmo |
 | [Sales 10](./completed/SPEC-10-FRONT-MENU-HISTORY-RHYTHM-SALES.md) | Frontend | Concluída | Menu, rotas, histórico e ritmo |
-| [Sales 11](./SPEC-11-FRONT-UPLOAD-PERIOD-SALES.md) | Frontend | Backlog | Envio e período |
+| [Sales 11](./completed/SPEC-11-FRONT-UPLOAD-PERIOD-SALES.md) | Frontend | Concluída | Envio e período |
 | [Sales 12](./SPEC-12-FRONT-PAIRING-SALES.md) | Frontend | Backlog | Pareamento |
 | [Sales 13](./SPEC-13-FRONT-MANUAL-ENTRY-SALES.md) | Frontend | Backlog | Registro manual |
 | [Sales 14](./SPEC-14-FRONT-REVIEW-RESULT-SALES.md) | Frontend | Backlog | Conferência e resultado |
