@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, POSTINGS, posting } from './fixtures'
+import { importResult, MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, postingItem, POSTINGS, posting, previewItem, previewItems } from './fixtures'
 import type { PairingProduct } from './types'
 import {
   addDays,
@@ -30,6 +30,16 @@ import {
   optionSubtitle,
   toManualLines,
   typeLabel,
+  balanceBefore,
+  buildPostingRequest,
+  formatDateAt,
+  formatQuantity,
+  itemSituation,
+  lotLabel,
+  lowCount,
+  postingShortfallText,
+  problemCount,
+  shortfallText,
 } from './utils'
 
 describe('sales utils', () => {
@@ -184,5 +194,88 @@ describe('manual entry utils (Sales 13)', () => {
       { target_kind: 'recipe', recipe_id: lines[0]!.id, quantity: '6.500' },
       { target_kind: 'resale_item', item_id: 'i1', quantity: '10.5' },
     ])
+  })
+})
+
+describe('review and result utils (Sales 14)', () => {
+  const period = { start: '2026-11-08', end: '2026-11-17' }
+
+  it('builds the PostingRequest of a file and of the manual entry', () => {
+    // Sales 14 · case 02
+    const imported = importResult()
+    const file = buildPostingRequest({ source: 'file', period, imported, manualLines: [] })
+    expect(file).toMatchObject({ source: 'file', period_start: '2026-11-08', period_end: '2026-11-17' })
+    expect(file && 'file' in file ? file.file : null).toEqual({
+      name: imported.file.name,
+      size: imported.file.size,
+      sha256: imported.file.sha256,
+      uploaded_at: imported.file.uploaded_at,
+    })
+    expect(file && 'rows' in file ? file.rows[0] : null).toEqual({
+      code: imported.rows[0]!.code,
+      name: imported.rows[0]!.name,
+      quantity: imported.rows[0]!.quantity,
+      unit_price: imported.rows[0]!.unit_price,
+      revenue: imported.rows[0]!.revenue,
+    })
+
+    const manual = buildPostingRequest({ source: 'manual', period, imported: null, manualLines: [manualLine()] })
+    expect(manual).toEqual({
+      source: 'manual',
+      period_start: '2026-11-08',
+      period_end: '2026-11-17',
+      lines: [{ target_kind: 'recipe', recipe_id: manualLine().id, quantity: '6.500' }],
+    })
+    expect(buildPostingRequest({ source: 'manual', period: null, imported: null, manualLines: [manualLine()] })).toBeNull()
+  })
+
+  it('adds back what goes out for the balance before', () => {
+    // Sales 14 · case 03
+    expect(formatQuantity(balanceBefore(previewItem()), 'kg')).toBe('6,4 kg')
+  })
+
+  it('tells the situation of each item', () => {
+    // Sales 14 · case 04
+    const [shortfall, low, expired] = previewItems()
+    expect(itemSituation(shortfall!)).toBe('shortfall')
+    expect(itemSituation(expired!)).toBe('only_expired')
+    expect(itemSituation(low!)).toBe('below_minimum')
+    expect(itemSituation(previewItems()[6]!)).toBe('posted')
+    expect(itemSituation(postingItem({ below_minimum: true }))).toBe('below_minimum')
+  })
+
+  it('counts the problems and the low ones', () => {
+    // Sales 14 · case 05
+    expect(problemCount(previewItems())).toBe(6)
+    expect(lowCount(previewItems())).toBe(3)
+    const many = [
+      ...Array.from({ length: 3 }, (_, index) => previewItem({ item_id: `s${index}` })),
+      ...Array.from({ length: 5 }, (_, index) => previewItem({ item_id: `b${index}`, shortfall: '0.000', reason: null })),
+    ]
+    expect(problemCount(many)).toBe(8)
+    expect(lowCount(many)).toBe(5)
+  })
+
+  it('writes quantities with a comma and a real minus', () => {
+    // Sales 14 · case 06
+    expect(formatQuantity('-8.7', 'kg')).toBe('−8,7 kg')
+    expect(formatQuantity('0', 'l')).toBe('0 L')
+    expect(formatQuantity('6.4', 'kg')).toBe('6,4 kg')
+    expect(shortfallText(previewItem())).toBe('faltam 2,3 kg')
+    expect(shortfallText(previewItem(), 'result')).toBe('faltaram 2,3 kg')
+    expect(shortfallText(previewItem({ reason: 'ONLY_EXPIRED' }))).toBe('só havia lote vencido')
+    expect(postingShortfallText(postingItem({ shortfall: '2.300', resolved: '1.500' }))).toBe('faltam 0,8 kg ainda')
+    expect(postingShortfallText(postingItem({ shortfall: '2.300', resolved: '2.300' }))).toBe('resolvida')
+  })
+
+  it('names the lot of a semi-prepared item', () => {
+    // Sales 14 · case 07
+    const now = new Date(2026, 10, 18, 12)
+    const lot = (code: string | null, expires: Date | null) => ({ lot_id: null, code, expires_at: expires?.toISOString() ?? null, quantity: '1.000' })
+    expect(lotLabel([lot('OP-2026-084', new Date(2026, 10, 20, 12))], now)).toBe('lote OP-2026-084 (vence 20/11)')
+    expect(lotLabel([lot('OP-2026-071', new Date(2026, 10, 1, 12))], now)).toBe('lote OP-2026-071 vencido')
+    expect(lotLabel([lot(null, null)], now)).toBe('Sem lote')
+    expect(lotLabel([], now)).toBe('Sem lote')
+    expect(formatDateAt(new Date(2026, 10, 10, 9, 12).toISOString())).toBe('10/11/2026 às 09:12')
   })
 })

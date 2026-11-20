@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { importResult, ITEM_CHOPP, linkOf, OVERLAP, pairingProduct, postingsPage, POSTINGS, PRODUCT_OPTIONS } from './fixtures'
+import { importResult, ITEM_CHOPP, linkOf, manualLine, OVERLAP, pairingProduct, postingDetail, postingsPage, POSTINGS, preview, PRODUCT_OPTIONS } from './fixtures'
 import { salesService, toListParams } from './service'
+import { toManualLines } from './utils'
 
 describe('salesService', () => {
   let mock: MockAdapter
@@ -110,5 +111,23 @@ describe('salesService', () => {
     expect(await salesService.searchProductOptions('pizza')).toEqual(PRODUCT_OPTIONS)
     expect(mock.history.get[0]!.params).toEqual({ search: 'pizza' })
   })
-})
 
+  it('posts the review and the confirmation with the same body', async () => {
+    // Sales 14 · case 08
+    const body = { source: 'manual' as const, period_start: '2026-11-08', period_end: '2026-11-17', lines: toManualLines([manualLine()]) }
+    const { reversal: _reversal, resolutions: _resolutions, ...created } = postingDetail()
+    mock.onPost('/sales/postings/preview').reply(200, { success: true, data: preview() })
+    mock.onPost('/sales/postings').reply(201, { success: true, data: created })
+
+    expect((await salesService.previewPosting(body)).summary.items).toBe(8)
+    expect((await salesService.confirmPosting(body)).code).toBe('VD-2026-007')
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual(body)
+    expect(JSON.parse(mock.history.post[1]!.data)).toEqual(body)
+  })
+
+  it('reads a posting', async () => {
+    // Sales 14 · case 09
+    mock.onGet(`/sales/postings/${postingDetail().id}`).reply(200, { success: true, data: postingDetail() })
+    expect((await salesService.getPosting(postingDetail().id)).shortfalls_pending).toBe(3)
+  })
+})

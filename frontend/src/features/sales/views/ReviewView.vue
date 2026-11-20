@@ -1,0 +1,130 @@
+<script setup lang="ts">
+import { ArrowLeft, Check } from '@lucide/vue'
+import { computed, onMounted } from 'vue'
+import { useRouter, type RouteLocationRaw } from 'vue-router'
+
+import { BaseAlert, BaseButton, BaseEmptyState, BaseLink } from '@/shared/components'
+
+import ReviewItemsTable from '../components/ReviewItemsTable.vue'
+import ReviewNotices from '../components/ReviewNotices.vue'
+import ReviewSummaryCards from '../components/ReviewSummaryCards.vue'
+import PostingStepper from '../components/PostingStepper.vue'
+import { useConfirmPosting } from '../composables/useConfirmPosting'
+import { usePostingDraftGuard } from '../composables/usePostingDraftGuard'
+import { usePostingPreview, type PostingError } from '../composables/usePostingPreview'
+import { MODE_QUERY, NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, POSTING_ROUTE_NAME } from '../constants'
+import { usePostingDraftStore } from '../store'
+import { buildPostingRequest, lowCount, problemCount } from '../utils'
+
+const FILE_STEPS = ['Envio', 'Pareamento', 'Conferência', 'Confirmação']
+const MANUAL_STEPS = ['Registro', 'Conferência', 'Confirmação']
+
+const router = useRouter()
+const draft = usePostingDraftStore()
+const ready = usePostingDraftGuard('any')
+const manual = draft.source === 'manual'
+const review = usePostingPreview()
+const confirmation = useConfirmPosting()
+
+// Taken once: the review is a forecast of this body (D1)
+const body = buildPostingRequest(draft)
+onMounted(() => {
+  if (ready && body) void review.run(body)
+})
+
+// --- way back ---------------------------------------------------------------------------------------
+const uploadRoute: RouteLocationRaw = { name: NEW_POSTING_ROUTE_NAME, query: manual ? { [MODE_QUERY]: 'manual' } : {} }
+const backRoute: RouteLocationRaw = manual ? uploadRoute : { name: PAIRING_ROUTE_NAME }
+const backLabel = manual ? 'Voltar para o registro' : 'Voltar para o pareamento'
+
+const ACTION_LABELS: Partial<Record<PostingError['action'], string>> = {
+  back: 'Voltar',
+  pairing: 'Voltar para o pareamento',
+  upload: 'Voltar para o envio',
+}
+const actionLabel = (error: PostingError) => ACTION_LABELS[error.action] ?? null
+const actionRoute = (error: PostingError): RouteLocationRaw =>
+  error.action === 'pairing' ? { name: PAIRING_ROUTE_NAME } : error.action === 'upload' ? uploadRoute : backRoute
+/** "Abrir lançamento" for FILE_ALREADY_POSTED, when the posting route exists. */
+const postingLink = (error: PostingError): RouteLocationRaw | null =>
+  error.action === 'open-posting' && error.postingId && router.hasRoute(POSTING_ROUTE_NAME)
+    ? { name: POSTING_ROUTE_NAME, params: { postingId: error.postingId } }
+    : null
+const previewError = computed(() => review.error.value)
+const confirmError = computed(() => confirmation.error.value)
+
+function retryPreview(): void {
+  if (body) void review.run(body)
+}
+
+// --- footer -------------------------------------------------------------------------------------------
+const preview = computed(() => review.preview.value)
+const shortfalls = computed(() => (preview.value ? problemCount(preview.value.items) - lowCount(preview.value.items) : 0))
+const shortfallsNote = computed(() =>
+  shortfalls.value === 1
+    ? '1 divergência será registrada e pode ser resolvida depois.'
+    : `${shortfalls.value} divergências serão registradas e podem ser resolvidas depois.`,
+)
+// The same file posted in another tab: nothing more to confirm (§10)
+const alreadyPosted = computed(
+  () => review.error.value?.code === 'FILE_ALREADY_POSTED' || confirmation.error.value?.code === 'FILE_ALREADY_POSTED',
+)
+const canConfirm = computed(() => Boolean(preview.value) && Boolean(body) && !alreadyPosted.value)
+
+function confirm(): void {
+  if (canConfirm.value && body) void confirmation.confirm(body)
+}
+</script>
+
+<template>
+  <section aria-labelledby="review-title" class="flex flex-col gap-6">
+    <div>
+      <RouterLink v-slot="{ navigate }" :to="backRoute" custom>
+        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">{{ backLabel }}</BaseButton>
+      </RouterLink>
+      <h1 id="review-title" class="mt-6 text-3xl font-bold tracking-tight text-text">Conferência do Lançamento</h1>
+      <p class="mt-1 text-sm text-text-muted">Veja o efeito no estoque antes de confirmar. Nada é baixado até você confirmar.</p>
+    </div>
+    <PostingStepper :steps="manual ? MANUAL_STEPS : FILE_STEPS" :current="manual ? 2 : 3" />
+
+    <BaseEmptyState v-if="previewError" :title="previewError.message" as="h2" data-part="preview-error">
+      <template #actions>
+        <BaseButton v-if="previewError.action === 'retry'" variant="secondary" @click="retryPreview">Tentar novamente</BaseButton>
+        <BaseLink v-else-if="postingLink(previewError)" :to="postingLink(previewError)!">Abrir lançamento</BaseLink>
+        <RouterLink v-else-if="actionLabel(previewError)" v-slot="{ navigate }" :to="actionRoute(previewError)" custom>
+          <BaseButton variant="secondary" @click="navigate">{{ actionLabel(previewError) }}</BaseButton>
+        </RouterLink>
+      </template>
+    </BaseEmptyState>
+    <p v-if="review.loading.value" role="status" class="text-sm text-text-muted">Calculando a conferência...</p>
+
+    <template v-if="preview">
+      <ReviewSummaryCards :preview="preview" />
+      <ReviewNotices :preview="preview" />
+      <ReviewItemsTable :items="preview.items" />
+    </template>
+
+    <BaseAlert v-if="confirmError" tone="danger" live data-part="confirm-error">
+      <p>{{ confirmError.message }}</p>
+      <div class="mt-2 flex flex-wrap gap-3">
+        <BaseButton v-if="confirmError.action === 'retry'" variant="secondary" size="sm" @click="confirm">Tentar novamente</BaseButton>
+        <BaseLink v-else-if="postingLink(confirmError)" :to="postingLink(confirmError)!" size="sm">Abrir lançamento</BaseLink>
+        <RouterLink v-else-if="actionLabel(confirmError)" v-slot="{ navigate }" :to="actionRoute(confirmError)" custom>
+          <BaseButton variant="secondary" size="sm" @click="navigate">{{ actionLabel(confirmError) }}</BaseButton>
+        </RouterLink>
+      </div>
+    </BaseAlert>
+
+    <div class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <RouterLink v-slot="{ navigate }" :to="backRoute" custom>
+        <BaseButton variant="secondary" size="sm" class="self-start" @click="navigate">Voltar</BaseButton>
+      </RouterLink>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <p v-if="shortfalls > 0" data-part="shortfalls-note" class="text-xs text-text-muted">{{ shortfallsNote }}</p>
+        <BaseButton :leading-icon="Check" :disabled="!canConfirm" :loading="confirmation.confirming.value" @click="confirm">
+          Confirmar lançamento
+        </BaseButton>
+      </div>
+    </div>
+  </section>
+</template>

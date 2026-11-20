@@ -7,7 +7,7 @@ import { NEW_POSTING_ROUTE_NAME } from '../constants'
 import { usePostingDraftStore } from '../store'
 import { salesService } from '../service'
 import type { LinkInput, PairingLink, PairingProduct, ProductRowInput } from '../types'
-import { computeCounts, computeCoverage } from '../utils'
+import { computeCounts, computeCoverage, productRows } from '../utils'
 
 /** The target of a link, without the product (the composable adds code and name). */
 export type LinkTarget =
@@ -35,15 +35,7 @@ export function usePairing() {
   const accepting = ref(false)
   const acceptError = ref<string | null>(null)
 
-  const rows = computed<ProductRowInput[]>(() =>
-    (draft.imported?.rows ?? []).map((row) => ({
-      code: row.code,
-      name: row.name,
-      quantity: row.quantity,
-      unit_price: row.unit_price,
-      revenue: row.revenue,
-    })),
-  )
+  const rows = computed<ProductRowInput[]>(() => productRows(draft.imported))
   const products = computed(() => draft.pairing ?? [])
 
   async function load(): Promise<void> {

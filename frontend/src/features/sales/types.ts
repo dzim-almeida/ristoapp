@@ -28,6 +28,16 @@ import type {
   resolveSchema,
   suggestionSchema,
 } from './schemas/pairing.schema'
+import type {
+  postingDetailSchema,
+  postingItemSchema,
+  postingSchema,
+  previewItemSchema,
+  previewLotSchema,
+  previewSchema,
+  stockLevelSchema,
+  unitSchema,
+} from './schemas/review.schema'
 
 export type Rhythm = z.infer<typeof rhythmSchema>
 export type PostingListEntry = z.infer<typeof postingListSchema>
@@ -155,3 +165,28 @@ export interface ProductOption {
 export type ManualLineInput =
   | { target_kind: 'recipe'; recipe_id: string; quantity: string }
   | { target_kind: 'resale_item'; item_id: string; quantity: string }
+
+// --- review and result (Sales 14) --------------------------------------------------------------------
+
+export type Preview = z.infer<typeof previewSchema>
+export type PreviewItem = z.infer<typeof previewItemSchema>
+export type PreviewLot = z.infer<typeof previewLotSchema>
+export type PreviewWarning = Preview['warnings'][number]
+export type ReviewSummary = Preview['summary']
+export type Posting = z.infer<typeof postingSchema>
+export type PostingDetail = z.infer<typeof postingDetailSchema>
+export type PostingItem = z.infer<typeof postingItemSchema>
+export type StockUnit = z.infer<typeof unitSchema>
+export type StockLevel = z.infer<typeof stockLevelSchema>
+/** Computed from the item (§9.1). */
+export type ItemSituation = 'posted' | 'shortfall' | 'below_minimum' | 'only_expired'
+
+/** The body of POST /postings/preview and POST /postings (Sales 05 §5). */
+export type PostingRequest = { period_start: string; period_end: string } & (
+  | {
+      source: 'file'
+      file: { name: string; size: number; sha256: string; uploaded_at: string }
+      rows: ProductRowInput[]
+    }
+  | { source: 'manual'; lines: ManualLineInput[] }
+)

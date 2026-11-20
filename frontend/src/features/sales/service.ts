@@ -5,8 +5,13 @@ import { IMPORT_TIMEOUT_MS, POSTINGS_PAGE_SIZE } from './constants'
 import { importResultSchema, periodCheckSchema } from './schemas/import.schema'
 import { acceptedSchema, itemOptionSchema, linkSchema, productOptionsSchema, resolveSchema } from './schemas/pairing.schema'
 import { postingListSchema, postingsSummarySchema, salesStatusSchema, settingsSchema } from './schemas/posting.schema'
+import { postingDetailSchema, postingSchema, previewSchema } from './schemas/review.schema'
 import type {
   ItemOption,
+  Posting,
+  PostingDetail,
+  PostingRequest,
+  Preview,
   ColumnMapping,
   ImportResult,
   LinkInput,
@@ -36,6 +41,9 @@ const linkEnvelope = successEnvelope(linkSchema)
 const acceptedEnvelope = successEnvelope(acceptedSchema)
 const optionsEnvelope = successEnvelope(productOptionsSchema)
 const itemOptionEnvelope = successEnvelope(itemOptionSchema)
+const previewEnvelope = successEnvelope(previewSchema)
+const postingEnvelope = successEnvelope(postingSchema)
+const postingDetailEnvelope = successEnvelope(postingDetailSchema)
 
 /** Parameters of GET /sales/postings (Sales 08 §5): only the filters in use. */
 export function toListParams(query: PostingsQuery): Record<string, string | number> {
@@ -122,6 +130,23 @@ export const salesService = {
   async searchProductOptions(search: string): Promise<ProductOptions> {
     const { data } = await http.get<unknown>('/sales/options/products', { params: { search } })
     return optionsEnvelope.parse(data).data
+  },
+
+  /** The review: nothing is written (Sales 05). */
+  async previewPosting(body: PostingRequest): Promise<Preview> {
+    const { data } = await http.post<unknown>('/sales/postings/preview', body)
+    return previewEnvelope.parse(data).data
+  },
+
+  /** All or nothing: the stock goes down once (Sales 06). */
+  async confirmPosting(body: PostingRequest): Promise<Posting> {
+    const { data } = await http.post<unknown>('/sales/postings', body)
+    return postingEnvelope.parse(data).data
+  },
+
+  async getPosting(id: string): Promise<PostingDetail> {
+    const { data } = await http.get<unknown>(`/sales/postings/${id}`)
+    return postingDetailEnvelope.parse(data).data
   },
 
   /** "Marcar como revenda e adicionar" (Sales 13 D3): the item comes back marked. */

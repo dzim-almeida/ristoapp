@@ -6,8 +6,12 @@ import type {
   Paginated,
   PairingLink,
   PairingProduct,
+  PostingDetail,
+  PostingItem,
   PostingListEntry,
   PostingsSummary,
+  Preview,
+  PreviewItem,
   ProductOptions,
   SalesStatus,
   Suggestion,
@@ -262,4 +266,203 @@ export function manualLine(overrides: Partial<ManualLine> = {}): ManualLine {
   const kind = overrides.kind ?? 'recipe'
   const id = overrides.id ?? RECIPE_CALABRESA.id
   return { key: `${kind}:${id}`, kind, id, name: 'Pizza de Calabresa G', subtitle: 'REC-014 · Pizzas', quantity: '6.500', ...overrides }
+}
+
+// --- review and result (Sales 14) --------------------------------------------------------------------
+
+const uuid = (tail: number) => `6e7f8091-a2b3-4c4d-8e5f-${String(tail).padStart(12, '0')}`
+
+export function previewItem(overrides: Partial<PreviewItem> = {}): PreviewItem {
+  return {
+    item_id: uuid(1),
+    name: 'Frango (peito)',
+    category: 'Proteínas',
+    unit: 'kg',
+    kind: 'raw',
+    min_stock: '5.000',
+    requested: '8.700',
+    posted: '6.400',
+    shortfall: '2.300',
+    reason: 'NO_STOCK',
+    total_value: '217.50',
+    unit_cost: '33.9844',
+    balance_after: '0.000',
+    level_after: 'out_of_stock',
+    below_minimum_after: true,
+    lots: [],
+    ...overrides,
+  }
+}
+
+/** The six rows of the frame 653:327, then two plain ones. */
+export function previewItems(): PreviewItem[] {
+  return [
+    previewItem(),
+    previewItem({
+      item_id: uuid(2),
+      name: 'Molho da casa',
+      category: 'Molhos',
+      unit: 'l',
+      kind: 'semi_prepared',
+      min_stock: '2.000',
+      requested: '1.200',
+      posted: '1.200',
+      shortfall: '0.000',
+      reason: null,
+      total_value: '38.40',
+      balance_after: '1.800',
+      level_after: 'low',
+      lots: [{ lot_id: uuid(90), code: 'OP-2026-084', expires_at: '2099-11-20T12:00:00-03:00', quantity: '1.200' }],
+    }),
+    previewItem({
+      item_id: uuid(3),
+      name: 'Molho de tomate rústico',
+      category: 'Molhos',
+      unit: 'l',
+      kind: 'semi_prepared',
+      min_stock: '1.000',
+      requested: '0.800',
+      posted: '0.000',
+      shortfall: '0.800',
+      reason: 'ONLY_EXPIRED',
+      total_value: '0.00',
+      balance_after: '2.000',
+      level_after: 'ideal',
+      below_minimum_after: false,
+      lots: [{ lot_id: uuid(91), code: 'OP-2026-071', expires_at: '2026-11-01T12:00:00-03:00', quantity: '0.000' }],
+    }),
+    previewItem({ item_id: uuid(4), name: 'Camarão limpo', category: 'Frutos do mar', requested: '5.800', posted: '5.000', shortfall: '0.800', total_value: '410.00' }),
+    previewItem({
+      item_id: uuid(5),
+      name: 'Azeite de oliva',
+      category: 'Mercearia',
+      unit: 'l',
+      min_stock: '3.000',
+      requested: '2.600',
+      posted: '2.600',
+      shortfall: '0.000',
+      reason: null,
+      total_value: '98.80',
+      balance_after: '1.400',
+      level_after: 'critical',
+    }),
+    previewItem({
+      item_id: uuid(6),
+      name: 'Queijo muçarela',
+      category: 'Laticínios',
+      min_stock: '10.000',
+      requested: '5.600',
+      posted: '5.600',
+      shortfall: '0.000',
+      reason: null,
+      total_value: '224.00',
+      balance_after: '8.600',
+      level_after: 'low',
+    }),
+    previewItem({
+      item_id: uuid(7),
+      name: 'Farinha de trigo',
+      category: 'Secos',
+      requested: '11.300',
+      posted: '11.300',
+      shortfall: '0.000',
+      reason: null,
+      total_value: '113.00',
+      balance_after: '28.700',
+      level_after: 'ideal',
+      below_minimum_after: false,
+    }),
+    previewItem({
+      item_id: uuid(8),
+      name: 'Chopp Brahma 350 ml',
+      category: 'Bebidas',
+      unit: 'un',
+      requested: '19.000',
+      posted: '19.000',
+      shortfall: '0.000',
+      reason: null,
+      total_value: '91.20',
+      balance_after: '101.000',
+      level_after: 'ideal',
+      below_minimum_after: false,
+    }),
+  ]
+}
+
+export function preview(overrides: Partial<Preview> = {}): Preview {
+  const items = previewItems()
+  return {
+    period: { start: '2026-11-08', end: '2026-11-17', days: 10 },
+    overlaps: [],
+    reversed_postings: [],
+    coverage: { revenue: { covered: '17000.00', total: '18478.00', percent: '92.0' }, units: { covered: '880.000', total: '1000.000', percent: '88.0' } },
+    summary: {
+      products: 169,
+      posted_products: 150,
+      ignored_products: 19,
+      items: items.length,
+      consumption_value: '18432.50',
+      items_with_shortfall: 3,
+      items_below_minimum: 5,
+    },
+    warnings: [],
+    items,
+    ...overrides,
+  }
+}
+
+export function postingItem(overrides: Partial<PostingItem> = {}): PostingItem {
+  return {
+    item_id: uuid(7),
+    name: 'Farinha de trigo',
+    category: 'Secos',
+    kind: 'raw',
+    is_resale: false,
+    unit: 'kg',
+    requested: '11.300',
+    posted: '11.300',
+    shortfall: '0.000',
+    resolved: '0.000',
+    min_stock: '5.000',
+    balance_after: '28.700',
+    reason: null,
+    total_value: '113.00',
+    balance_now: '28.700',
+    level_now: 'ideal',
+    below_minimum: false,
+    ...overrides,
+  }
+}
+
+/** The posting of the frame 654:2. */
+export function postingDetail(overrides: Partial<PostingDetail> = {}): PostingDetail {
+  const items = [
+    postingItem(),
+    postingItem({ item_id: uuid(6), name: 'Queijo muçarela', category: 'Laticínios', requested: '5.600', posted: '5.600', total_value: '224.00', min_stock: '10.000', balance_after: '8.600', balance_now: '8.600', level_now: 'low', below_minimum: true }),
+    postingItem({ item_id: uuid(1), name: 'Frango (peito)', category: 'Proteínas', requested: '8.700', posted: '6.400', shortfall: '2.300', reason: 'NO_STOCK', total_value: '217.50', balance_after: '0.000', balance_now: '0.000', level_now: 'out_of_stock', below_minimum: true }),
+    postingItem({ item_id: uuid(4), name: 'Camarão limpo', category: 'Frutos do mar', requested: '5.800', posted: '5.000', shortfall: '0.800', reason: 'NO_STOCK', total_value: '410.00', min_stock: '2.000', balance_after: '0.000', balance_now: '0.000', level_now: 'out_of_stock', below_minimum: true }),
+    postingItem({ item_id: uuid(2), name: 'Molho da casa', category: 'Molhos', kind: 'semi_prepared', unit: 'l', requested: '1.200', posted: '1.200', total_value: '38.40', min_stock: '2.000', balance_after: '1.800', balance_now: '1.800', level_now: 'low', below_minimum: true }),
+    postingItem({ item_id: uuid(8), name: 'Chopp Brahma 350 ml', category: 'Bebidas', is_resale: true, unit: 'un', requested: '19.000', posted: '19.000', total_value: '91.20', balance_after: '101.000', balance_now: '101.000' }),
+    postingItem({ item_id: uuid(5), name: 'Azeite de oliva', category: 'Mercearia', unit: 'l', requested: '2.600', posted: '2.600', total_value: '98.80', min_stock: '3.000', balance_after: '1.400', balance_now: '1.400', level_now: 'critical', below_minimum: true }),
+  ]
+  return {
+    id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e07',
+    code: 'VD-2026-007',
+    status: 'confirmed',
+    source: 'file',
+    period_start: '2026-11-03',
+    period_end: '2026-11-09',
+    file: { name: 'curva_abc_de_vendas_09_11_2026.xlsx', size: 48211, sha256: 'a'.repeat(64), uploaded_at: '2026-11-10T09:10:00-03:00' },
+    confirmed_at: '2026-11-10T09:12:00-03:00',
+    created_by_name: 'Carlos André',
+    coverage: { revenue: { covered: '17000.00', total: '18478.00', percent: '92.0' }, units: { covered: '880.000', total: '1000.000', percent: '88.0' } },
+    consumption_value: '18432.50',
+    items,
+    products: [],
+    below_minimum: [uuid(2), uuid(5), uuid(6), uuid(1), uuid(4)],
+    shortfalls_pending: 3,
+    reversal: null,
+    resolutions: [],
+    ...overrides,
+  }
 }

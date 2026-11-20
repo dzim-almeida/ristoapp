@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/shared/components'
 
-import type { PeriodPreset, PostingMode, PostingPeriod, PostingsQuery, Rhythm } from './types'
+import type { PeriodPreset, PostingMode, PostingPeriod, PostingsQuery, Rhythm, StockLevel } from './types'
 
 // --- routes (Sales 10 §5) ------------------------------------------------------------------------
 // Every name is fixed here; each later spec registers its own route (D1).
@@ -26,6 +26,7 @@ export const salesKeys = {
   settings: ['sales', 'settings'] as const,
   periodCheck: (period: PostingPeriod | null) => ['sales', 'period-check', period] as const,
   options: (term: string) => ['sales', 'options', term] as const,
+  posting: (id: string) => ['sales', 'posting', id] as const,
 }
 
 // --- history ------------------------------------------------------------------------------------
@@ -98,3 +99,23 @@ export const PRODUCT_GROUP_LABELS = {
 } as const
 export const MARK_ERROR = 'Não foi possível marcar o insumo. Tente de novo.'
 export const ITEM_GONE = 'Este insumo não existe mais.'
+
+// --- review and result (Sales 14) --------------------------------------------------------------------
+
+export const REVIEW_PAGE_SIZE = 6
+export const POSTING_ITEMS_PAGE_SIZE = 6
+export const COVERAGE_HINT = 'Produtos em Ignorar, como contadores e marcadores, não geram baixa e ficam fora da cobertura.'
+export const PREVIEW_FAILED = 'Não foi possível calcular a conferência.'
+export const CONFIRM_FAILED = 'Não foi possível confirmar o lançamento. Nada foi baixado.'
+export const POSTING_FAILED = 'Não foi possível carregar o lançamento.'
+export const POSTING_GONE = 'Lançamento não encontrado.'
+/** The inventory item detail: written as text, a feature never imports another (D5). */
+export const STOCK_ITEM_ROUTE_NAME = 'estoque-insumo'
+/** Written in capitals by the badge (uppercase), as the other badges. */
+export const LEVEL_LABELS: Record<StockLevel, string> = {
+  out_of_stock: 'Sem estoque',
+  critical: 'Crítico',
+  low: 'Baixo',
+  ideal: 'Ideal',
+  excess: 'Excesso',
+}

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-20) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Sales 05, Sales 06, Sales 08, Sales 12, Sales 13 |
 | Bloqueia     | Sales 15 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 12, 15, 23, 24, 32 e 34; Figma "Conferência (Light)" (`653:327`) e "Resultado do Lançamento (Light)" (`654:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 12, 15, 23, 24, 32 e 34; Figma "Conferência (Light)" (`653:327`) e "Resultado do Lançamento (Light)" (`654:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+
+> **Revisão 1 (2026-11-20) — implementação:** (1) **Contrato real:** os schemas seguem `PreviewOut`, `PostingOut` e `PostingDetailOut` do código (decimais em texto; `unit_cost`, `products`, `resolutions` e `reversal` validados). O corpo do arquivo usa o `revenue` da linha lida (o `total_revenue` do §8 não existe na linha); o mapeamento das linhas virou `productRows` em `utils.ts`, usado também pelo pareamento. (2) **"Saída prevista"** é o `requested` (o frame mostra "−8,7 kg" com 6,4 kg de saldo); na linha "só havia lote vencido" o frame mostra "0 L", mas o código mostra o pedido ("−0,8 L"), coerente com as outras linhas. As quantidades saem sem zeros à direita ("3 L", não "3,0 L"). (3) **Propostas usadas como escritas:** (b) a dica da cobertura (o cartão é focável e abre o `BaseTooltip`), (c) "Lançamento VD-2026-007 confirmado.", (d) o aviso do estorno, (e) e (f); mais "Calculando a conferência...", "Voltar para o registro" (manual), "Das unidades vendidas" (cobertura sem receita), "Nenhum insumo baixado." e "resolvida" quando a divergência foi toda resolvida. (4) **Avisos:** os três em `BaseAlert` âmbar, como pede o §9.3 (no frame "Fichas inativas" é neutro); a sobreposição reaproveita o `OverlapNotice` da Sales 11. (5) **Etapas:** o `PostingStepper` ganhou o check verde nas etapas já feitas, como no frame. (6) **Selos:** `ItemSituationBadge` local (fora da lista) para "Divergência", "Abaixo do mínimo" e "Baixado" (neutro na conferência, verde no resultado, como nos frames); os níveis em `LEVEL_LABELS`, escritos em caixa alta pelo selo. (7) **Navegação:** `usePostingDraftGuard('any')` aceita o registro manual; a confirmação passa o código em `history.state.confirmed`, lido uma vez; "Resolver divergências" leva a `SHORTFALLS_ROUTE_NAME` sem filtro (a Sales 15 decide o filtro); "Ver no estoque" tem o nome acessível "Ver no estoque: {insumo}". (8) **Fora da lista:** `fixtures.ts`, `usePairing.ts` (`productRows`), `usePostingDraftGuard.ts`, `PostingStepper.vue`, `ItemSituationBadge.vue`, `salesKeys.posting`. (9) axe sem violações nas stories ComProblemas, SemProblemas, ComAvisos, Confirmado e Estornado; capturas em 1280 e 390 px sem rolagem horizontal da página (as tabelas rolam no cartão, como no pareamento). (10) Revisão `code-review`: aprovado com ressalvas (só sugestões).
 
 ---
 
@@ -148,11 +150,11 @@ Conferido no código (2026-11-18):
 
 ## 13. Critérios de aceite
 
-- [ ] A conferência mostra o resumo, os avisos e a tabela com os textos do §3, os problemas primeiro e o lote dos semi-preparados; nada é gravado (V5).
-- [ ] "Confirmar lançamento" baixa o estoque uma única vez (duplo clique seguro), invalida o estoque e as Movimentações e leva ao resultado (V6).
-- [ ] O resultado mostra consumo, cobertura, divergências, abaixo do mínimo, a tabela por insumo e as ações; estornado mostra o aviso.
-- [ ] Os erros do §6 aparecem com as mensagens e os caminhos de volta.
-- [ ] `vue-tsc`, lint, `npm run test` verdes; `axe` sem violações; verificação visual em 1440 e 390 px.
+- [x] A conferência mostra o resumo, os avisos e a tabela com os textos do §3, os problemas primeiro e o lote dos semi-preparados; nada é gravado (V5).
+- [x] "Confirmar lançamento" baixa o estoque uma única vez (duplo clique seguro), invalida o estoque e as Movimentações e leva ao resultado (V6).
+- [x] O resultado mostra consumo, cobertura, divergências, abaixo do mínimo, a tabela por insumo e as ações; estornado mostra o aviso.
+- [x] Os erros do §6 aparecem com as mensagens e os caminhos de volta.
+- [x] `vue-tsc`, lint, `npm run test` verdes; `axe` sem violações; verificação visual em 1440 e 390 px.
 
 ## 14. Casos de teste
 

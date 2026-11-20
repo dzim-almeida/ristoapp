@@ -1,10 +1,12 @@
 // Pure helpers of the sales screens: dates, percentages and the texts of a line (Sales 10 §9.2).
-import { addDecimal, formatMoney } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { manualQuantitySchema } from './schemas/manual.schema'
 import type {
   Coverage,
+  ImportResult,
   ItemOption,
+  ItemSituation,
   ManualKind,
   ManualLine,
   ManualLineInput,
@@ -12,8 +14,14 @@ import type {
   PairingProduct,
   PeriodPreset,
   PostingListEntry,
+  PostingItem,
   PostingPeriod,
+  PostingRequest,
+  PreviewItem,
+  PreviewLot,
+  ProductRowInput,
   RecipeOption,
+  StockUnit,
 } from './types'
 
 export type ProductGroup = 'no-value' | 'top-sellers'
@@ -263,4 +271,112 @@ export function toManualLines(lines: ManualLine[]): ManualLineInput[] {
       ? { target_kind: 'recipe', recipe_id: line.id, quantity }
       : { target_kind: 'resale_item', item_id: line.id, quantity }
   })
+}
+
+// --- review and result (Sales 14) --------------------------------------------------------------------
+
+/** The rows of the upload as the API takes them (pairing and posting). */
+export function productRows(imported: ImportResult | null): ProductRowInput[] {
+  return (imported?.rows ?? []).map((row) => ({
+    code: row.code,
+    name: row.name,
+    quantity: row.quantity,
+    unit_price: row.unit_price,
+    revenue: row.revenue,
+  }))
+}
+
+/** The PostingRequest of the draft (§8), or null when it is not complete. */
+export function buildPostingRequest(state: {
+  source: 'file' | 'manual' | null
+  period: PostingPeriod | null
+  imported: ImportResult | null
+  manualLines: ManualLine[]
+}): PostingRequest | null {
+  if (!state.period) return null
+  const period = { period_start: state.period.start, period_end: state.period.end }
+  if (state.source === 'manual') return state.manualLines.length ? { source: 'manual', ...period, lines: toManualLines(state.manualLines) } : null
+  if (state.source !== 'file' || !state.imported) return null
+  const { name, size, sha256, uploaded_at } = state.imported.file
+  return { source: 'file', ...period, file: { name, size, sha256, uploaded_at }, rows: productRows(state.imported) }
+}
+
+const UNIT_LABELS: Record<StockUnit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
+
+/** "−8,7 kg", "6,4 kg", "0 L": comma, a real minus sign, no trailing zeros. */
+export function formatQuantity(value: string, unit: StockUnit): string {
+  const text = formatDecimal(value, { maxPlaces: 3 })
+  return `${text.replace('-', '−')} ${UNIT_LABELS[unit]}`
+}
+
+/** A quantity going out: "−8,7 kg" ("0 L" when nothing goes). */
+export function formatOutflow(value: string, unit: StockUnit): string {
+  return compareDecimal(value, '0') === 0 ? formatQuantity(value, unit) : formatQuantity(`-${value}`, unit)
+}
+
+/** The balance before the write-off: what is left plus what goes (§3 (e)). */
+export function balanceBefore(item: Pick<PreviewItem, 'balance_after' | 'posted'>): string {
+  return addDecimal(item.balance_after, item.posted, 3)
+}
+
+const hasShortfall = (item: { shortfall: string }) => compareDecimal(item.shortfall, '0') > 0
+
+export function itemSituation(item: PreviewItem | PostingItem): ItemSituation {
+  if (hasShortfall(item)) return item.reason === 'ONLY_EXPIRED' ? 'only_expired' : 'shortfall'
+  const below = 'below_minimum_after' in item ? item.below_minimum_after : item.below_minimum
+  return below ? 'below_minimum' : 'posted'
+}
+
+/** Items with a shortfall or below the minimum. */
+export function problemCount(items: PreviewItem[]): number {
+  return items.filter((item) => itemSituation(item) !== 'posted').length
+}
+
+/** "Baixos": problems without a shortfall. */
+export function lowCount(items: PreviewItem[]): number {
+  return items.filter((item) => itemSituation(item) === 'below_minimum').length
+}
+
+/** "faltam 2,3 kg" (review), "faltaram 2,3 kg" (result) or "só havia lote vencido". */
+export function shortfallText(item: Pick<PreviewItem, 'shortfall' | 'reason' | 'unit'>, when: 'review' | 'result' = 'review'): string {
+  if (when === 'review' && item.reason === 'ONLY_EXPIRED') return 'só havia lote vencido'
+  return `${when === 'review' ? 'faltam' : 'faltaram'} ${formatQuantity(item.shortfall, item.unit)}`
+}
+
+/** The result: what is still open after the resolutions ("faltam 0,8 kg ainda", "resolvida"). */
+export function postingShortfallText(item: PostingItem): string {
+  if (compareDecimal(item.resolved, '0') === 0) return shortfallText(item, 'result')
+  const pending = addDecimal(item.shortfall, `-${item.resolved}`, 3)
+  return compareDecimal(pending, '0') > 0 ? `faltam ${formatQuantity(pending, item.unit)} ainda` : 'resolvida'
+}
+
+/** "lote OP-2026-084 (vence 20/11)", "lote OP-2026-071 vencido" or "Sem lote"; several joined. */
+export function lotLabel(lots: PreviewLot[], now: Date = new Date()): string {
+  if (lots.length === 0) return 'Sem lote'
+  return lots
+    .map((lot) => {
+      if (!lot.code) return 'Sem lote'
+      if (!lot.expires_at) return `lote ${lot.code}`
+      const expires = new Date(lot.expires_at)
+      if (expires.getTime() <= now.getTime()) return `lote ${lot.code} vencido`
+      return `lote ${lot.code} (vence ${pad(expires.getDate())}/${pad(expires.getMonth() + 1)})`
+    })
+    .join(', ')
+}
+
+/** "Pizza A", "Pizza A e Pizza B", "A, B e C". */
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names.join('')
+  return `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`
+}
+
+/** "10/11/2026 às 09:12", in the browser's time. */
+export function formatDateAt(iso: string): string {
+  const moment = new Date(iso)
+  return `${pad(moment.getDate())}/${pad(moment.getMonth() + 1)}/${moment.getFullYear()} às ${pad(moment.getHours())}:${pad(moment.getMinutes())}`
+}
+
+/** "8 insumos", "1 insumo". */
+export function itemsLabel(count: number): string {
+  return plural(count, 'insumo', 'insumos')
 }
