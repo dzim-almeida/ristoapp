@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-20) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Sales 04, Sales 10, Sales 11, Inventory 25 |
 | Bloqueia     | Sales 14 |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 22, 24, 28 e 29; Figma "Registro Manual (Light)" (`653:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 22, 24, 28 e 29; Figma "Registro Manual (Light)" (`653:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+
+> **Revisão 1 (2026-11-20) — implementação e decisões do usuário:** (1) **`shared` aprovado:** o `BaseCombobox` não tinha grupos, opção desabilitada, texto à direita nem erro no popover; ganhou `group`/`disabled` na opção, os espaços `option` e `status` e a prop `searchOnly` (revisão 6 da UI-06). (2) **Sem `useProductSearch`:** a busca reaproveita o `useProductOptions` da Sales 12 (mesma rota, debounce de 300 ms); o mínimo de 2 letras fica no `ProductSearch` (termo mais curto pede a lista inicial). (3) **Período e rodapé na página:** o `ManualEntryPanel` é o cartão da busca e da lista; o período, o aviso de sobreposição e o rodapé ficam na `NewPostingView`, compartilhados com a importação (D6). "Limpar" e o aviso de recarga ficam só na importação (o frame não os tem). (4) **Quantidade:** `ManualLine.quantity` é `string | null`, o texto de ponto fixo do `BaseDecimalInput` ("6.500"); o schema aceita também a vírgula ("6,5"). O erro aparece sob o campo só depois de algo digitado (a linha nova não nasce vermelha). (5) **Casos 07 e 08:** o foco na quantidade e a marcação ficam em `ManualEntryPanel.test.ts` (o painel adiciona e marca; a busca só emite `add`); `ProductSearch.test.ts` cobre o Enter, a busca limpa e o erro sob o campo. (6) **Do frame:** "Exibindo {N} itens adicionados" no topo do cartão. Selo `PRATO` em tom `brand`, como pede o §9.3 (o frame usa cinza); a opção ativa usa o realce do sistema (vermelho claro) e a lista rola após 288 px (o frame mostra os três grupos inteiros). "Enter para adicionar" aparece na opção ativa, a partir de 640 px. (7) **Propostas usadas como escritas:** (a) a (d) do §3, "Marcando..." na opção enquanto o insumo é marcado e "Adicione ao menos um item." / "Use no máximo 200 itens." / "Este item já foi adicionado." no schema das linhas. (8) **Fora da lista:** `fixtures.ts` (`MANUAL_OPTIONS`, `manualLine`), `ManualEntryPanel.test.ts`, `store.setSource`/`addLine`/`removeLine`/`setQuantity` e `utils.manualKey`/`filledLabel`/`toManualLines`. Marcar invalida `['sales', 'options']`. (9) axe sem violações nas stories Manual, ManualComItens, ManualSemQuantidade, ManualBuscaAberta e SearchOnlyGrouped; no navegador, Enter adiciona, limpa a busca e leva o foco à quantidade em 1440 e 390 px (o controle de modo quebra a linha no celular, `wrap`). (10) Revisão `code-review`: aprovado com ressalvas (só sugestões).
 
 ---
 
@@ -131,12 +133,12 @@ Adicionar, remover e digitar quantidades são locais (nada vai ao servidor até 
 
 ## 13. Critérios de aceite
 
-- [ ] O controle de modo alterna entre importação e registro manual sem perder o período; o estado do outro modo é limpo.
-- [ ] A busca mostra os três grupos com os textos do §3; "Já adicionado" desabilita; Enter adiciona e leva o cursor à quantidade.
-- [ ] "Marcar como revenda e adicionar" marca o insumo (aparece no estoque com o selo "Revenda") e o adiciona; falha não o adiciona.
-- [ ] A lista só mostra o adicionado, com quantidade ao lado e remoção por linha; aceita quantidade fracionária ("6,5").
-- [ ] O continuar respeita o §9.4; o corpo da conferência é o `PostingRequest` manual.
-- [ ] `vue-tsc`, lint, `npm run test` verdes; `axe` sem violações; verificação visual em 1440 e 390 px.
+- [x] O controle de modo alterna entre importação e registro manual sem perder o período; o estado do outro modo é limpo.
+- [x] A busca mostra os três grupos com os textos do §3; "Já adicionado" desabilita; Enter adiciona e leva o cursor à quantidade.
+- [x] "Marcar como revenda e adicionar" marca o insumo (aparece no estoque com o selo "Revenda") e o adiciona; falha não o adiciona.
+- [x] A lista só mostra o adicionado, com quantidade ao lado e remoção por linha; aceita quantidade fracionária ("6,5").
+- [x] O continuar respeita o §9.4; o corpo da conferência é o `PostingRequest` manual.
+- [x] `vue-tsc`, lint, `npm run test` verdes; `axe` sem violações; verificação visual em 1440 e 390 px.
 
 ## 14. Casos de teste
 

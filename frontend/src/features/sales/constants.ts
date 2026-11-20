@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/shared/components'
 
-import type { PeriodPreset, PostingPeriod, PostingsQuery, Rhythm } from './types'
+import type { PeriodPreset, PostingMode, PostingPeriod, PostingsQuery, Rhythm } from './types'
 
 // --- routes (Sales 10 §5) ------------------------------------------------------------------------
 // Every name is fixed here; each later spec registers its own route (D1).
@@ -76,3 +76,25 @@ export const PERIOD_CHECK_DEBOUNCE_MS = 300
 
 export const PAIRING_PAGE_SIZE = 10
 export const OPTIONS_STALE_MS = 30_000
+
+// --- manual entry (Sales 13) ---------------------------------------------------------------------
+
+/** The mode of the new posting lives in `?modo=` (D1); absent means the import. */
+export const MODE_QUERY = 'modo'
+export const MODE_OPTIONS: { value: PostingMode; label: string }[] = [
+  { value: 'arquivo', label: 'Importar relatório do caixa' },
+  { value: 'manual', label: 'Registrar manualmente' },
+]
+/** Shorter terms list the first options of each group (Sales 04 §5). */
+export const MANUAL_SEARCH_MIN = 2
+export const MANUAL_LINES_MAX = 200
+/** The backend limit (MANUAL_QUANTITY_MAX), as text. */
+export const MANUAL_QUANTITY_MAX = 999999.999
+export const MANUAL_QUANTITY_PLACES = 3
+export const PRODUCT_GROUP_LABELS = {
+  recipe: 'Pratos',
+  resale_item: 'Itens de revenda',
+  unmarked: 'Insumos que ainda não são de revenda',
+} as const
+export const MARK_ERROR = 'Não foi possível marcar o insumo. Tente de novo.'
+export const ITEM_GONE = 'Este insumo não existe mais.'

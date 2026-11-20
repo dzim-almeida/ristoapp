@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { pairingProduct, pairingProducts, POSTINGS, posting } from './fixtures'
+import { MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, POSTINGS, posting } from './fixtures'
 import type { PairingProduct } from './types'
 import {
   addDays,
@@ -23,6 +23,13 @@ import {
   originLabel,
   periodStart,
   shortfallLabel,
+  countFilled,
+  filledLabel,
+  isAdded,
+  missingQuantity,
+  optionSubtitle,
+  toManualLines,
+  typeLabel,
 } from './utils'
 
 describe('sales utils', () => {
@@ -147,5 +154,35 @@ describe('pairing utils (Sales 12)', () => {
     expect(matchesSearch(pao, 'pao de')).toBe(true)
     expect(matchesSearch(pao, 'pizza')).toBe(false)
     expect(matchesSearch(pao, '  ')).toBe(true)
+  })
+})
+
+describe('manual entry utils (Sales 13)', () => {
+  it('writes the subtitle of each group and the type label', () => {
+    // Sales 13 · case 03
+    expect(optionSubtitle(MANUAL_OPTIONS.recipes[0]!)).toBe('REC-051 · Frutos do mar')
+    expect(optionSubtitle(MANUAL_OPTIONS.resale_items[0]!)).toBe('Insumo · Bebidas')
+    expect(optionSubtitle(MANUAL_OPTIONS.unmarked_items[0]!)).toBe('Insumo · Bebidas · não marcado como revenda')
+    expect(typeLabel('recipe')).toBe('PRATO')
+    expect(typeLabel('resale_item')).toBe('REVENDA')
+  })
+
+  it('counts the lines with and without a quantity', () => {
+    // Sales 13 · case 04
+    const lines = [manualLine(), manualLine({ id: 'b', quantity: null }), manualLine({ id: 'c', quantity: '0.000' }), manualLine({ id: 'd', quantity: '' })]
+    expect(countFilled(lines)).toBe(1)
+    expect(missingQuantity(lines)).toBe(2)
+    expect(filledLabel(1)).toBe('1 item com quantidade')
+    expect(filledLabel(5)).toBe('5 itens com quantidade')
+    expect(isAdded(lines, 'recipe', 'b')).toBe(true)
+    expect(isAdded(lines, 'resale_item', 'b')).toBe(false)
+  })
+
+  it('builds the manual lines of the request', () => {
+    const lines = [manualLine({ quantity: '6.500' }), manualLine({ kind: 'resale_item', id: 'i1', quantity: '10,5' })]
+    expect(toManualLines(lines)).toEqual([
+      { target_kind: 'recipe', recipe_id: lines[0]!.id, quantity: '6.500' },
+      { target_kind: 'resale_item', item_id: 'i1', quantity: '10.5' },
+    ])
   })
 })

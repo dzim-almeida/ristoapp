@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Sales 13: grupos e busca sem seleção no `BaseCombobox`
+**Módulos afetados:** components, sales (consumidor)
+### Adicionado
+- `BaseCombobox`: `group` e `disabled` na opção, espaços `option` e `status` e a prop `searchOnly` (busca e ação: lista ao abrir, o X limpa o termo); story `SearchOnlyGrouped`.
+### Decisões
+- Mudança em `shared` aprovada pelo usuário em 2026-11-20. Revisão 6 na UI-06.
+
 ## 2026-11-20 — Sales 12: linhas de grupo no `BaseTable`
 **Módulos afetados:** components, sales (consumidor)
 ### Adicionado

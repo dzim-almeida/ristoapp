@@ -3,9 +3,10 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { IMPORT_TIMEOUT_MS, POSTINGS_PAGE_SIZE } from './constants'
 import { importResultSchema, periodCheckSchema } from './schemas/import.schema'
-import { acceptedSchema, linkSchema, productOptionsSchema, resolveSchema } from './schemas/pairing.schema'
+import { acceptedSchema, itemOptionSchema, linkSchema, productOptionsSchema, resolveSchema } from './schemas/pairing.schema'
 import { postingListSchema, postingsSummarySchema, salesStatusSchema, settingsSchema } from './schemas/posting.schema'
 import type {
+  ItemOption,
   ColumnMapping,
   ImportResult,
   LinkInput,
@@ -34,6 +35,7 @@ const resolveEnvelope = successEnvelope(resolveSchema)
 const linkEnvelope = successEnvelope(linkSchema)
 const acceptedEnvelope = successEnvelope(acceptedSchema)
 const optionsEnvelope = successEnvelope(productOptionsSchema)
+const itemOptionEnvelope = successEnvelope(itemOptionSchema)
 
 /** Parameters of GET /sales/postings (Sales 08 §5): only the filters in use. */
 export function toListParams(query: PostingsQuery): Record<string, string | number> {
@@ -120,6 +122,12 @@ export const salesService = {
   async searchProductOptions(search: string): Promise<ProductOptions> {
     const { data } = await http.get<unknown>('/sales/options/products', { params: { search } })
     return optionsEnvelope.parse(data).data
+  },
+
+  /** "Marcar como revenda e adicionar" (Sales 13 D3): the item comes back marked. */
+  async markItemAsResale(itemId: string): Promise<ItemOption> {
+    const { data } = await http.post<unknown>(`/sales/options/items/${itemId}/resale`)
+    return itemOptionEnvelope.parse(data).data
   },
 
   async updateSettings(rhythm: Rhythm): Promise<SalesSettings> {

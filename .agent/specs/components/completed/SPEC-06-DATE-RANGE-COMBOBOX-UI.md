@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-10-14) — UI-07:** o `BaseDrawer` `panel` abre com o foco no próprio painel (`tabindex="-1"`): a dica "Fechar" não abre mais sozinha; ela aparece ao passar o mouse e no foco pelo Tab.
 
+> **Revisão 6 (2026-11-20) — Sales 13:** o `BaseCombobox` ganhou, sem mudar o uso atual: `group` e `disabled` na opção (cabeçalho por grupo de opções seguidas, com `ComboboxGroup`/`ComboboxLabel`; a opção desabilitada fica visível, com `aria-disabled`, e não é escolhida), o espaço `option` (conteúdo da opção; o padrão segue nome e descrição), o espaço `status` (substitui a lista: erro com "Tentar novamente") e a prop `searchOnly` (busca e ação: nada fica escolhido no campo, a lista abre ao clicar sem texto, o campo mostra o termo da tela e o X, "Limpar busca", limpa só o termo). Mudança em `shared` aprovada pelo usuário em 2026-11-20. Testes e story `SearchOnlyGrouped`.
+
 ---
 
 ## 1. Objetivo

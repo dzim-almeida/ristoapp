@@ -1,6 +1,7 @@
 // Sales responses as the API answers them, for tests and stories. Names are fictitious.
 import type {
   ImportResult,
+  ManualLine,
   Overlap,
   Paginated,
   PairingLink,
@@ -238,4 +239,27 @@ export const PRODUCT_OPTIONS: ProductOptions = {
   recipes: [{ id: RECIPE_CALABRESA.id, code: 'REC-014', name: 'Pizza de Calabresa G', category: 'Pizzas' }],
   resale_items: [{ id: '3b4c5d6e-7f80-4a9b-8c1d-2e3f4a5b6c02', name: 'Água mineral 500 ml', sku: 'BEB-0201', category: 'Bebidas', unit: 'un', is_resale: true }],
   unmarked_items: [{ id: ITEM_CHOPP.id, name: 'Chopp Brahma', sku: null, category: 'Bebidas', unit: 'un', is_resale: false }],
+}
+
+// --- manual entry (Sales 13) -----------------------------------------------------------------------
+
+/** The search "ca" of the frame 653:2. */
+export const MANUAL_OPTIONS: ProductOptions = {
+  recipes: [
+    { id: '4c5d6e7f-8091-4a0b-9c2d-3e4f5a6b7c51', code: 'REC-051', name: 'Camarão à Moda da Casa (2 pessoas)', category: 'Frutos do mar' },
+    { id: '4c5d6e7f-8091-4a0b-9c2d-3e4f5a6b7c38', code: 'REC-038', name: 'Carne de Sol G', category: 'Carnes' },
+    { id: RECIPE_CALABRESA.id, code: 'REC-014', name: 'Pizza de Calabresa G', category: 'Pizzas' },
+  ],
+  resale_items: [
+    { id: '5d6e7f80-91a2-4b1c-8d3e-4f5a6b7c8d01', name: 'Cachaça Ypióca 1 L', sku: null, category: 'Bebidas', unit: 'un', is_resale: true },
+  ],
+  unmarked_items: [
+    { id: '5d6e7f80-91a2-4b1c-8d3e-4f5a6b7c8d02', name: 'Caldo de cana (garrafa 300 ml)', sku: null, category: 'Bebidas', unit: 'un', is_resale: false },
+  ],
+}
+
+export function manualLine(overrides: Partial<ManualLine> = {}): ManualLine {
+  const kind = overrides.kind ?? 'recipe'
+  const id = overrides.id ?? RECIPE_CALABRESA.id
+  return { key: `${kind}:${id}`, kind, id, name: 'Pizza de Calabresa G', subtitle: 'REC-014 · Pizzas', quantity: '6.500', ...overrides }
 }

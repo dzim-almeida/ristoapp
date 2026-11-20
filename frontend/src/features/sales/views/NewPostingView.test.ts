@@ -8,8 +8,8 @@ import { createMemoryHistory, createRouter, type Router, type RouteRecordRaw } f
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, POSTING_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
-import { importResult, OVERLAP, salesStatus } from '../fixtures'
+import { NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, POSTING_ROUTE_NAME, REVIEW_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
+import { importResult, MANUAL_OPTIONS, manualLine, OVERLAP, salesStatus } from '../fixtures'
 import { salesService } from '../service'
 import { usePostingDraftStore } from '../store'
 import NewPostingView from './NewPostingView.vue'
@@ -23,15 +23,16 @@ beforeAll(() => {
 
 const stub = { render: () => null }
 
-async function mountView({ pairing = false, posting = false } = {}) {
+async function mountView({ pairing = false, posting = false, review = false, path = '/vendas/novo' } = {}) {
   const routes: RouteRecordRaw[] = [
     { path: '/vendas', name: SALES_ROUTE_NAME, component: stub },
     { path: '/vendas/novo', name: NEW_POSTING_ROUTE_NAME, component: stub },
   ]
   if (pairing) routes.push({ path: '/vendas/novo/pareamento', name: PAIRING_ROUTE_NAME, component: stub })
   if (posting) routes.push({ path: '/vendas/:postingId', name: POSTING_ROUTE_NAME, component: stub })
+  if (review) routes.push({ path: '/vendas/novo/conferencia', name: REVIEW_ROUTE_NAME, component: stub })
   router = createRouter({ history: createMemoryHistory(), routes })
-  await router.push('/vendas/novo')
+  await router.push(path)
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(NewPostingView)) },
     {
@@ -253,5 +254,68 @@ describe('NewPostingView', () => {
 
     expect(wrapper.get('[data-part="draft-lost"]').text()).toBe('Os dados do envio se perderam ao recarregar a página. Envie o arquivo de novo.')
     expect(wrapper.get('[data-part="reload-warning"]').text()).toBe('Os dados do envio ficam só nesta página. Se você recarregar, envie o arquivo de novo.')
+  })
+
+  describe('manual entry (Sales 13)', () => {
+    beforeEach(() => {
+      vi.spyOn(salesService, 'searchProductOptions').mockResolvedValue(MANUAL_OPTIONS)
+    })
+
+    const stepNames = () => wrapper!.findAll('nav[aria-label="Etapas do lançamento"] li').map((li) => li.text())
+
+    it('switches to "Registrar manualmente" keeping the period and clearing the upload', async () => {
+      // Sales 13 · case 12
+      vi.spyOn(salesService, 'importFile').mockResolvedValue(importResult())
+      await mountView()
+      await chooseFile()
+      const draft = usePostingDraftStore()
+      const period = draft.period
+      expect(period).not.toBeNull()
+
+      await wrapper!.findAll('[role="radio"]').find((node) => node.text() === 'Registrar manualmente')!.trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.query.modo).toBe('manual')
+      expect(stepNames()).toEqual(['Registro', 'Conferência', 'Confirmação'])
+      expect(wrapper!.get('[data-part="step-count"]').text()).toBe('Etapa 1 de 3')
+      expect(wrapper!.text()).toContain('Pesquise os pratos e itens de revenda vendidos e informe a quantidade de cada um.')
+      expect(wrapper!.text()).toContain('Informe o período que as quantidades cobrem.')
+      expect(draft.period).toEqual(period)
+      expect(draft.imported).toBeNull()
+      expect(wrapper!.find('input[type="file"]').exists()).toBe(false)
+      expect(button('Continuar para a conferência').attributes()).toHaveProperty('disabled')
+    })
+
+    it('continues only with every quantity filled and a valid period, then goes to the review', async () => {
+      // Sales 13 · case 13
+      await mountView({ review: true, path: '/vendas/novo?modo=manual' })
+      await settle()
+      const draft = usePostingDraftStore()
+      draft.addLine(manualLine({ quantity: '6.500' }))
+      draft.addLine(manualLine({ kind: 'resale_item', id: 'i1', name: 'Coca-Cola Zero 1 L', quantity: null }))
+      await flushPromises()
+
+      expect(wrapper!.get('[data-part="manual-counter"]').text()).toBe('Informe a quantidade de 1 item(ns).')
+      expect(button('Continuar para a conferência').attributes()).toHaveProperty('disabled')
+
+      draft.setQuantity('resale_item:i1', '10.000')
+      await flushPromises()
+      expect(wrapper!.get('[data-part="manual-counter"]').text()).toBe('2 itens com quantidade')
+      expect(button('Continuar para a conferência').attributes()).not.toHaveProperty('disabled')
+
+      await button('Continuar para a conferência').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.name).toBe(REVIEW_ROUTE_NAME)
+    })
+
+    it('"Cancelar" empties the manual lines and goes back', async () => {
+      await mountView({ path: '/vendas/novo?modo=manual' })
+      const draft = usePostingDraftStore()
+      draft.addLine(manualLine())
+      await button('Cancelar').trigger('click')
+      await flushPromises()
+      expect(draft.manualLines).toEqual([])
+      expect(router.currentRoute.value.name).toBe(SALES_ROUTE_NAME)
+    })
   })
 })

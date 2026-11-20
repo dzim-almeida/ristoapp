@@ -128,4 +128,64 @@ describe('BaseCombobox', () => {
     expect(option.textContent).toContain('Filé mignon · PROD-0012')
     expect(option.querySelector('[data-part="description"]')?.textContent).toBe('Carnes · Saldo 45,5 kg')
   })
+
+  describe('groups, slots and search only (Sales 13)', () => {
+    const DISH: ComboboxOption = { value: 'r1', label: 'Carne de Sol G', group: 'Pratos' }
+    const ADDED: ComboboxOption = { value: 'r2', label: 'Pizza de Calabresa G', group: 'Pratos', disabled: true }
+    const RESALE: ComboboxOption = { value: 'i1', label: 'Cachaça Ypióca 1 L', group: 'Itens de revenda' }
+
+    it('renders a header per group and disables an option', async () => {
+      const { input } = mountCombobox({ options: [DISH, ADDED, RESALE] })
+      await input().setValue('ca')
+      await flushPromises()
+
+      const groups = [...document.querySelectorAll('[role="group"]')]
+      expect(groups.map((group) => group.querySelector('[id]')?.textContent?.trim())).toEqual(['Pratos', 'Itens de revenda'])
+      const options = [...document.querySelectorAll('[role="option"]')]
+      expect(options.map((option) => option.getAttribute('aria-disabled'))).toEqual([null, 'true', null])
+    })
+
+    it('fills an option through the slot and shows the status slot instead of the list', async () => {
+      wrapper = mount(
+        {
+          setup: () => () =>
+            h(
+              BaseCombobox,
+              { options: [DISH], modelValue: null, search: 'ca' },
+              { option: ({ option }: { option: ComboboxOption }) => h('span', { 'data-part': 'custom' }, `>${option.label}`) },
+            ),
+        },
+        { attachTo: document.body },
+      )
+      await wrapper.get('input').trigger('click')
+      await wrapper.get('input').setValue('car')
+      await flushPromises()
+      expect(document.querySelector('[data-part="custom"]')?.textContent).toBe('>Carne de Sol G')
+      wrapper.unmount()
+
+      wrapper = mount(
+        { setup: () => () => h(BaseCombobox, { options: [DISH], modelValue: null, search: 'ca' }, { status: () => 'Falhou' }) },
+        { attachTo: document.body },
+      )
+      await wrapper.get('input').setValue('car')
+      await flushPromises()
+      expect(document.querySelector('[data-part="status"]')?.textContent).toContain('Falhou')
+      expect(document.querySelector('[role="option"]')).toBeNull()
+    })
+
+    it('lists the options without a term and clears only the term with the X', async () => {
+      const { onModel, onSearch, input } = mountCombobox({ options: [DISH, RESALE], searchOnly: true })
+      await input().trigger('click')
+      await flushPromises()
+      expect(document.querySelectorAll('[role="option"]')).toHaveLength(2)
+      expect(wrapper!.find('button[aria-label="Limpar busca"]').exists()).toBe(false)
+
+      await input().setValue('ca')
+      await flushPromises()
+      await wrapper!.get('button[aria-label="Limpar busca"]').trigger('click')
+
+      expect(onSearch).toHaveBeenLastCalledWith('')
+      expect(onModel).not.toHaveBeenCalled()
+    })
+  })
 })

@@ -1,7 +1,20 @@
 // Pure helpers of the sales screens: dates, percentages and the texts of a line (Sales 10 §9.2).
 import { addDecimal, formatMoney } from '@/shared/utils/decimal'
 
-import type { Coverage, PairingCounts, PairingProduct, PeriodPreset, PostingListEntry, PostingPeriod } from './types'
+import { manualQuantitySchema } from './schemas/manual.schema'
+import type {
+  Coverage,
+  ItemOption,
+  ManualKind,
+  ManualLine,
+  ManualLineInput,
+  PairingCounts,
+  PairingProduct,
+  PeriodPreset,
+  PostingListEntry,
+  PostingPeriod,
+  RecipeOption,
+} from './types'
 
 export type ProductGroup = 'no-value' | 'top-sellers'
 
@@ -204,4 +217,50 @@ const plain = (text: string) =>
 export function matchesSearch(product: PairingProduct, term: string): boolean {
   const wanted = plain(term)
   return !wanted || plain(product.name).includes(wanted) || plain(product.code).includes(wanted)
+}
+
+// --- manual entry (Sales 13) -----------------------------------------------------------------------
+
+/** "REC-051 · Frutos do mar", "Insumo · Bebidas" or "Insumo · Bebidas · não marcado como revenda". */
+export function optionSubtitle(option: RecipeOption | ItemOption): string {
+  if ('code' in option) return `${option.code} · ${option.category}`
+  return option.is_resale ? `Insumo · ${option.category}` : `Insumo · ${option.category} · não marcado como revenda`
+}
+
+export function typeLabel(kind: ManualKind): string {
+  return kind === 'recipe' ? 'PRATO' : 'REVENDA'
+}
+
+export function manualKey(kind: ManualKind, id: string): string {
+  return `${kind}:${id}`
+}
+
+export function isAdded(lines: ManualLine[], kind: ManualKind, id: string): boolean {
+  const key = manualKey(kind, id)
+  return lines.some((line) => line.key === key)
+}
+
+/** Lines with a valid quantity. */
+export function countFilled(lines: ManualLine[]): number {
+  return lines.filter((line) => manualQuantitySchema.safeParse(line.quantity).success).length
+}
+
+/** Lines without any quantity typed. */
+export function missingQuantity(lines: ManualLine[]): number {
+  return lines.filter((line) => !line.quantity?.trim()).length
+}
+
+/** "5 itens com quantidade", "1 item com quantidade". */
+export function filledLabel(count: number): string {
+  return `${count} ${count === 1 ? 'item' : 'itens'} com quantidade`
+}
+
+/** The lines of the manual PostingRequest (§8); the quantity goes as the field's decimal text. */
+export function toManualLines(lines: ManualLine[]): ManualLineInput[] {
+  return lines.map((line) => {
+    const quantity = (line.quantity ?? '').trim().replace(',', '.')
+    return line.kind === 'recipe'
+      ? { target_kind: 'recipe', recipe_id: line.id, quantity }
+      : { target_kind: 'resale_item', item_id: line.id, quantity }
+  })
 }

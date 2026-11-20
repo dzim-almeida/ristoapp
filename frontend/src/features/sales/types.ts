@@ -21,8 +21,10 @@ import type {
   linkSchema,
   linkTargetKindSchema,
   pairingCountsSchema,
+  itemOptionSchema,
   pairingProductSchema,
   productOptionsSchema,
+  recipeOptionSchema,
   resolveSchema,
   suggestionSchema,
 } from './schemas/pairing.schema'
@@ -103,6 +105,8 @@ export type Coverage = z.infer<typeof coverageSchema>
 export type PairingCounts = z.infer<typeof pairingCountsSchema>
 export type ResolveResult = z.infer<typeof resolveSchema>
 export type ProductOptions = z.infer<typeof productOptionsSchema>
+export type RecipeOption = z.infer<typeof recipeOptionSchema>
+export type ItemOption = z.infer<typeof itemOptionSchema>
 export type PairingTab = 'pending' | 'paired' | 'ignored'
 
 /** A row of the upload as POST /links/resolve takes it. */
@@ -120,3 +124,34 @@ export type LinkInput = { code: string; name: string } & (
   | { target_kind: 'resale_item'; item_id: string; mark_as_resale?: boolean }
   | { target_kind: 'ignore' }
 )
+
+// --- manual entry (Sales 13) -----------------------------------------------------------------------
+
+/** `?modo=` of the new posting: the import or the manual entry (D1). */
+export type PostingMode = 'arquivo' | 'manual'
+export type ManualKind = 'recipe' | 'resale_item'
+
+/** A dish or resale item added by hand (§7). The quantity is the fixed-point text of the field. */
+export interface ManualLine {
+  /** `${kind}:${id}`: one line per destination. */
+  key: string
+  kind: ManualKind
+  id: string
+  name: string
+  subtitle: string
+  quantity: string | null
+}
+
+/** An option of the manual search; `markable` ones are marked as resale before they are added. */
+export interface ProductOption {
+  group: ManualKind | 'unmarked'
+  id: string
+  name: string
+  subtitle: string
+  markable: boolean
+}
+
+/** A line of the manual PostingRequest (Sales 05 §5). */
+export type ManualLineInput =
+  | { target_kind: 'recipe'; recipe_id: string; quantity: string }
+  | { target_kind: 'resale_item'; item_id: string; quantity: string }
