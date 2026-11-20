@@ -1,5 +1,10 @@
 # Sales — Histórico de alterações
 
+## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
+**Módulos afetados:** sales (frontend), components
+### Alterado
+- Histórico, Divergências e o cabeçalho do pareamento usam o `BaseFilterBar` (as abas como filtro, "Aceitar todas" no fim); o contador saiu das barras e fica no rodapé da tabela.
+
 ## 2026-11-20 — Sugestões das revisões da série aplicadas
 **Módulos afetados:** sales (frontend), inventory, components
 ### Corrigido

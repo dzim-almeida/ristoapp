@@ -174,3 +174,5 @@ Cada ação mostra carregamento só na linha; falha desfaz a mudança local e mo
 | 16 | `views/PairingView.test.ts` | "Continuar" com pendentes e sem | Desabilitado com o texto "Ligue ou ignore os N produtos pendentes para continuar."; habilitado depois; navega a `REVIEW_ROUTE_NAME` quando existe |
 | 17 | `views/PairingView.test.ts` | "Marcar como item de revenda e ligar" | `POST /links` com `mark_as_resale: true`; o destino aparece pareado |
 | 18 | `views/PairingView.stories.ts` | Stories "Pendentes", "Pareados", "Sem valor no topo", "Tudo pareado" | `axe` sem violações |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

@@ -1,5 +1,10 @@
 # Team — Histórico de alterações
 
+## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
+**Módulos afetados:** team (frontend), components
+### Alterado
+- Equipe: a barra usa o `BaseFilterBar` e o contador saiu dela; o rodapé mostra "Exibindo 1 a 6 de 6 membros".
+
 ## 2026-10-12 — Plano original arquivado (Harness, `chore/agent`)
 **Módulos afetados:** team (docs)
 ### Alterado

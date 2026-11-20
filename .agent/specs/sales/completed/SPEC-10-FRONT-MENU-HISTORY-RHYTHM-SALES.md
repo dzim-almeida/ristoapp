@@ -186,3 +186,5 @@ Trocar filtros volta à página 1; erro da lista mostra o estado vazio de erro c
 | 11 | `views/SalesView.test.ts` | Montagem; trocar situação; limpar filtros | Chamadas com os parâmetros; URL atualizada; página 1 |
 | 12 | `views/SalesView.test.ts` | Linha e cartão de divergências **sem** as rotas filhas registradas | Renderizam sem link e sem erro |
 | 13 | `views/SalesView.stories.ts` | Stories "Padrão", "Vazio", "Atrasado" | `axe` sem violações |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

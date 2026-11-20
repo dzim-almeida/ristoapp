@@ -75,7 +75,7 @@ describe('MovementsView', () => {
     expect(wrapper!.get('h1').text()).toBe('Movimentações')
     expect(wrapper!.text()).toContain('Acompanhe as entradas, saídas, perdas e ajustes do estoque.')
     expect(wrapper!.get('[data-part="summary"]').text()).toContain('R$ 1.500,00')
-    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 2 movimentações')
+    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 2 de 2 movimentações')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
     // Transactions 10 · case 03: no explanatory header and no help card; the card keeps its name
     expect(wrapper!.findComponent({ name: 'BaseSectionHeader' }).exists()).toBe(false)

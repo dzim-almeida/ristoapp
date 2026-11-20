@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
+**Módulos afetados:** transactions (frontend), components
+### Alterado
+- Movimentações: a barra usa o `BaseFilterBar` e o contador saiu dela; o rodapé mostra "Exibindo 1 a 10 de 124 movimentações".
+
 ## 2026-11-19 — Transactions 17 Movimentações com "Consumo por venda"
 **Módulos afetados:** transactions (frontend, feature `movements`), série do `sales`
 ### Adicionado

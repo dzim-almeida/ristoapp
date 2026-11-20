@@ -283,7 +283,7 @@ describe('InventoryFilters', () => {
     expect(labels()).toEqual(['Todas as categorias', 'Carnes', 'Semi-preparados'])
   })
 
-  function mountFilters(total: number) {
+  function mountFilters() {
     return mount(InventoryFilters, {
       props: {
         searchText: '',
@@ -291,7 +291,6 @@ describe('InventoryFilters', () => {
         status: 'all',
         level: null,
         categories: [{ id: ITEM.category.id, name: 'Carnes' }],
-        total,
       },
       attachTo: document.body,
     })
@@ -300,7 +299,7 @@ describe('InventoryFilters', () => {
   it('highlights the selects in use instead of a badge', async () => {
     // Revision 3: no "Filtro ativo"; the chosen filters stand out, the search does not
     const wrapper = mount(InventoryFilters, {
-      props: { searchText: 'milho', categoryId: null, status: 'all', level: null, categories: [], total: 1 },
+      props: { searchText: 'milho', categoryId: null, status: 'all', level: null, categories: [] },
     })
     const highlighted = () => wrapper.findAllComponents({ name: 'BaseSelect' }).map((select) => select.props('highlighted'))
 
@@ -311,10 +310,10 @@ describe('InventoryFilters', () => {
     wrapper.unmount()
   })
 
-  it('offers the select options and counts the items', () => {
-    // case 35
-    const one = mountFilters(1)
-    expect(one.get('[data-part="count"]').text()).toBe('Exibindo 1 insumo')
+  it('offers the select options, without the count', () => {
+    // case 35 (UI 15 D5: "Exibindo N insumos" moved to the footer of the table)
+    const one = mountFilters()
+    expect(one.find('[data-part="count"]').exists()).toBe(false)
     expect(one.get('input').attributes('placeholder')).toBe('Buscar por nome ou SKU...')
     const selects = one.findAllComponents({ name: 'BaseSelect' })
     expect(selects.map((select) => select.props('label'))).toEqual([
@@ -344,10 +343,6 @@ describe('InventoryFilters', () => {
       'Excesso',
     ])
     one.unmount()
-
-    const many = mountFilters(12)
-    expect(many.get('[data-part="count"]').text()).toBe('Exibindo 12 insumos')
-    many.unmount()
   })
 })
 

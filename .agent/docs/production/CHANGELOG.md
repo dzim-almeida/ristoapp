@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
+**Módulos afetados:** production (frontend), components
+### Alterado
+- Ordens, Lotes e Separação: as barras usam o `BaseFilterBar` e o contador saiu delas; a Separação ganhou o intervalo no rodapé, ao lado da nota do PVPS.
+
 ## 2026-11-18 — Docs do módulo numa pasta só
 **Módulos afetados:** docs de `production` (sem mudança de comportamento)
 ### Alterado

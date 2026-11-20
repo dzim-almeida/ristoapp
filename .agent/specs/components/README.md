@@ -43,6 +43,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | UI-14 | [`SPEC-14-STALE-BALANCE-NOTICE-UI.md`](./completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Concluída | Marcador, legenda e lembrete de saldo desatualizado em `shared/components` |
+| UI 15 | [`SPEC-15-FILTER-BAR-UI.md`](./completed/SPEC-15-FILTER-BAR-UI.md) | Frontend | Concluída (2026-11-20) | `BaseFilterBar` (busca na largura total quando os filtros não cabem) e `BaseTableFooter` (contador só no rodapé da tabela) nas 13 barras |
 
 ## 2. Dependências e ordem de implementação
 

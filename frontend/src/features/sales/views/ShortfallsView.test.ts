@@ -70,7 +70,7 @@ describe('ShortfallsView', () => {
     expect(cards).toContain('Lançamento VD-2026-004')
     expect(cards).toContain('2 insumos')
     expect(cards).toContain('Com saldo disponível agora')
-    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 4 insumos')
+    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 4 de 4 insumos')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(4)
   })
 

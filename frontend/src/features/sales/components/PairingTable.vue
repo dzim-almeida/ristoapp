@@ -6,6 +6,7 @@ import {
   BaseBadge,
   BaseButton,
   BaseEmptyState,
+  BaseFilterBar,
   BaseInput,
   BasePagination,
   BaseSegmentedControl,
@@ -119,15 +120,18 @@ function choose(product: PairingProduct, target: LinkTarget): void {
 
 <template>
   <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
-    <div class="flex flex-col gap-3 border-b border-divider bg-surface-muted/40 p-5 xl:flex-row xl:items-center xl:justify-between">
+    <!-- The same bar as the other lists (UI 15 D3): the tabs are the filter, "Aceitar todas" the end -->
+    <BaseFilterBar data-part="toolbar" class="border-b border-divider bg-surface-muted/40 p-5">
+      <template #search>
+        <BaseInput v-model="search" type="search" :leading-icon="Search" placeholder="Buscar produto..." aria-label="Buscar produto" />
+      </template>
       <BaseSegmentedControl v-model="tab" :options="tabs" legend="Produtos por situação" />
-      <div class="flex flex-col gap-3 md:flex-row md:items-center">
-        <BaseInput v-model="search" type="search" :leading-icon="Search" placeholder="Buscar produto..." aria-label="Buscar produto" class="md:w-56" />
-        <BaseButton v-if="acceptable > 0" :leading-icon="Sparkles" :loading="accepting" @click="emit('acceptAll')">
+      <template v-if="acceptable > 0" #end>
+        <BaseButton :leading-icon="Sparkles" :loading="accepting" @click="emit('acceptAll')">
           Aceitar todas as sugestões ({{ acceptable }})
         </BaseButton>
-      </div>
-    </div>
+      </template>
+    </BaseFilterBar>
     <div class="[&>div]:rounded-none [&>div]:border-0">
       <BaseTable :columns="columns" :rows="pageRows" :row-key="(product: PairingProduct) => product.key" caption="Produtos do caixa" :group-of="groupOf">
         <template #group="{ group }">

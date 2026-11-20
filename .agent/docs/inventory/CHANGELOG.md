@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
+**Módulos afetados:** inventory (frontend), components
+### Alterado
+- Insumos e Categorias: a barra usa o `BaseFilterBar` (busca na largura total quando os filtros não cabem) e o contador saiu dela; o rodapé da tabela mostra "Exibindo 1 a 10 de 124 insumos" (`BaseTableFooter`).
+
 ## 2026-11-20 — Ajuda do "Item de revenda" lida com a caixa
 **Módulos afetados:** inventory (frontend), components
 ### Corrigido

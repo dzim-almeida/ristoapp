@@ -68,7 +68,7 @@ describe('SalesView', () => {
     expect(wrapper!.text()).toContain('Ritmo: Semanal')
     expect(wrapper!.get('[data-part="reminder-title"]').text()).toBe('Última venda lançada há 10 dias')
     expect(wrapper!.get('[data-part="summary"]').text()).toContain('R$ 18.432,50')
-    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 24 lançamentos')
+    expect(wrapper!.get('[data-part="range"]').text()).toMatch(/^Exibindo 1 a \d+ de 24 lançamentos$/)
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
     expect(wrapper!.get('[data-part="guidance"]').text()).toContain('Como estornar um lançamento?')
     expect(list).toHaveBeenCalledWith({ search: '', status: null, source: null, confirmedFrom: null, page: 1 })

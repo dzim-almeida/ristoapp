@@ -4,7 +4,7 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BaseDialog, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseDialog, BaseTableFooter } from '@/shared/components'
 
 import ConservationModeFilters from '../components/ConservationModeFilters.vue'
 import ConservationModeFormDialog from '../components/ConservationModeFormDialog.vue'
@@ -145,12 +145,13 @@ const explanationOpen = computed({
         @suggest="useSuggested"
         @create="openCreate"
       />
-      <BasePagination
+      <BaseTableFooter
         v-if="page && !loadError"
         :page="filters.page"
         :page-size="CONSERVATION_MODES_PAGE_SIZE"
+        :count="page.data.length"
         :total="page.meta.total_items"
-        class="border-t border-divider px-5 py-3"
+        :noun="(n: number) => (n === 1 ? 'modo de conservação' : 'modos de conservação')"
         @update:page="setPage"
       />
       <p class="border-t border-divider px-5 py-3 text-xs text-text-muted">

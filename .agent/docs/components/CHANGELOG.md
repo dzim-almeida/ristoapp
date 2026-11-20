@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — UI 15 Barra de filtros e rodapé da tabela
+**Módulos afetados:** components, inventory, transactions (movimentações), production, tech-spec, sales, team
+### Adicionado
+- `BaseFilterBar`: busca, filtros e uma ação numa linha quando cabem; senão a busca na largura total e todos os filtros embaixo (a ação ao lado deles, ou na linha da busca se não couber). Mede a largura real, então acompanha a barra lateral recolhida e os filtros que aparecem ou somem.
+- `BaseTableFooter`: "Exibindo 1 a 10 de 124 insumos", uma nota opcional e a paginação.
+### Alterado
+- As 13 barras de busca usam o `BaseFilterBar`; o contador "Exibindo N ..." saiu delas e fica só no rodapé da tabela.
+
 ## 2026-11-20 — Barra lateral: só o menu rola
 **Módulos afetados:** components (`shared/layout`)
 ### Alterado

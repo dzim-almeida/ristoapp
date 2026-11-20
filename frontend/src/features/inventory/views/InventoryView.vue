@@ -5,7 +5,7 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BasePagination, StaleBalanceReminder } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseTableFooter, StaleBalanceReminder } from '@/shared/components'
 
 import InventoryFilters from '../components/InventoryFilters.vue'
 import InventoryItemsTable from '../components/InventoryItemsTable.vue'
@@ -20,6 +20,7 @@ import { useSalesStatus } from '../composables/useSalesStatus'
 import { INVENTORY_PAGE_SIZE, LOTS_ROUTE_NAME, NEW_POSTING_ROUTE_NAME } from '../constants'
 import { ADD_ITEM_ROUTE_NAME, CATEGORIES_ROUTE_NAME } from '../route'
 import { readInventoryNotice } from '../schemas/item-form.schema'
+import { itemsNoun } from '../utils'
 
 const auth = useAuthStore()
 // The API also answers null values and 403: the role here is a convenience (decision 16)
@@ -159,7 +160,6 @@ const confirmOpen = computed({
         :resale="filters.resale"
         :kind="filters.kind"
         :categories="categoryOptions.data.value ?? []"
-        :total="page?.meta.total_items ?? null"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:category-id="setCategory"
@@ -188,12 +188,13 @@ const confirmOpen = computed({
           </RouterLink>
         </template>
       </InventoryItemsTable>
-      <BasePagination
+      <BaseTableFooter
         v-if="page && !loadError"
         :page="filters.page"
         :page-size="INVENTORY_PAGE_SIZE"
+        :count="page.data.length"
         :total="page.meta.total_items"
-        class="border-t border-divider px-5 py-3"
+        :noun="itemsNoun"
         @update:page="setPage"
       />
     </div>

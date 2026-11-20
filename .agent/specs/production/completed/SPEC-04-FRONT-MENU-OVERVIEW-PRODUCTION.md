@@ -215,3 +215,5 @@ Nenhuma escrita nesta spec.
 | 12 | idem | `history.state.productionNotice` | Aviso exibido e removido do `state` |
 | 13 | idem | Empresa sem OPs; filtro sem resultado; erro | Os estados da §9.6 |
 | 14 | `router.test.ts` | Itens do menu | "Produções" entre "Fichas Técnicas" e "Movimentações" |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

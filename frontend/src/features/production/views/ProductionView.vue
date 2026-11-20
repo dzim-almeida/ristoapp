@@ -149,7 +149,6 @@ function announceSeparated(message: string): void {
         :range="range"
         :max-day="today"
         :categories="categoryOptions.data.value ?? []"
-        :total="page && !orders.isError.value ? page.meta.total_items : null"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:status="setStatus"

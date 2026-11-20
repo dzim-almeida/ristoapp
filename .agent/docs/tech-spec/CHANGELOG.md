@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
+**Módulos afetados:** tech-spec (frontend), components
+### Alterado
+- Fichas, Categorias e Modos de conservação: as barras usam o `BaseFilterBar` e o contador saiu delas ("X de N modos ativos" fica); Categorias e Modos ganharam o intervalo no rodapé.
+
 ## 2026-11-13 — Tech-spec 16 Fichas técnicas em leitura no aparelho
 **Módulos afetados:** tech-spec (frontend, feature `recipes`), operational (consumidor)
 ### Adicionado

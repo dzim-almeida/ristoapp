@@ -3,7 +3,7 @@ import { ArrowLeft, Info } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseAlert, BaseButton, BaseEmptyState, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseEmptyState, BaseTableFooter } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import ResolveShortfallDialog from '../components/ResolveShortfallDialog.vue'
@@ -74,7 +74,6 @@ function onResolved(resolution: Resolution): void {
         <ShortfallsFilters
           v-model:search-text="searchText"
           :reason="filters.reason"
-          :total="total"
           @apply-search="filtersState.applySearch"
           @update:reason="filtersState.setReason"
         />
@@ -88,12 +87,12 @@ function onResolved(resolution: Resolution): void {
           @clear-filters="filtersState.clear"
         />
       </div>
-      <BasePagination
-        v-if="(total ?? 0) > SHORTFALLS_PAGE_SIZE"
+      <BaseTableFooter
         :page="filters.page"
         :page-size="SHORTFALLS_PAGE_SIZE"
+        :count="rows.length"
         :total="total ?? 0"
-        class="border-t border-divider px-5 py-3"
+        :noun="(n: number) => (n === 1 ? 'insumo' : 'insumos')"
         @update:page="filtersState.setPage"
       />
     </div>

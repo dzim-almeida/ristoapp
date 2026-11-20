@@ -70,18 +70,15 @@ describe('CategoriesTable', () => {
 })
 
 describe('CategoryFilters', () => {
-  it('counts the categories', () => {
-    // case 11
-    const one = mount(CategoryFilters, { props: { searchText: '', status: null, total: 1 } })
-    const six = mount(CategoryFilters, { props: { searchText: '', status: null, total: 6 } })
-
-    expect(one.get('[data-part="count"]').text()).toBe('Exibindo 1 categoria')
-    expect(six.get('[data-part="count"]').text()).toBe('Exibindo 6 categorias')
+  it('leaves the count to the table footer', () => {
+    // case 11 (UI 15 D5: "Exibindo N categorias" moved to the footer of the table)
+    const wrapper = mount(CategoryFilters, { props: { searchText: '', status: null } })
+    expect(wrapper.find('[data-part="count"]').exists()).toBe(false)
   })
 
   it('highlights the status in use instead of a badge', async () => {
     // Inventory 06 revision 3
-    const wrapper = mount(CategoryFilters, { props: { searchText: 'carn', status: null, total: 1 } })
+    const wrapper = mount(CategoryFilters, { props: { searchText: 'carn', status: null } })
 
     expect(wrapper.text()).not.toContain('Filtro ativo')
     expect(wrapper.getComponent({ name: 'BaseSelect' }).props('highlighted')).toBe(false)

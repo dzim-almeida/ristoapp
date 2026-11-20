@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
 
 import PostingReminder from '../components/PostingReminder.vue'
 import PostingsFilters from '../components/PostingsFilters.vue'
@@ -113,7 +113,6 @@ async function saveRhythm(next: Rhythm): Promise<void> {
         :status="filters.status"
         :source="filters.source"
         :period="filters.period"
-        :total="page?.meta.total_items ?? null"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:status="setStatus"
@@ -132,12 +131,13 @@ async function saveRhythm(next: Rhythm): Promise<void> {
         @clear-filters="clear"
         @retry="retry"
       />
-      <BasePagination
+      <BaseTableFooter
         v-if="page && !loadError"
         :page="filters.page"
         :page-size="POSTINGS_PAGE_SIZE"
+        :count="page.data.length"
         :total="page.meta.total_items"
-        class="border-t border-divider px-5 py-3"
+        :noun="(n: number) => (n === 1 ? 'lançamento' : 'lançamentos')"
         @update:page="setPage"
       />
     </div>

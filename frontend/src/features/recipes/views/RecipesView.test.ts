@@ -92,8 +92,7 @@ describe('RecipesView', () => {
     expect(button('Modos de conservação')).toBeDefined()
     expect(button('Ficha técnica')).toBeDefined()
     expect(wrapper!.findAll('[data-part="summary"] > li')).toHaveLength(3)
-    // The total of the filters, at the right of the toolbar, as the stock overview
-    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 38 receitas')
+    // The range of the page in the table footer (UI 15 D5: no count in the toolbar)
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1–2 de 38 receitas')
   })
 
@@ -109,7 +108,7 @@ describe('RecipesView', () => {
     // Same pattern as the stock table (round 2): no visible title or badge above the toolbar
     expect(card.get('h2').classes()).toContain('sr-only')
     expect(card.find('[data-part="shown-count"]').exists()).toBe(false)
-    expect(card.get('[data-part="count"]').text()).toBe('Exibindo 1 receita')
+    expect(card.find('[data-part="count"]').exists()).toBe(false)
   })
 
   it('shows "Ficha técnica" but not "Categorias" to a stockist', async () => {

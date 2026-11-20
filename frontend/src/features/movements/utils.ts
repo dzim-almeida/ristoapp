@@ -81,7 +81,7 @@ export function formatUnitCost(value: string | null, unit: string): string | nul
   return `R$ ${formatDecimal(value, { minPlaces: 2, maxPlaces: 4 })} / ${unit}`
 }
 
-/** "movimentação" or "movimentações" after the count. */
+/** "movimentação" or "movimentações" in the range of the table footer. */
 export function movementsNoun(count: number): string {
   return count === 1 ? 'movimentação' : 'movimentações'
 }
