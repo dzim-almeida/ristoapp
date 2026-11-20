@@ -113,6 +113,21 @@ describe('PostingDetailView', () => {
     expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Estornado em 16/11/2026 às 10:02 por Marcos Silva. Justificativa: Arquivo do dia errado.')
   })
 
+  it('names the section by a title that exists, also while loading and on an error', async () => {
+    // Code review of Sales 14: aria-labelledby pointed to a title not drawn yet
+    vi.mocked(salesService.getPosting).mockReturnValue(new Promise(() => {}))
+    await mountView()
+    const loading = wrapper!.get('section')
+    expect(loading.attributes('aria-labelledby')).toBeUndefined()
+    expect(loading.attributes('aria-label')).toBe('Lançamento')
+    wrapper!.unmount()
+
+    vi.mocked(salesService.getPosting).mockResolvedValue(postingDetail())
+    await mountView()
+    const loaded = wrapper!.get('section')
+    expect(document.getElementById(loaded.attributes('aria-labelledby')!)?.textContent).toBe('Lançamento VD-2026-007')
+  })
+
   it('tells a missing posting apart from a network error', async () => {
     // Sales 14 · case 23
     vi.mocked(salesService.getPosting).mockRejectedValue(new ApiError(404, 'POSTING_NOT_FOUND', 'Lançamento não encontrado.'))

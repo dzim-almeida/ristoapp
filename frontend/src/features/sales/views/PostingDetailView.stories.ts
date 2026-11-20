@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, userEvent, within } from 'storybook/test'
 import { QueryClient, VUE_QUERY_CLIENT } from '@tanstack/vue-query'
 import { createPinia, setActivePinia } from 'pinia'
 import { useRouter } from 'vue-router'
@@ -71,7 +72,9 @@ export const Estornado = screen(() =>
 /** The reversal dialog of the frame 654:419. */
 export const EstornarDialogo: Story = {
   ...Confirmado,
+  // Waits for the header (the page renders after the route is set), then checks the dialog opened
   play: async ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLButtonElement>('[data-part="reverse"]')?.click()
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Estornar lançamento' }))
+    await expect(await within(document.body).findByRole('dialog', { name: 'Estornar lançamento' })).toBeVisible()
   },
 }

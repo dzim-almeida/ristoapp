@@ -15,7 +15,7 @@ import SalesGuidanceCards from '../components/SalesGuidanceCards.vue'
 import { usePostings } from '../composables/usePostings'
 import { usePostingsFilters } from '../composables/usePostingsFilters'
 import { usePostingsSummary } from '../composables/usePostingsSummary'
-import { useSalesSettings } from '../composables/useSalesSettings'
+import { useSalesSettings, useSavedRhythm } from '../composables/useSalesSettings'
 import { useSalesStatus } from '../composables/useSalesStatus'
 import { NEW_POSTING_ROUTE_NAME, POSTING_ROUTE_NAME, POSTINGS_PAGE_SIZE, RHYTHM_LABELS } from '../constants'
 import type { PostingListEntry, PostingsQuery, Rhythm } from '../types'
@@ -42,7 +42,8 @@ const settings = useSalesSettings()
 
 const page = computed(() => postings.data.value)
 const loadError = computed(() => (postings.error.value ? toApiError(postings.error.value).message : null))
-const rhythm = computed<Rhythm>(() => status.data.value?.rhythm ?? 'weekly')
+const savedRhythm = useSavedRhythm(computed(() => status.isError.value))
+const rhythm = computed<Rhythm>(() => status.data.value?.rhythm ?? savedRhythm.data.value?.rhythm ?? 'weekly')
 
 function retry(): void {
   void postings.refetch()

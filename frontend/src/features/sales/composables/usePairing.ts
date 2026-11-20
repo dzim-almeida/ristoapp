@@ -29,8 +29,10 @@ export function usePairing() {
 
   const loading = ref(false)
   const loadError = ref<string | null>(null)
-  /** The row being saved (its key). */
-  const busyKey = ref<string | null>(null)
+  /** The rows being saved (their keys): each one is freed when its own request ends. */
+  const busyKeys = ref<string[]>([])
+  const markBusy = (key: string) => (busyKeys.value = [...busyKeys.value, key])
+  const markFree = (key: string) => (busyKeys.value = busyKeys.value.filter((busy) => busy !== key))
   const rowErrors = ref<Record<string, string>>({})
   const accepting = ref(false)
   const acceptError = ref<string | null>(null)
@@ -63,7 +65,7 @@ export function usePairing() {
   }
 
   async function link(product: PairingProduct, target: LinkTarget): Promise<boolean> {
-    busyKey.value = product.key
+    markBusy(product.key)
     const { [product.key]: _cleared, ...others } = rowErrors.value
     rowErrors.value = others
     try {
@@ -76,13 +78,13 @@ export function usePairing() {
       rowErrors.value = { ...rowErrors.value, [product.key]: error.code === 'LINK_TARGET_INVALID' ? error.message : SAVE_FAILED }
       return false
     } finally {
-      busyKey.value = null
+      markFree(product.key)
     }
   }
 
   async function unlink(product: PairingProduct): Promise<void> {
     if (!product.link) return
-    busyKey.value = product.key
+    markBusy(product.key)
     try {
       await salesService.deleteLink(product.link.id)
       draft.updateProduct(withLink(product, null))
@@ -94,7 +96,7 @@ export function usePairing() {
         rowErrors.value = { ...rowErrors.value, [product.key]: SAVE_FAILED }
       }
     } finally {
-      busyKey.value = null
+      markFree(product.key)
     }
   }
 
@@ -124,7 +126,7 @@ export function usePairing() {
     counts: computed(() => computeCounts(products.value)),
     loading,
     loadError,
-    busyKey,
+    busyKeys,
     rowErrors,
     accepting,
     acceptError,

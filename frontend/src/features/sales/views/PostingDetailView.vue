@@ -51,6 +51,7 @@ function onGone(text: string): void {
   notice.value = { tone: 'warning', text }
 }
 
+// The title exists only with the posting: before it (loading, error) the section has a name of its own
 const reversalText = computed(() => {
   const reversal = posting.value?.reversal
   if (!reversal) return null
@@ -61,7 +62,11 @@ const reversalText = computed(() => {
 </script>
 
 <template>
-  <section aria-labelledby="posting-title" class="flex flex-col gap-6">
+  <section
+    :aria-labelledby="posting && !errorText ? 'posting-title' : undefined"
+    :aria-label="posting && !errorText ? undefined : 'Lançamento'"
+    class="flex flex-col gap-6"
+  >
     <div>
       <RouterLink v-slot="{ navigate }" :to="{ name: SALES_ROUTE_NAME }" custom>
         <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Vendas</BaseButton>

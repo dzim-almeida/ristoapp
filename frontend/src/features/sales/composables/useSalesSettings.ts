@@ -1,5 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { ref } from 'vue'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { ref, type Ref } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
 
@@ -41,4 +41,17 @@ export function useSalesSettings() {
   }
 
   return { save, saving: mutation.isPending, error, resetError: () => (error.value = null) }
+}
+
+/**
+ * The saved rhythm, read only when the status (which also carries it) failed: the "Ritmo" button
+ * and the dialog never fall back to the default while a choice is saved (code review of Sales 10).
+ */
+export function useSavedRhythm(enabled: Ref<boolean>) {
+  return useQuery({
+    queryKey: salesKeys.settings,
+    queryFn: () => salesService.getSettings(),
+    enabled,
+    retry: false,
+  })
 }

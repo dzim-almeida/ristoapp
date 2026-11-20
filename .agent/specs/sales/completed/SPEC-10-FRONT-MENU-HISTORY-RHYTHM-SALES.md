@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-11-20) — pedido do usuário:** o cabeçalho ganha a linha de módulo das outras telas ("Módulo de vendas", ícone `Receipt`, em `text-primary`) e o código do lançamento na tabela passa a mono em `text-primary`, como os códigos de Movimentações e Produções (diferente do frame `640:2`, que o desenhava em preto). A busca do histórico tem 256 px, para o placeholder caber inteiro.
 
+> **Revisão 3 (2026-11-20) — sugestões da revisão aplicadas:** se `GET /sales/status` falhar, o botão "Ritmo" e o diálogo leem o ritmo salvo em `GET /sales/settings` (`useSavedRhythm`), em vez de mostrar o padrão "Semanal".
+
 ---
 
 ## 1. Objetivo

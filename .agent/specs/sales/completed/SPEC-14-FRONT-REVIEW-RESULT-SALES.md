@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-11-20) — verificação final:** (1) o aviso do estorno não repete o ponto final da justificativa ("Justificativa: Arquivo do dia errado." e não "errado.."); teste em `PostingDetailView.test.ts`. (2) Na conferência, o subtítulo do semi-preparado mostra de onde sai o que é baixado (`lots` do backend): com saldo sem lote e um lote vencido, aparece "Semi-preparado · Sem lote" e a falta como "só havia lote vencido", porque o lote vencido nunca é baixado.
 
+> **Revisão 3 (2026-11-20) — sugestões da revisão aplicadas:** (1) a conferência com rascunho e sem período mostra "Informe o período das vendas antes da conferência." com o caminho de volta, em vez de uma tela em branco; (2) o resultado nomeia a seção pelo título só quando ele existe; carregando ou com erro, o nome é "Lançamento".
+
 ---
 
 ## 1. Objetivo

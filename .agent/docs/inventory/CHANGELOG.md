@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Ajuda do "Item de revenda" lida com a caixa
+**Módulos afetados:** inventory (frontend), components
+### Corrigido
+- A ajuda do "Item de revenda" passou para a prop `hint` do `BaseCheckbox` e é lida pelos leitores de tela junto com a caixa.
+
 ## 2026-11-20 — Inventory 26 Aviso de saldo desatualizado
 **Módulos afetados:** inventory (frontend), série do `sales`
 ### Adicionado

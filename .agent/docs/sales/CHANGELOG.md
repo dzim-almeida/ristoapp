@@ -1,5 +1,15 @@
 # Sales — Histórico de alterações
 
+## 2026-11-20 — Sugestões das revisões da série aplicadas
+**Módulos afetados:** sales (frontend), inventory, components
+### Corrigido
+- "Ritmo" lê o ritmo salvo quando o estado das vendas falha.
+- Trocar o arquivo mostra "Lendo o arquivo..." e mantém o arquivo lido até a resposta.
+- Pareamento: cada linha fica ocupada até a resposta da própria ação.
+- Conferência sem período avisa e oferece o caminho de volta; o resultado tem nome de seção também carregando ou com erro.
+### Alterado
+- Erro da quantidade do registro manual calculado uma vez por linha; stories dos diálogos de resolução e estorno abrem sozinhas.
+
 ## 2026-11-20 — Verificação final da série (V1 a V14)
 **Módulos afetados:** sales, components
 ### Corrigido

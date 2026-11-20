@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-11-20) — verificação final:** no navegador, digitar um termo com a lista já aberta deixava o Enter sem efeito (o destaque ficava numa opção que saiu da lista). Corrigido no `BaseCombobox` (revisão 7 da UI-06); o Enter adiciona, limpa a busca e leva o cursor à quantidade.
 
+> **Revisão 3 (2026-11-20) — sugestões da revisão aplicadas:** o erro da quantidade é calculado uma vez por linha num `computed`, não a cada uso no template.
+
 ---
 
 ## 1. Objetivo

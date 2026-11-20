@@ -64,7 +64,7 @@ const products = computed(() => `${productsCount} ${productsCount === 1 ? 'produ
   <div class="flex flex-col gap-4">
     <input ref="input" type="file" accept=".csv,.xlsx" class="sr-only" tabindex="-1" aria-hidden="true" @change="onChange" />
 
-    <div v-if="reading" data-part="reading" class="flex items-center gap-3 rounded-xl border border-border bg-surface-muted p-4 text-sm text-text-body">
+    <div v-if="reading && !file" data-part="reading" class="flex items-center gap-3 rounded-xl border border-border bg-surface-muted p-4 text-sm text-text-body">
       <BaseSpinner label="Lendo o arquivo" />
       Lendo o arquivo...
     </div>
@@ -74,7 +74,12 @@ const products = computed(() => `${productsCount} ${productsCount === 1 ? 'produ
         <p data-part="file-name" class="truncate text-sm font-bold text-text" :title="file.name">{{ file.name }}</p>
         <p data-part="file-meta" class="text-xs text-text-muted">{{ formatFileSize(file.size) }} · {{ format }} · {{ products }}</p>
       </div>
-      <BaseButton variant="secondary" size="sm" :leading-icon="Upload" @click="input?.click()">Trocar arquivo</BaseButton>
+      <!-- A new file is read: the one read stays until the new one is accepted (§10) -->
+      <span v-if="reading" data-part="replacing" role="status" class="flex items-center gap-2 text-xs text-text-muted">
+        <BaseSpinner size="sm" label="Lendo o arquivo" />
+        <span>Lendo o arquivo...</span>
+      </span>
+      <BaseButton variant="secondary" size="sm" :leading-icon="Upload" :disabled="reading" @click="input?.click()">Trocar arquivo</BaseButton>
     </div>
     <div
       v-else

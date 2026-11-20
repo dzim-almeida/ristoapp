@@ -210,4 +210,20 @@ describe('ReviewView', () => {
     expect(wrapper!.find('[data-part="shortfalls-note"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="review-cards"]').text()).toContain('Nenhum insumo com problema')
   })
+
+  it('asks for the period instead of a blank page', async () => {
+    // Code review of Sales 14: a draft without a period computed nothing and showed nothing
+    const draft = usePostingDraftStore()
+    draft.setSource('manual')
+    draft.addLine(manualLine())
+    await mountView()
+
+    expect(salesService.previewPosting).not.toHaveBeenCalled()
+    const state = wrapper!.get('[data-part="missing-period"]')
+    expect(state.text()).toContain('Informe o período das vendas antes da conferência.')
+    await state.findAll('button').find((node) => node.text() === 'Voltar para o registro')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(NEW_POSTING_ROUTE_NAME)
+    expect(router.currentRoute.value.query.modo).toBe('manual')
+  })
 })

@@ -24,13 +24,13 @@ import TargetPicker from './TargetPicker.vue'
 
 const {
   products,
-  busyKey = null,
+  busyKeys = [],
   rowErrors = {},
   accepting = false,
 } = defineProps<{
   products: PairingProduct[]
-  /** The row being saved. */
-  busyKey?: string | null
+  /** The rows being saved: each one stays disabled until its own request ends. */
+  busyKeys?: string[]
   rowErrors?: Record<string, string>
   accepting?: boolean
 }>()
@@ -160,7 +160,7 @@ function choose(product: PairingProduct, target: LinkTarget): void {
             <TargetPicker
               v-if="tab === 'pending' || editing === row.key"
               :product="row"
-              :disabled="busyKey === row.key"
+              :disabled="busyKeys.includes(row.key)"
               :invalid="Boolean(rowErrors[row.key])"
               @choose="choose(row, $event)"
             />
@@ -169,14 +169,14 @@ function choose(product: PairingProduct, target: LinkTarget): void {
               <BaseTooltip v-if="row.link?.warning" text="A venda ainda baixa o estoque por esta ficha.">
                 <BaseBadge tone="amber" size="sm" tabindex="0">{{ WARNINGS[row.link.warning] }}</BaseBadge>
               </BaseTooltip>
-              <BaseButton v-if="tab === 'paired'" variant="ghost" size="sm" :disabled="busyKey === row.key" @click="editing = row.key">Trocar</BaseButton>
-              <BaseButton variant="ghost" size="sm" :disabled="busyKey === row.key" @click="emit('unlink', row)">Desfazer</BaseButton>
+              <BaseButton v-if="tab === 'paired'" variant="ghost" size="sm" :disabled="busyKeys.includes(row.key)" @click="editing = row.key">Trocar</BaseButton>
+              <BaseButton variant="ghost" size="sm" :disabled="busyKeys.includes(row.key)" @click="emit('unlink', row)">Desfazer</BaseButton>
             </div>
             <p v-if="rowErrors[row.key]" data-part="row-error" role="alert" class="text-xs text-danger">{{ rowErrors[row.key] }}</p>
           </div>
         </template>
         <template #cell-suggestion="{ row }">
-          <SuggestionCell :product="row" :disabled="busyKey === row.key" class="w-80" @accept="emit('accept', $event)" />
+          <SuggestionCell :product="row" :disabled="busyKeys.includes(row.key)" class="w-80" @accept="emit('accept', $event)" />
         </template>
         <template #empty>
           <BaseEmptyState v-if="search" title="Nenhum produto encontrado." as="h3" />

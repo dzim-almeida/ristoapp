@@ -87,7 +87,15 @@ function confirm(): void {
     </div>
     <PostingStepper :steps="manual ? MANUAL_STEPS : FILE_STEPS" :current="manual ? 2 : 3" />
 
-    <BaseEmptyState v-if="previewError" :title="previewError.message" as="h2" data-part="preview-error">
+    <!-- A draft without a period computes nothing: say so instead of a blank page -->
+    <BaseEmptyState v-if="ready && !body" title="Informe o período das vendas antes da conferência." as="h2" data-part="missing-period">
+      <template #actions>
+        <RouterLink v-slot="{ navigate }" :to="uploadRoute" custom>
+          <BaseButton variant="secondary" @click="navigate">{{ manual ? 'Voltar para o registro' : 'Voltar para o envio' }}</BaseButton>
+        </RouterLink>
+      </template>
+    </BaseEmptyState>
+    <BaseEmptyState v-else-if="previewError" :title="previewError.message" as="h2" data-part="preview-error">
       <template #actions>
         <BaseButton v-if="previewError.action === 'retry'" variant="secondary" @click="retryPreview">Tentar novamente</BaseButton>
         <BaseLink v-else-if="postingLink(previewError)" :to="postingLink(previewError)!">Abrir lançamento</BaseLink>

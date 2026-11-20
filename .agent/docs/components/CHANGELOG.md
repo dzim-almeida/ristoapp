@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — `BaseCheckbox` com ajuda ligada à caixa
+**Módulos afetados:** components, inventory (consumidor)
+### Adicionado
+- `BaseCheckbox` `hint`: texto de ajuda sob o rótulo, lido com a caixa (`aria-describedby`). Revisão na UI-01.
+
 ## 2026-11-20 — Verificação da série `sales`: destaque do `BaseCombobox`
 **Módulos afetados:** components, sales e quem usa o combobox
 ### Corrigido

@@ -61,7 +61,7 @@ function next(): void {
       <BaseAlert v-if="pairing.acceptError.value" tone="danger" live>{{ pairing.acceptError.value }}</BaseAlert>
       <PairingTable
         :products="pairing.products.value"
-        :busy-key="pairing.busyKey.value"
+        :busy-keys="pairing.busyKeys.value"
         :row-errors="pairing.rowErrors.value"
         :accepting="pairing.accepting.value"
         @link="pairing.link"

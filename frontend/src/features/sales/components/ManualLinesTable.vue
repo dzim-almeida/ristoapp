@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
-import { nextTick, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 
 import { BaseBadge, BaseDecimalInput, BaseEmptyState, BaseIconButton, BaseTable, type TableColumn } from '@/shared/components'
 
@@ -26,11 +26,17 @@ const COLUMNS: TableColumn[] = [
 const root = useTemplateRef<HTMLElement>('root')
 
 /** The error under a quantity: only once something was typed, so a new line is not red (§9.3). */
-function quantityError(line: ManualLine): string | null {
+function quantityErrorOf(line: ManualLine): string | null {
   if (!line.quantity?.trim()) return null
   const result = manualQuantitySchema.safeParse(line.quantity)
   return result.success ? null : (result.error.issues[0]?.message ?? null)
 }
+
+// Once per line and render (code review of Sales 13), not once per use in the template
+const quantityErrors = computed<Record<string, string | null>>(() =>
+  Object.fromEntries(lines.map((line) => [line.key, quantityErrorOf(line)])),
+)
+const quantityError = (line: ManualLine) => quantityErrors.value[line.key] ?? null
 
 const errorId = (line: ManualLine) => `manual-quantity-error-${line.key.replace(':', '-')}`
 

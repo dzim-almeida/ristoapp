@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, userEvent, within } from 'storybook/test'
 import { QueryClient, VUE_QUERY_CLIENT } from '@tanstack/vue-query'
 import { createPinia, setActivePinia } from 'pinia'
 import { useRouter } from 'vue-router'
@@ -72,7 +73,10 @@ export const Vazio = screen(() => [], {
 /** The dialog of the frame 659:296. */
 export const ResolverDialogo: Story = {
   ...ComDivergencias,
+  // Waits for the rows (the page renders after the route is set), then checks the dialog opened
   play: async ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLButtonElement>('[data-part="resolve"]')?.click()
+    const [resolve] = await within(canvasElement).findAllByRole('button', { name: /^Resolver / })
+    await userEvent.click(resolve!)
+    await expect(await within(document.body).findByRole('dialog', { name: 'Resolver divergência' })).toBeVisible()
   },
 }

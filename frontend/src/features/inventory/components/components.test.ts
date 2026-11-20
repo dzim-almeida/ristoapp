@@ -438,7 +438,10 @@ describe('resale item (Inventory 25)', () => {
     const raw = mountDetails()
     const field = raw.get('[data-field="isResale"]')
     expect(field.text()).toContain('Item de revenda')
-    expect(field.get('[data-part="resale-hint"]').text()).toBe(RESALE_HINT)
+    const hint = field.get('[data-part="hint"]')
+    expect(hint.text()).toBe(RESALE_HINT)
+    // Read with the box by screen readers (code review of Inventory 25)
+    expect(field.get('input[type="checkbox"]').attributes('aria-describedby')).toContain(hint.attributes('id'))
     expect(field.get<HTMLInputElement>('input[type="checkbox"]').element.checked).toBe(false)
     raw.unmount()
 

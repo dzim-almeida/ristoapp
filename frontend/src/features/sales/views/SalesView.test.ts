@@ -135,4 +135,15 @@ describe('SalesView', () => {
     expect(wrapper!.text()).toContain('Ritmo atualizado.')
     expect(wrapper!.text()).toContain('Ritmo: Mensal')
   })
+
+  it('reads the saved rhythm when the status fails', async () => {
+    // Code review of Sales 10: the button showed "Semanal" (the default) without the status
+    vi.mocked(salesService.getStatus).mockRejectedValue(new Error('Network Error'))
+    const settings = vi.spyOn(salesService, 'getSettings').mockResolvedValue({ rhythm: 'daily' })
+    vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage(POSTINGS))
+    await mountView()
+
+    expect(settings).toHaveBeenCalledTimes(1)
+    expect(wrapper!.text()).toContain('Ritmo: Diário')
+  })
 })

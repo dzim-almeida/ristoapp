@@ -160,7 +160,7 @@ function next(): void {
       <FileDropzone
         :file="draft.imported?.file ?? null"
         :products-count="rows"
-        :reading="importing.reading.value && !draft.imported"
+        :reading="importing.reading.value"
         :error="importing.feedback.value?.message ?? null"
         :error-list="importing.feedback.value?.list ?? []"
         @choose="importing.upload"

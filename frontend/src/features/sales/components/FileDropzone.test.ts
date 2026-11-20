@@ -44,4 +44,13 @@ describe('FileDropzone', () => {
     expect(wrapper.text()).toContain('Arraste o arquivo aqui ou escolha no computador')
     expect(wrapper.get('input[type="file"]').attributes('accept')).toBe('.csv,.xlsx')
   })
+
+  it('keeps the file read while another one is read, and says so', () => {
+    // Code review of Sales 11: replacing a file showed no reading state
+    const wrapper = mount(FileDropzone, { props: { file: importResult().file, productsCount: 169, reading: true } })
+
+    expect(wrapper.find('[data-part="file"]').exists()).toBe(true)
+    expect(wrapper.get('[data-part="replacing"]').text()).toContain('Lendo o arquivo...')
+    expect(wrapper.findAll('button').find((button) => button.text().includes('Trocar arquivo'))!.attributes()).toHaveProperty('disabled')
+  })
 })

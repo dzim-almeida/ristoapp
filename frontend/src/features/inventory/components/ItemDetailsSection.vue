@@ -260,6 +260,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
               :model-value="field.state.value"
               name="isResale"
               :error="message(field.state.meta, 'isResale')"
+              :hint="RESALE_HINT"
               :disabled="readonly"
               @update:model-value="
                 (value: boolean) => {
@@ -271,7 +272,6 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
             >
               Item de revenda
             </BaseCheckbox>
-            <p data-part="resale-hint" class="text-xs text-text-muted">{{ RESALE_HINT }}</p>
           </div>
         </template>
       </form.Field>
