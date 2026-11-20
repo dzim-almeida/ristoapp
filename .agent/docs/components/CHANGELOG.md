@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Barra lateral: só o menu rola
+**Módulos afetados:** components (`shared/layout`)
+### Alterado
+- A logo e o cartão do usuário ficam fixos; só as opções do menu rolam, com barra fina que aparece no hover e no foco e esmaecimento na borda onde há itens escondidos. Na barra fixa e na gaveta. Revisão na UI-03.
+
 ## 2026-11-20 — `BaseCheckbox` com ajuda ligada à caixa
 **Módulos afetados:** components, inventory (consumidor)
 ### Adicionado

@@ -506,6 +506,40 @@ describe('AppSidebarContent', () => {
     expect(logos()[0]!.getAttribute('height')).toBe('32')
   })
 
+  it('scrolls only the menu items, between the fixed logo and the user card', async () => {
+    // The menu grew past short screens: the logo and the card stay, the items scroll
+    await mountWithLayoutContext(AppSidebarContent)
+
+    const scroll = document.querySelector<HTMLElement>('[data-part="sidebar-scroll"]')!
+    expect(scroll.classList).toContain('overflow-y-auto')
+    expect(scroll.querySelector('nav[aria-label="Principal"]')).not.toBeNull()
+    expect(scroll.querySelector('img[alt="RistoApp"]')).toBeNull()
+    const footer = document.querySelector('[data-part="sidebar-footer"]')!
+    expect(footer.textContent?.trim().length).toBeGreaterThan(0)
+    expect(scroll.contains(footer)).toBe(false)
+  })
+
+  it('fades the edge only where items are hidden', async () => {
+    await mountWithLayoutContext(AppSidebarContent)
+    const scroll = document.querySelector<HTMLElement>('[data-part="sidebar-scroll"]')!
+    Object.defineProperty(scroll, 'scrollHeight', { value: 600, configurable: true })
+    Object.defineProperty(scroll, 'clientHeight', { value: 300, configurable: true })
+
+    scroll.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect([scroll.dataset.fadeTop, scroll.dataset.fadeBottom]).toEqual([undefined, ''])
+
+    scroll.scrollTop = 150
+    scroll.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect([scroll.dataset.fadeTop, scroll.dataset.fadeBottom]).toEqual(['', ''])
+
+    scroll.scrollTop = 300
+    scroll.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect([scroll.dataset.fadeTop, scroll.dataset.fadeBottom]).toEqual(['', undefined])
+  })
+
   it('shows the full logo when expanded', async () => {
     // UI-03 case 33
     await mountWithLayoutContext(AppSidebarContent)

@@ -214,3 +214,27 @@ h1, h2, h3, h4 {
     cursor: pointer;
   }
 }
+
+/* The sidebar's menu (MainLayout): a thin, rounded scrollbar that shows on hover and keyboard
+   focus, and a soft fade on the edge where items are hidden (data-fade-top/bottom, set by
+   AppSidebarContent). Without overflow the fades never appear */
+@layer components {
+  .sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    transition: scrollbar-color 150ms;
+  }
+  .sidebar-scroll:hover,
+  .sidebar-scroll:focus-within {
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+  .sidebar-scroll[data-fade-top] {
+    mask-image: linear-gradient(to bottom, transparent 0, black 24px);
+  }
+  .sidebar-scroll[data-fade-bottom] {
+    mask-image: linear-gradient(to top, transparent 0, black 24px);
+  }
+  .sidebar-scroll[data-fade-top][data-fade-bottom] {
+    mask-image: linear-gradient(to bottom, transparent 0, black 24px, black calc(100% - 24px), transparent 100%);
+  }
+}

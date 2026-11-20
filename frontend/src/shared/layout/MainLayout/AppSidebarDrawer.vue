@@ -23,7 +23,7 @@ const { drawerOpen } = useSidebar()
     width="sm"
     @close-auto-focus="emit('closeAutoFocus', $event)"
   >
-    <div class="flex-1 bg-sidebar">
+    <div class="flex min-h-0 flex-1 flex-col bg-sidebar">
       <AppSidebarContent />
     </div>
   </BaseDrawer>

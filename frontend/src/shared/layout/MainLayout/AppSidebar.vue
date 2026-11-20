@@ -10,7 +10,7 @@ const { collapsed } = useSidebar()
     id="menu-lateral"
     aria-label="Menu lateral"
     :class="[
-      'sticky top-0 z-30 h-dvh shrink-0 overflow-x-hidden overflow-y-auto border-r border-border/80 bg-sidebar',
+      'sticky top-0 z-30 h-dvh shrink-0 overflow-hidden border-r border-border/80 bg-sidebar',
       'transition-[width] duration-200 motion-reduce:transition-none',
       collapsed ? 'w-18' : 'w-64',
     ]"
