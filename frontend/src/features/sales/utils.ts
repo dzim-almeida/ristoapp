@@ -21,6 +21,8 @@ import type {
   PreviewLot,
   ProductRowInput,
   RecipeOption,
+  Shortfall,
+  ShortfallShare,
   StockUnit,
 } from './types'
 
@@ -379,4 +381,40 @@ export function formatDateAt(iso: string): string {
 /** "8 insumos", "1 insumo". */
 export function itemsLabel(count: number): string {
   return plural(count, 'insumo', 'insumos')
+}
+
+// --- shortfalls (Sales 15) ---------------------------------------------------------------------------
+
+const minDecimal = (a: string, b: string) => (compareDecimal(a, b) <= 0 ? a : b)
+const ZERO = '0.000'
+
+/**
+ * What a resolution would write off from each posting, oldest first (§9.1, D1): each takes
+ * min(pending, left) and the share stops at the first posting not fully covered, as the backend.
+ */
+export function distribute(shortfall: Pick<Shortfall, 'coverable' | 'postings'>): ShortfallShare[] {
+  let left = shortfall.coverable
+  let stopped = false
+  return shortfall.postings.map((posting) => {
+    const writeOff = stopped ? ZERO : addDecimal(minDecimal(posting.pending, left), '0', 3)
+    left = addDecimal(left, `-${writeOff}`, 3)
+    const remains = addDecimal(posting.pending, `-${writeOff}`, 3)
+    if (compareDecimal(remains, '0') > 0) stopped = true
+    return { posting, writeOff, remains }
+  })
+}
+
+/** The balance after the resolution. */
+export function afterBalance(shortfall: Pick<Shortfall, 'balance' | 'coverable'>): string {
+  return addDecimal(shortfall.balance, `-${shortfall.coverable}`, 3)
+}
+
+/** Only a part is covered: "Cobre 1,5 kg dos 2,3 kg"; null when it covers all or nothing. */
+export function coverageNote(shortfall: Pick<Shortfall, 'coverable' | 'pending' | 'unit'>): string | null {
+  if (compareDecimal(shortfall.coverable, '0') <= 0 || compareDecimal(shortfall.coverable, shortfall.pending) >= 0) return null
+  return `Cobre ${formatQuantity(shortfall.coverable, shortfall.unit)} dos ${formatQuantity(shortfall.pending, shortfall.unit)}`
+}
+
+export function reasonLabel(reason: Shortfall['reason']): string {
+  return { NO_STOCK: 'SEM SALDO', ONLY_EXPIRED: 'SÓ LOTE VENCIDO', MIXED: 'VÁRIOS MOTIVOS' }[reason]
 }

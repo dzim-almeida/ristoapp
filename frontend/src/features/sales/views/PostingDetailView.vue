@@ -10,6 +10,7 @@ import BelowMinimumTable from '../components/BelowMinimumTable.vue'
 import PostingHeader from '../components/PostingHeader.vue'
 import PostingItemsTable from '../components/PostingItemsTable.vue'
 import PostingResultCards from '../components/PostingResultCards.vue'
+import ReversePostingDialog from '../components/ReversePostingDialog.vue'
 import { usePosting } from '../composables/usePosting'
 import { POSTING_FAILED, POSTING_GONE, SALES_ROUTE_NAME } from '../constants'
 import { formatDateAt } from '../utils'
@@ -36,6 +37,20 @@ const belowMinimum = computed(() => {
   const ids = new Set(data.below_minimum)
   return data.items.filter((item) => ids.has(item.item_id))
 })
+// --- reversal (Sales 15) -------------------------------------------------------------------------------
+const reversing = ref(false)
+const notice = ref<{ tone: 'success' | 'warning'; text: string } | null>(null)
+
+function onReversed(reversed: { code: string }): void {
+  confirmedCode.value = null
+  notice.value = { tone: 'success', text: `Lançamento ${reversed.code} estornado.` }
+}
+
+// The reversal already reloaded ['sales'] (useReversePosting): the posting is read again
+function onGone(text: string): void {
+  notice.value = { tone: 'warning', text }
+}
+
 const reversalText = computed(() => {
   const reversal = posting.value?.reversal
   if (!reversal) return null
@@ -61,12 +76,14 @@ const reversalText = computed(() => {
     </BaseEmptyState>
 
     <template v-else-if="posting">
-      <PostingHeader :posting="posting" />
+      <PostingHeader :posting="posting" can-reverse @reverse="reversing = true" />
+      <BaseAlert v-if="notice" :tone="notice.tone" live data-part="notice">{{ notice.text }}</BaseAlert>
       <BaseAlert v-if="confirmedCode" tone="success" live data-part="confirmed">Lançamento {{ confirmedCode }} confirmado.</BaseAlert>
       <BaseAlert v-if="reversalText" tone="warning" data-part="reversed">{{ reversalText }}</BaseAlert>
       <PostingResultCards :posting="posting" />
       <BelowMinimumTable v-if="belowMinimum.length" :items="belowMinimum" />
       <PostingItemsTable :items="posting.items" />
+      <ReversePostingDialog v-model:open="reversing" :posting="posting" @reversed="onReversed" @gone="onGone" />
     </template>
 
     <div v-else role="status" aria-label="Carregando o lançamento" class="flex flex-col gap-4">

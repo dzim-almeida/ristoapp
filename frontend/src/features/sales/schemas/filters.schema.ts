@@ -3,7 +3,7 @@
 import { z } from 'zod'
 
 import { SEARCH_MAX } from '../constants'
-import type { PostingSource, PostingStatus, PostingsFilters } from '../types'
+import type { PostingSource, PostingStatus, PostingsFilters, ShortfallReasonFilter, ShortfallsFilters } from '../types'
 
 const STATUS_FROM_URL = { confirmado: 'confirmed', estornado: 'reversed' } as const satisfies Record<string, PostingStatus>
 const SOURCE_FROM_URL = { arquivo: 'file', manual: 'manual' } as const satisfies Record<string, PostingSource>
@@ -49,6 +49,31 @@ export function toPostingsQuery(filters: PostingsFilters): Record<string, string
   if (filters.status) query.situacao = STATUS_TO_URL[filters.status]
   if (filters.source) query.origem = SOURCE_TO_URL[filters.source]
   if (filters.period) query.periodo = filters.period
+  if (filters.page > 1) query.pagina = String(filters.page)
+  return query
+}
+
+// --- shortfalls (Sales 15 §5): ?busca=&motivo=sem-saldo|lote-vencido&pagina= -------------------------
+
+const REASON_FROM_URL = { 'sem-saldo': 'NO_STOCK', 'lote-vencido': 'ONLY_EXPIRED' } as const satisfies Record<string, ShortfallReasonFilter>
+const REASON_TO_URL: Record<ShortfallReasonFilter, keyof typeof REASON_FROM_URL> = { NO_STOCK: 'sem-saldo', ONLY_EXPIRED: 'lote-vencido' }
+
+export const shortfallsQuerySchema = z.object({
+  busca: postingsQuerySchema.shape.busca,
+  motivo: z.enum(['sem-saldo', 'lote-vencido']).nullable().catch(null).default(null),
+  pagina: postingsQuerySchema.shape.pagina,
+})
+
+export function readShortfallsQuery(query: Record<string, unknown>): ShortfallsFilters {
+  const first = (value: unknown) => (Array.isArray(value) ? value[0] : value) ?? undefined
+  const parsed = shortfallsQuerySchema.parse({ busca: first(query.busca), motivo: first(query.motivo), pagina: first(query.pagina) })
+  return { search: parsed.busca, reason: parsed.motivo ? REASON_FROM_URL[parsed.motivo] : null, page: parsed.pagina }
+}
+
+export function toShortfallsQuery(filters: ShortfallsFilters): Record<string, string> {
+  const query: Record<string, string> = {}
+  if (filters.search) query.busca = filters.search
+  if (filters.reason) query.motivo = REASON_TO_URL[filters.reason]
   if (filters.page > 1) query.pagina = String(filters.page)
   return query
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { importResult, MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, postingItem, POSTINGS, posting, previewItem, previewItems } from './fixtures'
+import { importResult, MANUAL_OPTIONS, manualLine, pairingProduct, pairingProducts, postingItem, POSTINGS, posting, previewItem, previewItems, shortfall, shortfallPosting } from './fixtures'
 import type { PairingProduct } from './types'
 import {
   addDays,
@@ -40,6 +40,10 @@ import {
   postingShortfallText,
   problemCount,
   shortfallText,
+  afterBalance,
+  coverageNote,
+  distribute,
+  reasonLabel,
 } from './utils'
 
 describe('sales utils', () => {
@@ -277,5 +281,35 @@ describe('review and result utils (Sales 14)', () => {
     expect(lotLabel([lot(null, null)], now)).toBe('Sem lote')
     expect(lotLabel([], now)).toBe('Sem lote')
     expect(formatDateAt(new Date(2026, 10, 10, 9, 12).toISOString())).toBe('10/11/2026 às 09:12')
+  })
+})
+
+describe('shortfall utils (Sales 15)', () => {
+  const two = shortfall({
+    pending: '1.700',
+    coverable: '1.500',
+    postings: [shortfallPosting({ code: 'VD-001', pending: '1.200' }), shortfallPosting({ code: 'VD-002', pending: '0.500' })],
+  })
+
+  it('shares the write-off from the oldest posting', () => {
+    // Sales 15 · case 03
+    expect(distribute(two).map(({ posting, writeOff, remains }) => [posting.code, writeOff, remains])).toEqual([
+      ['VD-001', '1.200', '0.000'],
+      ['VD-002', '0.300', '0.200'],
+    ])
+  })
+
+  it('stops at the first posting not fully covered', () => {
+    // Sales 15 · case 04
+    expect(distribute({ ...two, coverable: '1.000' }).map(({ writeOff }) => writeOff)).toEqual(['1.000', '0.000'])
+  })
+
+  it('writes the partial note, the balance after and the reasons', () => {
+    // Sales 15 · case 05
+    expect(coverageNote(shortfall({ coverable: '1.500' }))).toBe('Cobre 1,5 kg dos 2,3 kg')
+    expect(coverageNote(shortfall())).toBeNull()
+    expect(coverageNote(shortfall({ coverable: '0.000' }))).toBeNull()
+    expect(afterBalance(shortfall())).toBe('7.700')
+    expect([reasonLabel('NO_STOCK'), reasonLabel('ONLY_EXPIRED'), reasonLabel('MIXED')]).toEqual(['SEM SALDO', 'SÓ LOTE VENCIDO', 'VÁRIOS MOTIVOS'])
   })
 })

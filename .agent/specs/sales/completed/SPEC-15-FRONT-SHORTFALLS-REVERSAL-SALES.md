@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-20) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Sales 07, Sales 08, Sales 14 |
 | Bloqueia     | — |
-| Referência   | [Acordo](../../docs/sales/ACORDO.md) decisões 8, 13 e 17; [ADR-001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); Figma "Divergências (Light)" (`659:2`), "Resolver Divergência - Diálogo (Light)" (`659:296`) e "Estornar Lançamento - Diálogo (Light)" (`654:419`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+| Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 8, 13 e 17; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); Figma "Divergências (Light)" (`659:2`), "Resolver Divergência - Diálogo (Light)" (`659:296`) e "Estornar Lançamento - Diálogo (Light)" (`654:419`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+
+> **Revisão 1 (2026-11-20) — implementação:** (1) **"Como funciona" (§3 b):** o frame `659:2` relido hoje desenha a explicação na própria tela, um `BaseAlert` neutro com o título "Como funciona" e o texto ""Resolver" baixa a quantidade pendente do lançamento mais antigo para o mais novo, até onde o saldo atual cobrir, ao custo médio de hoje. Se o saldo não cobrir tudo, a diferença continua pendente." (`SHORTFALLS_HELP`). Não há botão nem `HelpDialog` (o componente não existe; a Sales 10 não o criou). O caso 17 testa o aviso. (2) **Contrato real:** `ShortfallOut` não traz categoria nem tipo do insumo, então a linha e o diálogo mostram só o nome (o frame mostra "Proteínas" e "Semi-preparado"). "Ver lote" aparece quando nada é coberto e o motivo não é `NO_STOCK` (`ONLY_EXPIRED` ou `MIXED`). (3) **Do frame:** sem saldo, a linha mostra o botão "Resolver" desabilitado sobre "Sem saldo para baixar"; os códigos dos lançamentos em mono na cor da marca. (4) **Contador "/ 400"** (D4, decisão do usuário): o `BaseTextarea` escreve "95/400". "Confirmar estorno" fica desabilitado até a justificativa e a senha serem válidas; o erro da justificativa aparece enquanto se digita. (5) **Propostas usadas como escritas:** (c) a (e), "resolvida em parte. Faltam {Z}." e o efeito no singular ("A divergência pendente será encerrada."). (6) **Fora da lista:** `fixtures.ts`, `schemas/filters.schema.ts` (`readShortfallsQuery`/`toShortfallsQuery`), `views/PostingDetailView.vue` (o diálogo e o aviso do estorno), `salesKeys.shortfalls`/`shortfallsSummary`. O teste da Sales 14 que esperava o botão "Estornar" oculto passou a esperá-lo (D7 dela). (7) Os resultados `SHORTFALL_NOT_COVERED`/`SHORTFALL_NOT_FOUND` e o estorno (sucesso, `POSTING_ALREADY_REVERSED`) invalidam `['sales']` e `['inventory']`; o lançamento estornado entra no cache na hora. (8) axe sem violações nas stories ComDivergencias, Vazio e Confirmado e nos dois diálogos abertos pelo Playwright (1440 e 390 px), depois de corrigir um contraste ("Pendente" em `text-danger-text`) e a ordem dos títulos do vazio (`h2`). (9) Revisão `code-review`: aprovado com ressalvas (só sugestões).
 
 ---
 
@@ -164,11 +166,11 @@ Resolver e estornar nunca se repetem por duplo clique (botão em carregamento). 
 
 ## 13. Critérios de aceite
 
-- [ ] A tela de Divergências mostra os cartões, os filtros e a tabela do §3; "Resolver" só com saldo; "Ver lote" quando só há lote vencido.
-- [ ] O diálogo de resolução mostra o que será baixado por lançamento, o custo do dia e o saldo depois; a resolução parcial é explicada; sucesso atualiza a tabela e o estoque (V9).
-- [ ] O estorno pede a justificativa (10 a 400) e a senha; senha errada mostra o erro no campo sem encerrar a sessão; sucesso mostra o lançamento estornado (V10).
-- [ ] Os erros do §6 aparecem com as mensagens acima.
-- [ ] `vue-tsc`, lint, `npm run test` verdes; `axe` sem violações; verificação visual em 1440 e 390 px.
+- [x] A tela de Divergências mostra os cartões, os filtros e a tabela do §3; "Resolver" só com saldo; "Ver lote" quando só há lote vencido.
+- [x] O diálogo de resolução mostra o que será baixado por lançamento, o custo do dia e o saldo depois; a resolução parcial é explicada; sucesso atualiza a tabela e o estoque (V9).
+- [x] O estorno pede a justificativa (10 a 400) e a senha; senha errada mostra o erro no campo sem encerrar a sessão; sucesso mostra o lançamento estornado (V10).
+- [x] Os erros do §6 aparecem com as mensagens acima.
+- [x] `vue-tsc`, lint, `npm run test` verdes; `axe` sem violações; verificação visual em 1440 e 390 px.
 
 ## 14. Casos de teste
 

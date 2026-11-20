@@ -1,6 +1,14 @@
 import type { SelectOption } from '@/shared/components'
 
-import type { PeriodPreset, PostingMode, PostingPeriod, PostingsQuery, Rhythm, StockLevel } from './types'
+import type {
+  PeriodPreset,
+  PostingMode,
+  PostingPeriod,
+  PostingsQuery,
+  Rhythm,
+  ShortfallsFilters,
+  StockLevel,
+} from './types'
 
 // --- routes (Sales 10 §5) ------------------------------------------------------------------------
 // Every name is fixed here; each later spec registers its own route (D1).
@@ -27,6 +35,8 @@ export const salesKeys = {
   periodCheck: (period: PostingPeriod | null) => ['sales', 'period-check', period] as const,
   options: (term: string) => ['sales', 'options', term] as const,
   posting: (id: string) => ['sales', 'posting', id] as const,
+  shortfalls: (filters: ShortfallsFilters) => ['sales', 'shortfalls', filters] as const,
+  shortfallsSummary: ['sales', 'shortfalls', 'summary'] as const,
 }
 
 // --- history ------------------------------------------------------------------------------------
@@ -119,3 +129,19 @@ export const LEVEL_LABELS: Record<StockLevel, string> = {
   ideal: 'Ideal',
   excess: 'Excesso',
 }
+
+// --- shortfalls and reversal (Sales 15) ---------------------------------------------------------------
+
+export const SHORTFALLS_PAGE_SIZE = 20
+export const REASON_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Todos os motivos' },
+  { value: 'NO_STOCK', label: 'Sem saldo' },
+  { value: 'ONLY_EXPIRED', label: 'Só lote vencido' },
+]
+export const SHORTFALLS_HELP =
+  '"Resolver" baixa a quantidade pendente do lançamento mais antigo para o mais novo, até onde o saldo atual cobrir, ao custo médio de hoje. Se o saldo não cobrir tudo, a diferença continua pendente.'
+export const SHORTFALLS_FAILED = 'Não foi possível carregar as divergências.'
+export const RESOLVE_FAILED = 'Não foi possível resolver a divergência.'
+export const SHORTFALL_GONE = 'Esta divergência já foi resolvida.'
+export const REVERSE_FAILED = 'Não foi possível estornar o lançamento. Nada foi alterado.'
+export const ALREADY_REVERSED = 'Este lançamento já foi estornado.'

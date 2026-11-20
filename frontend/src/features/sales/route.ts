@@ -9,6 +9,7 @@ import {
   REVIEW_ROUTE_NAME,
   SALES_HISTORY_ROUTE_NAME,
   SALES_ROUTE_NAME,
+  SHORTFALLS_ROUTE_NAME,
 } from './constants'
 
 /**
@@ -42,6 +43,12 @@ export const salesRoutes: RouteRecordRaw[] = [
         name: REVIEW_ROUTE_NAME,
         component: () => import('./views/ReviewView.vue'),
         meta: { title: 'Conferência' },
+      },
+      {
+        path: 'divergencias',
+        name: SHORTFALLS_ROUTE_NAME,
+        component: () => import('./views/ShortfallsView.vue'),
+        meta: { title: 'Divergências' },
       },
       // Static segments (novo, divergencias) win over the parameter
       {

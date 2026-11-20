@@ -38,6 +38,7 @@ import type {
   stockLevelSchema,
   unitSchema,
 } from './schemas/review.schema'
+import type { resolutionSchema, shortfallSchema, shortfallsSummarySchema } from './schemas/shortfall.schema'
 
 export type Rhythm = z.infer<typeof rhythmSchema>
 export type PostingListEntry = z.infer<typeof postingListSchema>
@@ -190,3 +191,26 @@ export type PostingRequest = { period_start: string; period_end: string } & (
     }
   | { source: 'manual'; lines: ManualLineInput[] }
 )
+
+// --- shortfalls and reversal (Sales 15) ---------------------------------------------------------------
+
+export type Shortfall = z.infer<typeof shortfallSchema>
+export type ShortfallPosting = Shortfall['postings'][number]
+export type ShortfallsSummary = z.infer<typeof shortfallsSummarySchema>
+export type Resolution = z.infer<typeof resolutionSchema>
+export type ShortfallReason = Shortfall['reason']
+/** The reasons the list filters by (MIXED is only an answer). */
+export type ShortfallReasonFilter = 'NO_STOCK' | 'ONLY_EXPIRED'
+
+export interface ShortfallsFilters {
+  search: string
+  reason: ShortfallReasonFilter | null
+  page: number
+}
+
+/** One posting in "O que será baixado" (§9.1). */
+export interface ShortfallShare {
+  posting: ShortfallPosting
+  writeOff: string
+  remains: string
+}

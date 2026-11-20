@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Undo2 } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -42,7 +43,7 @@ const subtitle = computed(() => {
       <RouterLink v-if="showsShortfalls" v-slot="{ navigate }" :to="{ name: SHORTFALLS_ROUTE_NAME }" custom>
         <BaseButton variant="secondary" size="sm" data-part="resolve" @click="navigate">Resolver divergências ({{ posting.shortfalls_pending }})</BaseButton>
       </RouterLink>
-      <BaseButton v-if="canReverse" variant="secondary" size="sm" data-part="reverse" @click="emit('reverse')">Estornar lançamento</BaseButton>
+      <BaseButton v-if="canReverse" variant="secondary" size="sm" :leading-icon="Undo2" data-part="reverse" @click="emit('reverse')">Estornar lançamento</BaseButton>
     </div>
   </div>
 </template>

@@ -14,6 +14,9 @@ import type {
   PreviewItem,
   ProductOptions,
   SalesStatus,
+  Shortfall,
+  ShortfallPosting,
+  ShortfallsSummary,
   Suggestion,
 } from './types'
 
@@ -465,4 +468,65 @@ export function postingDetail(overrides: Partial<PostingDetail> = {}): PostingDe
     resolutions: [],
     ...overrides,
   }
+}
+
+// --- shortfalls (Sales 15) ---------------------------------------------------------------------------
+
+export function shortfallPosting(overrides: Partial<ShortfallPosting> = {}): ShortfallPosting {
+  return {
+    posting_id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e07',
+    code: 'VD-2026-007',
+    period_start: '2026-11-03',
+    period_end: '2026-11-09',
+    confirmed_at: '2026-11-10T09:12:00-03:00',
+    pending: '2.300',
+    reason: 'NO_STOCK',
+    ...overrides,
+  }
+}
+
+export function shortfall(overrides: Partial<Shortfall> = {}): Shortfall {
+  return {
+    item_id: uuid(1),
+    name: 'Frango (peito)',
+    unit: 'kg',
+    pending: '2.300',
+    reason: 'NO_STOCK',
+    balance: '10.000',
+    coverable: '2.300',
+    coverable_value: '71.76',
+    average_cost: '31.2000',
+    postings: [shortfallPosting()],
+    ...overrides,
+  }
+}
+
+/** The four rows of the frame 659:2. */
+export function shortfalls(): Shortfall[] {
+  const older = shortfallPosting({ posting_id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e04', code: 'VD-2026-004', period_start: '2026-10-27', period_end: '2026-11-02', confirmed_at: '2026-11-03T09:00:00-03:00', pending: '1.500' })
+  return [
+    shortfall(),
+    shortfall({ item_id: uuid(7), name: 'Farinha de trigo', pending: '3.500', balance: '40.000', coverable: '3.500', coverable_value: '35.00', average_cost: '10.0000', postings: [older, shortfallPosting({ pending: '2.000' })] }),
+    shortfall({ item_id: uuid(4), name: 'Camarão limpo', pending: '0.800', balance: '0.000', coverable: '0.000', coverable_value: '0.00', postings: [shortfallPosting({ pending: '0.800' })] }),
+    shortfall({
+      item_id: uuid(3),
+      name: 'Molho de tomate rústico',
+      unit: 'l',
+      pending: '2.000',
+      reason: 'ONLY_EXPIRED',
+      balance: '2.000',
+      coverable: '0.000',
+      coverable_value: '0.00',
+      postings: [shortfallPosting({ pending: '2.000', reason: 'ONLY_EXPIRED' })],
+    }),
+  ]
+}
+
+export const SHORTFALLS_SUMMARY: ShortfallsSummary = {
+  items: 4,
+  postings: 2,
+  posting_codes: ['VD-2026-004', 'VD-2026-007'],
+  oldest_posting_code: 'VD-2026-004',
+  oldest_confirmed_at: '2026-11-03T09:00:00-03:00',
+  resolvable_items: 2,
 }

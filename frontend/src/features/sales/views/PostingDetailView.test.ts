@@ -59,8 +59,8 @@ describe('PostingDetailView', () => {
     expect(wrapper!.get('[data-part="status"]').text()).toBe('Confirmado')
     expect(wrapper!.get('[data-part="subtitle"]').text()).toMatch(/^Vendas de 03\/11 a 09\/11\/2026 · enviado em \d{2}\/11\/2026 às \d{2}:\d{2} por Carlos André$/)
     expect(wrapper!.get('[data-part="resolve"]').text()).toBe('Resolver divergências (3)')
-    // The reversal dialog arrives with Sales 15 (D7)
-    expect(wrapper!.find('[data-part="reverse"]').exists()).toBe(false)
+    // Sales 15 linked the reversal dialog (Sales 14 D7)
+    expect(wrapper!.get('[data-part="reverse"]').text()).toBe('Estornar lançamento')
     const cards = wrapper!.get('[data-part="result-cards"]').text()
     expect(cards).toContain('R$ 18.432,50')
     expect(cards).toContain('7 insumos baixados')
@@ -116,5 +116,79 @@ describe('PostingDetailView', () => {
     await wrapper!.findAll('button').find((node) => node.text() === 'Tentar novamente')!.trigger('click')
     await flushPromises()
     expect(wrapper!.get('h1').text()).toBe('Lançamento VD-2026-007')
+  })
+
+  describe('reversal (Sales 15)', () => {
+    const dialog = () => document.querySelector('[role="dialog"]')!
+    async function fill(password = 'segredo') {
+      const reason = dialog().querySelector<HTMLTextAreaElement>('textarea')!
+      reason.value = 'Arquivo do período errado: o caixa gerou outro relatório.'
+      reason.dispatchEvent(new Event('input'))
+      const field = dialog().querySelector<HTMLInputElement>('input[type="password"]')!
+      field.value = password
+      field.dispatchEvent(new Event('input'))
+      await flushPromises()
+    }
+    const confirm = async () => {
+      dialog().querySelector<HTMLButtonElement>('[data-part="confirm-reversal"]')!.click()
+      await flushPromises()
+    }
+
+    it('opens the dialog with the summary', async () => {
+      // Sales 15 · case 18
+      await mountView()
+      await wrapper!.get('[data-part="reverse"]').trigger('click')
+      await flushPromises()
+      expect(dialog().querySelector('[data-part="summary"]')!.textContent).toBe('7 insumos · 3 divergências pendentes')
+      expect(dialog().textContent).toContain('R$ 18.432,50')
+    })
+
+    it('reverses the posting, reloads the stock and shows it reversed without actions', async () => {
+      // Sales 15 · case 19
+      const reversed = postingDetail({
+        status: 'reversed',
+        reversal: { reversed_at: new Date(2026, 10, 16, 10, 2).toISOString(), reversed_by_name: 'Carlos André', reason: 'Arquivo do período errado' },
+      })
+      vi.spyOn(salesService, 'reversePosting').mockResolvedValue(reversed)
+      await mountView()
+      vi.mocked(salesService.getPosting).mockResolvedValue(reversed)
+      await wrapper!.get('[data-part="reverse"]').trigger('click')
+      await flushPromises()
+      await fill()
+      await confirm()
+
+      expect(salesService.reversePosting).toHaveBeenCalledWith(postingDetail().id, { reason: 'Arquivo do período errado: o caixa gerou outro relatório.', password: 'segredo' })
+      expect(wrapper!.get('[data-part="status"]').text()).toBe('Estornado')
+      expect(wrapper!.find('[data-part="reverse"]').exists()).toBe(false)
+      expect(wrapper!.find('[data-part="resolve"]').exists()).toBe(false)
+      expect(wrapper!.get('[data-part="notice"]').text()).toBe('Lançamento VD-2026-007 estornado.')
+    })
+
+    it('keeps the session on a wrong password', async () => {
+      // Sales 15 · case 20
+      vi.spyOn(salesService, 'reversePosting').mockRejectedValue(new ApiError(422, 'INVALID_PASSWORD', 'Senha incorreta.', { password: 'Senha incorreta.' }))
+      await mountView()
+      await wrapper!.get('[data-part="reverse"]').trigger('click')
+      await flushPromises()
+      await fill('errada')
+      await confirm()
+
+      expect(dialog().textContent).toContain('Senha incorreta.')
+      expect(router.currentRoute.value.name).toBe(POSTING_ROUTE_NAME)
+    })
+
+    it('closes and reloads when the posting was already reversed', async () => {
+      // Sales 15 · case 21
+      vi.spyOn(salesService, 'reversePosting').mockRejectedValue(new ApiError(409, 'POSTING_ALREADY_REVERSED', 'Este lançamento já foi estornado.'))
+      await mountView()
+      await wrapper!.get('[data-part="reverse"]').trigger('click')
+      await flushPromises()
+      await fill()
+      await confirm()
+
+      expect(document.querySelector('[role="dialog"]')).toBeNull()
+      expect(wrapper!.get('[data-part="notice"]').text()).toBe('Este lançamento já foi estornado.')
+      expect(salesService.getPosting).toHaveBeenCalledTimes(2)
+    })
   })
 })

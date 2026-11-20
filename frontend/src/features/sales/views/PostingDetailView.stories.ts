@@ -67,3 +67,11 @@ export const Estornado = screen(() =>
     reversal: { reversed_at: '2026-11-16T10:02:00-03:00', reversed_by_name: 'Marcos Silva', reason: 'Arquivo do dia errado' },
   }),
 )
+
+/** The reversal dialog of the frame 654:419. */
+export const EstornarDialogo: Story = {
+  ...Confirmado,
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLButtonElement>('[data-part="reverse"]')?.click()
+  },
+}
