@@ -54,7 +54,9 @@ function onGone(text: string): void {
 const reversalText = computed(() => {
   const reversal = posting.value?.reversal
   if (!reversal) return null
-  return `Estornado em ${formatDateAt(reversal.reversed_at)} por ${reversal.reversed_by_name}. Justificativa: ${reversal.reason}.`
+  // The justification may already end the sentence (V10): no double period
+  const reason = /[.!?…]$/.test(reversal.reason) ? reversal.reason : `${reversal.reason}.`
+  return `Estornado em ${formatDateAt(reversal.reversed_at)} por ${reversal.reversed_by_name}. Justificativa: ${reason}`
 })
 </script>
 

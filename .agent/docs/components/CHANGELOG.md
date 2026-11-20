@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Verificação da série `sales`: destaque do `BaseCombobox`
+**Módulos afetados:** components, sales e quem usa o combobox
+### Corrigido
+- Com a lista aberta, opções novas recebem o destaque na primeira: o Enter volta a escolher depois de um termo que troca a lista. Revisão 7 na UI-06.
+
 ## 2026-11-20 — UI 14: aviso de saldo desatualizado
 **Módulos afetados:** components, inventory (consumidor na Inventory 26)
 ### Adicionado

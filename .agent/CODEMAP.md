@@ -24,6 +24,7 @@ Notas:
 - `tech-spec` é o nome do módulo nos docs e nas specs. O código se chama `recipes` (backend e frontend).
 - `production` tem três acordos na mesma pasta de docs: `ACORDO.md` (ordens de produção), `ACORDO-LOTES.md` (parte 3: lotes, validade e etiquetas) e `ACORDO-REVISAO.md` (revisão de satisfação). O `SUMMARY.md` e o `CHANGELOG.md` cobrem o módulo inteiro.
 - `operational` usa também os blocos do aparelho de `frontend/src/shared/components/` (`OperatorGrid`, `OperatorStrip`, `PinInput`, `PinPad`).
+- `sales` aparece também em outras features sem importação: o estoque lê `GET /sales/status` com schema próprio (`features/inventory/composables/useSalesStatus.ts`) e Movimentações liga o lançamento de vendas pelo nome da rota `vendas-lancamento`. O aviso de saldo desatualizado fica em `frontend/src/shared/components/StaleBalance/`.
 
 ## Infraestrutura do repositório
 

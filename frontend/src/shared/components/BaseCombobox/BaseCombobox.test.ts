@@ -187,5 +187,27 @@ describe('BaseCombobox', () => {
       expect(onSearch).toHaveBeenLastCalledWith('')
       expect(onModel).not.toHaveBeenCalled()
     })
+
+    it('highlights the first new option when the list changes while open, so Enter works', async () => {
+      // Found in the e2e check of Sales 13: the first list was highlighted, the term replaced it
+      const options = ref<ComboboxOption[]>([DISH, RESALE])
+      const onModel = vi.fn()
+      wrapper = mount(
+        { setup: () => () => h(BaseCombobox, { options: options.value, modelValue: null, search: '', searchOnly: true, 'onUpdate:modelValue': onModel }) },
+        { attachTo: document.body },
+      )
+      const input = wrapper.get('input')
+      await input.trigger('click')
+      await flushPromises()
+      options.value = [RESALE]
+      await flushPromises()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await flushPromises()
+
+      await input.trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+
+      expect(onModel).toHaveBeenLastCalledWith(RESALE)
+    })
   })
 })

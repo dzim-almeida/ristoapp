@@ -11,7 +11,7 @@ import {
   ComboboxRoot,
   ComboboxViewport,
 } from 'reka-ui'
-import { computed, inject, ref, useTemplateRef } from 'vue'
+import { computed, inject, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import { FIELD_CONTEXT } from '../BaseField/field-context'
 import { menuItemClasses, menuLabelClasses } from '../BaseDropdownMenu/menu-styles'
@@ -75,6 +75,18 @@ const field = inject(FIELD_CONTEXT, null)
 const isInvalid = computed(() => invalid || Boolean(field?.invalid.value))
 const open = ref(false)
 const anchor = useTemplateRef<InstanceType<typeof ComboboxAnchor>>('anchor')
+const root = useTemplateRef<{ highlightFirstItem?: () => void }>('root')
+
+// reka-ui highlights the first option only when the list was empty before: a new term that swaps
+// the options left the highlight on a removed one, and Enter did nothing (Sales 13, e2e check)
+watch(
+  () => options.map((option) => option.value).join('|'),
+  async () => {
+    if (!open.value) return
+    await nextTick()
+    root.value?.highlightFirstItem?.()
+  },
+)
 
 const hasTerm = computed(() => search.trim().length > 0)
 const showClear = computed(() => !disabled && (searchOnly ? hasTerm.value : Boolean(modelValue)))
@@ -122,6 +134,7 @@ function clear(): void {
     <!-- reka-ui's root has no element of its own: this one takes the positioning classes -->
     <!-- ignore-filter: the screen filters through the API and hands the options over (D2) -->
     <ComboboxRoot
+      ref="root"
       v-model:open="open"
       :model-value="modelValue"
       by="value"

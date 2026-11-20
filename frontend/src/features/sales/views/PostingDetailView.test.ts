@@ -101,6 +101,18 @@ describe('PostingDetailView', () => {
     expect(wrapper!.find('[data-part="confirmed"]').exists()).toBe(false)
   })
 
+  it('does not repeat the final period of a justification', async () => {
+    // Found in the e2e check (V10): "...ponta a ponta.." on the reversal notice
+    vi.mocked(salesService.getPosting).mockResolvedValue(
+      postingDetail({
+        status: 'reversed',
+        reversal: { reversed_at: new Date(2026, 10, 16, 10, 2).toISOString(), reversed_by_name: 'Marcos Silva', reason: 'Arquivo do dia errado.' },
+      }),
+    )
+    await mountView()
+    expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Estornado em 16/11/2026 às 10:02 por Marcos Silva. Justificativa: Arquivo do dia errado.')
+  })
+
   it('tells a missing posting apart from a network error', async () => {
     // Sales 14 · case 23
     vi.mocked(salesService.getPosting).mockRejectedValue(new ApiError(404, 'POSTING_NOT_FOUND', 'Lançamento não encontrado.'))
