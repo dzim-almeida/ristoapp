@@ -63,6 +63,7 @@ describe('SalesView', () => {
     await mountView()
 
     expect(wrapper!.get('h1').text()).toBe('Vendas')
+    expect(wrapper!.get('[data-part="module"]').text()).toBe('Módulo de vendas')
     expect(wrapper!.text()).toContain('Lance as vendas do caixa e acompanhe a baixa de estoque dos insumos.')
     expect(wrapper!.text()).toContain('Ritmo: Semanal')
     expect(wrapper!.get('[data-part="reminder-title"]').text()).toBe('Última venda lançada há 10 dias')

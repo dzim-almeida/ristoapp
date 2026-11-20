@@ -72,11 +72,12 @@ const columns: TableColumn[] = [
             v-if="linksPosting"
             data-part="posting-link"
             :to="{ name: POSTING_ROUTE_NAME, params: { postingId: row.id } }"
-            class="font-semibold whitespace-nowrap text-text hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            class="font-mono text-sm font-semibold whitespace-nowrap text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
           >
             <span data-part="code">{{ row.code }}</span>
           </RouterLink>
-          <span v-else data-part="code" class="font-semibold whitespace-nowrap text-text">{{ row.code }}</span>
+          <!-- The code in mono and the brand color, as Movimentações and Produções (user request 2026-11-20) -->
+          <span v-else data-part="code" class="font-mono text-sm font-semibold whitespace-nowrap text-primary">{{ row.code }}</span>
           <span data-part="confirmed-at" class="text-2xs whitespace-nowrap text-text-muted">{{ formatDateTime(row.confirmed_at) }}</span>
         </span>
       </template>

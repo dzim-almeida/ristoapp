@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, Plus } from '@lucide/vue'
+import { CalendarDays, Plus, Receipt } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -84,8 +84,13 @@ async function saveRhythm(next: Rhythm): Promise<void> {
   <section aria-labelledby="sales-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 id="sales-title" class="text-2xl font-bold tracking-tight text-text">Vendas</h1>
-        <p class="mt-0.5 text-sm text-text-muted">Lance as vendas do caixa e acompanhe a baixa de estoque dos insumos.</p>
+        <!-- The module line of the other pages (user request 2026-11-20) -->
+        <p data-part="module" class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
+          <Receipt class="size-3.5" aria-hidden="true" />
+          Módulo de vendas
+        </p>
+        <h1 id="sales-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Vendas</h1>
+        <p class="mt-1 text-sm text-text-muted">Lance as vendas do caixa e acompanhe a baixa de estoque dos insumos.</p>
       </div>
       <div data-part="header-actions" class="flex flex-wrap gap-3">
         <BaseButton variant="secondary" :leading-icon="CalendarDays" class="w-full sm:w-auto" @click="openRhythm">

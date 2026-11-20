@@ -43,6 +43,7 @@ describe('PostingsTable', () => {
     expect(rows).toHaveLength(5)
     const first = rows[0]!
     expect(first.get('[data-part="code"]').text()).toBe('VD-2026-007')
+    expect(first.get('[data-part="code"]').classes()).toEqual(expect.arrayContaining(['font-mono', 'text-primary']))
     expect(first.get('[data-part="confirmed-at"]').text()).toMatch(/^10\/11\/2026 · \d{2}:12$/)
     expect(first.get('[data-part="period"]').text()).toBe('03/11 a 09/11/2026')
     expect(first.get('[data-part="origin"]').text()).toBe('Excel · 169 produtos')

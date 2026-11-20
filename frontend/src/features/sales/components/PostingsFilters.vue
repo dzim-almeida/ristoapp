@@ -38,7 +38,7 @@ const emit = defineEmits<{
         aria-label="Buscar lançamento"
         clearable
         clear-label="Limpar busca"
-        class="md:w-60"
+        class="md:w-64"
         @keydown.enter.prevent="emit('applySearch')"
         @clear="emit('applySearch')"
       />
