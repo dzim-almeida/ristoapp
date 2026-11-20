@@ -10,7 +10,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { inventoryService, toListParams } from '../service'
-import type { Item, ItemListEntry, Paginated } from '../types'
+import type { Item, ItemListEntry, Paginated, SalesStatus } from '../types'
 import InventoryView from './InventoryView.vue'
 
 const CATEGORY_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
@@ -42,7 +42,7 @@ function page(items: ItemListEntry[], meta: Partial<Paginated<ItemListEntry>['me
 let router: Router
 let wrapper: VueWrapper | undefined
 
-async function mountView(path = '/estoque', role: Role = 'admin') {
+async function mountView(path = '/estoque', role: Role = 'admin', { sales = false } = {}) {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
@@ -58,6 +58,7 @@ async function mountView(path = '/estoque', role: Role = 'admin') {
       { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
       { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
+      ...(sales ? [{ path: '/vendas/novo', name: 'vendas-novo', component: { render: () => null } }] : []),
     ],
   })
   await router.push(path)
@@ -270,5 +271,70 @@ describe('InventoryView resale filter (Inventory 25)', () => {
     await router.push('/estoque?tipo=semi-preparado')
     await flushPromises()
     expect(resaleSelect()).toBeUndefined()
+  })
+})
+
+describe('stale balance notice (Inventory 26)', () => {
+  const status = (overrides: Partial<SalesStatus> = {}): SalesStatus => ({
+    posted_until: '2026-11-09',
+    last_confirmed_at: '2026-11-10T09:12:00-03:00',
+    rhythm: 'weekly',
+    today: '2026-11-18',
+    days_behind: 9,
+    overdue: true,
+    ...overrides,
+  })
+  const reminder = () => wrapper!.find('[data-part="stale-reminder"]')
+  const marker = () => wrapper!.find('th [data-part="stale-marker"]')
+
+  beforeEach(() => {
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+    vi.spyOn(inventoryService, 'getSalesStatus').mockResolvedValue(status())
+  })
+
+  it('reminds the admin, with "Lançar vendas", and marks the balance', async () => {
+    // Inventory 26 · case 11
+    await mountView('/estoque', 'admin', { sales: true })
+    expect(reminder().get('[data-part="title"]').text()).toBe('Última venda lançada há 9 dias')
+    expect(reminder().text()).toContain('As vendas estão lançadas até 09/11/2026. Até lá, o saldo do estoque pode estar desatualizado.')
+    expect(reminder().get('[data-part="actions"]').text()).toBe('Lançar vendas')
+    expect(marker().attributes('aria-label')).toBe('Vendas lançadas até 09/11 · há 9 dias')
+
+    await reminder().get('[data-part="actions"] button').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('vendas-novo')
+  })
+
+  it('marks the balance for the stockist, without the reminder', async () => {
+    // Inventory 26 · case 12
+    await mountView('/estoque', 'stockist', { sales: true })
+    expect(marker().exists()).toBe(true)
+    expect(reminder().exists()).toBe(false)
+  })
+
+  it('has no reminder in time, and reminds the lack of any posting', async () => {
+    // Inventory 26 · case 13
+    vi.mocked(inventoryService.getSalesStatus).mockResolvedValue(status({ posted_until: '2026-11-17', days_behind: 1, overdue: false }))
+    await mountView('/estoque', 'admin', { sales: true })
+    expect(reminder().exists()).toBe(false)
+    expect(marker().classes()).toContain('text-text-muted')
+    wrapper!.unmount()
+
+    vi.mocked(inventoryService.getSalesStatus).mockResolvedValue(status({ posted_until: null, last_confirmed_at: null, days_behind: null, overdue: false }))
+    await mountView('/estoque', 'admin', { sales: true })
+    expect(reminder().get('[data-part="title"]').text()).toBe('Nenhuma venda lançada ainda')
+  })
+
+  it('shows the cook nothing and never asks; without the sales route there is no button', async () => {
+    // Inventory 26 · case 14
+    await mountView('/estoque', 'cook')
+    expect(inventoryService.getSalesStatus).not.toHaveBeenCalled()
+    expect(reminder().exists()).toBe(false)
+    expect(marker().exists()).toBe(false)
+    wrapper!.unmount()
+
+    await mountView('/estoque', 'admin')
+    expect(reminder().exists()).toBe(true)
+    expect(reminder().find('[data-part="actions"]').exists()).toBe(false)
   })
 })

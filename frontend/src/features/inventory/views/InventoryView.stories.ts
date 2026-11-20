@@ -7,8 +7,8 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { inventoryKeys } from '../constants'
-import type { ItemListEntry, ItemsSummary, Paginated } from '../types'
+import { inventoryKeys, SALES_STATUS_KEY } from '../constants'
+import type { ItemListEntry, ItemsSummary, Paginated, SalesStatus } from '../types'
 import InventoryView from './InventoryView.vue'
 
 const SECOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71', name: 'Secos', is_active: true }
@@ -32,7 +32,7 @@ const ITEMS: ItemListEntry[] = [
 const SUMMARY: ItemsSummary = { total_stock_value: '72480.50', active_items: 482, below_minimum: 12, active_categories: 14 }
 
 /** A query client already holding the data: the story never calls the API. */
-function filledClient(role: Role): QueryClient {
+function filledClient(role: Role, status: SalesStatus | null = null): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   const isCook = role === 'cook'
   const items = ITEMS.map((item) => (isCook ? { ...item, average_cost: null, stock_value: null } : item))
@@ -40,6 +40,8 @@ function filledClient(role: Role): QueryClient {
   client.setQueryData(inventoryKeys.items({ search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 }), page)
   client.setQueryData(inventoryKeys.summary(null), { ...SUMMARY, total_stock_value: isCook ? null : SUMMARY.total_stock_value })
   client.setQueryData(inventoryKeys.categoryOptions, [CARNES, HORTI, SECOS].map(({ id, name }) => ({ id, name })))
+  // Without a status the stale notice stays out (it never shows an error, Inventory 26 D3)
+  if (status) client.setQueryData(SALES_STATUS_KEY, status)
   return client
 }
 
@@ -65,6 +67,7 @@ function useInventoryRoutes(): void {
     ['/estoque/categorias', 'estoque-categorias'],
     ['/estoque/insumos/novo', 'estoque-insumo-novo'],
     ['/estoque/insumos/:itemId', 'estoque-insumo'],
+    ['/vendas/novo', 'vendas-novo'],
   ] as const) {
     if (!router.hasRoute(name)) router.addRoute({ path, name, component: { render: () => null } })
   }
@@ -83,7 +86,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function screen(role: Role): Story {
+function screen(role: Role, status: SalesStatus | null = null): Story {
   return {
     decorators: [
       () => {
@@ -91,7 +94,7 @@ function screen(role: Role): Story {
         return {
           components: { BaseTooltipProvider },
           setup: useInventoryRoutes,
-          provide: { [VUE_QUERY_CLIENT]: filledClient(role) },
+          provide: { [VUE_QUERY_CLIENT]: filledClient(role, status) },
           template:
             '<BaseTooltipProvider><div class="mx-auto max-w-[1024px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',
         }
@@ -102,3 +105,19 @@ function screen(role: Role): Story {
 
 export const Admin = screen('admin')
 export const Cook = screen('cook')
+
+const STATUS: SalesStatus = {
+  posted_until: '2026-11-09',
+  last_confirmed_at: '2026-11-10T09:12:00-03:00',
+  rhythm: 'weekly',
+  today: '2026-11-18',
+  days_behind: 9,
+  overdue: true,
+}
+
+/** The frame 663:2: the reminder for the admin and the amber marker on "Saldo" (Inventory 26). */
+export const ComAvisoAtrasado = screen('admin', STATUS)
+/** In time: no reminder, a gray marker. */
+export const ComAvisoEmDia = screen('admin', { ...STATUS, posted_until: '2026-11-17', days_behind: 1, overdue: false })
+/** Never posted: the reminder asks for the first period. */
+export const SemVendas = screen('admin', { ...STATUS, posted_until: null, last_confirmed_at: null, days_behind: null, overdue: false })

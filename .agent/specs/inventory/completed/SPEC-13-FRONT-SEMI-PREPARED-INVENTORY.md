@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-11-19):** campo `is_resale` (caixa "Item de revenda", oculta para semi-preparado, selo "Revenda" e filtro da lista), na [Inventory 25](./SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md).
 
+> **Revisão 4 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): o marcador e a legenda valem também para o insumo semi-preparado; nada muda na visão por tipo.
+
 ---
 
 ## 1. Objetivo

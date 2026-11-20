@@ -14,6 +14,7 @@ import InventoryKindSelector from './InventoryKindSelector.vue'
 import InventoryItemsTable from './InventoryItemsTable.vue'
 import InventorySummaryCards from './InventorySummaryCards.vue'
 import ItemDetailsSection from './ItemDetailsSection.vue'
+import ItemSummaryCards from './ItemSummaryCards.vue'
 import StockLevelBadge from './StockLevelBadge.vue'
 import StockLevelScale from './StockLevelScale.vue'
 
@@ -452,5 +453,61 @@ describe('resale item (Inventory 25)', () => {
 
     expect(wrapper.get('[data-field="isResale"] [data-part="error"]').text()).toBe('Só insumos brutos podem ser itens de revenda.')
     wrapper.unmount()
+  })
+})
+
+describe('stale balance notice (Inventory 26)', () => {
+  const LATE = { postedUntil: '2026-11-09', daysBehind: 9, overdue: true }
+  const OK = { postedUntil: '2026-11-17', daysBehind: 1, overdue: false }
+  const NEVER = { postedUntil: null, daysBehind: null, overdue: false }
+
+  it('puts the marker beside "Saldo" only with the state', () => {
+    // Inventory 26 · case 08
+    const marked = mountTable([ITEM], { staleBalance: LATE })
+    const header = marked.findAll('th').find((cell) => cell.text().includes('Saldo'))!
+    expect(header.get('[data-part="stale-marker"]').attributes('aria-label')).toBe('Vendas lançadas até 09/11 · há 9 dias')
+    marked.unmount()
+    const plain = mountTable([ITEM])
+    expect(plain.find('[data-part="stale-marker"]').exists()).toBe(false)
+    expect(plain.findAll('th').some((cell) => cell.text() === 'Saldo')).toBe(true)
+    plain.unmount()
+  })
+
+  const DETAIL = {
+    id: ITEM.id,
+    name: 'Peito de frango',
+    sku: 'PROD-0042',
+    category: ITEM.category,
+    unit: 'kg',
+    base_unit: 'g',
+    stock: '19.000',
+    min_stock: '5.000',
+    max_stock: null,
+    stock_level: 'ideal',
+    average_cost: '20.0000',
+    stock_value: '380.00',
+    last_purchase_cost: null,
+    is_active: true,
+    kind: 'raw',
+    correction_factor: '1.00',
+    is_resale: false,
+  }
+  const mountSummary = (staleBalance?: unknown) =>
+    mount(ItemSummaryCards, { props: { item: DETAIL as never, showCosts: true, ...(staleBalance ? { staleBalance: staleBalance as never } : {}) } })
+
+  it('writes the caption under the balance card in each tone', () => {
+    // Inventory 26 · case 09
+    const late = mountSummary(LATE).get('li [data-part="stale-caption"]')
+    expect(late.text()).toBe('Vendas lançadas até 09/11 · há 9 dias')
+    expect(late.classes()).toContain('text-amber')
+    const ok = mountSummary(OK).get('[data-part="stale-caption"]')
+    expect(ok.text()).toBe('Vendas lançadas até 17/11 · ontem')
+    expect(ok.classes()).toContain('text-text-muted')
+    expect(mountSummary(NEVER).get('[data-part="stale-caption"]').text()).toBe('Nenhuma venda lançada ainda')
+  })
+
+  it('writes no caption without the state', () => {
+    // Inventory 26 · case 10
+    expect(mountSummary().find('[data-part="stale-caption"]').exists()).toBe(false)
   })
 })

@@ -26,6 +26,8 @@
 
 > **Revisão 9 (2026-11-19):** campo `is_resale` (caixa "Item de revenda", oculta para semi-preparado, selo "Revenda" e filtro da lista), na [Inventory 25](./SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md).
 
+> **Revisão 10 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): a legenda "Vendas lançadas até ..." sob o cartão "Saldo atual" (admin e estoquista); a grade dos três cartões passa a alinhar pelo topo (`items-start`).
+
 ---
 
 ## 1. Objetivo

@@ -145,3 +145,11 @@ export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para
 export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo.'
 export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
 export const PACKAGE_GONE_NOTICE = 'Esta embalagem não existe mais.'
+
+// --- stale balance notice (Inventory 26) ----------------------------------------------------------
+
+/** The sales feature owns this key: when it reloads ['sales'], the notice follows (D4). Text only. */
+export const SALES_STATUS_KEY = ['sales', 'status'] as const
+export const SALES_STATUS_STALE_MS = 60_000
+/** The new posting of the sales feature, written as text (no import from another feature, D5). */
+export const NEW_POSTING_ROUTE_NAME = 'vendas-novo'

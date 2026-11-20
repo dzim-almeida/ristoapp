@@ -720,3 +720,31 @@ describe('ItemDetailView delete of an item in use (Inventory 13)', () => {
     expect(status).toHaveBeenCalledWith(ITEM.id, false)
   })
 })
+
+describe('stale balance caption (Inventory 26)', () => {
+  beforeEach(() => {
+    vi.spyOn(inventoryService, 'getSalesStatus').mockResolvedValue({
+      posted_until: '2026-11-09',
+      last_confirmed_at: '2026-11-10T09:12:00-03:00',
+      rhythm: 'weekly',
+      today: '2026-11-18',
+      days_behind: 9,
+      overdue: true,
+    })
+  })
+
+  it.each(['admin', 'stockist'] as const)('writes the caption under "Saldo atual" for the %s', async (role) => {
+    // Inventory 26 · case 15
+    await mountView(role)
+    const card = wrapper!.get('[data-part="item-summary"] li')
+    expect(card.text()).toContain('Saldo atual')
+    expect(card.get('[data-part="stale-caption"]').text()).toBe('Vendas lançadas até 09/11 · há 9 dias')
+  })
+
+  it('writes nothing for the cook and never asks', async () => {
+    // Inventory 26 · case 16
+    await mountView('cook')
+    expect(wrapper!.find('[data-part="stale-caption"]').exists()).toBe(false)
+    expect(inventoryService.getSalesStatus).not.toHaveBeenCalled()
+  })
+})

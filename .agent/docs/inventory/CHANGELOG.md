@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Inventory 26 Aviso de saldo desatualizado
+**Módulos afetados:** inventory (frontend), série do `sales`
+### Adicionado
+- Visão Geral: relógio ao lado de "Saldo" com o tooltip "Vendas lançadas até 09/11 · há 9 dias" (admin e estoquista) e, só para o admin, o lembrete "Última venda lançada há N dias" com "Lançar vendas".
+- Detalhe do insumo: a legenda sob "Saldo atual" (admin e estoquista).
+- `inventoryService.getSalesStatus` com schema próprio e a chave `['sales', 'status']`: o cozinheiro e o aparelho não chamam; qualquer falha some em silêncio.
+### Alterado
+- A grade dos cartões do detalhe alinha pelo topo (a legenda não empurra os outros cartões).
+
 ## 2026-11-19 — Inventory 25 Item de revenda no cadastro, no detalhe e na lista
 **Módulos afetados:** inventory (frontend), série do `sales`
 ### Adicionado

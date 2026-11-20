@@ -25,6 +25,7 @@ import type {
   similarItemSchema,
 } from './schemas/item.schema'
 import type { itemLotSchema, lotSituationSchema } from './schemas/lot.schema'
+import type { salesStatusSchema } from './schemas/sales-status.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
@@ -188,3 +189,6 @@ export interface HistoryContext {
 export type ItemLot = z.infer<typeof itemLotSchema>
 export type LotSituation = z.infer<typeof lotSituationSchema>
 
+
+/** GET /sales/status, for the stale balance notice (Inventory 26). */
+export type SalesStatus = z.infer<typeof salesStatusSchema>

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-20) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Sales 09, [UI 14](../components/completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md), [Inventory 08](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) |
+| Dependências | Sales 09, [UI 14](../../components/completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md), [Inventory 08](./SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo do `sales`](../../docs/sales/ACORDO.md) decisões 30, 31 e 36 (fora do escopo: aparelho da cozinha); Figma "Estoque - Visão Geral com aviso (Light)" (`663:2`) e "UI-14 - Aviso de saldo desatualizado (componente)" (`663:417`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+| Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 30, 31 e 36 (fora do escopo: aparelho da cozinha); Figma "Estoque - Visão Geral com aviso (Light)" (`663:2`) e "UI-14 - Aviso de saldo desatualizado (componente)" (`663:417`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
+
+> **Revisão 1 (2026-11-20) — implementação:** (1) **Legenda:** dentro da `<li>` do "Saldo atual", abaixo do cartão, como pede o §9.3; a `<li>` empilha cartão e legenda (`flex-col gap-2`) e a grade passou a `items-start`. Sem isso o `h-full` do cartão empurrava a legenda sobre a linha "Última compra" (achado na captura). A folha `663:417` desenha a legenda dentro do cartão; a spec (D3 da UI 14) a mantém fora. (2) **Testes antigos:** sem resposta para `/sales/status`, a consulta falha em silêncio (D3), então os testes existentes não mudaram. (3) `useSalesStatus` ignora o dado quando a consulta está em erro (um 403 depois de um 200 apaga o aviso). (4) **Fora da lista:** `README.md` da feature (linha do `service.ts`). (5) axe sem violações nas stories ComAvisoAtrasado, ComAvisoEmDia, SemVendas e ComLegenda; captura em 390 px sem rolagem horizontal. (6) Revisão `code-review`: sem achados.
 
 ---
 
@@ -133,11 +135,11 @@ Sem ação nova. Qualquer falha da consulta some em silêncio (§6): o estoque c
 
 ## 13. Critérios de aceite
 
-- [ ] Admin e estoquista veem o marcador "Saldo" com o tooltip e a legenda no detalhe; só o admin vê o lembrete com "Lançar vendas".
-- [ ] Atrasado: âmbar; em dia: cinza e sem lembrete; sem lançamento: âmbar com "Nenhuma venda lançada ainda" (fluxo V12).
-- [ ] Cozinheiro e aparelho da cozinha não veem nada e `/sales/status` não é chamado.
-- [ ] Erro da consulta não mostra nada; a tela de estoque funciona como antes.
-- [ ] `vue-tsc`, lint, `npm run test` verdes; `axe` sem violações; verificação visual em 1440 e 390 px.
+- [x] Admin e estoquista veem o marcador "Saldo" com o tooltip e a legenda no detalhe; só o admin vê o lembrete com "Lançar vendas".
+- [x] Atrasado: âmbar; em dia: cinza e sem lembrete; sem lançamento: âmbar com "Nenhuma venda lançada ainda" (fluxo V12).
+- [x] Cozinheiro e aparelho da cozinha não veem nada e `/sales/status` não é chamado.
+- [x] Erro da consulta não mostra nada; a tela de estoque funciona como antes.
+- [x] `vue-tsc`, lint, `npm run test` verdes; `axe` sem violações; verificação visual em 1440 e 390 px.
 
 ## 14. Casos de teste
 

@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-10-23) — Inventory 13:** seletor de tipo (`InventoryKindSelector`, "Todos" · "Insumo bruto" · "Insumo semi-preparado") acima dos cards, no parâmetro `tipo` da URL (`bruto` · `semi-preparado`), fora do "Limpar filtros"; cards e tabela pedem `kind`; selo "Semi-preparado" na linha; o menu da linha do insumo semi-preparado só tem "Ver detalhes"; estado vazio próprio com o tipo semi-preparado.
 
+> **Revisão 6 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): o marcador ao lado de "Saldo" no cabeçalho da tabela (admin e estoquista) e o lembrete de atraso com "Lançar vendas" acima do seletor de tipo (só admin).
+
 ---
 
 ## 1. Objetivo

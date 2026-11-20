@@ -7,9 +7,9 @@ import type { Role } from '@/features/auth/types'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { inventoryKeys } from '../constants'
+import { inventoryKeys, SALES_STATUS_KEY } from '../constants'
 import { inventoryService } from '../service'
-import type { HistoryEntry, Item, ItemLot } from '../types'
+import type { HistoryEntry, Item, ItemLot, SalesStatus } from '../types'
 import ItemDetailView from './ItemDetailView.vue'
 
 const SECOS = { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos' }
@@ -69,6 +69,7 @@ interface StoryParameters {
   role?: Role
   item?: Item
   lots?: ItemLot[]
+  salesStatus?: SalesStatus | null
 }
 
 /** "Voltar para Estoque" and the actions go to the other inventory pages. */
@@ -123,6 +124,9 @@ const meta = {
         unit: item.unit,
         cost_per_unit: '3.2000',
       })
+      const { salesStatus = null } = context.parameters as StoryParameters
+      // Without a status the stale caption stays out (Inventory 26 D3)
+      if (salesStatus) client.setQueryData(SALES_STATUS_KEY, salesStatus)
       inventoryService.findSimilarItems = async () => []
       return {
         components: { BaseTooltipProvider },
@@ -215,5 +219,19 @@ export const SemiPreparedWithLots: Story = {
       lot('OP-2026-084', { expires_at: inHours(50), balance: '7.500', separated_quantity: '4.000' }),
       lot('OP-2026-071', { status: 'expired', expires_at: inHours(-90), balance: '2.500', separated_quantity: '0.000' }),
     ],
+  },
+}
+
+/** The caption under "Saldo atual": sales posted 9 days ago (Inventory 26). */
+export const ComLegenda: Story = {
+  parameters: {
+    salesStatus: {
+      posted_until: '2026-11-09',
+      last_confirmed_at: '2026-11-10T09:12:00-03:00',
+      rhythm: 'weekly',
+      today: '2026-11-18',
+      days_behind: 9,
+      overdue: true,
+    },
   },
 }

@@ -3,6 +3,7 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { CATEGORIES_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
+import { salesStatusSchema } from './schemas/sales-status.schema'
 import {
   historyEntrySchema,
   itemListSchema,
@@ -13,6 +14,7 @@ import {
 } from './schemas/item.schema'
 import type {
   BaseUnitChangePayload,
+  SalesStatus,
   Category,
   CategoryFilters,
   CreateItemPayload,
@@ -34,6 +36,7 @@ import type {
 import { itemLotSchema } from './schemas/lot.schema'
 
 const listEnvelope = paginatedEnvelope(itemListSchema)
+const salesStatusEnvelope = successEnvelope(salesStatusSchema)
 const summaryEnvelope = successEnvelope(itemsSummarySchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const categoryEnvelope = successEnvelope(categorySchema)
@@ -222,5 +225,13 @@ export const inventoryService = {
   async getRecipeByItem(itemId: string): Promise<RecipeByItem> {
     const { data } = await http.get<unknown>(`/recipes/recipes/by-item/${encodeURIComponent(itemId)}`)
     return recipeByItemEnvelope.parse(data).data
+  },
+
+  // --- stale balance notice (Inventory 26) ---------------------------------------------------
+
+  /** Route of the sales module, called here: features do not import each other (D1). */
+  async getSalesStatus(): Promise<SalesStatus> {
+    const { data } = await http.get<unknown>('/sales/status')
+    return salesStatusEnvelope.parse(data).data
   },
 }

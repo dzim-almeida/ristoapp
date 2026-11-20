@@ -3,7 +3,7 @@ import { Tag } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
+import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, StaleBalanceMarker, type StaleBalanceState, type TableColumn } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import { AVERAGE_COST_LABEL } from '../constants'
@@ -23,6 +23,7 @@ const {
   error = null,
   hasFilters = false,
   semiPreparedView = false,
+  staleBalance = null,
 } = defineProps<{
   items: ItemListEntry[]
   /** Value column: hidden from cooks (decision 16). */
@@ -38,6 +39,8 @@ const {
   /** Message of the failed load. */
   error?: string | null
   hasFilters?: boolean
+  /** When the sales were last posted: the marker beside "Saldo" (Inventory 26; never for the cook). */
+  staleBalance?: StaleBalanceState | null
   /** The kind selector shows the semi-prepared items: they come from recipes only (decision 38). */
   semiPreparedView?: boolean
 }>()
@@ -111,6 +114,12 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
         >
           <Tag class="size-3.5 shrink-0" aria-hidden="true" />
           <span class="truncate" :title="row.category.is_active ? row.category.name : undefined">{{ row.category.name }}</span>
+        </span>
+      </template>
+      <template v-if="staleBalance" #header-stock="{ column }">
+        <span class="inline-flex items-center gap-1.5">
+          <StaleBalanceMarker :state="staleBalance" />
+          {{ column.label }}
         </span>
       </template>
       <template #cell-stock="{ row }">
