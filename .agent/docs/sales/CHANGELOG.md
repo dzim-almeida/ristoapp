@@ -1,5 +1,28 @@
 # Sales — Histórico de alterações
 
+## 2026-11-22 — Sales 19 Pareamento v2 (telas)
+**Módulos afetados:** sales (frontend), components (UI 16)
+### Alterado
+- Colunas com título: "Produto do caixa", "Qtd.", "Receita" (ou o selo "Sem valor"), "Sugestão do sistema" / "Ligado a" / "Situação" e "Ações".
+- A sugestão mostra o destino, a confiança ("Alta confiança", "Revisar", "Sugere ignorar") e o motivo em uma linha; um ícone no cabeçalho explica como ela é feita.
+- Ações em três posições fixas nas três abas: "Aceitar" (vermelho, só com sugestão), "Escolher"/"Trocar" e "Ignorar"/"Desfazer".
+- "Escolher" e "Trocar" abrem a busca numa faixa sob a linha, com "Cancelar"; a tabela não tem mais um campo aberto por linha.
+- Barra de seleção cinza neutra; etiquetas sem ícone de chapéu ou de caixa, na ordem "nome · código".
+### Adicionado
+- Seleção por linha, grupo e página também em Pareados e Ignorados, com "Desfazer selecionados" (confirmação e uma chamada a `POST /links/undo`).
+
+## 2026-11-22 — Sales 18 Desfazer vários vínculos de uma vez
+**Módulos afetados:** sales (backend)
+### Adicionado
+- `POST /sales/links/undo` `{ rows, codes }`: apaga os vínculos dos códigos (ficha, revenda ou ignorar), tudo ou nada, e devolve `{ applied, result }` com as sugestões dos produtos que voltaram a pendentes.
+### Alterado
+- O corpo de `/links/ignore` e `/links/undo` é o mesmo schema, `LinkCodesIn` (antes `IgnoreProductsIn`).
+
+## 2026-11-22 — Aviso de período já lançado mais curto
+**Módulos afetados:** sales (frontend)
+### Alterado
+- O aviso "Já existem vendas lançadas em parte desse período" (envio e conferência) mostra só os dias e os lançamentos; saiu a frase "Lançar de novo baixaria esses dias duas vezes. O sistema só avisa: você decide.".
+
 ## 2026-11-21 — Sales 17 Pareamento: ignorar em lote e linhas resolvidas mais claras (telas)
 **Módulos afetados:** sales (frontend)
 ### Adicionado

@@ -86,6 +86,32 @@ describe('usePairing', () => {
     expect(usePostingDraftStore().pairing!.map((product) => product.status)).toEqual(['pending', 'pending'])
   })
 
+  it('undoes many links in one call and takes the pairing that comes back', async () => {
+    // Sales 19 · case 01
+    const [pizza, soda] = draftWith({ status: 'ignored' })
+    const pending = [pizza, soda].map((product) => ({ ...product, status: 'suggested' as const, link: null, suggestion: SUGGESTION }))
+    const call = vi.spyOn(salesService, 'undoLinks').mockResolvedValue({ applied: 2, result: resolved(pending) })
+    const pairing = setup()
+
+    expect(await pairing.undoMany([pizza, soda])).toBe(true)
+
+    expect(call).toHaveBeenCalledWith(productRows(usePostingDraftStore().imported), ['001577', '000210'])
+    expect(usePostingDraftStore().pairing!.map((product) => product.status)).toEqual(['suggested', 'suggested'])
+    expect(pairing.undoing.value).toBe(false)
+  })
+
+  it('changes nothing when the undo batch fails', async () => {
+    // Sales 19 · case 02
+    const [pizza, soda] = draftWith({ status: 'ignored' })
+    vi.spyOn(salesService, 'undoLinks').mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'Erro interno.'))
+    const pairing = setup()
+
+    expect(await pairing.undoMany([pizza, soda])).toBe(false)
+
+    expect(pairing.undoError.value).toBe('Nenhum vínculo foi desfeito. Erro interno.')
+    expect(usePostingDraftStore().pairing!.map((product) => product.status)).toEqual(['ignored', 'ignored'])
+  })
+
   it('brings the suggestion back after undoing a link that came without it', async () => {
     // Sales 17 · case 03: the server sends linked rows without a suggestion
     const [pizza] = draftWith({ status: 'linked', suggestion: null })

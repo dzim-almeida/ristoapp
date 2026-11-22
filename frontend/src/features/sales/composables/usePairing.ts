@@ -38,6 +38,8 @@ export function usePairing() {
   const acceptError = ref<string | null>(null)
   const ignoring = ref(false)
   const ignoreError = ref<string | null>(null)
+  const undoing = ref(false)
+  const undoError = ref<string | null>(null)
 
   const rows = computed<ProductRowInput[]>(() => productRows(draft.imported))
   const products = computed(() => draft.pairing ?? [])
@@ -143,23 +145,39 @@ export function usePairing() {
     return link(product, { target_kind: 'ignore' })
   }
 
-  /** Many products at once, all or nothing (Sales 16); the whole pairing comes back. */
-  async function ignoreMany(chosen: PairingProduct[]): Promise<boolean> {
-    ignoring.value = true
-    ignoreError.value = null
+  /** A batch over the codes of the chosen rows, all or nothing; the whole pairing comes back. */
+  async function batch(
+    chosen: PairingProduct[],
+    call: typeof salesService.ignoreProducts,
+    busy: typeof ignoring,
+    failed: typeof ignoreError,
+    lead: string,
+  ): Promise<boolean> {
+    busy.value = true
+    failed.value = null
     try {
-      const { result } = await salesService.ignoreProducts(
+      const { result } = await call(
         rows.value,
         chosen.map((product) => product.code),
       )
       draft.setPairing(result.products)
       return true
     } catch (failure) {
-      ignoreError.value = `Nenhum produto foi ignorado. ${toApiError(failure).message}`
+      failed.value = `${lead} ${toApiError(failure).message}`
       return false
     } finally {
-      ignoring.value = false
+      busy.value = false
     }
+  }
+
+  /** Many products ignored at once (Sales 16). */
+  function ignoreMany(chosen: PairingProduct[]): Promise<boolean> {
+    return batch(chosen, salesService.ignoreProducts, ignoring, ignoreError, 'Nenhum produto foi ignorado.')
+  }
+
+  /** Many links undone at once (Sales 18): the rows come back with their suggestions. */
+  function undoMany(chosen: PairingProduct[]): Promise<boolean> {
+    return batch(chosen, salesService.undoLinks, undoing, undoError, 'Nenhum vínculo foi desfeito.')
   }
 
   return {
@@ -174,6 +192,8 @@ export function usePairing() {
     acceptError,
     ignoring,
     ignoreError,
+    undoing,
+    undoError,
     load,
     link,
     unlink,
@@ -181,5 +201,6 @@ export function usePairing() {
     acceptAll,
     ignore,
     ignoreMany,
+    undoMany,
   }
 }

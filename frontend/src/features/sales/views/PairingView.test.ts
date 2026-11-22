@@ -111,8 +111,7 @@ describe('PairingView', () => {
     )
     await mountView()
 
-    const chopp = rowOf('CHOPP BRAHMA')
-    const combobox = chopp.findComponent(BaseCombobox)
+    const combobox = await openPicker('CHOPP BRAHMA')
     combobox.vm.$emit('update:modelValue', combobox.props('options')[1])
     await flushPromises()
 
@@ -160,10 +159,10 @@ describe('PairingView', () => {
     vi.spyOn(salesService, 'saveLink').mockResolvedValue(linkOf(chopp, { target_kind: 'resale_item', item: ITEM_CHOPP }))
     await mountView()
 
-    const combobox = rowOf('CHOPP BRAHMA').findComponent(BaseCombobox)
+    const combobox = await openPicker('CHOPP BRAHMA')
     combobox.vm.$emit('update:modelValue', combobox.props('options')[2])
     await flushPromises()
-    await rowOf('CHOPP BRAHMA').findAll('button').find((node) => node.text() === 'Marcar como item de revenda e ligar')!.trigger('click')
+    await wrapper!.get('tbody tr[data-part="expanded"]').findAll('button').find((node) => node.text() === 'Marcar como item de revenda e ligar')!.trigger('click')
     await flushPromises()
 
     expect(salesService.saveLink).toHaveBeenCalledWith({
@@ -282,8 +281,51 @@ describe('PairingView', () => {
     wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'pending')
     await flushPromises()
 
-    expect(rowOf('NHOQUE').get('[data-part="suggestion"]').text()).toContain('Ficha: Nhoque ao Molho Bolonhesa (REC-063)')
+    expect(rowOf('NHOQUE').get('[data-part="suggestion"]').text()).toContain('Ficha · Nhoque ao Molho Bolonhesa · REC-063')
     expect(rowOf('NHOQUE').findAll('button').some((node) => node.text() === 'Aceitar')).toBe(true)
+  })
+
+  it('undoes the selected links after the confirmation, and they come back with their suggestion', async () => {
+    // Sales 19 · case 09
+    const products = pairingProducts()
+    const after = products.map((product) => (product.key === '1577' ? { ...product, status: 'suggested' as const, link: null, suggestion: products[3]!.suggestion } : product))
+    const call = vi.spyOn(salesService, 'undoLinks').mockResolvedValue({ applied: 1, result: resolved(after) })
+    await mountView()
+    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'paired')
+    await flushPromises()
+
+    await check(rowOf('PIZZA MARGHERITA'))
+    await button('Desfazer selecionados')!.trigger('click')
+    await flushPromises()
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
+    expect(dialog.textContent).toContain('Desfazer 1 vínculo?')
+    // One product: the singular, as the ignore batch (code review of Sales 17)
+    expect(dialog.textContent).toContain('O produto volta a Pendentes, com a sugestão do sistema.')
+    expect(dialog.textContent).toContain('Até ser ligado de novo, fica fora da cobertura.')
+    dialogButton('Desfazer selecionados').click()
+    await flushPromises()
+
+    expect(call).toHaveBeenCalledTimes(1)
+    expect(call.mock.calls[0]![1]).toEqual(['1577'])
+    expect(wrapper!.text()).toContain('Pareados (0)')
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+  })
+
+  it('keeps everything on a failed undo batch', async () => {
+    // Sales 19 · case 10
+    vi.spyOn(salesService, 'undoLinks').mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'Tente de novo.'))
+    await mountView()
+    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'ignored')
+    await flushPromises()
+
+    await check(rowOf('RISOTTO'))
+    await button('Desfazer selecionados')!.trigger('click')
+    await flushPromises()
+    dialogButton('Desfazer selecionados').click()
+    await flushPromises()
+
+    expect(wrapper!.text()).toContain('Nenhum vínculo foi desfeito. Tente de novo.')
+    expect(wrapper!.text()).toContain('Ignorados (1)')
   })
 })
 
@@ -296,4 +338,11 @@ async function check(row: ReturnType<typeof rowOf>) {
 
 const dialogButton = (text: string) =>
   [...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')].find((node) => node.textContent?.trim() === text)!
+
+/** "Escolher" on a row opens the picker under it (Sales 19); the combobox of that band. */
+async function openPicker(name: string) {
+  await rowOf(name).findAll('button').find((node) => node.text() === 'Escolher')!.trigger('click')
+  await flushPromises()
+  return wrapper!.get('tbody tr[data-part="expanded"]').findComponent(BaseCombobox)
+}
 

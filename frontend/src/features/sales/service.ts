@@ -142,6 +142,12 @@ export const salesService = {
     return acceptedEnvelope.parse(data).data
   },
 
+  /** Deletes the links of the codes, all or nothing (Sales 18); the pairing comes back with the suggestions. */
+  async undoLinks(rows: ProductRowInput[], codes: string[]): Promise<{ applied: number; result: ResolveResult }> {
+    const { data } = await http.post<unknown>('/sales/links/undo', { rows, codes })
+    return acceptedEnvelope.parse(data).data
+  },
+
   async searchProductOptions(search: string): Promise<ProductOptions> {
     const { data } = await http.get<unknown>('/sales/options/products', { params: { search } })
     return optionsEnvelope.parse(data).data

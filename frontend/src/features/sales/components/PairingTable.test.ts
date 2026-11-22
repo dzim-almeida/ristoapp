@@ -49,7 +49,7 @@ describe('PairingTable', () => {
     tabs.vm.$emit('update:modelValue', 'paired')
     await flushPromises()
     expect(view.get('tbody').text()).toContain('PIZZA MARGHERITA G')
-    expect(view.get('tbody').text()).toContain('REC-020 · Pizza Margherita G')
+    expect(view.get('tbody').text()).toContain('Pizza Margherita G · REC-020')
   })
 
   it('opens the groups and pages ten rows at a time', async () => {
@@ -83,15 +83,16 @@ describe('PairingTable', () => {
     const view = mountTable(pairingProducts())
     const first = view.findAll('tbody tr:not([data-part="group"])')[0]!
 
-    expect(first.get('[data-part="suggestion"]').text()).toContain('Alta')
-    expect(first.get('[data-part="suggestion"]').text()).toContain('Ficha: Nhoque ao Molho Bolonhesa (REC-063)')
-    expect(first.get('[data-part="sold"]').text()).toContain('4 un')
-    expect(first.get('[data-part="sold"]').text()).toContain('sem valor')
+    // Sales 19: the suggestion has its column again, with its confidence and its reason
+    expect(first.get('[data-part="suggestion"]').text()).toContain('Alta confiança')
+    expect(first.get('[data-part="suggestion"]').text()).toContain('Ficha · Nhoque ao Molho Bolonhesa · REC-063')
+    expect(first.get('[data-part="quantity"]').text()).toBe('4 un')
+    expect(first.get('[data-part="revenue"]').text()).toBe('Sem valor')
     await first.findAll('button').find((button) => button.text() === 'Aceitar')!.trigger('click')
     expect(view.findComponent(PairingTable).emitted('accept')![0]![0]).toMatchObject({ key: '1548' })
     const chopp = view.findAll('tbody tr').find((row) => row.text().includes('CHOPP'))!
-    // Sales 17: the suggestion sits under the field; a row without one shows nothing there
     expect(chopp.find('[data-part="suggestion"]').exists()).toBe(false)
+    expect(chopp.text()).toContain('Sem sugestão')
   })
 
   it('goes back to the last page that still has rows', async () => {
@@ -203,26 +204,97 @@ describe('PairingTable', () => {
   })
 
   it('shows a resolved row as a tag with its actions apart', async () => {
-    // Sales 17 · case 11 (D8: "Trocar" opens the picker and "Cancelar" closes it)
+    // Sales 17 · case 11; Sales 19: three action slots and "Trocar" opens the picker under the row
     const view = mountTable(pairingProducts())
     const tabs = view.getComponent(BaseSegmentedControl)
 
     tabs.vm.$emit('update:modelValue', 'paired')
     await flushPromises()
     const pizza = rowOf(view, 'PIZZA MARGHERITA')
-    expect(pizza.get('[data-part="target"]').text()).toBe('Ficha REC-020 · Pizza Margherita G')
-    expect(pizza.get('[data-part="row-actions"]').findAll('button').map((button) => button.text())).toEqual(['Trocar', 'Desfazer'])
+    expect(pizza.get('[data-part="target"]').text()).toBe('Ficha Pizza Margherita G · REC-020')
+    expect(pizza.findAll('[data-part="row-actions"] > *').map((node) => node.text())).toEqual(['', 'Trocar', 'Desfazer'])
     await buttonIn(pizza, 'Trocar').trigger('click')
-    expect(rowOf(view, 'PIZZA MARGHERITA').find('[data-part="picker"]').exists()).toBe(true)
-    await buttonIn(rowOf(view, 'PIZZA MARGHERITA'), 'Cancelar').trigger('click')
-    expect(rowOf(view, 'PIZZA MARGHERITA').find('[data-part="picker"]').exists()).toBe(false)
+    const band = view.get('tbody tr[data-part="expanded"]')
+    expect(band.find('[data-part="picker"]').exists()).toBe(true)
+    await buttonIn(band, 'Cancelar').trigger('click')
+    expect(view.find('tbody tr[data-part="expanded"]').exists()).toBe(false)
 
     tabs.vm.$emit('update:modelValue', 'ignored')
     await flushPromises()
     const risotto = rowOf(view, 'RISOTTO')
     expect(risotto.get('[data-part="target"]').text()).toBe('Ignorado não baixa estoque')
+    expect(risotto.findAll('[data-part="row-actions"] > *').map((node) => node.text())).toEqual(['', 'Escolher', 'Desfazer'])
     await buttonIn(risotto, 'Desfazer').trigger('click')
     expect(view.findComponent(PairingTable).emitted('unlink')![0]![0]).toMatchObject({ key: '1066' })
+  })
+})
+
+describe('PairingTable (Sales 19)', () => {
+  it('names every column, the actions one included, and the third one by tab', async () => {
+    // Sales 19 · case 04
+    const view = mountTable(pairingProducts())
+    const headers = () => view.findAll('thead th').map((th) => th.text())
+
+    expect(headers().slice(1)).toEqual(['Produto do caixa', 'Qtd.', 'Receita', 'Sugestão do sistema', 'Ações'])
+    expect(view.get('thead [data-part="suggestion-help"]').attributes('aria-label')).toBe('Como a sugestão é feita')
+    view.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'paired')
+    await flushPromises()
+    expect(headers()[4]).toBe('Ligado a')
+    view.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'ignored')
+    await flushPromises()
+    expect(headers()[4]).toBe('Situação')
+  })
+
+  it('keeps the three action slots: Aceitar first, only with a suggestion', () => {
+    // Sales 19 · case 05 (D1, D2)
+    const view = mountTable(pairingProducts())
+    const slots = (name: string) => rowOf(view, name).findAll('[data-part="row-actions"] > *').map((node) => node.text())
+
+    expect(slots('CALABRESA G')).toEqual(['Aceitar', 'Escolher', 'Ignorar'])
+    expect(slots('CHOPP')).toEqual(['', 'Escolher', 'Ignorar'])
+    expect(buttonIn(rowOf(view, 'CALABRESA G'), 'Aceitar').classes().join(' ')).toContain('bg-primary')
+  })
+
+  it('opens the picker under the row with Escolher, one row at a time', async () => {
+    // Sales 19 · case 06 (D4)
+    const view = mountTable(pairingProducts())
+    const bands = () => view.findAll('tbody tr[data-part="expanded"]')
+
+    await buttonIn(rowOf(view, 'CHOPP'), 'Escolher').trigger('click')
+    expect(bands()).toHaveLength(1)
+    expect(bands()[0]!.text()).toContain('Ligar CHOPP BRAHMA HAPPY HOUR a uma ficha ou item de revenda')
+    expect(bands()[0]!.find('[data-part="picker"]').exists()).toBe(true)
+
+    await buttonIn(rowOf(view, 'MORANGO'), 'Escolher').trigger('click')
+    expect(bands()).toHaveLength(1)
+    expect(bands()[0]!.text()).toContain('Ligar MORANGO')
+
+    await buttonIn(bands()[0]!, 'Cancelar').trigger('click')
+    expect(bands()).toHaveLength(0)
+  })
+
+  it('selects paired rows and undoes them in a batch', async () => {
+    // Sales 19 · case 07
+    const view = mountTable(pairingProducts())
+    view.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'paired')
+    await flushPromises()
+
+    await check(view.findAll('tbody tr[data-part="group"]')[0]!)
+    const bar = view.get('[data-part="selection-bar"]')
+    expect(bar.text()).toContain('1 produto selecionado')
+    await buttonIn(bar, 'Desfazer selecionados').trigger('click')
+
+    const [rows] = view.findComponent(PairingTable).emitted('undoMany')![0]! as [PairingProduct[]]
+    expect(rows.map((product) => product.key)).toEqual(['1577'])
+  })
+
+  it('shows the revenue in its own column, or the "Sem valor" tag', () => {
+    // Sales 19 · case 08
+    const view = mountTable(pairingProducts())
+
+    expect(rowOf(view, 'CHOPP').get('[data-part="revenue"]').text()).toBe('R$ 252,01')
+    expect(rowOf(view, 'CHOPP').get('[data-part="quantity"]').text()).toBe('29 un')
+    expect(rowOf(view, 'NHOQUE').get('[data-part="revenue"]').text()).toBe('Sem valor')
   })
 })
 

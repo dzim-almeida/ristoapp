@@ -37,6 +37,9 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 15](./completed/SPEC-15-FRONT-SHORTFALLS-REVERSAL-SALES.md) | Frontend | Concluída | Divergências e estorno |
 | [Sales 16](./completed/SPEC-16-IGNORE-PRODUCTS-SALES.md) | Backend | Concluída | `POST /links/ignore`: ignorar vários produtos, tudo ou nada |
 | [Sales 17](./completed/SPEC-17-FRONT-PAIRING-BULK-SALES.md) | Frontend | Concluída | Pareamento: ignorar em lote, sugestões no topo, linhas resolvidas com etiqueta e ações |
+| [Sales 18](./completed/SPEC-18-UNDO-LINKS-SALES.md) | Backend | Concluída | `POST /links/undo`: desfazer vários vínculos, tudo ou nada |
+| [UI 16](../components/completed/SPEC-16-TABLE-EXPANDED-ROW-UI.md) | Frontend | Concluída | Linha expansível no `BaseTable` |
+| [Sales 19](./completed/SPEC-19-FRONT-PAIRING-V2-SALES.md) | Frontend | Concluída | Pareamento v2: ações com hierarquia, sugestão explicada, receita em coluna, desfazer em lote |
 | [UI-14](../components/completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Concluída | Aviso de saldo desatualizado em `shared/components` |
 | [Inventory 26](../inventory/completed/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Concluída | Aviso na Visão Geral e no detalhe do insumo |
 
@@ -66,6 +69,8 @@ flowchart LR
   S09 --> I26
   S03 --> S16["Sales 16"]
   S12 & S16 --> S17["Sales 17"]
+  S16 --> S18["Sales 18"]
+  S17 & S18 & UI16["UI 16"] --> S19["Sales 19"]
 ```
 
 ## 3. Endpoints
@@ -83,6 +88,7 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 | `GET /postings`, `GET /postings/{posting_id}`, `POST /postings/{posting_id}/reversal` | Sales 08 |
 | `GET /status`, `GET /settings`, `PATCH /settings` | Sales 09 |
 | `POST /links/ignore` | Sales 16 |
+| `POST /links/undo` | Sales 18 |
 
 ## 4. Referências
 

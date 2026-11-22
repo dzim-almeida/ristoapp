@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Ban, ChefHat, CircleAlert, Package, Search, Sparkles, TrendingUp, Undo2, X, type LucideIcon } from '@lucide/vue'
+import { ArrowLeftRight, Ban, Check, CircleAlert, Info, Link2, Search, Sparkles, TrendingUp, Undo2, type LucideIcon } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 import {
@@ -32,6 +32,7 @@ const {
   rowErrors = {},
   accepting = false,
   ignoring = false,
+  undoing = false,
 } = defineProps<{
   products: PairingProduct[]
   /** The rows being saved: each one stays disabled until its own request ends. */
@@ -40,6 +41,8 @@ const {
   accepting?: boolean
   /** A batch of "Ignorar" is being saved (Sales 17). */
   ignoring?: boolean
+  /** A batch of "Desfazer" is being saved (Sales 19). */
+  undoing?: boolean
 }>()
 
 // The page saves (usePairing) and confirms the batches: the table only says what the admin chose
@@ -51,19 +54,21 @@ const emit = defineEmits<{
   ignore: [product: PairingProduct]
   /** rest: "Ignorar restantes" (every pending row), not the selection. */
   ignoreMany: [products: PairingProduct[], rest: boolean]
+  /** "Desfazer selecionados" in Pareados and Ignorados (Sales 19). */
+  undoMany: [products: PairingProduct[]]
 }>()
 
 /** The tab; a story or a page may open another one. */
 const tab = defineModel<PairingTab>('tab', { default: 'pending' })
 const search = ref('')
 const page = ref(1)
-/** A paired row reopened by "Trocar". */
-const editing = ref<string | null>(null)
-/** The keys of the pending rows chosen for "Ignorar selecionados" (Sales 17 D4). */
+/** The row whose picker is open under it ("Escolher" or "Trocar"), one at a time (Sales 19 D4). */
+const picking = ref<string | null>(null)
+/** The keys of the rows chosen in this tab (Sales 19 D6). */
 const selected = ref<string[]>([])
 watch([tab, search], () => {
   page.value = 1
-  editing.value = null
+  picking.value = null
   selected.value = []
 })
 
@@ -76,6 +81,7 @@ const tabs = computed(() => [
 ])
 const isPending = computed(() => tab.value === 'pending')
 const pendingProducts = computed(() => products.filter((product) => TAB_OF[product.status] === 'pending'))
+const tabProducts = computed(() => products.filter((product) => TAB_OF[product.status] === tab.value))
 
 /** Pending products with a high-confidence suggestion: what "Aceitar todas" applies (Sales 12 D5). */
 const acceptable = computed(
@@ -84,7 +90,7 @@ const acceptable = computed(
 
 const visible = computed(() =>
   groupProducts(
-    products.filter((product) => TAB_OF[product.status] === tab.value && matchesSearch(product, search.value)),
+    tabProducts.value.filter((product) => matchesSearch(product, search.value)),
     { suggestedFirst: isPending.value },
   ).map((item) => item.product),
 )
@@ -96,9 +102,9 @@ watch(
     if (page.value > last) page.value = last
   },
 )
-// A row that left the pending tab (saved, ignored, accepted) leaves the selection too
-watch(pendingProducts, (pending) => {
-  const keys = new Set(pending.map((product) => product.key))
+// A row that left the tab (saved, ignored, undone) leaves the selection too
+watch(tabProducts, (rows) => {
+  const keys = new Set(rows.map((product) => product.key))
   if (selected.value.some((key) => !keys.has(key))) selected.value = selected.value.filter((key) => keys.has(key))
 })
 
@@ -135,13 +141,18 @@ const GROUPS = computed<Record<ProductGroup, { title: string; text: string; icon
   },
 }))
 
+// Every column named, the actions one included (Sales 19, points 3 and 6)
 const columns = computed<TableColumn[]>(() => [
-  ...(isPending.value ? [{ key: 'select', label: 'Selecionar', hideLabel: true, width: 'w-12' }] : []),
+  { key: 'select', label: 'Selecionar', hideLabel: true, width: 'w-12' },
   { key: 'product', label: 'Produto do caixa' },
-  { key: 'sold', label: 'Vendido', align: 'end' },
-  { key: 'target', label: isPending.value ? 'Ligar a' : tab.value === 'paired' ? 'Ligado a' : 'Situação' },
-  { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
+  { key: 'quantity', label: 'Qtd.', align: 'end' },
+  { key: 'revenue', label: 'Receita', align: 'end' },
+  { key: 'middle', label: isPending.value ? 'Sugestão do sistema' : tab.value === 'paired' ? 'Ligado a' : 'Situação' },
+  { key: 'actions', label: 'Ações', align: 'end' },
 ])
+
+const SUGGESTION_HELP =
+  'O sistema compara o nome do produto do caixa com o nome das fichas ativas. Alta confiança: nome igual ou quase igual, entra em "Aceitar todas". Revisar: nome parecido, confira antes. Sugere ignorar: preço de R$ 0,01 ou nome entre parênteses, típico de marcadores do caixa.'
 
 const WARNINGS = {
   RECIPE_INACTIVE: 'Ficha inativa',
@@ -149,19 +160,19 @@ const WARNINGS = {
   ITEM_NOT_RESALE: 'Deixou de ser de revenda',
 }
 
-/** The tag of a paired row: its kind and its destination (Sales 17, the resolved rows). */
-function targetTag(product: PairingProduct): { kind: string; label: string; icon: LucideIcon } {
+/** The tag of a paired row: its kind and its destination as the suggestion says it (name · code), without icons (Sales 19). */
+function targetTag(product: PairingProduct): { kind: string; label: string } {
   const link = product.link
-  if (link?.recipe) return { kind: 'Ficha', label: `${link.recipe.code} · ${link.recipe.name}`, icon: ChefHat }
-  return { kind: 'Revenda', label: link?.item?.name ?? '', icon: Package }
+  if (link?.recipe) return { kind: 'Ficha', label: `${link.recipe.name} · ${link.recipe.code}` }
+  return { kind: 'Revenda', label: link?.item?.name ?? '' }
 }
 
 function choose(product: PairingProduct, target: LinkTarget): void {
-  editing.value = null
+  picking.value = null
   emit('link', product, target)
 }
 
-// --- selection (Sales 17 D4) -----------------------------------------------------------------------
+// --- selection (Sales 19 D6) -----------------------------------------------------------------------
 
 const isSelected = (key: string) => selected.value.includes(key)
 function setSelected(keys: string[], on: boolean): void {
@@ -170,7 +181,7 @@ function setSelected(keys: string[], on: boolean): void {
 }
 const allOn = (rows: PairingProduct[]) => rows.length > 0 && rows.every((row) => isSelected(row.key))
 const pageSelected = computed(() => allOn(pageRows.value))
-const chosen = computed(() => pendingProducts.value.filter((product) => isSelected(product.key)))
+const chosen = computed(() => tabProducts.value.filter((product) => isSelected(product.key)))
 const selectionText = computed(() =>
   chosen.value.length === 1 ? '1 produto selecionado' : `${chosen.value.length} produtos selecionados`,
 )
@@ -195,26 +206,32 @@ const selectionText = computed(() =>
         </div>
       </template>
     </BaseFilterBar>
-    <!-- With rows chosen, the selection bar shows under the filter bar (mockup, note 1) -->
+    <!-- With rows chosen, a neutral band under the filter bar, the batch action in primary (mockup v2) -->
     <div
-      v-if="isPending && chosen.length > 0"
+      v-if="chosen.length > 0"
       data-part="selection-bar"
-      class="flex flex-wrap items-center gap-3 border-b border-divider bg-text px-5 py-4 text-sm text-white"
+      class="flex flex-wrap items-center gap-3 border-b border-border bg-surface-subtle px-5 py-3 text-sm text-text"
       role="region"
       aria-label="Produtos selecionados"
     >
       <span aria-live="polite" class="font-semibold">{{ selectionText }}</span>
       <div class="ml-auto flex flex-wrap gap-2">
-        <BaseButton variant="ghost" size="sm" class="text-white hover:bg-white/10" :disabled="ignoring" @click="selected = []">
-          Limpar seleção
-        </BaseButton>
-        <BaseButton variant="secondary" size="sm" :leading-icon="Ban" :loading="ignoring" @click="emit('ignoreMany', chosen, false)">
+        <BaseButton variant="ghost" size="sm" :disabled="ignoring || undoing" @click="selected = []">Limpar seleção</BaseButton>
+        <BaseButton v-if="isPending" size="sm" :leading-icon="Ban" :loading="ignoring" @click="emit('ignoreMany', chosen, false)">
           Ignorar selecionados
         </BaseButton>
+        <BaseButton v-else size="sm" :leading-icon="Undo2" :loading="undoing" @click="emit('undoMany', chosen)">Desfazer selecionados</BaseButton>
       </div>
     </div>
     <div class="[&>div]:rounded-none [&>div]:border-0">
-      <BaseTable :columns="columns" :rows="pageRows" :row-key="(product: PairingProduct) => product.key" caption="Produtos do caixa" :group-of="groupOf">
+      <BaseTable
+        :columns="columns"
+        :rows="pageRows"
+        :row-key="(product: PairingProduct) => product.key"
+        caption="Produtos do caixa"
+        :group-of="groupOf"
+        :row-expanded="(product: PairingProduct) => picking === product.key"
+      >
         <template #header-select>
           <BaseCheckbox
             :model-value="pageSelected"
@@ -224,8 +241,24 @@ const selectionText = computed(() =>
             <span class="sr-only">Selecionar todos os produtos da página</span>
           </BaseCheckbox>
         </template>
+        <template #header-middle="{ column }">
+          <span class="inline-flex items-center gap-1.5">
+            {{ column.label }}
+            <!-- How the suggestion is made (Sales 19, point 2) -->
+            <BaseTooltip v-if="isPending" :text="SUGGESTION_HELP">
+              <button
+                type="button"
+                data-part="suggestion-help"
+                aria-label="Como a sugestão é feita"
+                class="inline-flex size-5 items-center justify-center rounded-full text-text-muted outline-none hover:text-text focus-visible:ring-4 focus-visible:ring-focus-ring"
+              >
+                <Info class="size-3.5" aria-hidden="true" />
+              </button>
+            </BaseTooltip>
+          </span>
+        </template>
         <template #group="{ group }">
-          <!-- A band of its own: borders, a solid icon and a dark title, apart from the hover of the rows (mockup, note 2) -->
+          <!-- A band of its own: borders, a solid icon and a dark title, apart from the hover of the rows -->
           <div :class="['flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-border px-5 py-1.5', GROUPS[group as ProductGroup].band]">
             <BaseIconTile :icon="GROUPS[group as ProductGroup].icon" :tone="GROUPS[group as ProductGroup].tone" look="solid" size="sm" />
             <span data-part="group-title" class="text-xs font-bold tracking-wider text-text uppercase">{{ GROUPS[group as ProductGroup].title }}</span>
@@ -234,7 +267,6 @@ const selectionText = computed(() =>
             </span>
             <span class="text-xs text-text-body">{{ GROUPS[group as ProductGroup].text }}</span>
             <BaseCheckbox
-              v-if="isPending"
               class="ml-auto"
               :model-value="allOn(rowsOfGroup(group as ProductGroup))"
               @update:model-value="setSelected(rowsOfGroup(group as ProductGroup).map((row) => row.key), $event)"
@@ -249,38 +281,32 @@ const selectionText = computed(() =>
           </BaseCheckbox>
         </template>
         <template #cell-product="{ row }">
-          <span class="flex max-w-56 flex-col gap-0.5">
+          <span class="flex max-w-60 flex-col gap-0.5">
             <span data-part="product-name" class="font-semibold text-text">{{ row.name }}</span>
             <span class="text-2xs text-text-muted">Código {{ row.code }}</span>
           </span>
         </template>
-        <template #cell-sold="{ row }">
-          <span data-part="sold" class="flex flex-col items-end gap-0.5 whitespace-nowrap">
-            <span class="font-semibold text-text tabular-nums">{{ formatDecimal(row.quantity) }} un</span>
-            <span v-if="row.no_value" class="text-2xs text-amber uppercase">sem valor</span>
-            <span v-else class="text-2xs text-text-muted tabular-nums">{{ formatMoney(row.revenue) }}</span>
+        <template #cell-quantity="{ row }">
+          <span data-part="quantity" class="font-semibold whitespace-nowrap text-text tabular-nums">{{ formatDecimal(row.quantity) }} un</span>
+        </template>
+        <template #cell-revenue="{ row }">
+          <span data-part="revenue" class="whitespace-nowrap">
+            <BaseBadge v-if="row.no_value" tone="amber" shape="pill" size="sm">Sem valor</BaseBadge>
+            <span v-else class="font-medium text-text tabular-nums">{{ formatMoney(row.revenue) }}</span>
           </span>
         </template>
-        <template #cell-target="{ row }">
-          <div class="flex w-96 flex-col gap-2">
-            <TargetPicker
-              v-if="isPending || editing === row.key"
-              :product="row"
-              :disabled="busyKeys.includes(row.key)"
-              :invalid="Boolean(rowErrors[row.key])"
-              @choose="choose(row, $event)"
-            />
-            <!-- The suggestion sits under the field it would fill, with its "Aceitar" -->
-            <SuggestionCell v-if="isPending" :product="row" :disabled="busyKeys.includes(row.key)" @accept="emit('accept', $event)" />
-            <!-- The destination is a tag, never a control: the actions live in their own column (mockup, note 4) -->
+        <template #cell-middle="{ row }">
+          <div class="flex max-w-72 min-w-48 flex-col gap-1">
+            <SuggestionCell v-if="isPending" :product="row" />
+            <!-- The destination is a tag, never a control: the actions live in their own column -->
             <div v-else class="flex flex-wrap items-center gap-2">
               <span
                 v-if="tab === 'paired'"
                 data-part="target"
-                class="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-surface-muted px-2.5 py-1.5"
+                class="inline-flex max-w-full items-baseline gap-2 rounded-lg border border-border bg-surface-muted px-2.5 py-1.5"
               >
-                <component :is="targetTag(row).icon" class="size-3.5 shrink-0 text-text-body" aria-hidden="true" />
-                <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">{{ targetTag(row).kind }}</span> <span class="truncate text-sm font-medium text-text">{{ targetTag(row).label }}</span>
+                <!-- The label wraps instead of truncating, so the table keeps to the card (Sales 19, visual check) -->
+                <span class="shrink-0 text-2xs font-semibold tracking-wider text-text-muted uppercase">{{ targetTag(row).kind }}</span> <span class="min-w-0 text-sm font-medium text-text">{{ targetTag(row).label }}</span>
               </span>
               <span v-else data-part="target" class="inline-flex items-center gap-2 rounded-lg bg-surface-subtle px-2.5 py-1.5">
                 <Ban class="size-3.5 shrink-0 text-text-body" aria-hidden="true" />
@@ -294,27 +320,52 @@ const selectionText = computed(() =>
           </div>
         </template>
         <template #cell-actions="{ row }">
-          <!-- Its own column at the right, as "Ações" in the stock tables (mockup, note 3) -->
-          <div data-part="row-actions" class="flex justify-end gap-1">
-            <BaseButton v-if="isPending" variant="secondary" size="sm" :leading-icon="Ban" :disabled="busyKeys.includes(row.key)" @click="emit('ignore', row)">
+          <!-- Three fixed slots in every tab, so the column lines up (Sales 19 D1, D2): the primary "Aceitar"
+               only with a suggestion, "Escolher"/"Trocar" secondary, "Ignorar"/"Desfazer" quiet -->
+          <div data-part="row-actions" class="inline-grid grid-cols-[6.25rem_6.25rem_6.25rem] gap-1.5">
+            <BaseButton
+              v-if="isPending && row.suggestion"
+              size="sm"
+              :leading-icon="Check"
+              :disabled="busyKeys.includes(row.key)"
+              @click="emit('accept', row)"
+            >
+              Aceitar
+            </BaseButton>
+            <span v-else aria-hidden="true" />
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              :leading-icon="tab === 'paired' ? ArrowLeftRight : Link2"
+              :disabled="busyKeys.includes(row.key)"
+              :aria-expanded="picking === row.key"
+              @click="picking = picking === row.key ? null : row.key"
+            >
+              {{ tab === 'paired' ? 'Trocar' : 'Escolher' }}
+            </BaseButton>
+            <BaseButton
+              v-if="isPending"
+              variant="ghost"
+              size="sm"
+              :leading-icon="Ban"
+              :disabled="busyKeys.includes(row.key)"
+              @click="emit('ignore', row)"
+            >
               Ignorar
             </BaseButton>
-            <template v-else>
-              <BaseButton v-if="editing === row.key" variant="ghost" size="sm" :leading-icon="X" @click="editing = null">Cancelar</BaseButton>
-              <BaseButton
-                v-else-if="tab === 'paired'"
-                variant="ghost"
-                size="sm"
-                :leading-icon="ArrowLeftRight"
-                :disabled="busyKeys.includes(row.key)"
-                @click="editing = row.key"
-              >
-                Trocar
-              </BaseButton>
-              <BaseButton variant="ghost" size="sm" :leading-icon="Undo2" :disabled="busyKeys.includes(row.key)" @click="emit('unlink', row)">
-                Desfazer
-              </BaseButton>
-            </template>
+            <BaseButton v-else variant="ghost" size="sm" :leading-icon="Undo2" :disabled="busyKeys.includes(row.key)" @click="emit('unlink', row)">
+              Desfazer
+            </BaseButton>
+          </div>
+        </template>
+        <template #expanded="{ row }">
+          <!-- "Escolher" opens the search under its row (UI 16), so the table stays short -->
+          <div class="flex max-w-xl flex-col gap-2 pl-12">
+            <p class="text-xs font-semibold text-text-body">Ligar {{ row.name }} a uma ficha ou item de revenda</p>
+            <TargetPicker :product="row" :disabled="busyKeys.includes(row.key)" :invalid="Boolean(rowErrors[row.key])" @choose="choose(row, $event)" />
+            <div class="flex justify-end">
+              <BaseButton variant="ghost" size="sm" @click="picking = null">Cancelar</BaseButton>
+            </div>
           </div>
         </template>
         <template #empty>

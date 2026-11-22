@@ -1,39 +1,47 @@
 <script setup lang="ts">
-import { Check } from '@lucide/vue'
+import { Ban } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseBadge, BaseButton, type BadgeTone } from '@/shared/components'
+import { BaseBadge, type BadgeTone } from '@/shared/components'
 
 import type { PairingProduct } from '../types'
 
-// Under the "Ligar a" field, with its own "Aceitar" (Sales 17: the suggestion column left the table)
-const { product, disabled = false } = defineProps<{ product: PairingProduct; disabled?: boolean }>()
-const emit = defineEmits<{ accept: [product: PairingProduct] }>()
+// The "Sugestão do sistema" column (Sales 19): where it points, how sure and why. "Aceitar" is
+// the primary action of the row, in the actions column
+const { product } = defineProps<{ product: PairingProduct }>()
 
-const badge = computed<{ label: string; tone: BadgeTone } | null>(() => {
-  const suggestion = product.suggestion
-  if (!suggestion) return null
-  if (suggestion.kind === 'ignore') return { label: 'Ignorar', tone: 'neutral' }
-  return suggestion.confidence === 'high' ? { label: 'Alta', tone: 'success' } : { label: 'Revisar', tone: 'amber' }
-})
+type Suggestion = NonNullable<PairingProduct['suggestion']>
 
-const TEXTS = {
-  PLACEHOLDER_PRICE: 'Marcador de opção (valor R$ 0,01)',
-  PLACEHOLDER_NAME: 'Marcador (nome entre parênteses)',
+/** Why the system suggests it (Sales 19 D3): the reason code of the server and the confidence. */
+function reasonOf(suggestion: Suggestion): string {
+  if (suggestion.reason === 'PLACEHOLDER_PRICE') return 'Opção de R$ 0,01: costuma ser marcador do caixa.'
+  if (suggestion.reason === 'PLACEHOLDER_NAME') return 'Nome entre parênteses: costuma ser marcador do caixa.'
+  if (suggestion.confidence === 'review') return 'Nome parecido: confira antes de aceitar.'
+  return suggestion.reason === 'SAME_NAME' ? 'Mesmo nome da ficha.' : 'Nome quase igual ao da ficha.'
 }
 
-const text = computed(() => {
+const view = computed<{ target: string; ignore: boolean; badge: string; tone: BadgeTone; reason: string } | null>(() => {
   const suggestion = product.suggestion
-  if (!suggestion) return 'Sem sugestão de ficha'
-  if (suggestion.reason === 'PLACEHOLDER_PRICE' || suggestion.reason === 'PLACEHOLDER_NAME') return TEXTS[suggestion.reason]
-  return suggestion.recipe ? `Ficha: ${suggestion.recipe.name} (${suggestion.recipe.code})` : 'Sem sugestão de ficha'
+  if (!suggestion) return null
+  if (suggestion.kind === 'ignore') return { target: 'Ignorar o produto', ignore: true, badge: 'Sugere ignorar', tone: 'neutral', reason: reasonOf(suggestion) }
+  const recipe = suggestion.recipe
+  return {
+    target: recipe ? `Ficha · ${recipe.name} · ${recipe.code}` : 'Ficha',
+    ignore: false,
+    badge: suggestion.confidence === 'high' ? 'Alta confiança' : 'Revisar',
+    tone: suggestion.confidence === 'high' ? 'success' : 'amber',
+    reason: reasonOf(suggestion),
+  }
 })
 </script>
 
 <template>
-  <div v-if="badge" data-part="suggestion" class="flex items-center gap-2">
-    <BaseBadge :tone="badge.tone" shape="pill" size="sm" uppercase dot>{{ badge.label }}</BaseBadge>
-    <span class="min-w-0 flex-1 text-xs text-text-body">{{ text }}</span>
-    <BaseButton variant="secondary" size="sm" :leading-icon="Check" :disabled="disabled" @click="emit('accept', product)">Aceitar</BaseButton>
+  <div v-if="view" data-part="suggestion" class="flex flex-col items-start gap-1">
+    <span data-part="suggestion-target" class="flex items-center gap-1.5 text-sm font-medium text-text">
+      <Ban v-if="view.ignore" class="size-3.5 shrink-0 text-text-body" aria-hidden="true" />{{ view.target }}
+    </span>
+    <BaseBadge data-part="suggestion-confidence" :tone="view.tone" shape="pill" size="sm" uppercase dot>{{ view.badge }}</BaseBadge>
+    <span data-part="suggestion-reason" class="text-xs text-text-muted">{{ view.reason }}</span>
   </div>
+  <span v-else class="text-xs text-text-muted">Sem sugestão</span>
 </template>

@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-11-21) — conclusão:** testes escritos antes do código (casos 01 a 14 falharam por asserção ou símbolo ausente; o 15 passou de primeira porque o composable do caso 03 já estava pronto). A revisão `code-review` achou o diálogo no plural com um produto só ("Eles não vão"): corrigido, com teste escrito depois da correção. Verificação completa: `npm run test` (228 arquivos, 1818 testes), `vue-tsc` e lint sem erros.
 
+> **Revisão 3 (2026-11-22) — Sales 19:** a [Sales 19](./SPEC-19-FRONT-PAIRING-V2-SALES.md) refez a tabela depois da revisão do usuário com o relatório real: a sugestão volta a ter coluna própria ("Sugestão do sistema", com motivo e ajuda), "Vendido" vira "Qtd." e "Receita", as ações ficam em três posições fixas com "Aceitar" primário, o seletor só abre no "Escolher" (faixa sob a linha, UI 16) e a seleção com "Desfazer selecionados" vale também em Pareados e Ignorados.
+
 ---
 
 ## 1. Objetivo
