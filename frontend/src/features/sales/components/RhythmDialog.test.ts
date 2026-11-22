@@ -50,6 +50,26 @@ describe('RhythmDialog', () => {
     expect(wrapper!.findComponent(RhythmDialog).emitted('save')).toEqual([['monthly']])
   })
 
+  it('paints each rhythm with its risk color: green, amber and red', async () => {
+    // Sales 10 · revision (risk colors)
+    const dialog = await openDialog({ rhythm: 'daily' })
+
+    const radios = [...dialog.querySelectorAll<HTMLElement>('[role="radio"]')]
+    const badges = radios.map((radio) => radio.querySelector('[data-part="badge"] span')!.className)
+    expect(badges[0]).toContain('text-success-text')
+    expect(badges[1]).toContain('text-amber')
+    expect(badges[2]).toContain('text-danger-text')
+    expect(radios[0]!.className).toContain('bg-success-soft')
+
+    radios[1]!.click()
+    await flushPromises()
+    expect(radios[1]!.className).toContain('bg-amber-soft')
+
+    radios[2]!.click()
+    await flushPromises()
+    expect(radios[2]!.className).toContain('bg-primary-soft')
+  })
+
   it('shows the error and stays open', async () => {
     // Sales 10 · case 10
     const dialog = await openDialog({ error: 'Não foi possível salvar o ritmo.' })

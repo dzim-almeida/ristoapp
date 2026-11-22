@@ -49,6 +49,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** Opens the "Ações" menu of the header and returns its items (user review 2026-11-20). */
+async function openActions() {
+  await wrapper!.get('[data-part="actions"]').trigger('keydown', { key: 'Enter' })
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+}
+const action = async (label: string) => (await openActions()).find((node) => node.textContent?.includes(label))!
+
 describe('PostingDetailView', () => {
   it('shows a confirmed posting with its header, actions, cards and tables', async () => {
     // Sales 14 · case 21
@@ -58,9 +66,10 @@ describe('PostingDetailView', () => {
     expect(wrapper!.get('h1').text()).toBe('Lançamento VD-2026-007')
     expect(wrapper!.get('[data-part="status"]').text()).toBe('Confirmado')
     expect(wrapper!.get('[data-part="subtitle"]').text()).toMatch(/^Vendas de 03\/11 a 09\/11\/2026 · enviado em \d{2}\/11\/2026 às \d{2}:\d{2} por Carlos André$/)
-    expect(wrapper!.get('[data-part="resolve"]').text()).toBe('Resolver divergências (3)')
-    // Sales 15 linked the reversal dialog (Sales 14 D7)
-    expect(wrapper!.get('[data-part="reverse"]').text()).toBe('Estornar lançamento')
+    // Both actions in one "Ações" menu, as the item detail of the stock (user review 2026-11-20)
+    expect(wrapper!.get('[data-part="actions"]').text()).toBe('Ações')
+    expect((await openActions()).map((node) => node.textContent?.trim())).toEqual(['Resolver divergências (3)', 'Estornar lançamento'])
+    await wrapper!.get('[data-part="actions"]').trigger('keydown', { key: 'Escape' })
     const cards = wrapper!.get('[data-part="result-cards"]').text()
     expect(cards).toContain('R$ 18.432,50')
     expect(cards).toContain('7 insumos baixados')
@@ -76,7 +85,7 @@ describe('PostingDetailView', () => {
     expect(below.find('a[aria-label="Ver no estoque: Frango (peito)"]').exists()).toBe(true)
     expect(wrapper!.get('section[aria-labelledby="posting-items-title"]').findAll('tbody tr')).toHaveLength(6)
 
-    await wrapper!.get('[data-part="resolve"]').trigger('click')
+    ;(await action('Resolver divergências')).click()
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(SHORTFALLS_ROUTE_NAME)
   })
@@ -97,7 +106,7 @@ describe('PostingDetailView', () => {
     await mountView()
     expect(wrapper!.get('[data-part="status"]').text()).toBe('Estornado')
     expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Estornado em 16/11/2026 às 10:02 por Marcos Silva. Justificativa: Arquivo do dia errado.')
-    expect(wrapper!.find('[data-part="resolve"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="actions"]').exists()).toBe(false)
     expect(wrapper!.find('[data-part="confirmed"]').exists()).toBe(false)
   })
 
@@ -164,7 +173,7 @@ describe('PostingDetailView', () => {
     it('opens the dialog with the summary', async () => {
       // Sales 15 · case 18
       await mountView()
-      await wrapper!.get('[data-part="reverse"]').trigger('click')
+      ;(await action('Estornar lançamento')).click()
       await flushPromises()
       expect(dialog().querySelector('[data-part="summary"]')!.textContent).toBe('7 insumos · 3 divergências pendentes')
       expect(dialog().textContent).toContain('R$ 18.432,50')
@@ -179,15 +188,15 @@ describe('PostingDetailView', () => {
       vi.spyOn(salesService, 'reversePosting').mockResolvedValue(reversed)
       await mountView()
       vi.mocked(salesService.getPosting).mockResolvedValue(reversed)
-      await wrapper!.get('[data-part="reverse"]').trigger('click')
+      ;(await action('Estornar lançamento')).click()
       await flushPromises()
       await fill()
       await confirm()
 
       expect(salesService.reversePosting).toHaveBeenCalledWith(postingDetail().id, { reason: 'Arquivo do período errado: o caixa gerou outro relatório.', password: 'segredo' })
       expect(wrapper!.get('[data-part="status"]').text()).toBe('Estornado')
-      expect(wrapper!.find('[data-part="reverse"]').exists()).toBe(false)
-      expect(wrapper!.find('[data-part="resolve"]').exists()).toBe(false)
+      expect(wrapper!.find('[data-part="actions"]').exists()).toBe(false)
+      expect(wrapper!.find('[data-part="actions"]').exists()).toBe(false)
       expect(wrapper!.get('[data-part="notice"]').text()).toBe('Lançamento VD-2026-007 estornado.')
     })
 
@@ -195,7 +204,7 @@ describe('PostingDetailView', () => {
       // Sales 15 · case 20
       vi.spyOn(salesService, 'reversePosting').mockRejectedValue(new ApiError(422, 'INVALID_PASSWORD', 'Senha incorreta.', { password: 'Senha incorreta.' }))
       await mountView()
-      await wrapper!.get('[data-part="reverse"]').trigger('click')
+      ;(await action('Estornar lançamento')).click()
       await flushPromises()
       await fill('errada')
       await confirm()
@@ -208,7 +217,7 @@ describe('PostingDetailView', () => {
       // Sales 15 · case 21
       vi.spyOn(salesService, 'reversePosting').mockRejectedValue(new ApiError(409, 'POSTING_ALREADY_REVERSED', 'Este lançamento já foi estornado.'))
       await mountView()
-      await wrapper!.get('[data-part="reverse"]').trigger('click')
+      ;(await action('Estornar lançamento')).click()
       await flushPromises()
       await fill()
       await confirm()

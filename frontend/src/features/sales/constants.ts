@@ -66,11 +66,21 @@ export const PERIOD_OPTIONS: { value: PeriodPreset | null; label: string }[] = [
 
 // --- rhythm (Sales 09; decision 30) ----------------------------------------------------------------
 
-/** "Avisa depois de N dias": the rhythm days plus the tolerance of the backend (1+1, 7+2, 30+5). */
-export const RHYTHM_OPTIONS: { value: Rhythm; label: string; description: string; warnAfterDays: number }[] = [
-  { value: 'daily', label: 'Diário', description: 'Lanço as vendas todo dia', warnAfterDays: 2 },
-  { value: 'weekly', label: 'Semanal', description: 'Lanço as vendas toda semana', warnAfterDays: 9 },
-  { value: 'monthly', label: 'Mensal', description: 'Lanço as vendas todo mês', warnAfterDays: 35 },
+/**
+ * "Avisa depois de N dias": the rhythm days plus the tolerance of the backend (1+1, 7+2, 30+5).
+ * The colors say the risk of a stale balance: green, amber, red (user review 2026-11-20).
+ */
+export const RHYTHM_OPTIONS: {
+  value: Rhythm
+  label: string
+  description: string
+  warnAfterDays: number
+  cardTone: 'success' | 'amber' | 'brand'
+  badgeTone: 'success' | 'amber' | 'danger'
+}[] = [
+  { value: 'daily', label: 'Diário', description: 'Lanço as vendas todo dia', warnAfterDays: 2, cardTone: 'success', badgeTone: 'success' },
+  { value: 'weekly', label: 'Semanal', description: 'Lanço as vendas toda semana', warnAfterDays: 9, cardTone: 'amber', badgeTone: 'amber' },
+  { value: 'monthly', label: 'Mensal', description: 'Lanço as vendas todo mês', warnAfterDays: 35, cardTone: 'brand', badgeTone: 'danger' },
 ]
 
 export const RHYTHM_LABELS: Record<Rhythm, string> = { daily: 'Diário', weekly: 'Semanal', monthly: 'Mensal' }

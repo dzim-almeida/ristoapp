@@ -12,6 +12,9 @@
 
 > **Revisão 2 (2026-11-20) — sugestões da revisão aplicadas:** ao trocar um arquivo já lido, o cartão do arquivo fica e mostra "Lendo o arquivo..." ao lado do "Trocar arquivo", desabilitado até a resposta.
 
+
+> **Revisão 3 (2026-11-21) — campo de duração (relatório "Correções para Vendas", item 2):** "Duração" deixa de ser um selo e vira um `BaseInput` somente leitura dentro de um `BaseField`, no mesmo formato do campo "Período" (`PeriodForm.vue`). O teste do caso 14 confere o valor, o `readonly` e o rótulo.
+
 ---
 
 ## 1. Objetivo

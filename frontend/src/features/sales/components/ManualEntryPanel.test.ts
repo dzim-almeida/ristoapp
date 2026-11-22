@@ -56,6 +56,9 @@ describe('ManualEntryPanel', () => {
     expect(draft.manualLines.map((line) => line.key)).toEqual([`recipe:${recipe.id}`])
     expect(document.activeElement).toBe(wrapper!.get(`tr[data-key="recipe:${recipe.id}"] input`).element)
     expect(wrapper!.get('[data-part="added-count"]').text()).toBe('Exibindo 1 item adicionado')
+    // The search sits in the filter bar and the count in the table footer (user review 2026-11-20)
+    expect(wrapper!.find('[data-part="toolbar"] input').exists()).toBe(true)
+    expect(wrapper!.get('footer [data-part="added-count"]').text()).toBe('Exibindo 1 item adicionado')
   })
 
   it('marks an item as resale and then adds it; a refused marking adds nothing', async () => {

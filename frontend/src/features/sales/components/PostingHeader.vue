@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Undo2 } from '@lucide/vue'
+import { ChevronDown, TriangleAlert, Undo2 } from '@lucide/vue'
 import { computed } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
-import { BaseButton } from '@/shared/components'
+import { BaseButton, BaseDropdownMenu, BaseDropdownMenuItem } from '@/shared/components'
 
 import { SHORTFALLS_ROUTE_NAME } from '../constants'
 import type { PostingDetail } from '../types'
@@ -39,11 +39,15 @@ const subtitle = computed(() => {
       </div>
       <p data-part="subtitle" class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
     </div>
-    <div v-if="confirmed && (showsShortfalls || canReverse)" class="flex flex-wrap gap-3">
-      <RouterLink v-if="showsShortfalls" v-slot="{ navigate }" :to="{ name: SHORTFALLS_ROUTE_NAME }" custom>
-        <BaseButton variant="secondary" size="sm" data-part="resolve" @click="navigate">Resolver divergências ({{ posting.shortfalls_pending }})</BaseButton>
-      </RouterLink>
-      <BaseButton v-if="canReverse" variant="secondary" size="sm" :leading-icon="Undo2" data-part="reverse" @click="emit('reverse')">Estornar lançamento</BaseButton>
-    </div>
+    <!-- One "Ações" menu, as the item detail of the stock (user review 2026-11-20) -->
+    <BaseDropdownMenu v-if="confirmed && (showsShortfalls || canReverse)" align="end" width="md">
+      <template #trigger>
+        <BaseButton variant="secondary" :trailing-icon="ChevronDown" data-part="actions">Ações</BaseButton>
+      </template>
+      <BaseDropdownMenuItem v-if="showsShortfalls" :icon="TriangleAlert" :to="{ name: SHORTFALLS_ROUTE_NAME }">
+        Resolver divergências ({{ posting.shortfalls_pending }})
+      </BaseDropdownMenuItem>
+      <BaseDropdownMenuItem v-if="canReverse" :icon="Undo2" @select="emit('reverse')">Estornar lançamento</BaseDropdownMenuItem>
+    </BaseDropdownMenu>
   </div>
 </template>

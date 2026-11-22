@@ -24,11 +24,11 @@ const COLUMNS: TableColumn[] = [
 ]
 
 const problems = computed(() => items.filter((item) => itemSituation(item) !== 'posted'))
-// The problems first (D2); without any, the whole list (§9.5)
-const tab = ref<Tab>(problems.value.length > 0 ? 'problems' : 'all')
+// All the items first, the problems on top of the list (user review 2026-11-20, replaces D2)
+const tab = ref<Tab>('all')
 const tabs = computed(() => [
-  { value: 'problems', label: `Só com problema (${problems.value.length})` },
   { value: 'all', label: `Todos os insumos (${items.length})` },
+  { value: 'problems', label: `Só com problema (${problems.value.length})` },
 ])
 const visible = computed(() => (tab.value === 'problems' ? problems.value : items))
 const page = ref(1)

@@ -14,6 +14,9 @@
 
 > **Revisão 3 (2026-11-20) — sugestões da revisão aplicadas:** (1) a conferência com rascunho e sem período mostra "Informe o período das vendas antes da conferência." com o caminho de volta, em vez de uma tela em branco; (2) o resultado nomeia a seção pelo título só quando ele existe; carregando ou com erro, o nome é "Lançamento".
 
+
+> **Revisão 4 (2026-11-21) — relatório "Correções para Vendas", item 4:** (1) A conferência abre em "Todos os insumos", agora a primeira aba; os problemas continuam no topo da lista (substitui D2 e o §9.5; casos 10 e 20 ajustados). (2) No resultado, "Resolver divergências (N)" e "Estornar lançamento" ficam num menu "Ações" (`BaseDropdownMenu`), como no detalhe do insumo; o menu some quando não há ação (estornado).
+
 ---
 
 ## 1. Objetivo

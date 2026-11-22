@@ -48,11 +48,11 @@ watch(open, (isOpen) => {
           :value="option.value"
           :title="option.label"
           :description="option.description"
-          tone="brand"
+          :tone="option.cardTone"
         >
           <template #badge>
-            <!-- Amber on the chosen rhythm, as the frame 663:558 -->
-            <BaseBadge :tone="choice === option.value ? 'amber' : 'neutral'" shape="pill" size="sm" uppercase dot>
+            <!-- The risk color on every option, so they compare at a glance (user review 2026-11-20) -->
+            <BaseBadge :tone="option.badgeTone" shape="pill" size="sm" uppercase dot>
               Avisa depois de {{ option.warnAfterDays }} dias
             </BaseBadge>
           </template>

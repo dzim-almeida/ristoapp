@@ -206,7 +206,7 @@ describe('ReviewView', () => {
     expect(vi.mocked(salesService.previewPosting).mock.calls[0]![0]).toMatchObject({ source: 'manual' })
     expect(wrapper!.text()).toContain('Etapa 2 de 3')
     expect(wrapper!.text()).toContain('Voltar para o registro')
-    expect(wrapper!.findAll('[role="radio"]')[1]!.attributes('aria-checked')).toBe('true')
+    expect(wrapper!.findAll('[role="radio"]')[0]!.attributes('aria-checked')).toBe('true')
     expect(wrapper!.find('[data-part="shortfalls-note"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="review-cards"]').text()).toContain('Nenhum insumo com problema')
   })

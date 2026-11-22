@@ -14,6 +14,9 @@
 
 > **Revisão 3 (2026-11-20) — sugestões da revisão aplicadas:** o erro da quantidade é calculado uma vez por linha num `computed`, não a cada uso no template.
 
+
+> **Revisão 4 (2026-11-21) — barra de busca (relatório "Correções para Vendas", item 4):** a busca do registro manual entra no `BaseFilterBar` (largura livre, como as outras listas da UI 15) e o contador "Exibindo N itens adicionados" vai para o rodapé da tabela, que só aparece com itens. `ProductSearch` perdeu a largura fixa (`md:w-130`).
+
 ---
 
 ## 1. Objetivo

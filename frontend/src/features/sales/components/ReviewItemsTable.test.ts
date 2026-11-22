@@ -20,8 +20,8 @@ afterEach(() => {
 const rowOf = (name: string) => wrapper!.findAll('tbody tr').find((row) => row.text().includes(name))!
 
 describe('ReviewItemsTable', () => {
-  it('opens on the problems, counts both tabs and keeps the shortfalls before the low ones', async () => {
-    // Sales 14 · case 10
+  it('opens on all the items, problems first, and counts both tabs', async () => {
+    // Sales 14 · case 10 (revision: all the items first, user review 2026-11-20)
     const items = [
       ...Array.from({ length: 3 }, (_, index) => previewItem({ item_id: `00000000-0000-4000-8000-00000000000${index}`, name: `Divergente ${index}` })),
       ...Array.from({ length: 5 }, (_, index) =>
@@ -34,17 +34,17 @@ describe('ReviewItemsTable', () => {
     wrapper = mountTable(items)
 
     const radios = wrapper.findAll('[role="radio"]')
-    expect(radios.map((radio) => radio.text())).toEqual(['Só com problema (8)', 'Todos os insumos (48)'])
+    expect(radios.map((radio) => radio.text())).toEqual(['Todos os insumos (48)', 'Só com problema (8)'])
     expect(radios[0]!.attributes('aria-checked')).toBe('true')
+    expect(wrapper.get('[data-part="shown"]').text()).toBe('Exibindo 48 insumos')
     const names = wrapper.findAll('tbody tr').map((row) => row.text())
-    expect(names).toHaveLength(6)
     expect(names.slice(0, 3).every((text) => text.includes('Divergente'))).toBe(true)
     expect(names[3]).toContain('Baixo 0')
-    expect(wrapper.text()).toContain('Página 1 de 2')
 
     await radios[1]!.trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-part="shown"]').text()).toBe('Exibindo 48 insumos')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(6)
+    expect(wrapper.text()).toContain('Página 1 de 2')
   })
 
   it('shows the rows of the frame', () => {
@@ -72,7 +72,7 @@ describe('ReviewItemsTable', () => {
 
   it('opens on all the items when there is no problem', () => {
     wrapper = mountTable([previewItems()[6]!])
-    expect(wrapper.findAll('[role="radio"]')[1]!.attributes('aria-checked')).toBe('true')
+    expect(wrapper.findAll('[role="radio"]')[0]!.attributes('aria-checked')).toBe('true')
     expect(wrapper.text()).toContain('Baixado')
   })
 })

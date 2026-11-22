@@ -85,7 +85,11 @@ describe('NewPostingView', () => {
     expect(wrapper!.get('h1').text()).toBe('Novo Lançamento')
     expect(wrapper!.get('[data-part="step-count"]').text()).toBe('Etapa 1 de 4')
     expect(wrapper!.get('[data-part="suggestion"]').text()).toBe('Sugerido a partir do último lançamento: de 10/11 até ontem.')
-    expect(wrapper!.get('[data-part="duration"]').text()).toBe('8 dias')
+    // The duration is a field like the period, only it cannot be typed into (user review 2026-11-20)
+    const duration = wrapper!.get<HTMLInputElement>('[data-part="duration"] input')
+    expect(duration.element.value).toBe('8 dias')
+    expect(duration.attributes('readonly')).toBeDefined()
+    expect(wrapper!.get('[data-part="duration"] label').text()).toBe('Duração')
     expect(button('Continuar para o pareamento').attributes('disabled')).toBeDefined()
 
     await chooseFile()

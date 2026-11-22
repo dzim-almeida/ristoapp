@@ -65,7 +65,7 @@ function choose(option: ComboboxOption | null): void {
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-1.5 md:w-130">
+  <div class="flex w-full flex-col gap-1.5">
     <!-- The table below names what is searched: the label is for screen readers only -->
     <BaseField label="Pesquisar pratos e itens de revenda" class="[&>div:first-child>label]:sr-only">
       <BaseCombobox

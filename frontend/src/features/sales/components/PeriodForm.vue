@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { BaseBadge, BaseDateRangePicker, BaseField, type DateRange } from '@/shared/components'
+import { BaseDateRangePicker, BaseField, BaseInput, type DateRange } from '@/shared/components'
 
 import type { PostingPeriod } from '../types'
 import { periodDays } from '../utils'
@@ -38,9 +38,11 @@ function choose(next: DateRange): void {
       </BaseField>
       <p v-if="suggested" data-part="suggestion" class="text-xs text-text-muted">{{ suggested }}</p>
     </div>
-    <div v-if="period" class="flex flex-col gap-1.5">
-      <p class="text-xs font-semibold tracking-wider text-text-body uppercase">Duração</p>
-      <BaseBadge shape="pill" data-part="duration">{{ periodDays(period.start, period.end) }}</BaseBadge>
+    <!-- A field like the period, only it cannot be typed into (user review 2026-11-20) -->
+    <div v-if="period" data-part="duration" class="sm:w-32">
+      <BaseField label="Duração">
+        <BaseInput :model-value="periodDays(period.start, period.end)" readonly />
+      </BaseField>
     </div>
   </div>
 </template>
