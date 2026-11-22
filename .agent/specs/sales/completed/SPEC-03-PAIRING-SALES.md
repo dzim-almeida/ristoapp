@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-11-18) — só unidades (Sales 05):** o insumo de revenda precisa ter **base `un`** ("1 vendido = 1 baixado" não tem conversão em g ou ml). `LINK_TARGET_INVALID` ganha a mensagem "O item de revenda precisa estar em unidades (un)." (`field` `item_id`) e o caso 37.
 
+> **Revisão 3 (2026-11-20) — ignorar em lote:** a rota `POST /links/ignore` (ignorar vários códigos, tudo ou nada) entrou pela [Sales 16](./SPEC-16-IGNORE-PRODUCTS-SALES.md); as rotas desta spec não mudam. Os produtos ligados continuam sem `suggestion` (§5): a tela pede a sugestão de novo ao desfazer (Sales 17).
+
 > **Revisão 2 (2026-11-19) — implementação:** (1) Os valores de similaridade da spec (casos 01 e 13) foram conferidos contra a implementação antes dos testes: os oito batem. (2) `save_link` e `accept_suggestions` gravam dentro de `begin_nested()`: uma falha depois do `mark_resale` ou no meio das sugestões desfaz a marcação e os vínculos (casos 20 e 29), provado tirando o savepoint. (3) O `upsert_link` usa `ON CONFLICT` na constraint do vínculo, e o caso 34 (dois `POST` simultâneos) termina com um registro. (4) A validação de destino ficou em `pairing.check_recipe_target`/`check_item_target`, reaproveitada pela Sales 05. (5) O corpo usa `DecimalText` (números como texto), como as outras rotas do projeto. (6) Os testes foram escritos antes, mas o código também foi escrito inteiro antes da primeira rodada. (7) Fora da lista: nenhum arquivo de produção.
 
 ---

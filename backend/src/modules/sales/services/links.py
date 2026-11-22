@@ -110,3 +110,29 @@ async def accept_suggestions(session: AsyncSession, ctx: SecurityContext, rows: 
             )
     await session.commit()
     return AcceptedOut(applied=len(chosen), result=await pairing.resolve_products(session, ctx, rows))
+
+
+async def ignore_products(session: AsyncSession, ctx: SecurityContext, rows: Sequence[ProductRowIn], codes: Sequence[str]) -> AcceptedOut:
+    """Ignores the codes that have no link yet, all or nothing (Sales 16). A code already linked
+    keeps its link: a stale screen never undoes a choice made in another tab (D2)."""
+    resolved = await pairing.resolve_products(session, ctx, rows)
+    wanted = {normalize_product_code(code) for code in codes}
+    chosen = [product for product in resolved.products if product.key in wanted and product.link is None]
+    async with session.begin_nested():
+        for product in chosen:
+            await _write_link(
+                session,
+                ctx,
+                code=product.code,
+                name=product.name,
+                kind=LinkTarget.IGNORE,
+                recipe_id=None,
+                item_id=None,
+                mark_as_resale=False,
+            )
+    await session.commit()
+    logger.info(
+        "sales_products_ignored",
+        extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "count": len(chosen)},
+    )
+    return AcceptedOut(applied=len(chosen), result=await pairing.resolve_products(session, ctx, rows))
