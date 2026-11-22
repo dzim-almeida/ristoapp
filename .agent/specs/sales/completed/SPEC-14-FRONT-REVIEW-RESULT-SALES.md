@@ -17,6 +17,8 @@
 
 > **Revisão 4 (2026-11-21) — relatório "Correções para Vendas", item 4:** (1) A conferência abre em "Todos os insumos", agora a primeira aba; os problemas continuam no topo da lista (substitui D2 e o §9.5; casos 10 e 20 ajustados). (2) No resultado, "Resolver divergências (N)" e "Estornar lançamento" ficam num menu "Ações" (`BaseDropdownMenu`), como no detalhe do insumo; o menu some quando não há ação (estornado).
 
+> **Revisão 5 (2026-11-22) — aviso de sobreposição (pedido do usuário):** na conferência, o aviso de período já lançado perde a frase final "Lançar de novo baixaria esses dias duas vezes. O sistema só avisa: você decide." (mesmo `OverlapNotice` da Sales 11).
+
 ---
 
 ## 1. Objetivo

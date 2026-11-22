@@ -15,6 +15,8 @@
 
 > **Revisão 3 (2026-11-21) — campo de duração (relatório "Correções para Vendas", item 2):** "Duração" deixa de ser um selo e vira um `BaseInput` somente leitura dentro de um `BaseField`, no mesmo formato do campo "Período" (`PeriodForm.vue`). O teste do caso 14 confere o valor, o `readonly` e o rótulo.
 
+> **Revisão 4 (2026-11-22) — aviso de sobreposição (pedido do usuário):** o aviso "Já existem vendas lançadas em parte desse período" mostra só os dias já lançados; a frase "Lançar de novo baixaria esses dias duas vezes. O sistema só avisa: você decide." saiu (`OverlapNotice.vue`). Continua só aviso, sem bloquear (decisão 24).
+
 ---
 
 ## 1. Objetivo

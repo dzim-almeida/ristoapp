@@ -210,7 +210,8 @@ describe('NewPostingView', () => {
     expect(wrapper!.get('[data-part="overlap"]').text()).toContain(
       '08/11 e 09/11 já estão no lançamento VD-2026-007 (03/11 a 09/11/2026).',
     )
-    expect(wrapper!.get('[data-part="overlap"]').text()).toContain('O sistema só avisa: você decide.')
+    // Only the posted days: no explanation under them (user review 2026-11-22)
+    expect(wrapper!.get('[data-part="overlap"]').text()).not.toContain('O sistema só avisa')
     expect(wrapper!.get('[data-part="reversed-notice"]').text()).toBe('Este arquivo já foi lançado em 15/11 e estornado em 16/11 (VD-2026-004).')
     expect(button('Continuar para o pareamento').attributes('disabled')).toBeUndefined()
   })

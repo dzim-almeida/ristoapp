@@ -112,7 +112,8 @@ describe('ReviewView', () => {
     await mountView()
 
     expect(wrapper!.get('[data-part="overlap"]').text()).toContain('08/11 e 09/11 já estão no lançamento')
-    expect(wrapper!.get('[data-part="overlap"]').text()).toContain('Lançar de novo baixaria esses dias duas vezes. O sistema só avisa: você decide.')
+    // Only the posted days: no explanation under them (user review 2026-11-22)
+    expect(wrapper!.get('[data-part="overlap"]').text()).not.toContain('O sistema só avisa')
     expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Este arquivo já foi lançado em 15/11 e estornado em 16/11.')
     expect(wrapper!.get('[data-part="inactive"]').text()).toContain(
       '2 pratos usam ficha inativa e baixam mesmo assim: Pizza Quatro Queijos G e Executivo de Tilápia. Inativar a ficha não desfaz uma venda que já aconteceu.',
