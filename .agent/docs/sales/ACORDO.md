@@ -149,6 +149,7 @@ Todas com `AdminContext`, exceto `GET /status`.
 | `POST /links/resolve` | Corpo com as linhas. Devolve vínculos existentes, sugestões, cobertura e a ordem do pareamento |
 | `POST /links` e `DELETE /links/{link_id}` | Cria ou troca o vínculo de um produto; remove |
 | `POST /links/accept-suggestions` | Aplica as sugestões de alta confiança |
+| `POST /links/ignore` e `POST /links/undo` | Ignora vários produtos ou desfaz vários vínculos, tudo ou nada, devolvendo o pareamento (acrescentadas depois da série: Sales 16 e 18, 2026-11-20 e 2026-11-22) |
 | `GET /options/products?search=` | Busca do registro manual e do pareamento: pratos finais ativos, insumos de revenda e, em grupo à parte, insumos brutos ainda não marcados (até 20 por grupo). Lê `recipes.public.list_recipes` e `inventory.public.list_items` |
 | `POST /postings/preview` | Conferência, sem gravar |
 | `POST /postings` | Confirma e baixa (`201`) |
@@ -215,6 +216,16 @@ Numeração provisória, a fixar ao escrever cada spec. Detalhes e ordem de impl
 | 21 | Sales 15 | Frontend | Divergências e estorno | 8, 17 |
 | 22 | UI-14 | Frontend | Aviso de saldo desatualizado em `shared/components` | 31 |
 | 23 | Inventory 26 | Frontend | Aviso na Visão Geral e no detalhe do insumo | 31 |
+
+Specs acrescentadas depois da série, a partir da revisão do usuário ("Correções para Vendas" e o pareamento com o relatório real):
+
+| Ordem | Spec | Camada | Conteúdo | Decisões |
+|-------|------|--------|----------|----------|
+| 24 | Sales 16 | Backend | Ignorar vários produtos de uma vez | 25 |
+| 25 | Sales 17 | Frontend | Pareamento: ignorar em lote, sugestões no topo, linhas resolvidas | 25 a 27 |
+| 26 | Sales 18 | Backend | Desfazer vários vínculos de uma vez | 25 |
+| 27 | UI 16 | Frontend | Linha expansível no `BaseTable` | — |
+| 28 | Sales 19 | Frontend | Pareamento v2: ações com hierarquia, sugestão explicada, desfazer em lote | 25 a 27 |
 
 ## 6. Pontos pendentes
 
