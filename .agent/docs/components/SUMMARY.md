@@ -1,6 +1,6 @@
 # Componentes — Resumo da implementação
 
-_Última atualização: 2026-11-20 (UI 15, UI-14 e os ajustes da série do `sales`); 2026-11-06 (UI-08 e UI-09, série da parte 3 do `production`)_
+_Última atualização: 2026-11-22 (UI 16); 2026-11-20 (UI 15, UI-14 e os ajustes da série do `sales`); 2026-11-06 (UI-08 e UI-09, série da parte 3 do `production`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -29,6 +29,7 @@ _Última atualização: 2026-11-20 (UI 15, UI-14 e os ajustes da série do `sale
 | Etiquetas | `BaseLabel` (60 × 40 mm em `--label-mm`, escala na tela), `BaseQrCode` (`qrcode`), `useLabelPrint` (`@page` só durante a impressão, `afterprint`), `shared/utils/lot-qr.ts` (`parseLotQr`), `ApiError.details` | UI-09 |
 | Saldo desatualizado | `StaleBalanceMarker`, `StaleBalanceCaption`, `StaleBalanceReminder` e `describeStaleBalance` (estado por props); `BaseAlert` com `actions`, `BaseTable` com `header-{key}` | UI-14 |
 | Barra de filtros e rodapé da tabela | `BaseFilterBar` (uma linha quando cabe; senão busca na largura total e filtros embaixo) e `BaseTableFooter` (intervalo da página e paginação); contador só no rodapé | UI 15 |
+| Linha expansível | `BaseTable` com `rowExpanded` e o espaço `expanded` (faixa na largura toda abaixo da linha) | UI 16 |
 | Ajustes da série `sales` | `BaseStatCard` `caption`; `BaseOptionCard` espaço `badge`; `BaseTable` `groupOf` e espaço `group`; `BaseCombobox` com `group`/`disabled` na opção, espaços `option` e `status` e `searchOnly` | Sales 10, 12 e 13 |
 
 ## Arquivos principais

@@ -54,6 +54,8 @@ function table(props: string, rows: Sample[] = ROWS): Story {
         muted: (row: Sample) => row.status === 'off',
         // A group opens where the kind changes (Sales 12, the pairing groups)
         byKind: (row: Sample, index: number) => (index === 0 || rows[index - 1]!.kind !== row.kind ? row.kind : null),
+        // The first row opens its band (UI 16, the pairing picker)
+        firstExpanded: (row: Sample) => row.id === rows[0]?.id,
       }),
       template: `
         <div class="max-w-[960px]">
@@ -81,6 +83,9 @@ function table(props: string, rows: Sample[] = ROWS): Story {
             <template #group="{ group }">
               <p class="bg-surface-muted px-4 py-2.5 text-2xs font-semibold tracking-wider text-text-muted uppercase">Tipo {{ group.toUpperCase() }}</p>
             </template>
+            <template #expanded="{ row }">
+              <p class="text-sm text-text-body">Faixa aberta abaixo de {{ row.name }}: um campo, um aviso ou um formulário curto.</p>
+            </template>
             <template #empty>
               <BaseEmptyState title="Nada encontrado" description="Ajuste a busca ou os filtros." as="h3" />
             </template>
@@ -96,3 +101,5 @@ export const Empty = table('', [])
 export const Phone: Story = { ...table(':row-muted="muted"'), globals: { viewport: { value: 'phone', isRotated: false } } }
 /** Rows in groups, each opened by a full-width row (Sales 12). */
 export const Grouped = table(':group-of="byKind"')
+/** A full-width band under the first row (UI 16). */
+export const ComLinhaExpandida = table(':row-expanded="firstExpanded"')

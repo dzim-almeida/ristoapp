@@ -152,6 +152,26 @@ describe('BaseTable group rows', () => {
     expect(rows[2]!.text()).toBe('Grupo inactive')
   })
 
+  it('opens a full-width band under an expanded row', () => {
+    // UI 16 · case 01: the pairing picker under its row
+    const wrapper = mountTable(
+      { rowExpanded: (row: Person) => row.id === 'a' },
+      { expanded: ({ row }: { row: Person }) => h('span', `Escolher para ${row.name}`) },
+    )
+    const rows = wrapper.findAll('tbody tr')
+
+    expect(rows.map((row) => row.attributes('data-part') ?? 'row')).toEqual(['row', 'expanded', 'row'])
+    const band = rows[1]!.get('td')
+    expect(band.attributes('colspan')).toBe('3')
+    expect(band.text()).toBe('Escolher para Beatriz Lima')
+  })
+
+  it('has no expanded band without rowExpanded', () => {
+    // UI 16 · case 02
+    const wrapper = mountTable({}, { expanded: () => h('span', 'x') })
+    expect(wrapper.findAll('tbody tr[data-part="expanded"]')).toHaveLength(0)
+  })
+
   it('has no group rows without groupOf', () => {
     expect(mountTable().findAll('tbody tr[data-part="group"]')).toHaveLength(0)
   })

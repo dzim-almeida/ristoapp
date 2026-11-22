@@ -11,6 +11,7 @@ const {
   skeletonRows = 5,
   rowMuted,
   groupOf,
+  rowExpanded,
   stickyFirstColumn = true,
 } = defineProps<{
   columns: TableColumn[]
@@ -27,6 +28,8 @@ const {
   /** The group a row opens, or null when it continues the one above: a full-width row with the
    * `group` slot comes before it (Sales 12, the pairing groups). */
   groupOf?: (row: Row, index: number) => string | null
+  /** A row with a full-width band under it: the `expanded` slot (UI 16, the pairing picker). */
+  rowExpanded?: (row: Row) => boolean
   /** First column fixed while the table scrolls sideways (UI-04 D7). */
   stickyFirstColumn?: boolean
 }>()
@@ -43,6 +46,8 @@ defineSlots<
     empty?: () => unknown
     /** Title of a group of rows (see groupOf). */
     group?: (props: { group: string; row: Row }) => unknown
+    /** The band under an expanded row (see rowExpanded). */
+    expanded?: (props: { row: Row }) => unknown
   }
 >()
 
@@ -135,6 +140,9 @@ function text(row: Row, key: string): unknown {
             <td v-for="(column, index) in columns" :key="column.key" :class="[...cellClasses(column, index), 'py-3']">
               <slot :name="`cell-${column.key}`" :row="row">{{ text(row, column.key) }}</slot>
             </td>
+          </tr>
+          <tr v-if="rowExpanded?.(row) && $slots.expanded" data-part="expanded" class="border-t border-divider bg-surface-muted">
+            <td :colspan="columns.length" class="px-6 py-4"><slot name="expanded" :row="row" /></td>
           </tr>
         </template>
       </tbody>

@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-22 — UI 16 Linha expansível no `BaseTable`
+**Módulos afetados:** components, sales
+### Adicionado
+- `BaseTable` com `rowExpanded` e o espaço `expanded`: uma faixa na largura toda logo abaixo da linha (a busca do "Escolher" no pareamento). Story `ComLinhaExpandida`.
+
 ## 2026-11-20 — UI 15 Barra de filtros e rodapé da tabela
 **Módulos afetados:** components, inventory, transactions (movimentações), production, tech-spec, sales, team
 ### Adicionado
