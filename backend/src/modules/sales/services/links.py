@@ -136,3 +136,22 @@ async def ignore_products(session: AsyncSession, ctx: SecurityContext, rows: Seq
         extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "count": len(chosen)},
     )
     return AcceptedOut(applied=len(chosen), result=await pairing.resolve_products(session, ctx, rows))
+
+
+async def undo_links(session: AsyncSession, ctx: SecurityContext, rows: Sequence[ProductRowIn], codes: Sequence[str]) -> AcceptedOut:
+    """Deletes the links of the codes, of any kind, all or nothing (Sales 18). The rows are resolved
+    first, so repeated keys are refused before anything is deleted; the result brings the
+    suggestions of the products back to pending (D4)."""
+    await pairing.resolve_products(session, ctx, rows)
+    in_rows = {normalize_product_code(row.code) for row in rows}
+    keys = sorted({normalize_product_code(code) for code in codes} & in_rows)
+    found = await repository.links_by_keys(session, company_id=ctx.company_id, keys=keys)
+    async with session.begin_nested():
+        for link in found.values():
+            await repository.delete_link(session, link)
+    await session.commit()
+    logger.info(
+        "sales_links_undone",
+        extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "count": len(found)},
+    )
+    return AcceptedOut(applied=len(found), result=await pairing.resolve_products(session, ctx, rows))

@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-11-20) — conclusão:** 11 testes em `test_sales_ignore_api.py` (o caso 04 virou quatro parametrizações e um teste à parte) e a suíte do backend com `TEST_DB=local` verde (2109 testes). Os testes foram escritos antes do código e falharam pela rota inexistente. O arquivo de teste reaproveita as fixtures `menu` e `four_rows` do `test_sales_pairing_api.py` por atribuição no módulo. Revisão `code-review`: sem achados bloqueantes; como `accept-suggestions`, grava um vínculo por comando (até 5.000), aceito pelo mesmo motivo. Fora da lista: nenhum arquivo de produção.
 
+> **Revisão 3 (2026-11-22) — Sales 18:** o schema `IgnoreProductsIn` passou a se chamar `LinkCodesIn` e serve também a `POST /links/undo` ([Sales 18](./SPEC-18-UNDO-LINKS-SALES.md)); o corpo e a resposta desta rota não mudam.
+
 ---
 
 ## 1. Objetivo

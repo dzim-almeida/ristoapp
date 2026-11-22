@@ -33,14 +33,15 @@ class ProductRowsIn(BaseModel):
     rows: list[ProductRowIn] = Field(min_length=1, max_length=RESOLVE_MAX_ROWS)
 
 
-class IgnoreProductsIn(BaseModel):
-    """Sales 16 §5: the whole report (for the result) and the codes to ignore, all or nothing.
-    A code that is not in the rows is skipped by the service (D6)."""
+class LinkCodesIn(BaseModel):
+    """The whole report (for the result) and the codes to change, all or nothing: ignore (Sales 16)
+    or undo (Sales 18). A code that is not in the rows is skipped by the service."""
 
     model_config = ConfigDict(extra="forbid")
 
     rows: list[ProductRowIn] = Field(min_length=1, max_length=RESOLVE_MAX_ROWS)
     codes: list[ProductCode] = Field(min_length=1, max_length=RESOLVE_MAX_ROWS)
+
 
 
 class LinkIn(BaseModel):

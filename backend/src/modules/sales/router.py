@@ -19,7 +19,7 @@ from src.modules.auth.public import AdminContext, CompanyRole, CurrentContext, r
 from src.modules.sales import errors
 from src.modules.sales.constants import IMPORT_MAX_BYTES, IMPORT_MULTIPART_OVERHEAD
 from src.modules.sales.schemas.imports import ImportOut
-from src.modules.sales.schemas.links import AcceptedOut, IgnoreProductsIn, LinkIn, LinkOut, ProductRowsIn, ResolveOut
+from src.modules.sales.schemas.links import AcceptedOut, LinkCodesIn, LinkIn, LinkOut, ProductRowsIn, ResolveOut
 from src.modules.sales.schemas.options import ItemOptionOut, ProductOptionsOut, ProductOptionsQuery
 from src.modules.sales.schemas.postings import PeriodCheckOut, PostingOut, PostingPeriodIn, PostingRequest, PreviewOut
 from src.modules.sales.schemas.status import SalesStatusOut, SettingsIn, SettingsOut
@@ -154,9 +154,16 @@ async def accept_link_suggestions(
 
 @router.post("/links/ignore", response_model=SuccessResponse[AcceptedOut])
 async def ignore_link_products(
-    payload: IgnoreProductsIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+    payload: LinkCodesIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[AcceptedOut]:
     return SuccessResponse(data=await links.ignore_products(session, ctx, payload.rows, payload.codes))
+
+
+@router.post("/links/undo", response_model=SuccessResponse[AcceptedOut])
+async def undo_link_products(
+    payload: LinkCodesIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[AcceptedOut]:
+    return SuccessResponse(data=await links.undo_links(session, ctx, payload.rows, payload.codes))
 
 
 @router.post("/links", response_model=SuccessResponse[LinkOut])
