@@ -26,7 +26,7 @@ import type {
   StockUnit,
 } from './types'
 
-export type ProductGroup = 'no-value' | 'top-sellers'
+export type ProductGroup = 'suggested' | 'no-value' | 'top-sellers'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -206,14 +206,35 @@ export function ignoredShare(products: PairingProduct[]): { value: string; perce
   return { value: formatMoney(ignored), percent: `${percent}%` }
 }
 
-/** The order of the backend with the group each row opens: no value first, then the best sellers. */
-export function groupProducts(products: PairingProduct[]): { product: PairingProduct; group: ProductGroup | null }[] {
-  const noValue = products.filter((product) => product.no_value)
-  const rest = products.filter((product) => !product.no_value)
-  return [
-    ...noValue.map((product, index) => ({ product, group: index === 0 ? ('no-value' as const) : null })),
-    ...rest.map((product, index) => ({ product, group: index === 0 ? ('top-sellers' as const) : null })),
-  ]
+/** Rank inside "Com sugestão": recipes of high confidence, then to review, then the ignores (Sales 17 D3). */
+function suggestionRank(product: PairingProduct): number {
+  const suggestion = product.suggestion
+  if (!suggestion || suggestion.kind === 'ignore') return 2
+  return suggestion.confidence === 'high' ? 0 : 1
+}
+
+/** The group of a row: with `suggestedFirst` (the pending tab), a suggested row goes to "Com sugestão". */
+export function productGroup(product: PairingProduct, suggestedFirst = false): ProductGroup {
+  if (suggestedFirst && product.status === 'suggested') return 'suggested'
+  return product.no_value ? 'no-value' : 'top-sellers'
+}
+
+/**
+ * The rows with the group each one opens: the suggested ones first when asked (Sales 17), then no
+ * value, then the best sellers. Inside a group the order of the backend is kept (a stable sort).
+ */
+export function groupProducts(
+  products: PairingProduct[],
+  { suggestedFirst = false }: { suggestedFirst?: boolean } = {},
+): { product: PairingProduct; group: ProductGroup | null }[] {
+  const order: ProductGroup[] = ['suggested', 'no-value', 'top-sellers']
+  const sorted = products
+    .map((product) => ({ product, group: productGroup(product, suggestedFirst) }))
+    .sort((a, b) => {
+      const byGroup = order.indexOf(a.group) - order.indexOf(b.group)
+      return byGroup || (a.group === 'suggested' ? suggestionRank(a.product) - suggestionRank(b.product) : 0)
+    })
+  return sorted.map((item, index) => ({ product: item.product, group: sorted[index - 1]?.group === item.group ? null : item.group }))
 }
 
 const plain = (text: string) =>

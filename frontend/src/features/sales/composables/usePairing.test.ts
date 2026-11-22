@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { ApiError } from '@/shared/api/errors'
+
 import { importResult, linkOf, pairingProduct, RECIPE_CALABRESA } from '../fixtures'
 import { salesService } from '../service'
 import { usePostingDraftStore } from '../store'
-import type { PairingLink } from '../types'
+import type { PairingLink, PairingProduct } from '../types'
+import { computeCounts, computeCoverage, productRows } from '../utils'
 import { usePairing } from './usePairing'
 
 function setup() {
@@ -56,4 +59,79 @@ describe('usePairing', () => {
     await savingFirst
     expect(pairing.busyKeys.value).toEqual([])
   })
+
+  it('ignores many products in one call and takes the pairing that comes back', async () => {
+    // Sales 17 · case 01
+    const [pizza, soda] = draftWith()
+    const ignoredBoth = [pizza, soda].map((product) => ({ ...product, status: 'ignored' as const, link: linkOf(product, { target_kind: 'ignore' }) }))
+    const call = vi.spyOn(salesService, 'ignoreProducts').mockResolvedValue({ applied: 2, result: resolved(ignoredBoth) })
+    const pairing = setup()
+
+    expect(await pairing.ignoreMany([pizza, soda])).toBe(true)
+
+    expect(call).toHaveBeenCalledWith(productRows(usePostingDraftStore().imported), ['001577', '000210'])
+    expect(usePostingDraftStore().pairing!.map((product) => product.status)).toEqual(['ignored', 'ignored'])
+    expect(pairing.ignoring.value).toBe(false)
+  })
+
+  it('changes nothing when the batch fails', async () => {
+    // Sales 17 · case 02
+    const [pizza, soda] = draftWith()
+    vi.spyOn(salesService, 'ignoreProducts').mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'Erro interno.'))
+    const pairing = setup()
+
+    expect(await pairing.ignoreMany([pizza, soda])).toBe(false)
+
+    expect(pairing.ignoreError.value).toBe('Nenhum produto foi ignorado. Erro interno.')
+    expect(usePostingDraftStore().pairing!.map((product) => product.status)).toEqual(['pending', 'pending'])
+  })
+
+  it('brings the suggestion back after undoing a link that came without it', async () => {
+    // Sales 17 · case 03: the server sends linked rows without a suggestion
+    const [pizza] = draftWith({ status: 'linked', suggestion: null })
+    const linked = { ...pizza, link: linkOf(pizza, { recipe: RECIPE_CALABRESA }) }
+    usePostingDraftStore().updateProduct(linked)
+    vi.spyOn(salesService, 'deleteLink').mockResolvedValue()
+    const suggested = { ...pizza, status: 'suggested' as const, link: null, suggestion: SUGGESTION }
+    const resolve = vi.spyOn(salesService, 'resolveProducts').mockResolvedValue(resolved([suggested]))
+    const pairing = setup()
+
+    await pairing.unlink(linked)
+
+    expect(resolve).toHaveBeenCalledWith([productRows(usePostingDraftStore().imported)[0]])
+    expect(usePostingDraftStore().pairing![0]).toMatchObject({ status: 'suggested', suggestion: SUGGESTION, link: null })
+  })
+
+  it('goes back to pending when the suggestion cannot be read again', async () => {
+    // Sales 17 · case 04
+    const [pizza] = draftWith({ status: 'linked', suggestion: null })
+    const linked = { ...pizza, link: linkOf(pizza, { recipe: RECIPE_CALABRESA }) }
+    usePostingDraftStore().updateProduct(linked)
+    vi.spyOn(salesService, 'deleteLink').mockResolvedValue()
+    vi.spyOn(salesService, 'resolveProducts').mockRejectedValue(new Error('network'))
+    const pairing = setup()
+
+    await pairing.unlink(linked)
+
+    expect(usePostingDraftStore().pairing![0]).toMatchObject({ status: 'pending', link: null })
+    expect(pairing.rowErrors.value).toEqual({})
+  })
 })
+
+const SUGGESTION = { kind: 'recipe' as const, recipe: RECIPE_CALABRESA, similarity: '0.920', confidence: 'high' as const, reason: 'SIMILAR_NAME' as const }
+
+function resolved(products: PairingProduct[]) {
+  return { products, coverage: computeCoverage(products), counts: computeCounts(products) }
+}
+
+/** The draft with the two first rows of the upload as pairing products. */
+function draftWith(overrides: Partial<PairingProduct> = {}): PairingProduct[] {
+  const draft = usePostingDraftStore()
+  draft.setImport(importResult(), new File(['x'], 'curva.csv'))
+  const products = draft.imported!.rows.slice(0, 2).map((row) =>
+    pairingProduct({ code: row.code, key: row.key, name: row.name, quantity: row.quantity, unit_price: row.unit_price, revenue: row.revenue, ...overrides }),
+  )
+  draft.setPairing(products)
+  return products
+}
+

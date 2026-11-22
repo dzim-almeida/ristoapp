@@ -20,18 +20,16 @@ const {
 // The page saves the link (frontend rule §2); the field only says what was chosen
 const emit = defineEmits<{ choose: [target: LinkTarget] }>()
 
-const IGNORE = 'ignore'
 const search = ref('')
 const options = useProductOptions(
   search,
   computed(() => !disabled),
 )
 
-/** "recipe:{id}", "resale:{id}", "unmarked:{id}" or "ignore". */
+/** "recipe:{id}", "resale:{id}" or "unmarked:{id}"; "Ignorar" is a button of the row (Sales 17 D2). */
 const choices = computed<ComboboxOption[]>(() => {
   const data = options.data.value
   return [
-    { value: IGNORE, label: 'Ignorar', description: 'Não baixa estoque' },
     ...(data?.recipes ?? []).map((recipe) => ({
       value: `recipe:${recipe.id}`,
       label: recipe.name,
@@ -53,8 +51,7 @@ function choose(option: ComboboxOption | null): void {
   if (!option) return
   const [kind, id = ''] = option.value.split(':')
   unmarked.value = null
-  if (kind === IGNORE) emit('choose', { target_kind: 'ignore' })
-  else if (kind === 'recipe') emit('choose', { target_kind: 'recipe', recipe_id: id })
+  if (kind === 'recipe') emit('choose', { target_kind: 'recipe', recipe_id: id })
   else if (kind === 'resale') emit('choose', { target_kind: 'resale_item', item_id: id })
   else unmarked.value = { ...option, label: `Insumo: ${option.label}` }
 }
@@ -76,7 +73,7 @@ function markAndLink(): void {
       :loading="options.isFetching.value"
       :disabled="disabled"
       :invalid="invalid"
-      placeholder="Ficha, insumo ou Ignorar"
+      placeholder="Buscar ficha ou insumo"
       empty-text="Nenhuma ficha ou insumo encontrado."
       @update:model-value="choose"
       @update:search="search = $event"

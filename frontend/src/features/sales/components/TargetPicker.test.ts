@@ -30,14 +30,13 @@ async function mountPicker() {
 }
 
 describe('TargetPicker', () => {
-  it('lists Ignorar first, then recipes, resale items and the items not marked, each with its group', async () => {
-    // Sales 12 · case 11
+  it('lists recipes, resale items and the items not marked, each with its group, without Ignorar', async () => {
+    // Sales 12 · case 11; Sales 17 · case 12 (D2: "Ignorar" is a button of the row)
     const view = await mountPicker()
     const combobox = view.getComponent(BaseCombobox)
 
-    expect(combobox.props('placeholder')).toBe('Ficha, insumo ou Ignorar')
+    expect(combobox.props('placeholder')).toBe('Buscar ficha ou insumo')
     expect(combobox.props('options').map((option: { label: string; description?: string }) => [option.label, option.description])).toEqual([
-      ['Ignorar', 'Não baixa estoque'],
       ['Pizza de Calabresa G', 'Ficha · REC-014 · Pizzas'],
       ['Água mineral 500 ml', 'Item de revenda · Bebidas'],
       ['Chopp Brahma', 'Insumo, ainda não é de revenda · Bebidas'],
@@ -56,7 +55,7 @@ describe('TargetPicker', () => {
     await flushPromises()
     expect(salesService.searchProductOptions).toHaveBeenLastCalledWith('pizza')
 
-    combobox.vm.$emit('update:modelValue', combobox.props('options')[1])
+    combobox.vm.$emit('update:modelValue', combobox.props('options')[0])
     expect(view.emitted('choose')).toEqual([[{ target_kind: 'recipe', recipe_id: RECIPE_CALABRESA.id }]])
   })
 
@@ -65,7 +64,7 @@ describe('TargetPicker', () => {
     const view = await mountPicker()
     const combobox = view.getComponent(BaseCombobox)
 
-    combobox.vm.$emit('update:modelValue', combobox.props('options')[3])
+    combobox.vm.$emit('update:modelValue', combobox.props('options')[2])
     await flushPromises()
 
     expect(view.emitted('choose')).toBeUndefined()

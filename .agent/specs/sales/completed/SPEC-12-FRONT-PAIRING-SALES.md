@@ -12,6 +12,9 @@
 
 > **Revisão 2 (2026-11-20) — sugestões da revisão aplicadas:** o carregamento por linha virou `busyKeys` (uma lista): duas ações rápidas em linhas diferentes deixam cada linha ocupada até a resposta dela.
 
+
+> **Revisão 3 (2026-11-21) — Sales 17:** a [Sales 17](./SPEC-17-FRONT-PAIRING-BULK-SALES.md) mudou esta tela: o seletor não oferece mais "Ignorar" (botão na linha), a coluna "Sugestão" saiu (a sugestão fica sob o campo "Ligar a", com o "Aceitar"), os pendentes com sugestão vêm primeiro no grupo "Com sugestão", os cabeçalhos de grupo viraram faixas, e as linhas pareadas e ignoradas mostram uma etiqueta com as ações numa coluna à direita. Seleção e "Ignorar restantes" usam `POST /links/ignore` (Sales 16).
+
 ---
 
 ## 1. Objetivo

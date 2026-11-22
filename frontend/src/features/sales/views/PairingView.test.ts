@@ -113,7 +113,7 @@ describe('PairingView', () => {
 
     const chopp = rowOf('CHOPP BRAHMA')
     const combobox = chopp.findComponent(BaseCombobox)
-    combobox.vm.$emit('update:modelValue', combobox.props('options')[2])
+    combobox.vm.$emit('update:modelValue', combobox.props('options')[1])
     await flushPromises()
 
     expect(rowOf('CHOPP BRAHMA').get('[data-part="row-error"]').text()).toBe('O item de revenda precisa estar em unidades (un).')
@@ -161,7 +161,7 @@ describe('PairingView', () => {
     await mountView()
 
     const combobox = rowOf('CHOPP BRAHMA').findComponent(BaseCombobox)
-    combobox.vm.$emit('update:modelValue', combobox.props('options')[3])
+    combobox.vm.$emit('update:modelValue', combobox.props('options')[2])
     await flushPromises()
     await rowOf('CHOPP BRAHMA').findAll('button').find((node) => node.text() === 'Marcar como item de revenda e ligar')!.trigger('click')
     await flushPromises()
@@ -175,7 +175,7 @@ describe('PairingView', () => {
     })
     wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'paired')
     await flushPromises()
-    expect(rowOf('CHOPP BRAHMA').get('[data-part="target"]').text()).toBe('Insumo: Chopp Brahma')
+    expect(rowOf('CHOPP BRAHMA').get('[data-part="target"]').text()).toBe('Revenda Chopp Brahma')
   })
 
   it('applies every high-confidence suggestion at once', async () => {
@@ -199,4 +199,101 @@ describe('PairingView', () => {
     await flushPromises()
     expect(wrapper!.findAll('tbody tr').length).toBeGreaterThan(0)
   })
+
+  it('ignores the selected products after the confirmation, in one call', async () => {
+    // Sales 17 · case 13
+    const products = pairingProducts()
+    const after = products.map((product) =>
+      ['1038', '2093'].includes(product.key) ? { ...product, status: 'ignored' as const, suggestion: null, link: linkOf(product, { target_kind: 'ignore' }) } : product,
+    )
+    const call = vi.spyOn(salesService, 'ignoreProducts').mockResolvedValue({ applied: 2, result: resolved(after) })
+    await mountView()
+
+    await check(rowOf('CHOPP'))
+    await check(rowOf('MORANGO'))
+    await button('Ignorar selecionados')!.trigger('click')
+    await flushPromises()
+
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
+    expect(dialog.textContent).toContain('Ignorar 2 produtos?')
+    expect(dialog.textContent).toContain('Eles não vão baixar estoque, neste e nos próximos lançamentos.')
+    expect(dialog.textContent).toContain('A cobertura da receita continua em')
+    expect(dialog.textContent).toContain('Você pode desfazer cada um na aba Ignorados.')
+    expect(dialog.textContent).not.toContain('sugestão de ficha')
+    dialogButton('Ignorar selecionados').click()
+    await flushPromises()
+
+    expect(call).toHaveBeenCalledTimes(1)
+    expect(call.mock.calls[0]![1].sort()).toEqual(['001038', '2093'])
+    expect(wrapper!.text()).toContain('Pendentes (3)')
+    expect(wrapper!.text()).toContain('Ignorados (3)')
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+  })
+
+  it('speaks of one product in the singular', async () => {
+    // Code review of Sales 17: "Eles não vão" for a single product
+    await mountView()
+
+    await check(rowOf('CHOPP'))
+    await button('Ignorar selecionados')!.trigger('click')
+    await flushPromises()
+
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
+    expect(dialog.textContent).toContain('Ignorar 1 produto?')
+    expect(dialog.textContent).toContain('Ele não vai baixar estoque, neste e nos próximos lançamentos.')
+    expect(dialog.textContent).toContain('Você pode desfazer na aba Ignorados.')
+  })
+
+  it('warns about the suggestions and keeps everything on a failed "Ignorar restantes"', async () => {
+    // Sales 17 · case 14
+    vi.spyOn(salesService, 'ignoreProducts').mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'Tente de novo.'))
+    await mountView()
+
+    await button('Ignorar restantes (5)')!.trigger('click')
+    await flushPromises()
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
+    expect(dialog.textContent).toContain('Ignorar os 5 produtos restantes?')
+    expect(dialog.textContent).toContain('3 têm sugestão de ficha, que deixa de valer.')
+    dialogButton('Ignorar restantes').click()
+    await flushPromises()
+
+    expect(wrapper!.text()).toContain('Nenhum produto foi ignorado. Tente de novo.')
+    expect(wrapper!.text()).toContain('Pendentes (5)')
+  })
+
+  it('brings the suggestion back when undoing a link the server sent without it', async () => {
+    // Sales 17 · case 15
+    const products = pairingProducts()
+    const nhoque = { ...products[0]!, status: 'linked' as const, suggestion: null, link: linkOf(products[0]!, { recipe: { ...RECIPE_CALABRESA, code: 'REC-063', name: 'Nhoque' } }) }
+    vi.mocked(salesService.resolveProducts)
+      .mockResolvedValueOnce(resolved([nhoque, ...products.slice(1)]))
+      .mockResolvedValueOnce(resolved([products[0]!]))
+    vi.spyOn(salesService, 'deleteLink').mockResolvedValue()
+    usePostingDraftStore().setImport(
+      importResult({ rows: [{ line: 2, code: nhoque.code, key: nhoque.key, name: nhoque.name, quantity: '4.000', unit_price: null, total: null, revenue: null }] }),
+      new File(['x'], 'curva.csv'),
+    )
+    await mountView({ draft: false })
+
+    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'paired')
+    await flushPromises()
+    await rowOf('NHOQUE').findAll('button').find((node) => node.text() === 'Desfazer')!.trigger('click')
+    await flushPromises()
+    wrapper!.findComponent({ name: 'BaseSegmentedControl' }).vm.$emit('update:modelValue', 'pending')
+    await flushPromises()
+
+    expect(rowOf('NHOQUE').get('[data-part="suggestion"]').text()).toContain('Ficha: Nhoque ao Molho Bolonhesa (REC-063)')
+    expect(rowOf('NHOQUE').findAll('button').some((node) => node.text() === 'Aceitar')).toBe(true)
+  })
 })
+
+async function check(row: ReturnType<typeof rowOf>) {
+  const box = row.get('input[type="checkbox"]')
+  ;(box.element as HTMLInputElement).checked = true
+  await box.trigger('change')
+  await flushPromises()
+}
+
+const dialogButton = (text: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')].find((node) => node.textContent?.trim() === text)!
+

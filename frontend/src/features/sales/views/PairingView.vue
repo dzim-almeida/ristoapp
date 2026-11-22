@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight } from '@lucide/vue'
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
-import { BaseAlert, BaseButton, BaseEmptyState } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState } from '@/shared/components'
 
 import CoverageCard from '../components/CoverageCard.vue'
 import PairingTable from '../components/PairingTable.vue'
@@ -11,6 +11,8 @@ import PostingStepper from '../components/PostingStepper.vue'
 import { usePairing } from '../composables/usePairing'
 import { usePostingDraftGuard } from '../composables/usePostingDraftGuard'
 import { NEW_POSTING_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
+import type { PairingProduct } from '../types'
+import { formatPercent } from '../utils'
 
 const STEPS = ['Envio', 'Pareamento', 'Conferência', 'Confirmação']
 
@@ -30,6 +32,39 @@ const pendingText = computed(() =>
     ? 'Tudo pareado. Você pode continuar.'
     : `Ligue ou ignore ${pending.value === 1 ? 'o produto pendente' : `os ${pending.value} produtos pendentes`} para continuar.`,
 )
+
+// --- ignoring many at once (Sales 17 D5): a batch always asks first --------------------------------
+
+/** The batch waiting for the confirmation, and whether it is "Ignorar restantes". */
+const batch = ref<{ products: PairingProduct[]; rest: boolean } | null>(null)
+const batchOpen = computed({
+  get: () => batch.value !== null,
+  set: (open) => {
+    if (!open) batch.value = null
+  },
+})
+const batchTitle = computed(() => {
+  const size = batch.value?.products.length ?? 0
+  if (batch.value?.rest) return size === 1 ? 'Ignorar o produto restante?' : `Ignorar os ${size} produtos restantes?`
+  return size === 1 ? 'Ignorar 1 produto?' : `Ignorar ${size} produtos?`
+})
+/** Rows whose recipe suggestion stops counting (Sales 17 D1). */
+const withRecipeSuggestion = computed(() => (batch.value?.products ?? []).filter((product) => product.suggestion?.kind === 'recipe').length)
+// Ignoring never changes the coverage: an ignored row is not covered, as a pending one
+const coverageText = computed(() => {
+  const revenue = pairing.coverage.value.revenue.percent
+  return revenue === null ? null : `A cobertura da receita continua em ${formatPercent(revenue)}.`
+})
+
+function askIgnore(products: PairingProduct[], rest: boolean): void {
+  if (products.length > 0) batch.value = { products, rest }
+}
+
+async function confirmIgnore(): Promise<void> {
+  if (!batch.value) return
+  await pairing.ignoreMany(batch.value.products)
+  batch.value = null
+}
 
 // The review arrives with Sales 14: until then the screen stays (D4 of Sales 10)
 function next(): void {
@@ -59,15 +94,19 @@ function next(): void {
     <template v-else-if="pairing.products.value.length > 0">
       <CoverageCard :coverage="pairing.coverage.value" :counts="pairing.counts.value" :products="pairing.products.value" />
       <BaseAlert v-if="pairing.acceptError.value" tone="danger" live>{{ pairing.acceptError.value }}</BaseAlert>
+      <BaseAlert v-if="pairing.ignoreError.value" tone="danger" live>{{ pairing.ignoreError.value }}</BaseAlert>
       <PairingTable
         :products="pairing.products.value"
         :busy-keys="pairing.busyKeys.value"
         :row-errors="pairing.rowErrors.value"
         :accepting="pairing.accepting.value"
+        :ignoring="pairing.ignoring.value"
         @link="pairing.link"
         @unlink="pairing.unlink"
         @accept="pairing.accept"
         @accept-all="pairing.acceptAll"
+        @ignore="pairing.ignore"
+        @ignore-many="askIgnore"
       />
     </template>
     <p v-else-if="pairing.loading.value" class="text-sm text-text-muted" role="status">Carregando o pareamento...</p>
@@ -83,5 +122,23 @@ function next(): void {
         </BaseButton>
       </div>
     </div>
+
+    <BaseConfirmDialog
+      v-model:open="batchOpen"
+      :title="batchTitle"
+      :confirm-label="batch?.rest ? 'Ignorar restantes' : 'Ignorar selecionados'"
+      :loading="pairing.ignoring.value"
+      tone="neutral"
+      @confirm="confirmIgnore"
+    >
+      <ul data-part="batch-consequences" class="flex list-disc flex-col gap-1 pl-5">
+        <li>{{ batch?.products.length === 1 ? 'Ele não vai baixar estoque' : 'Eles não vão baixar estoque' }}, neste e nos próximos lançamentos.</li>
+        <li v-if="withRecipeSuggestion > 0">
+          {{ withRecipeSuggestion === 1 ? '1 tem sugestão de ficha, que deixa de valer.' : `${withRecipeSuggestion} têm sugestão de ficha, que deixa de valer.` }}
+        </li>
+        <li v-if="coverageText">{{ coverageText }}</li>
+        <li>{{ batch?.products.length === 1 ? 'Você pode desfazer na aba Ignorados.' : 'Você pode desfazer cada um na aba Ignorados.' }}</li>
+      </ul>
+    </BaseConfirmDialog>
   </section>
 </template>

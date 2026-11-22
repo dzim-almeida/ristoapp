@@ -36,6 +36,8 @@ export function usePairing() {
   const rowErrors = ref<Record<string, string>>({})
   const accepting = ref(false)
   const acceptError = ref<string | null>(null)
+  const ignoring = ref(false)
+  const ignoreError = ref<string | null>(null)
 
   const rows = computed<ProductRowInput[]>(() => productRows(draft.imported))
   const products = computed(() => draft.pairing ?? [])
@@ -82,12 +84,28 @@ export function usePairing() {
     }
   }
 
+  /**
+   * The server sends a linked row without its suggestion (Sales 03 §5): after undoing, the row asks
+   * for it again, so "Aceitar" comes back (Sales 17 D6). Without an answer it stays pending.
+   */
+  async function withSuggestion(product: PairingProduct): Promise<PairingProduct> {
+    const pending = withLink(product, null)
+    const row = rows.value.find((candidate) => candidate.code === product.code)
+    if (pending.suggestion || !row) return pending
+    try {
+      const found = (await salesService.resolveProducts([row])).products[0]
+      return found && found.key === product.key ? found : pending
+    } catch {
+      return pending
+    }
+  }
+
   async function unlink(product: PairingProduct): Promise<void> {
     if (!product.link) return
     markBusy(product.key)
     try {
       await salesService.deleteLink(product.link.id)
-      draft.updateProduct(withLink(product, null))
+      draft.updateProduct(await withSuggestion(product))
     } catch (failure) {
       if (toApiError(failure).code === 'LINK_NOT_FOUND') {
         draft.updateProduct(withLink(product, null))
@@ -120,6 +138,30 @@ export function usePairing() {
     }
   }
 
+  /** The "Ignorar" button of a row (Sales 17 D2). */
+  function ignore(product: PairingProduct): Promise<boolean> {
+    return link(product, { target_kind: 'ignore' })
+  }
+
+  /** Many products at once, all or nothing (Sales 16); the whole pairing comes back. */
+  async function ignoreMany(chosen: PairingProduct[]): Promise<boolean> {
+    ignoring.value = true
+    ignoreError.value = null
+    try {
+      const { result } = await salesService.ignoreProducts(
+        rows.value,
+        chosen.map((product) => product.code),
+      )
+      draft.setPairing(result.products)
+      return true
+    } catch (failure) {
+      ignoreError.value = `Nenhum produto foi ignorado. ${toApiError(failure).message}`
+      return false
+    } finally {
+      ignoring.value = false
+    }
+  }
+
   return {
     products,
     coverage: computed(() => computeCoverage(products.value)),
@@ -130,10 +172,14 @@ export function usePairing() {
     rowErrors,
     accepting,
     acceptError,
+    ignoring,
+    ignoreError,
     load,
     link,
     unlink,
     accept,
     acceptAll,
+    ignore,
+    ignoreMany,
   }
 }

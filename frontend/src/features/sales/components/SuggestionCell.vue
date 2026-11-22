@@ -6,6 +6,7 @@ import { BaseBadge, BaseButton, type BadgeTone } from '@/shared/components'
 
 import type { PairingProduct } from '../types'
 
+// Under the "Ligar a" field, with its own "Aceitar" (Sales 17: the suggestion column left the table)
 const { product, disabled = false } = defineProps<{ product: PairingProduct; disabled?: boolean }>()
 const emit = defineEmits<{ accept: [product: PairingProduct] }>()
 
@@ -30,9 +31,9 @@ const text = computed(() => {
 </script>
 
 <template>
-  <div data-part="suggestion" class="flex items-center gap-2">
-    <BaseBadge v-if="badge" :tone="badge.tone" shape="pill" size="sm" uppercase dot>{{ badge.label }}</BaseBadge>
+  <div v-if="badge" data-part="suggestion" class="flex items-center gap-2">
+    <BaseBadge :tone="badge.tone" shape="pill" size="sm" uppercase dot>{{ badge.label }}</BaseBadge>
     <span class="min-w-0 flex-1 text-xs text-text-body">{{ text }}</span>
-    <BaseButton v-if="badge" variant="secondary" size="sm" :leading-icon="Check" :disabled="disabled" @click="emit('accept', product)">Aceitar</BaseButton>
+    <BaseButton variant="secondary" size="sm" :leading-icon="Check" :disabled="disabled" @click="emit('accept', product)">Aceitar</BaseButton>
   </div>
 </template>

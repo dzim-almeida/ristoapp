@@ -136,6 +136,12 @@ export const salesService = {
     return acceptedEnvelope.parse(data).data
   },
 
+  /** Ignores the codes without a link, all or nothing (Sales 16); the whole pairing comes back. */
+  async ignoreProducts(rows: ProductRowInput[], codes: string[]): Promise<{ applied: number; result: ResolveResult }> {
+    const { data } = await http.post<unknown>('/sales/links/ignore', { rows, codes })
+    return acceptedEnvelope.parse(data).data
+  },
+
   async searchProductOptions(search: string): Promise<ProductOptions> {
     const { data } = await http.get<unknown>('/sales/options/products', { params: { search } })
     return optionsEnvelope.parse(data).data

@@ -1,5 +1,34 @@
 # Sales — Histórico de alterações
 
+## 2026-11-21 — Sales 17 Pareamento: ignorar em lote e linhas resolvidas mais claras (telas)
+**Módulos afetados:** sales (frontend)
+### Adicionado
+- Seleção de produtos pendentes (por linha, por grupo e pela página) com a barra "N produtos selecionados" e "Ignorar selecionados"; "Ignorar restantes (N)" na barra da tabela. Os dois pedem confirmação, com o que muda, e salvam numa chamada a `POST /sales/links/ignore`.
+- Botão "Ignorar" em cada linha pendente.
+### Alterado
+- Pendentes com sugestão vêm primeiro, no grupo "Com sugestão" (ficha alta, a revisar, sugestões de ignorar); os outros grupos são "Sem valor de venda" e "Sem sugestão · mais vendidos".
+- Cabeçalhos de grupo viraram faixas com fundo próprio, bordas, ícone sólido e contador.
+- A coluna "Sugestão" saiu: a sugestão e o "Aceitar" ficam sob o campo "Ligar a". O seletor não oferece mais "Ignorar" ("Buscar ficha ou insumo").
+- Pareados e Ignorados: o destino é uma etiqueta ("Ficha", "Revenda", "Ignorado · não baixa estoque") e "Trocar", "Cancelar" e "Desfazer" ficam numa coluna à direita.
+### Corrigido
+- Desfazer um vínculo traz a sugestão de volta na hora, sem sair e voltar à tela (o servidor manda as linhas ligadas sem sugestão; a tela pede a da linha de novo).
+
+## 2026-11-20 — Sales 16 Ignorar vários produtos de uma vez
+**Módulos afetados:** sales (backend)
+### Adicionado
+- `POST /sales/links/ignore` `{ rows, codes }`: grava `ignore` para cada código sem vínculo, tudo ou nada, e devolve `{ applied, result }` como `accept-suggestions`. Código já vinculado fica como está; código fora das linhas é desconsiderado.
+### Decisões
+- Rota em lote em vez de uma chamada por linha (aprovado pelo usuário, relatório "Correções para Vendas" item 3).
+
+## 2026-11-20 — Correções do relatório "Correções para Vendas" (itens 1, 2 e 4)
+**Módulos afetados:** sales (frontend)
+### Alterado
+- Ritmo de lançamento: cada opção na cor do risco (diário verde, semanal âmbar, mensal vermelho), no cartão escolhido e no selo "Avisa depois de N dias".
+- Período do envio: "Duração" é um campo somente leitura, no mesmo formato do campo "Período".
+- Registro manual: a busca usa a barra de filtros (`BaseFilterBar`) e o contador "Exibindo N itens adicionados" vai para o rodapé da tabela.
+- Conferência: abre em "Todos os insumos" (primeira aba), com os problemas no topo da lista.
+- Resultado do lançamento: "Resolver divergências" e "Estornar lançamento" ficam num menu "Ações", como no detalhe do insumo.
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** sales (frontend), components
 ### Alterado

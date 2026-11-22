@@ -1,6 +1,6 @@
 # Sales — Resumo da implementação
 
-_Última atualização: 2026-11-20 (frontend da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
+_Última atualização: 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -17,6 +17,9 @@ _Última atualização: 2026-11-20 (frontend da série: Transactions 17, Invento
 | Frontend | Conferência (cartões, avisos, problemas primeiro, lote) e resultado do lançamento | Sales 14 |
 | Frontend | Divergências por insumo com o diálogo de resolução; estorno do lançamento com justificativa e senha | Sales 15 |
 | Frontend | Aviso de saldo desatualizado (`shared/components`) e o uso na Visão Geral e no detalhe do insumo | UI-14, Inventory 26 |
+| Backend | `POST /links/ignore`: ignorar vários produtos, tudo ou nada | Sales 16 |
+| Frontend | Pareamento: seleção, "Ignorar selecionados" e "Ignorar restantes", botão "Ignorar" por linha, grupo "Com sugestão" no topo, etiquetas e coluna de ações, sugestão de volta ao desfazer | Sales 17 |
+| Frontend | Correções do relatório: cores de risco no ritmo, duração como campo, busca do registro manual na barra de filtros, conferência abrindo em "Todos", menu "Ações" no resultado | Revisões das Sales 10, 11, 13 e 14 |
 
 ## Arquivos principais
 - `backend/src/modules/sales/` — `router.py`, `services/` (importação, pareamento, conferência, confirmação, divergências, estorno, estado), `schemas/`, `database/`
@@ -34,6 +37,9 @@ _Última atualização: 2026-11-20 (frontend da série: Transactions 17, Invento
 V1 a V14 do [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO.md) §4 no navegador (Playwright e Chromium, backend e Postgres locais) e, para V8 (regras da API) e V14, pela API. Dois defeitos achados e corrigidos com teste: o Enter da busca do registro manual (UI-06 revisão 7) e o ponto duplo no aviso do estorno (Sales 14 revisão 2).
 
 ## Pendências conhecidas
+- "Desfazer selecionados" na aba Ignorados ficou para depois (decisão do usuário, 2026-11-20); hoje desfaz um por um.
+- Sales 17 e as correções do relatório foram vistas no Storybook (capturas), não no app com backend: falta passar no navegador o pareamento com `POST /links/ignore` real.
+- Suíte do backend com a Sales 16 rodada só com `TEST_DB=local` (2109 testes); a do Neon fica para antes do PR.
 - O aparelho da cozinha não foi aberto na verificação (não há aparelho pareado no ambiente da nuvem); o código não o toca e os testes cobrem a regra sem papel.
 - O lembrete de atraso do admin com vendas lançadas e atrasadas (ritmo vencido) foi visto nas stories e nos testes; no navegador, o admin estava em dia e o lembrete apareceu na empresa sem lançamento.
 - Frame `654:419` diz "/ 500" no contador da justificativa: a tela segue o backend, "/ 400" (decisão do usuário).

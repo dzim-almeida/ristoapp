@@ -35,6 +35,8 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 13](./completed/SPEC-13-FRONT-MANUAL-ENTRY-SALES.md) | Frontend | Concluída | Registro manual |
 | [Sales 14](./completed/SPEC-14-FRONT-REVIEW-RESULT-SALES.md) | Frontend | Concluída | Conferência e resultado |
 | [Sales 15](./completed/SPEC-15-FRONT-SHORTFALLS-REVERSAL-SALES.md) | Frontend | Concluída | Divergências e estorno |
+| [Sales 16](./completed/SPEC-16-IGNORE-PRODUCTS-SALES.md) | Backend | Concluída | `POST /links/ignore`: ignorar vários produtos, tudo ou nada |
+| [Sales 17](./completed/SPEC-17-FRONT-PAIRING-BULK-SALES.md) | Frontend | Concluída | Pareamento: ignorar em lote, sugestões no topo, linhas resolvidas com etiqueta e ações |
 | [UI-14](../components/completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Concluída | Aviso de saldo desatualizado em `shared/components` |
 | [Inventory 26](../inventory/completed/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Concluída | Aviso na Visão Geral e no detalhe do insumo |
 
@@ -62,6 +64,8 @@ flowchart LR
   S07 & S08 & S14 --> S15["Sales 15"]
   UI14["UI-14"] --> I26["Inventory 26"]
   S09 --> I26
+  S03 --> S16["Sales 16"]
+  S12 & S16 --> S17["Sales 17"]
 ```
 
 ## 3. Endpoints
@@ -78,6 +82,7 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 | `GET /shortfalls`, `GET /shortfalls/summary`, `POST /shortfalls/resolve` | Sales 07 |
 | `GET /postings`, `GET /postings/{posting_id}`, `POST /postings/{posting_id}/reversal` | Sales 08 |
 | `GET /status`, `GET /settings`, `PATCH /settings` | Sales 09 |
+| `POST /links/ignore` | Sales 16 |
 
 ## 4. Referências
 
