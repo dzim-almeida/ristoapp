@@ -144,7 +144,6 @@ const deactivateOpen = computed({
         :health="filters.health"
         :categories="categoryOptions.data.value ?? []"
         :show-health="canViewCosts"
-        :total="page && !recipes.isError.value ? page.meta.total_items : null"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:category-id="setCategory"

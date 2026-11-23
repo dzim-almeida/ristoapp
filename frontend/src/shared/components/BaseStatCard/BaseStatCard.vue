@@ -11,6 +11,7 @@ const {
   tone = 'neutral',
   loading = false,
   suffix,
+  caption,
 } = defineProps<{
   /** "Administradores" */
   label: string
@@ -22,6 +23,8 @@ const {
   loading?: boolean
   /** Smaller text beside the value ("/ kg"), so a unit does not wrap it (UI-05 revision 6). */
   suffix?: string
+  /** Line under the value and the icon ("Último: 03/11 a 09/11"), as the sales cards (Sales 10). */
+  caption?: string
 }>()
 
 const NUMBER = new Intl.NumberFormat('pt-BR')
@@ -30,21 +33,25 @@ const display = computed(() => (typeof value === 'number' ? NUMBER.format(value)
 </script>
 
 <template>
-  <div class="flex h-full items-start justify-between gap-2 rounded-xl border border-border/80 bg-surface p-5">
+  <div class="flex h-full flex-col items-start gap-3 rounded-xl border border-border/80 bg-surface p-5">
     <!-- Measures of the Movements Figma (317:1256, UI-07 §6.4): 12 px radius, 20 px padding inside
          the border, no shadow, the icon at the top right. An indicator only: the toggle variant left
          with the "Abaixo do mínimo" button (UI-05 revision 8). h-full: the cards of a row keep one
          height (revision 6). Label and value are a pair: a row of indicators is a list built by
          whoever uses them -->
-    <dl class="flex min-w-0 flex-col gap-1">
-      <dt class="truncate text-2xs font-semibold tracking-wider text-text-muted uppercase">{{ label }}</dt>
-      <dd class="text-xl font-bold text-text tabular-nums">
-        <BaseSkeleton v-if="loading" width="w-10" height="h-7" />
-        <template v-else>
-          {{ display }} <span v-if="suffix" data-part="suffix" class="text-xs font-medium text-text-muted">{{ suffix }}</span>
-        </template>
-      </dd>
-    </dl>
-    <BaseIconTile :icon="icon" :tone="tone" size="sm" look="soft" />
+    <div class="flex w-full items-start justify-between gap-2">
+      <dl class="flex min-w-0 flex-col gap-1">
+        <dt class="truncate text-2xs font-semibold tracking-wider text-text-muted uppercase">{{ label }}</dt>
+        <dd class="text-xl font-bold text-text tabular-nums">
+          <BaseSkeleton v-if="loading" width="w-10" height="h-7" />
+          <template v-else>
+            {{ display }} <span v-if="suffix" data-part="suffix" class="text-xs font-medium text-text-muted">{{ suffix }}</span>
+          </template>
+        </dd>
+      </dl>
+      <BaseIconTile :icon="icon" :tone="tone" size="sm" look="soft" />
+    </div>
+    <!-- The caption of the sales cards (Sales 10): 12 px under the row, as the Figma 640:2 -->
+    <p v-if="caption" data-part="caption" class="max-w-full truncate text-xs text-text-muted">{{ caption }}</p>
   </div>
 </template>

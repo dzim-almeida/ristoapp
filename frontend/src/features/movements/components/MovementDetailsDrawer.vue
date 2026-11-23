@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseButton, BaseDrawer } from '@/shared/components'
 
-import { LOT_ROUTE_NAME, ORDER_ROUTE_NAME, PRODUCTION_NOT_REVERSIBLE, UNIT_LABELS } from '../constants'
+import { LOT_ROUTE_NAME, PRODUCTION_NOT_REVERSIBLE, SALE_NOT_REVERSIBLE, UNIT_LABELS } from '../constants'
 import type { Movement } from '../types'
 import {
   formatAbsoluteMoney,
@@ -16,6 +16,7 @@ import {
   formatUnitCost,
   itemLabel,
 } from '../utils'
+import MovementReference from './MovementReference.vue'
 import MovementTypeBadge from './MovementTypeBadge.vue'
 
 const { movement } = defineProps<{
@@ -36,6 +37,12 @@ function requestReversal(): void {
   open.value = false
   emit('reverse', movement)
 }
+
+const notReversibleNote = computed(() => {
+  if (movement?.origin === 'production') return PRODUCTION_NOT_REVERSIBLE
+  if (movement?.origin === 'sales') return SALE_NOT_REVERSIBLE
+  return null
+})
 
 const description = computed(() => (movement ? `${movement.code} · ${formatDateTime(movement.created_at)}` : ''))
 const balanceAfter = computed(() =>
@@ -69,16 +76,12 @@ const balanceAfter = computed(() =>
       <dd data-part="balance-after" class="text-text-body tabular-nums">{{ balanceAfter }}</dd>
       <dt class="text-text-muted">Lançado por</dt>
       <dd class="text-text-body">{{ movement.actor_name }}</dd>
-      <template v-if="movement.reference">
-        <dt class="text-text-muted">Ordem de produção</dt>
+      <template v-if="movement.reference && movement.origin">
+        <dt data-part="reference-label" class="text-text-muted">
+          {{ movement.origin === 'sales' ? 'Lançamento de vendas' : 'Ordem de produção' }}
+        </dt>
         <dd>
-          <RouterLink
-            data-part="order-link"
-            :to="{ name: ORDER_ROUTE_NAME, params: { orderId: movement.reference.id } }"
-            class="font-mono font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
-          >
-            {{ movement.reference.code }}
-          </RouterLink>
+          <MovementReference :reference="movement.reference" :origin="movement.origin" class="font-semibold" />
         </dd>
       </template>
       <!-- The lots the line touched, "Sem lote" first (Transactions 13) -->
@@ -115,9 +118,10 @@ const balanceAfter = computed(() =>
     </dl>
 
     <template #footer>
-      <!-- Zero edits on production lines: the admin learns the way out (production decision 25) -->
-      <p v-if="isAdmin && movement?.origin" data-part="not-reversible" class="mb-3 text-xs text-text-muted">
-        {{ PRODUCTION_NOT_REVERSIBLE }}
+      <!-- Lines with an origin are never reversed alone: the admin learns the way out (production
+           decision 25, Transactions 16 D6) -->
+      <p v-if="isAdmin && notReversibleNote" data-part="not-reversible" class="mb-3 text-xs text-text-muted">
+        {{ notReversibleNote }}
       </p>
       <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <BaseButton variant="secondary" @click="open = false">Fechar</BaseButton>

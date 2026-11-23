@@ -4,9 +4,9 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.dependencies import SecurityContext
-from src.modules.inventory.database import repository
-from src.modules.inventory.database.model import Item
-from src.modules.inventory.schema import ItemCreate
+from src.modules.inventory.database import items_repository as repository
+from src.modules.inventory.database.model import InventoryItem as Item
+from src.modules.inventory.items_schema import ItemCreate
 
 
 async def get_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> Item:

@@ -35,6 +35,7 @@ import { useRecipeByItem } from '../composables/useRecipeByItem'
 import { usePackageActions, type PackageOutcome } from '../composables/usePackageActions'
 import { useSimilarItems } from '../composables/useSimilarItems'
 import { useUpdateItem } from '../composables/useUpdateItem'
+import { useSalesStatus } from '../composables/useSalesStatus'
 import {
   ITEM_FORM_FIELD_ORDER,
   NOTICE_MS,
@@ -55,6 +56,8 @@ const auth = useAuthStore()
 const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
 const isAdmin = computed(() => auth.hasRole('admin'))
 const showCosts = computed(() => !auth.hasRole('cook'))
+// The stale balance caption (Inventory 26): admin and stockist only, silent on a failure
+const salesStatus = useSalesStatus()
 
 const id = computed(() => itemId)
 const { query, item, notFound, loadError } = useItem(id)
@@ -326,6 +329,7 @@ const supportLine = computed(() => {
             <h1 id="item-detail-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ item.name }}</h1>
             <!-- The level is a status, as "Inativo": by the name, not among the numbers -->
             <StockLevelBadge :level="item.stock_level" />
+            <BaseBadge v-if="item.is_resale" tone="info" size="sm" data-part="resale">Revenda</BaseBadge>
             <BaseBadge v-if="!item.is_active" size="sm" uppercase>Inativo</BaseBadge>
           </div>
           <p data-part="support-line" class="mt-1 text-sm text-text-muted">{{ supportLine }}</p>
@@ -335,7 +339,7 @@ const supportLine = computed(() => {
 
       <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
 
-      <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" />
+      <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" :stale-balance="salesStatus.showMarker.value ? salesStatus.state.value : null" />
       <!-- Every role: quantities only (Inventory 15) -->
       <ItemReservations :item="item" />
       <!-- Inventory 20: the lots of a semi-prepared item, every role -->
@@ -358,6 +362,7 @@ const supportLine = computed(() => {
               :current-category="item.category"
               :unit-hint="unitHint"
               :name-locked="isSemiPrepared"
+              :resale-allowed="!isSemiPrepared"
               :recipe-link="recipeLink"
               @edited="onEdited"
             />

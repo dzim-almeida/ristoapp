@@ -1,6 +1,6 @@
 # Specs da Produção (`production`) — RistoApp
 
-Índice das specs do módulo de produção: ordens de produção de sub-receitas, reserva de saldo, conclusão com custo real, cancelamento e perda. As decisões numeradas estão no [acordo](../../docs/production/process/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/production/process/README.md). O código fica no módulo `production` do backend e na feature `production` do frontend (acordo, decisão 1).
+Índice das specs do módulo de produção: ordens de produção de sub-receitas, reserva de saldo, conclusão com custo real, cancelamento e perda. As decisões numeradas estão no [acordo](../../docs/production/ACORDO.md); o funcionamento do módulo, no [documento do módulo](../../docs/production/README.md). O código fica no módulo `production` do backend e na feature `production` do frontend (acordo, decisão 1).
 
 **Como usar este índice:** encontre a spec na tabela abaixo e abra só ela. As specs são escritas em três lotes de revisão (acordo, decisão 36); a ordem de implementação está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
@@ -66,15 +66,15 @@ Prefixo `/api/v1/production`, todos com `Cache-Control: no-store` e abertos a to
 
 ## 4. Referências
 
-- [Acordo](../../docs/production/process/ACORDO.md) — decisões 1 a 38
-- [Documento de visão](../../docs/production/process/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md)
-- [Figma](../../docs/production/process/figma/LINK.md) — `480-538`, `480-286`, `480-868` (o `480-2` saiu pela decisão 2)
+- [Acordo](../../docs/production/ACORDO.md) — decisões 1 a 38
+- [Documento de visão](../../docs/production/anexos/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md)
+- [Figma](../../docs/production/figma/LINKS.md) — `480-538`, `480-286`, `480-868` (o `480-2` saiu pela decisão 2)
 
 ## 5. Parte 3 — lotes, validade e etiquetas (planejada)
 
-Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame em [`previews/`](../../docs/production/batch/previews/README.md). As 15 specs foram escritas de uma vez (decisão 92) e aprovadas em 2026-11-05 (decisão 93); ficam na pasta de cada módulo.
+Decisões 39 a 92 no [acordo da parte 3](../../docs/production/ACORDO-LOTES.md); ordem e passos no [roteiro da parte 3](./ROTEIRO-IMPLEMENTACAO-PARTE-3.md); telas sem frame em [`previews/`](../../docs/production/previews/README.md). As 15 specs foram escritas de uma vez (decisão 92) e aprovadas em 2026-11-05 (decisão 93); ficam na pasta de cada módulo.
 
-**Situação (2026-11-06):** as 15 specs estão concluídas e a verificação final do roteiro (§4, V1 a V12) foi feita; o resultado e as correções estão no [`CHANGELOG.md`](../../docs/production/process/CHANGELOG.md). O título da seção mantém "(planejada)" porque é âncora de links.
+**Situação (2026-11-06):** as 15 specs estão concluídas e a verificação final do roteiro (§4, V1 a V12) foi feita; o resultado e as correções estão no [`CHANGELOG.md`](../../docs/production/CHANGELOG.md). O título da seção mantém "(planejada)" porque é âncora de links.
 
 | Ordem | Revisão | Spec | Arquivo | Camada | Situação |
 |-------|---------|------|------------------|--------|----------|
@@ -96,7 +96,7 @@ Decisões 39 a 92 no [acordo da parte 3](../../docs/production/batch/ACORDO.md);
 
 ## 6. Ajustes da revisão (planejados)
 
-Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisões R1 a R20 no [acordo da revisão](../../docs/production/revisao/ACORDO.md); ordem e passos no [roteiro](./ROTEIRO-AJUSTES-REVISAO.md). **Situação (2026-11-10):** as dez concluídas. O título mantém "(planejados)" porque é âncora de links.
+Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisões R1 a R20 no [acordo da revisão](../../docs/production/ACORDO-REVISAO.md); ordem e passos no [roteiro](./ROTEIRO-AJUSTES-REVISAO.md). **Situação (2026-11-10):** as dez concluídas. O título mantém "(planejados)" porque é âncora de links.
 
 | Ordem | Spec | Arquivo | Camada | Situação |
 |-------|------|---------|--------|----------|

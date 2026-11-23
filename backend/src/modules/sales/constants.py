@@ -1,0 +1,77 @@
+"""Constants of the sales module."""
+
+from decimal import Decimal
+
+CODE_PREFIX = "VD-"
+CODE_MIN_DIGITS = 3  # VD-2026-001 ... VD-2026-999, VD-2026-1000 (sales decision 5)
+ACTOR_NAME_MAX_LENGTH = 150  # as the ledger
+PRODUCT_CODE_MAX_LENGTH = 40
+PRODUCT_NAME_MAX_LENGTH = 200
+COLUMN_NAME_MAX_LENGTH = 80
+FILE_NAME_MAX_LENGTH = 200  # the file name kept with the posting (Sales 02)
+FILE_HASH_LENGTH = 64  # SHA-256, lowercase hexadecimal
+REVERSAL_REASON_MIN_LENGTH = 10  # decision 8, as the ledger reversal (inventory constants)
+REVERSAL_REASON_MAX_LENGTH = 400  # the ledger reason holds up to 500 with the prefix (Sales 08)
+# Copies of the recipe and of the item, sized as in their modules
+RECIPE_CODE_MAX_LENGTH = 20
+RECIPE_NAME_MAX_LENGTH = 120
+ITEM_NAME_MAX_LENGTH = 120
+
+# Import of the cash register report (Sales 02; decisions 18, 19 and 21)
+IMPORT_MAX_BYTES = 5 * 1024 * 1024
+IMPORT_MAX_ROWS = 5_000
+IMPORT_MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024  # .xlsx inflated size
+IMPORT_MULTIPART_OVERHEAD = 64 * 1024  # boundaries and text fields around the file
+IMPORT_FILE_NAME_MAX_LENGTH = FILE_NAME_MAX_LENGTH
+IMPORT_ENCODINGS = ("utf-8-sig", "cp1252")  # decision 18; the second is the Windows fallback
+IMPORT_DUPLICATED_CODES_SHOWN = 10
+COLUMN_SYNONYMS = {  # normalized header (no accent, lowercase, only letters and digits) -> field
+    "code": ("codigo", "cod", "codproduto", "codigodoproduto", "sku"),
+    "name": ("nome", "descricao", "produto", "nomedoproduto", "item"),
+    "quantity": ("quantidade", "qtd", "qtde", "quant", "qtdvendida"),
+    "price": ("valor", "valorunitario", "preco", "precounitario", "vlrunit"),
+    "total": ("total", "valortotal", "vlrtotal"),
+}
+
+# Pairing (Sales 03; decisions 25 and 26)
+SUGGESTION_HIGH = Decimal("0.8")  # same name or >= 0.8 enters "accept all"
+SUGGESTION_REVIEW = Decimal("0.4")  # from 0.4 to 0.8: shown as "review"
+PLACEHOLDER_PRICE = Decimal("0.01")  # "R$ 0,01" markers (decision 25)
+RESOLVE_MAX_ROWS = 5_000  # as the import
+RECIPE_PAGES_MAX = 20  # list_recipes pages read for suggestions: 2,000 recipes (page_size 100)
+RECIPE_PAGE_SIZE = 100
+
+# Manual entry and period (Sales 04; decisions 22, 24 and 29)
+PERIOD_MAX_DAYS = 92  # both ends counted (decision 22)
+PERIOD_OVERLAPS_SHOWN = 10  # decision 24
+OPTIONS_PER_GROUP = 20  # decision 29
+OPTIONS_SEARCH_MIN = 2  # shorter text lists the first of each group
+OPTIONS_RECIPE_PAGES_MAX = 3  # list_recipes pages read for the recipe filter (Sales 04 D2)
+OPTIONS_SEARCH_MAX_LENGTH = 120
+MANUAL_LINES_MAX = 200
+MANUAL_QUANTITY_MAX = Decimal("999999.999")
+
+# Review (Sales 05)
+PRODUCTS_MAX = IMPORT_MAX_ROWS
+
+# Confirmation (Sales 06)
+POSTING_REASON = "Vendas de {start} a {end}"  # the ledger reason, PT-BR, dates as dd/mm/yyyy
+
+# Shortfalls (Sales 07)
+RESOLUTION_REASON = "Resolução de divergência · {code}"  # the ledger reason, PT-BR
+SHORTFALLS_SEARCH_MAX_LENGTH = 120
+SHORTFALLS_CODES_SHOWN = 3
+
+# Reversal and history (Sales 08)
+REVERSAL_REASON = "Estorno de {code}: {reason}"  # the ledger reason of each reversal line, PT-BR
+POSTINGS_SEARCH_MAX_LENGTH = 120
+
+# Sales status and rhythm (Sales 09; decision 30): code constants, not settings (D6)
+RHYTHM_DAYS = {"daily": 1, "weekly": 7, "monthly": 30}
+RHYTHM_TOLERANCE_DAYS = {"daily": 1, "weekly": 2, "monthly": 5}
+DEFAULT_RHYTHM = "weekly"
+
+
+def format_code(year: int, number: int) -> str:
+    """VD-2026-001: per company, restarting every year, never reused (decision 5)."""
+    return f"{CODE_PREFIX}{year}-{number:0{CODE_MIN_DIGITS}d}"

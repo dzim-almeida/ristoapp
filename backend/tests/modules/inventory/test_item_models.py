@@ -182,3 +182,10 @@ async def test_item_kind_and_correction_factor_defaults(db_session, make_item):
     await db_session.refresh(item, ["kind", "correction_factor"])
 
     assert (item.kind, item.correction_factor) == ("raw", Decimal("1.00"))
+
+
+async def test_a_semi_prepared_item_is_never_resale(db_session, make_item):
+    """Inventory 24 · case 14."""
+    exc_info = await _fails_with(db_session, lambda: make_item(name="Molho", kind="semi_prepared", is_resale=True))
+
+    assert _constraint(exc_info) == "ck_inventory_items_resale_only_raw"

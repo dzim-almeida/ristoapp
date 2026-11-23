@@ -42,6 +42,17 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 |------|---------|--------|----------|---------------|
 | Inventory 22 | [`SPEC-22-DEVICE-CONTRACT-INVENTORY.md`](./completed/SPEC-22-DEVICE-CONTRACT-INVENTORY.md) | Backend | Concluída | Leituras por `TenantContext`, exportação no `public.py` e `device_id` nas gravações do aparelho |
 
+### Série do `sales` (planejada)
+
+Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/sales/ACORDO.md), [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md)). Escritas em 2026-11-18, em backlog.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 23 | [`SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md`](./completed/SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md) | Backend | Concluída | Prévia e baixa parcial do consumo por venda no contrato do estoque |
+| Inventory 24 | [`SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md`](./completed/SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Concluída | `is_resale` no insumo bruto, filtro, auditoria e `mark_resale` no contrato público |
+| Inventory 25 | [`SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md`](./completed/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Concluída | Campo, selo e filtro de item de revenda no cadastro, no detalhe e na lista |
+| Inventory 26 | [`SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md`](./completed/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Concluída | Marcador, legenda e lembrete de saldo desatualizado na Visão Geral e no detalhe do insumo |
+
 ## 2. Dependências
 
 ```mermaid
@@ -103,4 +114,4 @@ Prefixo `/api/v1/inventory`, todos com `Cache-Control: no-store`. Papéis pela d
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Inventory 21 | [`SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](./completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída (2026-11-10) | Filtros de semi-preparados, custo com 2 casas e por kg, detalhe por tipo de insumo (R1 a R4 do [acordo da revisão](../../docs/production/revisao/ACORDO.md)) |
+| Inventory 21 | [`SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](./completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída (2026-11-10) | Filtros de semi-preparados, custo com 2 casas e por kg, detalhe por tipo de insumo (R1 a R4 do [acordo da revisão](../../docs/production/ACORDO-REVISAO.md)) |

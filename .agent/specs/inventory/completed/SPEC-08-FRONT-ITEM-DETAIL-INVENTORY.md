@@ -5,8 +5,8 @@
 | Status       | Concluída (2026-10-08) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 04 (rotas do ciclo de vida e histórico), Inventory 07 (seções do formulário), Inventory 05 e 06, UI-05, UI-01 a UI-04, Spec 12 |
-| Bloqueia     | — (última da série; depois dela, a verificação final do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §4) |
-| Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 8, 9, 12, 16, 19, 22, 23; sem frame no Figma para o detalhe (decisão 8). As seções reaproveitam o frame do cadastro (`277-1352`), inclusive "Em uso" / "Inativar" das embalagens |
+| Bloqueia     | — (última da série; depois dela, a verificação final do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §4) |
+| Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 8, 9, 12, 16, 19, 22, 23; sem frame no Figma para o detalhe (decisão 8). As seções reaproveitam o frame do cadastro (`277-1352`), inclusive "Em uso" / "Inativar" das embalagens |
 
 > **Revisão 1 (2026-10-08) — implementação:** (1) O histórico mostra cada quantidade na unidade base da época, pela data: uma entrada mais antiga que uma troca de base usa o `from` dela; as da mesma transação já estão na base nova (`historyBaseUnits`, `history.ts`). Achado na verificação ponta a ponta ("Contém 5.000 un" numa embalagem cadastrada em gramas). A regra só enxerga a página na tela: uma troca numa página anterior não chega às seguintes. (2) O card de nível usa o mesmo markup do `BaseStatCard` com `BaseIconTile`, e não o `BaseCard`, que tem outro raio, padding e sombra (D2 mantida: o `BaseStatCard` só mostra texto). (3) A seção fica "Estoque & Valoração", como o Figma e a Inventory 07. (4) `useItem.ts` também exporta `useItemCache` (`apply`, `refresh`, `forget`, `lostTheRole`), usado pelos composables de escrita; `usePackageActions.ts` exporta `usePackageSave` (diálogo) e `usePackageActions` (lista). (5) Avisos sem texto definido na spec: "Embalagem {nome} cadastrada/alterada/inativada/reativada/excluída." e "Regra de valoração trocada para {regra}.". (6) A página da troca tem o próprio select "Nova unidade de medida" (a unidade fica no `ItemDetailsSection`, não no `ItemStockSection`); o schema lê a base atual por uma função, porque o insumo chega depois de o formulário nascer. Insumo bloqueado ao carregar mostra os mesmos textos da API. (7) Os botões "Inativar"/"Reativar" das embalagens têm `aria-label` com o nome da embalagem. (8) O `BaseDropdownMenuLabel` da explicação (D7) aparece em caixa alta, como todo rótulo de menu.
 
@@ -23,6 +23,10 @@
 > **Revisão 7 (2026-10-13) — ADR-001 (Inventory 10):** a troca de regra saiu do detalhe; a seção virou 'Limites de estoque' e a linha 'Última compra' entrou sob os cards (`data-part="last-purchase"`, só para quem vê custos).
 
 > **Revisão 8 (2026-10-23) — Inventory 13:** FC editável (vai no `PATCH` só se mudou; histórico "Fator de correção alterado de 1,00 para 1,15"). No insumo semi-preparado: nome desabilitado com "Nome definido pela ficha técnica." e o link "Ver ficha técnica", sem o botão "Ações", embalagens trocadas pelo texto, linha "Custo teórico da ficha" sob os cards. Exclusão recusada com `ITEM_IN_USE` mostra a mensagem da API no diálogo e troca o botão por "Inativar".
+
+> **Revisão 9 (2026-11-19):** campo `is_resale` (caixa "Item de revenda", oculta para semi-preparado, selo "Revenda" e filtro da lista), na [Inventory 25](./SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md).
+
+> **Revisão 10 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): a legenda "Vendas lançadas até ..." sob o cartão "Saldo atual" (admin e estoquista); a grade dos três cartões passa a alinhar pelo topo (`items-start`).
 
 ---
 

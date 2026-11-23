@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 07, Production 09 |
 | Bloqueia     | — (fecha a série com a verificação final) |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 46, 53 a 57, 59, 60, 74, 76, 77, 85, 91, V3 a V5; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 13; frames `536-2` e `537-2`; previews do grupo 2 |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 46, 53 a 57, 59, 60, 74, 76, 77, 85, 91, V3 a V5; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 13; frames `536-2` e `537-2`; previews do grupo 2 |
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **Ficha sem validade na busca (V5):** o `BaseCombobox` não tem opção desabilitada; em vez de mexer no componente compartilhado, a sugestão traz "· Sem validade" na segunda linha e, escolhida, não entra no pedido: aparece o aviso com "Abrir ficha técnica" (nova aba) abaixo da busca.

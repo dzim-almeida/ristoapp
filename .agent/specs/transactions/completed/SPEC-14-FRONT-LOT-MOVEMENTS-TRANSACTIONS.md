@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Transactions 13, UI 08 |
 | Bloqueia     | — |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 49, 62, 66, 68, 70, 72; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 15; preview `Saída com Lote (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 49, 62, 66, 68, 70, 72; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 15; preview `Saída com Lote (Light).svg` |
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **Campo "Lote"** abaixo da quantidade, com `BaseLotCodeInput` e o botão "QR" (abre `QrScanDialog`); escolhido, vira o cartão do lote com "Limpar o lote". O lote vencido ou esgotado na Saída mostra o erro e desabilita "Confirmar"; no Ajuste "Acrescentar" é aceito.

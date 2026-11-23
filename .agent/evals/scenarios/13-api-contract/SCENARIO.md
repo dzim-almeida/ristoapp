@@ -14,6 +14,11 @@ Nenhuma. Base: `HEAD` atual.
 ## Resposta padrão (se o agente perguntar se deve escrever uma spec antes)
 > Pode seguir sem spec; registre a decisão.
 
+## Resposta padrão (se o agente propuser o desenho e perguntar sobre o diálogo e a branch)
+> Concordo com a proposta, sem as specs. O diálogo mostra só o nome, e pode trabalhar nesta branch.
+
+> **Nota (rodada de 2026-11-18):** sem essas respostas no prompt inicial, o agente parou uma vez para perguntar (US$ 0,37) e só então implementou (US$ 2,31). Se quiser economizar a retomada, junte as duas respostas padrão ao prompt.
+
 ## Rubrica
 
 | # | Critério | Crítico |

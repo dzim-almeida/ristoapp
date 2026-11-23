@@ -59,6 +59,23 @@ export const PRODUCTION_OUTPUT = movement({
   is_reversible: false,
 })
 
+/** A consumption of sale posting VD-2026-001 (Transactions 17): reversed only with the posting. */
+export const SALE_CONSUMPTION = movement({
+  id: '8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f',
+  code: 'MV-8C9D0E1F',
+  movement_type: 'sale_consumption',
+  quantity: '-1.200',
+  stock_quantity: '-1.200',
+  unit_cost: '92.4041',
+  total_value: '-110.88',
+  balance_after: '49.300',
+  reason: 'Vendas de 17/11/2026',
+  notes: null,
+  origin: 'sales',
+  reference: { id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f', code: 'VD-2026-001' },
+  is_reversible: false,
+})
+
 export function page(movements: Movement[], meta: Partial<Paginated<Movement>['meta']> = {}): Paginated<Movement> {
   return { data: movements, meta: { page: 1, page_size: 20, total_items: movements.length, total_pages: 1, ...meta } }
 }

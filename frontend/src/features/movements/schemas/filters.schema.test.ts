@@ -59,4 +59,21 @@ describe('movements filters in the URL', () => {
     })
     expect(toListParams({ search: '', type: null, origin: null, categoryId: null, period, page: 1 })).not.toHaveProperty('origin')
   })
+
+  it('reads and writes the sales origin and the sale consumption type', () => {
+    // Transactions 17 · case 03
+    const filters = readMovementsQuery({ origem: 'vendas', tipo: 'consumo-venda' })
+
+    expect(filters).toMatchObject({ origin: 'sales', type: 'consumo-venda' })
+    expect(toMovementsQuery(filters)).toEqual({ origem: 'vendas', tipo: 'consumo-venda' })
+  })
+
+  it('sends the sale consumption type and the sales origin to the API', () => {
+    // Transactions 17 · case 04
+    const period = { createdFrom: '2026-11-17T03:00:00.000Z', createdTo: '2026-11-18T03:00:00.000Z' }
+
+    expect(
+      toListParams({ search: '', type: 'sale_consumption', origin: 'sales', categoryId: null, period, page: 1 }),
+    ).toMatchObject({ movement_type: 'sale_consumption', origin: 'sales' })
+  })
 })

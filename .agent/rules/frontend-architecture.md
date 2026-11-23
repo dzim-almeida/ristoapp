@@ -45,7 +45,7 @@ frontend/src/
 |--------|-----|-------------|
 | `views/*View.vue` | Monta a página: layout + componentes da feature. Lê parâmetros de rota e repassa por props. | Lógica de formulário, chamadas à API, regra de negócio, estilo "na mão" de inputs e botões |
 | `components/*.vue` | Renderiza UI da feature. Recebe props e emite eventos. Pode ter validação de formulário (TanStack Form + schema) e estado visual local. | Chamar `service`, acessar a store para escrever, navegar (`router.push`), montar requisições |
-| `composables/use*.ts` | Orquestra um caso de uso: chama service/store, usa TanStack Query (`useQuery`/`useMutation`), navega, traduz erros da API em feedback. | Renderizar, manipular DOM, conhecer detalhes de Axios |
+| `composables/use*.ts` | Orquestra um caso de uso: chama service/store, usa TanStack Query (`useQuery`/`useMutation`), navega, traduz erros da API em feedback. **Decide o que fazer com um erro pelo `code` do `ApiError`** (`toApiError`), como `MEMBER_NOT_FOUND`, nunca só pelo `status` nem pela `message` (`api-contract.md` §5.4). | Renderizar, manipular DOM, conhecer detalhes de Axios |
 | `store.ts` (Pinia) | Estado **de cliente** que várias telas compartilham (ex.: sessão). Ações que atualizam esse estado. | Guardar cache de dados do servidor (isso é TanStack Query), lógica de UI |
 | `service.ts` | Uma função por endpoint. Chama `shared/api/client`, **valida a resposta com zod** e devolve dado tipado. | Guardar estado, navegar, mostrar mensagens, tratar erros de UI |
 | `schemas/*.schema.ts` | Schemas zod de formulário e de resposta da API. | Chamadas HTTP, efeitos colaterais |
@@ -86,6 +86,7 @@ views → components / composables → store / service → schemas / types → s
 | Estado do servidor | TanStack Query. Nunca copiar resposta de API para Pinia sem motivo |
 | Formulários | TanStack Vue Form + schema zod (Spec 10 §6.1). Schema em `validators: { onChange, onSubmit }`, nunca `onBlur` no nível do formulário (grava erro em todos os campos e trava o envio). Mensagem exibida só com `meta.isBlurred` ou depois de uma tentativa de envio. Valores do formulário tipados com `z.input<typeof schema>` quando o schema usa `refine` (o `refine` estreita a saída) |
 | Validação de resposta | Todo `service` valida o corpo com zod antes de devolver (Spec 09 §4). Envelope e erros: `api-contract.md` §5.4 e §6 |
+| Erros da API | Tela que consome a API lê `@/rules/api-contract.md` §5.4 antes de tratar erro. `if (error.status === 404)` é errado; o certo é `if (error.code === 'MEMBER_NOT_FOUND')`. O `status` sozinho só serve de apoio (ex.: `0` para erro de rede) |
 | Estilo | Tailwind 4 com tokens de `shared/assets/style.css`. Sem cor/tamanho arbitrário (`text-[#123456]`) quando existe token |
 | Testes | `*.test.ts` ao lado do arquivo testado (Vitest + @vue/test-utils + jsdom) |
 | Textos de UI | PT-BR, exatamente como na spec/Figma. Código e identificadores em inglês |
@@ -99,3 +100,4 @@ views → components / composables → store / service → schemas / types → s
 - [ ] Qual camada da tabela da seção 2 faz exatamente isso?
 - [ ] O import respeita a direção da seção 3?
 - [ ] Já existe camada com um arquivo que agora vira pasta?
+- [ ] O composable trata erro da API? Então decide pelo `code` (`api-contract.md` §5.4), não pelo `status`.

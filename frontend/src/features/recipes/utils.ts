@@ -10,7 +10,7 @@ export function formatDate(iso: string): string {
   return DATE.format(new Date(iso))
 }
 
-/** "categoria" or "categorias" after the count of "Exibindo N ...". */
+/** "categoria" or "categorias" in the range of the table footer. */
 export function categoriesNoun(count: number): string {
   return count === 1 ? 'categoria' : 'categorias'
 }
@@ -28,9 +28,4 @@ export function suggestedNotice(result: SuggestedRecipeCategories): string {
 /** "30.1" → "30,1%" (one place, as the API rounds it); null → "—". */
 export function formatPercent(value: string | null): string {
   return value === null ? '—' : `${formatDecimal(value, { minPlaces: 1, maxPlaces: 1 })}%`
-}
-
-/** "Exibindo 1 receita" or "Exibindo 5 receitas" at the right of the toolbar, as the stock overview. */
-export function recipesNoun(count: number): string {
-  return count === 1 ? 'receita' : 'receitas'
 }

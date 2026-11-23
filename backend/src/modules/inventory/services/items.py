@@ -102,7 +102,7 @@ def _text(value: object) -> object:
 def item_snapshot(item: InventoryItem) -> dict[str, object]:
     fields = (
         "name", "sku", "category_id", "description", "base_unit", "unit",
-        "min_stock", "max_stock", "is_active", "kind", "correction_factor",
+        "min_stock", "max_stock", "is_active", "kind", "correction_factor", "is_resale",
     )  # fmt: skip
     return {field: _text(getattr(item, field)) for field in fields}
 
@@ -228,6 +228,7 @@ async def create_item(session: AsyncSession, ctx: SecurityContext, payload: Crea
         is_active=True,
         kind=ItemKind.RAW,  # semi-prepared items come only from a recipe (tech-spec decision 38)
         correction_factor=payload.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
+        is_resale=payload.is_resale,
     )
     try:
         async with session.begin_nested():
@@ -345,6 +346,7 @@ def build_item_out(
         is_newly_created=newly_created,
         kind=ItemKind(item.kind),
         correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
+        is_resale=item.is_resale,
         packages=[
             PackageOut(
                 id=package.id,
@@ -446,6 +448,7 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
         is_active=item.is_active,
         kind=ItemKind(item.kind),
         correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
+        is_resale=item.is_resale,
     )
 
 
@@ -494,7 +497,9 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: ItemsS
 # Every write locks the item first (decision 20): deletion, base unit change and package
 # changes read the ledger and the packages only with the lock held.
 
-_UPDATE_FIELDS = ("name", "sku", "category_id", "description", "unit", "min_stock", "max_stock", "correction_factor")
+_UPDATE_FIELDS = (
+    "name", "sku", "category_id", "description", "unit", "min_stock", "max_stock", "correction_factor", "is_resale",
+)  # fmt: skip
 
 
 def _log(event: str, ctx: SecurityContext, item_id: uuid.UUID, **extra: object) -> None:
@@ -540,6 +545,7 @@ async def update_item(
         "correction_factor": (
             payload.correction_factor if payload.correction_factor is not None else item.correction_factor
         ).quantize(CORRECTION_FACTOR_PLACES),
+        "is_resale": payload.is_resale if payload.is_resale is not None else item.is_resale,
     }
     if payload.min_stock is not None and payload.max_stock is not None:
         factor = factor_to_base(unit)
@@ -551,6 +557,8 @@ async def update_item(
         return await get_item_out(session, ctx, item.id)  # nothing changed: no write, no audit
     if item.kind == ItemKind.SEMI_PREPARED and "name" in changes:
         raise errors.semi_prepared_managed_by_recipe("name")  # after the diff: the same name passes
+    if item.kind == ItemKind.SEMI_PREPARED and proposed["is_resale"]:
+        raise errors.resale_not_allowed()  # after the diff: false on a semi-prepared item is no change
 
     new_name = payload.name if payload.name is not None else item.name
     new_sku = payload.sku if "sku" in sent else item.sku

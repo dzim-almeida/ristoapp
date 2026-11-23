@@ -3,7 +3,7 @@
 - **Data:** 2026-11-13
 - **Módulo:** _shared
 - **Spec relacionada:** série do `operational` (Inventory 22, CORE-02)
-- **Tipo:** ambiente do agente
+- **Tipo:** ambiente
 
 ## Contexto
 Numa série com um commit por spec, a spec seguinte foi ativada (`git mv ... specs/active/`) antes de um ajuste no commit anterior. O `git commit --amend` e um commit de correção com `git add` de arquivos específicos levaram junto a movimentação da spec recém-ativada.

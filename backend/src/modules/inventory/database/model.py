@@ -68,6 +68,11 @@ def _values(enum: type[StrEnum]) -> str:
     return ", ".join(f"'{member.value}'" for member in enum)
 
 
+def _members(*members: StrEnum) -> str:
+    """The same text as _values for a subset of an enum."""
+    return ", ".join(f"'{member.value}'" for member in members)
+
+
 class InventoryCategory(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
     __tablename__ = "inventory_categories"
     __table_args__ = (
@@ -123,6 +128,7 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
         CheckConstraint("max_stock > min_stock", name="max_stock_above_min"),
         CheckConstraint("name <> ''", name="name_not_blank"),
         CheckConstraint("kind IN ('raw', 'semi_prepared')", name="kind_valid"),
+        CheckConstraint("kind = 'raw' OR is_resale = false", name="resale_only_raw"),
         CheckConstraint("correction_factor >= 1", name="correction_factor_min"),
     )
 
@@ -141,6 +147,8 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     # Tech-spec decision 3: semi-prepared items are created and kept in sync by a recipe
     kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'raw'"))
+    # Sales decision 28: sold as it comes (drinks, ready desserts); never a semi-prepared item
+    is_resale: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     # Default FC (gross ÷ net) for recipe lines (tech-spec decision 35)
     correction_factor: Mapped[Decimal] = mapped_column(
         Numeric(4, 2), nullable=False, server_default=text("1.00")
@@ -169,9 +177,14 @@ class InventoryItemPackage(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Aud
 
 
 class StockOrigin(StrEnum):
-    """Who owns a reservation or a ledger line written through the contract."""
+    """Who owns a ledger line written through the contract."""
 
     PRODUCTION = "production"
+    SALES = "sales"  # sale postings (sales decision 5)
+
+
+# Reservations and lots are written only by production orders (sales decision 5)
+_RESERVATION_ORIGINS = _members(StockOrigin.PRODUCTION)
 
 
 class MovementType(StrEnum):
@@ -182,6 +195,7 @@ class MovementType(StrEnum):
     WASTE = "waste"
     STOCK_ADJUSTMENT = "stock_adjustment"
     PRODUCTION_OUTPUT = "production_output"  # output of a production order (production decision 23)
+    SALE_CONSUMPTION = "sale_consumption"  # consumption of a sale posting (sales decision 5)
 
 
 class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
@@ -216,6 +230,15 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
         ),
         # Only the contract writes this type, always with its order (production decision 24)
         CheckConstraint("movement_type <> 'production_output' OR origin IS NOT NULL", name="output_has_origin"),
+        # Only the contract writes this type, always for a sale posting (sales decision 5)
+        CheckConstraint(
+            "movement_type <> 'sale_consumption' OR (origin IS NOT NULL AND origin = 'sales')", name="sale_consumption_has_sales_origin"
+        ),
+        # A sales line is a consumption or the reversal of one (sales decision 8)
+        CheckConstraint(
+            "origin IS DISTINCT FROM 'sales' OR movement_type IN ('sale_consumption', 'reversal')",
+            name="sales_origin_types",
+        ),
         Index(
             "ix_stock_movements_company_reference",
             "company_id",
@@ -273,7 +296,7 @@ class StockReservation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMi
     __table_args__ = (
         CheckConstraint("quantity > 0", name="quantity_positive"),
         CheckConstraint(f"status IN ({_values(ReservationStatus)})", name="status_valid"),
-        CheckConstraint(f"origin IN ({_values(StockOrigin)})", name="origin_valid"),
+        CheckConstraint(f"origin IN ({_RESERVATION_ORIGINS})", name="origin_valid"),
         CheckConstraint("(status = 'active') = (settled_at IS NULL)", name="settled_when_not_active"),
         UniqueConstraint("company_id", "reference_id", "item_id", name="uq_stock_reservations_reference_item"),
         # Free stock reads only the active ones
@@ -360,7 +383,7 @@ class StockLot(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Bas
         CheckConstraint("initial_quantity > 0", name="initial_positive"),
         CheckConstraint("expires_at > produced_at", name="expiry_after_production"),
         CheckConstraint(f"portioning IN ({_values(PortioningKind)})", name="portioning_valid"),
-        CheckConstraint(f"origin IN ({_values(StockOrigin)})", name="origin_valid"),
+        CheckConstraint(f"origin IN ({_RESERVATION_ORIGINS})", name="origin_valid"),
         # PVPS: the lots with balance of an item by expiry (decision 50, annex A)
         Index("ix_stock_lots_pvps", "company_id", "item_id", "expires_at", postgresql_where=text("balance > 0")),
         Index("ix_stock_lots_company_expires", "company_id", "expires_at"),

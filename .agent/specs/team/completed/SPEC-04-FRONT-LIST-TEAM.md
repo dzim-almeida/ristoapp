@@ -669,3 +669,5 @@ Com `vitest` e `@vue/test-utils`, `teamService` e `authService` substituídos po
 | 47 | Apagar o telefone e salvar | `updateProfile(id, { name, phone: null })` |
 | 48 | Salvar sem mudanças | Fecha sem chamar a API |
 | 49 | `422` com `phone` | Erro abaixo do telefone, diálogo aberto |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

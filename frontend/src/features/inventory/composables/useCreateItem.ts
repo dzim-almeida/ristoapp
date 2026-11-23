@@ -37,6 +37,7 @@ const TOP_LEVEL: Record<string, string> = {
   min_stock: 'minStock',
   max_stock: 'maxStock',
   packages: 'packages',
+  is_resale: 'isResale',
 }
 
 const PACKAGE_FIELDS: Record<string, string> = {

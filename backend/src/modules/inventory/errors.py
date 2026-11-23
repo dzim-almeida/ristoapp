@@ -98,6 +98,11 @@ def unit_not_allowed(field: str, message: str = UNIT_NOT_ALLOWED_MESSAGE) -> App
     return _unprocessable("UNIT_NOT_ALLOWED", message, field)
 
 
+def resale_not_allowed() -> AppError:
+    """Only raw items are resale items (sales decision 28)."""
+    return _unprocessable("RESALE_NOT_ALLOWED", "Só insumos brutos podem ser itens de revenda.", "is_resale")
+
+
 def initial_cost_required() -> AppError:
     return _unprocessable("INITIAL_COST_REQUIRED", "Informe o custo do estoque inicial.", "initial_cost")
 
@@ -205,6 +210,14 @@ def production_movement_not_reversible() -> AppError:
     return ConflictError(
         code="PRODUCTION_MOVEMENT_NOT_REVERSIBLE",
         message="Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste.",
+    )
+
+
+def sale_movement_not_reversible() -> AppError:
+    """Lines of a sale posting are reversed only with the posting (sales decision 8)."""
+    return ConflictError(
+        code="SALE_MOVEMENT_NOT_REVERSIBLE",
+        message="Lançamentos de vendas só podem ser estornados pelo lançamento inteiro, na tela de Vendas.",
     )
 
 

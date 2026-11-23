@@ -61,3 +61,27 @@ export const Selected = combobox('', ITEMS[0])
 export const Loading = combobox(':loading="true"')
 export const Invalid = combobox(':invalid="true"')
 export const Disabled = combobox(':disabled="true"', ITEMS[0])
+
+const GROUPED: ComboboxOption[] = [
+  { value: 'r1', label: 'Carne de Sol G', description: 'REC-038 · Carnes', group: 'Pratos' },
+  { value: 'r2', label: 'Pizza de Calabresa G', description: 'REC-014 · Pizzas', group: 'Pratos', disabled: true },
+  { value: 'i1', label: 'Cachaça Ypióca 1 L', description: 'Insumo · Bebidas', group: 'Itens de revenda' },
+]
+
+/** Search and act (Sales 13): groups, a disabled option, nothing stays chosen; click to open. */
+export const SearchOnlyGrouped: Story = {
+  render: (args) => ({
+    components: { BaseCombobox, BaseField },
+    setup: () => {
+      const term = ref('')
+      const found = computed(() => GROUPED.filter((item) => item.label.toLowerCase().includes(term.value.trim().toLowerCase())))
+      return { args, term, found }
+    },
+    template: `
+      <div class="w-96">
+        <BaseField label="Pesquisar">
+          <BaseCombobox v-bind="args" v-model:search="term" :model-value="null" :options="found" search-only />
+        </BaseField>
+      </div>`,
+  }),
+}

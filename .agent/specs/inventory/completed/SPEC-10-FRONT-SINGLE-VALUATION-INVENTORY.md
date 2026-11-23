@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 09 |
 | Bloqueia     | Transactions 06 |
-| Referência   | [ADR-001](../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md); [acordo do `transactions`](../../docs/transactions/ACORDO.md) decisões 23 e 24; Inventory 05, 07 e 08 (telas atuais) |
+| Referência   | [ADR-001](../../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md); [acordo do `transactions`](../../../docs/transactions/ACORDO.md) decisões 23 e 24; Inventory 05, 07 e 08 (telas atuais) |
 
 > **Revisão 1 (2026-10-13) — implementação:** fora da lista da §12.1: `views/AddItemView.test.ts` (o caso 39 esperava o cartão "Custo médio" marcado; passa a conferir a ausência do bloco). O critério do navegador (§13) fica para a verificação final do roteiro (V11), por decisão do usuário (2026-10-13).
 

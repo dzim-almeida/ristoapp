@@ -31,3 +31,6 @@ export const Tones: Story = {
 export const Loading: Story = { args: { loading: true } }
 
 export const WithSuffix: Story = { args: { label: 'Custo médio', value: 'R$ 89,90', suffix: '/ kg' } }
+
+/** A line under the value, as the sales cards (Sales 10, Figma 640:2). */
+export const WithCaption: Story = { args: { label: 'Lançamentos no mês', value: 6, caption: 'Último: 03/11 a 09/11', tone: 'success' } }

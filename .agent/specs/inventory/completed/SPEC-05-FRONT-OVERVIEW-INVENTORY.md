@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 03 (lista e resumo), Inventory 01 (opções de categoria), Inventory 04 (status do insumo), UI-05, UI-01 a UI-04, NAV-01, Spec 12 (guarda) |
 | Bloqueia     | Inventory 06, Inventory 07, Inventory 08 |
-| Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 11, 16, 21, 22, 25, 26; Figma "Visão Geral de Estoque (Light)" (`259-2`, [`LINKS.md`](../../docs/inventory/figma/LINKS.md)); padrão da [Team 04](../team/completed/SPEC-04-FRONT-LIST-TEAM.md) (decisão 26) |
+| Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 11, 16, 21, 22, 25, 26; Figma "Visão Geral de Estoque (Light)" (`259-2`, [`LINKS.md`](../../../docs/inventory/figma/LINKS.md)); padrão da [Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md) (decisão 26) |
 
 > **Revisão 1 (2026-10-08) — implementação:** (1) **Cards por *container query*** (`@xl` 2 colunas, `@5xl` 4, ou `@3xl` 3 para o cozinheiro) em vez de "4 colunas a partir de `lg`": a 1280 px com a sidebar aberta, a área útil tem 960 px, e "R$ 72.480,50" quebrava em quatro colunas. (2) **Tabela sem rolagem a 960 px:** código em `text-2xs`, nome com `max-w-36` e categoria com `max-w-32` (os dois truncam com `title`), e a linha do custo pode quebrar entre o rótulo e o valor ("Custo médio:" / "R$ 0,0198 / g"). (3) O aviso tem tom: o erro da reativação, que não tem diálogo, aparece no aviso em `danger` (§10 diz "no aviso"). (4) O cabeçalho deixa um `div` de ações vazio, sem `slot` (a view é rota e não recebe slots). (5) `Paginated` e `PaginationMeta` repetidos em `types.ts` (uma feature não importa outra). (6) Verificação ponta a ponta com o frontend no compose (opção B da skill `verify`): o Vite do host não tem `VITE_API_BASE_URL` nesta máquina (aprendizado de 2026-10-08).
 
@@ -17,6 +17,8 @@
 > **Revisão 4 (2026-10-13) — ADR-001 (Inventory 10):** a legenda do custo na tabela é sempre 'Custo médio' (`AVERAGE_COST_LABEL`, `row.average_cost`).
 
 > **Revisão 5 (2026-10-23) — Inventory 13:** seletor de tipo (`InventoryKindSelector`, "Todos" · "Insumo bruto" · "Insumo semi-preparado") acima dos cards, no parâmetro `tipo` da URL (`bruto` · `semi-preparado`), fora do "Limpar filtros"; cards e tabela pedem `kind`; selo "Semi-preparado" na linha; o menu da linha do insumo semi-preparado só tem "Ver detalhes"; estado vazio próprio com o tipo semi-preparado.
+
+> **Revisão 6 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): o marcador ao lado de "Saldo" no cabeçalho da tabela (admin e estoquista) e o lembrete de atraso com "Lançar vendas" acima do seletor de tipo (só admin).
 
 ---
 
@@ -543,3 +545,5 @@ Mesmo desenho do `useMemberActions` (Team 04 §10), só com status:
 | 42 | Montada com dados (admin) | `h1` "Visão Geral de Estoque", sobretítulo, subtítulo da §3, cards, tabela e paginação |
 | 43 | Erro na lista | Mensagem uma vez no lugar da tabela; cards com "—"; "Tentar novamente" refaz lista e resumo |
 | 44 | Inativar o último item visível com o filtro de ativos | Foco no título da tabela |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

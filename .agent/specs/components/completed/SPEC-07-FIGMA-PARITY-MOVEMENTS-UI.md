@@ -6,13 +6,15 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | UI-05, UI-06, Transactions 09 |
 | Bloqueia     | Transactions 10 (remodelação das telas de Movimentações) |
-| Referência   | Documento de remodelação do usuário (2026-10-14); Figma `Movimentações (Light)` (`317-1186`, cards `317:1256` a `317:1327`) e `Entrada de Estoque` / `Saída de Estoque` (cartões de tipo `317:1015` a `317:1046` e `317:432` a `317:467`) ([`LINKS.md`](../../docs/transactions/figma/LINKS.md)) |
+| Referência   | Documento de remodelação do usuário (2026-10-14); Figma `Movimentações (Light)` (`317-1186`, cards `317:1256` a `317:1327`) e `Entrada de Estoque` / `Saída de Estoque` (cartões de tipo `317:1015` a `317:1046` e `317:432` a `317:467`) ([`LINKS.md`](../../../docs/transactions/figma/LINKS.md)) |
 
 > **Revisão 1 (2026-10-14) — implementação:** (1) O caso 03 confere a ordem (o botão "Fechar" é o primeiro elemento focável do painel): o jsdom não move o foco com Tab. (2) Os casos 08 e 09 passaram de primeira: o tamanho `default` e a navegação do grupo não mudaram. (3) O `suffix` do `BaseStatCard` passou de `text-sm` a `text-xs` (valor de 20 px); o teste da UI-05 revisão 6 foi ajustado. (4) A story `Tones` do `BaseStatCard` ganhou o tom `success` e a largura de 1.200 px (5 cards de 224 px, perto dos 228 px do Figma). (5) Conferido no Storybook contra o Figma pelo Figma MCP: cards (`317:1255`) com 227 × 90 px (o Figma tem 119 px com a linha "vs. ontem", adiada); cartões compactos (`317:1014`) com 202 × 58 px; alternador com texto longo dentro dos 320 px e com `title`; painel aberto com o foco nele, sem a dica, e a dica aparece ao passar o mouse. Axe sem violações em 7 stories.
 
 > **Revisão 2 (2026-10-14) — Transactions 10:** `BaseStatCard` com `gap-2` entre o texto e o ícone (era `gap-4`): na fileira de Movimentações, "ESTORNOS REALIZADOS" saía cortado; com 8 px, os rótulos têm as larguras do Figma.
 
 > **Revisão 3 (2026-10-26) — teste manual do usuário:** dois acréscimos opcionais, sem mudar o visual de quem já usa os componentes: (1) `BaseSegmentedControl` ganhou `tone` (`neutral` padrão; `brand` mostra a opção escolhida no fundo `primary-soft` com borda `primary`), usado só no seletor de tipo do estoque (Inventory 13). (2) `BaseOptionCard` ganhou `emphasis` (`soft` padrão; `strong` desenha a escolha com a borda sólida do tom, como os cartões compactos), usado nos cartões de tipo da ficha (Tech-spec 07). Testes nos dois componentes.
+
+> **Revisão 4 (2026-11-19) — Sales 10:** `BaseStatCard` ganha a prop opcional `caption` (linha de 12 px sob o valor, 12 px de espaço), pedida pelos cartões de Vendas (Sales 10, frame `640:2`); decisão do usuário. Sem `caption`, o cartão não muda.
 
 ---
 

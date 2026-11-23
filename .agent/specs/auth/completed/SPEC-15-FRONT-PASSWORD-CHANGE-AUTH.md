@@ -529,7 +529,7 @@ O token vale 10 minutos (Spec 14). Um funcionário que larga o celular no meio d
 
 Notas de revisão a acrescentar quando esta spec for implementada:
 
-- **Spec 09** — "> **Revisão (data) — etapa de troca de senha ([Spec 15](../SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md)):** `authService.login` devolve `LoginResponse` (união por `next_step`); novo `authService.changePassword`, com `skipAuthRefresh`; a store ganha `passwordChallenge`, limpo por `setSession` e `clearSession`."
+- **Spec 09** — "> **Revisão (data) — etapa de troca de senha ([Spec 15](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md)):** `authService.login` devolve `LoginResponse` (união por `next_step`); novo `authService.changePassword`, com `skipAuthRefresh`; a store ganha `passwordChallenge`, limpo por `setSession` e `clearSession`."
 - **Spec 10** — "> **Revisão (data) — etapa de troca de senha (Spec 15):** `useLogin` leva à rota `change-password` quando `next_step = "change_password"`; `toFeedback` trata `TEMPORARY_PASSWORD_EXPIRED`; `readLoginPrefill` passa a ler também o `notice`, exibido como alerta e lido uma vez; `/nova-senha` entra no `FALLBACK_PATHS`."
 - **Spec 11** — "> **Revisão (data) — reuso (Spec 15):** a regra de senha vai para `password.schema.ts` e o rótulo dos termos para `TermsConsentLabel.vue`, sem mudança visível."
 - **Spec 12** — "> **Revisão (data) — Spec 15:** nova rota `change-password` (`/nova-senha`, `guestOnly`, com `beforeEnter` que exige etapa válida)."

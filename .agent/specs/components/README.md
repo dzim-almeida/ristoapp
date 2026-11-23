@@ -36,6 +36,16 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | UI 12 | [`SPEC-12-OPERATOR-PICKER-UI.md`](./completed/SPEC-12-OPERATOR-PICKER-UI.md) | Frontend | Concluída | `OperatorStrip` e `OperatorGrid` |
 | UI 13 | [`SPEC-13-DEVICE-LAYOUT-UI.md`](./completed/SPEC-13-DEVICE-LAYOUT-UI.md) | Frontend | Concluída | `DeviceLayout`, a casca do aparelho |
 
+### Série do `sales` (planejada)
+
+Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/sales/ACORDO.md), [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md)). Escritas em 2026-11-18, em backlog.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| UI-14 | [`SPEC-14-STALE-BALANCE-NOTICE-UI.md`](./completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Concluída | Marcador, legenda e lembrete de saldo desatualizado em `shared/components` |
+| UI 15 | [`SPEC-15-FILTER-BAR-UI.md`](./completed/SPEC-15-FILTER-BAR-UI.md) | Frontend | Concluída (2026-11-20) | `BaseFilterBar` (busca na largura total quando os filtros não cabem) e `BaseTableFooter` (contador só no rodapé da tabela) nas 13 barras |
+| UI 16 | [`SPEC-16-TABLE-EXPANDED-ROW-UI.md`](./completed/SPEC-16-TABLE-EXPANDED-ROW-UI.md) | Frontend | Concluída (2026-11-22) | `BaseTable` com `rowExpanded` e o espaço `expanded`: uma faixa na largura toda abaixo da linha (busca do pareamento) |
+
 ## 2. Dependências e ordem de implementação
 
 ```mermaid

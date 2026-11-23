@@ -6,13 +6,15 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Transactions 02, Auth 16 |
 | Bloqueia     | Transactions 07 |
-| Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 8 a 14, 19 e 28; [documento do módulo](../../docs/transactions/README.md) §4 |
+| Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 8 a 14, 19 e 28; [documento do módulo](../../../docs/transactions/README.md) §4 |
 
 > **Revisão 1 (2026-10-13) — diferença entre o livro e o valor do estoque (análise pré-aprovação, decisão do usuário):** registrada a consequência aceita da decisão 13 (revisada): com baixas entre o lançamento estornado e o estorno, a soma dos valores do livro deixa de bater com saldo × custo médio. Sem mudança de comportamento: §1, §6.3, D5 e caso 03 documentam e fixam a diferença.
 
 > **Revisão 2 (2026-10-13) — implementação:** (1) Teste descartável (acordo §5) feito com o próprio caso 25, numa cópia temporária com a trava e a checagem "já estornado" desligadas por `monkeypatch`: o índice único parcial deu `201` + `409 MOVEMENT_ALREADY_REVERSED` e uma só linha de estorno. Por isso o caso 25 com o código real passa também sem a trava: o índice fecha a corrida (D4). (2) Fora da lista: `committed_company` (conftest) passou a devolver `admin_id`, para o caso 25 gravar um hash real no admin. (3) Os casos 21 a 24 (`replay_average`) foram escritos junto com a função, sem ver a falha antes; os casos 01 a 20 falharam primeiro (rota inexistente).
 
 > **Revisão 3 (2026-10-29) — Produção (Transactions 11):** lançamento de ordem de produção não é estornável: `409 PRODUCTION_MOVEMENT_NOT_REVERSIBLE` (depois da senha, antes das outras regras) e `is_reversible = false`.
+
+> **Revisão 4 (2026-11-19) — Vendas (Transactions 18):** `replay_average` aceita um id ou um conjunto de ids; o estorno do lançamento de vendas inteiro é do contrato do `sales` (`reverse_sale_posting`), e a linha solta de venda continua recusada (Transactions 16).
 
 ---
 

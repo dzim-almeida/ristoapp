@@ -17,7 +17,6 @@ import type {
   RecipesSummary,
   SubRecipeFinancials as SubRecipeFinancialsValues,
 } from '../types'
-import { recipesNoun } from '../utils'
 import FinalDishFinancials from './FinalDishFinancials.vue'
 import MarginBar from './MarginBar.vue'
 import RecipeCategoriesTable from './RecipeCategoriesTable.vue'
@@ -235,13 +234,6 @@ describe('RecipesSummaryCards', () => {
 
     expect(wrapper.findAll('li')).toHaveLength(1)
     expect(wrapper.text()).toContain('Total de receitas')
-  })
-})
-
-describe('recipesNoun', () => {
-  it('agrees with the count', () => {
-    expect(recipesNoun(1)).toBe('receita')
-    expect(recipesNoun(5)).toBe('receitas')
   })
 })
 

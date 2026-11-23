@@ -1,0 +1,135 @@
+# Continuous integration for RistoApp (spec CI-01).
+#
+# Runs on every pull request to develop/main and on every push to them.
+# It repeats the local verification of AGENT.md section 7, so a red job here
+# can be reproduced on a developer machine with the same command:
+#   backend : cd backend  && TEST_DB=local uv run pytest
+#   frontend: cd frontend && npm run lint && npx vitest run && npm run build
+#
+# `ci-ok` is the single job to mark as required in the branch protection of
+# develop and main, so adding or renaming a job above never breaks the rule.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+# A new push to the same ref cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only token: the workflow never writes to the repository.
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Uses the `ristoapp_test` database of the service below instead of Neon
+      # (tests/conftest.py); the database is created by the test session itself.
+      TEST_DB: local
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ristoapp
+          POSTGRES_PASSWORD: ristoapp_dev_password
+          POSTGRES_DB: ristoapp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ristoapp"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          # No Python input on purpose: `uv sync` runs in backend/ and reads
+          # backend/.python-version, downloading that Python when it is missing.
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run tests
+        run: uv run pytest -q
+
+  frontend:
+    name: Frontend (lint, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          # Same major as frontend/Dockerfile.
+          node-version: 22
+
+      # package-lock.json is git-ignored (frontend/.gitignore), so `npm ci` and
+      # the setup-node cache are not available. Cache the npm download cache,
+      # keyed by package.json, instead.
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('frontend/package.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npx vitest run
+
+      # `npm run build` runs `vue-tsc -b` (type check of the app) before Vite.
+      # vite.config.ts refuses a production build without the legal links
+      # (Spec 11 section 9), so placeholders are passed: the build output is
+      # thrown away here, the real values live in the Vercel environment.
+      - name: Type check and build
+        run: npm run build
+        env:
+          VITE_TERMS_URL: https://example.com/terms
+          VITE_PRIVACY_URL: https://example.com/privacy
+
+  ci-ok:
+    name: CI result
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    # Runs even when a needed job failed or was cancelled, so the required
+    # check is always reported instead of staying "pending".
+    if: always()
+    steps:
+      - name: Fail if any job did not succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "At least one job did not succeed." >&2
+              exit 1
+            fi
+          done

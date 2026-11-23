@@ -25,6 +25,7 @@ import type {
   similarItemSchema,
 } from './schemas/item.schema'
 import type { itemLotSchema, lotSituationSchema } from './schemas/lot.schema'
+import type { salesStatusSchema } from './schemas/sales-status.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
@@ -46,8 +47,13 @@ export interface InventoryFilters {
   level: StockLevelFilter | null
   /** null = every kind; a view of the page, not a filter of the bar (Inventory 13 D2) */
   kind: ItemKind | null
+  /** null = resale and the others (Inventory 25 D2) */
+  resale: ResaleFilter | null
   page: number
 }
+
+/** "revenda" of the URL: only resale items or only the others (Inventory 25). */
+export type ResaleFilter = 'sim' | 'nao'
 
 // Same shape as the team list: features do not import each other (frontend rule §3)
 export interface PaginationMeta {
@@ -119,6 +125,8 @@ export interface ItemFormValues {
   maxStock: string | null
   /** Default correction factor, 2 places (Inventory 13 §6.2). */
   correctionFactor: string | null
+  /** Sold as it comes; raw items only (Inventory 25). */
+  isResale: boolean
   packages: PackageFormRow[]
 }
 
@@ -135,6 +143,7 @@ export interface CreateItemPayload {
   initial_stock: { quantity: string; unit?: Unit; package_index?: number }
   initial_cost?: { total_value: string } | { unit_price: string }
   correction_factor: string
+  is_resale: boolean
 }
 
 // --- item detail (Inventory 08) --------------------------------------------------------------
@@ -152,6 +161,7 @@ export interface UpdateItemPayload {
   min_stock?: string
   max_stock?: string
   correction_factor?: string
+  is_resale?: boolean
 }
 
 /** Body of POST /inventory/items/{id}/base-unit-change (Inventory 04 §4.5). */
@@ -179,3 +189,6 @@ export interface HistoryContext {
 export type ItemLot = z.infer<typeof itemLotSchema>
 export type LotSituation = z.infer<typeof lotSituationSchema>
 
+
+/** GET /sales/status, for the stale balance notice (Inventory 26). */
+export type SalesStatus = z.infer<typeof salesStatusSchema>

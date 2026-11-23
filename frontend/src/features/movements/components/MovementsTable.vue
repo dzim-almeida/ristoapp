@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
-
 import { BaseAvatar, BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
-
-import { ORDER_ROUTE_NAME } from '../constants'
 
 import type { Movement } from '../types'
 import { formatAbsoluteMoney, formatDateTime, formatSignedQuantity, formatUnitCost } from '../utils'
 import MovementActionsMenu from './MovementActionsMenu.vue'
+import MovementReference from './MovementReference.vue'
 import MovementTypeBadge from './MovementTypeBadge.vue'
 
 const {
@@ -102,15 +99,13 @@ const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
         </span>
       </template>
       <template #cell-reason="{ row }">
-        <!-- The production order first: it is the "why" of the line (Transactions 12 D1) -->
-        <RouterLink
-          v-if="row.reference"
-          data-part="order-link"
-          :to="{ name: ORDER_ROUTE_NAME, params: { orderId: row.reference.id } }"
-          class="font-mono text-xs font-bold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
-        >
-          {{ row.reference.code }}
-        </RouterLink>
+        <!-- The order or the posting first: it is the "why" of the line (Transactions 12 D1) -->
+        <MovementReference
+          v-if="row.reference && row.origin"
+          :reference="row.reference"
+          :origin="row.origin"
+          class="text-xs font-bold"
+        />
         <!-- One line; the whole text in the title (decision 30) -->
         <span data-part="reason" class="block max-w-48 truncate text-sm text-text-body" :title="row.reason ?? undefined">
           {{ row.reason ?? '—' }}

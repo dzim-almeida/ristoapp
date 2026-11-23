@@ -176,7 +176,7 @@ async def test_the_database_checks_the_origin(db_session, production_scenario):
     }
     invalid = [
         {"movement_type": "stock_adjustment", "origin": "production", "reference_code": "OP-2026-084"},
-        {"movement_type": "stock_adjustment", "origin": "sales", "reference_id": uuid.uuid4(), "reference_code": "X"},
+        {"movement_type": "stock_adjustment", "origin": "kitchen", "reference_id": uuid.uuid4(), "reference_code": "X"},
         {"movement_type": "production_output"},
     ]
 

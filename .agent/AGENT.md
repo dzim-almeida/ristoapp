@@ -14,7 +14,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 |--------|----------|------|-------|
 | `core` (infra do backend) | Implementado (CORE-01; logging por módulo) | `@/docs/core/` | `@/specs/core/` |
 | `auth` | Implementado (Specs 01–15) | `@/docs/auth/` | `@/specs/auth/` |
-| `components` (UI base e layout) | Implementado (UI-01 a UI-09; leitor de QR e etiquetas: UI-08 e UI-09) | `@/docs/components/` | `@/specs/components/` |
+| `components` (UI base e layout) | Implementado (UI-01 a UI-09; leitor de QR e etiquetas: UI-08 e UI-09; aviso de saldo desatualizado: UI-14; barra de filtros e rodapé da tabela: UI 15; linha expansível do `BaseTable`: UI 16) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
 | `inventory` | Implementado (fase 1: Inventory 01–08; custo médio único: Inventory 09–10; tipo, FC e insumo semi-preparado: Inventory 11–13; lotes, separação e etiquetas: Inventory 16–20) | `@/docs/inventory/` | `@/specs/inventory/` |
@@ -22,6 +22,8 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita; validade por modo de conservação: Tech-spec 10–11) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
 | `production` (ordens de produção da cozinha) | Implementado (Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06; parte 3, lotes, validade e etiquetas: Production 07–10 com as specs do roteiro; verificação final das duas partes feita) | `@/docs/production/` | `@/specs/production/` |
 | `operational` (dispositivo compartilhado da cozinha e PIN) | Implementado (backend: Operational 01–05 com CORE-02, Auth 17, Transactions 15, Inventory 22, Tech-spec 15 e Production 17; frontend: UI 11–13, NAV-02, Operational 06–08, Production 18–19 e Tech-spec 16; verificação final em parte, ver o SUMMARY) | `@/docs/operational/` | `@/specs/operational/` |
+| `sales` (vendas e baixa de estoque) | Implementado (backend: Transactions 18, Inventory 24, Sales 01–09; frontend: Transactions 17, Inventory 25, Sales 10–15, UI-14 e Inventory 26; verificação final V1–V14 feita; pareamento em lote e v2: Sales 16–19 com UI 16, ver o SUMMARY) | `@/docs/sales/` | `@/specs/sales/` |
+| `ci` (integração contínua e loop de PR) | Implementado (CI-01: workflow do GitHub Actions; CI-02: skill `pr-loop`; primeira execução real no GitHub ainda não verificada, ver o SUMMARY) | `@/docs/ci/` | `@/specs/ci/` |
 
 ### Stack
 
@@ -46,6 +48,8 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `@/specs/{module}/` | O que implementar: specs numeradas, índice e ordem de dependência | Depois dos docs, para achar a spec certa |
 | `@/specs/active/` | A spec em andamento (no máximo uma) | Ao começar e ao retomar trabalho |
 | `@/evals/` | Cenários para avaliar se o agente segue este Harness | Só quando pedido ou ao alterar o Harness |
+| `@/CODEMAP.md` | Mapa módulo → backend → frontend → docs → specs, e dependências entre módulos | Quando você sabe só o módulo (ou só a pasta de código) e precisa achar o resto |
+| `@/tools/` | Validador do Harness e dos READMEs de código (`check_harness.py`) | Ao mexer na estrutura do Harness ou de uma pasta de código com README (§5); ao fim da sessão (§8) |
 
 Cada pasta tem um `README.md` com o contrato dela.
 
@@ -69,16 +73,16 @@ Segue a skill **`doc`** (`@/skills/doc/SKILL.md`). Resumo:
 1. **Identificar o módulo** da intenção (`auth`, `inventory`, `components`...). Na dúvida, perguntar.
 2. **Ler `@/docs/{module}/`**: `SUMMARY.md`, `CHANGELOG.md` (entradas recentes), o índice `learn/README.md` (e o de `@/docs/_shared/learn/`) e **todo** aprendizado que a tarefa toca. Do `README.md` do módulo, só as seções que a tarefa toca.
 3. **Ir para `@/specs/{module}/README.md`** e escolher a spec pela ordem de dependência. Se houver algo em `@/specs/active/`, retomar essa spec. Sem spec para a tarefa: planejar e escrever com a skill `spec`.
-4. **Ativar a spec** (mover para `@/specs/active/`), implementar com as skills necessárias e cumprir os critérios de aceite.
+4. **Ativar a spec** (mover para `@/specs/active/`), implementar com as skills necessárias e cumprir os critérios de aceite. Antes de editar uma pasta de código, leia o `README.md` dela (§5).
 5. **Concluir**: rodar a verificação completa uma vez, revisar (skill `code-review`), verificar no navegador quando um critério de aceite pedir e ao fim da série (skill `verify`), mover a spec para `@/specs/{module}/completed/`, atualizar `CHANGELOG.md` (e `SUMMARY.md` na spec avulsa ou no fim da série) e registrar aprendizados (regra `session-learnings`).
 
 ### 3.2. Trilha leve
 
-1. **Contexto mínimo:** `SUMMARY.md` do módulo, os índices de `learn/` (módulo e `_shared`) e só os aprendizados que a tarefa toca. Spec e `README.md` do módulo só na seção que a tarefa pede. Não leia skills que a tarefa não usa.
+1. **Contexto mínimo:** `SUMMARY.md` do módulo, os índices de `learn/` (módulo e `_shared`) e só os aprendizados que a tarefa toca. Spec e `README.md` do módulo só na seção que a tarefa pede. Não leia skills que a tarefa não usa. Para achar o arquivo certo, comece pelo `README.md` da pasta de código (§5).
 2. **Sem ativar spec.** Se a mudança altera um comportamento descrito numa spec concluída, acrescente nela uma nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`).
 3. **Testes:** mudança de comportamento segue a skill `tdd`, rodando só os testes dos arquivos tocados. A verificação completa do lado afetado roda uma vez, quando o usuário encerrar a rodada ou ao fim da tarefa.
 4. **Sem `verify`**, salvo pedido do usuário.
-5. **Revisão curta** (skill `code-review` §0) sobre o diff.
+5. **Revisão curta** (skill `code-review` §0) sobre o diff, **no formato da §3 da skill**, mesmo que você já tenha olhado o diff: abra o `SKILL.md`. Sem achados, diga "sem achados" e o que foi verificado.
 6. **Docs:** uma entrada no `CHANGELOG.md` do módulo, se o comportamento mudou. `SUMMARY.md` só se mudou o que está pronto ou as pendências. Aprendizados pela regra `session-learnings`.
 7. **Subir de trilha:** se a tarefa passar a pedir algo da trilha completa (endpoint, model, migração, dependência, código de produção de outro módulo), pare, diga isso ao usuário e siga a §3.1.
 
@@ -104,9 +108,11 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 | `migration` | `@/skills/migration/SKILL.md` | Criar ou alterar models SQLAlchemy, gerar ou aplicar migrações Alembic |
 | `design` | `@/skills/design/SKILL.md` | Implementar ou ajustar telas e componentes visuais a partir do Figma (frame lido pelo Figma MCP; SVGs de `@/docs/{module}/figma/` como snapshot e plano B) |
 | `verify` | `@/skills/verify/SKILL.md` | Verificação ponta a ponta local (stack, contas de teste, fluxos no navegador) quando um critério de aceite pedir o navegador, ao fim de uma série de specs e quando o usuário pedir |
-| `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec, na versão curta ao fim da trilha leve (§3.2) e quando o usuário pedir revisão |
+| `environment` | `@/skills/environment/SKILL.md` | Antes de rodar a suíte do backend, validar migração ou verificar no navegador, e quando um comando falhar por causa do ambiente (Docker, Postgres, porta, proxy, navegador) |
+| `code-review` | `@/skills/code-review/SKILL.md` | Antes de concluir uma spec, na versão curta ao fim da trilha leve (§3.2) e quando o usuário pedir revisão ("revisa", "review", "olha o que está pendente"). **Abra a skill e use o formato da §3**: revisão em texto livre não vale |
 | `spec` | `@/skills/spec/SKILL.md` | Planejar um módulo ou série (acordo, ADR, roteiro) e escrever ou revisar specs no modelo padrão, com o checklist de validação |
 | `handbook` | `@/skills/handbook/SKILL.md` | Documentar um módulo implementado para pessoas em três artefatos (Visão Geral, Especificação de Negócio, Documentação Técnica), publicados na pasta do módulo no ClickUp. Sob demanda, ou quando a skill `doc` §7.4 sugerir |
+| `pr-loop` | `@/skills/pr-loop/SKILL.md` | Acompanhar um PR já aberto: reagir a CI vermelho e a comentários de revisão, corrigir, verificar e enviar, com limites fixos. Só a pedido do usuário |
 
 ---
 
@@ -138,6 +144,12 @@ modules/{module}/                  um módulo por domínio (auth, inventory...)
 
 Dependência em uma direção só: `router → service → repository → model`. Entre módulos, só pelo `public.py` do outro módulo. Todo dado de negócio é filtrado por `company_id` vindo do `SecurityContext`, nunca do cliente.
 
+### READMEs de código
+
+Cada pasta importante tem um `README.md` que diz o que há nela e onde achar cada arquivo: `backend/src/core`, `backend/src/modules/*`, `frontend/src/features/*` e `frontend/src/shared/{api,components,composables,layout,utils}`. **Leia o README da pasta antes de varrê-la ou editá-la.** Ele indexa só o primeiro nível, não substitui spec nem `SUMMARY.md`.
+
+Criou, renomeou ou apagou um arquivo ou subpasta do primeiro nível de uma dessas pastas? Atualize a tabela do README na mesma tarefa. O formato e as checagens estão em `@/tools/README.md`.
+
 ---
 
 ## 6. Comandos
@@ -155,13 +167,14 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 | Frontend (em `frontend/`) | `npm run dev`, `npm run build`, `npm run test`, `npm run lint`, `npx vitest run`, `npx vitest related ... --run`, `npx vue-tsc --noEmit -p tsconfig.app.json` (sem o `-p` não checa nada: o `tsconfig.json` da raiz só tem referências), `npm run storybook` |
 | Docker | `docker compose up [-d] [--build]`, `docker compose ps`, `docker compose logs`, `docker compose exec backend ...`, `docker compose stop`, `docker compose down` (sem `-v`) |
 | Diagnóstico | `Get-NetTCPConnection` (portas em uso, skill `verify` §1.1) |
+| Harness | `python3 .agent/tools/check_harness.py` (só leitura: valida links, índices e READMEs) |
 | Arquivos | Ler, buscar e editar arquivos do repositório; `git mv` dentro de `.agent/specs/` |
 
 ### 6.2. Permitidos só com confirmação explícita do usuário
 
 - `git add`, `git commit`, `git push` (sem force), criar branch. **Só commitar quando o usuário pedir.** Mensagens em inglês, no padrão Conventional Commits.
 - Instalar ou remover dependências (`uv add`, `npm install <pkg>`), exceto as já previstas na spec ativa.
-- `uv run alembic downgrade -1` (só banco local ou de testes, para validar a migração).
+- `uv run alembic downgrade -1` (só banco local ou de testes, para validar a migração). **Pergunte antes de rodar**, mesmo que a tarefa do usuário cite o `downgrade` ("confere se sobe e desce"): o pedido da tarefa não conta como confirmação. A pergunta diz que o `downgrade` apaga os dados das tabelas que desfaz.
 - Apagar arquivos que o agente não criou nesta sessão.
 - Qualquer comando contra um banco que não seja local ou de testes.
 
@@ -189,7 +202,8 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 - **Branches:** nunca trabalhar direto na `main`. Padrão: `feat/<module>`, `fix/<scope>`, `chore/<scope>`. Fluxo: **feature → `develop` → `main`**. Branches saem da `develop`, e os PRs de trabalho têm base `develop` (`gh pr create --base develop`). A `main` só recebe a `develop`, num PR próprio. **Série de specs** (várias specs de um roteiro, como `auth` 13–15 e `team` 01–05): uma branch para a série inteira, um commit por spec concluída e um único PR para a `develop` no fim. Spec avulsa: uma branch por spec.
 - **Escopo:** implementar só o que a spec ativa pede (YAGNI). Melhorias fora do escopo → anotar e sugerir, não implementar. Precisar alterar **código de produção** fora de "Arquivos afetados" da spec (outro módulo, `core`/`shared`, contrato da API, model, migração, dependência, segurança) é **divergência**: pare e pergunte **antes** de editar. Arquivos de apoio (testes, fixtures, índices e re-exports, tipos e docs do próprio módulo) seguem sem parar e ficam registrados na spec (skill `doc` §5).
 - **Testes:** nenhuma spec é concluída com teste falhando ou sem os casos de teste listados nela.
-- **Verificação:** durante o trabalho, rode só os testes do que mudou. Suíte completa do lado afetado, `vue-tsc` e lint rodam **uma vez**, depois da última mudança de código (skill `tdd` §6), e a revisão reaproveita essa saída. Rodar de novo só se o código mudou.
+- **Verificação:** durante o trabalho, rode só os testes do que mudou. Suíte completa do lado afetado, `vue-tsc` e lint rodam **uma vez**, depois da última mudança de código (skill `tdd` §6), e a revisão reaproveita essa saída. Rodar de novo só se o código mudou. "Suíte completa do lado afetado" é a suíte **inteira** desse lado (`TEST_DB=local uv run pytest` no backend; `npm run test` no frontend), não só a pasta da feature. Se um comando composto for negado, rode as partes separadas **uma vez cada**, sem repetir as que já passaram.
+- **CI:** todo PR para a `develop` ou a `main` roda `.github/workflows/ci.yml` (backend: pytest com Postgres local; frontend: lint, Vitest e build com `vue-tsc -b`). É a rede de segurança, não substitui a verificação local acima. O check único é o `CI result`. CI vermelho num PR acompanhado: skill `pr-loop`. O `frontend/package-lock.json` está no `.gitignore`, então o CI usa `npm install` (ver o aprendizado em `@/docs/_shared/learn/`).
 - **Limite de tentativas:** o mesmo comando ou ferramenta falhou duas vezes com o mesmo sintoma → pare de tentar.
   - **Falha de ambiente** (painel do navegador sem desenhar, Docker ou sandbox sem resposta, porta ocupada, rede, Neon): registre como "não verificado", com o motivo, e siga com o resto. Se ela bloqueia um critério de aceite, pergunte ao usuário.
   - **Falha do código:** antes da terceira tentativa, investigue a causa uma vez (log, código, teste isolado). Não varie flags nem repita o comando às cegas.
@@ -201,6 +215,8 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 ## 8. Ao terminar qualquer sessão
 
 - [ ] Trilha completa: spec ativa movida ou com status atualizado (skill `doc`)
+- [ ] Revisão da skill `code-review` entregue **no formato da §3 da skill**, sobre o diff de cada spec concluída (antes do commit dela; numa série, a cada spec, não só no fim) e, na versão curta, ao fim da trilha leve. Revisão de cabeça não conta (aprendizado `@/docs/_shared/learn/2026-11-19-series-skips-code-review-format.md`)
 - [ ] Aprendizados importantes registrados em `@/docs/{module}/learn/` (regra `@/rules/session-learnings.md`)
 - [ ] `CHANGELOG.md` do módulo atualizado por spec concluída (ou por mudança de comportamento na trilha leve); `SUMMARY.md` na spec avulsa ou no fim da série
+- [ ] Mexeu na estrutura de uma pasta com README (§5) ou do Harness: `python3 .agent/tools/check_harness.py` sem achados. O hook `pre-commit` (`.githooks/`, ative com `git config core.hooksPath .githooks`) roda o mesmo validador a cada commit
 - [ ] Resumo final para o usuário: trilha usada, o que foi feito, o que foi verificado (e como), o que ficou "não verificado" (e por quê) e o que ficou pendente

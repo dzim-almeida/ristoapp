@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 16, Tech-spec 09 |
 | Bloqueia     | Production 07, Tech-spec 11 |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 39, 52, 53, 55, 56, 90; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 2; preview `Ficha Técnica - Validade (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 39, 52, 53, 55, 56, 90; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 2; preview `Ficha Técnica - Validade (Light).svg` |
 
 ---
 

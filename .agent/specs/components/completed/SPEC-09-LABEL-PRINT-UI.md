@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | UI-01 (tokens) |
 | Bloqueia     | Production 08, Production 09, Production 10 |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 74 a 77, 79, 91; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 9; frame `537-2` ([`figma/LINK.md`](../../../docs/production/batch/figma/LINK.md)); preview `Etiqueta da Sobra (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 74 a 77, 79, 91; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 9; frame `537-2` ([`figma/LINKS.md`](../../../docs/production/figma/LINKS.md)); preview `Etiqueta da Sobra (Light).svg` |
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **`qrcode@1.5.4`** instalado com a confirmação do usuário (MIT). O `BaseQrCode` usa `create()` da biblioteca e desenha um quadrado por módulo num `<path>`, em vez de `toString()` + `v-html`: nenhum HTML gerado entra na página e o QR fica pronto no primeiro render, o que a impressão precisa. Conferido no navegador: o QR da etiqueta é lido de volta pelo leitor da UI 08.

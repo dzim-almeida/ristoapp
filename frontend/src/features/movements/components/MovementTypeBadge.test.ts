@@ -30,6 +30,7 @@ describe('MovementTypeBadge', () => {
       reversal: 'amber',
       initial_balance: 'brand',
       production_output: 'violet',
+      sale_consumption: 'neutral',
     })
   })
 })

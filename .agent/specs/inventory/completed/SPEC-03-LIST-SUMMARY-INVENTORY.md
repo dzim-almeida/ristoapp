@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 02 |
 | Bloqueia     | Inventory 05 |
-| Referência   | [acordo do `inventory`](../../docs/inventory/ACORDO.md) decisões 11, 16, 18, 21, 26; plano do time ([`README.md`](../../docs/inventory/README.md)) §3 ("Listagem") e §6 ("Desempenho"); Figma "Visão Geral de Estoque (Light)" (`259-2`, [`LINKS.md`](../../docs/inventory/figma/LINKS.md)) |
+| Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 11, 16, 18, 21, 26; plano do time ([`README.md`](../../../docs/inventory/README.md)) §3 ("Listagem") e §6 ("Desempenho"); Figma "Visão Geral de Estoque (Light)" (`259-2`, [`LINKS.md`](../../../docs/inventory/figma/LINKS.md)) |
 
 > **Revisão 1 (2026-10-13) — ADR-001 (Inventory 09):** lista e resumo valoram pelo custo médio; `valuation_method` saiu de `ItemListOut` e `current_cost` virou `average_cost`.
 
@@ -375,3 +375,5 @@ Empresa B com insumos próprios.
 | 26 | Cozinheiro | `total_stock_value = null`; contagens iguais às do admin |
 | 27 | Dados de B | Não entram nos números de A |
 | 28 | Chamado com filtros na query (`?status=all`) | `200` com os mesmos números (a rota não declara parâmetros, e o FastAPI ignora os que não conhece) |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

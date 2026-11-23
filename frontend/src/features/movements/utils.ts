@@ -1,7 +1,7 @@
 import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { TYPE_LABELS } from './constants'
-import type { BaseUnit, Movement, MovementItem, MovementLot, MovementPackage, MovementType, Period, PeriodPreset, Unit } from './types'
+import type { BaseUnit, Movement, MovementItem, MovementLot, MovementOrigin, MovementPackage, MovementType, Period, PeriodPreset, Unit } from './types'
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
@@ -81,7 +81,7 @@ export function formatUnitCost(value: string | null, unit: string): string | nul
   return `R$ ${formatDecimal(value, { minPlaces: 2, maxPlaces: 4 })} / ${unit}`
 }
 
-/** "movimentação" or "movimentações" after the count. */
+/** "movimentação" or "movimentações" in the range of the table footer. */
 export function movementsNoun(count: number): string {
   return count === 1 ? 'movimentação' : 'movimentações'
 }
@@ -186,7 +186,7 @@ export function earlierExpiring(chosen: MovementLot, lots: MovementLot[]): Movem
 }
 
 /** The label of a type; a Saída of a production order is "Consumo em OP" (decision 72). */
-export function typeLabel(type: MovementType, origin: 'production' | null): string {
+export function typeLabel(type: MovementType, origin: MovementOrigin | null): string {
   return type === 'production_use' && origin === 'production' ? 'Consumo em OP' : TYPE_LABELS[type]
 }
 

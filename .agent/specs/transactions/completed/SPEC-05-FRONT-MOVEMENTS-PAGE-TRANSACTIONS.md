@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Transactions 03, UI-06 |
 | Bloqueia     | Transactions 06, Transactions 07 |
-| Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 1, 26, 27, 29, 30 a 33; Figma `Movimentações (Light)` (`317-1186`, [`LINKS.md`](../../docs/transactions/figma/LINKS.md)); padrão da Visão Geral do estoque (Inventory 05) e da Equipe (Team 04) |
+| Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 1, 26, 27, 29, 30 a 33; Figma `Movimentações (Light)` (`317-1186`, [`LINKS.md`](../../../docs/transactions/figma/LINKS.md)); padrão da Visão Geral do estoque (Inventory 05) e da Equipe (Team 04) |
 
 > **Revisão 1 (2026-10-13) — implementação:** (1) O selo "Ajuste" usa o tom `info`, como a §9.4 pede (na primeira versão saiu `violet` por uma leitura errada do `BaseBadge`; corrigido no mesmo dia). (2) Card negativo sai "-R$ 1.500,00" (`formatSignedMoney`); o `formatMoney` daria "R$ -1.500,00". (3) Fora da lista: `fixtures.ts` (lançamentos de exemplo para testes e story), `route.test.ts`; `shared/components/BaseDateRangePicker` ganhou a prop `label` (revisão 2 da UI-06), usada pelo filtro de período. (4) "Personalizado" sem as duas datas mostra o calendário e não escreve a URL até o período ser escolhido (a URL sem datas cai em "Hoje", §7.2). (5) A conferência no navegador fica para a verificação final da série (decisão do usuário).
 
@@ -298,3 +298,5 @@ Estados: carregando → `BaseSkeleton` nas linhas; vazio sem filtros → `BaseEm
 | 16 | `views/MovementsView.test.ts` | Erro da lista e "Tentar novamente" | Estado de erro; nova chamada ao service |
 | 17 | `views/MovementsView.test.ts` | Período "Personalizado" | `BaseDateRangePicker` aparece; escolher o período grava `de` e `ate` na URL |
 | 18 | `router.test.ts` | Caso 17 do NAV-01 atualizado (§12) | Passa com `/compras` |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

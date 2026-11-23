@@ -80,6 +80,8 @@ def _check_requests(requests: Sequence[ReservationRequest]) -> None:
     if len(set(reference_ids)) != len(reference_ids):
         raise InventoryContractError("a reference may appear only once")
     for request in requests:
+        if request.reference.origin is not StockOrigin.PRODUCTION:
+            raise InventoryContractError("only production orders reserve stock")
         if not 1 <= len(request.reference.code) <= REFERENCE_CODE_MAX_LENGTH:
             raise InventoryContractError(f"the reference code must have 1 to {REFERENCE_CODE_MAX_LENGTH} characters")
         if not request.lines:

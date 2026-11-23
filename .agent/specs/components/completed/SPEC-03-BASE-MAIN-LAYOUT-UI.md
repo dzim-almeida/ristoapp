@@ -39,6 +39,8 @@
 
 > **Revisão 8 (2026-10-13) — UI-06:** `BaseDrawer` ganha `variant` (`nav` padrão, igual ao de antes; `panel`), largura `lg` (460 px), `description` (ligada por `aria-describedby`) e slot `footer` fixo fora do corpo rolável.
 
+> **Revisão 9 (2026-11-20) — pedido do usuário:** na barra lateral, só a lista de opções rola: a logo e o cartão do usuário (ou do aparelho) ficam fixos (`AppSidebarContent`, área `data-part="sidebar-scroll"`; o `aside` deixou de rolar inteiro). A rolagem tem barra fina e arredondada, que aparece ao passar o mouse ou com o foco do teclado (`.sidebar-scroll` em `style.css`), e esmaece a borda de cima ou de baixo só quando há itens escondidos daquele lado. Vale também para a gaveta (abaixo de 1024 px).
+
 ---
 
 ## 1. Objetivo

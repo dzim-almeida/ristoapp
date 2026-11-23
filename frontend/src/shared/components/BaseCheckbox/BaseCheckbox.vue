@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Check, CircleAlert } from '@lucide/vue'
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** Error message (e.g. terms not accepted). */
     error?: string
+    /** Help under the label, read with the box by screen readers ("Vendido como vem..."). */
+    hint?: string
     disabled?: boolean
   }>(),
   { disabled: false },
@@ -18,7 +20,11 @@ defineSlots<{
   default(): unknown
 }>()
 
-const errorId = `${useId()}-error`
+const id = useId()
+const errorId = `${id}-error`
+const hintId = `${id}-hint`
+// The hint first, then the error, as BaseField reads them
+const describedBy = computed(() => [props.hint && hintId, props.error && errorId].filter(Boolean).join(' ') || undefined)
 </script>
 
 <template>
@@ -37,7 +43,7 @@ const errorId = `${useId()}-error`
           type="checkbox"
           :disabled="disabled"
           :aria-invalid="error ? true : undefined"
-          :aria-describedby="error ? errorId : undefined"
+          :aria-describedby="describedBy"
           :class="[
             'peer size-4 cursor-[inherit] appearance-none rounded border bg-surface transition-colors',
             'checked:border-primary checked:bg-primary',
@@ -54,6 +60,7 @@ const errorId = `${useId()}-error`
       <span><slot /></span>
     </label>
 
+    <p v-if="hint" :id="hintId" data-part="hint" class="text-xs text-text-muted">{{ hint }}</p>
     <p v-if="error" :id="errorId" data-part="error" class="flex items-start gap-1.5 text-sm text-danger">
       <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>{{ error }}</span>

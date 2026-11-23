@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.inventory.database.model import Item
+from src.modules.inventory.database.model import InventoryItem as Item
 
 
 async def get_item(session: AsyncSession, item_id: uuid.UUID) -> Item | None:

@@ -40,6 +40,16 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 |------|---------|--------|----------|---------------|
 | Transactions 15 | [`SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md`](./completed/SPEC-15-DEVICE-ID-LEDGER-TRANSACTIONS.md) | Backend | Concluída | `device_id` no livro-razão e na auditoria (revoga a decisão 15) |
 
+### Série do `sales` (planejada)
+
+Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/sales/ACORDO.md), [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md)). Escritas em 2026-11-18, em backlog.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Transactions 16 | [`SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md`](./completed/SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md) | Backend | Concluída | Tipo `sale_consumption` e origem `sales` no livro-razão, migração, estorno de linha de venda recusado com mensagem própria |
+| Transactions 17 | [`SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md`](./completed/SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) | Frontend | Concluída | Movimentações com "Consumo por venda", origem `sales`, filtros e nota no painel |
+| Transactions 18 | [`SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Concluída | Estorno do lançamento de vendas inteiro: uma linha de estorno por linha, mesmos lotes, custo médio refeito |
+
 ## 2. Dependências
 
 ```mermaid

@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 
 from src.modules.inventory.schemas.items import BaseUnit, Unit
-from src.modules.inventory.units import base_unit_of, is_compatible, is_exact_in_base, to_base, to_display
+from src.modules.inventory.units import base_unit_of, is_compatible, is_exact_in_base, round_to_base, to_base, to_display
 
 
 @pytest.mark.parametrize(
@@ -45,3 +45,17 @@ def test_conversions_round_half_up_to_fixed_places():
 def test_exact_base_quantity_is_whole_grams_or_three_places_of_units(quantity, base, expected):
     """Transactions 08 · units case."""
     assert is_exact_in_base(Decimal(quantity), base) is expected
+
+
+@pytest.mark.parametrize(
+    ("quantity", "base", "expected"),
+    [
+        ("1250.5", BaseUnit.G, "1251"),
+        ("1250.4", BaseUnit.ML, "1250"),
+        ("12.3455", BaseUnit.UN, "12.346"),
+        ("0.4", BaseUnit.G, "0"),
+    ],
+)
+def test_round_to_base_rounds_half_up_to_what_the_stock_accepts(quantity, base, expected):
+    """Inventory 23 · case 22."""
+    assert round_to_base(Decimal(quantity), base) == Decimal(expected)

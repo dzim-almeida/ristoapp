@@ -1,0 +1,35 @@
+# `backend/src/core/` — Infraestrutura transversal do backend
+
+> Configuração, banco, erros, envelopes e validadores usados por todos os módulos.
+
+## Propósito
+
+Tudo aqui vale para o backend inteiro e não conhece nenhum módulo de negócio. Um módulo novo herda daqui o formato de resposta, os erros e a sessão do banco.
+
+## Arquivos
+
+| Entrada | Responsabilidade |
+|---------|------------------|
+| `config.py` | `Settings` validado (Pydantic Settings) e `get_settings()` |
+| `context.py` | `TenantContext`: contrato mínimo de leitura de uma empresa (CORE-02) |
+| `database/` | `base.py` (`Base` e mixins de UUID, timestamps, tenant e auditoria) e `session.py` (`get_db`) |
+| `errors.py` | `AppError` e subclasses (`NotFoundError`, `ConflictError`...) e os handlers globais que renderizam o envelope de erro |
+| `health.py` | `GET /health`, fora do envelope |
+| `logging.py` | `setup_logging`: configuração de logging, com um logger por módulo |
+| `schemas.py` | Envelopes genéricos: `SuccessResponse`, `PaginatedResponse`, `ErrorResponse` e `PaginationParams` |
+| `validators/` | Normalização e validação de CNPJ, decimal, senha e telefone, e os tipos Pydantic que as aplicam (`types.py`) |
+
+## Dependências
+
+- **Nunca importa de `modules/`.** Só `logging.py` cita nomes de módulos, como texto de logger. Verificado por `backend/tests/test_architecture.py`.
+- Quem usa: todos os módulos (`auth`, `team`, `inventory`, `recipes`, `production`, `operational`).
+
+## Testes
+
+`backend/tests/core/`. Rodar: `cd backend && uv run pytest tests/core`.
+
+## Docs e specs
+
+- [`docs/core/SUMMARY.md`](../../../.agent/docs/core/SUMMARY.md): estado atual
+- [`specs/core/`](../../../.agent/specs/core/README.md): CORE-01 e CORE-02
+- [Contrato da API](../../../.agent/rules/api-contract.md): formato dos envelopes e dos erros

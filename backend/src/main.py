@@ -26,6 +26,8 @@ from src.modules.inventory import public as inventory_public
 from src.modules.recipes import public as recipes_public
 from src.modules.recipes.routers.categories import router as recipes_categories_router
 from src.modules.recipes.routers.recipes import router as recipes_recipes_router
+from src.modules.sales.router import router as sales_router
+from src.modules.sales.router import status_router as sales_status_router
 from src.modules.team.router import router as team_router
 
 setup_logging()
@@ -40,6 +42,7 @@ NO_STORE_PREFIXES = (
     "/api/v1/recipes",
     "/api/v1/production",
     "/api/v1/operational",
+    "/api/v1/sales",
 )
 
 
@@ -105,6 +108,8 @@ def create_app() -> FastAPI:
     app.include_router(operational_reading_router)
     app.include_router(operational_declared_router)
     app.include_router(operational_protected_router)
+    app.include_router(sales_router)
+    app.include_router(sales_status_router)
 
     return app
 

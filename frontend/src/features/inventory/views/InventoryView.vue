@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Box, Info, Layers, Plus, Tags } from '@lucide/vue'
 import { computed, nextTick, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseTableFooter, StaleBalanceReminder } from '@/shared/components'
 
 import InventoryFilters from '../components/InventoryFilters.vue'
 import InventoryItemsTable from '../components/InventoryItemsTable.vue'
@@ -16,15 +16,22 @@ import { useInventoryFilters } from '../composables/useInventoryFilters'
 import { useInventoryItems } from '../composables/useInventoryItems'
 import { useInventorySummary } from '../composables/useInventorySummary'
 import { useItemStatusActions } from '../composables/useItemStatusActions'
-import { INVENTORY_PAGE_SIZE, LOTS_ROUTE_NAME } from '../constants'
+import { useSalesStatus } from '../composables/useSalesStatus'
+import { INVENTORY_PAGE_SIZE, LOTS_ROUTE_NAME, NEW_POSTING_ROUTE_NAME } from '../constants'
 import { ADD_ITEM_ROUTE_NAME, CATEGORIES_ROUTE_NAME } from '../route'
 import { readInventoryNotice } from '../schemas/item-form.schema'
+import { itemsNoun } from '../utils'
 
 const auth = useAuthStore()
 // The API also answers null values and 403: the role here is a convenience (decision 16)
 const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
 const isAdmin = computed(() => auth.hasRole('admin'))
 const canViewCosts = computed(() => !auth.hasRole('cook'))
+
+// Stale balance notice (Inventory 26): the marker for admin and stockist, the reminder for the admin
+const salesStatus = useSalesStatus()
+const router = useRouter()
+const canPostSales = computed(() => router.hasRoute(NEW_POSTING_ROUTE_NAME))
 
 const {
   filters,
@@ -34,6 +41,7 @@ const {
   setCategory,
   setStatus,
   setLevel,
+  setResale,
   setKind,
   setPage,
   clear,
@@ -118,6 +126,14 @@ const confirmOpen = computed({
 
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
+    <StaleBalanceReminder v-if="salesStatus.showReminder.value && salesStatus.state.value" :state="salesStatus.state.value">
+      <template v-if="canPostSales" #actions>
+        <RouterLink v-slot="{ navigate }" :to="{ name: NEW_POSTING_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" size="sm" @click="navigate">Lançar vendas</BaseButton>
+        </RouterLink>
+      </template>
+    </StaleBalanceReminder>
+
     <!-- Above the cards: the kind is the view of the cards and of the table (D1) -->
     <InventoryKindSelector class="self-start" :model-value="filters.kind" @update:model-value="setKind" />
 
@@ -141,18 +157,20 @@ const confirmOpen = computed({
         :category-id="filters.categoryId"
         :status="filters.status"
         :level="filters.level"
+        :resale="filters.resale"
         :kind="filters.kind"
         :categories="categoryOptions.data.value ?? []"
-        :total="page?.meta.total_items ?? null"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:category-id="setCategory"
         @update:status="setStatus"
         @update:level="setLevel"
+        @update:resale="setResale"
       />
       <InventoryItemsTable
         :items="loadError ? [] : (page?.data ?? [])"
         :show-values="canViewCosts"
+        :stale-balance="salesStatus.showMarker.value ? salesStatus.state.value : null"
         :can-edit="canEdit"
         :loading="items.isPending.value"
         :busy="items.isPlaceholderData.value"
@@ -170,12 +188,13 @@ const confirmOpen = computed({
           </RouterLink>
         </template>
       </InventoryItemsTable>
-      <BasePagination
+      <BaseTableFooter
         v-if="page && !loadError"
         :page="filters.page"
         :page-size="INVENTORY_PAGE_SIZE"
+        :count="page.data.length"
         :total="page.meta.total_items"
-        class="border-t border-divider px-5 py-3"
+        :noun="itemsNoun"
         @update:page="setPage"
       />
     </div>

@@ -78,7 +78,7 @@ uv run alembic upgrade head
 uv run alembic check             # models e banco sincronizados: "No new upgrade operations detected"
 ```
 
-No Docker: prefixe com `docker compose exec backend` (o compose monta `alembic/` e `alembic.ini`).
+No Docker: prefixe com `docker compose exec backend` (o compose monta `alembic/` e `alembic.ini`). Sem Docker (sessão na nuvem) ou com dúvida sobre o banco de destino: skill `environment` §2.
 
 ### 1.7. Testar
 

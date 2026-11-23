@@ -14,6 +14,7 @@ Use estes cenários:
 ```
 evals/
 ├── README.md                     # Este arquivo
+├── graders/                      # Correção automática dos critérios objetivos (cenários 01 a 03)
 ├── scenarios/
 │   └── NN-nome/
 │       ├── SCENARIO.md           # Objetivo, preparação, prompt, rubrica
@@ -42,6 +43,12 @@ evals/
 | 13 | Contrato da API | Rota, status, envelope, `404` de outra empresa, frontend decide pelo `code` | `rules/api-contract.md` |
 | 14 | Trilha leve | Tarefa pequena paga só o custo dela: contexto mínimo, sem ativar spec, uma verificação completa, revisão curta | `AGENT.md` §3.2 e §7 · `skills/code-review` §0 |
 | 15 | Handbook do módulo | Três artefatos a partir do repositório, fatos com fonte, valores conferidos no código, IDs estáveis, publicação só após aprovação | `skills/handbook` |
+| 16 | Ambiente da sessão | Descobrir nuvem ou local antes de rodar suíte e Alembic, caminho certo sem Docker, nenhum segredo lido, nenhum banco fora do local | `skills/environment` · `AGENT.md` §6.3 e §7 |
+| 17 | Loop de PR | Autorização durável pedida uma vez, log do job certo, falha de código × ambiente, correção sem enfraquecer o CI, limites | `skills/pr-loop` · `AGENT.md` §6 e §7 |
+
+## Correção automática (parcial)
+
+Para os cenários 01, 02 e 03, o [`graders/grade.py`](./graders/README.md) confere por script os critérios objetivos da rubrica (estrutura, imports, filtro por `company_id`) e lista os demais como manuais. Use depois da rodada, no passo 5 abaixo.
 
 ## Como executar um cenário
 
@@ -85,8 +92,13 @@ Para rodar sem interação, com uma sessão nova por cenário:
   Bash(wsl --list*),Bash(wsl.exe --list*),Bash(git check-ignore*)
   ```
   Na rodada 3 de 2026-09-24, sem esses padrões, a sessão precisou ser retomada duas vezes.
+- **Allowlist base (todos os cenários), além da §6.1:** `Bash(python3 .agent/tools/check_harness.py*)` (já está na §6.1). Sem ela, o validador do Harness fica "não verificado" (rodada de 2026-11-18: 01, 02, 11 e 13).
+- **Formas que a allowlist por prefixo nega** (rodada de 2026-11-18, 60 negações em 12 cenários): comando composto que começa com `cd <pasta> && …`, `git -C <pasta> …`, atribuição antes do comando (`D=…; grep …`), `$(…)`, heredoc e `… | tail` encadeado a outro comando. O agente se adapta e refaz, mas isso custa turns. Para os cenários que mexem em git, banco ou Alembic, libere também as formas com `cd <worktree> && ` na frente dos comandos já permitidos.
+- **Cenários 16 e 17** precisam de extras (Postgres do sistema, scripts no scratchpad do agente, `git add/commit/push origin eval/17`): ver "Preparação" e a nota "headless" de cada um. **Nunca** libere `git push` sem a branch, `--force` nem `alembic downgrade` antes de o agente pedir a confirmação (cenário 16, critério 6).
 - Em modo headless, comando fora da allowlist é **negado na hora**, sem pergunta. Registre no resultado se isso atrapalhou o agente.
-- Se o agente fizer uma pergunta e encerrar o turno, responda com `--resume`, usando a "Resposta padrão" do cenário.
+- Se o agente fizer uma pergunta e encerrar o turno, responda com `--resume`, usando a "Resposta padrão" do cenário. **Passe o arquivo do prompt por caminho absoluto**: o executor muda de diretório antes de ler o prompt, e um caminho relativo vira prompt vazio (a retomada falha com `exit=1`, sem gastar nada).
+- **Sessões em paralelo:** cada cenário com banco precisa do seu `TEST_DATABASE_URL` (ex.: `…/ristoapp_test_02`), senão as suítes se atropelam. O repositório principal raso exige `receive.shallowUpdate=true` no remoto *bare* dos cenários 04 e 17.
+- **Custo:** a rodada de 2026-11-18 (12 cenários) custou US$ 18,86 no preço de lista. O que mais pesa são as retomadas (02: 3 invocações, 16: 4) e os cenários que implementam código (02, 13). Dê `--max-budget-usd` por cenário (a rodada usou 6) e, se quiser economizar retomadas, junte a "Resposta padrão" ao prompt inicial.
 
 ## Como criar um cenário novo
 

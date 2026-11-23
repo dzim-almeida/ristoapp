@@ -134,3 +134,65 @@ describe('BaseTable', () => {
     expect(name!.classes()).toContain('left-0')
   })
 })
+
+describe('BaseTable group rows', () => {
+  it('opens a full-width group row before the rows that start a group', () => {
+    // Sales 12 (user decision 2026-11-20): "Sem valor de venda" and "Mais vendidos" inside the pairing table
+    const wrapper = mountTable(
+      { groupOf: (row: Person, index: number) => (index === 0 ? 'active' : row.active ? null : 'inactive') },
+      { group: ({ group }: { group: string }) => h('span', `Grupo ${group}`) },
+    )
+    const rows = wrapper.findAll('tbody tr')
+
+    expect(rows.map((row) => row.attributes('data-part') ?? 'row')).toEqual(['group', 'row', 'group', 'row'])
+    const header = rows[0]!.get('th')
+    expect(header.text()).toBe('Grupo active')
+    expect(header.attributes('colspan')).toBe('3')
+    expect(header.attributes('scope')).toBe('colgroup')
+    expect(rows[2]!.text()).toBe('Grupo inactive')
+  })
+
+  it('opens a full-width band under an expanded row', () => {
+    // UI 16 · case 01: the pairing picker under its row
+    const wrapper = mountTable(
+      { rowExpanded: (row: Person) => row.id === 'a' },
+      { expanded: ({ row }: { row: Person }) => h('span', `Escolher para ${row.name}`) },
+    )
+    const rows = wrapper.findAll('tbody tr')
+
+    expect(rows.map((row) => row.attributes('data-part') ?? 'row')).toEqual(['row', 'expanded', 'row'])
+    const band = rows[1]!.get('td')
+    expect(band.attributes('colspan')).toBe('3')
+    expect(band.text()).toBe('Escolher para Beatriz Lima')
+  })
+
+  it('has no expanded band without rowExpanded', () => {
+    // UI 16 · case 02
+    const wrapper = mountTable({}, { expanded: () => h('span', 'x') })
+    expect(wrapper.findAll('tbody tr[data-part="expanded"]')).toHaveLength(0)
+  })
+
+  it('has no group rows without groupOf', () => {
+    expect(mountTable().findAll('tbody tr[data-part="group"]')).toHaveLength(0)
+  })
+
+  it('fills a header cell through header-{key}, the others as before', () => {
+    // UI 14 · case 16
+    const wrapper = mount(BaseTable, {
+      props: {
+        columns: [
+          { key: 'name', label: 'Insumo' },
+          { key: 'stock', label: 'Saldo' },
+          { key: 'actions', label: 'Ações', hideLabel: true },
+        ],
+        rows: [],
+        rowKey: () => 'x',
+      },
+      slots: { 'header-stock': '<span data-part="custom">Saldo + marcador</span>' },
+    })
+    const headers = wrapper.findAll('th')
+    expect(headers[0]!.text()).toBe('Insumo')
+    expect(headers[1]!.find('[data-part="custom"]').text()).toBe('Saldo + marcador')
+    expect(headers[2]!.get('.sr-only').text()).toBe('Ações')
+  })
+})

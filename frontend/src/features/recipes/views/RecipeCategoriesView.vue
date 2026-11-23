@@ -4,7 +4,7 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BaseDialog, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseDialog, BaseTableFooter } from '@/shared/components'
 
 import RecipeCategoriesTable from '../components/RecipeCategoriesTable.vue'
 import RecipeCategoryFilters from '../components/RecipeCategoryFilters.vue'
@@ -16,6 +16,7 @@ import { useSuggestedRecipeCategories } from '../composables/useSuggestedRecipeC
 import { RECIPE_CATEGORIES_PAGE_SIZE, RECIPE_CATEGORY_GONE_NOTICE } from '../constants'
 import { RECIPE_CATEGORIES_ROUTE_NAME, RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
 import type { RecipeCategory, RecipeCategoryAction } from '../types'
+import { categoriesNoun } from '../utils'
 
 // "Voltar para Fichas Técnicas" only when the user came from the recipes module (as the
 // inventory categories): the button goes back to that exact page, its filters included
@@ -131,7 +132,6 @@ const explanationOpen = computed({
       <RecipeCategoryFilters
         v-model:search-text="searchText"
         :status="filters.status"
-        :total="page?.meta.total_items ?? null"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:status="setStatus"
@@ -150,12 +150,13 @@ const explanationOpen = computed({
         @suggest="useSuggested"
         @create="openCreate"
       />
-      <BasePagination
+      <BaseTableFooter
         v-if="page && !loadError"
         :page="filters.page"
         :page-size="RECIPE_CATEGORIES_PAGE_SIZE"
+        :count="page.data.length"
         :total="page.meta.total_items"
-        class="border-t border-divider px-5 py-3"
+        :noun="categoriesNoun"
         @update:page="setPage"
       />
     </div>

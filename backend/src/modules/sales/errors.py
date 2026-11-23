@@ -1,0 +1,162 @@
+# Error codes of the sales module. Codes are stable (the frontend relies on them); messages are
+# shown to the end user, hence PT-BR. Each factory arrives with the spec that uses it (Sales 01 §6.4).
+import uuid
+from collections.abc import Iterable
+from datetime import datetime
+
+from fastapi import status
+
+from src.core.errors import AppError, ConflictError, NotFoundError  # noqa: F401
+from src.core.schemas import ErrorDetail
+
+_BY_PRODUCT = "Gere o relatório agrupado por Produto/Serviço."
+
+
+def _unprocessable(code: str, message: str, field: str | None = None, details: list[ErrorDetail] | None = None) -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, code=code, message=message, field=field, details=details
+    )
+
+
+# --- import (Sales 02) ------------------------------------------------------------------------
+
+
+def import_file_unsupported() -> AppError:
+    return _unprocessable(
+        "IMPORT_FILE_UNSUPPORTED", "Use um arquivo CSV ou Excel (.xlsx) do relatório de vendas do caixa.", "file"
+    )
+
+
+def import_file_too_large() -> AppError:
+    return _unprocessable("IMPORT_FILE_TOO_LARGE", "O arquivo passa de 5 MB. Gere o relatório de um período menor.", "file")
+
+
+def import_too_many_rows() -> AppError:
+    return _unprocessable(
+        "IMPORT_TOO_MANY_ROWS", "O arquivo tem mais de 5.000 linhas. Gere o relatório de um período menor.", "file"
+    )
+
+
+def import_columns_not_found(headers: Iterable[str], field: str | None = None) -> AppError:
+    return _unprocessable(
+        "IMPORT_COLUMNS_NOT_FOUND",
+        f"Não encontramos as colunas de código e quantidade. {_BY_PRODUCT}",
+        field,
+        [ErrorDetail(field="headers", message=header) for header in headers],
+    )
+
+
+def import_duplicated_codes(codes: Iterable[str]) -> AppError:
+    return _unprocessable(
+        "IMPORT_DUPLICATED_CODES",
+        f"O relatório repete códigos de produto. {_BY_PRODUCT}",
+        "file",
+        [ErrorDetail(field="code", message=code) for code in codes],
+    )
+
+
+def import_empty() -> AppError:
+    return _unprocessable("IMPORT_EMPTY", "O arquivo não tem nenhuma venda para lançar.", "file")
+
+
+def file_already_posted(posting_id: uuid.UUID, code: str, confirmed_at: datetime) -> AppError:
+    return ConflictError(
+        code="FILE_ALREADY_POSTED",
+        message=f"Este arquivo já foi lançado em {confirmed_at:%d/%m/%Y} ({code}).",
+        details=[ErrorDetail(field=str(posting_id), message=code)],
+    )
+
+
+# --- pairing (Sales 03) -----------------------------------------------------------------------
+
+RECIPE_TARGET_MESSAGE = "Escolha uma ficha ativa de prato final."
+ITEM_TARGET_MESSAGE = "Escolha um insumo bruto ativo."
+ITEM_NOT_IN_UNITS_MESSAGE = "O item de revenda precisa estar em unidades (un)."
+ITEM_NOT_RESALE_MESSAGE = "Este insumo não é um item de revenda."
+
+
+def link_target_invalid(field: str, message: str) -> AppError:
+    return _unprocessable("LINK_TARGET_INVALID", message, field)
+
+
+def link_not_found() -> AppError:
+    return NotFoundError(code="LINK_NOT_FOUND", message="Vínculo não encontrado.")
+
+
+# --- period and manual entry (Sales 04) ---------------------------------------------------------
+
+PERIOD_END_BEFORE_START = "O fim do período deve ser depois do início."
+PERIOD_END_AFTER_TOMORROW = "O fim do período não pode passar de amanhã."
+PERIOD_START_AFTER_TOMORROW = "O início do período não pode passar de amanhã."
+
+
+def period_invalid(field: str, message: str) -> AppError:
+    return _unprocessable("PERIOD_INVALID", message, field)
+
+
+def period_too_long() -> AppError:
+    return _unprocessable("PERIOD_TOO_LONG", "O período pode ter no máximo 92 dias.", "period_end")
+
+
+def item_not_markable() -> AppError:
+    return _unprocessable(
+        "ITEM_NOT_MARKABLE", "Só insumos brutos ativos em unidades (un) podem ser itens de revenda.", "item_id"
+    )
+
+
+def item_not_found() -> AppError:
+    return NotFoundError(code="ITEM_NOT_FOUND", message="Insumo não encontrado.")
+
+
+# --- review (Sales 05) --------------------------------------------------------------------------
+
+PRODUCTS_NOT_LINKED_SHOWN = 20
+
+
+def product_not_linked(codes: Iterable[str]) -> AppError:
+    return ConflictError(
+        code="PRODUCT_NOT_LINKED",
+        message="Há produtos sem vínculo. Volte ao pareamento.",
+        details=[ErrorDetail(field="code", message=code) for code in list(codes)[:PRODUCTS_NOT_LINKED_SHOWN]],
+    )
+
+
+def nothing_to_post() -> AppError:
+    return _unprocessable("NOTHING_TO_POST", "Nada para lançar: todos os produtos estão em Ignorar.")
+
+
+def duplicated_line(index: int) -> AppError:
+    return _unprocessable("DUPLICATED_LINE", "Este item já foi adicionado.", f"lines.{index}")
+
+
+# --- shortfalls (Sales 07) ----------------------------------------------------------------------
+
+
+def shortfall_not_found() -> AppError:
+    return NotFoundError(code="SHORTFALL_NOT_FOUND", message="Não há divergência pendente para este insumo.")
+
+
+def shortfall_not_covered() -> AppError:
+    return ConflictError(
+        code="SHORTFALL_NOT_COVERED",
+        message=(
+            "O estoque guardado e válido ainda não cobre esta divergência. "
+            "Registre uma Entrada ou um Ajuste e tente de novo."
+        ),
+    )
+
+
+# --- reversal and history (Sales 08) ------------------------------------------------------------
+
+
+def posting_not_found() -> AppError:
+    return NotFoundError(code="POSTING_NOT_FOUND", message="Lançamento não encontrado.")
+
+
+def posting_already_reversed() -> AppError:
+    return ConflictError(code="POSTING_ALREADY_REVERSED", message="Este lançamento já foi estornado.")
+
+
+def invalid_password() -> AppError:
+    # Never 401: the frontend reads 401 as an expired session (Sales 08 D2), as the ledger reversal
+    return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")

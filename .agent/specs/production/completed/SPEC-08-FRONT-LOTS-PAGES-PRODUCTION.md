@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 19, UI 09, Production 07 |
 | Bloqueia     | Production 09, Inventory 20 |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 43, 49, 58, 69, 72, 74, 77, 79, 82, 85, 91, V6; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 11; frames `533-2` e `535-2` ([`figma/LINK.md`](../../../docs/production/batch/figma/LINK.md)); preview `Visão Geral de Produção - Abas e Alertas (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 43, 49, 58, 69, 72, 74, 77, 79, 82, 85, 91, V6; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 11; frames `533-2` e `535-2` ([`figma/LINKS.md`](../../../docs/production/figma/LINKS.md)); preview `Visão Geral de Produção - Abas e Alertas (Light).svg` |
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **Padrão do sistema sobre o Figma:** cards de resumo com o `BaseStatCard` sem a linha de dica (como os da Visão Geral); seções do detalhe com `BaseIconTile` e tabela dentro do cartão, como o detalhe da OP. O "⋯" do cabeçalho tem também "Ver ordem de produção" (o lote não traz a ficha técnica, então o card "Detalhes do Lote" mostra ordem, responsável, categoria, fabricação, rendimento e, quando houver, "Validade limitada por" e "Origem sem lote").
@@ -176,3 +176,5 @@ Tabela ordenada por validade (rodapé "Ordenado por validade (PVPS): o lote que 
 15. Histórico com "Consumo em OP" e saldo do lote.
 16. `/l/:lotId` redireciona para o detalhe; lote de outra empresa mostra "Lote não encontrado".
 17. Visão Geral: alertas escondidos quando zero; selo de separação na pendente; código do lote na concluída.
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

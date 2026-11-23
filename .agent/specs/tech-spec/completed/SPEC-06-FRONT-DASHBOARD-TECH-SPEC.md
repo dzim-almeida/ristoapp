@@ -203,3 +203,5 @@ Depois de cada ação: invalida `['recipes']` e `['inventory']` (o insumo da sub
 | 14 | idem | Empresa sem fichas | Estado vazio com o botão para quem escreve |
 | 15 | idem | Filtro sem resultado | Mensagem e "Limpar filtros" |
 | 16 | idem | Erro de carga | Alerta com "Tentar de novo" |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

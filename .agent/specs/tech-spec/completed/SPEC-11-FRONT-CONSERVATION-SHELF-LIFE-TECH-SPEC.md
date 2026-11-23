@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 10, Inventory 16 |
 | Bloqueia     | — |
-| Referência   | [Acordo da parte 3](../../../docs/production/batch/ACORDO.md) decisões 52, 53, 56, 83, 90, V8; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 10; previews `Modos de Conservação (Light).svg`, `Novo Modo de Conservação (Light).svg`, `Ficha Técnica - Validade (Light).svg` |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 52, 53, 56, 83, 90, V8; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 10; previews `Modos de Conservação (Light).svg`, `Novo Modo de Conservação (Light).svg`, `Ficha Técnica - Validade (Light).svg` |
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **`ApiError.details`** (aprovado pelo usuário): o `toApiError` guardava só a primeira mensagem de cada campo; o `ApiError` ganhou `details` (lista inteira, em ordem), sem mudar o resto, para o diálogo listar as fichas de `SHELF_LIFE_CEILING_BELOW_RECIPES`. Arquivos `shared/api/errors.ts` e o teste.

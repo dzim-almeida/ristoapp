@@ -4,7 +4,7 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BaseDialog, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseDialog, BaseTableFooter } from '@/shared/components'
 
 import CategoriesTable from '../components/CategoriesTable.vue'
 import CategoryFilters from '../components/CategoryFilters.vue'
@@ -16,6 +16,7 @@ import { useSuggestedCategories } from '../composables/useSuggestedCategories'
 import { CATEGORIES_PAGE_SIZE, CATEGORY_GONE_NOTICE } from '../constants'
 import { CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 import type { Category, CategoryAction } from '../types'
+import { categoriesNoun } from '../utils'
 
 // "Voltar para Estoque" only when the user came from the inventory module: vue-router keeps
 // the page left behind in history.state.back (an F5 keeps it too). The button goes back to
@@ -129,7 +130,6 @@ const explanationOpen = computed({
       <CategoryFilters
         v-model:search-text="searchText"
         :status="filters.status"
-        :total="page?.meta.total_items ?? null"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:status="setStatus"
@@ -148,12 +148,13 @@ const explanationOpen = computed({
         @suggest="useSuggested"
         @create="openCreate"
       />
-      <BasePagination
+      <BaseTableFooter
         v-if="page && !loadError"
         :page="filters.page"
         :page-size="CATEGORIES_PAGE_SIZE"
+        :count="page.data.length"
         :total="page.meta.total_items"
-        class="border-t border-divider px-5 py-3"
+        :noun="categoriesNoun"
         @update:page="setPage"
       />
     </div>

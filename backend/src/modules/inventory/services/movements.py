@@ -376,7 +376,8 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: Moveme
 
     return MovementsSummaryOut(
         purchases_value=card(MovementType.PURCHASE, 1),
-        production_use_value=card(MovementType.PRODUCTION_USE, -1),
+        # Sales consumption leaves the stock like a Saída: one card, net of reversals (Transactions 16 D1)
+        production_use_value=card(MovementType.PRODUCTION_USE, -1) + card(MovementType.SALE_CONSUMPTION, -1),
         waste_value=card(MovementType.WASTE, -1),
         reversals_count=reversals,
     )
@@ -406,6 +407,8 @@ async def reverse_movement(
         )
         raise errors.invalid_password()
     item = await lock_item(session, ctx, original.item_id)
+    if original.origin == StockOrigin.SALES:
+        raise errors.sale_movement_not_reversible()  # only the posting is reversed (sales decision 8)
     if original.origin is not None:
         raise errors.production_movement_not_reversible()  # zero edits (production decision 25)
     if original.movement_type not in REVERSIBLE_TYPES:

@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Transactions 01 |
 | Bloqueia     | Transactions 03, Transactions 04, Transactions 06 |
-| Referência   | [acordo](../../docs/transactions/ACORDO.md) decisões 2, 5, 16 a 23, 25 e 28; [documento do módulo](../../docs/transactions/README.md) §3; [ADR-001 do `inventory`](../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md) |
+| Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 2, 5, 16 a 23, 25 e 28; [documento do módulo](../../../docs/transactions/README.md) §3; [ADR-001 do `inventory`](../../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md) |
 
 > **Revisão 1 (2026-10-13) — quantidade inteira em g e ml; código depende de `uuid4` (análise pré-aprovação, decisão do usuário):** em `g` e `ml` a quantidade só aceita inteiros (acordo, decisão 22 revisada), para o saldo sempre caber nas 3 casas de kg e L e o "Tudo" zerar exatamente. Validador em `_MovementRequest` (§5.1), caso 18 ampliado, D7 e D8 novas.
 

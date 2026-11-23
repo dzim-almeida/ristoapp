@@ -57,3 +57,23 @@ export const Compact: Story = {
       </div>`,
   }),
 }
+
+/** A badge beside the radio mark, as the rhythm dialog of the sales (Sales 10, Figma 663:558). */
+export const WithBadge: Story = {
+  render: (args) => ({
+    components: { BaseOptionCardGroup, BaseOptionCard },
+    setup: () => ({ args, model: ref('weekly') }),
+    template: `
+      <div class="max-w-[456px]">
+        <BaseOptionCardGroup v-model="model" v-bind="args" :columns="1">
+          <BaseOptionCard value="daily" title="Diário" description="Lanço as vendas todo dia" tone="brand">
+            <template #badge><span class="rounded-full bg-surface-muted px-2 text-2xs uppercase">Avisa depois de 2 dias</span></template>
+          </BaseOptionCard>
+          <BaseOptionCard value="weekly" title="Semanal" description="Lanço as vendas toda semana" tone="brand">
+            <template #badge><span class="rounded-full bg-amber-soft px-2 text-2xs text-amber uppercase">Avisa depois de 9 dias</span></template>
+          </BaseOptionCard>
+        </BaseOptionCardGroup>
+      </div>`,
+  }),
+  args: { legend: 'Ritmo de lançamento' },
+}

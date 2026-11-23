@@ -90,7 +90,7 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 ### 5.4. Frontend
 
 1. **Só `toApiError` (`shared/api/errors.ts`) lê o corpo de erro.** Ele devolve um `ApiError` com `status`, `code`, `message` e `fields` (mapa campo → mensagem, juntando `field` e `details`).
-2. Composables decidem pelo **`code`**, nunca pelo texto da `message` e nunca só pelo `status`.
+2. Composables decidem pelo **`code`**, nunca pelo texto da `message` e nunca só pelo `status`. Errado: `if (error.status === 404) ...`. Certo: `if (error.code === 'MEMBER_NOT_FOUND') ...` (o mesmo `404` pode vir de outro recurso, e o `code` é o que o contrato garante).
 3. `fields` alimenta os erros do formulário. Nomes de campo da API (snake_case) são traduzidos para os campos do form no composable, quando forem diferentes.
 4. Código sem tratamento específico mostra a `message` do servidor. Códigos locais do cliente (`NETWORK_ERROR`, `INVALID_RESPONSE`, `UNKNOWN`) têm `status` 0.
 
@@ -106,6 +106,15 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 1. Alterar um schema `Out`, um código de erro ou uma rota exige ajustar **na mesma spec** o backend, o schema zod e o service do frontend, com testes dos dois lados.
 2. Remover ou renomear campo, rota ou código já publicado é **mudança que quebra**: pare e pergunte antes. Acrescentar campo opcional na saída não quebra.
 3. Módulo cujas respostas carregam dado pessoal ou segredo entra em `NO_STORE_PREFIXES` (`backend/src/main.py`), que aplica `Cache-Control: no-store`.
+
+### 7.1. Upload de arquivo (ADR-002 do `sales`)
+
+Todo corpo é JSON, com **uma exceção**: `POST /api/v1/sales/imports` (`multipart/form-data`). Regras para uma rota multipart:
+
+1. A rota recebe só `request: Request` e lê o corpo com `MultiPartParser` e um teto por soma de blocos (o FastAPI com `UploadFile` lê tudo antes da rota; `request.form(max_part_size=)` não limita arquivo). Corpo acima do teto → `422` com código próprio, sem ler o resto.
+2. Erros de formato, tamanho e conteúdo são `422` com código do módulo (`IMPORT_*`).
+3. O arquivo não é guardado; só o que a spec do módulo disser.
+4. No cliente HTTP, a chamada passa `headers: { 'Content-Type': undefined }` (o padrão JSON do cliente faria o `axios` enviar o `FormData` como JSON) e um `timeout` maior.
 
 ---
 

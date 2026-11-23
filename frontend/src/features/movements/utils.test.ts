@@ -155,5 +155,12 @@ describe('lots in the Saída (Transactions 14)', () => {
     expect(typeLabel('production_use', null)).toBe('Saída')
     expect(typeLabel('waste', 'production')).toBe('Perda')
   })
+
+  it('reads "Consumo por venda" for a sale line and "Estorno" for its reversal', () => {
+    // Transactions 17 · case 05
+    expect(typeLabel('sale_consumption', 'sales')).toBe('Consumo por venda')
+    expect(typeLabel('reversal', 'sales')).toBe('Estorno')
+    expect(typeLabel('production_use', 'production')).toBe('Consumo em OP')
+  })
 })
 

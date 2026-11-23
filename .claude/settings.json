@@ -33,6 +33,7 @@
       "Bash(docker compose stop*)",
       "Bash(docker compose down)",
       "Bash(TEST_DB=local uv run pytest*)",
+      "Bash(python3 .agent/tools/check_harness.py*)",
       "PowerShell(git status*)",
       "PowerShell(git diff*)",
       "PowerShell(git log*)",
@@ -61,7 +62,8 @@
       "PowerShell(docker compose exec backend*)",
       "PowerShell(docker compose stop*)",
       "PowerShell(docker compose down)",
-      "PowerShell(Get-NetTCPConnection*)"
+      "PowerShell(Get-NetTCPConnection*)",
+      "PowerShell(python3 .agent/tools/check_harness.py*)"
     ],
     "deny": [
       "Bash(git push --force*)",

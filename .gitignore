@@ -1,2 +1,5 @@
 .claude/settings.local.json
 /docs
+
+# Python bytecode (the Harness tools under .agent/tools generate it)
+__pycache__/

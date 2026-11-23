@@ -1,0 +1,39 @@
+# `frontend/src/shared/components/` — Componentes base (design system)
+
+> Os componentes `Base*` e os blocos do aparelho compartilhado.
+
+## Propósito
+
+As telas importam daqui pelo barrel: `import { BaseButton } from '@/shared/components'`. Cada componente vive na própria pasta, com `.vue`, teste e story. Estilo fiel ao Figma, sem regra de negócio.
+
+## Arquivos
+
+| Entrada | Responsabilidade |
+|---------|------------------|
+| `index.ts` | Barrel: reexporta cada componente e os tipos dele |
+| `BaseButton`, `BaseIconButton`, `BaseLink`, `BaseCopyButton` | Ações |
+| `BaseField`, `BaseInput`, `BasePasswordInput`, `BaseTextarea`, `BaseSelect`, `BaseCombobox`, `BaseCheckbox`, `BaseDecimalInput`, `BaseLotCodeInput`, `BaseDateRangePicker`, `BaseOptionCardGroup`, `BaseSegmentedControl` | Campos de formulário e escolhas |
+| `BaseDialog`, `BaseConfirmDialog`, `BaseDrawer`, `BaseDropdownMenu`, `BaseTooltip` | Sobreposições |
+| `BaseFilterBar` | Barra de busca e filtros (e uma ação no fim): uma linha quando cabe; senão a busca na largura total e os filtros embaixo (UI 15) |
+| `BaseTableFooter` | Rodapé da tabela: "Exibindo 1 a 10 de 124 insumos", uma nota opcional e a paginação (UI 15) |
+| `BaseTable`, `BasePagination`, `BaseBadge`, `BaseStatCard`, `BaseCard`, `BaseAvatar`, `BaseIconTile`, `BaseSectionHeader`, `BaseEmptyState`, `BaseBreadcrumb`, `BaseAlert` | Exibição de dados e estruturas de página |
+| `BaseSkeleton`, `BaseSpinner` | Carregamento |
+| `BaseQrCode`, `BaseQrScanner`, `BaseLabel` | QR Code, leitura por câmera e etiqueta sanitária de 60 x 40 mm (genérica: a feature monta as linhas) |
+| `BrandLogo` | Marca |
+| `OperatorGrid`, `OperatorStrip`, `PinInput`, `PinPad` | Aparelho compartilhado: escolha do operador (ordem LIFO) e PIN |
+| `StaleBalance/` | Aviso de saldo desatualizado (UI 14): `StaleBalanceMarker`, `StaleBalanceCaption`, `StaleBalanceReminder` e `describeStaleBalance`; o estado vem por props |
+
+## Dependências
+
+- Não importa de `features/`.
+- Quem usa: todas as features e `shared/layout`.
+
+## Testes
+
+Testes e stories ao lado do código; `index.test.ts` confere o barrel. Rodar: `cd frontend && npx vitest run src/shared/components`.
+
+## Docs e specs
+
+- [`components/SUMMARY.md`](../../../../.agent/docs/components/SUMMARY.md): estado atual
+- [`specs/components/`](../../../../.agent/specs/components/README.md): UI-01 a UI-13
+- [Skill `design`](../../../../.agent/skills/design/SKILL.md): como implementar a partir do Figma

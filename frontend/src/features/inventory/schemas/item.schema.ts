@@ -19,6 +19,8 @@ export const itemListSchema = z.object({
   is_active: z.boolean(),
   kind: itemKindSchema,
   correction_factor: decimalTextSchema, // 2 places (Inventory 11)
+  /** Sold as it comes; raw items only (sales decision 28). */
+  is_resale: z.boolean(),
 })
 
 export const itemsSummarySchema = z.object({
@@ -72,6 +74,8 @@ export const itemSchema = z.object({
   kind: itemKindSchema,
   /** Default correction factor, 2 places: gross ÷ net (Inventory 11). */
   correction_factor: decimalTextSchema,
+  /** Sold as it comes; raw items only (sales decision 28). */
+  is_resale: z.boolean(),
   packages: z.array(packageSchema),
   /** Production reservations (Inventory 15): sum of the active ones, and the stock left for manual outgoings. */
   reserved_quantity: decimalTextSchema,
