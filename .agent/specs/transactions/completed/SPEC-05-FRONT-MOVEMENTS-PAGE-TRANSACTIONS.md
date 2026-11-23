@@ -298,3 +298,5 @@ Estados: carregando → `BaseSkeleton` nas linhas; vazio sem filtros → `BaseEm
 | 16 | `views/MovementsView.test.ts` | Erro da lista e "Tentar novamente" | Estado de erro; nova chamada ao service |
 | 17 | `views/MovementsView.test.ts` | Período "Personalizado" | `BaseDateRangePicker` aparece; escolher o período grava `de` e `ate` na URL |
 | 18 | `router.test.ts` | Caso 17 do NAV-01 atualizado (§12) | Passa com `/compras` |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

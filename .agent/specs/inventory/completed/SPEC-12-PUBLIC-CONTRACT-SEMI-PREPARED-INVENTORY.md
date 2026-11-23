@@ -14,6 +14,8 @@
 
 
 > **Revisão 3 (2026-10-22) — implementação:** (1) As duas consultas novas ficam no `database/repository.py` (`get_items_by_ids` e `search_item_ids`), como manda `rules/backend-architecture.md` §2; os serviços da §6.2 só as chamam. (2) `services/categories.py` passa a expor `audit_category` e `category_snapshot` (antes `_audit` e `_snapshot`), que o `semi_prepared.py` reaproveita para auditar a categoria "Semi-preparados". (3) A trava de status, unidade base e embalagens é o helper `refuse_semi_prepared` (`services/items.py`), usado também pelo `packages.py`. (4) Caso 17: o Postgres não deixa uma tabela temporária ter FK para uma tabela comum ("constraints on temporary tables may reference only temporary tables"); o teste cria uma tabela comum (`CREATE TABLE recipe_line_stub ...`), que some com o rollback da transação do teste. (5) Os testes comparam a auditoria sem ordem: o `created_at` empata dentro da transação do teste ([aprendizado](../../../docs/inventory/learn/2026-10-08-history-base-unit-by-time.md)).
+
+> **Revisão 4 (2026-11-19) — Insumo de revenda (Inventory 24):** `is_resale` no cadastro, na edição e na lista (com filtro); semi-preparado nunca (`CHECK resale_only_raw` e `422 RESALE_NOT_ALLOWED`).
 ---
 
 ## 1. Objetivo

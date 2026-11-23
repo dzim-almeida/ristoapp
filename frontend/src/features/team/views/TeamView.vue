@@ -5,7 +5,7 @@ import { onBeforeRouteLeave, RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseTableFooter } from '@/shared/components'
 
 import EditMemberDialog from '../components/EditMemberDialog.vue'
 import TeamFilters from '../components/TeamFilters.vue'
@@ -18,6 +18,7 @@ import { useTeamMembers } from '../composables/useTeamMembers'
 import { useTeamSummary } from '../composables/useTeamSummary'
 import { PASSWORD_SAFE_EXITS, TEAM_PAGE_SIZE } from '../constants'
 import { readTeamNotice } from '../schemas/add-member.schema'
+import { membersNoun } from '../utils'
 
 const auth = useAuthStore()
 const { filters, searchText, hasActiveFilters, applySearch, setRole, setStatus, setPage, clear } = useTeamFilters()
@@ -106,7 +107,6 @@ const editOpen = computed({
         v-model:search-text="searchText"
         :role="filters.role"
         :status="filters.status"
-        :total="page?.meta.total_items ?? null"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:role="setRole"
@@ -124,12 +124,13 @@ const editOpen = computed({
         @clear-filters="clear"
         @retry="retry"
       />
-      <BasePagination
+      <BaseTableFooter
         v-if="page && !loadError"
         :page="filters.page"
         :page-size="TEAM_PAGE_SIZE"
+        :count="page.data.length"
         :total="page.meta.total_items"
-        class="border-t border-divider px-5 py-3"
+        :noun="membersNoun"
         @update:page="setPage"
       />
     </div>

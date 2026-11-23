@@ -1,5 +1,6 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import MockAdapter from 'axios-mock-adapter'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
@@ -7,10 +8,12 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
-import { BaseTooltipProvider } from '@/shared/components'
+import { http } from '@/shared/api/client'
+import { configureSession } from '@/shared/api/session'
+import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import MovementDrawer from '../components/MovementDrawer.vue'
-import { OUTGOING, SUMMARY, movement, movementItem, page } from '../fixtures'
+import { OUTGOING, PRODUCTION_OUTPUT, SALE_CONSUMPTION, SUMMARY, movement, movementItem, page } from '../fixtures'
 import { movementsService } from '../service'
 import MovementsView from './MovementsView.vue'
 
@@ -30,7 +33,10 @@ async function mountMovementsView(path = '/movimentacoes', role: Role = 'admin')
   })
   router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/movimentacoes', name: 'movimentacoes', component: { render: () => null } }],
+    routes: [
+      { path: '/movimentacoes', name: 'movimentacoes', component: { render: () => null } },
+      { path: '/producao/:orderId', name: 'producao-ordem', component: { render: () => null } },
+    ],
   })
   await router.push(path)
   wrapper = mount(
@@ -69,7 +75,7 @@ describe('MovementsView', () => {
     expect(wrapper!.get('h1').text()).toBe('Movimentações')
     expect(wrapper!.text()).toContain('Acompanhe as entradas, saídas, perdas e ajustes do estoque.')
     expect(wrapper!.get('[data-part="summary"]').text()).toContain('R$ 1.500,00')
-    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 2 movimentações')
+    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 2 de 2 movimentações')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
     // Transactions 10 · case 03: no explanatory header and no help card; the card keeps its name
     expect(wrapper!.findComponent({ name: 'BaseSectionHeader' }).exists()).toBe(false)
@@ -223,5 +229,51 @@ describe('MovementsView', () => {
 
     expect(reverse).toHaveBeenCalledWith(OUTGOING.id, { reason: 'Saída lançada em duplicidade.', password: 'Senha@2026' })
     expect(wrapper!.text()).toContain('Estorno de MV-7A1B2C3D registrado.')
+  })
+
+  describe('sale lines (Transactions 17)', () => {
+    const filterSelect = (label: string) =>
+      wrapper!.findAllComponents(BaseSelect).find((component) => component.props('label') === label)!
+
+    it('renders manual, production and sale lines from the API without a contract error', async () => {
+      // Transactions 17 · case 14: the real parse of the service runs
+      configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+      const mock = new MockAdapter(http)
+      mock.onGet('/inventory/movements').reply(200, { success: true, ...page([movement(), PRODUCTION_OUTPUT, SALE_CONSUMPTION]) })
+
+      try {
+        await mountMovementsView()
+
+        expect(wrapper!.findAll('tbody tr')).toHaveLength(3)
+        expect(wrapper!.text()).toContain('Consumo por venda')
+        expect(wrapper!.text()).not.toContain('Não foi possível carregar as movimentações.')
+      } finally {
+        mock.restore()
+      }
+    })
+
+    it('filters by the sales origin and writes it in the URL', async () => {
+      // Transactions 17 · case 15
+      const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+      await mountMovementsView()
+
+      filterSelect('Filtrar por origem').vm.$emit('update:modelValue', 'sales')
+      await flushPromises()
+
+      expect(list.mock.calls.at(-1)![0]).toMatchObject({ origin: 'sales' })
+      expect(router.currentRoute.value.query).toMatchObject({ origem: 'vendas' })
+    })
+
+    it('filters by the sale consumption type and writes it in the URL', async () => {
+      // Transactions 17 · case 16
+      const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+      await mountMovementsView()
+
+      filterSelect('Filtrar por tipo').vm.$emit('update:modelValue', 'consumo-venda')
+      await flushPromises()
+
+      expect(list.mock.calls.at(-1)![0]).toMatchObject({ type: 'sale_consumption' })
+      expect(router.currentRoute.value.query).toMatchObject({ tipo: 'consumo-venda' })
+    })
   })
 })

@@ -1,15 +1,20 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { h } from 'vue'
+import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { useItemForm } from '../composables/useItemForm'
+import { RESALE_HINT } from '../constants'
+import { itemFormDefaults, itemFormSchema } from '../schemas/item-form.schema'
 import type { ItemListEntry, ItemsSummary } from '../types'
 import InventoryFilters from './InventoryFilters.vue'
 import InventoryKindSelector from './InventoryKindSelector.vue'
 import InventoryItemsTable from './InventoryItemsTable.vue'
 import InventorySummaryCards from './InventorySummaryCards.vue'
+import ItemDetailsSection from './ItemDetailsSection.vue'
+import ItemSummaryCards from './ItemSummaryCards.vue'
 import StockLevelBadge from './StockLevelBadge.vue'
 import StockLevelScale from './StockLevelScale.vue'
 
@@ -29,6 +34,7 @@ const ITEM: ItemListEntry = {
   is_active: true,
   kind: 'raw',
   correction_factor: '1.00',
+  is_resale: false,
 }
 
 function mountCards(props: Partial<InstanceType<typeof InventorySummaryCards>['$props']> = {}) {
@@ -277,7 +283,7 @@ describe('InventoryFilters', () => {
     expect(labels()).toEqual(['Todas as categorias', 'Carnes', 'Semi-preparados'])
   })
 
-  function mountFilters(total: number) {
+  function mountFilters() {
     return mount(InventoryFilters, {
       props: {
         searchText: '',
@@ -285,7 +291,6 @@ describe('InventoryFilters', () => {
         status: 'all',
         level: null,
         categories: [{ id: ITEM.category.id, name: 'Carnes' }],
-        total,
       },
       attachTo: document.body,
     })
@@ -294,33 +299,40 @@ describe('InventoryFilters', () => {
   it('highlights the selects in use instead of a badge', async () => {
     // Revision 3: no "Filtro ativo"; the chosen filters stand out, the search does not
     const wrapper = mount(InventoryFilters, {
-      props: { searchText: 'milho', categoryId: null, status: 'all', level: null, categories: [], total: 1 },
+      props: { searchText: 'milho', categoryId: null, status: 'all', level: null, categories: [] },
     })
     const highlighted = () => wrapper.findAllComponents({ name: 'BaseSelect' }).map((select) => select.props('highlighted'))
 
     expect(wrapper.text()).not.toContain('Filtro ativo')
-    expect(highlighted()).toEqual([false, false, false])
-    await wrapper.setProps({ categoryId: ITEM.category.id, status: 'inactive', level: 'low' })
-    expect(highlighted()).toEqual([true, true, true])
+    expect(highlighted()).toEqual([false, false, false, false])
+    await wrapper.setProps({ categoryId: ITEM.category.id, status: 'inactive', level: 'low', resale: 'sim' })
+    expect(highlighted()).toEqual([true, true, true, true])
     wrapper.unmount()
   })
 
-  it('offers the select options and counts the items', () => {
-    // case 35
-    const one = mountFilters(1)
-    expect(one.get('[data-part="count"]').text()).toBe('Exibindo 1 insumo')
+  it('offers the select options, without the count', () => {
+    // case 35 (UI 15 D5: "Exibindo N insumos" moved to the footer of the table)
+    const one = mountFilters()
+    expect(one.find('[data-part="count"]').exists()).toBe(false)
     expect(one.get('input').attributes('placeholder')).toBe('Buscar por nome ou SKU...')
     const selects = one.findAllComponents({ name: 'BaseSelect' })
     expect(selects.map((select) => select.props('label'))).toEqual([
       'Filtrar por categoria',
       'Filtrar por nível',
+      'Filtrar por revenda',
       'Filtrar por status',
     ])
     expect(selects[0]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todas as categorias',
       'Carnes',
     ])
-    expect(selects[2]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os status', 'Ativos', 'Inativos'])
+    expect(selects[3]!.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os status', 'Ativos', 'Inativos'])
+    // Inventory 25 §3
+    expect(selects[2]!.props('options').map((option: { label: string }) => option.label)).toEqual([
+      'Revenda e demais',
+      'Só revenda',
+      'Sem revenda',
+    ])
     expect(selects[1]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todos os níveis',
       'Abaixo do mínimo',
@@ -331,10 +343,6 @@ describe('InventoryFilters', () => {
       'Excesso',
     ])
     one.unmount()
-
-    const many = mountFilters(12)
-    expect(many.get('[data-part="count"]').text()).toBe('Exibindo 12 insumos')
-    many.unmount()
   })
 })
 
@@ -395,5 +403,109 @@ describe('InventoryItemsTable with a semi-prepared item (Inventory 13)', () => {
 
     expect([...document.querySelectorAll('[role="menuitem"]')].map((node) => node.textContent?.trim())).toEqual(['Ver detalhes'])
     wrapper.unmount()
+  })
+})
+
+describe('resale item (Inventory 25)', () => {
+  it('shows the "Revenda" badge only on the resale item', () => {
+    // Inventory 25 · case 07
+    const resale = { ...ITEM, id: '3fa85f64-5717-4562-b3fc-2c963f66afa7', name: 'Água mineral 500 ml', is_resale: true }
+    const wrapper = mountTable([ITEM, resale])
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0]!.find('[data-part="resale"]').exists()).toBe(false)
+    expect(rows[1]!.get('[data-part="resale"]').text()).toBe('Revenda')
+    wrapper.unmount()
+  })
+
+  function mountDetails(props: Record<string, unknown> = {}) {
+    const Harness = defineComponent({
+      setup() {
+        const form = useItemForm({ schema: itemFormSchema, defaultValues: itemFormDefaults(), onSubmit: () => {} })
+        return () => h(ItemDetailsSection, { form, serverErrors: {}, submitted: false, canManageCategories: false, ...props })
+      },
+    })
+    return mount(Harness, { global: { stubs: { CategoryField: true } } })
+  }
+
+  it('offers the resale box with its help on a raw item, and hides it on a semi-prepared one', () => {
+    // Inventory 25 · case 08
+    const raw = mountDetails()
+    const field = raw.get('[data-field="isResale"]')
+    expect(field.text()).toContain('Item de revenda')
+    const hint = field.get('[data-part="hint"]')
+    expect(hint.text()).toBe(RESALE_HINT)
+    // Read with the box by screen readers (code review of Inventory 25)
+    expect(field.get('input[type="checkbox"]').attributes('aria-describedby')).toContain(hint.attributes('id'))
+    expect(field.get<HTMLInputElement>('input[type="checkbox"]').element.checked).toBe(false)
+    raw.unmount()
+
+    const semi = mountDetails({ resaleAllowed: false })
+    expect(semi.find('[data-field="isResale"]').exists()).toBe(false)
+    semi.unmount()
+  })
+
+  it('shows RESALE_NOT_ALLOWED under the box', () => {
+    // Inventory 25 · case 08
+    const wrapper = mountDetails({ serverErrors: { isResale: 'Só insumos brutos podem ser itens de revenda.' } })
+
+    expect(wrapper.get('[data-field="isResale"] [data-part="error"]').text()).toBe('Só insumos brutos podem ser itens de revenda.')
+    wrapper.unmount()
+  })
+})
+
+describe('stale balance notice (Inventory 26)', () => {
+  const LATE = { postedUntil: '2026-11-09', daysBehind: 9, overdue: true }
+  const OK = { postedUntil: '2026-11-17', daysBehind: 1, overdue: false }
+  const NEVER = { postedUntil: null, daysBehind: null, overdue: false }
+
+  it('puts the marker beside "Saldo" only with the state', () => {
+    // Inventory 26 · case 08
+    const marked = mountTable([ITEM], { staleBalance: LATE })
+    const header = marked.findAll('th').find((cell) => cell.text().includes('Saldo'))!
+    expect(header.get('[data-part="stale-marker"]').attributes('aria-label')).toBe('Vendas lançadas até 09/11 · há 9 dias')
+    marked.unmount()
+    const plain = mountTable([ITEM])
+    expect(plain.find('[data-part="stale-marker"]').exists()).toBe(false)
+    expect(plain.findAll('th').some((cell) => cell.text() === 'Saldo')).toBe(true)
+    plain.unmount()
+  })
+
+  const DETAIL = {
+    id: ITEM.id,
+    name: 'Peito de frango',
+    sku: 'PROD-0042',
+    category: ITEM.category,
+    unit: 'kg',
+    base_unit: 'g',
+    stock: '19.000',
+    min_stock: '5.000',
+    max_stock: null,
+    stock_level: 'ideal',
+    average_cost: '20.0000',
+    stock_value: '380.00',
+    last_purchase_cost: null,
+    is_active: true,
+    kind: 'raw',
+    correction_factor: '1.00',
+    is_resale: false,
+  }
+  const mountSummary = (staleBalance?: unknown) =>
+    mount(ItemSummaryCards, { props: { item: DETAIL as never, showCosts: true, ...(staleBalance ? { staleBalance: staleBalance as never } : {}) } })
+
+  it('writes the caption under the balance card in each tone', () => {
+    // Inventory 26 · case 09
+    const late = mountSummary(LATE).get('li [data-part="stale-caption"]')
+    expect(late.text()).toBe('Vendas lançadas até 09/11 · há 9 dias')
+    expect(late.classes()).toContain('text-amber')
+    const ok = mountSummary(OK).get('[data-part="stale-caption"]')
+    expect(ok.text()).toBe('Vendas lançadas até 17/11 · ontem')
+    expect(ok.classes()).toContain('text-text-muted')
+    expect(mountSummary(NEVER).get('[data-part="stale-caption"]').text()).toBe('Nenhuma venda lançada ainda')
+  })
+
+  it('writes no caption without the state', () => {
+    // Inventory 26 · case 10
+    expect(mountSummary().find('[data-part="stale-caption"]').exists()).toBe(false)
   })
 })

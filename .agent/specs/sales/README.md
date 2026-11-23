@@ -2,7 +2,7 @@
 
 Índice das specs do módulo `sales`: o administrador lança as vendas por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. O planejamento está no [acordo](../../docs/sales/ACORDO.md), nas ADRs ([001](../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) e [002](../../docs/sales/adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md)) e no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
-**Situação do módulo:** planejado, **as 23 specs escritas em 2026-11-18 (todas em backlog), sem código**. O usuário dispensou a conferência uma a uma; cada spec traz a seção "Conferido no código" com a validação feita. Revisões feitas durante a escrita estão como notas no topo das specs afetadas (Inventory 24, Sales 01, 03, 04, 05, 06, 07 e UI 14). A numeração das tabelas abaixo é a definitiva.
+**Situação do módulo:** backend implementado em 2026-11-19 (Inventory 23 e 24, Transactions 18, Sales 01 a 09, na `feat/sales`); frontend (Transactions 17, Inventory 25 e 26, Sales 10 a 15, UI-14) em backlog. As 23 specs foram escritas em 2026-11-18; revisões feitas na escrita e na implementação estão como notas no topo de cada spec. A numeração das tabelas abaixo é a definitiva.
 
 **Como usar este índice:** encontre a spec na tabela e abra só ela, quando existir.
 
@@ -14,29 +14,34 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 
 | Spec | Camada | Situação | O que entrega |
 |------|--------|----------|---------------|
-| [Transactions 16](../transactions/SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md) | Backend | Backlog | Tipo `sale_consumption` e origem `sales` no livro, migração, estorno de linha recusado com mensagem própria |
-| [Transactions 17](../transactions/SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) | Frontend | Backlog | Movimentações com "Consumo por venda", origem `sales`, filtro e nota |
-| [Inventory 23](../inventory/SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md) | Backend | Backlog | Prévia e baixa parcial por venda no contrato do estoque |
-| [Transactions 18](../transactions/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Backlog | Estorno do lançamento inteiro; `replay_average` com conjunto |
-| [Inventory 24](../inventory/SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Backlog | `is_resale` no insumo e função de marcar |
-| [Inventory 25](../inventory/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Backlog | `is_resale` no cadastro, no detalhe e no filtro |
-| [Sales 01](./SPEC-01-STRUCTURE-SALES.md) | Backend | Backlog | Fundação: models, migração, contador `VD`, `public.py`, rotas admin |
-| [Sales 02](./SPEC-02-IMPORT-FILE-SALES.md) | Backend | Backlog | Importação de CSV e `.xlsx`, perfil de colunas, hash, limites |
-| [Sales 03](./SPEC-03-PAIRING-SALES.md) | Backend | Backlog | Pareamento, sugestões e cobertura |
-| [Sales 04](./SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md) | Backend | Backlog | Registro manual e regras do período |
-| [Sales 05](./SPEC-05-REVIEW-SALES.md) | Backend | Backlog | Conferência |
-| [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md) | Backend | Backlog | Confirmação |
-| [Sales 07](./SPEC-07-SHORTFALLS-SALES.md) | Backend | Backlog | Divergências e resolução |
-| [Sales 08](./SPEC-08-REVERSAL-HISTORY-SALES.md) | Backend | Backlog | Estorno do lançamento e histórico |
-| [Sales 09](./SPEC-09-STATUS-RHYTHM-SALES.md) | Backend | Backlog | Estado das vendas e ritmo |
-| [Sales 10](./SPEC-10-FRONT-MENU-HISTORY-RHYTHM-SALES.md) | Frontend | Backlog | Menu, rotas, histórico e ritmo |
-| [Sales 11](./SPEC-11-FRONT-UPLOAD-PERIOD-SALES.md) | Frontend | Backlog | Envio e período |
-| [Sales 12](./SPEC-12-FRONT-PAIRING-SALES.md) | Frontend | Backlog | Pareamento |
-| [Sales 13](./SPEC-13-FRONT-MANUAL-ENTRY-SALES.md) | Frontend | Backlog | Registro manual |
-| [Sales 14](./SPEC-14-FRONT-REVIEW-RESULT-SALES.md) | Frontend | Backlog | Conferência e resultado |
-| [Sales 15](./SPEC-15-FRONT-SHORTFALLS-REVERSAL-SALES.md) | Frontend | Backlog | Divergências e estorno |
-| [UI-14](../components/SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Backlog | Aviso de saldo desatualizado em `shared/components` |
-| [Inventory 26](../inventory/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Backlog | Aviso na Visão Geral e no detalhe do insumo |
+| [Transactions 16](../transactions/completed/SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md) | Backend | Concluída | Tipo `sale_consumption` e origem `sales` no livro, migração, estorno de linha recusado com mensagem própria |
+| [Transactions 17](../transactions/completed/SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) | Frontend | Concluída | Movimentações com "Consumo por venda", origem `sales`, filtro e nota |
+| [Inventory 23](../inventory/completed/SPEC-23-SALE-CONSUMPTION-CONTRACT-INVENTORY.md) | Backend | Concluída | Prévia e baixa parcial por venda no contrato do estoque |
+| [Transactions 18](../transactions/completed/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Concluída | Estorno do lançamento inteiro; `replay_average` com conjunto |
+| [Inventory 24](../inventory/completed/SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Concluída | `is_resale` no insumo e função de marcar |
+| [Inventory 25](../inventory/completed/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Concluída | `is_resale` no cadastro, no detalhe e no filtro |
+| [Sales 01](./completed/SPEC-01-STRUCTURE-SALES.md) | Backend | Concluída | Fundação: models, migração, contador `VD`, `public.py`, rotas admin |
+| [Sales 02](./completed/SPEC-02-IMPORT-FILE-SALES.md) | Backend | Concluída | Importação de CSV e `.xlsx`, perfil de colunas, hash, limites |
+| [Sales 03](./completed/SPEC-03-PAIRING-SALES.md) | Backend | Concluída | Pareamento, sugestões e cobertura |
+| [Sales 04](./completed/SPEC-04-MANUAL-ENTRY-PERIOD-SALES.md) | Backend | Concluída | Registro manual e regras do período |
+| [Sales 05](./completed/SPEC-05-REVIEW-SALES.md) | Backend | Concluída | Conferência |
+| [Sales 06](./completed/SPEC-06-CONFIRM-POSTING-SALES.md) | Backend | Concluída | Confirmação |
+| [Sales 07](./completed/SPEC-07-SHORTFALLS-SALES.md) | Backend | Concluída | Divergências e resolução |
+| [Sales 08](./completed/SPEC-08-REVERSAL-HISTORY-SALES.md) | Backend | Concluída | Estorno do lançamento e histórico |
+| [Sales 09](./completed/SPEC-09-STATUS-RHYTHM-SALES.md) | Backend | Concluída | Estado das vendas e ritmo |
+| [Sales 10](./completed/SPEC-10-FRONT-MENU-HISTORY-RHYTHM-SALES.md) | Frontend | Concluída | Menu, rotas, histórico e ritmo |
+| [Sales 11](./completed/SPEC-11-FRONT-UPLOAD-PERIOD-SALES.md) | Frontend | Concluída | Envio e período |
+| [Sales 12](./completed/SPEC-12-FRONT-PAIRING-SALES.md) | Frontend | Concluída | Pareamento |
+| [Sales 13](./completed/SPEC-13-FRONT-MANUAL-ENTRY-SALES.md) | Frontend | Concluída | Registro manual |
+| [Sales 14](./completed/SPEC-14-FRONT-REVIEW-RESULT-SALES.md) | Frontend | Concluída | Conferência e resultado |
+| [Sales 15](./completed/SPEC-15-FRONT-SHORTFALLS-REVERSAL-SALES.md) | Frontend | Concluída | Divergências e estorno |
+| [Sales 16](./completed/SPEC-16-IGNORE-PRODUCTS-SALES.md) | Backend | Concluída | `POST /links/ignore`: ignorar vários produtos, tudo ou nada |
+| [Sales 17](./completed/SPEC-17-FRONT-PAIRING-BULK-SALES.md) | Frontend | Concluída | Pareamento: ignorar em lote, sugestões no topo, linhas resolvidas com etiqueta e ações |
+| [Sales 18](./completed/SPEC-18-UNDO-LINKS-SALES.md) | Backend | Concluída | `POST /links/undo`: desfazer vários vínculos, tudo ou nada |
+| [UI 16](../components/completed/SPEC-16-TABLE-EXPANDED-ROW-UI.md) | Frontend | Concluída | Linha expansível no `BaseTable` |
+| [Sales 19](./completed/SPEC-19-FRONT-PAIRING-V2-SALES.md) | Frontend | Concluída | Pareamento v2: ações com hierarquia, sugestão explicada, receita em coluna, desfazer em lote |
+| [UI-14](../components/completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Concluída | Aviso de saldo desatualizado em `shared/components` |
+| [Inventory 26](../inventory/completed/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Concluída | Aviso na Visão Geral e no detalhe do insumo |
 
 Ordem de implementação, pontos de atenção e verificação final: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
@@ -62,6 +67,10 @@ flowchart LR
   S07 & S08 & S14 --> S15["Sales 15"]
   UI14["UI-14"] --> I26["Inventory 26"]
   S09 --> I26
+  S03 --> S16["Sales 16"]
+  S12 & S16 --> S17["Sales 17"]
+  S16 --> S18["Sales 18"]
+  S17 & S18 & UI16["UI 16"] --> S19["Sales 19"]
 ```
 
 ## 3. Endpoints
@@ -78,6 +87,8 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 | `GET /shortfalls`, `GET /shortfalls/summary`, `POST /shortfalls/resolve` | Sales 07 |
 | `GET /postings`, `GET /postings/{posting_id}`, `POST /postings/{posting_id}/reversal` | Sales 08 |
 | `GET /status`, `GET /settings`, `PATCH /settings` | Sales 09 |
+| `POST /links/ignore` | Sales 16 |
+| `POST /links/undo` | Sales 18 |
 
 ## 4. Referências
 

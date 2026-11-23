@@ -6,7 +6,8 @@ Other modules import from here and nowhere else in `inventory`. Rules for this f
 - functions exposed here never commit: the caller's use case owns the transaction;
 - the inventory never imports another business module (tech-spec decision 5).
 
-Used by the recipes module (Inventory 12 and 16) and the production module (Inventory 14).
+Used by the recipes module (Inventory 12 and 16), the production module (Inventory 14) and the
+sales module (Inventory 23).
 """
 
 from src.modules.inventory.database.model import StockOrigin
@@ -45,6 +46,19 @@ from src.modules.inventory.services.production_ledger import (
     ProductionPosting,
     post_production_completion,
     post_production_loss,
+)
+from src.modules.inventory.services.resale import ResaleMark, mark_resale
+from src.modules.inventory.services.sales_ledger import (
+    ReversedSaleLine,
+    SaleReversal,
+    SaleReversalConflictError,
+    reverse_sale_posting,
+    SaleConsumption,
+    SaleConsumptionLine,
+    SaleConsumptionRequest,
+    SaleShortfallReason,
+    post_sale_consumption,
+    preview_sale_consumption,
 )
 from src.modules.inventory.services.separations import (
     SeparationCoverage,
@@ -161,6 +175,21 @@ __all__ = [
     "InsufficientStockError",
     "post_production_completion",
     "post_production_loss",
+    # Resale items (Inventory 24): the sales module marks one while pairing a product
+    "ResaleMark",
+    "mark_resale",
+    # Ledger lines of a sale posting (Inventory 23): the sales module is the only writer
+    "SaleShortfallReason",
+    "SaleConsumptionRequest",
+    "SaleConsumptionLine",
+    "SaleConsumption",
+    "preview_sale_consumption",
+    "post_sale_consumption",
+    # The whole sale posting is reversed, never a loose line (Transactions 18)
+    "ReversedSaleLine",
+    "SaleReversal",
+    "SaleReversalConflictError",
+    "reverse_sale_posting",
     # Conservation modes and shelf lives (Inventory 16): recipes and orders use the same periods
     "ConservationModeInfo",
     "ConservationModeUsage",

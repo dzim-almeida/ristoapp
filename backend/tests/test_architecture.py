@@ -125,6 +125,21 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
 # Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
 # what the production module reserves
 INVENTORY_PUBLIC_API = {
+    # Resale items (Inventory 24 · case 18)
+    "ResaleMark",
+    "mark_resale",
+    # Ledger lines of a sale posting (Inventory 23 · case 21)
+    "SaleShortfallReason",
+    "SaleConsumptionRequest",
+    "SaleConsumptionLine",
+    "SaleConsumption",
+    "preview_sale_consumption",
+    "post_sale_consumption",
+    # The whole sale posting is reversed (Transactions 18 · case 18)
+    "ReversedSaleLine",
+    "SaleReversal",
+    "SaleReversalConflictError",
+    "reverse_sale_posting",
     "BaseUnit",
     "ItemKind",
     "StockLevel",

@@ -2,6 +2,47 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
+**Módulos afetados:** transactions (frontend), components
+### Alterado
+- Movimentações: a barra usa o `BaseFilterBar` e o contador saiu dela; o rodapé mostra "Exibindo 1 a 10 de 124 movimentações".
+
+## 2026-11-19 — Transactions 17 Movimentações com "Consumo por venda"
+**Módulos afetados:** transactions (frontend, feature `movements`), série do `sales`
+### Adicionado
+- Tipo `sale_consumption` ("Consumo por venda", selo neutro) e origem `sales` no schema, nos tipos e nos rótulos; a lista não cai mais em "resposta fora do contrato" com uma linha de venda.
+- Filtros "Vendas" (origem) e "Consumo por venda" (tipo), guardados na URL como `origem=vendas` e `tipo=consumo-venda`.
+- `components/MovementReference.vue`: o código da OP (link) ou do lançamento de vendas (link só para o admin com a rota `vendas-lancamento` registrada; texto nos outros casos).
+- Painel de detalhes: "Lançamento de vendas" e a nota "Lançamentos de vendas só podem ser estornados pelo lançamento inteiro, na tela de Vendas." (só admin).
+- Fixture `SALE_CONSUMPTION` e story `ComVenda` (axe sem violações).
+### Alterado
+- Tabela e painel usam `MovementReference` no lugar do link da OP duplicado; o comportamento da OP não muda.
+### Decisões
+- Ver [Transactions 17](../../specs/transactions/completed/SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) D1 a D5 e a revisão 1.
+
+## 2026-11-19 — Transactions 18 Estorno do lançamento de vendas inteiro
+**Módulos afetados:** transactions (código no `inventory`), série do `sales`
+### Adicionado
+- `reverse_sale_posting` em `services/sales_ledger.py`: uma linha `reversal` por linha de consumo do lançamento (confirmação e resoluções de divergência), com a mesma origem e referência, nos mesmos lotes (inclusive vencido ou esgotado), insumos travados um por vez em ordem de id, insumo inativo aceito, sem `commit`. Já estornado (ou estornado em parte) → `SaleReversalConflictError`, sem gravar; a corrida perdida no índice único dá o mesmo erro.
+- `repository.sale_lines_of`; `public.py` e `test_architecture`: `ReversedSaleLine`, `SaleReversal`, `SaleReversalConflictError`, `reverse_sale_posting`.
+- Testes: `test_sale_reversal_public.py` (casos 01 a 12), `test_sale_reversal_concurrency.py` (casos 13 a 15, provados falhando sem a trava e sem a defesa do índice) e casos 16 e 17 em `test_valuation.py`.
+### Alterado
+- `valuation.replay_average(lines, skip=)` aceita um id ou um conjunto: o conjunto sai do replay junto, e a média de todas as linhas de estorno de um insumo é a do replay sem ele (D3).
+### Decisões
+- D2 (estorno com insumo inativo) aprovado pelo usuário no acordo do `sales` (2026-11-19).
+
+## 2026-11-19 — Transactions 16 tipo `sale_consumption` e origem `sales` no livro-razão
+**Módulos afetados:** transactions (código no `inventory`), sales (consumidor futuro)
+### Adicionado
+- `MovementType.SALE_CONSUMPTION` ("Consumo por venda") e `StockOrigin.SALES`; migração `3c7a91d4e5b2` com os dois `CHECK` novos (`sale_consumption_has_sales_origin`, `sales_origin_types`).
+- `SALE_MOVEMENT_NOT_REVERSIBLE` (`409`) no estorno de linha solta de venda.
+- `tests/modules/inventory/test_sale_origin_api.py` e `test_sale_origin_checks.py`.
+### Alterado
+- Reservas e lotes seguem só com `production` (lista própria `_RESERVATION_ORIGINS`); `reserve_stock` recusa referência que não seja de produção.
+- O card "Saídas" soma a venda, líquida de estorno; `reversals_count` não conta estorno com origem.
+### Decisões
+- Ver [Transactions 16](../../specs/transactions/completed/SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md) D1 a D7.
+
 ## 2026-11-13 — Transactions 15 `device_id` no livro-razão e na auditoria
 **Módulos afetados:** transactions (código no `inventory`), operational (consumidor)
 ### Adicionado

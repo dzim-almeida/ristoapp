@@ -92,7 +92,6 @@ describe('ProductionView', () => {
     expect(wrapper!.get('h1').text()).toBe('Visão Geral de Produção')
     expect(button('Nova Produção')).toBeDefined()
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
-    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 18 ordens')
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 5 de 18 ordens')
     expect(wrapper!.findAll('[data-part="summary"] > li')).toHaveLength(3)
   })

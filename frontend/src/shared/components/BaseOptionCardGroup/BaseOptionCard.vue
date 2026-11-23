@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RadioGroupItem } from 'reka-ui'
-import { computed, inject, onUnmounted, useId, watch, type Component } from 'vue'
+import { computed, inject, onUnmounted, useId, useSlots, watch, type Component } from 'vue'
 
 import BaseIconTile, { type IconTileTone } from '../BaseIconTile/BaseIconTile.vue'
 import { OPTION_CARD_GROUP } from './option-card-context'
@@ -28,6 +28,12 @@ const {
   disabled?: boolean
 }>()
 
+defineSlots<{
+  /** Badge beside the radio mark, in the first row ("Avisa depois de 9 dias", Sales 10). Not in compact cards. */
+  badge?(): unknown
+}>()
+
+const slots = useSlots()
 const group = inject(OPTION_CARD_GROUP, null)
 const descriptionId = useId()
 
@@ -115,7 +121,8 @@ const invalid = computed(() => Boolean(group?.invalid.value))
       :aria-disabled="disabled || undefined"
       :aria-describedby="description ? descriptionId : undefined"
       :class="[
-        'relative grid h-full w-full grid-cols-[1fr_auto] content-start items-start gap-x-3 gap-y-3 rounded-xl border p-4 text-left transition-colors',
+        'relative grid h-full w-full content-start items-start gap-x-3 gap-y-3 rounded-xl border p-4 text-left transition-colors',
+        slots.badge ? 'grid-cols-[1fr_auto_auto]' : 'grid-cols-[1fr_auto]',
         'outline-none focus-visible:ring-4 focus-visible:ring-focus-ring motion-reduce:transition-none',
         checked
           ? ['ring-1 ring-inset', (emphasis === 'strong' ? strongSelectedTones : selectedTones)[tone]]
@@ -132,13 +139,17 @@ const invalid = computed(() => Boolean(group?.invalid.value))
         data-part="mark"
         aria-hidden="true"
         :class="[
-          'col-start-2 row-start-1 flex size-4.5 shrink-0 items-center justify-center rounded-full border',
+          slots.badge ? 'col-start-3 self-center' : 'col-start-2',
+          'row-start-1 flex size-4.5 shrink-0 items-center justify-center rounded-full border',
           checked ? radioTones[tone] : 'border-border-control bg-surface',
         ]"
       >
         <span v-if="checked" class="size-1.5 rounded-full bg-white" />
       </span>
-      <span data-part="text" :class="['flex min-w-0 flex-col gap-1.5', icon ? 'col-span-2' : 'col-start-1 row-start-1']">
+      <span
+        data-part="text"
+        :class="['flex min-w-0 flex-col gap-1.5', icon ? (slots.badge ? 'col-span-3' : 'col-span-2') : 'col-start-1 row-start-1']"
+      >
         <span class="text-sm font-bold text-text">{{ title }}</span>
         <!-- text-muted (Figma) on white; text-body on the tinted selected background, where
              text-muted falls below 4.5:1 (axe) -->
@@ -148,6 +159,8 @@ const invalid = computed(() => Boolean(group?.invalid.value))
           :class="['text-xs leading-relaxed', checked ? 'text-text-body' : 'text-text-muted']"
         >{{ description }}</span>
       </span>
+      <!-- After the text in reading order; the grid puts it beside the mark -->
+      <span v-if="slots.badge" data-part="badge" class="col-start-2 row-start-1 self-center"><slot name="badge" /></span>
     </button>
   </RadioGroupItem>
 </template>

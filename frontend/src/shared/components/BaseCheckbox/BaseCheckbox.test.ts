@@ -79,4 +79,20 @@ describe('BaseCheckbox', () => {
 
     expect(wrapper.get('input').attributes()).toHaveProperty('disabled')
   })
+
+  it('links the hint to the checkbox, before the error', () => {
+    // Sales review: the hint of "Item de revenda" was not read with the box (Inventory 25)
+    const { wrapper } = mountWithModel(false, { hint: 'Vendido como vem.', error: 'Não permitido.' })
+
+    const input = wrapper.get('input')
+    const hint = wrapper.get('[data-part="hint"]')
+    expect(hint.text()).toBe('Vendido como vem.')
+    expect(input.attributes('aria-describedby')).toBe(`${hint.attributes('id')} ${wrapper.get('[data-part="error"]').attributes('id')}`)
+  })
+
+  it('has no hint without the prop', () => {
+    const { wrapper } = mountWithModel()
+    expect(wrapper.find('[data-part="hint"]').exists()).toBe(false)
+    expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+  })
 })

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { toListParams } from '../service'
+
 import { readInventoryQuery, toInventoryQuery } from './filters.schema'
 import { itemListSchema, itemSchema, itemsSummarySchema, recipeByItemSchema } from './item.schema'
 
@@ -19,6 +21,7 @@ const ITEM = {
   is_active: true,
   kind: 'raw',
   correction_factor: '1.00',
+  is_resale: false,
 }
 
 describe('itemSchema', () => {
@@ -44,6 +47,7 @@ describe('itemSchema', () => {
     reservations: [],
     kind: 'raw',
     correction_factor: '1.00',
+    is_resale: false,
     packages: [],
     created_at: '2026-10-08T17:00:37.762082Z',
     updated_at: '2026-10-08T17:00:37.762082Z',
@@ -108,14 +112,14 @@ describe('itemsSummarySchema', () => {
 describe('inventory filters in the URL', () => {
   it('reads the defaults from an empty query', () => {
     // case 05
-    expect(readInventoryQuery({})).toEqual({ search: '', categoryId: null, status: 'all', level: null, kind: null, page: 1 })
+    expect(readInventoryQuery({})).toEqual({ search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
   })
 
   it('reads every filter, the search trimmed', () => {
     // case 06
     expect(
       readInventoryQuery({ busca: ' tomate ', categoria: UUID, status: 'all', nivel: 'below_minimum', pagina: '3' }),
-    ).toEqual({ search: 'tomate', categoryId: UUID, status: 'all', level: 'below_minimum', kind: null, page: 3 })
+    ).toEqual({ search: 'tomate', categoryId: UUID, status: 'all', level: 'below_minimum', kind: null, resale: null, page: 3 })
   })
 
   it('falls back field by field and cuts the search at 120', () => {
@@ -128,7 +132,7 @@ describe('inventory filters in the URL', () => {
       busca: 'x'.repeat(130),
     })
 
-    expect(filters).toEqual({ search: 'x'.repeat(120), categoryId: null, status: 'all', level: null, kind: null, page: 1 })
+    expect(filters).toEqual({ search: 'x'.repeat(120), categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
   })
 
   it('takes the first value of a repeated parameter', () => {
@@ -142,6 +146,17 @@ describe('inventory filters in the URL', () => {
     expect(readInventoryQuery({ tipo: 'bruto' }).kind).toBe('raw')
     expect(readInventoryQuery({ tipo: 'x' }).kind).toBeNull()
     expect(toInventoryQuery({ ...readInventoryQuery({}), kind: 'semi_prepared' })).toEqual({ tipo: 'semi-preparado' })
+  })
+
+  it('reads and writes the resale filter, an unknown value as both', () => {
+    // Inventory 25 · case 04
+    expect(readInventoryQuery({ revenda: 'sim' }).resale).toBe('sim')
+    expect(readInventoryQuery({ revenda: 'nao' }).resale).toBe('nao')
+    expect(readInventoryQuery({ revenda: 'x' }).resale).toBeNull()
+    expect(toInventoryQuery({ ...readInventoryQuery({}), resale: 'sim' })).toEqual({ revenda: 'sim' })
+    expect(toListParams({ ...readInventoryQuery({}), resale: 'sim' })).toMatchObject({ is_resale: true })
+    expect(toListParams({ ...readInventoryQuery({}), resale: 'nao' })).toMatchObject({ is_resale: false })
+    expect(toListParams(readInventoryQuery({}))).not.toHaveProperty('is_resale')
   })
 
   it('leaves the defaults out of the URL', () => {

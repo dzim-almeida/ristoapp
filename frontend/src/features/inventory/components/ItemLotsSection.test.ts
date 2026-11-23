@@ -35,6 +35,7 @@ const SEMI: Item = {
   reservations: [],
   kind: 'semi_prepared',
   correction_factor: '1.00',
+  is_resale: false,
   packages: [],
   unlotted_quantity: '2.000',
   expired_quantity: '2.500',

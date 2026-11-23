@@ -82,13 +82,12 @@ describe('LotsView', () => {
     expect(wrapper!.text()).toContain('Ordenado por validade (PVPS): o lote que vence primeiro sai primeiro.')
   })
 
-  it('reads and writes the filters in the URL and shows "Exibindo N lotes"', async () => {
+  it('reads and writes the filters in the URL and shows "Exibindo 1 a N de N lotes"', async () => {
     // case 3
     const list = vi.spyOn(productionService, 'listLots').mockResolvedValue(page(LOTS))
     await mountView(`/producao/lotes?situacao=vencido&categoria=${CATEGORY}&busca=molho`)
 
     expect(list).toHaveBeenLastCalledWith({ search: 'molho', status: 'expired', categoryId: CATEGORY, page: 1 })
-    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 3 lotes')
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 3 de 3 lotes')
 
     const status = wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por situação')!

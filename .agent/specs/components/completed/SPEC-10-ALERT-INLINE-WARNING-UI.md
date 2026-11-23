@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-11-10) — escopo reduzido ao abrir o código (implementação):** a primeira versão criava `BaseTip`, `BaseCompositionBar` e `MarginScale`. Lendo o código: (a) os "tips" das telas já são o `BaseAlert` neutro com ícone, e o defeito é só o texto de uma linha ficar no topo, desalinhado do ícone; (b) a régua de composição é o `MarginBar.vue` da feature `recipes`, com regra de negócio (faixas de margem), e não cabe em `shared/`: a refatoração para o estilo da imagem 4 fica inteira na Tech-spec 14; (c) o cabeçalho que falta na Visão Geral de Produção é a linha "Módulo de produção" que as outras páginas já escrevem na própria view (Production 11). Arquivo renomeado de `SPEC-10-TIP-RULER-HEADER-UI.md`.
 
+> **Revisão 2 (2026-11-20) — UI 14:** o `BaseAlert` ganha o espaço opcional `actions`: uma ação à direita do texto ("Lançar vendas" do lembrete de saldo desatualizado), que vai para baixo dele abaixo de 640 px (`flex-wrap`). Sem o espaço, o DOM é o de antes.
+
 ## 1. Objetivo
 
 1. O texto de um `BaseAlert` neutro com ícone fica centralizado na altura do ícone quando cabe em uma linha, e segue alinhado ao topo quando quebra (R12; imagem 16).

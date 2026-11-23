@@ -184,3 +184,5 @@ Os quatro componentes e a view seguem a Inventory 06 §9, com os textos da §3. 
 | 10 | `RecipeCategoriesView.test.ts` | Lista vazia | "Nenhuma categoria cadastrada." e "Usar categorias sugeridas" |
 | 11 | idem | "Usar categorias sugeridas" | Chama a rota e mostra as seis |
 | 12 | idem | Busca "massa" | URL com `busca=massa` depois da espera |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

@@ -158,6 +158,7 @@ async def register_label_prints(
 
 _LABELS = {
     MovementType.PRODUCTION_OUTPUT: "Entrada de produção",
+    MovementType.SALE_CONSUMPTION: "Consumo por venda",
     MovementType.PRODUCTION_USE: "Saída",
     MovementType.WASTE: "Perda",
     MovementType.STOCK_ADJUSTMENT: "Ajuste",

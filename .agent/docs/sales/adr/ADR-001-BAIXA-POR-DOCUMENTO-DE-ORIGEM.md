@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | Proposta (2026-11-18), aguardando aprovação do usuário |
+| Status | **Aceita** (2026-11-19, pelo usuário; a ADR-001 com a senha do admin no estorno) |
 | Módulos | `sales`, `inventory` (livro-razão e `public.py`), `transactions` |
 | Decisores | Jardel Batista |
 | Substitui | Nada. Estende a decisão 25 do [acordo da produção](../../production/ACORDO.md) e a decisão 11 do acordo das Movimentações |

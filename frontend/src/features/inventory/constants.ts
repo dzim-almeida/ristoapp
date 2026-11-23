@@ -1,3 +1,5 @@
+import type { SelectOption } from '@/shared/components'
+
 import type { BaseUnit, CategoryFilters, InventoryFilters, ItemKind, StockLevel, Unit } from './types'
 
 export const INVENTORY_PAGE_SIZE = 20
@@ -101,6 +103,17 @@ export const ITEM_LIMITS = {
   correctionFactorMax: '99.99',
 } as const
 
+/** Help of the "Item de revenda" box (Inventory 25 §3). */
+export const RESALE_HINT =
+  'Vendido como vem (bebida, sobremesa pronta), sem ficha técnica. Aparece no pareamento e no registro manual de vendas.'
+
+/** The resale filter of the overview (Inventory 25 D2): null = resale and the others. */
+export const RESALE_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Revenda e demais' },
+  { value: 'sim', label: 'Só revenda' },
+  { value: 'nao', label: 'Sem revenda' },
+]
+
 /** Screen order: the first field with an error gets the focus. */
 export const ITEM_FORM_FIELD_ORDER = [
   'name',
@@ -109,6 +122,7 @@ export const ITEM_FORM_FIELD_ORDER = [
   'categoryId',
   'unit',
   'correctionFactor',
+  'isResale',
   'initialQuantity',
   'initialUnit',
   'initialCost',
@@ -131,3 +145,11 @@ export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para
 export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo.'
 export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
 export const PACKAGE_GONE_NOTICE = 'Esta embalagem não existe mais.'
+
+// --- stale balance notice (Inventory 26) ----------------------------------------------------------
+
+/** The sales feature owns this key: when it reloads ['sales'], the notice follows (D4). Text only. */
+export const SALES_STATUS_KEY = ['sales', 'status'] as const
+export const SALES_STATUS_STALE_MS = 60_000
+/** The new posting of the sales feature, written as text (no import from another feature, D5). */
+export const NEW_POSTING_ROUTE_NAME = 'vendas-novo'

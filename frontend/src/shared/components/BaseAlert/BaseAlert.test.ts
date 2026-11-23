@@ -72,4 +72,14 @@ describe('BaseAlert', () => {
     expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
     expect(wrapper.attributes('role')).toBe('status')
   })
+
+  it('puts an action at the right only when given', () => {
+    // UI 14 · case 13
+    const withAction = mount(BaseAlert, { props: { tone: 'warning', title: 'Atrasado' }, slots: { default: 'Texto', actions: '<button>Lançar vendas</button>' } })
+    expect(withAction.get('[data-part="actions"]').text()).toBe('Lançar vendas')
+    expect(withAction.element.lastElementChild?.getAttribute('data-part')).toBe('actions')
+    const without = mount(BaseAlert, { props: { tone: 'warning' }, slots: { default: 'Texto' } })
+    expect(without.find('[data-part="actions"]').exists()).toBe(false)
+    expect(without.classes()).not.toContain('flex-wrap')
+  })
 })

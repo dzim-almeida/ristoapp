@@ -14,7 +14,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 |--------|----------|------|-------|
 | `core` (infra do backend) | Implementado (CORE-01; logging por módulo) | `@/docs/core/` | `@/specs/core/` |
 | `auth` | Implementado (Specs 01–15) | `@/docs/auth/` | `@/specs/auth/` |
-| `components` (UI base e layout) | Implementado (UI-01 a UI-09; leitor de QR e etiquetas: UI-08 e UI-09) | `@/docs/components/` | `@/specs/components/` |
+| `components` (UI base e layout) | Implementado (UI-01 a UI-09; leitor de QR e etiquetas: UI-08 e UI-09; aviso de saldo desatualizado: UI-14; barra de filtros e rodapé da tabela: UI 15; linha expansível do `BaseTable`: UI 16) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
 | `inventory` | Implementado (fase 1: Inventory 01–08; custo médio único: Inventory 09–10; tipo, FC e insumo semi-preparado: Inventory 11–13; lotes, separação e etiquetas: Inventory 16–20) | `@/docs/inventory/` | `@/specs/inventory/` |
@@ -22,7 +22,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita; validade por modo de conservação: Tech-spec 10–11) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
 | `production` (ordens de produção da cozinha) | Implementado (Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06; parte 3, lotes, validade e etiquetas: Production 07–10 com as specs do roteiro; verificação final das duas partes feita) | `@/docs/production/` | `@/specs/production/` |
 | `operational` (dispositivo compartilhado da cozinha e PIN) | Implementado (backend: Operational 01–05 com CORE-02, Auth 17, Transactions 15, Inventory 22, Tech-spec 15 e Production 17; frontend: UI 11–13, NAV-02, Operational 06–08, Production 18–19 e Tech-spec 16; verificação final em parte, ver o SUMMARY) | `@/docs/operational/` | `@/specs/operational/` |
-| `sales` (vendas e baixa de estoque) | Planejado (acordo em discussão, 2 ADRs propostas, roteiro e as 23 specs escritas em 2026-11-18, todas em backlog; sem código) | `@/docs/sales/` | `@/specs/sales/` |
+| `sales` (vendas e baixa de estoque) | Implementado (backend: Transactions 18, Inventory 24, Sales 01–09; frontend: Transactions 17, Inventory 25, Sales 10–15, UI-14 e Inventory 26; verificação final V1–V14 feita; pareamento em lote e v2: Sales 16–19 com UI 16, ver o SUMMARY) | `@/docs/sales/` | `@/specs/sales/` |
 | `ci` (integração contínua e loop de PR) | Implementado (CI-01: workflow do GitHub Actions; CI-02: skill `pr-loop`; primeira execução real no GitHub ainda não verificada, ver o SUMMARY) | `@/docs/ci/` | `@/specs/ci/` |
 
 ### Stack
@@ -215,6 +215,7 @@ O `.claude/settings.json` libera estes comandos em Bash e em PowerShell. Comando
 ## 8. Ao terminar qualquer sessão
 
 - [ ] Trilha completa: spec ativa movida ou com status atualizado (skill `doc`)
+- [ ] Revisão da skill `code-review` entregue **no formato da §3 da skill**, sobre o diff de cada spec concluída (antes do commit dela; numa série, a cada spec, não só no fim) e, na versão curta, ao fim da trilha leve. Revisão de cabeça não conta (aprendizado `@/docs/_shared/learn/2026-11-19-series-skips-code-review-format.md`)
 - [ ] Aprendizados importantes registrados em `@/docs/{module}/learn/` (regra `@/rules/session-learnings.md`)
 - [ ] `CHANGELOG.md` do módulo atualizado por spec concluída (ou por mudança de comportamento na trilha leve); `SUMMARY.md` na spec avulsa ou no fim da série
 - [ ] Mexeu na estrutura de uma pasta com README (§5) ou do Harness: `python3 .agent/tools/check_harness.py` sem achados. O hook `pre-commit` (`.githooks/`, ative com `git config core.hooksPath .githooks`) roda o mesmo validador a cada commit

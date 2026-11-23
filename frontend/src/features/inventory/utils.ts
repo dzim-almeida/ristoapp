@@ -28,7 +28,7 @@ export function formatUnitCost(value: string | null, unit: Unit): string | null 
   return `${cost.amount} / ${cost.unit}`
 }
 
-/** "insumo" or "insumos" after the count of "Exibindo N ...". */
+/** "insumo" or "insumos" in the range of the table footer ("Exibindo 1 a 10 de 124 insumos"). */
 export function itemsNoun(count: number): string {
   return count === 1 ? 'insumo' : 'insumos'
 }
@@ -40,7 +40,7 @@ export function formatDate(iso: string): string {
   return DATE.format(new Date(iso))
 }
 
-/** "categoria" or "categorias" after the count of "Exibindo N ...". */
+/** "categoria" or "categorias" in the range of the table footer. */
 export function categoriesNoun(count: number): string {
   return count === 1 ? 'categoria' : 'categorias'
 }

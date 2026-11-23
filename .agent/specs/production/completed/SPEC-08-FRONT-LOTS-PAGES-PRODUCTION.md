@@ -176,3 +176,5 @@ Tabela ordenada por validade (rodapé "Ordenado por validade (PVPS): o lote que 
 15. Histórico com "Consumo em OP" e saldo do lote.
 16. `/l/:lotId` redireciona para o detalhe; lote de outra empresa mostra "Lote não encontrado".
 17. Visão Geral: alertas escondidos quando zero; selo de separação na pendente; código do lote na concluída.
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

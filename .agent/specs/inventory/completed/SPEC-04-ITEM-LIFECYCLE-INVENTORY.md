@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-10-29) — Reservas (Inventory 14):** insumo com reserva de produção (em qualquer status) deixa de ser recém-criado: troca de unidade base e exclusão recusadas com `409 ITEM_NOT_NEWLY_CREATED` (Inventory 14 D3).
 
+> **Revisão 6 (2026-11-19) — Insumo de revenda (Inventory 24):** `is_resale` no cadastro, na edição e na lista (com filtro); semi-preparado nunca (`CHECK resale_only_raw` e `422 RESALE_NOT_ALLOWED`).
+
 ---
 
 ## 1. Objetivo

@@ -14,3 +14,5 @@ O `SELECT ... FOR UPDATE` espera a trava e o Postgres devolve a linha atual, mas
 ## Como aplicar
 - Toda consulta com `with_for_update()` que pode achar um objeto já carregado na sessão leva `.execution_options(populate_existing=True)` (como `get_item`, `get_order`, `get_recipe` e as leituras de lote, separação e porção).
 - Teste de concorrência só vale provado: rode-o com as travas desligadas e veja falhar. O plugin descartável do experimento (troca `Select.with_for_update` por um no-op, ou força `for_update=False` em funções do repositório) fica no scratchpad, nunca no repositório.
+
+> **Atualização (2026-11-19, Sales 09):** o mesmo vale para um `INSERT ... ON CONFLICT DO UPDATE` (upsert por SQL): ele não atualiza o objeto que já está na sessão, e um `select` seguinte na mesma sessão devolve o valor antigo. Leitura logo depois de um upsert (ou em teste com a sessão compartilhada) leva `execution_options(populate_existing=True)`.

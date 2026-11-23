@@ -53,6 +53,7 @@ const ITEM: Item = {
   reservations: [],
   kind: 'raw',
   correction_factor: '1.00',
+  is_resale: false,
   packages: [LATA, CAIXA, SACO],
   created_at: '2026-10-08T17:00:37Z',
   updated_at: '2026-10-08T17:00:37Z',
@@ -553,12 +554,50 @@ describe('ItemDetailView', () => {
   })
 })
 
+describe('ItemDetailView of a resale item (Inventory 25)', () => {
+  it('shows the "Revenda" badge by the name', async () => {
+    // Inventory 25 · case 11
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, is_resale: true })
+    await mountView('admin')
+
+    expect(wrapper!.get('header [data-part="resale"]').text()).toBe('Revenda')
+  })
+
+  it('saves only is_resale when the box is checked', async () => {
+    // Inventory 25 · case 12
+    const update = vi.spyOn(inventoryService, 'updateItem').mockResolvedValue({ ...ITEM, is_resale: true })
+    await mountView('admin')
+    expect(wrapper!.find('header [data-part="resale"]').exists()).toBe(false)
+
+    await wrapper!.get('[data-field="isResale"] input[type="checkbox"]').setValue(true)
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledWith(ITEM.id, { is_resale: true })
+  })
+
+  it('shows RESALE_NOT_ALLOWED under the box', async () => {
+    // Inventory 25 · case 12
+    vi.spyOn(inventoryService, 'updateItem').mockRejectedValue(
+      apiError(422, 'RESALE_NOT_ALLOWED', 'Só insumos brutos podem ser itens de revenda.', 'is_resale'),
+    )
+    await mountView('admin')
+
+    await wrapper!.get('[data-field="isResale"] input[type="checkbox"]').setValue(true)
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper!.get('[data-field="isResale"]').text()).toContain('Só insumos brutos podem ser itens de revenda.')
+  })
+})
+
 describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
   const SEMI: Item = {
     ...ITEM,
     name: 'Molho Pomodoro',
     kind: 'semi_prepared',
     correction_factor: '1.00',
+    is_resale: false,
     packages: [],
     is_newly_created: false,
     reserved_quantity: '0.000',
@@ -575,6 +614,13 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
   beforeEach(() => {
     vi.mocked(inventoryService.getItem).mockResolvedValue(SEMI)
     vi.spyOn(inventoryService, 'getRecipeByItem').mockResolvedValue(BY_ITEM)
+  })
+
+  it('hides the resale box', async () => {
+    // Inventory 25 · D1
+    await mountView('admin', SEMI.id)
+
+    expect(wrapper!.find('[data-field="isResale"]').exists()).toBe(false)
   })
 
   it('locks the name with the hint and links to the recipe', async () => {
@@ -672,5 +718,33 @@ describe('ItemDetailView delete of an item in use (Inventory 13)', () => {
     bodyButton('Inativar').click()
     await flushPromises()
     expect(status).toHaveBeenCalledWith(ITEM.id, false)
+  })
+})
+
+describe('stale balance caption (Inventory 26)', () => {
+  beforeEach(() => {
+    vi.spyOn(inventoryService, 'getSalesStatus').mockResolvedValue({
+      posted_until: '2026-11-09',
+      last_confirmed_at: '2026-11-10T09:12:00-03:00',
+      rhythm: 'weekly',
+      today: '2026-11-18',
+      days_behind: 9,
+      overdue: true,
+    })
+  })
+
+  it.each(['admin', 'stockist'] as const)('writes the caption under "Saldo atual" for the %s', async (role) => {
+    // Inventory 26 · case 15
+    await mountView(role)
+    const card = wrapper!.get('[data-part="item-summary"] li')
+    expect(card.text()).toContain('Saldo atual')
+    expect(card.get('[data-part="stale-caption"]').text()).toBe('Vendas lançadas até 09/11 · há 9 dias')
+  })
+
+  it('writes nothing for the cook and never asks', async () => {
+    // Inventory 26 · case 16
+    await mountView('cook')
+    expect(wrapper!.find('[data-part="stale-caption"]').exists()).toBe(false)
+    expect(inventoryService.getSalesStatus).not.toHaveBeenCalled()
   })
 })

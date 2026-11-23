@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Search } from '@lucide/vue'
 
-import { BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { CONSERVATION_MODE_TEXT_MAX, CONSERVATION_MODES_ACTIVE_MAX } from '../schemas/conservation-mode.schema'
 import type { ConservationModeFilters } from '../types'
@@ -27,8 +27,8 @@ const STATUS_OPTIONS: SelectOption[] = [
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-    <div class="flex flex-col gap-3 md:max-w-[640px] md:flex-1 md:flex-row md:items-center">
+  <BaseFilterBar>
+    <template #search>
       <BaseInput
         v-model="searchText"
         type="search"
@@ -38,25 +38,26 @@ const STATUS_OPTIONS: SelectOption[] = [
         aria-label="Buscar modo"
         clearable
         clear-label="Limpar busca"
-        class="md:min-w-0 md:flex-1"
         @keydown.enter.prevent="emit('applySearch')"
         @clear="emit('applySearch')"
       />
-      <BaseSelect
-        :model-value="status"
-        :options="STATUS_OPTIONS"
-        label="Filtrar por status"
-        :highlighted="status !== null"
-        class="md:w-44"
-        @update:model-value="emit('update:status', $event as ConservationModeFilters['status'])"
-      />
-    </div>
-    <!-- The limit of active modes (decision 52) -->
-    <p data-part="active-count" class="text-xs text-text-muted md:text-right" aria-live="polite">
-      <template v-if="activeCount !== null">
-        <strong class="font-bold text-text">{{ activeCount }}</strong> de
-        <strong class="font-bold text-text">{{ CONSERVATION_MODES_ACTIVE_MAX }}</strong> modos ativos
-      </template>
-    </p>
-  </div>
+    </template>
+    <BaseSelect
+      :model-value="status"
+      :options="STATUS_OPTIONS"
+      label="Filtrar por status"
+      :highlighted="status !== null"
+      class="md:w-44"
+      @update:model-value="emit('update:status', $event as ConservationModeFilters['status'])"
+    />
+    <template #end>
+      <!-- The limit of active modes (decision 52) -->
+      <p data-part="active-count" class="text-xs text-text-muted" aria-live="polite">
+        <template v-if="activeCount !== null">
+          <strong class="font-bold text-text">{{ activeCount }}</strong> de
+          <strong class="font-bold text-text">{{ CONSERVATION_MODES_ACTIVE_MAX }}</strong> modos ativos
+        </template>
+      </p>
+    </template>
+  </BaseFilterBar>
 </template>

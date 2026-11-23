@@ -164,7 +164,7 @@ describe('MemberActionsMenu — new temporary password (Team 05)', () => {
 describe('TeamFilters', () => {
   function mountFilters(props: Record<string, unknown> = {}) {
     wrapper = mount(TeamFilters, {
-      props: { searchText: '', role: null, status: null, total: 6, ...props },
+      props: { searchText: '', role: null, status: null, ...props },
       attachTo: document.body,
     })
     return wrapper
@@ -181,14 +181,10 @@ describe('TeamFilters', () => {
     expect(highlighted()).toEqual([true, true])
   })
 
-  it('counts in the singular and the plural', async () => {
-    // case 32
-    mountFilters({ total: 1 })
-    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 1 membro')
-
-    await wrapper!.setProps({ total: 6 })
-    expect(wrapper!.get('[data-part="count"]').text()).toBe('Exibindo 6 membros')
-    expect(wrapper!.get('[data-part="count"]').attributes('aria-live')).toBe('polite')
+  it('leaves the count to the table footer', () => {
+    // case 32 (UI 15 D5: "Exibindo N membros" moved to the footer of the table)
+    mountFilters()
+    expect(wrapper!.find('[data-part="count"]').exists()).toBe(false)
   })
 
   it('clears the search with the X and applies it at once', async () => {

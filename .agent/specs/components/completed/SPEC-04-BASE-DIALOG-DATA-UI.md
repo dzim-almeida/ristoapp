@@ -34,6 +34,12 @@
 > 11. **Testes:** o jsdom não move o foco da `RovingFocus` da Reka; os casos 18 e 22 movem o foco no teste e a navegação por setas foi conferida no navegador. O `index.test.ts` trata o `BaseOptionCard` como parte de grupo e a `BasePagination` como exceção (raiz conferida no próprio teste). A story `BaseSelect/Open` desliga a regra `aria-hidden-focus`: com a lista aberta, a Reka esconde a página e mantém o foco na lista.
 > 12. **D4, a validar com o design pelas stories:** paginação, select aberto, carregamento e vazio.
 
+> **Revisão 7 (2026-11-19) — Sales 10:** `BaseOptionCard` (variante padrão) ganha o espaço opcional `badge`, ao lado da marca do rádio na primeira linha e depois do texto na ordem de leitura, pedido pelo diálogo do ritmo de Vendas (Sales 10, frame `663:558`); decisão do usuário. Sem o espaço, o cartão não muda.
+
+> **Revisão 8 (2026-11-20) — Sales 12:** `BaseTable` ganha `groupOf(row, index)` e o espaço `group`: uma linha na largura toda (`th` com `scope="colgroup"`) antes da linha que abre um grupo, pedida pelos grupos do pareamento de Vendas (frame `649:2`); decisão do usuário. Sem `groupOf`, a tabela não muda.
+
+> **Revisão 9 (2026-11-20) — UI 14:** `BaseTable` ganha o espaço `header-{key}` (com `column`): o conteúdo de uma célula do cabeçalho, para o marcador de saldo desatualizado ao lado de "SALDO" (Inventory 26). O padrão continua o rótulo, e `hideLabel` segue só para leitor de tela.
+
 ---
 
 ## 1. Objetivo
@@ -487,3 +493,5 @@ Um arquivo `*.test.ts` por componente (Vitest + @vue/test-utils + jsdom).
 | 36 | `BaseIconTile` | Tons novos | Classes do tom |
 | 37 | `BaseSkeleton` | Renderizar | `aria-hidden="true"`, classe `motion-reduce:animate-none` |
 | 38 | Todos | `index.test.ts` | Elemento raiz único, menos as exceções registradas |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](SPEC-15-FILTER-BAR-UI.md).

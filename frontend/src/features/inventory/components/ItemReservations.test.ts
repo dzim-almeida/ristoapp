@@ -39,6 +39,7 @@ function item(fields: Partial<Item>): Item {
     reservations: [],
     kind: 'raw',
     correction_factor: '1.00',
+    is_resale: false,
     packages: [],
     created_at: '2026-10-08T17:00:37Z',
     updated_at: '2026-10-08T17:00:37Z',

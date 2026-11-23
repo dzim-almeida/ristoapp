@@ -107,6 +107,15 @@ Se esta regra e uma spec divergirem, a spec ativa vence. Nesse caso, pare e perg
 2. Remover ou renomear campo, rota ou código já publicado é **mudança que quebra**: pare e pergunte antes. Acrescentar campo opcional na saída não quebra.
 3. Módulo cujas respostas carregam dado pessoal ou segredo entra em `NO_STORE_PREFIXES` (`backend/src/main.py`), que aplica `Cache-Control: no-store`.
 
+### 7.1. Upload de arquivo (ADR-002 do `sales`)
+
+Todo corpo é JSON, com **uma exceção**: `POST /api/v1/sales/imports` (`multipart/form-data`). Regras para uma rota multipart:
+
+1. A rota recebe só `request: Request` e lê o corpo com `MultiPartParser` e um teto por soma de blocos (o FastAPI com `UploadFile` lê tudo antes da rota; `request.form(max_part_size=)` não limita arquivo). Corpo acima do teto → `422` com código próprio, sem ler o resto.
+2. Erros de formato, tamanho e conteúdo são `422` com código do módulo (`IMPORT_*`).
+3. O arquivo não é guardado; só o que a spec do módulo disser.
+4. No cliente HTTP, a chamada passa `headers: { 'Content-Type': undefined }` (o padrão JSON do cliente faria o `axios` enviar o `FormData` como JSON) e um `timeout` maior.
+
 ---
 
 ## 8. Checklist rápido ao criar ou alterar um endpoint

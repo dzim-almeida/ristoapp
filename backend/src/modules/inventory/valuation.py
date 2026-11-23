@@ -1,7 +1,7 @@
 """Rounding, cost and stock level rules (decisions 4, 10 and 11). Pure functions, no database."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Sequence, Set
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -47,15 +47,18 @@ class ReplayLine:
     is_reversed: bool
 
 
-def replay_average(lines: Sequence[ReplayLine], *, skip: uuid.UUID) -> Decimal | None:
-    """Moving average of the item as if `skip` had never existed (Transactions decision 13).
+def replay_average(lines: Sequence[ReplayLine], *, skip: uuid.UUID | Set[uuid.UUID]) -> Decimal | None:
+    """Moving average of the item as if `skip` (one line, or the set of lines of a sale posting,
+    Transactions 18) had never existed (Transactions decision 13). A set of outgoing lines leaves
+    the replay together: each one changes the balance that weighs on the next entry.
 
     `lines` come in ledger order (entry_number). Reversal lines and every line already
     reversed are left out too: a pair original + reversal is the same as neither. Outgoing
     lines between the original and the reversal keep the cost recorded then (accepted, D5)."""
+    skipped = {skip} if isinstance(skip, uuid.UUID) else skip
     balance, average = Decimal(0), None
     for line in lines:
-        if line.id == skip or line.is_reversed or line.movement_type == MovementType.REVERSAL:
+        if line.id in skipped or line.is_reversed or line.movement_type == MovementType.REVERSAL:
             continue
         if line.quantity > 0 and line.total_value is not None:  # entry with cost
             average = moving_average_after(balance, average, line.quantity, line.total_value)

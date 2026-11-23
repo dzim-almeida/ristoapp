@@ -3,7 +3,7 @@ import { Plus, ScanLine, TriangleAlert } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseAlert, BaseButton, BaseEmptyState, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseEmptyState, BaseTableFooter } from '@/shared/components'
 
 import ExpiredLossDialog from '../components/ExpiredLossDialog.vue'
 import LeftoverLabelDialog from '../components/LeftoverLabelDialog.vue'
@@ -29,7 +29,6 @@ const expiredLoss = useExpiredLoss()
 
 const page = computed(() => separations.data.value)
 const groups = computed(() => (separations.isError.value ? [] : (page.value?.data ?? [])))
-const entries = computed(() => groups.value.reduce((count, group) => count + group.entries.length, 0))
 const expired = computed(() => summary.data.value?.expired_count ?? 0)
 
 watch(page, (current) => {
@@ -90,12 +89,6 @@ async function registerLoss(operator?: OperatorIdentity): Promise<void> {
   lossOpen.value = false
   announce(`Perda registrada: separado vencido do lote ${lot.code}, com o motivo "Validade vencida".`)
 }
-
-const shown = computed(() => {
-  const current = page.value
-  if (!current || current.meta.total_items === 0) return null
-  return { total: current.meta.total_items }
-})
 </script>
 
 <template>
@@ -148,7 +141,6 @@ const shown = computed(() => {
       <SeparationFilters
         v-model:search-text="searchText"
         :status="filters.status"
-        :total="page && !separations.isError.value ? entries : null"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:status="setStatus"
@@ -178,17 +170,20 @@ const shown = computed(() => {
           </BaseEmptyState>
         </template>
       </SeparationTable>
-      <footer class="flex flex-col gap-3 border-t border-divider px-6 py-3 md:flex-row md:items-center md:justify-between">
-        <p class="text-xs font-medium text-text-body">Ordenado por validade (PVPS): o separado que vence primeiro é consumido primeiro.</p>
-        <BasePagination
-          v-if="shown"
-          :page="filters.page"
-          :page-size="SEPARATIONS_PAGE_SIZE"
-          :total="shown.total"
-          label="Paginação da separação"
-          @update:page="setPage"
-        />
-      </footer>
+      <BaseTableFooter
+        v-if="page && !separations.isError.value"
+        :page="filters.page"
+        :page-size="SEPARATIONS_PAGE_SIZE"
+        :count="groups.length"
+        :total="page.meta.total_items"
+        :noun="(n: number) => (n === 1 ? 'insumo' : 'insumos')"
+        label="Paginação da separação"
+        @update:page="setPage"
+      >
+        <template #note>
+          <p class="text-xs font-medium text-text-body">Ordenado por validade (PVPS): o separado que vence primeiro é consumido primeiro.</p>
+        </template>
+      </BaseTableFooter>
     </div>
 
     <SeparateDialog v-model:open="separateOpen" @separated="announce" />

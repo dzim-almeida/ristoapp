@@ -1,6 +1,6 @@
 # Acordo — `sales` (vendas e baixa de estoque)
 
-_Última atualização: 2026-11-18 · Status: **em discussão**. Lotes de discussão 1 a 3 fechados em 2026-11-18. Dependência do Excel confirmada pelo usuário em 2026-11-18 (§6.1). Falta o usuário aprovar as ADRs e revisar os itens marcados "(a confirmar)"._
+_Última atualização: 2026-11-19 · Status: **fechado**. Em 2026-11-19 o usuário aprovou as ADR-001 e ADR-002, os itens "(a confirmar)", as revisões da §6.4 (inclusive estorno com insumo inativo e o texto do `ITEM_IN_USE`), os textos e estados de tela propostos nas specs e autorizou implementar sem os frames que faltam._
 
 Registra o planejamento do módulo `sales`: o administrador lança as vendas do restaurante por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. As specs vão citar as decisões pelo número.
 
@@ -149,6 +149,7 @@ Todas com `AdminContext`, exceto `GET /status`.
 | `POST /links/resolve` | Corpo com as linhas. Devolve vínculos existentes, sugestões, cobertura e a ordem do pareamento |
 | `POST /links` e `DELETE /links/{link_id}` | Cria ou troca o vínculo de um produto; remove |
 | `POST /links/accept-suggestions` | Aplica as sugestões de alta confiança |
+| `POST /links/ignore` e `POST /links/undo` | Ignora vários produtos ou desfaz vários vínculos, tudo ou nada, devolvendo o pareamento (acrescentadas depois da série: Sales 16 e 18, 2026-11-20 e 2026-11-22) |
 | `GET /options/products?search=` | Busca do registro manual e do pareamento: pratos finais ativos, insumos de revenda e, em grupo à parte, insumos brutos ainda não marcados (até 20 por grupo). Lê `recipes.public.list_recipes` e `inventory.public.list_items` |
 | `POST /postings/preview` | Conferência, sem gravar |
 | `POST /postings` | Confirma e baixa (`201`) |
@@ -216,6 +217,16 @@ Numeração provisória, a fixar ao escrever cada spec. Detalhes e ordem de impl
 | 22 | UI-14 | Frontend | Aviso de saldo desatualizado em `shared/components` | 31 |
 | 23 | Inventory 26 | Frontend | Aviso na Visão Geral e no detalhe do insumo | 31 |
 
+Specs acrescentadas depois da série, a partir da revisão do usuário ("Correções para Vendas" e o pareamento com o relatório real):
+
+| Ordem | Spec | Camada | Conteúdo | Decisões |
+|-------|------|--------|----------|----------|
+| 24 | Sales 16 | Backend | Ignorar vários produtos de uma vez | 25 |
+| 25 | Sales 17 | Frontend | Pareamento: ignorar em lote, sugestões no topo, linhas resolvidas | 25 a 27 |
+| 26 | Sales 18 | Backend | Desfazer vários vínculos de uma vez | 25 |
+| 27 | UI 16 | Frontend | Linha expansível no `BaseTable` | — |
+| 28 | Sales 19 | Frontend | Pareamento v2: ações com hierarquia, sugestão explicada, desfazer em lote | 25 a 27 |
+
 ## 6. Pontos pendentes
 
 ### 6.1. Para o usuário decidir
@@ -229,6 +240,8 @@ Numeração provisória, a fixar ao escrever cada spec. Detalhes e ordem de impl
    | C | `python-calamine` | Lê `.xlsx` e `.xls`, mas o `.xls` não é necessário, e a dependência é de código nativo |
 
    Escolhida: **A**, com um teste descartável no scratchpad na spec Sales 02, antes de instalar.
+
+   **Instalada em 2026-11-19** (Sales 02): `openpyxl` 3.1.5, depois do teste descartável (169 linhas iguais às do CSV; o expat 2.8.1 recusa a expansão de entidades e não resolve entidade externa, então `defusedxml` não foi necessário).
 2. **Revisar os itens "(a confirmar)"**: decisões 5 (lista própria nos `CHECK` de reservas e lotes), 8 (10 caracteres; origem na linha de estorno), 18 (alternativa Windows-1252), 20 (código repetido recusa) e 36.
 3. **Telas sem design** `[L4]`. Não há frames do Figma para as telas de Vendas (conferência, pareamento, resultado, histórico, divergências). Decisão do usuário em 2026-11-18: **o agente desenha as telas no Figma, não em HTML**, seguindo **estritamente** o padrão das telas existentes do sistema (lidas pelo Figma MCP ou pelo sandbox do Docker). O usuário valida o desenho antes de cada spec de frontend. Bloqueia as specs Sales 10 a 15 e Inventory 26 até o desenho existir e ser aprovado; os frames entram em `docs/sales/figma/LINKS.md`. **Andamento (2026-11-18):** as três rodadas de telas foram aprovadas (Histórico, Novo lançamento, Pareamento, Registro manual, Conferência, Resultado, diálogo de estorno, Divergências, Resolver divergência, Visão Geral do estoque com o aviso, folha do componente UI-14 e Ritmo de lançamento) e estão no board principal do arquivo RistoApp, listadas em `docs/sales/figma/LINKS.md`. As specs de frontend deixam de estar bloqueadas pelo desenho.
 
@@ -262,7 +275,7 @@ Registradas aqui para o usuário rever; nenhuma muda uma decisão numerada, toda
 | Decisão 28 | O item de revenda só vale com base `un` ("1 vendido = 1 baixado" não tem conversão em g ou ml) | Sales 03, 04 e 05; Inventory 24 rev. 2 |
 | Decisões 22 e 24 | `GET /sales/periods/check` valida o período e lista as sobreposições antes da conferência (o frame de envio mostra o aviso) | Sales 04 rev. 2 |
 | Decisão 17 | `GET /sales/shortfalls/summary` e os filtros `search` e `reason` da lista (cartões e filtros do frame) | Sales 07 rev. 1 |
-| Decisão 8 | Lançamento sem nenhuma linha no livro (todo insumo sem cobertura) é estornado sem chamar o `inventory` | Sales 08 D3 |
+| Decisão 8 | Lançamento sem nenhuma linha no livro (todo insumo sem cobertura) é estornado sem chamar o `inventory` (implementado em 2026-11-19) | Sales 08 D3 |
 | Decisão 8 | A justificativa do estorno tem no máximo **400** caracteres (o motivo do livro cabe em 500 com o prefixo); o frame `654:419` mostra "/ 500" e precisa de ajuste | Sales 08, Sales 15 |
 | Decisão 36 | Teste descartável: sem ajuste, o `axios` envia o `FormData` como JSON com o cabeçalho padrão; `Content-Type: undefined` resolve (axios 1.20.0, Node; navegador a conferir na skill `verify`) | Sales 11 |
 | Decisão 21 | O `request.form(max_part_size=)` do Starlette não limita o arquivo; o teto é por soma de blocos com `MultiPartParser` próprio (testado) | Sales 02 D1 |

@@ -459,3 +459,5 @@ Uma ação por vez, com os menus desabilitados enquanto ela roda.
 | 32 | Salvar uma nova pelo diálogo | Aviso "{nome} foi criada." |
 | 33 | Erro na lista | Mensagem no lugar da tabela e "Tentar novamente" |
 | 34 | Visão Geral com admin, estoquista e cozinheiro | Botão "Categorias" só com o admin; leva a `/estoque/categorias` |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

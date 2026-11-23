@@ -14,7 +14,7 @@ Exibe saldo, faixa de estoque, custo médio, embalagens, lotes, reservas e hist�
 | `views/` | `InventoryView`, `CategoriesView`, `AddItemView`, `ItemDetailView` e `BaseUnitChangeView` |
 | `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, reservas, histórico), selos de nível e de lote e diálogos de categoria e embalagem |
 | `composables/` | Leitura e filtros (`useInventoryItems`, `useItem`, `useItemHistory`, `useItemLots`...) e ações (`useCreateItem`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`...) |
-| `service.ts` | `inventoryService`: chamadas de `/inventory` e montagem dos parâmetros de listagem |
+| `service.ts` | `inventoryService`: chamadas de `/inventory`, montagem dos parâmetros de listagem e `GET /sales/status` (aviso de saldo, Inventory 26) |
 | `schemas/` | Schemas zod de insumo, categoria, embalagem, lote, filtros e troca de unidade base |
 | `types.ts` | `Unit`, `BaseUnit`, `StockLevel`, `ItemKind`, `ItemListEntry`... |
 | `constants.ts` | Tamanho de página, limites, chaves de cache e nomes de rota |

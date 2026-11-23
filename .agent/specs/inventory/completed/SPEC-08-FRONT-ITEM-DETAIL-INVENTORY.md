@@ -24,6 +24,10 @@
 
 > **Revisão 8 (2026-10-23) — Inventory 13:** FC editável (vai no `PATCH` só se mudou; histórico "Fator de correção alterado de 1,00 para 1,15"). No insumo semi-preparado: nome desabilitado com "Nome definido pela ficha técnica." e o link "Ver ficha técnica", sem o botão "Ações", embalagens trocadas pelo texto, linha "Custo teórico da ficha" sob os cards. Exclusão recusada com `ITEM_IN_USE` mostra a mensagem da API no diálogo e troca o botão por "Inativar".
 
+> **Revisão 9 (2026-11-19):** campo `is_resale` (caixa "Item de revenda", oculta para semi-preparado, selo "Revenda" e filtro da lista), na [Inventory 25](./SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md).
+
+> **Revisão 10 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): a legenda "Vendas lançadas até ..." sob o cartão "Saldo atual" (admin e estoquista); a grade dos três cartões passa a alinhar pelo topo (`items-start`).
+
 ---
 
 ## 1. Objetivo

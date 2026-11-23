@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-10-23) — Inventory 13:** seletor de tipo (`InventoryKindSelector`, "Todos" · "Insumo bruto" · "Insumo semi-preparado") acima dos cards, no parâmetro `tipo` da URL (`bruto` · `semi-preparado`), fora do "Limpar filtros"; cards e tabela pedem `kind`; selo "Semi-preparado" na linha; o menu da linha do insumo semi-preparado só tem "Ver detalhes"; estado vazio próprio com o tipo semi-preparado.
 
+> **Revisão 6 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): o marcador ao lado de "Saldo" no cabeçalho da tabela (admin e estoquista) e o lembrete de atraso com "Lançar vendas" acima do seletor de tipo (só admin).
+
 ---
 
 ## 1. Objetivo
@@ -543,3 +545,5 @@ Mesmo desenho do `useMemberActions` (Team 04 §10), só com status:
 | 42 | Montada com dados (admin) | `h1` "Visão Geral de Estoque", sobretítulo, subtítulo da §3, cards, tabela e paginação |
 | 43 | Erro na lista | Mensagem uma vez no lugar da tabela; cards com "—"; "Tentar novamente" refaz lista e resumo |
 | 44 | Inativar o último item visível com o filtro de ativos | Foco no título da tabela |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

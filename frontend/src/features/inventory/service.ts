@@ -3,6 +3,7 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { CATEGORIES_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
+import { salesStatusSchema } from './schemas/sales-status.schema'
 import {
   historyEntrySchema,
   itemListSchema,
@@ -13,6 +14,7 @@ import {
 } from './schemas/item.schema'
 import type {
   BaseUnitChangePayload,
+  SalesStatus,
   Category,
   CategoryFilters,
   CreateItemPayload,
@@ -34,6 +36,7 @@ import type {
 import { itemLotSchema } from './schemas/lot.schema'
 
 const listEnvelope = paginatedEnvelope(itemListSchema)
+const salesStatusEnvelope = successEnvelope(salesStatusSchema)
 const summaryEnvelope = successEnvelope(itemsSummarySchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const categoryEnvelope = successEnvelope(categorySchema)
@@ -45,8 +48,8 @@ const historyEnvelope = paginatedEnvelope(historyEntrySchema)
 const recipeByItemEnvelope = successEnvelope(recipeByItemSchema)
 
 /** Only the filled filters go to the API; with a level, the most critical comes first (D1). */
-export function toListParams(filters: InventoryFilters): Record<string, string | number> {
-  const params: Record<string, string | number> = { page: filters.page, page_size: INVENTORY_PAGE_SIZE }
+export function toListParams(filters: InventoryFilters): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = { page: filters.page, page_size: INVENTORY_PAGE_SIZE }
   const search = filters.search.trim()
   if (search) params.search = search
   if (filters.categoryId) params.category_id = filters.categoryId
@@ -56,6 +59,7 @@ export function toListParams(filters: InventoryFilters): Record<string, string |
     params.sort = 'stock_level'
   }
   if (filters.kind) params.kind = filters.kind
+  if (filters.resale) params.is_resale = filters.resale === 'sim'
   return params
 }
 
@@ -221,5 +225,13 @@ export const inventoryService = {
   async getRecipeByItem(itemId: string): Promise<RecipeByItem> {
     const { data } = await http.get<unknown>(`/recipes/recipes/by-item/${encodeURIComponent(itemId)}`)
     return recipeByItemEnvelope.parse(data).data
+  },
+
+  // --- stale balance notice (Inventory 26) ---------------------------------------------------
+
+  /** Route of the sales module, called here: features do not import each other (D1). */
+  async getSalesStatus(): Promise<SalesStatus> {
+    const { data } = await http.get<unknown>('/sales/status')
+    return salesStatusEnvelope.parse(data).data
   },
 }

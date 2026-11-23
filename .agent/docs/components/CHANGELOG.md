@@ -2,6 +2,64 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-22 — UI 16 Linha expansível no `BaseTable`
+**Módulos afetados:** components, sales
+### Adicionado
+- `BaseTable` com `rowExpanded` e o espaço `expanded`: uma faixa na largura toda logo abaixo da linha (a busca do "Escolher" no pareamento). Story `ComLinhaExpandida`.
+
+## 2026-11-20 — UI 15 Barra de filtros e rodapé da tabela
+**Módulos afetados:** components, inventory, transactions (movimentações), production, tech-spec, sales, team
+### Adicionado
+- `BaseFilterBar`: busca, filtros e uma ação numa linha quando cabem; senão a busca na largura total e todos os filtros embaixo (a ação ao lado deles, ou na linha da busca se não couber). Mede a largura real, então acompanha a barra lateral recolhida e os filtros que aparecem ou somem.
+- `BaseTableFooter`: "Exibindo 1 a 10 de 124 insumos", uma nota opcional e a paginação.
+### Alterado
+- As 13 barras de busca usam o `BaseFilterBar`; o contador "Exibindo N ..." saiu delas e fica só no rodapé da tabela.
+
+## 2026-11-20 — Barra lateral: só o menu rola
+**Módulos afetados:** components (`shared/layout`)
+### Alterado
+- A logo e o cartão do usuário ficam fixos; só as opções do menu rolam, com barra fina que aparece no hover e no foco e esmaecimento na borda onde há itens escondidos. Na barra fixa e na gaveta. Revisão na UI-03.
+
+## 2026-11-20 — `BaseCheckbox` com ajuda ligada à caixa
+**Módulos afetados:** components, inventory (consumidor)
+### Adicionado
+- `BaseCheckbox` `hint`: texto de ajuda sob o rótulo, lido com a caixa (`aria-describedby`). Revisão na UI-01.
+
+## 2026-11-20 — Verificação da série `sales`: destaque do `BaseCombobox`
+**Módulos afetados:** components, sales e quem usa o combobox
+### Corrigido
+- Com a lista aberta, opções novas recebem o destaque na primeira: o Enter volta a escolher depois de um termo que troca a lista. Revisão 7 na UI-06.
+
+## 2026-11-20 — UI 14: aviso de saldo desatualizado
+**Módulos afetados:** components, inventory (consumidor na Inventory 26)
+### Adicionado
+- Pasta `StaleBalance/`: `StaleBalanceMarker` (relógio com tooltip ao lado de "SALDO"), `StaleBalanceCaption` (legenda do cartão de saldo), `StaleBalanceReminder` (lembrete âmbar, só quando atrasado ou sem lançamento) e `describeStaleBalance`; stories `Base/StaleBalance`.
+- `BaseAlert`: espaço `actions` à direita do texto. `BaseTable`: espaço `header-{key}` no cabeçalho.
+### Decisões
+- Componentes de apresentação: o estado vem por props e quem usa decide quem vê (decisão 31 do acordo de vendas). Revisões na UI-10 (2) e na UI-04 (9).
+
+## 2026-11-20 — Sales 13: grupos e busca sem seleção no `BaseCombobox`
+**Módulos afetados:** components, sales (consumidor)
+### Adicionado
+- `BaseCombobox`: `group` e `disabled` na opção, espaços `option` e `status` e a prop `searchOnly` (busca e ação: lista ao abrir, o X limpa o termo); story `SearchOnlyGrouped`.
+### Decisões
+- Mudança em `shared` aprovada pelo usuário em 2026-11-20. Revisão 6 na UI-06.
+
+## 2026-11-20 — Sales 12: linhas de grupo no `BaseTable`
+**Módulos afetados:** components, sales (consumidor)
+### Adicionado
+- `BaseTable` `groupOf` e espaço `group`: linha de grupo na largura toda antes da linha que abre o grupo; story `Grouped`.
+### Decisões
+- Mudança em `shared` aprovada pelo usuário em 2026-11-20. Revisão na UI-04.
+
+## 2026-11-19 — Sales 10: legenda no `BaseStatCard` e selo no `BaseOptionCard`
+**Módulos afetados:** components, sales (consumidor)
+### Adicionado
+- `BaseStatCard` `caption`: linha de 12 px sob o valor ("Último: 03/11 a 09/11"); story `WithCaption`.
+- `BaseOptionCard` espaço `badge`: selo ao lado da marca do rádio ("Avisa depois de 9 dias"); story `WithBadge`.
+### Decisões
+- Mudanças em `shared` aprovadas pelo usuário em 2026-11-19 (a tela de Vendas pedia o que os componentes não tinham). Revisões na UI-07 e na UI-04.
+
 ## 2026-11-17 — Aviso de bloqueio inteiro na seleção de cozinheiro
 **Módulos afetados:** components (`OperatorStrip`, `OperatorGrid`)
 ### Corrigido

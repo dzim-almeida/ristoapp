@@ -124,6 +124,29 @@ describe('BaseOptionCardGroup', () => {
     expect(radio('Custo médio').querySelector('[data-part="mark"]')!.className).toContain('row-start-1')
   })
 
+  it('shows a badge beside the radio mark when given, in the first row', () => {
+    // Sales 10 (user decision 2026-11-19): "Avisa depois de 9 dias" of the rhythm dialog
+    mounted = mount(
+      {
+        components: { BaseOptionCardGroup, BaseOptionCard },
+        template: `
+          <BaseOptionCardGroup legend="Ritmo">
+            <BaseOptionCard value="weekly" title="Semanal" description="Lanço as vendas toda semana.">
+              <template #badge><span>Avisa depois de 9 dias</span></template>
+            </BaseOptionCard>
+            <BaseOptionCard value="daily" title="Diário" />
+          </BaseOptionCardGroup>`,
+      },
+      { attachTo: document.body },
+    )
+
+    const badge = radio('Semanal').querySelector('[data-part="badge"]')!
+    expect(badge.textContent).toBe('Avisa depois de 9 dias')
+    expect(badge.className).toContain('row-start-1')
+    expect(radio('Semanal').querySelector('[data-part="mark"]')).not.toBeNull()
+    expect(radio('Diário').querySelector('[data-part="badge"]')).toBeNull()
+  })
+
   it('keeps a disabled card focusable but never selected', async () => {
     // case 22
     const model = mountGroup('', ref('stockist'), ':disabled="true"')

@@ -21,6 +21,8 @@
 > **Revisão 3 (2026-09-24) — decisões do usuário na ativação:** (1) **Logotipo:** o repositório já tinha o logotipo **vetorial** (166×40, sem fundo e sem PNG embutido) em `shared/assets/brand/RistoApp-Logo-Light.svg` e `RistoApp-Logo-Dark.svg`. Eles foram renomeados para os nomes desta spec (`logo.svg` e `logo-on-dark.svg`, este com "App" em branco), e os problemas L1–L4 da §10.13 ficam resolvidos: não há cópia provisória. (2) **Storybook:** o projeto não tinha configuração; entram `.storybook/main.ts`, `.storybook/preview.ts` e o script `storybook` no `package.json`.
 >
 > **Revisão 2:** fontes definidas pelo time (Plus Jakarta Sans nos títulos, Inter nos textos, Playfair Display na citação do login). Logotipo oficial recebido e analisado (seção 10.13), com versões provisórias para uso até a exportação vetorial.
+
+> **Revisão 9 (2026-11-20) — sugestões da revisão aplicadas:** o `BaseCheckbox` ganhou a prop `hint`: a ajuda sob o rótulo, ligada à caixa por `aria-describedby` (antes do erro). Pedida pelo "Item de revenda" (Inventory 25), cuja ajuda não era lida com a caixa.
 >
 > **Numeração:** esta spec abre a série **UI**, separada da série de autenticação. Os componentes servem o sistema inteiro, não só o login. Futuros componentes (Select, Modal, Toast, Tabela) entram como UI-02, UI-03 etc. As specs de autenticação mantêm a numeração atual.
 

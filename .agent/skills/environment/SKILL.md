@@ -62,6 +62,7 @@ Procure pelo que você **viu**. O link tem o contexto completo.
 | Campo com máscara fica com o texto anexado | `focus()` + `type` acrescenta ao valor | `select()` no mesmo script do `focus()` | [campo mascarado](../../docs/_shared/learn/2026-10-26-masked-field-typing-appends.md) |
 | `get_screenshot` do Figma devolve `403` | O proxy bloqueia a imagem | Renderize o SVG versionado com o Chromium headless (cópia sem `#` no nome) | [Figma](../../docs/_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md) |
 | O `git mv` que ativou a spec entrou no commit errado | O `git mv` grava no índice e todo commit leva o índice | `git commit <arquivos>` ou confira `git diff --cached --stat` | [git mv](../../docs/_shared/learn/2026-11-13-activated-spec-rename-sweeps-into-commit.md) |
+| A suíte local falha igual depois de corrigir uma migração não commitada | O `ristoapp_test` já tem a revisão aplicada e o `upgrade head` não a roda de novo; `DROP DATABASE` é proibido | `downgrade -1` + `upgrade head` no banco do Alembic e `TEST_DATABASE_URL` para um banco de testes novo | [migração editada](../../docs/_shared/learn/2026-11-19-test-db-keeps-old-migration.md) |
 | `python3` é 3.13 e o projeto pede 3.14 | O `python3` do sistema não é o do projeto | Use `uv run`. Scripts fora do projeto: só a biblioteca padrão | Visto em 2026-11-17 |
 
 ## 4. Limites

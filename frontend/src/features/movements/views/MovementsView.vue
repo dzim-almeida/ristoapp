@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
 
 import MovementDetailsDrawer from '../components/MovementDetailsDrawer.vue'
 import MovementDrawer from '../components/MovementDrawer.vue'
@@ -19,7 +19,7 @@ import { useMovementsFilters } from '../composables/useMovementsFilters'
 import { useMovementsSummary } from '../composables/useMovementsSummary'
 import { MOVEMENTS_PAGE_SIZE, TYPE_FILTERS } from '../constants'
 import type { Movement, MovementsQuery, Period } from '../types'
-import { createdNotice, periodRange, todayText } from '../utils'
+import { createdNotice, movementsNoun, periodRange, todayText } from '../utils'
 
 const {
   filters,
@@ -167,7 +167,6 @@ function onGone(text: string): void {
         :range="range"
         :max-day="today"
         :categories="categoryOptions.data.value ?? []"
-        :total="loadError ? null : (page?.meta.total_items ?? null)"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:type="setType"
@@ -187,12 +186,13 @@ function onGone(text: string): void {
         @clear-filters="clear"
         @retry="movements.refetch()"
       />
-      <BasePagination
+      <BaseTableFooter
         v-if="page && !loadError"
         :page="filters.page"
         :page-size="MOVEMENTS_PAGE_SIZE"
+        :count="page.data.length"
         :total="page.meta.total_items"
-        class="border-t border-divider px-5 py-3"
+        :noun="movementsNoun"
         @update:page="setPage"
       />
     </section>

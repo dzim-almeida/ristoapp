@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-10-22) — Fichas técnicas (Inventory 11):** `ItemOut` ganhou `kind` (`raw` · `semi_prepared`) e `correction_factor` (2 casas, de 1,00 a 99,99, visíveis para todos os papéis); `POST /items` aceita `correction_factor` (padrão `1.00`) e recusa `kind` com `422`; a auditoria de criação registra os dois campos (migração `b22cac0d0741`).
 
+> **Revisão 6 (2026-11-19) — Insumo de revenda (Inventory 24):** `is_resale` no cadastro, na edição e na lista (com filtro); semi-preparado nunca (`CHECK resale_only_raw` e `422 RESALE_NOT_ALLOWED`).
+
 ---
 
 ## 1. Objetivo

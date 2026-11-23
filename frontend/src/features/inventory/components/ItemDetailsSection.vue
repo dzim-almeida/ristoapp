@@ -4,6 +4,7 @@ import { computed, useId } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 import {
+  BaseCheckbox,
   BaseDecimalInput,
   BaseField,
   BaseInput,
@@ -14,7 +15,7 @@ import {
 } from '@/shared/components'
 
 import { fieldMessage, type ItemFieldErrors, type ItemForm } from '../composables/useItemForm'
-import { ITEM_LIMITS, UNIT_OPTIONS } from '../constants'
+import { ITEM_LIMITS, RESALE_HINT, UNIT_OPTIONS } from '../constants'
 import type { CategoryRef, SimilarItem, Unit } from '../types'
 import CategoryField from './CategoryField.vue'
 import SimilarItemsNotice from './SimilarItemsNotice.vue'
@@ -32,6 +33,7 @@ const {
   unitHint,
   nameLocked = false,
   recipeLink = null,
+  resaleAllowed = true,
 } = defineProps<{
   form: ItemForm
   serverErrors: ItemFieldErrors
@@ -53,6 +55,8 @@ const {
   nameLocked?: boolean
   /** "Ver ficha técnica" by the locked name; null when the recipe is not known. */
   recipeLink?: RouteLocationRaw | null
+  /** Only a raw item may be sold as it comes: the box is hidden for a semi-prepared one (Inventory 25 D1). */
+  resaleAllowed?: boolean
 }>()
 
 const emit = defineEmits<{ edited: [field: string] }>()
@@ -245,6 +249,29 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
             <p data-part="correction-factor-hint" class="mt-1.5 text-xs text-text-muted">
               Bruto ÷ líquido. Usado ao incluir o insumo numa ficha técnica.
             </p>
+          </div>
+        </template>
+      </form.Field>
+
+      <form.Field v-if="resaleAllowed" name="isResale">
+        <template #default="{ field }">
+          <div data-field="isResale" class="md:col-span-2">
+            <BaseCheckbox
+              :model-value="field.state.value"
+              name="isResale"
+              :error="message(field.state.meta, 'isResale')"
+              :hint="RESALE_HINT"
+              :disabled="readonly"
+              @update:model-value="
+                (value: boolean) => {
+                  field.handleChange(value)
+                  field.handleBlur()
+                  emit('edited', 'isResale')
+                }
+              "
+            >
+              Item de revenda
+            </BaseCheckbox>
           </div>
         </template>
       </form.Field>

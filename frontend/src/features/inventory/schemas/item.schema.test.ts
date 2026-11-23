@@ -32,6 +32,7 @@ const ITEM = {
   reservations: [RESERVATION('OP-2026-084', '45.000'), RESERVATION('OP-2026-085', '3.000')],
   kind: 'raw',
   correction_factor: '1.00',
+  is_resale: false,
   packages: [],
   created_at: '2026-10-08T17:00:37.762082Z',
   updated_at: '2026-10-08T17:00:37.762082Z',
@@ -54,5 +55,14 @@ describe('itemSchema reservations', () => {
     const { reserved_quantity: _reserved, free_quantity: _free, reservations: _list, ...without } = ITEM
 
     expect(itemSchema.safeParse(without).success).toBe(false)
+  })
+
+  it('requires is_resale, true or false', () => {
+    // Inventory 25 · case 01
+    const { is_resale: _resale, ...without } = ITEM
+
+    expect(itemSchema.safeParse(without).success).toBe(false)
+    expect(itemSchema.parse({ ...ITEM, is_resale: true }).is_resale).toBe(true)
+    expect(itemSchema.parse(ITEM).is_resale).toBe(false)
   })
 })

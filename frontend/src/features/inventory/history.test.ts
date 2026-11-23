@@ -92,6 +92,15 @@ describe('describeHistoryEntry', () => {
     expect(describeHistoryEntry(deleted, CONTEXT)).toEqual({ title: 'Embalagem Caixa excluída', details: [] })
   })
 
+  it('writes the resale flag change as Sim and Não', () => {
+    // Inventory 25 · case 05
+    const marked = entry({ changes: { is_resale: { from: false, to: true } } })
+    const unmarked = entry({ changes: { is_resale: { from: true, to: false } } })
+
+    expect(describeHistoryEntry(marked, CONTEXT).details).toEqual(['Item de revenda: Não → Sim'])
+    expect(describeHistoryEntry(unmarked, CONTEXT).details).toEqual(['Item de revenda: Sim → Não'])
+  })
+
   it('names a field it does not know', () => {
     // case 13
     const changes = { shelf: { from: 'A', to: 'B' } }
