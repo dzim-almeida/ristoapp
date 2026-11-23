@@ -40,4 +40,17 @@ describe('PostingsSummaryCards', () => {
     const linked = mount(PostingsSummaryCards, { props: { summary: SUMMARY, loading: false, error: false }, global: { plugins: [router(true)] } })
     expect(linked.get('a[data-part="shortfalls-link"]').attributes('href')).toBe('/vendas/divergencias')
   })
+
+  it('says on the card that the shortfalls can be resolved, only when some are open', () => {
+    // User review 2026-11-23: a card that is a link must look like one
+    const open = mount(PostingsSummaryCards, { props: { summary: SUMMARY, loading: false, error: false }, global: { plugins: [router(true)] } })
+    expect(open.get('[data-part="shortfalls-cta"]').text()).toBe('Resolver')
+    expect(open.get('a[data-part="shortfalls-link"]').classes()).toContain('ring-amber-border')
+
+    const none = mount(PostingsSummaryCards, {
+      props: { summary: { ...SUMMARY, open_shortfall_items: 0, open_shortfall_postings: 0 }, loading: false, error: false },
+      global: { plugins: [router(true)] },
+    })
+    expect(none.find('[data-part="shortfalls-cta"]').exists()).toBe(false)
+  })
 })

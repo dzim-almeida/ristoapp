@@ -11,6 +11,7 @@ import PostingHeader from '../components/PostingHeader.vue'
 import PostingItemsTable from '../components/PostingItemsTable.vue'
 import PostingResultCards from '../components/PostingResultCards.vue'
 import ReversePostingDialog from '../components/ReversePostingDialog.vue'
+import ShortfallsNotice from '../components/ShortfallsNotice.vue'
 import { usePosting } from '../composables/usePosting'
 import { POSTING_FAILED, POSTING_GONE, SALES_ROUTE_NAME } from '../constants'
 import { formatDateAt } from '../utils'
@@ -87,6 +88,8 @@ const reversalText = computed(() => {
       <BaseAlert v-if="notice" :tone="notice.tone" live data-part="notice">{{ notice.text }}</BaseAlert>
       <BaseAlert v-if="confirmedCode" tone="success" live data-part="confirmed">Lançamento {{ confirmedCode }} confirmado.</BaseAlert>
       <BaseAlert v-if="reversalText" tone="warning" data-part="reversed">{{ reversalText }}</BaseAlert>
+      <!-- The open shortfalls of this posting and their action in sight (user review 2026-11-23) -->
+      <ShortfallsNotice v-if="posting.status === 'confirmed'" :items="posting.shortfalls_pending" />
       <PostingResultCards :posting="posting" />
       <BelowMinimumTable v-if="belowMinimum.length" :items="belowMinimum" />
       <PostingItemsTable :items="posting.items" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, FileText, Percent, ReceiptText } from '@lucide/vue'
+import { ArrowRight, CircleAlert, FileText, Percent, ReceiptText } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -20,6 +20,8 @@ const { summary, loading, error } = defineProps<{
 // The shortfalls page arrives with Sales 15: a link to a missing route throws (D4)
 const router = useRouter()
 const linksShortfalls = computed(() => router.hasRoute(SHORTFALLS_ROUTE_NAME))
+/** Open shortfalls: the card shows its action and an amber border. */
+const hasOpen = computed(() => (summary?.open_shortfall_items ?? 0) > 0)
 
 const unavailable = computed(() => error || !summary)
 const value = <T,>(read: (data: PostingsSummary) => T): T | string => (unavailable.value || !summary ? '—' : read(summary))
@@ -73,7 +75,10 @@ const postings = (count: number) => `Em ${count} ${count === 1 ? 'lançamento' :
           v-if="linksShortfalls"
           data-part="shortfalls-link"
           :to="{ name: SHORTFALLS_ROUTE_NAME }"
-          class="block h-full rounded-xl focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none [&>div]:hover:border-border-strong"
+          :class="[
+            'relative block h-full rounded-xl focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none [&>div]:hover:border-border-strong',
+            hasOpen && 'ring-1 ring-amber-border [&>div]:border-amber-border',
+          ]"
         >
           <BaseStatCard
             label="Divergências abertas"
@@ -83,6 +88,12 @@ const postings = (count: number) => `Em ${count} ${count === 1 ? 'lançamento' :
             tone="amber"
             :loading="loading"
           />
+          <!-- The card is a link: it says so (user review 2026-11-23), at the bottom right of the card -->
+          <span
+            v-if="hasOpen"
+            data-part="shortfalls-cta"
+            class="pointer-events-none absolute right-5 bottom-5 inline-flex items-center gap-1 text-xs font-semibold text-primary-hover"
+          >Resolver<ArrowRight class="size-3.5" aria-hidden="true" /></span>
         </RouterLink>
         <BaseStatCard
           v-else

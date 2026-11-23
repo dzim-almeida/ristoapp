@@ -1,5 +1,12 @@
 # Sales — Histórico de alterações
 
+## 2026-11-23 — Divergências à vista
+**Módulos afetados:** sales (frontend)
+### Alterado
+- Com divergência aberta, a página Vendas e o resultado do lançamento mostram acima dos cartões um aviso: quantos insumos (e em quantos lançamentos), o que isso causa e o botão "Resolver divergências".
+- O cartão "Divergências abertas" diz "Resolver →" e ganha borda âmbar quando há divergência.
+- "Resolver divergências" saiu do menu "Ações" do resultado do lançamento, que fica com "Estornar lançamento".
+
 ## 2026-11-22 — Sales 19 Pareamento v2 (telas)
 **Módulos afetados:** sales (frontend), components (UI 16)
 ### Alterado

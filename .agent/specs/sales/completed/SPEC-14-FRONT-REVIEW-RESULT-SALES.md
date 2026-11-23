@@ -19,6 +19,8 @@
 
 > **Revisão 5 (2026-11-22) — aviso de sobreposição (pedido do usuário):** na conferência, o aviso de período já lançado perde a frase final "Lançar de novo baixaria esses dias duas vezes. O sistema só avisa: você decide." (mesmo `OverlapNotice` da Sales 11).
 
+> **Revisão 6 (2026-11-23) — divergências à vista (pedido do usuário):** "Resolver divergências (N)" sai do menu "Ações" do resultado (revisão 4), que fica só com "Estornar lançamento". No lugar, o aviso `ShortfallsNotice` acima dos cartões ("N insumos com divergência neste lançamento", a consequência e o botão), só num lançamento confirmado com divergência pendente.
+
 ---
 
 ## 1. Objetivo

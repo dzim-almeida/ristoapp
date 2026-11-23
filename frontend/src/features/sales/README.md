@@ -12,7 +12,7 @@ Telas do módulo `sales` (só admin, decisão 33): o administrador lança as ven
 |---------|------------------|
 | `route.ts` | `salesRoutes` (`/vendas`) |
 | `views/` | `SalesView` (histórico), `NewPostingView` (envio e período) e `PairingView` (pareamento) |
-| `components/` | Histórico (cartões, filtros, tabela, selo, lembrete, orientação, ritmo) , envio (etapas, arquivo, colunas, período, sobreposição, linhas ignoradas) e pareamento (cobertura, tabela, seletor, sugestão) |
+| `components/` | Histórico (cartões, aviso de divergências, filtros, tabela, selo, lembrete, orientação, ritmo) , envio (etapas, arquivo, colunas, período, sobreposição, linhas ignoradas) e pareamento (cobertura, tabela, seletor, sugestão) |
 | `composables/` | Histórico (`usePostings`, `usePostingsFilters`, `useSalesStatus`, `useSalesSettings`...) , envio (`useImportFile`, `usePeriodCheck`, `usePostingDraftGuard`) e pareamento (`usePairing`, `useProductOptions`) |
 | `store.ts` | `usePostingDraftStore`: o lançamento em curso (arquivo, colunas, período), só na memória |
 | `service.ts` | `salesService`: chamadas de `/sales` e os parâmetros da lista |

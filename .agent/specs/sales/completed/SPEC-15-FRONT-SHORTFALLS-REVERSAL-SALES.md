@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-11-20) — sugestões da revisão aplicadas:** as stories `ResolverDialogo` e `EstornarDialogo` abrem o diálogo no `play` (`storybook/test`, esperando a página) e conferem que ele abriu; axe sem violações com os diálogos abertos.
 
+> **Revisão (2026-11-23) — entradas da página:** a página de divergências passa a ser aberta pelo aviso "Resolver divergências" do histórico e do resultado do lançamento (Sales 10 revisão 5 e Sales 14 revisão 6), além do cartão do histórico.
+
 ---
 
 ## 1. Objetivo

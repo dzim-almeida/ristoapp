@@ -9,6 +9,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
+import { SHORTFALLS_ROUTE_NAME } from '../constants'
 import { OVERDUE_STATUS, POSTINGS, postingsPage, SUMMARY } from '../fixtures'
 import { salesService } from '../service'
 import SalesView from './SalesView.vue'
@@ -20,7 +21,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = () => {}
 })
 
-async function mountView(path = '/vendas') {
+async function mountView(path = '/vendas', { shortfalls = false } = {}) {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
@@ -28,7 +29,14 @@ async function mountView(path = '/vendas') {
     company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
   })
   // Only /vendas: the routes of the next specs (upload, posting, shortfalls) do not exist yet
-  router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/vendas', name: 'vendas', component: { render: () => null } }] })
+  const stub = { render: () => null }
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/vendas', name: 'vendas', component: stub },
+      ...(shortfalls ? [{ path: '/vendas/divergencias', name: SHORTFALLS_ROUTE_NAME, component: stub }] : []),
+    ],
+  })
   await router.push(path)
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(SalesView)) },
@@ -73,6 +81,21 @@ describe('SalesView', () => {
     expect(wrapper!.get('[data-part="guidance"]').text()).toContain('Como estornar um lançamento?')
     expect(list).toHaveBeenCalledWith({ search: '', status: null, source: null, confirmedFrom: null, page: 1 })
     expect(salesService.getPostingsSummary).toHaveBeenCalledWith(null)
+  })
+
+  it('puts the open shortfalls and their action above the cards, only when there are some', async () => {
+    // User review 2026-11-23: the card alone hid the action
+    vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage(POSTINGS))
+    await mountView('/vendas', { shortfalls: true })
+
+    const notice = wrapper!.get('[data-part="shortfalls-notice"]')
+    expect(notice.text()).toContain('7 insumos com divergência em 3 lançamentos')
+    expect(notice.element.compareDocumentPosition(wrapper!.get('[data-part="summary"]').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    wrapper!.unmount()
+
+    vi.mocked(salesService.getPostingsSummary).mockResolvedValue({ ...SUMMARY, open_shortfall_items: 0, open_shortfall_postings: 0 })
+    await mountView('/vendas', { shortfalls: true })
+    expect(wrapper!.find('[data-part="shortfalls-notice"]').exists()).toBe(false)
   })
 
   it('filters by status from page 1, writes the URL and clears the filters', async () => {

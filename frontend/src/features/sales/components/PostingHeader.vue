@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { ChevronDown, TriangleAlert, Undo2 } from '@lucide/vue'
+import { ChevronDown, Undo2 } from '@lucide/vue'
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 
 import { BaseButton, BaseDropdownMenu, BaseDropdownMenuItem } from '@/shared/components'
 
-import { SHORTFALLS_ROUTE_NAME } from '../constants'
 import type { PostingDetail } from '../types'
 import { formatDateAt, formatPeriod } from '../utils'
 import PostingStatusBadge from './PostingStatusBadge.vue'
@@ -18,9 +16,7 @@ const { posting, canReverse = false } = defineProps<{
 
 const emit = defineEmits<{ reverse: [] }>()
 
-const router = useRouter()
 const confirmed = computed(() => posting.status === 'confirmed')
-const showsShortfalls = computed(() => confirmed.value && posting.shortfalls_pending > 0 && router.hasRoute(SHORTFALLS_ROUTE_NAME))
 const subtitle = computed(() => {
   const period = formatPeriod(posting.period_start, posting.period_end)
   const when = formatDateAt(posting.confirmed_at)
@@ -39,14 +35,12 @@ const subtitle = computed(() => {
       </div>
       <p data-part="subtitle" class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
     </div>
-    <!-- One "Ações" menu, as the item detail of the stock (user review 2026-11-20) -->
-    <BaseDropdownMenu v-if="confirmed && (showsShortfalls || canReverse)" align="end" width="md">
+    <!-- One "Ações" menu, as the item detail of the stock (user review 2026-11-20); the shortfalls have
+         their own notice in the page (user review 2026-11-23) -->
+    <BaseDropdownMenu v-if="confirmed && canReverse" align="end" width="md">
       <template #trigger>
         <BaseButton variant="secondary" :trailing-icon="ChevronDown" data-part="actions">Ações</BaseButton>
       </template>
-      <BaseDropdownMenuItem v-if="showsShortfalls" :icon="TriangleAlert" :to="{ name: SHORTFALLS_ROUTE_NAME }">
-        Resolver divergências ({{ posting.shortfalls_pending }})
-      </BaseDropdownMenuItem>
       <BaseDropdownMenuItem v-if="canReverse" :icon="Undo2" @select="emit('reverse')">Estornar lançamento</BaseDropdownMenuItem>
     </BaseDropdownMenu>
   </div>

@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { salesKeys, SALES_ROUTE_NAME } from '../constants'
+import { salesKeys, SALES_ROUTE_NAME, SHORTFALLS_ROUTE_NAME } from '../constants'
 import { NEVER_POSTED_STATUS, OVERDUE_STATUS, POSTINGS, postingsPage, salesStatus, SUMMARY } from '../fixtures'
 import type { PostingListEntry, PostingsSummary, SalesStatus } from '../types'
 import SalesView from './SalesView.vue'
@@ -49,6 +49,8 @@ function withAdmin(): void {
 function useSalesRoute(): void {
   const router = useRouter()
   if (!router.hasRoute(SALES_ROUTE_NAME)) router.addRoute({ path: '/vendas', name: SALES_ROUTE_NAME, component: { render: () => null } })
+  // The shortfalls notice and card link only when the route exists (user review 2026-11-23)
+  if (!router.hasRoute(SHORTFALLS_ROUTE_NAME)) router.addRoute({ path: '/vendas/divergencias', name: SHORTFALLS_ROUTE_NAME, component: { render: () => null } })
 }
 
 const meta = {

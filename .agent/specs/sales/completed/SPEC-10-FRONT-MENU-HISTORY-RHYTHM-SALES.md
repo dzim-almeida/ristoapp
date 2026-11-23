@@ -17,6 +17,8 @@
 
 > **Revisão 4 (2026-11-21) — cores de risco (relatório "Correções para Vendas", item 1):** no diálogo "Ritmo de lançamento", cada opção tem a cor do risco: Diário verde (`success`), Semanal âmbar (`amber`), Mensal vermelho (`brand` no cartão, `danger` no selo). O selo "Avisa depois de N dias" mostra a cor em todas as opções, não só na escolhida (antes: âmbar na escolhida, neutro nas outras, como o frame `663:558`). `RHYTHM_OPTIONS` ganhou `cardTone` e `badgeTone`; teste novo em `RhythmDialog.test.ts`.
 
+> **Revisão 5 (2026-11-23) — divergências à vista (pedido do usuário):** o acesso às divergências ficava só no cartão "Divergências abertas", que é um link sem nada que o indique. Com divergência aberta, a página mostra acima dos cartões o aviso `ShortfallsNotice` ("N insumos com divergência em M lançamentos", a consequência e o botão "Resolver divergências"), e o cartão ganha "Resolver →" e borda âmbar. Sem divergência, nada muda. A story registra a rota de divergências.
+
 ---
 
 ## 1. Objetivo

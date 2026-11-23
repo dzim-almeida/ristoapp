@@ -12,6 +12,7 @@ import PostingsSummaryCards from '../components/PostingsSummaryCards.vue'
 import PostingsTable from '../components/PostingsTable.vue'
 import RhythmDialog from '../components/RhythmDialog.vue'
 import SalesGuidanceCards from '../components/SalesGuidanceCards.vue'
+import ShortfallsNotice from '../components/ShortfallsNotice.vue'
 import { usePostings } from '../composables/usePostings'
 import { usePostingsFilters } from '../composables/usePostingsFilters'
 import { usePostingsSummary } from '../composables/usePostingsSummary'
@@ -104,6 +105,11 @@ async function saveRhythm(next: Rhythm): Promise<void> {
     <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
     <PostingReminder v-if="status.data.value" :status="status.data.value" @post="newPosting" />
 
+    <ShortfallsNotice
+      v-if="summary.data.value"
+      :items="summary.data.value.open_shortfall_items"
+      :postings="summary.data.value.open_shortfall_postings"
+    />
     <PostingsSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
