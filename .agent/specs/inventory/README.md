@@ -53,6 +53,14 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Inventory 25 | [`SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md`](./completed/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Concluída | Campo, selo e filtro de item de revenda no cadastro, no detalhe e na lista |
 | Inventory 26 | [`SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md`](./completed/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Concluída | Marcador, legenda e lembrete de saldo desatualizado na Visão Geral e no detalhe do insumo |
 
+### Série do `stock-count` (planejada)
+
+Spec deste módulo na série de Contagens de estoque ([acordo](../../docs/stock-count/ACORDO.md), [índice](../stock-count/README.md)). Escrita em 2026-11-24, em backlog.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 27 | [`SPEC-27-STOCK-COUNT-READS-INVENTORY.md`](./SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | Backend | Backlog | Leituras para contagens no `public.py`: marcador do livro-razão com saldo e custo, embalagens por insumo, ids dos insumos ativos e `sku` no `StockItemInfo` |
+
 ## 2. Dependências
 
 ```mermaid
