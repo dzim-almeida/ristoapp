@@ -93,7 +93,7 @@ Registra o planejamento do módulo de contagens: planejar, executar e validar o 
 | 15 | Formas de contagem (D01) | Rotina recorrente e avulsa, no mesmo fluxo de execução, conferência e validação | [A] |
 | 16 | Grupos (D02) | Opcionais; um insumo pode estar em vários. A execução tem um item único por insumo e o progresso geral é deduplicado (3/5 = 60%, não 4/6). Grupo com histórico é inativado; grupo sem insumo ativo não origina execução | [A] |
 | 17 | Modalidade (D04) | Cega por padrão. Só o admin escolhe a aberta, na criação. A modalidade de uma rodada iniciada não muda | [A] |
-| 18 | Nomes e códigos | Backend `modules/stock_count`, prefixo `/api/v1/stock-count`, docs e specs em `stock-count`, frontend em `features/stock-count` (já existe). Contador por empresa, como o `VD` do Sales: `CT-NNNN` (execução), `RT-NNN` (rotina), `GR-NNN` (grupo) | [A] |
+| 18 | Nomes e códigos | Backend `modules/stock_count`, prefixo `/api/v1/stock-count`, docs e specs em `stock-count`, frontend em `features/stock-count` (já existe). Contador por empresa, como o `VD` do Sales, só para a execução: `CT-NNNN`. **(corrigido)** A rotina e o grupo **não têm código**: são identificados pelo nome, único por empresa. _(Revisada em 2026-11-24, na sessão de Figma: a primeira redação trazia também `RT-NNN` (rotina) e `GR-NNN` (grupo), propostas do agente por simetria com o `VD`; o usuário decidiu removê-los porque nenhuma tela, motivo ou vínculo cita esses códigos e o nome já é único. O `CT-NNNN` fica, pois é citado no motivo do ajuste de estoque e na contagem corretiva. As specs Stock-Count 01, 02 e 03 ainda citam `GR-NNN` e `RT-NNN` e serão revisadas.)_ | [A] |
 | 19 | Frequências | Diária; semanal com dias escolhidos; quinzenal a cada 14 dias a partir de uma data âncora; mensal no dia escolhido, ou no último dia válido do mês quando o dia não existe | [A] |
 | 20 | Janela da agenda | As virtuais são calculadas 90 dias para trás (para derivar "não realizadas") e 30 para frente. Atraso conta por dia local, não por hora; o horário da rotina só ordena | [A] |
 | 21 | Exclusividade por insumo | Sem bloqueio. A tela avisa "este insumo também está em CT-NNNN aberta" | [A] |
@@ -170,7 +170,7 @@ Série única `stock-count` (decisão 2): uma branch, um commit por spec conclu�
 
 | Ordem | Spec | Módulo | Camada | Conteúdo | Depende de |
 |-------|------|--------|--------|----------|------------|
-| 1 | Stock-Count 01 | `stock-count` | Backend | Fundação: models e migração, contadores `CT`/`RT`/`GR`, constante de fuso, erros, dependências de papel, registro no `main.py` e no Alembic | — |
+| 1 | Stock-Count 01 | `stock-count` | Backend | Fundação: models e migração, contador `CT`, constante de fuso, erros, dependências de papel, registro no `main.py` e no Alembic | — |
 | 2 | Inventory 27 | `inventory` | Backend | Leitura do marcador do livro-razão por insumo no `public.py` (decisão 6), sem escrita nem `commit` | — |
 | 3 | Stock-Count 02 | `stock-count` | Backend | Grupos (decisões 15, 16) | 1 |
 | 4 | Stock-Count 03 | `stock-count` | Backend | Rotinas, frequências, agenda virtual, Visão Geral (decisões 9, 10, 11, 19, 20, 32) | 1, 3 |
