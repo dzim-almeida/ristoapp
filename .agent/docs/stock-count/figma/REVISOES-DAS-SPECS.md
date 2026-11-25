@@ -29,12 +29,16 @@ O acordo já foi atualizado (commit `ccd440a`): só a execução tem código (`C
 | 2.6 | **Seletor de grupos da rotina.** Lista só grupos ativos (os já na rotina aparecem desabilitados). Conferir se `GET /groups/options` (Stock-Count 02) serve a esse seletor e a mensagem de `ROUTINE_NO_ACTIVE_GROUPS`. | Diálogo 6-1 |
 | 2.7 | **Mensagens de erro de campo** da folha 11: `GROUP_NAME_TAKEN`, `ROUTINE_NAME_TAKEN`, `SELECTION_EMPTY`, `ROUTINE_NO_ACTIVE_GROUPS`, `GROUP_ITEM_INACTIVE`. Conferir se os textos de tela devem vir da API ou da tela. | Folha 11 |
 
-## 3. Perguntas ainda abertas com o usuário
+## 3. Decisões da rodada 1
 
-1. **Grupos:** a proposta B (lista única com diálogo) vira a oficial? Se sim, apagar os frames 4 e 5 (proposta A).
-2. **Detalhes da rotina:** a 8B substitui a 8?
-3. **"Atrasada"** como selo de situação, ou como condição sobre "Programada" (decisão 32: atraso é condição, não estado)? Se virar condição, ajustar o texto do acordo §3.1 ("Atrasada com +N não realizadas") ou mantê-lo como rótulo de exibição.
-4. **Coluna "Modalidade"** na aba Execuções: fica ou sai?
+**Resolvidas em 2026-11-25:**
+1. **Grupos:** a lista única com diálogo de seleção em lote é a oficial. As telas de duas colunas foram apagadas do Figma.
+2. **Detalhes da rotina:** vale a versão com a faixa da ocorrência e o cartão em 4 colunas. A de quatro cartões foi apagada.
+
+3. **"Atrasada" é condição, não estado (decisão 32).** A rotina atrasada mantém o selo "Programada"; a coluna Ocorrência mostra a data em vermelho e "Atrasada · +N não realizadas". No acordo §3.1, o texto "Atrasada com +N não realizadas" vale como rótulo de exibição, não como estado. Nenhuma spec de backend muda por isso: `RoutineListOut` já devolve `overdue_date` e `not_performed_count`.
+4. **Coluna "Modalidade" sai da aba Execuções.** A linha de origem indica "Contagem aberta" só nas execuções abertas (a cega é o padrão e não aparece). A modalidade completa fica no detalhe da execução (rodada 2). O `ExecutionListOut` ainda precisa devolver a modalidade para essa indicação (ver 2.3).
+
+Todas as decisões da rodada 1 estão resolvidas e as telas foram aprovadas pelo usuário em 2026-11-25.
 
 ## 4. Para as specs de frontend (Stock-Count 07 a 12 e Transactions 19), depois da aprovação
 
