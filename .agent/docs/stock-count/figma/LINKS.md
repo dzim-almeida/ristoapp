@@ -86,11 +86,8 @@ A tela 24 (estoquista) não mostra valores em R$ nem custo: o usuário confirmou
 | Editar Grupo de Insumos - RistoApp | `871:285` | 5 |
 | Nova Rotina | `872:3733` | 6 e 7 |
 | Detalhes e historico da Rotina | `879:4511` | 8 |
-| Contagem de Bebidas (CT-001) - Execução | `871:1590` | Referência da rodada 2 (Progresso) |
-| Preenchimento da Contagem - Bebidas Refrigeradas (RistoApp) | `871:1836` | Referência da rodada 2 (Medição) |
-| Html → Body (progresso da CT-028) | `880:4820` | Referência da rodada 2 (Progresso) |
 
-O frame solto `871:3015` (barra lateral de 256 px) foi apagado a pedido do usuário.
+Foram apagados a pedido do usuário: o frame solto `871:3015` (barra lateral de 256 px, 2026-11-24) e, em 2026-11-25, depois da aprovação das rodadas 2 e 3, os três frames de referência da execução: `871:1590` (Contagem de Bebidas CT-001 - Execução), `871:1836` (Preenchimento da Contagem - Bebidas Refrigeradas) e `880:4820` (Html → Body, progresso da CT-028). As telas oficiais correspondentes são as 15 a 17 desta página.
 
 ## Notas de leitura
 
