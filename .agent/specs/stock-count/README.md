@@ -1,6 +1,6 @@
 # `stock-count` — Contagens de estoque
 
-Índice das specs do módulo. O planejamento está no [acordo](../../docs/stock-count/ACORDO.md) (decisões 1 a 33, fechado em 2026-11-24) e a visão geral no [README do módulo](../../docs/stock-count/README.md). **As sete specs de backend** foram escritas e aprovadas em 2026-11-24 (motivos com até 500 caracteres) e receberam a **Revisão 1** em 2026-11-25, com o que o design aprovado pediu ([`REVISOES-DAS-SPECS.md`](../../docs/stock-count/figma/REVISOES-DAS-SPECS.md)). As **oito de frontend** (Stock-Count 07 a 12, UI 17 e Transactions 19) foram escritas em 2026-11-25 a partir dos frames aprovados ([`LINKS.md`](../../docs/stock-count/figma/LINKS.md)) e aguardam a aprovação do usuário. O roteiro de implementação segue guardado, por decisão do usuário.
+Índice das specs do módulo. O planejamento está no [acordo](../../docs/stock-count/ACORDO.md) (decisões 1 a 33, fechado em 2026-11-24) e a visão geral no [README do módulo](../../docs/stock-count/README.md). **As sete specs de backend** foram escritas e aprovadas em 2026-11-24 (motivos com até 500 caracteres) e receberam a **Revisão 1** em 2026-11-25, com o que o design aprovado pediu ([`REVISOES-DAS-SPECS.md`](../../docs/stock-count/figma/REVISOES-DAS-SPECS.md)). As **oito de frontend** (Stock-Count 07 a 12, UI 17 e Transactions 19) foram escritas em 2026-11-25 a partir dos frames aprovados ([`LINKS.md`](../../docs/stock-count/figma/LINKS.md)) e aguardam a aprovação do usuário. A ordem de implementação, os pontos de atenção de cada passo e a verificação final estão no [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (escrito em 2026-11-25, aguardando a revisão do usuário).
 
 ## Mapa
 
@@ -43,4 +43,4 @@ flowchart LR
 
 - [Acordo](../../docs/stock-count/ACORDO.md): decisões, endpoints, erros e a lista de telas para o Figma (§3.1).
 - [Proposta funcional v2](../../docs/stock-count/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md): material de origem; os cenários T01 a T32 e o que mudou estão na §6.2 do acordo.
-- Roteiro de implementação (`ROTEIRO-IMPLEMENTACAO.md`) e verificação final: seguram até as specs de frontend, depois do Figma (decisão do usuário em 2026-11-24).
+- [Roteiro de implementação](./ROTEIRO-IMPLEMENTACAO.md): ordem dos 15 passos, o que conferir em cada um e a verificação final ponta a ponta (V1 a V16).

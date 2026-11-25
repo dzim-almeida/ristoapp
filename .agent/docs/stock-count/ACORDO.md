@@ -192,7 +192,7 @@ Série única `stock-count` (decisão 2): uma branch, um commit por spec conclu�
 | 14 | Stock-Count 11 | `stock-count` | Frontend | Conferência, recontagem e validação (decisões 4, 6, 7, 29, 30, 34) | 7, 13 |
 | 15 | Stock-Count 12 | `stock-count` | Frontend | Resultado, histórico e contagem corretiva (decisões 3, 7, 13, 14, 31, 33) | 9, 14 |
 
-Componentes base novos que o Figma pedir entram como specs da série UI (`specs/components/`), não nas telas. O roteiro (`ROTEIRO-IMPLEMENTACAO.md`), a verificação final ponta a ponta e os casos de teste saem na etapa de specs.
+Componentes base novos que o Figma pedir entram como specs da série UI (`specs/components/`), não nas telas. O [roteiro](../../specs/stock-count/ROTEIRO-IMPLEMENTACAO.md) (ordem, pontos de atenção e a verificação final ponta a ponta) foi escrito em 2026-11-25; os casos de teste estão em cada spec.
 
 ## 6. Pontos pendentes
 
