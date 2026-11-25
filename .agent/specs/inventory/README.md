@@ -59,7 +59,7 @@ Spec deste módulo na série de Contagens de estoque ([acordo](../../docs/stock-
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Inventory 27 | [`SPEC-27-STOCK-COUNT-READS-INVENTORY.md`](./SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | Backend | Backlog | Leituras para contagens no `public.py`: marcador do livro-razão com saldo e custo, embalagens por insumo, ids dos insumos ativos e `sku` no `StockItemInfo` |
+| Inventory 27 | [`SPEC-27-STOCK-COUNT-READS-INVENTORY.md`](./completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | Backend | Concluída | Leituras para contagens no `public.py`: marcador do livro-razão com saldo e custo, embalagens por insumo, ids dos insumos ativos e `sku` no `StockItemInfo` |
 
 ## 2. Dependências
 

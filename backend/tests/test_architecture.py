@@ -125,6 +125,12 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
 # Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
 # what the production module reserves
 INVENTORY_PUBLIC_API = {
+    # Reads for the stock count module (Inventory 27 §6.4)
+    "StockMarker",
+    "ItemPackageInfo",
+    "get_stock_markers",
+    "get_item_packages",
+    "list_active_item_ids",
     # Resale items (Inventory 24 · case 18)
     "ResaleMark",
     "mark_resale",

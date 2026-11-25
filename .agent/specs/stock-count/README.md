@@ -7,7 +7,7 @@
 | Ordem | Spec | Módulo | Camada | Situação | Decisões do acordo |
 |-------|------|--------|--------|----------|--------------------|
 | 1 | [Stock-Count 01 — Fundação](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md) | `stock-count` | Backend | Concluída (2026-11-25) | 9, 13, 18, 33, 34 |
-| 2 | [Inventory 27 — Leituras para contagens](../inventory/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | `inventory` | Backend | Backlog | 6 |
+| 2 | [Inventory 27 — Leituras para contagens](../inventory/completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | `inventory` | Backend | Concluída (2026-11-25) | 6 |
 | 3 | [Stock-Count 02 — Grupos](./SPEC-02-GROUPS-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 15, 16, 36 |
 | 4 | [Stock-Count 03 — Rotinas, agenda e Visão Geral](./SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 9, 10, 11, 19, 20, 32, 35, 37 |
 | 5 | [Stock-Count 04 — Execução](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 12, 22, 24, 25, 33 |

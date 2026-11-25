@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 01](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md), [Inventory 27](../inventory/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) (`sku` no `StockItemInfo`) |
+| Dependências | [Stock-Count 01](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md), [Inventory 27](../inventory/completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) (`sku` no `StockItemInfo`) |
 | Bloqueia     | Stock-Count 03, Stock-Count 04 |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 18 e 33 (a trilha de eventos é da execução, não do grupo); proposta v2 RF-02 |
 

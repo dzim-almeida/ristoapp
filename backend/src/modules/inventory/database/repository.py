@@ -366,6 +366,68 @@ async def get_stock_snapshots(
     return snapshots
 
 
+
+# --- reads for the stock count module (Inventory 27) -----------------------------------------
+
+
+async def get_latest_markers(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, tuple[int, Decimal, Decimal | None]]:
+    """(entry_number, balance_after, average_cost_after) of the last ledger line of each item,
+    read in ONE statement so the three values belong to the same line. Items of the company
+    without lines map to (0, 0, None); ids of other companies are absent."""
+    if not item_ids:
+        return {}
+    latest = (
+        select(StockMovement.entry_number, StockMovement.balance_after, StockMovement.average_cost_after)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == InventoryItem.id)
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+        .lateral("latest_marker")
+    )
+    stmt = (
+        select(InventoryItem.id, latest.c.entry_number, latest.c.balance_after, latest.c.average_cost_after)
+        .outerjoin(latest, true())
+        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
+    )
+    return {
+        item_id: (entry or 0, balance if balance is not None else Decimal(0), cost)
+        for item_id, entry, balance, cost in (await session.execute(stmt)).all()
+    }
+
+
+async def get_packages_of_items(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> list[InventoryItemPackage]:
+    """Packages of the items, active or not, by item then name."""
+    stmt = (
+        select(InventoryItemPackage)
+        .where(InventoryItemPackage.company_id == company_id, InventoryItemPackage.item_id.in_(item_ids))
+        .order_by(InventoryItemPackage.item_id, InventoryItemPackage.normalized_name)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def list_active_item_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, category_ids: list[uuid.UUID] | None, limit: int
+) -> list[uuid.UUID]:
+    """Active items of the company, optionally in the categories, by category name, item name
+    and id. The category join is always made: the order depends on it."""
+    stmt = (
+        select(InventoryItem.id)
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(
+            InventoryItem.company_id == company_id,
+            InventoryCategory.company_id == company_id,
+            InventoryItem.is_active.is_(True),
+        )
+        .order_by(InventoryCategory.normalized_name, InventoryItem.normalized_name, InventoryItem.id)
+        .limit(limit)
+    )
+    if category_ids is not None:
+        stmt = stmt.where(InventoryItem.category_id.in_(category_ids))
+    return list(await session.scalars(stmt))
+
 async def get_ledger_rows(
     session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
 ) -> list[LedgerRow]:

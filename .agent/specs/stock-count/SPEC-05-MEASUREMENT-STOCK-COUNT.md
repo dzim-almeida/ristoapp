@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md), [Inventory 27](../inventory/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) |
+| Dependências | [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md), [Inventory 27](../inventory/completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) |
 | Bloqueia     | Stock-Count 06 |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 5, 6, 8, 12, 17, 24, 26, 27 e 28; proposta v2 RF-06, RF-07 e RF-08 |
 

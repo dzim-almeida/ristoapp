@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-25) |
 | Camada       | Backend (FastAPI) |
 | Dependências | — (Inventory 01 a 26 concluídas) |
 | Bloqueia     | Stock-Count 02, Stock-Count 04, Stock-Count 05, Stock-Count 06 |
-| Referência   | [Acordo do `stock-count`](../../docs/stock-count/ACORDO.md) decisões 5, 6, 16, 22 e 28 e fato F4; [roteiro de ordem](../stock-count/README.md) |
+| Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 5, 6, 16, 22 e 28 e fato F4; [roteiro de ordem](../../stock-count/README.md) |
+
+> **Revisão 1 (2026-11-25) — implementação:** (1) `get_stock_markers` **não** pesquisa os insumos antes (o §6.2 dizia "pesquisam primeiro os insumos da empresa"): a própria consulta de `get_latest_markers` parte de `inventory_items` filtrado pela empresa e pelos ids, então decide quem é ausente e lê os três valores numa instrução só, como pedem o D2 e o caso 06. `get_item_packages` mantém a pesquisa prévia (precisa do `[]` dos insumos sem embalagem). (2) Nos casos 01 e 03, a entrada e a saída são linhas `stock_adjustment` (positiva e negativa) inseridas pela fixture `add_movement`; o que o caso prova é o `entry_number` maior com o mesmo saldo. (3) Nenhum teste existente monta `StockItemInfo` à mão (conferido com `grep`), então nenhum precisou de `sku=None`.
 
 ---
 
@@ -127,13 +129,13 @@ Reexportar `StockMarker`, `ItemPackageInfo`, `get_stock_markers`, `get_item_pack
 
 ## 9. Critérios de aceite
 
-- [ ] `get_stock_markers` devolve, numa consulta, `entry_number`, saldo e custo médio da última linha de cada insumo; insumo sem lançamentos dá `(0, 0, None)`.
-- [ ] Uma entrada seguida de uma saída que devolve o saldo ao mesmo valor muda o `entry_number` (T21).
-- [ ] `get_item_packages` traz ativas e inativas, por nome, `[]` para insumo sem embalagem, e deixa de fora ids de outra empresa.
-- [ ] `list_active_item_ids` respeita ativos, categorias, ordem (categoria, nome) e `limit`.
-- [ ] `StockItemInfo.sku` preenchido; `recipes`, `production` e `sales` seguem verdes.
-- [ ] `test_architecture` verde; nenhum model exportado; `check_harness.py` limpo.
-- [ ] Casos da §10 e a suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.
+- [x] `get_stock_markers` devolve, numa consulta, `entry_number`, saldo e custo médio da última linha de cada insumo; insumo sem lançamentos dá `(0, 0, None)`.
+- [x] Uma entrada seguida de uma saída que devolve o saldo ao mesmo valor muda o `entry_number` (T21).
+- [x] `get_item_packages` traz ativas e inativas, por nome, `[]` para insumo sem embalagem, e deixa de fora ids de outra empresa.
+- [x] `list_active_item_ids` respeita ativos, categorias, ordem (categoria, nome) e `limit`.
+- [x] `StockItemInfo.sku` preenchido; `recipes`, `production` e `sales` seguem verdes.
+- [x] `test_architecture` verde; nenhum model exportado; `check_harness.py` limpo.
+- [x] Casos da §10 e a suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.
 
 ## 10. Casos de teste
 

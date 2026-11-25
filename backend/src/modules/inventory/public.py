@@ -48,6 +48,14 @@ from src.modules.inventory.services.production_ledger import (
     post_production_loss,
 )
 from src.modules.inventory.services.resale import ResaleMark, mark_resale
+# Reads for the stock count module (Inventory 27)
+from src.modules.inventory.services.count_reads import (
+    ItemPackageInfo,
+    StockMarker,
+    get_item_packages,
+    get_stock_markers,
+    list_active_item_ids,
+)
 from src.modules.inventory.services.sales_ledger import (
     ReversedSaleLine,
     SaleReversal,
@@ -258,4 +266,10 @@ __all__ = [
     "ListItemsQuery",
     "ItemListOut",
     "CategoryOptionOut",
+    # Reads for the stock count module (Inventory 27)
+    "StockMarker",
+    "ItemPackageInfo",
+    "get_stock_markers",
+    "get_item_packages",
+    "list_active_item_ids",
 ]
