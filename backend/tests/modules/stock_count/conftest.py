@@ -241,3 +241,25 @@ def make_execution(db_session, company_a, admin_a):
         return execution
 
     return factory
+
+
+async def start_count(client, headers, items, **body) -> tuple[dict, list[dict]]:
+    """An ad hoc execution of the items, started through the API; returns it and its items in
+    order (Stock-Count 05)."""
+    payload = {"scope": "items", "item_ids": [str(item.id) for item in items], "start": True, **body}
+    response = await client.post(f"{STOCK_COUNT_URL}/executions", json=payload, headers=headers)
+    assert response.status_code == 201, response.text
+    execution = response.json()["data"]
+    listed = await client.get(
+        f"{STOCK_COUNT_URL}/executions/{execution['id']}/items", params={"page_size": 100}, headers=headers
+    )
+    assert listed.status_code == 200, listed.text
+    return execution, listed.json()["data"]
+
+
+def unit(quantity: str, unit_code: str) -> dict:
+    return {"quantity": quantity, "unit": unit_code}
+
+
+def package(quantity: str, package_id) -> dict:
+    return {"quantity": quantity, "package_id": str(package_id)}

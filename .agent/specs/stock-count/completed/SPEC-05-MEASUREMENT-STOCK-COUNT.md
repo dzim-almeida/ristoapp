@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-25) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md), [Inventory 27](../inventory/completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) |
+| Dependências | [Stock-Count 04](SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md), [Inventory 27](../../inventory/completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) |
 | Bloqueia     | Stock-Count 06 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 5, 6, 8, 12, 17, 24, 26, 27 e 28; proposta v2 RF-06, RF-07 e RF-08 |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 5, 6, 8, 12, 17, 24, 26, 27 e 28; proposta v2 RF-06, RF-07 e RF-08 |
 
 > **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de grupo** (acordo, decisão 18 revisada): `groups` do `ItemOut` vira `[{id, name}]`. (2) **A tela de medição precisa das unidades e das embalagens do insumo** (achado 5.2): `ItemOut.item` ganha `base_unit` e `packages` (as embalagens **ativas**, lidas de `get_item_packages` na hora, não copiadas no congelamento); as unidades aceitas saem da unidade base (`g`: `kg` e `g`; `ml`: `l` e `ml`; `un`: `un`) e a tela as deriva. (3) **Evento `submitted`** gravado no envio (a trilha mostra "Contagem enviada · 15 itens, 1 excluído"; Stock-Count 01, revisão 1). O §4 a §6 valem com essas mudanças; os casos 47 a 50 são novos.
+
+> **Revisão 2 (2026-11-25) — implementação:** (1) **Caso 09:** `0.0005` kg tem quatro casas e o schema do §5 (`decimal_places=3`) o recusa como `422 VALIDATION_ERROR`, como no caso 10; a quantidade que o estoque não representa é testada com `0.5` g → `422 MEASUREMENT_INVALID`. (2) **Exatidão na base:** `is_exact_in_base` não está no `public.py` do `inventory` (o §3 dizia que estava); para não ampliar o contrato de outro módulo além da Inventory 27, a regra (g e ml inteiros, até 3 casas em `un`) está repetida em `services/measurements.py`, com o mesmo efeito. (3) **Mensagens:** "A unidade {u} não combina com o insumo ({base})." (`L` para litro), "Embalagem inválida.", "Embalagem inativa.", "Use gramas ou mililitros inteiros." e, em `un`, "Use até 3 casas decimais."; `ITEMS_PENDING` traz os nomes em `details` com `field: items`. (4) `excluded.by` é o nome de quem excluiu. (5) **Envio:** fechar as rodadas, mudar a situação e gravar o evento `submitted` ficam num `begin_nested`; o caso 46 simula a falha no evento e confere tudo aberto. (6) **Lista:** a busca casa o nome congelado sem acento ou o SKU sem diferença de caixa; `moved=false` traz os itens sem movimento na rodada viva. (7) As rotas respondem `ItemOpenOut | ItemOut`; o servidor escolhe o aberto só em contagem `open` e `in_progress`. (8) **Fora da lista:** no `conftest.py`, `start_count`, `unit` e `package`. (9) **Travas:** o `PATCH` trava o item e a rodada viva (a mesma trava do envio), e a exclusão trava a execução, para medir, excluir e enviar não se cruzarem.
 
 ---
 
@@ -165,14 +167,14 @@ Situações `in_progress` e `awaiting_validation`; item não excluído (se já e
 
 ## 9. Critérios de aceite
 
-- [ ] O responsável registra parcelas por unidade e por embalagem, inclusive zero; o total e o `applied_factor` batem com a conversão do estoque.
-- [ ] Quantidade não representável, unidade incompatível e embalagem inválida ou inativa são recusadas, sem arredondar.
-- [ ] A versão impede perda silenciosa: duas escritas com a mesma versão, uma vence e a outra recebe `409`.
-- [ ] O admin só mede depois de assumir; o estoquista que não é o responsável não mede.
-- [ ] Exclusão exige admin e justificativa, aparece nos totais e grava o evento.
-- [ ] O envio bloqueia item pendente e execução sem item contável; marca o movimento por insumo (inclusive o T21).
-- [ ] Na contagem cega nenhuma resposta traz saldo esperado, custo ou diferença.
-- [ ] Casos da §10 e suíte completa do backend verdes.
+- [x] O responsável registra parcelas por unidade e por embalagem, inclusive zero; o total e o `applied_factor` batem com a conversão do estoque.
+- [x] Quantidade não representável, unidade incompatível e embalagem inválida ou inativa são recusadas, sem arredondar.
+- [x] A versão impede perda silenciosa: duas escritas com a mesma versão, uma vence e a outra recebe `409`.
+- [x] O admin só mede depois de assumir; o estoquista que não é o responsável não mede.
+- [x] Exclusão exige admin e justificativa, aparece nos totais e grava o evento.
+- [x] O envio bloqueia item pendente e execução sem item contável; marca o movimento por insumo (inclusive o T21).
+- [x] Na contagem cega nenhuma resposta traz saldo esperado, custo ou diferença.
+- [x] Casos da §10 e suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

@@ -181,3 +181,45 @@ def occurrence_already_started() -> AppError:
     return ConflictError(
         code="OCCURRENCE_ALREADY_STARTED", message="Este dia já foi iniciado e não pode ser cancelado."
     )
+
+
+# --- measurement and submission (Stock-Count 05) ----------------------------------------------
+
+ITEMS_PENDING_SHOWN = 20
+
+
+def item_not_found() -> AppError:
+    return NotFoundError(code="ITEM_NOT_FOUND", message="Item não encontrado nesta contagem.")
+
+
+def item_version_conflict() -> AppError:
+    return ConflictError(
+        code="ITEM_VERSION_CONFLICT", message="Este item foi alterado por outra pessoa. Recarregue para ver o valor atual."
+    )
+
+
+def item_excluded() -> AppError:
+    return ConflictError(code="ITEM_EXCLUDED", message="Este item foi excluído da contagem.")
+
+
+def item_not_editable() -> AppError:
+    return ConflictError(
+        code="ITEM_NOT_EDITABLE",
+        message="Este item já foi enviado. Só os itens em recontagem podem ser alterados.",
+    )
+
+
+def measurement_invalid(message: str, field: str) -> AppError:
+    return _unprocessable("MEASUREMENT_INVALID", message, field)
+
+
+def items_pending(names: list[str]) -> AppError:
+    return _unprocessable(
+        "ITEMS_PENDING",
+        "Há itens sem medição. Conte todos ou peça ao administrador para excluir.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def all_items_excluded() -> AppError:
+    return _unprocessable("ALL_ITEMS_EXCLUDED", "Todos os itens foram excluídos. Cancele a contagem.")

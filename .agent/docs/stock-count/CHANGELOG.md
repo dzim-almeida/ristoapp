@@ -1,5 +1,14 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-25 — Stock-Count 05 Medição
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- `GET /executions/{id}/items` (filtros de grupo congelado, situação, busca por nome ou SKU e movimento) e `GET .../items/{item_id}`: cópias congeladas do insumo, embalagens ativas lidas na hora, grupos, parcelas, total na unidade de exibição, exclusão, movimento e outras contagens abertas. Na contagem cega não existe o campo `expected`; na aberta, só durante a medição.
+- `PATCH .../items/{item_id}`: o responsável efetivo substitui as parcelas (unidade ou embalagem, zero válido, fator guardado, quantidade na base sem arredondar), com controle de versão (`409 ITEM_VERSION_CONFLICT`).
+- `POST .../items/{item_id}/exclude` (admin, com motivo e evento `item_excluded`) e `POST /executions/{id}/submit` (bloqueia pendentes e contagem sem item contável; fecha as rodadas com o marcador do livro-razão e marca o movimento, sem bloquear; evento `submitted`).
+### Decisões
+- Revisão 2 da spec: a regra de exatidão na base é repetida no módulo (não está no contrato do `inventory`); o caso 09 testa 0,5 g.
+
 ## 2026-11-25 — Stock-Count 04 Execução
 **Módulos afetados:** stock-count (backend)
 ### Adicionado

@@ -11,7 +11,7 @@
 | 3 | [Stock-Count 02 — Grupos](./completed/SPEC-02-GROUPS-STOCK-COUNT.md) | `stock-count` | Backend | Concluída (2026-11-25) | 15, 16, 36 |
 | 4 | [Stock-Count 03 — Rotinas, agenda e Visão Geral](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) | `stock-count` | Backend | Concluída (2026-11-25) | 9, 10, 11, 19, 20, 32, 35, 37 |
 | 5 | [Stock-Count 04 — Execução](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) | `stock-count` | Backend | Concluída (2026-11-25) | 12, 22, 24, 25, 33 |
-| 6 | [Stock-Count 05 — Medição](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 5, 6, 26, 27, 28 |
+| 6 | [Stock-Count 05 — Medição](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) | `stock-count` | Backend | Concluída (2026-11-25) | 5, 6, 26, 27, 28 |
 | 7 | [Stock-Count 06 — Conferência, recontagem e validação](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 7, 8, 13, 29, 30, 31, 34 |
 | 8 | [UI 17 — Componentes base das telas de contagem](../components/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) | `components` | Frontend | Backlog | 19, 32 |
 | 9 | [Transactions 19 — Atalho "Ajustar estoque"](../transactions/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) | `transactions` | Frontend | Backlog | 3, 14 |
