@@ -29,6 +29,8 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [`frontend/package-lock.json` está no `.gitignore`: `npm ci` falha no CI e numa worktree limpa](./2026-11-17-frontend-lock-gitignored-npm-ci-fails.md) | CI · frontend · ferramentas | Ao mexer no `.github/workflows/ci.yml` ou no `frontend/Dockerfile`, quando o CI do frontend falha na instalação ou por uma versão de dependência que mudou, e ao rodar `npm ci` numa worktree |
 | [Migração editada antes do commit: o banco de testes local continua com a versão antiga](./2026-11-19-test-db-keeps-old-migration.md) | ambiente do agente · migrações · testes | Ao corrigir uma migração ainda não commitada, e quando a suíte local falha igual depois da correção |
 | [Numa série longa, a revisão "de cabeça" substitui a skill `code-review` e deixa defeitos passarem](./2026-11-19-series-skips-code-review-format.md) | processo · revisão | Ao concluir cada spec de uma série (antes do commit), e sempre que for revisar um diff |
+| [Linhas gravadas na mesma transação têm o mesmo `now()`: ordenar por `created_at` empata](./2026-11-25-same-transaction-now-ties.md) | backend · banco · testes | Ao ordenar uma trilha ou um histórico por `created_at`, e com ordem trocada só nos testes |
+| [Sessão na nuvem: o `alembic downgrade -1` pode ser recusado pela permissão do ambiente](./2026-11-25-cloud-downgrade-blocked-by-permission.md) | ambiente do agente · migrações | Ao validar uma migração com `upgrade` → `downgrade -1` → `upgrade` numa sessão na nuvem |
 
 ## Ambiente do agente
 
