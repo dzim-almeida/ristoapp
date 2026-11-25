@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) e [Stock-Count 05](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md), [Stock-Count 09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md), [UI 17](../components/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) |
+| Dependências | [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) e [Stock-Count 05](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md), [Stock-Count 09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md), [UI 17](../components/completed/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) |
 | Bloqueia     | [Stock-Count 11](./SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 5, 6, 8, 12, 13, 17, 21, 25, 26, 27 e 28; Figma "15 · Contagem — Progresso" (`1106:2`), "15-1 · Enviar contagem — itens pendentes" (`1106:247`), "16 · Medição — Contagem cega" (`1112:2`), "17 · Medição — Contagem aberta" (`1107:374`), "18 · Estados — Medição" (`1107:750`), "19 · Estados — Avulsa, Progresso e Medição" (`1108:2`), "22 · Diálogos" (`1116:2`, diálogos 1 e 4) e "20 · Anotações" (`1109:2`), em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
 

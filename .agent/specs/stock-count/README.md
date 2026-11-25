@@ -13,7 +13,7 @@
 | 5 | [Stock-Count 04 — Execução](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 12, 22, 24, 25, 33 |
 | 6 | [Stock-Count 05 — Medição](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 5, 6, 26, 27, 28 |
 | 7 | [Stock-Count 06 — Conferência, recontagem e validação](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 7, 8, 13, 29, 30, 31, 34 |
-| 8 | [UI 17 — Componentes base das telas de contagem](../components/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) | `components` | Frontend | Backlog | 19, 32 |
+| 8 | [UI 17 — Componentes base das telas de contagem](../components/completed/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) | `components` | Frontend | Concluída | 19, 32 |
 | 9 | [Transactions 19 — Atalho "Ajustar estoque"](../transactions/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) | `transactions` | Frontend | Backlog | 3, 14 |
 | 10 | [Stock-Count 07 — Base da feature e Visão Geral](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 13, 32 |
 | 11 | [Stock-Count 08 — Grupos](./SPEC-08-FRONT-GROUPS-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 15, 16, 36 |

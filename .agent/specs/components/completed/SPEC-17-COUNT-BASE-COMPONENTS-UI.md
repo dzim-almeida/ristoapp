@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-25) |
 | Camada       | Frontend (`shared/components`) |
 | Dependências | UI-02 (`BaseButton`), UI-05 (`BaseSegmentedControl`, referência de seleção) |
 | Bloqueia     | Stock-Count 09 e Stock-Count 10 (e a UI do detalhe da rotina, Stock-Count 09) |
-| Referência   | [Acordo do `stock-count`](../../docs/stock-count/ACORDO.md) decisões 19 e 32; Figma, em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md): "6 · Rotina — Criar" (`1090:2`, chips dos dias e botão "Adicionar grupo"), "8 · Rotina — Detalhes" (`1096:2`) e "15 · Contagem — Progresso" (`1106:2`, barra de progresso); skill `design`; [`REVISOES-DAS-SPECS.md`](../../docs/stock-count/figma/REVISOES-DAS-SPECS.md) §4 |
+| Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 19 e 32; Figma, em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md): "6 · Rotina — Criar" (`1090:2`, chips dos dias e botão "Adicionar grupo"), "8 · Rotina — Detalhes" (`1096:2`) e "15 · Contagem — Progresso" (`1106:2`, barra de progresso); skill `design`; [`REVISOES-DAS-SPECS.md`](../../../docs/stock-count/figma/REVISOES-DAS-SPECS.md) §4 |
 
 ---
 
@@ -92,11 +92,11 @@ Props: `options: ChipOption[]`, `legend?: string` (nome acessível do grupo), `d
 
 ## 9. Critérios de aceite
 
-- [ ] `BaseProgress` mostra a barra proporcional, limitada a 0–100 %, com `role="progressbar"` e `aria-valuenow`.
-- [ ] `BaseChipGroup` permite marcar vários chips, pelo mouse e pelo teclado, e mostra o estado inválido.
-- [ ] `BaseButton variant="dashed"` tem contorno tracejado neutro e a cor da marca só no hover.
-- [ ] Barril, README e stories atualizados; `axe` sem violações nas stories.
-- [ ] `vue-tsc`, lint e `npm run test` inteiros verdes; verificação visual (skill `design`) contra os frames `1090:2` e `1106:2` em 1440 e 390 px.
+- [x] `BaseProgress` mostra a barra proporcional, limitada a 0–100 %, com `role="progressbar"` e `aria-valuenow`.
+- [x] `BaseChipGroup` permite marcar vários chips, pelo mouse e pelo teclado, e mostra o estado inválido.
+- [x] `BaseButton variant="dashed"` tem contorno tracejado neutro e a cor da marca só no hover.
+- [x] Barril, README e stories atualizados; `axe` sem violações nas stories.
+- [x] `vue-tsc`, lint e `npm run test` inteiros verdes; verificação visual (skill `design`) contra os frames `1090:2` e `1106:2` em 1440 e 390 px.
 
 ## 10. Casos de teste
 
@@ -116,3 +116,11 @@ Props: `options: ChipOption[]`, `legend?: string` (nome acessível do grupo), `d
 | 12 | `BaseButton.test.ts` | `variant="dashed"` | Tem as classes `border-dashed` e do hover da marca |
 | 13 | `BaseButton.test.ts` | `dashed` com `leadingIcon`, `disabled` e `loading` | Ícone, bloqueio e `BaseSpinner` como nas outras variantes |
 | 14 | stories | `BaseProgress`, `BaseChipGroup` e `Tracejado` | `axe` sem violações |
+
+> **Revisão 1 (2026-11-25), na implementação:**
+> - **Aparência: a spec foi seguida onde o frame diverge** (hierarquia do `AGENT.md` §3: spec ativa acima dos docs; a spec foi escrita depois da aprovação do Figma). Lido pelo Figma MCP: chips `1090:226` com 64 × 36 px, raio de 8 px, texto de 13 px e o marcado **cheio em `primary` com texto branco**; a spec pede pílula de 40 px, 12 px e o marcado em fundo claro da marca com contorno `primary` (implementado assim, largura mínima de 64 px do frame). Trilho da barra `1106:190`/`1106:216` em `#E2E8F0` (`surface-strong`) com 10 px no cartão geral e 8 px no cartão do grupo; a spec pede `bg-surface-subtle` (`#F1F5F9`), `md` de 8 px e `sm` de 4 px (implementado assim). Botão "Adicionar grupo" `1090:302`: fundo branco, raio de 8 px e texto `medium` de 14 px; a variante herda o raio de 12 px e o `semibold` do `BaseButton` e o fundo transparente da spec. Rever na verificação visual das telas (Stock-Count 09 e 10) se o design pedir o frame.
+> - **`aria-valuenow` limitado a 0–`max`**, como o preenchimento (achado da revisão: um valor fora da faixa seria lido como "-3"). Casos 02 e 03 conferem.
+> - **Caso 08 no jsdom:** o `RovingFocusItem` da Reka não move o foco com as setas no jsdom (aprendizado `docs/components/learn/2026-10-01-reka-radio-arrows-jsdom-and-automation.md`) e Espaço e Enter são a ativação nativa do `<button>`, que o jsdom não converte em clique. O teste confere o foco móvel ligado (o grupo é o único ponto de Tab até um chip receber o foco) e que o chip é um `<button type="button">` que alterna no clique. **No navegador** (Storybook com Playwright): Tab entra no chip marcado, as setas andam, Espaço e Enter alternam.
+> - **Ordem do valor:** a Reka acrescenta na ordem dos cliques; o componente devolve na ordem das opções (caso 06).
+> - **Verificação:** `axe` sem violações nas 12 stories (`BaseProgress` ×6, `BaseChipGroup` ×5, `Tracejado`); a 375 px os sete dias quebram em duas linhas sem rolagem horizontal; o hover do tracejado fica com contorno e texto `#DC2626`.
+

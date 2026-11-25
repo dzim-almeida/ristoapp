@@ -1,4 +1,4 @@
-// Base components of the design system (UI-01 to UI-09, UI 11 to 13, NAV-01). Screens import from here:
+// Base components of the design system (UI-01 to UI-09, UI 11 to 13, UI 17, NAV-01). Screens import from here:
 // import { BaseButton, BaseField, BaseInput } from '@/shared/components'
 
 export { default as BaseAlert } from './BaseAlert/BaseAlert.vue'
@@ -14,6 +14,8 @@ export type { ButtonSize, ButtonVariant } from './BaseButton/BaseButton.vue'
 export { default as BaseCard } from './BaseCard/BaseCard.vue'
 export type { CardSize } from './BaseCard/BaseCard.vue'
 export { default as BaseCheckbox } from './BaseCheckbox/BaseCheckbox.vue'
+export { default as BaseChipGroup } from './BaseChipGroup/BaseChipGroup.vue'
+export type { ChipOption } from './BaseChipGroup/BaseChipGroup.vue'
 export { default as BaseCombobox } from './BaseCombobox/BaseCombobox.vue'
 export type { ComboboxOption } from './BaseCombobox/BaseCombobox.vue'
 export { default as BaseConfirmDialog } from './BaseConfirmDialog/BaseConfirmDialog.vue'
@@ -59,6 +61,8 @@ export type { OptionCardColumns } from './BaseOptionCardGroup/BaseOptionCardGrou
 export type { OptionCardSize } from './BaseOptionCardGroup/option-card-context'
 export { default as BasePagination } from './BasePagination/BasePagination.vue'
 export { default as BasePasswordInput } from './BasePasswordInput/BasePasswordInput.vue'
+export { default as BaseProgress } from './BaseProgress/BaseProgress.vue'
+export type { ProgressSize, ProgressTone } from './BaseProgress/BaseProgress.vue'
 export { default as BaseQrCode } from './BaseQrCode/BaseQrCode.vue'
 export { default as BaseQrScanner } from './BaseQrScanner/BaseQrScanner.vue'
 export type { QrScannerState } from './BaseQrScanner/BaseQrScanner.vue'

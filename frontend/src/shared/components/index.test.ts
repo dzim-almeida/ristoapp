@@ -42,6 +42,9 @@ const requiredProps: Record<string, Record<string, unknown>> = {
   // UI 14: late, so the reminder renders
   StaleBalanceCaption: { state: { postedUntil: '2026-11-09', daysBehind: 9, overdue: true } },
   StaleBalanceReminder: { state: { postedUntil: '2026-11-09', daysBehind: 9, overdue: true } },
+  // UI 17
+  BaseProgress: { value: 6, max: 15, label: 'Progresso' },
+  BaseChipGroup: { options: [{ value: 'mon', label: 'SEG' }], modelValue: [] },
 }
 
 // Components without a root element of their own, with the reason
@@ -84,12 +87,12 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 55 base components', () => {
+  it('exports the 57 base components', () => {
     // case 38 of UI-04 (36), case 33 of UI-05 (BaseTextarea, BaseDecimalInput, BaseSegmentedControl)
     // UI-08 (BaseQrScanner, BaseLotCodeInput), UI-09 (BaseQrCode, BaseLabel) UI 11 (PinInput, PinPad) and UI 12 (OperatorStrip, OperatorGrid)
     // UI 14 (StaleBalanceCaption, StaleBalanceMarker, StaleBalanceReminder, describeStaleBalance)
-    // UI 15 (BaseFilterBar, BaseTableFooter)
-    expect(allNames).toHaveLength(55)
+    // UI 15 (BaseFilterBar, BaseTableFooter), UI 17 (BaseProgress, BaseChipGroup)
+    expect(allNames).toHaveLength(57)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

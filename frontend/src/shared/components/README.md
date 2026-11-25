@@ -11,8 +11,10 @@ As telas importam daqui pelo barrel: `import { BaseButton } from '@/shared/compo
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `index.ts` | Barrel: reexporta cada componente e os tipos dele |
-| `BaseButton`, `BaseIconButton`, `BaseLink`, `BaseCopyButton` | Ações |
+| `BaseButton`, `BaseIconButton`, `BaseLink`, `BaseCopyButton` | Ações (o `BaseButton` tem as variantes `primary`, `secondary`, `ghost` e `dashed`) |
 | `BaseField`, `BaseInput`, `BasePasswordInput`, `BaseTextarea`, `BaseSelect`, `BaseCombobox`, `BaseCheckbox`, `BaseDecimalInput`, `BaseLotCodeInput`, `BaseDateRangePicker`, `BaseOptionCardGroup`, `BaseSegmentedControl` | Campos de formulário e escolhas |
+| `BaseChipGroup` | Chips de seleção múltipla (os dias da semana da rotina de contagem), sobre o `ToggleGroup` da Reka (UI 17) |
+| `BaseProgress` | Barra de progresso acessível (`role="progressbar"`, rótulo obrigatório); o texto da porcentagem é da tela (UI 17) |
 | `BaseDialog`, `BaseConfirmDialog`, `BaseDrawer`, `BaseDropdownMenu`, `BaseTooltip` | Sobreposições |
 | `BaseFilterBar` | Barra de busca e filtros (e uma ação no fim): uma linha quando cabe; senão a busca na largura total e os filtros embaixo (UI 15) |
 | `BaseTableFooter` | Rodapé da tabela: "Exibindo 1 a 10 de 124 insumos", uma nota opcional e a paginação (UI 15) |
@@ -35,5 +37,5 @@ Testes e stories ao lado do código; `index.test.ts` confere o barrel. Rodar: `c
 ## Docs e specs
 
 - [`components/SUMMARY.md`](../../../../.agent/docs/components/SUMMARY.md): estado atual
-- [`specs/components/`](../../../../.agent/specs/components/README.md): UI-01 a UI-13
+- [`specs/components/`](../../../../.agent/specs/components/README.md): UI-01 a UI 17
 - [Skill `design`](../../../../.agent/skills/design/SKILL.md): como implementar a partir do Figma
