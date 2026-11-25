@@ -1,0 +1,105 @@
+"""The composition of an execution: which items, in which order, in which groups (Stock-Count 04
+§6.1). Items are read only through the inventory's public contract."""
+
+import uuid
+from dataclasses import dataclass, field
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.auth.public import SecurityContext
+from src.modules.inventory.public import StockItemInfo, get_stock_items, list_active_item_ids, list_category_options
+from src.modules.stock_count import errors
+from src.modules.stock_count.constants import EXECUTION_ITEMS_MAX
+from src.modules.stock_count.database import repository
+from src.modules.stock_count.database.model import StockCountGroup, StockCountRoutine
+from src.modules.stock_count.schemas.executions import SelectionBody
+
+
+@dataclass
+class FrozenGroup:
+    group_id: uuid.UUID
+    name: str
+    item_ids: list[uuid.UUID]  # active items of the group, in the group's order
+
+
+@dataclass
+class Composition:
+    groups: list[FrozenGroup] = field(default_factory=list)
+    items: list[StockItemInfo] = field(default_factory=list)  # one per item, first appearance first
+    skipped_inactive: int = 0
+
+    @property
+    def too_large(self) -> bool:
+        return len(self.items) > EXECUTION_ITEMS_MAX
+
+
+async def _from_ids(session: AsyncSession, ctx: SecurityContext, item_ids: list[uuid.UUID], *, unknown_is_invalid: bool) -> Composition:
+    """The items in the given order, without repetition; inactive (and, from groups, absent) ones
+    are skipped and counted."""
+    unique = list(dict.fromkeys(item_ids))
+    stock = await get_stock_items(session, ctx, unique)
+    composition = Composition()
+    for item_id in unique:
+        info = stock.get(item_id)
+        if info is None and unknown_is_invalid:
+            raise errors.selection_invalid("item_ids")
+        if info is None or not info.is_active:
+            composition.skipped_inactive += 1
+            continue
+        composition.items.append(info)
+    return composition
+
+
+async def _from_groups(session: AsyncSession, ctx: SecurityContext, groups: list[StockCountGroup]) -> Composition:
+    """An item in several groups is one count item, at its first appearance (decision 16); each
+    group keeps the list of its own items."""
+    links = await repository.get_links_of_groups(session, company_id=ctx.company_id, group_ids=[group.id for group in groups])
+    ordered = [link.item_id for group in groups for link in links[group.id]]
+    composition = await _from_ids(session, ctx, ordered, unknown_is_invalid=False)
+    kept = {info.id for info in composition.items}
+    composition.groups = [
+        FrozenGroup(group_id=group.id, name=group.name, item_ids=[link.item_id for link in links[group.id] if link.item_id in kept])
+        for group in groups
+    ]
+    return composition
+
+
+async def _categories_exist(session: AsyncSession, ctx: SecurityContext, category_ids: list[uuid.UUID]) -> None:
+    known = {option.id for option in await list_category_options(session, ctx)}
+    if any(category_id not in known for category_id in category_ids):
+        raise errors.selection_invalid("category_ids")
+
+
+async def compose(session: AsyncSession, ctx: SecurityContext, body: SelectionBody) -> Composition:
+    """The composition of an ad hoc selection. Unknown or another company's ids and inactive groups
+    are SELECTION_INVALID; inactive items are skipped. Size limits are the caller's."""
+    if body.scope == "all":
+        ids = await list_active_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)
+        return await _from_ids(session, ctx, ids, unknown_is_invalid=False)
+    if body.scope == "categories":
+        await _categories_exist(session, ctx, body.category_ids)
+        ids = await list_active_item_ids(session, ctx, category_ids=body.category_ids, limit=EXECUTION_ITEMS_MAX + 1)
+        return await _from_ids(session, ctx, ids, unknown_is_invalid=False)
+    if body.scope == "items":
+        return await _from_ids(session, ctx, body.item_ids, unknown_is_invalid=True)
+    wanted = list(dict.fromkeys(body.group_ids))
+    found = {group.id: group for group in await repository.get_groups_by_ids(session, company_id=ctx.company_id, group_ids=wanted)}
+    if any(group_id not in found or not found[group_id].is_active for group_id in wanted):
+        raise errors.selection_invalid("group_ids")
+    return await _from_groups(session, ctx, [found[group_id] for group_id in wanted])
+
+
+async def compose_routine(session: AsyncSession, ctx: SecurityContext, routine: StockCountRoutine) -> Composition:
+    """The active groups of the routine, in its order (decision 16)."""
+    groups = await repository.get_routines_groups(session, company_id=ctx.company_id, routine_ids=[routine.id])
+    active = [group for group in groups[routine.id] if group.is_active]
+    if not active:
+        raise errors.routine_no_active_groups(field=None)
+    return await _from_groups(session, ctx, active)
+
+
+def check_size(composition: Composition) -> None:
+    if composition.too_large:
+        raise errors.selection_too_large()
+    if not composition.items:
+        raise errors.selection_empty()

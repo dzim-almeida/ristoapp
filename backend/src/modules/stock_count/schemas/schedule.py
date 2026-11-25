@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from src.modules.stock_count.schemas.common import RefOut
+from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.schemas.routines import ExecutionRefOut
 
 
@@ -18,11 +18,6 @@ class ScheduleQuery(BaseModel):
     date_from: date | None = None
     date_to: date | None = None
     routine_id: uuid.UUID | None = None
-
-
-class CodeRefOut(BaseModel):
-    id: uuid.UUID
-    code: str
 
 
 class ScheduleItemOut(BaseModel):

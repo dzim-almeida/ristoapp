@@ -23,9 +23,9 @@ from src.modules.stock_count.constants import (
 )
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import RoutineStatus, StockCountExecution, StockCountRoutine
-from src.modules.stock_count.schemas.common import RefOut
+from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.schemas.routines import ExecutionRefOut
-from src.modules.stock_count.schemas.schedule import CodeRefOut, OverviewOut, ScheduleItemOut, ScheduleQuery
+from src.modules.stock_count.schemas.schedule import OverviewOut, ScheduleItemOut, ScheduleQuery
 from src.modules.stock_count.services.recurrence import local_today, occurrences
 
 DEFAULT_PERIOD_DAYS = 6  # today to today + 6

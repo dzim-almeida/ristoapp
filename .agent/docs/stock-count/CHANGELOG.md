@@ -1,5 +1,15 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-25 — Stock-Count 04 Execução
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- Contagem avulsa: `POST /executions/preview` (resumo deduplicado, sem gravar) e `POST /executions` por `all`, `categories`, `groups` ou `items` (rascunho com a composição congelada, ou já iniciada com `start`); o estoquista só cria para si e cega.
+- Ocorrência de rotina: `POST /routines/{id}/occurrences` (hoje ou a atrasada, idempotente, uma aberta por rotina) e `.../occurrences/cancel` (hoje, a atrasada ou até 30 dias à frente, com motivo).
+- Ciclo de vida: `POST /executions/{id}/start` (rodada 1 de cada item com saldo, custo e marcador do livro-razão do momento), `/assign` (admin) e `/cancel` (admin ou o próprio responsável), com os eventos `started`, `assigned`, `cancelled` e `day_cancelled`.
+- `GET /executions` (filtros de situação, escopo, rotina, responsável, período, origem e busca; progresso, `moved_count`, `day_cancelled`, `corrects` e `corrected_by`) e `GET /executions/{id}` (grupos congelados com progresso, `overlaps` e `last_saved_at`). Nenhuma resposta traz saldo, custo ou diferença.
+### Decisões
+- Revisão 2 da spec: regras da seleção e do preview, ordem das checagens da ocorrência, cancelar o dia consome um código.
+
 ## 2026-11-25 — Stock-Count 03 Rotinas, agenda e Visão Geral
 **Módulos afetados:** stock-count (backend)
 ### Adicionado

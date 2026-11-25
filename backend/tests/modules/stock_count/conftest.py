@@ -13,6 +13,7 @@ from sqlalchemy import delete, select, update
 from src.modules.inventory.database.model import InventoryItem
 from src.modules.inventory.public import normalize_name
 from src.modules.stock_count.constants import DEFAULT_TIMEZONE
+from src.modules.stock_count.database.repository import next_code_number
 from src.modules.stock_count.services.recurrence import local_today
 from src.modules.stock_count.database.model import (
     StockCountCounter,
@@ -208,16 +209,14 @@ def make_routine(db_session, company_a, admin_a):
 @pytest.fixture
 def make_execution(db_session, company_a, admin_a):
     """Insert an execution (company A, ad hoc, in progress, responsible admin A); columns given
-    override the defaults. Code numbers are sequential per company inside the test."""
-    numbers: dict = {}
+    override the defaults. Code numbers come from the module's counter, as the API takes them."""
 
     async def factory(company=None, *, routine=None, scheduled_for: date | None = None, **columns):
         company = company or company_a
-        numbers[company.id] = numbers.get(company.id, 0) + 1
         values = {
             "company_id": company.id,
             "created_by": admin_a[0].id,
-            "code_number": numbers[company.id],
+            "code_number": await next_code_number(db_session, company_id=company.id),
             "scope": "items",
             "timezone": "America/Sao_Paulo",
             "modality": "blind",

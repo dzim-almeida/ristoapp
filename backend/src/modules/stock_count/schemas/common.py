@@ -24,3 +24,10 @@ class RefOut(BaseModel):
 
     id: uuid.UUID
     name: str
+
+
+class CodeRefOut(BaseModel):
+    """A reference to an execution: id and CT-NNNN code."""
+
+    id: uuid.UUID
+    code: str
