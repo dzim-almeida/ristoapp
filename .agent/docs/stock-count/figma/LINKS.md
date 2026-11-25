@@ -1,6 +1,6 @@
 # Links dos frames no Figma — `stock-count`
 
-Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página própria **"Contagens (stock-count)"** (`1072:2`), separada do board principal "RistoApp - Board" até a aprovação final. Os frames ficam numa coluna em `x=0` (da Visão Geral para baixo); diálogos e menus abertos ficam ao lado, em `x=1400`. Desenhados pelo agente em 2026-11-24 e 2026-11-25 a partir das telas de inspiração que já existiam no board (ver "Telas de inspiração"), do [acordo](../ACORDO.md) e dos tokens de `frontend/src/shared/assets/style.css`. Frames de 1280 px de largura, na casca do Histórico de Vendas (`640:2` do board).
+Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **"RistoApp - Board"** (`0:1`), à direita das telas de Vendas, a partir de `x=38460`. Os frames ficam em três seções, uma por rodada: **Rodada 1** (`1150:2`, em `y=294`), **Rodada 2** (`1150:3`) e **Rodada 3** (`1150:4`), cada uma com os frames em grade de cinco por linha. Desenhados pelo agente em 2026-11-24 e 2026-11-25 a partir das telas de inspiração que já existiam no board (apagadas depois), do [acordo](../ACORDO.md) e dos tokens de `frontend/src/shared/assets/style.css`. Foram desenhados numa página temporária, "Contagens (stock-count)" (`1072:2`), movidos para o board principal em 2026-11-25 (os `node-id` não mudaram) e a página foi apagada a pedido do usuário, como no `sales`. Frames de 1280 px de largura, na casca do Histórico de Vendas (`640:2` do board).
 
 Situação: **rodada 1 aprovada pelo usuário em 2026-11-25.** Rodadas 1, 2 e 3 aprovadas em 2026-11-25: o design do módulo está fechado. Próximo passo: as specs de frontend (Stock-Count 07 a 12 e Transactions 19) e o roteiro de implementação. Enquanto um frame não for aprovado, as specs de frontend que dependem dele não começam (série `stock-count`, specs 07 a 12).
 
@@ -27,7 +27,7 @@ Situação: **rodada 1 aprovada pelo usuário em 2026-11-25.** Rodadas 1, 2 e 3 
 | 12 · Estados — Detalhes da rotina | `1100:116` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1100-116 | 1 | Aprovado em 2026-11-25 | não versionado |
 | 13 · Anotações — Papéis e adaptação (Rodada 1) | `1101:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1101-2 | 1 | Aprovado em 2026-11-25 | não versionado |
 
-O frame `_Casca (Light)` (`1074:2`, fora da área visível em `y=-1500`) é só a casca de partida (sidebar da Contagem, barra superior e rodapé do Histórico de Vendas); não é tela.
+O frame `_Casca (Light)` (`1074:2`) era só a casca de partida (sidebar da Contagem, barra superior e rodapé do Histórico de Vendas) e foi apagado junto com a página temporária; não era tela.
 
 As revisões que o desenho pede nas specs e no acordo estão registradas em [`REVISOES-DAS-SPECS.md`](./REVISOES-DAS-SPECS.md), para outra sessão.
 
@@ -77,17 +77,23 @@ A tela 24 (estoquista) não mostra valores em R$ nem custo: o usuário confirmou
 - **Adicionar grupo à rotina:** botão tracejado neutro (cor da marca só no hover), que abre um seletor. "Criar novo grupo" fica dentro do seletor e não perde o formulário.
 - **A contagem não ajusta estoque e a cega não mostra saldo, custo nem diferença:** nenhuma tela da rodada 1 mostra esses dados durante o preenchimento. A coluna Acurácia do histórico é só do admin.
 
-## Telas de inspiração (já existiam no board `0:1`, não foram alteradas)
+## Telas de inspiração (apagadas)
 
-| Frame | `node-id` | Virou |
-|-------|-----------|-------|
+As telas de contagem que o usuário já tinha no board principal serviram só de inspiração. Em 2026-11-25, com as três rodadas aprovadas, o usuário pediu para manter apenas a versão final, e todas foram apagadas do board `0:1`:
+
+| Frame apagado | `node-id` | Virou |
+|---------------|-----------|-------|
 | Contagem de Estoque - Padrão Oficial RistoApp | `871:2` | 1 e 2 (Visão Geral) |
 | Criar Grupo de Insumos - RistoApp | `871:636` | 4 |
 | Editar Grupo de Insumos - RistoApp | `871:285` | 5 |
 | Nova Rotina | `872:3733` | 6 e 7 |
 | Detalhes e historico da Rotina | `879:4511` | 8 |
+| Contagem de Bebidas (CT-001) - Execução | `871:1590` | 15 |
+| Preenchimento da Contagem - Bebidas Refrigeradas | `871:1836` | 16 e 17 |
+| Html → Body (progresso da CT-028) | `880:4820` | 15 |
+| Frame solto de 256 px (barra lateral) | `871:3015` | Resto de importação |
 
-Foram apagados a pedido do usuário: o frame solto `871:3015` (barra lateral de 256 px, 2026-11-24) e, em 2026-11-25, depois da aprovação das rodadas 2 e 3, os três frames de referência da execução: `871:1590` (Contagem de Bebidas CT-001 - Execução), `871:1836` (Preenchimento da Contagem - Bebidas Refrigeradas) e `880:4820` (Html → Body, progresso da CT-028). As telas oficiais correspondentes são as 15 a 17 desta página.
+A versão final de todas as telas está no board principal, nas três seções de Contagens.
 
 ## Notas de leitura
 
