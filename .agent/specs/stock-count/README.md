@@ -1,35 +1,41 @@
 # `stock-count` — Contagens de estoque
 
-Índice das specs do módulo. O planejamento está no [acordo](../../docs/stock-count/ACORDO.md) (decisões 1 a 33, fechado em 2026-11-24) e a visão geral no [README do módulo](../../docs/stock-count/README.md). **As sete specs de backend foram escritas e aprovadas pelo usuário em 2026-11-24** (com o teto dos motivos em 500 caracteres). As de frontend (Stock-Count 07 a 12 e Transactions 19) só são escritas depois da sessão de Figma. A ordem abaixo é a proposta da §5 do acordo.
+Índice das specs do módulo. O planejamento está no [acordo](../../docs/stock-count/ACORDO.md) (decisões 1 a 33, fechado em 2026-11-24) e a visão geral no [README do módulo](../../docs/stock-count/README.md). **As sete specs de backend** foram escritas e aprovadas em 2026-11-24 (motivos com até 500 caracteres) e receberam a **Revisão 1** em 2026-11-25, com o que o design aprovado pediu ([`REVISOES-DAS-SPECS.md`](../../docs/stock-count/figma/REVISOES-DAS-SPECS.md)). As **oito de frontend** (Stock-Count 07 a 12, UI 17 e Transactions 19) foram escritas em 2026-11-25 a partir dos frames aprovados ([`LINKS.md`](../../docs/stock-count/figma/LINKS.md)) e aguardam a aprovação do usuário. O roteiro de implementação segue guardado, por decisão do usuário.
 
 ## Mapa
 
 | Ordem | Spec | Módulo | Camada | Situação | Decisões do acordo |
 |-------|------|--------|--------|----------|--------------------|
-| 1 | [Stock-Count 01 — Fundação](./SPEC-01-FOUNDATION-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (escrita em 2026-11-24) | 18, 9, 13 |
-| 2 | [Inventory 27 — Leituras para contagens](../inventory/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | `inventory` | Backend | Backlog (escrita em 2026-11-24) | 6 |
-| 3 | [Stock-Count 02 — Grupos](./SPEC-02-GROUPS-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (escrita em 2026-11-24) | 15, 16 |
-| 4 | [Stock-Count 03 — Rotinas, agenda e Visão Geral](./SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (escrita em 2026-11-24) | 9, 10, 11, 19, 20, 32 |
-| 5 | [Stock-Count 04 — Execução](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (escrita em 2026-11-24) | 12, 22, 24, 25, 33 |
-| 6 | [Stock-Count 05 — Medição](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (escrita em 2026-11-24) | 5, 6, 26, 27, 28 |
-| 7 | [Stock-Count 06 — Conferência, recontagem e validação](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (escrita em 2026-11-24) | 7, 8, 29, 30, 31 |
-| 8 | Transactions 19 — Atalho "Ajustar estoque" | `transactions` | Frontend | A escrever | 3, 14 |
-| 9 | Stock-Count 07 — Base da feature e Visão Geral | `stock-count` | Frontend | A escrever | 13, 32 |
-| 10 | Stock-Count 08 — Grupos | `stock-count` | Frontend | A escrever | 15, 16 |
-| 11 | Stock-Count 09 — Rotina e contagem avulsa | `stock-count` | Frontend | A escrever | 19, 22 |
-| 12 | Stock-Count 10 — Progresso e medição | `stock-count` | Frontend | A escrever | 8, 26, 27 |
-| 13 | Stock-Count 11 — Conferência, recontagem e validação | `stock-count` | Frontend | A escrever | 4, 7, 8, 29, 30 |
-| 14 | Stock-Count 12 — Resultado, histórico e corretiva | `stock-count` | Frontend | A escrever | 14, 31, 32 |
+| 1 | [Stock-Count 01 — Fundação](./SPEC-01-FOUNDATION-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 9, 13, 18, 33, 34 |
+| 2 | [Inventory 27 — Leituras para contagens](../inventory/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | `inventory` | Backend | Backlog | 6 |
+| 3 | [Stock-Count 02 — Grupos](./SPEC-02-GROUPS-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 15, 16, 36 |
+| 4 | [Stock-Count 03 — Rotinas, agenda e Visão Geral](./SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 9, 10, 11, 19, 20, 32, 35, 37 |
+| 5 | [Stock-Count 04 — Execução](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 12, 22, 24, 25, 33 |
+| 6 | [Stock-Count 05 — Medição](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 5, 6, 26, 27, 28 |
+| 7 | [Stock-Count 06 — Conferência, recontagem e validação](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (revisão 1 em 2026-11-25) | 7, 8, 13, 29, 30, 31, 34 |
+| 8 | [UI 17 — Componentes base das telas de contagem](../components/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) | `components` | Frontend | Backlog | 19, 32 |
+| 9 | [Transactions 19 — Atalho "Ajustar estoque"](../transactions/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) | `transactions` | Frontend | Backlog | 3, 14 |
+| 10 | [Stock-Count 07 — Base da feature e Visão Geral](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 13, 32 |
+| 11 | [Stock-Count 08 — Grupos](./SPEC-08-FRONT-GROUPS-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 15, 16, 36 |
+| 12 | [Stock-Count 09 — Rotinas e contagem avulsa](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 9, 11, 17, 19, 22, 35, 37 |
+| 13 | [Stock-Count 10 — Progresso e medição](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 8, 12, 21, 26, 27, 28 |
+| 14 | [Stock-Count 11 — Conferência, recontagem e validação](./SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 4, 6, 7, 24, 29, 30, 34 |
+| 15 | [Stock-Count 12 — Resultado, histórico e contagem corretiva](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 3, 7, 13, 14, 31, 33 |
 
 ## Dependências
 
 ```mermaid
 flowchart LR
     SC01[SC 01 Fundação] --> SC02[SC 02 Grupos] --> SC03[SC 03 Rotinas e agenda] --> SC04[SC 04 Execução] --> SC05[SC 05 Medição] --> SC06[SC 06 Conferência]
-    INV27[Inventory 27 Marcador] --> SC05
+    INV27[Inventory 27 Leituras] --> SC02
+    INV27 --> SC04
+    INV27 --> SC05
     SC03 --> SC07[SC 07 Visão Geral]
-    SC07 --> SC08[SC 08 Grupos] --> SC09[SC 09 Rotina e avulsa] --> SC10[SC 10 Medição] --> SC11[SC 11 Conferência] --> SC12[SC 12 Resultado]
+    SC04 --> SC07
+    UI17[UI 17 Componentes] --> SC09
+    SC07 --> SC08[SC 08 Grupos] --> SC09[SC 09 Rotinas e avulsa] --> SC10[SC 10 Progresso e medição] --> SC11[SC 11 Conferência] --> SC12[SC 12 Resultado]
     SC06 --> SC11
+    UI17 --> SC10
     TX19[Transactions 19 Atalho] --> SC12
 ```
 

@@ -4,6 +4,8 @@ Registro das mudanças que a sessão de Figma da rodada 1 (2026-11-24 e 2026-11-
 
 Ao executar, siga a regra do Harness: spec com divergência recebe uma nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`), nunca uma correção silenciosa; a revisão de cada spec segue a skill `code-review` (§3) antes do commit.
 
+> **Situação em 2026-11-25 (sessão de specs):** as revisões 1.1 (códigos), 2.1 a 2.7, 5.1 a 5.4 e 6.1 a 6.4 foram executadas como **Revisão 1** das specs Stock-Count 01 a 06, com o resumo no topo de cada uma. O que não é de backend (5.5, 5.6, 6.5 a 6.10) entrou nas specs de frontend Stock-Count 07 a 12, na Transactions 19 e na UI 17. Decisões novas, registradas no acordo: 34 (causa em lista fechada, **a confirmar**), 35 (modalidade trava), 36 (insumo inativo bloqueia o grupo), 37 (prévia da rotina e lista de responsáveis pelo servidor) e a ampliação da 33 (eventos `started` e `submitted`). Itens de design ainda sem frame: Contagem corretiva (§7), "Ver rodadas anteriores", o diálogo de responsável ao iniciar uma rotina cujo padrão foi desativado e o menu da linha da rotina na Visão Geral.
+
 ## 1. Decidido pelo usuário (executar)
 
 ### 1.1. Tirar os códigos de rotina e de grupo (decisão 18)

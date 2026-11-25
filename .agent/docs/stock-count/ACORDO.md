@@ -4,7 +4,7 @@ _Última atualização: 2026-11-24 · Status: **fechado** (decisões 1 a 33 apro
 
 Registra o planejamento do módulo de contagens: planejar, executar e validar o inventário físico dos restaurantes e mostrar a divergência contra o saldo registrado. As specs vão citar as decisões pelo número. Decisão numerada nunca muda de número: a removida fica riscada com o motivo, e **(corrigido)** marca o que o usuário mudou em relação à recomendação.
 
-**Origem das decisões.** `[V]` proposta funcional v2; `[L1]` a `[L4]` lote de discussão fechado pelo usuário; `[A]` proposta do agente aceita por ser decisão leve (listada ao fim, antes de fechar o acordo).
+**Origem das decisões.** `[V]` proposta funcional v2; `[L1]` a `[L4]` lote de discussão fechado pelo usuário; `[A]` proposta do agente aceita por ser decisão leve (listada ao fim, antes de fechar o acordo); `[Figma]` decidida ao aprovar o desenho (sessão de Figma de 2026-11-24 e 2026-11-25, ver [`figma/LINKS.md`](./figma/LINKS.md)).
 
 | Lote | Tema | Situação |
 |------|------|----------|
@@ -108,7 +108,11 @@ Registra o planejamento do módulo de contagens: planejar, executar e validar o 
 | 30 | Recontagem | Por item, com motivo e responsável. A nova rodada refaz todo o conjunto do item; as anteriores são preservadas e uma só é a válida. A causa da divergência é opcional na validação (pode ser "não identificada") | [A] |
 | 31 | Contagem corretiva | Nova execução avulsa vinculada à original, com os mesmos itens pré-selecionados e editáveis | [A] |
 | 32 | Visão Geral e histórico | Os indicadores contam execuções (programadas hoje, em andamento, aguardando validação, concluídas no mês); atraso é condição, não estado. Histórico com filtros por período, responsável, situação e busca (rotina, grupo, insumo), paginado, sem exportação | [A] |
-| 33 | Auditoria | Tabela de eventos só de inserção: reatribuição, exclusão, cancelamento, recontagem, validação e cancelamento de dia | [A] |
+| 33 | Auditoria | Tabela de eventos só de inserção: início, envio, reatribuição, exclusão, cancelamento, recontagem, validação e cancelamento de dia. _(Ampliada em 2026-11-25, na sessão de Figma: início e envio entram porque a trilha do resultado mostra "Contagem iniciada" e "Contagem enviada".)_ | [A] |
+| 34 | Causa da divergência | Lista fechada de seis códigos, escolhida em um seletor na validação, opcional: `breakage` (Quebra), `waste` (Perda), `unlogged_consumption` (Consumo não lançado), `unlogged_entry` (Entrada não lançada), `count_error` (Erro de contagem) e `unidentified` (Não identificada). O código fica gravado; o rótulo é da tela. Substitui o texto livre previsto nas specs (revisão da decisão 30) | [A] **a confirmar** |
+| 35 | Modalidade da rotina | A modalidade (cega ou aberta) de uma rotina **trava depois da primeira contagem iniciada**; trocar antes é livre. Evita misturar contagens cegas e abertas na mesma série | [Figma] |
+| 36 | Insumo inativo no grupo | Ao salvar um grupo, qualquer insumo inativo na lista é recusado; a tela mostra "Insumo inativo: remova para salvar" (substitui a tolerância ao insumo já ligado da Stock-Count 02) | [Figma] |
+| 37 | Formulários da rotina | O formulário mostra, antes de salvar, as próximas ocorrências e quantos insumos únicos e repetidos há nos grupos (`POST /routines/preview`), e lista os responsáveis possíveis (`GET /responsibles`). Sem lógica de calendário no frontend | [Figma] |
 
 ---
 
@@ -160,13 +164,15 @@ Prefixo `/api/v1/stock-count`, `Cache-Control: no-store`, envelope e erros do `r
 | Itens | `PUT /executions/{id}/items/{item_id}/measurements` (conjunto de parcelas e `version`), `POST .../exclude`, `POST .../recount` | Responsável efetivo (medir); admin (excluir, recontar) |
 | Resultado | `GET /executions/{id}/result` (formato cego ou aberto, escolhido no servidor) | Conforme as decisões 8 e 13 |
 
+**Revisão (2026-11-25, depois do design aprovado):** as specs 01 a 06 receberam a Revisão 1 (sem código de rotina e de grupo, resultado do estoquista sem valores, causa em lista fechada, eventos `started` e `submitted`, `GET /responsibles`, `POST /routines/preview`, modalidade travada, lista de grupos e de execuções com os campos das telas). A lista de pendências do design está em [`figma/REVISOES-DAS-SPECS.md`](./figma/REVISOES-DAS-SPECS.md).
+
 **Revisão (2026-11-24, ao escrever as specs de backend):** as rotas e os códigos acima são o ponto de partida; as specs [02](../../specs/stock-count/SPEC-02-GROUPS-STOCK-COUNT.md) a [06](../../specs/stock-count/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) fixam a versão final. Mudanças: `PUT .../measurements` virou `PATCH /executions/{id}/items/{item_id}` (a regra `api-contract.md` §2 só admite `PUT` no PIN); entram `POST /executions/preview`, `GET /executions/{id}/result` e `/result/summary`, `GET .../items/{item_id}/lots` e `/rounds`, `GET /executions/{id}/events`; `CANCEL_REASON_REQUIRED` sai (o schema responde `VALIDATION_ERROR`); entram `ITEM_*`, `RESULT_NOT_AVAILABLE`, `RECOUNT_*`, `MOVED_ITEMS_NOT_ACKNOWLEDGED`, `SELECTION_*`, `OCCURRENCE_*` e `RESPONSIBLE_INVALID`.
 
 Erros previstos (código estável; a mensagem é texto de tela): `GROUP_NAME_TAKEN`, `GROUP_EMPTY`, `GROUP_ITEM_INACTIVE`, `ROUTINE_NAME_TAKEN`, `ROUTINE_NO_ACTIVE_GROUPS`, `ROUTINE_PAUSED`, `OCCURRENCE_INVALID_DATE`, `OCCURRENCE_BLOCKED_BY_OPEN` (decisão 11), `EXECUTION_NOT_FOUND`, `EXECUTION_STATUS_INVALID`, `NOT_RESPONSIBLE` (decisão 12), `SELECTION_EMPTY`, `ITEM_VERSION_CONFLICT` (409, decisão 26), `MEASUREMENT_INVALID` (unidade incompatível ou quantidade não representável), `ITEMS_PENDING` (envio com item sem medição), `ALL_ITEMS_EXCLUDED`, `CANCEL_REASON_REQUIRED`, `ALREADY_CORRECTED`. Acesso a outra empresa devolve `404`, como nos outros módulos.
 
 ## 5. Mapeamento das specs
 
-Série única `stock-count` (decisão 2): uma branch, um commit por spec concluída, um PR para a `develop` no fim. **Proposta de ordem, a confirmar ao escrever cada spec.** O backend (1 a 7) pode começar antes do Figma; o frontend (9 a 14) espera a sessão de design.
+Série única `stock-count` (decisão 2): uma branch, um commit por spec concluída, um PR para a `develop` no fim. **Ordem das 15 specs (revista em 2026-11-25, depois do design aprovado).** O backend (1 a 7) pode começar antes do frontend; o design foi aprovado em 2026-11-25 e as specs de frontend (8 a 15) já estão escritas.
 
 | Ordem | Spec | Módulo | Camada | Conteúdo | Depende de |
 |-------|------|--------|--------|----------|------------|
@@ -177,13 +183,14 @@ Série única `stock-count` (decisão 2): uma branch, um commit por spec conclu�
 | 5 | Stock-Count 04 | `stock-count` | Backend | Execução: avulsa, iniciar ocorrência, cancelar o dia, congelamento da composição, assumir, cancelar, eventos (decisões 12, 22, 24, 25, 33) | 4 |
 | 6 | Stock-Count 05 | `stock-count` | Backend | Medição: parcelas, versão, exclusão, envio, referência e marcador (decisões 5, 6, 26, 27, 28) | 2, 5 |
 | 7 | Stock-Count 06 | `stock-count` | Backend | Conferência, recontagem, validação, corretiva, resultado cego e aberto, histórico (decisões 7, 8, 29, 30, 31) | 6 |
-| 8 | Transactions 19 | `transactions` | Frontend | Atalho "Ajustar estoque": parâmetros de URL que preenchem o painel de Movimentações (decisão 3) | — |
-| 9 | Stock-Count 07 | `stock-count` | Frontend | Base da feature, `roles` da rota e Visão Geral (decisões 13, 32) | 4, Figma |
-| 10 | Stock-Count 08 | `stock-count` | Frontend | Grupos | 3, 9 |
-| 11 | Stock-Count 09 | `stock-count` | Frontend | Rotina e contagem avulsa | 4, 5, 9, 10 |
-| 12 | Stock-Count 10 | `stock-count` | Frontend | Progresso e medição (salvamento, versão, cega) | 6, 11 |
-| 13 | Stock-Count 11 | `stock-count` | Frontend | Conferência, recontagem e validação, com o aviso de vendas (decisão 4) | 7, 12 |
-| 14 | Stock-Count 12 | `stock-count` | Frontend | Resultado, histórico, corretiva e o atalho (decisão 14) | 8, 13 |
+| 8 | UI 17 | `components` | Frontend | `BaseProgress`, `BaseChipGroup` (seleção múltipla) e a variante tracejada do `BaseButton` (decisões 19 e 32) | — |
+| 9 | Transactions 19 | `transactions` | Frontend | Atalho "Ajustar estoque": parâmetros de URL que preenchem o painel de Movimentações (decisões 3 e 14) | — |
+| 10 | Stock-Count 07 | `stock-count` | Frontend | Base da feature, regra de acesso do módulo e Visão Geral (decisões 13, 32) | 4, 3 |
+| 11 | Stock-Count 08 | `stock-count` | Frontend | Grupos: lista, criar e editar (decisões 15, 16, 36) | 3, 10 |
+| 12 | Stock-Count 09 | `stock-count` | Frontend | Rotinas (criar, editar e detalhes) e contagem avulsa (decisões 9, 11, 17, 19, 22, 35, 37) | 4, 5, 8, 10, 11 |
+| 13 | Stock-Count 10 | `stock-count` | Frontend | Progresso e medição, com salvamento automático (decisões 8, 12, 26, 27, 28) | 6, 8, 12 |
+| 14 | Stock-Count 11 | `stock-count` | Frontend | Conferência, recontagem e validação (decisões 4, 6, 7, 29, 30, 34) | 7, 13 |
+| 15 | Stock-Count 12 | `stock-count` | Frontend | Resultado, histórico e contagem corretiva (decisões 3, 7, 13, 14, 31, 33) | 9, 14 |
 
 Componentes base novos que o Figma pedir entram como specs da série UI (`specs/components/`), não nas telas. O roteiro (`ROTEIRO-IMPLEMENTACAO.md`), a verificação final ponta a ponta e os casos de teste saem na etapa de specs.
 

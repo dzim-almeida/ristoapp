@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 04 |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 9, 10, 11, 13, 17, 18, 19, 20 e 32; proposta v2 RF-01 e RF-03 |
 
+> **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de rotina** (acordo, decisão 18 revisada): saem o `code` das respostas, a busca por `RT-NNN` e o contador `RT`; os grupos de uma rotina não trazem código. (2) **Lista de rotinas** com o filtro `group_id` ("Todos os grupos"), `startable_date` e `can_start` (a data que se pode iniciar agora e se o chamador pode iniciá-la: o botão "Iniciar" e "Cancelar o dia" do detalhe) e `last_changed_by_name`. (3) **Modalidade trava depois da primeira contagem iniciada** (telas 6 e 7): `PATCH` que troca a modalidade de uma rotina que já iniciou contagens responde `409 ROUTINE_MODALITY_LOCKED`; `RoutineOut` traz `modality_locked`. (4) **`POST /routines/preview`** (admin): as "próximas ocorrências", o total de insumos únicos e quantos aparecem em mais de um grupo, que a tela 6 mostra antes de salvar. (5) **`GET /responsibles`** (admin): os membros ativos que podem ser responsáveis, para o formulário da rotina e para os diálogos de atribuir, avulsa e recontagem (Stock-Count 04 e 06). (6) As mensagens de `ROUTINE_NAME_TAKEN` e `ROUTINE_NO_ACTIVE_GROUPS` passam aos textos das telas. O §1 a §10 valem com essas mudanças; os casos 15 e 32 mudam e os casos 53 a 62 são novos.
+
 ---
 
 ## 1. Objetivo
@@ -59,18 +61,21 @@ Prefixo `/api/v1/stock-count`, `no-store`. Leitura: admin e estoquista. Escrita 
 | `PATCH /routines/{routine_id}/status` | admin | `200` | `SuccessResponse[RoutineOut]` (pausar e retomar) |
 | `GET /schedule` | admin, estoquista | `200` | `SuccessResponse[list[ScheduleItemOut]]` |
 | `GET /overview` | admin, estoquista | `200` | `SuccessResponse[OverviewOut]` |
+| `POST /routines/preview` | admin | `200` | `SuccessResponse[RoutinePreviewOut]` (não grava) |
+| `GET /responsibles` | admin | `200` | `SuccessResponse[list[ResponsibleOut]]` (membros ativos, admin e estoquista; até 100) |
 
-`GET /schedule` e `GET /overview` são rotas estáticas, declaradas antes de qualquer `/{id}`.
+`GET /schedule`, `GET /overview`, `GET /responsibles` e `POST /routines/preview` são rotas estáticas, declaradas antes de qualquer `/{routine_id}`.
 
 **Erros:**
 
 | Código | Status | Quando | Mensagem |
 |--------|--------|--------|----------|
 | `ROUTINE_NOT_FOUND` | `404` | Id inexistente ou de outra empresa | "Rotina não encontrada." |
-| `ROUTINE_NAME_TAKEN` | `409` | Nome normalizado já usado (`field: name`) | "Já existe uma rotina com este nome." |
+| `ROUTINE_NAME_TAKEN` | `409` | Nome normalizado já usado (`field: name`) | "Já existe uma rotina com este nome. Escolha outro nome." |
+| `ROUTINE_MODALITY_LOCKED` | `409` | `PATCH` troca a modalidade de uma rotina que já iniciou contagens (`field: modality`) | "Esta rotina já iniciou contagens. A modalidade não muda depois disso." |
 | `ROUTINE_RESPONSIBLE_INVALID` | `422` | Responsável inexistente, inativo ou cozinheiro (`field: default_responsible_id`) | "Escolha um responsável ativo (administrador ou estoquista)." |
 | `ROUTINE_GROUP_INVALID` | `422` | Grupo inexistente, de outra empresa ou inativo **novo** (`field: group_ids`) | "Algum grupo escolhido não existe ou está inativo." |
-| `ROUTINE_NO_ACTIVE_GROUPS` | `422` | Nenhum grupo ativo na seleção (`field: group_ids`) | "A rotina precisa de ao menos um grupo ativo." |
+| `ROUTINE_NO_ACTIVE_GROUPS` | `422` | Nenhum grupo ativo na seleção (`field: group_ids`) | "Adicione ao menos um grupo ativo com insumos para salvar a rotina." |
 | `SCHEDULE_RANGE_INVALID` | `422` | Período fora da janela ou maior que 31 dias (`field: date_from`) | "Escolha um período de até 31 dias, entre 90 dias atrás e 30 dias à frente." |
 | `VALIDATION_ERROR` | `422` | Frequência incoerente com `weekdays`/`month_day`, lista de grupos vazia ou com mais de 20 | (do `core`) |
 
@@ -94,6 +99,13 @@ class CreateRoutineRequest(RoutineBody):
 class UpdateRoutineRequest(BaseModel):              # PATCH: every field optional, same rules when sent
     ...  # the fields above, plus starts_on
 
+class RoutinePreviewRequest(BaseModel):             # nothing is saved
+    frequency: Frequency
+    weekdays: list[Annotated[int, Field(ge=1, le=7)]] | None = None
+    month_day: Annotated[int, Field(ge=1, le=31)] | None = None
+    starts_on: date | None = None
+    group_ids: Annotated[list[uuid.UUID], Field(max_length=ROUTINE_GROUPS_MAX)] = []   # may be empty while the form is half filled
+
 class RoutineStatusRequest(BaseModel):
     status: Literal["active", "paused"]
 ```
@@ -104,12 +116,14 @@ Saídas:
 
 | Schema | Campos |
 |--------|--------|
-| `RoutineListOut` | `id`, `code` ("RT-007"), `name`, `status`, `modality`, `frequency`, `weekdays`, `month_day`, `scheduled_time`, `timezone`, `default_responsible` (`{id, name}`), `groups` (`[{id, code, name, is_active}]`), `unique_item_count` (insumos distintos nos grupos, de qualquer situação), `next_date` (próxima ocorrência prevista ainda sem execução, ou `null`), `overdue_date` (a atrasada, ou `null`), `not_performed_count`, `open_execution` (`{id, code, status}` ou `null`) |
-| `RoutineOut` | `RoutineListOut` + `instructions`, `starts_on`, `created_at`, `updated_at` |
-| `ScheduleItemOut` | `routine` (`{id, code, name}`), `scheduled_for`, `scheduled_time`, `kind` (`occurrence` · `execution`), `condition` (`planned` · `today` · `overdue`, só em `occurrence`), `execution` (`{id, code, status}`, só em `execution`), `responsible` (`{id, name}`), `modality`, `can_start`, `blocked_by` (`{id, code}` ou `null`) |
+| `RoutineListOut` | `id`, `name`, `status`, `modality`, `frequency`, `weekdays`, `month_day`, `scheduled_time`, `timezone`, `default_responsible` (`{id, name}`), `groups` (`[{id, name, is_active}]`), `unique_item_count` (insumos distintos nos grupos, de qualquer situação), `next_date` (próxima ocorrência prevista ainda sem execução, ou `null`), `overdue_date` (a atrasada, ou `null`), `startable_date` (a data que se pode iniciar agora: a de hoje ou a atrasada; `null` se pausada ou sem nada a iniciar), `can_start` (a rotina está ativa, não há execução aberta e o chamador pode iniciar: admin, ou estoquista que é o responsável padrão), `not_performed_count`, `open_execution` (`{id, code, status}` ou `null`), `last_changed_by_name` |
+| `RoutineOut` | `RoutineListOut` + `instructions`, `starts_on`, `modality_locked` (a rotina já iniciou contagens), `created_at`, `updated_at` |
+| `RoutinePreviewOut` | `next_dates` (as próximas 3 datas previstas a partir de hoje, ou da data inicial se futura), `group_count`, `unique_item_count`, `shared_item_count` (insumos que aparecem em mais de um dos grupos) |
+| `ResponsibleOut` | `id` (o id do usuário, o que as outras rotas pedem em `responsible_id`), `name`, `role` (`admin` · `stockist`) |
+| `ScheduleItemOut` | `routine` (`{id, name}`), `scheduled_for`, `scheduled_time`, `kind` (`occurrence` · `execution`), `condition` (`planned` · `today` · `overdue`, só em `occurrence`), `execution` (`{id, code, status}`, só em `execution`), `responsible` (`{id, name}`), `modality`, `can_start`, `blocked_by` (`{id, code}` ou `null`) |
 | `OverviewOut` | `today`, `scheduled_today`, `in_progress`, `awaiting_validation`, `completed_this_month`, `overdue` |
 
-`ScheduleQuery`: `date_from` e `date_to` (`date`, padrão hoje e hoje + 6), com `routine_id` opcional. `ListRoutinesQuery(PaginationParams)`: `search` (nome, código, nome de grupo ou de insumo), `status` (`active`·`paused`·`all`, padrão `all`), `frequency`, `responsible_id`.
+`ScheduleQuery`: `date_from` e `date_to` (`date`, padrão hoje e hoje + 6), com `routine_id` opcional. `ListRoutinesQuery(PaginationParams)`: `search` (nome da rotina, nome de grupo ou de insumo), `group_id`, `status` (`active`·`paused`·`all`, padrão `all`), `frequency`, `responsible_id`.
 
 ## 6. Especificação técnica
 
@@ -149,12 +163,14 @@ def local_today(timezone: str, now: datetime | None = None) -> date:
 
 ### 6.3. `services/routines.py`
 
-- `create_routine`: valida responsável (`get_active_member_by_user`, papel admin ou estoquista), grupos (`_check_groups`), `clean_name`/`normalize_name`, `starts_on` (padrão hoje), código `RT-NNN` (`next_code_number(kind="routine")`), copia `default_responsible_name`, grava a rotina e `stock_count_routine_groups` (`position` 0..n-1); `commit`; log `stock_count_routine_created`.
-- `update_routine`: trava a rotina; aplica só o enviado. **Quando `frequency`, `weekdays`, `month_day`, `scheduled_time` ou `starts_on` mudam**, e `starts_on` não veio, `starts_on` vira a data de hoje (D2): o calendário novo vale daqui para frente e não inventa atrasos para trás. Mudar nome, instruções, modalidade, responsável ou grupos **não** mexe em `starts_on`. Não altera execuções já gravadas (composição, instruções e responsável delas são cópias).
+- `create_routine`: valida responsável (`get_active_member_by_user`, papel admin ou estoquista), grupos (`_check_groups`), `clean_name`/`normalize_name`, `starts_on` (padrão hoje), copia `default_responsible_name` e grava `last_changed_by_name = ctx.name`, grava a rotina e `stock_count_routine_groups` (`position` 0..n-1); `commit`; log `stock_count_routine_created`.
+- `update_routine`: trava a rotina; aplica só o enviado. **Quando `frequency`, `weekdays`, `month_day`, `scheduled_time` ou `starts_on` mudam**, e `starts_on` não veio, `starts_on` vira a data de hoje (D2): o calendário novo vale daqui para frente e não inventa atrasos para trás. Mudar nome, instruções, modalidade, responsável ou grupos **não** mexe em `starts_on`. Trocar a **modalidade** de uma rotina com alguma execução já iniciada (`started_at` preenchido, de qualquer situação) responde `ROUTINE_MODALITY_LOCKED`; reenviar a mesma modalidade passa. Toda mudança regrava `last_changed_by_name`. Não altera execuções já gravadas (composição, instruções e responsável delas são cópias).
 - `set_status`: trava a rotina; `paused` → `active` também reseta `starts_on` para hoje (os dias parados não viram "não realizadas"); idempotente.
-- `list_routines`: filtros no SQL; a busca por texto casa o nome e o código da rotina, o nome dos grupos e, por `search_item_ids`, os grupos que contêm o insumo; ordem: ativas primeiro, depois `normalized_name`, `id`. Os campos de agenda de cada linha vêm de **uma** chamada em lote a `schedule` para os ids da página.
+- `list_routines`: filtros no SQL (`group_id` filtra as rotinas que têm o grupo); a busca por texto casa o nome da rotina, o nome dos grupos e, por `search_item_ids`, os grupos que contêm o insumo; ordem: ativas primeiro, depois `normalized_name`, `id`. Os campos de agenda de cada linha (`next_date`, `overdue_date`, `startable_date`, `can_start`, `not_performed_count`, `open_execution`) vêm de **uma** chamada em lote a `schedule` para os ids da página.
 - `_check_groups(ids, already)`: `ROUTINE_GROUP_INVALID` para id inexistente/de outra empresa ou grupo inativo **novo** (um grupo já ligado e depois inativado pode ficar); `ROUTINE_NO_ACTIVE_GROUPS` se, no conjunto final, nenhum grupo estiver ativo.
 - Nome duplicado: `IntegrityError` em `uq_stock_count_routines_company_name` → `ROUTINE_NAME_TAKEN` (`field: name`).
+- `preview_routine(session, ctx, body)` (só admin, sem gravar): `occurrences(...)` de hoje (ou de `starts_on`) a 400 dias à frente, as 3 primeiras datas; para os `group_ids` (existentes na empresa; um id desconhecido é ignorado), `group_count`, `unique_item_count` (insumos distintos) e `shared_item_count` (insumos em mais de um grupo), em uma consulta agregada.
+- `list_responsibles(session, ctx)` (só admin): `auth.public.list_members(status=ativo, página de 100)`, fica com os papéis `admin` e `stockist`, por nome; devolve o id do **usuário**. Mais de 100 membros ativos não é esperado numa empresa (D9).
 
 ### 6.4. `database/repository.py`
 
@@ -175,6 +191,9 @@ def local_today(timezone: str, now: datetime | None = None) -> date:
 | D5 | Indicadores do `OverviewOut` usam `DEFAULT_TIMEZONE` e o resto o fuso da rotina | Hoje é o mesmo valor (decisão 9); quando houver fuso por empresa, o overview o adota |
 | D6 | `unique_item_count` conta insumos ligados nos grupos da rotina, de qualquer situação | Mesmo motivo do `item_count` dos grupos (Stock-Count 02 D2) |
 | D7 | `GET /schedule` devolve ocorrências futuras também (`planned`) | A tela de rotinas mostra a próxima programação; só `today` e `overdue` são iniciáveis |
+| D8 | A modalidade da rotina trava depois da primeira contagem **iniciada** (não do dia cancelado) | Decisão do desenho (telas 6 e 7): trocar a modalidade no meio da série misturaria contagens cegas e abertas no mesmo histórico |
+| D9 | `GET /responsibles` lê só a primeira página de 100 membros | O `team` pagina em 100; uma empresa de restaurante não passa disso, e o limite aparece num teste |
+| D10 | O `preview` e o `GET /responsibles` ficam neste módulo, não em `auth` ou `team` | Os formulários só precisam da lista de responsáveis possíveis; o `auth.public` já tem a leitura e nenhum contrato novo é preciso |
 
 ## 8. Ajustes em outras specs e regras
 
@@ -217,7 +236,7 @@ def local_today(timezone: str, now: datetime | None = None) -> date:
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 15 | Admin cria rotina diária com dois grupos | `201`, `RT-001`, `starts_on` = hoje, grupos na ordem |
+| 15 | Admin cria rotina diária com dois grupos | `201`, sem campo `code`, `starts_on` = hoje, grupos na ordem sem código, `last_changed_by_name` do admin |
 | 16 | Nome igual com outra caixa e acento | `409 ROUTINE_NAME_TAKEN` |
 | 17 | Responsável cozinheiro; responsável inativo; responsável de outra empresa | `422 ROUTINE_RESPONSIBLE_INVALID` nos três |
 | 18 | Grupo inexistente; de outra empresa; inativo | `422 ROUTINE_GROUP_INVALID` |
@@ -234,7 +253,7 @@ def local_today(timezone: str, now: datetime | None = None) -> date:
 | 29 | `PATCH /status` pausa; repete; retoma | `200` nos três; ao retomar, `starts_on` = hoje |
 | 30 | `GET /routines` padrão | Ativas primeiro, depois por nome, com `meta` |
 | 31 | `status=paused`; `frequency=weekly`; `responsible_id` | Filtros certos |
-| 32 | `search` pelo nome da rotina, por `RT-001`, pelo nome do grupo e pelo nome de um insumo do grupo | Acha a rotina em todos |
+| 32 | `search` pelo nome da rotina, pelo nome do grupo e pelo nome de um insumo do grupo | Acha a rotina nos três |
 | 33 | `unique_item_count` com o mesmo insumo em dois grupos | Conta uma vez |
 | 34 | Rotina de outra empresa em `GET`, `PATCH` e `status` | `404 ROUTINE_NOT_FOUND` |
 | 35 | Duas criações simultâneas do mesmo nome | Uma `201`, a outra `409` |
@@ -260,3 +279,13 @@ def local_today(timezone: str, now: datetime | None = None) -> date:
 | 50 | `scheduled_today` com uma execução gravada hoje e uma virtual de outra rotina | 2, sem duplicar |
 | 51 | `overdue` com duas rotinas atrasadas e uma com execução aberta | Conta as atrasadas (uma por rotina) |
 | 52 | Isolamento: a empresa B não vê rotina nem execução da A | Listas e contagens independentes |
+| 53 | `GET /routines?group_id=` com duas rotinas no grupo e uma fora; grupo de outra empresa | As duas; lista vazia |
+| 54 | `startable_date` e `can_start`: diária hoje; atrasada sem hoje; pausada; com execução aberta; estoquista responsável e não responsável | Hoje, verdadeiro; a atrasada; `null` e falso; `null` ou data com falso e `blocked`; verdadeiro e falso |
+| 55 | Modalidade: trocar numa rotina nova; trocar depois de uma execução iniciada; trocar depois só de um dia cancelado; reenviar a mesma | `200`; `409 ROUTINE_MODALITY_LOCKED`; `200`; `200` |
+| 56 | `RoutineOut.modality_locked` antes e depois da primeira execução iniciada | Falso; verdadeiro |
+| 57 | `last_changed_by_name` na criação, no `PATCH` por outro admin e em `PATCH /status` | O nome de quem mudou em cada um |
+| 58 | `POST /routines/preview` semanal às segundas com dois grupos que repetem 3 insumos | Três segundas seguidas, `group_count` 2, `unique_item_count` e `shared_item_count` 3 |
+| 59 | Preview com `starts_on` futuro; sem grupos; frequência incoerente (`weekly` sem `weekdays`); por estoquista | Datas a partir dele; contagens 0; `422 VALIDATION_ERROR`; `403 FORBIDDEN_ROLE` |
+| 60 | Preview não grava nada | Contagem das tabelas igual antes e depois |
+| 61 | `GET /responsibles` com admin, estoquista ativo, estoquista inativo, cozinheiro e membro da empresa B | Só o admin e o estoquista ativos, por nome, com o id do usuário e o papel |
+| 62 | `GET /responsibles` por estoquista; textos de `ROUTINE_NAME_TAKEN` e `ROUTINE_NO_ACTIVE_GROUPS` | `403 FORBIDDEN_ROLE`; "Já existe uma rotina com este nome. Escolha outro nome."; "Adicione ao menos um grupo ativo com insumos para salvar a rotina." |

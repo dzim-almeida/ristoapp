@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 06 |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 5, 6, 8, 12, 17, 24, 26, 27 e 28; proposta v2 RF-06, RF-07 e RF-08 |
 
+> **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de grupo** (acordo, decisão 18 revisada): `groups` do `ItemOut` vira `[{id, name}]`. (2) **A tela de medição precisa das unidades e das embalagens do insumo** (achado 5.2): `ItemOut.item` ganha `base_unit` e `packages` (as embalagens **ativas**, lidas de `get_item_packages` na hora, não copiadas no congelamento); as unidades aceitas saem da unidade base (`g`: `kg` e `g`; `ml`: `l` e `ml`; `un`: `un`) e a tela as deriva. (3) **Evento `submitted`** gravado no envio (a trilha mostra "Contagem enviada · 15 itens, 1 excluído"; Stock-Count 01, revisão 1). O §4 a §6 valem com essas mudanças; os casos 47 a 50 são novos.
+
 ---
 
 ## 1. Objetivo
@@ -101,7 +103,8 @@ Saídas (`*Out`):
 | Schema | Campos |
 |--------|--------|
 | `MeasurementOut` | `id`, `position`, `quantity` (como digitada, 3 casas), `unit` (ou `null`), `package` (`{id, name}` ou `null`), `applied_factor`, `created_by_name`, `created_at` |
-| `ItemOut` | `id`, `position`, `item` (`{id, name, sku, category, kind, unit}`, cópias do congelamento), `status`, `version`, `groups` (`[{id, code, name}]`), `measurements`, `total` (soma das parcelas na unidade de exibição do insumo, 3 casas; `null` sem parcelas), `excluded` (`{reason, by, at}` ou `null`), `moved_during_count`, `other_executions` (`[{id, code, status}]`: outras contagens abertas com o mesmo insumo) |
+| `PackageOut` | `id`, `name`, `factor` (unidades base por embalagem, 4 casas) |
+| `ItemOut` | `id`, `position`, `item` (`{id, name, sku, category, kind, unit, base_unit, packages}`; os cinco primeiros são cópias do congelamento, `unit` e `base_unit` também; `packages` é `list[PackageOut]`, só as ativas, lidas na hora), `status`, `version`, `groups` (`[{id, name}]`, grupos congelados), `measurements`, `total` (soma das parcelas na unidade de exibição do insumo, 3 casas; `null` sem parcelas), `excluded` (`{reason, by, at}` ou `null`), `moved_during_count`, `other_executions` (`[{id, code, status}]`: outras contagens abertas com o mesmo insumo) |
 | `ItemOpenOut` | `ItemOut` + `expected` (saldo de referência na unidade de exibição, 3 casas) |
 
 **Contagem cega (decisão 8):** `ItemOpenOut` só é devolvido quando a execução é `open`, está `in_progress` e o chamador é admin ou estoquista (os dois são os únicos que chegam aqui). Em qualquer outro caso o schema é `ItemOut`, que **não tem** o campo `expected`, nem saldo, nem custo, nem diferença (o campo não existe, não vem `null`). O mesmo vale para a recontagem de uma execução cega.
@@ -128,7 +131,7 @@ Situações `in_progress` e `awaiting_validation`; item não excluído (se já e
 1. Situação: `in_progress` (se já está `awaiting_validation`, devolve a execução com `200`, idempotente). Responsável ou admin.
 2. Sem item **contável** (não excluído): `ALL_ITEMS_EXCLUDED`. Qualquer item não excluído em `pending`: `ITEMS_PENDING` com os nomes em `details` (até 20).
 3. Para as rodadas `open` dos itens contáveis: `movement_check` lê os marcadores atuais; cada rodada recebe `ledger_marker_end`, `moved_during_count = (marcador atual != ledger_marker_start)`, `status = submitted`, `submitted_at = now`. Rodadas já `submitted` (itens fora da recontagem) ficam como estão.
-4. A execução vai a `awaiting_validation` com `submitted_at`; `commit`. Movimento não impede o envio (decisão 6).
+4. A execução vai a `awaiting_validation` com `submitted_at`; grava o evento `submitted` (`details = {"items": <contáveis>, "excluded": <excluídos>}`); `commit`. Movimento não impede o envio (decisão 6).
 
 ### 6.4. `services/movement_check.py`
 
@@ -228,3 +231,7 @@ Situações `in_progress` e `awaiting_validation`; item não excluído (se já e
 | 44 | Entrada de 2 kg e saída de 2 kg entre o início e o envio (saldo igual) | `moved_during_count` verdadeiro (T21) |
 | 45 | Envio de `draft`, `completed`, `cancelled` | `409 EXECUTION_STATUS_INVALID` |
 | 46 | Falha ao fechar a última rodada (simulada em `begin_nested`) | Nenhuma rodada fechada, execução ainda `in_progress` |
+| 47 | `item.packages` de um insumo com duas embalagens ativas e uma inativa | Só as duas ativas, com `id`, `name` e `factor`; `item.base_unit` correto |
+| 48 | Embalagem criada depois do congelamento | Aparece em `item.packages` (leitura na hora); a unidade e o nome do insumo continuam os congelados |
+| 49 | `submit` com 15 itens e 1 excluído | Evento `submitted` com `items` 14 e `excluded` 1; repetir o envio não grava outro |
+| 50 | `ItemOut.groups` | Só `id` e `name`, sem `code` |

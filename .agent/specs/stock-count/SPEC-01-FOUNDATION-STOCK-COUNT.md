@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 02 a 06 (e, por elas, toda a série) |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 1, 2, 9, 10, 11, 12, 13, 16, 18, 24, 26 e 33; modelo: [Sales 01](../sales/completed/SPEC-01-STRUCTURE-SALES.md) |
 
+> **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de rotina e de grupo** (acordo, decisão 18 revisada): saem `code_number` de `stock_count_groups` e `stock_count_routines`, `routine_code_number` da execução e `group_code_number` dos grupos congelados; o contador guarda só o `CT-NNNN` da execução e `format_code` perde o parâmetro de tipo. (2) **`last_changed_by_name`** em grupos e rotinas (a tela diz "Última alteração por Marcos Silva em 12/11/2026"). (3) **Causa da divergência em lista fechada** (acordo, decisão 34): `stock_count_items.cause` vira o código `CauseCode` (`String(30)` com `CHECK cause_valid`), no lugar do texto livre de 400 caracteres; `CAUSE_MAX_LENGTH` sai. (4) **Eventos `started` e `submitted`** (acordo, decisão 33 ampliada): a trilha da tela de resultado mostra "Contagem iniciada" e "Contagem enviada". O §1, o §5, o §6.1 a §6.3, o §7 (D1) e os casos 01, 02, 04, 11 e 18 valem com essas mudanças.
+
 ---
 
 ## 1. Objetivo
@@ -15,7 +17,7 @@
 Criar `backend/src/modules/stock_count/` com tudo o que as specs 02 a 06 assumem, sem nenhuma rota:
 
 1. as **doze tabelas** do módulo e a migração (grupos, rotinas, execuções, itens, rodadas, medições, eventos e contadores);
-2. os **códigos** `GR-NNN`, `RT-NNN` e `CT-NNNN` (contador por empresa e tipo, nunca reaproveitado);
+2. o **código** `CT-NNNN` da execução (contador por empresa, nunca reaproveitado); rotina e grupo não têm código, só o nome único por empresa;
 3. o esqueleto: `constants.py`, `dependencies.py` (papéis), `errors.py`, `public.py` vazio, pasta `routers/`, README de código, registro no `alembic/env.py` e `NO_STORE_PREFIXES` no `main.py`;
 4. as fixtures de teste do módulo.
 
@@ -32,7 +34,7 @@ Criar `backend/src/modules/stock_count/` com tudo o que as specs 02 a 06 assumem
 | Arquivo | Ação | O quê |
 |---------|------|-------|
 | `backend/src/modules/stock_count/__init__.py` | criar | Marca o pacote |
-| `backend/src/modules/stock_count/constants.py` | criar | Fuso, prefixos, limites e `format_code` (§6.2) |
+| `backend/src/modules/stock_count/constants.py` | criar | Fuso, prefixo, limites e `format_code` (§6.2) |
 | `backend/src/modules/stock_count/dependencies.py` | criar | Papéis do módulo (§6.4) |
 | `backend/src/modules/stock_count/errors.py` | criar | Ajudantes de erro, sem fábricas ainda (§6.5) |
 | `backend/src/modules/stock_count/public.py` | criar | Contrato público, `__all__` vazio (§6.6) |
@@ -69,26 +71,26 @@ Todas com `TenantMixin`. Nomes das tabelas com prefixo `stock_count_`. Colunas d
 
 | Tabela | Para quê | Colunas principais |
 |--------|----------|--------------------|
-| `stock_count_groups` | Grupo de insumos (decisões 15, 16) | `code_number`; `name`, `normalized_name`; `description` (nula); `is_active`; mixins de auditoria e tempo |
+| `stock_count_groups` | Grupo de insumos (decisões 15, 16) | `name`, `normalized_name`; `description` (nula); `is_active`; `last_changed_by_name`; mixins de auditoria e tempo |
 | `stock_count_group_items` | Insumos do grupo, em ordem | `group_id` (`CASCADE`), `item_id` (`inventory_items`, `RESTRICT`), `position` |
-| `stock_count_routines` | Regra da rotina (decisões 9, 19) | `code_number`; `name`, `normalized_name`; `instructions` (nula); `default_responsible_id` (`users`, `RESTRICT`), `default_responsible_name`; `modality`; `frequency`; `weekdays` (`ARRAY(SmallInteger)`, nula); `month_day` (`SmallInteger`, nula); `starts_on` (`Date`); `scheduled_time` (`Time`); `timezone`; `status`; auditoria e tempo |
+| `stock_count_routines` | Regra da rotina (decisões 9, 19) | `name`, `normalized_name`; `instructions` (nula); `default_responsible_id` (`users`, `RESTRICT`), `default_responsible_name`; `modality`; `frequency`; `weekdays` (`ARRAY(SmallInteger)`, nula); `month_day` (`SmallInteger`, nula); `starts_on` (`Date`); `scheduled_time` (`Time`); `timezone`; `status`; `last_changed_by_name`; auditoria e tempo |
 | `stock_count_routine_groups` | Grupos da rotina, em ordem | `routine_id` (`CASCADE`), `group_id` (`RESTRICT`), `position` |
-| `stock_count_executions` | A execução (decisões 2, 10 a 12) | `code_number`; `scope`; `routine_id` (nulo, `RESTRICT`), `routine_code_number`, `routine_name` (cópias); `scheduled_for` (`Date`, nula); `timezone`; `modality`; `instructions` (congeladas); `status`; `default_responsible_id` (nulo), `responsible_id`, `responsible_name`; `created_by_name`; `corrects_execution_id` (nulo); `started_at`, `submitted_at`, `validated_at`, `validated_by`, `validated_by_name`, `cancelled_at`, `cancelled_by`, `cancelled_by_name`, `cancel_reason`; auditoria e tempo |
-| `stock_count_execution_groups` | Grupos congelados na execução | `execution_id` (`CASCADE`), `group_id` (`RESTRICT`), `group_code_number`, `group_name` (cópias), `position` |
-| `stock_count_items` | Resultado único de um insumo (decisões 16, 23, 24, 26) | `execution_id` (`CASCADE`), `item_id` (`RESTRICT`), `position`; cópias `item_name`, `item_sku`, `category_name`, `kind`, `unit`, `base_unit`; `status`; `version`; `cause`; `excluded_at`, `excluded_by`, `excluded_by_name`, `excluded_reason`; tempo |
+| `stock_count_executions` | A execução (decisões 2, 10 a 12) | `code_number`; `scope`; `routine_id` (nulo, `RESTRICT`), `routine_name` (cópia); `scheduled_for` (`Date`, nula); `timezone`; `modality`; `instructions` (congeladas); `status`; `default_responsible_id` (nulo), `responsible_id`, `responsible_name`; `created_by_name`; `corrects_execution_id` (nulo); `started_at`, `submitted_at`, `validated_at`, `validated_by`, `validated_by_name`, `cancelled_at`, `cancelled_by`, `cancelled_by_name`, `cancel_reason`; auditoria e tempo |
+| `stock_count_execution_groups` | Grupos congelados na execução | `execution_id` (`CASCADE`), `group_id` (`RESTRICT`), `group_name` (cópia), `position` |
+| `stock_count_items` | Resultado único de um insumo (decisões 16, 23, 24, 26) | `execution_id` (`CASCADE`), `item_id` (`RESTRICT`), `position`; cópias `item_name`, `item_sku`, `category_name`, `kind`, `unit`, `base_unit`; `status`; `version`; `cause` (código da lista fechada); `excluded_at`, `excluded_by`, `excluded_by_name`, `excluded_reason`; tempo |
 | `stock_count_execution_group_items` | Quais itens cada grupo congelado traz | `execution_group_id` (`CASCADE`), `count_item_id` (`CASCADE`), `position` |
 | `stock_count_rounds` | Tentativa de conferir um item (decisões 6, 30) | `count_item_id` (`CASCADE`), `number`, `kind`, `status`; referência: `reference_balance`, `reference_average_cost`, `ledger_marker_start`, `ledger_marker_end`, `moved_during_count`, `reference_taken_at`; `requested_by`, `requested_by_name`, `request_reason` (só recontagem); `started_at`, `submitted_at` |
 | `stock_count_measurements` | Parcela física medida (decisões 5, 28) | `round_id` (`CASCADE`), `position`; `input_quantity`, `input_unit` ou `package_id` + `package_name`, `applied_factor`, `base_quantity`; `created_by_name`; auditoria |
 | `stock_count_events` | Trilha só de inserção (decisão 33) | `execution_id` (`CASCADE`), `count_item_id` (nulo, `CASCADE`), `event_type`, `actor_name`, `reason`, `details` (`JSONB`), `created_at`; `created_by` |
-| `stock_count_counters` | Contador dos códigos | PK `(company_id, kind)`, `last_number` |
+| `stock_count_counters` | Contador do código `CT-NNNN` | PK `(company_id, kind)` (só `kind = 'execution'`), `last_number` |
 
 ## 6. Especificação técnica
 
 ### 6.1. `database/model.py`
 
-Enums (`StrEnum`, com `_values(enum)` como nos outros módulos): `Modality` (`BLIND = "blind"`, `OPEN = "open"`), `Frequency` (`DAILY`, `WEEKLY`, `BIWEEKLY`, `MONTHLY`), `RoutineStatus` (`ACTIVE`, `PAUSED`), `ExecutionStatus` (`DRAFT = "draft"`, `IN_PROGRESS`, `AWAITING_VALIDATION`, `COMPLETED`, `CANCELLED`), `ExecutionScope` (`ROUTINE`, `ALL`, `CATEGORIES`, `GROUPS`, `ITEMS`), `ItemStatus` (`PENDING`, `COUNTED`, `EXCLUDED`), `RoundKind` (`INITIAL`, `RECOUNT`), `RoundStatus` (`OPEN`, `SUBMITTED`, `SUPERSEDED`), `EventType` (`ASSIGNED`, `ITEM_EXCLUDED`, `CANCELLED`, `RECOUNT_REQUESTED`, `VALIDATED`, `DAY_CANCELLED`), `CounterKind` (`EXECUTION = "execution"`, `ROUTINE = "routine"`, `GROUP = "group"`).
+Enums (`StrEnum`, com `_values(enum)` como nos outros módulos): `Modality` (`BLIND = "blind"`, `OPEN = "open"`), `Frequency` (`DAILY`, `WEEKLY`, `BIWEEKLY`, `MONTHLY`), `RoutineStatus` (`ACTIVE`, `PAUSED`), `ExecutionStatus` (`DRAFT = "draft"`, `IN_PROGRESS`, `AWAITING_VALIDATION`, `COMPLETED`, `CANCELLED`), `ExecutionScope` (`ROUTINE`, `ALL`, `CATEGORIES`, `GROUPS`, `ITEMS`), `ItemStatus` (`PENDING`, `COUNTED`, `EXCLUDED`), `RoundKind` (`INITIAL`, `RECOUNT`), `RoundStatus` (`OPEN`, `SUBMITTED`, `SUPERSEDED`), `EventType` (`STARTED`, `SUBMITTED`, `ASSIGNED`, `ITEM_EXCLUDED`, `CANCELLED`, `RECOUNT_REQUESTED`, `VALIDATED`, `DAY_CANCELLED`), `CauseCode` (`BREAKAGE = "breakage"`, `WASTE = "waste"`, `UNLOGGED_CONSUMPTION = "unlogged_consumption"`, `UNLOGGED_ENTRY = "unlogged_entry"`, `COUNT_ERROR = "count_error"`, `UNIDENTIFIED = "unidentified"`), `CounterKind` (`EXECUTION = "execution"`).
 
-**`StockCountGroup`**: `UniqueConstraint("company_id", "code_number", name="uq_stock_count_groups_company_code")`; `UniqueConstraint("company_id", "normalized_name", name="uq_stock_count_groups_company_name")`; `CHECK name_not_blank` (`name <> ''`).
+**`StockCountGroup`**: `UniqueConstraint("company_id", "normalized_name", name="uq_stock_count_groups_company_name")`; `CHECK name_not_blank` (`name <> ''`).
 
 **`StockCountGroupItem`**: `UniqueConstraint("group_id", "item_id", name="uq_stock_count_group_items_group_item")`; `CHECK position_not_negative`; índice `ix_stock_count_group_items_group_position` em `(group_id, position)`. A ordem não é única no banco (reordenar troca posições): a ordem vem de `(position, id)`.
 
@@ -99,7 +101,7 @@ Enums (`StrEnum`, com `_values(enum)` como nos outros módulos): `Modality` (`BL
 **`StockCountExecution`**:
 - `UniqueConstraint("company_id", "code_number", name="uq_stock_count_executions_company_code")`.
 - `CHECK status_valid`, `scope_valid`, `modality_valid`.
-- `CHECK routine_consistent`: `(routine_id IS NULL) = (scheduled_for IS NULL) AND (routine_id IS NULL) = (routine_code_number IS NULL) AND (routine_id IS NULL) = (routine_name IS NULL) AND (scope = 'routine') = (routine_id IS NOT NULL)`.
+- `CHECK routine_consistent`: `(routine_id IS NULL) = (scheduled_for IS NULL) AND (routine_id IS NULL) = (routine_name IS NULL) AND (scope = 'routine') = (routine_id IS NOT NULL)`.
 - `CHECK draft_is_ad_hoc`: `status <> 'draft' OR routine_id IS NULL`.
 - `CHECK correction_not_self`: `corrects_execution_id IS NULL OR corrects_execution_id <> id`.
 - `CHECK status_columns_consistent`:
@@ -115,7 +117,7 @@ Enums (`StrEnum`, com `_values(enum)` como nos outros módulos): `Modality` (`BL
 
 **`StockCountExecutionGroup`**: `UniqueConstraint("execution_id", "group_id")` e `UniqueConstraint("execution_id", "position")` (nomes curtos `uq_stock_count_execution_groups_group` e `..._position`); imutável depois de criado.
 
-**`StockCountItem`**: `UniqueConstraint("execution_id", "item_id", name="uq_stock_count_items_execution_item")`; `UniqueConstraint("execution_id", "position", name="uq_stock_count_items_execution_position")`; `CHECK status_valid`; `CHECK version_positive` (`version >= 1`, `server_default 1`); `CHECK kind_valid` (`kind IN ('raw', 'semi_prepared')`); `CHECK exclusion_consistent`: `(status = 'excluded') = (excluded_at IS NOT NULL AND excluded_by IS NOT NULL AND excluded_by_name IS NOT NULL AND excluded_reason IS NOT NULL)`; índice por `execution_id`; `FK item_id` → `inventory_items.id RESTRICT`; `FK excluded_by` → `users.id RESTRICT`. Tamanhos: `item_name` 120, `item_sku` 40, `category_name` 80, `unit` e `base_unit` 2, `cause` 400 e `excluded_reason` 500 (`REASON_MAX_LENGTH`). Pelo mesmo teto de 500, `cancel_reason` (execução), `request_reason` (rodada) e `reason` (evento) usam `String(REASON_MAX_LENGTH)`.
+**`StockCountItem`**: `UniqueConstraint("execution_id", "item_id", name="uq_stock_count_items_execution_item")`; `UniqueConstraint("execution_id", "position", name="uq_stock_count_items_execution_position")`; `CHECK status_valid`; `CHECK version_positive` (`version >= 1`, `server_default 1`); `CHECK kind_valid` (`kind IN ('raw', 'semi_prepared')`); `CHECK exclusion_consistent`: `(status = 'excluded') = (excluded_at IS NOT NULL AND excluded_by IS NOT NULL AND excluded_by_name IS NOT NULL AND excluded_reason IS NOT NULL)`; índice por `execution_id`; `FK item_id` → `inventory_items.id RESTRICT`; `FK excluded_by` → `users.id RESTRICT`. Tamanhos: `item_name` 120, `item_sku` 40, `category_name` 80, `unit` e `base_unit` 2, `cause` 30 (com `CHECK cause_valid`: `cause IS NULL OR cause IN (<valores de CauseCode>)`) e `excluded_reason` 500 (`REASON_MAX_LENGTH`). Pelo mesmo teto de 500, `cancel_reason` (execução), `request_reason` (rodada) e `reason` (evento) usam `String(REASON_MAX_LENGTH)`.
 
 **`StockCountExecutionGroupItem`**: `UniqueConstraint("execution_group_id", "count_item_id")` e `UniqueConstraint("execution_group_id", "position")`.
 
@@ -133,14 +135,13 @@ Enums (`StrEnum`, com `_values(enum)` como nos outros módulos): `Modality` (`BL
 from datetime import time
 
 DEFAULT_TIMEZONE = "America/Sao_Paulo"  # decision 9; the routine and the execution keep their own column
-CODE_PREFIXES = {"execution": "CT-", "routine": "RT-", "group": "GR-"}  # decision 18
-CODE_MIN_DIGITS = {"execution": 4, "routine": 3, "group": 3}  # CT-0001, RT-001, GR-001; wider numbers grow
+CODE_PREFIX = "CT-"  # decision 18 (revised): only the execution has a code
+CODE_MIN_DIGITS = 4  # CT-0001; wider numbers grow
 ACTOR_NAME_MAX_LENGTH = 150  # as the ledger
 NAME_MAX_LENGTH = 120  # groups and routines, as the inventory items
 TEXT_MAX_LENGTH = 1000  # description and instructions
 REASON_MIN_LENGTH = 10  # cancel, exclusion and recount reasons, as the ledger reversal
 REASON_MAX_LENGTH = 500  # same ceiling as the ledger reason (inventory MOVEMENT_REASON_MAX_LENGTH)
-CAUSE_MAX_LENGTH = 400  # the optional cause of a divergence, not a "reason"
 GROUPS_PER_COMPANY_MAX = 200  # bounds GET /groups/options (api-contract §4.7)
 GROUP_ITEMS_MAX = 500
 ROUTINE_GROUPS_MAX = 20
@@ -151,14 +152,14 @@ SCHEDULE_WINDOW_FUTURE_DAYS = 30
 SCHEDULE_RANGE_MAX_DAYS = 31
 
 
-def format_code(kind: str, number: int) -> str:
-    """CT-0042, RT-007, GR-012: per company and kind, never reused (decision 18)."""
-    return f"{CODE_PREFIXES[kind]}{number:0{CODE_MIN_DIGITS[kind]}d}"
+def format_code(number: int) -> str:
+    """CT-0042: per company, never reused (decision 18)."""
+    return f"{CODE_PREFIX}{number:0{CODE_MIN_DIGITS}d}"
 ```
 
 ### 6.3. `database/repository.py`
 
-`next_code_number(session, *, company_id, kind) -> int`: o upsert com `RETURNING` de `production/database/repository.py:22-33`, com `StockCountCounter` e `index_elements=[company_id, kind]`. Nenhuma função do repositório faz `commit`.
+`next_code_number(session, *, company_id) -> int`: o upsert com `RETURNING` de `production/database/repository.py:22-33`, com `StockCountCounter`, `kind = 'execution'` e `index_elements=[company_id, kind]`. Nenhuma função do repositório faz `commit`.
 
 ### 6.4. `dependencies.py`
 
@@ -194,7 +195,7 @@ Importa por nome as fixtures de `tests/modules/inventory/conftest.py` (lista de 
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Contador por `(empresa, tipo)`, sem ano | O acordo fixou `CT-NNNN`, `RT-NNN` e `GR-NNN` sem ano (decisão 18) |
+| D1 | Contador só da execução, por empresa e sem ano | Decisão 18 revisada em 2026-11-24: só o `CT-NNNN` é citado (motivo do ajuste, contagem corretiva); rotina e grupo se identificam pelo nome único. A tabela mantém a chave `(empresa, tipo)` para não refazer a migração se um código voltar |
 | D2 | O estado `draft` fica só para avulsa (`draft_is_ad_hoc`) | Ocorrência de rotina nasce já iniciada ou cancelada (decisão 10) |
 | D3 | Eventos só de inserção pela aplicação, sem gatilho no banco | O repositório só tem `insert` e um teste de arquitetura de uso o confere; o gatilho do `inventory` protege dinheiro, aqui a trilha é informativa e o custo de manter outro gatilho não compensa. Reabrir se uma auditoria pedir |
 | D4 | `position` não é único em grupos e rotinas, é em execuções | Grupos e rotinas reordenam; a execução é congelada |
@@ -214,7 +215,7 @@ Importa por nome as fixtures de `tests/modules/inventory/conftest.py` (lista de 
 ## 9. Critérios de aceite
 
 - [ ] Doze tabelas criadas com os `CHECK` e índices do §6.1; `alembic check` limpo; `upgrade`/`downgrade -1`/`upgrade` validados no banco local.
-- [ ] `format_code("execution", 42)` = `"CT-0042"`; o contador é por empresa e tipo e só avança se a transação confirma.
+- [ ] `format_code(42)` = `"CT-0042"`; o contador é por empresa e só avança se a transação confirma.
 - [ ] `NO_STORE_PREFIXES` tem `/api/v1/stock-count`.
 - [ ] `test_architecture` verde com o módulo novo; README de código valida (`check_harness.py`).
 - [ ] Casos da §10 e suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.
@@ -225,17 +226,17 @@ Importa por nome as fixtures de `tests/modules/inventory/conftest.py` (lista de 
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 01 | `format_code` para execução 1, 42 e 12345; rotina 7; grupo 12 | `CT-0001`, `CT-0042`, `CT-12345`; `RT-007`; `GR-012` |
-| 02 | `next_code_number` três vezes (execução) na empresa A, uma na B, uma de rotina na A | 1, 2, 3; 1; 1 |
+| 01 | `format_code` para 1, 42 e 12345 | `CT-0001`, `CT-0042`, `CT-12345` |
+| 02 | `next_code_number` três vezes na empresa A e uma na B | 1, 2, 3; 1 |
 | 03 | `next_code_number` numa transação revertida (`begin_nested` + rollback) | O número volta |
-| 04 | Dois grupos com o mesmo código ou o mesmo nome normalizado na empresa A; iguais na B | `IntegrityError` (`uq_stock_count_groups_company_code`, `..._name`); a B passa |
+| 04 | Dois grupos com o mesmo nome normalizado na empresa A; o mesmo nome na B | `IntegrityError` (`uq_stock_count_groups_company_name`); a B passa |
 | 05 | Rotina semanal sem `weekdays`; diária com `weekdays`; `weekdays` com 8; mensal sem `month_day`; `month_day` 32 | `IntegrityError` (`weekdays_match`, `month_day_match`) |
 | 06 | Execução de rotina sem `scheduled_for`; avulsa com `scheduled_for`; `scope = 'routine'` sem rotina | `IntegrityError` `routine_consistent` |
 | 07 | Execução `draft` de rotina; `completed` sem `validated_by`; `cancelled` sem motivo; `draft` com `started_at` | `IntegrityError` (`draft_is_ad_hoc`, `status_columns_consistent`) |
 | 08 | Duas execuções da mesma rotina e data; a mesma data em outra rotina | `IntegrityError` `uq_stock_count_executions_routine_date`; a outra passa |
 | 09 | Duas execuções `in_progress` (ou uma `in_progress` e uma `awaiting_validation`) da mesma rotina; uma `completed` e uma `in_progress` | `IntegrityError` `uq_stock_count_executions_open_per_routine`; a segunda combinação passa |
 | 10 | Duas execuções não canceladas que corrigem a mesma; uma cancelada e uma ativa | `IntegrityError` `uq_stock_count_executions_correction`; a segunda combinação passa |
-| 11 | Item excluído sem motivo; item não excluído com motivo; o mesmo insumo duas vezes na execução; `version` 0 | `IntegrityError` (`exclusion_consistent`, `uq_stock_count_items_execution_item`, `version_positive`) |
+| 11 | Item excluído sem motivo; item não excluído com motivo; o mesmo insumo duas vezes na execução; `version` 0; `cause` fora da lista | `IntegrityError` (`exclusion_consistent`, `uq_stock_count_items_execution_item`, `version_positive`, `cause_valid`) |
 | 12 | Duas rodadas vivas (`open` ou `submitted`) do mesmo item; uma `superseded` e uma `open`; rodada `recount` sem motivo; `open` com `submitted_at` | `IntegrityError` `uq_stock_count_rounds_live_per_item`, `recount_has_request`, `submitted_consistent`; a segunda combinação passa |
 | 13 | Medição com `input_unit` e `package_id` juntos, nenhum dos dois, quantidade negativa, fator 0, `package_id` sem `package_name`; quantidade 0 explícita | `IntegrityError` nas quatro primeiras; a de zero passa |
 | 14 | Apagar a execução remove itens, rodadas, medições, grupos congelados e eventos (cascata); apagar um insumo ou embalagem usados é recusado | Cascata ok; `IntegrityError` (`RESTRICT`/`NO ACTION`) |

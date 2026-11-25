@@ -39,7 +39,7 @@ As revisões que o desenho pede nas specs e no acordo estão registradas em [`RE
 | 14-1 · Contagem avulsa — outros escopos (Light) | `1105:284` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1105-284 | 2 | Aprovado em 2026-11-25 | não versionado |
 | 15 · Contagem — Progresso (Responsável · Light) | `1106:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1106-2 | 2 | Aprovado em 2026-11-25 | não versionado |
 | 15-1 · Enviar contagem — itens pendentes (Diálogo) | `1106:247` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1106-247 | 2 | Aprovado em 2026-11-25 | não versionado |
-| 16 · Medição — Contagem cega (Responsável · Light) | `1107:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1107-2 | 2 | Aprovado em 2026-11-25 | não versionado |
+| 16 · Medição — Contagem cega (Responsável · Light) | `1112:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1112-2 | 2 | Aprovado em 2026-11-25 | não versionado |
 | 17 · Medição — Contagem aberta (Responsável · Light) | `1107:374` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1107-374 | 2 | Aprovado em 2026-11-25 | não versionado |
 | 18 · Estados — Medição (salvamento, erro e conflito) | `1107:750` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1107-750 | 2 | Aprovado em 2026-11-25 | não versionado |
 | 19 · Estados — Avulsa, Progresso e Medição | `1108:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1108-2 | 2 | Aprovado em 2026-11-25 | não versionado |

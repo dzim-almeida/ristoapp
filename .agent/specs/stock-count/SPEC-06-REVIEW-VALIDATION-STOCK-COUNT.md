@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 11, Stock-Count 12 |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 1, 3, 6, 7, 8, 13, 14, 29, 30, 31 e 33; proposta v2 RF-09 a RF-12 |
 
+> **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **O estoquista não vê valores em R$ nem custo** (achado 6.1; acordo, decisão 13 esclarecida): `GET /result` e `/result/summary` têm dois formatos, como a contagem cega; o do estoquista **não tem** `estimated_value`, `cost_missing`, `shortage_value`, `surplus_value`, `net_value` nem `items_without_cost`, e o filtro `divergence=no_cost` lhe responde `422 RESULT_FILTER_NOT_ALLOWED`. Ele continua vendo esperado, físico, diferença, percentual e acuracidade. O caso 16 muda; os casos 63 a 67 são novos. (2) **Causa em lista fechada** (acordo, decisão 34; Stock-Count 01, revisão 1): `CauseIn.cause` é um `CauseCode` (`breakage`, `waste`, `unlogged_consumption`, `unlogged_entry`, `count_error`, `unidentified`); `ResultItemOut.cause` devolve o código; o rótulo é da tela. (3) **`ResultSummaryOut`** ganha `shortage_count` e `surplus_count` (a tela mostra "3 itens" nas faltas e "1 item" nas sobras e "2 faltas e 1 sobra" ao estoquista). (4) **`GET /result` lista só os itens contados**; os excluídos saem do bloco "Itens excluídos" da tela, lido de `GET /executions/{id}/items?status=excluded` (Stock-Count 05). (5) **`ExecutionListOut.accuracy`** (Stock-Count 04), para a coluna Acurácia do histórico da rotina e para a lista de execuções. (6) A trilha ganha os eventos `started` e `submitted`. O §4 a §7 e os casos valem com essas mudanças; os casos 68 a 72 são novos.
+
 ---
 
 ## 1. Objetivo
@@ -70,6 +72,7 @@ Prefixo `/api/v1/stock-count`, `no-store`, `member_dependency`.
 | Código | Status | Quando | Mensagem |
 |--------|--------|--------|----------|
 | `RESULT_NOT_AVAILABLE` | `409` | Resultado pedido antes do envio (execução `draft`, `in_progress` ou `cancelled` sem envio) | "O resultado só aparece depois que a contagem é enviada." |
+| `RESULT_FILTER_NOT_ALLOWED` | `422` | O estoquista pede `divergence=no_cost` (`field: divergence`) | "Este filtro não está disponível para o seu perfil." |
 | `RECOUNT_NOT_ALLOWED` | `409` | Item sem rodada enviada, excluído, ou execução fora de `in_progress`/`awaiting_validation` | "Este item não pode ser recontado agora." |
 | `RECOUNT_RESPONSIBLE_INVALID` | `422` | `responsible_id` inexistente, inativo ou cozinheiro (`field: responsible_id`) | "Escolha um responsável ativo (administrador ou estoquista)." |
 | `MOVED_ITEMS_NOT_ACKNOWLEDGED` | `409` | Há item com movimento durante a contagem fora de `accepted_moved_item_ids`; `details` lista até 20 nomes | "Há itens com movimento durante a contagem. Aceite-os ou peça recontagem." |
@@ -88,7 +91,7 @@ class RecountRequest(BaseModel):
 
 class CauseIn(BaseModel):
     item_id: uuid.UUID                           # the count item
-    cause: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=CAUSE_MAX_LENGTH)]
+    cause: CauseCode                             # breakage, waste, unlogged_consumption, unlogged_entry, count_error, unidentified
 
 class ValidateRequest(BaseModel):
     accepted_moved_item_ids: list[uuid.UUID] = []
@@ -111,10 +114,14 @@ Saídas (`*Out`):
 
 | Schema | Campos |
 |--------|--------|
-| `ResultItemOut` | `id`, `position`, `item` (`{id, name, sku, category, kind, unit}`), `status`, `groups`, `expected` (display), `physical` (display), `difference` (display, assinada), `percent` (2 casas, `null` se esperado = 0), `estimated_value` (R$, 2 casas, assinado, `null` sem custo), `cost_missing`, `moved_during_count`, `round_number`, `recount_count`, `cause`, `excluded` (`{reason, by, at}` ou `null`; nesse caso `expected`, `physical`, `difference`, `percent` e `estimated_value` são `null`) |
-| `ResultSummaryOut` | `items_total`, `items_counted`, `items_excluded`, `items_with_difference`, `accuracy` (%, 2 casas, `null` sem item contado), `shortage_value`, `surplus_value`, `net_value` (R$, assinados), `items_without_cost`, `moved_items` |
+| `ResultItemReadOut` (estoquista) | `id`, `position`, `item` (`{id, name, sku, category, kind, unit}`), `groups` (`[{id, name}]`), `expected` (display), `physical` (display), `difference` (display, assinada), `percent` (2 casas, `null` se esperado = 0), `moved_during_count`, `round_number`, `recount_count`, `cause` (`CauseCode` ou `null`) |
+| `ResultItemOut` (admin) | `ResultItemReadOut` + `estimated_value` (R$, 2 casas, assinado, `null` sem custo) e `cost_missing`. Só itens contados: o item excluído não entra |
+| `ResultSummaryReadOut` (estoquista) | `items_total`, `items_counted`, `items_excluded`, `items_with_difference`, `shortage_count`, `surplus_count`, `accuracy` (%, 2 casas, `null` sem item contado), `moved_items` |
+| `ResultSummaryOut` (admin) | `ResultSummaryReadOut` + `shortage_value`, `surplus_value`, `net_value` (R$, assinados), `items_without_cost` |
 | `RoundOut` | `number`, `kind`, `status`, `reference_balance` (display), `reference_taken_at`, `moved_during_count`, `requested_by_name`, `request_reason`, `started_at`, `submitted_at`, `measurements: list[MeasurementOut]` |
-| `EventOut` | `id`, `event_type`, `item` (`{id, name}` ou `null`), `actor_name`, `reason`, `details`, `created_at` |
+| `EventOut` | `id`, `event_type` (`started` · `submitted` · `assigned` · `item_excluded` · `recount_requested` · `validated` · `cancelled` · `day_cancelled`), `item` (`{id, name}` ou `null`), `actor_name`, `reason`, `details`, `created_at` |
+
+A `ExecutionListOut` (Stock-Count 04) ganha `accuracy` (a mesma conta do resumo; `null` fora de `awaiting_validation` e `completed`), para os dois papéis.
 
 `ItemOut`, `ExecutionOut`, `MeasurementOut` e `LotListOut` vêm das Stock-Count 04 e 05 e da Inventory 17. Sem `company_id`.
 
@@ -135,7 +142,7 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 
 ### 6.2. `services/review.py`
 
-- `get_result(session, ctx, execution_id, query)` e `get_summary`: situação `awaiting_validation` ou `completed`, senão `RESULT_NOT_AVAILABLE`. Cada item usa a **rodada viva** (a `submitted`, a mais nova): `expected = reference_balance`, `physical = soma das base_quantity`, `average_cost = reference_average_cost`. Filtros no SQL; `divergence` filtra por sinal da diferença, `moved` e `no_cost`.
+- `get_result(session, ctx, execution_id, query)` e `get_summary`: situação `awaiting_validation` ou `completed`, senão `RESULT_NOT_AVAILABLE`. Cada item usa a **rodada viva** (a `submitted`, a mais nova): `expected = reference_balance`, `physical = soma das base_quantity`, `average_cost = reference_average_cost`. Filtros no SQL; `divergence` filtra por sinal da diferença, `moved` e `no_cost`. **O formato depende do papel:** o admin recebe `ResultItemOut` e `ResultSummaryOut`; o estoquista, `ResultItemReadOut` e `ResultSummaryReadOut`, sem nenhum campo de valor ou custo (o servidor monta o schema certo, como na contagem cega da Stock-Count 05). A lista traz só os itens `counted`; o resumo conta todos (`items_total`) e separa os excluídos.
 - `list_lots(session, ctx, execution_id, item_id)`: insumo `semi_prepared` → `inventory.public.list_lots(ListLotsQuery(item_id=<insumo>, page_size=100))`; insumo `raw` → `[]`. Só leitura, sem comparação (decisão 5).
 - `list_rounds(...)` (só admin): todas as rodadas do item, da mais nova à mais antiga, com as parcelas.
 - `list_events(...)`: eventos da execução, do mais novo ao mais antigo, paginados.
@@ -153,7 +160,7 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 1. Trava a execução; situação `awaiting_validation` (se já `completed`, devolve a execução com `200`, idempotente, T15).
 2. Sem item contável: `ALL_ITEMS_EXCLUDED`; qualquer item não excluído `pending`: `ITEMS_PENDING`.
 3. Reavalia o movimento de **todas** as rodadas vivas contra o estoque **agora** (`movement_check`), atualizando `ledger_marker_end` e `moved_during_count`. Os itens com `moved_during_count` verdadeiro precisam estar todos em `accepted_moved_item_ids`; senão `MOVED_ITEMS_NOT_ACKNOWLEDGED` e **nada é gravado**. Ids aceitos que não estão movidos são ignorados.
-4. `causes` só para itens contados (`CAUSE_ITEM_INVALID` nos demais); grava `cause` em cada um; a causa é opcional e pode ser "não identificada" (decisão 30).
+4. `causes` só para itens contados (`CAUSE_ITEM_INVALID` nos demais); grava o `CauseCode` em cada um; a causa é opcional e `unidentified` é a "Não identificada" (decisão 30). Um código fora da lista é `VALIDATION_ERROR`.
 5. Execução `completed`, com `validated_at`, `validated_by` e `validated_by_name`; evento `validated` com `details = {"accepted_moved": <n>, "items": <n>}`; `commit`. A partir daqui nenhuma rota de escrita aceita a execução (`EXECUTION_STATUS_INVALID`): ela é imutável (decisão 7).
 
 ### 6.5. `services/validation.py` (`create_correction`, só admin)
@@ -182,6 +189,9 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 | D6 | Percentual, valor e acurácia calculados no servidor, com `Decimal` e meio para cima | Decisão 29 e RNF-04; o frontend só formata |
 | D7 | O resultado usa a referência **da rodada viva** (inclusive de recontagem) | A recontagem refaz a referência (decisão 6); compará-la com o saldo antigo esconderia a falta original |
 | D8 | Itens sem custo ficam fora das somas e são contados à parte | Custo ausente não vira zero (decisão 28) |
+| D9 | O resultado do estoquista é outro schema, sem os campos de valor | Decisão do usuário em 2026-11-25 (decisão 13): valores em R$ só do admin; o servidor omite, não esconde (padrão da contagem cega) |
+| D10 | A causa é um código de lista fechada, o rótulo é da tela | A tela é um seletor (tela 21); o código serve a relatórios futuros de CMV e não muda com o texto. **A confirmar com o usuário** (era texto livre) |
+| D11 | `GET /result` lista só os itens contados | Os excluídos aparecem à parte e ficam fora dos totais (decisão 24); paginar os dois juntos misturaria o que entra na conta |
 
 ## 8. Ajustes em outras specs e regras
 
@@ -224,7 +234,7 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 | # | Caso | Esperado |
 |---|------|----------|
 | 15 | `GET /result` com a execução em `in_progress` | `409 RESULT_NOT_AVAILABLE` |
-| 16 | `GET /result` em `awaiting_validation` (admin e estoquista) | `200` nos dois, com os mesmos números |
+| 16 | `GET /result` em `awaiting_validation` (admin e estoquista) | `200` nos dois; mesmos itens, esperado, físico e diferença; só o admin recebe valores (ver 63) |
 | 17 | Item faltante: esperado 10 kg, contado 8 kg, custo R$ 80/kg | `difference` −2,000, `percent` −20,00, `estimated_value` −160,00 |
 | 18 | Item com esperado 0 e físico positivo | `percent` `null`; valor só se há custo |
 | 19 | Item sem custo | `cost_missing` verdadeiro, `estimated_value` `null` |
@@ -264,7 +274,7 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 | 48 | Validar aceitando o item movido | `200` |
 | 49 | Movimento **depois do envio** e antes da validação | O marcador é reavaliado: `409` até aceitar |
 | 50 | Entrada e saída que voltam ao mesmo saldo (T21) | Detectado como movido |
-| 51 | Validar com causas | `cause` gravada por item; causa para item excluído → `422 CAUSE_ITEM_INVALID` |
+| 51 | Validar com causas (`breakage` e `unidentified`) | `cause` gravada como código por item; causa para item excluído → `422 CAUSE_ITEM_INVALID`; código fora da lista → `422 VALIDATION_ERROR` |
 | 52 | Validar sem causas | `200`; `cause` `null` |
 | 53 | Validar repetido (resposta perdida, T15) | `200`, mesma execução, nenhum evento novo |
 | 54 | Duas validações simultâneas | Uma grava, a outra recebe a mesma execução ou `409`; um só evento |
@@ -276,3 +286,13 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 | 60 | Corrigir com `item_ids` de um subconjunto; com id de outra contagem | Só o subconjunto; `422 SELECTION_INVALID` |
 | 61 | Segunda correção ativa; correção cancelada e nova | `409 ALREADY_CORRECTED` com o código; a nova passa |
 | 62 | Corrigir uma contagem `awaiting_validation` | `409 CORRECTION_NOT_ALLOWED` |
+| 63 | Estoquista lê `/result` e `/result/summary`; admin lê os mesmos | Estoquista: nenhum `estimated_value`, `cost_missing`, `shortage_value`, `surplus_value`, `net_value` nem `items_without_cost` em nenhum nível do JSON; admin: todos presentes |
+| 64 | `accuracy`, `shortage_count`, `surplus_count`, `items_with_difference` para o estoquista | Presentes e iguais aos do admin |
+| 65 | Estoquista com `divergence=no_cost` | `422 RESULT_FILTER_NOT_ALLOWED` |
+| 66 | Resumo com 2 faltas, 1 sobra e 11 sem diferença em 14 contados e 1 excluído | `shortage_count` 2, `surplus_count` 1, `items_counted` 14, `items_excluded` 1, `accuracy` 78,57 |
+| 67 | `GET /result` com 15 itens (1 excluído) | `meta.total_items` 14; o excluído só aparece em `GET /executions/{id}/items?status=excluded` |
+| 68 | `ExecutionListOut.accuracy` em `completed`, `awaiting_validation` e `in_progress` | Valor, valor, `null`; igual para admin e estoquista |
+| 69 | `GET /events` de uma execução com início, envio, exclusão, recontagem e validação | Cinco eventos, do mais novo ao mais antigo, com `started` e `submitted` e seus `details` |
+| 70 | `ResultItemOut.cause` depois de validar | O código gravado (ou `null`) |
+| 71 | `GET /result` antes do envio pelo estoquista | `409 RESULT_NOT_AVAILABLE` |
+| 72 | Texto de `RESULT_FILTER_NOT_ALLOWED` e de `MOVED_ITEMS_NOT_ACKNOWLEDGED` | Os textos do §4 |

@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 03, Stock-Count 04 |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 18 e 33 (a trilha de eventos é da execução, não do grupo); proposta v2 RF-02 |
 
+> **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de grupo** (acordo, decisão 18 revisada): saem o `code` das respostas, a busca por código e o contador `GR-NNN`. (2) **Lista com o que a tela 3 mostra:** filtro `category_id`, busca por nome, descrição **ou insumo**, `status` padrão `all` (a tela abre com ativos e inativos), `routines` (as rotinas ligadas, até 3 na lista) e `routine_count`, e `last_changed_by_name` ("Última alteração por Marcos Silva"). (3) **Insumo inativo bloqueia salvar** (tela 5: "Insumo inativo: remova para salvar"): sempre que `item_ids` vem, qualquer insumo inativo, novo ou já ligado, é recusado com `GROUP_ITEM_INACTIVE`; a decisão D4 original (manter o já ligado) deixa de valer. (4) A mensagem de `GROUP_NAME_TAKEN` passa ao texto da tela. O §1, o §4 a §6, o §7 (D2 e D4), o §9 e os casos 01, 02, 14, 18, 19, 20 e 22 valem com essas mudanças; os casos 31 a 36 são novos.
+
 ---
 
 ## 1. Objetivo
@@ -37,6 +39,7 @@ Dar ao admin o cadastro de **grupos**: lista operacional ordenada e reutilizáve
 | `backend/tests/modules/stock_count/test_groups_api.py` | criar | Casos 01 a 30 |
 
 Conferido no código (2026-11-24):
+- Busca por insumo e filtro por categoria usam o contrato (Inventory 27): `search_item_ids(session, ctx, search)` (nome, sem acento, até 500 ids) e `list_active_item_ids(session, ctx, category_ids=[id], limit=2000)`; o módulo não consulta tabelas do `inventory`. As rotinas ligadas vêm de `stock_count_routine_groups` e `stock_count_routines`, tabelas do próprio módulo (Stock-Count 01).
 - `normalize_name` e `clean_name` saem de `inventory.public` (`public.py:14`); `get_stock_items` devolve `StockItemInfo` com nome, tipo, unidade, `is_active`, categoria e (com a Inventory 27) `sku`; ids de outra empresa ficam de fora (`stock_items.py:41-65`).
 - Padrão de rota: um router por recurso, `APIRouter(prefix=..., tags=[...], dependencies=[...])`, rotas estáticas antes das com `/{id}` (`api-contract.md` §1.4), `SuccessResponse`/`PaginatedResponse.build` em `core/schemas.py`, query herdando `PaginationParams` (`core/schemas.py:32-38`).
 - Nome duplicado vira erro de campo pelo nome da constraint (padrão do `inventory`: `categories.constraint_name`, `inventory/services/categories.py`); o `stock_count` usa `uq_stock_count_groups_company_name`.
@@ -60,19 +63,20 @@ Prefixo `/api/v1/stock-count/groups`, `Cache-Control: no-store`. Leitura: admin 
 | Código | Status | Quando | Mensagem |
 |--------|--------|--------|----------|
 | `GROUP_NOT_FOUND` | `404` | Id inexistente ou de outra empresa | "Grupo não encontrado." |
-| `GROUP_NAME_TAKEN` | `409` | Nome normalizado já usado na empresa (`field: name`) | "Já existe um grupo com este nome." |
+| `GROUP_NAME_TAKEN` | `409` | Nome normalizado já usado na empresa (`field: name`) | "Já existe um grupo com este nome. Escolha outro nome." |
 | `GROUP_LIMIT_REACHED` | `422` | A empresa já tem 200 grupos | "Você chegou ao limite de 200 grupos. Inative ou reaproveite um existente." |
 | `GROUP_ITEM_DUPLICATED` | `422` | Mesmo insumo duas vezes em `item_ids` (`field: item_ids`) | "Há insumos repetidos no grupo." |
 | `GROUP_ITEM_NOT_FOUND` | `422` | Insumo inexistente ou de outra empresa (`field: item_ids`) | "Algum insumo escolhido não existe mais." |
-| `GROUP_ITEM_INACTIVE` | `422` | Insumo **novo** no grupo está inativo (`field: item_ids`) | "Não é possível incluir insumo inativo: {nome}." |
+| `GROUP_ITEM_INACTIVE` | `422` | Algum insumo de `item_ids` está inativo, novo ou já ligado (`field: item_ids`) | "Insumo inativo: remova {nome} para salvar." |
 | `VALIDATION_ERROR` | `422` | Corpo ou query fora do schema (lista vazia, nome curto, mais de 500 insumos) | (do `core`) |
 
 ## 5. Schemas (`schemas/groups.py`, `extra="forbid"`)
 
 ```python
 class ListGroupsQuery(PaginationParams):
-    search: SearchText | None = None            # name (no accents) or code ("GR-003", "3"), max 120
-    status: Literal["active", "inactive", "all"] = "active"
+    search: SearchText | None = None            # name (no accents), description or an item's name, max 120
+    category_id: uuid.UUID | None = None        # groups with at least one ACTIVE item of this category
+    status: Literal["active", "inactive", "all"] = "all"
 
 class CreateGroupRequest(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=NAME_MAX_LENGTH)]
@@ -92,10 +96,11 @@ Saídas (`*Out`):
 
 | Schema | Campos |
 |--------|--------|
-| `GroupListOut` | `id`, `code` ("GR-003"), `name`, `description`, `is_active`, `item_count` (insumos ligados, de qualquer situação), `created_at`, `updated_at` |
+| `RoutineRefOut` | `id`, `name` |
+| `GroupListOut` | `id`, `name`, `description`, `is_active`, `item_count` (insumos ligados, de qualquer situação), `routines` (`list[RoutineRefOut]`: as rotinas, de qualquer situação, que usam o grupo, por nome, **até 3**), `routine_count` (todas), `last_changed_by_name`, `created_at`, `updated_at` |
 | `GroupItemOut` | `item_id`, `position`, `name`, `sku`, `category`, `kind` (`raw`·`semi_prepared`), `unit`, `is_active` |
-| `GroupOut` | `GroupListOut` + `active_item_count` e `items: list[GroupItemOut]` |
-| `GroupOptionOut` | `id`, `code`, `name`, `item_count` |
+| `GroupOut` | `GroupListOut` (com `routines` **completa**) + `active_item_count` e `items: list[GroupItemOut]` |
+| `GroupOptionOut` | `id`, `name`, `description`, `item_count` |
 
 Sem `company_id`, sem `created_by`. Texto em branco vira `None` por validator, como as queries do `inventory`.
 
@@ -107,18 +112,18 @@ Sem `company_id`, sem `created_by`. Texto em branco vira `None` por validator, c
 
 ### 6.2. `services/groups.py`
 
-- `list_groups(session, ctx, query)`: filtros e ordem no SQL do repositório; `status=all` ordena ativos primeiro; sempre `normalized_name`, `id` no fim. Devolve `(itens, total)`.
-- `list_options(session, ctx)`: grupos ativos da empresa (até 200), por nome, com `item_count`.
+- `list_groups(session, ctx, query)`: filtros e ordem no SQL do repositório; `status=all` (padrão) ordena ativos primeiro; sempre `normalized_name`, `id` no fim. A busca casa o nome normalizado, a descrição (sem normalização: `ILIKE`, com acento, D7) e os grupos que contêm os ids de `search_item_ids`; `category_id` filtra pelos grupos que contêm algum dos ids de `list_active_item_ids`. As `routines` de cada linha vêm de uma consulta em lote para os ids da página. Devolve `(itens, total)`.
+- `list_options(session, ctx)`: grupos ativos da empresa (até 200), por nome, com `item_count` e `description` (o seletor da rotina mostra as duas).
 - `get_group(session, ctx, group_id)`: grupo + vínculos em ordem; `get_stock_items` para os dados atuais dos insumos. Um vínculo cujo insumo não volta de `get_stock_items` (não deveria acontecer: `RESTRICT`) é omitido e registrado em log de aviso.
-- `create_group`: confere o teto de 200 grupos; `clean_name`/`normalize_name`; `_check_items(session, ctx, item_ids, already=set())`; `next_code_number(kind="group")`; insere grupo e vínculos (`position` 0..n-1); `commit`; log `stock_count_group_created` com ids.
-- `update_group`: trava o grupo (`SELECT ... FOR UPDATE`); aplica só os campos enviados; se `item_ids` veio, `_check_items` valida **só os ids que ainda não estavam no grupo** (um insumo já ligado que foi inativado depois pode ficar), apaga os vínculos que saíram, regrava `position` 0..n-1 na ordem recebida; `commit`.
-- `set_status`: trava o grupo; idempotente (mesmo valor devolve `200` sem erro); `commit`.
-- `_check_items`: `GROUP_ITEM_DUPLICATED` se `len(set(ids)) != len(ids)`; `get_stock_items`; `GROUP_ITEM_NOT_FOUND` para ids ausentes; `GROUP_ITEM_INACTIVE` para os **novos** inativos (primeiro da lista na mensagem).
+- `create_group`: confere o teto de 200 grupos; `clean_name`/`normalize_name`; `_check_items(session, ctx, item_ids)`; grava `last_changed_by_name = ctx.name`; insere grupo e vínculos (`position` 0..n-1); `commit`; log `stock_count_group_created` com ids.
+- `update_group`: trava o grupo (`SELECT ... FOR UPDATE`); aplica só os campos enviados; se `item_ids` veio, `_check_items` valida **todos** os ids (inclusive os que já estavam no grupo e foram inativados depois: a tela os mostra e exige remover, D4), apaga os vínculos que saíram, regrava `position` 0..n-1 na ordem recebida; qualquer mudança regrava `last_changed_by_name = ctx.name`; `commit`. Um `PATCH` que **não** envia `item_ids` (só nome ou descrição) não valida os insumos.
+- `set_status`: trava o grupo; idempotente (mesmo valor devolve `200` sem erro e sem tocar `last_changed_by_name`); quando muda, grava o nome de quem mudou; `commit`.
+- `_check_items`: `GROUP_ITEM_DUPLICATED` se `len(set(ids)) != len(ids)`; `get_stock_items`; `GROUP_ITEM_NOT_FOUND` para ids ausentes; `GROUP_ITEM_INACTIVE` para qualquer inativo (o primeiro da lista, pela ordem recebida, na mensagem).
 - Nome duplicado: o `IntegrityError` com a constraint `uq_stock_count_groups_company_name` vira `GROUP_NAME_TAKEN` (`field: name`), depois de `rollback`.
 
 ### 6.3. `database/repository.py`
 
-`list_groups(session, *, company_id, search, status, offset, limit)` com `item_count` por `LEFT JOIN` agregado em `stock_count_group_items`; `count_groups`; `get_group(..., for_update=False)`; `add_group`; `get_group_item_links`; `replace_group_items`; `list_group_options`. Toda função filtra por `company_id` e nenhuma faz `commit`.
+`list_groups(session, *, company_id, search, search_item_ids, category_item_ids, status, offset, limit)` com `item_count` por `LEFT JOIN` agregado em `stock_count_group_items`; `routines_of_groups(group_ids)` (nomes e total por grupo, em lote); `count_groups`; `get_group(..., for_update=False)`; `add_group`; `get_group_item_links`; `replace_group_items`; `list_group_options`. Toda função filtra por `company_id` e nenhuma faz `commit`.
 
 ### 6.4. `errors.py`
 
@@ -131,8 +136,10 @@ Fábricas: `group_not_found()` (`NotFoundError`), `group_name_taken()` (`Conflic
 | D1 | Nome único por empresa em **todos** os grupos, ativos ou não | Reativar não pode gerar duplicata; o acordo (RF-02) fala em nome normalizado único por empresa |
 | D2 | `item_count` das listas conta todos os vínculos; o detalhe traz `active_item_count` | Contar ativos exigiria ler o estoque para cada grupo da página; o módulo não consulta tabelas de outro módulo |
 | D3 | PATCH de `item_ids` troca o conjunto inteiro, na ordem recebida | A tela reordena e adiciona em lote; um corpo só evita rotas de mover item. `PATCH` e não `PUT` por causa do `api-contract` §2 (revisão do acordo §4) |
-| D4 | Insumo já ligado e depois inativado pode permanecer; só os novos são validados | "Sem adicionar inativos" é regra de entrada (RF-02); remover à força quebraria o grupo de quem não mexeu nele |
+| D4 | **(revisada)** Quando `item_ids` vem, qualquer insumo inativo é recusado | A tela 5 mostra o insumo inativo e exige removê-lo para salvar; servidor e tela aplicam a mesma regra. Um `PATCH` só de nome ou descrição não é afetado |
 | D5 | Limite de 500 insumos por grupo e 200 por empresa | `GROUP_ITEMS_MAX` e `GROUPS_PER_COMPANY_MAX` da Stock-Count 01; as opções são uma lista sem paginação e precisam de teto (`api-contract` §4.7) |
+| D7 | A busca por descrição não ignora acento | A descrição não tem coluna normalizada; criar uma só para isso não compensa. Nome e insumo ignoram acento |
+| D8 | Filtro de categoria considera só insumos **ativos** da categoria | Usa `list_active_item_ids` (Inventory 27); um grupo cujos insumos da categoria estão todos inativos não aparece |
 | D6 | `PATCH /status` idempotente e sem bloqueio por rotina que use o grupo | Inativar com rotina ativa é permitido (decisão 16); a rotina avisa e a execução ignora grupo inativo (Stock-Count 03 e 04) |
 
 ## 8. Ajustes em outras specs e regras
@@ -144,8 +151,9 @@ Fábricas: `group_not_found()` (`NotFoundError`), `group_name_taken()` (`Conflic
 ## 9. Critérios de aceite
 
 - [ ] Admin cria, edita, reordena, inativa e reativa grupos; estoquista lê; cozinheiro recebe `403`.
-- [ ] Nome normalizado único por empresa; código `GR-NNN` sequencial por empresa.
-- [ ] Grupo exige ao menos um insumo ativo na entrada; insumos repetidos, inexistentes e inativos novos são recusados com o código certo.
+- [ ] Nome normalizado único por empresa; o grupo não tem código.
+- [ ] Grupo exige ao menos um insumo ativo; insumos repetidos, inexistentes e inativos (novos ou já ligados) são recusados com o código certo.
+- [ ] A lista filtra por categoria, busca por nome, descrição e insumo, e mostra as rotinas ligadas e quem alterou por último.
 - [ ] A ordem dos insumos é a recebida e persiste.
 - [ ] Nenhum dado de outra empresa aparece ou é aceito.
 - [ ] Casos da §10 e suíte completa do backend verdes.
@@ -156,8 +164,8 @@ Fábricas: `group_not_found()` (`NotFoundError`), `group_name_taken()` (`Conflic
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 01 | Admin cria grupo com 3 insumos | `201`, código `GR-001`, `items` na ordem enviada, `item_count` 3 |
-| 02 | Segundo grupo da mesma empresa; primeiro de outra empresa | `GR-002`; `GR-001` na outra |
+| 01 | Admin cria grupo com 3 insumos | `201`, sem campo `code`, `items` na ordem enviada, `item_count` 3, `last_changed_by_name` do admin |
+| 02 | Segundo grupo da mesma empresa; primeiro de outra empresa | Ambos `201`; a resposta nunca traz código |
 | 03 | Nome igual ao existente, só com caixa e acento diferentes | `409 GROUP_NAME_TAKEN`, `field: name` |
 | 04 | Mesmo nome em outra empresa | `201` |
 | 05 | Nome de grupo inativo reaproveitado | `409 GROUP_NAME_TAKEN` |
@@ -169,15 +177,15 @@ Fábricas: `group_not_found()` (`NotFoundError`), `group_name_taken()` (`Conflic
 | 11 | Estoquista cria; cozinheiro lista | `403 FORBIDDEN_ROLE` nos dois; estoquista lista com `200` |
 | 12 | PATCH só do nome | `200`; itens e ordem intactos |
 | 13 | PATCH `item_ids` reordenado e com um insumo a menos | Posições 0..n-1 na nova ordem; vínculo removido; o insumo continua no estoque |
-| 14 | PATCH com insumo que já estava no grupo e foi inativado depois | `200`, permanece; um **novo** inativo é recusado |
+| 14 | PATCH `item_ids` que mantém um insumo inativado depois; a mesma lista sem ele; PATCH só do nome com o insumo inativo no grupo | `422 GROUP_ITEM_INACTIVE`; `200`; `200` |
 | 15 | PATCH `description: ""` | Descrição vira `null` |
 | 16 | PATCH de grupo de outra empresa | `404 GROUP_NOT_FOUND` |
 | 17 | `PATCH /status` inativa; repete; reativa | `200` nas três; idempotente |
-| 18 | `GET /groups` padrão | Só ativos, por nome, com `meta` |
-| 19 | `status=all` | Ativos primeiro, depois inativos |
-| 20 | `search=piz` (sem acento); `search=GR-002`; `search=2` | Acha por nome e por código |
+| 18 | `GET /groups` padrão (`status=all`) | Ativos primeiro, depois inativos, cada bloco por nome, com `meta` |
+| 19 | `status=active`; `status=inactive` | Só os ativos; só os inativos |
+| 20 | `search=piz` (sem acento); uma palavra da descrição; o nome de um insumo do grupo | Acha o grupo nos três |
 | 21 | `page_size=1` | `meta.total_pages` correto |
-| 22 | `GET /groups/{id}` | `active_item_count` desconta insumo inativado depois; `sku` e categoria presentes |
+| 22 | `GET /groups/{id}` | `active_item_count` desconta insumo inativado depois; `sku`, categoria e `is_active` de cada insumo; `routines` completa e `last_changed_by_name` |
 | 23 | `GET /groups/options` com 3 ativos e 1 inativo | Três opções, por nome, sem o inativo |
 | 24 | Duas criações simultâneas do mesmo nome (duas sessões) | Uma `201`, a outra `409 GROUP_NAME_TAKEN` |
 | 25 | Duas criações simultâneas de nomes diferentes | Códigos distintos e sequenciais |
@@ -186,3 +194,9 @@ Fábricas: `group_not_found()` (`NotFoundError`), `group_name_taken()` (`Conflic
 | 28 | Cabeçalho `Cache-Control` das respostas e de um `404` | `no-store` |
 | 29 | Rota estática `/options` não é lida como `group_id` | `200` |
 | 30 | Isolamento: empresa B não vê, edita nem inativa grupos da A | `404` em tudo |
+| 31 | `category_id` de uma categoria com insumo ativo em dois grupos; de uma categoria sem nenhum; de outra empresa | Só os dois grupos; lista vazia; lista vazia |
+| 32 | Grupo em duas rotinas (uma pausada), grupo sem rotina e grupo em quatro rotinas | `routine_count` 2 com os nomes; `0` e `[]`; `routine_count` 4 com só 3 nomes na lista e os 4 no detalhe |
+| 33 | Criar; `PATCH` do nome por outro admin; `PATCH /status` que muda; `PATCH /status` repetido | `last_changed_by_name` do criador; do outro admin; de quem inativou; sem mudança no repetido |
+| 34 | `search` com 121 caracteres | `422 VALIDATION_ERROR` |
+| 35 | Texto de `GROUP_NAME_TAKEN` e de `GROUP_ITEM_INACTIVE` | "Já existe um grupo com este nome. Escolha outro nome."; "Insumo inativo: remova {nome} para salvar." |
+| 36 | `GET /groups/options` traz `description` e `item_count` e nenhum campo `code` | Campos certos |
