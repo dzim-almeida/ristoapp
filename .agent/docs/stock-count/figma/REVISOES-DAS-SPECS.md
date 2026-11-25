@@ -47,3 +47,16 @@ Todas as decisões da rodada 1 estão resolvidas e as telas foram aprovadas pelo
 - **Papéis (frame 13):** estoquista não acessa as rotas de escrita (grupo e rotina) e vê as listas em leitura; cozinheiro não acessa o módulo.
 - **Responsivo:** tablet e celular só estão descritos no frame 13, não desenhados.
 - **Rodadas 2 e 3** ainda não existem: Contagem avulsa, Progresso, Medição, Conferência, Resultado e diálogos.
+
+## 5. Achados da rodada 2 (Contagem avulsa, Progresso e Medição)
+
+Conferidos nas specs 04 e 05 em 2026-11-25. Dependem da aprovação da rodada 2.
+
+| # | Achado | Spec |
+|---|--------|------|
+| 5.1 | **Códigos de grupo e de rotina também aparecem nas respostas da execução:** `routine {id, code, name}` e `groups [{id, code, name, ...}]` em `ExecutionListOut`, `ExecutionOut` e `PreviewOut` (Stock-Count 04, linhas 127-129) e `groups [{id, code, name}]` em `ItemOut` (Stock-Count 05, linha 104). Entram na revisão do item 1.1. | 04 e 05 |
+| 5.2 | **A tela de medição precisa das opções de unidade e das embalagens ativas de cada insumo.** O `ItemOut` não traz isso e a Stock-Count 05 não expõe uma rota para elas (as embalagens vêm de `get_item_packages` só no servidor, linha 42). Decidir: acrescentar `packages` (e as unidades compatíveis) ao `ItemOut`, ou o frontend consulta o Inventory. | 05 |
+| 5.3 | **Aviso "N insumos desta contagem também estão em CT-XXXX".** O `ItemOut` tem `other_executions` por item, mas a `ExecutionOut` não tem o total agregado, e a lista de itens é paginada. Decidir: campo agregado na `ExecutionOut` (por exemplo, contagem de insumos em outras execuções abertas) ou o aviso só por item. | 04 e 05 |
+| 5.4 | **Resumo deduplicado da avulsa:** o `PreviewOut` já traz `item_count` (únicos), `skipped_inactive`, `groups[].item_count` e `too_large`. O "N insumos em mais de um grupo" é a soma dos grupos menos `item_count`, calculada na tela. | 04 |
+| 5.5 | **"Assumir contagem"** (admin que não é o responsável) usa `POST /executions/{id}/assign` com o próprio id; o diálogo de atribuir é da rodada 3. | 04 |
+| 5.6 | **Menu do item (Excluir item, admin)** não está nas telas de Medição; entra na rodada 3 com o diálogo. | 05 |
