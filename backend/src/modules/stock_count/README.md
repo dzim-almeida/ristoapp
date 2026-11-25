@@ -11,9 +11,9 @@ O módulo planeja e registra as contagens físicas dos restaurantes e mostra a d
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público (vazio: nenhum módulo consome o `stock_count`) |
-| `routers/` | Routers do módulo (`/api/v1/stock-count`), um por recurso, sem cache: `groups`, `routines` (rotinas, agenda, Visão Geral e responsáveis), `executions` (execuções e ocorrências), `items` (itens, medição e envio) |
-| `schemas/` | Corpos de entrada e saída: `common` (busca e referência), `groups`, `routines`, `schedule`, `executions`, `items` |
-| `services/` | Casos de uso: `groups`, `routines`, `recurrence` (datas previstas, função pura), `schedule` (agenda virtual e indicadores), `composition` (composição congelada), `executions` (avulsa, ocorrência e ciclo de vida), `access` (quem pode agir), `events` (trilha só de inserção), `measurements` (medir, excluir e enviar), `movement_check` (marcador do livro-razão) |
+| `routers/` | Routers do módulo (`/api/v1/stock-count`), um por recurso, sem cache: `groups`, `routines` (rotinas, agenda, Visão Geral e responsáveis), `executions` (execuções, ocorrências, resultado, validação, correção e trilha), `items` (itens, medição, envio, recontagem, rodadas e lotes) |
+| `schemas/` | Corpos de entrada e saída: `common` (busca e referência), `groups`, `routines`, `schedule`, `executions`, `items`, `results` |
+| `services/` | Casos de uso: `groups`, `routines`, `recurrence` (datas previstas, função pura), `schedule` (agenda virtual e indicadores), `composition` (composição congelada), `executions` (avulsa, ocorrência e ciclo de vida), `access` (quem pode agir), `events` (trilha só de inserção), `measurements` (medir, excluir e enviar), `movement_check` (marcador do livro-razão), `divergence` (fórmulas, funções puras), `review` (resultado, lotes, rodadas e trilha), `recount`, `validation` (validar e corrigir) |
 | `database/` | Models (grupos, rotinas, execuções, itens, rodadas, medições, eventos e contador `CT`) e o repository |
 | `dependencies.py` | Papéis do módulo (`member_dependency`: admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |

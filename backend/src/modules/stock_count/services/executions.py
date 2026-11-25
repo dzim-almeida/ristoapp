@@ -53,6 +53,7 @@ from src.modules.stock_count.schemas.executions import (
     SelectionBody,
 )
 from src.modules.stock_count.services import access
+from src.modules.stock_count.services.divergence import accuracy
 from src.modules.stock_count.services.composition import Composition, check_size, compose, compose_routine
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.schedule import load_schedules
@@ -60,6 +61,7 @@ from src.modules.stock_count.services.schedule import load_schedules
 logger = logging.getLogger(__name__)
 
 RESPONSIBLE_ROLES = (CompanyRole.ADMIN, CompanyRole.STOCKIST)
+RESULT_STATUSES = (ExecutionStatus.AWAITING_VALIDATION.value, ExecutionStatus.COMPLETED.value)
 WORKING_STATUSES = (
     ExecutionStatus.DRAFT.value,
     ExecutionStatus.IN_PROGRESS.value,
@@ -104,6 +106,8 @@ async def _list_fields(
     progress = await repository.executions_progress(session, company_id=ctx.company_id, execution_ids=ids)
     moved = await repository.moved_counts(session, company_id=ctx.company_id, execution_ids=ids)
     corrects, corrected_by = await repository.correction_links(session, company_id=ctx.company_id, executions=executions)
+    reviewable = [execution.id for execution in executions if execution.status in RESULT_STATUSES]
+    accuracies = await repository.accuracy_counts(session, company_id=ctx.company_id, execution_ids=reviewable)
     result = {}
     for execution in executions:
         total, counted, excluded = progress.get(execution.id, (0, 0, 0))
@@ -129,6 +133,8 @@ async def _list_fields(
             "cancelled_at": execution.cancelled_at,
             "corrects": _code_ref(corrects.get(execution.id)),
             "corrected_by": _code_ref(corrected_by.get(execution.id)),
+            # Same count as the result summary (Stock-Count 06); None before the submission
+            "accuracy": accuracy(*accuracies[execution.id]) if execution.id in accuracies else None,
         }
     return result
 
@@ -299,7 +305,7 @@ async def preview(session: AsyncSession, ctx: SecurityContext, body: SelectionBo
 
 
 async def create_ad_hoc(
-    session: AsyncSession, ctx: SecurityContext, body: CreateExecutionRequest, *, corrects: StockCountExecution | None = None, scope: str | None = None
+    session: AsyncSession, ctx: SecurityContext, body: CreateExecutionRequest, *, corrects: StockCountExecution | None = None
 ) -> ExecutionOut:
     """A draft with the frozen composition, or in progress with `start` (D1 and D2). The stockist
     only creates for himself and blind (decisions 13 and 17)."""
@@ -311,7 +317,7 @@ async def create_ad_hoc(
     composition = await compose(session, ctx, body)
     check_size(composition)
     execution = StockCountExecution(
-        id=uuid.uuid4(), company_id=ctx.company_id, created_by=ctx.user_id, scope=scope or body.scope,
+        id=uuid.uuid4(), company_id=ctx.company_id, created_by=ctx.user_id, scope=body.scope,
         timezone=DEFAULT_TIMEZONE, modality=(body.modality or Modality.BLIND).value, instructions=body.instructions,
         status=ExecutionStatus.DRAFT.value, responsible_id=responsible_id, responsible_name=name,
         created_by_name=ctx.name, corrects_execution_id=corrects.id if corrects else None,

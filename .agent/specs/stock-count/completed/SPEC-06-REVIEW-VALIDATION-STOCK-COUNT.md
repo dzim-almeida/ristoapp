@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-25) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md), [Inventory 27](../inventory/completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) |
+| Dependências | [Stock-Count 05](SPEC-05-MEASUREMENT-STOCK-COUNT.md), [Inventory 27](../../inventory/completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) |
 | Bloqueia     | Stock-Count 11, Stock-Count 12 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 1, 3, 6, 7, 8, 13, 14, 29, 30, 31 e 33; proposta v2 RF-09 a RF-12 |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 1, 3, 6, 7, 8, 13, 14, 29, 30, 31 e 33; proposta v2 RF-09 a RF-12 |
 
 > **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **O estoquista não vê valores em R$ nem custo** (achado 6.1; acordo, decisão 13 esclarecida): `GET /result` e `/result/summary` têm dois formatos, como a contagem cega; o do estoquista **não tem** `estimated_value`, `cost_missing`, `shortage_value`, `surplus_value`, `net_value` nem `items_without_cost`, e o filtro `divergence=no_cost` lhe responde `422 RESULT_FILTER_NOT_ALLOWED`. Ele continua vendo esperado, físico, diferença, percentual e acuracidade. O caso 16 muda; os casos 63 a 67 são novos. (2) **Causa em lista fechada** (acordo, decisão 34; Stock-Count 01, revisão 1): `CauseIn.cause` é um `CauseCode` (`breakage`, `waste`, `unlogged_consumption`, `unlogged_entry`, `count_error`, `unidentified`); `ResultItemOut.cause` devolve o código; o rótulo é da tela. (3) **`ResultSummaryOut`** ganha `shortage_count` e `surplus_count` (a tela mostra "3 itens" nas faltas e "1 item" nas sobras e "2 faltas e 1 sobra" ao estoquista). (4) **`GET /result` lista só os itens contados**; os excluídos saem do bloco "Itens excluídos" da tela, lido de `GET /executions/{id}/items?status=excluded` (Stock-Count 05). (5) **`ExecutionListOut.accuracy`** (Stock-Count 04), para a coluna Acurácia do histórico da rotina e para a lista de execuções. (6) A trilha ganha os eventos `started` e `submitted`. O §4 a §7 e os casos valem com essas mudanças; os casos 68 a 72 são novos.
+
+> **Revisão 2 (2026-11-25) — implementação:** (1) **Caso 20 × Revisão 1 (4):** o caso 20 ainda pedia o item excluído em `/result` com `expected` e `physical` nulos; pela Revisão 1 e pelo caso 67, `/result` lista só os contados. O caso 20 confere que o excluído fica de fora e aparece em `GET .../items?status=excluded`. (2) **Caso 41 × caso 58:** o 41 pedia `RECOUNT_NOT_ALLOWED` para recontar numa execução `completed`; o 58 (imutabilidade) pede `EXECUTION_STATUS_INVALID` para toda escrita depois de concluída. Vale o 58 para `completed` e `cancelled` (o mesmo código em todas as rotas de escrita, decisão 7); `RECOUNT_NOT_ALLOWED` fica para item excluído, item sem rodada enviada e execução em rascunho. (3) **Resultado:** os filtros e a paginação correm sobre as linhas lidas numa consulta só (item, rodada viva e soma das parcelas); a execução tem no máximo 1.000 itens. A busca casa nome congelado ou SKU sem acento. (4) **Trilha:** `record_event` grava `created_at` com o relógio da aplicação, para manter a ordem de eventos da mesma transação; a lista vem do mais novo ao mais antigo. (5) **Validação:** a causa de item excluído ou de outra contagem responde `CAUSE_ITEM_INVALID` antes da conferência do movimento; `MOVED_ITEMS_NOT_ACKNOWLEDGED` traz os nomes em `details` (`field: accepted_moved_item_ids`); `details.accepted_moved` do evento `validated` conta os itens movidos (todos aceitos). (6) **Correção:** a original fica travada (`FOR UPDATE`) enquanto a correção nasce; um id que não é item não excluído da original é `SELECTION_INVALID`; a corrida no índice único vira `ALREADY_CORRECTED`. (7) `ExecutionListOut.accuracy` é `null` antes de `awaiting_validation`. (8) **Fora da lista:** no `conftest.py`, `save_parts` e `counted`.
 
 ---
 
@@ -201,12 +203,12 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 
 ## 9. Critérios de aceite
 
-- [ ] O resultado traz esperado, físico, diferença, percentual e valor estimado corretos, com custo ausente sinalizado e fora das somas; faltas, sobras e líquido separados; acurácia sem tolerância.
-- [ ] A recontagem preserva as rodadas anteriores, refaz a referência, devolve só o item afetado e não mostra diferença na execução cega.
-- [ ] A validação exige aceitar os itens movidos, grava as causas opcionais e torna a execução imutável; repetir devolve a mesma.
-- [ ] A correção cria uma execução avulsa vinculada, uma só ativa por contagem, sem alterar a original.
-- [ ] Nenhuma rota desta spec escreve em `stock_movements` ou em qualquer tabela de outro módulo.
-- [ ] Casos da §10 e suíte completa do backend verdes.
+- [x] O resultado traz esperado, físico, diferença, percentual e valor estimado corretos, com custo ausente sinalizado e fora das somas; faltas, sobras e líquido separados; acurácia sem tolerância.
+- [x] A recontagem preserva as rodadas anteriores, refaz a referência, devolve só o item afetado e não mostra diferença na execução cega.
+- [x] A validação exige aceitar os itens movidos, grava as causas opcionais e torna a execução imutável; repetir devolve a mesma.
+- [x] A correção cria uma execução avulsa vinculada, uma só ativa por contagem, sem alterar a original.
+- [x] Nenhuma rota desta spec escreve em `stock_movements` ou em qualquer tabela de outro módulo.
+- [x] Casos da §10 e suíte completa do backend verdes.
 
 ## 10. Casos de teste
 
