@@ -1,0 +1,198 @@
+"""Fixtures of the stock count module tests (Stock-Count 01 §6.8).
+
+Companies, roles, headers and items come from the inventory tests (imported by name, which
+registers them in this folder too).
+"""
+
+from datetime import UTC, date, datetime, time
+
+import pytest
+from sqlalchemy import delete, select, update
+
+from src.modules.inventory.public import normalize_name
+from src.modules.stock_count.database.model import (
+    StockCountCounter,
+    StockCountEvent,
+    StockCountExecution,
+    StockCountExecutionGroup,
+    StockCountExecutionGroupItem,
+    StockCountGroup,
+    StockCountGroupItem,
+    StockCountItem,
+    StockCountMeasurement,
+    StockCountRoutine,
+    StockCountRoutineGroup,
+    StockCountRound,
+)
+
+# Fixtures of the inventory tests reused here
+from tests.modules.inventory.conftest import (  # noqa: F401
+    add_balance,
+    add_movement,
+    admin_a,
+    admin_b,
+    as_admin,
+    as_admin_b,
+    as_cook,
+    as_stockist,
+    category_a,
+    committed_company,
+    company_a,
+    company_b,
+    cook_a,
+    error,
+    headers_of,
+    make_category,
+    make_conservation_mode,
+    make_item,
+    make_lot,
+    make_package,
+    stockist_a,
+    with_cost,
+)
+
+STOCK_COUNT_URL = "/api/v1/stock-count"
+
+
+async def purge_stock_count(session, company_id) -> None:
+    """Remove the stock count data of a company committed by a test, before the inventory's
+    purge_company (the module holds RESTRICT foreign keys to items, packages and users)."""
+    executions = select(StockCountExecution.id).where(StockCountExecution.company_id == company_id)
+    await session.execute(delete(StockCountEvent).where(StockCountEvent.company_id == company_id))
+    await session.execute(delete(StockCountMeasurement).where(StockCountMeasurement.company_id == company_id))
+    await session.execute(delete(StockCountRound).where(StockCountRound.company_id == company_id))
+    await session.execute(
+        delete(StockCountExecutionGroupItem).where(StockCountExecutionGroupItem.company_id == company_id)
+    )
+    await session.execute(delete(StockCountItem).where(StockCountItem.company_id == company_id))
+    await session.execute(delete(StockCountExecutionGroup).where(StockCountExecutionGroup.company_id == company_id))
+    # Corrections point to their originals (RESTRICT): unlink before deleting
+    await session.execute(
+        update(StockCountExecution)
+        .where(StockCountExecution.id.in_(executions))
+        .values(corrects_execution_id=None)
+    )
+    await session.execute(delete(StockCountExecution).where(StockCountExecution.company_id == company_id))
+    await session.execute(delete(StockCountRoutineGroup).where(StockCountRoutineGroup.company_id == company_id))
+    await session.execute(delete(StockCountRoutine).where(StockCountRoutine.company_id == company_id))
+    await session.execute(delete(StockCountGroupItem).where(StockCountGroupItem.company_id == company_id))
+    await session.execute(delete(StockCountGroup).where(StockCountGroup.company_id == company_id))
+    await session.execute(delete(StockCountCounter).where(StockCountCounter.company_id == company_id))
+
+
+@pytest.fixture
+async def committed_stock_count_company(committed_company):
+    """The inventory's committed_company, with the stock count data removed before its own
+    cleanup."""
+    yield committed_company
+    async with committed_company["factory"]() as session:
+        await purge_stock_count(session, committed_company["company"].id)
+        await session.commit()
+
+
+@pytest.fixture
+def make_group(db_session, company_a, admin_a, make_item):
+    """Insert a group (company A, active, with one item unless items are given)."""
+    names: dict = {}
+
+    async def factory(name: str | None = None, *, items=None, company=None, created_by=None, **columns):
+        company = company or company_a
+        names[company.id] = names.get(company.id, 0) + 1
+        name = name or f"Grupo {names[company.id]}"
+        if items is None:
+            items = [await make_item(name=f"Insumo do grupo {names[company.id]}", company=company)] if company == company_a else []
+        group = StockCountGroup(
+            company_id=company.id,
+            created_by=created_by or admin_a[0].id,
+            name=name,
+            normalized_name=normalize_name(name),
+            last_changed_by_name="Admin A",
+            **columns,
+        )
+        db_session.add(group)
+        await db_session.flush()
+        for position, item in enumerate(items):
+            db_session.add(
+                StockCountGroupItem(company_id=company.id, group_id=group.id, item_id=item.id, position=position)
+            )
+        await db_session.flush()
+        return group
+
+    return factory
+
+
+@pytest.fixture
+def make_routine(db_session, company_a, admin_a):
+    """Insert a routine (company A, daily, active, starting today, responsible admin A unless
+    another (user, member) pair is given)."""
+    names: dict = {}
+
+    async def factory(name: str | None = None, *, groups=(), responsible=None, company=None, **columns):
+        company = company or company_a
+        names[company.id] = names.get(company.id, 0) + 1
+        name = name or f"Rotina {names[company.id]}"
+        responsible = responsible or admin_a
+        values = {
+            "company_id": company.id,
+            "created_by": admin_a[0].id,
+            "name": name,
+            "normalized_name": normalize_name(name),
+            "default_responsible_id": responsible[0].id,
+            "default_responsible_name": responsible[0].name,
+            "modality": "blind",
+            "frequency": "daily",
+            "starts_on": datetime.now(UTC).date(),
+            "scheduled_time": time(8, 0),
+            "status": "active",
+            "last_changed_by_name": "Admin A",
+        }
+        routine = StockCountRoutine(**(values | columns))
+        db_session.add(routine)
+        await db_session.flush()
+        for position, group in enumerate(groups):
+            db_session.add(
+                StockCountRoutineGroup(company_id=company.id, routine_id=routine.id, group_id=group.id, position=position)
+            )
+        await db_session.flush()
+        return routine
+
+    return factory
+
+
+@pytest.fixture
+def make_execution(db_session, company_a, admin_a):
+    """Insert an execution (company A, ad hoc, in progress, responsible admin A); columns given
+    override the defaults. Code numbers are sequential per company inside the test."""
+    numbers: dict = {}
+
+    async def factory(company=None, *, routine=None, scheduled_for: date | None = None, **columns):
+        company = company or company_a
+        numbers[company.id] = numbers.get(company.id, 0) + 1
+        values = {
+            "company_id": company.id,
+            "created_by": admin_a[0].id,
+            "code_number": numbers[company.id],
+            "scope": "items",
+            "timezone": "America/Sao_Paulo",
+            "modality": "blind",
+            "status": "in_progress",
+            "responsible_id": admin_a[0].id,
+            "responsible_name": "Admin A",
+            "created_by_name": "Admin A",
+            "started_at": datetime.now(UTC),
+        }
+        if routine is None and scheduled_for is not None:
+            values["scheduled_for"] = scheduled_for
+        if routine is not None:
+            values |= {
+                "scope": "routine",
+                "routine_id": routine.id,
+                "routine_name": routine.name,
+                "scheduled_for": scheduled_for or datetime.now(UTC).date(),
+            }
+        execution = StockCountExecution(**(values | columns))
+        db_session.add(execution)
+        await db_session.flush()
+        return execution
+
+    return factory

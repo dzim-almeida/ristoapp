@@ -43,6 +43,7 @@ NO_STORE_PREFIXES = (
     "/api/v1/production",
     "/api/v1/operational",
     "/api/v1/sales",
+    "/api/v1/stock-count",
 )
 
 

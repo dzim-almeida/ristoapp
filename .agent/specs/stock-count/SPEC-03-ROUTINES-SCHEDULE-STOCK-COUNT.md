@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 01](./SPEC-01-FOUNDATION-STOCK-COUNT.md), [Stock-Count 02](./SPEC-02-GROUPS-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 01](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md), [Stock-Count 02](./SPEC-02-GROUPS-STOCK-COUNT.md) |
 | Bloqueia     | Stock-Count 04 |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 9, 10, 11, 13, 17, 18, 19, 20 e 32; proposta v2 RF-01 e RF-03 |
 

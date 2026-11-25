@@ -1,0 +1,29 @@
+"""Constants of the stock count module (Stock-Count 01 §6.2)."""
+
+DEFAULT_TIMEZONE = "America/Sao_Paulo"  # decision 9; the routine and the execution keep their own column
+CODE_PREFIX = "CT-"  # decision 18 (revised): only the execution has a code
+CODE_MIN_DIGITS = 4  # CT-0001; wider numbers grow
+ACTOR_NAME_MAX_LENGTH = 150  # as the ledger
+NAME_MAX_LENGTH = 120  # groups and routines, as the inventory items
+TEXT_MAX_LENGTH = 1000  # description and instructions
+REASON_MIN_LENGTH = 10  # cancel, exclusion and recount reasons, as the ledger reversal
+REASON_MAX_LENGTH = 500  # same ceiling as the ledger reason (inventory MOVEMENT_REASON_MAX_LENGTH)
+GROUPS_PER_COMPANY_MAX = 200  # bounds GET /groups/options (api-contract §4.7)
+GROUP_ITEMS_MAX = 500
+ROUTINE_GROUPS_MAX = 20
+EXECUTION_ITEMS_MAX = 1000
+MEASUREMENTS_PER_ITEM_MAX = 20  # as the packages of an item
+SCHEDULE_WINDOW_PAST_DAYS = 90  # decision 20
+SCHEDULE_WINDOW_FUTURE_DAYS = 30
+SCHEDULE_RANGE_MAX_DAYS = 31
+# Copies of the inventory item, sized as in its module (decision 23)
+ITEM_NAME_MAX_LENGTH = 120
+ITEM_SKU_MAX_LENGTH = 40
+CATEGORY_NAME_MAX_LENGTH = 80
+PACKAGE_NAME_MAX_LENGTH = 60
+TIMEZONE_MAX_LENGTH = 40
+
+
+def format_code(number: int) -> str:
+    """CT-0042: per company, never reused (decision 18)."""
+    return f"{CODE_PREFIX}{number:0{CODE_MIN_DIGITS}d}"

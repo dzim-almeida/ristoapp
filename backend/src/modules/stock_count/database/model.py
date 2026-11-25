@@ -1,0 +1,527 @@
+"""Models of the stock count module (Stock-Count 01 §5 and §6.1).
+
+The module only observes the stock: none of these tables is read by another module, and nothing
+here writes the ledger (decision 1). Names, SKU, category and actors are copies, so the history
+never changes when the register does (D5, D8).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime, time
+from decimal import Decimal
+from enum import StrEnum
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    SmallInteger,
+    String,
+    Time,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
+from src.modules.stock_count.constants import (
+    ACTOR_NAME_MAX_LENGTH,
+    CATEGORY_NAME_MAX_LENGTH,
+    DEFAULT_TIMEZONE,
+    ITEM_NAME_MAX_LENGTH,
+    ITEM_SKU_MAX_LENGTH,
+    NAME_MAX_LENGTH,
+    PACKAGE_NAME_MAX_LENGTH,
+    REASON_MAX_LENGTH,
+    TEXT_MAX_LENGTH,
+    TIMEZONE_MAX_LENGTH,
+    format_code,
+)
+
+GROUP_UNIQUE_NAME_CONSTRAINT = "uq_stock_count_groups_company_name"
+ROUTINE_UNIQUE_NAME_CONSTRAINT = "uq_stock_count_routines_company_name"
+EXECUTION_ROUTINE_DATE_INDEX = "uq_stock_count_executions_routine_date"
+EXECUTION_OPEN_PER_ROUTINE_INDEX = "uq_stock_count_executions_open_per_routine"
+EXECUTION_CORRECTION_INDEX = "uq_stock_count_executions_correction"
+ROUND_LIVE_PER_ITEM_INDEX = "uq_stock_count_rounds_live_per_item"
+
+
+class Modality(StrEnum):
+    BLIND = "blind"  # the default (decision 17)
+    OPEN = "open"
+
+
+class Frequency(StrEnum):
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    BIWEEKLY = "biweekly"
+    MONTHLY = "monthly"
+
+
+class RoutineStatus(StrEnum):
+    ACTIVE = "active"
+    PAUSED = "paused"
+
+
+class ExecutionStatus(StrEnum):
+    DRAFT = "draft"
+    IN_PROGRESS = "in_progress"
+    AWAITING_VALIDATION = "awaiting_validation"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+OPEN_STATUSES = (ExecutionStatus.IN_PROGRESS, ExecutionStatus.AWAITING_VALIDATION)
+
+
+class ExecutionScope(StrEnum):
+    ROUTINE = "routine"
+    ALL = "all"
+    CATEGORIES = "categories"
+    GROUPS = "groups"
+    ITEMS = "items"
+
+
+class ItemStatus(StrEnum):
+    PENDING = "pending"
+    COUNTED = "counted"
+    EXCLUDED = "excluded"
+
+
+class RoundKind(StrEnum):
+    INITIAL = "initial"
+    RECOUNT = "recount"
+
+
+class RoundStatus(StrEnum):
+    OPEN = "open"
+    SUBMITTED = "submitted"
+    SUPERSEDED = "superseded"
+
+
+class EventType(StrEnum):
+    STARTED = "started"
+    SUBMITTED = "submitted"
+    ASSIGNED = "assigned"
+    ITEM_EXCLUDED = "item_excluded"
+    CANCELLED = "cancelled"
+    RECOUNT_REQUESTED = "recount_requested"
+    VALIDATED = "validated"
+    DAY_CANCELLED = "day_cancelled"
+
+
+class CauseCode(StrEnum):
+    """Closed list of divergence causes (decision 34); the label is the screen's."""
+
+    BREAKAGE = "breakage"
+    WASTE = "waste"
+    UNLOGGED_CONSUMPTION = "unlogged_consumption"
+    UNLOGGED_ENTRY = "unlogged_entry"
+    COUNT_ERROR = "count_error"
+    UNIDENTIFIED = "unidentified"
+
+
+class CounterKind(StrEnum):
+    EXECUTION = "execution"
+
+
+def _values(enum: type[StrEnum]) -> str:
+    return ", ".join(f"'{member.value}'" for member in enum)
+
+
+class StockCountGroup(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """An ordered, reusable list of items (decisions 15 and 16). Never deleted: inactivated."""
+
+    __tablename__ = "stock_count_groups"
+    __table_args__ = (
+        UniqueConstraint("company_id", "normalized_name", name=GROUP_UNIQUE_NAME_CONSTRAINT),
+        CheckConstraint("name <> ''", name="name_not_blank"),
+    )
+
+    name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(TEXT_MAX_LENGTH))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    last_changed_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+
+
+class StockCountGroupItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """The items of a group, in order. The order is (position, id): reordering swaps positions,
+    so they are not unique (D4)."""
+
+    __tablename__ = "stock_count_group_items"
+    __table_args__ = (
+        UniqueConstraint("group_id", "item_id", name="uq_stock_count_group_items_group_item"),
+        CheckConstraint("position >= 0", name="position_not_negative"),
+        Index("ix_stock_count_group_items_group_position", "group_id", "position"),
+    )
+
+    group_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_count_groups.id", ondelete="CASCADE"), nullable=False)
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class StockCountRoutine(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """The calendar rule of a recurring count (decisions 9 and 19). Occurrences are computed on
+    read (decision 10); weekdays are ISO (1 = Monday, D9)."""
+
+    __tablename__ = "stock_count_routines"
+    __table_args__ = (
+        UniqueConstraint("company_id", "normalized_name", name=ROUTINE_UNIQUE_NAME_CONSTRAINT),
+        CheckConstraint("name <> ''", name="name_not_blank"),
+        CheckConstraint(f"modality IN ({_values(Modality)})", name="modality_valid"),
+        CheckConstraint(f"frequency IN ({_values(Frequency)})", name="frequency_valid"),
+        CheckConstraint(f"status IN ({_values(RoutineStatus)})", name="status_valid"),
+        CheckConstraint(
+            "(frequency = 'weekly') = (weekdays IS NOT NULL) AND (weekdays IS NULL OR"
+            " (cardinality(weekdays) BETWEEN 1 AND 7 AND weekdays <@ ARRAY[1,2,3,4,5,6,7]::smallint[]))",
+            name="weekdays_match",
+        ),
+        CheckConstraint(
+            "(frequency = 'monthly') = (month_day IS NOT NULL) AND (month_day IS NULL OR month_day BETWEEN 1 AND 31)",
+            name="month_day_match",
+        ),
+    )
+
+    name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH), nullable=False)
+    instructions: Mapped[str | None] = mapped_column(String(TEXT_MAX_LENGTH))
+    default_responsible_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    default_responsible_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    modality: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'blind'"))
+    frequency: Mapped[str] = mapped_column(String(10), nullable=False)
+    weekdays: Mapped[list[int] | None] = mapped_column(ARRAY(SmallInteger))
+    month_day: Mapped[int | None] = mapped_column(SmallInteger)
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    scheduled_time: Mapped[time] = mapped_column(Time, nullable=False)
+    timezone: Mapped[str] = mapped_column(
+        String(TIMEZONE_MAX_LENGTH), nullable=False, server_default=text(f"'{DEFAULT_TIMEZONE}'")
+    )
+    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
+    last_changed_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+
+
+class StockCountRoutineGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """The groups of a routine, in order."""
+
+    __tablename__ = "stock_count_routine_groups"
+    __table_args__ = (
+        UniqueConstraint("routine_id", "group_id", name="uq_stock_count_routine_groups_routine_group"),
+        CheckConstraint("position >= 0", name="position_not_negative"),
+    )
+
+    routine_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_routines.id", ondelete="CASCADE"), nullable=False
+    )
+    group_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_groups.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+_EXECUTION_STATUS_COLUMNS = (
+    "(status = 'draft' AND started_at IS NULL AND submitted_at IS NULL AND validated_at IS NULL"
+    " AND cancelled_at IS NULL)"
+    " OR (status = 'in_progress' AND started_at IS NOT NULL AND validated_at IS NULL AND cancelled_at IS NULL)"
+    " OR (status = 'awaiting_validation' AND started_at IS NOT NULL AND submitted_at IS NOT NULL"
+    " AND validated_at IS NULL AND cancelled_at IS NULL)"
+    " OR (status = 'completed' AND started_at IS NOT NULL AND submitted_at IS NOT NULL AND validated_at IS NOT NULL"
+    " AND validated_by IS NOT NULL AND validated_by_name IS NOT NULL AND cancelled_at IS NULL)"
+    " OR (status = 'cancelled' AND cancelled_at IS NOT NULL AND cancelled_by IS NOT NULL"
+    " AND cancelled_by_name IS NOT NULL AND cancel_reason IS NOT NULL AND validated_at IS NULL)"
+)
+
+
+class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """One count: ad hoc, or the occurrence of a routine (decisions 2 and 10 to 12). A routine's
+    occurrence is written only when started or cancelled; `in_progress` accepts a filled
+    `submitted_at` because a recount brings a submitted execution back."""
+
+    __tablename__ = "stock_count_executions"
+    __table_args__ = (
+        UniqueConstraint("company_id", "code_number", name="uq_stock_count_executions_company_code"),
+        CheckConstraint(f"status IN ({_values(ExecutionStatus)})", name="status_valid"),
+        CheckConstraint(f"scope IN ({_values(ExecutionScope)})", name="scope_valid"),
+        CheckConstraint(f"modality IN ({_values(Modality)})", name="modality_valid"),
+        CheckConstraint(
+            "(routine_id IS NULL) = (scheduled_for IS NULL) AND (routine_id IS NULL) = (routine_name IS NULL)"
+            " AND (scope = 'routine') = (routine_id IS NOT NULL)",
+            name="routine_consistent",
+        ),
+        CheckConstraint("status <> 'draft' OR routine_id IS NULL", name="draft_is_ad_hoc"),
+        CheckConstraint(
+            "corrects_execution_id IS NULL OR corrects_execution_id <> id", name="correction_not_self"
+        ),
+        CheckConstraint(_EXECUTION_STATUS_COLUMNS, name="status_columns_consistent"),
+        # Decision 10: one execution per routine and expected date, so a resend never duplicates
+        Index(
+            EXECUTION_ROUTINE_DATE_INDEX,
+            "routine_id",
+            "scheduled_for",
+            unique=True,
+            postgresql_where=text("routine_id IS NOT NULL"),
+        ),
+        # Decision 11: a new occurrence starts only after the previous one is closed
+        Index(
+            EXECUTION_OPEN_PER_ROUTINE_INDEX,
+            "routine_id",
+            unique=True,
+            postgresql_where=text("status IN ('in_progress', 'awaiting_validation')"),
+        ),
+        # Decision 31: one active correction per count
+        Index(
+            EXECUTION_CORRECTION_INDEX,
+            "corrects_execution_id",
+            unique=True,
+            postgresql_where=text("corrects_execution_id IS NOT NULL AND status <> 'cancelled'"),
+        ),
+        Index("ix_stock_count_executions_company_status", "company_id", "status"),
+        Index("ix_stock_count_executions_company_scheduled", "company_id", "scheduled_for"),
+        Index(
+            "ix_stock_count_executions_company_validated",
+            "company_id",
+            "validated_at",
+            postgresql_where=text("validated_at IS NOT NULL"),
+        ),
+    )
+
+    code_number: Mapped[int] = mapped_column(Integer, nullable=False)  # shown as CT-0042
+    scope: Mapped[str] = mapped_column(String(12), nullable=False)
+    routine_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_count_routines.id", ondelete="RESTRICT"))
+    routine_name: Mapped[str | None] = mapped_column(String(NAME_MAX_LENGTH))  # copy (D5)
+    scheduled_for: Mapped[date | None] = mapped_column(Date)  # local date of the routine (decision 9)
+    timezone: Mapped[str] = mapped_column(
+        String(TIMEZONE_MAX_LENGTH), nullable=False, server_default=text(f"'{DEFAULT_TIMEZONE}'")
+    )
+    modality: Mapped[str] = mapped_column(String(10), nullable=False)
+    instructions: Mapped[str | None] = mapped_column(String(TEXT_MAX_LENGTH))  # frozen
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    default_responsible_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    responsible_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    responsible_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    corrects_execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_count_executions.id", ondelete="RESTRICT")
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    validated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    validated_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    cancelled_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    cancel_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+
+    @property
+    def code(self) -> str:
+        return format_code(self.code_number)
+
+
+class StockCountExecutionGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """A group frozen in an execution, with its name at the time. Immutable once created."""
+
+    __tablename__ = "stock_count_execution_groups"
+    __table_args__ = (
+        UniqueConstraint("execution_id", "group_id", name="uq_stock_count_execution_groups_group"),
+        UniqueConstraint("execution_id", "position", name="uq_stock_count_execution_groups_position"),
+        CheckConstraint("position >= 0", name="position_not_negative"),
+    )
+
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_executions.id", ondelete="CASCADE"), nullable=False
+    )
+    group_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_groups.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    group_name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class StockCountItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
+    """The single result of an item in an execution (decisions 16, 23, 24 and 26), with the
+    copies taken when the composition froze."""
+
+    __tablename__ = "stock_count_items"
+    __table_args__ = (
+        UniqueConstraint("execution_id", "item_id", name="uq_stock_count_items_execution_item"),
+        UniqueConstraint("execution_id", "position", name="uq_stock_count_items_execution_position"),
+        CheckConstraint(f"status IN ({_values(ItemStatus)})", name="status_valid"),
+        CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("kind IN ('raw', 'semi_prepared')", name="kind_valid"),
+        CheckConstraint("position >= 0", name="position_not_negative"),
+        CheckConstraint(
+            "(status = 'excluded') = (excluded_at IS NOT NULL AND excluded_by IS NOT NULL"
+            " AND excluded_by_name IS NOT NULL AND excluded_reason IS NOT NULL)",
+            name="exclusion_consistent",
+        ),
+        CheckConstraint(f"cause IS NULL OR cause IN ({_values(CauseCode)})", name="cause_valid"),
+    )
+
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_executions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    item_name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH), nullable=False)
+    item_sku: Mapped[str | None] = mapped_column(String(ITEM_SKU_MAX_LENGTH))
+    category_name: Mapped[str] = mapped_column(String(CATEGORY_NAME_MAX_LENGTH), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    unit: Mapped[str] = mapped_column(String(2), nullable=False)  # display unit
+    base_unit: Mapped[str] = mapped_column(String(2), nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'pending'"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    cause: Mapped[str | None] = mapped_column(String(30))
+    excluded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    excluded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    excluded_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    excluded_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+
+
+class StockCountExecutionGroupItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """Which items each frozen group brings (an item in two groups is one count item)."""
+
+    __tablename__ = "stock_count_execution_group_items"
+    __table_args__ = (
+        UniqueConstraint(
+            "execution_group_id", "count_item_id", name="uq_stock_count_execution_group_items_group_item"
+        ),
+        UniqueConstraint("execution_group_id", "position", name="uq_stock_count_execution_group_items_position"),
+        CheckConstraint("position >= 0", name="position_not_negative"),
+    )
+
+    execution_group_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_execution_groups.id", ondelete="CASCADE"), nullable=False
+    )
+    count_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_items.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class StockCountRound(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """One attempt at counting an item (decisions 6 and 30), with the stock reference and the
+    ledger marker taken when it opened. A single live round (open or submitted) per item (D7)."""
+
+    __tablename__ = "stock_count_rounds"
+    __table_args__ = (
+        UniqueConstraint("count_item_id", "number", name="uq_stock_count_rounds_item_number"),
+        CheckConstraint("number >= 1", name="number_positive"),
+        CheckConstraint(f"kind IN ({_values(RoundKind)})", name="kind_valid"),
+        CheckConstraint(f"status IN ({_values(RoundStatus)})", name="status_valid"),
+        CheckConstraint("reference_balance >= 0 AND ledger_marker_start >= 0", name="reference_not_negative"),
+        CheckConstraint(
+            "(kind = 'recount') = (request_reason IS NOT NULL AND requested_by IS NOT NULL"
+            " AND requested_by_name IS NOT NULL)",
+            name="recount_has_request",
+        ),
+        CheckConstraint("(status = 'open') = (submitted_at IS NULL)", name="submitted_consistent"),
+        Index(
+            ROUND_LIVE_PER_ITEM_INDEX,
+            "count_item_id",
+            unique=True,
+            postgresql_where=text("status IN ('open', 'submitted')"),
+        ),
+    )
+
+    count_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_items.id", ondelete="CASCADE"), nullable=False
+    )
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, server_default=text("'open'"))
+    # Reference of the stock when the round opened (base unit; cost per base unit)
+    reference_balance: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
+    reference_average_cost: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
+    ledger_marker_start: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    ledger_marker_end: Mapped[int | None] = mapped_column(BigInteger)
+    moved_during_count: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    reference_taken_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    requested_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    request_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class StockCountMeasurement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """A physical part measured in a round (decisions 5 and 28): a unit or a package, with the
+    factor applied at the time and the quantity in the base unit. Zero is a valid measurement."""
+
+    __tablename__ = "stock_count_measurements"
+    __table_args__ = (
+        UniqueConstraint("round_id", "position", name="uq_stock_count_measurements_round_position"),
+        CheckConstraint("position >= 0", name="position_not_negative"),
+        CheckConstraint("input_quantity >= 0 AND base_quantity >= 0", name="quantity_not_negative"),
+        CheckConstraint("applied_factor > 0", name="factor_positive"),
+        CheckConstraint("(input_unit IS NULL) <> (package_id IS NULL)", name="unit_or_package"),
+        CheckConstraint(
+            "input_unit IS NULL OR input_unit IN ('kg', 'g', 'l', 'ml', 'un')", name="input_unit_valid"
+        ),
+        CheckConstraint("(package_id IS NULL) = (package_name IS NULL)", name="package_name_match"),
+    )
+
+    round_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_rounds.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    input_quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
+    input_unit: Mapped[str | None] = mapped_column(String(2))
+    # NO ACTION: a package used in a count is never deleted (D6)
+    package_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("inventory_item_packages.id"), index=True)
+    package_name: Mapped[str | None] = mapped_column(String(PACKAGE_NAME_MAX_LENGTH))
+    applied_factor: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)
+    base_quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
+    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class StockCountEvent(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """Insert-only trail of an execution (decision 33). Only services/events.record_event writes
+    here; there is no database trigger (D3)."""
+
+    __tablename__ = "stock_count_events"
+    __table_args__ = (
+        CheckConstraint(f"event_type IN ({_values(EventType)})", name="event_type_valid"),
+        Index("ix_stock_count_events_execution_created", "execution_id", "created_at"),
+    )
+
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_executions.id", ondelete="CASCADE"), nullable=False
+    )
+    count_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_count_items.id", ondelete="CASCADE"), index=True
+    )
+    event_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+    details: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class StockCountCounter(Base):
+    """Last code number of a company (decision 18): only the execution has one (D1)."""
+
+    __tablename__ = "stock_count_counters"
+    __table_args__ = (CheckConstraint(f"kind IN ({_values(CounterKind)})", name="kind_valid"),)
+
+    company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)
+    last_number: Mapped[int] = mapped_column(Integer, nullable=False)

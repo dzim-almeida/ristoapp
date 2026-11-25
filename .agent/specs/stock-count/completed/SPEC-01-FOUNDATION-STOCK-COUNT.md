@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-25) |
 | Camada       | Backend (FastAPI) |
 | Dependências | — (Sales 01 a 19 concluídas; cabeça do Alembic `6eefddedecbd`) |
 | Bloqueia     | Stock-Count 02 a 06 (e, por elas, toda a série) |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 1, 2, 9, 10, 11, 12, 13, 16, 18, 24, 26 e 33; modelo: [Sales 01](../sales/completed/SPEC-01-STRUCTURE-SALES.md) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 1, 2, 9, 10, 11, 12, 13, 16, 18, 24, 26 e 33; modelo: [Sales 01](../../sales/completed/SPEC-01-STRUCTURE-SALES.md) |
 
 > **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de rotina e de grupo** (acordo, decisão 18 revisada): saem `code_number` de `stock_count_groups` e `stock_count_routines`, `routine_code_number` da execução e `group_code_number` dos grupos congelados; o contador guarda só o `CT-NNNN` da execução e `format_code` perde o parâmetro de tipo. (2) **`last_changed_by_name`** em grupos e rotinas (a tela diz "Última alteração por Marcos Silva em 12/11/2026"). (3) **Causa da divergência em lista fechada** (acordo, decisão 34): `stock_count_items.cause` vira o código `CauseCode` (`String(30)` com `CHECK cause_valid`), no lugar do texto livre de 400 caracteres; `CAUSE_MAX_LENGTH` sai. (4) **Eventos `started` e `submitted`** (acordo, decisão 33 ampliada): a trilha da tela de resultado mostra "Contagem iniciada" e "Contagem enviada". O §1, o §5, o §6.1 a §6.3, o §7 (D1) e os casos 01, 02, 04, 11 e 18 valem com essas mudanças.
+
+> **Revisão 2 (2026-11-25) — implementação:** (1) O §6.1 ainda citava `uq_stock_count_routines_company_code`: não existe, pois a rotina não tem código (Revisão 1). (2) Além do §6.1, por segurança e desempenho: `CHECK position_not_negative` em itens, grupos congelados, associações e medições; `CHECK name_not_blank` na rotina; índices simples nas chaves estrangeiras usadas nas junções (`item_id`, `group_id`, `count_item_id`, `round_id`, `package_id`). (3) `stock_count_measurements` ganha `created_at` (`server_default now()`), que o `MeasurementOut` e o `last_saved_at` (Stock-Count 04 e 05) leem. (4) `constants.py` ganha os tamanhos das cópias do insumo (`ITEM_NAME_MAX_LENGTH` 120, `ITEM_SKU_MAX_LENGTH` 40, `CATEGORY_NAME_MAX_LENGTH` 80, `PACKAGE_NAME_MAX_LENGTH` 60, iguais aos do `inventory`) e `TIMEZONE_MAX_LENGTH` 40. (5) Os `CHECK`s entram dentro do `create_table` gerado pelo autogenerate, com os mesmos nomes (no lugar de `op.create_check_constraint`). (6) Fixtures: `make_execution(company, *, routine, scheduled_for, **colunas)`, `make_group(name, *, items, company)` e `make_routine(name, *, groups, responsible, company)`; o `purge_stock_count` desfaz o vínculo das correções antes de apagar as execuções. (7) O `CHANGELOG.md` do módulo nasce nesta spec (instrução do usuário: uma entrada por spec concluída). (8) **Não verificado:** o `downgrade -1` no banco local foi recusado pela permissão do ambiente da sessão; `upgrade head` e `alembic check` passaram, e o `downgrade` fica para o usuário rodar.
 
 ---
 
@@ -214,11 +216,11 @@ Importa por nome as fixtures de `tests/modules/inventory/conftest.py` (lista de 
 
 ## 9. Critérios de aceite
 
-- [ ] Doze tabelas criadas com os `CHECK` e índices do §6.1; `alembic check` limpo; `upgrade`/`downgrade -1`/`upgrade` validados no banco local.
-- [ ] `format_code(42)` = `"CT-0042"`; o contador é por empresa e só avança se a transação confirma.
-- [ ] `NO_STORE_PREFIXES` tem `/api/v1/stock-count`.
-- [ ] `test_architecture` verde com o módulo novo; README de código valida (`check_harness.py`).
-- [ ] Casos da §10 e suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.
+- [x] Doze tabelas criadas com os `CHECK` e índices do §6.1; `alembic check` limpo; `upgrade`/`downgrade -1`/`upgrade` validados no banco local. (`upgrade` e `alembic check` ok; `downgrade -1` não verificado, ver Revisão 2.)
+- [x] `format_code(42)` = `"CT-0042"`; o contador é por empresa e só avança se a transação confirma.
+- [x] `NO_STORE_PREFIXES` tem `/api/v1/stock-count`.
+- [x] `test_architecture` verde com o módulo novo; README de código valida (`check_harness.py`).
+- [x] Casos da §10 e suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.
 
 ## 10. Casos de teste
 
