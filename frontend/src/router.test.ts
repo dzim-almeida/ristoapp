@@ -116,6 +116,25 @@ describe('router', () => {
     expect(current().name).toBe(HOME_ROUTE_NAME)
   })
 
+  it('keeps the cook out of Contagem: no menu item and "sem permissão" by URL', async () => {
+    // Stock-Count 07 · case 22
+    const contagem = moduleRoutes().find((route) => route.meta?.title === 'Contagem')!
+    expect(contagem.meta?.roles).toEqual(['admin', 'stockist'])
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role: 'cook' } })
+
+    await router.push('/contagem')
+
+    expect(current().name).toBe('forbidden')
+  })
+
+  it('opens Contagem on the overview for the stockist', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role: 'stockist' } })
+
+    await router.push('/contagem')
+
+    expect(current().name).toBe('contagem-visao-geral')
+  })
+
   it('sends a module to the login with the way back when there is no session', async () => {
     // NAV-01 case 06
     withoutSession()

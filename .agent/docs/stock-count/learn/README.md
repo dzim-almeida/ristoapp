@@ -4,4 +4,4 @@ Leia este índice no início de toda tarefa do módulo (skill `doc` §2) e abra 
 
 | Aprendizado | Área | Quando abrir |
 |-------------|------|--------------|
-| _Nenhum ainda._ | | |
+| [Exemplos de data das specs e do Figma: 24/11/2026 é terça](./2026-11-25-figma-examples-wrong-weekday.md) | testes · frontend | Ao escrever testes com datas nas telas de contagem (Stock-Count 07 a 12) |

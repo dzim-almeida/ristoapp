@@ -1,5 +1,15 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-25 — Stock-Count 07 Base da feature e Visão Geral (frontend)
+**Módulos afetados:** stock-count (frontend), nav (o item "Contagem" passa a admin e estoquista)
+### Adicionado
+- `features/stock-count`: rotas da série em `constants.ts`, `stockCountRoutes` (mãe `contagem` com a Visão Geral) e `requireAdmin` para as telas só do admin; service, schemas zod do contrato real, filtros na URL e utilitários de data no fuso de São Paulo.
+- Visão Geral em `/contagem`: quatro indicadores, abas Rotinas e Execuções com o total, busca e filtros na URL, tabelas com selo de situação, ocorrência atrasada em vermelho, menu da linha da rotina (admin), estados de carregando, vazio, vazio filtrado e erro. Stories `StockCount/StockCountView`.
+### Alterado
+- O cozinheiro deixa de ver "Contagem" e recebe "sem permissão" pela URL; o placeholder `ModuleUnderConstruction` saiu da feature.
+### Decisões
+- Revisão 1 da spec: calendário real (24/11/2026 é terça), textos derivados, filtro de situação sobre uma página de até 100 rotinas, padrões do sistema no celular.
+
 ## 2026-11-25 — Stock-Count 04 Execução
 **Módulos afetados:** stock-count (backend)
 ### Adicionado

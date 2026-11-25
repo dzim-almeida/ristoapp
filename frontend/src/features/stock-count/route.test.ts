@@ -1,0 +1,52 @@
+import { ClipboardList } from '@lucide/vue'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { RouteLocationNormalized } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import type { Role } from '@/features/auth/types'
+
+import { OVERVIEW_ROUTE_NAME, STOCK_COUNT_ROUTE_NAME } from './constants'
+import { requireAdmin, stockCountRoutes } from './route'
+
+function signIn(role: Role): void {
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  })
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+})
+
+describe('stock-count route', () => {
+  it('opens to admins and stockists and redirects to the overview', () => {
+    // Stock-Count 07 · case 01
+    const [route] = stockCountRoutes
+
+    expect(route!.path).toBe('contagem')
+    expect(route!.name).toBe(STOCK_COUNT_ROUTE_NAME)
+    expect(route!.redirect).toEqual({ name: OVERVIEW_ROUTE_NAME })
+    expect(route!.meta).toMatchObject({
+      title: 'Contagem',
+      roles: ['admin', 'stockist'],
+      nav: { icon: ClipboardList, order: 40 },
+    })
+    expect(route!.children?.find((child) => child.name === OVERVIEW_ROUTE_NAME)?.path).toBe('')
+  })
+
+  it('lets the admin through requireAdmin and sends the stockist to the overview', () => {
+    // Stock-Count 07 · case 02
+    const to = {} as RouteLocationNormalized
+    const from = {} as RouteLocationNormalized
+
+    signIn('admin')
+    expect(requireAdmin(to, from, () => {})).toBe(true)
+
+    signIn('stockist')
+    expect(requireAdmin(to, from, () => {})).toEqual({ name: OVERVIEW_ROUTE_NAME })
+  })
+})

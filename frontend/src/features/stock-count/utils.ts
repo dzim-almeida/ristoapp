@@ -1,0 +1,163 @@
+import type { Role } from '@/features/auth/types'
+
+import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, WEEKDAY_SHORT } from './constants'
+import type { ExecutionListEntry, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
+
+// --- days (Stock-Count 07 §9.2): the day of a routine is the local one in São Paulo ---------------
+
+const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
+const timeFormat = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false })
+
+/** "YYYY-MM-DD" of an instant in São Paulo. */
+export function localDay(instant: Date): string {
+  return dayFormat.format(instant)
+}
+
+export const localToday = (now: Date): string => localDay(now)
+
+/** A calendar day as a UTC date, so adding days and reading the weekday never cross a time zone. */
+function calendar(day: string): Date {
+  return new Date(`${day}T12:00:00Z`)
+}
+
+function addDays(day: string, days: number): string {
+  const date = calendar(day)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+/** "Hoje" for today, otherwise "Qua 25/11". */
+export function formatDay(day: string, now: Date): string {
+  if (day === localToday(now)) return 'Hoje'
+  const [, month, date] = day.split('-')
+  return `${WEEKDAY_SHORT[calendar(day).getUTCDay()]} ${date}/${month}`
+}
+
+/** "08:30:00" → "08:30". */
+export const formatTime = (time: string): string => time.slice(0, 5)
+
+/** The period filter of the executions as days, today included (§9.3); the week starts on Monday. */
+export function periodDays(period: PeriodPreset | null, now: Date): { dateFrom: string | null; dateTo: string | null } {
+  if (period === null) return { dateFrom: null, dateTo: null }
+  const today = localToday(now)
+  switch (period) {
+    case 'today':
+      return { dateFrom: today, dateTo: today }
+    case 'week':
+      return { dateFrom: addDays(today, -((calendar(today).getUTCDay() + 6) % 7)), dateTo: today }
+    case 'month':
+      return { dateFrom: `${today.slice(0, 8)}01`, dateTo: today }
+    case 'last-30':
+      return { dateFrom: addDays(today, -29), dateTo: today }
+  }
+}
+
+// --- routines --------------------------------------------------------------------------------------
+
+/** The column "Ocorrência": the day, and the red overdue line under it (decision 10). */
+export function occurrenceText(routine: RoutineListEntry, now: Date): { text: string; overdue: string | null } {
+  if (routine.status === 'paused') return { text: '—', overdue: null }
+  if (routine.overdue_date) {
+    const missed = routine.not_performed_count
+    const more = missed > 0 ? ` · +${missed} ${missed === 1 ? 'não realizada' : 'não realizadas'}` : ''
+    return { text: formatDay(routine.overdue_date, now), overdue: `Atrasada${more}` }
+  }
+  const day = routine.startable_date ?? routine.next_date
+  if (!day) return { text: '—', overdue: null }
+  const text = formatDay(day, now)
+  return { text: text === 'Hoje' ? `Hoje · ${formatTime(routine.scheduled_time)}` : text, overdue: null }
+}
+
+/** The second line of the column "Frequência": the days and the time ("Seg · 08:30"). */
+export function scheduleText(routine: RoutineListEntry): string {
+  const time = formatTime(routine.scheduled_time)
+  switch (routine.frequency) {
+    case 'daily':
+      return time
+    case 'weekly':
+      return `${(routine.weekdays ?? []).map((weekday) => WEEKDAY_SHORT[weekday % 7]).join(', ')} · ${time}`
+    case 'biweekly': {
+      // The list has no anchor date: the weekday of the next occurrence stands for it
+      const day = routine.overdue_date ?? routine.next_date
+      return day ? `${WEEKDAY_SHORT[calendar(day).getUTCDay()]} · ${time}` : time
+    }
+    case 'monthly':
+      // Day 31 falls on the last day of every month (decision 19)
+      return routine.month_day === null || routine.month_day >= 31 ? 'Último dia' : `Dia ${routine.month_day}`
+  }
+}
+
+/** The badge: paused, the open execution's status, or scheduled (an overdue routine stays scheduled). */
+export function routineSituation(routine: RoutineListEntry): RoutineSituation {
+  if (routine.status === 'paused') return 'paused'
+  const open = routine.open_execution?.status
+  if (open === 'in_progress' || open === 'awaiting_validation') return open
+  return 'scheduled'
+}
+
+// --- executions ------------------------------------------------------------------------------------
+
+export function executionOriginText(execution: ExecutionListEntry): string {
+  if (execution.routine) return execution.routine.name
+  return execution.origin === 'correction' ? 'Contagem corretiva' : 'Contagem avulsa'
+}
+
+/** The notes of the second line, in the order of the frame "2 · Visão Geral — Execuções". */
+export function executionNotes(execution: ExecutionListEntry): string[] {
+  const notes: string[] = []
+  if (execution.modality === 'open') notes.push('Contagem aberta')
+  if (execution.moved_count > 0) {
+    notes.push(`${execution.moved_count} ${execution.moved_count === 1 ? 'item movimentado' : 'itens movimentados'}`)
+  }
+  if (execution.corrects) notes.push(`Corrige ${execution.corrects.code}`)
+  if (execution.corrected_by) notes.push(`Corrigida por ${execution.corrected_by.code}`)
+  return notes
+}
+
+const STAGES: Record<ExecutionListEntry['status'], string> = {
+  draft: 'Criada',
+  in_progress: 'Iniciada',
+  awaiting_validation: 'Enviada',
+  completed: 'Concluída',
+  cancelled: 'Cancelada',
+}
+
+/** The line under the date: the last step the execution went through. */
+export function executionStage(execution: ExecutionListEntry): string {
+  return execution.day_cancelled ? 'Dia cancelado' : STAGES[execution.status]
+}
+
+/** The instant of the stage, read in the column "Data". */
+function stageInstant(execution: ExecutionListEntry): string {
+  return (
+    execution.cancelled_at ?? execution.validated_at ?? execution.submitted_at ?? execution.started_at ?? execution.created_at
+  )
+}
+
+/** "Hoje · 07:32" for today, otherwise the day ("Ter 17/11"); a cancelled day shows that day. */
+export function executionDate(execution: ExecutionListEntry, now: Date): string {
+  if (execution.day_cancelled && execution.scheduled_for) return formatDay(execution.scheduled_for, now)
+  const instant = new Date(stageInstant(execution))
+  const day = formatDay(localDay(instant), now)
+  return day === 'Hoje' ? `Hoje · ${timeFormat.format(instant)}` : day
+}
+
+/**
+ * The screen a row opens (§9.5): the progress while counting (or cancelled), the review for the admin
+ * once submitted, the result otherwise. A cancelled day has nothing to show.
+ */
+export function executionDestination(
+  execution: ExecutionListEntry,
+  role: Role | null,
+): { name: string; params: { executionId: string } } | null {
+  if (execution.day_cancelled) return null
+  const params = { executionId: execution.id }
+  switch (execution.status) {
+    case 'awaiting_validation':
+      return { name: role === 'admin' ? REVIEW_ROUTE_NAME : RESULT_ROUTE_NAME, params }
+    case 'completed':
+      return { name: RESULT_ROUTE_NAME, params }
+    default:
+      return { name: EXECUTION_ROUTE_NAME, params }
+  }
+}

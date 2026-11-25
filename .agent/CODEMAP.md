@@ -47,7 +47,7 @@ Código que não pertence a um módulo de negócio. `shared/` nunca importa de `
 | `frontend/src/shared/composables/` | Impressão de etiquetas e detecção de toque | `.agent/docs/components/` | `.agent/specs/components/` |
 | `frontend/src/shared/utils/` | CNPJ, decimal, telefone e QR de lote | `.agent/docs/components/` | `.agent/specs/components/` |
 
-As rotas da área autenticada (`nav`) ficam em `frontend/src/router.ts` e nas features provisórias `frontend/src/features/dashboard/`, `frontend/src/features/purchasing/`, `frontend/src/features/stock-count/` e `frontend/src/features/settings/`. Docs e specs: `.agent/docs/nav/` e `.agent/specs/nav/`.
+As rotas da área autenticada (`nav`) ficam em `frontend/src/router.ts` e nas features provisórias `frontend/src/features/dashboard/`, `frontend/src/features/purchasing/` e `frontend/src/features/settings/` (a `frontend/src/features/stock-count/` deixou de ser provisória na Stock-Count 07). Docs e specs: `.agent/docs/nav/` e `.agent/specs/nav/`.
 
 ## Dependências entre módulos do backend
 

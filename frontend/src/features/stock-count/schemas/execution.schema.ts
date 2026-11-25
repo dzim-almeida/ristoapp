@@ -1,0 +1,40 @@
+import { z } from 'zod'
+
+import {
+  codeRefSchema,
+  daySchema,
+  executionOriginSchema,
+  executionScopeSchema,
+  executionStatusSchema,
+  instantSchema,
+  modalitySchema,
+  refSchema,
+} from './common.schema'
+
+/** ExecutionListOut (Stock-Count 04 §5, revision 1): one row of GET /stock-count/executions. */
+export const executionListSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  scope: executionScopeSchema,
+  origin: executionOriginSchema,
+  status: executionStatusSchema,
+  modality: modalitySchema,
+  routine: refSchema.nullable(),
+  scheduled_for: daySchema.nullable(),
+  responsible: refSchema,
+  progress: z.object({
+    total: z.number().int(),
+    counted: z.number().int(),
+    pending: z.number().int(),
+    excluded: z.number().int(),
+  }),
+  moved_count: z.number().int(),
+  day_cancelled: z.boolean(),
+  created_at: instantSchema,
+  started_at: instantSchema.nullable(),
+  submitted_at: instantSchema.nullable(),
+  validated_at: instantSchema.nullable(),
+  cancelled_at: instantSchema.nullable(),
+  corrects: codeRefSchema.nullable(),
+  corrected_by: codeRefSchema.nullable(),
+})

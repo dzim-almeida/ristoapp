@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-25) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) e [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (backend), [Stock-Count 02](./completed/SPEC-02-GROUPS-STOCK-COUNT.md) (`/groups/options`) |
+| Dependências | [Stock-Count 03](./SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) e [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (backend), [Stock-Count 02](./SPEC-02-GROUPS-STOCK-COUNT.md) (`/groups/options`) |
 | Bloqueia     | Stock-Count 08 a 12 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 13, 15, 32 e 33; Figma "1 · Visão Geral — Rotinas" (`1076:2`), "2 · Visão Geral — Execuções" (`1079:2`), "9 · Estados — Visão Geral" (`1099:2`) e "13 · Anotações" (`1101:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`, em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 32 e 33; Figma "1 · Visão Geral — Rotinas" (`1076:2`), "2 · Visão Geral — Execuções" (`1079:2`), "9 · Estados — Visão Geral" (`1099:2`) e "13 · Anotações" (`1101:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`, em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -178,12 +178,12 @@ Trocar filtro ou aba volta à página 1. Erro da lista mostra o estado de erro c
 
 ## 13. Critérios de aceite
 
-- [ ] "Contagem" aparece no menu para admin e estoquista, e some para o cozinheiro, que recebe "sem permissão" pela URL.
-- [ ] A Visão Geral mostra os quatro indicadores, as duas abas com o total, busca e filtros na URL, tabelas e rodapé com os textos do §3.
-- [ ] A rotina atrasada mantém o selo "Programada" e mostra "Atrasada · +N não realizadas" em vermelho na coluna Ocorrência.
-- [ ] O estoquista não vê "Gerenciar grupos", "Nova rotina", o filtro de responsável nem o menu da linha.
-- [ ] Carregando, vazio, vazio filtrado e erro iguais ao frame 9, nas duas abas.
-- [ ] `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações nas stories; verificação visual (skill `design`) em 1440, 768 e 390 px.
+- [x] "Contagem" aparece no menu para admin e estoquista, e some para o cozinheiro, que recebe "sem permissão" pela URL.
+- [x] A Visão Geral mostra os quatro indicadores, as duas abas com o total, busca e filtros na URL, tabelas e rodapé com os textos do §3.
+- [x] A rotina atrasada mantém o selo "Programada" e mostra "Atrasada · +N não realizadas" em vermelho na coluna Ocorrência.
+- [x] O estoquista não vê "Gerenciar grupos", "Nova rotina", o filtro de responsável nem o menu da linha.
+- [x] Carregando, vazio, vazio filtrado e erro iguais ao frame 9, nas duas abas.
+- [x] `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações nas stories; verificação visual (skill `design`) em 1440, 768 e 390 px.
 
 ## 14. Casos de teste
 
@@ -211,3 +211,14 @@ Trocar filtro ou aba volta à página 1. Erro da lista mostra o estado de erro c
 | 20 | `views/StockCountView.test.ts` | Trocar situação e limpar filtros | Chamadas com os parâmetros; URL atualizada; página 1 |
 | 21 | `views/StockCountView.stories.ts` | "Rotinas", "Execuções", "Vazio", "Erro", "Estoquista" | `axe` sem violações |
 | 22 | `router.test.ts` | Menu do cozinheiro | Não contém "Contagem"; `/contagem` leva a `forbidden` |
+
+> **Revisão 1 (2026-11-25), na implementação:**
+> - **Contrato real (backend mergeado, SC 02 a 04):** `ExecutionListOut` ainda não tem `accuracy` (vem com a Stock-Count 06) nem a contagem de categorias do escopo: o aviso "2 categorias" do frame não aparece (o escopo avulso mostra só os insumos). `default_responsible` da rotina é `{id, name}`, sem papel.
+> - **Calendário:** os exemplos do §3 e do caso 05 tratam 24/11/2026 como segunda; no calendário real é **terça**. Os testes usam o calendário real ("Qua 25/11", "Ter 17/11", "Qua 18/11").
+> - **Textos derivados (decididos aqui):** Ocorrência no singular "+1 não realizada"; frequência mensal "Último dia" (dia 31) ou "Dia N"; quinzenal mostra o dia da semana da próxima ocorrência (a lista não traz a âncora); estágio "Dia cancelado" para o dia cancelado, que mostra a data da ocorrência; em andamento mostra "6 de 15 insumos" sob o selo (frame 2); vazio de Execuções sem filtro, não desenhado: "Nenhuma execução ainda" · "As contagens iniciadas pelas rotinas ou criadas como avulsas aparecem aqui.".
+> - **D5 na prática:** com a situação "Programada", "Em andamento" ou "Aguardando validação", a tela pede uma página de até 100 rotinas ativas (máximo da API) e mostra as que batem, numa página só.
+> - **Linha como link:** o projeto não tem clique em `<tr>`; o nome da rotina e o código da execução são o link (acessível pelo teclado), como em Vendas e Movimentações.
+> - **Aparência, padrões do sistema sobre o frame (reforço do orquestrador):** tons dos selos e dos indicadores pela §9.1 e §9.6 (o frame usa azul, âmbar e violeta noutra ordem); responsável com avatar (§9.5); no celular os indicadores ficam um por linha (em 2×2 os rótulos cortavam), a tabela rola de lado com a primeira coluna fixa e os filtros empilham no `BaseFilterBar` (o frame 13 descreve cartões e um painel "Filtros"). No tablet, 2×2 e sem Grupos, Frequência e Responsável, como o frame 13. A 960 px de conteúdo o rótulo "Aguardando validação" do indicador termina em reticências (o `BaseStatCard` corta o rótulo).
+> - **Fora da lista:** `composables/useTabTotals.ts` (os totais das abas, D7), `test-utils.ts` (sessão por papel e rotas das telas seguintes, usados nos testes e nas stories), `schemas/common.schema.ts` (peças comuns dos schemas) e `components/RoutinesFilters.vue`/`ExecutionsFilters.vue` já listados; `src/router.test.ts` ganhou o caso 22.
+> - **Verificação:** 66 testes da feature e o caso 22; axe sem violações nas 5 stories; Storybook no Chromium a 960 px de conteúdo (a largura do frame de 1280 menos a barra lateral), 768 e 390 px, sem rolagem horizontal da página. Comparação com `1076:2` e `1079:2` por `get_screenshot`.
+

@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) e [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md), [Stock-Count 08](./SPEC-08-FRONT-GROUPS-STOCK-COUNT.md), [UI 17](../components/completed/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) |
+| Dependências | [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) e [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md), [Stock-Count 08](./SPEC-08-FRONT-GROUPS-STOCK-COUNT.md), [UI 17](../components/completed/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) |
 | Bloqueia     | [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 9 a 11, 13, 17, 19, 20, 22, 25, 35 e 37; Figma "6 · Rotina — Criar" (`1090:2`), "6-1 · Adicionar grupos" (`1092:26`), "7 · Rotina — Editar" (`1093:2`), "7-1 · Menu Ações" (`1093:323`), "8 · Rotina — Detalhes" (`1096:2`), "11 · Estados — Formulários" (`1100:2`, parte da rotina), "12 · Estados — Detalhes da rotina" (`1100:116`), "14 · Contagem avulsa — Nova" (`1105:2`), "14-1 · outros escopos" (`1105:284`), "19 · Estados — Avulsa, Progresso e Medição" (`1108:2`), "22 · Diálogos" (`1116:2`, o diálogo 2) e as anotações `1101:2` e `1109:2`, em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
 

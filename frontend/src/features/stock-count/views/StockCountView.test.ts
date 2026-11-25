@@ -1,0 +1,155 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import type { Router } from 'vue-router'
+
+import type { Role } from '@/features/auth/types'
+import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
+
+import { EXECUTIONS, GROUP_OPTIONS, NOW, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../fixtures'
+import { stockCountService } from '../service'
+import { signIn, testRouter } from '../test-utils'
+import StockCountView from './StockCountView.vue'
+
+let wrapper: VueWrapper | undefined
+let router: Router
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = () => {}
+})
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+  vi.spyOn(stockCountService, 'getOverview').mockResolvedValue(OVERVIEW)
+  vi.spyOn(stockCountService, 'listRoutines').mockImplementation(async (_filters, pageSize) =>
+    pageSize === 1 ? page(ROUTINES.slice(0, 1), { total_items: 5 }) : page(ROUTINES),
+  )
+  vi.spyOn(stockCountService, 'listExecutions').mockImplementation(async (_query, pageSize) =>
+    pageSize === 1 ? page(EXECUTIONS.slice(0, 1), { total_items: 24 }) : page(EXECUTIONS, { total_items: 24, total_pages: 2 }),
+  )
+  vi.spyOn(stockCountService, 'listGroupOptions').mockResolvedValue(GROUP_OPTIONS)
+  vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+async function mountView(role: Role = 'admin', path = '/contagem', withLater = true) {
+  signIn(role)
+  router = testRouter(withLater)
+  await router.push(path)
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(StockCountView)) },
+    {
+      attachTo: document.body,
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+    },
+  )
+  await flushPromises()
+  return wrapper
+}
+
+const headerButtons = () => wrapper!.findAll('[data-part="header-actions"] button').map((button) => button.text())
+const tabs = () => wrapper!.findAll('[data-part="tabs"] [role="radio"]').map((tab) => tab.text())
+
+describe('StockCountView', () => {
+  it('shows the admin the three buttons, the indicators and the routines tab', async () => {
+    // Stock-Count 07 · case 17
+    await mountView('admin')
+
+    expect(wrapper!.get('[data-part="module"]').text()).toBe('Módulo de auditoria e estoque')
+    expect(wrapper!.get('h1').text()).toBe('Visão Geral de Contagem')
+    expect(wrapper!.text()).toContain('Organize rotinas, acompanhe as execuções e valide os resultados.')
+    expect(headerButtons()).toEqual(['Gerenciar grupos', 'Nova contagem', 'Nova rotina'])
+    expect(wrapper!.get('[data-part="indicators"]').text()).toContain('18')
+    expect(tabs()).toEqual(['Rotinas 5', 'Execuções 24'])
+    expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
+    expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 5 de 5 rotinas')
+    expect(wrapper!.find('[data-part="responsible-filter"]').exists()).toBe(true)
+    expect(stockCountService.listResponsibles).toHaveBeenCalled()
+  })
+
+  it('shows the stockist only "Nova contagem", without the responsible filter nor the row menu', async () => {
+    // Stock-Count 07 · case 18
+    await mountView('stockist')
+
+    expect(headerButtons()).toEqual(['Nova contagem'])
+    expect(wrapper!.find('[data-part="responsible-filter"]').exists()).toBe(false)
+    expect(wrapper!.findAll('tbody tr')[0]!.find('button').exists()).toBe(false)
+    expect(stockCountService.listResponsibles).not.toHaveBeenCalled()
+  })
+
+  it('renders without the later routes: no buttons and no links, no error', async () => {
+    // Stock-Count 07 · case 19
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await mountView('admin', '/contagem', false)
+
+    expect(headerButtons()).toEqual([])
+    expect(wrapper!.findAll('tbody a')).toHaveLength(0)
+    expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
+
+    await wrapper!.findAll('[data-part="tabs"] [role="radio"]')[1]!.trigger('click')
+    await flushPromises()
+    expect(wrapper!.findAll('tbody tr')).toHaveLength(6)
+    expect(wrapper!.findAll('tbody a')).toHaveLength(0)
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('writes a new situation in the URL, asks the API on page 1 and clears the filters', async () => {
+    // Stock-Count 07 · case 20
+    await mountView('admin', '/contagem?aba=execucoes&pagina=2')
+    const listExecutions = vi.mocked(stockCountService.listExecutions)
+    expect(listExecutions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }))
+
+    const selects = wrapper!.findAllComponents(BaseSelect)
+    const status = selects.find((select) => select.props('label') === 'Filtrar por situação')!
+    status.vm.$emit('update:modelValue', 'completed')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ aba: 'execucoes', situacao: 'concluida' })
+    expect(listExecutions).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed', page: 1 }))
+
+    listExecutions.mockResolvedValue(page([]))
+    await flushPromises()
+    const period = wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por período')!
+    period.vm.$emit('update:modelValue', 'month')
+    await flushPromises()
+    expect(listExecutions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: 'completed', dateFrom: '2026-11-01', dateTo: '2026-11-24' }),
+    )
+
+    await wrapper!.findAll('button').find((button) => button.text() === 'Limpar filtros')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ aba: 'execucoes' })
+  })
+
+  it('filters the routines of an open execution on the page (D5)', async () => {
+    await mountView('admin', '/contagem?situacao=em-andamento')
+
+    expect(stockCountService.listRoutines).toHaveBeenCalledWith(expect.objectContaining({ situation: 'in_progress', page: 1 }), 100)
+    expect(wrapper!.findAll('tbody tr').map((row) => row.get('[data-part="name"]').text())).toEqual(['Bebidas e Bar'])
+  })
+
+  it('keeps the table when the indicators fail, and shows the error of the list', async () => {
+    vi.mocked(stockCountService.getOverview).mockRejectedValue(new Error('network'))
+    vi.mocked(stockCountService.listRoutines).mockRejectedValue(new Error('network'))
+    await mountView('admin')
+
+    expect(wrapper!.get('[data-part="indicators"]').text()).toContain('—')
+    expect(wrapper!.text()).toContain('Não foi possível carregar as rotinas')
+
+    vi.mocked(stockCountService.listRoutines).mockResolvedValue(page(ROUTINES))
+    await wrapper!.findAll('button').find((button) => button.text() === 'Tentar novamente')!.trigger('click')
+    await flushPromises()
+    expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
+  })
+})

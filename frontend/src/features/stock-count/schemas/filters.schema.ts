@@ -1,0 +1,138 @@
+// Tab and filters of the overview kept in the URL, in Portuguese like the movements and sales ones
+// (Stock-Count 07 §8). The URL comes from outside: each field falls back to its default alone.
+import { z } from 'zod'
+
+import { SEARCH_MAX } from '../constants'
+import type {
+  ExecutionOriginFilter,
+  ExecutionsFilters,
+  ExecutionStatusFilter,
+  Frequency,
+  OverviewFilters,
+  PeriodPreset,
+  RoutineSituation,
+  RoutinesFilters,
+} from '../types'
+
+/** Each pair: the word in the URL → the value of the app. */
+const TAB = { rotinas: 'routines', execucoes: 'executions' } as const
+const FREQUENCY = { diaria: 'daily', semanal: 'weekly', quinzenal: 'biweekly', mensal: 'monthly' } as const satisfies Record<
+  string,
+  Frequency
+>
+const SITUATION = {
+  programada: 'scheduled',
+  'em-andamento': 'in_progress',
+  aguardando: 'awaiting_validation',
+  pausada: 'paused',
+} as const satisfies Record<string, RoutineSituation>
+const ORIGIN = { rotina: 'routine', avulsa: 'ad_hoc', corretiva: 'correction' } as const satisfies Record<string, ExecutionOriginFilter>
+const STATUS = {
+  rascunho: 'draft',
+  'em-andamento': 'in_progress',
+  aguardando: 'awaiting_validation',
+  concluida: 'completed',
+  cancelada: 'cancelled',
+} as const satisfies Record<string, ExecutionStatusFilter>
+const PERIOD = { hoje: 'today', semana: 'week', mes: 'month', '30-dias': 'last-30' } as const satisfies Record<string, PeriodPreset>
+
+type Words<T extends Record<string, string>> = [keyof T & string, ...(keyof T & string)[]]
+const words = <T extends Record<string, string>>(map: T) => Object.keys(map) as Words<T>
+const invert = <T extends Record<string, string>>(map: T) =>
+  Object.fromEntries(Object.entries(map).map(([word, value]) => [value, word])) as Record<T[keyof T], keyof T & string>
+
+const optional = <T extends Record<string, string>>(map: T) => z.enum(words(map)).nullable().catch(null).default(null)
+
+const searchSchema = z
+  .string()
+  .trim()
+  .max(SEARCH_MAX)
+  .catch((ctx) => String(ctx.value ?? '').trim().slice(0, SEARCH_MAX))
+  .default('')
+const idSchema = z.uuid().nullable().catch(null).default(null)
+const pageSchema = z.coerce.number().int().min(1).catch(1).default(1)
+
+export const overviewQuerySchema = z.object({
+  aba: z.enum(words(TAB)).catch('rotinas').default('rotinas'),
+  busca: searchSchema,
+  grupo: idSchema,
+  frequencia: optional(FREQUENCY),
+  responsavel: idSchema,
+  situacao: z.string().nullable().catch(null).default(null),
+  origem: optional(ORIGIN),
+  periodo: optional(PERIOD),
+  pagina: pageSchema,
+})
+
+const ROUTINES_DEFAULTS: RoutinesFilters = { search: '', groupId: null, frequency: null, responsibleId: null, situation: null, page: 1 }
+const EXECUTIONS_DEFAULTS: ExecutionsFilters = { search: '', origin: null, responsibleId: null, status: null, period: null, page: 1 }
+
+/** The word of `situacao` is read against the open tab: "em-andamento" exists in both. */
+function fromMap<T extends Record<string, string>>(map: T, word: string | null): T[keyof T] | null {
+  return word !== null && Object.hasOwn(map, word) ? (map[word as keyof T] as T[keyof T]) : null
+}
+
+/** route.query → the tab and its filters. From a repeated parameter the first value counts. */
+export function readOverviewQuery(query: Record<string, unknown>): OverviewFilters {
+  const first = (value: unknown) => (Array.isArray(value) ? value[0] : value) ?? undefined
+  const parsed = overviewQuerySchema.parse(Object.fromEntries(Object.keys(overviewQuerySchema.shape).map((key) => [key, first(query[key])])))
+  const tab = TAB[parsed.aba]
+  if (tab === 'routines') {
+    return {
+      tab,
+      routines: {
+        search: parsed.busca,
+        groupId: parsed.grupo,
+        frequency: parsed.frequencia ? FREQUENCY[parsed.frequencia] : null,
+        responsibleId: parsed.responsavel,
+        situation: fromMap(SITUATION, parsed.situacao),
+        page: parsed.pagina,
+      },
+      executions: EXECUTIONS_DEFAULTS,
+    }
+  }
+  return {
+    tab,
+    routines: ROUTINES_DEFAULTS,
+    executions: {
+      search: parsed.busca,
+      origin: parsed.origem ? ORIGIN[parsed.origem] : null,
+      responsibleId: parsed.responsavel,
+      status: fromMap(STATUS, parsed.situacao),
+      period: parsed.periodo ? PERIOD[parsed.periodo] : null,
+      page: parsed.pagina,
+    },
+  }
+}
+
+const FREQUENCY_WORD = invert(FREQUENCY)
+const SITUATION_WORD = invert(SITUATION)
+const ORIGIN_WORD = invert(ORIGIN)
+const STATUS_WORD = invert(STATUS)
+const PERIOD_WORD = invert(PERIOD)
+
+/** The tab and its filters → route.query, without the defaults: /contagem alone is the routines tab. */
+export function toOverviewQuery(filters: OverviewFilters): Record<string, string> {
+  const query: Record<string, string> = {}
+  if (filters.tab === 'routines') {
+    const routines = filters.routines
+    if (routines.search) query.busca = routines.search
+    if (routines.groupId) query.grupo = routines.groupId
+    if (routines.frequency) query.frequencia = FREQUENCY_WORD[routines.frequency]
+    if (routines.responsibleId) query.responsavel = routines.responsibleId
+    if (routines.situation) query.situacao = SITUATION_WORD[routines.situation]
+    if (routines.page > 1) query.pagina = String(routines.page)
+    return query
+  }
+  const executions = filters.executions
+  query.aba = 'execucoes'
+  if (executions.search) query.busca = executions.search
+  if (executions.origin) query.origem = ORIGIN_WORD[executions.origin]
+  if (executions.responsibleId) query.responsavel = executions.responsibleId
+  if (executions.status) query.situacao = STATUS_WORD[executions.status]
+  if (executions.period) query.periodo = PERIOD_WORD[executions.period]
+  if (executions.page > 1) query.pagina = String(executions.page)
+  return query
+}
+
+export { EXECUTIONS_DEFAULTS, ROUTINES_DEFAULTS }

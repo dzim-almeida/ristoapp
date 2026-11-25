@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { ClipboardCheck, RefreshCw, Search, TriangleAlert } from '@lucide/vue'
+import { RouterLink, useRouter } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import { BaseAvatar, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
+
+import type { ExecutionListEntry } from '../types'
+import { executionDate, executionDestination, executionNotes, executionOriginText, executionStage } from '../utils'
+import StatusBadge from './StatusBadge.vue'
+
+const {
+  executions,
+  now,
+  loading = false,
+  busy = false,
+  error = false,
+  hasFilters = false,
+} = defineProps<{
+  executions: ExecutionListEntry[]
+  /** "Hoje" is read against it. */
+  now: Date
+  loading?: boolean
+  busy?: boolean
+  error?: boolean
+  hasFilters?: boolean
+}>()
+
+const emit = defineEmits<{ retry: []; clearFilters: [] }>()
+
+const auth = useAuthStore()
+const router = useRouter()
+
+/** The screen of the row, only once its route exists (D4); a cancelled day opens nothing. */
+function destination(execution: ExecutionListEntry) {
+  const target = executionDestination(execution, auth.role)
+  return target && router.hasRoute(target.name) ? target : null
+}
+
+const columns: TableColumn[] = [
+  { key: 'code', label: 'Código' },
+  { key: 'origin', label: 'Execução / Origem' },
+  // The responsible leaves on tablets and phones (frame 13)
+  { key: 'responsible', label: 'Responsável', class: 'hidden lg:table-cell' },
+  { key: 'status', label: 'Situação' },
+  { key: 'date', label: 'Data' },
+]
+
+const itemCount = (count: number) => `${count} ${count === 1 ? 'insumo' : 'insumos'}`
+const details = (execution: ExecutionListEntry) => [itemCount(execution.progress.total), ...executionNotes(execution)].join(' · ')
+</script>
+
+<template>
+  <div class="[&>div]:rounded-none [&>div]:border-0">
+    <BaseTable
+      :columns="columns"
+      :rows="executions"
+      :row-key="(execution: ExecutionListEntry) => execution.id"
+      caption="Execuções de contagem"
+      :loading="loading || busy"
+      sticky-first-column
+    >
+      <template #cell-code="{ row }">
+        <RouterLink
+          v-if="destination(row)"
+          data-part="code"
+          :to="destination(row)!"
+          class="font-mono text-sm font-semibold whitespace-nowrap text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+          >{{ row.code }}</RouterLink
+        >
+        <span v-else data-part="code" class="font-mono text-sm font-semibold whitespace-nowrap text-text-muted">{{ row.code }}</span>
+      </template>
+      <template #cell-origin="{ row }">
+        <span class="flex flex-col gap-0.5">
+          <span data-part="origin" class="font-semibold text-text">{{ executionOriginText(row) }}</span>
+          <span data-part="details" class="text-xs text-text-muted">{{ details(row) }}</span>
+        </span>
+      </template>
+      <template #cell-responsible="{ row }">
+        <span class="flex items-center gap-2">
+          <BaseAvatar :name="row.responsible.name" size="sm" />
+          <span data-part="responsible" class="max-w-32 truncate text-text-body" :title="row.responsible.name">{{ row.responsible.name }}</span>
+        </span>
+      </template>
+      <template #cell-status="{ row }">
+        <span class="flex flex-col items-start gap-1">
+          <StatusBadge kind="execution" :status="row.status" />
+          <span v-if="row.status === 'in_progress'" data-part="progress" class="text-2xs whitespace-nowrap text-text-muted"
+            >{{ row.progress.counted }} de {{ itemCount(row.progress.total) }}</span
+          >
+        </span>
+      </template>
+      <template #cell-date="{ row }">
+        <span class="flex flex-col gap-0.5 whitespace-nowrap">
+          <span data-part="date" class="text-text-body">{{ executionDate(row, now) }}</span>
+          <span data-part="stage" class="text-2xs text-text-muted">{{ executionStage(row) }}</span>
+        </span>
+      </template>
+      <template #empty>
+        <BaseEmptyState
+          v-if="error"
+          title="Não foi possível carregar as execuções"
+          description="Verifique sua conexão e tente novamente. Se o problema continuar, avise o administrador."
+          :icon="TriangleAlert"
+          as="h3"
+        >
+          <template #actions>
+            <BaseButton variant="secondary" :leading-icon="RefreshCw" @click="emit('retry')">Tentar novamente</BaseButton>
+          </template>
+        </BaseEmptyState>
+        <BaseEmptyState
+          v-else-if="hasFilters"
+          title="Nenhuma execução encontrada"
+          description="Nenhum resultado para os filtros aplicados. Ajuste a busca ou limpe os filtros."
+          :icon="Search"
+          as="h3"
+        >
+          <template #actions>
+            <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
+          </template>
+        </BaseEmptyState>
+        <!-- Not drawn (frame 9 has the routines one): the wording follows it -->
+        <BaseEmptyState
+          v-else
+          title="Nenhuma execução ainda"
+          description="As contagens iniciadas pelas rotinas ou criadas como avulsas aparecem aqui."
+          :icon="ClipboardCheck"
+          as="h3"
+        />
+      </template>
+    </BaseTable>
+  </div>
+</template>

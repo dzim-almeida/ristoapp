@@ -1,0 +1,115 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { h } from 'vue'
+
+import type { Role } from '@/features/auth/types'
+import { BaseTooltipProvider } from '@/shared/components'
+
+import { EXECUTIONS, NOW } from '../fixtures'
+import { signIn, testRouter } from '../test-utils'
+import ExecutionsTable from './ExecutionsTable.vue'
+
+let wrapper: VueWrapper | undefined
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+})
+
+async function mountTable(props: Record<string, unknown> = {}, role: Role = 'admin', withLater = true) {
+  signIn(role)
+  const router = testRouter(withLater)
+  await router.push('/contagem')
+  const events: Record<string, unknown[]> = {}
+  const on = (name: string) => (...args: unknown[]) => ((events[name] ??= []).push(args))
+  wrapper = mount(
+    {
+      render: () =>
+        h(BaseTooltipProvider, () =>
+          h(ExecutionsTable, { executions: EXECUTIONS, now: NOW, ...props, onRetry: on('retry'), onClearFilters: on('clearFilters') }),
+        ),
+    },
+    { attachTo: document.body, global: { plugins: [router] } },
+  )
+  await flushPromises()
+  return { events }
+}
+
+const rows = () => wrapper!.findAll('tbody tr')
+const part = (row: number, name: string) => rows()[row]!.find(`[data-part="${name}"]`)
+
+describe('ExecutionsTable', () => {
+  it('shows each execution as the frame', async () => {
+    // Stock-Count 07 · case 13
+    await mountTable()
+
+    expect(rows()).toHaveLength(6)
+    // Routine in progress
+    expect(part(0, 'code').text()).toBe('CT-0031')
+    expect(part(0, 'origin').text()).toBe('Bebidas e Bar')
+    expect(part(0, 'details').text()).toBe('15 insumos')
+    expect(part(0, 'responsible').text()).toBe('Marcos Silva')
+    expect(part(0, 'status').text()).toBe('Em andamento')
+    expect(part(0, 'progress').text()).toBe('6 de 15 insumos')
+    expect(part(0, 'date').text()).toBe('Hoje · 07:32')
+    expect(part(0, 'stage').text()).toBe('Iniciada')
+    // Ad hoc draft
+    expect(part(1, 'origin').text()).toBe('Contagem avulsa')
+    expect(part(1, 'status').text()).toBe('Rascunho')
+    expect(part(1, 'stage').text()).toBe('Criada')
+    // Open, with a moved item
+    expect(part(2, 'details').text()).toBe('42 insumos · Contagem aberta · 1 item movimentado')
+    // Corrected one and the correction
+    expect(part(3, 'details').text()).toBe('18 insumos · Corrigida por CT-0032')
+    expect(part(5, 'origin').text()).toBe('Contagem corretiva')
+    expect(part(5, 'details').text()).toBe('3 insumos · Contagem aberta · Corrige CT-0025')
+    // Cancelled day
+    expect(part(4, 'status').text()).toBe('Cancelada')
+    expect(part(4, 'stage').text()).toBe('Dia cancelado')
+  })
+
+  it('links each code to its screen, but not the cancelled day', async () => {
+    // Stock-Count 07 · case 13
+    await mountTable()
+
+    expect(part(0, 'code').attributes('href')).toBe(`/contagem/execucoes/${EXECUTIONS[0]!.id}`)
+    expect(part(2, 'code').attributes('href')).toBe(`/contagem/execucoes/${EXECUTIONS[2]!.id}/conferencia`)
+    expect(part(3, 'code').attributes('href')).toBe(`/contagem/execucoes/${EXECUTIONS[3]!.id}/resultado`)
+    expect(part(4, 'code').element.tagName).not.toBe('A')
+  })
+
+  it('sends the stockist to the result of a submitted count', async () => {
+    await mountTable({}, 'stockist')
+
+    expect(part(2, 'code').attributes('href')).toBe(`/contagem/execucoes/${EXECUTIONS[2]!.id}/resultado`)
+  })
+
+  it('shows plain codes before the execution screens exist', async () => {
+    await mountTable({}, 'admin', false)
+
+    expect(rows().every((row) => row.find('[data-part="code"]').element.tagName !== 'A')).toBe(true)
+  })
+
+  it('shows the filtered and error states with the executions wording', async () => {
+    let { events } = await mountTable({ executions: [], hasFilters: true })
+    expect(wrapper!.text()).toContain('Nenhuma execução encontrada')
+    await wrapper!.findAll('button').find((button) => button.text() === 'Limpar filtros')!.trigger('click')
+    expect(events.clearFilters).toHaveLength(1)
+    wrapper!.unmount()
+
+    ;({ events } = await mountTable({ executions: [], error: true }))
+    expect(wrapper!.text()).toContain('Não foi possível carregar as execuções')
+    await wrapper!.findAll('button').find((button) => button.text() === 'Tentar novamente')!.trigger('click')
+    expect(events.retry).toHaveLength(1)
+    wrapper!.unmount()
+
+    await mountTable({ executions: [] })
+    expect(wrapper!.text()).toContain('Nenhuma execução')
+  })
+})
