@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-25) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 01](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md), [Inventory 27](../inventory/completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) (`sku` no `StockItemInfo`) |
+| Dependências | [Stock-Count 01](SPEC-01-FOUNDATION-STOCK-COUNT.md), [Inventory 27](../../inventory/completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) (`sku` no `StockItemInfo`) |
 | Bloqueia     | Stock-Count 03, Stock-Count 04 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 18 e 33 (a trilha de eventos é da execução, não do grupo); proposta v2 RF-02 |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 18 e 33 (a trilha de eventos é da execução, não do grupo); proposta v2 RF-02 |
 
 > **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de grupo** (acordo, decisão 18 revisada): saem o `code` das respostas, a busca por código e o contador `GR-NNN`. (2) **Lista com o que a tela 3 mostra:** filtro `category_id`, busca por nome, descrição **ou insumo**, `status` padrão `all` (a tela abre com ativos e inativos), `routines` (as rotinas ligadas, até 3 na lista) e `routine_count`, e `last_changed_by_name` ("Última alteração por Marcos Silva"). (3) **Insumo inativo bloqueia salvar** (tela 5: "Insumo inativo: remova para salvar"): sempre que `item_ids` vem, qualquer insumo inativo, novo ou já ligado, é recusado com `GROUP_ITEM_INACTIVE`; a decisão D4 original (manter o já ligado) deixa de valer. (4) A mensagem de `GROUP_NAME_TAKEN` passa ao texto da tela. O §1, o §4 a §6, o §7 (D2 e D4), o §9 e os casos 01, 02, 14, 18, 19, 20 e 22 valem com essas mudanças; os casos 31 a 36 são novos.
+
+> **Revisão 2 (2026-11-25) — implementação:** (1) **Casos 25 e 26 sem código:** com a Revisão 1 o grupo não tem código nem contador; o caso 25 passa a conferir que as duas criações simultâneas de nomes diferentes dão `201`, e o caso 26 que, quando o insumo some entre a validação e o insert, nenhum grupo é criado. Nesse caso a violação da chave estrangeira `fk_stock_count_group_items_item_id_inventory_items` vira `422 GROUP_ITEM_NOT_FOUND` (a mesma resposta da validação), não `500`. (2) **`null` explícito no `PATCH`:** `name: null` e `item_ids: null` respondem `422 VALIDATION_ERROR` (nome e lista não se apagam); `description: null` limpa como `""`. (3) Um `PATCH` com corpo vazio não muda nada, nem `last_changed_by_name`. (4) **Fora da lista:** `schemas/common.py` (tipo `SearchText` e `RefOut`, usados por todas as rotas do módulo); no `conftest.py` do módulo, `committed_item` (insumo gravado de verdade, para os testes de concorrência). (5) A busca por descrição usa `ILIKE` no texto digitado (D7); a por nome usa o nome normalizado; a por insumo, `search_item_ids` (até 500).
 
 ---
 
@@ -150,13 +152,13 @@ Fábricas: `group_not_found()` (`NotFoundError`), `group_name_taken()` (`Conflic
 
 ## 9. Critérios de aceite
 
-- [ ] Admin cria, edita, reordena, inativa e reativa grupos; estoquista lê; cozinheiro recebe `403`.
-- [ ] Nome normalizado único por empresa; o grupo não tem código.
-- [ ] Grupo exige ao menos um insumo ativo; insumos repetidos, inexistentes e inativos (novos ou já ligados) são recusados com o código certo.
-- [ ] A lista filtra por categoria, busca por nome, descrição e insumo, e mostra as rotinas ligadas e quem alterou por último.
-- [ ] A ordem dos insumos é a recebida e persiste.
-- [ ] Nenhum dado de outra empresa aparece ou é aceito.
-- [ ] Casos da §10 e suíte completa do backend verdes.
+- [x] Admin cria, edita, reordena, inativa e reativa grupos; estoquista lê; cozinheiro recebe `403`.
+- [x] Nome normalizado único por empresa; o grupo não tem código.
+- [x] Grupo exige ao menos um insumo ativo; insumos repetidos, inexistentes e inativos (novos ou já ligados) são recusados com o código certo.
+- [x] A lista filtra por categoria, busca por nome, descrição e insumo, e mostra as rotinas ligadas e quem alterou por último.
+- [x] A ordem dos insumos é a recebida e persiste.
+- [x] Nenhum dado de outra empresa aparece ou é aceito.
+- [x] Casos da §10 e suíte completa do backend verdes.
 
 ## 10. Casos de teste
 

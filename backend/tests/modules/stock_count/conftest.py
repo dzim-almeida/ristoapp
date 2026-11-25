@@ -5,10 +5,12 @@ registers them in this folder too).
 """
 
 from datetime import UTC, date, datetime, time
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import delete, select, update
 
+from src.modules.inventory.database.model import InventoryItem
 from src.modules.inventory.public import normalize_name
 from src.modules.stock_count.database.model import (
     StockCountCounter,
@@ -52,6 +54,27 @@ from tests.modules.inventory.conftest import (  # noqa: F401
 )
 
 STOCK_COUNT_URL = "/api/v1/stock-count"
+
+
+async def committed_item(company_data, name: str, **columns) -> InventoryItem:
+    """An active item committed in the company of committed_stock_count_company (concurrency
+    tests); base g shown in kg."""
+    async with company_data["factory"]() as session:
+        values = {
+            "company_id": company_data["company"].id,
+            "created_by": company_data["admin_id"],
+            "category_id": company_data["category"].id,
+            "name": name,
+            "normalized_name": normalize_name(name),
+            "base_unit": "g",
+            "unit": "kg",
+            "min_stock": Decimal(0),
+            "max_stock": Decimal(1000),
+        }
+        item = InventoryItem(**(values | columns))
+        session.add(item)
+        await session.commit()
+        return item
 
 
 async def purge_stock_count(session, company_id) -> None:

@@ -11,9 +11,9 @@ O módulo planeja e registra as contagens físicas dos restaurantes e mostra a d
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público (vazio: nenhum módulo consome o `stock_count`) |
-| `routers/` | Routers do módulo (`/api/v1/stock-count`), um por recurso, sem cache |
-| `schemas/` | Corpos de entrada e saída |
-| `services/` | Casos de uso |
+| `routers/` | Routers do módulo (`/api/v1/stock-count`), um por recurso, sem cache: `groups` |
+| `schemas/` | Corpos de entrada e saída: `common` (busca e referência), `groups` |
+| `services/` | Casos de uso: `groups` |
 | `database/` | Models (grupos, rotinas, execuções, itens, rodadas, medições, eventos e contador `CT`) e o repository |
 | `dependencies.py` | Papéis do módulo (`member_dependency`: admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |
