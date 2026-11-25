@@ -182,15 +182,15 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | O resultado só existe de `awaiting_validation` em diante, para qualquer papel e modalidade | A contagem cega não mostra diferença enquanto se mede (decisão 8); a recontagem devolve a execução a `in_progress` e fecha o resultado de novo |
-| D2 | O "responsável" da recontagem é o da execução; informar outro **reatribui a execução** | A decisão 30 diz "motivo e responsável"; como só o responsável da execução mede (decisão 12), reatribuir mantém uma regra só. **A confirmar com o usuário** |
-| D3 | A validação exige aceitar **explicitamente** os itens movidos (`accepted_moved_item_ids`) | A decisão 6 diz que o admin "aceita ou pede recontagem"; um campo explícito torna o aceite auditável e testável (T04, T21). **A confirmar com o usuário** |
+| D2 | O "responsável" da recontagem é o da execução; informar outro **reatribui a execução** | A decisão 30 diz "motivo e responsável"; como só o responsável da execução mede (decisão 12), reatribuir mantém uma regra só. Confirmada pelo usuário em 2026-11-24 |
+| D3 | A validação exige aceitar **explicitamente** os itens movidos (`accepted_moved_item_ids`) | A decisão 6 diz que o admin "aceita ou pede recontagem"; um campo explícito torna o aceite auditável e testável (T04, T21). Confirmada pelo usuário em 2026-11-24 |
 | D4 | Validar e corrigir não pedem senha | Nenhum efeito no estoque (decisão 1); o estorno com senha do acordo original saiu junto da conciliação |
 | D5 | A correção sempre é nova execução avulsa vinculada; a original não muda | Decisão 7; a restrição única parcial garante uma correção ativa |
 | D6 | Percentual, valor e acurácia calculados no servidor, com `Decimal` e meio para cima | Decisão 29 e RNF-04; o frontend só formata |
 | D7 | O resultado usa a referência **da rodada viva** (inclusive de recontagem) | A recontagem refaz a referência (decisão 6); compará-la com o saldo antigo esconderia a falta original |
 | D8 | Itens sem custo ficam fora das somas e são contados à parte | Custo ausente não vira zero (decisão 28) |
 | D9 | O resultado do estoquista é outro schema, sem os campos de valor | Decisão do usuário em 2026-11-25 (decisão 13): valores em R$ só do admin; o servidor omite, não esconde (padrão da contagem cega) |
-| D10 | A causa é um código de lista fechada, o rótulo é da tela | A tela é um seletor (tela 21); o código serve a relatórios futuros de CMV e não muda com o texto. **A confirmar com o usuário** (era texto livre) |
+| D10 | A causa é um código de lista fechada, o rótulo é da tela | A tela é um seletor (tela 21); o código serve a relatórios futuros de CMV e não muda com o texto. Confirmada pelo usuário em 2026-11-25 (era texto livre) |
 | D11 | `GET /result` lista só os itens contados | Os excluídos aparecem à parte e ficam fora dos totais (decisão 24); paginar os dois juntos misturaria o que entra na conta |
 
 ## 8. Ajustes em outras specs e regras

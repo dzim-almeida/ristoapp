@@ -43,8 +43,8 @@ A tela do **admin** para conferir uma contagem enviada (`/contagem/execucoes/:ex
 | **Papéis e adaptação (`1118:654`)** | Só o admin vê a conferência (o estoquista vê o resultado depois do envio, Stock-Count 12). Tablet: resumo 2×2, a tabela esconde "Esperado" e "Valor est.", o detalhe do item abre numa gaveta. Celular: cada item vira um cartão com a diferença em destaque, "Validar contagem" fixo no rodapé, os filtros num painel; os diálogos em tela cheia |
 
 **Sobras e divergências do desenho (registradas):**
-(a) "Ver rodadas anteriores" não tem tela no frame: esta spec define uma **gaveta** `RoundsDrawer` (§9.7), a aprovar;
-(b) a causa aparece como texto "Quebra" e "Não identificada" no frame; a lista completa das opções não está aberta: as seis do acordo (decisão 34), com os rótulos "Quebra", "Perda", "Consumo não lançado", "Entrada não lançada", "Erro de contagem" e "Não identificada", a aprovar;
+(a) "Ver rodadas anteriores" não tem tela no frame: esta spec define uma **gaveta** `RoundsDrawer` (§9.7), aprovada pelo usuário em 2026-11-25 como desenho mínimo;
+(b) a causa aparece como texto "Quebra" e "Não identificada" no frame; a lista completa das opções não está aberta: as seis do acordo (decisão 34), com os rótulos "Quebra", "Perda", "Consumo não lançado", "Entrada não lançada", "Erro de contagem" e "Não identificada", confirmadas pelo usuário em 2026-11-25;
 (c) "Exibindo 1 a 7 de 15 itens" soma o excluído; a API lista **só os contados** (14) e os excluídos vêm do bloco à parte (Stock-Count 06 D11): o rodapé diz "de 14 itens";
 (d) o desenho coloca o aviso de vendas só na conferência e no resultado do admin; a regra "vendas atrasadas" (§9.3) é proposta;
 (e) o breadcrumb com o código ("Início › CT-0031") é estático nesta spec (Stock-Count 07 D2).
@@ -155,9 +155,9 @@ Excluir, recontar e validar mostram a confirmação no próprio diálogo; falha 
 | D2 | A tela só atende `awaiting_validation`; as outras situações redirecionam | A conferência não tem sentido depois de validada (imutável) nem antes do envio (decisão 8) |
 | D3 | Os componentes de resultado não pressupõem os campos de valor | A Stock-Count 12 os reaproveita para o estoquista, que não os recebe (Stock-Count 06 D9) |
 | D4 | O item divergente sem causa escolhida é validado como `unidentified` | A tela mostra "Não identificada" por padrão; gravar o que se vê evita divergência entre tela e dado |
-| D5 | O aviso de vendas considera "atrasado" quando `posted_until` é anterior ao dia anterior ao início da contagem | A venda do dia anterior costuma ser lançada no dia seguinte; avisar por um dia de atraso seria ruído. **A confirmar** (o desenho só mostra o caso de dois dias) |
+| D5 | O aviso de vendas considera "atrasado" quando `posted_until` é anterior ao dia anterior ao início da contagem | A venda do dia anterior costuma ser lançada no dia seguinte; avisar por um dia de atraso seria ruído. Confirmada pelo usuário em 2026-11-25 (o desenho só mostra o caso de dois dias) |
 | D6 | O link "Ver movimentações deste insumo" usa `?busca=` com o nome | A única chave de filtro de Movimentações por insumo é a busca por texto; não há filtro por id |
-| D7 | `RoundsDrawer` é uma gaveta nova, sem frame | "Ver rodadas anteriores" existe no menu e a API entrega as rodadas (Stock-Count 06); a gaveta é o desenho mínimo. **A aprovar** |
+| D7 | `RoundsDrawer` é uma gaveta nova, sem frame | "Ver rodadas anteriores" existe no menu e a API entrega as rodadas (Stock-Count 06); a gaveta é o desenho mínimo. Aprovada pelo usuário em 2026-11-25 |
 | D8 | Rodapé "de 14 itens" (só os contados) | O excluído tem bloco próprio (Stock-Count 06 D11); somar 15 contradiria o resumo |
 
 ## 12. Ajustes em outras specs e regras

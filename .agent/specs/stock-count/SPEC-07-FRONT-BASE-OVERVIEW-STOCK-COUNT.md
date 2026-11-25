@@ -50,7 +50,7 @@ Frames `1076:2` (aba Rotinas, admin, 1280 px) e `1079:2` (aba Execuções), lido
 | Papéis (frame 13) | Admin: tudo. Estoquista: sem "Gerenciar grupos" e sem "Nova rotina"; mantém "Nova contagem"; vê as listas em leitura e age só nas contagens de que é responsável. Cozinheiro: sem acesso. Tablet: indicadores 2×2, busca numa linha e filtros embaixo, tabela sem Grupos, Frequência e Responsável. Celular: indicadores 2×2 compactos, abas rolam na horizontal, cada linha vira cartão, filtros abrem num painel "Filtros" |
 
 **Sobras e divergências do desenho (registradas):**
-(a) o menu de três pontos da linha da rotina não está aberto em nenhum frame: esta spec define o conteúdo (§9.4), a aprovar;
+(a) o menu de três pontos da linha da rotina não está aberto em nenhum frame: esta spec define o conteúdo (§9.4), aprovado pelo usuário em 2026-11-25;
 (b) o frame mostra "Exibindo 1 a 6 de 24" e 4 páginas, ou seja, 6 por página; a lista usa **20 por página** como as outras (os dados do frame são exemplo);
 (c) as opções dos selects "Origem", "Responsável", "Situação" e "Período" não estão abertas: §9.3 propõe os textos;
 (d) o frame mostra o responsável das rotinas com avatar e nome; o filtro "Responsável" depende de `GET /responsibles`, que é **só do admin** (Stock-Count 03 revisão 1): o estoquista não vê esse select;
@@ -161,7 +161,7 @@ Trocar filtro ou aba volta à página 1. Erro da lista mostra o estado de erro c
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | As rotas seguintes entram como filhas de `contagem` pelas specs delas; os nomes ficam todos em `constants.ts` | Registrar uma rota sem a view quebra o build (Sales 10 D1) |
-| D2 | **Títulos de rota estáticos**: "Grupos de Insumos", "Criar Grupo", "Editar Grupo", "Nova Rotina", "Rotina", "Editar Rotina", "Contagem Avulsa", "Progresso", "Medição", "Conferência", "Resultado" | O breadcrumb lê só `meta.title` (`useNavigation.ts`). O desenho mostra o nome do grupo e o código `CT-0031` no breadcrumb; sem extensão do layout compartilhado isso não existe. O nome e o código ficam no cabeçalho da página. **A confirmar com o usuário** (alternativa: uma spec da série UI de título dinâmico) |
+| D2 | **Títulos de rota estáticos**: "Grupos de Insumos", "Criar Grupo", "Editar Grupo", "Nova Rotina", "Rotina", "Editar Rotina", "Contagem Avulsa", "Progresso", "Medição", "Conferência", "Resultado" | O breadcrumb lê só `meta.title` (`useNavigation.ts`). O desenho mostra o nome do grupo e o código `CT-0031` no breadcrumb; sem extensão do layout compartilhado isso não existe. O nome e o código ficam no cabeçalho da página. Confirmada pelo usuário em 2026-11-25 (a alternativa, uma spec da série UI de título dinâmico, fica para depois) |
 | D3 | `requireAdmin` por `beforeEnter` | O guard soma papéis (conferido) e não barra uma filha só do admin dentro de uma mãe aberta ao estoquista |
 | D4 | Linha e botão só viram link se a rota existir (`router.hasRoute`) | `RouterLink` com nome inexistente lança erro; as telas entram em specs separadas (Transactions 17 D2) |
 | D5 | O filtro de situação das rotinas "em andamento" e "aguardando" age no cliente sobre a página | A API filtra `status` ativa/pausada, não a situação da execução aberta; criar o filtro no servidor aumentaria a Stock-Count 03 sem ganho para o volume (poucas dezenas de rotinas) |

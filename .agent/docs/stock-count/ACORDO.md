@@ -109,7 +109,7 @@ Registra o planejamento do módulo de contagens: planejar, executar e validar o 
 | 31 | Contagem corretiva | Nova execução avulsa vinculada à original, com os mesmos itens pré-selecionados e editáveis | [A] |
 | 32 | Visão Geral e histórico | Os indicadores contam execuções (programadas hoje, em andamento, aguardando validação, concluídas no mês); atraso é condição, não estado. Histórico com filtros por período, responsável, situação e busca (rotina, grupo, insumo), paginado, sem exportação | [A] |
 | 33 | Auditoria | Tabela de eventos só de inserção: início, envio, reatribuição, exclusão, cancelamento, recontagem, validação e cancelamento de dia. _(Ampliada em 2026-11-25, na sessão de Figma: início e envio entram porque a trilha do resultado mostra "Contagem iniciada" e "Contagem enviada".)_ | [A] |
-| 34 | Causa da divergência | Lista fechada de seis códigos, escolhida em um seletor na validação, opcional: `breakage` (Quebra), `waste` (Perda), `unlogged_consumption` (Consumo não lançado), `unlogged_entry` (Entrada não lançada), `count_error` (Erro de contagem) e `unidentified` (Não identificada). O código fica gravado; o rótulo é da tela. Substitui o texto livre previsto nas specs (revisão da decisão 30) | [A] **a confirmar** |
+| 34 | Causa da divergência | Lista fechada de seis códigos, escolhida em um seletor na validação, opcional: `breakage` (Quebra), `waste` (Perda), `unlogged_consumption` (Consumo não lançado), `unlogged_entry` (Entrada não lançada), `count_error` (Erro de contagem) e `unidentified` (Não identificada). O código fica gravado; o rótulo é da tela. Substitui o texto livre previsto nas specs (revisão da decisão 30) | [A] confirmada pelo usuário em 2026-11-25 |
 | 35 | Modalidade da rotina | A modalidade (cega ou aberta) de uma rotina **trava depois da primeira contagem iniciada**; trocar antes é livre. Evita misturar contagens cegas e abertas na mesma série | [Figma] |
 | 36 | Insumo inativo no grupo | Ao salvar um grupo, qualquer insumo inativo na lista é recusado; a tela mostra "Insumo inativo: remova para salvar" (substitui a tolerância ao insumo já ligado da Stock-Count 02) | [Figma] |
 | 37 | Formulários da rotina | O formulário mostra, antes de salvar, as próximas ocorrências e quantos insumos únicos e repetidos há nos grupos (`POST /routines/preview`), e lista os responsáveis possíveis (`GET /responsibles`). Sem lógica de calendário no frontend | [Figma] |
@@ -204,8 +204,18 @@ Componentes base novos que o Figma pedir entram como specs da série UI (`specs/
 | ~~P5~~ | Fechado no Lote 3 (decisões 9 a 11) | 3 |
 | ~~P6~~ | Fechado no Lote 4 (decisões 13 e 14) | 4 |
 | ~~P7~~ | Decisões leves confirmadas em bloco (decisões 15 a 33) | — |
-| P8 | Nomes dos parâmetros de URL do atalho "Ajustar estoque" e do marcador do Inventory | Specs |
-| P9 | Textos exatos das telas e componentes base novos | Figma |
+| ~~P8~~ | Nomes dos parâmetros do atalho e do marcador: fixados nas specs Transactions 19 e Inventory 27 | Specs |
+| ~~P9~~ | Textos exatos das telas e componentes base novos: lidos dos frames aprovados e escritos nas specs 07 a 12 e na UI 17 | Figma |
+
+### 6.1.1. Confirmações do usuário depois da revisão das specs (2026-11-25)
+
+| # | Ponto | Resposta |
+|---|-------|----------|
+| 1 | Breadcrumb | **Títulos de rota estáticos** ("Editar Grupo", "Progresso"...); o nome e o código ficam no título da página. Título dinâmico no layout fica para uma spec futura da série UI |
+| 2 | Causa da divergência | **Lista fechada de seis códigos** (decisão 34 confirmada) |
+| 3 | Telas sem frame (menu da linha da rotina, diálogo de responsável ao iniciar, gaveta de rodadas, contagem corretiva) | **Aceito o desenho mínimo** escrito nas specs; ajustes na verificação visual |
+| 4 | Aviso de vendas atrasadas | Quando `posted_until` é anterior ao dia anterior ao início da contagem |
+| 5 | "Enviar contagem" do admin que não é o responsável | **Desabilitado**, com a dica "Assuma a contagem para enviar." |
 
 ### 6.2. O que mudou em relação à proposta v2
 
