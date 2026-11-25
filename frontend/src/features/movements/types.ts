@@ -111,3 +111,11 @@ export type CreateMovementPayload =
 
 /** A lot of a semi-prepared item, for the Saída with lot (Transactions 14). */
 export type MovementLot = z.infer<typeof movementLotSchema>
+
+/** A shortcut of the URL that opens "Nova Movimentação" filled (Transactions 14 and 19). */
+export type MovementPreset =
+  // ?novo=saida&insumo&lote: the lot page (Transactions 14)
+  | { kind: 'exit'; itemId: string; lotId: string | null }
+  // ?novo=ajuste&insumo&sentido&quantidade&motivo: "Ajustar estoque" of a stock count (Transactions 19);
+  // the quantity is in the display unit of the item
+  | { kind: 'adjustment'; itemId: string; direction: 'increase' | 'decrease'; quantity: string; reason: string }

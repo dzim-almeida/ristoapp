@@ -12,7 +12,7 @@ import { BaseQrScanner, BaseSegmentedControl, BaseTooltipProvider } from '@/shar
 import { toMovementFeedback } from '../composables/useCreateMovement'
 import { movement, movementItem } from '../fixtures'
 import { movementsService } from '../service'
-import type { MovementLot } from '../types'
+import type { MovementLot, MovementPreset } from '../types'
 import MovementsView from '../views/MovementsView.vue'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
 import MovementDrawer from './MovementDrawer.vue'
@@ -77,7 +77,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function openDrawer(preset: { itemId: string; lotId: string | null } = { itemId: SEMI_ID, lotId: null }) {
+async function openDrawer(preset: MovementPreset = { kind: 'exit', itemId: SEMI_ID, lotId: null }) {
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(MovementDrawer, { open: true, preset })) },
     { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
@@ -118,7 +118,7 @@ describe('MovementDrawer with lot', () => {
   it('has no lot field for a raw item', async () => {
     // case 1
     vi.mocked(movementsService.getItem).mockResolvedValue(movementItem())
-    await openDrawer({ itemId: movementItem().id, lotId: null })
+    await openDrawer({ kind: 'exit', itemId: movementItem().id, lotId: null })
     expect(panel().querySelector('[data-part="lot-field"]')).toBeNull()
   })
 
@@ -166,7 +166,7 @@ describe('MovementDrawer with lot', () => {
   it('warns of an earlier lot and still sends the chosen one', async () => {
     // case 6
     const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement({ movement_type: 'production_use' }))
-    await openDrawer({ itemId: SEMI_ID, lotId: CHOSEN.id })
+    await openDrawer({ kind: 'exit', itemId: SEMI_ID, lotId: CHOSEN.id })
     expect(panel().querySelector('[data-part="earlier-warning"]')!.textContent).toContain('OP-2026-079 vence antes')
     await fill('1')
     await confirm()
@@ -175,7 +175,7 @@ describe('MovementDrawer with lot', () => {
 
   it('refuses an expired lot on a Saída and accepts it on an Ajuste "Acrescentar"', async () => {
     // case 7
-    await openDrawer({ itemId: SEMI_ID, lotId: EXPIRED.id })
+    await openDrawer({ kind: 'exit', itemId: SEMI_ID, lotId: EXPIRED.id })
     expect(panel().querySelector('[data-part="lot-error"]')!.textContent).toContain('Este lote venceu')
     await chooseKind('Ajuste')
     await flushPromises()
@@ -205,7 +205,7 @@ describe('MovementDrawer with lot', () => {
   it('sends without lot_id after clearing the lot', async () => {
     // case 10
     const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement({ movement_type: 'production_use' }))
-    await openDrawer({ itemId: SEMI_ID, lotId: CHOSEN.id })
+    await openDrawer({ kind: 'exit', itemId: SEMI_ID, lotId: CHOSEN.id })
     ;[...panel().querySelectorAll<HTMLButtonElement>('button')].find((node) => node.getAttribute('aria-label') === 'Limpar o lote')!.click()
     await flushPromises()
     await fill('1')

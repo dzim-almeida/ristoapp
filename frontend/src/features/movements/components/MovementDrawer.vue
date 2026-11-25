@@ -34,7 +34,7 @@ import {
   type MovementFormValues,
   type MovementKind,
 } from '../schemas/movement-form.schema'
-import type { Movement, Unit } from '../types'
+import type { Movement, MovementPreset, Unit } from '../types'
 import { formatQuantity } from '../utils'
 import MovementCostSection from './MovementCostSection.vue'
 import MovementItemSummary from './MovementItemSummary.vue'
@@ -43,8 +43,9 @@ import MovementQuantityField from './MovementQuantityField.vue'
 import MovementTypeCards from './MovementTypeCards.vue'
 
 const { preset = null } = defineProps<{
-  /** Opens on a Saída of this item and lot (the lot page, Transactions 14 §5). */
-  preset?: { itemId: string; lotId: string | null } | null
+  /** Opens filled from a shortcut of the URL: a Saída of an item and lot (the lot page,
+   * Transactions 14 §5) or an Ajuste (the result of a stock count, Transactions 19). */
+  preset?: MovementPreset | null
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -216,14 +217,27 @@ watch(open, (isOpen) => {
   submitted.value = false
 })
 
-// The lot page opens the panel on a Saída of its item and lot (Transactions 14 §5)
+// A shortcut of the URL opens the panel filled (Transactions 14 §5 and 19 §6.3)
 watch(
   () => (open.value ? preset : null),
   (current) => {
     if (!current) return
-    // A reset, not field by field: the fields start untouched, without errors
+    // A reset, not field by field (chooseItem would clear the quantity): the fields start
+    // untouched, without errors. The unit stays null until the item's detail brings its display
+    // unit, the one the quantity of the shortcut is in.
     selected.value = { value: current.itemId, label: '' }
     itemId.value = current.itemId
+    if (current.kind === 'adjustment') {
+      form.reset({
+        ...movementFormDefaults(),
+        movementType: 'stock_adjustment',
+        itemId: current.itemId,
+        direction: current.direction,
+        quantity: current.quantity,
+        reason: current.reason,
+      })
+      return
+    }
     form.reset({ ...movementFormDefaults(), movementType: 'production_use', itemId: current.itemId, lotId: current.lotId })
   },
   { immediate: true },

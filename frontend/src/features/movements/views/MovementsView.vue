@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeftRight, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
@@ -16,6 +15,7 @@ import ReversalDialog from '../components/ReversalDialog.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useMovements } from '../composables/useMovements'
 import { useMovementsFilters } from '../composables/useMovementsFilters'
+import { useMovementPreset } from '../composables/useMovementPreset'
 import { useMovementsSummary } from '../composables/useMovementsSummary'
 import { MOVEMENTS_PAGE_SIZE, TYPE_FILTERS } from '../constants'
 import type { Movement, MovementsQuery, Period } from '../types'
@@ -77,34 +77,9 @@ function openDetails(movement: Movement): void {
 const auth = useAuthStore()
 // The route already keeps the cook out (decision 32); the button follows the same rule
 const canMove = computed(() => auth.hasRole('admin', 'stockist'))
-const newOpen = ref(false)
-
-// "Registrar Saída" of the lot page: ?novo=saida&insumo=…&lote=… opens the panel filled (Transactions 14 §5)
-const route = useRoute()
-const router = useRouter()
-const firstOf = (value: unknown) => (Array.isArray(value) ? value[0] : value)
-const preset = ref<{ itemId: string; lotId: string | null } | null>(null)
-watch(
-  () => [route.query.novo, route.query.insumo, route.query.lote],
-  () => {
-    const itemId = firstOf(route.query.insumo)
-    if (firstOf(route.query.novo) !== 'saida' || typeof itemId !== 'string' || !canMove.value) return
-    const lotId = firstOf(route.query.lote)
-    preset.value = { itemId, lotId: typeof lotId === 'string' ? lotId : null }
-    newOpen.value = true
-  },
-  { immediate: true },
-)
-// The query leaves the URL when the panel closes
-watch(newOpen, (isOpen) => {
-  if (isOpen || !preset.value) return
-  preset.value = null
-  const query = { ...route.query }
-  delete query.novo
-  delete query.insumo
-  delete query.lote
-  void router.replace({ query })
-})
+// "Nova Movimentação" and the shortcuts of the URL open the same panel: ?novo=saida of the lot page
+// (Transactions 14 §5) and ?novo=ajuste of a stock count (Transactions 19)
+const { preset, open: newOpen } = useMovementPreset(canMove)
 const notice = ref<{ text: string; tone: 'success' | 'neutral' } | null>(null)
 
 function onCreated(movement: Movement): void {

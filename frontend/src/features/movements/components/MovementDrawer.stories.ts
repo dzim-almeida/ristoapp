@@ -151,7 +151,32 @@ export const SaidaComLote: Story = {
   ],
   render: () => ({
     components: { MovementDrawer },
-    setup: () => ({ open: ref(true), preset: { itemId: SEMI_ID, lotId: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e84' } }),
+    setup: () => ({ open: ref(true), preset: { kind: 'exit' as const, itemId: SEMI_ID, lotId: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e84' } }),
     template: '<MovementDrawer v-model:open="open" :preset="preset" />',
   }),
 }
+
+// --- Transactions 19: "Ajustar estoque" of a stock count ------------------------------------------
+
+/** The panel opened by ?novo=ajuste: Ajuste, "Retirar", the filet, 7 kg and "Contagem CT-0031". */
+export const AjustePreenchido: Story = {
+  decorators: [
+    () => {
+      withSession()
+      return {
+        components: { BaseTooltipProvider },
+        provide: { [VUE_QUERY_CLIENT]: filledClient() },
+        template: '<BaseTooltipProvider><story /></BaseTooltipProvider>',
+      }
+    },
+  ],
+  render: () => ({
+    components: { MovementDrawer },
+    setup: () => ({
+      open: ref(true),
+      preset: { kind: 'adjustment' as const, itemId: ITEM_ID, direction: 'decrease' as const, quantity: '7', reason: 'Contagem CT-0031' },
+    }),
+    template: '<MovementDrawer v-model:open="open" :preset="preset" />',
+  }),
+}
+

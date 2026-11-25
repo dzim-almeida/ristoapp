@@ -277,3 +277,41 @@ describe('MovementsView', () => {
     })
   })
 })
+
+describe('MovementsView with the "Ajustar estoque" shortcut (Transactions 19)', () => {
+  const SHORTCUT = `novo=ajuste&insumo=${movementItem().id}&sentido=reducao&quantidade=7&motivo=Contagem%20CT-0031`
+  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')
+
+  beforeEach(() => {
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+  })
+
+  it('opens the panel filled and takes the shortcut out of the URL on closing', async () => {
+    // Transactions 19 · case 16 (three pages, so the view keeps "pagina=2")
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([movement()], { page: 2, total_items: 41, total_pages: 3 }))
+    await mountMovementsView(`/movimentacoes?${SHORTCUT}&busca=file&pagina=2`)
+
+    expect(dialog()).not.toBeNull()
+    expect(dialog()!.querySelector<HTMLInputElement>('input[name="reason"]')!.value).toBe('Contagem CT-0031')
+    wrapper!.findComponent(MovementDrawer).vm.$emit('update:open', false)
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ busca: 'file', pagina: '2' })
+  })
+
+  it('does not open on an invalid shortcut and cleans the URL', async () => {
+    // Transactions 19 · case 17
+    await mountMovementsView(`/movimentacoes?novo=ajuste&insumo=${movementItem().id}&sentido=reducao&quantidade=-1&motivo=Contagem&busca=file`)
+
+    expect(dialog()).toBeNull()
+    expect(router.currentRoute.value.query).toEqual({ busca: 'file' })
+  })
+
+  it('does not open for the cook', async () => {
+    // Transactions 19 · case 18
+    await mountMovementsView(`/movimentacoes?${SHORTCUT}`, 'cook')
+
+    expect(dialog()).toBeNull()
+  })
+})

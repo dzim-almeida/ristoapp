@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-25) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Transactions 06](./completed/SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) (painel "Nova Movimentação") e [Transactions 14](./completed/SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) (atalho `?novo=saida`), ambas concluídas |
-| Bloqueia     | [Stock-Count 12](../stock-count/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
-| Referência   | [Acordo do `stock-count`](../../docs/stock-count/ACORDO.md) decisões 3 e 14; Figma, em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md): "23 · Resultado — Contagem concluída" (`1117:2`) e "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`) |
+| Dependências | [Transactions 06](./SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) (painel "Nova Movimentação") e [Transactions 14](./SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) (atalho `?novo=saida`), ambas concluídas |
+| Bloqueia     | [Stock-Count 12](../../stock-count/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
+| Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 3 e 14; Figma, em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md): "23 · Resultado — Contagem concluída" (`1117:2`) e "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`) |
 
 ---
 
@@ -127,12 +127,12 @@ A unidade fica `null` até o detalhe do insumo chegar; o `watch(item)` existente
 
 ## 9. Critérios de aceite
 
-- [ ] `/movimentacoes?novo=ajuste&insumo=…&sentido=reducao&quantidade=7&motivo=Contagem CT-0031` abre o painel em Ajuste, "Retirar", com o insumo, a quantidade 7 na unidade do insumo e o motivo preenchidos.
-- [ ] Com `sentido=aumento` o painel abre em "Acrescentar" e o custo vem da média do insumo.
-- [ ] Parâmetro ausente, inválido ou de cozinheiro: o painel não abre e a URL fica limpa.
-- [ ] Ao fechar o painel, os parâmetros saem da URL e a busca e a página ficam.
-- [ ] O atalho `?novo=saida&insumo&lote` da Transactions 14 continua igual.
-- [ ] Nada é enviado à API sem a confirmação; `vue-tsc`, lint e `npm run test` inteiros verdes.
+- [x] `/movimentacoes?novo=ajuste&insumo=…&sentido=reducao&quantidade=7&motivo=Contagem CT-0031` abre o painel em Ajuste, "Retirar", com o insumo, a quantidade 7 na unidade do insumo e o motivo preenchidos.
+- [x] Com `sentido=aumento` o painel abre em "Acrescentar" e o custo vem da média do insumo.
+- [x] Parâmetro ausente, inválido ou de cozinheiro: o painel não abre e a URL fica limpa.
+- [x] Ao fechar o painel, os parâmetros saem da URL e a busca e a página ficam.
+- [x] O atalho `?novo=saida&insumo&lote` da Transactions 14 continua igual.
+- [x] Nada é enviado à API sem a confirmação; `vue-tsc`, lint e `npm run test` inteiros verdes.
 
 ## 10. Casos de teste
 
@@ -157,3 +157,12 @@ A unidade fica `null` até o detalhe do insumo chegar; o `watch(item)` existente
 | 17 | `MovementsView.test.ts` | Montar com parâmetro inválido | O painel não abre e a URL fica sem os parâmetros do atalho |
 | 18 | `MovementsView.test.ts` | Cozinheiro com o atalho | O painel não abre |
 | 19 | `MovementDrawer.stories.ts` | Story `AjustePreenchido` | `axe` sem violações |
+
+> **Revisão 1 (2026-11-25), na implementação:**
+> - **Assinatura:** `parseMovementPreset(query, canMove)` recebe também o `canMove` (o §6.1 lista "canMove falso → null" entre as regras da função pura); o composable passa o valor do `Ref`.
+> - **Saída da Transactions 14:** `novo=saida` agora exige `insumo` em formato UUID, como o §6.1 descreve (antes aceitava qualquer texto); a página do lote sempre manda UUID.
+> - **`sentido`** é lido de um `Map`: um nome herdado de objeto (`?sentido=constructor`, `toString`) não vira sentido (achado da revisão; caso 03 confere).
+> - **Quantidade:** o `BaseDecimalInput` devolve 3 casas, então o painel mostra "7" e envia `quantity: '7.000'` (caso 14), como no lançamento manual.
+> - **Fora da lista:** `components/movement-lot.test.ts`, onde estavam os testes da Transactions 14 sobre o preset de saída (o §8 cita `MovementsView.test.ts` e `MovementDrawer.test.ts`): o auxiliar `openDrawer` passou a montar `{ kind: 'exit', ... }`; o caso 13 dela continua igual e verde.
+> - **Verificação:** `npx vitest run src/features/movements` 146 testes antes e 190 depois; story `AjustePreenchido` no Storybook com `axe` sem violações e o painel em Ajuste, "Retirar", Filé mignon, 7 kg, "Contagem CT-0031" e nenhuma chamada de envio.
+

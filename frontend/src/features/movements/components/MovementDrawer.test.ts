@@ -11,6 +11,7 @@ import { BaseDecimalInput, BaseTooltipProvider } from '@/shared/components'
 import { BOX, ITEM_ID, movement, movementItem } from '../fixtures'
 import { movementsService } from '../service'
 import { toMovementFeedback } from '../composables/useCreateMovement'
+import type { MovementPreset } from '../types'
 import MovementDrawer from './MovementDrawer.vue'
 
 let wrapper: VueWrapper | undefined
@@ -261,5 +262,107 @@ describe('MovementDrawer with a semi-prepared item (Inventory 13)', () => {
     // Inventory 13 §6.4
     const message = 'Insumos semi-preparados não recebem entrada por compra.'
     expect(toMovementFeedback(new ApiError(409, 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED', message)).alert).toBe(message)
+  })
+})
+
+describe('MovementDrawer with the "Ajustar estoque" shortcut (Transactions 19)', () => {
+  const ADJUSTMENT = {
+    kind: 'adjustment' as const,
+    itemId: ITEM_ID,
+    direction: 'decrease' as const,
+    quantity: '7',
+    reason: 'Contagem CT-0031',
+  }
+
+  async function openWithPreset(preset: MovementPreset) {
+    wrapper = mount(
+      { render: () => h(BaseTooltipProvider, () => h(MovementDrawer, { open: true, preset })) },
+      { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
+    )
+    await flushPromises()
+    return document.querySelector<HTMLElement>('[role="dialog"]')!
+  }
+
+  const reasonField = (panel: HTMLElement) => panel.querySelector<HTMLInputElement>('input[name="reason"]')!
+
+  const checkedRadios = (panel: HTMLElement) =>
+    [...panel.querySelectorAll<HTMLElement>('[role="radio"][aria-checked="true"], [role="radio"][data-state="checked"]')].map(
+      (node) => node.textContent?.trim() ?? '',
+    )
+
+  it('opens on Ajuste, "Retirar", with the item, the quantity and the reason', async () => {
+    // Transactions 19 · case 11
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+
+    const panel = await openWithPreset(ADJUSTMENT)
+
+    const checked = checkedRadios(panel)
+    expect(checked.some((text) => text.startsWith('Ajuste'))).toBe(true)
+    expect(checked).toContain('Retirar')
+    expect(panel.querySelector<HTMLInputElement>('input[role="combobox"]')!.value).toBe('Filé mignon')
+    // BaseDecimalInput hands its 3 places over
+    expect(wrapper!.findAllComponents(BaseDecimalInput)[0]!.props('modelValue')).toBe('7.000')
+    expect(reasonField(panel).value).toBe('Contagem CT-0031')
+  })
+
+  it('takes the display unit of the item when its detail arrives, keeping the quantity', async () => {
+    // Transactions 19 · case 12
+    let resolveItem!: (value: ReturnType<typeof movementItem>) => void
+    vi.spyOn(movementsService, 'getItem').mockReturnValue(new Promise((resolve) => (resolveItem = resolve)))
+
+    const panel = await openWithPreset(ADJUSTMENT)
+    // No quantity field before the item's detail: nothing to clear the shortcut's quantity yet
+
+    resolveItem(movementItem({ unit: 'kg' }))
+    await flushPromises()
+
+    // BaseDecimalInput hands its 3 places over
+    expect(wrapper!.findAllComponents(BaseDecimalInput)[0]!.props('modelValue')).toBe('7.000')
+    expect(panel.textContent).toContain('Saldo em estoque')
+    // The preview counts the 7 in kg: 45.5 − 7
+    expect(panel.textContent).toContain('38,5 kg')
+  })
+
+  it('opens on "Acrescentar" with the average cost for an increase', async () => {
+    // Transactions 19 · case 13
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+
+    const panel = await openWithPreset({ ...ADJUSTMENT, direction: 'increase' })
+
+    expect(checkedRadios(panel)).toContain('Acrescentar')
+    expect(wrapper!.findAllComponents(BaseDecimalInput)[1]!.props('modelValue')).toBe('89.9000')
+  })
+
+  it('sends the adjustment of the shortcut on confirm', async () => {
+    // Transactions 19 · case 14
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+    const create = vi
+      .spyOn(movementsService, 'createMovement')
+      .mockResolvedValue(movement({ movement_type: 'stock_adjustment', quantity: '7.000' }))
+
+    await openWithPreset(ADJUSTMENT)
+    expect(create).not.toHaveBeenCalled()
+    confirmButton().click()
+    await flushPromises()
+
+    expect(create).toHaveBeenCalledWith({
+      movement_type: 'stock_adjustment',
+      item_id: ITEM_ID,
+      quantity: '7.000',
+      unit: 'kg',
+      direction: 'decrease',
+      reason: 'Contagem CT-0031',
+    })
+  })
+
+  it('keeps the exit shortcut of the lot page', async () => {
+    // Transactions 19 · case 15
+    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+
+    const panel = await openWithPreset({ kind: 'exit', itemId: ITEM_ID, lotId: null })
+
+    expect(checkedRadios(panel).some((text) => text.startsWith('Saída'))).toBe(true)
+    expect(panel.querySelector<HTMLInputElement>('input[role="combobox"]')!.value).toBe('Filé mignon')
+    expect(reasonField(panel).value).toBe('')
   })
 })

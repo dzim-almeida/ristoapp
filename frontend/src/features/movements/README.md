@@ -13,7 +13,7 @@ Frontend do motor de movimentações (`transactions`), cujo backend vive no mód
 | `route.ts` | `movementsRoutes` |
 | `views/` | `MovementsView` |
 | `components/` | Tabela, filtros e cartões de resumo, gaveta de lançamento e de detalhe, campos de quantidade, custo e lote, seletor de tipo, selo de tipo, menu de ações e diálogo de leitura de QR |
-| `composables/` | `useMovements`, `useMovementsSummary`, `useMovementsFilters`, `useCreateMovement`, `useMovementForm`, `useReverseMovement`, `useItemSearch`, `useItemLots`... |
+| `composables/` | `useMovements`, `useMovementsSummary`, `useMovementsFilters`, `useCreateMovement`, `useMovementForm`, `useReverseMovement`, `useItemSearch`, `useItemLots`, `useMovementPreset` (atalhos de URL `?novo=saida` e `?novo=ajuste` que abrem o painel preenchido)... |
 | `service.ts` | `movementsService`: chamadas de `/inventory/movements` |
 | `schemas/` | Schemas zod de movimentação, filtros, formulário e estorno |
 | `types.ts` | `MovementType`, `Movement`, `MovementsSummary`, `ItemOption`... |
