@@ -5,11 +5,16 @@ registers them in this folder too).
 """
 
 from datetime import UTC, date, datetime, time
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import delete, select, update
 
+from src.modules.inventory.database.model import InventoryItem
 from src.modules.inventory.public import normalize_name
+from src.modules.stock_count.constants import DEFAULT_TIMEZONE
+from src.modules.stock_count.database.repository import next_code_number
+from src.modules.stock_count.services.recurrence import local_today
 from src.modules.stock_count.database.model import (
     StockCountCounter,
     StockCountEvent,
@@ -52,6 +57,48 @@ from tests.modules.inventory.conftest import (  # noqa: F401
 )
 
 STOCK_COUNT_URL = "/api/v1/stock-count"
+
+
+def today() -> date:
+    return local_today(DEFAULT_TIMEZONE)
+
+
+def completed(user) -> dict:
+    """Columns of a completed execution validated by the user (a (user, member) pair)."""
+    now = datetime.now(UTC)
+    return {
+        "status": "completed", "submitted_at": now, "validated_at": now,
+        "validated_by": user[0].id, "validated_by_name": user[0].name,
+    }  # fmt: skip
+
+
+def cancelled(user, *, started: bool = True) -> dict:
+    now = datetime.now(UTC)
+    return {
+        "status": "cancelled", "cancelled_at": now, "cancelled_by": user[0].id, "cancelled_by_name": user[0].name,
+        "cancel_reason": "Motivo do cancelamento", "started_at": now if started else None,
+    }  # fmt: skip
+
+
+async def committed_item(company_data, name: str, **columns) -> InventoryItem:
+    """An active item committed in the company of committed_stock_count_company (concurrency
+    tests); base g shown in kg."""
+    async with company_data["factory"]() as session:
+        values = {
+            "company_id": company_data["company"].id,
+            "created_by": company_data["admin_id"],
+            "category_id": company_data["category"].id,
+            "name": name,
+            "normalized_name": normalize_name(name),
+            "base_unit": "g",
+            "unit": "kg",
+            "min_stock": Decimal(0),
+            "max_stock": Decimal(1000),
+        }
+        item = InventoryItem(**(values | columns))
+        session.add(item)
+        await session.commit()
+        return item
 
 
 async def purge_stock_count(session, company_id) -> None:
@@ -141,7 +188,7 @@ def make_routine(db_session, company_a, admin_a):
             "default_responsible_name": responsible[0].name,
             "modality": "blind",
             "frequency": "daily",
-            "starts_on": datetime.now(UTC).date(),
+            "starts_on": local_today(DEFAULT_TIMEZONE),
             "scheduled_time": time(8, 0),
             "status": "active",
             "last_changed_by_name": "Admin A",
@@ -162,16 +209,14 @@ def make_routine(db_session, company_a, admin_a):
 @pytest.fixture
 def make_execution(db_session, company_a, admin_a):
     """Insert an execution (company A, ad hoc, in progress, responsible admin A); columns given
-    override the defaults. Code numbers are sequential per company inside the test."""
-    numbers: dict = {}
+    override the defaults. Code numbers come from the module's counter, as the API takes them."""
 
     async def factory(company=None, *, routine=None, scheduled_for: date | None = None, **columns):
         company = company or company_a
-        numbers[company.id] = numbers.get(company.id, 0) + 1
         values = {
             "company_id": company.id,
             "created_by": admin_a[0].id,
-            "code_number": numbers[company.id],
+            "code_number": await next_code_number(db_session, company_id=company.id),
             "scope": "items",
             "timezone": "America/Sao_Paulo",
             "modality": "blind",
@@ -188,7 +233,7 @@ def make_execution(db_session, company_a, admin_a):
                 "scope": "routine",
                 "routine_id": routine.id,
                 "routine_name": routine.name,
-                "scheduled_for": scheduled_for or datetime.now(UTC).date(),
+                "scheduled_for": scheduled_for or local_today(DEFAULT_TIMEZONE),
             }
         execution = StockCountExecution(**(values | columns))
         db_session.add(execution)

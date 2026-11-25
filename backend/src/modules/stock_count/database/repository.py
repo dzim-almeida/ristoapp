@@ -2,11 +2,50 @@
 of them commits: the transaction belongs to the use case."""
 
 import uuid
+from collections.abc import Collection
+from datetime import date, datetime
+from dataclasses import dataclass
 
+from sqlalchemy import Date, Select, and_, cast, delete, func, insert as sql_insert, or_, select, true
+from sqlalchemy.orm import aliased
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.stock_count.database.model import CounterKind, StockCountCounter
+from src.modules.stock_count.database.model import (
+    OPEN_STATUSES,
+    CounterKind,
+    ExecutionStatus,
+    StockCountExecution,
+    StockCountExecutionGroup,
+    StockCountExecutionGroupItem,
+    StockCountItem,
+    StockCountMeasurement,
+    StockCountRound,
+    StockCountCounter,
+    StockCountGroup,
+    StockCountGroupItem,
+    StockCountRoutine,
+    StockCountRoutineGroup,
+)
+
+
+def escape_like(value: str) -> str:
+    """Make % and _ literal in a LIKE pattern (escape character: backslash), as the other modules."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def contains(value: str) -> str:
+    return f"%{escape_like(value)}%"
+
+
+_ACCENTED = "áàâãäéèêëíìîïóòôõöúùûüç"
+_PLAIN = "aaaaaeeeeiiiiooooouuuuc"
+
+
+def plain(column):
+    """A text column lowercased and without accents, to match a normalized search (as the sales
+    history does for copied names without a normalized column)."""
+    return func.translate(func.lower(func.coalesce(column, "")), _ACCENTED, _PLAIN)
 
 
 async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID) -> int:
@@ -22,3 +61,664 @@ async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID) -> i
         .returning(StockCountCounter.last_number)
     )
     return (await session.execute(stmt)).scalar_one()
+
+
+# --- groups (Stock-Count 02) ------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class GroupRow:
+    group: StockCountGroup
+    item_count: int
+
+
+def _item_counts():
+    return (
+        select(StockCountGroupItem.group_id, func.count().label("item_count"))
+        .group_by(StockCountGroupItem.group_id)
+        .subquery("item_counts")
+    )
+
+
+def _groups_with_items(company_id: uuid.UUID, item_ids: Collection[uuid.UUID]):
+    return select(StockCountGroupItem.group_id).where(
+        StockCountGroupItem.company_id == company_id, StockCountGroupItem.item_id.in_(list(item_ids))
+    )
+
+
+async def list_groups(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    normalized_search: str | None,
+    raw_search: str | None,
+    search_item_ids: Collection[uuid.UUID],
+    category_item_ids: Collection[uuid.UUID] | None,
+    status: str,
+    offset: int,
+    limit: int,
+) -> tuple[list[GroupRow], int]:
+    """A page of groups with their item counts, active first when both statuses are listed, then by
+    name and id."""
+    counts = _item_counts()
+    stmt: Select = (
+        select(StockCountGroup, func.coalesce(counts.c.item_count, 0))
+        .outerjoin(counts, counts.c.group_id == StockCountGroup.id)
+        .where(StockCountGroup.company_id == company_id)
+    )
+    if status != "all":
+        stmt = stmt.where(StockCountGroup.is_active.is_(status == "active"))
+    if normalized_search is not None:
+        matches = [
+            StockCountGroup.normalized_name.ilike(contains(normalized_search), escape="\\"),
+            StockCountGroup.description.ilike(contains(raw_search or ""), escape="\\"),
+        ]
+        if search_item_ids:
+            matches.append(StockCountGroup.id.in_(_groups_with_items(company_id, search_item_ids)))
+        stmt = stmt.where(or_(*matches))
+    if category_item_ids is not None:
+        stmt = stmt.where(StockCountGroup.id.in_(_groups_with_items(company_id, category_item_ids)))
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
+    page = stmt.order_by(
+        StockCountGroup.is_active.desc(), StockCountGroup.normalized_name, StockCountGroup.id
+    ).offset(offset).limit(limit)
+    rows = (await session.execute(page)).all()
+    return [GroupRow(group, count) for group, count in rows], total or 0
+
+
+async def routines_of_groups(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[tuple[uuid.UUID, str]]]:
+    """The routines (any status) that use each group, by name, in one query."""
+    if not group_ids:
+        return {}
+    stmt = (
+        select(StockCountRoutineGroup.group_id, StockCountRoutine.id, StockCountRoutine.name)
+        .join(StockCountRoutine, StockCountRoutine.id == StockCountRoutineGroup.routine_id)
+        .where(
+            StockCountRoutineGroup.company_id == company_id,
+            StockCountRoutine.company_id == company_id,
+            StockCountRoutineGroup.group_id.in_(list(group_ids)),
+        )
+        .order_by(StockCountRoutine.normalized_name, StockCountRoutine.id)
+    )
+    result: dict[uuid.UUID, list[tuple[uuid.UUID, str]]] = {group_id: [] for group_id in group_ids}
+    for group_id, routine_id, name in (await session.execute(stmt)).all():
+        result[group_id].append((routine_id, name))
+    return result
+
+
+async def count_groups(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    stmt = select(func.count()).select_from(StockCountGroup).where(StockCountGroup.company_id == company_id)
+    return await session.scalar(stmt) or 0
+
+
+async def get_group(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, for_update: bool = False
+) -> StockCountGroup | None:
+    stmt = select(StockCountGroup).where(StockCountGroup.company_id == company_id, StockCountGroup.id == group_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    return await session.scalar(stmt)
+
+
+async def add_group(session: AsyncSession, group: StockCountGroup) -> None:
+    session.add(group)
+    await session.flush()
+
+
+async def get_group_item_links(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID
+) -> list[StockCountGroupItem]:
+    stmt = (
+        select(StockCountGroupItem)
+        .where(StockCountGroupItem.company_id == company_id, StockCountGroupItem.group_id == group_id)
+        .order_by(StockCountGroupItem.position, StockCountGroupItem.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def get_links_of_groups(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[StockCountGroupItem]]:
+    """The links of many groups in one query, each in the group's order."""
+    result: dict[uuid.UUID, list[StockCountGroupItem]] = {group_id: [] for group_id in group_ids}
+    if not group_ids:
+        return result
+    stmt = (
+        select(StockCountGroupItem)
+        .where(StockCountGroupItem.company_id == company_id, StockCountGroupItem.group_id.in_(list(group_ids)))
+        .order_by(StockCountGroupItem.group_id, StockCountGroupItem.position, StockCountGroupItem.id)
+    )
+    for link in await session.scalars(stmt):
+        result[link.group_id].append(link)
+    return result
+
+
+async def replace_group_items(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> None:
+    """The links become exactly `item_ids`, in this order (positions 0..n-1). Statements run in
+    order, so the old links are gone before the new ones are inserted."""
+    await session.execute(
+        delete(StockCountGroupItem).where(
+            StockCountGroupItem.company_id == company_id, StockCountGroupItem.group_id == group_id
+        )
+    )
+    await session.execute(
+        sql_insert(StockCountGroupItem),
+        [
+            {"company_id": company_id, "group_id": group_id, "item_id": item_id, "position": position}
+            for position, item_id in enumerate(item_ids)
+        ],
+    )
+
+
+async def list_group_options(session: AsyncSession, *, company_id: uuid.UUID, limit: int) -> list[GroupRow]:
+    counts = _item_counts()
+    stmt = (
+        select(StockCountGroup, func.coalesce(counts.c.item_count, 0))
+        .outerjoin(counts, counts.c.group_id == StockCountGroup.id)
+        .where(StockCountGroup.company_id == company_id, StockCountGroup.is_active.is_(True))
+        .order_by(StockCountGroup.normalized_name, StockCountGroup.id)
+        .limit(limit)
+    )
+    return [GroupRow(group, count) for group, count in (await session.execute(stmt)).all()]
+
+
+# --- routines and schedule (Stock-Count 03) ---------------------------------------------------
+
+
+async def list_routines(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    normalized_search: str | None,
+    search_item_ids: Collection[uuid.UUID],
+    group_id: uuid.UUID | None,
+    status: str,
+    frequency: str | None,
+    responsible_id: uuid.UUID | None,
+    offset: int,
+    limit: int,
+) -> tuple[list[StockCountRoutine], int]:
+    """A page of routines: active first, then name and id."""
+    stmt: Select = select(StockCountRoutine).where(StockCountRoutine.company_id == company_id)
+    if status != "all":
+        stmt = stmt.where(StockCountRoutine.status == status)
+    if frequency is not None:
+        stmt = stmt.where(StockCountRoutine.frequency == frequency)
+    if responsible_id is not None:
+        stmt = stmt.where(StockCountRoutine.default_responsible_id == responsible_id)
+    if group_id is not None:
+        stmt = stmt.where(
+            StockCountRoutine.id.in_(
+                select(StockCountRoutineGroup.routine_id).where(
+                    StockCountRoutineGroup.company_id == company_id, StockCountRoutineGroup.group_id == group_id
+                )
+            )
+        )
+    if normalized_search is not None:
+        pattern = contains(normalized_search)
+        by_group_name = (
+            select(StockCountRoutineGroup.routine_id)
+            .join(StockCountGroup, StockCountGroup.id == StockCountRoutineGroup.group_id)
+            .where(StockCountRoutineGroup.company_id == company_id, StockCountGroup.normalized_name.ilike(pattern, escape="\\"))
+        )
+        matches = [StockCountRoutine.normalized_name.ilike(pattern, escape="\\"), StockCountRoutine.id.in_(by_group_name)]
+        if search_item_ids:
+            by_item = select(StockCountRoutineGroup.routine_id).where(
+                StockCountRoutineGroup.company_id == company_id,
+                StockCountRoutineGroup.group_id.in_(_groups_with_items(company_id, search_item_ids)),
+            )
+            matches.append(StockCountRoutine.id.in_(by_item))
+        stmt = stmt.where(or_(*matches))
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
+    page = stmt.order_by(
+        (StockCountRoutine.status == "active").desc(), StockCountRoutine.normalized_name, StockCountRoutine.id
+    ).offset(offset).limit(limit)
+    return list(await session.scalars(page)), total or 0
+
+
+async def list_all_routines(
+    session: AsyncSession, *, company_id: uuid.UUID, routine_id: uuid.UUID | None = None, active_only: bool = False
+) -> list[StockCountRoutine]:
+    """Every routine of the company (or one), for the schedule and the overview."""
+    stmt = select(StockCountRoutine).where(StockCountRoutine.company_id == company_id)
+    if routine_id is not None:
+        stmt = stmt.where(StockCountRoutine.id == routine_id)
+    if active_only:
+        stmt = stmt.where(StockCountRoutine.status == "active")
+    return list(await session.scalars(stmt.order_by(StockCountRoutine.normalized_name, StockCountRoutine.id)))
+
+
+async def get_routine(
+    session: AsyncSession, *, company_id: uuid.UUID, routine_id: uuid.UUID, for_update: bool = False
+) -> StockCountRoutine | None:
+    stmt = select(StockCountRoutine).where(
+        StockCountRoutine.company_id == company_id, StockCountRoutine.id == routine_id
+    )
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    return await session.scalar(stmt)
+
+
+async def add_routine(session: AsyncSession, routine: StockCountRoutine) -> None:
+    session.add(routine)
+    await session.flush()
+
+
+async def replace_routine_groups(
+    session: AsyncSession, *, company_id: uuid.UUID, routine_id: uuid.UUID, group_ids: list[uuid.UUID]
+) -> None:
+    await session.execute(
+        delete(StockCountRoutineGroup).where(
+            StockCountRoutineGroup.company_id == company_id, StockCountRoutineGroup.routine_id == routine_id
+        )
+    )
+    await session.execute(
+        sql_insert(StockCountRoutineGroup),
+        [
+            {"company_id": company_id, "routine_id": routine_id, "group_id": group_id, "position": position}
+            for position, group_id in enumerate(group_ids)
+        ],
+    )
+
+
+async def get_groups_by_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: Collection[uuid.UUID]
+) -> list[StockCountGroup]:
+    if not group_ids:
+        return []
+    stmt = select(StockCountGroup).where(
+        StockCountGroup.company_id == company_id, StockCountGroup.id.in_(list(group_ids))
+    )
+    return list(await session.scalars(stmt))
+
+
+async def get_routines_groups(
+    session: AsyncSession, *, company_id: uuid.UUID, routine_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[StockCountGroup]]:
+    """The groups of each routine, in the routine's order."""
+    result: dict[uuid.UUID, list[StockCountGroup]] = {routine_id: [] for routine_id in routine_ids}
+    if not routine_ids:
+        return result
+    stmt = (
+        select(StockCountRoutineGroup.routine_id, StockCountGroup)
+        .join(StockCountGroup, StockCountGroup.id == StockCountRoutineGroup.group_id)
+        .where(StockCountRoutineGroup.company_id == company_id, StockCountRoutineGroup.routine_id.in_(list(routine_ids)))
+        .order_by(StockCountRoutineGroup.routine_id, StockCountRoutineGroup.position, StockCountRoutineGroup.id)
+    )
+    for routine_id, group in (await session.execute(stmt)).all():
+        result[routine_id].append(group)
+    return result
+
+
+async def count_routine_items(
+    session: AsyncSession, *, company_id: uuid.UUID, routine_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Distinct items in the groups of each routine, any status (D6)."""
+    if not routine_ids:
+        return {}
+    stmt = (
+        select(StockCountRoutineGroup.routine_id, func.count(func.distinct(StockCountGroupItem.item_id)))
+        .join(StockCountGroupItem, StockCountGroupItem.group_id == StockCountRoutineGroup.group_id)
+        .where(StockCountRoutineGroup.company_id == company_id, StockCountRoutineGroup.routine_id.in_(list(routine_ids)))
+        .group_by(StockCountRoutineGroup.routine_id)
+    )
+    return {routine_id: count for routine_id, count in (await session.execute(stmt)).all()}
+
+
+async def group_item_stats(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: Collection[uuid.UUID]
+) -> tuple[int, int, int]:
+    """(groups found, distinct items, items in more than one group) of the given groups."""
+    if not group_ids:
+        return 0, 0, 0
+    groups = await get_groups_by_ids(session, company_id=company_id, group_ids=group_ids)
+    found = [group.id for group in groups]
+    if not found:
+        return 0, 0, 0
+    per_item = (
+        select(StockCountGroupItem.item_id, func.count(func.distinct(StockCountGroupItem.group_id)).label("groups"))
+        .where(StockCountGroupItem.company_id == company_id, StockCountGroupItem.group_id.in_(found))
+        .group_by(StockCountGroupItem.item_id)
+        .subquery()
+    )
+    unique, shared = (
+        await session.execute(select(func.count(), func.count().filter(per_item.c.groups > 1)).select_from(per_item))
+    ).one()
+    return len(found), unique, shared
+
+
+async def list_executions_in_window(
+    session: AsyncSession, *, company_id: uuid.UUID, routine_ids: Collection[uuid.UUID], date_from: date, date_to: date
+) -> list[StockCountExecution]:
+    """Recorded executions of the routines with an expected date in the window, any status."""
+    if not routine_ids:
+        return []
+    stmt = select(StockCountExecution).where(
+        StockCountExecution.company_id == company_id,
+        StockCountExecution.routine_id.in_(list(routine_ids)),
+        StockCountExecution.scheduled_for.between(date_from, date_to),
+    )
+    return list(await session.scalars(stmt))
+
+
+async def open_executions_by_routine(
+    session: AsyncSession, *, company_id: uuid.UUID, routine_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, StockCountExecution]:
+    """The open execution (in progress or awaiting validation) of each routine; at most one by the
+    partial unique index."""
+    if not routine_ids:
+        return {}
+    stmt = select(StockCountExecution).where(
+        StockCountExecution.company_id == company_id,
+        StockCountExecution.routine_id.in_(list(routine_ids)),
+        StockCountExecution.status.in_([status.value for status in OPEN_STATUSES]),
+    )
+    return {execution.routine_id: execution for execution in await session.scalars(stmt)}
+
+
+async def routine_has_started(session: AsyncSession, *, company_id: uuid.UUID, routine_id: uuid.UUID) -> bool:
+    """Whether the routine has started a count (a cancelled day does not count, D8)."""
+    stmt = select(
+        select(StockCountExecution.id)
+        .where(
+            StockCountExecution.company_id == company_id,
+            StockCountExecution.routine_id == routine_id,
+            StockCountExecution.started_at.is_not(None),
+        )
+        .exists()
+    )
+    return bool(await session.scalar(stmt))
+
+
+async def overview_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, today: date, month_start: datetime, month_end: datetime
+) -> dict[str, int]:
+    """Counts of recorded executions for the overview (decision 32)."""
+    execution = StockCountExecution
+    stmt = select(
+        func.count().filter(execution.scheduled_for == today, execution.status != ExecutionStatus.CANCELLED.value),
+        func.count().filter(execution.status == ExecutionStatus.IN_PROGRESS.value),
+        func.count().filter(execution.status == ExecutionStatus.AWAITING_VALIDATION.value),
+        func.count().filter(
+            execution.status == ExecutionStatus.COMPLETED.value,
+            execution.validated_at >= month_start,
+            execution.validated_at < month_end,
+        ),
+    ).where(execution.company_id == company_id)
+    today_count, in_progress, awaiting, completed = (await session.execute(stmt)).one()
+    return {
+        "scheduled_today": today_count,
+        "in_progress": in_progress,
+        "awaiting_validation": awaiting,
+        "completed_this_month": completed,
+    }
+
+
+# --- executions (Stock-Count 04) --------------------------------------------------------------
+
+
+async def add_execution(session: AsyncSession, execution: StockCountExecution) -> None:
+    session.add(execution)
+    await session.flush()
+
+
+async def get_execution(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, for_update: bool = False
+) -> StockCountExecution | None:
+    stmt = select(StockCountExecution).where(
+        StockCountExecution.company_id == company_id, StockCountExecution.id == execution_id
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
+async def get_execution_by_routine_date(
+    session: AsyncSession, *, company_id: uuid.UUID, routine_id: uuid.UUID, scheduled_for: date
+) -> StockCountExecution | None:
+    stmt = select(StockCountExecution).where(
+        StockCountExecution.company_id == company_id,
+        StockCountExecution.routine_id == routine_id,
+        StockCountExecution.scheduled_for == scheduled_for,
+    )
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
+async def add_frozen(
+    session: AsyncSession,
+    *,
+    groups: list[StockCountExecutionGroup],
+    items: list[StockCountItem],
+    links: list[dict],
+) -> None:
+    """The frozen composition: groups and items first, then which items each group brings."""
+    session.add_all(groups)
+    session.add_all(items)
+    await session.flush()
+    if links:
+        await session.execute(sql_insert(StockCountExecutionGroupItem), links)
+
+
+async def items_of_execution(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
+) -> list[StockCountItem]:
+    stmt = (
+        select(StockCountItem)
+        .where(StockCountItem.company_id == company_id, StockCountItem.execution_id == execution_id)
+        .order_by(StockCountItem.position)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def add_rounds(session: AsyncSession, rounds: list[StockCountRound]) -> None:
+    session.add_all(rounds)
+    await session.flush()
+
+
+def _local_day(execution=StockCountExecution):
+    """The expected date of a routine's execution, or the local day an ad hoc one was created."""
+    return func.coalesce(
+        execution.scheduled_for, cast(func.timezone(execution.timezone, execution.created_at), Date)
+    )
+
+
+async def list_executions(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    status: str | None,
+    scope: str | None,
+    routine_id: uuid.UUID | None,
+    responsible_id: uuid.UUID | None,
+    date_from: date | None,
+    date_to: date | None,
+    origin: str | None,
+    code_number: int | None,
+    normalized_search: str | None,
+    search_item_ids: Collection[uuid.UUID],
+    sort: str,
+    offset: int,
+    limit: int,
+) -> tuple[list[StockCountExecution], int]:
+    execution = StockCountExecution
+    stmt: Select = select(execution).where(execution.company_id == company_id)
+    if status is not None:
+        stmt = stmt.where(execution.status == status)
+    if scope is not None:
+        stmt = stmt.where(execution.scope == scope)
+    if routine_id is not None:
+        stmt = stmt.where(execution.routine_id == routine_id)
+    if responsible_id is not None:
+        stmt = stmt.where(execution.responsible_id == responsible_id)
+    if date_from is not None:
+        stmt = stmt.where(_local_day() >= date_from)
+    if date_to is not None:
+        stmt = stmt.where(_local_day() <= date_to)
+    if origin == "routine":
+        stmt = stmt.where(execution.routine_id.is_not(None))
+    elif origin == "correction":
+        stmt = stmt.where(execution.corrects_execution_id.is_not(None))
+    elif origin == "ad_hoc":
+        stmt = stmt.where(execution.routine_id.is_(None), execution.corrects_execution_id.is_(None))
+    if normalized_search is not None:
+        pattern = contains(normalized_search)
+        by_group = select(StockCountExecutionGroup.execution_id).where(
+            StockCountExecutionGroup.company_id == company_id,
+            plain(StockCountExecutionGroup.group_name).ilike(pattern, escape="\\"),
+        )
+        matches = [
+            plain(execution.routine_name).ilike(pattern, escape="\\"),
+            execution.id.in_(by_group),
+        ]
+        if code_number is not None:
+            matches.append(execution.code_number == code_number)
+        if search_item_ids:
+            matches.append(
+                execution.id.in_(
+                    select(StockCountItem.execution_id).where(
+                        StockCountItem.company_id == company_id, StockCountItem.item_id.in_(list(search_item_ids))
+                    )
+                )
+            )
+        stmt = stmt.where(or_(*matches))
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
+    order = {
+        "-created_at": (execution.created_at.desc(), execution.id),
+        "created_at": (execution.created_at, execution.id),
+        "-scheduled_for": (_local_day().desc(), execution.created_at.desc(), execution.id),
+    }[sort]
+    page = stmt.order_by(*order).offset(offset).limit(limit)
+    return list(await session.scalars(page)), total or 0
+
+
+async def executions_progress(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, tuple[int, int, int]]:
+    """(total, counted, excluded) items of each execution, in one query."""
+    if not execution_ids:
+        return {}
+    stmt = (
+        select(
+            StockCountItem.execution_id,
+            func.count(),
+            func.count().filter(StockCountItem.status == "counted"),
+            func.count().filter(StockCountItem.status == "excluded"),
+        )
+        .where(StockCountItem.company_id == company_id, StockCountItem.execution_id.in_(list(execution_ids)))
+        .group_by(StockCountItem.execution_id)
+    )
+    return {row[0]: (row[1], row[2], row[3]) for row in (await session.execute(stmt)).all()}
+
+
+async def moved_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Items whose live round moved during the count, per execution."""
+    if not execution_ids:
+        return {}
+    stmt = (
+        select(StockCountItem.execution_id, func.count())
+        .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
+        .where(
+            StockCountItem.company_id == company_id,
+            StockCountItem.execution_id.in_(list(execution_ids)),
+            StockCountRound.status.in_(("open", "submitted")),
+            StockCountRound.moved_during_count.is_(True),
+        )
+        .group_by(StockCountItem.execution_id)
+    )
+    return dict((await session.execute(stmt)).all())
+
+
+async def correction_links(
+    session: AsyncSession, *, company_id: uuid.UUID, executions: Collection[StockCountExecution]
+) -> tuple[dict[uuid.UUID, tuple[uuid.UUID, int]], dict[uuid.UUID, tuple[uuid.UUID, int]]]:
+    """(corrects, corrected_by) of each execution as (id, code number): the original it corrects,
+    and its active (not cancelled) correction."""
+    ids = [execution.id for execution in executions]
+    originals = [execution.corrects_execution_id for execution in executions if execution.corrects_execution_id]
+    corrects: dict[uuid.UUID, tuple[uuid.UUID, int]] = {}
+    if originals:
+        stmt = select(StockCountExecution.id, StockCountExecution.code_number).where(
+            StockCountExecution.company_id == company_id, StockCountExecution.id.in_(originals)
+        )
+        numbers = dict((await session.execute(stmt)).all())
+        corrects = {
+            execution.id: (execution.corrects_execution_id, numbers[execution.corrects_execution_id])
+            for execution in executions
+            if execution.corrects_execution_id in numbers
+        }
+    corrected_by: dict[uuid.UUID, tuple[uuid.UUID, int]] = {}
+    if ids:
+        stmt = select(
+            StockCountExecution.corrects_execution_id, StockCountExecution.id, StockCountExecution.code_number
+        ).where(
+            StockCountExecution.company_id == company_id,
+            StockCountExecution.corrects_execution_id.in_(ids),
+            StockCountExecution.status != "cancelled",
+        )
+        corrected_by = {original: (row_id, number) for original, row_id, number in (await session.execute(stmt)).all()}
+    return corrects, corrected_by
+
+
+async def groups_progress(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
+) -> list[tuple[StockCountExecutionGroup, int, int, int]]:
+    """Each frozen group with (total, counted, excluded) of its items, in the frozen order."""
+    stmt = (
+        select(
+            StockCountExecutionGroup,
+            func.count(StockCountItem.id),
+            func.count(StockCountItem.id).filter(StockCountItem.status == "counted"),
+            func.count(StockCountItem.id).filter(StockCountItem.status == "excluded"),
+        )
+        .outerjoin(
+            StockCountExecutionGroupItem,
+            StockCountExecutionGroupItem.execution_group_id == StockCountExecutionGroup.id,
+        )
+        .outerjoin(StockCountItem, StockCountItem.id == StockCountExecutionGroupItem.count_item_id)
+        .where(StockCountExecutionGroup.company_id == company_id, StockCountExecutionGroup.execution_id == execution_id)
+        .group_by(StockCountExecutionGroup.id)
+        .order_by(StockCountExecutionGroup.position)
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def last_saved_at(session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID) -> datetime | None:
+    stmt = (
+        select(func.max(StockCountMeasurement.created_at))
+        .join(StockCountRound, StockCountRound.id == StockCountMeasurement.round_id)
+        .join(StockCountItem, StockCountItem.id == StockCountRound.count_item_id)
+        .where(StockCountItem.company_id == company_id, StockCountItem.execution_id == execution_id)
+    )
+    return await session.scalar(stmt)
+
+
+OVERLAP_STATUSES = ("draft", "in_progress", "awaiting_validation")
+
+
+async def overlaps(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
+) -> list[tuple[uuid.UUID, int, int]]:
+    """Other open executions holding items of this one: (id, code number, items in common)."""
+    mine = aliased(StockCountItem)
+    theirs = aliased(StockCountItem)
+    stmt = (
+        select(StockCountExecution.id, StockCountExecution.code_number, func.count())
+        .select_from(mine)
+        .join(theirs, and_(theirs.item_id == mine.item_id, theirs.execution_id != mine.execution_id))
+        .join(StockCountExecution, StockCountExecution.id == theirs.execution_id)
+        .where(
+            mine.company_id == company_id,
+            mine.execution_id == execution_id,
+            theirs.company_id == company_id,
+            StockCountExecution.status.in_(OVERLAP_STATUSES),
+        )
+        .group_by(StockCountExecution.id, StockCountExecution.code_number)
+        .order_by(StockCountExecution.code_number)
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]

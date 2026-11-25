@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 03](./SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) e [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (backend), [Stock-Count 02](./SPEC-02-GROUPS-STOCK-COUNT.md) (`/groups/options`) |
+| Dependências | [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) e [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (backend), [Stock-Count 02](./completed/SPEC-02-GROUPS-STOCK-COUNT.md) (`/groups/options`) |
 | Bloqueia     | Stock-Count 08 a 12 |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 13, 15, 32 e 33; Figma "1 · Visão Geral — Rotinas" (`1076:2`), "2 · Visão Geral — Execuções" (`1079:2`), "9 · Estados — Visão Geral" (`1099:2`) e "13 · Anotações" (`1101:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`, em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
 

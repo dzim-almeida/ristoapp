@@ -1,5 +1,33 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-25 — Stock-Count 04 Execução
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- Contagem avulsa: `POST /executions/preview` (resumo deduplicado, sem gravar) e `POST /executions` por `all`, `categories`, `groups` ou `items` (rascunho com a composição congelada, ou já iniciada com `start`); o estoquista só cria para si e cega.
+- Ocorrência de rotina: `POST /routines/{id}/occurrences` (hoje ou a atrasada, idempotente, uma aberta por rotina) e `.../occurrences/cancel` (hoje, a atrasada ou até 30 dias à frente, com motivo).
+- Ciclo de vida: `POST /executions/{id}/start` (rodada 1 de cada item com saldo, custo e marcador do livro-razão do momento), `/assign` (admin) e `/cancel` (admin ou o próprio responsável), com os eventos `started`, `assigned`, `cancelled` e `day_cancelled`.
+- `GET /executions` (filtros de situação, escopo, rotina, responsável, período, origem e busca; progresso, `moved_count`, `day_cancelled`, `corrects` e `corrected_by`) e `GET /executions/{id}` (grupos congelados com progresso, `overlaps` e `last_saved_at`). Nenhuma resposta traz saldo, custo ou diferença.
+### Decisões
+- Revisão 2 da spec: regras da seleção e do preview, ordem das checagens da ocorrência, cancelar o dia consome um código.
+
+## 2026-11-25 — Stock-Count 03 Rotinas, agenda e Visão Geral
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- Rotinas em `/api/v1/stock-count/routines`: lista (busca por rotina, grupo ou insumo; filtros `group_id`, `status`, `frequency` e `responsible_id`; ativas primeiro), detalhe com `modality_locked`, criação, edição (mudar o calendário reposiciona `starts_on` para hoje) e `PATCH /status` (retomar também reposiciona). A modalidade trava depois da primeira contagem iniciada (`409 ROUTINE_MODALITY_LOCKED`).
+- Recorrência pura (`services/recurrence.py`): diária, semanal por dias ISO, quinzenal pela âncora e mensal com o último dia do mês curto; `local_today` no fuso da rotina.
+- Agenda virtual (`GET /schedule`, até 31 dias entre 90 para trás e 30 à frente) e Visão Geral (`GET /overview`), calculadas na leitura sem gravar: só a atrasada mais recente depois da última execução gravada; "não realizadas" derivadas; rotina pausada sem ocorrência virtual; `can_start` e `blocked_by` pela execução aberta e pelo papel.
+- Formulário: `POST /routines/preview` (próximas três datas, insumos únicos e repetidos) e `GET /responsibles` (admin e estoquista ativos), só do admin.
+### Decisões
+- Revisão 2 da spec: responsáveis incluem membros pendentes de primeiro acesso; frequência nova apaga o campo da antiga não enviado; validação do calendário resultante como `VALIDATION_ERROR`.
+
+## 2026-11-25 — Stock-Count 02 Grupos
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- `/api/v1/stock-count/groups`: `GET` (lista paginada com busca por nome, descrição ou insumo, filtro de categoria pelos insumos ativos, `status` padrão `all` com ativos primeiro, rotinas ligadas até 3 e `routine_count`, `last_changed_by_name`), `GET /options` (ativos, até 200), `GET /{id}` (insumos na ordem com SKU, categoria, tipo, unidade e situação; `active_item_count`; rotinas completas), `POST`, `PATCH /{id}` (troca o conjunto na ordem recebida) e `PATCH /{id}/status` (idempotente). Leitura para admin e estoquista; escrita só do admin.
+- Erros `GROUP_NOT_FOUND`, `GROUP_NAME_TAKEN`, `GROUP_LIMIT_REACHED`, `GROUP_ITEM_DUPLICATED`, `GROUP_ITEM_NOT_FOUND` e `GROUP_ITEM_INACTIVE` (insumo inativo, novo ou já ligado, bloqueia salvar a lista).
+### Decisões
+- Revisão 2 da spec: os casos 25 e 26 sem código de grupo; `null` em `name` e `item_ids` é `422`; insumo apagado durante a gravação vira `GROUP_ITEM_NOT_FOUND`.
+
 ## 2026-11-25 — Stock-Count 01 Fundação do módulo
 **Módulos afetados:** stock-count (backend)
 ### Adicionado
