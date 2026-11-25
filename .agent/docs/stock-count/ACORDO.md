@@ -83,7 +83,7 @@ Registra o planejamento do módulo de contagens: planejar, executar e validar o 
 
 | # | Decisão | Origem |
 |---|---------|--------|
-| 13 | **Matriz de papéis.** Admin: gerencia grupos e rotinas, atribui e assume execuções, pede recontagem, exclui item (justificado), cancela, valida e inicia contagem corretiva; vê saldo, diferenças e valores. Estoquista: inicia avulsa própria e ocorrência de que é responsável, mede, envia, cancela a própria, vê o histórico e, depois do envio, o resultado. Cozinheiro: fora da V1; a rota `contagem` passa a `roles: ['admin', 'stockist']`. Não muda nenhuma permissão de outro módulo. Servidor e tela aplicam as mesmas regras | [L4] |
+| 13 | **Matriz de papéis.** Admin: gerencia grupos e rotinas, atribui e assume execuções, pede recontagem, exclui item (justificado), cancela, valida e inicia contagem corretiva; vê saldo, diferenças e valores. Estoquista: inicia avulsa própria e ocorrência de que é responsável, mede, envia, cancela a própria, vê o histórico e, depois do envio, o resultado. Cozinheiro: fora da V1; a rota `contagem` passa a `roles: ['admin', 'stockist']`. Não muda nenhuma permissão de outro módulo. Servidor e tela aplicam as mesmas regras. _(Esclarecido em 2026-11-25, na sessão de Figma: o estoquista não vê valores em R$ nem custo no resultado; vê esperado, físico, diferença e acuracidade. Os valores são só do admin.)_ | [L4] |
 | 14 | **Atalho "Ajustar estoque"** aparece **só em contagem Concluída**, para quem já pode ajustar (admin e estoquista). O motivo cita o código da contagem, que não muda mais (decisão 7) | [L4] |
 
 ### F. Regras de detalhe (decisões leves, confirmadas em bloco pelo usuário em 2026-11-24)

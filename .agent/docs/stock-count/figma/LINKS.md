@@ -2,7 +2,7 @@
 
 Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página própria **"Contagens (stock-count)"** (`1072:2`), separada do board principal "RistoApp - Board" até a aprovação final. Os frames ficam numa coluna em `x=0` (da Visão Geral para baixo); diálogos e menus abertos ficam ao lado, em `x=1400`. Desenhados pelo agente em 2026-11-24 e 2026-11-25 a partir das telas de inspiração que já existiam no board (ver "Telas de inspiração"), do [acordo](../ACORDO.md) e dos tokens de `frontend/src/shared/assets/style.css`. Frames de 1280 px de largura, na casca do Histórico de Vendas (`640:2` do board).
 
-Situação: **rodada 1 aprovada pelo usuário em 2026-11-25.** Rodada 2 aprovada em 2026-11-25; rodada 3 em andamento. Enquanto um frame não for aprovado, as specs de frontend que dependem dele não começam (série `stock-count`, specs 07 a 12).
+Situação: **rodada 1 aprovada pelo usuário em 2026-11-25.** Rodadas 1, 2 e 3 aprovadas em 2026-11-25: o design do módulo está fechado. Próximo passo: as specs de frontend (Stock-Count 07 a 12 e Transactions 19) e o roteiro de implementação. Enquanto um frame não for aprovado, as specs de frontend que dependem dele não começam (série `stock-count`, specs 07 a 12).
 
 ## Rodada 1 — Visão Geral, Grupos e Rotina
 
@@ -47,9 +47,27 @@ As revisões que o desenho pede nas specs e no acordo estão registradas em [`RE
 
 Na Medição, a versão cega (16) não mostra saldo esperado, custo nem diferença; a aberta (17) mostra só o "Saldo esperado" por item. O botão de excluir item (admin) e os diálogos de cancelar, assumir, atribuir, pedir recontagem e validar entram na rodada 3.
 
+## Rodada 3 — Conferência e validação, Resultado e diálogos
+
+| Frame | `node-id` | Link | Rodada | Situação | SVG versionado |
+|-------|-----------|------|--------|----------|----------------|
+| 21 · Conferência e validação (Admin · Light) | `1123:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1123-2 | 3 | Aprovado em 2026-11-25 | não versionado |
+| 21-1 · Menu do item (aberto) | `1115:459` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1115-459 | 3 | Aprovado em 2026-11-25 | não versionado |
+| 21-2 · Revisar itens movimentados (Gaveta) | `1123:504` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1123-504 | 3 | Aprovado em 2026-11-25 | não versionado |
+| 22 · Diálogos — Rodada 3 | `1116:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1116-2 | 3 | Aprovado em 2026-11-25 | não versionado |
+| 23 · Resultado — Contagem concluída (Admin · Light) | `1117:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1117-2 | 3 | Aprovado em 2026-11-25 | não versionado |
+| 23-1 · Cabeçalho — contagem já corrigida (Light) | `1117:546` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1117-546 | 3 | Aprovado em 2026-11-25 | não versionado |
+| 23-2 · Dica ao passar o mouse no botão de ajuste (Light) | `1121:22` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1121-22 | 3 | Aprovado em 2026-11-25 | não versionado |
+| 24 · Resultado — Estoquista após o envio (Somente leitura · Light) | `1118:2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1118-2 | 3 | Aprovado em 2026-11-25 | não versionado |
+| 25 · Estados — Conferência, Resultado e validação | `1118:464` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1118-464 | 3 | Aprovado em 2026-11-25 | não versionado |
+| 26 · Anotações — Papéis e adaptação (Rodada 3) | `1118:654` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1118-654 | 3 | Aprovado em 2026-11-25 | não versionado |
+
+A tela 24 (estoquista) não mostra valores em R$ nem custo: o usuário confirmou em 2026-11-25 que valores são só do admin (acordo, decisão 13; revisão da spec 06 no item 6.1 de `REVISOES-DAS-SPECS.md`). Nas tabelas do resultado concluído (23) e do histórico da rotina (8), a ação é um botão de três pontos que leva direto ao destino, sem menu; o frame `23-2` (dica ao passar o mouse) mostra a dica "Ajustar estoque". O "Ajustar estoque" do resultado concluído abre Movimentações já preenchido (decisões 3 e 14); a Transactions 19 cuida dos parâmetros de URL.
+
 ## Decisões de design tomadas na sessão (rodada 1)
 
 - **Padrão visual:** o cabeçalho, os indicadores, as abas segmentadas, a barra de busca com filtros em `select` e o rodapé "Exibindo N a M de T" seguem a Visão Geral do Estoque. Fonte Inter (as telas de inspiração misturavam Geist). O rótulo do módulo em vermelho só aparece nas duas telas de Visão Geral.
+- **Rodada 3 (2026-11-25):** itens movimentados são revisados numa gaveta aberta pelo aviso (aceitar ou pedir recontagem), sem caixa na linha; lotes do semi-preparado e itens excluídos ficam em blocos separados; diferenças e valores usam cor (vermelho para faltas, verde para sobras) com uma seta de apoio, sem os sinais "+" e "−"; o estoquista não vê valores em R$ nem custo.
 - **Rodada 2 (2026-11-25):** a Contagem avulsa empilha o cartão de seleção e o resumo deduplicado em largura total (o usuário adorou essa versão). O Progresso e a Medição trazem a **ficha da contagem** no cabeçalho (responsável, modalidade, progresso ou início, origem, e as instruções numa faixa própria), em vez de uma linha de texto cinza.
 - **Atraso e modalidade (2026-11-25):** a rotina atrasada mantém o selo "Programada" e mostra "Atrasada · +N não realizadas" em vermelho na coluna Ocorrência (atraso é condição, decisão 32). A coluna Modalidade não existe na aba Execuções; "Contagem aberta" aparece na linha de origem só das execuções abertas.
 - **Códigos:** só a execução tem código (`CT-NNNN`). Rotina e grupo são identificados pelo nome, único por empresa (revisão da decisão 18 do acordo, 2026-11-24).

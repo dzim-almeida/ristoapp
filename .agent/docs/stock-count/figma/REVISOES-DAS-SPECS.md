@@ -60,3 +60,24 @@ Conferidos nas specs 04 e 05 em 2026-11-25. Dependem da aprovação da rodada 2.
 | 5.4 | **Resumo deduplicado da avulsa:** o `PreviewOut` já traz `item_count` (únicos), `skipped_inactive`, `groups[].item_count` e `too_large`. O "N insumos em mais de um grupo" é a soma dos grupos menos `item_count`, calculada na tela. | 04 |
 | 5.5 | **"Assumir contagem"** (admin que não é o responsável) usa `POST /executions/{id}/assign` com o próprio id; o diálogo de atribuir é da rodada 3. | 04 |
 | 5.6 | **Menu do item (Excluir item, admin)** não está nas telas de Medição; entra na rodada 3 com o diálogo. | 05 |
+
+## 6. Achados da rodada 3 (Conferência, Resultado e diálogos)
+
+Conferidos na Stock-Count 06 em 2026-11-25. A rodada 3 foi aprovada pelo usuário em 2026-11-25.
+
+| # | Achado | Spec |
+|---|--------|------|
+| 6.1 | **Resolvido pelo usuário em 2026-11-25: o estoquista não vê valores em R$ nem custo.** O servidor deve omitir `estimated_value`, `cost_missing`, `shortage_value`, `surplus_value`, `net_value` e `items_without_cost` das respostas de `GET /result` e `/result/summary` para o estoquista (como a contagem cega omite o saldo), e a Stock-Count 06 (caso 16) muda: admin e estoquista recebem os mesmos itens e a mesma diferença, mas só o admin recebe valores. O acordo (decisão 13) já traz o esclarecimento. | 06 |
+| 6.2 | **Causa por item na validação:** a tela mostra um seletor "Causa" por item (opcional, "Não identificada"). O `ValidateRequest.causes` aceita texto livre (`cause`, máx. `CAUSE_MAX_LENGTH`). Decidir se a causa é texto livre ou uma lista curta de causas comuns (quebra, perda, erro de lançamento...). | 06 |
+| 6.3 | **Aceitar item movimentado:** a tela usa uma caixa "Aceitar" por item e só habilita "Validar" quando todos estão aceitos ou recontados, o que casa com `accepted_moved_item_ids` e `MOVED_ITEMS_NOT_ACKNOWLEDGED`. | 06 |
+| 6.4 | **Histórico da contagem:** a tela 23 usa `GET /executions/{id}/events` (`EventOut`: tipo, item, autor, motivo, detalhes). Os textos de cada `event_type` (iniciada, enviada, recontagem pedida, item excluído, atribuída, validada, cancelada, dia cancelado) são de tela e precisam de um mapa. | 06 e 04 |
+| 6.5 | **Aviso de vendas atrasadas (decisão 4):** a Conferência lê `GET /sales/status` no frontend; nenhum contrato novo. | frontend |
+| 6.6 | **Lotes do semi-preparado:** a linha expansível usa `GET .../items/{item_id}/lots`, só leitura e sem comparação com o físico (decisão 5). | 06 |
+| 6.7 | **"Contagem corretiva":** `POST /executions/{id}/corrections` com `item_ids` opcional; a tela de seleção dos itens da corretiva reaproveita a Contagem avulsa (frame 14). Falta desenhar a variante com os itens pré-selecionados (decisão 31). | 06 e rodada 3 |
+| 6.8 | **Três pontos nas tabelas de resultado.** Na tabela do resultado concluído (tela 23) e no histórico da rotina (tela 8), a coluna de ação virou um botão de três pontos sem cabeçalho. No resultado, o clique leva direto a Movimentações já preenchido (decisão 3, Transactions 19), sem abrir menu; a dica "Ajustar estoque" aparece ao passar o mouse. No histórico da rotina, leva direto ao resultado da execução. Sem mudança de contrato. | Transactions 19 e frontend |
+| 6.9 | **Revisão dos movimentados numa gaveta.** O aviso "N itens tiveram movimento" abre uma gaveta com um cartão por item (esperado no início, contado, "Ver movimentações deste insumo", "Aceitar movimento" ou "Pedir recontagem"). Aceitar é estado de tela até validar: vai em `accepted_moved_item_ids` no `POST /validate`, e "Desfazer" é só da tela. A API não informa o que mudou no saldo (só que houve movimento), então a gaveta mostra o link para Movimentações. Sem mudança de contrato. | 06 |
+| 6.10 | **Diferenças em cor, sem sinal.** A tela mostra a diferença, o percentual e o valor sem "+" e "−": vermelho para faltas e verde para sobras, com uma seta de apoio. A API continua devolvendo o valor assinado. | frontend |
+
+## 7. Situação do design
+
+Rodadas 1, 2 e 3 aprovadas em 2026-11-25. O que falta, em outra sessão: revisar o acordo e as specs 01 a 06 (itens 1.1, 2.x, 5.x e 6.x acima), escrever as specs de frontend (Stock-Count 07 a 12 e Transactions 19) e o `ROTEIRO-IMPLEMENTACAO.md`, e desenhar a Contagem corretiva com os itens pré-selecionados (decisão 31) e as versões de tablet e celular.
