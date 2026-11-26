@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) e [Stock-Count 06](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) e [Stock-Count 06](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 10](./completed/SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
 | Bloqueia     | [Stock-Count 12](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 4, 5, 6, 7, 8, 13, 24, 29, 30 e 34; Figma "21 · Conferência e validação" (`1123:2`), "21-1 · Menu do item" (`1115:459`), "21-2 · Revisar itens movimentados" (`1123:504`), "22 · Diálogos" (`1116:2`, diálogos 3, 5 e 6), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
 

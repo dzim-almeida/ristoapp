@@ -6,9 +6,11 @@ import { useAuthStore } from '@/features/auth/store'
 
 import {
   AD_HOC_ROUTE_NAME,
+  EXECUTION_ROUTE_NAME,
   GROUP_EDIT_ROUTE_NAME,
   GROUP_NEW_ROUTE_NAME,
   GROUPS_ROUTE_NAME,
+  MEASURE_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
   ROUTINE_EDIT_ROUTE_NAME,
   ROUTINE_NEW_ROUTE_NAME,
@@ -69,6 +71,19 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         beforeEnter: requireAdmin,
       },
       { path: 'avulsa', name: AD_HOC_ROUTE_NAME, component: () => import('./views/AdHocView.vue'), meta: { title: 'Contagem Avulsa' } },
+      // Progress and measurement (Stock-Count 10): admin and stockist; who measures is the API's rule
+      {
+        path: 'execucoes/:executionId',
+        name: EXECUTION_ROUTE_NAME,
+        component: () => import('./views/ExecutionProgressView.vue'),
+        meta: { title: 'Progresso' },
+      },
+      {
+        path: 'execucoes/:executionId/grupos/:groupId',
+        name: MEASURE_ROUTE_NAME,
+        component: () => import('./views/MeasureView.vue'),
+        meta: { title: 'Medição' },
+      },
     ],
   },
 ]

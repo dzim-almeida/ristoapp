@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-26) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) e [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md), [Stock-Count 09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md), [UI 17](../components/completed/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) |
-| Bloqueia     | [Stock-Count 11](./SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 5, 6, 8, 12, 13, 17, 21, 25, 26, 27 e 28; Figma "15 · Contagem — Progresso" (`1106:2`), "15-1 · Enviar contagem — itens pendentes" (`1106:247`), "16 · Medição — Contagem cega" (`1112:2`), "17 · Medição — Contagem aberta" (`1107:374`), "18 · Estados — Medição" (`1107:750`), "19 · Estados — Avulsa, Progresso e Medição" (`1108:2`), "22 · Diálogos" (`1116:2`, diálogos 1 e 4) e "20 · Anotações" (`1109:2`), em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Dependências | [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) e [Stock-Count 05](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md), [Stock-Count 09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md), [UI 17](../../components/completed/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) |
+| Bloqueia     | [Stock-Count 11](../SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 5, 6, 8, 12, 13, 17, 21, 25, 26, 27 e 28; Figma "15 · Contagem — Progresso" (`1106:2`), "15-1 · Enviar contagem — itens pendentes" (`1106:247`), "16 · Medição — Contagem cega" (`1112:2`), "17 · Medição — Contagem aberta" (`1107:374`), "18 · Estados — Medição" (`1107:750`), "19 · Estados — Avulsa, Progresso e Medição" (`1108:2`), "22 · Diálogos" (`1116:2`, diálogos 1 e 4) e "20 · Anotações" (`1109:2`), em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -167,12 +167,12 @@ Iniciar (rascunho): leva o responsável ao progresso em andamento com "Contagem 
 
 ## 13. Critérios de aceite
 
-- [ ] O responsável mede por unidade e por embalagem, adiciona e remove parcelas, informa zero, e vê o total certo na hora e depois de salvar.
-- [ ] O salvamento automático envia 600 ms depois da última tecla, em fila por item, e mostra "Salvando…", "Salvo às…" e "Erro ao salvar"; o conflito de versão mostra o aviso e relê o valor atual.
-- [ ] Na contagem cega nada de saldo aparece; na aberta, "Saldo esperado" por item.
-- [ ] "Enviar contagem" abre o diálogo de pendentes quando faltam itens e fica desabilitado com salvamento em andamento; só o responsável envia.
-- [ ] O admin assume ou atribui; o estoquista cancela só a própria; cancelar pede motivo.
-- [ ] Carregando, erro, 404, enviada e cancelada como no frame 19; `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) em 1440, 768 e 390 px.
+- [x] O responsável mede por unidade e por embalagem, adiciona e remove parcelas, informa zero, e vê o total certo na hora e depois de salvar.
+- [x] O salvamento automático envia 600 ms depois da última tecla, em fila por item, e mostra "Salvando…", "Salvo às…" e "Erro ao salvar"; o conflito de versão mostra o aviso e relê o valor atual.
+- [x] Na contagem cega nada de saldo aparece; na aberta, "Saldo esperado" por item.
+- [x] "Enviar contagem" abre o diálogo de pendentes quando faltam itens e fica desabilitado com salvamento em andamento; só o responsável envia.
+- [x] O admin assume ou atribui; o estoquista cancela só a própria; cancelar pede motivo.
+- [x] Carregando, erro, 404, enviada e cancelada como no frame 19; `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) em 1440, 768 e 390 px.
 
 ## 14. Casos de teste
 
@@ -226,3 +226,14 @@ Iniciar (rascunho): leva o responsável ao progresso em andamento com "Contagem 
 | 46 | stories | "Progresso", "Medição cega", "Medição aberta", "Estados de salvamento", "Enviada", "Cancelada" | `axe` sem violações |
 | 47 | `views/MeasureView.test.ts` | Contagem cega: nenhum texto "esperado" na tela | Ausente em todos os itens |
 | 48 | `views/MeasureView.test.ts` | Remover a última parcela de um item contado | O botão desabilitado; "zero" é o caminho |
+
+> **Revisão 1 (2026-11-26), na implementação:**
+> - **Contrato real:** `ExecutionOut.responsible` é `{id, name}`, sem o papel: a ficha mostra o nome, sem "Estoquista" embaixo. A origem de rotina mostra o nome da rotina e "Prevista {dia}" (o contrato não diz "Rotina semanal"). `ItemOut` e `ItemOpenOut` são lidos por uma união (o aberto primeiro, para não perder o `expected`). O salvamento relê o item em `GET /executions/{id}/items/{item_id}` no conflito e quando o item sai da contagem (`ITEM_EXCLUDED`, `ITEM_NOT_EDITABLE`). `assign` vale em rascunho, em andamento e aguardando validação: o menu do admin mostra "Assumir ou atribuir" nas três.
+> - **Arquivos:** `ExecutionOut` saiu de `schemas/preview.schema.ts` (Stock-Count 09) para `schemas/execution-detail.schema.ts`; `useExecution` já existia (Stock-Count 09). Os quatro composables de ação usam `composables/useExecutionActions.ts` (o tratamento comum dos erros e a invalidação), e os casos 29 a 31 estão em `composables/useExecutionActions.test.ts`. `useItemsFilters` fica em `useExecutionItems.ts`.
+> - **Textos decididos aqui (sem frame):** concluída "Contagem concluída. As medições não podem mais ser alteradas."; estoquista que não é o responsável "Você não é o responsável por esta contagem ({nome}). Peça ao administrador para atribuí-la a você."; abas vazias "Nenhum item contado" e "Nenhum item neste grupo"; busca sem resultado "Nenhum item encontrado"; a dica do rascunho "Assuma a contagem para iniciar."; o diálogo de sair "Há medições que ainda não foram salvas. Sair mesmo assim?" com "Sair" e "Continuar medindo"; ao fechar a aba, o aviso é o do navegador. O admin vê "Conferir contagem" no cabeçalho de uma contagem enviada, quando a rota da Stock-Count 11 existir.
+> - **"Enviar contagem" e o salvamento:** o progresso não tem campos de medição, então o bloqueio por salvamento pendente (§9.5) atua na saída da medição (o diálogo e o `beforeunload`). Um item ainda esperando os 600 ms ao sair do cartão (outra aba, outra página) é enviado na hora. Salvar uma medição invalida só a contagem e a lista de pendentes do diálogo.
+> - **Stock-Count 09 (§12):** o diálogo "Quem conta?" do "Iniciar" da rotina continua próprio: ele repete o início com o responsável, e o `AssignDialog` troca o responsável de uma contagem que já existe.
+> - **Aparência, padrões do sistema sobre o frame:** rótulos das abas da medição no `BaseSegmentedControl` (rolam de lado no celular); o seletor de unidade é o `BaseSelect`; no celular "Enviar contagem" fica fixo no rodapé, mas o total não vira uma barra no topo e a ficha não recolhe (empilha os quatro campos); o menu de três pontos fica numa linha própria no celular.
+> - **Fora da lista:** `composables/useExecutionActions.ts`; `schemas/filters.schema.ts` (abas da medição na URL); `utils.ts` (`toDisplayTotal`, `groupStatus`, `itemBadge`, `startedText`, `relativeText`); `service.ts` (`toItemsParams`, `getExecutionItem`); `test-utils.ts` (a rota da medição); `README.md` da feature.
+> - **Verificação:** 56 testes novos (casos 01 a 48 e os de apoio), suíte inteira do frontend (293 arquivos, 2163 testes), `vue-tsc` e lint; axe sem violações nas 9 stories (Progresso, Não responsável, Enviada, Cancelada, Rascunho; Medição cega, Medição aberta, Estados de salvamento, Enviada); Storybook no Chromium a 960 px de conteúdo, 768 e 390, sem rolagem horizontal da página, comparado com `1106:2`, `1107:374` e `1107:750` por `get_screenshot`.
+

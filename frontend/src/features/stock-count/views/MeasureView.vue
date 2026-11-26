@@ -1,0 +1,279 @@
+<script setup lang="ts">
+import { ArrowLeft, Info, ListChecks, RefreshCw, Search, SearchX, TriangleAlert } from '@lucide/vue'
+import { useEventListener } from '@vueuse/core'
+import { computed, ref, watch } from 'vue'
+import { onBeforeRouteLeave, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+
+import { useAuthStore } from '@/features/auth/store'
+import { toApiError } from '@/shared/api/errors'
+import {
+  BaseAlert,
+  BaseButton,
+  BaseConfirmDialog,
+  BaseEmptyState,
+  BaseInput,
+  BaseProgress,
+  BaseSegmentedControl,
+  BaseSkeleton,
+  BaseTableFooter,
+} from '@/shared/components'
+
+import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
+import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
+import MeasureItemCard from '../components/MeasureItemCard.vue'
+import SaveIndicator from '../components/SaveIndicator.vue'
+import { useAssignExecution } from '../composables/useAssignExecution'
+import { useExecution } from '../composables/useExecution'
+import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
+import { provideSaveTracker } from '../composables/useSaveTracker'
+import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, OVERVIEW_ROUTE_NAME, SEARCH_MAX } from '../constants'
+import type { ItemsTab } from '../types'
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+const isAdmin = computed(() => auth.hasRole('admin'))
+const now = new Date()
+
+const executionId = computed(() => (typeof route.params.executionId === 'string' ? route.params.executionId : ''))
+const groupId = computed(() => (typeof route.params.groupId === 'string' ? route.params.groupId : ALL_ITEMS_GROUP))
+const detail = useExecution(computed(() => executionId.value || null))
+const execution = computed(() => detail.data.value ?? null)
+
+const { filters, searchText, setFilter, setPage } = useItemsFilters()
+const { items, replaceItem } = useExecutionItems(executionId, groupId, filters)
+const page = computed(() => items.data.value)
+
+// Every card reports its save state here (§9.5); the last save of the API until the first answer
+const tracker = provideSaveTracker()
+watch(
+  () => execution.value?.last_saved_at,
+  (savedAt) => {
+    if (savedAt && !tracker.lastSavedAt.value) tracker.lastSavedAt.value = savedAt
+  },
+  { immediate: true },
+)
+
+const notFound = computed(() => detail.isError.value && toApiError(detail.error.value).code === 'EXECUTION_NOT_FOUND')
+const loadFailed = computed(() => (detail.isError.value && !notFound.value) || items.isError.value)
+
+/** The frozen group, or every item of an execution without groups (D9). */
+const group = computed(() => {
+  const current = execution.value
+  if (!current) return null
+  if (groupId.value === ALL_ITEMS_GROUP) {
+    const { total, counted, excluded } = current.progress
+    return { name: 'Insumos da contagem', total, counted, excluded }
+  }
+  return current.groups.find((candidate) => candidate.id === groupId.value) ?? null
+})
+const isResponsible = computed(() => execution.value?.responsible.id === auth.user?.id)
+const editable = computed(() => isResponsible.value && execution.value?.status === 'in_progress')
+const openCount = computed(() => execution.value?.modality === 'open' && execution.value.status === 'in_progress')
+
+const tabs = computed(() => {
+  const current = group.value
+  if (!current) return []
+  const pending = Math.max(current.total - current.counted - current.excluded, 0)
+  return [
+    { value: 'all', label: `Todos ${current.total}` },
+    { value: 'pending', label: `Pendentes ${pending}` },
+    { value: 'counted', label: `Contados ${current.counted}` },
+  ]
+})
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+// "Assumir contagem" of the banner (the admin)
+const assigning = useAssignExecution()
+const notice = ref<string | null>(null)
+async function assume(): Promise<void> {
+  if (auth.user) notice.value = await assigning.assign(executionId.value, auth.user.id)
+}
+
+// --- leaving with a measurement not saved -----------------------------------------------------------
+const confirmLeave = ref(false)
+const pendingRoute = ref<RouteLocationRaw | null>(null)
+const leaving = ref(false)
+onBeforeRouteLeave((to) => {
+  if (leaving.value || !tracker.blocking.value) return true
+  pendingRoute.value = to.fullPath
+  confirmLeave.value = true
+  return false
+})
+function leave(): void {
+  leaving.value = true
+  confirmLeave.value = false
+  if (pendingRoute.value) void router.push(pendingRoute.value)
+}
+// Closing the tab or reloading: the browser asks with its own text
+useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
+  if (!tracker.blocking.value) return
+  event.preventDefault()
+  event.returnValue = ''
+})
+
+// Without an id (never in the app; a story before its route) the link goes to the overview
+const progressRoute = computed<RouteLocationRaw>(() =>
+  executionId.value ? { name: EXECUTION_ROUTE_NAME, params: { executionId: executionId.value } } : { name: OVERVIEW_ROUTE_NAME },
+)
+</script>
+
+<template>
+  <section aria-labelledby="measure-title" class="flex flex-col gap-6">
+    <RouterLink
+      :to="progressRoute"
+      class="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-text-body hover:text-primary focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+    >
+      <ArrowLeft class="size-4" aria-hidden="true" />
+      Voltar ao progresso
+    </RouterLink>
+
+    <template v-if="notFound || (execution && !group)">
+      <h1 id="measure-title" class="sr-only">Medição</h1>
+      <BaseEmptyState title="Contagem não encontrada" description="Ela pode ter sido removida ou não pertence a esta empresa." :icon="SearchX">
+        <template #actions>
+          <BaseButton variant="secondary" @click="router.push({ name: OVERVIEW_ROUTE_NAME })">Voltar para Contagem</BaseButton>
+        </template>
+      </BaseEmptyState>
+    </template>
+
+    <div v-else-if="loadFailed" class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field">
+      <h1 id="measure-title" class="sr-only">Medição</h1>
+      <BaseEmptyState title="Não foi possível carregar a contagem" description="Verifique sua conexão e tente novamente." :icon="TriangleAlert">
+        <template #actions>
+          <BaseButton variant="secondary" :leading-icon="RefreshCw" @click="detail.refetch(), items.refetch()">Tentar novamente</BaseButton>
+        </template>
+      </BaseEmptyState>
+    </div>
+
+    <div v-else-if="!execution || !group" class="flex flex-col gap-4" aria-busy="true">
+      <h1 id="measure-title" class="sr-only">Medição</h1>
+      <BaseSkeleton width="w-72" height="h-8" />
+      <BaseSkeleton width="w-full" height="h-24" />
+      <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-28" />
+    </div>
+
+    <template v-else>
+      <header class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 id="measure-title" class="text-2xl font-bold tracking-tight text-text">{{ group.name }}</h1>
+          <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
+        </div>
+        <div class="flex flex-col items-start gap-0.5 sm:items-end">
+          <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
+          <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
+        </div>
+      </header>
+
+      <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-if="assigning.error.value" tone="danger" live>{{ assigning.error.value }}</BaseAlert>
+      <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" @assume="assume" />
+
+      <ExecutionHeaderCard :execution="execution" :now="now" compact>
+        <template #progress>
+          <span class="flex flex-col gap-1.5">
+            <span data-part="group-progress" class="text-sm text-text-muted"
+              ><span class="text-base font-semibold text-text">{{ group.counted }} de {{ group.total }}</span> insumos</span
+            >
+            <BaseProgress :value="group.counted + group.excluded" :max="group.total" size="sm" :label="`Progresso de ${group.name}`" class="w-32" />
+          </span>
+        </template>
+      </ExecutionHeaderCard>
+
+      <p v-if="openCount" data-part="open-notice" class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info">
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem aberta: o saldo esperado aparece em cada item. Conte o que existe e informe a quantidade.
+      </p>
+
+      <h2 class="sr-only">Itens do grupo</h2>
+      <div class="flex flex-col gap-3 md:flex-row md:items-center">
+        <div class="-mx-1 overflow-x-auto px-1 pb-1">
+          <BaseSegmentedControl
+            :model-value="filters.tab"
+            :options="tabs"
+            legend="Itens do grupo"
+            tone="brand"
+            class="w-max max-w-none!"
+            @update:model-value="setFilter({ tab: $event as ItemsTab })"
+          />
+        </div>
+        <BaseInput
+          v-model="searchText"
+          type="search"
+          :leading-icon="Search"
+          :maxlength="SEARCH_MAX"
+          placeholder="Buscar por nome ou código..."
+          aria-label="Buscar itens"
+          clearable
+          clear-label="Limpar busca"
+          class="md:flex-1"
+        />
+      </div>
+
+      <div v-if="items.isPending.value" class="flex flex-col gap-3" aria-busy="true">
+        <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-28" />
+      </div>
+      <template v-else-if="page && page.data.length > 0">
+        <div class="flex flex-col gap-3" :aria-busy="items.isPlaceholderData.value">
+          <MeasureItemCard
+            v-for="item in page.data"
+            :key="item.id"
+            :execution-id="executionId"
+            :item="item"
+            :editable="editable"
+            @saved="replaceItem"
+            @execution-changed="detail.refetch()"
+          />
+        </div>
+        <BaseTableFooter
+          v-if="page.meta.total_pages > 1"
+          :page="filters.page"
+          :page-size="ITEMS_PAGE_SIZE"
+          :count="page.data.length"
+          :total="page.meta.total_items"
+          :noun="(n: number) => (n === 1 ? 'item' : 'itens')"
+          @update:page="setPage"
+        />
+      </template>
+      <BaseEmptyState
+        v-else-if="filters.search"
+        title="Nenhum item encontrado"
+        description="Nenhum item deste grupo combina com a busca."
+        :icon="Search"
+        as="h2"
+      />
+      <BaseEmptyState
+        v-else-if="filters.tab === 'pending'"
+        title="Nenhum item pendente"
+        description="Todos os itens deste grupo já foram contados."
+        :icon="ListChecks"
+        as="h2"
+      >
+        <template #actions>
+          <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
+        </template>
+      </BaseEmptyState>
+      <BaseEmptyState v-else-if="filters.tab === 'counted'" title="Nenhum item contado" description="Os itens medidos aparecem aqui." :icon="ListChecks" as="h2">
+        <template #actions>
+          <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
+        </template>
+      </BaseEmptyState>
+      <BaseEmptyState v-else title="Nenhum item neste grupo" description="Os itens deste grupo saíram da contagem." :icon="ListChecks" as="h2" />
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p data-part="item-total" class="text-sm text-text-muted">{{ plural(group.total, 'item neste grupo', 'itens neste grupo') }}</p>
+        <BaseButton :leading-icon="ArrowLeft" class="w-full sm:w-auto" @click="router.push(progressRoute)">Voltar ao progresso</BaseButton>
+      </div>
+    </template>
+
+    <BaseConfirmDialog
+      v-model:open="confirmLeave"
+      title="Há medições que ainda não foram salvas. Sair mesmo assim?"
+      confirm-label="Sair"
+      cancel-label="Continuar medindo"
+      tone="danger"
+      @confirm="leave"
+    >
+      O que não foi salvo se perde.
+    </BaseConfirmDialog>
+  </section>
+</template>

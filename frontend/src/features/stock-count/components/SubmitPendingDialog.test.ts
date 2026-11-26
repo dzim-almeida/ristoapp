@@ -1,0 +1,32 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { h } from 'vue'
+
+import { BaseTooltipProvider } from '@/shared/components'
+
+import SubmitPendingDialog from './SubmitPendingDialog.vue'
+
+let wrapper: VueWrapper | undefined
+
+afterEach(() => {
+  wrapper?.unmount()
+  document.body.innerHTML = ''
+})
+
+describe('SubmitPendingDialog', () => {
+  it('shows the count, five names and how many more', async () => {
+    // Stock-Count 10 · case 28
+    const names = ['Água com Gás', 'Gin London Dry', 'Vodka', 'Rum', 'Tônica', 'Limão']
+    wrapper = mount(
+      { render: () => h(BaseTooltipProvider, () => h(SubmitPendingDialog, { open: true, pendingCount: 8, names })) },
+      { attachTo: document.body },
+    )
+    await flushPromises()
+
+    expect(document.querySelector('[data-part="pending-count"]')!.textContent).toBe('8 itens pendentes')
+    expect([...document.querySelectorAll('[data-part="pending-names"] li')].map((row) => row.textContent?.replace(/\s+/g, ' ').trim())).toEqual(
+      names.slice(0, 5).map((name) => `${name}Sem medição`),
+    )
+    expect(document.querySelector('[data-part="pending-more"]')!.textContent).toBe('e mais 3 itens')
+  })
+})

@@ -8,9 +8,11 @@ import type { Role } from '@/features/auth/types'
 
 import {
   AD_HOC_ROUTE_NAME,
+  EXECUTION_ROUTE_NAME,
   GROUP_EDIT_ROUTE_NAME,
   GROUP_NEW_ROUTE_NAME,
   GROUPS_ROUTE_NAME,
+  MEASURE_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
   ROUTINE_EDIT_ROUTE_NAME,
   ROUTINE_NEW_ROUTE_NAME,
@@ -90,5 +92,16 @@ describe('stock-count route', () => {
     expect(children.findIndex((child) => child.name === ROUTINE_NEW_ROUTE_NAME)).toBeLessThan(
       children.findIndex((child) => child.name === ROUTINE_ROUTE_NAME),
     )
+  })
+
+  it('opens the progress and the measurement to both roles', () => {
+    // Stock-Count 10 · case 45
+    const children = stockCountRoutes[0]!.children!
+    const route = (name: string) => children.find((child) => child.name === name)!
+
+    expect(route(EXECUTION_ROUTE_NAME)).toMatchObject({ path: 'execucoes/:executionId', meta: { title: 'Progresso' } })
+    expect(route(MEASURE_ROUTE_NAME)).toMatchObject({ path: 'execucoes/:executionId/grupos/:groupId', meta: { title: 'Medição' } })
+    expect(route(EXECUTION_ROUTE_NAME).beforeEnter).toBeUndefined()
+    expect(route(MEASURE_ROUTE_NAME).beforeEnter).toBeUndefined()
   })
 })

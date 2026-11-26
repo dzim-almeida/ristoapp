@@ -1,0 +1,174 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
+
+import type { Role } from '@/features/auth/types'
+import { BaseDecimalInput, BaseIconButton, BaseInput, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
+
+import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
+import { executionInProgress, executionItem, NOW, page, PENDING_ITEM } from '../fixtures'
+import { stockCountService } from '../service'
+import { signIn } from '../test-utils'
+import type { Execution, ExecutionItem } from '../types'
+import MeasureView from './MeasureView.vue'
+
+const SELF = { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza' }
+const MINE = executionInProgress({ responsible: SELF })
+const GROUP = MINE.groups[1]!
+let wrapper: VueWrapper | undefined
+let router: Router
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = () => {}
+})
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(NOW)
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+async function mountView(execution: Execution, items: ExecutionItem[] = [executionItem(), PENDING_ITEM], role: Role = 'stockist', query = '') {
+  signIn(role)
+  vi.spyOn(stockCountService, 'getExecution').mockResolvedValue(execution)
+  vi.spyOn(stockCountService, 'listExecutionItems').mockResolvedValue(page(items))
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/contagem', name: OVERVIEW_ROUTE_NAME, component: { render: () => null } },
+      { path: '/contagem/execucoes/:executionId', name: EXECUTION_ROUTE_NAME, component: { render: () => null } },
+      { path: '/contagem/execucoes/:executionId/grupos/:groupId', name: MEASURE_ROUTE_NAME, component: MeasureView },
+    ],
+  })
+  await router.push(`/contagem/execucoes/${execution.id}/grupos/${GROUP.id}${query}`)
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(RouterView)) },
+    {
+      attachTo: document.body,
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+    },
+  )
+  await flushPromises()
+}
+
+const lastQuery = () => vi.mocked(stockCountService.listExecutionItems).mock.lastCall![1]
+const inputs = () => wrapper!.findAllComponents(BaseDecimalInput)
+
+describe('MeasureView', () => {
+  it('reads the tab and the search from the URL, with the totals of the group in the tabs', async () => {
+    // Stock-Count 10 · case 39
+    await mountView(MINE, [executionItem(), PENDING_ITEM], 'stockist', '?aba=pendentes&busca=cerv')
+
+    expect(wrapper!.get('h1').text()).toBe(GROUP.name)
+    expect(lastQuery()).toEqual({ groupId: GROUP.id, status: 'pending', search: 'cerv', page: 1, pageSize: 50 })
+    expect(wrapper!.getComponent(BaseSegmentedControl).props('options').map((option: { label: string }) => option.label)).toEqual([
+      'Todos 6',
+      'Pendentes 4',
+      'Contados 2',
+    ])
+
+    wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'counted')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ aba: 'contados', busca: 'cerv' })
+    expect(lastQuery()).toMatchObject({ status: 'counted' })
+
+    wrapper!.findAllComponents(BaseInput).find((input) => input.find('input').attributes('aria-label') === 'Buscar itens')!.vm.$emit('update:modelValue', 'farinha')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ aba: 'contados', busca: 'farinha' })
+  })
+
+  it('shows the empty pending tab and goes back to every item', async () => {
+    // Stock-Count 10 · case 40
+    await mountView(MINE, [], 'stockist', '?aba=pendentes')
+
+    expect(wrapper!.text()).toContain('Nenhum item pendente')
+    expect(wrapper!.text()).toContain('Todos os itens deste grupo já foram contados.')
+    await wrapper!.findAll('button').find((node) => node.text() === 'Ver todos os itens')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('changes the total at once, then shows the one of the server', async () => {
+    // Stock-Count 10 · case 41
+    vi.spyOn(stockCountService, 'saveMeasurements').mockResolvedValue(executionItem({ version: 4, total: '43.000' }))
+    vi.spyOn(stockCountService, 'getExecution').mockResolvedValue(MINE)
+    await mountView(MINE)
+    const total = () => wrapper!.findAll('[data-part="total"]')[0]!.text()
+
+    inputs()[1]!.vm.$emit('update:modelValue', '7')
+    await flushPromises()
+    expect(total()).toBe('43 un')
+    expect(wrapper!.get('[data-part="save-indicator"]').text()).toBe('Salvo às 07:48')
+
+    await vi.advanceTimersByTimeAsync(600)
+    await flushPromises()
+    expect(stockCountService.saveMeasurements).toHaveBeenCalledTimes(1)
+    expect(total()).toBe('43 un')
+    expect(wrapper!.get('[data-part="save-indicator"]').text()).toBe('Salvo às 10:00')
+  })
+
+  it('asks before leaving with a measurement not saved', async () => {
+    // Stock-Count 10 · case 42
+    await mountView(MINE)
+
+    inputs()[2]!.vm.$emit('update:modelValue', null)
+    inputs()[1]!.vm.$emit('update:modelValue', '7')
+    await flushPromises()
+    await router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: MINE.id } })
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe(MEASURE_ROUTE_NAME)
+    expect(document.body.textContent).toContain('Há medições que ainda não foram salvas. Sair mesmo assim?')
+  })
+
+  it('disables the fields of someone who is not the responsible, with the banner', async () => {
+    // Stock-Count 10 · case 43
+    await mountView(executionInProgress())
+
+    expect(inputs().every((input) => input.props('disabled'))).toBe(true)
+    expect(wrapper!.get('[data-part="status-banner"]').text()).toContain('Você não é o responsável por esta contagem (Marcos Silva).')
+  })
+
+  it.each(['awaiting_validation', 'cancelled'] as const)('keeps a %s count read only', async (status) => {
+    // Stock-Count 10 · case 44
+    await mountView(executionInProgress({ responsible: SELF, status }))
+
+    expect(inputs().every((input) => input.props('disabled'))).toBe(true)
+    expect(wrapper!.text()).not.toContain('Adicionar medição')
+  })
+
+  it('never shows an expected balance in a blind count', async () => {
+    // Stock-Count 10 · case 47
+    await mountView(MINE)
+
+    expect(wrapper!.text().toLowerCase()).not.toContain('esperado')
+    expect(wrapper!.find('[data-part="open-notice"]').exists()).toBe(false)
+  })
+
+  it('shows the open notice and the expected balance in an open count', async () => {
+    await mountView(executionInProgress({ responsible: SELF, modality: 'open' }), [{ ...executionItem(), expected: '48.000' }])
+
+    expect(wrapper!.get('[data-part="open-notice"]').text()).toContain('Contagem aberta: o saldo esperado aparece em cada item.')
+    expect(wrapper!.get('[data-part="expected"]').text()).toBe('Saldo esperado: 48 un')
+  })
+
+  it('cannot remove the last measurement of a counted item: zero is the way', async () => {
+    // Stock-Count 10 · case 48
+    await mountView(MINE, [executionItem({ measurements: [executionItem().measurements[1]!], total: '5.000' })])
+
+    const remove = wrapper!.findAllComponents(BaseIconButton).find((button) => button.props('label') === 'Remover medição')!
+    expect(remove.props('disabled')).toBe(true)
+  })
+})

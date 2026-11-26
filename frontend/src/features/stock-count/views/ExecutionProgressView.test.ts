@@ -1,0 +1,212 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
+
+import type { Role } from '@/features/auth/types'
+import { ApiError } from '@/shared/api/errors'
+import { BaseTooltipProvider } from '@/shared/components'
+
+import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
+import { executionInProgress, NOW, page, PENDING_ITEM, RESPONSIBLES } from '../fixtures'
+import { stockCountService } from '../service'
+import { LATER_ROUTES, signIn } from '../test-utils'
+import type { Execution } from '../types'
+import ExecutionProgressView from './ExecutionProgressView.vue'
+
+const SELF = { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza' }
+const MINE = executionInProgress({ responsible: SELF })
+let wrapper: VueWrapper | undefined
+let router: Router
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = () => {}
+})
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+  vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+async function mountView(execution: Execution | Error | 'loading', role: Role = 'stockist') {
+  signIn(role)
+  if (execution === 'loading') vi.spyOn(stockCountService, 'getExecution').mockReturnValue(new Promise(() => {}))
+  else if (execution instanceof Error) vi.spyOn(stockCountService, 'getExecution').mockRejectedValue(execution)
+  else vi.spyOn(stockCountService, 'getExecution').mockResolvedValue(execution)
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/contagem', name: OVERVIEW_ROUTE_NAME, component: { render: () => null } },
+      { path: '/contagem/execucoes/:executionId', name: EXECUTION_ROUTE_NAME, component: ExecutionProgressView },
+      ...LATER_ROUTES.filter((record) => record.name !== EXECUTION_ROUTE_NAME),
+    ],
+  })
+  await router.push(`/contagem/execucoes/${MINE.id}`)
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(RouterView)) },
+    {
+      attachTo: document.body,
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+    },
+  )
+  await flushPromises()
+}
+
+const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)
+
+describe('ExecutionProgressView', () => {
+  it('shows the responsible the card, the progress, the groups and "Enviar contagem"', async () => {
+    // Stock-Count 10 · case 32
+    await mountView(executionInProgress({ responsible: SELF, progress: { total: 15, counted: 14, pending: 0, excluded: 1 } }))
+
+    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
+    expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Rafael Souza')
+    expect(wrapper!.get('[data-part="modality"]').text()).toBe('Cega')
+    expect(wrapper!.get('[data-part="started"]').text()).toBe('Hoje, 07:32')
+    expect(wrapper!.get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
+    expect(wrapper!.text()).toContain('2 insumos desta contagem também estão em CT-0030')
+    expect(wrapper!.findAll('[data-part="group-card"]')).toHaveLength(3)
+    expect(button('Enviar contagem')!.attributes()).not.toHaveProperty('disabled')
+    expect(wrapper!.find('[data-part="status-banner"]').exists()).toBe(false)
+  })
+
+  it('submits without pending items', async () => {
+    const submit = vi.spyOn(stockCountService, 'submitExecution').mockResolvedValue(MINE)
+    await mountView(executionInProgress({ responsible: SELF, progress: { total: 15, counted: 14, pending: 0, excluded: 1 } }))
+
+    await button('Enviar contagem')!.trigger('click')
+    await flushPromises()
+    expect(submit).toHaveBeenCalledWith(MINE.id)
+    expect(wrapper!.text()).toContain('Contagem enviada.')
+  })
+
+  it('disables "Enviar contagem" for the admin who is not the responsible, and offers to assume', async () => {
+    // Stock-Count 10 · case 33
+    const assign = vi.spyOn(stockCountService, 'assignExecution').mockResolvedValue(MINE)
+    await mountView(executionInProgress(), 'admin')
+
+    expect(button('Enviar contagem')!.attributes()).toHaveProperty('disabled')
+    expect(wrapper!.get('[data-part="primary-hint"]').text()).toBe('Assuma a contagem para enviar.')
+    expect(wrapper!.get('[data-part="status-banner"]').text()).toContain('Você não é o responsável por esta contagem (Marcos Silva). Assuma a contagem para medir.')
+    await button('Assumir contagem')!.trigger('click')
+    await flushPromises()
+    expect(assign).toHaveBeenCalledWith(MINE.id, SELF.id)
+  })
+
+  it('opens the pending dialog without calling the submit', async () => {
+    // Stock-Count 10 · case 34
+    const submit = vi.spyOn(stockCountService, 'submitExecution')
+    vi.spyOn(stockCountService, 'listExecutionItems').mockResolvedValue(page([PENDING_ITEM], { total_items: 8 }))
+    await mountView(MINE)
+
+    await button('Enviar contagem')!.trigger('click')
+    await flushPromises()
+    expect(submit).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('8 itens pendentes')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Farinha de Trigo')
+
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Ver itens pendentes')!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(MEASURE_ROUTE_NAME)
+    expect(router.currentRoute.value.params.groupId).toBe(MINE.groups[0]!.id)
+    expect(router.currentRoute.value.query).toEqual({ aba: 'pendentes' })
+  })
+
+  it.each([
+    ['awaiting_validation', 'Contagem enviada. Aguardando validação do administrador. As medições não podem mais ser alteradas.'],
+    ['cancelled', 'Contagem cancelada por Marcos Silva em 24/11 às 09:10. Motivo: "Contagem aberta por engano." As medições ficam guardadas.'],
+  ] as const)('shows the %s banner without actions', async (status, text) => {
+    // Stock-Count 10 · case 35
+    await mountView(
+      executionInProgress({
+        responsible: SELF,
+        status,
+        cancelled_at: status === 'cancelled' ? '2026-11-24T12:10:00Z' : null,
+        cancelled_by_name: status === 'cancelled' ? 'Marcos Silva' : null,
+        cancel_reason: status === 'cancelled' ? 'Contagem aberta por engano.' : null,
+      }),
+    )
+
+    expect(wrapper!.get('[data-part="status-banner"]').text()).toBe(text)
+    expect(button('Enviar contagem')).toBeUndefined()
+    expect(wrapper!.findAll('[data-part="group-card"] button').map((node) => node.text())).toEqual(['Ver', 'Ver', 'Ver'])
+  })
+
+  it('offers "Iniciar contagem" for a draft', async () => {
+    // Stock-Count 10 · case 36
+    const start = vi.spyOn(stockCountService, 'startExecution').mockResolvedValue(MINE)
+    await mountView(executionInProgress({ responsible: SELF, status: 'draft', started_at: null }))
+
+    expect(button('Enviar contagem')).toBeUndefined()
+    expect(wrapper!.get('[data-part="started"]').text()).toBe('Ainda não iniciada')
+    await button('Iniciar contagem')!.trigger('click')
+    await flushPromises()
+    expect(start).toHaveBeenCalledWith(MINE.id)
+    expect(wrapper!.text()).toContain('Contagem iniciada.')
+  })
+
+  it('shows one card for an ad hoc count without groups', async () => {
+    // Stock-Count 10 · case 37
+    await mountView(executionInProgress({ responsible: SELF, origin: 'ad_hoc', routine: null, scope: 'items', groups: [] }))
+
+    expect(wrapper!.get('h1').text()).toBe('Contagem avulsa')
+    const cards = wrapper!.findAll('[data-part="group-card"]')
+    expect(cards).toHaveLength(1)
+    expect(cards[0]!.text()).toContain('Insumos da contagem')
+    await cards[0]!.get('button').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe(`/contagem/execucoes/${MINE.id}/grupos/todos`)
+  })
+
+  it('shows the loading, the error and the 404', async () => {
+    // Stock-Count 10 · case 38
+    await mountView('loading')
+    expect(wrapper!.find('[aria-busy="true"]').exists()).toBe(true)
+    wrapper!.unmount()
+
+    await mountView(new Error('Network Error'))
+    expect(wrapper!.text()).toContain('Não foi possível carregar a contagem')
+    expect(button('Tentar novamente')).toBeDefined()
+    wrapper!.unmount()
+
+    await mountView(new ApiError(404, 'EXECUTION_NOT_FOUND', 'x'))
+    expect(wrapper!.text()).toContain('Contagem não encontrada')
+    expect(wrapper!.text()).toContain('Ela pode ter sido removida ou não pertence a esta empresa.')
+  })
+
+  it('lets the stockist responsible cancel the own count from the menu', async () => {
+    const cancel = vi.spyOn(stockCountService, 'cancelExecution').mockResolvedValue(MINE)
+    await mountView(MINE)
+
+    await wrapper!.get('[data-part="execution-menu"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Cancelar contagem'])
+    items[0]!.click()
+    await flushPromises()
+    const reason = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+    reason.value = 'Contagem aberta por engano.'
+    reason.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Cancelar contagem')!.click()
+    await flushPromises()
+
+    expect(cancel).toHaveBeenCalledWith(MINE.id, 'Contagem aberta por engano.')
+    expect(router.currentRoute.value.name).toBe(OVERVIEW_ROUTE_NAME)
+  })
+})
+

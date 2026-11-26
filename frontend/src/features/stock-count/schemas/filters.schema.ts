@@ -10,6 +10,8 @@ import type {
   GroupStatusFilter,
   HistoryFilters,
   HistoryPeriod,
+  ItemsFilters,
+  ItemsTab,
   ExecutionStatusFilter,
   Frequency,
   OverviewFilters,
@@ -217,6 +219,33 @@ export function toHistoryQuery(filters: HistoryFilters): Record<string, string> 
   if (filters.period !== 'last-30') query.periodo = HISTORY_PERIOD_WORD[filters.period]
   if (filters.responsibleId) query.responsavel = filters.responsibleId
   if (filters.status) query.situacao = STATUS_WORD[filters.status]
+  if (filters.page > 1) query.pagina = String(filters.page)
+  return query
+}
+
+// --- items of the measurement (Stock-Count 10 §8): ?aba=todos|pendentes|contados&busca=&pagina= -----
+
+const ITEMS_TAB = { todos: 'all', pendentes: 'pending', contados: 'counted' } as const satisfies Record<string, ItemsTab>
+const ITEMS_TAB_WORD = invert(ITEMS_TAB)
+
+export const itemsQuerySchema = z.object({
+  aba: z.enum(words(ITEMS_TAB)).catch('todos').default('todos'),
+  busca: searchSchema,
+  pagina: pageSchema,
+})
+
+/** route.query → the tab, the search and the page of the items. */
+export function readItemsQuery(query: Record<string, unknown>): ItemsFilters {
+  const first = (value: unknown) => (Array.isArray(value) ? value[0] : value) ?? undefined
+  const parsed = itemsQuerySchema.parse({ aba: first(query.aba), busca: first(query.busca), pagina: first(query.pagina) })
+  return { tab: ITEMS_TAB[parsed.aba], search: parsed.busca, page: parsed.pagina }
+}
+
+/** The filters → route.query, without the defaults. */
+export function toItemsQuery(filters: ItemsFilters): Record<string, string> {
+  const query: Record<string, string> = {}
+  if (filters.tab !== 'all') query.aba = ITEMS_TAB_WORD[filters.tab]
+  if (filters.search) query.busca = filters.search
   if (filters.page > 1) query.pagina = String(filters.page)
   return query
 }

@@ -7,15 +7,20 @@ import type {
   ExecutionsQuery,
   ExecutionStatus,
   ExecutionStatusFilter,
+  BaseUnit,
   Frequency,
+  GroupStatus,
   GroupsFilters,
   HistoryPeriod,
   ItemSearch,
+  ItemBadge,
+  ItemsQuery,
   ItemTypeFilter,
   Modality,
   PeriodPreset,
   RoutineSituation,
   RoutinesFilters,
+  Unit,
 } from './types'
 
 // --- routes (Stock-Count 07 §5) -----------------------------------------------------------------
@@ -53,6 +58,12 @@ export const TEXT_MAX = 1000
 export const REASON_MIN = 10
 export const REASON_MAX = 500
 export const EXECUTION_ITEMS_MAX = 1000
+/** Measurement (Stock-Count 10): parts per item, items per page, pause before the autosave. */
+export const MEASUREMENTS_MAX = 20
+export const ITEMS_PAGE_SIZE = 50
+export const AUTOSAVE_DEBOUNCE_MS = 600
+/** The `:groupId` of an execution without groups: every item, no group filter (D9). */
+export const ALL_ITEMS_GROUP = 'todos'
 /** The previews wait for a pause in the changes (§8). */
 export const PREVIEW_DEBOUNCE_MS = 400
 export const SEARCH_MAX = 120
@@ -80,6 +91,8 @@ export const stockCountKeys = {
   routinePreview: (body: RoutinePreviewBody | null) => ['stock-count', 'routines', 'preview', body] as const,
   routineHistory: (id: string, query: ExecutionsQuery) => ['stock-count', 'executions', 'history', id, query] as const,
   execution: (id: string) => ['stock-count', 'executions', 'detail', id] as const,
+  items: (id: string, query: ItemsQuery) => ['stock-count', 'executions', 'detail', id, 'items', query] as const,
+  pendingItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'pending'] as const,
   selectionPreview: (body: SelectionBody | null) => ['stock-count', 'executions', 'preview', body] as const,
 }
 
@@ -193,3 +206,24 @@ export const HISTORY_PERIOD_OPTIONS: SelectOption[] = [
   { value: 'last-90', label: 'Últimos 90 dias' },
   { value: 'all', label: 'Todo o período' },
 ] satisfies { value: HistoryPeriod; label: string }[]
+
+// --- progress and measurement (Stock-Count 10) -----------------------------------------------------
+
+/** The units a quantity can be typed in, by the base unit of the item (no conversion across bases). */
+export const UNITS_BY_BASE: Record<BaseUnit, Unit[]> = { g: ['kg', 'g'], ml: ['l', 'ml'], un: ['un'] }
+/** Base units per unit: kg and l are 1000 g and 1000 ml. */
+export const UNIT_FACTORS: Record<Unit, string> = { kg: '1000', g: '1', l: '1000', ml: '1', un: '1' }
+export const UNIT_LABELS: Record<Unit, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
+
+export const ITEM_STATUS_BADGES: Record<ItemBadge, { label: string; tone: BadgeTone }> = {
+  counted: { label: 'Contado', tone: 'success' },
+  pending: { label: 'Pendente', tone: 'neutral' },
+  zero: { label: 'Zero informado', tone: 'amber' },
+  excluded: { label: 'Excluído', tone: 'neutral' },
+}
+
+export const GROUP_STATUS_BADGES: Record<GroupStatus, { label: string; tone: BadgeTone }> = {
+  pending: { label: 'Pendente', tone: 'neutral' },
+  partial: { label: 'Parcial', tone: 'amber' },
+  complete: { label: 'Completo', tone: 'success' },
+}

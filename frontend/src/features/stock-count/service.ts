@@ -5,7 +5,10 @@ import { ITEM_SEARCH_SIZE, PAGE_SIZE } from './constants'
 import { executionListSchema } from './schemas/execution.schema'
 import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { GroupBody } from './schemas/group-form.schema'
-import { executionSchema, selectionPreviewSchema } from './schemas/preview.schema'
+import { executionSchema } from './schemas/execution-detail.schema'
+import { executionItemSchema } from './schemas/item.schema'
+import type { MeasurementsBody } from './schemas/measurement-form.schema'
+import { selectionPreviewSchema } from './schemas/preview.schema'
 import { routinePreviewSchema, routineSchema } from './schemas/routine-detail.schema'
 import type { RoutineBody } from './schemas/routine-form.schema'
 import { groupListSchema, groupSchema } from './schemas/group.schema'
@@ -15,6 +18,7 @@ import { routineListSchema } from './schemas/routine.schema'
 import type {
   CategoryOption,
   Execution,
+  ExecutionItem,
   ExecutionListEntry,
   ExecutionsQuery,
   Group,
@@ -23,6 +27,7 @@ import type {
   GroupsFilters,
   ItemOption,
   ItemSearch,
+  ItemsQuery,
   Overview,
   Paginated,
   Responsible,
@@ -46,6 +51,8 @@ const routineEnvelope = successEnvelope(routineSchema)
 const routinePreviewEnvelope = successEnvelope(routinePreviewSchema)
 const executionEnvelope = successEnvelope(executionSchema)
 const selectionPreviewEnvelope = successEnvelope(selectionPreviewSchema)
+const itemsEnvelope = paginatedEnvelope(executionItemSchema)
+const itemEnvelope = successEnvelope(executionItemSchema)
 
 /** POST /routines/preview: nothing is saved; the groups may be missing while the form is half filled. */
 export interface RoutinePreviewBody {
@@ -97,6 +104,18 @@ export function toExecutionParams(query: ExecutionsQuery, pageSize = PAGE_SIZE):
   if (query.dateTo) params.date_to = query.dateTo
   params.page = query.page
   params.page_size = pageSize
+  return params
+}
+
+/** Parameters of GET /executions/{id}/items (Stock-Count 05 §5): the frozen group, the status, the search. */
+export function toItemsParams(query: ItemsQuery): Params {
+  const params: Params = {}
+  if (query.groupId) params.group_id = query.groupId
+  if (query.status) params.status = query.status
+  const search = query.search.trim()
+  if (search) params.search = search
+  params.page = query.page
+  params.page_size = query.pageSize
   return params
 }
 
@@ -251,6 +270,46 @@ export const stockCountService = {
     // null is the server's default (the caller, blind): it is not sent
     const payload = Object.fromEntries(Object.entries(body).filter(([key, value]) => value !== null || key === 'instructions'))
     const { data } = await http.post<unknown>('/stock-count/executions', payload)
+    return executionEnvelope.parse(data).data
+  },
+
+  // --- progress and measurement (Stock-Count 10) ---------------------------------------------
+
+  async listExecutionItems(id: string, query: ItemsQuery): Promise<Paginated<ExecutionItem>> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items`, { params: toItemsParams(query) })
+    const parsed = itemsEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  /** One item read again (a version conflict, an item that left the count). */
+  async getExecutionItem(id: string, itemId: string): Promise<ExecutionItem> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items/${itemId}`)
+    return itemEnvelope.parse(data).data
+  },
+
+  /** PATCH with the version read: the server refuses an old one (ITEM_VERSION_CONFLICT). */
+  async saveMeasurements(id: string, itemId: string, body: MeasurementsBody): Promise<ExecutionItem> {
+    const { data } = await http.patch<unknown>(`/stock-count/executions/${id}/items/${itemId}`, body)
+    return itemEnvelope.parse(data).data
+  },
+
+  async startExecution(id: string): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/start`)
+    return executionEnvelope.parse(data).data
+  },
+
+  async submitExecution(id: string): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/submit`)
+    return executionEnvelope.parse(data).data
+  },
+
+  async assignExecution(id: string, responsibleId: string): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/assign`, { responsible_id: responsibleId })
+    return executionEnvelope.parse(data).data
+  },
+
+  async cancelExecution(id: string, reason: string): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/cancel`, { reason })
     return executionEnvelope.parse(data).data
   },
 }

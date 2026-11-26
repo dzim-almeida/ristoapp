@@ -15,9 +15,11 @@ import type { categoryOptionSchema, itemOptionSchema } from './schemas/item-opti
 import type { groupOptionSchema, overviewSchema, responsibleSchema } from './schemas/overview.schema'
 import type { routineListSchema } from './schemas/routine.schema'
 import type { routinePreviewSchema, routineSchema } from './schemas/routine-detail.schema'
-import type { executionSchema, selectionPreviewSchema } from './schemas/preview.schema'
+import type { executionSchema } from './schemas/execution-detail.schema'
+import type { selectionPreviewSchema } from './schemas/preview.schema'
 import type { routineFormGroupSchema, routineFormSchema } from './schemas/routine-form.schema'
 import type { adHocFormSchema } from './schemas/ad-hoc-form.schema'
+import type { baseUnitSchema, executionItemSchema, measurementSchema, packageSchema, unitSchema } from './schemas/item.schema'
 
 export type Frequency = z.infer<typeof frequencySchema>
 export type Modality = z.infer<typeof modalitySchema>
@@ -122,4 +124,36 @@ export interface HistoryFilters {
   responsibleId: string | null
   status: ExecutionStatus | null
   page: number
+}
+
+// --- progress and measurement (Stock-Count 10) -----------------------------------------------------
+
+export type Unit = z.infer<typeof unitSchema>
+export type BaseUnit = z.infer<typeof baseUnitSchema>
+/** ItemOut or ItemOpenOut: `expected` only in the open count. */
+export type ExecutionItem = z.infer<typeof executionItemSchema>
+export type Measurement = z.infer<typeof measurementSchema>
+export type ItemPackage = z.infer<typeof packageSchema>
+export type GroupProgress = Execution['groups'][number]
+export type ExecutionProgress = Execution['progress']
+/** The autosave of one item (§9.5). */
+export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict'
+export type ItemBadge = 'counted' | 'pending' | 'zero' | 'excluded'
+export type GroupStatus = 'pending' | 'partial' | 'complete'
+export type ItemsTab = 'all' | 'pending' | 'counted'
+
+/** The items of the measurement screen, kept in the URL (§8). */
+export interface ItemsFilters {
+  tab: ItemsTab
+  search: string
+  page: number
+}
+
+/** Query of GET /executions/{id}/items. */
+export interface ItemsQuery {
+  groupId: string | null
+  status: 'pending' | 'counted' | null
+  search: string
+  page: number
+  pageSize: number
 }

@@ -1,5 +1,13 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-26 — Stock-Count 10 Progresso e medição (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- `/contagem/execucoes/:executionId` (admin e estoquista): ficha da contagem, aviso de outra contagem aberta, progresso com contadores e itens repetidos, cartões dos grupos (ou "Insumos da contagem" na avulsa sem grupos), "Enviar contagem" só para o responsável (desabilitado com a dica para o admin), "Iniciar contagem" no rascunho, diálogo "Há itens sem medição" sem chamar a API, menu com "Assumir ou atribuir" e "Cancelar contagem", avisos de enviada, cancelada e não responsável.
+- `/contagem/execucoes/:executionId/grupos/:groupId` (e `.../grupos/todos`): abas e busca na URL, parcelas por unidade ou embalagem, total na hora calculado como o backend, "Saldo esperado" só na contagem aberta, salvamento automático 600 ms depois da última tecla, em fila por item com a versão da resposta, "Salvando…", "Salvo às…", "Erro ao salvar" com "Tentar novamente", conflito de versão com "Entendi" e o aviso ao sair com medição não salva.
+### Decisões
+- Revisão 1 da spec: a ficha sem o papel do responsável (o contrato não manda), o bloqueio do salvamento pendente na saída da medição, textos sem frame decididos, padrões do sistema no celular.
+
 ## 2026-11-26 — Stock-Count 09 Rotinas e contagem avulsa (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

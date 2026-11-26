@@ -1,8 +1,10 @@
 import type { Role } from '@/features/auth/types'
 import { toApiError } from '@/shared/api/errors'
+import { addDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, WEEKDAY_SHORT } from './constants'
-import type { ExecutionListEntry, HistoryPeriod, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
+import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, WEEKDAY_SHORT } from './constants'
+import type { MeasurementRowValues } from './schemas/measurement-form.schema'
+import type { ExecutionItem, ExecutionListEntry, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
 // --- days (Stock-Count 07 §9.2): the day of a routine is the local one in São Paulo ---------------
 
@@ -228,4 +230,54 @@ export function occurrenceError(error: unknown): string {
     default:
       return 'Não foi possível concluir a ação. Verifique sua conexão e tente novamente.'
   }
+}
+
+// --- measurement (Stock-Count 10) --------------------------------------------------------------
+
+/**
+ * The total of the rows in the display unit (D7), as the backend: each row to the base with 4
+ * places (to_base), the sum to the display unit with 3 (to_display). null while a row is blank.
+ */
+export function toDisplayTotal(rows: MeasurementRowValues[], item: { unit: ExecutionItem['item']['unit']; packages: ItemPackage[] }): string | null {
+  let base = '0'
+  for (const row of rows) {
+    if (row.quantity === null || row.quantity === '') return null
+    const factor = row.packageId ? item.packages.find((pack) => pack.id === row.packageId)?.factor : row.unit ? UNIT_FACTORS[row.unit] : undefined
+    if (factor === undefined) return null
+    base = addDecimal(base, multiplyDecimal(row.quantity, factor, 4), 4)
+  }
+  // The display factors are 1 or 1000: dividing is multiplying by 0.001
+  return multiplyDecimal(base, UNIT_FACTORS[item.unit] === '1' ? '1' : '0.001', 3)
+}
+
+/** The badge of a group: by counted plus excluded against the total (§9.1). */
+export function groupStatus(group: Pick<GroupProgress, 'total' | 'counted' | 'excluded'>): GroupStatus {
+  const done = group.counted + group.excluded
+  if (done === 0) return 'pending'
+  return done >= group.total ? 'complete' : 'partial'
+}
+
+/** The badge of an item: excluded, pending, zero (total 0) or counted. */
+export function itemBadge(item: Pick<ExecutionItem, 'status' | 'total'>): ItemBadge {
+  if (item.status === 'excluded') return 'excluded'
+  if (item.status === 'pending' || item.total === null) return 'pending'
+  return Number(item.total) === 0 ? 'zero' : 'counted'
+}
+
+/** "Hoje, 07:32" or "Ter 24/11, 07:32", an instant in São Paulo. */
+export function startedText(instant: string, now: Date): string {
+  const date = new Date(instant)
+  const day = formatDay(localDay(date), now)
+  return `${day}, ${timeFormat.format(date)}`
+}
+
+/** "há 2 horas", "há 5 minutos", "agora", "há 3 dias". */
+export function relativeText(instant: string, now: Date): string {
+  const minutes = Math.max(Math.floor((now.getTime() - new Date(instant).getTime()) / 60000), 0)
+  if (minutes < 1) return 'agora'
+  if (minutes < 60) return `há ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `há ${hours} ${hours === 1 ? 'hora' : 'horas'}`
+  const days = Math.floor(hours / 24)
+  return `há ${days} ${days === 1 ? 'dia' : 'dias'}`
 }

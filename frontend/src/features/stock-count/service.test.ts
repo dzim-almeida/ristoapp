@@ -18,6 +18,8 @@ import {
   ROUTINES,
   SELECTION_PREVIEW,
   executionDetail,
+  executionInProgress,
+  executionItem,
   group,
   page,
   routineDetail,
@@ -235,4 +237,37 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     expect(JSON.parse(mock.history.patch[1]!.data)).toEqual({ status: 'paused' })
     expect(mock.history.get[1]!.params).toEqual({ routine_id: ROUTINE.id, page: 1, page_size: 20 })
   })
+
+  it('reads the items and writes the measurements and the actions of an execution', async () => {
+    // Stock-Count 10 · case 06
+    const id = executionDetail().id
+    const item = executionItem()
+    mock.onGet(`/stock-count/executions/${id}/items`).reply(200, { success: true, ...page([item]) })
+    mock.onPatch(`/stock-count/executions/${id}/items/${item.id}`).reply(200, { success: true, data: { ...item, version: 4 } })
+    for (const action of ['start', 'submit', 'assign', 'cancel']) {
+      mock.onPost(`/stock-count/executions/${id}/${action}`).reply(200, { success: true, data: executionInProgress() })
+    }
+
+    await stockCountService.listExecutionItems(id, { groupId: GROUP_OPTIONS[0]!.id, status: 'pending', search: ' cerv ', page: 2, pageSize: 50 })
+    await stockCountService.listExecutionItems(id, { groupId: null, status: null, search: '', page: 1, pageSize: 6 })
+    const saved = await stockCountService.saveMeasurements(id, item.id, { version: 3, measurements: [{ quantity: '2', unit: 'un' }] })
+    await stockCountService.startExecution(id)
+    await stockCountService.submitExecution(id)
+    await stockCountService.assignExecution(id, MARCOS.id)
+    await stockCountService.cancelExecution(id, 'Contagem aberta por engano.')
+
+    expect(mock.history.get[0]!.params).toEqual({ group_id: GROUP_OPTIONS[0]!.id, status: 'pending', search: 'cerv', page: 2, page_size: 50 })
+    expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 6 })
+    expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ version: 3, measurements: [{ quantity: '2', unit: 'un' }] })
+    expect(saved.version).toBe(4)
+    expect(mock.history.post.map((request) => request.url)).toEqual([
+      `/stock-count/executions/${id}/start`,
+      `/stock-count/executions/${id}/submit`,
+      `/stock-count/executions/${id}/assign`,
+      `/stock-count/executions/${id}/cancel`,
+    ])
+    expect(JSON.parse(mock.history.post[2]!.data)).toEqual({ responsible_id: MARCOS.id })
+    expect(JSON.parse(mock.history.post[3]!.data)).toEqual({ reason: 'Contagem aberta por engano.' })
+  })
 })
+

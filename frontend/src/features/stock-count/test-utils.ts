@@ -11,6 +11,7 @@ import {
   GROUP_EDIT_ROUTE_NAME,
   GROUP_NEW_ROUTE_NAME,
   GROUPS_ROUTE_NAME,
+  MEASURE_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
   RESULT_ROUTE_NAME,
   REVIEW_ROUTE_NAME,
@@ -40,6 +41,7 @@ export const LATER_ROUTES: RouteRecordRaw[] = [
   { path: '/contagem/rotinas/:routineId', name: ROUTINE_ROUTE_NAME, component: empty },
   { path: '/contagem/rotinas/:routineId/editar', name: ROUTINE_EDIT_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId', name: EXECUTION_ROUTE_NAME, component: empty },
+  { path: '/contagem/execucoes/:executionId/grupos/:groupId', name: MEASURE_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId/conferencia', name: REVIEW_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId/resultado', name: RESULT_ROUTE_NAME, component: empty },
 ]
