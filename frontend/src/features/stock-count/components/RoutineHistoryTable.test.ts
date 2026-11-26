@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 import type { Role } from '@/features/auth/types'
@@ -8,6 +8,7 @@ import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { DAVI, execution, NOW, RESPONSIBLES } from '../fixtures'
 import { HISTORY_DEFAULTS } from '../schemas/filters.schema'
+import { mockScreenWidth } from '../test-screen'
 import { signIn, testRouter } from '../test-utils'
 import RoutineHistoryTable from './RoutineHistoryTable.vue'
 
@@ -113,5 +114,35 @@ describe('RoutineHistoryTable', () => {
     await rows()[0]!.get('[data-part="open"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe(`/contagem/execucoes/${ROWS[0]!.id}/resultado`)
+  })
+})
+
+describe('RoutineHistoryTable on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const cards = () => wrapper!.findAll('[data-part="card"]')
+
+  it('turns the history into cards with the code, responsible, items, accuracy and the open button', async () => {
+    // Stock-Count 13 · case 12
+    mockScreenWidth(390)
+    await mountTable('admin')
+
+    expect(wrapper!.find('table').exists()).toBe(false)
+    const [done, cancelledDay] = cards()
+    expect(done!.get('[data-part="date"]').text()).toBe('Ter 17/11')
+    expect(done!.get('[data-part="stage"]').text()).toBe('Concluída às 15:30')
+    expect(done!.get('[data-part="responsible"]').text()).not.toBe('')
+    expect(done!.get('[data-part="items"]').text()).toBe('15 de 15')
+    expect(done!.get('[data-part="accuracy"]').text()).toBe('93%')
+    expect(done!.find('[data-part="open"]').exists()).toBe(true)
+    expect(cancelledDay!.find('[data-part="open"]').exists()).toBe(false)
+  })
+
+  it('leaves the accuracy out of the cards of the stockist', async () => {
+    // Stock-Count 13 · case 12
+    mockScreenWidth(390)
+    await mountTable('stockist')
+
+    expect(cards().length).toBeGreaterThan(0)
+    expect(wrapper!.find('[data-part="accuracy"]').exists()).toBe(false)
   })
 })

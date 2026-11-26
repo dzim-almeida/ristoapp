@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseAvatar, BaseButton, BaseEmptyState, BaseIconButton, BaseSelect, BaseTable, type SelectOption, type TableColumn } from '@/shared/components'
 
+import { usePhone } from '../composables/useScreen'
 import { EXECUTION_STATUS_OPTIONS, HISTORY_PERIOD_OPTIONS } from '../constants'
 import type { ExecutionListEntry, ExecutionStatus, HistoryFilters, HistoryPeriod, Responsible } from '../types'
 import { accuracyText, executionDate, executionDestination, historyItems, historyStage } from '../utils'
@@ -56,6 +57,9 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' },
 ])
 
+// The history turns into a list of cards on phones (frame 13)
+const phone = usePhone()
+
 const responsibleOptions = computed<SelectOption[]>(() => [
   { value: null, label: 'Responsável' },
   ...responsibles.map((person) => ({ value: person.id, label: person.name })),
@@ -99,7 +103,37 @@ const responsibleOptions = computed<SelectOption[]>(() => [
         :row-key="(execution: ExecutionListEntry) => execution.id"
         caption="Histórico de execuções da rotina"
         :loading="loading || busy"
+        :stacked="phone"
       >
+        <template #card="{ row }">
+          <div data-part="history-card" class="flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-3">
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span data-part="code" class="font-mono text-sm text-text-muted">{{ row.code }}</span>
+                <span data-part="date" class="font-semibold text-text">{{ executionDate(row, now) }}</span>
+                <span data-part="stage" class="text-2xs text-text-muted">{{ historyStage(row, now) }}</span>
+              </span>
+              <BaseIconButton
+                v-if="destination(row)"
+                :icon="EllipsisVertical"
+                :label="`Abrir a contagem ${row.code}`"
+                data-part="open"
+                @click="router.push(destination(row)!)"
+              />
+            </div>
+            <StatusBadge kind="execution" :status="row.status" class="w-fit" />
+            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+              <dt class="text-text-muted">Responsável</dt>
+              <dd data-part="responsible" class="min-w-0 break-words text-text-body">{{ row.responsible.name }}</dd>
+              <dt class="text-text-muted">Itens</dt>
+              <dd data-part="items" class="text-text-body">{{ historyItems(row) }}</dd>
+              <template v-if="isAdmin">
+                <dt class="text-text-muted">Acurácia</dt>
+                <dd data-part="accuracy" class="font-semibold text-text">{{ accuracyText(row.accuracy) }}</dd>
+              </template>
+            </dl>
+          </div>
+        </template>
         <template #cell-code="{ row }">
           <span data-part="code" class="font-mono text-sm whitespace-nowrap text-text-muted">{{ row.code }}</span>
         </template>
@@ -112,7 +146,8 @@ const responsibleOptions = computed<SelectOption[]>(() => [
         <template #cell-responsible="{ row }">
           <span class="flex items-center gap-2">
             <BaseAvatar :name="row.responsible.name" size="sm" />
-            <span data-part="responsible" class="max-w-32 truncate text-text-body" :title="row.responsible.name">{{ row.responsible.name }}</span>
+            <!-- Up to two lines: the table fits a 768 px tablet (Stock-Count 13) -->
+            <span data-part="responsible" class="line-clamp-2 max-w-24 break-words text-text-body" :title="row.responsible.name">{{ row.responsible.name }}</span>
           </span>
         </template>
         <template #cell-status="{ row }">

@@ -103,10 +103,10 @@ Os ids (R1…) são as linhas da tabela "Responsivo pendente (V16)" do relatóri
 | R8 | Grupo | 768/390 | Diálogo de insumos: `BaseDialog size="lg"` (640 px no tablet, ≈83 %; quase tela cheia no celular). Divergência do sistema (§2) |
 | R9 | Rotina (criar e editar) | 768 | Frequência e horário na primeira linha, fuso na segunda (`sm:grid-cols-2`); três colunas a partir de 1024 px |
 | R10 | Rotina | 390 | Sem mudança (já ✅) |
-| R11 | Rotina (detalhe) | 768 | Configuração 2×2 (`sm:grid-cols-2`) e a coluna Itens escondida (`hidden lg:table-cell`) já existem: conferir |
+| R11 | Rotina (detalhe) | 768 | Configuração 2×2 (`sm:grid-cols-2`) e a coluna Itens escondida (`hidden lg:table-cell`) já existem. O histórico ainda passava 12 px (730/718) com o nome do responsável numa linha: o nome vai a `max-w-24 line-clamp-2`, como na tabela de rotinas (§7.6) |
 | R12 | Rotina (detalhe) | 390 | Histórico em cartões: código, data com a etapa, responsável, selo, itens, acurácia (admin) e o botão de abrir a contagem; os filtros do histórico continuam empilhados acima |
 | R13 | Avulsa | 768 | O resumo da contagem vem logo depois dos avisos, antes do cartão "O que contar", em largura total |
-| R14 | Avulsa | 390 | Barra fixa já ✅; as quatro abas de escopo em grade 2×2, todas visíveis, sem rolagem |
+| R14 | Avulsa | 768/390 | Barra fixa já ✅. Celular: as quatro abas de escopo em grade 2×2 com o texto quebrando (`wrap`), todas visíveis, sem rolagem. Tablet: as abas na largura natural, numa área que rola se precisar (a largura total cortava "Todos os insumos" em 768 px); desktop: largura total, como antes |
 | R15 | Progresso | 768 | Grupos em 2 colunas (`md:grid-cols-2`) e o aviso de outra contagem em largura total já existem: conferir |
 | R16 | Progresso | 390 | O total vira uma barra fixa no topo (`sticky top-16`), logo depois do cabeçalho: "N de M insumos contados" e a barra de progresso. O cartão de progresso continua com os contadores, o "Salvo automaticamente às…" e o aviso de itens repetidos |
 | R17 | Medição | 768 | Ficha recolhida: só responsável e progresso do grupo, com o botão "Mostrar detalhes" (abre modalidade, contagem e instruções; vira "Ocultar detalhes"). Cada item: nome em cima, medições numa faixa abaixo do nome, o total e o selo à direita, na mesma altura |
@@ -246,7 +246,7 @@ Depois: 958/958 px (critério 13).
 
 **`views/AdHocView.test.ts`** e **`components/SelectionScopeTabs.test.ts`**
 17. Tablet: o resumo vem antes de "O que contar" na ordem do documento; desktop: depois.
-18. Celular: as quatro abas visíveis em grade (`grid-cols-2`).
+18. Celular: as quatro abas visíveis em grade (`grid-cols-2`), sem área de rolagem; tablet: largura natural (`w-max`) numa área que rola.
 
 **`views/ExecutionProgressView.test.ts`**
 19. Celular: a barra do total com "N de M insumos contados" antes da ficha, um só `progressbar` da contagem; desktop: sem a barra.

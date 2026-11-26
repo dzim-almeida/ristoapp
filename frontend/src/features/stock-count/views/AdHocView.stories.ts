@@ -10,7 +10,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { AD_HOC_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { CATEGORIES, GROUP_OPTIONS, RESPONSIBLES, SELECTION_PREVIEW } from '../fixtures'
-import { LATER_ROUTES } from '../test-utils'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import AdHocView from './AdHocView.vue'
 
 const GROUPS = [
@@ -48,7 +48,7 @@ function signIn(role: Role): void {
 const meta = {
   title: 'StockCount/AdHocView',
   component: AdHocView,
-  parameters: { layout: 'padded', a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
+  parameters: { layout: 'padded', viewport: { options: STORY_VIEWPORTS }, a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
 } satisfies Meta<typeof AdHocView>
 
 export default meta
@@ -111,3 +111,7 @@ export const Itens: Story = {
 }
 /** The stockist: responsible and modality locked (D4). */
 export const Estoquista = screen('stockist')
+/** Stock-Count 13 · tablet: the summary at the top. */
+export const Tablet = onViewport(Grupos, 'tablet')
+/** Stock-Count 13 · phone: the four scopes in 2×2 and the fixed bar. */
+export const Celular = onViewport(Grupos, 'phone')

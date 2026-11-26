@@ -14,6 +14,7 @@ import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useCreateExecution } from '../composables/useCreateExecution'
 import { useGroupOptions } from '../composables/useGroupOptions'
 import { useResponsibles } from '../composables/useResponsibles'
+import { useTablet } from '../composables/useScreen'
 import { useSelectionPreview } from '../composables/useSelectionPreview'
 import { OVERVIEW_ROUTE_NAME } from '../constants'
 import type { AdHocFormValues } from '../types'
@@ -21,6 +22,8 @@ import type { AdHocFormValues } from '../types'
 const router = useRouter()
 const auth = useAuthStore()
 const isAdmin = computed(() => auth.hasRole('admin'))
+// Tablets read the summary before the selection (frame 20)
+const tablet = useTablet()
 const self = computed(() => (auth.user ? { id: auth.user.id, name: auth.user.name } : null))
 
 const categories = useCategoryOptions()
@@ -121,6 +124,8 @@ const countText = computed(() => {
         </template>
       </BaseAlert>
 
+      <!-- On tablets the summary comes first, in full width (frame 20) -->
+      <SelectionSummary v-if="tablet" :preview="previewData" :scope="values.scope" :loading="loading || preview.isFetching.value" />
       <div class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field sm:p-6">
         <SelectionScopeTabs
           :category-ids="values.categoryIds"
@@ -138,7 +143,7 @@ const countText = computed(() => {
         />
       </div>
 
-      <SelectionSummary :preview="previewData" :scope="values.scope" :loading="loading || preview.isFetching.value" />
+      <SelectionSummary v-if="!tablet" :preview="previewData" :scope="values.scope" :loading="loading || preview.isFetching.value" />
 
       <div class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field sm:p-6">
         <CountSettingsFields

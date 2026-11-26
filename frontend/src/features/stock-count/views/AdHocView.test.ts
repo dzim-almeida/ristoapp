@@ -10,6 +10,7 @@ import { BaseCheckbox, BaseSegmentedControl, BaseTooltipProvider } from '@/share
 
 import { CATEGORIES, executionDetail, GROUP_OPTIONS, ITEM_OPTIONS, page, RESPONSIBLES, SELECTION_PREVIEW } from '../fixtures'
 import { stockCountService } from '../service'
+import { mockScreenWidth } from '../test-screen'
 import { signIn, testRouter } from '../test-utils'
 import AdHocView from './AdHocView.vue'
 
@@ -132,5 +133,29 @@ describe('AdHocView', () => {
 
     expect(wrapper!.text()).toContain('A seleção passa de 1.000 insumos. Divida em mais de uma contagem.')
     expect(button('Iniciar contagem').attributes()).toHaveProperty('disabled')
+  })
+})
+
+describe('AdHocView on a tablet (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const summaryBeforeScope = () => {
+    const summary = document.querySelector('[aria-labelledby="summary-title"]')!
+    const scopeCard = document.querySelector('[aria-labelledby="scope-title"]')!
+    return Boolean(summary.compareDocumentPosition(scopeCard) & Node.DOCUMENT_POSITION_FOLLOWING)
+  }
+
+  it('puts the summary before "O que contar" on a tablet, after it on a desktop', async () => {
+    // Stock-Count 13 · case 17
+    mockScreenWidth(768)
+    await mountView()
+    expect(document.querySelectorAll('[aria-labelledby="summary-title"]')).toHaveLength(1)
+    expect(summaryBeforeScope()).toBe(true)
+    wrapper!.unmount()
+    wrapper = undefined
+    document.body.innerHTML = ''
+
+    mockScreenWidth(1280)
+    await mountView()
+    expect(summaryBeforeScope()).toBe(false)
   })
 })

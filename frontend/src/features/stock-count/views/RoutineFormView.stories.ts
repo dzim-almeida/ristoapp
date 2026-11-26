@@ -10,7 +10,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 import { toPreviewBody, fromRoutine } from '../composables/useRoutineForm'
 import { OVERVIEW_ROUTE_NAME, ROUTINE_EDIT_ROUTE_NAME, ROUTINE_NEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { GROUP_OPTIONS, RESPONSIBLES, ROUTINE_PREVIEW, routineDetail } from '../fixtures'
-import { LATER_ROUTES } from '../test-utils'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { Routine } from '../types'
 import RoutineFormView from './RoutineFormView.vue'
 
@@ -51,7 +51,7 @@ function useFormRoute(edit: Routine | null) {
 const meta = {
   title: 'StockCount/RoutineFormView',
   component: RoutineFormView,
-  parameters: { layout: 'padded', a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
+  parameters: { layout: 'padded', viewport: { options: STORY_VIEWPORTS }, a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
 } satisfies Meta<typeof RoutineFormView>
 
 export default meta
@@ -93,3 +93,5 @@ export const AdicionarGrupos: Story = {
     await expect(await within(document.body).findByRole('dialog', { name: 'Adicionar grupos' })).toBeInTheDocument()
   },
 }
+/** Stock-Count 13 · tablet: frequency and time side by side, the time zone below. */
+export const Tablet = onViewport(Criar, 'tablet')

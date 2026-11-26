@@ -68,7 +68,8 @@ const nextDates = computed(() =>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <!-- Two columns on tablets (frequency and time, the time zone below), three from 1024 px (frame 13) -->
+    <div data-part="schedule-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <BaseField label="Frequência" :error="frequencyError" required data-field="frequency">
         <BaseSelect
           :model-value="frequency"

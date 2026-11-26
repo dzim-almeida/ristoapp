@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Layers, Search, X } from '@lucide/vue'
-import { useMediaQuery } from '@vueuse/core'
 import { computed, ref } from 'vue'
 
 import { BaseBadge, BaseCheckbox, BaseIconButton, BaseIconTile, BaseInput, BaseSegmentedControl, BaseSkeleton } from '@/shared/components'
 
 import { useItemPicker } from '../composables/useItemPicker'
+import { usePhone, useTablet } from '../composables/useScreen'
 import type { AdHocFormOutput } from '../schemas/ad-hoc-form.schema'
 import type { CategoryOption, GroupOption, ItemOption, SelectionPreview } from '../types'
 
@@ -40,7 +40,9 @@ const HELP: Record<Scope, string> = {
   items: 'Busque e escolha os insumos ativos que entram na contagem.',
 }
 
-const wide = useMediaQuery('(min-width: 640px)')
+// On phones the four scopes sit in a 2×2 grid, all visible (Stock-Count 13: the scrolling row hid two)
+const phone = usePhone()
+const tablet = useTablet()
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`
 const toggle = (list: string[], id: string, value: boolean) => (value ? [...list, id] : list.filter((entry) => entry !== id))
@@ -79,16 +81,18 @@ const total = computed(() => {
       </div>
     </div>
 
-    <!-- Full width from 640 px; below it the tabs keep their natural width and scroll (frame 1109:2):
-         max-w-none lifts the cap of the control, which would cut the labels -->
-    <div data-part="scope-tabs" class="-mx-1 overflow-x-auto px-1 pb-1">
+    <!-- Desktop: full width. Tablet: natural width, scrolling if it must (frame 20); max-w-none lifts the
+         cap of the control, which would cut the labels. Phone: a 2×2 grid with the labels wrapping
+         (grid! overrides the flex of the control), all four visible -->
+    <div data-part="scope-tabs" :class="phone ? '' : '-mx-1 overflow-x-auto px-1 pb-1'">
       <BaseSegmentedControl
         :model-value="scope"
         :options="SCOPES"
         legend="O que contar"
         tone="brand"
-        :block="wide"
-        :class="wide ? '' : 'w-max max-w-none!'"
+        :block="!tablet"
+        :wrap="phone"
+        :class="phone ? 'grid! grid-cols-2' : tablet ? 'w-max max-w-none!' : ''"
         @update:model-value="emit('update:scope', $event as Scope)"
       />
     </div>

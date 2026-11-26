@@ -1,11 +1,12 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { BaseCheckbox, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 import { h, ref } from 'vue'
 
 import { CATEGORIES, GROUP_OPTIONS, SELECTION_PREVIEW } from '../fixtures'
+import { mockScreenWidth } from '../test-screen'
 import SelectionScopeTabs from './SelectionScopeTabs.vue'
 
 describe('SelectionScopeTabs', () => {
@@ -47,5 +48,45 @@ describe('SelectionScopeTabs', () => {
     wrapper.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'groups')
     await flushPromises()
     expect(wrapper.findAllComponents(BaseCheckbox).map((box) => box.props('modelValue'))).toEqual([false, true])
+  })
+})
+
+describe('SelectionScopeTabs on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows the four scopes in a 2×2 grid, none hidden by a scroll', () => {
+    // Stock-Count 13 · case 18
+    mockScreenWidth(390)
+    const wrapper = mount(
+      {
+        render: () =>
+          h(BaseTooltipProvider, () =>
+            h(SelectionScopeTabs, { scope: 'all', categories: CATEGORIES, groups: GROUP_OPTIONS, preview: SELECTION_PREVIEW, categoryIds: [], groupIds: [], items: [] }),
+          ),
+      },
+      { global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
+    )
+
+    const control = wrapper.get('[data-part="scope-tabs"] [role="radiogroup"]')
+    expect(control.classes()).toEqual(expect.arrayContaining(['grid!', 'grid-cols-2']))
+    expect(control.findAll('[role="radio"]').map((radio) => radio.text())).toEqual(['Todos os insumos', 'Categorias', 'Grupos', 'Itens'])
+    expect(wrapper.find('[data-part="scope-tabs"]').classes()).not.toContain('overflow-x-auto')
+  })
+
+  it('keeps the natural width of the tabs on a tablet, inside a scroll area', () => {
+    // Stock-Count 13 · case 18
+    mockScreenWidth(768)
+    const wrapper = mount(
+      {
+        render: () =>
+          h(BaseTooltipProvider, () =>
+            h(SelectionScopeTabs, { scope: 'all', categories: CATEGORIES, groups: GROUP_OPTIONS, preview: SELECTION_PREVIEW, categoryIds: [], groupIds: [], items: [] }),
+          ),
+      },
+      { global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
+    )
+
+    expect(wrapper.get('[data-part="scope-tabs"] [role="radiogroup"]').classes()).toContain('w-max')
+    expect(wrapper.find('[data-part="scope-tabs"]').classes()).toContain('overflow-x-auto')
   })
 })
