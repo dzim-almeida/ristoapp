@@ -9,6 +9,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { executionInProgress, executionItem, page, PENDING_ITEM } from '../fixtures'
+import { onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { Execution, ExecutionItem } from '../types'
 import MeasureView from './MeasureView.vue'
 
@@ -58,7 +59,7 @@ function signIn(): void {
 const meta = {
   title: 'StockCount/MeasureView',
   component: MeasureView,
-  parameters: { layout: 'padded', a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
+  parameters: { layout: 'padded', viewport: { options: STORY_VIEWPORTS }, a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
 } satisfies Meta<typeof MeasureView>
 
 export default meta
@@ -105,3 +106,7 @@ export const EstadosDeSalvamento: Story = {
 }
 /** Frame 19 · the sent count, read only. */
 export const Enviada = screen(executionInProgress({ responsible: SELF, status: 'awaiting_validation', last_saved_at: savedAt }))
+/** Stock-Count 13 · phone: the folded card and the save state fixed at the top. */
+export const Celular = onViewport(MedicaoCega, 'phone')
+/** Stock-Count 13 · tablet: the folded card and the measurements under the name. */
+export const Tablet = onViewport(MedicaoCega, 'tablet')

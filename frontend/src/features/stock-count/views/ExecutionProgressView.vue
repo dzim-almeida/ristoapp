@@ -22,6 +22,7 @@ import { useAssignExecution } from '../composables/useAssignExecution'
 import { useCancelExecution } from '../composables/useCancelExecution'
 import { useExecution } from '../composables/useExecution'
 import { useResponsibles } from '../composables/useResponsibles'
+import { usePhone } from '../composables/useScreen'
 import { useStartExecution } from '../composables/useStartExecution'
 import { useSubmitExecution } from '../composables/useSubmitExecution'
 import { ALL_ITEMS_GROUP, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
@@ -31,6 +32,8 @@ import { executionOriginText, groupStatus } from '../utils'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+// Phones: the total turns into a bar fixed at the top (frame 20)
+const phone = usePhone()
 const isAdmin = computed(() => auth.hasRole('admin'))
 const now = new Date()
 
@@ -214,13 +217,14 @@ async function cancel(reason: string): Promise<void> {
         </div>
       </header>
 
+      <ProgressSummary v-if="phone" bar :progress="execution.progress" :groups="execution.groups" />
       <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
       <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" @assume="assume" />
 
       <ExecutionHeaderCard :execution="execution" :now="now" />
       <OverlapNotice v-if="working" :overlaps="execution.overlaps" />
-      <ProgressSummary :progress="execution.progress" :groups="execution.groups" :last-saved-at="execution.last_saved_at" />
+      <ProgressSummary :progress="execution.progress" :groups="execution.groups" :last-saved-at="execution.last_saved_at" :hide-total="phone" />
 
       <section aria-labelledby="groups-title" class="flex flex-col gap-4">
         <div>

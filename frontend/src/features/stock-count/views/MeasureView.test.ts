@@ -11,6 +11,7 @@ import { BaseDecimalInput, BaseIconButton, BaseInput, BaseSegmentedControl, Base
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
 import { executionInProgress, executionItem, NOW, page, PENDING_ITEM } from '../fixtures'
 import { stockCountService } from '../service'
+import { mockScreenWidth } from '../test-screen'
 import { signIn } from '../test-utils'
 import type { Execution, ExecutionItem } from '../types'
 import MeasureView from './MeasureView.vue'
@@ -170,5 +171,55 @@ describe('MeasureView', () => {
 
     const remove = wrapper!.findAllComponents(BaseIconButton).find((button) => button.props('label') === 'Remover medição')!
     expect(remove.props('disabled')).toBe(true)
+  })
+})
+
+describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const card = () => wrapper!.get('[data-part="execution-card"]')
+  const toggle = () => wrapper!.get('[data-part="toggle-details"]')
+
+  it('folds the card to the responsible and the progress; "Mostrar detalhes" opens the rest', async () => {
+    // Stock-Count 13 · case 20
+    mockScreenWidth(768)
+    await mountView(executionInProgress())
+
+    expect(card().find('[data-part="responsible"]').exists()).toBe(true)
+    expect(card().find('[data-part="group-progress"]').exists()).toBe(true)
+    expect(card().find('[data-part="modality"]').exists()).toBe(false)
+    expect(card().find('[data-part="instructions"]').exists()).toBe(false)
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+    expect(toggle().text()).toBe('Mostrar detalhes')
+    expect(document.getElementById(toggle().attributes('aria-controls')!)).not.toBeNull()
+
+    await toggle().trigger('click')
+    expect(card().get('[data-part="modality"]').text()).toBe('Cega')
+    expect(card().get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
+    expect(card().get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
+    expect(toggle().attributes('aria-expanded')).toBe('true')
+    expect(toggle().text()).toBe('Ocultar detalhes')
+  })
+
+  it('keeps the save state in a bar fixed at the top on a phone', async () => {
+    // Stock-Count 13 · case 21
+    mockScreenWidth(390)
+    await mountView(executionInProgress())
+
+    const bar = wrapper!.get('[data-part="save-bar"]')
+    expect(bar.classes()).toEqual(expect.arrayContaining(['sticky', 'top-16']))
+    expect(bar.find('[data-part="save-indicator"]').exists()).toBe(true)
+    expect(wrapper!.get('header').find('[data-part="save-indicator"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(true)
+  })
+
+  it('keeps the save state in the header and the whole card on a desktop', async () => {
+    // Stock-Count 13 · case 21
+    mockScreenWidth(1280)
+    await mountView(executionInProgress())
+
+    expect(wrapper!.find('[data-part="save-bar"]').exists()).toBe(false)
+    expect(wrapper!.get('header').find('[data-part="save-indicator"]').exists()).toBe(true)
+    expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(false)
+    expect(card().find('[data-part="modality"]').exists()).toBe(true)
   })
 })

@@ -69,7 +69,9 @@ function add(): void {
       <BaseButton variant="secondary" size="sm" @click="autosave.acknowledge()">Entendi</BaseButton>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,14rem)_1fr_auto]">
+    <!-- Desktop: name, measurements and total side by side. Tablet: the measurements in a band under the
+         name, the total and the badge at the right (frame 20). Phone: stacked -->
+    <div data-part="item-grid" class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,14rem)_1fr_auto]">
       <div class="flex min-w-0 flex-col gap-0.5">
         <h3 class="font-semibold text-text">{{ info.name }}</h3>
         <p class="text-xs text-text-muted">{{ [info.sku, info.category, unit].filter(Boolean).join(' · ') }}</p>
@@ -77,10 +79,10 @@ function add(): void {
         <p v-if="!excluded && total !== null && Number(total) === 0" data-part="zero-hint" class="text-xs text-text-muted">Zero é uma medição válida.</p>
       </div>
 
-      <div v-if="excluded" data-part="excluded" class="text-sm text-text-muted">
+      <div v-if="excluded" data-part="excluded" class="text-sm text-text-muted md:max-lg:col-start-1 md:max-lg:row-start-2">
         Excluído por {{ item.excluded?.by }}: "{{ item.excluded?.reason }}"
       </div>
-      <div v-else class="flex flex-col gap-2">
+      <div v-else data-part="measurements" class="flex flex-col gap-2 md:max-lg:col-start-1 md:max-lg:row-start-2">
         <MeasurementRow
           v-for="(row, index) in rows"
           :key="index"
@@ -102,7 +104,7 @@ function add(): void {
         </p>
       </div>
 
-      <div class="flex flex-row items-center justify-between gap-2 md:flex-col md:items-end md:justify-start">
+      <div class="flex flex-row items-center justify-between gap-2 md:flex-col md:items-end md:justify-start md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1">
         <div class="flex flex-col md:items-end">
           <span class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Total</span>
           <span data-part="total" class="text-lg font-bold text-text">{{ withUnit(total) }}</span>

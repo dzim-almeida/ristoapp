@@ -26,12 +26,16 @@ import { useAssignExecution } from '../composables/useAssignExecution'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
 import { provideSaveTracker } from '../composables/useSaveTracker'
+import { usePhone, useTablet } from '../composables/useScreen'
 import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, OVERVIEW_ROUTE_NAME, SEARCH_MAX } from '../constants'
 import type { ItemsTab } from '../types'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+// The card folds on tablets and phones; phones keep the save state fixed at the top (frame 20)
+const phone = usePhone()
+const tablet = useTablet()
 const isAdmin = computed(() => auth.hasRole('admin'))
 const now = new Date()
 
@@ -159,17 +163,26 @@ const progressRoute = computed<RouteLocationRaw>(() =>
           <h1 id="measure-title" class="text-2xl font-bold tracking-tight text-text">{{ group.name }}</h1>
           <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
         </div>
-        <div class="flex flex-col items-start gap-0.5 sm:items-end">
+        <div v-if="!phone" class="flex flex-col items-start gap-0.5 sm:items-end">
           <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
           <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
         </div>
       </header>
+      <!-- Phones: the save state stays in sight under the top bar while the items scroll (frame 20) -->
+      <div
+        v-if="phone"
+        data-part="save-bar"
+        class="sticky top-16 z-10 -mx-4 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b border-border bg-surface/95 px-4 py-2 backdrop-blur"
+      >
+        <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
+        <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
+      </div>
 
       <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="assigning.error.value" tone="danger" live>{{ assigning.error.value }}</BaseAlert>
       <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" @assume="assume" />
 
-      <ExecutionHeaderCard :execution="execution" :now="now" compact>
+      <ExecutionHeaderCard :execution="execution" :now="now" compact :collapsible="phone || tablet">
         <template #progress>
           <span class="flex flex-col gap-1.5">
             <span data-part="group-progress" class="text-sm text-text-muted"

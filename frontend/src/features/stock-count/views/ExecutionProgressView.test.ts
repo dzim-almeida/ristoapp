@@ -12,6 +12,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
 import { executionInProgress, NOW, page, PENDING_ITEM, RESPONSIBLES } from '../fixtures'
 import { stockCountService } from '../service'
+import { mockScreenWidth } from '../test-screen'
 import { LATER_ROUTES, signIn } from '../test-utils'
 import type { Execution } from '../types'
 import ExecutionProgressView from './ExecutionProgressView.vue'
@@ -210,3 +211,32 @@ describe('ExecutionProgressView', () => {
   })
 })
 
+describe('ExecutionProgressView on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const progressBars = () => [...document.querySelectorAll('[role="progressbar"]')].filter((bar) => bar.getAttribute('aria-label')?.startsWith('Progresso da contagem'))
+
+  it('turns the total into a bar fixed at the top, before the card, with one progress bar of the count', async () => {
+    // Stock-Count 13 · case 19
+    mockScreenWidth(390)
+    await mountView(executionInProgress({ responsible: SELF, progress: { total: 15, counted: 6, pending: 9, excluded: 0 } }))
+
+    const bar = wrapper!.get('[data-part="total-bar"]')
+    expect(bar.classes()).toEqual(expect.arrayContaining(['sticky', 'top-16']))
+    expect(bar.text().replace(/\s+/g, ' ')).toBe('6 de 15 insumos contados')
+    const card = document.querySelector('[data-part="execution-card"]')!
+    expect(Boolean(bar.element.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    expect(progressBars()).toHaveLength(1)
+    expect(wrapper!.find('[data-part="counted"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="counters"]').exists()).toBe(true)
+  })
+
+  it('keeps the total in the card off the phone', async () => {
+    // Stock-Count 13 · case 19
+    mockScreenWidth(1280)
+    await mountView(executionInProgress({ responsible: SELF, progress: { total: 15, counted: 6, pending: 9, excluded: 0 } }))
+
+    expect(wrapper!.find('[data-part="total-bar"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="counted"]').text()).toBe('6')
+    expect(progressBars()).toHaveLength(1)
+  })
+})

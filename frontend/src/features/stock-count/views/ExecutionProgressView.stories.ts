@@ -8,7 +8,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { executionInProgress, RESPONSIBLES } from '../fixtures'
-import { LATER_ROUTES } from '../test-utils'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { Execution } from '../types'
 import ExecutionProgressView from './ExecutionProgressView.vue'
 
@@ -38,7 +38,7 @@ function signIn(): void {
 const meta = {
   title: 'StockCount/ExecutionProgressView',
   component: ExecutionProgressView,
-  parameters: { layout: 'padded', a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
+  parameters: { layout: 'padded', viewport: { options: STORY_VIEWPORTS }, a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
 } satisfies Meta<typeof ExecutionProgressView>
 
 export default meta
@@ -86,3 +86,7 @@ export const Cancelada = screen(
 )
 /** D8 · the draft. */
 export const Rascunho = screen(executionInProgress({ responsible: SELF, status: 'draft', started_at: null, last_saved_at: null }))
+/** Stock-Count 13 · phone: the total as a bar fixed at the top. */
+export const Celular = onViewport(Progresso, 'phone')
+/** Stock-Count 13 · tablet: the groups in two columns. */
+export const Tablet = onViewport(Progresso, 'tablet')
