@@ -1,5 +1,14 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-26 — Stock-Count 08 Grupos de insumos (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- `/contagem/grupos` (admin e estoquista): busca, filtros de categoria e situação na URL, tabela com insumos, rotinas vinculadas e data, inativar e reativar pelo menu da linha (só o admin).
+- `/contagem/grupos/novo` e `/contagem/grupos/:groupId` (só o admin, `requireAdmin`): nome, descrição, lista ordenada por arrastar e por setas, diálogo de adicionar insumos em lote, bloqueio de insumo inativo, erros da API no lugar certo, "Erro ao salvar" sem perder o formulário e a pergunta ao sair com alterações.
+- `?retorno=` (lista branca) para a Stock-Count 09 voltar à rotina com o grupo criado.
+### Decisões
+- Revisão 1 da spec: o inativo é casado pelo nome (a API não manda o id), `?rotina=` para voltar à edição da rotina, avisos no estado da navegação, padrões do sistema no celular.
+
 ## 2026-11-25 — Stock-Count 07 Base da feature e Visão Geral (frontend)
 **Módulos afetados:** stock-count (frontend), nav (o item "Contagem" passa a admin e estoquista)
 ### Adicionado

@@ -33,6 +33,12 @@ export function formatDay(day: string, now: Date): string {
   return `${WEEKDAY_SHORT[calendar(day).getUTCDay()]} ${date}/${month}`
 }
 
+/** An instant as "12/11/2026", the day in São Paulo. */
+export function formatDate(instant: string): string {
+  const [year, month, day] = localDay(new Date(instant)).split('-')
+  return `${day}/${month}/${year}`
+}
+
 /** "08:30:00" → "08:30". */
 export const formatTime = (time: string): string => time.slice(0, 5)
 

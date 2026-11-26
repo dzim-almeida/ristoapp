@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { EXECUTIONS, GROUP_OPTIONS, OVERVIEW, RESPONSIBLES, ROUTINES, page } from './fixtures'
+import { CATEGORIES, EXECUTIONS, GROUP_ITEMS, GROUP_OPTIONS, GROUPS, ITEM_OPTIONS, OVERVIEW, RESPONSIBLES, ROUTINES, group, page } from './fixtures'
 import { stockCountService } from './service'
 
 const GROUP = GROUP_OPTIONS[0]!.id
@@ -99,5 +99,68 @@ describe('stockCountService', () => {
     mock.onGet('/stock-count/overview').reply(200, { success: true, data: { ...OVERVIEW, in_progress: 'two' } })
 
     await expect(stockCountService.getOverview()).rejects.toThrow()
+  })
+})
+
+describe('stockCountService, groups (Stock-Count 08)', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => {
+    mock.restore()
+  })
+
+  it('sends the filters of the groups as the API names them', async () => {
+    // Stock-Count 08 · case 04
+    mock.onGet('/stock-count/groups').reply(200, { success: true, ...page(GROUPS) })
+
+    const result = await stockCountService.listGroups({ search: ' bebidas ', categoryId: CATEGORIES[0]!.id, status: 'inactive', page: 2 })
+    await stockCountService.listGroups({ search: '', categoryId: null, status: null, page: 1 })
+
+    expect(mock.history.get[0]!.params).toEqual({ search: 'bebidas', category_id: CATEGORIES[0]!.id, status: 'inactive', page: 2, page_size: 20 })
+    expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20 })
+    expect(result.data).toHaveLength(5)
+  })
+
+  it.each([
+    ['raw', { kind: 'raw', is_resale: false }],
+    ['resale', { is_resale: true }],
+    ['semi_prepared', { kind: 'semi_prepared' }],
+  ] as const)('searches the active items of the type %s', async (type, typeParams) => {
+    // Stock-Count 08 · case 04
+    mock.onGet('/inventory/items').reply(200, { success: true, ...page(ITEM_OPTIONS) })
+
+    await stockCountService.searchItems({ search: 'suco', categoryId: CATEGORIES[0]!.id, type })
+
+    expect(mock.history.get[0]!.params).toEqual({
+      search: 'suco',
+      category_id: CATEGORIES[0]!.id,
+      status: 'active',
+      page_size: 100,
+      ...typeParams,
+    })
+  })
+
+  it('writes the groups', async () => {
+    mock.onPost('/stock-count/groups').reply(201, { success: true, data: group() })
+    mock.onPatch(`/stock-count/groups/${group().id}`).reply(200, { success: true, data: group() })
+    mock.onPatch(`/stock-count/groups/${group().id}/status`).reply(200, { success: true, data: group({ is_active: false }) })
+    mock.onGet(`/stock-count/groups/${group().id}`).reply(200, { success: true, data: group() })
+    mock.onGet('/inventory/categories/options').reply(200, { success: true, data: CATEGORIES })
+
+    await stockCountService.createGroup({ name: 'Bebidas', description: null, item_ids: [GROUP_ITEMS[0]!.item_id] })
+    await stockCountService.updateGroup(group().id, { name: 'Bebidas do Bar' })
+    const inactive = await stockCountService.setGroupStatus(group().id, false)
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ name: 'Bebidas', description: null, item_ids: [GROUP_ITEMS[0]!.item_id] })
+    expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ name: 'Bebidas do Bar' })
+    expect(JSON.parse(mock.history.patch[1]!.data)).toEqual({ is_active: false })
+    expect(inactive.is_active).toBe(false)
+    expect((await stockCountService.getGroup(group().id)).items).toHaveLength(3)
+    expect(await stockCountService.listCategoryOptions()).toEqual(CATEGORIES)
   })
 })

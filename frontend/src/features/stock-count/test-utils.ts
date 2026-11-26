@@ -8,6 +8,8 @@ import type { Role } from '@/features/auth/types'
 import {
   AD_HOC_ROUTE_NAME,
   EXECUTION_ROUTE_NAME,
+  GROUP_EDIT_ROUTE_NAME,
+  GROUP_NEW_ROUTE_NAME,
   GROUPS_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
   RESULT_ROUTE_NAME,
@@ -31,6 +33,8 @@ const empty = { render: () => null }
 /** The routes of Stock-Count 08 to 12, as stubs. */
 export const LATER_ROUTES: RouteRecordRaw[] = [
   { path: '/contagem/grupos', name: GROUPS_ROUTE_NAME, component: empty },
+  { path: '/contagem/grupos/novo', name: GROUP_NEW_ROUTE_NAME, component: empty },
+  { path: '/contagem/grupos/:groupId', name: GROUP_EDIT_ROUTE_NAME, component: empty },
   { path: '/contagem/avulsa', name: AD_HOC_ROUTE_NAME, component: empty },
   { path: '/contagem/rotinas/nova', name: ROUTINE_NEW_ROUTE_NAME, component: empty },
   { path: '/contagem/rotinas/:routineId', name: ROUTINE_ROUTE_NAME, component: empty },

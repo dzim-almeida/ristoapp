@@ -6,6 +6,8 @@ import { SEARCH_MAX } from '../constants'
 import type {
   ExecutionOriginFilter,
   ExecutionsFilters,
+  GroupsFilters,
+  GroupStatusFilter,
   ExecutionStatusFilter,
   Frequency,
   OverviewFilters,
@@ -136,3 +138,42 @@ export function toOverviewQuery(filters: OverviewFilters): Record<string, string
 }
 
 export { EXECUTIONS_DEFAULTS, ROUTINES_DEFAULTS }
+
+// --- groups (Stock-Count 08 §8): ?busca=&categoria=<uuid>&situacao=ativo|inativo&pagina= ------------
+
+const GROUP_STATUS = { ativo: 'active', inativo: 'inactive' } as const satisfies Record<string, GroupStatusFilter>
+const GROUP_STATUS_WORD = invert(GROUP_STATUS)
+
+export const groupsQuerySchema = z.object({
+  busca: searchSchema,
+  categoria: idSchema,
+  situacao: optional(GROUP_STATUS),
+  pagina: pageSchema,
+})
+
+/** route.query → the filters of the groups list. From a repeated parameter the first value counts. */
+export function readGroupsQuery(query: Record<string, unknown>): GroupsFilters {
+  const first = (value: unknown) => (Array.isArray(value) ? value[0] : value) ?? undefined
+  const parsed = groupsQuerySchema.parse({
+    busca: first(query.busca),
+    categoria: first(query.categoria),
+    situacao: first(query.situacao),
+    pagina: first(query.pagina),
+  })
+  return {
+    search: parsed.busca,
+    categoryId: parsed.categoria,
+    status: parsed.situacao ? GROUP_STATUS[parsed.situacao] : null,
+    page: parsed.pagina,
+  }
+}
+
+/** The filters → route.query, without the defaults: /contagem/grupos alone is every group. */
+export function toGroupsQuery(filters: GroupsFilters): Record<string, string> {
+  const query: Record<string, string> = {}
+  if (filters.search) query.busca = filters.search
+  if (filters.categoryId) query.categoria = filters.categoryId
+  if (filters.status) query.situacao = GROUP_STATUS_WORD[filters.status]
+  if (filters.page > 1) query.pagina = String(filters.page)
+  return query
+}

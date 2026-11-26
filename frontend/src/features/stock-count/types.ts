@@ -9,6 +9,9 @@ import type {
   routineStatusSchema,
 } from './schemas/common.schema'
 import type { executionListSchema } from './schemas/execution.schema'
+import type { groupItemSchema, groupListSchema, groupSchema } from './schemas/group.schema'
+import type { groupFormItemSchema, groupFormSchema } from './schemas/group-form.schema'
+import type { categoryOptionSchema, itemOptionSchema } from './schemas/item-option.schema'
 import type { groupOptionSchema, overviewSchema, responsibleSchema } from './schemas/overview.schema'
 import type { routineListSchema } from './schemas/routine.schema'
 
@@ -24,6 +27,15 @@ export type GroupOption = z.infer<typeof groupOptionSchema>
 export type Responsible = z.infer<typeof responsibleSchema>
 export type RoutineListEntry = z.infer<typeof routineListSchema>
 export type ExecutionListEntry = z.infer<typeof executionListSchema>
+export type GroupListEntry = z.infer<typeof groupListSchema>
+export type Group = z.infer<typeof groupSchema>
+export type GroupItem = z.infer<typeof groupItemSchema>
+export type ItemOption = z.infer<typeof itemOptionSchema>
+export type CategoryOption = z.infer<typeof categoryOptionSchema>
+export type GroupFormValues = z.input<typeof groupFormSchema>
+export type GroupFormItem = z.infer<typeof groupFormItemSchema>
+/** "Tipo" of the add items dialog (§9.4). */
+export type ItemTypeFilter = 'raw' | 'resale' | 'semi_prepared'
 
 /** What the badge of a routine says, derived from its status and open execution (§8). */
 export type RoutineSituation = 'scheduled' | 'in_progress' | 'awaiting_validation' | 'paused'
@@ -73,4 +85,19 @@ export interface PaginationMeta {
 export interface Paginated<T> {
   data: T[]
   meta: PaginationMeta
+}
+
+export type GroupStatusFilter = 'active' | 'inactive'
+
+export interface GroupsFilters {
+  search: string
+  categoryId: string | null
+  status: GroupStatusFilter | null
+  page: number
+}
+
+export interface ItemSearch {
+  search: string
+  categoryId: string | null
+  type: ItemTypeFilter | null
 }

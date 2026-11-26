@@ -6,6 +6,9 @@ import type {
   ExecutionStatus,
   ExecutionStatusFilter,
   Frequency,
+  GroupsFilters,
+  ItemSearch,
+  ItemTypeFilter,
   PeriodPreset,
   RoutineSituation,
   RoutinesFilters,
@@ -32,6 +35,13 @@ export const RESULT_ROUTE_NAME = 'contagem-resultado'
 // --- lists --------------------------------------------------------------------------------------
 
 export const PAGE_SIZE = 20
+/** Group limits of the API (Stock-Count 02). */
+export const GROUP_NAME_MAX = 120
+export const GROUP_DESCRIPTION_MAX = 1000
+export const GROUP_ITEMS_MAX = 500
+/** The add items dialog reads one page of up to 100 items (§9.4). */
+export const ITEM_SEARCH_SIZE = 100
+export const ITEM_SEARCH_MIN = 2
 export const SEARCH_MAX = 120
 export const SEARCH_DEBOUNCE_MS = 300
 /** The local day of the routines (Stock-Count 01: America/Sao_Paulo in the V1). */
@@ -49,6 +59,10 @@ export const stockCountKeys = {
   executionsTotal: ['stock-count', 'executions', 'total'] as const,
   groupOptions: ['stock-count', 'groups', 'options'] as const,
   responsibles: ['stock-count', 'responsibles'] as const,
+  groups: (filters: GroupsFilters) => ['stock-count', 'groups', 'list', filters] as const,
+  group: (id: string) => ['stock-count', 'groups', 'detail', id] as const,
+  itemSearch: (query: ItemSearch) => ['stock-count', 'items', 'search', query] as const,
+  categoryOptions: ['stock-count', 'categories', 'options'] as const,
 }
 
 // --- labels and tones (§9.1) --------------------------------------------------------------------
@@ -115,3 +129,20 @@ export const PERIOD_OPTIONS: SelectOption[] = [
   { value: 'month', label: 'Este mês' },
   { value: 'last-30', label: 'Últimos 30 dias' },
 ] satisfies { value: PeriodPreset | null; label: string }[]
+
+// --- groups (Stock-Count 08) ---------------------------------------------------------------------
+
+export const GROUP_STATUS_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Todas as situações' },
+  { value: 'active', label: 'Ativos' },
+  { value: 'inactive', label: 'Inativos' },
+]
+
+/** "Tipo" of the add items dialog (§9.4) and the badge of each item. */
+export const ITEM_TYPE_LABELS: Record<ItemTypeFilter, string> = { raw: 'Bruto', resale: 'Revenda', semi_prepared: 'Semi-preparado' }
+export const ITEM_TYPE_TONES: Record<ItemTypeFilter, BadgeTone> = { raw: 'neutral', resale: 'info', semi_prepared: 'violet' }
+export const ITEM_TYPE_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Tipo' },
+  ...(Object.entries(ITEM_TYPE_LABELS) as [ItemTypeFilter, string][]).map(([value, label]) => ({ value, label })),
+]
+

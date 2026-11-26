@@ -1,14 +1,23 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { PAGE_SIZE } from './constants'
+import { ITEM_SEARCH_SIZE, PAGE_SIZE } from './constants'
 import { executionListSchema } from './schemas/execution.schema'
+import type { GroupBody } from './schemas/group-form.schema'
+import { groupListSchema, groupSchema } from './schemas/group.schema'
+import { categoryOptionSchema, itemOptionSchema } from './schemas/item-option.schema'
 import { groupOptionSchema, overviewSchema, responsibleSchema } from './schemas/overview.schema'
 import { routineListSchema } from './schemas/routine.schema'
 import type {
+  CategoryOption,
   ExecutionListEntry,
   ExecutionsQuery,
+  Group,
+  GroupListEntry,
   GroupOption,
+  GroupsFilters,
+  ItemOption,
+  ItemSearch,
   Overview,
   Paginated,
   Responsible,
@@ -21,6 +30,10 @@ const routinesEnvelope = paginatedEnvelope(routineListSchema)
 const executionsEnvelope = paginatedEnvelope(executionListSchema)
 const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
 const responsiblesEnvelope = successEnvelope(responsibleSchema.array())
+const groupsEnvelope = paginatedEnvelope(groupListSchema)
+const groupEnvelope = successEnvelope(groupSchema)
+const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
+const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 
 type Params = Record<string, string | number>
 
@@ -57,6 +70,31 @@ export function toExecutionParams(query: ExecutionsQuery, pageSize = PAGE_SIZE):
   return params
 }
 
+/** Parameters of GET /groups (Stock-Count 02 §5): all situations when the filter is off. */
+export function toGroupParams(filters: GroupsFilters): Params {
+  const params: Params = {}
+  const search = filters.search.trim()
+  if (search) params.search = search
+  if (filters.categoryId) params.category_id = filters.categoryId
+  if (filters.status) params.status = filters.status
+  params.page = filters.page
+  params.page_size = PAGE_SIZE
+  return params
+}
+
+/** Parameters of GET /inventory/items for the add items dialog (Stock-Count 08 §8 and §9.4). */
+export function toItemSearchParams(query: ItemSearch): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = { status: 'active', page_size: ITEM_SEARCH_SIZE }
+  const search = query.search.trim()
+  if (search) params.search = search
+  if (query.categoryId) params.category_id = query.categoryId
+  // "Bruto" is a raw item not sold as it comes; "Revenda" is sold as it comes (sales decision 28)
+  if (query.type === 'raw') Object.assign(params, { kind: 'raw', is_resale: false })
+  if (query.type === 'resale') params.is_resale = true
+  if (query.type === 'semi_prepared') params.kind = 'semi_prepared'
+  return params
+}
+
 /** One function per endpoint of /stock-count; each answer is checked against its schema. */
 export const stockCountService = {
   async getOverview(): Promise<Overview> {
@@ -86,5 +124,46 @@ export const stockCountService = {
   async listResponsibles(): Promise<Responsible[]> {
     const { data } = await http.get<unknown>('/stock-count/responsibles')
     return responsiblesEnvelope.parse(data).data
+  },
+
+  // --- groups (Stock-Count 08) -------------------------------------------------------------------
+
+  async listGroups(filters: GroupsFilters): Promise<Paginated<GroupListEntry>> {
+    const { data } = await http.get<unknown>('/stock-count/groups', { params: toGroupParams(filters) })
+    const parsed = groupsEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async getGroup(id: string): Promise<Group> {
+    const { data } = await http.get<unknown>(`/stock-count/groups/${id}`)
+    return groupEnvelope.parse(data).data
+  },
+
+  async createGroup(body: GroupBody): Promise<Group> {
+    const { data } = await http.post<unknown>('/stock-count/groups', body)
+    return groupEnvelope.parse(data).data
+  },
+
+  /** PATCH: only the fields that changed. */
+  async updateGroup(id: string, body: Partial<GroupBody>): Promise<Group> {
+    const { data } = await http.patch<unknown>(`/stock-count/groups/${id}`, body)
+    return groupEnvelope.parse(data).data
+  },
+
+  async setGroupStatus(id: string, isActive: boolean): Promise<Group> {
+    const { data } = await http.patch<unknown>(`/stock-count/groups/${id}/status`, { is_active: isActive })
+    return groupEnvelope.parse(data).data
+  },
+
+  /** Active items for the add items dialog: one page of up to 100 (§9.4). */
+  async searchItems(query: ItemSearch): Promise<Paginated<ItemOption>> {
+    const { data } = await http.get<unknown>('/inventory/items', { params: toItemSearchParams(query) })
+    const parsed = itemOptionsEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async listCategoryOptions(): Promise<CategoryOption[]> {
+    const { data } = await http.get<unknown>('/inventory/categories/options')
+    return categoryOptionsEnvelope.parse(data).data
   },
 }

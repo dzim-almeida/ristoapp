@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-26) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 02](./completed/SPEC-02-GROUPS-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (o seletor de grupos e "Criar novo grupo") |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 36; Figma "3 · Grupos de Insumos — Lista" (`1080:2`), "5-1 · Menu Ações" (`1092:12`), "4 · Grupo — Criar" (`1086:2`), "4-1 · Adicionar insumos" (`1086:451`), "4-2 · Criar · Lista vazia" (`1088:564`), "5 · Grupo — Editar" (`1088:2`), "10 · Estados — Grupos" (`1099:140`), "11 · Estados — Formulários" (`1100:2`, parte do grupo), "13 · Anotações" (`1101:2`), em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Dependências | [Stock-Count 02](./SPEC-02-GROUPS-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 09](../SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (o seletor de grupos e "Criar novo grupo") |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 36; Figma "3 · Grupos de Insumos — Lista" (`1080:2`), "5-1 · Menu Ações" (`1092:12`), "4 · Grupo — Criar" (`1086:2`), "4-1 · Adicionar insumos" (`1086:451`), "4-2 · Criar · Lista vazia" (`1088:564`), "5 · Grupo — Editar" (`1088:2`), "10 · Estados — Grupos" (`1099:140`), "11 · Estados — Formulários" (`1100:2`, parte do grupo), "13 · Anotações" (`1101:2`), em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -153,11 +153,11 @@ Salvar com sucesso: criar → vai à lista (ou ao `retorno`) com o aviso "Grupo 
 
 ## 13. Critérios de aceite
 
-- [ ] O admin lista, filtra por categoria e situação, cria, edita, reordena (arrastar e setas), inativa e reativa grupos; o estoquista só lê e as rotas de escrita o levam à Visão Geral.
-- [ ] O diálogo adiciona insumos em lote, marca o que já está no grupo e informa o limite de 100 resultados.
-- [ ] Insumo inativo na lista bloqueia o salvar com "Insumo inativo: remova para salvar".
-- [ ] Erros de campo e de rede iguais ao frame 11; nada é perdido numa falha.
-- [ ] `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) contra os frames em 1440, 768 e 390 px.
+- [x] O admin lista, filtra por categoria e situação, cria, edita, reordena (arrastar e setas), inativa e reativa grupos; o estoquista só lê e as rotas de escrita o levam à Visão Geral.
+- [x] O diálogo adiciona insumos em lote, marca o que já está no grupo e informa o limite de 100 resultados.
+- [x] Insumo inativo na lista bloqueia o salvar com "Insumo inativo: remova para salvar".
+- [x] Erros de campo e de rede iguais ao frame 11; nada é perdido numa falha.
+- [x] `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) contra os frames em 1440, 768 e 390 px.
 
 ## 14. Casos de teste
 
@@ -193,3 +193,13 @@ Salvar com sucesso: criar → vai à lista (ou ao `retorno`) com o aviso "Grupo 
 | 28 | stories | "Lista", "Vazio", "Erro", "Criar", "Editar com insumo inativo", "Diálogo" | `axe` sem violações |
 | 29 | `route.test.ts` | Estoquista abre `/contagem/grupos/novo` e `/contagem/grupos/:id` | Redireciona à Visão Geral; abre `/contagem/grupos` |
 | 30 | `views/GroupsView.test.ts` | Estoquista | Sem "Novo grupo"; linha sem ação |
+
+> **Revisão 1 (2026-11-26), na implementação:**
+> - **Contrato real:** `GROUP_ITEM_INACTIVE` traz só o nome do insumo na mensagem ("Insumo inativo: remova {nome} para salvar."), sem o id: a tela marca o insumo da lista com esse nome. `GroupItemOut.category` é o nome da categoria (texto). A busca de insumos usa `GET /inventory/items` com schema próprio (`item-option.schema.ts`).
+> - **`?retorno=`:** `contagem-rotina-nova` volta com `state.createdGroupId`; `contagem-rotina-editar` precisa do id da rotina, que vem em `?rotina=<uuid>` (a Stock-Count 09 deve montar o link assim). Qualquer outro valor, ou uma rota ainda não registrada, leva à lista. "Cancelar" e "Voltar" seguem o mesmo destino, sem o grupo novo.
+> - **Avisos de sucesso** ("Grupo criado.", "Grupo atualizado.") vão à lista no estado da navegação e são apagados depois de lidos (não voltam ao recarregar).
+> - **Mensagens do formulário (decididas aqui; o frame só tem as de nome em uso e lista vazia):** "Informe o nome do grupo.", "O nome precisa ter ao menos 2 caracteres.", "O nome pode ter até 120 caracteres.", "A descrição pode ter até 1000 caracteres.", "Adicione ao menos um insumo para salvar o grupo.", "O grupo pode ter até 500 insumos.", "Há insumos repetidos no grupo."; erro ao mudar a situação: "Não foi possível mudar a situação do grupo. Tente novamente.". O diálogo pede "Digite ao menos 2 letras ou escolha um filtro para ver os insumos." antes da primeira busca.
+> - **Aparência, padrões do sistema sobre o frame:** o insumo inativo fica em vermelho (§9.5; o frame 5 usa âmbar com ícone); a dica "Grupos usados em contagens só podem ser inativados." fica visível sob o item do menu, não em `BaseTooltip` (um tooltip dentro do item de menu da Reka não é alcançável); as rotinas vinculadas aparecem como texto, sem chips; o menu de três pontos do cabeçalho da edição (frame 5) não entra (a spec não o pede); os rótulos dos campos seguem o `BaseField` (caixa alta). A barra "Cancelar · N insumos selecionados · Salvar" fica no fim do formulário no desktop e fixa no rodapé só no celular. No celular a lista de grupos rola de lado com a primeira coluna fixa (o frame 13 descreve cartões), e a linha do insumo põe os controles sob o nome.
+> - **Fora da lista:** `composables/useGroupForm.ts` já listado; `test-utils.ts` ganhou as rotas de grupos; `src/features/stock-count/README.md` atualizado; `utils.ts` ganhou `formatDate`.
+> - **Verificação:** 54 testes novos (casos 01 a 30) e a suíte inteira; axe sem violações nas 7 stories (Lista, Vazio, Erro, Estoquista, Criar, Editar com insumo inativo, Diálogo); Storybook a 960 px de conteúdo, 768 e 390, comparado com `1080:2` e `1088:2` por `get_screenshot`.
+

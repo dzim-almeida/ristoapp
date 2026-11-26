@@ -6,7 +6,7 @@ import type { RouteLocationNormalized } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 
-import { OVERVIEW_ROUTE_NAME, STOCK_COUNT_ROUTE_NAME } from './constants'
+import { GROUP_EDIT_ROUTE_NAME, GROUP_NEW_ROUTE_NAME, GROUPS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, STOCK_COUNT_ROUTE_NAME } from './constants'
 import { requireAdmin, stockCountRoutes } from './route'
 
 function signIn(role: Role): void {
@@ -49,4 +49,16 @@ describe('stock-count route', () => {
     signIn('stockist')
     expect(requireAdmin(to, from, () => {})).toEqual({ name: OVERVIEW_ROUTE_NAME })
   })
+
+  it('opens the groups list to both roles and the forms only to the admin', () => {
+    // Stock-Count 08 · case 29
+    const children = stockCountRoutes[0]!.children!
+    const route = (name: string) => children.find((child) => child.name === name)!
+
+    expect(route(GROUPS_ROUTE_NAME)).toMatchObject({ path: 'grupos', meta: { title: 'Grupos de Insumos' } })
+    expect(route(GROUPS_ROUTE_NAME).beforeEnter).toBeUndefined()
+    expect(route(GROUP_NEW_ROUTE_NAME)).toMatchObject({ path: 'grupos/novo', meta: { title: 'Criar Grupo' }, beforeEnter: requireAdmin })
+    expect(route(GROUP_EDIT_ROUTE_NAME)).toMatchObject({ path: 'grupos/:groupId', meta: { title: 'Editar Grupo' }, beforeEnter: requireAdmin })
+  })
 })
+
