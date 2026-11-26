@@ -106,7 +106,7 @@ const groupNames = (routine: RoutineListEntry) => routine.groups.map((group) => 
         </div>
       </template>
       <template #cell-name="{ row }">
-        <span class="flex min-w-44 flex-col gap-0.5">
+        <span class="flex min-w-40 flex-col gap-0.5">
           <RouterLink
             v-if="linksRoutine"
             data-part="name"

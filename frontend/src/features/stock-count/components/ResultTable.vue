@@ -55,13 +55,13 @@ const emit = defineEmits<{
 const phone = usePhone()
 const tablet = useTablet()
 const detailInDrawer = computed(() => review && tablet.value)
+// The item stays set after closing: the drawer plays its exit and gives the focus back to the name
 const detail = ref<ResultItem | null>(null)
-const detailOpen = computed({
-  get: () => detail.value !== null,
-  set: (open: boolean) => {
-    if (!open) detail.value = null
-  },
-})
+const detailOpen = ref(false)
+function openDetail(item: ResultItem): void {
+  detail.value = item
+  detailOpen.value = true
+}
 
 // The value fields come only to the admin (D3): without them the column is not drawn
 const withValues = computed(() => items.some((item) => item.estimated_value !== undefined))
@@ -168,7 +168,7 @@ function toggle(itemId: string): void {
             data-part="item-name"
             aria-haspopup="dialog"
             class="inline-flex w-fit items-start gap-1 text-left font-semibold text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
-            @click="detail = row"
+            @click="openDetail(row)"
           >
             {{ row.item.name }}<ChevronRight class="mt-0.5 size-4 shrink-0 text-text-muted" aria-hidden="true" />
           </button>
