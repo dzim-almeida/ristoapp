@@ -21,6 +21,7 @@
 | 13 | [Stock-Count 10 — Progresso e medição](./completed/SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-26) | 8, 12, 21, 26, 27, 28 |
 | 14 | [Stock-Count 11 — Conferência, recontagem e validação](./completed/SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-26) | 4, 6, 7, 24, 29, 30, 34 |
 | 15 | [Stock-Count 12 — Resultado, histórico e contagem corretiva](./completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-26) | 3, 7, 13, 14, 31, 33 |
+| 16 | [Stock-Count 13 — Responsivo das telas de contagem](../active/SPEC-13-FRONT-RESPONSIVE-STOCK-COUNT.md) | `stock-count` | Frontend | Em andamento (desde 2026-11-26) | 13 (anotações dos frames 13, 20 e 26) |
 
 ## Dependências
 
@@ -37,6 +38,7 @@ flowchart LR
     SC06 --> SC11
     UI17 --> SC10
     TX19[Transactions 19 Atalho] --> SC12
+    SC12 --> SC13[SC 13 Responsivo]
 ```
 
 ## Referências
