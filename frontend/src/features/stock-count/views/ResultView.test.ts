@@ -97,7 +97,7 @@ describe('ResultView', () => {
     expect(wrapper!.get('[data-part="started"]').text()).toBe('Hoje, 10:02')
     expect(wrapper!.get('[data-part="execution-card"]').text()).toContain('por Carlos André')
     expect(wrapper!.get('[data-part="summary-net"]').text()).toContain('−R$ 176,40')
-    expect(headers()).toEqual(['Insumo/Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
+    expect(headers()).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
     expect(wrapper!.findAll('[data-part="cause"]')[0]!.text()).toBe('Não identificada')
     expect(wrapper!.findAll('[data-part="adjust-stock"]')).toHaveLength(4)
     expect(wrapper!.get('[data-part="excluded-item"]').text()).toContain('Água com Gás 500 ml')
@@ -116,7 +116,7 @@ describe('ResultView', () => {
     await mountView(SENT, 'stockist')
 
     expect(wrapper!.get('[data-part="values-notice"]').text()).toBe('Valores em R$ e custos aparecem só para o administrador.')
-    expect(headers()).toEqual(['Insumo/Grupo', 'Esperado', 'Físico', 'Diferença', 'Alertas'])
+    expect(headers()).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Alertas'])
     expect(wrapper!.get('[data-part="read-only-note"]').text()).toBe('Somente leitura. Dúvidas sobre algum item? Fale com o administrador.')
     expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
   })

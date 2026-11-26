@@ -51,7 +51,7 @@ const emit = defineEmits<{
 // The value fields come only to the admin (D3): without them the column is not drawn
 const withValues = computed(() => items.some((item) => item.estimated_value !== undefined))
 const columns = computed<TableColumn[]>(() => [
-  { key: 'item', label: 'Insumo/Grupo' },
+  { key: 'item', label: 'Insumos / Grupo' },
   // "Esperado" and "Valor est." leave on tablets (frame 25)
   { key: 'expected', label: 'Esperado', align: 'end', class: 'hidden lg:table-cell' },
   { key: 'physical', label: 'Físico', align: 'end' },

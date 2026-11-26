@@ -34,7 +34,7 @@ describe('ResultTable', () => {
   it('shows the rows of the frame', () => {
     // Stock-Count 11 · case 11
     mountTable()
-    expect(headers().map((th) => th.text())).toEqual(['Insumo/Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
+    expect(headers().map((th) => th.text())).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
     const first = rows()[0]!
     expect(first.get('[data-part="item-name"]').text()).toBe('Cerveja Long Neck 355 ml')
     // The difference and its percent only in their own column (user, 2026-11-26)
@@ -94,6 +94,6 @@ describe('ResultTable', () => {
 
   it('draws no value column for the stockist, who gets no value', () => {
     mountTable(RESULT_ITEMS.map(({ estimated_value: _value, cost_missing: _cost, ...item }) => item), false)
-    expect(headers().map((th) => th.text())).toEqual(['Insumo/Grupo', 'Esperado', 'Físico', 'Diferença', 'Causa', 'Alertas'])
+    expect(headers().map((th) => th.text())).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Causa', 'Alertas'])
   })
 })

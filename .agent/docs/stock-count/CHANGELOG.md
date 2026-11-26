@@ -7,7 +7,7 @@
 - "Contagem corretiva" (admin, contagem concluída sem correção): diálogo com os itens, "Marcar com divergência", responsável, modalidade e instruções; cria o rascunho e abre o progresso.
 - Progresso: "Ver resultado" para o estoquista depois do envio.
 ### Alterado
-- Tabela do resultado (conferência e resultado): a coluna "Insumo/Grupo" mostra só o nome e o grupo; a diferença e o percentual ficam só na coluna "Diferença" (pedido do usuário).
+- Tabela do resultado (conferência e resultado): a coluna "Insumos / Grupo" mostra só o nome e o grupo; a diferença e o percentual ficam só na coluna "Diferença" (pedido do usuário).
 ### Decisões
 - Revisão 1 da spec: textos e aparência sem frame, a etapa "Validada" na ficha, o contrato de `details` dos eventos.
 
