@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-26) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) e [Stock-Count 06](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 10](./completed/SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 12](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 4, 5, 6, 7, 8, 13, 24, 29, 30 e 34; Figma "21 · Conferência e validação" (`1123:2`), "21-1 · Menu do item" (`1115:459`), "21-2 · Revisar itens movimentados" (`1123:504`), "22 · Diálogos" (`1116:2`, diálogos 3, 5 e 6), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Dependências | [Stock-Count 05](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) e [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 12](../SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 4, 5, 6, 7, 8, 13, 24, 29, 30 e 34; Figma "21 · Conferência e validação" (`1123:2`), "21-1 · Menu do item" (`1115:459`), "21-2 · Revisar itens movimentados" (`1123:504`), "22 · Diálogos" (`1116:2`, diálogos 3, 5 e 6), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -169,12 +169,12 @@ Excluir, recontar e validar mostram a confirmação no próprio diálogo; falha 
 
 ## 13. Critérios de aceite
 
-- [ ] O admin vê a diferença de cada item com cor e sinal, o resumo, as causas e os lotes só de leitura; o estoquista não abre a tela.
-- [ ] Itens movimentados são revisados na gaveta (aceitar ou pedir recontagem); "Validar contagem" só habilita quando todos têm decisão.
-- [ ] Excluir item e pedir recontagem pedem motivo; recontagem pode trocar o responsável; validar mostra o resumo e leva ao resultado.
-- [ ] O aviso de vendas atrasadas aparece com o link para lançar vendas; falha na leitura não bloqueia.
-- [ ] Os estados do frame 25 (carregando, antes do envio, sem divergência, tudo excluído, bloqueios e erros) existem.
-- [ ] `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) em 1440, 768 e 390 px.
+- [x] O admin vê a diferença de cada item com cor e sinal, o resumo, as causas e os lotes só de leitura; o estoquista não abre a tela.
+- [x] Itens movimentados são revisados na gaveta (aceitar ou pedir recontagem); "Validar contagem" só habilita quando todos têm decisão.
+- [x] Excluir item e pedir recontagem pedem motivo; recontagem pode trocar o responsável; validar mostra o resumo e leva ao resultado.
+- [x] O aviso de vendas atrasadas aparece com o link para lançar vendas; falha na leitura não bloqueia.
+- [x] Os estados do frame 25 (carregando, antes do envio, sem divergência, tudo excluído, bloqueios e erros) existem.
+- [x] `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) em 1440, 768 e 390 px.
 
 ## 14. Casos de teste
 
@@ -226,3 +226,12 @@ Excluir, recontar e validar mostram a confirmação no próprio diálogo; falha 
 | 44 | stories | "Conferência", "Itens movimentados", "Gaveta", "Diálogos", "Estados" | `axe` sem violações |
 | 45 | `components/ResultTable.test.ts` | Tablet (sem "Esperado" e "Valor est.") | As colunas somem e o detalhe abre numa gaveta |
 | 46 | `components/ResultTable.test.ts` | Valor vermelho sem sinal não existe | Todo valor negativo vem com "−" |
+
+> **Revisão 1 (2026-11-26), na implementação:**
+> - **Contrato real:** `ResultItemOut` não traz `version`, e excluir e recontar a exigem: os composables leem o item (`GET /items/{item_id}`) logo antes de enviar. O backend grava causa nula para o item que não vier em `causes`; para cumprir a D4, a tela lê, ao validar, todos os itens de falta e de sobra (páginas de 100) e manda cada um com a causa escolhida ou `unidentified`. Os itens movimentados também são lidos inteiros (`divergence=moved`), para o aviso, a gaveta e o bloqueio do "Validar contagem". O aviso de vendas usa a chave própria `['stock-count', 'sales-status']` (o estoque lê a mesma rota com outro schema).
+> - **Arquivos:** os casos 09, 10, 14 a 18, 39, 41 e 42 estão em `components/ResultParts.test.ts`; 19 a 23 em `components/ReviewDialogs.test.ts`; 24 a 27 em `composables/useReviewActions.test.ts`. `useResult.ts` também tem `useResultFilters` e `useResultItems`. O `ExecutionHeaderCard` ganhou `sent` ("Enviada" e "Resultado só depois do envio", frame 21).
+> - **Textos decididos aqui (sem frame):** "Ver lotes" e "Ocultar lotes" (o frame mostra a linha aberta); "Nenhum lote com saldo." e "Não foi possível carregar os lotes."; "Todos os itens movimentados foram revisados."; "Nenhum item contado"; o singular do rodapé ("0 de 1 item movimentado revisado. Revise-o para poder validar."); os cartões sem valor (estoquista, para a Stock-Count 12) mostram as quantidades de faltas e sobras.
+> - **Aparência, padrões do sistema sobre o frame:** a causa é um `BaseSelect` de 176 px; no tablet a tabela esconde "Esperado" e "Valor est.", mas o detalhe do item não abre numa gaveta; no celular a tabela rola de lado (os cartões por item e o painel de filtros não foram feitos) e "Validar contagem" fica fixo no rodapé. "Ver movimentações" e "Lançar vendas" só aparecem quando as rotas existem.
+> - **Fora da lista:** `composables/useExecutionActions.ts` (a última falha e o texto de rede de cada ação); `service.ts` (`toResultParams`, `listAllResultItems`); `schemas/filters.schema.ts` (filtros do resultado na URL); `constants.ts` (causas, divergências, chaves, nomes de rota de Vendas e Movimentações); `components/ExecutionHeaderCard.vue`; `README.md` da feature.
+> - **Verificação:** 47 testes novos (casos 01 a 46 e os de apoio), suíte inteira do frontend, `vue-tsc` e lint; axe sem violações nas 4 stories (Conferência, Gaveta, Diálogos, Tudo excluído); Storybook no Chromium a 960 px de conteúdo, 768 e 390, sem rolagem horizontal da página, comparado com `1123:2` e `1123:504` por `get_screenshot`.
+

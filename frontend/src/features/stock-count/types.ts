@@ -19,6 +19,9 @@ import type { executionSchema } from './schemas/execution-detail.schema'
 import type { selectionPreviewSchema } from './schemas/preview.schema'
 import type { routineFormGroupSchema, routineFormSchema } from './schemas/routine-form.schema'
 import type { adHocFormSchema } from './schemas/ad-hoc-form.schema'
+import type { causeCodeSchema, itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
+import type { roundSchema } from './schemas/round.schema'
+import type { salesStatusSchema } from './schemas/sales-status.schema'
 import type { baseUnitSchema, executionItemSchema, measurementSchema, packageSchema, unitSchema } from './schemas/item.schema'
 
 export type Frequency = z.infer<typeof frequencySchema>
@@ -152,8 +155,27 @@ export interface ItemsFilters {
 /** Query of GET /executions/{id}/items. */
 export interface ItemsQuery {
   groupId: string | null
-  status: 'pending' | 'counted' | null
+  status: 'pending' | 'counted' | 'excluded' | null
   search: string
   page: number
   pageSize: number
+}
+
+// --- review and validation (Stock-Count 11) -----------------------------------------------------------
+
+export type CauseCode = z.infer<typeof causeCodeSchema>
+/** The value fields are optional: absent for the stockist (D3). */
+export type ResultItem = z.infer<typeof resultItemSchema>
+export type ResultSummary = z.infer<typeof resultSummarySchema>
+export type ItemLot = z.infer<typeof itemLotSchema>
+export type Round = z.infer<typeof roundSchema>
+export type SalesStatus = z.infer<typeof salesStatusSchema>
+export type Divergence = 'all' | 'shortage' | 'surplus' | 'zero' | 'moved' | 'no_cost'
+
+/** The filters of the result, kept in the URL (§8). */
+export interface ResultFilters {
+  search: string
+  groupId: string | null
+  divergence: Divergence
+  page: number
 }

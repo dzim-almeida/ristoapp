@@ -7,6 +7,10 @@ import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { GroupBody } from './schemas/group-form.schema'
 import { executionSchema } from './schemas/execution-detail.schema'
 import { executionItemSchema } from './schemas/item.schema'
+import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
+import type { ExcludeItemBody, RecountBody, ValidateBody } from './schemas/review-actions.schema'
+import { roundSchema } from './schemas/round.schema'
+import { salesStatusSchema } from './schemas/sales-status.schema'
 import type { MeasurementsBody } from './schemas/measurement-form.schema'
 import { selectionPreviewSchema } from './schemas/preview.schema'
 import { routinePreviewSchema, routineSchema } from './schemas/routine-detail.schema'
@@ -27,14 +31,21 @@ import type {
   GroupsFilters,
   ItemOption,
   ItemSearch,
+  ItemLot,
   ItemsQuery,
   Overview,
   Paginated,
   Responsible,
+  Divergence,
+  ResultFilters,
+  ResultItem,
+  ResultSummary,
+  Round,
   Routine,
   RoutineListEntry,
   RoutinePreview,
   RoutinesFilters,
+  SalesStatus,
   SelectionPreview,
 } from './types'
 
@@ -53,6 +64,11 @@ const executionEnvelope = successEnvelope(executionSchema)
 const selectionPreviewEnvelope = successEnvelope(selectionPreviewSchema)
 const itemsEnvelope = paginatedEnvelope(executionItemSchema)
 const itemEnvelope = successEnvelope(executionItemSchema)
+const resultEnvelope = paginatedEnvelope(resultItemSchema)
+const resultSummaryEnvelope = successEnvelope(resultSummarySchema)
+const lotsEnvelope = successEnvelope(itemLotSchema.array())
+const roundsEnvelope = successEnvelope(roundSchema.array())
+const salesStatusEnvelope = successEnvelope(salesStatusSchema)
 
 /** POST /routines/preview: nothing is saved; the groups may be missing while the form is half filled. */
 export interface RoutinePreviewBody {
@@ -116,6 +132,18 @@ export function toItemsParams(query: ItemsQuery): Params {
   if (search) params.search = search
   params.page = query.page
   params.page_size = query.pageSize
+  return params
+}
+
+/** Parameters of GET /executions/{id}/result (Stock-Count 06 §5): 20 per page. */
+export function toResultParams(filters: ResultFilters): Params {
+  const params: Params = {}
+  const search = filters.search.trim()
+  if (search) params.search = search
+  if (filters.groupId) params.group_id = filters.groupId
+  if (filters.divergence !== 'all') params.divergence = filters.divergence
+  params.page = filters.page
+  params.page_size = PAGE_SIZE
   return params
 }
 
@@ -311,5 +339,66 @@ export const stockCountService = {
   async cancelExecution(id: string, reason: string): Promise<Execution> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/cancel`, { reason })
     return executionEnvelope.parse(data).data
+  },
+
+  // --- review and validation (Stock-Count 11) --------------------------------------------------
+
+  /** Only the counted items, in their frozen position; 409 RESULT_NOT_AVAILABLE before the submission. */
+  async getResult(id: string, filters: ResultFilters): Promise<Paginated<ResultItem>> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/result`, { params: toResultParams(filters) })
+    const parsed = resultEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  /** Every item of one divergence (the moved ones, the divergent ones), in pages of 100. */
+  async listAllResultItems(id: string, divergence: Divergence): Promise<ResultItem[]> {
+    const items: ResultItem[] = []
+    for (let page = 1; ; page += 1) {
+      const { data } = await http.get<unknown>(`/stock-count/executions/${id}/result`, { params: { divergence, page, page_size: 100 } })
+      const parsed = resultEnvelope.parse(data)
+      items.push(...parsed.data)
+      if (page >= parsed.meta.total_pages) return items
+    }
+  },
+
+  async getResultSummary(id: string): Promise<ResultSummary> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/result/summary`)
+    return resultSummaryEnvelope.parse(data).data
+  },
+
+  /** The excluded items have their own block (Stock-Count 06 D11): up to 100. */
+  async listExcludedItems(id: string): Promise<ExecutionItem[]> {
+    const page = await this.listExecutionItems(id, { groupId: null, status: 'excluded', search: '', page: 1, pageSize: 100 })
+    return page.data
+  },
+
+  async getItemLots(id: string, itemId: string): Promise<ItemLot[]> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items/${itemId}/lots`)
+    return lotsEnvelope.parse(data).data
+  },
+
+  async getItemRounds(id: string, itemId: string): Promise<Round[]> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items/${itemId}/rounds`)
+    return roundsEnvelope.parse(data).data
+  },
+
+  async excludeItem(id: string, itemId: string, body: ExcludeItemBody): Promise<ExecutionItem> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/items/${itemId}/exclude`, body)
+    return itemEnvelope.parse(data).data
+  },
+
+  async requestRecount(id: string, itemId: string, body: RecountBody): Promise<ExecutionItem> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/items/${itemId}/recount`, body)
+    return itemEnvelope.parse(data).data
+  },
+
+  async validateExecution(id: string, body: ValidateBody): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/validate`, body)
+    return executionEnvelope.parse(data).data
+  },
+
+  async getSalesStatus(): Promise<SalesStatus> {
+    const { data } = await http.get<unknown>('/sales/status')
+    return salesStatusEnvelope.parse(data).data
   },
 }

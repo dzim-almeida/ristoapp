@@ -8,16 +8,19 @@ import { MODALITY_LABELS } from '../constants'
 import type { Execution } from '../types'
 import { relativeText, startedText, weekdayDay } from '../utils'
 
-const { execution, now, compact = false } = defineProps<{
+const { execution, now, compact = false, sent = false } = defineProps<{
   execution: Execution
   now: Date
   /** The measurement: responsible, modality, the progress of the group (slot) and the count. */
   compact?: boolean
+  /** The review and the result: when it was sent instead of when it started (frame 21). */
+  sent?: boolean
 }>()
 
 defineSlots<{ progress?(): unknown }>()
 
 const blind = computed(() => execution.modality === 'blind')
+const moment = computed(() => (sent ? execution.submitted_at : execution.started_at))
 const origin = computed(() => {
   if (execution.origin === 'correction') return { title: 'Contagem corretiva', detail: execution.corrects ? `Corrige ${execution.corrects.code}` : '' }
   if (execution.origin === 'ad_hoc') return { title: 'Contagem avulsa', detail: '' }
@@ -44,7 +47,7 @@ const origin = computed(() => {
           <component :is="blind ? EyeOff : Eye" class="size-5 shrink-0 text-text-muted" aria-hidden="true" />
           <span class="flex flex-col">
             <span data-part="modality" class="font-semibold text-text">{{ MODALITY_LABELS[execution.modality] }}</span>
-            <span class="text-xs text-text-muted">{{ blind ? 'Sem saldo na tela' : 'Saldo esperado visível' }}</span>
+            <span class="text-xs text-text-muted">{{ blind ? (sent ? 'Resultado só depois do envio' : 'Sem saldo na tela') : 'Saldo esperado visível' }}</span>
           </span>
         </dd>
       </div>
@@ -53,14 +56,14 @@ const origin = computed(() => {
         <dd><slot name="progress" /></dd>
       </div>
       <div v-else class="flex flex-col gap-1.5 p-5">
-        <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Iniciada</dt>
+        <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ sent ? 'Enviada' : 'Iniciada' }}</dt>
         <dd class="flex items-center gap-2">
           <CalendarDays class="size-5 shrink-0 text-text-muted" aria-hidden="true" />
-          <span v-if="execution.started_at" class="flex flex-col">
-            <span data-part="started" class="font-semibold text-text">{{ startedText(execution.started_at, now) }}</span>
-            <span class="text-xs text-text-muted">{{ relativeText(execution.started_at, now) }}</span>
+          <span v-if="moment" class="flex flex-col">
+            <span data-part="started" class="font-semibold text-text">{{ startedText(moment, now) }}</span>
+            <span class="text-xs text-text-muted">{{ relativeText(moment, now) }}</span>
           </span>
-          <span v-else data-part="started" class="font-semibold text-text-muted">Ainda não iniciada</span>
+          <span v-else data-part="started" class="font-semibold text-text-muted">{{ sent ? '—' : 'Ainda não iniciada' }}</span>
         </dd>
       </div>
       <div class="flex flex-col gap-1.5 p-5">

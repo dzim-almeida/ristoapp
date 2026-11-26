@@ -2,6 +2,11 @@
 // only the fields of its *ListOut (docs/_shared/learn, list-fixture-copied-from-detail).
 import type {
   ExecutionItem,
+  ItemLot,
+  ResultItem,
+  ResultSummary,
+  Round,
+  SalesStatus,
   Execution,
   ExecutionListEntry,
   Routine,
@@ -503,4 +508,132 @@ export function executionInProgress(overrides: Partial<Execution> = {}): Executi
     overlaps: [{ execution: { id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'CT-0030' }, item_count: 2 }],
     ...overrides,
   })
+}
+
+// --- review and validation (Stock-Count 11) -----------------------------------------------------------
+
+export function resultItem(overrides: Partial<ResultItem> = {}): ResultItem {
+  return {
+    id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
+    position: 1,
+    item: { id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', name: 'Cerveja Long Neck 355 ml', sku: 'BEB-001', category: 'Bebidas', kind: 'raw', unit: 'un' },
+    groups: [{ id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }],
+    expected: '48.000',
+    physical: '41.000',
+    difference: '-7.000',
+    percent: '-14.58',
+    moved_during_count: false,
+    round_number: 1,
+    recount_count: 0,
+    cause: null,
+    estimated_value: '-87.50',
+    cost_missing: false,
+    ...overrides,
+  }
+}
+
+/** The rows of the frame "21 · Conferência e validação". */
+export const RESULT_ITEMS: ResultItem[] = [
+  resultItem(),
+  resultItem({
+    id: '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f60',
+    position: 2,
+    item: { id: 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e', name: 'Refrigerante Cola Lata 350 ml', sku: 'BEB-002', category: 'Bebidas', kind: 'raw', unit: 'un' },
+    expected: '45.000',
+    physical: '48.000',
+    difference: '3.000',
+    percent: '6.67',
+    estimated_value: '38.00',
+  }),
+  resultItem({
+    id: '3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6071',
+    position: 3,
+    item: { id: 'c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f', name: 'Vodka Importada 1 L', sku: 'BEB-004', category: 'Destilados', kind: 'raw', unit: 'un' },
+    expected: '4.000',
+    physical: '0.000',
+    difference: '-4.000',
+    percent: '-100.00',
+    moved_during_count: true,
+    estimated_value: '-126.90',
+  }),
+  resultItem({
+    id: '4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c',
+    position: 4,
+    item: { id: 'd4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70', name: 'Suco Integral de Laranja 1 L', sku: 'BEB-005', category: 'Bebidas', kind: 'raw', unit: 'un' },
+    expected: '6.000',
+    physical: '6.000',
+    difference: '0.000',
+    percent: '0.00',
+    estimated_value: '0.00',
+  }),
+  resultItem({
+    id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d',
+    position: 5,
+    item: { id: 'e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7081', name: 'Molho de Pimenta Artesanal', sku: null, category: 'Preparos', kind: 'semi_prepared', unit: 'kg' },
+    expected: '0.000',
+    physical: '2.300',
+    difference: '2.300',
+    percent: null,
+    estimated_value: null,
+    cost_missing: true,
+  }),
+]
+
+export const RESULT_SUMMARY: ResultSummary = {
+  items_total: 15,
+  items_counted: 14,
+  items_excluded: 1,
+  items_with_difference: 2,
+  shortage_count: 3,
+  surplus_count: 1,
+  accuracy: '85.71',
+  moved_items: 2,
+  shortage_value: '-214.40',
+  surplus_value: '38.00',
+  net_value: '-176.40',
+  items_without_cost: 1,
+}
+
+export const ITEM_LOTS: ItemLot[] = [
+  { id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'L-0231', item: { unit: 'kg' }, expires_at: '2026-12-02T15:00:00Z', balance: '1.500' },
+  { id: '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f', code: 'L-0229', item: { unit: 'kg' }, expires_at: '2026-11-30T15:00:00Z', balance: '0.800' },
+]
+
+/** Two rounds of an item, the newest first. */
+export const ROUNDS: Round[] = [
+  {
+    number: 2,
+    kind: 'recount',
+    status: 'submitted',
+    reference_balance: '48.000',
+    reference_taken_at: '2026-11-24T13:00:00Z',
+    moved_during_count: false,
+    requested_by_name: 'Carla Lima',
+    request_reason: 'Diferença grande demais para a semana.',
+    started_at: '2026-11-24T13:00:00Z',
+    submitted_at: '2026-11-24T13:20:00Z',
+    measurements: [executionItem().measurements[1]!],
+  },
+  {
+    number: 1,
+    kind: 'initial',
+    status: 'superseded',
+    reference_balance: '48.000',
+    reference_taken_at: '2026-11-24T10:32:00Z',
+    moved_during_count: false,
+    requested_by_name: null,
+    request_reason: null,
+    started_at: '2026-11-24T10:32:00Z',
+    submitted_at: '2026-11-24T12:15:00Z',
+    measurements: executionItem().measurements,
+  },
+]
+
+export const SALES_STATUS: SalesStatus = {
+  posted_until: '2026-11-22',
+  last_confirmed_at: '2026-11-23T12:00:00Z',
+  rhythm: 'daily',
+  today: TODAY,
+  days_behind: 2,
+  overdue: true,
 }

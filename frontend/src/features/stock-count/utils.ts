@@ -1,10 +1,10 @@
 import type { Role } from '@/features/auth/types'
 import { toApiError } from '@/shared/api/errors'
-import { addDecimal, multiplyDecimal } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, WEEKDAY_SHORT } from './constants'
+import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
 import type { MeasurementRowValues } from './schemas/measurement-form.schema'
-import type { ExecutionItem, ExecutionListEntry, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
+import type { ExecutionItem, ExecutionListEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
 // --- days (Stock-Count 07 §9.2): the day of a routine is the local one in São Paulo ---------------
 
@@ -280,4 +280,43 @@ export function relativeText(instant: string, now: Date): string {
   if (hours < 24) return `há ${hours} ${hours === 1 ? 'hora' : 'horas'}`
   const days = Math.floor(hours / 24)
   return `há ${days} ${days === 1 ? 'dia' : 'dias'}`
+}
+
+// --- review and result (Stock-Count 11) ------------------------------------------------------------
+
+const MINUS = '\u2212'
+
+/** Shortage red, surplus green, zero neutral (§9.4): never a red value without its sign. */
+export function adjustmentTone(value: string | null | undefined): 'danger' | 'success' | 'neutral' {
+  if (value === null || value === undefined) return 'neutral'
+  const sign = compareDecimal(value, '0')
+  return sign < 0 ? 'danger' : sign > 0 ? 'success' : 'neutral'
+}
+
+/**
+ * A signed value as the review shows it: "−7 un", "+3 un" or "igual"; "−14,58%"; "−R$ 87,50",
+ * "+R$ 38,00" or "R$ 0,00". The minus is the typographic one.
+ */
+export function formatSigned(value: string, kind: 'quantity' | 'percent' | 'money', unit?: string): string {
+  const sign = compareDecimal(value, '0')
+  const magnitude = value.replace(/^-/, '')
+  const prefix = sign < 0 ? MINUS : sign > 0 ? '+' : ''
+  switch (kind) {
+    case 'quantity':
+      return sign === 0 ? 'igual' : `${prefix}${formatDecimal(magnitude)}${unit ? ` ${UNIT_LABELS[unit as Unit] ?? unit}` : ''}`
+    case 'percent':
+      return `${prefix}${formatDecimal(magnitude, { minPlaces: 2, maxPlaces: 2 })}%`
+    case 'money':
+      return `${prefix}${formatMoney(magnitude)}`
+  }
+}
+
+/**
+ * The late sales notice (D5): no sale posted, or sales only up to before the day before the start
+ * of the count (in São Paulo). A count started on 24/11 warns with 22/11, not with 23/11.
+ */
+export function salesNoticeNeeded(postedUntil: string | null, startedAt: string | null): boolean {
+  if (postedUntil === null) return true
+  if (!startedAt) return false
+  return postedUntil < addDays(localDay(new Date(startedAt)), -1)
 }

@@ -10,8 +10,10 @@ import type {
   GroupStatusFilter,
   HistoryFilters,
   HistoryPeriod,
+  Divergence,
   ItemsFilters,
   ItemsTab,
+  ResultFilters,
   ExecutionStatusFilter,
   Frequency,
   OverviewFilters,
@@ -246,6 +248,43 @@ export function toItemsQuery(filters: ItemsFilters): Record<string, string> {
   const query: Record<string, string> = {}
   if (filters.tab !== 'all') query.aba = ITEMS_TAB_WORD[filters.tab]
   if (filters.search) query.busca = filters.search
+  if (filters.page > 1) query.pagina = String(filters.page)
+  return query
+}
+
+// --- result (Stock-Count 11 §8): ?busca=&grupo=&divergencia=todas|faltas|sobras|sem-divergencia|movimentados|sem-custo&pagina=
+
+const DIVERGENCE = {
+  todas: 'all',
+  faltas: 'shortage',
+  sobras: 'surplus',
+  'sem-divergencia': 'zero',
+  movimentados: 'moved',
+  'sem-custo': 'no_cost',
+} as const satisfies Record<string, Divergence>
+const DIVERGENCE_WORD = invert(DIVERGENCE)
+
+export const resultQuerySchema = z.object({
+  busca: searchSchema,
+  grupo: idSchema,
+  divergencia: z.enum(words(DIVERGENCE)).catch('todas').default('todas'),
+  pagina: pageSchema,
+})
+
+/** route.query → the filters of the result; "sem-custo" only for the admin (§8). */
+export function readResultQuery(query: Record<string, unknown>, isAdmin: boolean): ResultFilters {
+  const first = (value: unknown) => (Array.isArray(value) ? value[0] : value) ?? undefined
+  const parsed = resultQuerySchema.parse({ busca: first(query.busca), grupo: first(query.grupo), divergencia: first(query.divergencia), pagina: first(query.pagina) })
+  const divergence = DIVERGENCE[parsed.divergencia]
+  return { search: parsed.busca, groupId: parsed.grupo, divergence: divergence === 'no_cost' && !isAdmin ? 'all' : divergence, page: parsed.pagina }
+}
+
+/** The filters → route.query, without the defaults. */
+export function toResultQuery(filters: ResultFilters): Record<string, string> {
+  const query: Record<string, string> = {}
+  if (filters.search) query.busca = filters.search
+  if (filters.groupId) query.grupo = filters.groupId
+  if (filters.divergence !== 'all') query.divergencia = DIVERGENCE_WORD[filters.divergence]
   if (filters.page > 1) query.pagina = String(filters.page)
   return query
 }

@@ -19,8 +19,11 @@ import type {
   Modality,
   PeriodPreset,
   RoutineSituation,
+  ResultFilters,
   RoutinesFilters,
   Unit,
+  CauseCode,
+  Divergence,
 } from './types'
 
 // --- routes (Stock-Count 07 §5) -----------------------------------------------------------------
@@ -93,6 +96,14 @@ export const stockCountKeys = {
   execution: (id: string) => ['stock-count', 'executions', 'detail', id] as const,
   items: (id: string, query: ItemsQuery) => ['stock-count', 'executions', 'detail', id, 'items', query] as const,
   pendingItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'pending'] as const,
+  result: (id: string, filters: ResultFilters) => ['stock-count', 'executions', 'detail', id, 'result', filters] as const,
+  resultSummary: (id: string) => ['stock-count', 'executions', 'detail', id, 'summary'] as const,
+  excluded: (id: string) => ['stock-count', 'executions', 'detail', id, 'excluded'] as const,
+  lots: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'lots', itemId] as const,
+  rounds: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'rounds', itemId] as const,
+  /** Its own key: the inventory reads the same route with another schema. */
+  salesStatus: ['stock-count', 'sales-status'] as const,
+  resultItems: (id: string, divergence: Divergence) => ['stock-count', 'executions', 'detail', id, 'result-all', divergence] as const,
   selectionPreview: (body: SelectionBody | null) => ['stock-count', 'executions', 'preview', body] as const,
 }
 
@@ -227,3 +238,30 @@ export const GROUP_STATUS_BADGES: Record<GroupStatus, { label: string; tone: Bad
   partial: { label: 'Parcial', tone: 'amber' },
   complete: { label: 'Completo', tone: 'success' },
 }
+
+// --- review and validation (Stock-Count 11) -----------------------------------------------------------
+
+/** The six causes of the agreement (decision 34), with the labels confirmed on 2026-11-25. */
+export const CAUSE_LABELS: Record<CauseCode, string> = {
+  breakage: 'Quebra',
+  waste: 'Perda',
+  unlogged_consumption: 'Consumo não lançado',
+  unlogged_entry: 'Entrada não lançada',
+  count_error: 'Erro de contagem',
+  unidentified: 'Não identificada',
+}
+
+export const DIVERGENCE_OPTIONS: { value: Divergence; label: string; adminOnly?: boolean }[] = [
+  { value: 'all', label: 'Todas as divergências' },
+  { value: 'shortage', label: 'Faltas' },
+  { value: 'surplus', label: 'Sobras' },
+  { value: 'zero', label: 'Sem divergência' },
+  { value: 'moved', label: 'Movimentados' },
+  { value: 'no_cost', label: 'Sem custo', adminOnly: true },
+]
+
+/** Sales of the day before are usually posted the next day: one day late is no notice (D5). */
+export const SALES_STATUS_STALE_MS = 5 * 60_000
+/** Routes of other features, written as text (no import between features, rule 3). */
+export const NEW_SALES_ROUTE_NAME = 'vendas-novo'
+export const MOVEMENTS_ROUTE_NAME = 'movimentacoes'

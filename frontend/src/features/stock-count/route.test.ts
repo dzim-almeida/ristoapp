@@ -14,6 +14,7 @@ import {
   GROUPS_ROUTE_NAME,
   MEASURE_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
+  REVIEW_ROUTE_NAME,
   ROUTINE_EDIT_ROUTE_NAME,
   ROUTINE_NEW_ROUTE_NAME,
   ROUTINE_ROUTE_NAME,
@@ -104,4 +105,11 @@ describe('stock-count route', () => {
     expect(route(EXECUTION_ROUTE_NAME).beforeEnter).toBeUndefined()
     expect(route(MEASURE_ROUTE_NAME).beforeEnter).toBeUndefined()
   })
+
+  it('opens the review only to the admin', () => {
+    // Stock-Count 11 · case 40
+    const review = stockCountRoutes[0]!.children!.find((child) => child.name === REVIEW_ROUTE_NAME)!
+    expect(review).toMatchObject({ path: 'execucoes/:executionId/conferencia', meta: { title: 'Conferência' }, beforeEnter: requireAdmin })
+  })
 })
+

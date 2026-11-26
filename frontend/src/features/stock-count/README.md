@@ -1,6 +1,6 @@
 # `frontend/src/features/stock-count/` — Contagens de estoque
 
-> Visão Geral de Contagem (rotinas e execuções), grupos de insumos, rotinas (criar, editar e detalhes), contagem avulsa, progresso e medição, e a base das telas de conferência e resultado.
+> Visão Geral de Contagem (rotinas e execuções), grupos de insumos, rotinas (criar, editar e detalhes), contagem avulsa, progresso e medição, conferência e validação, e a base da tela de resultado.
 
 ## Propósito
 
@@ -10,18 +10,18 @@ Frontend do módulo `stock-count` (backend `stock_count`). A Stock-Count 07 crio
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `stockCountRoutes` (mãe `contagem` com a Visão Geral, os grupos, as rotinas, a avulsa, o progresso e a medição) e `requireAdmin` (`beforeEnter` das telas só do admin) |
+| `route.ts` | `stockCountRoutes` (mãe `contagem` com a Visão Geral, os grupos, as rotinas, a avulsa, o progresso, a medição e a conferência) e `requireAdmin` (`beforeEnter` das telas só do admin) |
 | `constants.ts` | Nomes de todas as rotas da série, tamanho de página, chaves de cache `['stock-count', ...]`, rótulos, tons e opções dos filtros |
-| `types.ts` | Tipos inferidos dos schemas, os filtros da Visão Geral, do histórico da rotina e dos itens da medição |
-| `service.ts` | `stockCountService`: `/stock-count` (visão geral, rotinas e suas ocorrências, prévias, execuções e suas ações, itens e medições, grupos) e a busca de insumos e categorias do `inventory`, validados pelo zod |
-| `schemas/` | Zod das respostas (`overview`, `routine`, `routine-detail`, `execution`, `execution-detail`, `item`, `preview`, `group`, `item-option`, `common`), dos formulários (grupo, rotina, avulsa, cancelar o dia, medição, cancelar e atribuir) e dos filtros na URL |
-| `utils.ts` | Dia local (São Paulo), textos da ocorrência, da frequência, das execuções e do histórico, destino de cada execução, período em dias, a mensagem dos erros de ocorrência, o total da medição na unidade de exibição e os selos de item e de grupo |
+| `types.ts` | Tipos inferidos dos schemas, os filtros da Visão Geral, do histórico da rotina, dos itens da medição e do resultado |
+| `service.ts` | `stockCountService`: `/stock-count` (visão geral, rotinas e suas ocorrências, prévias, execuções e suas ações, itens e medições, resultado, rodadas, lotes e validação, grupos) e o estado das vendas e a busca de insumos e categorias do `inventory`, validados pelo zod |
+| `schemas/` | Zod das respostas (`overview`, `routine`, `routine-detail`, `execution`, `execution-detail`, `item`, `result`, `round`, `sales-status`, `preview`, `group`, `item-option`, `common`), dos formulários (grupo, rotina, avulsa, cancelar o dia, medição, cancelar e atribuir, excluir, recontar e validar) e dos filtros na URL |
+| `utils.ts` | Dia local (São Paulo), textos da ocorrência, da frequência, das execuções e do histórico, destino de cada execução, período em dias, a mensagem dos erros de ocorrência, o total da medição na unidade de exibição os selos de item e de grupo, os valores com sinal e o aviso de vendas atrasadas |
 | `fixtures.ts` | Respostas de exemplo da API para testes e stories (nomes fictícios) |
 | `store.ts` | `useRoutineDraftStore`: a memória do formulário da rotina enquanto "Criar novo grupo" roda, só em memória |
 | `test-utils.ts` | Auxiliares de teste e de story: sessão por papel e um roteador com as rotas das telas seguintes |
-| `composables/` | Visão Geral (`useOverview`, `useRoutines`, `useExecutions`, `useTabTotals`, `useOverviewFilters`, `useGroupOptions`, `useResponsibles`) grupos (`useGroups`, `useGroup`, `useGroupsFilters`, `useGroupForm`, `useSaveGroup`, `useSetGroupStatus`, `useItemPicker`, `useCategoryOptions`), rotinas (`useRoutine`, `useRoutineForm`, `useRoutinePreview`, `useSaveRoutine`, `useSetRoutineStatus`, `useStartOccurrence`, `useCancelDay`, `useRoutineHistory`, `useHistoryFilters`, `useExecution`) avulsa (`useAdHocForm`, `useSelectionPreview`, `useCreateExecution`) e progresso e medição (`useExecutionItems`, `useMeasurementAutosave`, `useSaveTracker`, `useExecutionActions`, `useStartExecution`, `useSubmitExecution`, `useAssignExecution`, `useCancelExecution`) |
-| `components/` | Indicadores, tabelas e filtros da Visão Geral, menu da linha da rotina, selo de situação; tabela, filtros e menu dos grupos, campos do grupo, lista ordenada e diálogo de adicionar insumos; campos, frequência, grupos e diálogo de grupos da rotina, faixa e cartão do detalhe, histórico, diálogo "Cancelar o dia"; escopos, resumo e responsável da avulsa; ficha, avisos, progresso, cartões de grupo, menu e diálogos da contagem, cartão do item, linha de medição e indicador de salvamento |
-| `views/` | `StockCountView` (Visão Geral), `GroupsView` (lista de grupos), `GroupFormView` (criar e editar grupo), `RoutineFormView` (criar e editar rotina), `RoutineDetailView` (detalhe da rotina), `AdHocView` (contagem avulsa), `ExecutionProgressView` (progresso) e `MeasureView` (medição) |
+| `composables/` | Visão Geral (`useOverview`, `useRoutines`, `useExecutions`, `useTabTotals`, `useOverviewFilters`, `useGroupOptions`, `useResponsibles`) grupos (`useGroups`, `useGroup`, `useGroupsFilters`, `useGroupForm`, `useSaveGroup`, `useSetGroupStatus`, `useItemPicker`, `useCategoryOptions`), rotinas (`useRoutine`, `useRoutineForm`, `useRoutinePreview`, `useSaveRoutine`, `useSetRoutineStatus`, `useStartOccurrence`, `useCancelDay`, `useRoutineHistory`, `useHistoryFilters`, `useExecution`) avulsa (`useAdHocForm`, `useSelectionPreview`, `useCreateExecution`) e progresso e medição (`useExecutionItems`, `useMeasurementAutosave`, `useSaveTracker`, `useExecutionActions`, `useStartExecution`, `useSubmitExecution`, `useAssignExecution`, `useCancelExecution`) e conferência (`useResult`, `useResultSummary`, `useExcludedItems`, `useItemLots`, `useRounds`, `useSalesStatus`, `useReviewState`, `useExcludeItem`, `useRequestRecount`, `useValidateExecution`) |
+| `components/` | Indicadores, tabelas e filtros da Visão Geral, menu da linha da rotina, selo de situação; tabela, filtros e menu dos grupos, campos do grupo, lista ordenada e diálogo de adicionar insumos; campos, frequência, grupos e diálogo de grupos da rotina, faixa e cartão do detalhe, histórico, diálogo "Cancelar o dia"; escopos, resumo e responsável da avulsa; ficha, avisos, progresso, cartões de grupo, menu e diálogos da contagem, cartão do item, linha de medição e indicador de salvamento; resumo, tabela, filtros, causa, alertas, lotes, excluídos, avisos, gavetas e diálogos da conferência |
+| `views/` | `StockCountView` (Visão Geral), `GroupsView` (lista de grupos), `GroupFormView` (criar e editar grupo), `RoutineFormView` (criar e editar rotina), `RoutineDetailView` (detalhe da rotina), `AdHocView` (contagem avulsa), `ExecutionProgressView` (progresso), `MeasureView` (medição) e `ReviewView` (conferência) |
 
 ## Dependências
 

@@ -1,5 +1,13 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-26 — Stock-Count 11 Conferência, recontagem e validação (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- `/contagem/execucoes/:executionId/conferencia` (só o admin, `requireAdmin`; as outras situações levam ao progresso ou ao resultado): ficha com "Enviada", aviso de vendas atrasadas, aviso e gaveta dos itens movimentados (aceitar, desfazer, pedir recontagem), quatro cartões do resumo, filtros na URL, tabela com diferença em cor e sinal, valor estimado, causa (padrão "Não identificada"), alertas e lotes do semi-preparado lidos sob demanda, bloco dos excluídos.
+- Menu do item com "Pedir recontagem" (troca opcional do responsável, leva ao progresso), "Ver rodadas anteriores" (gaveta) e "Excluir item"; "Validar contagem" só com todos os movimentados decididos, diálogo com o resumo e os bloqueios da API, e o resultado com "Contagem validada.".
+### Decisões
+- Revisão 1 da spec: a versão do item lida antes de excluir e recontar, todas as faltas e sobras enviadas com causa ao validar, padrões do sistema no tablet e no celular.
+
 ## 2026-11-26 — Stock-Count 10 Progresso e medição (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

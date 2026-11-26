@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { Search } from '@lucide/vue'
+import { computed } from 'vue'
+
+import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
+
+import { DIVERGENCE_OPTIONS, SEARCH_MAX } from '../constants'
+import type { Divergence, GroupProgress, ResultFilters } from '../types'
+
+const { filters, groups, isAdmin } = defineProps<{
+  filters: ResultFilters
+  /** The frozen groups of the execution. */
+  groups: Pick<GroupProgress, 'id' | 'name'>[]
+  /** "Sem custo" is a filter of the admin only (§8). */
+  isAdmin: boolean
+}>()
+
+const searchText = defineModel<string>('searchText', { required: true })
+const emit = defineEmits<{ change: [change: Partial<ResultFilters>] }>()
+
+const groupOptions = computed<SelectOption[]>(() => [{ value: null, label: 'Todos os grupos' }, ...groups.map((group) => ({ value: group.id, label: group.name }))])
+const divergenceOptions = computed<SelectOption[]>(() =>
+  DIVERGENCE_OPTIONS.filter((option) => isAdmin || !option.adminOnly).map((option) => ({ value: option.value, label: option.label })),
+)
+</script>
+
+<template>
+  <BaseFilterBar>
+    <template #search>
+      <BaseInput
+        v-model="searchText"
+        type="search"
+        :leading-icon="Search"
+        :maxlength="SEARCH_MAX"
+        placeholder="Buscar por nome ou código..."
+        aria-label="Buscar insumos do resultado"
+        clearable
+        clear-label="Limpar busca"
+      />
+    </template>
+    <BaseSelect
+      v-if="groups.length > 0"
+      :model-value="filters.groupId"
+      :options="groupOptions"
+      label="Filtrar por grupo"
+      :highlighted="filters.groupId !== null"
+      class="md:w-48"
+      @update:model-value="emit('change', { groupId: $event as string | null })"
+    />
+    <BaseSelect
+      :model-value="filters.divergence"
+      :options="divergenceOptions"
+      label="Filtrar por divergência"
+      :highlighted="filters.divergence !== 'all'"
+      class="md:w-52"
+      @update:model-value="emit('change', { divergence: ($event ?? 'all') as Divergence })"
+    />
+  </BaseFilterBar>
+</template>

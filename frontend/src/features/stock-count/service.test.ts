@@ -21,6 +21,7 @@ import {
   executionInProgress,
   executionItem,
   group,
+  RESULT_ITEMS,
   page,
   routineDetail,
 } from './fixtures'
@@ -268,6 +269,28 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     ])
     expect(JSON.parse(mock.history.post[2]!.data)).toEqual({ responsible_id: MARCOS.id })
     expect(JSON.parse(mock.history.post[3]!.data)).toEqual({ reason: 'Contagem aberta por engano.' })
+  })
+
+  it('reads the result and writes the review actions', async () => {
+    // Stock-Count 11 · case 06
+    const id = executionDetail().id
+    const itemId = RESULT_ITEMS[0]!.id
+    mock.onGet(`/stock-count/executions/${id}/result`).reply(200, { success: true, ...page(RESULT_ITEMS) })
+    mock.onPost(`/stock-count/executions/${id}/items/${itemId}/exclude`).reply(200, { success: true, data: executionItem({ status: 'excluded' }) })
+    mock.onPost(`/stock-count/executions/${id}/items/${itemId}/recount`).reply(200, { success: true, data: executionItem() })
+    mock.onPost(`/stock-count/executions/${id}/validate`).reply(200, { success: true, data: executionInProgress({ status: 'completed' }) })
+
+    await stockCountService.getResult(id, { search: ' vodka ', groupId: GROUP_OPTIONS[1]!.id, divergence: 'shortage', page: 2 })
+    await stockCountService.getResult(id, { search: '', groupId: null, divergence: 'all', page: 1 })
+    await stockCountService.excludeItem(id, itemId, { version: 3, reason: 'Garrafa quebrada.' })
+    await stockCountService.requestRecount(id, itemId, { version: 3, reason: 'Diferença grande demais.', responsible_id: MARCOS.id })
+    await stockCountService.validateExecution(id, { accepted_moved_item_ids: [itemId], causes: [{ item_id: itemId, cause: 'breakage' }] })
+
+    expect(mock.history.get[0]!.params).toEqual({ search: 'vodka', group_id: GROUP_OPTIONS[1]!.id, divergence: 'shortage', page: 2, page_size: 20 })
+    expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20 })
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ version: 3, reason: 'Garrafa quebrada.' })
+    expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ version: 3, reason: 'Diferença grande demais.', responsible_id: MARCOS.id })
+    expect(JSON.parse(mock.history.post[2]!.data)).toEqual({ accepted_moved_item_ids: [itemId], causes: [{ item_id: itemId, cause: 'breakage' }] })
   })
 })
 

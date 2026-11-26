@@ -9,6 +9,8 @@ import {
   executionOriginText,
   executionStage,
   formatDay,
+  adjustmentTone,
+  formatSigned,
   formatTime,
   groupStatus,
   itemBadge,
@@ -16,6 +18,7 @@ import {
   occurrenceText,
   periodDays,
   routineSituation,
+  salesNoticeNeeded,
   scheduleText,
   toDisplayTotal,
 } from './utils'
@@ -194,6 +197,40 @@ describe('groupStatus and itemBadge', () => {
     expect(itemBadge({ status: 'counted', total: '0.000' })).toBe('zero')
     expect(itemBadge({ status: 'pending', total: null })).toBe('pending')
     expect(itemBadge({ status: 'excluded', total: null })).toBe('excluded')
+  })
+})
+
+describe('formatSigned and adjustmentTone', () => {
+  it('writes the sign of every value, never a red value without it', () => {
+    // Stock-Count 11 · case 02
+    expect(formatSigned('-7.000', 'quantity', 'un')).toBe('\u22127 un')
+    expect(formatSigned('3.000', 'quantity', 'un')).toBe('+3 un')
+    expect(formatSigned('0.000', 'quantity', 'un')).toBe('igual')
+    expect(formatSigned('2.300', 'quantity', 'l')).toBe('+2,3 L')
+    expect(formatSigned('-14.58', 'percent')).toBe('\u221214,58%')
+    expect(formatSigned('-87.50', 'money')).toBe('\u2212R$ 87,50')
+    expect(formatSigned('38', 'money')).toBe('+R$ 38,00')
+    expect(formatSigned('0.00', 'money')).toBe('R$ 0,00')
+  })
+
+  it('reads shortage red, surplus green and zero neutral', () => {
+    // Stock-Count 11 · case 03
+    expect(adjustmentTone('-7.000')).toBe('danger')
+    expect(adjustmentTone('3.000')).toBe('success')
+    expect(adjustmentTone('0.000')).toBe('neutral')
+    expect(adjustmentTone(null)).toBe('neutral')
+  })
+})
+
+describe('salesNoticeNeeded', () => {
+  it('warns without sales, and with sales only up to before the day before the start', () => {
+    // Stock-Count 11 · case 04 (10:32 in São Paulo, 24/11)
+    const started = '2026-11-24T13:32:00Z'
+    expect(salesNoticeNeeded(null, started)).toBe(true)
+    expect(salesNoticeNeeded('2026-11-22', started)).toBe(true)
+    expect(salesNoticeNeeded('2026-11-23', started)).toBe(false)
+    // 01:00 UTC of the 25th is still the 24th in São Paulo
+    expect(salesNoticeNeeded('2026-11-23', '2026-11-25T01:00:00Z')).toBe(false)
   })
 })
 

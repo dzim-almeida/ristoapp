@@ -12,6 +12,7 @@ import {
   GROUPS_ROUTE_NAME,
   MEASURE_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
+  REVIEW_ROUTE_NAME,
   ROUTINE_EDIT_ROUTE_NAME,
   ROUTINE_NEW_ROUTE_NAME,
   ROUTINE_ROUTE_NAME,
@@ -83,6 +84,14 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         name: MEASURE_ROUTE_NAME,
         component: () => import('./views/MeasureView.vue'),
         meta: { title: 'Medição' },
+      },
+      // The review of the admin (Stock-Count 11): the stockist sees the result after the submission
+      {
+        path: 'execucoes/:executionId/conferencia',
+        name: REVIEW_ROUTE_NAME,
+        component: () => import('./views/ReviewView.vue'),
+        meta: { title: 'Conferência' },
+        beforeEnter: requireAdmin,
       },
     ],
   },
