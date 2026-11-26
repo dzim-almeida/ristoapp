@@ -31,6 +31,7 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [Numa série longa, a revisão "de cabeça" substitui a skill `code-review` e deixa defeitos passarem](./2026-11-19-series-skips-code-review-format.md) | processo · revisão | Ao concluir cada spec de uma série (antes do commit), e sempre que for revisar um diff |
 | [Linhas gravadas na mesma transação têm o mesmo `now()`: ordenar por `created_at` empata](./2026-11-25-same-transaction-now-ties.md) | backend · banco · testes | Ao ordenar uma trilha ou um histórico por `created_at`, e com ordem trocada só nos testes |
 | [Sessão na nuvem: o `alembic downgrade -1` pode ser recusado pela permissão do ambiente](./2026-11-25-cloud-downgrade-blocked-by-permission.md) | ambiente do agente · migrações | Ao validar uma migração com `upgrade` → `downgrade -1` → `upgrade` numa sessão na nuvem |
+| [Verificação com Playwright: o refresh gira a cada uso; faça login em cada contexto](./2026-11-26-playwright-refresh-rotates-login-per-context.md) | verificação · ambiente do agente | Ao abrir vários contextos do navegador numa verificação (larguras, papéis), e com a tela vazia e `409` no `/auth/refresh` |
 
 ## Ambiente do agente
 

@@ -149,6 +149,46 @@ Medido em 768 e 390 px, contra as anotações dos frames 13 (`1101:2`), 20 (`110
 | Resultado (estoquista) | 390 | Cartões por item, sem barra de ações | ❌ tabela rola de lado (356 de 502 px) |
 | Diálogos | 768/390 | 512 px centralizado; tela cheia com botões fixos no celular | ❔ |
 
+### Responsivo fechado em 2026-11-26
+
+_Acrescentado pela sessão do responsivo ([Stock-Count 13](../../specs/stock-count/completed/SPEC-13-FRONT-RESPONSIVE-STOCK-COUNT.md)), sem reescrever o resto do relatório._
+
+**Como:** backend e Vite locais (Postgres 16 do sistema, `ristoapp_dev`, destino conferido antes do `alembic upgrade head`; nada no Neon), dados fictícios da "Cantina Teste Responsivo" (seeds do projeto e um script no scratchpad: 4 grupos, 3 rotinas, uma com responsável de nome longo, CT-0001 e CT-0002 em andamento, CT-0003 enviada com item movimentado, excluído e semi-preparado, CT-0004 concluída pelo estoquista, CT-0005 da rotina diária). Chromium e Playwright pré-instalados, um contexto por largura com login pela API; em cada tela e largura: `scrollWidth` da página e da área de cada tabela, `axe-core` 4 (regra `region` desligada) em 1280, 768 e 390 px, console e respostas `4xx/5xx` da API, screenshots. Fuso `America/Sao_Paulo`. Commits `ea7b7db` a `249a376`.
+
+**Resultado geral:** as 11 telas sem rolagem horizontal da página nas três larguras (`scrollWidth` = largura), `axe` sem violações em todas (33 de 33), console sem erros. 18 linhas da tabela passaram a ✅; 2 ❔ viraram ⚠️ (padrão do `BaseDialog`); 1 ⚠️ continua (decisão da Stock-Count 07). Dois cortes da coluna de ações em 1280 px corrigidos.
+
+| Tela | Largura | O que a anotação pede | Situação | Evidência |
+|------|---------|-----------------------|----------|-----------|
+| Visão Geral | 768 | Indicadores 2×2; busca numa linha e filtros abaixo; tabela sem Grupos, Frequência e Responsável | ✅ | Sem mudança; tabela 718/718 |
+| Visão Geral | 390 | Indicadores 2×2 compactos | ⚠️ | Um por linha (decisão da Stock-Count 07; fora do escopo) |
+| Visão Geral | 390 | Cada linha vira cartão | ✅ | 3 cartões de rotina (nome, insumos, selo, ocorrência, menu do admin) e 4 de execução; nenhuma `<table>`; página 390/390 |
+| Visão Geral | 390 | Filtros num painel "Filtros"; botões viram "+" com menu | ✅ | Busca + "Filtros" (com a contagem de ativos); painel 390×844 com os 4 filtros e "Ver resultados"; "+" "Ações da contagem" com "Gerenciar grupos", "Nova contagem" e "Nova rotina" (estoquista: só "Nova contagem", teste); foco visível no botão |
+| Grupos | 768 | Esconde "Rotinas vinculadas" e "Alterado em" | ✅ | Sem mudança; 718/718 |
+| Grupos | 390 | Cartões; busca fixa no topo | ✅ | 4 cartões (nome, descrição, insumos, selo, menu); depois de rolar 400 px, a barra de busca fica em `top` 64 px (abaixo da barra superior) |
+| Grupo (criar e editar) | 390 | Coluna única; botões fixos; ordem só pelas setas | ✅ | `draggable="false"` nas 6 linhas e nenhuma alça; em 768 px, `draggable="true"` |
+| Grupo | 768/390 | Diálogo de insumos a 80% / tela cheia | ⚠️ | 640 px no tablet (83%); 358×503 no celular, sem tela cheia: largura do `BaseDialog`, padrão do sistema (Stock-Count 13 §2) |
+| Rotina (criar e editar) | 768 | Frequência, horário e fuso em 2 colunas | ✅ | Grade `327px 327px` (frequência e horário; fuso abaixo); 3 colunas em 1280 |
+| Rotina | 390 | Coluna única; chips em duas linhas; ações fixas | ✅ | Sem mudança |
+| Rotina (detalhe) | 768 | Configuração 2×2; tabela sem Itens | ✅ | Configuração `359px 359px`; sem Itens; o histórico passava 12 px (730/718) e foi corrigido (nome do responsável em até duas linhas): 718/718 |
+| Rotina (detalhe) | 390 | Histórico em cartões | ✅ | Cartão da CT-0005 com código, data e etapa, selo, responsável, itens, acurácia (admin) e o botão de abrir |
+| Avulsa | 768 | Resumo no topo; escopos em abas rolantes | ✅ | Resumo antes de "O que contar"; abas na largura natural (678/678), nenhum rótulo cortado (antes "Todos os insum…") |
+| Avulsa | 390 | Coluna única; resumo fixo no rodapé | ✅ | Barra fixa com o total; as quatro abas em 2×2, todas visíveis e sem corte |
+| Progresso | 768 | Grupos em 2 colunas; aviso de outra contagem em largura total | ✅ | Grade `352px 352px`; o aviso das CT-0001, 0003 e 0005 em largura total |
+| Progresso | 390 | "Enviar contagem" fixo; total numa barra no topo | ✅ | Barra "4 de 9 insumos contados" com a barra de progresso; depois de rolar 600 px, `top` 64 px; um só `progressbar` da contagem |
+| Medição | 768 | Ficha recolhida; medições numa faixa abaixo do nome | ✅ | Ficha com Responsável e Progresso do grupo + "Mostrar detalhes" (abre modalidade, contagem e instruções); medição a 58 px abaixo do nome, na mesma coluna; total e selo à direita |
+| Medição | 390 | Ficha recolhida; cartões; parcelas empilhadas; indicador fixo; teclado numérico | ✅ | Ficha recolhida; faixa "Salvo às…" + "As medições são salvas automaticamente." em `top` 64 px depois de rolar; `inputmode="decimal"` nos campos (o teclado virtual em si não se vê no Chromium sem tela de toque) |
+| Conferência | 768 | Resumo 2×2; sem Esperado e Valor est.; detalhe numa gaveta | ✅ | O nome abre a gaveta (460 px): esperado, físico, diferença, valor, causa e "Pedir recontagem"/"Excluir item"; Esc devolve o foco ao nome; "Pedir recontagem" abre só o diálogo dela. Sem a coluna Ações (ficou na gaveta): a tabela passava 67 px (785/718), agora 718/718 |
+| Conferência | 390 | Cartões; "Validar contagem" fixo; filtros num painel | ✅ | 5 cartões com a diferença em destaque, esperado, físico, valor, causa e menu; botão `position: fixed`; "Filtros" |
+| Resultado (admin) | 768 | Histórico abaixo da tabela | ✅ | Sem mudança; 718/718 |
+| Resultado (admin) | 390 | Histórico recolhido; ação como botão no cartão | ✅ | 4 cartões, 3 com o botão "Ajustar estoque" (texto); nota do rodapé ajustada; histórico com `display: none` e "Mostrar histórico" (o `EventTimeline` já recolhia; o ❌ anterior não se reproduziu) |
+| Resultado (estoquista) | 768 | Sem a coluna Esperado | ✅ | Cabeçalhos: Insumos / Grupo, Físico, Diferença, Alertas, Ações |
+| Resultado (estoquista) | 390 | Cartões, sem barra de ações | ✅ | 4 cartões sem "R$" nem "Valor est." (o único "R$" da tela é o aviso da Stock-Count 12); nenhuma barra fixa |
+| Diálogos | 768/390 | 512 px centralizado; tela cheia no celular | ⚠️ | "Cancelar contagem": 512 px com `left` 128 no tablet ✅; 358 px no celular, sem tela cheia (padrão do `BaseDialog`, §2 da spec) |
+| Rotinas (Visão Geral) | 1280 | A coluna de ações não corta (observação 2) | ✅ | Com "Maria Aparecida Fernandes de Oliveira Teste": 1043/958 → 958/958 (nome em até duas linhas, horário que quebra, mínimos menores) |
+| Conferência | 1280 | (achado desta sessão) coluna de ações com item movimentado | ✅ | 984/958 → 958/958 (coluna do nome com `min-w-28`) |
+
+**Observação nova (sem correção):** em 1024 px (desktop estreito) as abas de escopo da avulsa em largura total ainda cortam "Todos os insumos" (o `title` mostra o texto inteiro). Fora das larguras desta verificação; vale decidir se as abas usam a largura natural abaixo de 1280 px.
+
 ## Não verificado
 
 - `alembic downgrade -1` (não era preciso nesta verificação; segue a pendência do backend).

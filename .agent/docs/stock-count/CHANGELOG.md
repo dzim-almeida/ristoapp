@@ -1,5 +1,16 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-26 — Stock-Count 13 Responsivo das telas de contagem (frontend)
+**Módulos afetados:** stock-count (frontend), components (`BaseTable` em cartões, opt-in)
+### Adicionado
+- Celular (< 640 px): cartões por item na Visão Geral (rotinas e execuções), nos Grupos, no histórico da rotina, na Conferência e no Resultado (o do estoquista sem valores); busca com o botão "Filtros" e o painel em tela cheia (Visão Geral, Grupos, Conferência e Resultado); o "+" com o menu dos botões do cabeçalho na Visão Geral; a busca dos Grupos fixa no topo; a barra do total fixa no topo do Progresso; o indicador de salvamento fixo no topo da Medição; "Ajustar estoque" como botão com texto no cartão.
+- Tablet (640 a 1023 px): o resumo da avulsa antes de "O que contar"; frequência e horário lado a lado na rotina; a ficha da Medição recolhida com "Mostrar detalhes" (também no celular) e as medições abaixo do nome; na Conferência, o nome do item abre a gaveta com os números, a causa e as ações.
+### Alterado
+- Formulário do grupo no celular: sem alça e sem arrastar (só as setas). Abas de escopo da avulsa: 2×2 no celular e largura natural no tablet, sem rótulo cortado.
+- Tabelas que cortavam a coluna de ações: rotinas em 1280 px com nomes longos, conferência em 1280 px com item movimentado, histórico da rotina e conferência no tablet.
+### Decisões
+- Diálogos sem tela cheia no celular (padrão do `BaseDialog`); indicadores um por linha no celular (Stock-Count 07). Detalhes na §8 da spec e no relatório da verificação ("Responsivo fechado em 2026-11-26").
+
 ## 2026-11-26 — Verificação ponta a ponta V1–V16 (correções da conferência)
 **Módulos afetados:** stock-count (frontend)
 ### Corrigido

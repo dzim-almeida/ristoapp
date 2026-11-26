@@ -67,3 +67,13 @@ _Última atualização: 2026-11-25 (Stock-Count 01 a 06 e Inventory 27: backend 
 - **Corrigido nesta verificação** (Stock-Count 11, revisões 3 e 4): a conferência relia o resultado depois de pedir recontagem ou cancelar (três `409 RESULT_NOT_AVAILABLE`); a gaveta de rodadas mostrava "12 l" em vez de "12 L".
 - **A decidir com o usuário:** na rotina diária, "Cancelar o dia" e "Iniciar" agem sobre hoje enquanto a linha mostra a atrasada (conforme a Stock-Count 03 e a 09 D6); sugestões menores (coluna de ações cortada com nomes longos em 1280 px, rascunho acima de 1.000 insumos habilitado, itens fora da recontagem editáveis na tela) no relatório.
 - **Não verificado:** lotes do semi-preparado e excluídos com dados, medição aberta pelo estoquista na tela, parte do responsivo (❔ no relatório) e o fluxo real de Sales (o aviso de vendas foi exercitado com linhas manuais no banco local).
+
+## Responsivo (Stock-Count 13)
+
+> Bloco acrescentado em 2026-11-26 pela sessão do responsivo, sem reescrever os anteriores: a pendência "Adaptações de celular e tablet" do bloco do frontend e o V16 da verificação ficam resolvidos.
+
+- **Feito:** as anotações dos frames 13, 20 e 26 em tablet (768) e celular (390), sem regressão em 1280: cartões por item, painel "Filtros", "+" com menu, busca e barras fixas no topo, ficha recolhível, gaveta do item na conferência, ações das tabelas sem corte. Base: `BaseTable stacked` (opt-in, UI-04 Revisão 7), `composables/useScreen.ts` (`usePhone`, `useTablet`) e `components/FiltersPanel.vue`.
+- **Verificado no navegador:** 11 telas × 3 larguras sem rolagem da página e com `axe` sem violações; tabela em [`VERIFICACAO-V1-V16.md`](./VERIFICACAO-V1-V16.md), "Responsivo fechado em 2026-11-26".
+- **Ficou como padrão do sistema (⚠️):** diálogos sem tela cheia no celular e o de insumos a 640 px no tablet (`BaseDialog`); indicadores um por linha no celular.
+- **A decidir:** abas de escopo da avulsa cortando "Todos os insumos" em 1024 px (fora das larguras verificadas). Seguem as decisões abertas da verificação (rotina diária atrasada, rascunho acima de 1.000 insumos, itens fora da recontagem editáveis).
+

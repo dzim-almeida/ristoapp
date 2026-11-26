@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em andamento (desde 2026-11-26) |
+| Status       | Concluída (2026-11-26) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 07](../stock-count/completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) a [Stock-Count 12](../stock-count/completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md), [UI-04](../components/completed/SPEC-04-BASE-DIALOG-DATA-UI.md) (`BaseTable`), [UI-06](../components/completed/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) (`BaseDrawer` painel), [UI 15](../components/completed/SPEC-15-FILTER-BAR-UI.md) (`BaseFilterBar`) |
+| Dependências | [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) a [Stock-Count 12](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md), [UI-04](../../components/completed/SPEC-04-BASE-DIALOG-DATA-UI.md) (`BaseTable`), [UI-06](../../components/completed/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) (`BaseDrawer` painel), [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md) (`BaseFilterBar`) |
 | Bloqueia     | — (fecha a pendência V16 da verificação final) |
-| Referência   | [Relatório da verificação](../../docs/stock-count/VERIFICACAO-V1-V16.md), seção "Responsivo pendente (V16)"; Figma "13 · Anotações — Papéis e adaptação (Rodada 1)" (`1101:2`), "20 · Anotações (Rodada 2)" (`1109:2`) e "26 · Anotações (Rodada 3)" (`1118:654`), em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skills `design` e `verify` |
+| Referência   | [Relatório da verificação](../../../docs/stock-count/VERIFICACAO-V1-V16.md), seção "Responsivo pendente (V16)"; Figma "13 · Anotações — Papéis e adaptação (Rodada 1)" (`1101:2`), "20 · Anotações (Rodada 2)" (`1109:2`) e "26 · Anotações (Rodada 3)" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skills `design` e `verify` |
+
+> **Resultado (2026-11-26):** critérios 1 a 15 atendidos; verificação no navegador no [relatório](../../../docs/stock-count/VERIFICACAO-V1-V16.md), "Responsivo fechado em 2026-11-26". Ficaram como padrão do sistema (⚠️) os diálogos sem tela cheia no celular e os indicadores um por linha (§2).
 
 ---
 
@@ -182,7 +184,8 @@ Medido no navegador com a rotina "Estoque Semanal Geral da Cozinha Principal" e 
 
 - nome do responsável de `max-w-32 truncate` para `max-w-24 line-clamp-2 break-words` (até duas linhas);
 - o horário da frequência pode quebrar (`whitespace-nowrap` só no rótulo da frequência, `min-w-24` no bloco);
-- Grupos com `min-w-24` em vez de `min-w-28`.
+- Grupos com `min-w-24` em vez de `min-w-28`;
+- o nome da rotina com `min-w-40` em vez de `min-w-44` (com uma contagem aberta, o selo "Em andamento" e o código deixam a Situação com 160 px e a tabela passava 1 px).
 
 Depois: 958/958 px (critério 13).
 
@@ -201,21 +204,21 @@ Depois: 958/958 px (critério 13).
 
 ## 9. Critérios de aceite
 
-- [ ] 1. Em 390 px, Visão Geral (rotinas e execuções), Grupos, histórico da rotina, Conferência e Resultado (admin e estoquista) mostram cartões, sem `<table>` e sem rolagem lateral da lista.
-- [ ] 2. Os cartões não têm menos informação que a linha da tabela no mesmo tamanho; o cartão do estoquista não tem "Valor est." nem "R$".
-- [ ] 3. Em 390 px, Visão Geral, Grupos, Conferência e Resultado têm a busca e o botão "Filtros"; o painel abre em tela cheia com os filtros e "Ver resultados".
-- [ ] 4. Em 390 px, a Visão Geral tem o "+" com o menu dos botões do papel.
-- [ ] 5. Em 390 px, a busca de Grupos fica visível ao rolar a lista.
-- [ ] 6. Em 390 px, o formulário do grupo não tem alça nem `draggable`.
-- [ ] 7. Em 768 px, frequência e horário ficam lado a lado e o fuso na linha de baixo.
-- [ ] 8. Em 768 px, o resumo da avulsa fica acima de "O que contar"; em 390 px, as quatro abas de escopo aparecem sem rolar.
-- [ ] 9. Em 390 px, o progresso tem a barra do total fixa no topo.
-- [ ] 10. Em 768 e 390 px, a ficha da medição está recolhida e abre com "Mostrar detalhes"; em 390 px, o indicador de salvamento fica visível ao rolar; em 768 px, as medições ficam abaixo do nome e o total à direita.
-- [ ] 11. Em 768 px, o nome do item na conferência abre a gaveta com os números, a causa e as ações.
-- [ ] 12. Em 390 px, o cartão do resultado concluído tem o botão "Ajustar estoque" e o histórico começa recolhido.
-- [ ] 13. Em 1280 px, a tabela de rotinas com nomes longos de responsável não corta a coluna de ações (`scrollWidth` da área da tabela = `clientWidth`).
-- [ ] 14. Nenhuma das telas rola a página na horizontal em 1280, 768 e 390 px; foco visível; `axe` sem violações nas telas em 390 e 768 px.
-- [ ] 15. Testes da §10 passando; suíte inteira, `vue-tsc` e lint sem erros.
+- [x] 1. Em 390 px, Visão Geral (rotinas e execuções), Grupos, histórico da rotina, Conferência e Resultado (admin e estoquista) mostram cartões, sem `<table>` e sem rolagem lateral da lista.
+- [x] 2. Os cartões não têm menos informação que a linha da tabela no mesmo tamanho; o cartão do estoquista não tem "Valor est." nem "R$".
+- [x] 3. Em 390 px, Visão Geral, Grupos, Conferência e Resultado têm a busca e o botão "Filtros"; o painel abre em tela cheia com os filtros e "Ver resultados".
+- [x] 4. Em 390 px, a Visão Geral tem o "+" com o menu dos botões do papel.
+- [x] 5. Em 390 px, a busca de Grupos fica visível ao rolar a lista.
+- [x] 6. Em 390 px, o formulário do grupo não tem alça nem `draggable`.
+- [x] 7. Em 768 px, frequência e horário ficam lado a lado e o fuso na linha de baixo.
+- [x] 8. Em 768 px, o resumo da avulsa fica acima de "O que contar"; em 390 px, as quatro abas de escopo aparecem sem rolar.
+- [x] 9. Em 390 px, o progresso tem a barra do total fixa no topo.
+- [x] 10. Em 768 e 390 px, a ficha da medição está recolhida e abre com "Mostrar detalhes"; em 390 px, o indicador de salvamento fica visível ao rolar; em 768 px, as medições ficam abaixo do nome e o total à direita.
+- [x] 11. Em 768 px, o nome do item na conferência abre a gaveta com os números, a causa e as ações.
+- [x] 12. Em 390 px, o cartão do resultado concluído tem o botão "Ajustar estoque" e o histórico começa recolhido.
+- [x] 13. Em 1280 px, a tabela de rotinas com nomes longos de responsável não corta a coluna de ações (`scrollWidth` da área da tabela = `clientWidth`).
+- [x] 14. Nenhuma das telas rola a página na horizontal em 1280, 768 e 390 px; foco visível; `axe` sem violações nas telas em 390 e 768 px.
+- [x] 15. Testes da §10 passando; suíte inteira, `vue-tsc` e lint sem erros.
 
 ## 10. Casos de teste
 
