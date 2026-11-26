@@ -222,3 +222,5 @@ Trocar filtro ou aba volta à página 1. Erro da lista mostra o estado de erro c
 > - **Fora da lista:** `composables/useTabTotals.ts` (os totais das abas, D7), `test-utils.ts` (sessão por papel e rotas das telas seguintes, usados nos testes e nas stories), `schemas/common.schema.ts` (peças comuns dos schemas) e `components/RoutinesFilters.vue`/`ExecutionsFilters.vue` já listados; `src/router.test.ts` ganhou o caso 22.
 > - **Verificação:** 66 testes da feature e o caso 22; axe sem violações nas 5 stories; Storybook no Chromium a 960 px de conteúdo (a largura do frame de 1280 menos a barra lateral), 768 e 390 px, sem rolagem horizontal da página. Comparação com `1076:2` e `1079:2` por `get_screenshot`.
 
+> **Revisão 2 (2026-11-26), Stock-Count 09 §12:** o menu da linha da rotina (`RoutineRowMenu`) ganhou "Cancelar o dia" (só com `startable_date` e sem execução aberta), e "Pausar rotina"/"Retomar rotina" passam a chamar `PATCH /routines/{id}/status`; a Visão Geral mostra "Rotina pausada.", "Rotina retomada." e "Dia cancelado." no topo.
+

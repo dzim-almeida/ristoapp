@@ -1,7 +1,11 @@
 // Answers of the stock-count API for tests and stories (fictitious names). Each list fixture has
 // only the fields of its *ListOut (docs/_shared/learn, list-fixture-copied-from-detail).
 import type {
+  Execution,
   ExecutionListEntry,
+  Routine,
+  RoutinePreview,
+  SelectionPreview,
   Group,
   GroupItem,
   GroupListEntry,
@@ -150,6 +154,7 @@ export function execution(overrides: Partial<ExecutionListEntry> = {}): Executio
     cancelled_at: null,
     corrects: null,
     corrected_by: null,
+    accuracy: null,
     ...overrides,
   }
 }
@@ -356,3 +361,57 @@ export const ITEM_OPTIONS: ItemOption[] = [
     is_resale: false,
   }),
 ]
+
+// --- routines and ad hoc counts (Stock-Count 09) ----------------------------------------------------
+
+export function routineDetail(overrides: Partial<Routine> = {}): Routine {
+  return {
+    ...routine({
+      groups: [
+        { id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', is_active: true },
+        { id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', is_active: true },
+      ],
+      unique_item_count: 30,
+    }),
+    instructions: 'Contar primeiro a geladeira do salão e depois o mezanino.',
+    starts_on: '2026-11-03',
+    modality_locked: false,
+    created_at: '2026-11-02T13:00:00Z',
+    updated_at: '2026-11-12T14:30:00Z',
+    ...overrides,
+  }
+}
+
+export const ROUTINE_PREVIEW: RoutinePreview = {
+  next_dates: ['2026-11-24', '2026-12-01', '2026-12-08'],
+  group_count: 3,
+  unique_item_count: 38,
+  shared_item_count: 3,
+}
+
+export function executionDetail(overrides: Partial<Execution> = {}): Execution {
+  return {
+    ...execution(),
+    timezone: 'America/Sao_Paulo',
+    instructions: null,
+    created_by_name: 'Carla Lima',
+    validated_by_name: null,
+    cancelled_by_name: null,
+    cancel_reason: null,
+    last_saved_at: null,
+    groups: [],
+    overlaps: [],
+    ...overrides,
+  }
+}
+
+export const SELECTION_PREVIEW: SelectionPreview = {
+  item_count: 38,
+  skipped_inactive: 2,
+  groups: [
+    { id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', item_count: 18 },
+    { id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', item_count: 15 },
+    { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Carnes e Aves', item_count: 8 },
+  ],
+  too_large: false,
+}

@@ -47,7 +47,7 @@ describe('RoutineRowMenu', () => {
     await mountMenu('admin', ROUTINES[0]!)
 
     expect(wrapper!.get('button').attributes('aria-label')).toBe('Ações da rotina Estoque Semanal Geral')
-    expect(await openItems()).toEqual(['Ver detalhes', 'Editar rotina', 'Pausar rotina'])
+    expect(await openItems()).toEqual(['Ver detalhes', 'Editar rotina', 'Pausar rotina', 'Cancelar o dia'])
   })
 
   it('offers "Retomar rotina" for a paused routine', async () => {

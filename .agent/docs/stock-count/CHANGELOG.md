@@ -1,5 +1,16 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-26 — Stock-Count 09 Rotinas e contagem avulsa (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- `/contagem/rotinas/nova` e `/contagem/rotinas/:routineId/editar` (só o admin): dados, as quatro frequências com o campo de cada uma, prévia das próximas ocorrências e dos insumos únicos vinda do servidor (400 ms depois da última mudança), grupos com o diálogo de adicionar, a modalidade travada depois da primeira contagem, `PATCH` só com o que mudou, erros da API no campo certo e a pergunta ao sair com alterações. "Criar novo grupo" guarda o formulário em memória e volta com o grupo novo escolhido.
+- `/contagem/rotinas/:routineId` (admin e estoquista): faixa da ocorrência com o progresso, cartão de configuração, histórico com filtros na URL (acurácia só para o admin), "Iniciar" (com "Quem conta?" quando o responsável padrão foi desativado) e "Continuar contagem", menu com pausar, retomar e cancelar o dia.
+- `/contagem/avulsa` (admin e estoquista): os quatro escopos, resumo deduplicado com avisos e limite, responsável e modalidade (travados para o estoquista), "Salvar rascunho" e "Iniciar contagem".
+### Alterado
+- Menu da linha da rotina na Visão Geral: pausar e retomar de verdade e o item "Cancelar o dia".
+### Decisões
+- Revisão 1 da spec: progresso pela execução aberta (`GET /executions/{id}`), horário e data com máscara (o `BaseInput` não tem `time` nem `date`), textos sem frame decididos, padrões do sistema no celular.
+
 ## 2026-11-26 — Stock-Count 08 Grupos de insumos (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

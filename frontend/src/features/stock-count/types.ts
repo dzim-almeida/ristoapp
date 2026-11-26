@@ -14,6 +14,10 @@ import type { groupFormItemSchema, groupFormSchema } from './schemas/group-form.
 import type { categoryOptionSchema, itemOptionSchema } from './schemas/item-option.schema'
 import type { groupOptionSchema, overviewSchema, responsibleSchema } from './schemas/overview.schema'
 import type { routineListSchema } from './schemas/routine.schema'
+import type { routinePreviewSchema, routineSchema } from './schemas/routine-detail.schema'
+import type { executionSchema, selectionPreviewSchema } from './schemas/preview.schema'
+import type { routineFormGroupSchema, routineFormSchema } from './schemas/routine-form.schema'
+import type { adHocFormSchema } from './schemas/ad-hoc-form.schema'
 
 export type Frequency = z.infer<typeof frequencySchema>
 export type Modality = z.infer<typeof modalitySchema>
@@ -27,6 +31,13 @@ export type GroupOption = z.infer<typeof groupOptionSchema>
 export type Responsible = z.infer<typeof responsibleSchema>
 export type RoutineListEntry = z.infer<typeof routineListSchema>
 export type ExecutionListEntry = z.infer<typeof executionListSchema>
+export type Routine = z.infer<typeof routineSchema>
+export type RoutinePreview = z.infer<typeof routinePreviewSchema>
+export type Execution = z.infer<typeof executionSchema>
+export type SelectionPreview = z.infer<typeof selectionPreviewSchema>
+export type RoutineFormGroup = z.infer<typeof routineFormGroupSchema>
+export type RoutineFormValues = z.input<typeof routineFormSchema>
+export type AdHocFormValues = z.input<typeof adHocFormSchema>
 export type GroupListEntry = z.infer<typeof groupListSchema>
 export type Group = z.infer<typeof groupSchema>
 export type GroupItem = z.infer<typeof groupItemSchema>
@@ -73,6 +84,8 @@ export interface OverviewFilters {
 export interface ExecutionsQuery extends Omit<ExecutionsFilters, 'period'> {
   dateFrom: string | null
   dateTo: string | null
+  /** The history of one routine (Stock-Count 09). */
+  routineId?: string
 }
 
 export interface PaginationMeta {
@@ -100,4 +113,13 @@ export interface ItemSearch {
   search: string
   categoryId: string | null
   type: ItemTypeFilter | null
+}
+
+/** Filters of the history of a routine (Stock-Count 09 §8). */
+export type HistoryPeriod = 'last-30' | 'last-90' | 'all'
+export interface HistoryFilters {
+  period: HistoryPeriod
+  responsibleId: string | null
+  status: ExecutionStatus | null
+  page: number
 }

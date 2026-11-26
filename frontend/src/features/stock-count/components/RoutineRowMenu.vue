@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical, Eye, Pause, Pencil, Play } from '@lucide/vue'
+import { CalendarX, EllipsisVertical, Eye, Pause, Pencil, Play } from '@lucide/vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -10,8 +10,8 @@ import { ROUTINE_EDIT_ROUTE_NAME, ROUTINE_ROUTE_NAME } from '../constants'
 import type { RoutineListEntry } from '../types'
 
 const { routine } = defineProps<{ routine: RoutineListEntry }>()
-/** Pause or resume: the PATCH /routines/{id}/status of Stock-Count 09. */
-const emit = defineEmits<{ toggleStatus: [routine: RoutineListEntry] }>()
+/** Pause or resume (PATCH /routines/{id}/status) and cancel the startable day: Stock-Count 09. */
+const emit = defineEmits<{ toggleStatus: [routine: RoutineListEntry]; cancelDay: [routine: RoutineListEntry] }>()
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -33,6 +33,10 @@ const params = computed(() => ({ routineId: routine.id }))
     <BaseDropdownMenuItem v-if="hasEdit" :icon="Pencil" :to="{ name: ROUTINE_EDIT_ROUTE_NAME, params }">Editar rotina</BaseDropdownMenuItem>
     <BaseDropdownMenuItem v-if="hasDetail" :icon="routine.status === 'paused' ? Play : Pause" @select="emit('toggleStatus', routine)">
       {{ routine.status === 'paused' ? 'Retomar rotina' : 'Pausar rotina' }}
+    </BaseDropdownMenuItem>
+    <!-- Only the date that can be started, overdue or today (Stock-Count 09 D6) -->
+    <BaseDropdownMenuItem v-if="hasDetail && routine.startable_date && !routine.open_execution" :icon="CalendarX" @select="emit('cancelDay', routine)">
+      Cancelar o dia
     </BaseDropdownMenuItem>
   </BaseDropdownMenu>
 </template>

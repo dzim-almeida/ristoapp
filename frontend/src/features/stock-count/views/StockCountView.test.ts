@@ -152,4 +152,32 @@ describe('StockCountView', () => {
     await flushPromises()
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
   })
+
+  it('pauses a routine and cancels its day from the row menu', async () => {
+    // Stock-Count 09 §12
+    const pause = vi.spyOn(stockCountService, 'setRoutineStatus').mockResolvedValue({} as never)
+    const cancel = vi.spyOn(stockCountService, 'cancelDay').mockResolvedValue({} as never)
+    await mountView('admin')
+    const menuItems = async () => {
+      await wrapper!.findAll('tbody tr')[0]!.get('button[aria-label^="Ações da rotina"]').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    }
+
+    ;(await menuItems()).find((item) => item.textContent?.trim() === 'Pausar rotina')!.click()
+    await flushPromises()
+    expect(pause).toHaveBeenCalledWith(ROUTINES[0]!.id, 'paused')
+    expect(wrapper!.text()).toContain('Rotina pausada.')
+
+    ;(await menuItems()).find((item) => item.textContent?.trim() === 'Cancelar o dia')!.click()
+    await flushPromises()
+    const reason = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+    reason.value = 'Feriado municipal'
+    reason.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Cancelar o dia')!.click()
+    await flushPromises()
+    expect(cancel).toHaveBeenCalledWith(ROUTINES[0]!.id, ROUTINES[0]!.startable_date, 'Feriado municipal')
+    expect(wrapper!.text()).toContain('Dia cancelado.')
+  })
 })

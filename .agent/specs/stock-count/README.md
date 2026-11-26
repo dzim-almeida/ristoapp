@@ -17,7 +17,7 @@
 | 9 | [Transactions 19 — Atalho "Ajustar estoque"](../transactions/completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) | `transactions` | Frontend | Concluída | 3, 14 |
 | 10 | [Stock-Count 07 — Base da feature e Visão Geral](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-25) | 13, 32 |
 | 11 | [Stock-Count 08 — Grupos](./completed/SPEC-08-FRONT-GROUPS-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-26) | 15, 16, 36 |
-| 12 | [Stock-Count 09 — Rotinas e contagem avulsa](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 9, 11, 17, 19, 22, 35, 37 |
+| 12 | [Stock-Count 09 — Rotinas e contagem avulsa](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-26) | 9, 11, 17, 19, 22, 35, 37 |
 | 13 | [Stock-Count 10 — Progresso e medição](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 8, 12, 21, 26, 27, 28 |
 | 14 | [Stock-Count 11 — Conferência, recontagem e validação](./SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 4, 6, 7, 24, 29, 30, 34 |
 | 15 | [Stock-Count 12 — Resultado, histórico e contagem corretiva](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 3, 7, 13, 14, 31, 33 |

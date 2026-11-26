@@ -8,6 +8,8 @@ import type {
   ExecutionsFilters,
   GroupsFilters,
   GroupStatusFilter,
+  HistoryFilters,
+  HistoryPeriod,
   ExecutionStatusFilter,
   Frequency,
   OverviewFilters,
@@ -174,6 +176,47 @@ export function toGroupsQuery(filters: GroupsFilters): Record<string, string> {
   if (filters.search) query.busca = filters.search
   if (filters.categoryId) query.categoria = filters.categoryId
   if (filters.status) query.situacao = GROUP_STATUS_WORD[filters.status]
+  if (filters.page > 1) query.pagina = String(filters.page)
+  return query
+}
+
+// --- history of a routine (Stock-Count 09 §8): ?periodo=30-dias|90-dias|todo&responsavel=&situacao=&pagina=
+
+const HISTORY_PERIOD = { '30-dias': 'last-30', '90-dias': 'last-90', todo: 'all' } as const satisfies Record<string, HistoryPeriod>
+const HISTORY_PERIOD_WORD = invert(HISTORY_PERIOD)
+
+export const historyQuerySchema = z.object({
+  periodo: z.enum(words(HISTORY_PERIOD)).catch('30-dias').default('30-dias'),
+  responsavel: idSchema,
+  situacao: optional(STATUS),
+  pagina: pageSchema,
+})
+
+export const HISTORY_DEFAULTS: HistoryFilters = { period: 'last-30', responsibleId: null, status: null, page: 1 }
+
+/** route.query → the filters of the history. From a repeated parameter the first value counts. */
+export function readHistoryQuery(query: Record<string, unknown>): HistoryFilters {
+  const first = (value: unknown) => (Array.isArray(value) ? value[0] : value) ?? undefined
+  const parsed = historyQuerySchema.parse({
+    periodo: first(query.periodo),
+    responsavel: first(query.responsavel),
+    situacao: first(query.situacao),
+    pagina: first(query.pagina),
+  })
+  return {
+    period: HISTORY_PERIOD[parsed.periodo],
+    responsibleId: parsed.responsavel,
+    status: parsed.situacao ? STATUS[parsed.situacao] : null,
+    page: parsed.pagina,
+  }
+}
+
+/** The filters → route.query, without the defaults (30 days, page 1). */
+export function toHistoryQuery(filters: HistoryFilters): Record<string, string> {
+  const query: Record<string, string> = {}
+  if (filters.period !== 'last-30') query.periodo = HISTORY_PERIOD_WORD[filters.period]
+  if (filters.responsibleId) query.responsavel = filters.responsibleId
+  if (filters.status) query.situacao = STATUS_WORD[filters.status]
   if (filters.page > 1) query.pagina = String(filters.page)
   return query
 }

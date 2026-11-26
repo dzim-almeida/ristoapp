@@ -4,7 +4,17 @@ import type { NavigationGuard, RouteRecordRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 
-import { GROUP_EDIT_ROUTE_NAME, GROUP_NEW_ROUTE_NAME, GROUPS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, STOCK_COUNT_ROUTE_NAME } from './constants'
+import {
+  AD_HOC_ROUTE_NAME,
+  GROUP_EDIT_ROUTE_NAME,
+  GROUP_NEW_ROUTE_NAME,
+  GROUPS_ROUTE_NAME,
+  OVERVIEW_ROUTE_NAME,
+  ROUTINE_EDIT_ROUTE_NAME,
+  ROUTINE_NEW_ROUTE_NAME,
+  ROUTINE_ROUTE_NAME,
+  STOCK_COUNT_ROUTE_NAME,
+} from './constants'
 
 /**
  * Admin-only screens (groups and routines, Stock-Count 08 and 09). The app guard adds up the roles
@@ -42,6 +52,23 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         meta: { title: 'Editar Grupo' },
         beforeEnter: requireAdmin,
       },
+      // Routines and the ad hoc count (Stock-Count 09); "nova" wins over the parameter
+      {
+        path: 'rotinas/nova',
+        name: ROUTINE_NEW_ROUTE_NAME,
+        component: () => import('./views/RoutineFormView.vue'),
+        meta: { title: 'Nova Rotina' },
+        beforeEnter: requireAdmin,
+      },
+      { path: 'rotinas/:routineId', name: ROUTINE_ROUTE_NAME, component: () => import('./views/RoutineDetailView.vue'), meta: { title: 'Rotina' } },
+      {
+        path: 'rotinas/:routineId/editar',
+        name: ROUTINE_EDIT_ROUTE_NAME,
+        component: () => import('./views/RoutineFormView.vue'),
+        meta: { title: 'Editar Rotina' },
+        beforeEnter: requireAdmin,
+      },
+      { path: 'avulsa', name: AD_HOC_ROUTE_NAME, component: () => import('./views/AdHocView.vue'), meta: { title: 'Contagem Avulsa' } },
     ],
   },
 ]

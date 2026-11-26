@@ -1,25 +1,28 @@
 <script setup lang="ts">
 import { ClipboardList, Plus, Tag } from '@lucide/vue'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
-import { BaseButton, BaseSegmentedControl, BaseTableFooter } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseSegmentedControl, BaseTableFooter } from '@/shared/components'
 
+import CancelDayDialog from '../components/CancelDayDialog.vue'
 import ExecutionsFilters from '../components/ExecutionsFilters.vue'
 import ExecutionsTable from '../components/ExecutionsTable.vue'
 import OverviewStatCards from '../components/OverviewStatCards.vue'
 import RoutinesFilters from '../components/RoutinesFilters.vue'
 import RoutinesTable from '../components/RoutinesTable.vue'
+import { useCancelDay } from '../composables/useCancelDay'
 import { useExecutions } from '../composables/useExecutions'
 import { useGroupOptions } from '../composables/useGroupOptions'
 import { useOverview } from '../composables/useOverview'
 import { useOverviewFilters } from '../composables/useOverviewFilters'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useRoutines } from '../composables/useRoutines'
+import { useSetRoutineStatus } from '../composables/useSetRoutineStatus'
 import { useTabTotals } from '../composables/useTabTotals'
 import { AD_HOC_ROUTE_NAME, GROUPS_ROUTE_NAME, PAGE_SIZE, ROUTINE_NEW_ROUTE_NAME } from '../constants'
-import type { ExecutionsQuery, OverviewTab } from '../types'
+import type { ExecutionsQuery, OverviewTab, RoutineListEntry } from '../types'
 import { periodDays } from '../utils'
 
 const router = useRouter()
@@ -77,6 +80,29 @@ function retry(): void {
 const showGroups = computed(() => isAdmin.value && router.hasRoute(GROUPS_ROUTE_NAME))
 const showAdHoc = computed(() => router.hasRoute(AD_HOC_ROUTE_NAME))
 const showNewRoutine = computed(() => isAdmin.value && router.hasRoute(ROUTINE_NEW_ROUTE_NAME))
+
+// The menu of a routine row: pause, resume and cancel the day (Stock-Count 09 §12)
+const status = useSetRoutineStatus()
+const cancelling = useCancelDay()
+const notice = ref<string | null>(null)
+async function toggleStatus(routine: RoutineListEntry): Promise<void> {
+  cancelling.error.value = null
+  notice.value = await status.setStatus(routine, routine.status === 'paused' ? 'active' : 'paused')
+}
+const cancelTarget = ref<RoutineListEntry | null>(null)
+const cancelOpen = computed({
+  get: () => cancelTarget.value !== null,
+  set: (open: boolean) => {
+    if (!open) cancelTarget.value = null
+  },
+})
+async function cancelDay(reason: string): Promise<void> {
+  const routine = cancelTarget.value
+  if (!routine?.startable_date) return
+  status.error.value = null
+  notice.value = await cancelling.cancel(routine.id, routine.startable_date, reason)
+  cancelTarget.value = null
+}
 </script>
 
 <template>
@@ -114,6 +140,9 @@ const showNewRoutine = computed(() => isAdmin.value && router.hasRoute(ROUTINE_N
       />
     </div>
 
+    <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+    <BaseAlert v-if="status.error.value || cancelling.error.value" tone="danger" live>{{ status.error.value ?? cancelling.error.value }}</BaseAlert>
+
     <OverviewStatCards :overview="overview.data.value ?? null" :loading="overview.isPending.value" :error="overview.isError.value" />
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
@@ -149,6 +178,8 @@ const showNewRoutine = computed(() => isAdmin.value && router.hasRoute(ROUTINE_N
         :has-filters="hasActiveFilters"
         @retry="retry"
         @clear-filters="clear"
+        @toggle-status="toggleStatus"
+        @cancel-day="cancelTarget = $event"
       />
       <ExecutionsTable
         v-else
@@ -171,5 +202,15 @@ const showNewRoutine = computed(() => isAdmin.value && router.hasRoute(ROUTINE_N
         @update:page="setPage"
       />
     </div>
+
+    <CancelDayDialog
+      v-if="cancelTarget?.startable_date"
+      v-model:open="cancelOpen"
+      :routine-name="cancelTarget.name"
+      :date="cancelTarget.startable_date"
+      :overdue="cancelTarget.overdue_date === cancelTarget.startable_date"
+      :pending="cancelling.pending.value"
+      @confirm="cancelDay"
+    />
   </section>
 </template>

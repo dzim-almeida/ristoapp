@@ -138,4 +138,22 @@ describe('GroupFormView', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(GROUPS_ROUTE_NAME)
   })
+
+  it('saves once the name refused by the first submit is fixed', async () => {
+    vi.spyOn(stockCountService, 'getGroup').mockResolvedValue(group())
+    const update = vi.spyOn(stockCountService, 'updateGroup').mockResolvedValue(group({ name: 'Bebidas do Bar' }))
+    await mountForm(`/contagem/grupos/${group().id}`)
+
+    wrapper!.getComponent(BaseInput).vm.$emit('update:modelValue', '')
+    await flushPromises()
+    await saveButton().trigger('click')
+    await flushPromises()
+    expect(update).not.toHaveBeenCalled()
+
+    wrapper!.getComponent(BaseInput).vm.$emit('update:modelValue', 'Bebidas do Bar')
+    await flushPromises()
+    await saveButton().trigger('click')
+    await flushPromises()
+    expect(update).toHaveBeenCalledWith(group().id, { name: 'Bebidas do Bar' })
+  })
 })

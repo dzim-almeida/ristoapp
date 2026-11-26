@@ -3,13 +3,18 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { ITEM_SEARCH_SIZE, PAGE_SIZE } from './constants'
 import { executionListSchema } from './schemas/execution.schema'
+import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { GroupBody } from './schemas/group-form.schema'
+import { executionSchema, selectionPreviewSchema } from './schemas/preview.schema'
+import { routinePreviewSchema, routineSchema } from './schemas/routine-detail.schema'
+import type { RoutineBody } from './schemas/routine-form.schema'
 import { groupListSchema, groupSchema } from './schemas/group.schema'
 import { categoryOptionSchema, itemOptionSchema } from './schemas/item-option.schema'
 import { groupOptionSchema, overviewSchema, responsibleSchema } from './schemas/overview.schema'
 import { routineListSchema } from './schemas/routine.schema'
 import type {
   CategoryOption,
+  Execution,
   ExecutionListEntry,
   ExecutionsQuery,
   Group,
@@ -21,8 +26,11 @@ import type {
   Overview,
   Paginated,
   Responsible,
+  Routine,
   RoutineListEntry,
+  RoutinePreview,
   RoutinesFilters,
+  SelectionPreview,
 } from './types'
 
 const overviewEnvelope = successEnvelope(overviewSchema)
@@ -34,6 +42,27 @@ const groupsEnvelope = paginatedEnvelope(groupListSchema)
 const groupEnvelope = successEnvelope(groupSchema)
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
+const routineEnvelope = successEnvelope(routineSchema)
+const routinePreviewEnvelope = successEnvelope(routinePreviewSchema)
+const executionEnvelope = successEnvelope(executionSchema)
+const selectionPreviewEnvelope = successEnvelope(selectionPreviewSchema)
+
+/** POST /routines/preview: nothing is saved; the groups may be missing while the form is half filled. */
+export interface RoutinePreviewBody {
+  frequency: RoutineBody['frequency']
+  weekdays?: number[] | null
+  month_day?: number | null
+  starts_on?: string | null
+  group_ids: string[]
+}
+
+/** POST /executions: the selection and who counts; null fields are the caller's defaults. */
+export interface CreateExecutionBody extends SelectionBody {
+  responsible_id: string | null
+  modality: 'blind' | 'open' | null
+  instructions: string | null
+  start: boolean
+}
 
 type Params = Record<string, string | number>
 
@@ -58,6 +87,7 @@ export function toRoutineParams(filters: RoutinesFilters, pageSize = PAGE_SIZE):
 /** Parameters of GET /executions (Stock-Count 04 §5). */
 export function toExecutionParams(query: ExecutionsQuery, pageSize = PAGE_SIZE): Params {
   const params: Params = {}
+  if (query.routineId) params.routine_id = query.routineId
   const search = query.search.trim()
   if (search) params.search = search
   if (query.origin) params.origin = query.origin
@@ -165,5 +195,62 @@ export const stockCountService = {
   async listCategoryOptions(): Promise<CategoryOption[]> {
     const { data } = await http.get<unknown>('/inventory/categories/options')
     return categoryOptionsEnvelope.parse(data).data
+  },
+
+  // --- routines and ad hoc counts (Stock-Count 09) ---------------------------------------------
+
+  async getRoutine(id: string): Promise<Routine> {
+    const { data } = await http.get<unknown>(`/stock-count/routines/${id}`)
+    return routineEnvelope.parse(data).data
+  },
+
+  async createRoutine(body: RoutineBody): Promise<Routine> {
+    const { data } = await http.post<unknown>('/stock-count/routines', body)
+    return routineEnvelope.parse(data).data
+  },
+
+  /** PATCH: only the fields that changed. */
+  async updateRoutine(id: string, body: Partial<RoutineBody>): Promise<Routine> {
+    const { data } = await http.patch<unknown>(`/stock-count/routines/${id}`, body)
+    return routineEnvelope.parse(data).data
+  },
+
+  async setRoutineStatus(id: string, status: 'active' | 'paused'): Promise<Routine> {
+    const { data } = await http.patch<unknown>(`/stock-count/routines/${id}/status`, { status })
+    return routineEnvelope.parse(data).data
+  },
+
+  async previewRoutine(body: RoutinePreviewBody): Promise<RoutinePreview> {
+    const { data } = await http.post<unknown>('/stock-count/routines/preview', body)
+    return routinePreviewEnvelope.parse(data).data
+  },
+
+  /** "Iniciar": idempotent on the server; the responsible only when the default one was disabled. */
+  async startOccurrence(routineId: string, scheduledFor: string, responsibleId?: string): Promise<Execution> {
+    const body = responsibleId ? { scheduled_for: scheduledFor, responsible_id: responsibleId } : { scheduled_for: scheduledFor }
+    const { data } = await http.post<unknown>(`/stock-count/routines/${routineId}/occurrences`, body)
+    return executionEnvelope.parse(data).data
+  },
+
+  async cancelDay(routineId: string, scheduledFor: string, reason: string): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/routines/${routineId}/occurrences/cancel`, { scheduled_for: scheduledFor, reason })
+    return executionEnvelope.parse(data).data
+  },
+
+  async getExecution(id: string): Promise<Execution> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}`)
+    return executionEnvelope.parse(data).data
+  },
+
+  async previewSelection(body: SelectionBody): Promise<SelectionPreview> {
+    const { data } = await http.post<unknown>('/stock-count/executions/preview', body)
+    return selectionPreviewEnvelope.parse(data).data
+  },
+
+  async createExecution(body: CreateExecutionBody): Promise<Execution> {
+    // null is the server's default (the caller, blind): it is not sent
+    const payload = Object.fromEntries(Object.entries(body).filter(([key, value]) => value !== null || key === 'instructions'))
+    const { data } = await http.post<unknown>('/stock-count/executions', payload)
+    return executionEnvelope.parse(data).data
   },
 }

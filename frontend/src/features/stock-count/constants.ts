@@ -1,5 +1,7 @@
 import type { BadgeTone, SelectOption } from '@/shared/components'
 
+import type { SelectionBody } from './schemas/ad-hoc-form.schema'
+import type { RoutinePreviewBody } from './service'
 import type {
   ExecutionOriginFilter,
   ExecutionsQuery,
@@ -7,8 +9,10 @@ import type {
   ExecutionStatusFilter,
   Frequency,
   GroupsFilters,
+  HistoryPeriod,
   ItemSearch,
   ItemTypeFilter,
+  Modality,
   PeriodPreset,
   RoutineSituation,
   RoutinesFilters,
@@ -42,6 +46,15 @@ export const GROUP_ITEMS_MAX = 500
 /** The add items dialog reads one page of up to 100 items (§9.4). */
 export const ITEM_SEARCH_SIZE = 100
 export const ITEM_SEARCH_MIN = 2
+/** Routine and execution limits of the API (Stock-Count 03 and 04). */
+export const ROUTINE_NAME_MAX = 120
+export const ROUTINE_GROUPS_MAX = 20
+export const TEXT_MAX = 1000
+export const REASON_MIN = 10
+export const REASON_MAX = 500
+export const EXECUTION_ITEMS_MAX = 1000
+/** The previews wait for a pause in the changes (§8). */
+export const PREVIEW_DEBOUNCE_MS = 400
 export const SEARCH_MAX = 120
 export const SEARCH_DEBOUNCE_MS = 300
 /** The local day of the routines (Stock-Count 01: America/Sao_Paulo in the V1). */
@@ -63,6 +76,11 @@ export const stockCountKeys = {
   group: (id: string) => ['stock-count', 'groups', 'detail', id] as const,
   itemSearch: (query: ItemSearch) => ['stock-count', 'items', 'search', query] as const,
   categoryOptions: ['stock-count', 'categories', 'options'] as const,
+  routine: (id: string) => ['stock-count', 'routines', 'detail', id] as const,
+  routinePreview: (body: RoutinePreviewBody | null) => ['stock-count', 'routines', 'preview', body] as const,
+  routineHistory: (id: string, query: ExecutionsQuery) => ['stock-count', 'executions', 'history', id, query] as const,
+  execution: (id: string) => ['stock-count', 'executions', 'detail', id] as const,
+  selectionPreview: (body: SelectionBody | null) => ['stock-count', 'executions', 'preview', body] as const,
 }
 
 // --- labels and tones (§9.1) --------------------------------------------------------------------
@@ -146,3 +164,32 @@ export const ITEM_TYPE_OPTIONS: SelectOption[] = [
   ...(Object.entries(ITEM_TYPE_LABELS) as [ItemTypeFilter, string][]).map(([value, label]) => ({ value, label })),
 ]
 
+
+// --- routines and ad hoc counts (Stock-Count 09) -----------------------------------------------------
+
+/** The frequency of the form: no "all" option. */
+export const FREQUENCY_FORM_OPTIONS: SelectOption[] = (Object.entries(FREQUENCY_LABELS) as [Frequency, string][]).map(([value, label]) => ({
+  value,
+  label,
+}))
+
+/** The chips of the days, from Sunday as the frame; the value is the ISO weekday (7 = Sunday). */
+export const WEEKDAY_CHIPS = [7, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+  value: String(weekday),
+  label: WEEKDAY_SHORT[weekday % 7]!.toUpperCase(),
+}))
+
+export const MONTH_DAY_OPTIONS: SelectOption[] = Array.from({ length: 31 }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))
+
+export const MODALITY_LABELS: Record<Modality, string> = { blind: 'Cega', open: 'Aberta' }
+export const MODALITY_OPTIONS = (Object.entries(MODALITY_LABELS) as [Modality, string][]).map(([value, label]) => ({ value, label }))
+
+/** The time zone of the V1, read only (decision 9). */
+export const TIME_ZONE_LABEL = 'America/Sao_Paulo (Brasília)'
+
+/** The period filter of the history of a routine (§8): 30 days by default. */
+export const HISTORY_PERIOD_OPTIONS: SelectOption[] = [
+  { value: 'last-30', label: 'Últimos 30 dias' },
+  { value: 'last-90', label: 'Últimos 90 dias' },
+  { value: 'all', label: 'Todo o período' },
+] satisfies { value: HistoryPeriod; label: string }[]

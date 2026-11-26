@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-26) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) e [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md), [Stock-Count 08](./completed/SPEC-08-FRONT-GROUPS-STOCK-COUNT.md), [UI 17](../components/completed/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) |
-| Bloqueia     | [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 9 a 11, 13, 17, 19, 20, 22, 25, 35 e 37; Figma "6 · Rotina — Criar" (`1090:2`), "6-1 · Adicionar grupos" (`1092:26`), "7 · Rotina — Editar" (`1093:2`), "7-1 · Menu Ações" (`1093:323`), "8 · Rotina — Detalhes" (`1096:2`), "11 · Estados — Formulários" (`1100:2`, parte da rotina), "12 · Estados — Detalhes da rotina" (`1100:116`), "14 · Contagem avulsa — Nova" (`1105:2`), "14-1 · outros escopos" (`1105:284`), "19 · Estados — Avulsa, Progresso e Medição" (`1108:2`), "22 · Diálogos" (`1116:2`, o diálogo 2) e as anotações `1101:2` e `1109:2`, em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Dependências | [Stock-Count 03](./SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) e [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md), [Stock-Count 08](./SPEC-08-FRONT-GROUPS-STOCK-COUNT.md), [UI 17](../../components/completed/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) |
+| Bloqueia     | [Stock-Count 10](../SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 9 a 11, 13, 17, 19, 20, 22, 25, 35 e 37; Figma "6 · Rotina — Criar" (`1090:2`), "6-1 · Adicionar grupos" (`1092:26`), "7 · Rotina — Editar" (`1093:2`), "7-1 · Menu Ações" (`1093:323`), "8 · Rotina — Detalhes" (`1096:2`), "11 · Estados — Formulários" (`1100:2`, parte da rotina), "12 · Estados — Detalhes da rotina" (`1100:116`), "14 · Contagem avulsa — Nova" (`1105:2`), "14-1 · outros escopos" (`1105:284`), "19 · Estados — Avulsa, Progresso e Medição" (`1108:2`), "22 · Diálogos" (`1116:2`, o diálogo 2) e as anotações `1101:2` e `1109:2`, em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -175,11 +175,11 @@ Criar rotina: sucesso vai ao detalhe com "Rotina criada."; editar: "Rotina atual
 
 ## 13. Critérios de aceite
 
-- [ ] O admin cria e edita rotinas com as quatro frequências, vê a prévia das ocorrências e dos insumos únicos, e a modalidade fica travada depois da primeira contagem iniciada.
-- [ ] "Criar novo grupo" a partir da rotina volta ao formulário **com tudo preenchido** e o grupo novo já escolhido.
-- [ ] O detalhe mostra a ocorrência atual, a configuração e o histórico (acurácia só para o admin); "Iniciar", "Continuar contagem", "Pausar", "Retomar" e "Cancelar o dia" funcionam e respeitam o papel.
-- [ ] A avulsa cobre os quatro escopos, mostra o resumo deduplicado e os avisos, salva rascunho e inicia; o estoquista só cria cega e para si.
-- [ ] Estados de carregando, vazio e erro como nos frames 11, 12 e 19; `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) em 1440, 768 e 390 px.
+- [x] O admin cria e edita rotinas com as quatro frequências, vê a prévia das ocorrências e dos insumos únicos, e a modalidade fica travada depois da primeira contagem iniciada.
+- [x] "Criar novo grupo" a partir da rotina volta ao formulário **com tudo preenchido** e o grupo novo já escolhido.
+- [x] O detalhe mostra a ocorrência atual, a configuração e o histórico (acurácia só para o admin); "Iniciar", "Continuar contagem", "Pausar", "Retomar" e "Cancelar o dia" funcionam e respeitam o papel.
+- [x] A avulsa cobre os quatro escopos, mostra o resumo deduplicado e os avisos, salva rascunho e inicia; o estoquista só cria cega e para si.
+- [x] Estados de carregando, vazio e erro como nos frames 11, 12 e 19; `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) em 1440, 768 e 390 px.
 
 ## 14. Casos de teste
 
@@ -227,3 +227,14 @@ Criar rotina: sucesso vai ao detalhe com "Rotina criada."; editar: "Rotina atual
 | 40 | stories | "Rotina — criar/editar/detalhes", "Pausada", "Avulsa" em cada escopo | `axe` sem violações |
 | 41 | `route.test.ts` | Rotas e `meta.title`; `requireAdmin` nas de criar e editar | Nomes e acesso certos |
 | 42 | `views/RoutineDetailView.test.ts` | O menu da linha do histórico | Leva ao destino da execução; "Dia cancelado" sem ação |
+
+> **Revisão 1 (2026-11-26), na implementação:**
+> - **Contrato real:** a faixa "Ocorrência atual" lê o progresso em `GET /executions/{id}` (o `open_execution` da rotina traz só `id`, `code` e `status`): o service ganhou `getExecution` e a feature o `composables/useExecution.ts` (a Stock-Count 10 o reaproveita). `OCCURRENCE_BLOCKED_BY_OPEN` já vem com o código na mensagem do servidor, que a tela mostra como veio. `POST /routines/preview` só recebe o calendário coerente com a frequência: sem os dias (semanal), o dia do mês (mensal) ou a data inicial (quinzenal) a tela não pergunta e mostra "Preencha a frequência para ver as próximas ocorrências.".
+> - **Campos sem tipo no `BaseInput`:** o `BaseInput` não aceita `type="time"` nem `type="date"`. "Horário previsto" usa máscara `##:##` e "A partir de" usa `dd/mm/aaaa`, devolvida como `YYYY-MM-DD` (uma data impossível fica como digitada, com o erro do campo). Ampliar o `BaseInput` é mudança em `shared/` e fica como sugestão.
+> - **Textos decididos aqui (sem frame):** apoio das abas Categorias ("Selecione uma ou mais categorias. Entram os insumos ativos de cada uma.") e Itens ("Busque e escolha os insumos ativos que entram na contagem."); "Não foi possível carregar as opções" (avulsa); "Não foi possível carregar o histórico"; "Nenhuma execução encontrada" com filtros; "Não foi possível mudar a situação da rotina. Tente novamente."; "Não foi possível concluir a ação. Verifique sua conexão e tente novamente." (rede em iniciar e cancelar o dia); "Ocorrência de hoje" no diálogo quando a data não está atrasada; o título do diálogo "Quem conta?" com "O responsável padrão foi desativado. Escolha outro.". Sem ocorrência aberta, a faixa mostra "Próxima ocorrência" com o selo "Programada" ou "Atrasada"; a rotina pausada não tem faixa.
+> - **"Ver grupos"** abre a lista dos grupos da rotina no próprio cartão (o frame não diz o destino).
+> - **Overview (§12):** o menu da linha da rotina da Visão Geral ganhou "Cancelar o dia" (só com `startable_date` e sem execução aberta) e passa a pausar e retomar de verdade, com o aviso no topo.
+> - **Formulário da avulsa:** o validador do formulário é uma função (só a lista da aba aberta é conferida; as outras ficam guardadas, caso 32). Como os campos não são `form.Field`, o erro de um envio recusado ficava preso e travava o próximo: o envio da avulsa e o da rotina rodam `form.validate('submit')` antes do `handleSubmit` (aprendizado em `docs/_shared/learn/2026-11-26-form-level-validator-error-sticks.md`).
+> - **Aparência, padrões do sistema sobre o frame:** rótulos em caixa alta do `BaseField` (também "Modalidade" e "Dias da semana"), sem o asterisco; a modalidade sem ícones (o `BaseSegmentedControl` só tem texto); o resumo da avulsa em três colunas no desktop, sem as abas "Por grupo"/"Avisos" (os dois blocos cabem lado a lado); no celular as abas de escopo rolam de lado com o rótulo inteiro, a barra de ações fica fixa no rodapé com o total de insumos e sem "Cancelar" (o "Voltar para Contagem" fica no topo), o histórico da rotina rola de lado em vez de virar cartões (como a Visão Geral) e o "Continuar contagem"/"Iniciar" ocupa a linha inteira.
+> - **Fora da lista:** `composables/useHistoryFilters.ts` (filtros do histórico na URL), `composables/useExecution.ts`, `utils.ts` (`weekdayDay`, `historyDays`, `historyStage`, `historyItems`, `accuracyText`, `instantTime`, `occurrenceError`), `schemas/filters.schema.ts` (histórico), `constants.ts` (chaves e opções), `components/RoutineRowMenu.vue`, `RoutinesTable.vue` e `views/StockCountView.vue` (§12), `views/GroupFormView.test.ts` (um caso de reenvio, que já passava) e `README.md` da feature.
+> - **Verificação:** 66 testes novos (casos 01 a 42 e os de apoio), suíte inteira do frontend (276 arquivos, 2101 testes), `vue-tsc` e lint; axe sem violações nas 12 stories (Rotina: Criar, Editar, Erros ao salvar, Adicionar grupos; Detalhes, Pausada, Histórico vazio; Avulsa: Grupos, Todos, Grande demais, Itens, Estoquista); Storybook no Chromium a 960 px de conteúdo, 768 e 390, sem rolagem horizontal da página, comparado com `1090:2`, `1096:2`, `1100:116`, `1105:2`, `1105:284` e `1108:2` por `get_screenshot`.

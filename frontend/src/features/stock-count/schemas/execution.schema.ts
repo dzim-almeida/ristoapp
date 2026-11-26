@@ -37,4 +37,6 @@ export const executionListSchema = z.object({
   cancelled_at: instantSchema.nullable(),
   corrects: codeRefSchema.nullable(),
   corrected_by: codeRefSchema.nullable(),
+  /** %, 2 places, from awaiting validation on (Stock-Count 06). */
+  accuracy: z.string().regex(/^\d+(\.\d+)?$/).nullable(),
 })

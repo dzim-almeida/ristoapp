@@ -6,7 +6,17 @@ import type { RouteLocationNormalized } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 
-import { GROUP_EDIT_ROUTE_NAME, GROUP_NEW_ROUTE_NAME, GROUPS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, STOCK_COUNT_ROUTE_NAME } from './constants'
+import {
+  AD_HOC_ROUTE_NAME,
+  GROUP_EDIT_ROUTE_NAME,
+  GROUP_NEW_ROUTE_NAME,
+  GROUPS_ROUTE_NAME,
+  OVERVIEW_ROUTE_NAME,
+  ROUTINE_EDIT_ROUTE_NAME,
+  ROUTINE_NEW_ROUTE_NAME,
+  ROUTINE_ROUTE_NAME,
+  STOCK_COUNT_ROUTE_NAME,
+} from './constants'
 import { requireAdmin, stockCountRoutes } from './route'
 
 function signIn(role: Role): void {
@@ -60,5 +70,25 @@ describe('stock-count route', () => {
     expect(route(GROUP_NEW_ROUTE_NAME)).toMatchObject({ path: 'grupos/novo', meta: { title: 'Criar Grupo' }, beforeEnter: requireAdmin })
     expect(route(GROUP_EDIT_ROUTE_NAME)).toMatchObject({ path: 'grupos/:groupId', meta: { title: 'Editar Grupo' }, beforeEnter: requireAdmin })
   })
-})
 
+  it('opens the routine detail and the ad hoc count to both roles, the routine forms only to the admin', () => {
+    // Stock-Count 09 · case 41
+    const children = stockCountRoutes[0]!.children!
+    const route = (name: string) => children.find((child) => child.name === name)!
+
+    expect(route(ROUTINE_NEW_ROUTE_NAME)).toMatchObject({ path: 'rotinas/nova', meta: { title: 'Nova Rotina' }, beforeEnter: requireAdmin })
+    expect(route(ROUTINE_ROUTE_NAME)).toMatchObject({ path: 'rotinas/:routineId', meta: { title: 'Rotina' } })
+    expect(route(ROUTINE_ROUTE_NAME).beforeEnter).toBeUndefined()
+    expect(route(ROUTINE_EDIT_ROUTE_NAME)).toMatchObject({
+      path: 'rotinas/:routineId/editar',
+      meta: { title: 'Editar Rotina' },
+      beforeEnter: requireAdmin,
+    })
+    expect(route(AD_HOC_ROUTE_NAME)).toMatchObject({ path: 'avulsa', meta: { title: 'Contagem Avulsa' } })
+    expect(route(AD_HOC_ROUTE_NAME).beforeEnter).toBeUndefined()
+    // The static segment comes before the parameter
+    expect(children.findIndex((child) => child.name === ROUTINE_NEW_ROUTE_NAME)).toBeLessThan(
+      children.findIndex((child) => child.name === ROUTINE_ROUTE_NAME),
+    )
+  })
+})

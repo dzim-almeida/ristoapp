@@ -32,7 +32,7 @@ const {
   hasFilters?: boolean
 }>()
 
-const emit = defineEmits<{ retry: []; clearFilters: []; toggleStatus: [routine: RoutineListEntry] }>()
+const emit = defineEmits<{ retry: []; clearFilters: []; toggleStatus: [routine: RoutineListEntry]; cancelDay: [routine: RoutineListEntry] }>()
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -123,7 +123,7 @@ const groupNames = (routine: RoutineListEntry) => routine.groups.map((group) => 
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end">
-          <RoutineRowMenu :routine="row" @toggle-status="emit('toggleStatus', $event)" />
+          <RoutineRowMenu :routine="row" @toggle-status="emit('toggleStatus', $event)" @cancel-day="emit('cancelDay', $event)" />
         </div>
       </template>
       <template #empty>

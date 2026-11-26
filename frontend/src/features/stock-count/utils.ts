@@ -1,7 +1,8 @@
 import type { Role } from '@/features/auth/types'
+import { toApiError } from '@/shared/api/errors'
 
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, WEEKDAY_SHORT } from './constants'
-import type { ExecutionListEntry, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
+import type { ExecutionListEntry, HistoryPeriod, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
 // --- days (Stock-Count 07 §9.2): the day of a routine is the local one in São Paulo ---------------
 
@@ -28,7 +29,11 @@ function addDays(day: string, days: number): string {
 
 /** "Hoje" for today, otherwise "Qua 25/11". */
 export function formatDay(day: string, now: Date): string {
-  if (day === localToday(now)) return 'Hoje'
+  return day === localToday(now) ? 'Hoje' : weekdayDay(day)
+}
+
+/** "Ter 24/11", never "Hoje": the next dates of a routine (§9.2). */
+export function weekdayDay(day: string): string {
   const [, month, date] = day.split('-')
   return `${WEEKDAY_SHORT[calendar(day).getUTCDay()]} ${date}/${month}`
 }
@@ -56,6 +61,13 @@ export function periodDays(period: PeriodPreset | null, now: Date): { dateFrom: 
     case 'last-30':
       return { dateFrom: addDays(today, -29), dateTo: today }
   }
+}
+
+/** The period of the history of a routine as days (Stock-Count 09 §8): today included. */
+export function historyDays(period: HistoryPeriod, now: Date): { dateFrom: string | null; dateTo: string | null } {
+  if (period === 'all') return { dateFrom: null, dateTo: null }
+  const today = localToday(now)
+  return { dateFrom: addDays(today, period === 'last-30' ? -29 : -89), dateTo: today }
 }
 
 // --- routines --------------------------------------------------------------------------------------
@@ -165,5 +177,55 @@ export function executionDestination(
       return { name: RESULT_ROUTE_NAME, params }
     default:
       return { name: EXECUTION_ROUTE_NAME, params }
+  }
+}
+
+/** The time of an instant in São Paulo, "15:30". */
+export const instantTime = (instant: string): string => timeFormat.format(new Date(instant))
+
+/** The second line of the date in the history (frame 8): "Concluída às 15:30", or the stage alone. */
+export function historyStage(execution: ExecutionListEntry, now: Date): string {
+  const stage = executionStage(execution)
+  if (execution.day_cancelled) return stage
+  // "Hoje · 07:32" already carries the time
+  if (executionDate(execution, now).startsWith('Hoje')) return stage
+  return `${stage} às ${instantTime(stageInstant(execution))}`
+}
+
+/** "15 de 15", "14 de 15 · 1 excluído"; nothing for a cancelled one. */
+export function historyItems(execution: ExecutionListEntry): string {
+  if (execution.status === 'cancelled') return '—'
+  const { counted, total, excluded } = execution.progress
+  return excluded > 0 ? `${counted} de ${total} · ${excluded} ${excluded === 1 ? 'excluído' : 'excluídos'}` : `${counted} de ${total}`
+}
+
+const percentFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+
+/** "93%", "93,3%"; "—" before the submission. */
+export const accuracyText = (accuracy: string | null): string => (accuracy === null ? '—' : `${percentFormat.format(Number(accuracy))}%`)
+
+// --- occurrences ----------------------------------------------------------------------------------
+
+/** The state errors of "Iniciar" and "Cancelar o dia" (§6): the alert at the top; the screen reloads. */
+export function occurrenceError(error: unknown): string {
+  const apiError = toApiError(error)
+  switch (apiError.code) {
+    case 'ROUTINE_PAUSED':
+      return 'A rotina está pausada. Retome-a para iniciar.'
+    // The server names the open execution ("Conclua ou cancele a contagem CT-0031...")
+    case 'OCCURRENCE_BLOCKED_BY_OPEN':
+      return apiError.message
+    case 'OCCURRENCE_INVALID_DATE':
+      return 'Esta data não pode ser iniciada.'
+    case 'OCCURRENCE_ALREADY_STARTED':
+      return 'Este dia já foi iniciado e não pode ser cancelado.'
+    case 'OCCURRENCE_CANCELLED':
+      return 'Este dia foi cancelado.'
+    case 'ROUTINE_NO_ACTIVE_GROUPS':
+      return 'A rotina não tem grupo ativo. Revise a rotina.'
+    case 'ROUTINE_NOT_FOUND':
+      return 'Rotina não encontrada.'
+    default:
+      return 'Não foi possível concluir a ação. Verifique sua conexão e tente novamente.'
   }
 }

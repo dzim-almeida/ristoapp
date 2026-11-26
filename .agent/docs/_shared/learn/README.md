@@ -50,3 +50,4 @@ Estes aprendizados viraram padrão e saíram da pasta. O conteúdo está agora e
 | `src/__init__.py` e imports `from src...` | `@/rules/backend-architecture.md` §3 |
 | Um só query model por rota no FastAPI | `@/rules/api-contract.md` §4 |
 | Vite no Docker (Windows) sem ver edições do host | Skill `verify` §1.2 |
+| [Formulário sem `form.Field`: o erro de um envio recusado trava o envio seguinte](./2026-11-26-form-level-validator-error-sticks.md) | frontend · formulários | Ao escrever um formulário do TanStack Form sem componentes `form.Field`, ou quando um segundo envio não chama a API depois de corrigir o erro |
