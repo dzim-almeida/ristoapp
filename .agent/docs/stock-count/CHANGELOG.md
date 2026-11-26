@@ -1,5 +1,10 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-26 — Verificação ponta a ponta V1–V16 (correções da conferência)
+**Módulos afetados:** stock-count (frontend)
+### Corrigido
+- Conferência: pedir recontagem ou cancelar a contagem não relê mais o resultado da contagem que saiu da conferência (eram três `409 RESULT_NOT_AVAILABLE` no console). Revisão 3 da Stock-Count 11.
+
 ## 2026-11-26 — Stock-Count 12 Resultado, histórico e contagem corretiva (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

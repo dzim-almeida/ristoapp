@@ -95,6 +95,12 @@ async function menuOf(rowIndex: number, item: string) {
   ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === item)!.click()
   await flushPromises()
 }
+async function menuOfCount(item: string) {
+  await wrapper!.get('[data-part="execution-menu"]').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === item)!.click()
+  await flushPromises()
+}
 async function type(text: string) {
   const textarea = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
   textarea.value = text
@@ -210,6 +216,59 @@ describe('ReviewView', () => {
     await flushPromises()
     expect(recount).toHaveBeenCalledWith(SENT.id, RESULT_ITEMS[0]!.id, { version: 3, reason: 'Diferença grande demais' })
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
+  })
+
+  it('does not read the result again once the recount takes the count back to in progress', async () => {
+    // Verification V7 (2026-11-26): the refetch answered 409 RESULT_NOT_AVAILABLE three times
+    vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
+    vi.spyOn(stockCountService, 'requestRecount').mockResolvedValue(executionItem())
+    await mountView()
+    const reads = () => [
+      vi.mocked(stockCountService.getResult).mock.calls.length,
+      vi.mocked(stockCountService.getResultSummary).mock.calls.length,
+      vi.mocked(stockCountService.listAllResultItems).mock.calls.length,
+    ]
+    const before = reads()
+    vi.mocked(stockCountService.getExecution).mockResolvedValue(executionInProgress())
+
+    await menuOf(0, 'Pedir recontagem')
+    await type('Diferença grande demais')
+    dialogButton('Pedir recontagem').click()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
+    expect(reads()).toEqual(before)
+  })
+
+  it('keeps the review and the recount dialog with the error when the recount fails', async () => {
+    vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
+    vi.spyOn(stockCountService, 'requestRecount').mockRejectedValue(new ApiError(422, 'RECOUNT_RESPONSIBLE_INVALID', 'x'))
+    await mountView()
+    const reads = vi.mocked(stockCountService.getResult).mock.calls.length
+
+    await menuOf(0, 'Pedir recontagem')
+    await type('Diferença grande demais')
+    dialogButton('Pedir recontagem').click()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(REVIEW_ROUTE_NAME)
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Escolha um administrador ou estoquista ativo.')
+    expect(wrapper!.findAll('tbody tr').length).toBeGreaterThan(0)
+    // the failed action invalidates: the review reads its result again
+    expect(vi.mocked(stockCountService.getResult).mock.calls.length).toBeGreaterThan(reads)
+  })
+
+  it('does not read the result again once the count is cancelled', async () => {
+    // Verification V7 (2026-11-26): a cancelled count has no result either
+    vi.spyOn(stockCountService, 'cancelExecution').mockResolvedValue(executionInProgress({ status: 'cancelled' }))
+    await mountView()
+    const before = vi.mocked(stockCountService.getResult).mock.calls.length
+    vi.mocked(stockCountService.getExecution).mockResolvedValue(executionInProgress({ status: 'cancelled' }))
+
+    await menuOfCount('Cancelar contagem')
+    await type('Contagem aberta por engano')
+    dialogButton('Cancelar contagem').click()
+    await flushPromises()
+    expect(stockCountService.cancelExecution).toHaveBeenCalled()
+    expect(vi.mocked(stockCountService.getResult).mock.calls.length).toBe(before)
   })
 
   it('excludes an item and reads the result again', async () => {

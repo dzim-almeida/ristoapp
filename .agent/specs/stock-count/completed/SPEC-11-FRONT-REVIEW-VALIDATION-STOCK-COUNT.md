@@ -237,3 +237,6 @@ Excluir, recontar e validar mostram a confirmação no próprio diálogo; falha 
 
 > **Revisão 2 (2026-11-26), pedido do usuário na Stock-Count 12:** a tabela do resultado chama a primeira coluna de "Insumos / Grupo" e mostra só o nome e o grupo; o selo da diferença e o percentual saíram dessa coluna, porque repetiam a coluna "Diferença" (que mantém o valor e o percentual).
 
+
+> **Revisão 3 (2026-11-26), verificação ponta a ponta (V7):** depois de "Pedir recontagem" (e de "Cancelar contagem") na conferência, a invalidação de `['stock-count']` relia `/result`, `/result/summary` e os movimentados enquanto a execução ainda constava como `awaiting_validation` no cache: três `409 RESULT_NOT_AVAILABLE` no console antes de a tela ir ao progresso. O `ReviewView` passa a desligar as consultas do resultado (`reading`) enquanto uma ação que tira a contagem da conferência está em curso ou concluída; a tela (`reviewing`) não muda, e as consultas voltam se a ação falhar. Testes: `views/ReviewView.test.ts` ("does not read the result again once the recount...", "...once the count is cancelled" e "keeps the review and the recount dialog with the error when the recount fails").
+

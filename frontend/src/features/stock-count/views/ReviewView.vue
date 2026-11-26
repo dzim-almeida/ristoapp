@@ -48,7 +48,19 @@ const now = new Date()
 const executionId = computed(() => (typeof route.params.executionId === 'string' ? route.params.executionId : ''))
 const detail = useExecution(computed(() => executionId.value || null))
 const execution = computed(() => detail.data.value ?? null)
+/**
+ * A recount or a cancel takes the count out of the review: the result queries stop before the
+ * invalidation of the action, or they would ask a result that no longer exists (409).
+ */
+const leaving = ref(false)
 const reviewing = computed(() => execution.value?.status === 'awaiting_validation')
+const reading = computed(() => reviewing.value && !leaving.value)
+async function leaveWith(action: () => Promise<boolean>): Promise<boolean> {
+  leaving.value = true
+  const done = await action()
+  if (!done) leaving.value = false
+  return done
+}
 
 // D2: the review exists only while the count waits for the admin
 watch(
@@ -62,11 +74,11 @@ watch(
 )
 
 const { filters, searchText, hasActiveFilters, setFilter, setPage, clear } = useResultFilters()
-const result = useResult(executionId, filters, reviewing)
-const summary = useResultSummary(executionId, reviewing)
-const excluded = useExcludedItems(executionId, reviewing)
-const moved = useResultItems(executionId, 'moved', reviewing)
-const sales = useSalesStatus(reviewing)
+const result = useResult(executionId, filters, reading)
+const summary = useResultSummary(executionId, reading)
+const excluded = useExcludedItems(executionId, reading)
+const moved = useResultItems(executionId, 'moved', reading)
+const sales = useSalesStatus(reading)
 const responsibles = useResponsibles(ref(true))
 const state = useReviewState()
 
@@ -150,7 +162,7 @@ async function recount(reason: string, responsibleId: string | null, responsible
   if (!target.value) return
   const itemId = target.value.id
   // The new round starts again: its decisions go once the recount is accepted
-  if (await recountAction.recount(executionId.value, itemId, reason, responsibleId, responsibleName)) state.forget(itemId)
+  if (await leaveWith(() => recountAction.recount(executionId.value, itemId, reason, responsibleId, responsibleName))) state.forget(itemId)
 }
 
 // --- the menu of the count ---------------------------------------------------------------------------
@@ -164,7 +176,7 @@ async function assign(responsibleId: string): Promise<void> {
 }
 const cancelOpen = ref(false)
 async function cancel(reason: string): Promise<void> {
-  await cancelling.cancel(executionId.value, reason)
+  await leaveWith(() => cancelling.cancel(executionId.value, reason))
   cancelOpen.value = false
 }
 
