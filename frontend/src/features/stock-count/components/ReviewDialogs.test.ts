@@ -145,4 +145,14 @@ describe('RoundsDrawer', () => {
     )
     expect(rounds[1]!.querySelector('[data-part="round-origin"]')!.textContent?.trim()).toBe('Contagem inicial')
   })
+
+  it('shows each part with the unit label of the screen ("L", not "l")', async () => {
+    // Verification V7 (2026-11-26): the drawer showed "12 l" while the rest of the screen shows "12 L"
+    const litres = { ...ROUNDS[1]!.measurements[1]!, quantity: '12.000', unit: 'l' as const }
+    vi.spyOn(stockCountService, 'getItemRounds').mockResolvedValue([{ ...ROUNDS[1]!, measurements: [litres] }])
+    await open(RoundsDrawer, { executionId: executionInProgress().id, item: RESULT_ITEMS[0] })
+
+    const part = document.querySelector('[data-part="round-part"]')!
+    expect(part.textContent?.trim()).toBe('12 L')
+  })
 })

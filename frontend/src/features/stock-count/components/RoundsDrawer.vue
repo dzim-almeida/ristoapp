@@ -5,7 +5,8 @@ import { BaseBadge, BaseDrawer, BaseSkeleton } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import { useRounds } from '../composables/useRounds'
-import type { ResultItem } from '../types'
+import { UNIT_LABELS } from '../constants'
+import type { ResultItem, Unit } from '../types'
 import { formatDate, instantTime } from '../utils'
 
 const props = defineProps<{ executionId: string; item: Pick<ResultItem, 'id' | 'item'> | null }>()
@@ -16,8 +17,9 @@ const rounds = useRounds(
   computed(() => (open.value ? (props.item?.id ?? null) : null)),
 )
 const sorted = computed(() => [...(rounds.data.value ?? [])].sort((a, b) => b.number - a.number))
-const part = (measurement: { quantity: string; unit: string | null; package: { name: string } | null }) =>
-  `${formatDecimal(measurement.quantity)} ${measurement.package ? measurement.package.name : (measurement.unit ?? '')}`
+/** "12 L", "3 Caixa com 12 un": the unit with the label of the rest of the screen (UNIT_LABELS). */
+const part = (measurement: { quantity: string; unit: Unit | null; package: { name: string } | null }) =>
+  `${formatDecimal(measurement.quantity)} ${measurement.package ? measurement.package.name : measurement.unit ? UNIT_LABELS[measurement.unit] : ''}`
 </script>
 
 <template>
@@ -42,7 +44,7 @@ const part = (measurement: { quantity: string; unit: string | null; package: { n
         </p>
         <ul class="flex flex-col gap-1 text-sm">
           <li v-for="measurement in round.measurements" :key="measurement.id" class="flex justify-between gap-3">
-            <span class="text-text">{{ part(measurement) }}</span>
+            <span data-part="round-part" class="text-text">{{ part(measurement) }}</span>
             <span class="text-text-muted">{{ measurement.created_by_name }}</span>
           </li>
           <li v-if="round.measurements.length === 0" class="text-text-muted">Sem medições.</li>
