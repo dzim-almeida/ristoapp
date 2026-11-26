@@ -1,12 +1,13 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { NOW, ROUTINES } from '../fixtures'
+import { mockScreenWidth } from '../test-screen'
 import { signIn, testRouter } from '../test-utils'
 import RoutinesTable from './RoutinesTable.vue'
 
@@ -125,5 +126,36 @@ describe('RoutinesTable', () => {
     expect(wrapper!.text()).toContain('Verifique sua conexão e tente novamente. Se o problema continuar, avise o administrador.')
     await wrapper!.findAll('button').find((button) => button.text() === 'Tentar novamente')!.trigger('click')
     expect(events.retry).toHaveLength(1)
+  })
+})
+
+describe('RoutinesTable on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const cards = () => wrapper!.findAll('[data-part="card"]')
+  const inCard = (index: number, part: string) => cards()[index]!.find(`[data-part="${part}"]`)
+
+  it('turns each routine into a card with the name, badge and date', async () => {
+    // Stock-Count 13 · case 9
+    mockScreenWidth(390)
+    await mountTable({})
+
+    expect(wrapper!.find('table').exists()).toBe(false)
+    expect(cards()).toHaveLength(5)
+    expect(inCard(0, 'name').text()).toBe('Estoque Semanal Geral')
+    expect(inCard(0, 'name').attributes('href')).toBe(`/contagem/rotinas/${ROUTINES[0]!.id}`)
+    expect(inCard(0, 'items').text()).toBe('18 insumos')
+    expect(inCard(2, 'open-code').text()).toBe('CT-0031')
+    expect(inCard(1, 'overdue').text()).toBe('Atrasada · +2 não realizadas')
+    expect(inCard(1, 'overdue').classes()).toContain('text-danger')
+    expect(cards()[0]!.find(`button[aria-label="Ações da rotina ${ROUTINES[0]!.name}"]`).exists()).toBe(true)
+  })
+
+  it('has no menu on the cards of the stockist', async () => {
+    // Stock-Count 13 · case 9
+    mockScreenWidth(390)
+    await mountTable({}, 'stockist')
+
+    expect(cards()).toHaveLength(5)
+    expect(wrapper!.find('button[aria-label^="Ações da rotina"]').exists()).toBe(false)
   })
 })

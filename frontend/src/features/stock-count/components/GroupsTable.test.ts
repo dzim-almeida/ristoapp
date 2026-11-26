@@ -1,12 +1,13 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { GROUPS } from '../fixtures'
+import { mockScreenWidth } from '../test-screen'
 import { signIn, testRouter } from '../test-utils'
 import GroupsTable from './GroupsTable.vue'
 
@@ -98,5 +99,36 @@ describe('GroupsTable', () => {
     expect(wrapper!.text()).toContain('Verifique sua conexão e tente novamente. Se o problema continuar, avise o administrador.')
     await wrapper!.findAll('button').find((button) => button.text() === 'Tentar novamente')!.trigger('click')
     expect(events.retry).toHaveLength(1)
+  })
+})
+
+describe('GroupsTable on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const cards = () => wrapper!.findAll('[data-part="card"]')
+
+  it('turns each group into a card with the description, item count and badge', async () => {
+    // Stock-Count 13 · case 11
+    mockScreenWidth(390)
+    await mountTable()
+
+    expect(wrapper!.find('table').exists()).toBe(false)
+    expect(cards()).toHaveLength(5)
+    const first = (part: string) => cards()[0]!.find(`[data-part="${part}"]`)
+    expect(first('name').attributes('href')).toBe(`/contagem/grupos/${GROUPS[0]!.id}`)
+    expect(first('description').text()).toBe('Farinhas, grãos, açúcares e especiarias')
+    expect(first('items').text()).toBe('18 insumos')
+    expect(first('status').text()).toBe('Ativo')
+    expect(cards()[4]!.classes()).toContain('text-text-muted')
+    expect(cards()[0]!.find('button[aria-label^="Ações do grupo"]').exists()).toBe(true)
+  })
+
+  it('gives the stockist cards without menu nor link', async () => {
+    // Stock-Count 13 · case 11
+    mockScreenWidth(390)
+    await mountTable({}, 'stockist')
+
+    expect(cards()).toHaveLength(5)
+    expect(cards()[0]!.find('[data-part="name"]').element.tagName).toBe('SPAN')
+    expect(wrapper!.find('button[aria-label^="Ações do grupo"]').exists()).toBe(false)
   })
 })

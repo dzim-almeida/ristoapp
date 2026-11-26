@@ -172,6 +172,7 @@ const page = computed(() => result.data.value)
           :is-admin="isAdmin"
           class="border-b border-divider bg-surface-muted/40 p-5"
           @change="setFilter"
+          @clear="clear"
         />
         <ResultTable
           :execution-id="executionId"

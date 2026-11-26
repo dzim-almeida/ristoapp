@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 
 import { BaseButton, BaseConfirmDialog, BaseEmptyState, BaseIconButton, BaseInput } from '@/shared/components'
 
+import { usePhone } from '../composables/useScreen'
 import { INACTIVE_ITEM_MESSAGE } from '../schemas/group-form.schema'
 import type { GroupFormItem } from '../types'
 
@@ -40,7 +41,9 @@ function move(from: number, to: number): void {
   announcement.value = `${moved!.name} movido para a posição ${to + 1}.`
 }
 
-// Native drag and drop, no library (D2); the arrows are the way of the keyboard and of phones
+// Native drag and drop, no library (D2); the arrows are the way of the keyboard and of phones,
+// where there is no dragging at all (Stock-Count 13)
+const phone = usePhone()
 const dragging = ref<number | null>(null)
 const over = ref<number | null>(null)
 
@@ -94,7 +97,7 @@ const countText = computed(() => `${items.value.length} ${items.value.length ===
           v-for="{ item, index } in visible"
           :key="item.id"
           data-part="item-row"
-          draggable="true"
+          :draggable="!phone"
           :class="[
             // The controls go under the name when the row is narrow (phone, frame 13)
             'flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 transition-colors motion-reduce:transition-none',
@@ -107,8 +110,8 @@ const countText = computed(() => `${items.value.length} ${items.value.length ===
           @drop.prevent="onDrop(index)"
           @dragend="dragging = null; over = null"
         >
-          <!-- The handle shows only with a fine pointer: on touch the arrows order (frame 13) -->
-          <GripVertical class="hidden size-4 shrink-0 cursor-grab text-text-muted pointer-fine:block" aria-hidden="true" />
+          <!-- The handle shows only with a fine pointer and off the phone: there the arrows order (frame 13) -->
+          <GripVertical v-if="!phone" data-part="drag-handle" class="hidden size-4 shrink-0 cursor-grab text-text-muted pointer-fine:block" aria-hidden="true" />
           <span data-part="ordinal" :class="['w-8 shrink-0 text-sm font-semibold tabular-nums', item.isActive ? 'text-text-muted' : 'text-text-body']">{{ index + 1 }}º</span>
           <span class="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
             <span data-part="item-name" class="truncate font-medium text-text" :title="item.name">{{ item.name }}</span>

@@ -10,6 +10,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { CATEGORIES, GROUPS, group, page } from '../fixtures'
 import { stockCountService } from '../service'
+import { mockScreenWidth } from '../test-screen'
 import { signIn, testRouter } from '../test-utils'
 import GroupsView from './GroupsView.vue'
 
@@ -78,5 +79,21 @@ describe('GroupsView', () => {
 
     expect(patch).toHaveBeenCalledWith(GROUPS[0]!.id, false)
     expect(wrapper!.text()).toContain('Grupo inativado.')
+  })
+})
+
+describe('GroupsView on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps the search fixed at the top over the cards', async () => {
+    // Stock-Count 13 · case 15
+    mockScreenWidth(390)
+    await mountView('admin')
+
+    const bar = wrapper!.get('[data-part="groups-filters"]')
+    expect(bar.classes()).toEqual(expect.arrayContaining(['max-sm:sticky', 'max-sm:top-16']))
+    expect(bar.find('input[type="search"]').exists()).toBe(true)
+    expect(bar.find('[data-part="filters-button"]').exists()).toBe(true)
+    expect(wrapper!.findAll('[data-part="card"]')).toHaveLength(5)
   })
 })

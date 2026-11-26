@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
-import { BaseAlert, BaseButton, BaseSegmentedControl, BaseTableFooter } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseDropdownMenu, BaseDropdownMenuItem, BaseSegmentedControl, BaseTableFooter } from '@/shared/components'
 
 import CancelDayDialog from '../components/CancelDayDialog.vue'
 import ExecutionsFilters from '../components/ExecutionsFilters.vue'
@@ -19,6 +19,7 @@ import { useOverview } from '../composables/useOverview'
 import { useOverviewFilters } from '../composables/useOverviewFilters'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useRoutines } from '../composables/useRoutines'
+import { usePhone } from '../composables/useScreen'
 import { useSetRoutineStatus } from '../composables/useSetRoutineStatus'
 import { useTabTotals } from '../composables/useTabTotals'
 import { AD_HOC_ROUTE_NAME, GROUPS_ROUTE_NAME, PAGE_SIZE, ROUTINE_NEW_ROUTE_NAME } from '../constants'
@@ -80,6 +81,8 @@ function retry(): void {
 const showGroups = computed(() => isAdmin.value && router.hasRoute(GROUPS_ROUTE_NAME))
 const showAdHoc = computed(() => router.hasRoute(AD_HOC_ROUTE_NAME))
 const showNewRoutine = computed(() => isAdmin.value && router.hasRoute(ROUTINE_NEW_ROUTE_NAME))
+// On phones the header buttons turn into a "+" with a menu (frame 13)
+const phone = usePhone()
 
 // The menu of a routine row: pause, resume and cancel the day (Stock-Count 09 §12)
 const status = useSetRoutineStatus()
@@ -107,8 +110,8 @@ async function cancelDay(reason: string): Promise<void> {
 
 <template>
   <section aria-labelledby="stock-count-title" class="flex flex-col gap-6">
-    <header class="flex flex-wrap items-center justify-between gap-4">
-      <div>
+    <header class="flex flex-wrap items-center justify-between gap-4 max-sm:flex-nowrap max-sm:items-start">
+      <div class="min-w-0">
         <p data-part="module" class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
           <ClipboardList class="size-3.5" aria-hidden="true" />
           Módulo de auditoria e estoque
@@ -116,7 +119,15 @@ async function cancelDay(reason: string): Promise<void> {
         <h1 id="stock-count-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Contagem</h1>
         <p class="mt-1 text-sm text-text-muted">Organize rotinas, acompanhe as execuções e valide os resultados.</p>
       </div>
-      <div v-if="showGroups || showAdHoc || showNewRoutine" data-part="header-actions" class="flex w-full flex-wrap gap-3 sm:w-auto">
+      <BaseDropdownMenu v-if="phone && (showGroups || showAdHoc || showNewRoutine)" align="end" width="md">
+        <template #trigger>
+          <BaseButton :leading-icon="Plus" data-part="header-menu" aria-label="Ações da contagem" />
+        </template>
+        <BaseDropdownMenuItem v-if="showGroups" :icon="Tag" :to="{ name: GROUPS_ROUTE_NAME }">Gerenciar grupos</BaseDropdownMenuItem>
+        <BaseDropdownMenuItem v-if="showAdHoc" :icon="ClipboardList" :to="{ name: AD_HOC_ROUTE_NAME }">Nova contagem</BaseDropdownMenuItem>
+        <BaseDropdownMenuItem v-if="showNewRoutine" :icon="Plus" :to="{ name: ROUTINE_NEW_ROUTE_NAME }">Nova rotina</BaseDropdownMenuItem>
+      </BaseDropdownMenu>
+      <div v-else-if="showGroups || showAdHoc || showNewRoutine" data-part="header-actions" class="flex w-full flex-wrap gap-3 sm:w-auto">
         <BaseButton v-if="showGroups" variant="secondary" :leading-icon="Tag" class="w-full sm:w-auto" @click="router.push({ name: GROUPS_ROUTE_NAME })">
           Gerenciar grupos
         </BaseButton>
@@ -157,6 +168,7 @@ async function cancelDay(reason: string): Promise<void> {
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @change="setRoutines"
+        @clear="clear"
       />
       <ExecutionsFilters
         v-else
@@ -167,6 +179,7 @@ async function cancelDay(reason: string): Promise<void> {
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @change="setExecutions"
+        @clear="clear"
       />
       <RoutinesTable
         v-if="tab === 'routines'"

@@ -177,7 +177,13 @@ Rótulos do `dl`: "Esperado", "Físico", "Diferença", "Valor est.", "Causa" (os
 
 ### 7.6. Tabela de rotinas em 1280 px
 
-O nome do responsável passa de `max-w-32 truncate` (uma linha, sempre 128 px com nome longo) para `max-w-28 line-clamp-2 break-words` (até duas linhas), e a coluna Grupos de `max-w-44` para `max-w-40`, o que tira mais de 36 px da largura da tabela com os nomes longos da verificação. Conferido no navegador (critério 13).
+Medido no navegador com a rotina "Estoque Semanal Geral da Cozinha Principal" e a responsável "Maria Aparecida Fernandes de Oliveira Teste": a tabela tinha 1043 px numa área de 958 px (Responsável 200 px, Frequência 155 px sem quebra, Grupos 144 px). Três ajustes, mantendo o avatar (Stock-Count 07 §9.5):
+
+- nome do responsável de `max-w-32 truncate` para `max-w-24 line-clamp-2 break-words` (até duas linhas);
+- o horário da frequência pode quebrar (`whitespace-nowrap` só no rótulo da frequência, `min-w-24` no bloco);
+- Grupos com `min-w-24` em vez de `min-w-28`.
+
+Depois: 958/958 px (critério 13).
 
 ## 8. Decisões desta spec
 

@@ -285,6 +285,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           is-admin
           class="border-b border-divider bg-surface-muted/40 p-5"
           @change="setFilter"
+          @clear="clear"
         />
         <ResultTable
           :execution-id="executionId"

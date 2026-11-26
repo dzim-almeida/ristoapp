@@ -9,7 +9,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { GROUP_EDIT_ROUTE_NAME, GROUP_NEW_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { CATEGORIES, GROUP_ITEMS, ITEM_OPTIONS, group, groupItem, page } from '../fixtures'
-import { LATER_ROUTES } from '../test-utils'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { Group } from '../types'
 import GroupFormView from './GroupFormView.vue'
 
@@ -49,7 +49,7 @@ function useFormRoute(edit: Group | null) {
 const meta = {
   title: 'StockCount/GroupFormView',
   component: GroupFormView,
-  parameters: { layout: 'padded', a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
+  parameters: { layout: 'padded', viewport: { options: STORY_VIEWPORTS }, a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
 } satisfies Meta<typeof GroupFormView>
 
 export default meta
@@ -86,3 +86,5 @@ export const Dialogo: Story = {
     await expect(await within(dialog).findByText('Suco de Laranja 1 L')).toBeVisible()
   },
 }
+/** Stock-Count 13 · phone: the arrows only, no dragging. */
+export const Celular = onViewport(EditarComInsumoInativo, 'phone')

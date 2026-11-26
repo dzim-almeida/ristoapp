@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-26 — `BaseTable` em cartões (Stock-Count 13)
+**Módulos afetados:** components (consumidor: `stock-count`)
+### Adicionado
+- `BaseTable` com `stacked` e o slot `card`: as linhas viram cartões, com os mesmos estados de carregando e vazio; opt-in, nenhuma tela que não passe a prop muda. Story `Cartoes`. Revisão 7 da UI-04.
+
 ## 2026-11-25 — UI 17 Componentes base das telas de contagem
 **Módulos afetados:** components (consumidores na série `stock-count`: Stock-Count 09 e 10)
 ### Adicionado

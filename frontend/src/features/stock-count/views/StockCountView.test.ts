@@ -10,6 +10,7 @@ import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTIONS, GROUP_OPTIONS, NOW, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../fixtures'
 import { stockCountService } from '../service'
+import { mockScreenWidth } from '../test-screen'
 import { signIn, testRouter } from '../test-utils'
 import StockCountView from './StockCountView.vue'
 
@@ -179,5 +180,45 @@ describe('StockCountView', () => {
     await flushPromises()
     expect(cancel).toHaveBeenCalledWith(ROUTINES[0]!.id, ROUTINES[0]!.startable_date, 'Feriado municipal')
     expect(wrapper!.text()).toContain('Dia cancelado.')
+  })
+})
+
+describe('StockCountView on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('turns the header buttons into a "+" with the menu of the role', async () => {
+    // Stock-Count 13 · case 13
+    mockScreenWidth(390)
+    await mountView('admin')
+
+    expect(wrapper!.find('[data-part="header-actions"]').exists()).toBe(false)
+    const trigger = wrapper!.get('[data-part="header-menu"]')
+    expect(trigger.attributes('aria-label')).toBe('Ações da contagem')
+    await trigger.trigger('pointerdown', { button: 0, pointerType: 'mouse' })
+    await trigger.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
+    expect(items).toEqual(['Gerenciar grupos', 'Nova contagem', 'Nova rotina'])
+  })
+
+  it('gives the stockist only "Nova contagem" in the menu', async () => {
+    // Stock-Count 13 · case 13
+    mockScreenWidth(390)
+    await mountView('stockist')
+
+    const trigger = wrapper!.get('[data-part="header-menu"]')
+    await trigger.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(['Nova contagem'])
+  })
+
+  it('keeps the filters behind the "Filtros" button', async () => {
+    // Stock-Count 13 · case 14
+    mockScreenWidth(390)
+    await mountView('admin')
+
+    expect(wrapper!.find('[data-part="filters-button"]').exists()).toBe(true)
+    expect(wrapper!.findAllComponents(BaseSelect)).toHaveLength(0)
+    expect(wrapper!.find('[data-part="card"]').exists()).toBe(true)
   })
 })

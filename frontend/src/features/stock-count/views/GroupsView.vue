@@ -68,16 +68,19 @@ async function changeStatus(group: GroupListEntry, isActive: boolean): Promise<v
     <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
     <BaseAlert v-if="status.error.value" tone="danger" live>{{ status.error.value }}</BaseAlert>
 
-    <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
+    <!-- On phones the search stays under the top bar while the cards scroll (frame 13): no overflow clip there -->
+    <div class="rounded-2xl border border-border/90 bg-surface shadow-field sm:overflow-hidden">
       <h2 class="sr-only">Grupos</h2>
       <GroupsFilters
         v-model:search-text="searchText"
         :filters="filters"
         :categories="categories.data.value ?? []"
         :disabled="groups.isPending.value"
-        class="border-b border-divider bg-surface-muted/40 p-5"
+        data-part="groups-filters"
+        class="border-b border-divider bg-surface-muted/40 p-5 max-sm:sticky max-sm:top-16 max-sm:z-10 max-sm:rounded-t-2xl max-sm:bg-surface max-sm:p-4"
         @apply-search="applySearch"
         @change="setFilter"
+        @clear="clear"
       />
       <GroupsTable
         :groups="loadError ? [] : (page?.data ?? [])"

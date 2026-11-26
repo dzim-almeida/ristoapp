@@ -1,9 +1,10 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 
 import { BaseInput, BaseTooltipProvider } from '@/shared/components'
 
+import { mockScreenWidth } from '../test-screen'
 import type { GroupFormItem } from '../types'
 import OrderedItemsList from './OrderedItemsList.vue'
 
@@ -122,5 +123,28 @@ describe('OrderedItemsList', () => {
     await mountList([])
     expect(wrapper!.text()).toContain('Nenhum insumo no grupo')
     expect(wrapper!.text()).toContain('Adicione ao menos um insumo para poder salvar o grupo.')
+  })
+})
+
+describe('OrderedItemsList on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('orders by the arrows only: no handle and no dragging on a phone', async () => {
+    // Stock-Count 13 · case 16
+    mockScreenWidth(390)
+    await mountList()
+
+    expect(rows().map((row) => row.attributes('draggable'))).toEqual(['false', 'false', 'false'])
+    expect(wrapper!.find('[data-part="drag-handle"]').exists()).toBe(false)
+    expect(button('Mover Cerveja IPA para baixo').exists()).toBe(true)
+  })
+
+  it('keeps the dragging off the phone', async () => {
+    // Stock-Count 13 · case 16
+    mockScreenWidth(1280)
+    await mountList()
+
+    expect(rows().map((row) => row.attributes('draggable'))).toEqual(['true', 'true', 'true'])
+    expect(wrapper!.findAll('[data-part="drag-handle"]')).toHaveLength(3)
   })
 })

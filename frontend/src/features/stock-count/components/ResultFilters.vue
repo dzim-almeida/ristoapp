@@ -2,10 +2,11 @@
 import { Search } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { DIVERGENCE_OPTIONS, SEARCH_MAX } from '../constants'
 import type { Divergence, GroupProgress, ResultFilters } from '../types'
+import FiltersPanel from './FiltersPanel.vue'
 
 const { filters, groups, isAdmin } = defineProps<{
   filters: ResultFilters
@@ -16,16 +17,19 @@ const { filters, groups, isAdmin } = defineProps<{
 }>()
 
 const searchText = defineModel<string>('searchText', { required: true })
-const emit = defineEmits<{ change: [change: Partial<ResultFilters>] }>()
+const emit = defineEmits<{ change: [change: Partial<ResultFilters>]; clear: [] }>()
 
 const groupOptions = computed<SelectOption[]>(() => [{ value: null, label: 'Todos os grupos' }, ...groups.map((group) => ({ value: group.id, label: group.name }))])
 const divergenceOptions = computed<SelectOption[]>(() =>
   DIVERGENCE_OPTIONS.filter((option) => isAdmin || !option.adminOnly).map((option) => ({ value: option.value, label: option.label })),
 )
+
+// Off their default: the count on the "Filtros" button of the phone (Stock-Count 13)
+const activeCount = computed(() => (filters.groupId !== null ? 1 : 0) + (filters.divergence !== 'all' ? 1 : 0))
 </script>
 
 <template>
-  <BaseFilterBar>
+  <FiltersPanel :active-count="activeCount" @clear="emit('clear')">
     <template #search>
       <BaseInput
         v-model="searchText"
@@ -55,5 +59,5 @@ const divergenceOptions = computed<SelectOption[]>(() =>
       class="md:w-52"
       @update:model-value="emit('change', { divergence: ($event ?? 'all') as Divergence })"
     />
-  </BaseFilterBar>
+  </FiltersPanel>
 </template>

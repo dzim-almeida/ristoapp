@@ -9,7 +9,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { GROUPS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { CATEGORIES, GROUPS, page } from '../fixtures'
-import { LATER_ROUTES } from '../test-utils'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { GroupListEntry } from '../types'
 import GroupsView from './GroupsView.vue'
 
@@ -44,7 +44,7 @@ function useGroupsRoutes(): void {
 const meta = {
   title: 'StockCount/GroupsView',
   component: GroupsView,
-  parameters: { layout: 'padded', a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
+  parameters: { layout: 'padded', viewport: { options: STORY_VIEWPORTS }, a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
 } satisfies Meta<typeof GroupsView>
 
 export default meta
@@ -74,3 +74,5 @@ export const Vazio = screen([])
 export const Erro = screen(null)
 /** Frame 13 · the stockist reads the list. */
 export const Estoquista = screen(GROUPS, 'stockist')
+/** Stock-Count 13 · phone: cards under the fixed search. */
+export const Celular = onViewport(Lista, 'phone')

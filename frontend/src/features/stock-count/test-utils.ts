@@ -53,3 +53,14 @@ export function testRouter(withLater = true) {
     routes: [{ path: '/contagem', name: OVERVIEW_ROUTE_NAME, component: empty }, ...(withLater ? LATER_ROUTES : [])],
   })
 }
+
+/** The widths of the responsive checks, for the Storybook viewport (Stock-Count 13). */
+export const STORY_VIEWPORTS = {
+  phone: { name: 'Celular 390 × 844', styles: { width: '390px', height: '844px' }, type: 'mobile' },
+  tablet: { name: 'Tablet 768 × 1024', styles: { width: '768px', height: '1024px' }, type: 'tablet' },
+}
+
+/** The same story on a phone or a tablet. */
+export function onViewport<Story extends object>(story: Story, value: keyof typeof STORY_VIEWPORTS): Story {
+  return { ...story, globals: { viewport: { value, isRotated: false } } }
+}

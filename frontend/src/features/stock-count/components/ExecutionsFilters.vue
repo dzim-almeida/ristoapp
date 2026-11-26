@@ -2,10 +2,11 @@
 import { Search } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { EXECUTION_STATUS_OPTIONS, ORIGIN_OPTIONS, PERIOD_OPTIONS, SEARCH_MAX } from '../constants'
 import type { ExecutionOriginFilter, ExecutionsFilters, ExecutionStatusFilter, PeriodPreset, Responsible } from '../types'
+import FiltersPanel from './FiltersPanel.vue'
 
 const {
   filters,
@@ -19,16 +20,19 @@ const {
 }>()
 
 const searchText = defineModel<string>('searchText', { required: true })
-const emit = defineEmits<{ applySearch: []; change: [change: Partial<ExecutionsFilters>] }>()
+const emit = defineEmits<{ applySearch: []; change: [change: Partial<ExecutionsFilters>]; clear: [] }>()
 
 const responsibleOptions = computed<SelectOption[]>(() => [
   { value: null, label: 'Responsável' },
   ...(responsibles ?? []).map((person) => ({ value: person.id, label: person.name })),
 ])
+
+// Off their default: the count on the "Filtros" button of the phone (Stock-Count 13)
+const activeCount = computed(() => [filters.origin, filters.responsibleId, filters.status, filters.period].filter((value) => value !== null).length)
 </script>
 
 <template>
-  <BaseFilterBar>
+  <FiltersPanel :active-count="activeCount" @clear="emit('clear')">
     <template #search>
       <BaseInput
         v-model="searchText"
@@ -82,5 +86,5 @@ const responsibleOptions = computed<SelectOption[]>(() => [
       class="md:w-44"
       @update:model-value="emit('change', { period: $event as PeriodPreset | null })"
     />
-  </BaseFilterBar>
+  </FiltersPanel>
 </template>

@@ -6,6 +6,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseAvatar, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 
+import { usePhone } from '../composables/useScreen'
 import { AD_HOC_ROUTE_NAME, FREQUENCY_LABELS, ROUTINE_NEW_ROUTE_NAME, ROUTINE_ROUTE_NAME } from '../constants'
 import type { RoutineListEntry } from '../types'
 import { occurrenceText, routineSituation, scheduleText } from '../utils'
@@ -55,6 +56,9 @@ const columns = computed<TableColumn[]>(() => [
   ...(isAdmin.value ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const }] : []),
 ])
 
+// Each row turns into a card on phones (frame 13): name, badge and date
+const phone = usePhone()
+
 const itemCount = (count: number) => `${count} ${count === 1 ? 'insumo' : 'insumos'}`
 const groupNames = (routine: RoutineListEntry) => routine.groups.map((group) => group.name).join(', ')
 </script>
@@ -69,7 +73,38 @@ const groupNames = (routine: RoutineListEntry) => routine.groups.map((group) => 
       caption="Rotinas de contagem"
       :loading="loading || busy"
       sticky-first-column
+      :stacked="phone"
     >
+      <template #card="{ row }">
+        <div data-part="routine-card" class="flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-3">
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <RouterLink
+                v-if="linksRoutine"
+                data-part="name"
+                :to="{ name: ROUTINE_ROUTE_NAME, params: { routineId: row.id } }"
+                class="font-semibold break-words text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+                >{{ row.name }}</RouterLink
+              >
+              <span v-else data-part="name" class="font-semibold break-words text-text">{{ row.name }}</span>
+              <span data-part="items" class="text-xs text-text-muted">{{ itemCount(row.unique_item_count) }}</span>
+            </span>
+            <RoutineRowMenu v-if="isAdmin" :routine="row" @toggle-status="emit('toggleStatus', $event)" @cancel-day="emit('cancelDay', $event)" />
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusBadge kind="routine" :status="routineSituation(row)" />
+            <span v-if="row.open_execution && row.status === 'active'" data-part="open-code" class="font-mono text-2xs text-text-muted">{{
+              row.open_execution.code
+            }}</span>
+          </div>
+          <p class="flex flex-wrap items-baseline gap-x-2 text-sm">
+            <span data-part="occurrence" :class="occurrenceText(row, now).overdue ? 'font-semibold text-danger' : 'text-text-body'">{{
+              occurrenceText(row, now).text
+            }}</span>
+            <span v-if="occurrenceText(row, now).overdue" data-part="overdue" class="text-2xs font-semibold text-danger">{{ occurrenceText(row, now).overdue }}</span>
+          </p>
+        </div>
+      </template>
       <template #cell-name="{ row }">
         <span class="flex min-w-44 flex-col gap-0.5">
           <RouterLink
@@ -84,18 +119,19 @@ const groupNames = (routine: RoutineListEntry) => routine.groups.map((group) => 
         </span>
       </template>
       <template #cell-groups="{ row }">
-        <span data-part="groups" class="line-clamp-2 max-w-44 min-w-28 text-text-body" :title="groupNames(row)">{{ groupNames(row) }}</span>
+        <span data-part="groups" class="line-clamp-2 max-w-44 min-w-24 text-text-body" :title="groupNames(row)">{{ groupNames(row) }}</span>
       </template>
       <template #cell-frequency="{ row }">
-        <span class="flex flex-col gap-0.5 whitespace-nowrap">
-          <span data-part="frequency" class="text-text-body">{{ FREQUENCY_LABELS[row.frequency] }}</span>
+        <!-- The schedule may break in two lines: with long names the actions column must still fit 1280 px (Stock-Count 13) -->
+        <span class="flex min-w-24 flex-col gap-0.5">
+          <span data-part="frequency" class="whitespace-nowrap text-text-body">{{ FREQUENCY_LABELS[row.frequency] }}</span>
           <span data-part="schedule" class="text-xs text-text-muted">{{ scheduleText(row) }}</span>
         </span>
       </template>
       <template #cell-responsible="{ row }">
         <span class="flex items-center gap-2">
           <BaseAvatar :name="row.default_responsible.name" size="sm" />
-          <span data-part="responsible" class="max-w-32 truncate text-text-body" :title="row.default_responsible.name">{{
+          <span data-part="responsible" class="line-clamp-2 max-w-24 break-words text-text-body" :title="row.default_responsible.name">{{
             row.default_responsible.name
           }}</span>
         </span>

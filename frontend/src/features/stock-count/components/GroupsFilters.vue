@@ -2,10 +2,11 @@
 import { Search } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { GROUP_STATUS_OPTIONS, SEARCH_MAX } from '../constants'
 import type { CategoryOption, GroupsFilters, GroupStatusFilter } from '../types'
+import FiltersPanel from './FiltersPanel.vue'
 
 const { filters, categories, disabled = false } = defineProps<{
   filters: GroupsFilters
@@ -14,16 +15,19 @@ const { filters, categories, disabled = false } = defineProps<{
 }>()
 
 const searchText = defineModel<string>('searchText', { required: true })
-const emit = defineEmits<{ applySearch: []; change: [change: Partial<GroupsFilters>] }>()
+const emit = defineEmits<{ applySearch: []; change: [change: Partial<GroupsFilters>]; clear: [] }>()
 
 const categoryOptions = computed<SelectOption[]>(() => [
   { value: null, label: 'Todas as categorias' },
   ...categories.map((category) => ({ value: category.id, label: category.name })),
 ])
+
+// Off their default: the count on the "Filtros" button of the phone (Stock-Count 13)
+const activeCount = computed(() => [filters.categoryId, filters.status].filter((value) => value !== null).length)
 </script>
 
 <template>
-  <BaseFilterBar>
+  <FiltersPanel :active-count="activeCount" @clear="emit('clear')">
     <template #search>
       <BaseInput
         v-model="searchText"
@@ -57,5 +61,5 @@ const categoryOptions = computed<SelectOption[]>(() => [
       class="md:w-48"
       @update:model-value="emit('change', { status: $event as GroupStatusFilter | null })"
     />
-  </BaseFilterBar>
+  </FiltersPanel>
 </template>

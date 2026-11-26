@@ -6,6 +6,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 
+import { usePhone } from '../composables/useScreen'
 import { GROUP_EDIT_ROUTE_NAME, GROUP_NEW_ROUTE_NAME } from '../constants'
 import type { GroupListEntry } from '../types'
 import { formatDate } from '../utils'
@@ -49,6 +50,9 @@ const columns = computed<TableColumn[]>(() => [
   ...(isAdmin.value ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const }] : []),
 ])
 
+// Each row turns into a card on phones: name, description, item count and badge (frame 13)
+const phone = usePhone()
+
 /** Up to three names (the list brings three) and "+N" for the rest. */
 function routinesText(group: GroupListEntry): string {
   if (group.routine_count === 0) return 'Sem rotina'
@@ -68,7 +72,34 @@ function routinesText(group: GroupListEntry): string {
       :loading="loading || busy"
       :row-muted="(group: GroupListEntry) => !group.is_active"
       sticky-first-column
+      :stacked="phone"
     >
+      <template #card="{ row }">
+        <div data-part="group-card" class="flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-3">
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <RouterLink
+                v-if="linksEdit"
+                data-part="name"
+                :to="{ name: GROUP_EDIT_ROUTE_NAME, params: { groupId: row.id } }"
+                class="font-semibold break-words text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+                >{{ row.name }}</RouterLink
+              >
+              <span v-else data-part="name" class="font-semibold break-words text-text">{{ row.name }}</span>
+              <span v-if="row.description" data-part="description" class="line-clamp-2 text-xs text-text-muted">{{ row.description }}</span>
+            </span>
+            <GroupActionsMenu v-if="isAdmin" :group="row" @set-status="(group, isActive) => emit('setStatus', group, isActive)" />
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span data-part="items" class="text-sm text-text-body"
+              ><span class="font-semibold text-text tabular-nums">{{ row.item_count }}</span> {{ row.item_count === 1 ? 'insumo' : 'insumos' }}</span
+            >
+            <BaseBadge data-part="status" :tone="row.is_active ? 'success' : 'neutral'" shape="pill" size="sm" uppercase dot>{{
+              row.is_active ? 'Ativo' : 'Inativo'
+            }}</BaseBadge>
+          </div>
+        </div>
+      </template>
       <template #cell-name="{ row }">
         <span class="flex min-w-48 flex-col gap-0.5">
           <RouterLink

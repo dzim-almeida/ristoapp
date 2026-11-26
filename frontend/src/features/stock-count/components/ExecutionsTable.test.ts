@@ -1,12 +1,13 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTIONS, NOW } from '../fixtures'
+import { mockScreenWidth } from '../test-screen'
 import { signIn, testRouter } from '../test-utils'
 import ExecutionsTable from './ExecutionsTable.vue'
 
@@ -111,5 +112,28 @@ describe('ExecutionsTable', () => {
 
     await mountTable({ executions: [] })
     expect(wrapper!.text()).toContain('Nenhuma execução')
+  })
+})
+
+describe('ExecutionsTable on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('turns each execution into a card with the code, origin, badge and date', async () => {
+    // Stock-Count 13 · case 10
+    mockScreenWidth(390)
+    await mountTable()
+
+    const cards = wrapper!.findAll('[data-part="card"]')
+    expect(wrapper!.find('table').exists()).toBe(false)
+    expect(cards).toHaveLength(6)
+    const first = (part: string) => cards[0]!.find(`[data-part="${part}"]`)
+    expect(first('code').text()).toBe('CT-0031')
+    expect(first('code').element.tagName).toBe('A')
+    expect(first('origin').text()).toBe('Bebidas e Bar')
+    expect(first('details').text()).toBe('15 insumos')
+    expect(first('status').text()).toBe('Em andamento')
+    expect(first('progress').text()).toBe('6 de 15 insumos')
+    expect(first('date').text()).toBe('Hoje · 07:32')
+    expect(first('stage').text()).toBe('Iniciada')
   })
 })

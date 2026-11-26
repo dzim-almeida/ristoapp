@@ -10,7 +10,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 import { OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { EXECUTIONS, GROUP_OPTIONS, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../fixtures'
 import { EXECUTIONS_DEFAULTS, ROUTINES_DEFAULTS } from '../schemas/filters.schema'
-import { LATER_ROUTES } from '../test-utils'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { ExecutionListEntry, RoutineListEntry } from '../types'
 import StockCountView from './StockCountView.vue'
 
@@ -63,6 +63,7 @@ const meta = {
   component: StockCountView,
   parameters: {
     layout: 'padded',
+    viewport: { options: STORY_VIEWPORTS },
     // The selects and the menus are teleported to <body>
     a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } },
   },
@@ -98,3 +99,7 @@ export const Vazio = screen({ client: () => filledClient([], []) })
 export const Erro = screen({ client: failingClient })
 /** Frame 13 · the stockist: only "Nova contagem", no responsible filter, no row menu. */
 export const Estoquista = screen({ role: 'stockist', client: () => filledClient(ROUTINES, EXECUTIONS) })
+/** Stock-Count 13 · phone: cards, the "+" menu and the "Filtros" panel. */
+export const Celular = onViewport(Rotinas, 'phone')
+/** Stock-Count 13 · tablet: indicators 2×2 and the narrow table. */
+export const Tablet = onViewport(Rotinas, 'tablet')

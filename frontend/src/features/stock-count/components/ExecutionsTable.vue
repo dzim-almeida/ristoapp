@@ -5,6 +5,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseAvatar, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 
+import { usePhone } from '../composables/useScreen'
 import type { ExecutionListEntry } from '../types'
 import { executionDate, executionDestination, executionNotes, executionOriginText, executionStage } from '../utils'
 import StatusBadge from './StatusBadge.vue'
@@ -46,6 +47,9 @@ const columns: TableColumn[] = [
   { key: 'date', label: 'Data' },
 ]
 
+// Each row turns into a card on phones (frame 13)
+const phone = usePhone()
+
 const itemCount = (count: number) => `${count} ${count === 1 ? 'insumo' : 'insumos'}`
 const details = (execution: ExecutionListEntry) => [itemCount(execution.progress.total), ...executionNotes(execution)].join(' · ')
 </script>
@@ -59,7 +63,36 @@ const details = (execution: ExecutionListEntry) => [itemCount(execution.progress
       caption="Execuções de contagem"
       :loading="loading || busy"
       sticky-first-column
+      :stacked="phone"
     >
+      <template #card="{ row }">
+        <div data-part="execution-card" class="flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-3">
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <RouterLink
+                v-if="destination(row)"
+                data-part="code"
+                :to="destination(row)!"
+                class="w-fit font-mono text-sm font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+                >{{ row.code }}</RouterLink
+              >
+              <span v-else data-part="code" class="font-mono text-sm font-semibold text-text-muted">{{ row.code }}</span>
+              <span data-part="origin" class="font-semibold break-words text-text">{{ executionOriginText(row) }}</span>
+              <span data-part="details" class="text-xs text-text-muted">{{ details(row) }}</span>
+            </span>
+            <span class="flex shrink-0 flex-col items-end gap-1">
+              <StatusBadge kind="execution" :status="row.status" />
+              <span v-if="row.status === 'in_progress'" data-part="progress" class="text-2xs whitespace-nowrap text-text-muted"
+                >{{ row.progress.counted }} de {{ itemCount(row.progress.total) }}</span
+              >
+            </span>
+          </div>
+          <p class="flex flex-wrap items-baseline gap-x-2 text-sm">
+            <span data-part="date" class="text-text-body">{{ executionDate(row, now) }}</span>
+            <span data-part="stage" class="text-2xs text-text-muted">{{ executionStage(row) }}</span>
+          </p>
+        </div>
+      </template>
       <template #cell-code="{ row }">
         <RouterLink
           v-if="destination(row)"
