@@ -9,7 +9,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { OVERVIEW_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { executionInProgress, executionItem, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
-import { LATER_ROUTES } from '../test-utils'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { ResultSummary } from '../types'
 import ReviewView from './ReviewView.vue'
 
@@ -53,7 +53,7 @@ function signIn(): void {
 const meta = {
   title: 'StockCount/ReviewView',
   component: ReviewView,
-  parameters: { layout: 'padded', a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
+  parameters: { layout: 'padded', viewport: { options: STORY_VIEWPORTS }, a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } } },
 } satisfies Meta<typeof ReviewView>
 
 export default meta
@@ -100,3 +100,7 @@ export const Dialogos: Story = {
 }
 /** Frame 25 · every item excluded. */
 export const TudoExcluido = screen({ ...RESULT_SUMMARY, items_counted: 0, items_excluded: 15 }, [])
+/** Stock-Count 13 · phone: one card per item, the filters in a panel. */
+export const Celular = onViewport(Conferencia, 'phone')
+/** Stock-Count 13 · tablet: the name of the item opens its drawer. */
+export const Tablet = onViewport(Conferencia, 'tablet')

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ChevronDown, Search } from '@lucide/vue'
+import { ChevronDown, ChevronRight, Search } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 import { BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
+import { usePhone, useTablet } from '../composables/useScreen'
 import { CAUSE_LABELS, UNIT_LABELS } from '../constants'
 import type { CauseCode, ResultItem, Unit } from '../types'
 import { adjustmentTone, formatSigned } from '../utils'
@@ -12,6 +13,7 @@ import AdjustStockButton from './AdjustStockButton.vue'
 import CauseSelect from './CauseSelect.vue'
 import ItemAlerts from './ItemAlerts.vue'
 import ItemLotsRow from './ItemLotsRow.vue'
+import ResultItemDrawer from './ResultItemDrawer.vue'
 import ResultItemMenu from './ResultItemMenu.vue'
 import SignedValue from './SignedValue.vue'
 
@@ -48,6 +50,19 @@ const emit = defineEmits<{
   clearFilters: []
 }>()
 
+// Phones: one card per item, the difference first (frame 26). Tablets, in the review: the name opens the
+// detail of the item in a drawer, since the table hides "Esperado" and "Valor est." there
+const phone = usePhone()
+const tablet = useTablet()
+const detailInDrawer = computed(() => review && tablet.value)
+const detail = ref<ResultItem | null>(null)
+const detailOpen = computed({
+  get: () => detail.value !== null,
+  set: (open: boolean) => {
+    if (!open) detail.value = null
+  },
+})
+
 // The value fields come only to the admin (D3): without them the column is not drawn
 const withValues = computed(() => items.some((item) => item.estimated_value !== undefined))
 const columns = computed<TableColumn[]>(() => [
@@ -59,8 +74,9 @@ const columns = computed<TableColumn[]>(() => [
   ...(withValues.value ? [{ key: 'value', label: 'Valor est.', align: 'end' as const, class: 'hidden lg:table-cell' }] : []),
   ...(showCause ? [{ key: 'cause', label: 'Causa' }] : []),
   { key: 'alerts', label: 'Alertas' },
-  // The last column has no header: the menu of the review or "Ajustar estoque" of the result
-  ...(review || adjustCode ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' }] : []),
+  // The last column has no header: the menu of the review or "Ajustar estoque" of the result. On tablets the
+  // review keeps the actions in the drawer of the item, so the table fits 768 px (Stock-Count 13)
+  ...((review && !detailInDrawer.value) || (!review && adjustCode) ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' }] : []),
 ])
 
 const unitLabel = (unit: string) => UNIT_LABELS[unit as Unit] ?? unit
@@ -86,10 +102,77 @@ function toggle(itemId: string): void {
       caption="Resultado da contagem"
       :loading="loading"
       :row-expanded="(item: ResultItem) => opened.has(item.id)"
+      :stacked="phone"
     >
+      <template #card="{ row }">
+        <div data-part="result-card" class="flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <span data-part="item-name" class="font-semibold break-words text-text">{{ row.item.name }}</span>
+              <span data-part="item-detail" class="text-xs text-text-muted">{{ row.groups.map((group) => group.name).join(', ') || row.item.category }}</span>
+            </span>
+            <ResultItemMenu v-if="review" :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+          </div>
+          <div class="flex items-baseline justify-between gap-3 rounded-xl bg-surface-muted px-3 py-2">
+            <span class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Diferença</span>
+            <span class="flex items-baseline gap-2">
+              <SignedValue data-part="difference" :value="row.difference" kind="quantity" :unit="row.item.unit" class="text-lg font-bold" />
+              <span v-if="diverges(row)" class="text-xs text-text-muted">{{ row.percent === null ? '—' : formatSigned(row.percent, 'percent') }}</span>
+            </span>
+          </div>
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            <div class="flex flex-col gap-0.5">
+              <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Esperado</dt>
+              <dd data-part="expected" class="text-text-body tabular-nums">{{ quantity(row.expected, row.item.unit) }}</dd>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Físico</dt>
+              <dd data-part="physical" class="font-semibold text-text tabular-nums">{{ quantity(row.physical, row.item.unit) }}</dd>
+            </div>
+            <div v-if="withValues" class="flex flex-col gap-0.5">
+              <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Valor est.</dt>
+              <dd><SignedValue data-part="value" :value="row.estimated_value ?? null" kind="money" :cost-missing="row.cost_missing" class="font-semibold" /></dd>
+            </div>
+            <div v-if="showCause && !(review && diverges(row))" class="flex flex-col gap-0.5">
+              <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Causa</dt>
+              <dd data-part="cause" class="text-text-body">{{ diverges(row) ? CAUSE_LABELS[causeOf(row)] : '—' }}</dd>
+            </div>
+          </dl>
+          <div v-if="review && diverges(row)" class="flex flex-col gap-1">
+            <span class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Causa</span>
+            <CauseSelect :cause="causeOf(row)" :item-name="row.item.name" @change="emit('cause', row, $event)" />
+          </div>
+          <ItemAlerts :moved="row.moved_during_count" :accepted="isAccepted(row.id)" :cost-missing="row.cost_missing === true" />
+          <template v-if="row.item.kind === 'semi_prepared'">
+            <button
+              type="button"
+              data-part="toggle-lots"
+              :aria-expanded="opened.has(row.id)"
+              class="inline-flex w-fit items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+              @click="toggle(row.id)"
+            >
+              <ChevronDown :class="['size-3.5 transition-transform', opened.has(row.id) && 'rotate-180']" aria-hidden="true" />
+              {{ opened.has(row.id) ? 'Ocultar lotes' : 'Ver lotes' }}
+            </button>
+            <ItemLotsRow v-if="opened.has(row.id)" :execution-id="executionId" :item-id="row.id" :item-name="row.item.name" />
+          </template>
+          <AdjustStockButton v-if="!review && adjustCode" :item="row" :code="adjustCode" completed labeled />
+        </div>
+      </template>
       <template #cell-item="{ row }">
-        <span class="flex min-w-36 flex-col gap-0.5">
-          <span data-part="item-name" class="font-semibold text-text">{{ row.item.name }}</span>
+        <!-- min-w-28: with a moved item the actions column still fits 1280 px (Stock-Count 13) -->
+        <span class="flex min-w-28 flex-col gap-0.5">
+          <button
+            v-if="detailInDrawer"
+            type="button"
+            data-part="item-name"
+            aria-haspopup="dialog"
+            class="inline-flex w-fit items-start gap-1 text-left font-semibold text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            @click="detail = row"
+          >
+            {{ row.item.name }}<ChevronRight class="mt-0.5 size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          </button>
+          <span v-else data-part="item-name" class="font-semibold text-text">{{ row.item.name }}</span>
           <!-- The difference and its percent live in their own column only (user, 2026-11-26) -->
           <span data-part="item-detail" class="text-xs text-text-muted">{{ row.groups.map((group) => group.name).join(', ') || row.item.category }}</span>
           <button
@@ -143,5 +226,17 @@ function toggle(itemId: string): void {
         <BaseEmptyState v-else title="Nenhum item contado" description="Os itens contados aparecem aqui." :icon="Search" as="h3" />
       </template>
     </BaseTable>
+    <ResultItemDrawer
+      v-if="detail"
+      v-model:open="detailOpen"
+      :execution-id="executionId"
+      :item="detail"
+      :cause="causeOf(detail)"
+      :accepted="isAccepted(detail.id)"
+      @cause="emit('cause', detail!, $event)"
+      @recount="emit('recount', detail!)"
+      @rounds="emit('rounds', detail!)"
+      @exclude="emit('exclude', detail!)"
+    />
   </div>
 </template>

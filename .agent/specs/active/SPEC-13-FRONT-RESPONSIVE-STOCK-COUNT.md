@@ -111,10 +111,10 @@ Os ids (R1…) são as linhas da tabela "Responsivo pendente (V16)" do relatóri
 | R16 | Progresso | 390 | O total vira uma barra fixa no topo (`sticky top-16`), logo depois do cabeçalho: "N de M insumos contados" e a barra de progresso. O cartão de progresso continua com os contadores, o "Salvo automaticamente às…" e o aviso de itens repetidos |
 | R17 | Medição | 768 | Ficha recolhida: só responsável e progresso do grupo, com o botão "Mostrar detalhes" (abre modalidade, contagem e instruções; vira "Ocultar detalhes"). Cada item: nome em cima, medições numa faixa abaixo do nome, o total e o selo à direita, na mesma altura |
 | R18 | Medição | 390 | Ficha recolhida como no tablet, aberta ao toque. Indicador de salvamento numa faixa fixa no topo (`sticky top-16`) com "As medições são salvas automaticamente."; no cabeçalho ele sai. O campo de quantidade tem `inputmode="decimal"` (já existe) |
-| R19 | Conferência | 768 | 2×2 e colunas escondidas já ✅. O nome do item vira um botão que abre a gaveta do item (§7.4) |
+| R19 | Conferência | 768 | 2×2 e colunas escondidas já ✅. O nome do item vira um botão (com uma seta) que abre a gaveta do item (§7.4); as ações do item (recontar, rodadas, excluir) ficam só na gaveta, sem a coluna Ações: com um item movimentado e a causa (`w-44`), a tabela tinha 785 px em 718 px |
 | R20 | Conferência | 390 | Cartão por item (§7.3) com a diferença em destaque; "Validar contagem" fixo já ✅; filtros no painel |
 | R21 | Resultado (admin) | 768 | Sem mudança (já ✅) |
-| R22 | Resultado (admin) | 390 | Cartão por item com o botão "Ajustar estoque" (texto, não três pontos) nos divergentes de contagem concluída. O histórico já começa recolhido abaixo de 640 px (`EventTimeline`): conferir |
+| R22 | Resultado (admin) | 390 | Cartão por item com o botão "Ajustar estoque" (texto, não três pontos) nos divergentes de contagem concluída; a nota do rodapé diz "\"Ajustar estoque\" leva direto a Movimentações, já preenchido. A contagem nunca altera o saldo sozinha." (no lugar de "Os três pontos levam..."). O histórico já começa recolhido abaixo de 640 px (`EventTimeline`): conferir |
 | R23 | Resultado (estoquista) | 768 | A coluna Esperado já sai abaixo de 1024 px: conferir |
 | R24 | Resultado (estoquista) | 390 | Cartão por item sem "Valor est." nem causa; nenhuma barra fixa de ações. "Ajustar estoque" no cartão quando a contagem está concluída (decisão 14) |
 | R25 | Diálogos | 768/390 | `BaseDialog md` 512 px centralizado no tablet ✅; no celular, largura da tela menos 32 px, sem tela cheia: divergência do sistema (§2) |
@@ -167,7 +167,8 @@ Rótulos do `dl`: "Esperado", "Físico", "Diferença", "Valor est.", "Causa" (os
 - `BaseDrawer variant="panel" side="right" width="lg"`, `title` = nome do insumo, `description` = grupos (ou categoria).
 - Corpo: `dl` com Esperado, Físico, Diferença (com o percentual) e Valor est.; a causa (`CauseSelect`, só divergente); os alertas; os lotes (`ItemLotsRow`, semi-preparado).
 - Rodapé: "Pedir recontagem", "Ver rodadas anteriores" (só com `recount_count > 0`) e "Excluir item" (`variant="secondary"`). Cada um fecha a gaveta e emite o mesmo evento do menu da linha.
-- Só na conferência (`review`) e só no tablet; o nome do item vira `<button aria-haspopup="dialog">` com o nome como texto.
+- Só na conferência (`review`) e só no tablet; o nome do item vira `<button aria-haspopup="dialog">` com o nome como texto e um `ChevronRight`, e a coluna Ações sai (as ações estão no rodapé da gaveta).
+- Em 1280 px, com um item movimentado, a conferência também cortava a coluna Ações (984 px em 958 px): a coluna do nome passa de `min-w-36` para `min-w-28` (o nome quebra em mais linhas quando falta espaço). Depois: 958/958 em 1280 e 718/718 em 768.
 
 ### 7.5. Ficha recolhível, barra do total e indicador fixo
 
@@ -195,6 +196,8 @@ Depois: 958/958 px (critério 13).
 6. **Ficha recolhível no tablet e no celular, com o mesmo botão:** o tablet pede "recolhida", o celular "abre ao toque"; o botão no tablet não tira nada e evita perder a modalidade e as instruções.
 7. **Diálogos sem tela cheia:** comportamento do `BaseDialog` em todo o app; mudar seria alterar um `shared/` fora do opt-in (§2).
 8. **Indicadores 2×2 no celular:** fora do escopo, decisão da Stock-Count 07 mantida.
+9. **Ações do item só na gaveta no tablet (conferência):** a causa continua na linha (é escolhida item a item, várias vezes por conferência); o menu, de uso raro, vai para a gaveta. Assim a tabela cabe em 768 px sem rolar.
+10. **Nota do resultado no celular:** o rodapé falava dos "três pontos", que no celular viram o botão "Ajustar estoque"; o texto acompanha o que a tela mostra.
 
 ## 9. Critérios de aceite
 

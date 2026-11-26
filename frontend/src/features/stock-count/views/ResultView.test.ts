@@ -13,6 +13,7 @@ import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
 import { EVENTS, executionInProgress, executionItem, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
 import { stockCountService } from '../service'
+import { mockScreenWidth } from '../test-screen'
 import { LATER_ROUTES, signIn } from '../test-utils'
 import type { Execution, ResultItem, ResultSummary } from '../types'
 import ResultView from './ResultView.vue'
@@ -225,5 +226,31 @@ describe('ResultView', () => {
     })
     // D2: the count never writes; the movements panel waits for the confirmation
     for (const write of writes) expect(write).not.toHaveBeenCalled()
+  })
+})
+
+describe('ResultView on a phone (Stock-Count 13)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows cards with "Ajustar estoque", the note about it and the history folded', async () => {
+    // Stock-Count 13 · case 24
+    mockScreenWidth(390)
+    await mountView(COMPLETED)
+
+    expect(wrapper!.find('table').exists()).toBe(false)
+    expect(wrapper!.findAll('[data-part="adjust-stock"]').every((link) => link.text() === 'Ajustar estoque')).toBe(true)
+    expect(wrapper!.get('[data-part="adjust-note"]').text()).toBe('"Ajustar estoque" leva direto a Movimentações, já preenchido. A contagem nunca altera o saldo sozinha.')
+    expect(wrapper!.get('#timeline-list').isVisible()).toBe(false)
+    expect(wrapper!.findAll('button').some((button) => button.text() === 'Mostrar histórico')).toBe(true)
+  })
+
+  it('never writes R$ on the cards of the stockist', async () => {
+    // Stock-Count 13 · case 23
+    mockScreenWidth(390)
+    await mountView(COMPLETED, 'stockist')
+
+    expect(wrapper!.findAll('[data-part="card"]').length).toBeGreaterThan(0)
+    expect(wrapper!.text().replace('Valores em R$ e custos aparecem só para o administrador.', '')).not.toContain('R$')
+    expect(wrapper!.text()).not.toContain('Valor est.')
   })
 })

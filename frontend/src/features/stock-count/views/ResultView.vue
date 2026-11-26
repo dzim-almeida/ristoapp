@@ -26,6 +26,7 @@ import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
 import { useSalesStatus } from '../composables/useSalesStatus'
+import { usePhone } from '../composables/useScreen'
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, REVIEW_ROUTE_NAME } from '../constants'
 import type { Modality } from '../types'
 import { executionOriginText } from '../utils'
@@ -33,6 +34,7 @@ import { executionOriginText } from '../utils'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const phone = usePhone()
 const isAdmin = computed(() => auth.hasRole('admin'))
 const now = new Date()
 
@@ -197,8 +199,10 @@ const page = computed(() => result.data.value)
           <p v-if="!isAdmin" data-part="read-only-note" class="px-5 py-3 text-xs text-text-muted">
             Somente leitura. Dúvidas sobre algum item? Fale com o administrador.
           </p>
-          <p v-else-if="completed" class="px-5 py-3 text-xs text-text-muted">
-            Os três pontos levam direto a Movimentações, já preenchido. A contagem nunca altera o saldo sozinha.
+          <p v-else-if="completed" data-part="adjust-note" class="px-5 py-3 text-xs text-text-muted">
+            <!-- Phones show "Ajustar estoque" as a button on each card, not three dots (Stock-Count 13) -->
+            {{ phone ? '"Ajustar estoque" leva direto a Movimentações, já preenchido.' : 'Os três pontos levam direto a Movimentações, já preenchido.' }}
+            A contagem nunca altera o saldo sozinha.
           </p>
         </div>
       </section>

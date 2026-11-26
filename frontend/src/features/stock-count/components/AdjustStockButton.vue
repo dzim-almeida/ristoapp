@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical } from '@lucide/vue'
+import { ArrowLeftRight, EllipsisVertical } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -9,12 +9,14 @@ import { MOVEMENTS_ROUTE_NAME } from '../constants'
 import type { ResultItem } from '../types'
 import { adjustmentLink } from '../utils'
 
-const { item, code, completed } = defineProps<{
+const { item, code, completed, labeled = false } = defineProps<{
   item: Pick<ResultItem, 'item' | 'difference'>
   /** "CT-0031": the reason of the adjustment. */
   code: string
   /** Only a completed count is adjusted (decision 14). */
   completed: boolean
+  /** A button with the text "Ajustar estoque" instead of the three dots: the card of a phone (frame 26). */
+  labeled?: boolean
 }>()
 
 const router = useRouter()
@@ -25,7 +27,16 @@ const HINT = 'Ajustar estoque: um clique abre Movimentações com o insumo, a di
 
 <template>
   <!-- Nothing is sent by this click: the movements panel opens filled and the person confirms there (D2) -->
-  <BaseTooltip v-if="query" :text="HINT.replace('{código}', code)">
+  <RouterLink
+    v-if="query && labeled"
+    data-part="adjust-stock"
+    :to="{ name: MOVEMENTS_ROUTE_NAME, query }"
+    :aria-label="`Ajustar estoque de ${item.item.name}`"
+    class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-text transition-colors hover:bg-surface-muted focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+  >
+    <ArrowLeftRight class="size-4" aria-hidden="true" />Ajustar estoque
+  </RouterLink>
+  <BaseTooltip v-else-if="query" :text="HINT.replace('{código}', code)">
     <RouterLink
       data-part="adjust-stock"
       :to="{ name: MOVEMENTS_ROUTE_NAME, query }"
