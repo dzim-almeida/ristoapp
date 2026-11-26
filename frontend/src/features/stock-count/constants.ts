@@ -103,6 +103,7 @@ export const stockCountKeys = {
   rounds: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'rounds', itemId] as const,
   /** Its own key: the inventory reads the same route with another schema. */
   salesStatus: ['stock-count', 'sales-status'] as const,
+  events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
   resultItems: (id: string, divergence: Divergence) => ['stock-count', 'executions', 'detail', id, 'result-all', divergence] as const,
   selectionPreview: (body: SelectionBody | null) => ['stock-count', 'executions', 'preview', body] as const,
 }
@@ -265,3 +266,22 @@ export const SALES_STATUS_STALE_MS = 5 * 60_000
 /** Routes of other features, written as text (no import between features, rule 3). */
 export const NEW_SALES_ROUTE_NAME = 'vendas-novo'
 export const MOVEMENTS_ROUTE_NAME = 'movimentacoes'
+
+// --- result (Stock-Count 12) ---------------------------------------------------------------------
+
+/** The trail is read in one page of 50, newest first (§8). */
+export const EVENTS_PAGE_SIZE = 50
+/**
+ * The parameters of the "Ajustar estoque" shortcut of the movements (Transactions 19), written here:
+ * a feature never imports another (rule 3). A test checks them against the movements side.
+ */
+export const ADJUSTMENT_LINK = {
+  kind: 'novo',
+  kindValue: 'ajuste',
+  item: 'insumo',
+  direction: 'sentido',
+  increase: 'aumento',
+  decrease: 'reducao',
+  quantity: 'quantidade',
+  reason: 'motivo',
+} as const

@@ -1,6 +1,7 @@
 // Answers of the stock-count API for tests and stories (fictitious names). Each list fixture has
 // only the fields of its *ListOut (docs/_shared/learn, list-fixture-copied-from-detail).
 import type {
+  ExecutionEvent,
   ExecutionItem,
   ItemLot,
   ResultItem,
@@ -637,3 +638,44 @@ export const SALES_STATUS: SalesStatus = {
   days_behind: 2,
   overdue: true,
 }
+
+// --- result (Stock-Count 12) ---------------------------------------------------------------------
+
+const event = (id: string, overrides: Partial<ExecutionEvent>): ExecutionEvent => ({
+  id,
+  event_type: 'started',
+  item: null,
+  actor_name: 'Marcos Silva',
+  reason: null,
+  details: null,
+  created_at: '2026-11-24T10:32:00Z',
+  ...overrides,
+})
+
+/** The five events of the frame, newest first. */
+export const EVENTS: ExecutionEvent[] = [
+  event('1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1a', {
+    event_type: 'validated',
+    actor_name: 'Carlos André',
+    details: { accepted_moved: 2, items: 14 },
+    created_at: '2026-11-24T13:02:00Z',
+  }),
+  event('2b2b2b2b-2b2b-4b2b-8b2b-2b2b2b2b2b2b', {
+    event_type: 'recount_requested',
+    actor_name: 'Carlos André',
+    item: { id: '3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6071', name: 'Vodka Importada 1 L' },
+    reason: 'Diferença de 4 garrafas parece erro de contagem.',
+    details: { round: 2, responsible: 'Marcos Silva' },
+    created_at: '2026-11-24T12:40:00Z',
+  }),
+  event('3c3c3c3c-3c3c-4c3c-8c3c-3c3c3c3c3c3c', { event_type: 'submitted', details: { items: 15, excluded: 1 }, created_at: '2026-11-24T12:15:00Z' }),
+  event('4d4d4d4d-4d4d-4d4d-8d4d-4d4d4d4d4d4d', {
+    event_type: 'item_excluded',
+    actor_name: 'Carlos André',
+    item: { id: '9e0f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b', name: 'Água com Gás 500 ml' },
+    reason: 'Garrafa quebrada, item descontinuado.',
+    details: { name: 'Água com Gás 500 ml' },
+    created_at: '2026-11-24T11:05:00Z',
+  }),
+  event('5e5e5e5e-5e5e-4e5e-8e5e-5e5e5e5e5e5e', { event_type: 'started', details: { scope: 'routine', modality: 'blind', items: 15 }, created_at: '2026-11-24T10:32:00Z' }),
+]

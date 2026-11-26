@@ -21,6 +21,7 @@ import type { routineFormGroupSchema, routineFormSchema } from './schemas/routin
 import type { adHocFormSchema } from './schemas/ad-hoc-form.schema'
 import type { causeCodeSchema, itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { roundSchema } from './schemas/round.schema'
+import type { eventSchema } from './schemas/event.schema'
 import type { salesStatusSchema } from './schemas/sales-status.schema'
 import type { baseUnitSchema, executionItemSchema, measurementSchema, packageSchema, unitSchema } from './schemas/item.schema'
 
@@ -178,4 +179,17 @@ export interface ResultFilters {
   groupId: string | null
   divergence: Divergence
   page: number
+}
+
+// --- result (Stock-Count 12) ---------------------------------------------------------------------
+
+export type ExecutionEvent = z.infer<typeof eventSchema>
+/** The result by role (D1): the admin sees values and causes; the stockist reads. */
+export type ResultMode = 'admin' | 'read-only'
+export interface TimelineEntry {
+  id: string
+  time: string
+  title: string
+  actor: string
+  detail: string
 }

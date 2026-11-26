@@ -1,7 +1,7 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { ITEM_SEARCH_SIZE, PAGE_SIZE } from './constants'
+import { EVENTS_PAGE_SIZE, ITEM_SEARCH_SIZE, PAGE_SIZE } from './constants'
 import { executionListSchema } from './schemas/execution.schema'
 import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { GroupBody } from './schemas/group-form.schema'
@@ -10,6 +10,8 @@ import { executionItemSchema } from './schemas/item.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { ExcludeItemBody, RecountBody, ValidateBody } from './schemas/review-actions.schema'
 import { roundSchema } from './schemas/round.schema'
+import { eventSchema } from './schemas/event.schema'
+import type { CorrectionBody } from './schemas/correction-form.schema'
 import { salesStatusSchema } from './schemas/sales-status.schema'
 import type { MeasurementsBody } from './schemas/measurement-form.schema'
 import { selectionPreviewSchema } from './schemas/preview.schema'
@@ -22,6 +24,7 @@ import { routineListSchema } from './schemas/routine.schema'
 import type {
   CategoryOption,
   Execution,
+  ExecutionEvent,
   ExecutionItem,
   ExecutionListEntry,
   ExecutionsQuery,
@@ -69,6 +72,7 @@ const resultSummaryEnvelope = successEnvelope(resultSummarySchema)
 const lotsEnvelope = successEnvelope(itemLotSchema.array())
 const roundsEnvelope = successEnvelope(roundSchema.array())
 const salesStatusEnvelope = successEnvelope(salesStatusSchema)
+const eventsEnvelope = paginatedEnvelope(eventSchema)
 
 /** POST /routines/preview: nothing is saved; the groups may be missing while the form is half filled. */
 export interface RoutinePreviewBody {
@@ -400,5 +404,20 @@ export const stockCountService = {
   async getSalesStatus(): Promise<SalesStatus> {
     const { data } = await http.get<unknown>('/sales/status')
     return salesStatusEnvelope.parse(data).data
+  },
+
+  // --- result (Stock-Count 12) ---------------------------------------------------------------
+
+  /** The trail, newest first: one page of 50. */
+  async listExecutionEvents(id: string, page = 1): Promise<Paginated<ExecutionEvent>> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/events`, { params: { page, page_size: EVENTS_PAGE_SIZE } })
+    const parsed = eventsEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  /** A correction: an ad hoc count linked to the completed one (admin). */
+  async createCorrection(id: string, body: CorrectionBody): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/corrections`, body)
+    return executionEnvelope.parse(data).data
   },
 }

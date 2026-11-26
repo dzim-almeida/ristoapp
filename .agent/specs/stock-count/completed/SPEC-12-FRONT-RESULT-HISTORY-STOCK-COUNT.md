@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-11-26) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 06](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 11](./completed/SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md), [Transactions 19](../transactions/completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) |
+| Dependências | [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 11](./SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md), [Transactions 19](../../transactions/completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) |
 | Bloqueia     | — (última spec da série; depois vêm o roteiro e a verificação final) |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO.md) decisões 3, 7, 8, 13, 14, 29, 31, 33 e 34; Figma "23 · Resultado — Contagem concluída" (`1117:2`), "23-1 · Cabeçalho — contagem já corrigida" (`1117:546`), "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`), "24 · Resultado — Estoquista após o envio" (`1118:2`), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 7, 8, 13, 14, 29, 31, 33 e 34; Figma "23 · Resultado — Contagem concluída" (`1117:2`), "23-1 · Cabeçalho — contagem já corrigida" (`1117:546`), "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`), "24 · Resultado — Estoquista após o envio" (`1118:2`), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -150,12 +150,12 @@ Criar a corretiva mostra "Contagem corretiva criada." e leva ao progresso. `404`
 
 ## 13. Critérios de aceite
 
-- [ ] O admin vê o resultado da contagem concluída (imutável), com a causa em texto, valores, lotes, itens excluídos e o histórico dos eventos.
-- [ ] O botão de três pontos de cada item divergente abre Movimentações já preenchido (insumo, sentido, quantidade e motivo "Contagem CT-NNNN"); nada é enviado sem a confirmação lá.
-- [ ] "Contagem corretiva" cria uma contagem avulsa ligada à original; a original mostra "corrigida por CT-NNNN" e o botão some.
-- [ ] O estoquista vê o resultado sem valores em R$, custo nem causa, e com o "Ajustar estoque".
-- [ ] Antes do envio e cancelada sem envio: "Resultado ainda não disponível"; os estados do frame 25 existem.
-- [ ] `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) em 1440, 768 e 390 px.
+- [x] O admin vê o resultado da contagem concluída (imutável), com a causa em texto, valores, lotes, itens excluídos e o histórico dos eventos.
+- [x] O botão de três pontos de cada item divergente abre Movimentações já preenchido (insumo, sentido, quantidade e motivo "Contagem CT-NNNN"); nada é enviado sem a confirmação lá.
+- [x] "Contagem corretiva" cria uma contagem avulsa ligada à original; a original mostra "corrigida por CT-NNNN" e o botão some.
+- [x] O estoquista vê o resultado sem valores em R$, custo nem causa, e com o "Ajustar estoque".
+- [x] Antes do envio e cancelada sem envio: "Resultado ainda não disponível"; os estados do frame 25 existem.
+- [x] `vue-tsc`, lint e `npm run test` inteiros verdes; `axe` sem violações; verificação visual (skill `design`) em 1440, 768 e 390 px.
 
 ## 14. Casos de teste
 
@@ -197,3 +197,11 @@ Criar a corretiva mostra "Contagem corretiva criada." e leva ao progresso. `404`
 | 34 | stories | "Concluída (admin)", "Já corrigida", "Estoquista", "Corretiva", "Estados" | `axe` sem violações |
 | 35 | `views/ResultView.test.ts` | Falha ao abrir os eventos | O resultado aparece; a trilha mostra seu próprio erro com "Tentar novamente" |
 | 36 | `views/ResultView.test.ts` | Clicar em "Ajustar estoque" | Navega a `movimentacoes` com a query certa e **não** chama a API de movimentações |
+
+> **Revisão 1 (2026-11-26), na implementação:**
+> - **Pedido do usuário na revisão da tela (vale também para a Stock-Count 11):** a coluna do insumo passa a se chamar **"Insumo/Grupo"** e mostra só o nome e o grupo; o selo da diferença ao lado do nome e o percentual na linha de baixo saíram (repetiam a coluna "Diferença", que continua com o valor e o percentual).
+> - **Contrato real:** `EventOut.details` por tipo (`started`: `scope`, `modality`, `items`; `submitted`: `items`, `excluded`; `assigned`: `from`, `to`; `item_excluded`: `name`; `recount_requested`: `round`, `responsible`; `validated`: `accepted_moved`, `items`; `day_cancelled`: `scheduled_for`). O detalhe de "Contagem enviada" usa os números do evento (`items` são os contados, sem o excluído). A trilha lê uma página de 50 eventos. A corretiva manda os ids dos itens da contagem (`ResultItem.id`), lidos inteiros quando o diálogo abre.
+> - **Textos e aparência decididos aqui:** cada evento mostra o autor depois do título (o frame o mostra em quase todos); a ficha de uma contagem validada troca "Enviada" por "Validada" com "por {nome}" (frame 23); "Nenhum evento registrado.", "Não foi possível carregar o histórico.", "Ocultar histórico"; o rodapé do admin repete a nota do frame sobre os três pontos. A dica do "Ajustar estoque" é um `BaseTooltip` com a frase do frame `1121:22`. No celular o histórico recolhe; a tabela rola de lado (os cartões por item não foram feitos).
+> - **Fora da lista:** `composables/useExecutionActions.ts` (guarda a resposta do último sucesso, para abrir a corretiva criada); `components/ResultTable.vue` e `ExecutionHeaderCard.vue` (o modo do resultado e a etapa "Validada"); `views/ExecutionProgressView.vue` ("Ver resultado" para o estoquista, §12); `utils.ts` (`adjustmentLink`, `eventText`, `timelineEntries`). O caso 10 importa `parseMovementPreset` de `features/movements` num teste (como `operational/route.test.ts` faz com `settings`), para conferir o contrato pelo próprio leitor da Transactions 19. O `REVISOES-DAS-SPECS.md` citado no §12 não existe no repositório: nada a marcar.
+> - **Verificação:** 39 testes novos (casos 01 a 36 e os de apoio), suíte inteira do frontend, `vue-tsc` e lint; axe sem violações nas 5 stories (Concluída (admin), Já corrigida, Estoquista, Corretiva, Estados); Storybook no Chromium a 960 px de conteúdo, 768 e 390, sem rolagem horizontal da página, comparado com `1117:2` e `1118:2` por `get_screenshot`.
+

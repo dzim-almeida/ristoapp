@@ -24,7 +24,7 @@ import { useExecution } from '../composables/useExecution'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useStartExecution } from '../composables/useStartExecution'
 import { useSubmitExecution } from '../composables/useSubmitExecution'
-import { ALL_ITEMS_GROUP, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
+import { ALL_ITEMS_GROUP, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import { executionOriginText, groupStatus } from '../utils'
 
@@ -59,6 +59,10 @@ const working = computed(() => status.value === 'draft' || status.value === 'in_
 const showPrimary = computed(() => working.value && (isResponsible.value || isAdmin.value))
 const primaryDisabled = computed(() => !isResponsible.value)
 const canReview = computed(() => isAdmin.value && status.value === 'awaiting_validation' && router.hasRoute(REVIEW_ROUTE_NAME))
+/** The stockist reads the result once the count is sent (Stock-Count 12 §5). */
+const canSeeResult = computed(
+  () => !isAdmin.value && (status.value === 'awaiting_validation' || status.value === 'completed') && router.hasRoute(RESULT_ROUTE_NAME),
+)
 const title = computed(() => (execution.value ? executionOriginText(execution.value) : ''))
 
 // --- groups: one card per frozen group, or one for every item (D9) --------------------------------
@@ -173,7 +177,7 @@ async function cancel(reason: string): Promise<void> {
           <ExecutionMenu :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @assign="assignOpen = true" @cancel="cancelOpen = true" />
           <!-- The primary action: in the header from 640 px, fixed at the bottom on phones -->
           <div
-            v-if="showPrimary || canReview"
+            v-if="showPrimary || canReview || canSeeResult"
             data-part="primary-action"
             class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-1 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:static sm:items-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
           >
@@ -196,12 +200,15 @@ async function cancel(reason: string): Promise<void> {
               </p>
             </template>
             <BaseButton
-              v-else
+              v-else-if="canReview"
               :leading-icon="ClipboardCheck"
               class="w-full sm:w-auto"
               @click="router.push({ name: REVIEW_ROUTE_NAME, params: { executionId } })"
             >
               Conferir contagem
+            </BaseButton>
+            <BaseButton v-else variant="secondary" :leading-icon="ClipboardCheck" class="w-full sm:w-auto" @click="router.push({ name: RESULT_ROUTE_NAME, params: { executionId } })">
+              Ver resultado
             </BaseButton>
           </div>
         </div>

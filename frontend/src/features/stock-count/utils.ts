@@ -2,9 +2,9 @@ import type { Role } from '@/features/auth/types'
 import { toApiError } from '@/shared/api/errors'
 import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
+import { ADJUSTMENT_LINK, EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
 import type { MeasurementRowValues } from './schemas/measurement-form.schema'
-import type { ExecutionItem, ExecutionListEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
+import type { ExecutionEvent, ExecutionItem, ExecutionListEntry, ResultItem, TimelineEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
 // --- days (Stock-Count 07 §9.2): the day of a routine is the local one in São Paulo ---------------
 
@@ -319,4 +319,78 @@ export function salesNoticeNeeded(postedUntil: string | null, startedAt: string 
   if (postedUntil === null) return true
   if (!startedAt) return false
   return postedUntil < addDays(localDay(new Date(startedAt)), -1)
+}
+
+// --- result (Stock-Count 12) ---------------------------------------------------------------------
+
+/** "7.500" → "7.5", "-0.250" → "0.25": the absolute value in fixed point, without trailing zeros. */
+function absoluteText(value: string): string {
+  const magnitude = value.replace(/^-/, '')
+  return magnitude.includes('.') ? magnitude.replace(/0+$/, '').replace(/\.$/, '') : magnitude
+}
+
+/**
+ * The query of "Ajustar estoque" (§9.3, Transactions 19): the stock item, the direction, the absolute
+ * difference in the display unit and the reason "Contagem CT-0031". null without a difference.
+ */
+export function adjustmentLink(item: Pick<ResultItem, 'item' | 'difference'>, code: string): Record<string, string> | null {
+  const quantity = absoluteText(item.difference)
+  if (Number(quantity) === 0) return null
+  return {
+    [ADJUSTMENT_LINK.kind]: ADJUSTMENT_LINK.kindValue,
+    [ADJUSTMENT_LINK.item]: item.item.id,
+    [ADJUSTMENT_LINK.direction]: item.difference.startsWith('-') ? ADJUSTMENT_LINK.decrease : ADJUSTMENT_LINK.increase,
+    [ADJUSTMENT_LINK.quantity]: quantity,
+    [ADJUSTMENT_LINK.reason]: `Contagem ${code}`,
+  }
+}
+
+const detailNumber = (details: ExecutionEvent['details'], key: string): number => Number(details?.[key] ?? 0)
+const detailText = (details: ExecutionEvent['details'], key: string): string => String(details?.[key] ?? '')
+const itemName = (event: ExecutionEvent): string => event.item?.name ?? detailText(event.details, 'name')
+
+/** The title and the detail of an event (§9.4); an unknown type is "Evento registrado" (D5). */
+export function eventText(event: ExecutionEvent, origin: string): { title: string; detail: string } {
+  const details = event.details
+  switch (event.event_type) {
+    case 'started':
+      return { title: 'Contagem iniciada', detail: `${origin}, modalidade ${detailText(details, 'modality') === 'open' ? 'aberta' : 'cega'}.` }
+    case 'submitted': {
+      const items = detailNumber(details, 'items')
+      const excluded = detailNumber(details, 'excluded')
+      return { title: 'Contagem enviada', detail: `${items} ${items === 1 ? 'item' : 'itens'}, ${excluded} ${excluded === 1 ? 'excluído' : 'excluídos'}.` }
+    }
+    case 'assigned':
+      return { title: 'Responsável alterado', detail: `${detailText(details, 'from')} → ${detailText(details, 'to')}.` }
+    case 'item_excluded':
+      return { title: 'Item excluído', detail: `${itemName(event)}: "${event.reason ?? ''}"` }
+    case 'recount_requested':
+      return { title: 'Recontagem pedida', detail: `${itemName(event)}: "${event.reason ?? ''}" Rodada ${detailNumber(details, 'round')}.` }
+    case 'validated': {
+      const accepted = detailNumber(details, 'accepted_moved')
+      return { title: 'Contagem validada', detail: `${accepted} ${accepted === 1 ? 'item movimentado aceito' : 'itens movimentados aceitos'}.` }
+    }
+    case 'cancelled':
+      return { title: 'Contagem cancelada', detail: event.reason ?? '' }
+    case 'day_cancelled':
+      return { title: 'Dia cancelado', detail: event.reason ?? '' }
+    default:
+      return { title: 'Evento registrado', detail: event.reason ?? '' }
+  }
+}
+
+/** The lines of the trail: the time of today ("10:02"), with the day otherwise ("23/11 10:02"). */
+export function timelineEntries(events: ExecutionEvent[], origin: string, now: Date): TimelineEntry[] {
+  const today = localToday(now)
+  return events.map((event) => {
+    const instant = new Date(event.created_at)
+    const day = localDay(instant)
+    const time = timeFormat.format(instant)
+    return {
+      id: event.id,
+      time: day === today ? time : `${day.slice(8, 10)}/${day.slice(5, 7)} ${time}`,
+      ...eventText(event, origin),
+      actor: event.actor_name,
+    }
+  })
 }

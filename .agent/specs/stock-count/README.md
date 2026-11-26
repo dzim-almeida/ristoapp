@@ -20,7 +20,7 @@
 | 12 | [Stock-Count 09 — Rotinas e contagem avulsa](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-26) | 9, 11, 17, 19, 22, 35, 37 |
 | 13 | [Stock-Count 10 — Progresso e medição](./completed/SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-26) | 8, 12, 21, 26, 27, 28 |
 | 14 | [Stock-Count 11 — Conferência, recontagem e validação](./completed/SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-26) | 4, 6, 7, 24, 29, 30, 34 |
-| 15 | [Stock-Count 12 — Resultado, histórico e contagem corretiva](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog | 3, 7, 13, 14, 31, 33 |
+| 15 | [Stock-Count 12 — Resultado, histórico e contagem corretiva](./completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-11-26) | 3, 7, 13, 14, 31, 33 |
 
 ## Dependências
 

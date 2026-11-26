@@ -2,12 +2,13 @@
 import { ChevronDown, Search } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
-import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
+import { BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import { CAUSE_LABELS, UNIT_LABELS } from '../constants'
 import type { CauseCode, ResultItem, Unit } from '../types'
 import { adjustmentTone, formatSigned } from '../utils'
+import AdjustStockButton from './AdjustStockButton.vue'
 import CauseSelect from './CauseSelect.vue'
 import ItemAlerts from './ItemAlerts.vue'
 import ItemLotsRow from './ItemLotsRow.vue'
@@ -22,6 +23,8 @@ const {
   isAccepted = () => false,
   loading = false,
   hasFilters = false,
+  showCause = true,
+  adjustCode = null,
 } = defineProps<{
   executionId: string
   items: ResultItem[]
@@ -31,6 +34,10 @@ const {
   isAccepted?: (itemId: string) => boolean
   loading?: boolean
   hasFilters?: boolean
+  /** The stockist has no cause (D8 of Stock-Count 12). */
+  showCause?: boolean
+  /** The result of a completed count: "Ajustar estoque" on each divergent row, with this code. */
+  adjustCode?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -44,21 +51,21 @@ const emit = defineEmits<{
 // The value fields come only to the admin (D3): without them the column is not drawn
 const withValues = computed(() => items.some((item) => item.estimated_value !== undefined))
 const columns = computed<TableColumn[]>(() => [
-  { key: 'item', label: 'Insumo' },
+  { key: 'item', label: 'Insumo/Grupo' },
   // "Esperado" and "Valor est." leave on tablets (frame 25)
   { key: 'expected', label: 'Esperado', align: 'end', class: 'hidden lg:table-cell' },
   { key: 'physical', label: 'Físico', align: 'end' },
   { key: 'difference', label: 'Diferença', align: 'end' },
   ...(withValues.value ? [{ key: 'value', label: 'Valor est.', align: 'end' as const, class: 'hidden lg:table-cell' }] : []),
-  { key: 'cause', label: 'Causa' },
+  ...(showCause ? [{ key: 'cause', label: 'Causa' }] : []),
   { key: 'alerts', label: 'Alertas' },
-  ...(review ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' }] : []),
+  // The last column has no header: the menu of the review or "Ajustar estoque" of the result
+  ...(review || adjustCode ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' }] : []),
 ])
 
 const unitLabel = (unit: string) => UNIT_LABELS[unit as Unit] ?? unit
 const quantity = (value: string, unit: string) => `${formatDecimal(value)} ${unitLabel(unit)}`
 const diverges = (item: ResultItem) => adjustmentTone(item.difference) !== 'neutral'
-const badgeTone = (item: ResultItem) => (adjustmentTone(item.difference) === 'danger' ? 'danger' : 'success')
 
 // The lots of a semi-prepared item open under its row, read on demand (§9.4)
 const opened = ref(new Set<string>())
@@ -82,15 +89,9 @@ function toggle(itemId: string): void {
     >
       <template #cell-item="{ row }">
         <span class="flex min-w-36 flex-col gap-0.5">
-          <span class="flex flex-wrap items-center gap-2">
-            <span data-part="item-name" class="font-semibold text-text">{{ row.item.name }}</span>
-            <BaseBadge v-if="diverges(row)" data-part="difference-badge" :tone="badgeTone(row)" shape="pill" size="sm">
-              {{ formatSigned(row.difference, 'quantity', row.item.unit) }}
-            </BaseBadge>
-          </span>
-          <span data-part="item-detail" class="text-xs text-text-muted">
-            {{ [row.groups.map((group) => group.name).join(', ') || row.item.category, row.percent === null ? '—' : formatSigned(row.percent, 'percent')].join(' · ') }}
-          </span>
+          <span data-part="item-name" class="font-semibold text-text">{{ row.item.name }}</span>
+          <!-- The difference and its percent live in their own column only (user, 2026-11-26) -->
+          <span data-part="item-detail" class="text-xs text-text-muted">{{ row.groups.map((group) => group.name).join(', ') || row.item.category }}</span>
           <button
             v-if="row.item.kind === 'semi_prepared'"
             type="button"
@@ -121,13 +122,14 @@ function toggle(itemId: string): void {
       </template>
       <template #cell-cause="{ row }">
         <CauseSelect v-if="review && diverges(row)" :cause="causeOf(row)" :item-name="row.item.name" @change="emit('cause', row, $event)" />
-        <span v-else data-part="cause" class="text-sm text-text-body">{{ diverges(row) ? CAUSE_LABELS[causeOf(row)] : '—' }}</span>
+        <span v-else data-part="cause" class="text-sm whitespace-nowrap text-text-body">{{ diverges(row) ? CAUSE_LABELS[causeOf(row)] : '—' }}</span>
       </template>
       <template #cell-alerts="{ row }">
         <ItemAlerts :moved="row.moved_during_count" :accepted="isAccepted(row.id)" :cost-missing="row.cost_missing === true" />
       </template>
       <template #cell-actions="{ row }">
-        <ResultItemMenu :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+        <ResultItemMenu v-if="review" :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+        <AdjustStockButton v-else-if="adjustCode" :item="row" :code="adjustCode" completed />
       </template>
       <template #expanded="{ row }">
         <ItemLotsRow :execution-id="executionId" :item-id="row.id" :item-name="row.item.name" />

@@ -34,21 +34,22 @@ describe('ResultTable', () => {
   it('shows the rows of the frame', () => {
     // Stock-Count 11 · case 11
     mountTable()
-    expect(headers().map((th) => th.text())).toEqual(['Insumo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
+    expect(headers().map((th) => th.text())).toEqual(['Insumo/Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
     const first = rows()[0]!
     expect(first.get('[data-part="item-name"]').text()).toBe('Cerveja Long Neck 355 ml')
-    expect(first.get('[data-part="difference-badge"]').text()).toBe('−7 un')
-    expect(first.get('[data-part="item-detail"]').text()).toBe('Bebidas do Salão · −14,58%')
+    // The difference and its percent only in their own column (user, 2026-11-26)
+    expect(first.find('[data-part="difference-badge"]').exists()).toBe(false)
+    expect(first.get('[data-part="item-detail"]').text()).toBe('Bebidas do Salão')
+    expect(first.findAll('td')[3]!.text()).toBe('−7 un−14,58%')
     expect(first.get('[data-part="expected"]').text()).toBe('48 un')
     expect(first.get('[data-part="physical"]').text()).toBe('41 un')
     expect(first.get('[data-part="value"]').text()).toBe('−R$ 87,50')
     expect(first.findComponent(CauseSelect).props('cause')).toBe('unidentified')
     expect(rows()[2]!.get('[data-part="item-alerts"]').text()).toBe('Movimento aceito')
-    // No divergence: "igual", no select and no badge
+    // No divergence: "igual" and no select
     const equal = rows()[3]!
     expect(equal.text()).toContain('igual')
     expect(equal.findComponent(CauseSelect).exists()).toBe(false)
-    expect(equal.find('[data-part="difference-badge"]').exists()).toBe(false)
   })
 
   it('reads the lots of a semi-prepared item when its row opens', async () => {
@@ -71,7 +72,7 @@ describe('ResultTable', () => {
     mountTable()
     const semi = rows()[4]!
     expect(semi.get('[data-part="value"]').text()).toBe('sem custo')
-    expect(semi.get('[data-part="item-detail"]').text()).toBe('Bebidas do Salão · —')
+    expect(semi.findAll('td')[3]!.text()).toBe('+2,3 kg—')
   })
 
   it('leaves "Esperado" and "Valor est." on wide screens only', () => {
@@ -93,6 +94,6 @@ describe('ResultTable', () => {
 
   it('draws no value column for the stockist, who gets no value', () => {
     mountTable(RESULT_ITEMS.map(({ estimated_value: _value, cost_missing: _cost, ...item }) => item), false)
-    expect(headers().map((th) => th.text())).toEqual(['Insumo', 'Esperado', 'Físico', 'Diferença', 'Causa', 'Alertas'])
+    expect(headers().map((th) => th.text())).toEqual(['Insumo/Grupo', 'Esperado', 'Físico', 'Diferença', 'Causa', 'Alertas'])
   })
 })

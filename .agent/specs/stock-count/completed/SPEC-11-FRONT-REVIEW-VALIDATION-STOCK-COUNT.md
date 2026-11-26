@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-11-26) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 05](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) e [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 12](../SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 12](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 4, 5, 6, 7, 8, 13, 24, 29, 30 e 34; Figma "21 · Conferência e validação" (`1123:2`), "21-1 · Menu do item" (`1115:459`), "21-2 · Revisar itens movimentados" (`1123:504`), "22 · Diálogos" (`1116:2`, diálogos 3, 5 e 6), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
 
 ---
@@ -234,4 +234,6 @@ Excluir, recontar e validar mostram a confirmação no próprio diálogo; falha 
 > - **Aparência, padrões do sistema sobre o frame:** a causa é um `BaseSelect` de 176 px; no tablet a tabela esconde "Esperado" e "Valor est.", mas o detalhe do item não abre numa gaveta; no celular a tabela rola de lado (os cartões por item e o painel de filtros não foram feitos) e "Validar contagem" fica fixo no rodapé. "Ver movimentações" e "Lançar vendas" só aparecem quando as rotas existem.
 > - **Fora da lista:** `composables/useExecutionActions.ts` (a última falha e o texto de rede de cada ação); `service.ts` (`toResultParams`, `listAllResultItems`); `schemas/filters.schema.ts` (filtros do resultado na URL); `constants.ts` (causas, divergências, chaves, nomes de rota de Vendas e Movimentações); `components/ExecutionHeaderCard.vue`; `README.md` da feature.
 > - **Verificação:** 47 testes novos (casos 01 a 46 e os de apoio), suíte inteira do frontend, `vue-tsc` e lint; axe sem violações nas 4 stories (Conferência, Gaveta, Diálogos, Tudo excluído); Storybook no Chromium a 960 px de conteúdo, 768 e 390, sem rolagem horizontal da página, comparado com `1123:2` e `1123:504` por `get_screenshot`.
+
+> **Revisão 2 (2026-11-26), pedido do usuário na Stock-Count 12:** a tabela do resultado chama a primeira coluna de "Insumo/Grupo" e mostra só o nome e o grupo; o selo da diferença e o percentual saíram dessa coluna, porque repetiam a coluna "Diferença" (que mantém o valor e o percentual).
 

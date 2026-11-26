@@ -292,5 +292,18 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ version: 3, reason: 'Diferença grande demais.', responsible_id: MARCOS.id })
     expect(JSON.parse(mock.history.post[2]!.data)).toEqual({ accepted_moved_item_ids: [itemId], causes: [{ item_id: itemId, cause: 'breakage' }] })
   })
+
+  it('reads the trail and creates a correction', async () => {
+    // Stock-Count 12 · case 08
+    const id = executionDetail().id
+    mock.onGet(`/stock-count/executions/${id}/events`).reply(200, { success: true, ...page([]) })
+    mock.onPost(`/stock-count/executions/${id}/corrections`).reply(201, { success: true, data: executionInProgress({ origin: 'correction', status: 'draft' }) })
+
+    await stockCountService.listExecutionEvents(id)
+    await stockCountService.createCorrection(id, { item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
+
+    expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 50 })
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
+  })
 })
 

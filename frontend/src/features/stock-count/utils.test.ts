@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './constants'
 import { EXECUTIONS, NOW, ROUTINES, execution, routine } from './fixtures'
 import {
+  adjustmentLink,
+  eventText,
   executionDate,
   executionDestination,
   executionNotes,
@@ -231,6 +233,68 @@ describe('salesNoticeNeeded', () => {
     expect(salesNoticeNeeded('2026-11-23', started)).toBe(false)
     // 01:00 UTC of the 25th is still the 24th in São Paulo
     expect(salesNoticeNeeded('2026-11-23', '2026-11-25T01:00:00Z')).toBe(false)
+  })
+})
+
+describe('adjustmentLink', () => {
+  const item = (difference: string) => ({ item: { id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', name: 'x', sku: null, category: 'c', kind: 'raw', unit: 'un' }, difference })
+
+  it('opens a decrease of 7 for a shortage of 7 un', () => {
+    // Stock-Count 12 · case 01
+    expect(adjustmentLink(item('-7.000'), 'CT-0031')).toEqual({
+      novo: 'ajuste',
+      insumo: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+      sentido: 'reducao',
+      quantidade: '7',
+      motivo: 'Contagem CT-0031',
+    })
+  })
+
+  it('opens an increase for a surplus', () => {
+    // Stock-Count 12 · case 02
+    expect(adjustmentLink(item('0.250'), 'CT-0031')).toMatchObject({ sentido: 'aumento', quantidade: '0.25' })
+    expect(adjustmentLink(item('3.000'), 'CT-0031')).toMatchObject({ sentido: 'aumento', quantidade: '3' })
+  })
+
+  it('has no link without a difference', () => {
+    // Stock-Count 12 · case 03 (the API sends 3 places: under 0.001 is zero)
+    expect(adjustmentLink(item('0.000'), 'CT-0031')).toBeNull()
+    expect(adjustmentLink(item('-0.000'), 'CT-0031')).toBeNull()
+  })
+
+  it('drops the trailing zeros', () => {
+    // Stock-Count 12 · case 04
+    expect(adjustmentLink(item('-7.500'), 'CT-0031')).toMatchObject({ quantidade: '7.5' })
+  })
+})
+
+describe('eventText', () => {
+  const event = (event_type: string, overrides: Record<string, unknown> = {}) => ({
+    id: '1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1a',
+    event_type,
+    item: { id: '3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6071', name: 'Vodka Importada 1 L' },
+    actor_name: 'Carlos André',
+    reason: 'Garrafa quebrada.',
+    details: null,
+    created_at: '2026-11-24T13:02:00Z',
+    ...overrides,
+  })
+
+  it('writes the eight types', () => {
+    // Stock-Count 12 · case 05
+    expect(eventText(event('started', { details: { modality: 'blind' } }), 'Bebidas e Bar')).toEqual({ title: 'Contagem iniciada', detail: 'Bebidas e Bar, modalidade cega.' })
+    expect(eventText(event('submitted', { details: { items: 15, excluded: 1 } }), '')).toEqual({ title: 'Contagem enviada', detail: '15 itens, 1 excluído.' })
+    expect(eventText(event('assigned', { details: { from: 'Marcos Silva', to: 'Davi Santos' } }), '')).toEqual({ title: 'Responsável alterado', detail: 'Marcos Silva → Davi Santos.' })
+    expect(eventText(event('item_excluded'), '')).toEqual({ title: 'Item excluído', detail: 'Vodka Importada 1 L: "Garrafa quebrada."' })
+    expect(eventText(event('recount_requested', { details: { round: 2 } }), '')).toEqual({ title: 'Recontagem pedida', detail: 'Vodka Importada 1 L: "Garrafa quebrada." Rodada 2.' })
+    expect(eventText(event('validated', { details: { accepted_moved: 2 } }), '')).toEqual({ title: 'Contagem validada', detail: '2 itens movimentados aceitos.' })
+    expect(eventText(event('cancelled'), '')).toEqual({ title: 'Contagem cancelada', detail: 'Garrafa quebrada.' })
+    expect(eventText(event('day_cancelled'), '')).toEqual({ title: 'Dia cancelado', detail: 'Garrafa quebrada.' })
+  })
+
+  it('writes "Evento registrado" for a type it does not know', () => {
+    // Stock-Count 12 · case 06
+    expect(eventText(event('exported'), '').title).toBe('Evento registrado')
   })
 })
 

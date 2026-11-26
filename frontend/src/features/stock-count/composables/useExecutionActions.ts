@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 
 import { toApiError, type ApiError } from '@/shared/api/errors'
 
@@ -12,8 +12,8 @@ export const NETWORK_MESSAGE = 'Não foi possível concluir a ação. Verifique 
  * screen shows the situation of now (EXECUTION_STATUS_INVALID, NOT_RESPONSIBLE). `messages` maps the
  * codes of the action; the state codes keep the text of the server.
  */
-export function useExecutionAction<A extends unknown[]>(
-  run: (...args: A) => Promise<unknown>,
+export function useExecutionAction<A extends unknown[], R = unknown>(
+  run: (...args: A) => Promise<R>,
   messages: Record<string, string> = {},
   /** The text of a network or unknown failure. */
   fallback = NETWORK_MESSAGE,
@@ -24,6 +24,8 @@ export function useExecutionAction<A extends unknown[]>(
   const code = ref<string | null>(null)
   /** The last failure itself, with its details (the names of MOVED_ITEMS_NOT_ACKNOWLEDGED). */
   const failure = ref<ApiError | null>(null)
+  /** The answer of the last success (the correction created). */
+  const result = shallowRef<R | null>(null)
 
   const mutation = useMutation({
     mutationFn: (args: A) => run(...args),
@@ -35,7 +37,7 @@ export function useExecutionAction<A extends unknown[]>(
     code.value = null
     failure.value = null
     try {
-      await mutation.mutateAsync(args)
+      result.value = await mutation.mutateAsync(args)
       return true
     } catch (thrown) {
       const apiError = toApiError(thrown)
@@ -49,5 +51,5 @@ export function useExecutionAction<A extends unknown[]>(
     }
   }
 
-  return { perform, pending: mutation.isPending, error, code, failure }
+  return { perform, pending: mutation.isPending, error, code, failure, result }
 }

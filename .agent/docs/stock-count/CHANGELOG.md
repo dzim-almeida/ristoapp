@@ -1,5 +1,16 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-26 — Stock-Count 12 Resultado, histórico e contagem corretiva (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- `/contagem/execucoes/:executionId/resultado` (admin e estoquista; o admin de uma contagem enviada vai à conferência): cabeçalho com "Validada por...", aviso de contagem já corrigida, aviso de vendas (admin), cartões em R$ (admin) ou de contagem (estoquista, sem valor nem causa), tabela com a causa em texto e "Ajustar estoque" (três pontos que abrem Movimentações preenchido, sem gravar nada), excluídos e a trilha de eventos.
+- "Contagem corretiva" (admin, contagem concluída sem correção): diálogo com os itens, "Marcar com divergência", responsável, modalidade e instruções; cria o rascunho e abre o progresso.
+- Progresso: "Ver resultado" para o estoquista depois do envio.
+### Alterado
+- Tabela do resultado (conferência e resultado): a coluna "Insumo/Grupo" mostra só o nome e o grupo; a diferença e o percentual ficam só na coluna "Diferença" (pedido do usuário).
+### Decisões
+- Revisão 1 da spec: textos e aparência sem frame, a etapa "Validada" na ficha, o contrato de `details` dos eventos.
+
 ## 2026-11-26 — Stock-Count 11 Conferência, recontagem e validação (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

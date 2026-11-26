@@ -34,3 +34,26 @@ _Última atualização: 2026-11-25 (Stock-Count 01 a 06 e Inventory 27: backend 
 - **Não verificado:** o `downgrade -1` da migração `5a09cf00f85f` no banco local (recusado pela permissão da sessão; `upgrade head` e `alembic check` passaram) e a suíte contra o Neon (sem `TEST_DB`), prevista para antes do PR.
 - Divergências internas das specs resolvidas na Revisão 2 de cada uma (ex.: recontar contagem concluída responde `EXECUTION_STATUS_INVALID`; o resultado lista só os contados): confirmar com o time.
 - Fuso por empresa e título dinâmico no breadcrumb seguem fora da V1 (roteiro §6).
+
+## Frontend (série UI 17, Transactions 19 e Stock-Count 07 a 12)
+
+> Bloco do frontend, acrescentado ao fim da série em 2026-11-26 sem reescrever o do backend: a pendência "Frontend inteiro" acima fica resolvida, exceto a verificação ponta a ponta V1 a V16.
+
+| Área | Entrega | Spec |
+|------|---------|------|
+| Componentes | `BaseProgress`, `BaseChipGroup` e `BaseButton variant="dashed"` | UI 17 |
+| Movimentações | Atalho `?novo=ajuste&insumo=&sentido=&quantidade=&motivo=` que abre "Nova Movimentação" preenchido | Transactions 19 |
+| Visão Geral | `/contagem`: indicadores, abas Rotinas e Execuções com filtros na URL, menu da rotina (pausar, retomar, cancelar o dia) | 07 |
+| Grupos | `/contagem/grupos` e o formulário com lista ordenada e diálogo de insumos | 08 |
+| Rotinas e avulsa | Criar, editar e detalhar rotinas (prévia do servidor, memória ao criar grupo, iniciar, histórico) e a contagem avulsa nos quatro escopos | 09 |
+| Progresso e medição | Ficha, progresso, grupos, enviar, atribuir, cancelar; medição com parcelas e salvamento automático em fila por item | 10 |
+| Conferência | Resultado com cor e sinal, causas, movimentados, recontagem, exclusão, rodadas e validação (só admin) | 11 |
+| Resultado | Resultado do admin e do estoquista (sem valores), "Ajustar estoque", trilha de eventos e contagem corretiva | 12 |
+
+**Arquivos principais:** `frontend/src/features/stock-count/` (README da pasta), com `route.ts` (rotas filhas de `/contagem`, `requireAdmin`), `service.ts` (todos os endpoints, validados por zod), `composables/useMeasurementAutosave.ts` e `useSaveTracker.ts` (salvamento) e `views/` (nove telas).
+
+**Pendências do frontend:**
+- Verificação ponta a ponta V1 a V16 do roteiro, depois do merge final das duas branches.
+- Adaptações de celular e tablet que viraram rolagem lateral ou ficaram de fora (cartões por item no histórico, na conferência e no resultado; gaveta do item no tablet; barra de total no topo da medição), registradas na Revisão 1 de cada spec.
+- `BaseInput` sem `type="time"` e `type="date"`: o horário e a data da rotina usam máscara (sugestão para `shared/`).
+

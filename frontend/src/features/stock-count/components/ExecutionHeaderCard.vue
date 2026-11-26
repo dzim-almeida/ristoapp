@@ -20,7 +20,9 @@ const { execution, now, compact = false, sent = false } = defineProps<{
 defineSlots<{ progress?(): unknown }>()
 
 const blind = computed(() => execution.modality === 'blind')
-const moment = computed(() => (sent ? execution.submitted_at : execution.started_at))
+/** The last stage the card names: validated (by whom), sent, or started (frames 21 and 23). */
+const validated = computed(() => sent && execution.validated_at !== null)
+const moment = computed(() => (validated.value ? execution.validated_at : sent ? execution.submitted_at : execution.started_at))
 const origin = computed(() => {
   if (execution.origin === 'correction') return { title: 'Contagem corretiva', detail: execution.corrects ? `Corrige ${execution.corrects.code}` : '' }
   if (execution.origin === 'ad_hoc') return { title: 'Contagem avulsa', detail: '' }
@@ -56,12 +58,12 @@ const origin = computed(() => {
         <dd><slot name="progress" /></dd>
       </div>
       <div v-else class="flex flex-col gap-1.5 p-5">
-        <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ sent ? 'Enviada' : 'Iniciada' }}</dt>
+        <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ validated ? 'Validada' : sent ? 'Enviada' : 'Iniciada' }}</dt>
         <dd class="flex items-center gap-2">
           <CalendarDays class="size-5 shrink-0 text-text-muted" aria-hidden="true" />
           <span v-if="moment" class="flex flex-col">
             <span data-part="started" class="font-semibold text-text">{{ startedText(moment, now) }}</span>
-            <span class="text-xs text-text-muted">{{ relativeText(moment, now) }}</span>
+            <span class="text-xs text-text-muted">{{ validated ? `por ${execution.validated_by_name}` : relativeText(moment, now) }}</span>
           </span>
           <span v-else data-part="started" class="font-semibold text-text-muted">{{ sent ? '—' : 'Ainda não iniciada' }}</span>
         </dd>
