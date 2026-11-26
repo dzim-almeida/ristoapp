@@ -53,7 +53,17 @@ _Última atualização: 2026-11-25 (Stock-Count 01 a 06 e Inventory 27: backend 
 **Arquivos principais:** `frontend/src/features/stock-count/` (README da pasta), com `route.ts` (rotas filhas de `/contagem`, `requireAdmin`), `service.ts` (todos os endpoints, validados por zod), `composables/useMeasurementAutosave.ts` e `useSaveTracker.ts` (salvamento) e `views/` (nove telas).
 
 **Pendências do frontend:**
-- Verificação ponta a ponta V1 a V16 do roteiro, depois do merge final das duas branches.
+- ~~Verificação ponta a ponta V1 a V16 do roteiro~~: feita em 2026-11-26 (bloco abaixo); falta o responsivo do V16.
 - Adaptações de celular e tablet que viraram rolagem lateral ou ficaram de fora (cartões por item no histórico, na conferência e no resultado; gaveta do item no tablet; barra de total no topo da medição), registradas na Revisão 1 de cada spec.
 - `BaseInput` sem `type="time"` e `type="date"`: o horário e a data da rotina usam máscara (sugestão para `shared/`).
 
+
+## Verificação ponta a ponta (V1 a V16)
+
+> Bloco acrescentado em 2026-11-26 pela sessão de verificação, sem reescrever os blocos do backend e do frontend. Relatório completo em [`VERIFICACAO-V1-V16.md`](./VERIFICACAO-V1-V16.md).
+
+- **V1 a V15 ✅** com frontend e backend juntos (Postgres local), conferindo console, rede e o JSON de cada resposta: a cega e o estoquista não recebem nenhum campo de valor; `stock_movements` não muda na validação nem no clique de "Ajustar estoque" (16 → 16 → 17 só ao confirmar em Movimentações); cozinheiro com `403` em 37 de 37 rotas; empresa B com `404`.
+- **V16 ❌ parcial:** nenhuma tela rola a página na horizontal em 1280, 768 e 390 px, mas a maior parte das adaptações dos frames 13, 20 e 26 não existe (cartões por item no celular, gaveta do item no tablet, barra de total, ficha recolhida, filtros em painel). A lista tela a tela está no relatório. A pendência "Adaptações de celular e tablet" acima continua.
+- **Corrigido nesta verificação** (Stock-Count 11, revisões 3 e 4): a conferência relia o resultado depois de pedir recontagem ou cancelar (três `409 RESULT_NOT_AVAILABLE`); a gaveta de rodadas mostrava "12 l" em vez de "12 L".
+- **A decidir com o usuário:** na rotina diária, "Cancelar o dia" e "Iniciar" agem sobre hoje enquanto a linha mostra a atrasada (conforme a Stock-Count 03 e a 09 D6); sugestões menores (coluna de ações cortada com nomes longos em 1280 px, rascunho acima de 1.000 insumos habilitado, itens fora da recontagem editáveis na tela) no relatório.
+- **Não verificado:** lotes do semi-preparado e excluídos com dados, medição aberta pelo estoquista na tela, parte do responsivo (❔ no relatório) e o fluxo real de Sales (o aviso de vendas foi exercitado com linhas manuais no banco local).
