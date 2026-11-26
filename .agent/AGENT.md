@@ -113,6 +113,7 @@ Nunca "corrija" uma spec em silêncio. Divergência encontrada → registrar e p
 | `spec` | `@/skills/spec/SKILL.md` | Planejar um módulo ou série (acordo, ADR, roteiro) e escrever ou revisar specs no modelo padrão, com o checklist de validação |
 | `handbook` | `@/skills/handbook/SKILL.md` | Documentar um módulo implementado para pessoas em três artefatos (Visão Geral, Especificação de Negócio, Documentação Técnica), publicados na pasta do módulo no ClickUp. Sob demanda, ou quando a skill `doc` §7.4 sugerir |
 | `pr-loop` | `@/skills/pr-loop/SKILL.md` | Acompanhar um PR já aberto: reagir a CI vermelho e a comentários de revisão, corrigir, verificar e enviar, com limites fixos. Só a pedido do usuário |
+| `series` | `@/skills/series/SKILL.md` | Conduzir uma série que cruza camadas, do acordo (dependências e conflitos em lotes de 3 sugestões e 1 recomendação) ao design em sessão separada e à implementação com duas sessões (backend e frontend) coordenadas por mensagens e gate. Ao planejar um módulo ou série nova, ao abrir a sessão de design e ao coordenar sessões em paralelo |
 
 ---
 

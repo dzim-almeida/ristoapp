@@ -10,7 +10,7 @@ description: Planeja um módulo ou uma série nova e escreve as specs do RistoAp
 ## 0. Princípios
 
 - A spec diz **o que** fazer, com as decisões já fechadas. Quem implementa não deveria precisar escolher nada.
-- **O agente propõe, o usuário decide.** Toda escolha vem com uma recomendação e o motivo. Pergunta em lote pequeno, nunca uma lista de vinte.
+- **O agente propõe, o usuário decide.** Toda escolha vem com uma recomendação e o motivo. Pergunta em lote pequeno, nunca uma lista de vinte. Numa série que cruza camadas, a condução do acordo (lotes, 3 opções e 1 recomendação, só o relevante), o design em sessão separada e a coordenação das sessões de implementação seguem a skill [`series`](../series/SKILL.md); esta skill continua dona do formato das specs.
 - **Uma spec por vez:** escreva, entregue, espere a aprovação e só então escreva a próxima. A aprovação de uma spec pode mudar as seguintes.
 - Planejar não é implementar. Nenhum código de produção nesta skill. Um teste descartável no scratchpad para conferir o comportamento de uma biblioteca é permitido (§4).
 - A spec é em PT-BR. **Os exemplos de código seguem o `AGENT.md` §7:** identificadores, comentários, logs e mensagens de exceção em inglês; só o texto exibido ao usuário final fica em PT-BR.
