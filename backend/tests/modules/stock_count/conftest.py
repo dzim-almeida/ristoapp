@@ -263,3 +263,23 @@ def unit(quantity: str, unit_code: str) -> dict:
 
 def package(quantity: str, package_id) -> dict:
     return {"quantity": quantity, "package_id": str(package_id)}
+
+
+async def save_parts(client, headers, execution: dict, item: dict, *parts) -> dict:
+    response = await client.patch(
+        f"{STOCK_COUNT_URL}/executions/{execution['id']}/items/{item['id']}",
+        json={"version": item["version"], "measurements": list(parts)},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+async def counted(client, headers, plan, **body) -> tuple[dict, list[dict]]:
+    """Start a count of the items of `plan` [(item, [parts])], measure and submit it (Stock-Count 06)."""
+    execution, items = await start_count(client, headers, [item for item, _ in plan], **body)
+    for row, (_, parts) in zip(items, plan, strict=True):
+        await save_parts(client, headers, execution, row, *parts)
+    submitted = await client.post(f"{STOCK_COUNT_URL}/executions/{execution['id']}/submit", headers=headers)
+    assert submitted.status_code == 200, submitted.text
+    return execution, items

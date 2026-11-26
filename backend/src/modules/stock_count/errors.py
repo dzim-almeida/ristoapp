@@ -223,3 +223,50 @@ def items_pending(names: list[str]) -> AppError:
 
 def all_items_excluded() -> AppError:
     return _unprocessable("ALL_ITEMS_EXCLUDED", "Todos os itens foram excluídos. Cancele a contagem.")
+
+
+# --- review, recount, validation and correction (Stock-Count 06) ------------------------------
+
+
+def result_not_available() -> AppError:
+    return ConflictError(
+        code="RESULT_NOT_AVAILABLE", message="O resultado só aparece depois que a contagem é enviada."
+    )
+
+
+def result_filter_not_allowed() -> AppError:
+    return _unprocessable(
+        "RESULT_FILTER_NOT_ALLOWED", "Este filtro não está disponível para o seu perfil.", "divergence"
+    )
+
+
+def recount_not_allowed() -> AppError:
+    return ConflictError(code="RECOUNT_NOT_ALLOWED", message="Este item não pode ser recontado agora.")
+
+
+def recount_responsible_invalid() -> AppError:
+    return _unprocessable(
+        "RECOUNT_RESPONSIBLE_INVALID", "Escolha um responsável ativo (administrador ou estoquista).", "responsible_id"
+    )
+
+
+def moved_items_not_acknowledged(names: list[str]) -> AppError:
+    return ConflictError(
+        code="MOVED_ITEMS_NOT_ACKNOWLEDGED",
+        message="Há itens com movimento durante a contagem. Aceite-os ou peça recontagem.",
+        details=[ErrorDetail(field="accepted_moved_item_ids", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def cause_item_invalid() -> AppError:
+    return _unprocessable(
+        "CAUSE_ITEM_INVALID", "Causa informada para um item que não faz parte do resultado.", "causes"
+    )
+
+
+def already_corrected(code: str) -> AppError:
+    return ConflictError(code="ALREADY_CORRECTED", message=f"Esta contagem já foi corrigida por {code}.")
+
+
+def correction_not_allowed() -> AppError:
+    return ConflictError(code="CORRECTION_NOT_ALLOWED", message="Só uma contagem concluída pode ser corrigida.")

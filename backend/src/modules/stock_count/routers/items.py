@@ -19,7 +19,9 @@ from src.modules.stock_count.schemas.items import (
     ListItemsQuery,
     SaveMeasurementsRequest,
 )
-from src.modules.stock_count.services import measurements
+from src.modules.inventory.public import LotListOut
+from src.modules.stock_count.schemas.results import RecountRequest, RoundOut
+from src.modules.stock_count.services import measurements, recount, review
 
 router = APIRouter(prefix="/api/v1/stock-count/executions", tags=["stock-count"], dependencies=[member_dependency])
 
@@ -72,3 +74,31 @@ async def exclude_item(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[AnyItemOut]:
     return SuccessResponse(data=await measurements.exclude_item(session, ctx, execution_id, item_id, body))
+
+
+# --- lots, rounds and recount (Stock-Count 06) ------------------------------------------------
+
+
+@router.get("/{execution_id}/items/{item_id}/lots", response_model=SuccessResponse[list[LotListOut]])
+async def list_item_lots(
+    execution_id: uuid.UUID, item_id: uuid.UUID, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[list[LotListOut]]:
+    return SuccessResponse(data=await review.list_lots(session, ctx, execution_id, item_id))
+
+
+@router.get("/{execution_id}/items/{item_id}/rounds", response_model=SuccessResponse[list[RoundOut]])
+async def list_item_rounds(
+    execution_id: uuid.UUID, item_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[list[RoundOut]]:
+    return SuccessResponse(data=await review.list_rounds(session, ctx, execution_id, item_id))
+
+
+@router.post("/{execution_id}/items/{item_id}/recount", response_model=SuccessResponse[AnyItemOut])
+async def recount_item(
+    execution_id: uuid.UUID,
+    item_id: uuid.UUID,
+    body: RecountRequest,
+    ctx: AdminContext,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[AnyItemOut]:
+    return SuccessResponse(data=await recount.request_recount(session, ctx, execution_id, item_id, body))

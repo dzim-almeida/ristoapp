@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
-from src.core.schemas import PaginatedResponse, SuccessResponse
+from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import AdminContext
 from src.modules.stock_count.dependencies import StockCountMemberContext, member_dependency
 from src.modules.stock_count.schemas.executions import (
@@ -22,7 +22,17 @@ from src.modules.stock_count.schemas.executions import (
     PreviewOut,
     SelectionBody,
 )
-from src.modules.stock_count.services import executions
+from src.modules.stock_count.schemas.results import (
+    CorrectionRequest,
+    EventOut,
+    ResultItemOut,
+    ResultItemReadOut,
+    ResultQuery,
+    ResultSummaryOut,
+    ResultSummaryReadOut,
+    ValidateRequest,
+)
+from src.modules.stock_count.services import executions, review, validation
 
 router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[member_dependency])
 
@@ -105,3 +115,57 @@ async def cancel_occurrence(
     execution, created = await executions.cancel_occurrence(session, ctx, routine_id, body)
     response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
     return SuccessResponse(data=execution)
+
+
+# --- review, validation and correction (Stock-Count 06) ---------------------------------------
+# The admin and the stockist read the result in different schemas (D9): no money for the stockist
+
+
+@router.get(
+    "/executions/{execution_id}/result/summary",
+    response_model=SuccessResponse[ResultSummaryOut | ResultSummaryReadOut],
+)
+async def get_result_summary(
+    execution_id: uuid.UUID, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ResultSummaryOut | ResultSummaryReadOut]:
+    return SuccessResponse(data=await review.get_summary(session, ctx, execution_id))
+
+
+@router.get("/executions/{execution_id}/result", response_model=PaginatedResponse[ResultItemOut | ResultItemReadOut])
+async def get_result(
+    execution_id: uuid.UUID,
+    ctx: StockCountMemberContext,
+    query: Annotated[ResultQuery, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[ResultItemOut | ResultItemReadOut]:
+    items, total = await review.get_result(session, ctx, execution_id, query)
+    return PaginatedResponse.build(items, total, query)
+
+
+@router.get("/executions/{execution_id}/events", response_model=PaginatedResponse[EventOut])
+async def list_events(
+    execution_id: uuid.UUID,
+    ctx: StockCountMemberContext,
+    params: Annotated[PaginationParams, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[EventOut]:
+    items, total = await review.list_events(session, ctx, execution_id, params)
+    return PaginatedResponse.build(items, total, params)
+
+
+@router.post("/executions/{execution_id}/validate", response_model=SuccessResponse[ExecutionOut])
+async def validate_execution(
+    execution_id: uuid.UUID, body: ValidateRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut]:
+    return SuccessResponse(data=await validation.validate(session, ctx, execution_id, body))
+
+
+@router.post(
+    "/executions/{execution_id}/corrections",
+    status_code=status.HTTP_201_CREATED,
+    response_model=SuccessResponse[ExecutionOut],
+)
+async def create_correction(
+    execution_id: uuid.UUID, body: CorrectionRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut]:
+    return SuccessResponse(data=await validation.create_correction(session, ctx, execution_id, body))

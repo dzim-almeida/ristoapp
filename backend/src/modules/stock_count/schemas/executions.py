@@ -3,6 +3,7 @@ those belong to the measurement and the review, which respect the blind count.""
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Literal
 
@@ -136,6 +137,7 @@ class ExecutionListOut(BaseModel):
     cancelled_at: datetime | None
     corrects: CodeRefOut | None
     corrected_by: CodeRefOut | None
+    accuracy: Decimal | None  # %, 2 places, from awaiting validation on (Stock-Count 06)
 
 
 class GroupProgressOut(BaseModel):

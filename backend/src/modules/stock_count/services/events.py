@@ -2,6 +2,7 @@
 it only inserts (Stock-Count 01 D3)."""
 
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +30,8 @@ async def record_event(
             actor_name=ctx.name,
             reason=reason,
             details=details,
+            # The clock, not the transaction start: events of one transaction keep their order
+            created_at=datetime.now(UTC),
         )
     )
     await session.flush()

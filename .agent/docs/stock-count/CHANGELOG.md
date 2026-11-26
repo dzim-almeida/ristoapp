@@ -19,6 +19,17 @@
 ### Decisões
 - Revisão 1 da spec: calendário real (24/11/2026 é terça), textos derivados, filtro de situação sobre uma página de até 100 rotinas, padrões do sistema no celular.
 
+## 2026-11-25 — Stock-Count 06 Conferência, recontagem, validação e corretiva
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- `GET /executions/{id}/result` e `/result/summary` (a partir do envio): esperado, físico, diferença, percentual e, só para o admin, valor estimado; faltas e sobras separadas, líquido, acuracidade sem tolerância e itens sem custo fora das somas. O estoquista recebe outro schema, sem nenhum campo de valor, e não filtra por custo (`RESULT_FILTER_NOT_ALLOWED`).
+- `POST .../items/{item_id}/recount` (admin): nova rodada com referência e marcador de agora, reatribuição opcional, execução de volta a `in_progress`; `GET .../rounds` (admin) e `GET .../lots` (semi-preparado, só leitura).
+- `POST /executions/{id}/validate` (admin): reavalia o movimento, exige aceitar os itens movidos (`MOVED_ITEMS_NOT_ACKNOWLEDGED`), grava as causas em lista fechada e conclui; concluída é imutável. `POST /executions/{id}/corrections`: contagem avulsa ligada à original, uma ativa por vez.
+- `GET /executions/{id}/events` (trilha, do mais novo ao mais antigo) e `accuracy` na lista de execuções.
+- Nenhuma rota do módulo escreve em `stock_movements` (decisão 1; caso 34).
+### Decisões
+- Revisão 2 da spec: execução concluída ou cancelada responde `EXECUTION_STATUS_INVALID` também na recontagem; o resultado lista só os contados.
+
 ## 2026-11-25 — Stock-Count 05 Medição
 **Módulos afetados:** stock-count (backend)
 ### Adicionado
