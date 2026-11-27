@@ -74,9 +74,9 @@ describe('MeasureView', () => {
     expect(wrapper!.get('h1').text()).toBe(GROUP.name)
     expect(lastQuery()).toEqual({ groupId: GROUP.id, status: 'pending', search: 'cerv', page: 1, pageSize: 50 })
     expect(wrapper!.getComponent(BaseSegmentedControl).props('options').map((option: { label: string }) => option.label)).toEqual([
-      'Todos 6',
-      'Pendentes 4',
-      'Contados 2',
+      'Todos (6)',
+      'Pendentes (4)',
+      'Contados (2)',
     ])
 
     wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'counted')
@@ -88,6 +88,22 @@ describe('MeasureView', () => {
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ aba: 'contados', busca: 'farinha' })
+  })
+
+  it('puts the tabs and the search together at the top of the card of the items (Stock-Count 14 · item 8)', async () => {
+    await mountView(MINE, [executionItem(), PENDING_ITEM])
+
+    const card = wrapper!.get('[data-part="items-card"]')
+    const toolbar = card.get('[data-part="items-toolbar"]')
+    // The tabs of the option B2: the neutral segmented control, then the search
+    expect(toolbar.findComponent(BaseSegmentedControl).props('tone')).toBe('neutral')
+    const search = toolbar.findAllComponents(BaseInput).find((input: VueWrapper) => input.find('input').attributes('aria-label') === 'Buscar itens')!
+    // The search takes all the room left in the row, after the tabs
+    expect(search.classes()).toEqual(expect.arrayContaining(['w-full', 'min-w-0', 'md:flex-1']))
+    // The items stay as they were, inside the same card, under the bar
+    const items = card.findAll('[data-part="measure-item"]')
+    expect(items).toHaveLength(2)
+    expect(toolbar.element.compareDocumentPosition(items[0]!.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('shows the empty pending tab and goes back to every item', async () => {
@@ -198,6 +214,19 @@ describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
     expect(card().get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
     expect(toggle().attributes('aria-expanded')).toBe('true')
     expect(toggle().text()).toBe('Ocultar detalhes')
+  })
+
+  it('stacks the tabs over the search on a phone, the search on the whole width (Stock-Count 14 · item 8)', async () => {
+    mockScreenWidth(390)
+    await mountView(executionInProgress())
+
+    const toolbar = wrapper!.get('[data-part="items-toolbar"]')
+    expect(toolbar.classes()).toEqual(expect.arrayContaining(['flex-col', 'md:flex-row']))
+    const search = toolbar.findAllComponents(BaseInput).find((input: VueWrapper) => input.find('input').attributes('aria-label') === 'Buscar itens')!
+    expect(search.classes()).toContain('w-full')
+    // No regression of Stock-Count 13: the save bar and the folded card stay
+    expect(wrapper!.find('[data-part="save-bar"]').exists()).toBe(true)
+    expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(true)
   })
 
   it('keeps the save state in a bar fixed at the top on a phone', async () => {

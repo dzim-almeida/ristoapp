@@ -6,9 +6,9 @@
 | Camada       | Frontend (Vue 3 + TypeScript) e backend do próprio módulo (sem migração) |
 | Dependências | [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (eventos e lotes), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) a [Stock-Count 13](./SPEC-13-FRONT-RESPONSIVE-STOCK-COUNT.md), [Transactions 19](../../transactions/completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) |
 | Bloqueia     | — |
-| Referência   | Lista de correções do usuário de 2026-11-26 (itens 1 a 7; o item 8, medição em tabela, está em design noutra sessão e fica fora); [acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 5, 13, 14, 17, 29, 33 e 35 |
+| Referência   | Lista de correções do usuário de 2026-11-26 (itens 1 a 8; do item 8 só a barra de filtros da Medição, por decisão do usuário, com a referência [Figma B2](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb?node-id=1280-1190) (seção "Correção — Medição (3 opções)" `1274:1190`, frame `1280:1190`, anotação `1280:2212`)); [acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 5, 13, 14, 17, 29, 33 e 35 |
 
-> **Resultado (2026-11-26):** critérios 1 a 8 atendidos; verificação no navegador no [relatório](../../../docs/stock-count/VERIFICACAO-V1-V16.md), "Correções de 2026-11-26". Observação fora do escopo: a seta do teclado não troca o cartão de opção no navegador, nem no da ficha técnica (componente compartilhado, §7 decisão 9).
+> **Resultado (2026-11-26):** critérios 1 a 9 atendidos (o 9, item 8, acrescentado depois, a pedido do usuário); verificação no navegador no [relatório](../../../docs/stock-count/VERIFICACAO-V1-V16.md), "Correções de 2026-11-26". Observação fora do escopo: a seta do teclado não troca o cartão de opção no navegador, nem no da ficha técnica (componente compartilhado, §7 decisão 9).
 
 ---
 
@@ -21,7 +21,7 @@ Aplicar as sete correções que o usuário pediu depois de usar as telas de Cont
 **Dentro do escopo:** os itens 1 a 7 da §6.
 
 **Fora do escopo**
-- Item 8 da lista (medição como tabela com filtros e busca): em design, noutra sessão.
+- Do item 8, tudo além da barra de filtros: o botão "Recolher grupos", as linhas de grupo recolhíveis e a Medição inteira numa tela (decisão do usuário). A organização por grupo, o cartão de cada item, a rota e a API ficam como estão.
 - Mudar rotas do frontend (`/contagem/execucoes/...`), rotas da API, tabelas, eventos e identificadores (`execution`): continuam como estão (§7, decisão 5).
 - Os botões de criação dos cabeçalhos ("Nova rotina", "Nova contagem", "Novo grupo"): são a ação principal da tela de lista.
 - Migração, dependência nova e contrato de outro módulo.
@@ -46,6 +46,7 @@ Aplicar as sete correções que o usuário pediu depois de usar as telas de Cont
 | `components/ResultSummaryCards.vue`, `ReadOnlySummaryCards.vue`, `ValidateDialog.vue`, `RoutineHistoryTable.vue` | alterar | Item 4: cor por faixa |
 | `components/ExecutionsTable.vue`, `RoutineHistoryTable.vue`, `RoutineFormFields.vue`, `views/StockCountView.vue`, `views/RoutineDetailView.vue`, `schemas/filters.schema.ts` | alterar | Item 5: textos e ordem das abas |
 | `components/OrderedItemsList.vue` | alterar | Item 6: "Adicionar insumos" em `secondary` |
+| `views/MeasureView.vue` (+ teste) | alterar | Item 8: abas e busca no topo do cartão dos itens; a busca ocupa o resto da linha |
 | `components/RoutineFormFields.vue`, `CountSettingsFields.vue`, `CorrectionDialog.vue`, `components/ModalityCards.vue` (criar, + teste) | alterar | Item 7: modalidade em `BaseOptionCardGroup`; `MODALITY_OPTIONS` sai de `constants.ts` |
 | `.agent/docs/transactions/CHANGELOG.md`, `.agent/docs/components/CHANGELOG.md` | alterar | O host em `movements` e a ponte em `shared/composables` |
 | Testes ao lado de cada arquivo | alterar | Casos da §10 |
@@ -130,6 +131,13 @@ Comportamento esperado (vale para qualquer opção):
 - Props: `disabled` (todos os cartões desabilitados: focáveis e nunca selecionados, o padrão do `BaseOptionCard`) e `legend`.
 - Usado na rotina (criar e editar, com a trava da decisão 35 e o aviso "Modalidade travada..."), na avulsa (travada em cega para o estoquista) e na contagem corretiva.
 
+### 6.8. Item 8 — Barra de filtros da Medição (opção B2)
+
+Referência: [Figma B2](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb?node-id=1280-1190) (seção "Correção — Medição (3 opções)" `1274:1190`, frame `1280:1190`, anotação `1280:2212`). Só a barra de filtros; o resto da Medição não muda.
+- As abas "Todos (N) | Pendentes (N) | Contados (N)" (`BaseSegmentedControl` no tom neutro da B2: trilho cinza, aba escolhida em branco; contadores entre parênteses) e a busca (`BaseInput`) ficam **juntas, no topo de um mesmo cartão** (`data-part="items-card"`), com uma borda embaixo; os itens (os mesmos `MeasureItemCard`, o rodapé de página e os estados vazios, agora `h3`) vêm dentro do cartão, sob a barra.
+- A busca ocupa **todo o espaço restante da linha** depois das abas (`w-full min-w-0 md:flex-1`) de 768 px para cima; no celular, as abas (que rolam de lado) ficam em cima e a busca embaixo, na largura toda.
+- Sem "Recolher grupos", sem linhas de grupo e sem mudar rota nem API. O responsivo da Stock-Count 13 (ficha recolhível, indicador de salvamento fixo no celular) não muda.
+
 ## 7. Decisões desta spec
 
 1. **Trilha no progresso e na conferência, não um histórico novo:** a troca acontece nessas telas; reaproveitar a trilha mostra a troca onde ela é feita, sem endpoint novo.
@@ -165,6 +173,7 @@ Comportamento esperado (vale para qualquer opção):
 - [x] 6. O formulário do grupo tem um único botão primário ("Salvar grupo"/"Criar grupo").
 - [x] 7. A modalidade aparece em dois cartões (rotina, avulsa, corretiva), com teclado e foco do `BaseOptionCardGroup`; travada depois da primeira contagem na rotina e para o estoquista na avulsa.
 - [x] 8. Testes da §10 passando; suítes inteiras do backend e do frontend, `vue-tsc` e lint sem erros.
+- [x] 9. Na Medição, as abas e a busca ficam no topo do mesmo cartão dos itens, a busca ocupa o espaço restante da linha em 1280, 768 e 390 px (no celular, embaixo das abas, na largura toda) e as abas e a busca continuam filtrando; sem regressão do responsivo da Stock-Count 13.
 
 ## 10. Casos de teste
 
@@ -188,3 +197,8 @@ Comportamento esperado (vale para qualquer opção):
 13. `ModalityCards`: dois `radio`, escolher "Contagem aberta" emite `open`; desabilitado não muda.
 14. `RoutineFormFields`/`CountSettingsFields`/`CorrectionDialog`: a modalidade é um `radiogroup` com os dois cartões; travada com os cartões desabilitados.
 15. Item 3: `shared/composables/useStockAdjustment.test.ts` (sem host, com host, pedido trocado e host saindo), `features/movements/components/StockAdjustmentHost.test.ts` (abre preenchido, `created`, `cancelled`, cozinheiro), `composables/useAdjustStock.test.ts` (aviso só depois da gravação), `views/ResultView.test.ts` (abre sem mudar a URL, nenhuma escrita, aviso e permanência), `components/ResultParts12.test.ts` e `ResultTable.test.ts` (botão e emissão) e `App.test.ts` (host montado só com sessão).
+
+**`views/MeasureView.test.ts` (item 8)**
+16. As abas trazem os contadores entre parênteses ("Todos (6)", "Pendentes (4)", "Contados (2)") e continuam filtrando pela URL; a busca continua filtrando (caso 39 da Stock-Count 10, atualizado).
+17. Abas e busca no topo do cartão dos itens, a busca com `w-full min-w-0 md:flex-1` e o controle no tom neutro; os itens dentro do cartão, depois da barra.
+18. Celular: a barra empilha (`flex-col`, `md:flex-row`), a busca na largura toda; a barra de salvamento e a ficha recolhível continuam.

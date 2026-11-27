@@ -80,9 +80,9 @@ const tabs = computed(() => {
   if (!current) return []
   const pending = Math.max(current.total - current.counted - current.excluded, 0)
   return [
-    { value: 'all', label: `Todos ${current.total}` },
-    { value: 'pending', label: `Pendentes ${pending}` },
-    { value: 'counted', label: `Contados ${current.counted}` },
+    { value: 'all', label: `Todos (${current.total})` },
+    { value: 'pending', label: `Pendentes (${pending})` },
+    { value: 'counted', label: `Contados (${current.counted})` },
   ]
 })
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -197,80 +197,84 @@ const progressRoute = computed<RouteLocationRaw>(() =>
         <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem aberta: o saldo esperado aparece em cada item. Conte o que existe e informe a quantidade.
       </p>
 
-      <h2 class="sr-only">Itens do grupo</h2>
-      <div class="flex flex-col gap-3 md:flex-row md:items-center">
-        <div class="-mx-1 overflow-x-auto px-1 pb-1">
-          <BaseSegmentedControl
-            :model-value="filters.tab"
-            :options="tabs"
-            legend="Itens do grupo"
-            tone="brand"
-            class="w-max max-w-none!"
-            @update:model-value="setFilter({ tab: $event as ItemsTab })"
+      <!-- One card: the tabs and the search at the top, the items under them (option B2 of the Figma,
+           Stock-Count 14 item 8). The search takes all the room left in the row; on phones it goes under the tabs -->
+      <section data-part="items-card" aria-labelledby="items-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
+        <h2 id="items-title" class="sr-only">Itens do grupo</h2>
+        <div data-part="items-toolbar" class="flex flex-col gap-3 border-b border-divider p-4 md:flex-row md:items-center">
+          <div class="-mx-1 shrink-0 overflow-x-auto px-1 pb-1 md:pb-0">
+            <BaseSegmentedControl
+              :model-value="filters.tab"
+              :options="tabs"
+              legend="Itens do grupo"
+              class="w-max max-w-none!"
+              @update:model-value="setFilter({ tab: $event as ItemsTab })"
+            />
+          </div>
+          <BaseInput
+            v-model="searchText"
+            type="search"
+            :leading-icon="Search"
+            :maxlength="SEARCH_MAX"
+            placeholder="Buscar por nome ou código..."
+            aria-label="Buscar itens"
+            clearable
+            clear-label="Limpar busca"
+            class="w-full min-w-0 md:flex-1"
           />
         </div>
-        <BaseInput
-          v-model="searchText"
-          type="search"
-          :leading-icon="Search"
-          :maxlength="SEARCH_MAX"
-          placeholder="Buscar por nome ou código..."
-          aria-label="Buscar itens"
-          clearable
-          clear-label="Limpar busca"
-          class="md:flex-1"
-        />
-      </div>
-
-      <div v-if="items.isPending.value" class="flex flex-col gap-3" aria-busy="true">
-        <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-28" />
-      </div>
-      <template v-else-if="page && page.data.length > 0">
-        <div class="flex flex-col gap-3" :aria-busy="items.isPlaceholderData.value">
-          <MeasureItemCard
-            v-for="item in page.data"
-            :key="item.id"
-            :execution-id="executionId"
-            :item="item"
-            :editable="editable"
-            @saved="replaceItem"
-            @execution-changed="detail.refetch()"
+        <div class="flex flex-col gap-3 p-4">
+          <div v-if="items.isPending.value" class="flex flex-col gap-3" aria-busy="true">
+            <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-28" />
+          </div>
+          <template v-else-if="page && page.data.length > 0">
+            <div class="flex flex-col gap-3" :aria-busy="items.isPlaceholderData.value">
+              <MeasureItemCard
+                v-for="item in page.data"
+                :key="item.id"
+                :execution-id="executionId"
+                :item="item"
+                :editable="editable"
+                @saved="replaceItem"
+                @execution-changed="detail.refetch()"
+              />
+            </div>
+            <BaseTableFooter
+              v-if="page.meta.total_pages > 1"
+              :page="filters.page"
+              :page-size="ITEMS_PAGE_SIZE"
+              :count="page.data.length"
+              :total="page.meta.total_items"
+              :noun="(n: number) => (n === 1 ? 'item' : 'itens')"
+              @update:page="setPage"
+            />
+          </template>
+          <BaseEmptyState
+            v-else-if="filters.search"
+            title="Nenhum item encontrado"
+            description="Nenhum item deste grupo combina com a busca."
+            :icon="Search"
+            as="h3"
           />
+          <BaseEmptyState
+            v-else-if="filters.tab === 'pending'"
+            title="Nenhum item pendente"
+            description="Todos os itens deste grupo já foram contados."
+            :icon="ListChecks"
+            as="h3"
+          >
+            <template #actions>
+              <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
+            </template>
+          </BaseEmptyState>
+          <BaseEmptyState v-else-if="filters.tab === 'counted'" title="Nenhum item contado" description="Os itens medidos aparecem aqui." :icon="ListChecks" as="h3">
+            <template #actions>
+              <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
+            </template>
+          </BaseEmptyState>
+          <BaseEmptyState v-else title="Nenhum item neste grupo" description="Os itens deste grupo saíram da contagem." :icon="ListChecks" as="h3" />
         </div>
-        <BaseTableFooter
-          v-if="page.meta.total_pages > 1"
-          :page="filters.page"
-          :page-size="ITEMS_PAGE_SIZE"
-          :count="page.data.length"
-          :total="page.meta.total_items"
-          :noun="(n: number) => (n === 1 ? 'item' : 'itens')"
-          @update:page="setPage"
-        />
-      </template>
-      <BaseEmptyState
-        v-else-if="filters.search"
-        title="Nenhum item encontrado"
-        description="Nenhum item deste grupo combina com a busca."
-        :icon="Search"
-        as="h2"
-      />
-      <BaseEmptyState
-        v-else-if="filters.tab === 'pending'"
-        title="Nenhum item pendente"
-        description="Todos os itens deste grupo já foram contados."
-        :icon="ListChecks"
-        as="h2"
-      >
-        <template #actions>
-          <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
-        </template>
-      </BaseEmptyState>
-      <BaseEmptyState v-else-if="filters.tab === 'counted'" title="Nenhum item contado" description="Os itens medidos aparecem aqui." :icon="ListChecks" as="h2">
-        <template #actions>
-          <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
-        </template>
-      </BaseEmptyState>
-      <BaseEmptyState v-else title="Nenhum item neste grupo" description="Os itens deste grupo saíram da contagem." :icon="ListChecks" as="h2" />
+      </section>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <p data-part="item-total" class="text-sm text-text-muted">{{ plural(group.total, 'item neste grupo', 'itens neste grupo') }}</p>

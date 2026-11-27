@@ -268,3 +268,5 @@ Depois: 958/958 px (critério 13).
 25. Tablet, conferência: o nome abre a gaveta com os números e a causa; "Pedir recontagem" fecha a gaveta e emite `recount`.
 
 **Navegador (skill `verify`), critérios 1 a 14:** a tabela da §6 refeita em 1280, 768 e 390 px, com `scrollWidth`, foco, `axe` e screenshots; resultado no relatório da verificação.
+
+> **Revisão 2 (2026-11-26), correções do usuário ([Stock-Count 14](./SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md), item 8):** a barra de abas e busca da Medição passou para o topo do cartão dos itens; no celular ela empilha (abas que rolam de lado em cima, busca na largura toda embaixo). A ficha recolhível e o indicador de salvamento fixo do celular continuam como nesta spec (teste em `views/MeasureView.test.ts`).

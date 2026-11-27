@@ -10,6 +10,7 @@
 - "Ajustar estoque" abre a "Nova Movimentação" **na própria tela do resultado**, preenchida, pela ponte `shared/composables/useStockAdjustment.ts`; ao confirmar, a tela diz "Ajuste de X registrado." e continua no resultado. A gravação é o `POST /inventory/movements` de sempre. Revisão das decisões 3 e 14.
 - "Execução/Execuções" vira "Contagem/Contagens" em todo texto de tela; a aba Contagens vem antes de Rotinas e é a padrão (`aba=rotinas` para a outra). Revisão da decisão 32.
 - "Adicionar insumos" do formulário do grupo passa a botão secundário.
+- Medição: as abas "Todos (N) | Pendentes (N) | Contados (N)" e a busca ficam juntas no topo do cartão dos itens, com a busca ocupando o resto da linha (opção B2 do Figma, só a barra de filtros).
 ### Corrigido
 - A faixa de lotes do semi-preparado (conferência e resultado) não lista mais lotes esgotados (`GET .../lots` sem `depleted`).
 
