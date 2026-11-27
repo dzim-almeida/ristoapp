@@ -208,7 +208,6 @@ export const WEEKDAY_CHIPS = [7, 1, 2, 3, 4, 5, 6].map((weekday) => ({
 export const MONTH_DAY_OPTIONS: SelectOption[] = Array.from({ length: 31 }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))
 
 export const MODALITY_LABELS: Record<Modality, string> = { blind: 'Cega', open: 'Aberta' }
-export const MODALITY_OPTIONS = (Object.entries(MODALITY_LABELS) as [Modality, string][]).map(([value, label]) => ({ value, label }))
 
 /** The time zone of the V1, read only (decision 9). */
 export const TIME_ZONE_LABEL = 'America/Sao_Paulo (Brasília)'

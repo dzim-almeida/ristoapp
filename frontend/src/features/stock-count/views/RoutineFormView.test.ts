@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
-import { BaseChipGroup, BaseInput, BaseSegmentedControl, BaseSelect, BaseTooltipProvider } from '@/shared/components'
+import { BaseChipGroup, BaseInput, BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import {
   GROUP_NEW_ROUTE_NAME,
@@ -98,7 +98,8 @@ describe('RoutineFormView', () => {
     await mountForm(`/contagem/rotinas/${ROUTINE.id}/editar`)
 
     expect(wrapper!.get('h1').text()).toBe('Editar Rotina de Contagem')
-    expect(wrapper!.getComponent(BaseSegmentedControl).props('disabled')).toBe(true)
+    // Stock-Count 14 · case 14: both cards locked
+    expect(wrapper!.findAll('[data-field="modality"] [role="radio"]').map((radio) => radio.attributes('aria-disabled'))).toEqual(['true', 'true'])
     expect(wrapper!.get('[data-part="modality-locked"]').text()).toBe(
       'Modalidade travada: esta rotina já iniciou contagens e a modalidade não muda depois disso.',
     )

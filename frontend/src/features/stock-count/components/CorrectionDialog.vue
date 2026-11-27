@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog, BaseField, BaseSegmentedControl, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog, BaseField, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
 
-import { MODALITY_OPTIONS, TEXT_MAX } from '../constants'
+import { TEXT_MAX } from '../constants'
 import { correctionFormSchema } from '../schemas/correction-form.schema'
 import type { Modality, Responsible, ResultItem } from '../types'
 import { adjustmentTone } from '../utils'
+import ModalityCards from './ModalityCards.vue'
 
 const { code, items, responsibles, selfId, pending = false, error = null } = defineProps<{
   code: string
@@ -80,9 +81,9 @@ watch(
         <BaseField label="Responsável">
           <BaseSelect :model-value="responsibleId" :options="options" @update:model-value="responsibleId = $event as string | null" />
         </BaseField>
-        <div class="flex flex-col gap-1.5">
+        <div class="flex flex-col gap-1.5 sm:col-span-2" data-field="modality">
           <p class="text-xs font-semibold tracking-wider text-text-body uppercase" aria-hidden="true">Modalidade</p>
-          <BaseSegmentedControl v-model="modality" :options="MODALITY_OPTIONS" legend="Modalidade" block />
+          <ModalityCards v-model="modality" />
         </div>
       </div>
       <BaseField label="Instruções para quem conta (opcional)">
