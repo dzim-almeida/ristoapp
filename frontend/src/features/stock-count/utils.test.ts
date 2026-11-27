@@ -4,7 +4,7 @@ import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './co
 import { EXECUTIONS, NOW, ROUTINES, execution, routine } from './fixtures'
 import {
   accuracyBand,
-  adjustmentLink,
+  adjustmentRequest,
   eventText,
   executionDate,
   executionDestination,
@@ -237,35 +237,34 @@ describe('salesNoticeNeeded', () => {
   })
 })
 
-describe('adjustmentLink', () => {
+describe('adjustmentRequest', () => {
   const item = (difference: string) => ({ item: { id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', name: 'x', sku: null, category: 'c', kind: 'raw', unit: 'un' }, difference })
 
-  it('opens a decrease of 7 for a shortage of 7 un', () => {
-    // Stock-Count 12 · case 01
-    expect(adjustmentLink(item('-7.000'), 'CT-0031')).toEqual({
-      novo: 'ajuste',
-      insumo: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
-      sentido: 'reducao',
-      quantidade: '7',
-      motivo: 'Contagem CT-0031',
+  it('asks a decrease of 7 for a shortage of 7 un', () => {
+    // Stock-Count 12 · case 01; Stock-Count 14 §6.3: the panel opens on the screen
+    expect(adjustmentRequest(item('-7.000'), 'CT-0031')).toEqual({
+      itemId: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+      direction: 'decrease',
+      quantity: '7',
+      reason: 'Contagem CT-0031',
     })
   })
 
-  it('opens an increase for a surplus', () => {
+  it('asks an increase for a surplus', () => {
     // Stock-Count 12 · case 02
-    expect(adjustmentLink(item('0.250'), 'CT-0031')).toMatchObject({ sentido: 'aumento', quantidade: '0.25' })
-    expect(adjustmentLink(item('3.000'), 'CT-0031')).toMatchObject({ sentido: 'aumento', quantidade: '3' })
+    expect(adjustmentRequest(item('0.250'), 'CT-0031')).toMatchObject({ direction: 'increase', quantity: '0.25' })
+    expect(adjustmentRequest(item('3.000'), 'CT-0031')).toMatchObject({ direction: 'increase', quantity: '3' })
   })
 
-  it('has no link without a difference', () => {
+  it('asks nothing without a difference', () => {
     // Stock-Count 12 · case 03 (the API sends 3 places: under 0.001 is zero)
-    expect(adjustmentLink(item('0.000'), 'CT-0031')).toBeNull()
-    expect(adjustmentLink(item('-0.000'), 'CT-0031')).toBeNull()
+    expect(adjustmentRequest(item('0.000'), 'CT-0031')).toBeNull()
+    expect(adjustmentRequest(item('-0.000'), 'CT-0031')).toBeNull()
   })
 
   it('drops the trailing zeros', () => {
     // Stock-Count 12 · case 04
-    expect(adjustmentLink(item('-7.500'), 'CT-0031')).toMatchObject({ quantidade: '7.5' })
+    expect(adjustmentRequest(item('-7.500'), 'CT-0031')).toMatchObject({ quantity: '7.5' })
   })
 })
 

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
+import { registerStockAdjustmentHost } from '@/shared/composables/useStockAdjustment'
 
 import { ITEM_LOTS, RESULT_ITEMS } from '../fixtures'
 import { stockCountService } from '../service'
@@ -171,12 +172,18 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
   it('puts "Ajustar estoque" as a button with text on the card of a divergent item of a completed count', async () => {
     // Stock-Count 13 · case 24
     mockScreenWidth(390)
-    await mountWith({ review: false, adjustCode: 'CT-0031' })
+    const host = registerStockAdjustmentHost()
+    const adjusted: unknown[] = []
+    await mountWith({ review: false, adjustCode: 'CT-0031', onAdjust: (item: unknown) => adjusted.push(item) })
 
-    const link = cards()[0]!.get('[data-part="adjust-stock"]')
-    expect(link.text()).toBe('Ajustar estoque')
-    expect(link.attributes('aria-label')).toBe('Ajustar estoque de Cerveja Long Neck 355 ml')
-    expect(link.attributes('href')).toContain('/movimentacoes?')
+    const button = cards()[0]!.get('[data-part="adjust-stock"]')
+    expect(button.text()).toBe('Ajustar estoque')
+    expect(button.attributes('aria-label')).toBe('Ajustar estoque de Cerveja Long Neck 355 ml')
+    // Stock-Count 14 §6.3: a button that asks the view for the panel, not a link
+    expect(button.element.tagName).toBe('BUTTON')
+    await button.trigger('click')
+    expect(adjusted).toEqual([RESULT_ITEMS[0]])
+    host.unregister()
   })
 
   it('opens the detail of an item of the review in a drawer on a tablet', async () => {

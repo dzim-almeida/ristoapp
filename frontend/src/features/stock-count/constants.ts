@@ -271,21 +271,6 @@ export const MOVEMENTS_ROUTE_NAME = 'movimentacoes'
 
 /** The trail is read in one page of 50, newest first (§8). */
 export const EVENTS_PAGE_SIZE = 50
-/**
- * The parameters of the "Ajustar estoque" shortcut of the movements (Transactions 19), written here:
- * a feature never imports another (rule 3). A test checks them against the movements side.
- */
-export const ADJUSTMENT_LINK = {
-  kind: 'novo',
-  kindValue: 'ajuste',
-  item: 'insumo',
-  direction: 'sentido',
-  increase: 'aumento',
-  decrease: 'reducao',
-  quantity: 'quantidade',
-  reason: 'motivo',
-} as const
-
 /** The color of each accuracy band, only tokens of style.css (AA on the surface), and the name a
  * screen reader hears next to the number: the color is never the only information (Stock-Count 14 §6.4). */
 export const ACCURACY_BANDS: Record<AccuracyBand, { className: string; label: string }> = {

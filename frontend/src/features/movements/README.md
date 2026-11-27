@@ -12,7 +12,7 @@ Frontend do motor de movimentações (`transactions`), cujo backend vive no mód
 |---------|------------------|
 | `route.ts` | `movementsRoutes` |
 | `views/` | `MovementsView` |
-| `components/` | Tabela, filtros e cartões de resumo, gaveta de lançamento e de detalhe, campos de quantidade, custo e lote, seletor de tipo, selo de tipo, menu de ações e diálogo de leitura de QR |
+| `components/` | Tabela, filtros e cartões de resumo, gaveta de lançamento e de detalhe, campos de quantidade, custo e lote, seletor de tipo, selo de tipo, menu de ações, diálogo de leitura de QR e o `StockAdjustmentHost` (a "Nova Movimentação" aberta por outra tela, pela ponte de `shared/composables`, Stock-Count 14) |
 | `composables/` | `useMovements`, `useMovementsSummary`, `useMovementsFilters`, `useCreateMovement`, `useMovementForm`, `useReverseMovement`, `useItemSearch`, `useItemLots`, `useMovementPreset` (atalhos de URL `?novo=saida` e `?novo=ajuste` que abrem o painel preenchido)... |
 | `service.ts` | `movementsService`: chamadas de `/inventory/movements` |
 | `schemas/` | Schemas zod de movimentação, filtros, formulário e estorno |
@@ -26,7 +26,7 @@ Frontend do motor de movimentações (`transactions`), cujo backend vive no mód
 - Camadas, em uma direção só: `views → components/composables → store/service → schemas/types → shared/api` ([regras do frontend](../../../../.agent/rules/frontend-architecture.md)).
 - Usa `shared/` (componentes `Base*`, cliente HTTP, utilitários).
 - Da feature `auth`, só `store.ts` e `types.ts` (a sessão), como a regra 3 permite.
-- Nenhuma outra feature importa esta.
+- Nenhuma outra feature importa esta. O `App.vue` (composição) monta o `StockAdjustmentHost`; o resultado da contagem pede o painel pela ponte `shared/composables/useStockAdjustment.ts`, sem import entre features.
 
 ## Testes
 

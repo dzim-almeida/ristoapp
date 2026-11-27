@@ -3,12 +3,11 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { h, ref } from 'vue'
 
-import { parseMovementPreset } from '@/features/movements/composables/useMovementPreset'
 import { BaseTooltipProvider } from '@/shared/components'
+import { registerStockAdjustmentHost } from '@/shared/composables/useStockAdjustment'
 
 import { EVENTS, executionInProgress, NOW, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY } from '../fixtures'
 import { testRouter } from '../test-utils'
-import { adjustmentLink } from '../utils'
 import AdjustStockButton from './AdjustStockButton.vue'
 import CorrectedNotice from './CorrectedNotice.vue'
 import CorrectionDialog from './CorrectionDialog.vue'
@@ -38,22 +37,18 @@ async function mountWith(component: object, props: Record<string, unknown>, with
 }
 
 describe('AdjustStockButton', () => {
-  it('links a shortage and a surplus, and nothing for zero or a count not completed', async () => {
-    // Stock-Count 12 · case 09
-    const router = await mountWith(AdjustStockButton, { item: RESULT_ITEMS[0], code: 'CT-0031', completed: true })
-    const link = wrapper!.get('[data-part="adjust-stock"]')
-    expect(link.attributes('aria-label')).toBe('Ajustar estoque de Cerveja Long Neck 355 ml')
-    expect(router.resolve(link.attributes('href')!).query).toEqual({
-      novo: 'ajuste',
-      insumo: RESULT_ITEMS[0]!.item.id,
-      sentido: 'reducao',
-      quantidade: '7',
-      motivo: 'Contagem CT-0031',
-    })
-    wrapper!.unmount()
+  let host: ReturnType<typeof registerStockAdjustmentHost> | undefined
+  afterEach(() => host?.unregister())
 
-    await mountWith(AdjustStockButton, { item: RESULT_ITEMS[1], code: 'CT-0031', completed: true })
-    expect(router.resolve(wrapper!.get('[data-part="adjust-stock"]').attributes('href')!).query).toMatchObject({ sentido: 'aumento', quantidade: '3' })
+  it('asks for the panel of a shortage and a surplus, and shows nothing for zero or a count not completed', async () => {
+    // Stock-Count 12 · case 09; Stock-Count 14 §6.3: a button, the panel opens on the screen
+    host = registerStockAdjustmentHost()
+    await mountWith(AdjustStockButton, { item: RESULT_ITEMS[0], code: 'CT-0031', completed: true })
+    const button = wrapper!.get('[data-part="adjust-stock"]')
+    expect(button.element.tagName).toBe('BUTTON')
+    expect(button.attributes('aria-label')).toBe('Ajustar estoque de Cerveja Long Neck 355 ml')
+    await button.trigger('click')
+    expect(wrapper!.findComponent(AdjustStockButton).emitted('adjust')).toHaveLength(1)
     wrapper!.unmount()
 
     await mountWith(AdjustStockButton, { item: RESULT_ITEMS[3], code: 'CT-0031', completed: true })
@@ -64,33 +59,21 @@ describe('AdjustStockButton', () => {
     expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
   })
 
-  it('uses the names of the parameters of Transactions 19', () => {
-    // Stock-Count 12 · case 10: the movements side reads the link as an adjustment
-    const query = adjustmentLink(RESULT_ITEMS[0]!, 'CT-0031')!
-    expect(Object.keys(query).sort()).toEqual(['insumo', 'motivo', 'novo', 'quantidade', 'sentido'])
-    expect(parseMovementPreset(query, true)).toEqual({
-      kind: 'adjustment',
-      itemId: RESULT_ITEMS[0]!.item.id,
-      direction: 'decrease',
-      quantity: '7',
-      reason: 'Contagem CT-0031',
-    })
-  })
-
-  it('draws nothing, without an error, before the movements route exists', async () => {
-    // Stock-Count 12 · case 11
-    await mountWith(AdjustStockButton, { item: RESULT_ITEMS[0], code: 'CT-0031', completed: true }, false)
+  it('draws nothing, without an error, while the movements panel cannot open', async () => {
+    // Stock-Count 12 · case 11: no host of the panel (App.vue mounts it)
+    await mountWith(AdjustStockButton, { item: RESULT_ITEMS[0], code: 'CT-0031', completed: true })
     expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
   })
 
   it('explains the shortcut in its tip', async () => {
     // Stock-Count 12 · case 12
+    host = registerStockAdjustmentHost()
     await mountWith(AdjustStockButton, { item: RESULT_ITEMS[0], code: 'CT-0031', completed: true })
     await wrapper!.get('[data-part="adjust-stock"]').trigger('focus')
     await new Promise((resolve) => setTimeout(resolve, 800))
     await flushPromises()
     expect(document.body.textContent).toContain(
-      'Ajustar estoque: um clique abre Movimentações com o insumo, a direção, a quantidade e o motivo "Contagem CT-0031" preenchidos.',
+      'Ajustar estoque: abre a Nova Movimentação aqui mesmo, com o insumo, a direção, a quantidade e o motivo "Contagem CT-0031" preenchidos.',
     )
   })
 })

@@ -1,3 +1,4 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
@@ -9,6 +10,7 @@ import { installAuthGuard } from './features/auth/route'
 import { authService } from './features/auth/service'
 import type { AuthResponse } from './features/auth/types'
 import { tabTitle } from './router'
+import { isStockAdjustmentAvailable } from './shared/composables/useStockAdjustment'
 
 const page = (text: string) => ({ template: `<p data-part="page">${text}</p>` })
 
@@ -58,7 +60,7 @@ afterEach(() => {
 })
 
 async function openApp(path: string) {
-  const wrapper = mount(App, { global: { plugins: [router] } })
+  const wrapper = mount(App, { global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient() }]] } })
   mounted.push(wrapper)
   await router.push(path).catch(() => {})
   await flushPromises()
@@ -68,7 +70,7 @@ async function openApp(path: string) {
 describe('App', () => {
   it('shows the splash while the session is unknown', async () => {
     vi.spyOn(authService, 'refresh').mockReturnValue(new Promise(() => {}))
-    const wrapper = mount(App, { global: { plugins: [router] } })
+    const wrapper = mount(App, { global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient() }]] } })
     mounted.push(wrapper)
 
     void router.push('/estoque') // never settles: the refresh does not answer
@@ -94,6 +96,18 @@ describe('App', () => {
 
     expect(wrapper.get('[data-part="page"]').text()).toBe('Parear')
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('mounts the movements panel that other screens open in place, only with a session', async () => {
+    // Stock-Count 14 §6.3: the host of the bridge of shared/composables
+    vi.spyOn(authService, 'refresh').mockResolvedValue(authResponse())
+    expect(isStockAdjustmentAvailable()).toBe(false)
+
+    await openApp('/estoque')
+    expect(isStockAdjustmentAvailable()).toBe(true)
+
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+    expect(isStockAdjustmentAvailable()).toBe(false)
   })
 
   it('announces the page title after each navigation', async () => {

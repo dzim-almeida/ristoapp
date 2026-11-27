@@ -47,6 +47,8 @@ const emit = defineEmits<{
   recount: [item: ResultItem]
   rounds: [item: ResultItem]
   exclude: [item: ResultItem]
+  /** "Ajustar estoque" of a completed count: the view opens the movements panel (Stock-Count 14 §6.3). */
+  adjust: [item: ResultItem]
   clearFilters: []
 }>()
 
@@ -156,7 +158,7 @@ function toggle(itemId: string): void {
             </button>
             <ItemLotsRow v-if="opened.has(row.id)" :execution-id="executionId" :item-id="row.id" :item-name="row.item.name" />
           </template>
-          <AdjustStockButton v-if="!review && adjustCode" :item="row" :code="adjustCode" completed labeled />
+          <AdjustStockButton v-if="!review && adjustCode" :item="row" :code="adjustCode" completed labeled @adjust="emit('adjust', row)" />
         </div>
       </template>
       <template #cell-item="{ row }">
@@ -212,7 +214,7 @@ function toggle(itemId: string): void {
       </template>
       <template #cell-actions="{ row }">
         <ResultItemMenu v-if="review" :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
-        <AdjustStockButton v-else-if="adjustCode" :item="row" :code="adjustCode" completed />
+        <AdjustStockButton v-else-if="adjustCode" :item="row" :code="adjustCode" completed @adjust="emit('adjust', row)" />
       </template>
       <template #expanded="{ row }">
         <ItemLotsRow :execution-id="executionId" :item-id="row.id" :item-name="row.item.name" />

@@ -18,6 +18,7 @@ import ResultHeader from '../components/ResultHeader.vue'
 import ResultSummaryCards from '../components/ResultSummaryCards.vue'
 import ResultTable from '../components/ResultTable.vue'
 import SalesStatusNotice from '../components/SalesStatusNotice.vue'
+import { useAdjustStock } from '../composables/useAdjustStock'
 import { useCreateCorrection } from '../composables/useCreateCorrection'
 import { useExcludedItems } from '../composables/useExcludedItems'
 import { useExecution } from '../composables/useExecution'
@@ -94,6 +95,9 @@ async function correct(values: { itemIds: string[]; responsibleId: string | null
 }
 
 const page = computed(() => result.data.value)
+
+// --- "Ajustar estoque": the movements panel on this screen (Stock-Count 14 §6.3) -------------------
+const adjusting = useAdjustStock()
 </script>
 
 <template>
@@ -150,6 +154,7 @@ const page = computed(() => result.data.value)
     <template v-else>
       <ResultHeader :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @correct="correctOpen = true" />
       <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-if="adjusting.notice.value" data-part="adjust-notice" tone="success" live>{{ adjusting.notice.value }}</BaseAlert>
       <ExecutionHeaderCard :execution="execution" :now="now" sent />
       <CorrectedNotice v-if="execution.corrected_by" :corrected-by="execution.corrected_by" />
       <SalesStatusNotice
@@ -183,6 +188,7 @@ const page = computed(() => result.data.value)
           :adjust-code="completed ? execution.code : null"
           :loading="result.isPending.value || result.isPlaceholderData.value"
           :has-filters="hasActiveFilters"
+          @adjust="(item) => execution && adjusting.adjust(item, execution.code)"
           @clear-filters="clear"
         />
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-divider">
@@ -201,7 +207,7 @@ const page = computed(() => result.data.value)
           </p>
           <p v-else-if="completed" data-part="adjust-note" class="px-5 py-3 text-xs text-text-muted">
             <!-- Phones show "Ajustar estoque" as a button on each card, not three dots (Stock-Count 13) -->
-            {{ phone ? '"Ajustar estoque" leva direto a Movimentações, já preenchido.' : 'Os três pontos levam direto a Movimentações, já preenchido.' }}
+            {{ phone ? '"Ajustar estoque" abre a Nova Movimentação aqui mesmo, já preenchida.' : 'Os três pontos abrem a Nova Movimentação aqui mesmo, já preenchida.' }}
             A contagem nunca altera o saldo sozinha.
           </p>
         </div>

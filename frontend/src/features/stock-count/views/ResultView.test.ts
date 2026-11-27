@@ -7,6 +7,7 @@ import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-
 
 import type { Role } from '@/features/auth/types'
 import { http } from '@/shared/api/client'
+import { registerStockAdjustmentHost } from '@/shared/composables/useStockAdjustment'
 import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
@@ -35,6 +36,7 @@ const EXCLUDED = executionItem({
   excluded: { reason: 'Garrafa quebrada, item descontinuado.', by: 'Carlos André', at: '2026-11-24T12:00:00Z' },
 })
 let wrapper: VueWrapper | undefined
+let adjustmentHost: ReturnType<typeof registerStockAdjustmentHost> | undefined
 let router: Router
 
 beforeAll(() => {
@@ -49,9 +51,12 @@ beforeEach(() => {
   vi.spyOn(stockCountService, 'listExecutionEvents').mockResolvedValue(page(EVENTS))
   vi.spyOn(stockCountService, 'getSalesStatus').mockResolvedValue({ ...SALES_STATUS, posted_until: '2026-11-23' })
   vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
+  // The movements host of App.vue (Stock-Count 14 §6.3)
+  adjustmentHost = registerStockAdjustmentHost()
 })
 
 afterEach(() => {
+  adjustmentHost?.unregister()
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''
@@ -209,23 +214,30 @@ describe('ResultView', () => {
     expect(wrapper!.get('[data-part="timeline-error"]').text()).toContain('Não foi possível carregar o histórico.')
   })
 
-  it('opens the movements filled when "Ajustar estoque" is clicked, without calling any movement API', async () => {
-    // Stock-Count 12 · case 36
+  it('opens the movements panel filled on this screen when "Ajustar estoque" is clicked, without calling any API', async () => {
+    // Stock-Count 12 · case 36; Stock-Count 14 · case 15: no change of route
     await mountView(COMPLETED)
+    const before = router.currentRoute.value.fullPath
     const writes = [vi.spyOn(http, 'post'), vi.spyOn(http, 'patch'), vi.spyOn(http, 'put'), vi.spyOn(http, 'delete')]
     await wrapper!.findAll('[data-part="adjust-stock"]')[0]!.trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.name).toBe('movimentacoes')
-    expect(router.currentRoute.value.query).toEqual({
-      novo: 'ajuste',
-      insumo: RESULT_ITEMS[0]!.item.id,
-      sentido: 'reducao',
-      quantidade: '7',
-      motivo: 'Contagem CT-0031',
+    expect(router.currentRoute.value.fullPath).toBe(before)
+    expect(adjustmentHost!.pending.value).toEqual({
+      itemId: RESULT_ITEMS[0]!.item.id,
+      direction: 'decrease',
+      quantity: '7',
+      reason: 'Contagem CT-0031',
     })
     // D2: the count never writes; the movements panel waits for the confirmation
     for (const write of writes) expect(write).not.toHaveBeenCalled()
+
+    // Confirmed in the panel: the screen says so and stays, for the next adjustment
+    adjustmentHost!.settle({ status: 'created' })
+    await flushPromises()
+    expect(wrapper!.get('[data-part="adjust-notice"]').text()).toBe(`Ajuste de ${RESULT_ITEMS[0]!.item.name} registrado.`)
+    expect(router.currentRoute.value.fullPath).toBe(before)
+    expect(wrapper!.findAll('[data-part="adjust-stock"]').length).toBeGreaterThan(1)
   })
 })
 
@@ -239,7 +251,7 @@ describe('ResultView on a phone (Stock-Count 13)', () => {
 
     expect(wrapper!.find('table').exists()).toBe(false)
     expect(wrapper!.findAll('[data-part="adjust-stock"]').every((link) => link.text() === 'Ajustar estoque')).toBe(true)
-    expect(wrapper!.get('[data-part="adjust-note"]').text()).toBe('"Ajustar estoque" leva direto a Movimentações, já preenchido. A contagem nunca altera o saldo sozinha.')
+    expect(wrapper!.get('[data-part="adjust-note"]').text()).toBe('"Ajustar estoque" abre a Nova Movimentação aqui mesmo, já preenchida. A contagem nunca altera o saldo sozinha.')
     expect(wrapper!.get('#timeline-list').isVisible()).toBe(false)
     expect(wrapper!.findAll('button').some((button) => button.text() === 'Mostrar histórico')).toBe(true)
   })

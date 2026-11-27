@@ -1,8 +1,9 @@
 import type { Role } from '@/features/auth/types'
 import { toApiError } from '@/shared/api/errors'
+import type { StockAdjustmentRequest } from '@/shared/composables/useStockAdjustment'
 import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { ADJUSTMENT_LINK, EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
+import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
 import type { MeasurementRowValues } from './schemas/measurement-form.schema'
 import type { AccuracyBand, ExecutionEvent, ExecutionItem, ExecutionListEntry, ResultItem, TimelineEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
@@ -337,18 +338,18 @@ function absoluteText(value: string): string {
 }
 
 /**
- * The query of "Ajustar estoque" (§9.3, Transactions 19): the stock item, the direction, the absolute
- * difference in the display unit and the reason "Contagem CT-0031". null without a difference.
+ * What "Ajustar estoque" asks of the movements panel (§9.3; Stock-Count 14 §6.3): the stock item, the
+ * direction, the absolute difference in the display unit and the reason "Contagem CT-0031". null
+ * without a difference.
  */
-export function adjustmentLink(item: Pick<ResultItem, 'item' | 'difference'>, code: string): Record<string, string> | null {
+export function adjustmentRequest(item: Pick<ResultItem, 'item' | 'difference'>, code: string): StockAdjustmentRequest | null {
   const quantity = absoluteText(item.difference)
   if (Number(quantity) === 0) return null
   return {
-    [ADJUSTMENT_LINK.kind]: ADJUSTMENT_LINK.kindValue,
-    [ADJUSTMENT_LINK.item]: item.item.id,
-    [ADJUSTMENT_LINK.direction]: item.difference.startsWith('-') ? ADJUSTMENT_LINK.decrease : ADJUSTMENT_LINK.increase,
-    [ADJUSTMENT_LINK.quantity]: quantity,
-    [ADJUSTMENT_LINK.reason]: `Contagem ${code}`,
+    itemId: item.item.id,
+    direction: item.difference.startsWith('-') ? 'decrease' : 'increase',
+    quantity,
+    reason: `Contagem ${code}`,
   }
 }
 
