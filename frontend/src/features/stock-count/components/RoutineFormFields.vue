@@ -74,7 +74,7 @@ const responsibleOptions = computed<SelectOption[]>(() =>
             "
           />
         </BaseField>
-        <p class="text-xs text-text-muted">Quem recebe a contagem quando ela abre. Pode ser trocado em cada execução.</p>
+        <p class="text-xs text-text-muted">Quem recebe a contagem quando ela abre. Pode ser trocado em cada contagem.</p>
       </div>
       <div class="flex flex-col gap-1.5" data-field="modality">
         <p id="modality-label" class="text-xs font-semibold tracking-wider text-text-body uppercase" aria-hidden="true">Modalidade</p>

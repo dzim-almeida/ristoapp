@@ -6,9 +6,9 @@ const GROUP = '4e5f6071-8293-4d0e-9f2a-3b4c5d6e7f80'
 const PERSON = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d'
 
 describe('overview filters in the URL', () => {
-  it('reads the executions tab and its filters', () => {
-    // Stock-Count 07 · case 04
-    const filters = readOverviewQuery({ aba: 'execucoes', origem: 'corretiva', situacao: 'concluida', periodo: 'mes', pagina: '2' })
+  it('reads the Contagens tab by default, with its filters', () => {
+    // Stock-Count 07 · case 04; Stock-Count 14 · case 11: the Contagens tab is the default
+    const filters = readOverviewQuery({ origem: 'corretiva', situacao: 'concluida', periodo: 'mes', pagina: '2' })
 
     expect(filters.tab).toBe('executions')
     expect(filters.executions).toEqual({
@@ -21,8 +21,8 @@ describe('overview filters in the URL', () => {
     })
   })
 
-  it('reads the routines tab by default', () => {
-    const filters = readOverviewQuery({ busca: ' bebidas ', grupo: GROUP, frequencia: 'quinzenal', responsavel: PERSON, situacao: 'aguardando' })
+  it('reads the routines tab', () => {
+    const filters = readOverviewQuery({ aba: 'rotinas', busca: ' bebidas ', grupo: GROUP, frequencia: 'quinzenal', responsavel: PERSON, situacao: 'aguardando' })
 
     expect(filters.tab).toBe('routines')
     expect(filters.routines).toEqual({
@@ -41,22 +41,24 @@ describe('overview filters in the URL', () => {
       aba: 'outra',
       grupo: 'not-a-uuid',
       frequencia: 'anual',
-      situacao: 'concluida', // an execution status, not a routine one
+      situacao: 'pausada', // a routine situation, not a count status
       pagina: '-3',
     })
 
-    expect(filters.tab).toBe('routines')
-    expect(filters.routines).toEqual({ search: '', groupId: null, frequency: null, responsibleId: null, situation: null, page: 1 })
+    expect(filters.tab).toBe('executions')
+    expect(filters.executions).toEqual({ search: '', origin: null, responsibleId: null, status: null, period: null, page: 1 })
   })
 
   it('takes the first of a repeated parameter', () => {
-    expect(readOverviewQuery({ aba: ['execucoes', 'rotinas'] }).tab).toBe('executions')
+    expect(readOverviewQuery({ aba: ['rotinas', 'contagens'] }).tab).toBe('routines')
+    // An old link of the tab before Stock-Count 14 opens the same tab, now the default
+    expect(readOverviewQuery({ aba: 'execucoes' }).tab).toBe('executions')
   })
 
   it('writes back what it reads, without the defaults', () => {
     // Stock-Count 07 · case 04: round trip
-    const executions = { aba: 'execucoes', busca: 'CT-0031', origem: 'avulsa', responsavel: PERSON, situacao: 'em-andamento', periodo: '30-dias', pagina: '3' }
-    const routines = { busca: 'carnes', grupo: GROUP, frequencia: 'diaria', responsavel: PERSON, situacao: 'pausada', pagina: '2' }
+    const executions = { busca: 'CT-0031', origem: 'avulsa', responsavel: PERSON, situacao: 'em-andamento', periodo: '30-dias', pagina: '3' }
+    const routines = { aba: 'rotinas', busca: 'carnes', grupo: GROUP, frequencia: 'diaria', responsavel: PERSON, situacao: 'pausada', pagina: '2' }
 
     expect(toOverviewQuery(readOverviewQuery(executions))).toEqual(executions)
     expect(toOverviewQuery(readOverviewQuery(routines))).toEqual(routines)
@@ -64,8 +66,8 @@ describe('overview filters in the URL', () => {
   })
 
   it('writes only the filters of the open tab', () => {
-    const filters = readOverviewQuery({ aba: 'execucoes', periodo: 'hoje' })
+    const filters = readOverviewQuery({ periodo: 'hoje' })
 
-    expect(toOverviewQuery({ ...filters, tab: 'routines' })).toEqual({})
+    expect(toOverviewQuery({ ...filters, tab: 'routines' })).toEqual({ aba: 'rotinas' })
   })
 })

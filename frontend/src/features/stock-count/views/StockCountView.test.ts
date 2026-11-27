@@ -44,7 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountView(role: Role = 'admin', path = '/contagem', withLater = true) {
+async function mountView(role: Role = 'admin', path = '/contagem?aba=rotinas', withLater = true) {
   signIn(role)
   router = testRouter(withLater)
   await router.push(path)
@@ -69,10 +69,10 @@ describe('StockCountView', () => {
 
     expect(wrapper!.get('[data-part="module"]').text()).toBe('Módulo de auditoria e estoque')
     expect(wrapper!.get('h1').text()).toBe('Visão Geral de Contagem')
-    expect(wrapper!.text()).toContain('Organize rotinas, acompanhe as execuções e valide os resultados.')
+    expect(wrapper!.text()).toContain('Organize rotinas, acompanhe as contagens e valide os resultados.')
     expect(headerButtons()).toEqual(['Gerenciar grupos', 'Nova contagem', 'Nova rotina'])
     expect(wrapper!.get('[data-part="indicators"]').text()).toContain('18')
-    expect(tabs()).toEqual(['Rotinas 5', 'Execuções 24'])
+    expect(tabs()).toEqual(['Contagens 24', 'Rotinas 5'])
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 5 de 5 rotinas')
     expect(wrapper!.find('[data-part="responsible-filter"]').exists()).toBe(true)
@@ -89,16 +89,25 @@ describe('StockCountView', () => {
     expect(stockCountService.listResponsibles).not.toHaveBeenCalled()
   })
 
+  it('opens on the Contagens tab, the first one, and says no "execução" (Stock-Count 14 · case 10)', async () => {
+    await mountView('admin', '/contagem')
+
+    expect(tabs()).toEqual(['Contagens 24', 'Rotinas 5'])
+    expect(wrapper!.get('[data-part="tabs"] [role="radio"][aria-checked="true"]').text()).toBe('Contagens 24')
+    expect(stockCountService.listExecutions).toHaveBeenCalled()
+    expect(wrapper!.text()).not.toMatch(/execuç/i)
+  })
+
   it('renders without the later routes: no buttons and no links, no error', async () => {
     // Stock-Count 07 · case 19
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    await mountView('admin', '/contagem', false)
+    await mountView('admin', '/contagem?aba=rotinas', false)
 
     expect(headerButtons()).toEqual([])
     expect(wrapper!.findAll('tbody a')).toHaveLength(0)
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
 
-    await wrapper!.findAll('[data-part="tabs"] [role="radio"]')[1]!.trigger('click')
+    await wrapper!.findAll('[data-part="tabs"] [role="radio"]')[0]!.trigger('click')
     await flushPromises()
     expect(wrapper!.findAll('tbody tr')).toHaveLength(6)
     expect(wrapper!.findAll('tbody a')).toHaveLength(0)
@@ -107,7 +116,7 @@ describe('StockCountView', () => {
 
   it('writes a new situation in the URL, asks the API on page 1 and clears the filters', async () => {
     // Stock-Count 07 · case 20
-    await mountView('admin', '/contagem?aba=execucoes&pagina=2')
+    await mountView('admin', '/contagem?pagina=2')
     const listExecutions = vi.mocked(stockCountService.listExecutions)
     expect(listExecutions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }))
 
@@ -116,7 +125,7 @@ describe('StockCountView', () => {
     status.vm.$emit('update:modelValue', 'completed')
     await flushPromises()
 
-    expect(router.currentRoute.value.query).toEqual({ aba: 'execucoes', situacao: 'concluida' })
+    expect(router.currentRoute.value.query).toEqual({ situacao: 'concluida' })
     expect(listExecutions).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed', page: 1 }))
 
     listExecutions.mockResolvedValue(page([]))
@@ -130,11 +139,11 @@ describe('StockCountView', () => {
 
     await wrapper!.findAll('button').find((button) => button.text() === 'Limpar filtros')!.trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ aba: 'execucoes' })
+    expect(router.currentRoute.value.query).toEqual({})
   })
 
   it('filters the routines of an open execution on the page (D5)', async () => {
-    await mountView('admin', '/contagem?situacao=em-andamento')
+    await mountView('admin', '/contagem?aba=rotinas&situacao=em-andamento')
 
     expect(stockCountService.listRoutines).toHaveBeenCalledWith(expect.objectContaining({ situation: 'in_progress', page: 1 }), 100)
     expect(wrapper!.findAll('tbody tr').map((row) => row.get('[data-part="name"]').text())).toEqual(['Bebidas e Bar'])

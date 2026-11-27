@@ -223,7 +223,7 @@ const page = computed(() => history.data.value)
 
       <section aria-labelledby="history-title" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <div class="p-5">
-          <h2 id="history-title" class="text-base font-semibold text-text">Histórico de execuções</h2>
+          <h2 id="history-title" class="text-base font-semibold text-text">Histórico de contagens</h2>
           <p class="mt-0.5 text-sm text-text-muted">Contagens desta rotina, da mais recente para a mais antiga.</p>
         </div>
         <RoutineHistoryTable
@@ -245,7 +245,7 @@ const page = computed(() => history.data.value)
           :page-size="PAGE_SIZE"
           :count="page.data.length"
           :total="page.meta.total_items"
-          :noun="(n: number) => (n === 1 ? 'execução' : 'execuções')"
+          :noun="(n: number) => (n === 1 ? 'contagem' : 'contagens')"
           @update:page="setPage"
         />
       </section>

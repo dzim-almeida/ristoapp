@@ -54,7 +54,7 @@ function useStockCountRoutes(tab: 'routines' | 'executions') {
     const router = useRouter()
     if (!router.hasRoute(OVERVIEW_ROUTE_NAME)) router.addRoute({ path: '/contagem', name: OVERVIEW_ROUTE_NAME, component: { render: () => null } })
     for (const route of LATER_ROUTES) if (!router.hasRoute(route.name!)) router.addRoute(route)
-    void router.replace({ name: OVERVIEW_ROUTE_NAME, query: tab === 'executions' ? { aba: 'execucoes' } : {} })
+    void router.replace({ name: OVERVIEW_ROUTE_NAME, query: tab === 'routines' ? { aba: 'rotinas' } : {} })
   }
 }
 

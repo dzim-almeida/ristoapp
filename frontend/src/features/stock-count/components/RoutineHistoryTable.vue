@@ -102,7 +102,7 @@ const responsibleOptions = computed<SelectOption[]>(() => [
         :columns="columns"
         :rows="executions"
         :row-key="(execution: ExecutionListEntry) => execution.id"
-        caption="Histórico de execuções da rotina"
+        caption="Histórico de contagens da rotina"
         :loading="loading || busy"
         :stacked="phone"
       >
@@ -183,7 +183,7 @@ const responsibleOptions = computed<SelectOption[]>(() => [
           </BaseEmptyState>
           <BaseEmptyState
             v-else-if="hasFilters"
-            title="Nenhuma execução encontrada"
+            title="Nenhuma contagem encontrada"
             description="Nenhum resultado para os filtros aplicados. Ajuste ou limpe os filtros."
             :icon="Search"
             as="h3"
@@ -194,7 +194,7 @@ const responsibleOptions = computed<SelectOption[]>(() => [
           </BaseEmptyState>
           <BaseEmptyState
             v-else
-            title="Nenhuma execução ainda"
+            title="Nenhuma contagem ainda"
             description="As contagens desta rotina aparecem aqui assim que a primeira for iniciada."
             :icon="History"
             as="h3"

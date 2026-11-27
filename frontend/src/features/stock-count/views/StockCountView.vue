@@ -52,7 +52,7 @@ const executions = useExecutions(executionsQuery)
 const list = computed(() =>
   tab.value === 'routines'
     ? { page: routines.page.value, query: routines.query, noun: (n: number) => (n === 1 ? 'rotina' : 'rotinas') }
-    : { page: executions.data.value, query: executions, noun: (n: number) => (n === 1 ? 'execução' : 'execuções') },
+    : { page: executions.data.value, query: executions, noun: (n: number) => (n === 1 ? 'contagem' : 'contagens') },
 )
 const currentPage = computed(() => (tab.value === 'routines' ? filters.value.routines.page : filters.value.executions.page))
 const loadError = computed(() => list.value.query.isError.value)
@@ -68,8 +68,9 @@ watch(
 )
 
 const tabOptions = computed(() => [
+  // Contagens before Rotinas (Stock-Count 14 §6.5)
+  { value: 'executions', label: totals.executions.value === null ? 'Contagens' : `Contagens ${totals.executions.value}` },
   { value: 'routines', label: totals.routines.value === null ? 'Rotinas' : `Rotinas ${totals.routines.value}` },
-  { value: 'executions', label: totals.executions.value === null ? 'Execuções' : `Execuções ${totals.executions.value}` },
 ])
 
 function retry(): void {
@@ -117,7 +118,7 @@ async function cancelDay(reason: string): Promise<void> {
           Módulo de auditoria e estoque
         </p>
         <h1 id="stock-count-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Contagem</h1>
-        <p class="mt-1 text-sm text-text-muted">Organize rotinas, acompanhe as execuções e valide os resultados.</p>
+        <p class="mt-1 text-sm text-text-muted">Organize rotinas, acompanhe as contagens e valide os resultados.</p>
       </div>
       <BaseDropdownMenu v-if="phone && (showGroups || showAdHoc || showNewRoutine)" align="end" width="md">
         <template #trigger>
@@ -157,7 +158,7 @@ async function cancelDay(reason: string): Promise<void> {
     <OverviewStatCards :overview="overview.data.value ?? null" :loading="overview.isPending.value" :error="overview.isError.value" />
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
-      <h2 class="sr-only">{{ tab === 'routines' ? 'Rotinas' : 'Execuções' }}</h2>
+      <h2 class="sr-only">{{ tab === 'routines' ? 'Rotinas' : 'Contagens' }}</h2>
       <RoutinesFilters
         v-if="tab === 'routines'"
         v-model:search-text="searchText"

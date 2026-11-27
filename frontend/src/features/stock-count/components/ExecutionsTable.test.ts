@@ -99,19 +99,19 @@ describe('ExecutionsTable', () => {
 
   it('shows the filtered and error states with the executions wording', async () => {
     let { events } = await mountTable({ executions: [], hasFilters: true })
-    expect(wrapper!.text()).toContain('Nenhuma execução encontrada')
+    expect(wrapper!.text()).toContain('Nenhuma contagem encontrada')
     await wrapper!.findAll('button').find((button) => button.text() === 'Limpar filtros')!.trigger('click')
     expect(events.clearFilters).toHaveLength(1)
     wrapper!.unmount()
 
     ;({ events } = await mountTable({ executions: [], error: true }))
-    expect(wrapper!.text()).toContain('Não foi possível carregar as execuções')
+    expect(wrapper!.text()).toContain('Não foi possível carregar as contagens')
     await wrapper!.findAll('button').find((button) => button.text() === 'Tentar novamente')!.trigger('click')
     expect(events.retry).toHaveLength(1)
     wrapper!.unmount()
 
     await mountTable({ executions: [] })
-    expect(wrapper!.text()).toContain('Nenhuma execução')
+    expect(wrapper!.text()).toContain('Nenhuma contagem')
   })
 })
 

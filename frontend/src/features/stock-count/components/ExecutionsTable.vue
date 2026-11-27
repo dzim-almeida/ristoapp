@@ -40,7 +40,7 @@ function destination(execution: ExecutionListEntry) {
 
 const columns: TableColumn[] = [
   { key: 'code', label: 'Código' },
-  { key: 'origin', label: 'Execução / Origem' },
+  { key: 'origin', label: 'Contagem / Origem' },
   // The responsible leaves on tablets and phones (frame 13)
   { key: 'responsible', label: 'Responsável', class: 'hidden lg:table-cell' },
   { key: 'status', label: 'Situação' },
@@ -60,7 +60,7 @@ const details = (execution: ExecutionListEntry) => [itemCount(execution.progress
       :columns="columns"
       :rows="executions"
       :row-key="(execution: ExecutionListEntry) => execution.id"
-      caption="Execuções de contagem"
+      caption="Contagens"
       :loading="loading || busy"
       sticky-first-column
       :stacked="phone"
@@ -132,7 +132,7 @@ const details = (execution: ExecutionListEntry) => [itemCount(execution.progress
       <template #empty>
         <BaseEmptyState
           v-if="error"
-          title="Não foi possível carregar as execuções"
+          title="Não foi possível carregar as contagens"
           description="Verifique sua conexão e tente novamente. Se o problema continuar, avise o administrador."
           :icon="TriangleAlert"
           as="h3"
@@ -143,7 +143,7 @@ const details = (execution: ExecutionListEntry) => [itemCount(execution.progress
         </BaseEmptyState>
         <BaseEmptyState
           v-else-if="hasFilters"
-          title="Nenhuma execução encontrada"
+          title="Nenhuma contagem encontrada"
           description="Nenhum resultado para os filtros aplicados. Ajuste a busca ou limpe os filtros."
           :icon="Search"
           as="h3"
@@ -155,7 +155,7 @@ const details = (execution: ExecutionListEntry) => [itemCount(execution.progress
         <!-- Not drawn (frame 9 has the routines one): the wording follows it -->
         <BaseEmptyState
           v-else
-          title="Nenhuma execução ainda"
+          title="Nenhuma contagem ainda"
           description="As contagens iniciadas pelas rotinas ou criadas como avulsas aparecem aqui."
           :icon="ClipboardCheck"
           as="h3"

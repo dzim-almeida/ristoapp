@@ -174,7 +174,7 @@ describe('RoutineDetailView', () => {
     // Stock-Count 09 · case 27
     vi.mocked(stockCountService.listExecutions).mockResolvedValue(page([]))
     await mountDetail(ROUTINE)
-    expect(wrapper!.text()).toContain('Nenhuma execução ainda')
+    expect(wrapper!.text()).toContain('Nenhuma contagem ainda')
     expect(wrapper!.text()).toContain('As contagens desta rotina aparecem aqui assim que a primeira for iniciada.')
     wrapper!.unmount()
 
