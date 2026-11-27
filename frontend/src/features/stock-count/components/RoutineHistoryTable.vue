@@ -10,6 +10,7 @@ import { usePhone } from '../composables/useScreen'
 import { EXECUTION_STATUS_OPTIONS, HISTORY_PERIOD_OPTIONS } from '../constants'
 import type { ExecutionListEntry, ExecutionStatus, HistoryFilters, HistoryPeriod, Responsible } from '../types'
 import { accuracyText, executionDate, executionDestination, historyItems, historyStage } from '../utils'
+import AccuracyValue from './AccuracyValue.vue'
 import StatusBadge from './StatusBadge.vue'
 
 const {
@@ -129,7 +130,7 @@ const responsibleOptions = computed<SelectOption[]>(() => [
               <dd data-part="items" class="text-text-body">{{ historyItems(row) }}</dd>
               <template v-if="isAdmin">
                 <dt class="text-text-muted">Acurácia</dt>
-                <dd data-part="accuracy" class="font-semibold text-text">{{ accuracyText(row.accuracy) }}</dd>
+                <dd data-part="accuracy" class="font-semibold"><AccuracyValue :accuracy="row.accuracy" :text="accuracyText(row.accuracy)" /></dd>
               </template>
             </dl>
           </div>
@@ -157,7 +158,7 @@ const responsibleOptions = computed<SelectOption[]>(() => [
           <span data-part="items" class="whitespace-nowrap text-text-body">{{ historyItems(row) }}</span>
         </template>
         <template #cell-accuracy="{ row }">
-          <span data-part="accuracy" class="font-semibold text-text">{{ accuracyText(row.accuracy) }}</span>
+          <span data-part="accuracy" class="font-semibold"><AccuracyValue :accuracy="row.accuracy" :text="accuracyText(row.accuracy)" /></span>
         </template>
         <template #cell-actions="{ row }">
           <BaseIconButton

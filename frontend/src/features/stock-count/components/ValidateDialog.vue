@@ -8,6 +8,7 @@ import { formatDecimal } from '@/shared/utils/decimal'
 import { EXECUTION_STATUS_BADGES } from '../constants'
 import type { Execution, ResultSummary } from '../types'
 import { adjustmentTone, executionOriginText, formatSigned } from '../utils'
+import AccuracyValue from './AccuracyValue.vue'
 
 const { execution, summary, moved, accepted, pending = false, error = null } = defineProps<{
   execution: Execution
@@ -34,7 +35,9 @@ const colors = { danger: 'text-danger-text', success: 'text-success-text', neutr
       <dl data-part="validate-summary" class="grid grid-cols-3 gap-3 rounded-xl border border-border bg-surface-muted/40 p-4">
         <div>
           <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Acuracidade</dt>
-          <dd class="text-lg font-bold text-text">{{ summary.accuracy === null ? '—' : `${formatDecimal(summary.accuracy, { maxPlaces: 0 })}%` }}</dd>
+          <dd class="text-lg font-bold">
+            <AccuracyValue :accuracy="summary.accuracy" :text="summary.accuracy === null ? '—' : `${formatDecimal(summary.accuracy, { maxPlaces: 0 })}%`" />
+          </dd>
         </div>
         <div v-if="summary.net_value !== undefined">
           <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Líquido</dt>

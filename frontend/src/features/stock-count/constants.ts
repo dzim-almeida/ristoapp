@@ -3,6 +3,7 @@ import type { BadgeTone, SelectOption } from '@/shared/components'
 import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { RoutinePreviewBody } from './service'
 import type {
+  AccuracyBand,
   ExecutionOriginFilter,
   ExecutionsQuery,
   ExecutionStatus,
@@ -285,3 +286,12 @@ export const ADJUSTMENT_LINK = {
   quantity: 'quantidade',
   reason: 'motivo',
 } as const
+
+/** The color of each accuracy band, only tokens of style.css (AA on the surface), and the name a
+ * screen reader hears next to the number: the color is never the only information (Stock-Count 14 §6.4). */
+export const ACCURACY_BANDS: Record<AccuracyBand, { className: string; label: string }> = {
+  good: { className: 'text-success-text', label: 'boa' },
+  attention: { className: 'text-amber', label: 'atenção' },
+  low: { className: 'text-danger', label: 'baixa' },
+  critical: { className: 'text-danger-text', label: 'crítica' },
+}

@@ -58,7 +58,9 @@ describe('ResultSummaryCards', () => {
   it('shows four cards to the admin, and only the counts without the values', () => {
     // Stock-Count 11 · case 10
     const admin = mount(ResultSummaryCards, { props: { summary: RESULT_SUMMARY } })
-    expect(admin.get('[data-part="summary-accuracy"]').text()).toBe('Acuracidade86%12 de 14 itens sem divergência')
+    expect(admin.get('[data-part="summary-accuracy"]').text()).toBe('Acuracidade86%, acuracidade crítica12 de 14 itens sem divergência')
+    // Stock-Count 14 · case 6: the color of the band, below 90%
+    expect(admin.get('[data-part="accuracy-value"]').classes()).toContain('text-danger-text')
     expect(admin.get('[data-part="summary-shortage"]').text()).toBe('Faltas−R$ 214,403 itens')
     expect(admin.get('[data-part="summary-surplus"]').text()).toBe('Sobras+R$ 38,001 item')
     expect(admin.get('[data-part="summary-net"]').text()).toBe('Líquido−R$ 176,401 item sem custo fica fora')

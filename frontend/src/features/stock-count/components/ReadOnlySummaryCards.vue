@@ -5,6 +5,7 @@ import { BaseSkeleton } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
 import type { ResultSummary } from '../types'
+import AccuracyValue from './AccuracyValue.vue'
 
 const { summary, loading = false } = defineProps<{ summary: ResultSummary | null; loading?: boolean }>()
 
@@ -47,7 +48,10 @@ const cards = computed(() => {
       class="flex flex-col gap-1 rounded-2xl border border-border/90 bg-surface p-5 shadow-field"
     >
       <p class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ card.label }}</p>
-      <p class="text-2xl font-bold text-text tabular-nums">{{ card.value }}</p>
+      <p v-if="card.key === 'accuracy'" class="text-2xl font-bold tabular-nums">
+        <AccuracyValue :accuracy="summary?.accuracy ?? null" :text="card.value" />
+      </p>
+      <p v-else class="text-2xl font-bold text-text tabular-nums">{{ card.value }}</p>
       <p class="text-xs text-text-muted">{{ card.caption }}</p>
     </div>
   </section>

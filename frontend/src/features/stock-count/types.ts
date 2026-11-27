@@ -193,3 +193,6 @@ export interface TimelineEntry {
   actor: string
   detail: string
 }
+
+/** The color band of an accuracy (Stock-Count 14 §6.4). */
+export type AccuracyBand = 'good' | 'attention' | 'low' | 'critical'

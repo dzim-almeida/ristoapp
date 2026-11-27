@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './constants'
 import { EXECUTIONS, NOW, ROUTINES, execution, routine } from './fixtures'
 import {
+  accuracyBand,
   adjustmentLink,
   eventText,
   executionDate,
@@ -306,3 +307,12 @@ describe('eventText', () => {
   })
 })
 
+describe('accuracyBand', () => {
+  it('reads the band of the accuracy (Stock-Count 14 · case 5)', () => {
+    expect(['100', '98', '98.0'].map(accuracyBand)).toEqual(['good', 'good', 'good'])
+    expect(['97.9', '95'].map(accuracyBand)).toEqual(['attention', 'attention'])
+    expect(['94.9', '90'].map(accuracyBand)).toEqual(['low', 'low'])
+    expect(['89.9', '0'].map(accuracyBand)).toEqual(['critical', 'critical'])
+    expect(accuracyBand(null)).toBeNull()
+  })
+})

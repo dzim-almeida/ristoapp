@@ -4,7 +4,7 @@ import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal
 
 import { ADJUSTMENT_LINK, EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
 import type { MeasurementRowValues } from './schemas/measurement-form.schema'
-import type { ExecutionEvent, ExecutionItem, ExecutionListEntry, ResultItem, TimelineEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
+import type { AccuracyBand, ExecutionEvent, ExecutionItem, ExecutionListEntry, ResultItem, TimelineEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
 // --- days (Stock-Count 07 §9.2): the day of a routine is the local one in São Paulo ---------------
 
@@ -204,6 +204,13 @@ export function historyItems(execution: ExecutionListEntry): string {
 const percentFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 
 /** "93%", "93,3%"; "—" before the submission. */
+/** The band of an accuracy for its color (Stock-Count 14 §6.4): ≥ 98, ≥ 95, ≥ 90 and below; none without a value. */
+export function accuracyBand(accuracy: string | null): AccuracyBand | null {
+  if (accuracy === null) return null
+  const value = Number(accuracy)
+  return value >= 98 ? 'good' : value >= 95 ? 'attention' : value >= 90 ? 'low' : 'critical'
+}
+
 export const accuracyText = (accuracy: string | null): string => (accuracy === null ? '—' : `${percentFormat.format(Number(accuracy))}%`)
 
 // --- occurrences ----------------------------------------------------------------------------------

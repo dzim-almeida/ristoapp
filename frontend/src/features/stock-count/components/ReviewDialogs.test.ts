@@ -95,7 +95,7 @@ describe('ValidateDialog', () => {
     expect(dialog().textContent).toContain('Validar a contagem CT-0031?')
     expect(dialog().textContent).toContain('CT-0031 · Aguardando validação · Bebidas e Bar · 14 itens conferidos')
     expect(document.querySelector('[data-part="validate-summary"]')!.textContent?.replace(/\s+/g, ' ')).toBe(
-      'Acuracidade86%Líquido\u2212R$ 176,40Movimentados aceitos2 de 2',
+      'Acuracidade86%, acuracidade críticaLíquido\u2212R$ 176,40Movimentados aceitos2 de 2',
     )
   })
 })
