@@ -74,7 +74,8 @@ const countText = computed(() => `${items.value.length} ${items.value.length ===
         <h2 id="group-items-title" class="text-base font-semibold text-text">Insumos do grupo</h2>
         <p class="mt-0.5 text-sm text-text-muted">Escolha os insumos e defina a ordem em que serão apresentados na contagem.</p>
       </div>
-      <BaseButton :leading-icon="PackagePlus" class="w-full sm:w-auto" @click="emit('add')">Adicionar insumos</BaseButton>
+      <!-- Secondary: the only primary button of the form is the save (Stock-Count 14 §6.6) -->
+      <BaseButton variant="secondary" :leading-icon="PackagePlus" class="w-full sm:w-auto" @click="emit('add')">Adicionar insumos</BaseButton>
     </div>
 
     <template v-if="items.length > 0">
@@ -137,7 +138,7 @@ const countText = computed(() => `${items.value.length} ${items.value.length ===
     <div v-else :class="['rounded-xl border border-dashed', invalid ? 'border-danger bg-danger-soft' : 'border-border']">
       <BaseEmptyState title="Nenhum insumo no grupo" description="Adicione ao menos um insumo para poder salvar o grupo." :icon="ListOrdered" as="h3">
         <template #actions>
-          <BaseButton :leading-icon="PackagePlus" @click="emit('add')">Adicionar insumos</BaseButton>
+          <BaseButton variant="secondary" :leading-icon="PackagePlus" @click="emit('add')">Adicionar insumos</BaseButton>
         </template>
       </BaseEmptyState>
     </div>

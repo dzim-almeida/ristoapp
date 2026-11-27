@@ -2,7 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 
-import { BaseInput, BaseTooltipProvider } from '@/shared/components'
+import { BaseButton, BaseInput, BaseTooltipProvider } from '@/shared/components'
 
 import { mockScreenWidth } from '../test-screen'
 import type { GroupFormItem } from '../types'
@@ -113,6 +113,20 @@ describe('OrderedItemsList', () => {
     expect(inactive.classes().join(' ')).toContain('bg-danger-soft')
     expect(inactive.get('[data-part="inactive"]').text()).toBe('Insumo inativo: remova para salvar')
     expect(inactive.get('[data-part="inactive"]').classes()).toContain('text-danger-text')
+  })
+
+  it('adds with a secondary button: the primary one is the save of the form (Stock-Count 14 · case 12)', async () => {
+    const variants = () =>
+      wrapper!
+        .findAllComponents(BaseButton)
+        .filter((node) => node.text() === 'Adicionar insumos')
+        .map((node) => node.props('variant'))
+    await mountList()
+    expect(variants()).toEqual(['secondary'])
+    wrapper!.unmount()
+
+    await mountList([])
+    expect(variants()).toEqual(['secondary', 'secondary'])
   })
 
   it('counts the items and shows the empty state', async () => {
