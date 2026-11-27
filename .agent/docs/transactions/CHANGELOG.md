@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-26 — `StockAdjustmentHost` (Stock-Count 14)
+**Módulos afetados:** transactions (feature `movements`), stock-count (consumidor), composição (`App.vue`)
+### Adicionado
+- `components/StockAdjustmentHost.vue`: monta o `MovementDrawer` de sempre com o preset de Ajuste que outra tela pede pela ponte `shared/composables/useStockAdjustment.ts` e responde `created` ou `cancelled` ao fechar; o cozinheiro não abre. O `App.vue` monta o host uma vez. O atalho `?novo=ajuste` continua. Revisão 2 da Transactions 19.
+
 ## 2026-11-25 — Transactions 19 Atalho "Ajustar estoque"
 **Módulos afetados:** transactions (feature `movements`), stock-count (consumidor na Stock-Count 12)
 ### Adicionado

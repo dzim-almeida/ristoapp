@@ -203,3 +203,4 @@ Salvar com sucesso: criar → vai à lista (ou ao `retorno`) com o aviso "Grupo 
 > - **Fora da lista:** `composables/useGroupForm.ts` já listado; `test-utils.ts` ganhou as rotas de grupos; `src/features/stock-count/README.md` atualizado; `utils.ts` ganhou `formatDate`.
 > - **Verificação:** 54 testes novos (casos 01 a 30) e a suíte inteira; axe sem violações nas 7 stories (Lista, Vazio, Erro, Estoquista, Criar, Editar com insumo inativo, Diálogo); Storybook a 960 px de conteúdo, 768 e 390, comparado com `1080:2` e `1088:2` por `get_screenshot`.
 
+> **Revisão 2 (2026-11-26), correções do usuário ([Stock-Count 14](./SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md), item 6):** "Adicionar insumos" (cabeçalho da lista e estado vazio) passa a `variant="secondary"`: o único botão primário do formulário é o de salvar. Design superado pela correção.

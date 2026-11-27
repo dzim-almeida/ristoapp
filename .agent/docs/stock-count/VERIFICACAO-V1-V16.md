@@ -200,3 +200,24 @@ _Acrescentado pela sessão do responsivo ([Stock-Count 13](../../specs/stock-cou
 ## Encerramento
 
 - Postgres do sistema, backend e Vite foram ligados por esta sessão e ficam no ar até o container ser reciclado; nada de outra sessão foi parado. Contas e dados de teste ficam no `ristoapp_dev`.
+
+## Correções de 2026-11-26 (Stock-Count 14)
+
+_Acrescentado pela sessão das correções, sem reescrever o resto. Spec: [Stock-Count 14](../../specs/stock-count/completed/SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md)._
+
+**Ambiente:** container novo (os dados da verificação anterior não existiam mais). Postgres 16 do sistema (`ristoapp_dev`, só local; destino conferido antes do `alembic upgrade head`), backend `fastapi dev` em `127.0.0.1:8000`, Vite em `127.0.0.1:5173` com `VITE_API_BASE_URL`; Chromium + Playwright por script no scratchpad, login pela API em cada contexto, 1280 px, fuso `America/Sao_Paulo`. Contas e dados fictícios recriados pela API (empresa "Cantina Teste Contagem", admin e dois estoquistas). **Atalho de dados só no banco local:** o insumo "Molho Teste" virou `semi_prepared` por `UPDATE` e recebeu dois lotes por `INSERT` (`OP-TESTE-001` com saldo zero e `OP-TESTE-002` com 3 kg), porque um semi-preparado com lotes exige ficha técnica e produção. Contagens: CT-0001 em andamento (Bruna → Davi), CT-0002 concluída (4 itens, 2 divergentes, 50%) e CT-0003 enviada, as duas com a troca de responsável.
+
+| # | Item | Esperado | Resultado | Evidência |
+|---|------|----------|-----------|-----------|
+| C1 | 1 · troca de responsável | Aparece no histórico, com de quem para quem, hora e quem trocou | ✅ | Progresso (CT-0001), conferência (CT-0003) e resultado (CT-0002): "22:37 · Responsável alterado · Admin Teste Contagem — De Bruna Teste Estoque para Davi Teste Estoque."; "Contagem iniciada … Responsável: Bruna Teste Estoque." (contagens novas) |
+| C2 | 2 · lotes esgotados | Fora da tabela final | ✅ | Faixa "Lotes de Molho Teste (1)" só com `OP-TESTE-002` na conferência e no resultado; pela API, `GET .../lots` → `[OP-TESTE-002, valid]` com `OP-TESTE-001` (saldo 0) no banco |
+| C3 | 3 · ajuste sem mudar de rota | O painel abre na tela, preenchido; o saldo só muda ao confirmar; a tela fica | ✅ | "Nova Movimentação" por cima do resultado em Ajuste, "Leite Teste", Retirar, 2 L, motivo "Contagem CT-0002"; a URL não mudou ao abrir nem ao confirmar; `stock_movements` 5 → 5 ao abrir, 5 → 6 ao confirmar o Leite e 6 → 7 ao confirmar a Manteiga, na sequência, sem sair da tela; "Ajuste de Leite Teste registrado." e "Ajuste de Manteiga Teste registrado."; a tabela da contagem não mudou. `?novo=ajuste…` em Movimentações continua abrindo o painel preenchido |
+| C4 | 4 · acuracidade com cor | Cor por faixa, número mantido | ✅ | Resultado: "50%" com `data-band="critical"` e cor `rgb(153, 27, 27)` (`danger-text`, 8,3:1); conferência com a faixa; texto oculto ", acuracidade crítica" |
+| C5 | 5 · "Contagens" e ordem das abas | Nenhum "execução"; Contagens antes de Rotinas | ✅ | Abas `[Contagens 3 (ativa), Rotinas 0]` em `/contagem`; coluna "Contagem / Origem"; nenhum "execuç" no texto da Visão Geral |
+| C6 | 6 · botões de adicionar | Um único primário por tela | ✅ | Formulário do grupo: "Adicionar insumos" secundário; o único primário é "Salvar grupo" |
+| C7 | 7 · modalidade em cartões | Cartões como os da ficha técnica, travados quando devem | ✅ (⚠️ teclado) | Rotina: dois `radio` ("Contagem cega", "Contagem aberta") com ícone e descrição, cega marcada; avulsa do estoquista: os dois com `aria-disabled` e cega marcada. **⚠️** A seta do teclado não troca o cartão escolhido no navegador, **igual no tipo da ficha técnica** (mesmo `BaseOptionCardGroup`): achado do componente compartilhado, fora desta correção |
+| — | Console | Sem erros | ✅ | Nenhum erro no console nas telas visitadas (admin e estoquista) |
+
+**Divergências com o Figma (intencionais, design superado pela correção de 2026-11-26):** aba "Execuções" e Rotinas primeiro (frame "2 · Visão Geral"), modalidade em controle segmentado (rotina, avulsa), "Adicionar insumos" primário (grupo) e "Ajustar estoque" levando a Movimentações (resultado).
+
+**Não verificado nesta rodada:** larguras de tablet e celular das telas tocadas (os testes cobrem os cartões do celular; o responsivo foi fechado pela Stock-Count 13); a medição em tabela (item 8, fora do escopo).

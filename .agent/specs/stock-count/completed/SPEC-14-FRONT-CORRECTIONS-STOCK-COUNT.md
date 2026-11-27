@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em andamento |
+| Status       | Concluída (2026-11-26) |
 | Camada       | Frontend (Vue 3 + TypeScript) e backend do próprio módulo (sem migração) |
-| Dependências | [Stock-Count 06](../stock-count/completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (eventos e lotes), [Stock-Count 07](../stock-count/completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) a [Stock-Count 13](../stock-count/completed/SPEC-13-FRONT-RESPONSIVE-STOCK-COUNT.md), [Transactions 19](../transactions/completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) |
+| Dependências | [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (eventos e lotes), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) a [Stock-Count 13](./SPEC-13-FRONT-RESPONSIVE-STOCK-COUNT.md), [Transactions 19](../../transactions/completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) |
 | Bloqueia     | — |
-| Referência   | Lista de correções do usuário de 2026-11-26 (itens 1 a 7; o item 8, medição em tabela, está em design noutra sessão e fica fora); [acordo](../../docs/stock-count/ACORDO.md) decisões 3, 5, 13, 14, 17, 29, 33 e 35 |
+| Referência   | Lista de correções do usuário de 2026-11-26 (itens 1 a 7; o item 8, medição em tabela, está em design noutra sessão e fica fora); [acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 5, 13, 14, 17, 29, 33 e 35 |
+
+> **Resultado (2026-11-26):** critérios 1 a 8 atendidos; verificação no navegador no [relatório](../../../docs/stock-count/VERIFICACAO-V1-V16.md), "Correções de 2026-11-26". Observação fora do escopo: a seta do teclado não troca o cartão de opção no navegador, nem no da ficha técnica (componente compartilhado, §7 decisão 9).
 
 ---
 
@@ -35,13 +37,18 @@ Aplicar as sete correções que o usuário pediu depois de usar as telas de Cont
 | `frontend/src/features/stock-count/constants.ts` | alterar | Item 4: faixas e classes de cor; item 5: rótulos |
 | `components/EventTimeline.vue` | alterar | Item 1: título e descrição genéricos (servem a qualquer situação) |
 | `views/ExecutionProgressView.vue`, `views/ReviewView.vue` | alterar | Item 1: trilha "Histórico da contagem" também no progresso e na conferência; item 3 (resultado só) |
-| `views/ResultView.vue`, `components/AdjustStockButton.vue`, `components/ResultTable.vue` | alterar | Item 3: "Ajustar estoque" abre o painel na própria tela |
+| `frontend/src/shared/composables/useStockAdjustment.ts` (+ teste) | criar | Item 3: ponte do painel de ajuste (`useStockAdjustment`, `requestStockAdjustment`, `registerStockAdjustmentHost`), só o contrato |
+| `frontend/src/features/movements/components/StockAdjustmentHost.vue` (+ teste) | criar | Item 3: monta o `MovementDrawer` de sempre com o preset de ajuste pedido pela ponte |
+| `frontend/src/App.vue`, `frontend/src/App.test.ts` | alterar | Item 3: monta o host uma vez, com sessão e fora da área do dispositivo; o teste ganha o `VueQueryPlugin` |
+| `frontend/src/shared/composables/README.md`, `frontend/src/features/movements/README.md`, `frontend/src/features/stock-count/README.md` | alterar | Novos arquivos e a dependência pela ponte |
+| `views/ResultView.vue`, `components/AdjustStockButton.vue`, `components/ResultTable.vue`, `composables/useAdjustStock.ts` (criar, + teste) | alterar | Item 3: "Ajustar estoque" é um botão (`BaseButton`/`BaseIconButton`) que pede o painel; a tela confirma "Ajuste de X registrado." |
+| `components/AccuracyValue.vue` | criar | Item 4: o número com a cor da faixa e o nome da faixa para leitor de tela |
 | `components/ResultSummaryCards.vue`, `ReadOnlySummaryCards.vue`, `ValidateDialog.vue`, `RoutineHistoryTable.vue` | alterar | Item 4: cor por faixa |
 | `components/ExecutionsTable.vue`, `RoutineHistoryTable.vue`, `RoutineFormFields.vue`, `views/StockCountView.vue`, `views/RoutineDetailView.vue`, `schemas/filters.schema.ts` | alterar | Item 5: textos e ordem das abas |
 | `components/OrderedItemsList.vue` | alterar | Item 6: "Adicionar insumos" em `secondary` |
-| `components/RoutineFormFields.vue`, `CountSettingsFields.vue`, `CorrectionDialog.vue`, `components/ModalityCards.vue` (criar) | alterar | Item 7: modalidade em `BaseOptionCardGroup` |
+| `components/RoutineFormFields.vue`, `CountSettingsFields.vue`, `CorrectionDialog.vue`, `components/ModalityCards.vue` (criar, + teste) | alterar | Item 7: modalidade em `BaseOptionCardGroup`; `MODALITY_OPTIONS` sai de `constants.ts` |
+| `.agent/docs/transactions/CHANGELOG.md`, `.agent/docs/components/CHANGELOG.md` | alterar | O host em `movements` e a ponte em `shared/composables` |
 | Testes ao lado de cada arquivo | alterar | Casos da §10 |
-| Item 3, **conforme a decisão de arquitetura (§6.3)** | — | Ver §6.3 |
 | `.agent/docs/stock-count/ACORDO.md` | alterar | Revisão das decisões 3, 14 e 32 e o glossário de "Contagem" |
 | Specs concluídas 06, 07, 08, 09, 10, 11, 12 e Transactions 19 | alterar | Notas de revisão (§8) |
 | `.agent/docs/stock-count/VERIFICACAO-V1-V16.md` | alterar | Subseção "Correções de 2026-11-26" |
@@ -75,7 +82,13 @@ Nenhum schema novo de resposta. Item 4 usa o `accuracy` que já vem no resumo e 
 
 ### 6.3. Item 3 — "Ajustar estoque" sem mudar de rota
 
-**Decisão de arquitetura: aguardando a resposta do orquestrador.** Recomendação (opção A): ponte em `shared/` (contrato sem regra de negócio, como a ponte de sessão), o host em `features/movements` monta o `MovementDrawer` de sempre com o preset, e o `App.vue` (composição) monta o host uma vez. `stock-count` não importa `movements`.
+**Decisão de arquitetura (aprovada pelo usuário em 2026-11-26, opção A de quatro):** ponte em `shared/composables/useStockAdjustment.ts` (contrato sem regra de negócio, como a ponte de sessão da Spec 09 §3.1); o host `features/movements/components/StockAdjustmentHost.vue` monta o `MovementDrawer` de sempre com o preset; o `App.vue` (composição) monta o host uma vez, com sessão e fora da área do dispositivo. `stock-count` só usa a ponte e não importa `movements`. O painel é o lateral "Nova Movimentação", por cima do resultado (não um diálogo central). Descartadas: exceção na regra para importar o `MovementDrawer` (B), levar o painel para `shared/` (C) e um formulário próprio (D).
+
+Contrato da ponte:
+- `requestStockAdjustment({ itemId, direction, quantity, reason })` → `Promise<{ status: 'created' | 'cancelled' | 'unavailable' }>`; um pedido aberto é cancelado por outro; sem host, `unavailable`.
+- `useStockAdjustment()` → `{ available, request }`: o botão só aparece com `available`.
+- `registerStockAdjustmentHost()` → `{ pending, settle, unregister }`, só para o host; ao sair o último host, o pedido aberto é cancelado.
+- O host responde `cancelled` para o cozinheiro (mesma regra do botão de Movimentações).
 
 Comportamento esperado (vale para qualquer opção):
 - No resultado de contagem **Concluída** (decisão 14), "Ajustar estoque" abre, **na própria tela**, o painel "Nova Movimentação" de Movimentações, já preenchido como no atalho da Transactions 19 (Ajuste, insumo, sentido, quantidade = |diferença| e motivo "Contagem CT-NNNN").
@@ -126,6 +139,8 @@ Comportamento esperado (vale para qualquer opção):
 5. **Rotas e identificadores ficam `execution`/`execucoes`:** a correção é de texto de tela; trocar as rotas quebraria links e não muda o que o usuário lê. Exceção: a palavra da aba na URL, que acompanha o rótulo.
 6. **`secondary` em vez de `dashed` no grupo:** o botão do grupo fica no cabeçalho da lista (o `dashed` é o botão de largura total ao fim de uma lista, como na rotina).
 7. **Design superado pela correção de 2026-11-26:** onde os frames aprovados mostram "Execuções", a aba Rotinas primeiro, a modalidade em controle segmentado, "Adicionar insumos" primário ou o ajuste abrindo Movimentações, vale a correção do usuário (divergência intencional).
+8. **"Ajustar estoque" como `BaseButton`/`BaseIconButton`:** deixou de ser link; com a ação de botão, os primitivos substituem o `RouterLink` estilizado à mão (achado da revisão).
+9. **Teclado dos cartões de opção:** no navegador, a seta não troca o cartão escolhido na modalidade **nem no tipo da ficha técnica** (mesmo `BaseOptionCardGroup`); o teste do componente simula a seta no jsdom. Fica como achado do componente compartilhado, fora do escopo, registrado no relatório.
 
 ## 8. Ajustes em outras specs
 
@@ -142,14 +157,14 @@ Comportamento esperado (vale para qualquer opção):
 
 ## 9. Critérios de aceite
 
-- [ ] 1. Depois de atribuir, assumir ou recontar com outro responsável, o progresso, a conferência e o resultado mostram "Responsável alterado · {quem fez}" com "De X para Y." e a hora; "Contagem iniciada" diz o responsável inicial.
-- [ ] 2. Um semi-preparado com um lote esgotado e um com saldo mostra só o lote com saldo na faixa de lotes da conferência e do resultado; pela API, `GET .../lots` não traz `depleted`.
-- [ ] 3. No resultado concluído, "Ajustar estoque" abre o painel preenchido sem mudar a URL; `stock_movements` só ganha uma linha ao confirmar; depois de confirmar, o painel fecha, aparece a confirmação e a tela continua no resultado; o atalho por URL continua abrindo o painel em Movimentações.
-- [ ] 4. A acuracidade tem a cor da faixa (§6.4) nos cartões, no diálogo de validar e no histórico da rotina, com o número e o nome da faixa para leitor de tela.
-- [ ] 5. Nenhum texto de tela do módulo diz "execução"; a Visão Geral abre na aba Contagens, que vem antes de Rotinas.
-- [ ] 6. O formulário do grupo tem um único botão primário ("Salvar grupo"/"Criar grupo").
-- [ ] 7. A modalidade aparece em dois cartões (rotina, avulsa, corretiva), com teclado e foco do `BaseOptionCardGroup`; travada depois da primeira contagem na rotina e para o estoquista na avulsa.
-- [ ] 8. Testes da §10 passando; suítes inteiras do backend e do frontend, `vue-tsc` e lint sem erros.
+- [x] 1. Depois de atribuir, assumir ou recontar com outro responsável, o progresso, a conferência e o resultado mostram "Responsável alterado · {quem fez}" com "De X para Y." e a hora; "Contagem iniciada" diz o responsável inicial.
+- [x] 2. Um semi-preparado com um lote esgotado e um com saldo mostra só o lote com saldo na faixa de lotes da conferência e do resultado; pela API, `GET .../lots` não traz `depleted`.
+- [x] 3. No resultado concluído, "Ajustar estoque" abre o painel preenchido sem mudar a URL; `stock_movements` só ganha uma linha ao confirmar; depois de confirmar, o painel fecha, aparece a confirmação e a tela continua no resultado; o atalho por URL continua abrindo o painel em Movimentações.
+- [x] 4. A acuracidade tem a cor da faixa (§6.4) nos cartões, no diálogo de validar e no histórico da rotina, com o número e o nome da faixa para leitor de tela.
+- [x] 5. Nenhum texto de tela do módulo diz "execução"; a Visão Geral abre na aba Contagens, que vem antes de Rotinas.
+- [x] 6. O formulário do grupo tem um único botão primário ("Salvar grupo"/"Criar grupo").
+- [x] 7. A modalidade aparece em dois cartões (rotina, avulsa, corretiva), com teclado e foco do `BaseOptionCardGroup`; travada depois da primeira contagem na rotina e para o estoquista na avulsa.
+- [x] 8. Testes da §10 passando; suítes inteiras do backend e do frontend, `vue-tsc` e lint sem erros.
 
 ## 10. Casos de teste
 
@@ -172,4 +187,4 @@ Comportamento esperado (vale para qualquer opção):
 12. `OrderedItemsList`: "Adicionar insumos" não é primário.
 13. `ModalityCards`: dois `radio`, escolher "Contagem aberta" emite `open`; desabilitado não muda.
 14. `RoutineFormFields`/`CountSettingsFields`/`CorrectionDialog`: a modalidade é um `radiogroup` com os dois cartões; travada com os cartões desabilitados.
-15. Item 3: casos conforme a decisão de arquitetura (abrir sem navegar, preset, confirmação e permanência na tela).
+15. Item 3: `shared/composables/useStockAdjustment.test.ts` (sem host, com host, pedido trocado e host saindo), `features/movements/components/StockAdjustmentHost.test.ts` (abre preenchido, `created`, `cancelled`, cozinheiro), `composables/useAdjustStock.test.ts` (aviso só depois da gravação), `views/ResultView.test.ts` (abre sem mudar a URL, nenhuma escrita, aviso e permanência), `components/ResultParts12.test.ts` e `ResultTable.test.ts` (botão e emissão) e `App.test.ts` (host montado só com sessão).

@@ -1,5 +1,18 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-11-26 — Stock-Count 14 Correções do usuário (frontend e backend do módulo)
+**Módulos afetados:** stock-count (backend e frontend), transactions (feature `movements`: `StockAdjustmentHost`), components (`shared/composables/useStockAdjustment`), composição (`App.vue`)
+### Adicionado
+- Trilha "Histórico da contagem" também no progresso e na conferência; "Responsável alterado" diz "De X para Y." com a hora e quem trocou, e "Contagem iniciada" diz o responsável inicial (`started` grava `details.responsible`).
+- Acuracidade com cor por faixa (≥ 98% verde, ≥ 95% âmbar, ≥ 90% vermelho, abaixo vermelho escuro), com o nome da faixa para leitor de tela: cartões do resultado e da conferência, diálogo "Validar contagem" e histórico da rotina (`AccuracyValue`).
+- Modalidade em dois cartões de opção ("Contagem cega", "Contagem aberta"), como o tipo da ficha técnica, na rotina, na avulsa e na corretiva (`ModalityCards`).
+### Alterado
+- "Ajustar estoque" abre a "Nova Movimentação" **na própria tela do resultado**, preenchida, pela ponte `shared/composables/useStockAdjustment.ts`; ao confirmar, a tela diz "Ajuste de X registrado." e continua no resultado. A gravação é o `POST /inventory/movements` de sempre. Revisão das decisões 3 e 14.
+- "Execução/Execuções" vira "Contagem/Contagens" em todo texto de tela; a aba Contagens vem antes de Rotinas e é a padrão (`aba=rotinas` para a outra). Revisão da decisão 32.
+- "Adicionar insumos" do formulário do grupo passa a botão secundário.
+### Corrigido
+- A faixa de lotes do semi-preparado (conferência e resultado) não lista mais lotes esgotados (`GET .../lots` sem `depleted`).
+
 ## 2026-11-26 — Stock-Count 13 Responsivo das telas de contagem (frontend)
 **Módulos afetados:** stock-count (frontend), components (`BaseTable` em cartões, opt-in)
 ### Adicionado

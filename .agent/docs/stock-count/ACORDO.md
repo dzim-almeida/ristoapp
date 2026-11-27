@@ -1,6 +1,6 @@
 # Acordo — `stock-count` (contagens de estoque)
 
-_Última atualização: 2026-11-24 · Status: **fechado** (decisões 1 a 33 aprovadas pelo usuário; a ordem das specs da §5 é proposta e o design no Figma vem antes das specs de frontend)_
+_Última atualização: 2026-11-26 (revisão das decisões 3, 14 e 32 pela Stock-Count 14) · Status: **fechado** (decisões 1 a 33 aprovadas pelo usuário; a ordem das specs da §5 é proposta e o design no Figma vem antes das specs de frontend)_
 
 Registra o planejamento do módulo de contagens: planejar, executar e validar o inventário físico dos restaurantes e mostrar a divergência contra o saldo registrado. As specs vão citar as decisões pelo número. Decisão numerada nunca muda de número: a removida fica riscada com o motivo, e **(corrigido)** marca o que o usuário mudou em relação à recomendação.
 
@@ -58,7 +58,7 @@ Registra o planejamento do módulo de contagens: planejar, executar e validar o 
 
 | # | Decisão | Origem |
 |---|---------|--------|
-| 3 | **Atalho para o painel de Movimentações.** No resultado da contagem, "Ajustar estoque" abre o painel "Nova Movimentação" já preenchido (insumo, direção, quantidade, motivo "Contagem CT-NNNN"), no padrão do atalho `?novo=saida&insumo&lote` da Transactions 14. O ajuste continua sendo o `POST /movements` de hoje. **Sem contrato novo no backend**; exige uma spec pequena de frontend em Movimentações | [L1] |
+| 3 | **Atalho para o painel de Movimentações.** No resultado da contagem, "Ajustar estoque" abre o painel "Nova Movimentação" já preenchido (insumo, direção, quantidade, motivo "Contagem CT-NNNN"), no padrão do atalho `?novo=saida&insumo&lote` da Transactions 14. O ajuste continua sendo o `POST /movements` de hoje. **Sem contrato novo no backend**; exige uma spec pequena de frontend em Movimentações. _(Revisada em 2026-11-26 pelo usuário, [Stock-Count 14](../../specs/stock-count/completed/SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md) §6.3: o painel abre **na própria tela do resultado, sem mudar de rota**, para o usuário fazer os ajustes em sequência. É o mesmo `MovementDrawer`, pedido pela ponte `shared/composables/useStockAdjustment.ts` e montado pelo `StockAdjustmentHost` de Movimentações no `App.vue`; o atalho por URL continua em Movimentações.)_ | [L1] |
 | 4 | **Aviso de vendas atrasadas na conferência.** O frontend lê `GET /sales/status` (precedente `useSalesStatus`) e avisa quando as vendas estão lançadas só até uma data anterior à contagem, antes de o admin ajustar. Só leitura, sem acoplar módulos | [L1] |
 
 ### C. Medição, movimento, validação e contagem cega
@@ -84,7 +84,7 @@ Registra o planejamento do módulo de contagens: planejar, executar e validar o 
 | # | Decisão | Origem |
 |---|---------|--------|
 | 13 | **Matriz de papéis.** Admin: gerencia grupos e rotinas, atribui e assume execuções, pede recontagem, exclui item (justificado), cancela, valida e inicia contagem corretiva; vê saldo, diferenças e valores. Estoquista: inicia avulsa própria e ocorrência de que é responsável, mede, envia, cancela a própria, vê o histórico e, depois do envio, o resultado. Cozinheiro: fora da V1; a rota `contagem` passa a `roles: ['admin', 'stockist']`. Não muda nenhuma permissão de outro módulo. Servidor e tela aplicam as mesmas regras. _(Esclarecido em 2026-11-25, na sessão de Figma: o estoquista não vê valores em R$ nem custo no resultado; vê esperado, físico, diferença e acuracidade. Os valores são só do admin.)_ | [L4] |
-| 14 | **Atalho "Ajustar estoque"** aparece **só em contagem Concluída**, para quem já pode ajustar (admin e estoquista). O motivo cita o código da contagem, que não muda mais (decisão 7) | [L4] |
+| 14 | **Atalho "Ajustar estoque"** aparece **só em contagem Concluída**, para quem já pode ajustar (admin e estoquista). O motivo cita o código da contagem, que não muda mais (decisão 7). _(Revisada em 2026-11-26, Stock-Count 14: o atalho abre o painel na própria tela; ao confirmar, a tela diz "Ajuste de X registrado." e continua no resultado; a contagem não muda.)_ | [L4] |
 
 ### F. Regras de detalhe (decisões leves, confirmadas em bloco pelo usuário em 2026-11-24)
 
@@ -107,7 +107,7 @@ Registra o planejamento do módulo de contagens: planejar, executar e validar o 
 | 29 | Fórmulas da divergência | Diferença = físico − saldo (na base). Percentual "não aplicável" se o esperado for 0. Faltas e sobras separadas e o líquido também. Acuracidade = itens sem divergência ÷ itens conferidos, sem tolerância e com a cobertura informada | [A] |
 | 30 | Recontagem | Por item, com motivo e responsável. A nova rodada refaz todo o conjunto do item; as anteriores são preservadas e uma só é a válida. A causa da divergência é opcional na validação (pode ser "não identificada") | [A] |
 | 31 | Contagem corretiva | Nova execução avulsa vinculada à original, com os mesmos itens pré-selecionados e editáveis | [A] |
-| 32 | Visão Geral e histórico | Os indicadores contam execuções (programadas hoje, em andamento, aguardando validação, concluídas no mês); atraso é condição, não estado. Histórico com filtros por período, responsável, situação e busca (rotina, grupo, insumo), paginado, sem exportação | [A] |
+| 32 | Visão Geral e histórico | _(Revisada em 2026-11-26, Stock-Count 14: na tela, "execução" passa a "contagem" e a aba **Contagens** vem antes de **Rotinas**, como aba padrão; identificadores e rotas continuam `execution`.)_ Os indicadores contam execuções (programadas hoje, em andamento, aguardando validação, concluídas no mês); atraso é condição, não estado. Histórico com filtros por período, responsável, situação e busca (rotina, grupo, insumo), paginado, sem exportação | [A] |
 | 33 | Auditoria | Tabela de eventos só de inserção: início, envio, reatribuição, exclusão, cancelamento, recontagem, validação e cancelamento de dia. _(Ampliada em 2026-11-25, na sessão de Figma: início e envio entram porque a trilha do resultado mostra "Contagem iniciada" e "Contagem enviada".)_ | [A] |
 | 34 | Causa da divergência | Lista fechada de seis códigos, escolhida em um seletor na validação, opcional: `breakage` (Quebra), `waste` (Perda), `unlogged_consumption` (Consumo não lançado), `unlogged_entry` (Entrada não lançada), `count_error` (Erro de contagem) e `unidentified` (Não identificada). O código fica gravado; o rótulo é da tela. Substitui o texto livre previsto nas specs (revisão da decisão 30) | [A] confirmada pelo usuário em 2026-11-25 |
 | 35 | Modalidade da rotina | A modalidade (cega ou aberta) de uma rotina **trava depois da primeira contagem iniciada**; trocar antes é livre. Evita misturar contagens cegas e abertas na mesma série | [Figma] |

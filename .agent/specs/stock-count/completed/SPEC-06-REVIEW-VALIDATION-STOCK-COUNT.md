@@ -298,3 +298,5 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 | 70 | `ResultItemOut.cause` depois de validar | O código gravado (ou `null`) |
 | 71 | `GET /result` antes do envio pelo estoquista | `409 RESULT_NOT_AVAILABLE` |
 | 72 | Texto de `RESULT_FILTER_NOT_ALLOWED` e de `MOVED_ITEMS_NOT_ACKNOWLEDGED` | Os textos do §4 |
+
+> **Revisão 3 (2026-11-26), correções do usuário ([Stock-Count 14](./SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md), itens 1 e 2):** o evento `started` guarda também `details.responsible` (nome de quem conta quando a contagem inicia; eventos antigos não têm a chave). `GET .../items/{item_id}/lots` deixa de devolver os lotes esgotados (`depleted`, saldo zero): lê por situação (`valid`, `expiring`, `expired`) pelo `ListLotsQuery` do Inventory e devolve na ordem PVPS. Testes: `test_occurrences_api.py::test_started_event`, `test_validation_api.py::test_the_trail` e `test_review_api.py::test_lots_without_the_depleted`.

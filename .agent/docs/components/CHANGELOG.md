@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-26 — Ponte do painel de ajuste de estoque (Stock-Count 14)
+**Módulos afetados:** components (`shared/composables`), consumidores: `stock-count` (pede) e `movements` (host)
+### Adicionado
+- `shared/composables/useStockAdjustment.ts`: `useStockAdjustment` (`available`, `request`), `requestStockAdjustment` e `registerStockAdjustmentHost`. Só o contrato, sem regra de negócio, como a ponte de sessão; nenhum import de `features/`.
+
 ## 2026-11-26 — `BaseTable` em cartões (Stock-Count 13)
 **Módulos afetados:** components (consumidor: `stock-count`)
 ### Adicionado

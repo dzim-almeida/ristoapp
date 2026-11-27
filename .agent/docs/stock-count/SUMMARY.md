@@ -1,6 +1,6 @@
 # Stock-Count — Resumo da implementação
 
-_Última atualização: 2026-11-25 (Stock-Count 01 a 06 e Inventory 27: backend da série)_
+_Última atualização: 2026-11-26 (Stock-Count 14: correções do usuário; blocos anteriores mantidos)_
 
 **Backend implementado; frontend pendente** (UI 17, Transactions 19 e Stock-Count 07 a 12, na branch `feat/stock-count-front`). A Contagem observa e informa: nenhuma rota escreve no livro-razão (decisão 1, caso 34 da Stock-Count 06).
 
@@ -77,3 +77,12 @@ _Última atualização: 2026-11-25 (Stock-Count 01 a 06 e Inventory 27: backend 
 - **Ficou como padrão do sistema (⚠️):** diálogos sem tela cheia no celular e o de insumos a 640 px no tablet (`BaseDialog`); indicadores um por linha no celular.
 - **A decidir:** abas de escopo da avulsa cortando "Todos os insumos" em 1024 px (fora das larguras verificadas). Seguem as decisões abertas da verificação (rotina diária atrasada, rascunho acima de 1.000 insumos, itens fora da recontagem editáveis).
 
+## Correções do usuário (Stock-Count 14)
+
+> Bloco acrescentado em 2026-11-26 pela sessão das correções, sem reescrever os anteriores. Spec: [Stock-Count 14](../../specs/stock-count/completed/SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md).
+
+- **Feito (itens 1 a 7 da lista do usuário):** troca de responsável visível na trilha do progresso, da conferência e do resultado; lotes esgotados fora da faixa de lotes; "Ajustar estoque" abre a "Nova Movimentação" na própria tela (ponte `shared/composables/useStockAdjustment.ts`, host `features/movements/components/StockAdjustmentHost.vue` no `App.vue`); acuracidade com cor por faixa; "Contagens" no lugar de "Execuções" e a aba antes de Rotinas; "Adicionar insumos" secundário; modalidade em cartões de opção.
+- **Contrato:** sem endpoint novo; `started` ganha `details.responsible`; `GET .../lots` sem lotes `depleted`. A Contagem continua sem escrever no livro-razão: o ajuste é o `POST /inventory/movements`.
+- **Verificado no navegador:** 24 de 25 checagens, com `stock_movements` contado antes e depois (só muda ao confirmar no painel, e a tela continua no resultado entre ajustes). Relatório: [`VERIFICACAO-V1-V16.md`](./VERIFICACAO-V1-V16.md), "Correções de 2026-11-26".
+- **Fora do escopo:** o item 8 (medição como tabela com filtros e busca), em design noutra sessão.
+- **A decidir / achado do componente:** a seta do teclado não troca o cartão de opção no navegador (modalidade e tipo da ficha técnica, `BaseOptionCardGroup`).
