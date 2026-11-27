@@ -1,6 +1,7 @@
 """Result, lots, rounds and the trail (Stock-Count 06 §10, cases 15 to 34)."""
 
 import uuid
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import func, select
@@ -255,6 +256,23 @@ async def test_lots_of_a_semi_prepared_item(client, as_admin, make_item, make_lo
     response = await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items/{items[0]['id']}/lots", headers=as_admin)
 
     assert [lot["code"] for lot in response.json()["data"]] == [sooner.code, later.code]
+
+
+async def test_lots_without_the_depleted(client, as_admin, make_item, make_lot, db_session):
+    """Stock-Count 14 cases 2 and 3: a depleted lot is gone; an expired one with balance stays."""
+    sauce = await make_item(name="Molho", kind="semi_prepared", base_unit="ml", unit="l")
+    depleted = await make_lot(sauce, code="OP-2026-001", quantity=1000, expires_in=12)
+    expired = await make_lot(sauce, code="OP-2026-002", quantity=1000, expires_in=-24, produced_ago=96)
+    valid = await make_lot(sauce, code="OP-2026-003", quantity=1000, expires_in=96)
+    depleted.balance = Decimal(0)
+    await db_session.flush()
+    execution, items = await start_count(client, as_admin, [sauce])
+
+    response = await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items/{items[0]['id']}/lots", headers=as_admin)
+
+    lots = response.json()["data"]
+    assert [lot["code"] for lot in lots] == [expired.code, valid.code]
+    assert "depleted" not in {lot["status"] for lot in lots}
 
 
 async def test_lots_of_a_raw_item(client, as_admin, pantry):

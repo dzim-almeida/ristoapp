@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.schemas import PaginationParams
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.public import ListLotsQuery, LotListOut, Unit, list_lots as inventory_lots, normalize_name, to_display
+from src.modules.inventory.public import ListLotsQuery, LotListOut, LotStatus, Unit, list_lots as inventory_lots, normalize_name, to_display
 from src.modules.stock_count import errors
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import ExecutionStatus, ItemStatus, StockCountExecution, StockCountItem, StockCountRound
@@ -34,6 +34,7 @@ from src.modules.stock_count.services.measurements import FACTOR_PLACES, QUANTIT
 
 RESULT_STATUSES = (ExecutionStatus.AWAITING_VALIDATION.value, ExecutionStatus.COMPLETED.value)
 LOTS_PAGE = 100
+LOT_STATUSES_WITH_BALANCE = (LotStatus.VALID, LotStatus.EXPIRING, LotStatus.EXPIRED)
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,8 +172,14 @@ async def list_lots(session: AsyncSession, ctx: SecurityContext, execution_id: u
     item = await _item(session, ctx, execution_id, item_id)
     if item.kind != "semi_prepared":
         return []
-    lots, _ = await inventory_lots(session, ctx, ListLotsQuery(item_id=item.item_id, page_size=LOTS_PAGE))
-    return lots
+    # The depleted ones (balance zero, never deleted) stay out: one read per status that still has
+    # balance, so they never take the page (Stock-Count 14 §6.2)
+    lots: list[LotListOut] = []
+    for status in LOT_STATUSES_WITH_BALANCE:
+        page, _ = await inventory_lots(session, ctx, ListLotsQuery(item_id=item.item_id, status=status, page_size=LOTS_PAGE))
+        lots.extend(page)
+    # The order of the inventory (PVPS): expiry, then production, then code
+    return sorted(lots, key=lambda lot: (lot.expires_at, lot.produced_at, lot.code))
 
 
 async def list_rounds(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID) -> list[RoundOut]:
