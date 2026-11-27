@@ -516,7 +516,7 @@ async def test_the_trail(client, as_admin, pantry):
     assert [event["event_type"] for event in data] == [
         "validated", "submitted", "recount_requested", "submitted", "item_excluded", "started",
     ]  # fmt: skip
-    assert data[-1]["details"] == {"scope": "items", "modality": "blind", "items": 2}
+    assert data[-1]["details"] == {"scope": "items", "modality": "blind", "items": 2, "responsible": "Admin A"}
     assert data[3]["details"] == {"items": 1, "excluded": 1}
     assert data[2]["item"] == {"id": items[0]["id"], "name": "Carne"}
 

@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { executionInProgress, NOW, page, PENDING_ITEM, RESPONSIBLES } from '../fixtures'
+import { ASSIGNED_EVENT, executionInProgress, NOW, page, PENDING_ITEM, RESPONSIBLES } from '../fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-screen'
 import { LATER_ROUTES, signIn } from '../test-utils'
@@ -31,6 +31,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
+  vi.spyOn(stockCountService, 'listExecutionEvents').mockResolvedValue(page([]))
 })
 
 afterEach(() => {
@@ -238,5 +239,16 @@ describe('ExecutionProgressView on a phone (Stock-Count 13)', () => {
     expect(wrapper!.find('[data-part="total-bar"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="counted"]').text()).toBe('6')
     expect(progressBars()).toHaveLength(1)
+  })
+
+  it('shows the trail with the change of responsible (Stock-Count 14 · case 8)', async () => {
+    vi.mocked(stockCountService.listExecutionEvents).mockResolvedValue(page([ASSIGNED_EVENT]))
+    await mountView(executionInProgress())
+
+    const trail = wrapper!.get('[aria-labelledby="timeline-title"]')
+    expect(trail.text()).toContain('Histórico da contagem')
+    expect(trail.get('[data-part="event-title"]').text()).toBe('Responsável alterado')
+    expect(trail.get('[data-part="event-detail"]').text()).toBe('De Marcos Silva para Davi Santos.')
+    expect(trail.text()).toContain('Carlos André')
   })
 })

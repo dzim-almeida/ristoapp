@@ -679,3 +679,12 @@ export const EVENTS: ExecutionEvent[] = [
   }),
   event('5e5e5e5e-5e5e-4e5e-8e5e-5e5e5e5e5e5e', { event_type: 'started', details: { scope: 'routine', modality: 'blind', items: 15 }, created_at: '2026-11-24T10:32:00Z' }),
 ]
+
+/** A change of responsible, as the trail of the progress and the review shows it (Stock-Count 14 §6.1). */
+export const ASSIGNED_EVENT: ExecutionEvent = event('6f6f6f6f-6f6f-4f6f-8f6f-6f6f6f6f6f6f', {
+  event_type: 'assigned',
+  actor_name: 'Carlos André',
+  reason: null,
+  details: { from: 'Marcos Silva', to: 'Davi Santos' },
+  created_at: '2026-11-24T11:20:00Z',
+})

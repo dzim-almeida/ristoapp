@@ -274,7 +274,7 @@ async def _start(session: AsyncSession, ctx: SecurityContext, execution: StockCo
     execution.started_at = _now()
     await record_event(
         session, ctx, execution_id=execution.id, event_type=EventType.STARTED,
-        details={"scope": execution.scope, "modality": execution.modality, "items": len(items)},
+        details={"scope": execution.scope, "modality": execution.modality, "items": len(items), "responsible": execution.responsible_name},
     )  # fmt: skip
 
 

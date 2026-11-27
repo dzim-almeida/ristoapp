@@ -284,12 +284,20 @@ describe('eventText', () => {
     // Stock-Count 12 · case 05
     expect(eventText(event('started', { details: { modality: 'blind' } }), 'Bebidas e Bar')).toEqual({ title: 'Contagem iniciada', detail: 'Bebidas e Bar, modalidade cega.' })
     expect(eventText(event('submitted', { details: { items: 15, excluded: 1 } }), '')).toEqual({ title: 'Contagem enviada', detail: '15 itens, 1 excluído.' })
-    expect(eventText(event('assigned', { details: { from: 'Marcos Silva', to: 'Davi Santos' } }), '')).toEqual({ title: 'Responsável alterado', detail: 'Marcos Silva → Davi Santos.' })
+    expect(eventText(event('assigned', { details: { from: 'Marcos Silva', to: 'Davi Santos' } }), '')).toEqual({ title: 'Responsável alterado', detail: 'De Marcos Silva para Davi Santos.' })
     expect(eventText(event('item_excluded'), '')).toEqual({ title: 'Item excluído', detail: 'Vodka Importada 1 L: "Garrafa quebrada."' })
     expect(eventText(event('recount_requested', { details: { round: 2 } }), '')).toEqual({ title: 'Recontagem pedida', detail: 'Vodka Importada 1 L: "Garrafa quebrada." Rodada 2.' })
     expect(eventText(event('validated', { details: { accepted_moved: 2 } }), '')).toEqual({ title: 'Contagem validada', detail: '2 itens movimentados aceitos.' })
     expect(eventText(event('cancelled'), '')).toEqual({ title: 'Contagem cancelada', detail: 'Garrafa quebrada.' })
     expect(eventText(event('day_cancelled'), '')).toEqual({ title: 'Dia cancelado', detail: 'Garrafa quebrada.' })
+  })
+
+  it('names the responsible when the count starts, and who it passed from and to', () => {
+    // Stock-Count 14 · case 4
+    expect(eventText(event('started', { details: { modality: 'open', responsible: 'Bruna Lima' } }), 'Contagem avulsa').detail).toBe(
+      'Contagem avulsa, modalidade aberta. Responsável: Bruna Lima.',
+    )
+    expect(eventText(event('assigned', { details: { from: 'Bruna Lima', to: 'Davi Santos' } }), '').detail).toBe('De Bruna Lima para Davi Santos.')
   })
 
   it('writes "Evento registrado" for a type it does not know', () => {

@@ -10,6 +10,7 @@ import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton, BaseTableFooter } 
 import AssignDialog from '../components/AssignDialog.vue'
 import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import ExcludedItemsBlock from '../components/ExcludedItemsBlock.vue'
+import EventTimeline from '../components/EventTimeline.vue'
 import ExcludeItemDialog from '../components/ExcludeItemDialog.vue'
 import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionMenu from '../components/ExecutionMenu.vue'
@@ -28,6 +29,7 @@ import { useCancelExecution } from '../composables/useCancelExecution'
 import { useExcludedItems } from '../composables/useExcludedItems'
 import { useExcludeItem } from '../composables/useExcludeItem'
 import { useExecution } from '../composables/useExecution'
+import { useExecutionEvents } from '../composables/useExecutionEvents'
 import { useRequestRecount } from '../composables/useRequestRecount'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
@@ -48,6 +50,8 @@ const now = new Date()
 const executionId = computed(() => (typeof route.params.executionId === 'string' ? route.params.executionId : ''))
 const detail = useExecution(computed(() => executionId.value || null))
 const execution = computed(() => detail.data.value ?? null)
+// The trail of the count, with the changes of responsible (Stock-Count 14 §6.1)
+const events = useExecutionEvents(executionId, computed(() => execution.value !== null))
 /**
  * A recount or a cancel takes the count out of the review: the result queries stop before the
  * invalidation of the action, or they would ask a result that no longer exists (409).
@@ -317,6 +321,14 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
       </section>
 
       <ExcludedItemsBlock :items="excluded.data.value ?? []" />
+      <EventTimeline
+        :events="events.data.value?.data ?? []"
+        :origin="executionOriginText(execution)"
+        :now="now"
+        :loading="events.isPending.value"
+        :error="events.isError.value"
+        @retry="events.refetch()"
+      />
 
       <MovedItemsDrawer
         v-model:open="movedOpen"

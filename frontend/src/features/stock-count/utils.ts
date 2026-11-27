@@ -353,15 +353,19 @@ const itemName = (event: ExecutionEvent): string => event.item?.name ?? detailTe
 export function eventText(event: ExecutionEvent, origin: string): { title: string; detail: string } {
   const details = event.details
   switch (event.event_type) {
-    case 'started':
-      return { title: 'Contagem iniciada', detail: `${origin}, modalidade ${detailText(details, 'modality') === 'open' ? 'aberta' : 'cega'}.` }
+    case 'started': {
+      // The responsible from Stock-Count 14 on: older events have no such key
+      const responsible = detailText(details, 'responsible')
+      const modality = detailText(details, 'modality') === 'open' ? 'aberta' : 'cega'
+      return { title: 'Contagem iniciada', detail: `${origin}, modalidade ${modality}.${responsible ? ` Responsável: ${responsible}.` : ''}` }
+    }
     case 'submitted': {
       const items = detailNumber(details, 'items')
       const excluded = detailNumber(details, 'excluded')
       return { title: 'Contagem enviada', detail: `${items} ${items === 1 ? 'item' : 'itens'}, ${excluded} ${excluded === 1 ? 'excluído' : 'excluídos'}.` }
     }
     case 'assigned':
-      return { title: 'Responsável alterado', detail: `${detailText(details, 'from')} → ${detailText(details, 'to')}.` }
+      return { title: 'Responsável alterado', detail: `De ${detailText(details, 'from')} para ${detailText(details, 'to')}.` }
     case 'item_excluded':
       return { title: 'Item excluído', detail: `${itemName(event)}: "${event.reason ?? ''}"` }
     case 'recount_requested':

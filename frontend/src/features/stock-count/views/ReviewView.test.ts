@@ -11,7 +11,7 @@ import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import CauseSelect from '../components/CauseSelect.vue'
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { executionInProgress, executionItem, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
 import { LATER_ROUTES, signIn } from '../test-utils'
@@ -45,6 +45,7 @@ beforeEach(() => {
   )
   vi.spyOn(stockCountService, 'getSalesStatus').mockResolvedValue(SALES_STATUS)
   vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
+  vi.spyOn(stockCountService, 'listExecutionEvents').mockResolvedValue(page([]))
 })
 
 afterEach(() => {
@@ -346,5 +347,15 @@ describe('ReviewView', () => {
     expect(validate).not.toHaveBeenCalled()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Não foi possível validar agora. Tente novamente.')
   })
-})
 
+  it('shows the trail with the change of responsible (Stock-Count 14 · case 9)', async () => {
+    vi.mocked(stockCountService.listExecutionEvents).mockResolvedValue(page([ASSIGNED_EVENT]))
+    await mountView(SENT)
+
+    const trail = wrapper!.get('[aria-labelledby="timeline-title"]')
+    expect(trail.text()).toContain('Histórico da contagem')
+    expect(trail.get('[data-part="event-title"]').text()).toBe('Responsável alterado')
+    expect(trail.get('[data-part="event-detail"]').text()).toBe('De Marcos Silva para Davi Santos.')
+    expect(trail.text()).toContain('Carlos André')
+  })
+})

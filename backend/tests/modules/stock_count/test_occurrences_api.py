@@ -417,7 +417,7 @@ async def test_last_saved_at(client, as_admin, admin_a, make_item, db_session):
 
 
 async def test_started_event(client, as_admin, stocked, make_item, db_session):
-    """Case 56."""
+    """Case 56; Stock-Count 14 case 1: the responsible when the count starts."""
     item = await make_item(name="Milho")
     draft = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(item.id)]}, headers=as_admin)).json()["data"]
     await client.post(f"{EXECUTIONS_URL}/{draft['id']}/start", headers=as_admin)
@@ -429,8 +429,12 @@ async def test_started_event(client, as_admin, stocked, make_item, db_session):
         for execution_id in (draft["id"], occurrence["id"])
     }
 
-    assert events[draft["id"]] == [("started", {"scope": "items", "modality": "blind", "items": 1})]
-    assert events[occurrence["id"]] == [("started", {"scope": "routine", "modality": "blind", "items": 2})]
+    assert events[draft["id"]] == [
+        ("started", {"scope": "items", "modality": "blind", "items": 1, "responsible": draft["responsible"]["name"]})
+    ]
+    assert events[occurrence["id"]] == [
+        ("started", {"scope": "routine", "modality": "blind", "items": 2, "responsible": occurrence["responsible"]["name"]})
+    ]
 
 
 async def _events(db_session, execution_id) -> list[StockCountEvent]:

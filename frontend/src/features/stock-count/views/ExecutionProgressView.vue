@@ -10,6 +10,7 @@ import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/co
 
 import AssignDialog from '../components/AssignDialog.vue'
 import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
+import EventTimeline from '../components/EventTimeline.vue'
 import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionMenu from '../components/ExecutionMenu.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
@@ -21,6 +22,7 @@ import SubmitPendingDialog from '../components/SubmitPendingDialog.vue'
 import { useAssignExecution } from '../composables/useAssignExecution'
 import { useCancelExecution } from '../composables/useCancelExecution'
 import { useExecution } from '../composables/useExecution'
+import { useExecutionEvents } from '../composables/useExecutionEvents'
 import { useResponsibles } from '../composables/useResponsibles'
 import { usePhone } from '../composables/useScreen'
 import { useStartExecution } from '../composables/useStartExecution'
@@ -41,6 +43,8 @@ const executionId = computed(() => (typeof route.params.executionId === 'string'
 const detail = useExecution(computed(() => executionId.value || null))
 const execution = computed(() => detail.data.value ?? null)
 const responsibles = useResponsibles(isAdmin)
+// The trail here too: the responsible changes on this screen (Stock-Count 14 §6.1)
+const events = useExecutionEvents(executionId, computed(() => execution.value !== null))
 
 const starting = useStartExecution()
 const submitting = useSubmitExecution()
@@ -241,6 +245,15 @@ async function cancel(reason: string): Promise<void> {
           />
         </div>
       </section>
+
+      <EventTimeline
+        :events="events.data.value?.data ?? []"
+        :origin="executionOriginText(execution)"
+        :now="now"
+        :loading="events.isPending.value"
+        :error="events.isError.value"
+        @retry="events.refetch()"
+      />
 
       <SubmitPendingDialog
         v-model:open="submitting.pendingDialog.value"
