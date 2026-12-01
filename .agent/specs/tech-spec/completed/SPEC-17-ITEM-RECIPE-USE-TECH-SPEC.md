@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-01) |
 | Camada       | Backend (FastAPI) |
 | Dependências | — (Tech-spec 09 concluída) |
 | Bloqueia     | Stock-Count 18 |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; [acordo da baixa](../../docs/stock-count/ACORDO-BAIXA.md) decisões 72 e 75 (mantidas); [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) §7 |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 72 e 75 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) §7 |
 
 ---
 
@@ -91,9 +91,9 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Uma única consulta para qualquer quantidade de insumos.
-- [ ] Nenhum dado de outra empresa.
-- [ ] `test_architecture` e suíte completa do backend verdes; `check_harness.py` limpo.
+- [x] Uma única consulta para qualquer quantidade de insumos.
+- [x] Nenhum dado de outra empresa.
+- [x] `test_architecture` e suíte completa do backend verdes; `check_harness.py` limpo.
 
 ## 10. Casos de teste
 

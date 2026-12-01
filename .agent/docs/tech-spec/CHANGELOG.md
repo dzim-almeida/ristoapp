@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-01 — Tech-spec 17 Uso direto ou só em sub-receita
+**Módulos afetados:** tech-spec (código em `recipes`)
+### Adicionado
+- `get_item_recipe_use` e `ItemRecipeUse` no `recipes/public.py`: para cada insumo, se entra direto em prato final ou só em sub-receita, pelas fichas ativas. Lido pela Stock-Count 18.
+
 ## 2026-12-01 — Tech-spec 18 Ficha sem nível de estoque para o cozinheiro
 **Módulos afetados:** tech-spec (código em `recipes`), operational (consumidor)
 ### Alterado

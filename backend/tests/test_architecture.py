@@ -266,6 +266,8 @@ RECIPES_PUBLIC_API = {
     "get_production_recipes",
     "get_recipe_ids_in_category",
     "get_theoretical_costs",
+    "ItemRecipeUse",  # Tech-spec 17
+    "get_item_recipe_use",
     "conservation_mode_usage",  # Tech-spec 10 §6.5
     # Tech-spec 15: the recipe reads of the operational device
     "ListRecipesQuery",
