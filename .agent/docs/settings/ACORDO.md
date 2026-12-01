@@ -1,6 +1,6 @@
 # Acordo — `settings` (Configurações)
 
-_Última atualização: 2026-12-01 · Status: **fechado** (decisões 1 a 43, revisão final em 2026-12-01) e design ajustado (seção 6.1). Faltam as seções 3 a 5, preenchidas ao propor as specs._
+_Última atualização: 2026-12-01 (telefone mantido no formato atual) · Status: **fechado** (decisões 1 a 43, revisão final em 2026-12-01) e design ajustado (seção 6.1). Faltam as seções 3 a 5, preenchidas ao propor as specs._
 
 Planeja o módulo de Configurações: conta, preferências, estação de trabalho e restaurante num só lugar, respeitando o que cada cargo pode ver e mudar. As specs citarão as decisões pelo número.
 
@@ -62,7 +62,7 @@ Planeja o módulo de Configurações: conta, preferências, estação de trabalh
 12. Impressora: configurada e testada por aparelho, sem impressora global obrigatória.
 13. Todos os parâmetros operacionais previstos entram no MVP.
 14. A empresa ganha telefone comercial e endereço estruturado. **(corrigido)** O fuso horário saiu do escopo e do design (decisão 36).
-15. Telefone pessoal gravado em E.164 (`+5511999999999`).
+15. ~~Telefone pessoal gravado em E.164 (`+5511999999999`).~~ **(corrigido em 2026-12-01)** O telefone continua no formato atual: só os dígitos nacionais, DDD + número (10 ou 11 dígitos), como o `BRPhone` já grava. Ver decisão 32.
 16. ~~E-mail editável com senha atual, confirmação no e-mail novo e aviso ao antigo; sem aprovação do admin.~~ **Suspensa no MVP** pela decisão 22: não há envio de e-mail no sistema.
 17. Razão social obrigatória (até 200); nome fantasia opcional (até 150), pode ser igual. Sem fantasia, exibir a razão social.
 18. Equipe continua sendo do `team`; `settings` só a integra na navegação, sem importar componentes dela.
@@ -84,7 +84,7 @@ Cada decisão cita o ponto da seção 6 que ela fecha. O usuário escolheu entre
 29. **(P7c) Motivo opcional.** Campo "Motivo da alteração" opcional ao salvar Parâmetros e Dados da Empresa, gravado no histórico. Fecha a pendência do documento.
 30. **(P8) Cadastro com razão social.** O cadastro público pede Razão social (obrigatória) e Nome fantasia (opcional). A migração preenche a razão social das empresas existentes com o nome fantasia atual; depois a razão social vira obrigatória e o nome fantasia, opcional.
 31. **(P8) Busca pelo CNPJ.** Ao digitar um CNPJ numérico válido, o backend consulta a BrasilAPI (sem chave) e devolve razão social, nome fantasia e endereço, todos editáveis. Se falhar ou passar de 3 segundos, o usuário preenche à mão, sem bloquear o cadastro. CNPJ alfanumérico não é consultado. A rota é pública (antes do login), então tem limite de consultas por IP.
-32. **(P9) Telefone em E.164.** Migração de 10 ou 11 dígitos para `+55` + dígitos. O validador muda num ponto só (`core/validators`), e o cadastro e a edição de membro do `team` passam a gravar E.164. A interface segue aceitando só número brasileiro.
+32. ~~**(P9) Telefone em E.164.**~~ **(corrigido em 2026-12-01, pedido do usuário)** Sem migração: mantém o formato atual (dígitos nacionais, `CHECK phone ~ '^[0-9]{10,11}$'`, Auth 02/03). A spec Auth 18 (E.164), escrita e não aprovada, foi descartada. Diverge do RN-CFG-09 do documento de origem.
 33. **(P10) Sessões.** Lista os aparelhos com sessão ativa (navegador e sistema, tirados do `device_info`, e última atividade), com "Encerrar" em cada um e "Encerrar todas as demais". A troca de senha também encerra as demais. O acesso de quem foi encerrado cai em até 15 minutos (limite conhecido do access token). Revisão a registrar no Auth 07 §6.
 34. **(P11) Termos.** Os dois documentos mostram a mesma versão e data de aceite (`terms_version`, `terms_accepted_at`) e os links publicados. Versões separadas e histórico de aceites ficam pós-MVP.
 35. **(P12) Auditoria.** As versões dos parâmetros (decisão 27) e das alterações da empresa formam o histórico visível ao admin: quem, quando, antes e depois, motivo. Senha, sessões e perfil ficam em log estruturado do servidor, sem tela.
@@ -94,7 +94,7 @@ Cada decisão cita o ponto da seção 6 que ela fecha. O usuário escolheu entre
 38. **Notificações sem o cozinheiro no MVP.** Só admin e estoquista recebem notificações. O cozinheiro não tem sino, Central nem a página Preferências › Notificações; fica para uma evolução. Corrige a decisão 11 e a matriz do documento ("Preferências e centro de alertas: Cook — Sim").
 39. **Validade com um nível só.** Sai o nível "atenção" (corrige a decisão 26). O prazo "vence em breve" (hoje 24 h) vira parâmetro por empresa, usado nos selos do estoque e nos alertas; "vencido" segue fixo.
 
-40. **Telefone comercial em E.164**, com o mesmo validador do telefone pessoal (decisão 32).
+40. **Telefone comercial no mesmo formato do pessoal** (dígitos nacionais), com o mesmo validador `BRPhone`. **(corrigido em 2026-12-01)** Antes dizia E.164.
 41. **Endereço da busca pelo CNPJ gravado no cadastro**, editável depois em Dados da Empresa (decisão 31).
 42. **Limite de consultas por IP na busca de CNPJ** no padrão já usado pelo pareamento do `operational` (Operational 01); o `auth` não tem limitador próprio.
 43. **Menu do avatar:** Meu Perfil, Senha e Segurança, Configurações e Sair, mais Meu PIN para o cozinheiro (o `AppUserMenu` atual já lista Meu PIN pelo `meta.accountMenu`).
