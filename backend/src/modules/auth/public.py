@@ -7,6 +7,14 @@ Other modules import from here and nowhere else in `auth`, so its internals
 - functions exposed here never commit: the caller's use case owns the transaction.
 """
 
+from src.modules.auth.company import (
+    CompanyAddress,
+    CompanyChanges,
+    CompanyInfo,
+    CompanyUpdate,
+    get_company,
+    update_company,
+)
 from src.modules.auth.credentials import verify_user_password
 from src.modules.auth.database.model import CompanyRole
 from src.modules.auth.dependencies import (
@@ -79,4 +87,11 @@ __all__ = [
     "hash_password",
     "verify_origin",
     "verify_password",
+    # Company profile (Auth 18): read and edit the company, for the settings module
+    "CompanyAddress",
+    "CompanyChanges",
+    "CompanyInfo",
+    "CompanyUpdate",
+    "get_company",
+    "update_company",
 ]

@@ -329,3 +329,5 @@ Arquivo: `tests/modules/team/test_list_members.py`. Membros criados pelo `create
 | 26 | `POST /api/v1/auth/login` com corpo inválido | Continua com `Cache-Control: no-store` |
 
 > **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
+
+> **Revisão 2 (2026-12-01):** [Auth 18](../../auth/completed/SPEC-18-COMPANY-PROFILE-AUTH.md) D5: o helper `_blank_to_none` do `team/schema.py` foi para o `core` (`blank_to_none` em `core/validators/types.py`), e o `team` passa a importá-lo de lá. Comportamento igual.

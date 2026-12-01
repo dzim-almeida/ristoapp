@@ -2,6 +2,22 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-01 — Auth 18 Razão social, nome fantasia, telefone e endereço da empresa
+**Módulos afetados:** auth, core (validadores), team (helper), settings (consumidor futuro)
+### Adicionado
+- `companies`: `phone` e as colunas `address_*` (CEP, logradouro, número, complemento, bairro, cidade, UF), com as constraints `ck_companies_phone_digits`, `ck_companies_address_zip_code_digits`, `ck_companies_address_state_valid` e `ck_companies_address_complete` (endereço tudo ou nada); `Company.display_name`. Migração `8ce04bd30f32`, que preenche a razão social com o nome fantasia.
+- `core/validators/address.py` (`normalize_zip_code`, `is_valid_zip_code`, `BRAZIL_STATES`) e os tipos `CorporateName`, `ZipCode`, `StateCode` e `blank_to_none`.
+- `CompanyAddressIn` e os campos `corporate_name`, `trade_name` opcional e `address` opcional no `POST /auth/register`.
+- `company.py` no contrato público: `CompanyAddress`, `CompanyInfo`, `CompanyChanges`, `CompanyUpdate`, `get_company` e `update_company` (trava a linha, sem `commit`, `changed_fields` para o histórico).
+- Testes: `test_address.py`, `test_company_contract.py` e os casos 7–21 nos arquivos existentes.
+### Alterado
+- `corporate_name` obrigatório e `trade_name` opcional. O `company.trade_name` das respostas de sessão é o nome exibido (fantasia ou razão social).
+- `scripts/seed.py`: `--company` grava a razão social e o nome fantasia.
+- `team/schema.py` importa `blank_to_none` do `core`.
+### Decisões
+- Revisão da spec com o que ficou fora da lista e o `downgrade` não verificado (recusado pelo classificador de permissões da sessão na nuvem).
+- Revisão (skill `code-review` §3): **✅ aprovado**, sem achados. Verificado: aderência à spec e aos 27 casos automáticos; `Annotated[str, StringConstraints] | None` só no ramo do texto (aprendizado do Pydantic, `null` explícito testado); `FOR UPDATE` com `populate_existing`; nada de `commit` no contrato; contrato sem model do ORM (teste de arquitetura). `TEST_DB=local uv run pytest`: 2155 passed.
+
 ## 2026-11-17 — Guard sem sessão nas rotas do aparelho
 **Módulos afetados:** auth (frontend), `App.vue`, operational (consumidor)
 ### Corrigido

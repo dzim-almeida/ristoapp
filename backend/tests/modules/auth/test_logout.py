@@ -15,7 +15,7 @@ REFRESH_URL = "/api/v1/auth/refresh"
 @pytest.fixture
 async def account(db_session) -> tuple[User, Company]:
     user = User(name="Carlos Almeida", email="operador@ristoapp.com", password_hash="not-used-here")
-    company = Company(trade_name="RistoApp Matriz")
+    company = Company(corporate_name="RistoApp Matriz Ltda.", trade_name="RistoApp Matriz")
     db_session.add_all([user, company])
     await db_session.flush()
     db_session.add(CompanyMember(user_id=user.id, company_id=company.id, role="admin"))

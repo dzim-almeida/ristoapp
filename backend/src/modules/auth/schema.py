@@ -1,11 +1,38 @@
 import uuid
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from src.core.validators import CNPJ, BRPhone, NormalizedEmail, Password, PersonName, TradeName
+from src.core.validators import (
+    CNPJ,
+    BRPhone,
+    CorporateName,
+    NormalizedEmail,
+    Password,
+    PersonName,
+    StateCode,
+    TradeName,
+    ZipCode,
+    blank_to_none,
+)
 from src.core.validators.password import PASSWORD_MAX_LENGTH
 from src.modules.auth.database.model import CompanyRole
+
+
+class CompanyAddressIn(BaseModel):
+    """Structured company address: all parts but the complement are required (Auth 18 D2)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    zip_code: ZipCode
+    street: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
+    number: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
+    complement: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+    district: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    city: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    state: StateCode
+
+    _blank_complement = field_validator("complement", mode="before")(blank_to_none)
 
 
 class RegisterRequest(BaseModel):
@@ -16,9 +43,14 @@ class RegisterRequest(BaseModel):
     email: NormalizedEmail
     phone: BRPhone
     password: Password
-    trade_name: TradeName
+    corporate_name: CorporateName
+    trade_name: TradeName | None = None
     cnpj: CNPJ
+    # Sent when the CNPJ lookup found the address (settings decision 41)
+    address: CompanyAddressIn | None = None
     accept_terms: Literal[True]
+
+    _blank_trade_name = field_validator("trade_name", mode="before")(blank_to_none)
 
 
 
@@ -43,6 +75,7 @@ class AuthUser(BaseModel):
 
 class AuthCompany(BaseModel):
     id: uuid.UUID
+    # The display name: trade name, or the corporate name when there is none (Auth 18 D3)
     trade_name: str
     role: CompanyRole
 

@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-01) — implementação:** (1) **§6.4 decidida pelo usuário:** o membro é travado antes do hash (`_load_target` antes do `reset_temporary_password`). (2) **Refresh depois da desativação (caso 15), decisão do usuário:** a desativação revoga os refresh tokens, e o `/auth/refresh` tratava esse token revogado como corrida entre abas (`409 REFRESH_RACE` nos primeiros 30 s) ou como roubo (alarme `refresh_token_reuse_detected`). Agora, um token revogado cujo usuário, vínculo ou empresa não estão mais ativos responde `401 SESSION_INVALID` direto. Mudança no `auth/service.py`, fora dos arquivos afetados, registrada como Revisão 4 da Spec 06, com teste em `test_refresh.py`. (3) O caso "admin não se exclui" tem teste próprio em `test_member_password_delete.py`. (4) Os casos 08 e 16 gravam um `updated_at` no passado antes da requisição, porque dentro da transação do teste o `now()` é constante. (5) Os casos 43 a 45 foram provados sem o `FOR UPDATE` do `lock_active_admins`: os três falham.
 
+> **Revisão 2 (2026-12-01):** [Auth 18](../../auth/completed/SPEC-18-COMPANY-PROFILE-AUTH.md) D5: o helper `_blank_to_none` do `team/schema.py` foi para o `core` (`blank_to_none` em `core/validators/types.py`), e o `team` passa a importá-lo de lá. Comportamento igual.
+
 ---
 
 ## 1. Objetivo

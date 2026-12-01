@@ -6,7 +6,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
 from src.core.schemas import PaginationParams
-from src.core.validators import BRPhone, NormalizedEmail, PersonName
+from src.core.validators import BRPhone, NormalizedEmail, PersonName, blank_to_none
 from src.modules.auth.public import CompanyRole
 
 
@@ -71,11 +71,6 @@ class CheckEmailOut(BaseModel):
     status: EmailAvailability
 
 
-def _blank_to_none(value: object) -> object:
-    # An empty optional field of the form means "no phone", as in the sign-up (Spec 11)
-    return None if isinstance(value, str) and not value.strip() else value
-
-
 class CreateMemberRequest(BaseModel):
     # No company_id, is_active nor password: they come from the token and from auth
     model_config = ConfigDict(extra="forbid")
@@ -85,7 +80,7 @@ class CreateMemberRequest(BaseModel):
     phone: BRPhone | None = None
     role: CompanyRole
 
-    _blank_phone = field_validator("phone", mode="before")(_blank_to_none)
+    _blank_phone = field_validator("phone", mode="before")(blank_to_none)
 
 
 class CreatedMemberOut(BaseModel):
@@ -116,7 +111,7 @@ class UpdateProfileRequest(BaseModel):
     name: PersonName
     phone: BRPhone | None
 
-    _blank_phone = field_validator("phone", mode="before")(_blank_to_none)
+    _blank_phone = field_validator("phone", mode="before")(blank_to_none)
 
 
 IssuedPasswordOut = CreatedMemberOut  # same shape as the Team 02 response

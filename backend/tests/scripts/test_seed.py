@@ -54,7 +54,7 @@ async def test_seed_creates_company_user_and_admin_link(db_session):
     user = await created_user(db_session)
     company = await db_session.scalar(select(Company).where(Company.document == "11222333000181"))
     member = await db_session.scalar(select(CompanyMember).where(CompanyMember.user_id == user.id))
-    assert company.trade_name == "RistoApp Matriz"
+    assert (company.corporate_name, company.trade_name) == ("RistoApp Matriz", "RistoApp Matriz")
     assert (member.company_id, member.role) == (company.id, "admin")
     assert user.terms_accepted_at is None and user.terms_version is None
 

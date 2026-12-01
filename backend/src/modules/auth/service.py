@@ -30,6 +30,7 @@ from src.modules.auth.schema import (
     AuthResponse,
     AuthUser,
     ChangePasswordRequest,
+    CompanyAddressIn,
     LoginChallengeResponse,
     LoginRequest,
     RegisterRequest,
@@ -93,11 +94,17 @@ async def start_session(
             user_id=user.id, company_id=company.id, role=role, name=user.name
         ),
         user=AuthUser(id=user.id, name=user.name, email=user.email),
-        company=AuthCompany(id=company.id, trade_name=company.trade_name, role=role),
+        company=AuthCompany(id=company.id, trade_name=company.display_name, role=role),
     )
     return IssuedSession(
         auth=auth, refresh_token=raw, refresh_expires_at=expires_at, persistent=persistent
     )
+
+
+def _address_columns(address: CompanyAddressIn | None) -> dict[str, str | None]:
+    if address is None:
+        return {}
+    return {f"address_{key}": value for key, value in address.model_dump().items()}
 
 
 async def register(
@@ -126,7 +133,13 @@ async def register(
             ),
         )
         company = await repository.add_company(
-            session, Company(trade_name=data.trade_name, document=data.cnpj)
+            session,
+            Company(
+                corporate_name=data.corporate_name,
+                trade_name=data.trade_name,
+                document=data.cnpj,
+                **_address_columns(data.address),
+            ),
         )
         await repository.add_member(
             session,

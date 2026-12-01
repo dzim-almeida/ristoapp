@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** para cumprir a regra de backend §2, o service **não** recebe `Request` nem `Response`. O router lê o cookie (`read_refresh_cookie`) e passa o valor cru ao service; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`), e o router grava o cookie (`set_refresh_cookie`) ou o apaga (`clear_refresh_cookie`). O contrato HTTP não muda. Os trechos de código desta spec que passam `request`/`response` ao service valem como referência de comportamento, não de assinatura. O middleware `Cache-Control: no-store` da Spec 08 §6 foi antecipado para esta spec (critério e caso 23), com aprovação do usuário. Como o handler de `500` roda fora dos middlewares do app (`ServerErrorMiddleware` do Starlette), o `unhandled_exception_handler` de `src/core/errors.py` passou a enviar `Cache-Control: no-store` em todo `500`. O caso 21 força a falha com uma violação de `CHECK` no vínculo e confere `500 INTERNAL_ERROR`, sem cookie e sem registros. A concorrência real (dois `POST` simultâneos contra o backend no Docker) também foi conferida: um `201` e um `409`.
 
+> **Revisão 3 (2026-12-01):** [Auth 18](./SPEC-18-COMPANY-PROFILE-AUTH.md) muda o corpo do cadastro: `corporate_name` obrigatório, `trade_name` opcional (vazio vira `null`) e `address` opcional. O `company.trade_name` da resposta passa a ser o nome exibido (fantasia ou, sem ela, a razão social).
+
 ---
 
 ## 1. Objetivo

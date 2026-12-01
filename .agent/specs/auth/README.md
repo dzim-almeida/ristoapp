@@ -62,7 +62,7 @@ Specs deste módulo na série de Configurações ([acordo](../../docs/settings/A
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| 18 | [`SPEC-18-COMPANY-PROFILE-AUTH.md`](./SPEC-18-COMPANY-PROFILE-AUTH.md) | Backend | Backlog (aprovada em 2026-12-01) | Razão social obrigatória, nome fantasia opcional, telefone comercial e endereço; cadastro com os campos novos; `get_company` e `update_company` no `public.py` |
+| 18 | [`SPEC-18-COMPANY-PROFILE-AUTH.md`](./completed/SPEC-18-COMPANY-PROFILE-AUTH.md) | Backend | Concluída | Razão social obrigatória, nome fantasia opcional, telefone comercial e endereço; cadastro com os campos novos; `get_company` e `update_company` no `public.py` |
 | 19 | [`SPEC-19-CNPJ-LOOKUP-AUTH.md`](./SPEC-19-CNPJ-LOOKUP-AUTH.md) | Backend | Backlog (aprovada em 2026-12-01, com as recomendações) | `POST /auth/cnpj-lookup`: dados da empresa pela BrasilAPI (3 s), sempre `200` com `status`, limite por IP e global gravado no banco |
 | 20 | [`SPEC-20-MY-ACCOUNT-AUTH.md`](./SPEC-20-MY-ACCOUNT-AUTH.md) | Backend | Backlog (aprovada na série) | `GET/PATCH /auth/me`: perfil, vínculo, empresa e termos; edição de nome e telefone |
 | 21 | [`SPEC-21-PASSWORD-SESSIONS-AUTH.md`](./SPEC-21-PASSWORD-SESSIONS-AUTH.md) | Backend | Backlog (aprovada na série) | Troca de senha logado, lista e encerramento de sessões; `revoke_reason` e reuso só para token girado |

@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-01) — implementação:** (1) o `BRPhone` recusa `""`, então o `CreateMemberRequest` tem um `field_validator(mode="before")` que transforma texto vazio ou só com espaços em `None` (§5); (2) o caso 21 força a sobreposição envolvendo o `auth.create_member_user` do contrato: a primeira criação segura a transação aberta depois do insert, e a segunda passa pela checagem prévia e espera o `uq_users_email`; (3) o caso 27 confere também que o evento `team_member_created` foi logado.
 
+> **Revisão 2 (2026-12-01):** [Auth 18](../../auth/completed/SPEC-18-COMPANY-PROFILE-AUTH.md) D5: o helper `_blank_to_none` do `team/schema.py` foi para o `core` (`blank_to_none` em `core/validators/types.py`), e o `team` passa a importá-lo de lá. Comportamento igual.
+
 ---
 
 ## 1. Objetivo

@@ -43,7 +43,7 @@ def make_user(db_session, password_hash):
 @pytest.fixture
 def make_company(db_session):
     async def factory(trade_name: str = "RistoApp Matriz", **overrides) -> Company:
-        company = Company(trade_name=trade_name, **overrides)
+        company = Company(corporate_name=f"{trade_name} Ltda.", trade_name=trade_name, **overrides)
         db_session.add(company)
         await db_session.flush()
         return company

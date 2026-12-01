@@ -26,7 +26,18 @@ def make_user(**overrides) -> User:
 
 
 def make_company(**overrides) -> Company:
-    return Company(**{"trade_name": "RistoApp Matriz", **overrides})
+    values = {"corporate_name": "RistoApp Matriz Ltda.", "trade_name": "RistoApp Matriz"}
+    return Company(**{**values, **overrides})
+
+
+FULL_ADDRESS = {
+    "address_zip_code": "63500000",
+    "address_street": "Rua Floriano Peixoto",
+    "address_number": "120",
+    "address_district": "Centro",
+    "address_city": "Iguatu",
+    "address_state": "CE",
+}
 
 
 def make_token(user: User, company: Company, **overrides) -> RefreshToken:
@@ -224,6 +235,49 @@ async def test_malformed_document_is_rejected(db_session, document):
 async def test_numeric_and_alphanumeric_documents_are_accepted(db_session, document):
     """Spec 02 · case 07a."""
     await add(db_session, make_company(document=document))
+
+
+async def test_company_without_corporate_name_is_rejected(db_session):
+    """Auth 18 · case 10."""
+    with pytest.raises(IntegrityError) as exc:
+        await add(db_session, make_company(corporate_name=None))
+    assert exc.value.orig.diag.column_name == "corporate_name"
+
+
+async def test_company_without_trade_name_is_accepted(db_session):
+    """Auth 18 · case 11."""
+    await add(db_session, make_company(trade_name=None))
+
+
+def test_display_name_prefers_trade_name_over_corporate_name():
+    """Auth 18 · case 12."""
+    assert make_company().display_name == "RistoApp Matriz"
+    assert make_company(trade_name=None).display_name == "RistoApp Matriz Ltda."
+
+
+async def test_partial_address_is_rejected(db_session):
+    """Auth 18 · case 13."""
+    await assert_violates(
+        db_session, "ck_companies_address_complete", make_company(address_city="Iguatu")
+    )
+
+
+async def test_full_address_without_complement_is_accepted(db_session):
+    """Auth 18 · case 13."""
+    await add(db_session, make_company(**FULL_ADDRESS))
+
+
+@pytest.mark.parametrize(
+    ("overrides", "constraint"),
+    [
+        ({"phone": "119876543"}, "ck_companies_phone_digits"),
+        ({**FULL_ADDRESS, "address_zip_code": "6350000"}, "ck_companies_address_zip_code_digits"),
+        ({**FULL_ADDRESS, "address_state": "XX"}, "ck_companies_address_state_valid"),
+    ],
+)
+async def test_invalid_company_contact_is_rejected(db_session, overrides, constraint):
+    """Auth 18 · case 14."""
+    await assert_violates(db_session, constraint, make_company(**overrides))
 
 
 # --- company_members -------------------------------------------------------

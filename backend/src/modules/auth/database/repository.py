@@ -41,6 +41,20 @@ async def add_refresh_token(session: AsyncSession, token: RefreshToken) -> Refre
     return token
 
 
+async def get_company(session: AsyncSession, company_id: uuid.UUID) -> Company | None:
+    return await session.scalar(select(Company).where(Company.id == company_id))
+
+
+async def get_company_for_update(session: AsyncSession, company_id: uuid.UUID) -> Company | None:
+    """Lock an active company: two admins saving the profile at once apply one after the other."""
+    stmt = (
+        select(Company)
+        .where(Company.id == company_id, Company.is_active.is_(True))
+        .with_for_update()
+    )
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
 async def get_user_by_email(session: AsyncSession, email: str) -> User | None:
     return await session.scalar(select(User).where(User.email == email))
 

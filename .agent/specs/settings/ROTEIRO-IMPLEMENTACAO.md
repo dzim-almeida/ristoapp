@@ -6,7 +6,7 @@ Ordem em que as 18 specs da série são implementadas, com o módulo de cada uma
 
 | Passo | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |-------|------|----------------------|--------|------------|--------|
-| 1 | [Auth 18](../auth/SPEC-18-COMPANY-PROFILE-AUTH.md) | `auth` | Backend | — | `tdd`, `migration` |
+| 1 | [Auth 18](../auth/completed/SPEC-18-COMPANY-PROFILE-AUTH.md) | `auth` | Backend | — | `tdd`, `migration` |
 | 2 | [Auth 19](../auth/SPEC-19-CNPJ-LOOKUP-AUTH.md) | `auth` | Backend | 1 | `tdd`, `migration` |
 | 3 | [Auth 22](../auth/SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md) | `auth` | Frontend | 1, 2 | `tdd`, `design` |
 | 4 | [Auth 20](../auth/SPEC-20-MY-ACCOUNT-AUTH.md) | `auth` | Backend | 1 | `tdd` |

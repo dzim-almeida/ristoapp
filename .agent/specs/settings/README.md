@@ -16,7 +16,7 @@ Todas as specs da série estão escritas e aprovadas (2026-12-01). Ordem de impl
 
 | # | Spec | Arquivo | Situação | O que entrega |
 |---|------|---------|----------|---------------|
-| 1 | Auth 18 | [`SPEC-18-COMPANY-PROFILE-AUTH.md`](../auth/SPEC-18-COMPANY-PROFILE-AUTH.md) | Backlog (aprovada) | Razão social obrigatória, nome fantasia opcional, telefone comercial e endereço; cadastro com os campos novos; `get_company`/`update_company` |
+| 1 | Auth 18 | [`SPEC-18-COMPANY-PROFILE-AUTH.md`](../auth/completed/SPEC-18-COMPANY-PROFILE-AUTH.md) | Concluída | Razão social obrigatória, nome fantasia opcional, telefone comercial e endereço; cadastro com os campos novos; `get_company`/`update_company` |
 | 2 | Auth 19 | [`SPEC-19-CNPJ-LOOKUP-AUTH.md`](../auth/SPEC-19-CNPJ-LOOKUP-AUTH.md) | Backlog (aprovada) | Busca dos dados da empresa pelo CNPJ (BrasilAPI) com limite por IP |
 | 3 | Auth 20 | [`SPEC-20-MY-ACCOUNT-AUTH.md`](../auth/SPEC-20-MY-ACCOUNT-AUTH.md) | Backlog (aprovada) | `GET/PATCH /auth/me` |
 | 4 | Auth 21 | [`SPEC-21-PASSWORD-SESSIONS-AUTH.md`](../auth/SPEC-21-PASSWORD-SESSIONS-AUTH.md) | Backlog (aprovada) | Troca de senha logado e sessões; `revoke_reason` |
