@@ -34,6 +34,7 @@ from src.modules.stock_count.database.model import (
     StockCountExecution,
     StockCountItem,
     StockCountMeasurement,
+    StockCountRound,
 )
 from src.modules.stock_count.schemas.common import RefOut
 from src.modules.stock_count.schemas.executions import ExecutionOut
@@ -49,7 +50,7 @@ from src.modules.stock_count.schemas.items import (
     PackageOut,
     SaveMeasurementsRequest,
 )
-from src.modules.stock_count.services import access, movement_check
+from src.modules.stock_count.services import access, markers, movement_check
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import execution_out, get_or_404
 
@@ -75,6 +76,12 @@ def _is_exact_in_base(quantity: Decimal, base: BaseUnit) -> bool:
     return quantity == quantity.to_integral_value()
 
 
+def require_exact(quantity: Decimal, base: BaseUnit, field: str) -> None:
+    if not _is_exact_in_base(quantity, base):
+        message = "Use até 3 casas decimais." if base is BaseUnit.UN else "Use gramas ou mililitros inteiros."
+        raise errors.measurement_invalid(message, field)
+
+
 def shows_expected(execution: StockCountExecution) -> bool:
     """Only an open count, while it is being measured, shows the expected balance (decision 8)."""
     return execution.modality == Modality.OPEN.value and execution.status == ExecutionStatus.IN_PROGRESS.value
@@ -98,6 +105,9 @@ async def item_outs(
     packages = await get_item_packages(session, ctx, inventory_ids)
     others = await repository.other_open_executions(
         session, company_id=ctx.company_id, inventory_item_ids=inventory_ids, except_execution_id=execution.id
+    )
+    labels_read = await repository.labels_read_counts(
+        session, company_id=ctx.company_id, round_ids=[round_.id for round_ in rounds.values()]
     )
     open_count = shows_expected(execution)
     result: list[ItemOut] = []
@@ -133,6 +143,8 @@ async def item_outs(
             "excluded": ExcludedOut(reason=item.excluded_reason, by=item.excluded_by_name, at=item.excluded_at)
             if item.status == ItemStatus.EXCLUDED.value
             else None,
+            "measured_at": round_.marked_at if round_ else None,
+            "labels_read": labels_read.get(round_.id, 0) if round_ else 0,
             "moved_during_count": bool(round_ and round_.moved_during_count),
             "other_executions": [
                 ExecutionStatusRefOut(id=other.id, code=format_code(other.code_number), status=other.status)
@@ -140,7 +152,8 @@ async def item_outs(
             ],
         }
         if open_count and round_ is not None:
-            result.append(ItemOpenOut(**fields, expected=to_display(round_.reference_balance, display)))
+            expected = round_.reference_balance if round_.marker_balance is None else round_.marker_balance
+            result.append(ItemOpenOut(**fields, expected=to_display(expected, display)))
         else:
             result.append(ItemOut(**fields))
     return result
@@ -165,7 +178,7 @@ async def list_items(
     return await item_outs(session, ctx, execution, items), total
 
 
-async def _item_or_404(
+async def item_or_404(
     session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution, item_id: uuid.UUID, *, for_update: bool = False
 ) -> StockCountItem:
     item = await repository.get_item(
@@ -178,7 +191,7 @@ async def _item_or_404(
 
 async def get_item(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID) -> ItemOut:
     execution = await get_or_404(session, ctx, execution_id)
-    item = await _item_or_404(session, ctx, execution, item_id)
+    item = await item_or_404(session, ctx, execution, item_id)
     return (await item_outs(session, ctx, execution, [item]))[0]
 
 
@@ -210,9 +223,7 @@ async def _parts(
                 raise errors.measurement_invalid("Embalagem inativa.", f"{field}.package_id")
             factor = package.factor
         base_quantity = to_base(part.quantity, factor)
-        if not _is_exact_in_base(base_quantity, base):
-            message = "Use até 3 casas decimais." if base is BaseUnit.UN else "Use gramas ou mililitros inteiros."
-            raise errors.measurement_invalid(message, f"{field}.quantity")
+        require_exact(base_quantity, base, f"{field}.quantity")
         rows.append(
             StockCountMeasurement(
                 company_id=ctx.company_id, created_by=ctx.user_id, round_id=round_id, position=position,
@@ -224,30 +235,48 @@ async def _parts(
     return rows
 
 
-async def save_measurements(
-    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID, body: SaveMeasurementsRequest
-) -> ItemOut:
-    """Replace the parts of the item's open round (D1). A stale version is ITEM_VERSION_CONFLICT;
-    the answer carries no current value: the screen reads the item again (D6)."""
+async def measurable(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    execution_id: uuid.UUID,
+    item_id: uuid.UUID,
+    *,
+    version: int | None = None,
+) -> tuple[StockCountItem, StockCountRound]:
+    """The item, locked, with its open round, for its responsible to measure (decision 12). The round
+    lock serializes with the submission, which locks the same rounds before closing them."""
     execution = await get_or_404(session, ctx, execution_id)
     if execution.status != ExecutionStatus.IN_PROGRESS.value:
         raise errors.execution_status_invalid(execution.status)
     access.require_responsible(execution, ctx)
-    item = await _item_or_404(session, ctx, execution, item_id, for_update=True)
+    item = await item_or_404(session, ctx, execution, item_id, for_update=True)
     if item.status == ItemStatus.EXCLUDED.value:
         raise errors.item_excluded()
-    if body.version != item.version:
+    if version is not None and version != item.version:
         raise errors.item_version_conflict()
-    # The round lock serializes with the submission, which locks the same rounds before closing them
     rounds = await repository.live_rounds(session, company_id=ctx.company_id, count_item_ids=[item.id], for_update=True)
     round_ = rounds.get(item.id)
     if round_ is None or round_.status != RoundStatus.OPEN.value:
         raise errors.item_not_editable()
+    return item, round_
+
+
+async def save_measurements(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID, body: SaveMeasurementsRequest
+) -> ItemOut:
+    """Replace the parts of the item's open round (D1). A stale version is ITEM_VERSION_CONFLICT;
+    the answer carries no current value: the screen reads the item again (D6). The first save takes
+    the marker of the item; a book changed since then asks for a restart (decision 108)."""
+    item, round_ = await measurable(session, ctx, execution_id, item_id, version=body.version)
+    if not body.measurements and not markers.is_semi_prepared(item):
+        raise errors.measurement_invalid("Informe ao menos uma medição.", "measurements")
     rows = await _parts(session, ctx, item, round_.id, body)
+    await markers.ensure_marker(session, ctx, item, round_, parts=True, restart=body.restart)
     await repository.replace_measurements(session, company_id=ctx.company_id, round_id=round_.id, rows=rows)
     item.status = ItemStatus.COUNTED.value
     item.version += 1
     await session.commit()
+    execution = await get_or_404(session, ctx, execution_id)
     return (await item_outs(session, ctx, execution, [item]))[0]
 
 
@@ -259,7 +288,7 @@ async def exclude_item(
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status not in EXCLUDABLE_STATUSES:
         raise errors.execution_status_invalid(execution.status)
-    item = await _item_or_404(session, ctx, execution, item_id, for_update=True)
+    item = await item_or_404(session, ctx, execution, item_id, for_update=True)
     if item.status == ItemStatus.EXCLUDED.value:
         return (await item_outs(session, ctx, execution, [item]))[0]
     if body.version != item.version:

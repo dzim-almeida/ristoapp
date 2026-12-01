@@ -39,6 +39,8 @@ from src.modules.stock_count.constants import (
     DEFAULT_TIMEZONE,
     ITEM_NAME_MAX_LENGTH,
     ITEM_SKU_MAX_LENGTH,
+    LABEL_TEXT_MAX_LENGTH,
+    LOT_CODE_MAX_LENGTH,
     NAME_MAX_LENGTH,
     PACKAGE_NAME_MAX_LENGTH,
     REASON_MAX_LENGTH,
@@ -426,6 +428,11 @@ class StockCountRound(UUIDPrimaryKeyMixin, TenantMixin, Base):
         CheckConstraint(f"status IN ({_values(RoundStatus)})", name="status_valid"),
         CheckConstraint("reference_balance >= 0 AND ledger_marker_start >= 0", name="reference_not_negative"),
         CheckConstraint(
+            "(marked_at IS NULL) = (marker_balance IS NULL) AND (marked_at IS NULL) = (marker_entry IS NULL)"
+            " AND (marked_at IS NOT NULL OR (marker_average_cost IS NULL AND marker_unlotted IS NULL))",
+            name="marker_consistent",
+        ),
+        CheckConstraint(
             "(kind = 'recount') = (request_reason IS NOT NULL AND requested_by IS NOT NULL"
             " AND requested_by_name IS NOT NULL)",
             name="recount_has_request",
@@ -454,6 +461,13 @@ class StockCountRound(UUIDPrimaryKeyMixin, TenantMixin, Base):
     reference_taken_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    # The marker of the item: the stock at its first save (decision 108, Stock-Count 15 §6.1). What
+    # the result compares; the reference above is only history for the rounds that have one.
+    marker_balance: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    marker_average_cost: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
+    marker_unlotted: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))  # semi-prepared only
+    marker_entry: Mapped[int | None] = mapped_column(BigInteger)
+    marked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     requested_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     requested_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
     request_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
@@ -491,6 +505,50 @@ class StockCountMeasurement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     base_quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
     created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class StockCountLabel(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """A label of a semi-prepared item in a round (decisions 110 and 111): in stock at the marker
+    (`expected`), read in the count, or both. A label has no quantity of its own (F25): a pot of a
+    whole lot is weighed and compared with the balance of its lot when weighed (decision 120)."""
+
+    __tablename__ = "stock_count_labels"
+    __table_args__ = (
+        UniqueConstraint("round_id", "portion_id", name="uq_stock_count_labels_round_portion"),
+        CheckConstraint("portioning IN ('whole', 'portions')", name="portioning_valid"),
+        CheckConstraint("quantity >= 0", name="quantity_not_negative"),
+        CheckConstraint("expected OR read_at IS NOT NULL", name="expected_or_read"),
+        CheckConstraint(
+            "(read_at IS NULL) = (read_by IS NULL) AND (read_at IS NULL) = (read_by_name IS NULL)", name="reading_consistent"
+        ),
+        CheckConstraint(
+            "(weight IS NULL) = (pot_reference IS NULL)"
+            " AND (weight IS NOT NULL) = (portioning = 'whole' AND read_at IS NOT NULL)",
+            name="weight_consistent",
+        ),
+        CheckConstraint("weight >= 0", name="weight_not_negative"),
+        CheckConstraint("NOT was_used OR read_at IS NOT NULL", name="was_used_read"),
+    )
+
+    round_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_count_rounds.id", ondelete="CASCADE"), nullable=False)
+    portion_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_lot_portions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"), nullable=False, index=True)
+    lot_code: Mapped[str] = mapped_column(String(LOT_CODE_MAX_LENGTH), nullable=False)
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    label: Mapped[str] = mapped_column(String(LABEL_TEXT_MAX_LENGTH), nullable=False)
+    label_code: Mapped[str] = mapped_column(String(LABEL_TEXT_MAX_LENGTH), nullable=False)
+    portioning: Mapped[str] = mapped_column(String(10), nullable=False)
+    # Base unit: what the label is worth, or the balance of the lot of a pot, when first seen
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
+    expected: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    read_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    read_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    was_used: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    weight: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    pot_reference: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
 
 
 class StockCountEvent(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):

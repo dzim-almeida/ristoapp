@@ -1,6 +1,6 @@
 """The result of a count, its lots, rounds and trail (Stock-Count 06 §6.2). Read only.
 
-Each item is compared with the reference of its live round (D7). The admin gets the money fields;
+Each item is compared with the marker of its live round (D7, decision 108). The admin gets the money fields;
 the stockist gets another schema without them (D9).
 """
 
@@ -53,13 +53,14 @@ class ResultRow:
 
 async def _rows(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> list[ResultRow]:
     rows = []
-    for item, round_, physical in await repository.result_rows(session, company_id=ctx.company_id, execution_id=execution.id):
-        physical = Decimal(physical)
-        difference = divergence.difference(physical, round_.reference_balance)
+    for item, round_, expected, difference in await repository.result_rows(
+        session, company_id=ctx.company_id, execution_id=execution.id
+    ):
+        cost = round_.reference_average_cost if round_.marked_at is None else round_.marker_average_cost
         rows.append(
             ResultRow(
-                item=item, round=round_, expected=round_.reference_balance, physical=physical, difference=difference,
-                value=divergence.estimated_value(difference, round_.reference_average_cost),
+                item=item, round=round_, expected=expected, physical=expected + difference, difference=difference,
+                value=divergence.estimated_value(difference, cost),
             )  # fmt: skip
         )
     return rows
@@ -82,7 +83,7 @@ def _matches(row: ResultRow, query: ResultQuery) -> bool:
         return False
     if query.divergence == "moved" and not row.round.moved_during_count:
         return False
-    if query.divergence == "no_cost" and row.round.reference_average_cost is not None:
+    if query.divergence == "no_cost" and row.value is not None:
         return False
     return not query.search or normalize_name(query.search) in row.search_key
 

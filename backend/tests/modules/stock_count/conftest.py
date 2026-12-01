@@ -24,6 +24,7 @@ from src.modules.stock_count.database.model import (
     StockCountGroup,
     StockCountGroupItem,
     StockCountItem,
+    StockCountLabel,
     StockCountMeasurement,
     StockCountRoutine,
     StockCountRoutineGroup,
@@ -45,6 +46,7 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     company_a,
     company_b,
     cook_a,
+    count_ctx,
     error,
     headers_of,
     make_category,
@@ -106,6 +108,7 @@ async def purge_stock_count(session, company_id) -> None:
     purge_company (the module holds RESTRICT foreign keys to items, packages and users)."""
     executions = select(StockCountExecution.id).where(StockCountExecution.company_id == company_id)
     await session.execute(delete(StockCountEvent).where(StockCountEvent.company_id == company_id))
+    await session.execute(delete(StockCountLabel).where(StockCountLabel.company_id == company_id))
     await session.execute(delete(StockCountMeasurement).where(StockCountMeasurement.company_id == company_id))
     await session.execute(delete(StockCountRound).where(StockCountRound.company_id == company_id))
     await session.execute(

@@ -8,6 +8,8 @@
 | Bloqueia     | Inventory 31, Inventory 33, Stock-Count 15, Operational 09, Inventory 32 e Production 21 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 83, 94 a 97, 99, 100, 120, 121, 123 a 125, 139 e 141; fatos F25, F29 e F30 |
 
+> **Revisão 2 (2026-12-01) — suíte e provas por mutação:** suíte completa no commit `8c1dfc2`, no próprio checkout: 2.501 testes passaram, nenhum falhou (o marcado na conclusão vinha de duas rodadas parciais). Provas por mutação feitas em `label_uses.py`: 18 mutações, 16 mortas (conferência das etiquetas, validade, quantidade, situação, contada, prazo, senha, papel, sobra, origem corrigida, aviso e travas). As 2 que sobreviveram são guardas redundantes: a recusa por "não é a última leitura" já sai pela contagem ou pela validade, e a da sobra repetida, pela situação da etiqueta.
+
 > **Revisão 1 (2026-12-01) — implementação:** (1) `422 LABEL_QUANTITY_INVALID` para quantidade que não é inteira em g ou ml. (2) `origin_corrected` também em `LotOut` e `LotInfo`. (3) `check_portioned_lot` recebe só o lote e as etiquetas. (4) Erros recebem textos, não o model. (5) As datas das leituras usam `clock_timestamp()`, para não empatar na mesma transação. (6) Os casos 21 a 24 ficaram em `test_label_return_api.py` e os 33 a 36 em `test_label_lookup_api.py`. Provas por mutação **não feitas** nesta spec. `downgrade -1` não verificado.
 
 ---

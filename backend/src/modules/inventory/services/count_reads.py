@@ -5,7 +5,7 @@ public.py. No commit and no ledger write: what a count writes is in count_ledger
 import uuid
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,6 +50,21 @@ async def get_stock_markers(
     return {
         item_id: StockMarker(item_id=item_id, entry_number=entry, balance=balance, average_cost=cost)
         for item_id, (entry, balance, cost) in rows.items()
+    }
+
+
+async def get_unlotted_balances(
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, Decimal]:
+    """"Sem lote" of each item: balance − sum of its lots (base unit). Two reads: a caller that needs
+    them of one moment locks the items first. Ids of other companies are absent."""
+    markers = await get_stock_markers(session, ctx, item_ids)
+    figures = await repository.lot_figures_by_item(
+        session, company_id=ctx.company_id, item_ids=list(markers), now=datetime.now(UTC)
+    )
+    return {
+        item_id: marker.balance - (figures[item_id].lotted if item_id in figures else Decimal(0))
+        for item_id, marker in markers.items()
     }
 
 

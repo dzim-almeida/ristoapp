@@ -1,6 +1,7 @@
 """Was an item moved during the count? (decision 6, Stock-Count 05 §6.4)
 
-A round keeps the ledger marker (entry number of the item's last line) taken when it opened; any
+A round keeps the ledger marker (entry number of the item's last line) of its first save (decision
+108; the one of its opening, for a round without a save); any
 line written since changes it, even when the balance comes back to the same value (T21).
 Separation, reservation and lots do not touch the ledger and do not count.
 """
@@ -32,5 +33,6 @@ async def check(
     for round_, item_id in rounds:
         marker = markers.get(item_id)
         now = marker.entry_number if marker else -1
-        result[round_.id] = MarkerCheck(marker_now=max(now, 0), moved=marker is None or now != round_.ledger_marker_start)
+        start = round_.ledger_marker_start if round_.marker_entry is None else round_.marker_entry
+        result[round_.id] = MarkerCheck(marker_now=max(now, 0), moved=marker is None or now != start)
     return result

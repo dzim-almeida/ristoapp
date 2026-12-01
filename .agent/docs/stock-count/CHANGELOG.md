@@ -1,5 +1,14 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-01 — Stock-Count 15 Marco por insumo, etiquetas e peso do pote (backend)
+**Módulos afetados:** stock-count, inventory (leitura `get_unlotted_balances`)
+### Adicionado
+- Marco por insumo no primeiro salvamento (saldo, custo, marcador, hora e, no semi-preparado, o "Sem lote" e as etiquetas em estoque). Movimento entre dois salvamentos recusa com `ITEM_MOVED_WHILE_MEASURING`; `restart` mede de novo.
+- Etiquetas lidas na contagem, por QR ou código, e o peso do pote de lote inteiro: `GET`, `POST` e `DELETE .../items/{item_id}/labels`. Migração `b5d82a6f3e17`.
+### Alterado
+- Resultado, resumo e acurácia comparam com o marco; o semi-preparado, por etiquetas, potes e sem lote. A contagem ainda não grava no livro (Stock-Count 16).
+- O semi-preparado aceita medição sem parcelas ("não há nada sem lote").
+
 ## 2026-12-01 — Planejamento da baixa pela contagem e pela etiqueta (só documentos, nada implementado)
 **Módulos afetados:** stock-count, inventory, production, sales, operational, tech-spec, transactions (planejamento)
 ### Adicionado

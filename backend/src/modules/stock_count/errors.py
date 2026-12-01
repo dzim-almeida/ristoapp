@@ -213,6 +213,37 @@ def measurement_invalid(message: str, field: str) -> AppError:
     return _unprocessable("MEASUREMENT_INVALID", message, field)
 
 
+def item_moved_while_measuring() -> AppError:
+    return ConflictError(
+        code="ITEM_MOVED_WHILE_MEASURING",
+        message="O estoque deste insumo mudou durante a medição. Meça o insumo de novo.",
+    )
+
+
+def item_without_labels() -> AppError:
+    return _unprocessable("ITEM_WITHOUT_LABELS", "Este insumo não tem etiquetas.")
+
+
+def label_of_other_item(name: str) -> AppError:
+    return ConflictError(code="LABEL_OF_OTHER_ITEM", message=f"Esta etiqueta é de {name}.")
+
+
+def portion_replaced() -> AppError:
+    return ConflictError(code="PORTION_REPLACED", message="Etiqueta substituída: use a etiqueta da sobra.")
+
+
+def label_weight_required() -> AppError:
+    return _unprocessable("LABEL_WEIGHT_REQUIRED", "Pese o pote e informe o peso.", "weight")
+
+
+def label_weight_not_allowed() -> AppError:
+    return _unprocessable("LABEL_WEIGHT_NOT_ALLOWED", "Esta etiqueta não é pesada.", "weight")
+
+
+def label_not_read() -> AppError:
+    return NotFoundError(code="LABEL_NOT_READ", message="Esta etiqueta não foi lida nesta contagem.")
+
+
 def items_pending(names: list[str]) -> AppError:
     return _unprocessable(
         "ITEMS_PENDING",

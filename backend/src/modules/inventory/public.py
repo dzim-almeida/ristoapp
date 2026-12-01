@@ -56,6 +56,7 @@ from src.modules.inventory.services.count_reads import (
     get_item_packages,
     get_lines_since,
     get_stock_markers,
+    get_unlotted_balances,
     list_active_item_ids,
     lock_stock_items,
 )
@@ -339,6 +340,7 @@ __all__ = [
     "StockMarker",
     "ItemPackageInfo",
     "get_stock_markers",
+    "get_unlotted_balances",
     "get_item_packages",
     "list_active_item_ids",
 ]

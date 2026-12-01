@@ -186,8 +186,8 @@ async def test_list_size(client, as_admin, rice):
     empty = await save(client, as_admin, execution, item)
     many = await save(client, as_admin, execution, item, *[unit("1", "kg")] * 21)
 
-    for response in (empty, many):
-        assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+    # An empty list is for a semi-prepared item only (Stock-Count 15 §6.3)
+    assert [(r.status_code, error(r)["code"]) for r in (empty, many)] == [(422, "MEASUREMENT_INVALID"), (422, "VALIDATION_ERROR")]
 
 
 async def test_stale_version(client, as_admin, rice, db_session):

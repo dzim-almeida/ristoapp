@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Collection
 from datetime import date, datetime
 from dataclasses import dataclass
+from decimal import Decimal
 
 from sqlalchemy import Date, Select, and_, cast, delete, func, insert as sql_insert, or_, select, true
 from sqlalchemy.orm import aliased
@@ -19,6 +20,7 @@ from src.modules.stock_count.database.model import (
     StockCountExecutionGroup,
     StockCountExecutionGroupItem,
     StockCountItem,
+    StockCountLabel,
     StockCountMeasurement,
     StockCountRound,
     StockCountCounter,
@@ -837,6 +839,58 @@ async def replace_measurements(
     await session.flush()
 
 
+async def labels_of_rounds(
+    session: AsyncSession, *, company_id: uuid.UUID, round_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[StockCountLabel]]:
+    """The labels of each round, by lot code and number (Stock-Count 15)."""
+    result: dict[uuid.UUID, list[StockCountLabel]] = {round_id: [] for round_id in round_ids}
+    if not round_ids:
+        return result
+    stmt = (
+        select(StockCountLabel)
+        .where(StockCountLabel.company_id == company_id, StockCountLabel.round_id.in_(list(round_ids)))
+        .order_by(StockCountLabel.lot_code, StockCountLabel.number)
+    )
+    for label in await session.scalars(stmt.execution_options(populate_existing=True)):
+        result[label.round_id].append(label)
+    return result
+
+
+async def labels_read_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, round_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    if not round_ids:
+        return {}
+    stmt = (
+        select(StockCountLabel.round_id, func.count())
+        .where(
+            StockCountLabel.company_id == company_id,
+            StockCountLabel.round_id.in_(list(round_ids)),
+            StockCountLabel.read_at.is_not(None),
+        )
+        .group_by(StockCountLabel.round_id)
+    )
+    return dict((await session.execute(stmt)).all())
+
+
+async def get_round_label(
+    session: AsyncSession, *, company_id: uuid.UUID, round_id: uuid.UUID, portion_id: uuid.UUID
+) -> StockCountLabel | None:
+    return await session.scalar(
+        select(StockCountLabel).where(
+            StockCountLabel.company_id == company_id,
+            StockCountLabel.round_id == round_id,
+            StockCountLabel.portion_id == portion_id,
+        )
+    )
+
+
+async def clear_round(session: AsyncSession, *, company_id: uuid.UUID, round_id: uuid.UUID) -> None:
+    """Everything measured in the round leaves (the item is measured again, decision 108)."""
+    for model in (StockCountMeasurement, StockCountLabel):
+        await session.execute(delete(model).where(model.company_id == company_id, model.round_id == round_id))
+
+
 async def groups_of_items(
     session: AsyncSession, *, company_id: uuid.UUID, count_item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, list[tuple[uuid.UUID, str]]]:
@@ -884,35 +938,54 @@ async def other_open_executions(
 # --- review, recount and validation (Stock-Count 06) ------------------------------------------
 
 
-def _physical_per_item(company_id: uuid.UUID):
-    """Each item with its live round and the sum of the round's parts (base unit)."""
+def _difference_per_item(company_id: uuid.UUID):
+    """Each item with its live round, what it was compared with (the marker, or the reference of a
+    round older than it) and the difference, in the base unit (Stock-Count 15 §6.5).
+
+    Parts are compared with the balance, or with the "Sem lote" of a semi-prepared item; a label in
+    stock at the marker and not read is missing; a weighed pot is compared with its lot. A label
+    already used is for the admin to decide (decision 112) and changes nothing here.
+    """
+    parts = (
+        select(func.coalesce(func.sum(StockCountMeasurement.base_quantity), 0))
+        .where(StockCountMeasurement.company_id == company_id, StockCountMeasurement.round_id == StockCountRound.id)
+        .correlate(StockCountRound)
+        .scalar_subquery()
+    )
+    missing = func.sum(StockCountLabel.quantity).filter(StockCountLabel.expected, StockCountLabel.read_at.is_(None))
+    pots = func.sum(StockCountLabel.weight - StockCountLabel.pot_reference).filter(StockCountLabel.was_used.is_(False))
+    labels = (
+        select(func.coalesce(pots, 0) - func.coalesce(missing, 0))
+        .where(StockCountLabel.company_id == company_id, StockCountLabel.round_id == StockCountRound.id)
+        .correlate(StockCountRound)
+        .scalar_subquery()
+    )
+    expected = func.coalesce(StockCountRound.marker_balance, StockCountRound.reference_balance)
     return (
         select(
             StockCountItem.id.label("item_id"),
             StockCountItem.execution_id.label("execution_id"),
             StockCountItem.status.label("status"),
             StockCountRound.id.label("round_id"),
-            StockCountRound.reference_balance.label("expected"),
-            func.coalesce(func.sum(StockCountMeasurement.base_quantity), 0).label("physical"),
+            expected.label("expected"),
+            (parts - func.coalesce(StockCountRound.marker_unlotted, expected) + labels).label("difference"),
         )
         .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
-        .outerjoin(StockCountMeasurement, StockCountMeasurement.round_id == StockCountRound.id)
         .where(
             StockCountItem.company_id == company_id,
             StockCountRound.status.in_(LIVE_ROUND_STATUSES),
         )
-        .group_by(StockCountItem.id, StockCountItem.execution_id, StockCountItem.status, StockCountRound.id)
     )
 
 
 async def result_rows(
     session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
-) -> list[tuple[StockCountItem, StockCountRound, object]]:
-    """Every item of the execution with its live round and the physical sum, in one query, by the
-    frozen position."""
-    per_item = _physical_per_item(company_id).where(StockCountItem.execution_id == execution_id).subquery()
+) -> list[tuple[StockCountItem, StockCountRound, Decimal, Decimal]]:
+    """Every item of the execution with its live round, what was expected and the difference, in one
+    query, by the frozen position."""
+    per_item = _difference_per_item(company_id).where(StockCountItem.execution_id == execution_id).subquery()
     stmt = (
-        select(StockCountItem, StockCountRound, per_item.c.physical)
+        select(StockCountItem, StockCountRound, per_item.c.expected, per_item.c.difference)
         .join(per_item, per_item.c.item_id == StockCountItem.id)
         .join(StockCountRound, StockCountRound.id == per_item.c.round_id)
         .order_by(StockCountItem.position)
@@ -943,12 +1016,12 @@ async def accuracy_counts(
     """(counted items, counted items with a difference) of each execution, in one query."""
     if not execution_ids:
         return {}
-    per_item = _physical_per_item(company_id).where(StockCountItem.execution_id.in_(list(execution_ids))).subquery()
+    per_item = _difference_per_item(company_id).where(StockCountItem.execution_id.in_(list(execution_ids))).subquery()
     stmt = (
         select(
             per_item.c.execution_id,
             func.count().filter(per_item.c.status == "counted"),
-            func.count().filter(per_item.c.status == "counted", per_item.c.physical != per_item.c.expected),
+            func.count().filter(per_item.c.status == "counted", per_item.c.difference != 0),
         )
         .group_by(per_item.c.execution_id)
     )

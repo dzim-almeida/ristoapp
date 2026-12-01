@@ -129,6 +129,7 @@ INVENTORY_PUBLIC_API = {
     "StockMarker",
     "ItemPackageInfo",
     "get_stock_markers",
+    "get_unlotted_balances",
     "get_item_packages",
     "list_active_item_ids",
     # Ledger of validated counts (Inventory 28 §6.10)

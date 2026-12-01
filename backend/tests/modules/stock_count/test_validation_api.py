@@ -198,11 +198,11 @@ async def test_validate(client, as_admin, submitted, db_session):
 
 @pytest.fixture
 async def moved(client, as_admin, pantry, add_movement):
-    """A count whose Carne moved after it started."""
+    """A count whose Carne moved after it was measured (Stock-Count 15: before it would be the marker)."""
     execution, items = await start_count(client, as_admin, [pantry["meat"], pantry["rice"]])
-    await add_movement(pantry["meat"], movement_type="stock_adjustment", reason="Perda", quantity="-500", input_unit="g")
     for row, quantity in zip(items, ("9.5", "5"), strict=True):
         await save_parts(client, as_admin, execution, row, unit(quantity, "kg"))
+    await add_movement(pantry["meat"], movement_type="stock_adjustment", reason="Perda", quantity="-500", input_unit="g")
     await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
     return {"execution": execution, "items": items}
 

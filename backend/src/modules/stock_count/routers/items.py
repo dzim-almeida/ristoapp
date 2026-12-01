@@ -4,7 +4,7 @@ item (stock_count_items.id), not the inventory item."""
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
@@ -13,6 +13,8 @@ from src.modules.auth.public import AdminContext
 from src.modules.stock_count.dependencies import StockCountMemberContext, member_dependency
 from src.modules.stock_count.schemas.executions import ExecutionOut
 from src.modules.stock_count.schemas.items import (
+    CountLabelOut,
+    CountLabelRequest,
     ExcludeItemRequest,
     ItemOpenOut,
     ItemOut,
@@ -21,7 +23,7 @@ from src.modules.stock_count.schemas.items import (
 )
 from src.modules.inventory.public import LotListOut
 from src.modules.stock_count.schemas.results import RecountRequest, RoundOut
-from src.modules.stock_count.services import measurements, recount, review
+from src.modules.stock_count.services import count_labels, measurements, recount, review
 
 router = APIRouter(prefix="/api/v1/stock-count/executions", tags=["stock-count"], dependencies=[member_dependency])
 
@@ -74,6 +76,42 @@ async def exclude_item(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[AnyItemOut]:
     return SuccessResponse(data=await measurements.exclude_item(session, ctx, execution_id, item_id, body))
+
+
+# --- labels (Stock-Count 15) ------------------------------------------------------------------
+
+
+@router.get("/{execution_id}/items/{item_id}/labels", response_model=SuccessResponse[list[CountLabelOut]])
+async def list_item_labels(
+    execution_id: uuid.UUID, item_id: uuid.UUID, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[list[CountLabelOut]]:
+    return SuccessResponse(data=await count_labels.list_labels(session, ctx, execution_id, item_id))
+
+
+@router.post(
+    "/{execution_id}/items/{item_id}/labels",
+    response_model=SuccessResponse[CountLabelOut],
+    status_code=status.HTTP_201_CREATED,
+)
+async def read_item_label(
+    execution_id: uuid.UUID,
+    item_id: uuid.UUID,
+    body: CountLabelRequest,
+    ctx: StockCountMemberContext,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[CountLabelOut]:
+    return SuccessResponse(data=await count_labels.read_label(session, ctx, execution_id, item_id, body))
+
+
+@router.delete("/{execution_id}/items/{item_id}/labels/{portion_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def undo_item_label(
+    execution_id: uuid.UUID,
+    item_id: uuid.UUID,
+    portion_id: uuid.UUID,
+    ctx: StockCountMemberContext,
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    await count_labels.undo_label(session, ctx, execution_id, item_id, portion_id)
 
 
 # --- lots, rounds and recount (Stock-Count 06) ------------------------------------------------
