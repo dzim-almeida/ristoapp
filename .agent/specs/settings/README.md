@@ -21,8 +21,8 @@ Situação "a escrever": prevista na divisão aprovada, ainda sem arquivo.
 | 3 | Auth 20 | [`SPEC-20-MY-ACCOUNT-AUTH.md`](../auth/SPEC-20-MY-ACCOUNT-AUTH.md) | Backlog (aprovada) | `GET/PATCH /auth/me` |
 | 4 | Auth 21 | [`SPEC-21-PASSWORD-SESSIONS-AUTH.md`](../auth/SPEC-21-PASSWORD-SESSIONS-AUTH.md) | Backlog (aprovada) | Troca de senha logado e sessões; `revoke_reason` |
 | 5 | Settings 01 | [`SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md`](./SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md) | Backlog (aprovada) | Módulo `settings`: tema por usuário, parâmetros por empresa versionados, histórico, `get_parameters`/`get_parameters_at` |
-| 6 | Settings 02 | — | A escrever | Dados da Empresa (admin) pelo `auth.public`, com histórico e motivo |
-| 7 | Tech-spec 17 | — | A escrever | Fichas técnicas leem markup e faixas de CMV e margem do `settings` |
+| 6 | Settings 02 | [`SPEC-02-COMPANY-SETTINGS.md`](./SPEC-02-COMPANY-SETTINGS.md) | Backlog (aprovada) | Dados da Empresa (admin) pelo `auth.public`, com histórico e motivo |
+| 7 | Tech-spec 17 | [`SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md`](../tech-spec/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | Backlog (aprovada) | Fichas técnicas leem markup e faixas de CMV e margem do `settings` |
 | 8 | Inventory 27 | — | A escrever | Estoque crítico e "vence em breve" vindos do `settings` |
 | 9 | Settings 03 | — | A escrever | Notificações (admin e estoquista): tabela, preferências, Central, contagem, 90 dias; interface de fonte de notificações no `core` |
 | 10 | Inventory 28 | — | A escrever | Gera as notificações de estoque na gravação e registra a varredura de validade |
@@ -38,6 +38,7 @@ Situação "a escrever": prevista na divisão aprovada, ainda sem arquivo.
 | 15 | Auth 23 | — | A escrever | Telas Meu Perfil, Senha e Segurança, Sessões Ativas e Termos e Privacidade |
 | 16 | Settings 05 | — | A escrever | Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros (com histórico) |
 | 17 | Settings 06 | — | A escrever | Notificações: preferências, Central e sino com contagem |
+| 18 | Tech-spec 18 | [`SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md`](../tech-spec/SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | Backlog (aprovada) | Ficha nova abre com o markup padrão do restaurante (vai no PR do backend, junto da Tech-spec 17) |
 
 ## 2. Dependências
 
@@ -47,7 +48,7 @@ flowchart LR
   A18 --> A20["Auth 20<br/>minha conta"] --> A21["Auth 21<br/>senha e sessões"]
   S01["Settings 01<br/>tema e parâmetros"] --> S02["Settings 02<br/>empresa"]
   A18 --> S02
-  S01 --> T17["Tech-spec 17"]
+  S01 --> T17["Tech-spec 17"] --> T18["Tech-spec 18"]
   S01 --> I27["Inventory 27"]
   S01 --> S03["Settings 03<br/>notificações"] --> I28["Inventory 28"]
   I27 --> I28
@@ -66,7 +67,7 @@ flowchart LR
 
 - Branch da série: `feat/settings`, saindo da `develop`, com um commit por spec concluída (`AGENT.md` §7).
 - **Dois PRs para a `develop`:**
-  1. backend (specs 1 a 10) **mais a Auth 22**, que adapta a tela de cadastro ao corpo novo da Auth 18;
+  1. backend (specs 1 a 10) **mais a Auth 22 e a Tech-spec 18**, que adapta a tela de cadastro ao corpo novo da Auth 18;
   2. o restante do frontend (specs 12 a 17).
 - Escolha do usuário em 2026-12-01: adotar as recomendações do agente e parar só em decisão importante.
 

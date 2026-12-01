@@ -36,6 +36,15 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | Tech-spec 15 | [`SPEC-15-TENANT-READS-TECH-SPEC.md`](./completed/SPEC-15-TENANT-READS-TECH-SPEC.md) | Backend | Concluída | Leituras de fichas por `TenantContext` e exportação no `public.py` |
 | Tech-spec 16 | [`SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md`](./completed/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) | Frontend | Concluída | Fichas em leitura no aparelho |
 
+### Série do `settings` (planejada)
+
+Specs deste módulo na série de Configurações ([índice da série](../settings/README.md)).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 17 | [`SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md`](./SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | Backend | Backlog (aprovada) | Saúde do CMV e faixa de margem com os parâmetros do restaurante; `GET /recipes/recipes/defaults` |
+| Tech-spec 18 | [`SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md`](./SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | Frontend | Backlog (aprovada) | Ficha nova abre com o markup padrão do restaurante |
+
 ## 2. Dependências
 
 ```mermaid
