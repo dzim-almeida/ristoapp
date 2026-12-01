@@ -18,7 +18,7 @@ Ordem em que as 18 specs da série são implementadas, com o módulo de cada uma
 | 10 | [Inventory 27](../inventory/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | `inventory` | Backend | 6 | `tdd` |
 | 11 | [Settings 03](./SPEC-03-NOTIFICATIONS-SETTINGS.md) | `settings` | Backend | 6 | `tdd`, `migration` |
 | 12 | [Inventory 28](../inventory/SPEC-28-NOTIFICATIONS-INVENTORY.md) | `inventory` | Backend | 10, 11 | `tdd` |
-| 13 | [UI 17](../components/SPEC-17-SETTINGS-NAV-UI.md) | `components` | Frontend | — | `tdd`, `design` |
+| 13 | [UI 17](../components/completed/SPEC-17-SETTINGS-NAV-UI.md) | `components` | Frontend | — | `tdd`, `design` |
 | 14 | [NAV-03](../nav/SPEC-03-SETTINGS-NAV.md) | `nav` | Frontend | 13 | `tdd`, `design` |
 | 15 | [Settings 04](./SPEC-04-FRONT-HOME-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
 | 16 | [Auth 23](../auth/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | `auth` | Frontend | 14, PR 1 | `tdd`, `design` |

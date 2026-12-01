@@ -16,6 +16,7 @@ As telas importam daqui pelo barrel: `import { BaseButton } from '@/shared/compo
 | `BaseDialog`, `BaseConfirmDialog`, `BaseDrawer`, `BaseDropdownMenu`, `BaseTooltip` | Sobreposições |
 | `BaseFilterBar` | Barra de busca e filtros (e uma ação no fim): uma linha quando cabe; senão a busca na largura total e os filtros embaixo (UI 15) |
 | `BaseTableFooter` | Rodapé da tabela: "Exibindo 1 a 10 de 124 insumos", uma nota opcional e a paginação (UI 15) |
+| `BaseNavCard`, `BaseRouteTabs` | Card clicável de navegação com linha de status e linha de abas ligadas a rotas (UI 17) |
 | `BaseTable`, `BasePagination`, `BaseBadge`, `BaseStatCard`, `BaseCard`, `BaseAvatar`, `BaseIconTile`, `BaseSectionHeader`, `BaseEmptyState`, `BaseBreadcrumb`, `BaseAlert` | Exibição de dados e estruturas de página |
 | `BaseSkeleton`, `BaseSpinner` | Carregamento |
 | `BaseQrCode`, `BaseQrScanner`, `BaseLabel` | QR Code, leitura por câmera e etiqueta sanitária de 60 x 40 mm (genérica: a feature monta as linhas) |
@@ -35,5 +36,5 @@ Testes e stories ao lado do código; `index.test.ts` confere o barrel. Rodar: `c
 ## Docs e specs
 
 - [`components/SUMMARY.md`](../../../../.agent/docs/components/SUMMARY.md): estado atual
-- [`specs/components/`](../../../../.agent/specs/components/README.md): UI-01 a UI-13
+- [`specs/components/`](../../../../.agent/specs/components/README.md): UI-01 a UI 17
 - [Skill `design`](../../../../.agent/skills/design/SKILL.md): como implementar a partir do Figma

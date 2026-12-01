@@ -2,13 +2,21 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-01) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | UI-01 a UI-04 (tokens, `BaseIconTile`, `BaseCard`) |
 | Bloqueia     | NAV-03, Settings 04, telas das páginas de Configurações |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 2, 3 e 7; Figma "00 · Configurações" (`1433:2031`) e as abas de grupo de "01 · Meu Perfil" (`1433:2257`) |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 2, 3 e 7; Figma "00 · Configurações" (`1433:2031`) e as abas de grupo de "01 · Meu Perfil" (`1433:2257`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série de Configurações com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-01, implementação):** frame lido pelo Figma MCP (`1433:2051`, `1439:1656`, `1433:2280`). Divergências, com a spec valendo sobre o frame (precedência combinada com a coordenação da série):
+> - **Abas:** o frame tem 52 px de altura, texto 16 semibold e inativa `#5B6D83`; ficou o da spec (44 px, 14 semibold, `text-muted`), igual às abas atuais do `SettingsView` (Operational 06).
+> - **Ponto do status:** o frame usa `#16A34A` (ok) e `#D97706` (atenção), sem token. Ficaram os tokens existentes mais próximos, `bg-success` (`#10B981`) e `bg-strength-fair` (`#F59E0B`); criar tokens mexeria no `style.css`, fora dos arquivos afetados. O ponto é decorativo, o texto carrega o estado.
+> - **Seta:** a spec cita `text-subtle`, que não existe; ficou `text-placeholder` (slate-400).
+> - **Ícone:** `BaseIconTile` `look="soft"` (fundo `danger-soft`, igual ao `#FEF2F2` do frame); raio 8 px contra 10 px do frame.
+> - `BaseRouteTabs` usa o `RouterLink` em modo `custom`: o `aria-current` segue o `active` recebido, não o casamento exato da rota.
+> - Fora da lista: nenhum arquivo de produção. `index.test.ts` passou a montar com um router (os dois componentes usam `RouterLink`).
 
 ---
 
@@ -74,9 +82,9 @@ interface BaseRouteTabsProps { tabs: RouteTab[]; label: string }  // label: aria
 
 ## 6. Critérios de aceite
 
-- [ ] Os dois componentes exportados, com stories (estados com e sem status, tom `attention`, uma aba e várias abas).
-- [ ] Navegação por teclado: `Tab` chega a cada card e aba, e `Enter` navega.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
+- [x] Os dois componentes exportados, com stories (estados com e sem status, tom `attention`, uma aba e várias abas).
+- [x] Navegação por teclado: `Tab` chega a cada card e aba, e `Enter` navega.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
 
 ## 7. Casos de teste
 

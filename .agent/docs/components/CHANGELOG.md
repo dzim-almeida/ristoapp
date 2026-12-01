@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-01 — UI 17 Card de navegação e abas de rota
+**Módulos afetados:** components (consumidores na série de Configurações: NAV-03 e Settings 04)
+### Adicionado
+- `BaseNavCard`: card inteiro clicável (`RouterLink`) com ícone, título, descrição de até 2 linhas, linha de status opcional (ponto decorativo + texto, tom `ok` ou `attention`) e seta; foco visível e altura igual na linha da grade.
+- `BaseRouteTabs`: linha de abas ligadas a rotas, com `aria-label`, `aria-current` na ativa e rolagem horizontal no celular; não renderiza com uma aba ou nenhuma (decisão 3 do acordo do `settings`).
+### Decisões
+- Abas com a medida da spec (44 px, texto 14), não a do frame (52 px, 16); pontos do status com os tokens existentes `success` e `strength-fair`. Revisão 1 na UI 17.
+
 ## 2026-11-22 — UI 16 Linha expansível no `BaseTable`
 **Módulos afetados:** components, sales
 ### Adicionado
