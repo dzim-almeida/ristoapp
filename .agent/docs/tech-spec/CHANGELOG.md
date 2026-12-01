@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-01 — Tech-spec 18 Ficha sem nível de estoque para o cozinheiro
+**Módulos afetados:** tech-spec (código em `recipes`), operational (consumidor)
+### Alterado
+- `GET /recipes/recipes/{id}` e a leitura do aparelho: o cozinheiro recebe `RecipeCookOut`, sem a chave `stock_level` nos ingredientes (decisão 137 da contagem). Admin e estoquista, sem mudança.
+### Decisões
+- Classe própria por papel, da qual a do admin herda: campo novo de estoque só entra na classe do admin.
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** tech-spec (frontend), components
 ### Alterado

@@ -43,7 +43,7 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Tech-spec 17 | [`SPEC-17-ITEM-RECIPE-USE-TECH-SPEC.md`](./SPEC-17-ITEM-RECIPE-USE-TECH-SPEC.md) | Backend | Backlog (em aprovação) | Leitura pública: insumo de uso direto ou só em sub-receita |
-| Tech-spec 18 | [`SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md`](./SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) | Backend | Backlog (em aprovação) | Ficha sem o nível de estoque para o cozinheiro |
+| Tech-spec 18 | [`SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md`](./completed/SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) | Backend | Concluída (2026-12-01) | Ficha sem o nível de estoque para o cozinheiro |
 
 ## 2. Dependências
 

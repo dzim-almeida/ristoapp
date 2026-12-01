@@ -163,10 +163,10 @@ async def list_recipes(
     return PaginatedResponse.build(items, total, query)
 
 
-@router.get("/recipes/recipes/{recipe_id}", response_model=SuccessResponse[recipes.RecipeOut])
+@router.get("/recipes/recipes/{recipe_id}", response_model=SuccessResponse[recipes.RecipeOut | recipes.RecipeCookOut])
 async def get_recipe(
     recipe_id: uuid.UUID, ctx: DeviceReadCtx, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[recipes.RecipeOut]:
+) -> SuccessResponse[recipes.RecipeOut | recipes.RecipeCookOut]:
     return SuccessResponse(data=await recipes.get_recipe_out(session, ctx, recipe_id))
 
 

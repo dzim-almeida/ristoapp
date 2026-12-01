@@ -21,7 +21,7 @@ from src.modules.recipes.services.shelf_lives import conservation_mode_usage
 
 # Operational mode (Tech-spec 15): the recipe reads of the device, by TenantContext
 from src.modules.recipes.schemas.categories import RecipeCategoryOptionOut
-from src.modules.recipes.schemas.recipes import ListRecipesQuery, RecipeListOut, RecipeOut
+from src.modules.recipes.schemas.recipes import ListRecipesQuery, RecipeCookOut, RecipeListOut, RecipeOut
 from src.modules.recipes.services.categories import list_category_options as list_recipe_category_options
 from src.modules.recipes.services.listing import list_recipes
 from src.modules.recipes.services.recipes import get_recipe_out
@@ -42,6 +42,7 @@ __all__ = [
     # The recipe reads of the operational device (Tech-spec 15)
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",
+    "RecipeCookOut",  # what the cook and the device read (Tech-spec 18)
     "RecipeListOut",
     "RecipeOut",
     "get_recipe_out",

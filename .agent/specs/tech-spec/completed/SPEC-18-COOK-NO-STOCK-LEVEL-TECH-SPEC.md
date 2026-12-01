@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-01) |
 | Camada       | Backend (FastAPI) |
 | Dependências | — (Tech-spec 15 concluída) |
 | Bloqueia     | Tech-spec 19 (frontend) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 122 e 137, fato F36 |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 122 e 137, fato F36 |
 
 ---
 
@@ -117,10 +117,10 @@ Os demais campos ficam como estão, na classe do cozinheiro.
 
 ## 9. Critérios de aceite
 
-- [ ] Cozinheiro e aparelho não recebem a **chave** `stock_level` em nenhum nível do JSON da ficha.
-- [ ] Admin e estoquista recebem como hoje, na leitura e depois de criar, editar e mudar o status.
-- [ ] `test_architecture` verde e suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
-- [ ] `python .agent/tools/check_harness.py` sem achados.
+- [x] Cozinheiro e aparelho não recebem a **chave** `stock_level` em nenhum nível do JSON da ficha.
+- [x] Admin e estoquista recebem como hoje, na leitura e depois de criar, editar e mudar o status.
+- [x] `test_architecture` verde e suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
+- [x] `python .agent/tools/check_harness.py` sem achados.
 
 ## 10. Casos de teste
 

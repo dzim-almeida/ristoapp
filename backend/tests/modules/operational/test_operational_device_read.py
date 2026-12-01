@@ -105,6 +105,9 @@ async def test_values_hidden_from_the_cook_stay_hidden_on_the_device(client, kit
     assert by_admin["data"]["real_cost"] is not None
     assert by_device["data"]["real_cost"] is None
     assert recipe_device != recipe_admin
+    # Tech-spec 18 · case 06: no stock information in a recipe
+    assert "stock_level" not in str(recipe_device)
+    assert "stock_level" in str(recipe_admin)
 
 
 # --- operators and LIFO (cases 6 to 8) ------------------------------------------------------------------------

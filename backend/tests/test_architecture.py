@@ -281,6 +281,7 @@ RECIPES_PUBLIC_API = {
     # Tech-spec 15: the recipe reads of the operational device
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",
+    "RecipeCookOut",  # Tech-spec 18
     "RecipeListOut",
     "RecipeOut",
     "get_recipe_out",
