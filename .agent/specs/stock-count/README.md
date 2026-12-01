@@ -48,3 +48,20 @@ flowchart LR
 - [Acordo](../../docs/stock-count/ACORDO.md): decisões, endpoints, erros e a lista de telas para o Figma (§3.1).
 - [Proposta funcional v2](../../docs/stock-count/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md): material de origem; os cenários T01 a T32 e o que mudou estão na §6.2 do acordo.
 - [Roteiro de implementação](./ROTEIRO-IMPLEMENTACAO.md): ordem dos 15 passos, o que conferir em cada um e a verificação final ponta a ponta (V1 a V16).
+
+## Série da baixa por contagem (planejada)
+
+[Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141, fechado em 2026-11-30) e [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). A ordem das 29 specs está na §5 do acordo. A [Inventory 28](../inventory/SPEC-28-COUNT-LEDGER-INVENTORY.md) foi reescrita em 2026-12-01. As Stock-Count 15 a 26 ainda não foram escritas.
+
+**Onde cada caso da simulação (§3.2 do acordo) vira teste:**
+
+| Spec | Casos |
+|------|-------|
+| Inventory 28 | C15, C16, C24, C25 e C29 (a parte do livro) |
+| Inventory 29 | C10 (data do recebimento) |
+| Inventory 30 | C13, C17, C21, C23 |
+| Production 20 | C12 (perda declarada), C18, C19 |
+| Stock-Count 16 | C2, C9, C10, C11, C14, C15, C16, C22 |
+| Stock-Count 17 | C24, C25 |
+| Stock-Count 18 | C1 a C9, C12, C14, C20, C26 |
+| Stock-Count 23 | C27 a C31 |

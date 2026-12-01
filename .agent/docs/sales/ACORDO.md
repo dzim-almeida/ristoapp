@@ -2,6 +2,8 @@
 
 _Última atualização: 2026-11-19 · Status: **fechado**. Em 2026-11-19 o usuário aprovou as ADR-001 e ADR-002, os itens "(a confirmar)", as revisões da §6.4 (inclusive estorno com insumo inativo e o texto do `ITEM_IN_USE`), os textos e estados de tela propostos nas specs e autorizou implementar sem os frames que faltam._
 
+> **Revisão (2026-11-30), aprovada pelo usuário:** as vendas passam a ser só análise e deixam de gravar no livro-razão; saem a baixa, a cobertura por saldo, as divergências e a resolução ([ADR-002 da Contagem](../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118, que mantém as 59 a 62 do [acordo da baixa](../stock-count/ACORDO-BAIXA.md)). O código segue o texto abaixo até a Sales 20.
+
 Registra o planejamento do módulo `sales`: o administrador lança as vendas do restaurante por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. As specs vão citar as decisões pelo número.
 
 **Origem das decisões.** `[V]` documento de visão; `[L1]`, `[L2]`, `[L3]` lote de discussão 1, 2 ou 3, fechado pelo usuário em 2026-11-18; `[L4]` resposta do usuário à revisão do acordo, em 2026-11-18; `[A]` proposta do agente a partir dos fatos da §1.2, ainda "(a confirmar)" na revisão deste arquivo.

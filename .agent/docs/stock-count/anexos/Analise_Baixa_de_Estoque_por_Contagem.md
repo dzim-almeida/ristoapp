@@ -2,6 +2,8 @@
 
 > **Em análise (27/11/2026, atualizada em 30/11/2026 com as decisões das nove rodadas de debate).** Não é acordo nem spec: nada foi decidido em ADR e nenhum código foi alterado. Registra a solução fechada em conversa com o usuário, com a branch da Contagem como base, para servir de ponto de partida do ADR e do acordo. O que vale como decisão do módulo continua sendo o [acordo da Contagem](../ACORDO.md).
 
+> **Nota (30/11/2026):** a conferência contra o código achou quatro falhas neste plano, e o usuário escolheu uma alternativa que mantém a OP e evolui a separação. O plano abaixo fica como registro e como possível evolução: ver a [ADR-001](../adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md) e o [acordo da baixa](../ACORDO-BAIXA.md). Essa alternativa foi **substituída** no mesmo dia pela [ADR-002](../adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md).
+
 ## 1. Resumo
 
 O cliente não quer que as vendas sejam a origem da baixa do estoque, por serem uma área fora do foco do sistema. A solução fechada na análise:

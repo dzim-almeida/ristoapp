@@ -123,3 +123,11 @@ Prefixo `/api/v1/inventory`, todos com `Cache-Control: no-store`. Papéis pela d
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Inventory 21 | [`SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](./completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída (2026-11-10) | Filtros de semi-preparados, custo com 2 casas e por kg, detalhe por tipo de insumo (R1 a R4 do [acordo da revisão](../../docs/production/ACORDO-REVISAO.md)) |
+
+## 6. Série da baixa por contagem (planejada)
+
+Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md), fechado em 2026-11-30. Ordem da série na §5 dele. A Inventory 28 foi reescrita em 2026-12-01 e aguarda a aprovação do usuário; as Inventory 29 a 34 ainda não foram escritas.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 28 | [`SPEC-28-COUNT-LEDGER-INVENTORY.md`](./SPEC-28-COUNT-LEDGER-INVENTORY.md) | Backend | Backlog (em aprovação) | Data do fato em toda linha, tipos e origem da contagem, gravar e estornar (bruto, pote e etiquetas), leituras da validação, `last_counted_at` |

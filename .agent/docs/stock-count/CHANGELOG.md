@@ -1,5 +1,16 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-01 — Planejamento da baixa pela contagem e pela etiqueta (só documentos, nada implementado)
+**Módulos afetados:** stock-count, inventory, production, sales, operational, tech-spec, transactions (planejamento)
+### Adicionado
+- [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) (aceita) e [acordo da contagem e da etiqueta](./ACORDO-CONTAGEM-E-ETIQUETA.md) (fechado, decisões 81 a 141, 29 specs propostas, 31 casos simulados).
+- [Planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md), [documento explicativo](./COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e [PDF do cliente](./anexos/Como_Funciona_Producao_e_Contagem.pdf). Os dois últimos são anteriores às Revisões 4 e 5 (CMV por período e lacunas das telas).
+### Alterado
+- ADR-001, acordo da baixa (38 a 80) e planejamento anterior: substituídos, guardados como registro.
+- Notas de revisão nos acordos de `production` (dois), `operational`, `sales` e Contagem, na ADR-001 de `sales`, no `AGENT.md`, na regra do backend e nos índices das specs.
+### Decisões
+- Bruto sai só pela contagem; semi-preparado pela etiqueta; OP registra e estima; CMV por período pela data do fato. Pendentes com o cliente: P17, P23 e P25. A Inventory 28 está suspensa até ser reescrita.
+
 ## 2026-11-26 — Stock-Count 14 Correções do usuário (frontend e backend do módulo)
 **Módulos afetados:** stock-count (backend e frontend), transactions (feature `movements`: `StockAdjustmentHost`), components (`shared/composables/useStockAdjustment`), composição (`App.vue`)
 ### Adicionado

@@ -45,6 +45,14 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 
 Ordem de implementação, pontos de atenção e verificação final: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
+### Série da baixa por contagem (planejada)
+
+Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). Escrita em 2026-12-01, em aprovação.
+
+| Spec | Camada | Situação | O que entrega |
+|------|--------|----------|---------------|
+| [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) | Backend | Backlog (em aprovação) | Vendas sem escrita no livro nem divergência; leitura do esperado e do faturamento |
+
 ## 2. Dependências
 
 ```mermaid

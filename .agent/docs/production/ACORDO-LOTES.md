@@ -2,6 +2,8 @@
 
 _Última atualização: 2026-11-05 · Status: **aprovado**. Premissas fechadas em 2026-11-03; lote 1 fechado em 2026-11-04 (recomendações aceitas, com os refinamentos P7 e P8); lote 2 fechado em 2026-11-04; lote 3a fechado em 2026-11-04 com a proposta de separação do usuário (decisões 59 a 66); lote 3b fechado em 2026-11-04 (decisões 67 a 73); lote 4 fechado em 2026-11-04 (decisões 74 a 79); devolução do separado fechada em 2026-11-04 (decisão 80); lote 5 fechado em 2026-11-04 (decisões 81 a 88). Previews validados em 2026-11-04 (decisão 84). Endpoints (§4) aprovados (decisão 89); roteiro em `specs/production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md`; as 15 specs escritas em 2026-11-04 (decisão 92) e aprovadas em 2026-11-05 (decisão 93)._
 
+> **Revisão (2026-11-30), aprovada pelo usuário e não implementada:** pela [ADR-002 da Contagem](../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) e pelo [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md), a separação sai (decisões 59 a 64, 70 e 73), a etiqueta é lida para baixar e a sobra gera etiqueta a partir da leitura (decisão 80). Ver as decisões 94 a 101 e 120 a 125. O código segue o texto abaixo até a Inventory 30 e a 31.
+
 Registra o planejamento da terceira fase do módulo de produção: cada OP concluída vira um lote com saldo e validade, o consumo do semi-preparado passa a respeitar a validade e a equipe imprime etiquetas sanitárias. As specs vão citar as decisões pelo número.
 
 **Numeração:** continua a do [acordo das partes 1 e 2](ACORDO.md) (decisões 1 a 38), para que "decisão N" nunca seja ambígua dentro do módulo. Este arquivo começa na **39**.

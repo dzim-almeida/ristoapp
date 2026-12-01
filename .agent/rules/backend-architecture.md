@@ -114,6 +114,8 @@ Contrato atual do `recipes` (`src/modules/recipes/public.py`, Tech-spec 09), usa
 
 Contrato do `production` (`src/modules/production/public.py`, Production 17): só o `operational` o usa (decisão 51 do `operational`, que revê a decisão 1 do `production`). Leituras por `TenantContext` (`list_orders`, `get_orders_summary`, `get_order_out`, `preview_orders`), gravações com `device_id` (`open_orders`, `complete_order`, `cancel_order`) e os schemas dessas rotas. O `tests/test_architecture.py` confere a lista.
 
+**Dependências aprovadas e ainda não implementadas** ([ADR-002 da Contagem](../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), 2026-11-30): `stock_count → production` (estimativa das OPs), `stock_count → sales` (consumo esperado) e `stock_count → recipes` (uso direto ou só em sub-receita), só por `public.py`. O `inventory` ganha o contrato de gravar e estornar uma contagem (Inventory 28) e o da leitura de etiqueta (Inventory 30); o contrato da OP perde a reserva e a baixa (Inventory 31) e o `sales` deixa de escrever nele (Sales 20). Cada spec atualiza o contrato acima ao ser concluída.
+
 ---
 
 ## 5. Isolamento multi-tenant (inegociável)

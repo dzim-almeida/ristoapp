@@ -2,6 +2,8 @@
 
 _Última atualização: 2026-10-29 · Status: **fechado** (2026-10-29). Lotes de discussão 1 a 4 respondidos pelo usuário em 2026-10-29. Specs escritas em três lotes de revisão (decisão 36): lote 1 (Inventory 14, Transactions 11, Tech-spec 09) aprovado em 2026-10-29, com as quatro recomendações da entrega aceitas (decisão 38, Inventory 14 D1 a D3); lote 2 (Production 01 a 03) aprovado em 2026-10-29 com as seis recomendações da entrega aceitas; lote 3 (telas) aprovado em 2026-10-29, com Production 04 antes da Inventory 15 (o link para a OP precisa da rota); as tabelas seguem os frames (`480-2` e `480-868`), e só o bloco de reservas, o card de custos, a informação do cancelamento e os diálogos são layouts sem frame. Implementação não iniciada (pedido do usuário)._
 
+> **Revisão (2026-11-30), aprovada pelo usuário e não implementada:** pela [ADR-002 da Contagem](../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) e pelo [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md), a OP deixa de reservar, bloquear e baixar o bruto (decisões 4, 5 e 14), o lote nasce com o custo da ficha (decisão 21) e o cancelamento com perda vira perda declarada (decisão 16). Ver as decisões 84 e 88 a 93. O código segue o texto abaixo até a Production 20.
+
 Registra o planejamento do módulo de produção: abertura, reserva, finalização e cancelamento de Ordens de Produção (OP) de sub-receitas, com baixa dos insumos e crédito do insumo semi-preparado no livro-razão. As specs vão citar as decisões pelo número.
 
 **Lotes de discussão** (pedido do usuário: cada funcionalidade em separado, três opções com recomendação, melhorias e dúvidas):

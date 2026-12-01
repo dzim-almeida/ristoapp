@@ -36,6 +36,15 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | Tech-spec 15 | [`SPEC-15-TENANT-READS-TECH-SPEC.md`](./completed/SPEC-15-TENANT-READS-TECH-SPEC.md) | Backend | Concluída | Leituras de fichas por `TenantContext` e exportação no `public.py` |
 | Tech-spec 16 | [`SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md`](./completed/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) | Frontend | Concluída | Fichas em leitura no aparelho |
 
+### Série da baixa por contagem (planejada)
+
+Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). Escritas em 2026-12-01, em aprovação.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 17 | [`SPEC-17-ITEM-RECIPE-USE-TECH-SPEC.md`](./SPEC-17-ITEM-RECIPE-USE-TECH-SPEC.md) | Backend | Backlog (em aprovação) | Leitura pública: insumo de uso direto ou só em sub-receita |
+| Tech-spec 18 | [`SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md`](./SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) | Backend | Backlog (em aprovação) | Ficha sem o nível de estoque para o cozinheiro |
+
 ## 2. Dependências
 
 ```mermaid
