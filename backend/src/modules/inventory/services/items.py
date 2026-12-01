@@ -375,6 +375,7 @@ def build_item_out(
             )
             for reservation in reservations
         ],
+        last_counted_at=item.last_counted_at,
         created_at=item.created_at,
         updated_at=item.updated_at,
     )
@@ -449,6 +450,7 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
         kind=ItemKind(item.kind),
         correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
         is_resale=item.is_resale,
+        last_counted_at=item.last_counted_at,
     )
 
 
@@ -643,7 +645,7 @@ async def change_base_unit(
     # 1. Reverse the current initial balance (pair original + reversal sums zero)
     original = await repository.current_initial_balance(session, company_id=ctx.company_id, item_id=item.id)
     if original is not None:
-        await ledger.append(session, ctx, _reversal_of(original))
+        await ledger.append(session, ctx, _reversal_of(original), effective_at=original.effective_at)
 
     # 2. Old packages: factors lose their meaning. Used ones are kept inactive, the others go
     old_packages = list(item.packages)

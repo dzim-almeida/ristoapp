@@ -299,7 +299,7 @@ flowchart LR
 | Telas | Transactions 20, Inventory 30, Sales 21, Stock-Count 19 a 21, Operational 10 | Tudo visível |
 | Fechamento | Stock-Count 22 | Dados de demonstração e documentação |
 
-São 17 specs. Só a [Inventory 28](../../specs/inventory/SPEC-28-COUNT-LEDGER-INVENTORY.md) está escrita e aguarda aprovação. O backend pode começar sem o Figma.
+São 17 specs. Só a [Inventory 28](../../specs/inventory/completed/SPEC-28-COUNT-LEDGER-INVENTORY.md) está escrita e aguarda aprovação. O backend pode começar sem o Figma.
 
 ## 13. Segunda entrega e evolução
 

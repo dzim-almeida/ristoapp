@@ -289,6 +289,7 @@ class ItemOut(BaseModel):
     unlotted_stored_quantity: Decimal | None
     expired_quantity: Decimal | None  # in expired lots, out of the free stock (decision 70)
     separated_quantity: Decimal | None  # read and taken to production (Inventory 18, decision 59)
+    last_counted_at: datetime | None  # when a validated count last measured it (write-off decision 55)
     created_at: datetime
     updated_at: datetime
 
@@ -369,6 +370,7 @@ class ItemListOut(BaseModel):
     kind: ItemKind
     correction_factor: Decimal  # the recipe form pre-fills a line with it
     is_resale: bool  # sold as it comes; raw items only (sales decision 28)
+    last_counted_at: datetime | None  # when a validated count last measured it (write-off decision 55)
 
 
 class ItemsSummaryQuery(BaseModel):

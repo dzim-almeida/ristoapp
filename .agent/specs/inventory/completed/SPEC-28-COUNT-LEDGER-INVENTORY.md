@@ -1,14 +1,16 @@
 # Inventory 28 — Livro-razão da contagem: data do fato, gravar e estornar
 
-> **Reescrita (2026-12-01)** para o [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). A versão anterior, de 2026-11-30, era do modelo da ADR-001 e nunca foi implementada.
+> **Reescrita (2026-12-01)** para o [acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). A versão anterior, de 2026-11-30, era do modelo da ADR-001 e nunca foi implementada.
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-01) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 20 (tira o contrato de vendas do livro) |
 | Bloqueia     | Inventory 29, Inventory 30, Stock-Count 15, 16 e 17, Transactions 20 |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 81 a 85, 87, 109, 111, 112, 114, 120, 121, 129 e 130; [acordo da baixa](../../docs/stock-count/ACORDO-BAIXA.md) decisões 41, 52, 53 e 55 a 57 (mantidas); [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 81 a 85, 87, 109, 111, 112, 114, 120, 121, 129 e 130; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 41, 52, 53 e 55 a 57 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
+
+> **Revisão 1 (2026-12-01) — implementação:** aprovada pelo usuário em 2026-12-01. O caso 50 são **duas** consultas fixas (marcadores e linhas), não uma. `lock_stock_items` usa `count_ledger.lock_items`. Testes provados por mutação (dez proteções removidas uma a uma). `downgrade -1` **não verificado** (falta a confirmação específica do usuário).
 
 ---
 
@@ -281,13 +283,13 @@ Comentário "Ledger of validated counts (Inventory 28): the stock count module i
 
 ## 9. Critérios de aceite
 
-- [ ] Toda linha nova tem `effective_at`; as antigas, o `created_at`; estorno, o da linha estornada.
-- [ ] Ordem, saldo e custo médio não mudam com uma data no passado.
-- [ ] `post_stock_count` grava tudo ou nada, não muda o custo médio e nunca deixa insumo, lote ou "Sem lote" negativo.
-- [ ] Depois de gravar e de estornar, em lote porcionado o saldo é a soma das etiquetas `stored` e `label_pending`.
-- [ ] `reverse_stock_count` devolve saldo, custo médio e etiquetas; cada recusa da §5 ocorre sem nada gravado.
-- [ ] `upgrade head` e `alembic check` limpos no banco de testes; `downgrade -1` só com confirmação do usuário.
-- [ ] `test_architecture`, suíte completa do backend (`TEST_DB=local uv run pytest`) e `check_harness.py` verdes.
+- [x] Toda linha nova tem `effective_at`; as antigas, o `created_at`; estorno, o da linha estornada.
+- [x] Ordem, saldo e custo médio não mudam com uma data no passado.
+- [x] `post_stock_count` grava tudo ou nada, não muda o custo médio e nunca deixa insumo, lote ou "Sem lote" negativo.
+- [x] Depois de gravar e de estornar, em lote porcionado o saldo é a soma das etiquetas `stored` e `label_pending`.
+- [x] `reverse_stock_count` devolve saldo, custo médio e etiquetas; cada recusa da §5 ocorre sem nada gravado.
+- [x] `upgrade head` e `alembic check` limpos no banco de testes; `downgrade -1` não verificado.
+- [x] `test_architecture`, suíte completa do backend (`TEST_DB=local uv run pytest`) e `check_harness.py` verdes.
 
 ## 10. Casos de teste
 
@@ -369,7 +371,7 @@ Comentário "Ledger of validated counts (Inventory 28): the stock count module i
 |---|------|----------|
 | 48 | Compra, linha de OP e estorno depois do marco | As três em ordem, com tipo, origem, `reversal_of_id`, `reversed` e `effective_at` |
 | 49 | Sem linha nova; marcador 0; id de outra empresa | `[]`; todas; ausente |
-| 50 | Dez insumos | Uma consulta |
+| 50 | Dez insumos | Duas consultas fixas |
 | 51 | `lock_stock_items` com id desconhecido; fora de ordem | `InventoryContractError`; trava em ordem de id (`before_cursor_execute`) |
 
 **`test_count_origin_api.py`**

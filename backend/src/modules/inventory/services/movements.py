@@ -363,6 +363,16 @@ async def list_movements(
     return await build_movement_outs(session, ctx, rows), total
 
 
+_OUTGOING_CARD = (
+    MovementType.PRODUCTION_USE,
+    MovementType.SALE_CONSUMPTION,
+    MovementType.COUNT_CONSUMPTION,
+    MovementType.COUNT_SURPLUS,
+    MovementType.LABEL_USE,
+    MovementType.LABEL_RETURN,
+)
+
+
 async def get_summary(session: AsyncSession, ctx: SecurityContext, query: MovementsSummaryQuery) -> MovementsSummaryOut:
     """Only the period applies: the other filters of the history do not exist here (decision 27)."""
     totals, reversals = await repository.summary_totals(
@@ -376,8 +386,9 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: Moveme
 
     return MovementsSummaryOut(
         purchases_value=card(MovementType.PURCHASE, 1),
-        # Sales consumption leaves the stock like a Saída: one card, net of reversals (Transactions 16 D1)
-        production_use_value=card(MovementType.PRODUCTION_USE, -1) + card(MovementType.SALE_CONSUMPTION, -1),
+        # Sales consumption, counts and labels leave the stock like a Saída: one card, net of reversals
+        # and of what comes back (Transactions 16 D1; Inventory 28 D7)
+        production_use_value=sum((card(outgoing, -1) for outgoing in _OUTGOING_CARD), Decimal("0.00")),
         waste_value=card(MovementType.WASTE, -1),
         reversals_count=reversals,
     )
@@ -409,6 +420,8 @@ async def reverse_movement(
     item = await lock_item(session, ctx, original.item_id)
     if original.origin == StockOrigin.SALES:
         raise errors.sale_movement_not_reversible()  # only the posting is reversed (sales decision 8)
+    if original.origin == StockOrigin.STOCK_COUNT:
+        raise errors.count_movement_not_reversible()  # only the whole count is reversed (count decision 114)
     if original.origin is not None:
         raise errors.production_movement_not_reversible()  # zero edits (production decision 25)
     if original.movement_type not in REVERSIBLE_TYPES:
@@ -444,7 +457,7 @@ async def reverse_movement(
     )
     try:
         async with session.begin_nested():
-            await ledger.append(session, ctx, reversal)
+            await ledger.append(session, ctx, reversal, effective_at=original.effective_at)
             await lots.write_parts(session, ctx, reversal, parts)
     except IntegrityError as exc:
         # A race lost on the unique index: same answer as without the race (D4)

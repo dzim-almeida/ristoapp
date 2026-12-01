@@ -10,7 +10,7 @@ Used by the recipes module (Inventory 12 and 16), the production module (Invento
 sales module (Inventory 24).
 """
 
-from src.modules.inventory.database.model import StockOrigin
+from src.modules.inventory.database.model import MovementType, StockOrigin
 from src.modules.inventory.normalization import clean_name, normalize_name
 from src.modules.inventory.schemas.conservation_modes import (
     ShelfLifeOut,
@@ -51,10 +51,30 @@ from src.modules.inventory.services.resale import ResaleMark, mark_resale
 # Reads for the stock count module (Inventory 27)
 from src.modules.inventory.services.count_reads import (
     ItemPackageInfo,
+    LedgerLineInfo,
     StockMarker,
     get_item_packages,
+    get_lines_since,
     get_stock_markers,
     list_active_item_ids,
+    lock_stock_items,
+)
+from src.modules.inventory.services.count_ledger import (
+    CountBalanceNegativeError,
+    CountLabelStateError,
+    CountLine,
+    CountLotLine,
+    CountPosting,
+    CountReversal,
+    CountReversalBalanceError,
+    CountReversalConflictError,
+    CountReversalLabelError,
+    CountSupersededError,
+    CountSurplusWithoutCostError,
+    PostedCountLine,
+    ReversedCountLine,
+    post_stock_count,
+    reverse_stock_count,
 )
 from src.modules.inventory.services.separations import (
     SeparationCoverage,
@@ -173,6 +193,26 @@ __all__ = [
     "InsufficientStockError",
     "post_production_completion",
     "post_production_loss",
+    # Ledger of validated counts (Inventory 28): the stock count module is the only writer
+    "CountBalanceNegativeError",
+    "CountLabelStateError",
+    "CountLine",
+    "CountLotLine",
+    "CountPosting",
+    "CountReversal",
+    "CountReversalBalanceError",
+    "CountReversalConflictError",
+    "CountReversalLabelError",
+    "CountSupersededError",
+    "CountSurplusWithoutCostError",
+    "LedgerLineInfo",
+    "MovementType",
+    "PostedCountLine",
+    "ReversedCountLine",
+    "get_lines_since",
+    "lock_stock_items",
+    "post_stock_count",
+    "reverse_stock_count",
     # Resale items (Inventory 24): the sales module marks one while pairing a product
     "ResaleMark",
     "mark_resale",

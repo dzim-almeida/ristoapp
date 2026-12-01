@@ -165,6 +165,11 @@ _LABELS = {
     MovementType.REVERSAL: "Estorno",
     MovementType.INITIAL_BALANCE: "Saldo inicial",
     MovementType.PURCHASE: "Entrada",
+    # Only in the history of a lot, always of a semi-prepared item (Inventory 28 §6.8)
+    MovementType.COUNT_CONSUMPTION: "Saída sem leitura",
+    MovementType.COUNT_SURPLUS: "Devolução pela contagem",
+    MovementType.LABEL_USE: "Leitura de etiqueta",
+    MovementType.LABEL_RETURN: "Devolução",
 }
 
 

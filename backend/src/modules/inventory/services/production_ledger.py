@@ -174,6 +174,7 @@ async def _post_outgoing(
                 reference_code=reference.code,
             ),
             device_id=device_id,
+            effective_at=now,
         )
         order = lots.AllocationOrder.OUTGOING if movement_type == MovementType.PRODUCTION_USE else lots.AllocationOrder.LOSS
         allocations = await lots.allocate(
@@ -305,6 +306,7 @@ async def post_production_completion(
             reference_code=reference.code,
         ),
         device_id=device_id,
+        effective_at=now,
     )
     await lots.allocate(session, ctx, output, entry, order=lots.AllocationOrder.INCOMING, lot=stock_lot, now=now)
     await _consume(session, ctx, reference, expected=len(reservations), kind="completion", lines=len(posted) + 1)

@@ -51,7 +51,7 @@ flowchart LR
 
 ## Série da baixa por contagem (planejada)
 
-[Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141, fechado em 2026-11-30) e [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). A ordem das 29 specs está na §5 do acordo. A [Inventory 28](../inventory/SPEC-28-COUNT-LEDGER-INVENTORY.md) foi reescrita em 2026-12-01. As Stock-Count 15 a 26 ainda não foram escritas.
+[Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141, fechado em 2026-11-30) e [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). A ordem das 29 specs está na §5 do acordo. A [Inventory 28](../inventory/completed/SPEC-28-COUNT-LEDGER-INVENTORY.md) foi reescrita em 2026-12-01. As Stock-Count 15 a 26 ainda não foram escritas.
 
 **Onde cada caso da simulação (§3.2 do acordo) vira teste:**
 

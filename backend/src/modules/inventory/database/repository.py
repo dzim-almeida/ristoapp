@@ -29,6 +29,7 @@ from src.modules.inventory.database.model import (
     MovementType,
     ReservationStatus,
     StockMovement,
+    StockOrigin,
     StockReservation,
 )
 from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRING_SOON_HOURS
@@ -522,7 +523,16 @@ async def list_ledger(
     return [LedgerRow(*row) for row in (await session.execute(page)).tuples().all()], total
 
 
-_CARD_TYPES = (MovementType.PURCHASE, MovementType.PRODUCTION_USE, MovementType.SALE_CONSUMPTION, MovementType.WASTE)
+_CARD_TYPES = (
+    MovementType.PURCHASE,
+    MovementType.PRODUCTION_USE,
+    MovementType.SALE_CONSUMPTION,
+    MovementType.WASTE,
+    MovementType.COUNT_CONSUMPTION,
+    MovementType.COUNT_SURPLUS,
+    MovementType.LABEL_USE,
+    MovementType.LABEL_RETURN,
+)
 
 
 async def summary_totals(
@@ -556,6 +566,100 @@ async def summary_totals(
     )
     totals = dict((await session.execute(sums)).tuples().all())
     return totals, await session.scalar(reversals) or 0
+
+
+# --- validated counts (Inventory 28) ------------------------------------------------------------
+
+
+_COUNT_TYPES = (MovementType.COUNT_CONSUMPTION, MovementType.COUNT_SURPLUS)
+
+
+async def count_lines_of(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID
+) -> list[tuple[StockMovement, StockLotAllocation | None]]:
+    """The lines a count wrote, with their single allocation (none on a raw item), in ledger order.
+    Uses ix_stock_movements_company_reference."""
+    stmt = (
+        select(StockMovement, StockLotAllocation)
+        .outerjoin(
+            StockLotAllocation,
+            and_(StockLotAllocation.movement_id == StockMovement.id, StockLotAllocation.company_id == company_id),
+        )
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.reference_id == reference_id,
+            StockMovement.origin == StockOrigin.STOCK_COUNT,
+            StockMovement.movement_type.in_(_COUNT_TYPES),
+        )
+        .order_by(StockMovement.entry_number)
+    )
+    return [(movement, allocation) for movement, allocation in (await session.execute(stmt)).all()]
+
+
+async def later_count_items(
+    session: AsyncSession, *, company_id: uuid.UUID, after: dict[uuid.UUID, int], exclude_reference_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """Items with a count line of another reference, written after the given entry and not reversed."""
+    if not after:
+        return []
+    reversal = aliased(StockMovement)
+    later = or_(
+        *(and_(StockMovement.item_id == item_id, StockMovement.entry_number > entry) for item_id, entry in after.items())
+    )
+    stmt = (
+        select(StockMovement.item_id)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.movement_type.in_(_COUNT_TYPES),
+            StockMovement.reference_id != exclude_reference_id,
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+            later,
+        )
+        .distinct()
+    )
+    return sorted(await session.scalars(stmt))
+
+
+async def lines_after(
+    session: AsyncSession, *, company_id: uuid.UUID, markers: dict[uuid.UUID, int]
+) -> list[tuple[StockMovement, bool]]:
+    """(line, already reversed) of each item written after its marker, in ledger order."""
+    if not markers:
+        return []
+    reversal = aliased(StockMovement)
+    newer = or_(
+        *(and_(StockMovement.item_id == item_id, StockMovement.entry_number > entry) for item_id, entry in markers.items())
+    )
+    stmt = (
+        select(StockMovement, exists().where(reversal.reversal_of_id == StockMovement.id))
+        .where(StockMovement.company_id == company_id, newer)
+        .order_by(StockMovement.entry_number)
+    )
+    return [(movement, reversed_) for movement, reversed_ in (await session.execute(stmt)).all()]
+
+
+async def set_last_counted(
+    session: AsyncSession, *, company_id: uuid.UUID, values: dict[uuid.UUID, datetime | None]
+) -> None:
+    """Counting is not editing the item: updated_at stays (Inventory 28 §6.3)."""
+    for item_id, counted_at in values.items():
+        await session.execute(
+            update(InventoryItem)
+            .where(InventoryItem.company_id == company_id, InventoryItem.id == item_id)
+            .values(last_counted_at=counted_at, updated_at=InventoryItem.updated_at)
+            .execution_options(synchronize_session="fetch")
+        )
+
+
+async def portions_by_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, portion_ids: list[uuid.UUID]
+) -> list[StockLotPortion]:
+    if not portion_ids:
+        return []
+    stmt = select(StockLotPortion).where(
+        StockLotPortion.company_id == company_id, StockLotPortion.id.in_(portion_ids)
+    )
+    return list(await session.scalars(stmt))
 
 
 async def reversal_links(

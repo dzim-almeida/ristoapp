@@ -169,9 +169,15 @@ async def _outgoing_parts(
 
 
 async def write_parts(
-    session: AsyncSession, ctx: SecurityContext, movement: StockMovement, parts: list[Part]
+    session: AsyncSession,
+    ctx: SecurityContext,
+    movement: StockMovement,
+    parts: list[Part],
+    *,
+    portion_id: uuid.UUID | None = None,
 ) -> list[LotAllocationInfo]:
-    """One allocation row per lot touched; the lot balances change in the same flush."""
+    """One allocation row per lot touched; the lot balances change in the same flush. `portion_id`:
+    the label of a portioned lot the line is about, with a single part (Inventory 28 D4)."""
     merged: dict[uuid.UUID | None, tuple[StockLot | None, Decimal]] = {}
     for lot, quantity in parts:
         key = lot.id if lot else None
@@ -185,7 +191,11 @@ async def write_parts(
                 raise InventoryContractError("a lot balance would go below zero")
         rows.append(
             StockLotAllocation(
-                company_id=ctx.company_id, movement_id=movement.id, lot_id=lot.id if lot else None, quantity=quantity
+                company_id=ctx.company_id,
+                movement_id=movement.id,
+                lot_id=lot.id if lot else None,
+                portion_id=portion_id,
+                quantity=quantity,
             )
         )
     await repository.add_allocations(session, rows)

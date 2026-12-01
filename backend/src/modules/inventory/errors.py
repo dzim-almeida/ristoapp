@@ -179,6 +179,13 @@ def insufficient_stock(available: Decimal, unit: Unit, field: str | None = "quan
     )
 
 
+def count_movement_not_reversible() -> AppError:
+    return ConflictError(
+        code="COUNT_MOVEMENT_NOT_REVERSIBLE",
+        message="Lançamentos de contagem só podem ser estornados pela contagem inteira, na tela de Contagens.",
+    )
+
+
 def insufficient_free_stock(*, free: Decimal, reserved: Decimal, codes: list[str], unit: Unit) -> AppError:
     """A manual outgoing movement may not take stock promised to production orders (production
     decision 5); quantities in the display unit."""

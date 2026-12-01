@@ -130,4 +130,4 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Inventory 28 | [`SPEC-28-COUNT-LEDGER-INVENTORY.md`](./SPEC-28-COUNT-LEDGER-INVENTORY.md) | Backend | Backlog (em aprovação) | Data do fato em toda linha, tipos e origem da contagem, gravar e estornar (bruto, pote e etiquetas), leituras da validação, `last_counted_at` |
+| Inventory 28 | [`SPEC-28-COUNT-LEDGER-INVENTORY.md`](./completed/SPEC-28-COUNT-LEDGER-INVENTORY.md) | Backend | Concluída (2026-12-01) | Data do fato em toda linha, tipos e origem da contagem, gravar e estornar (bruto, pote e etiquetas), leituras da validação, `last_counted_at` |

@@ -76,6 +76,14 @@ def as_cook(cook_a, company_a) -> dict[str, str]:
 
 
 @pytest.fixture
+def count_ctx(admin_a, company_a):
+    """The SecurityContext of Admin A, for calling the contract directly (Inventory 28)."""
+    from src.modules.auth.public import CompanyRole, SecurityContext
+
+    return SecurityContext(user_id=admin_a[0].id, company_id=company_a.id, role=CompanyRole.ADMIN, name="Admin A")
+
+
+@pytest.fixture
 def headers_of(as_admin, as_stockist, as_cook) -> dict[str, dict[str, str]]:
     """Headers of company A by role name, for tests parametrized by role."""
     return {"admin": as_admin, "stockist": as_stockist, "cook": as_cook}

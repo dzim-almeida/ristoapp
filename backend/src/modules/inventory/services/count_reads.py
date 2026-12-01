@@ -1,17 +1,20 @@
-"""Reads for the stock count module (Inventory 27 §6.2). Exposed by public.py.
-
-Read only: no lock, no commit, no ledger write (stock-count decision 1).
+"""Reads and locks for the stock count module (Inventory 27 §6.2; Inventory 28 §6.7). Exposed by
+public.py. No commit and no ledger write: what a count writes is in count_ledger.py.
 """
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
+from src.modules.auth.public import SecurityContext
 from src.modules.inventory.database import repository
+from src.modules.inventory.database.model import MovementType, StockOrigin
+from src.modules.inventory.services.count_ledger import lock_items
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,3 +94,67 @@ async def list_active_item_ids(
         category_ids=list(category_ids) if category_ids is not None else None,
         limit=limit,
     )
+
+
+# --- what the validation of a count reads (Inventory 28) ------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerLineInfo:
+    """A ledger line written after the marker of an item (count decision 109)."""
+
+    movement_id: uuid.UUID
+    item_id: uuid.UUID
+    entry_number: int
+    movement_type: MovementType
+    origin: StockOrigin | None
+    reference_id: uuid.UUID | None
+    reference_code: str | None
+    reversal_of_id: uuid.UUID | None
+    reversed: bool
+    quantity: Decimal  # base unit, signed
+    actor_name: str
+    reason: str | None
+    effective_at: datetime  # the receipt, for an Entrada (decision 130)
+    created_at: datetime
+
+
+async def lock_stock_items(session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> None:
+    """Locks the items one at a time in id order, as every writer does. Unknown ids raise
+    InventoryContractError. The caller reads the markers again after this (write-off decision 52)."""
+    await lock_items(session, ctx, item_ids)
+
+
+async def get_lines_since(
+    session: AsyncSession, ctx: TenantContext, markers: Mapping[uuid.UUID, int]
+) -> dict[uuid.UUID, list[LedgerLineInfo]]:
+    """Ledger lines of each item written after its marker, in ledger order, with the date of the fact:
+    the reference of decision 109 needs both. Items of the company without new lines map to [];
+    ids of other companies are absent."""
+    if not markers:
+        return {}
+    known = await repository.get_latest_markers(session, company_id=ctx.company_id, item_ids=list(markers))
+    result: dict[uuid.UUID, list[LedgerLineInfo]] = {item_id: [] for item_id in known}
+    rows = await repository.lines_after(
+        session, company_id=ctx.company_id, markers={item_id: markers[item_id] for item_id in known}
+    )
+    for movement, is_reversed in rows:
+        result[movement.item_id].append(
+            LedgerLineInfo(
+                movement_id=movement.id,
+                item_id=movement.item_id,
+                entry_number=movement.entry_number,
+                movement_type=MovementType(movement.movement_type),
+                origin=StockOrigin(movement.origin) if movement.origin else None,
+                reference_id=movement.reference_id,
+                reference_code=movement.reference_code,
+                reversal_of_id=movement.reversal_of_id,
+                reversed=is_reversed,
+                quantity=movement.quantity,
+                actor_name=movement.actor_name,
+                reason=movement.reason,
+                effective_at=movement.effective_at,
+                created_at=movement.created_at,
+            )
+        )
+    return result
