@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-01 — Sales 20 Sai o contrato de vendas
+**Módulos afetados:** inventory, sales
+### Removido
+- `services/sales_ledger.py` e os dez nomes de vendas do `public.py`: as vendas não baixam mais o estoque. `sale_consumption` e a origem `sales` ficam no livro para o histórico.
+### Adicionado
+- `round_to_base` no `public.py`.
+
 ## 2026-11-25 — Inventory 27 Leituras para contagens
 **Módulos afetados:** inventory (backend), stock-count
 ### Adicionado

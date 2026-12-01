@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import event, update
 
-from src.modules.sales.database.model import SalePosting, SalePostingLine
+from src.modules.sales.database.model import SalePosting
 from tests.modules.sales.conftest import SALES_URL, file_body, manual_body, recipe_line, sold
 
 pytestmark = pytest.mark.anyio
@@ -76,20 +76,6 @@ async def test_coverage_percent(client, as_admin, kitchen, link_recipe, make_lin
     assert (listed[manual["id"]]["revenue_percent"], listed[manual["id"]]["units_percent"]) == (None, "100.0")
 
 
-async def test_items_with_shortfall(client, as_admin, db_session, kitchen, make_recipe, make_item):
-    """Case 03."""
-    items = [await make_item(name=name) for name in ("Sal", "Açúcar", "Pimenta")]
-    dish = await make_recipe("Prato", lines=[(item, 10) for item in items])
-    posting = await confirm(client, as_admin, manual_body(recipe_line(dish, "1")))
-
-    before = (await _list(client, as_admin))["data"][0]["items_with_shortfall"]
-    await db_session.execute(update(SalePostingLine).values(resolved_quantity=SalePostingLine.shortfall))
-    after = (await _list(client, as_admin))["data"][0]["items_with_shortfall"]
-
-    assert (before, after) == (3, 0)
-    assert posting["shortfalls_pending"] == 3
-
-
 async def test_status_and_source_filters(client, as_admin, three, db_session, admin_a):
     """Cases 04 and 05."""
     await db_session.execute(
@@ -155,22 +141,19 @@ async def test_the_summary(client, as_admin, three, db_session, make_recipe, mak
     assert data["month_postings"] == sum(1 for when in in_month if when >= month_start)
     assert Decimal(data["consumption_value"]) == sum(Decimal(p["consumption_value"]) for p in confirmed)
     assert (data["last_period_start"], data["last_revenue_percent"]) == (short["period_start"], None)
-    assert (data["open_shortfall_items"], data["open_shortfall_postings"]) == (1, 1)
     assert ranged["consumption_value"] == "0.00"
-    assert (ranged["open_shortfall_items"], ranged["month_postings"]) == (1, data["month_postings"])
+    assert ranged["month_postings"] == data["month_postings"]
 
 
 async def test_the_result(client, as_admin, three, kitchen, with_cost):
-    """Case 13: the balances are read now."""
+    """Case 13, as of Sales 20: the stored figures, whatever happens to the stock."""
     before = (await client.get(f"{URL}/{three['xlsx']['id']}", headers=as_admin)).json()["data"]
-    await with_cost(kitchen["queijo"], 1000, "0.03")
+    await with_cost(kitchen["queijo"], 1000, "0.09")
     after = (await client.get(f"{URL}/{three['xlsx']['id']}", headers=as_admin)).json()["data"]
 
-    queijo_before = next(i for i in before["items"] if i["name"] == "Queijo")
-    queijo_after = next(i for i in after["items"] if i["name"] == "Queijo")
-    assert (before["reversal"], before["resolutions"], len(before["products"])) == (None, [], 1)
-    assert (queijo_before["requested"], queijo_before["resolved"]) == ("0.400", "0.000")
-    assert Decimal(queijo_after["balance_now"]) - Decimal(queijo_before["balance_now"]) == Decimal("1.000")
+    queijo = next(i for i in before["items"] if i["name"] == "Queijo")
+    assert (before["reversal"], len(before["products"]), queijo["requested"]) == (None, 1, "0.400")
+    assert after["items"] == before["items"]
 
 
 async def test_a_reversed_result(client, as_admin, three, db_session, admin_a):

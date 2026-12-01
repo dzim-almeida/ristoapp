@@ -1,5 +1,17 @@
 # Sales — Histórico de alterações
 
+## 2026-12-01 — Sales 20 Vendas só para análise
+**Módulos afetados:** sales, inventory (contrato de vendas removido)
+### Adicionado
+- `sales/public.py`: `get_expected_consumption` (esperado por insumo, cada um na sua janela) e `get_sales_period` (cobertura, faturamento e o dia a dia), para a Contagem.
+### Alterado
+- Confirmar um lançamento não baixa mais o estoque: guarda o esperado pela ficha do dia e o valor pelo custo médio do momento. Conferência, resultado, histórico e cartões perderam saldo, falta e divergência.
+- Cancelar um lançamento pede só a justificativa (`POST /sales/postings/{id}/reversal` sem `password`).
+### Removido
+- Rotas `/sales/shortfalls*`, a tabela `sale_shortfall_resolutions` e as colunas de baixa de `sale_posting_lines` (migração `c41f7a0d9e28`); o contrato de vendas do `inventory` (`sales_ledger.py`).
+### Decisões
+- Dia sem lançamento é dia faltante (decisão 61), mesmo com o restaurante fechado; limite registrado.
+
 ## 2026-11-23 — Divergências à vista
 **Módulos afetados:** sales (frontend)
 ### Alterado

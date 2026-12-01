@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-01) |
 | Camada       | Backend (FastAPI) |
 | Dependências | — (Sales 01 a 19 concluídas) |
 | Bloqueia     | Stock-Count 18, Sales 21 (frontend) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 81, 118, 133 e 135; [acordo da baixa](../../docs/stock-count/ACORDO-BAIXA.md) decisões 59 a 62 e 75 (mantidas); [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 81, 118, 133 e 135; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 59 a 62 e 75 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
+
+> **Revisão 1 (2026-12-01) — implementação:** aprovada pelo usuário em 2026-12-01, com as recomendações. Fora da lista: `conftest.py` do `sales` (insumo com saldo gravado de verdade, no lugar do que vinha do teste removido) e nomes curtos para os parâmetros de um teste de `test_sales_import_reading.py`, que estouravam a variável `PYTEST_CURRENT_TEST` no Windows. `downgrade -1` **não verificado** (falta a confirmação específica do usuário).
 
 ---
 
@@ -267,12 +269,12 @@ As janelas de `get_expected_consumption` podem diferir por insumo: uma consulta 
 
 ## 9. Critérios de aceite
 
-- [ ] Confirmar, cancelar e conferir não criam linha em `stock_movements` nem mudam saldo, lote ou reserva.
-- [ ] A conferência mostra exatamente o que a confirmação grava.
-- [ ] As rotas de divergência respondem `404`; o cancelamento não aceita senha.
-- [ ] `get_expected_consumption` e `get_sales_period` seguem as oito regras da §6.8, sem vazar empresa.
-- [ ] `upgrade head` e `alembic check` limpos no banco de testes. `downgrade -1` só com confirmação do usuário.
-- [ ] `test_architecture`, suíte completa do backend (`TEST_DB=local uv run pytest`) e `check_harness.py` verdes.
+- [x] Confirmar, cancelar e conferir não criam linha em `stock_movements` nem mudam saldo, lote ou reserva.
+- [x] A conferência mostra exatamente o que a confirmação grava.
+- [x] As rotas de divergência respondem `404`; o cancelamento não aceita senha.
+- [x] `get_expected_consumption` e `get_sales_period` seguem as oito regras da §6.8, sem vazar empresa.
+- [x] `upgrade head` e `alembic check` limpos no banco de testes. `downgrade -1` não verificado.
+- [x] `test_architecture`, suíte completa do backend (`TEST_DB=local uv run pytest`) e `check_harness.py` verdes.
 
 ## 10. Casos de teste
 

@@ -13,7 +13,7 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 | `public.py` | Contrato público: unidades, leitura e criação de insumos, reservas e lançamentos de documentos de outros módulos |
 | `routers/` | Rotas por assunto: `categories`, `conservation_modes`, `items`, `lots`, `movements`, `packages` e `separations` |
 | `schemas/` | Corpos de entrada e saída, um arquivo por assunto (inclui `history` e `labels`) |
-| `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `reservations.py`, `production_ledger.py`, `sales_ledger.py`, `resale.py` e `semi_prepared.py` sustentam o `public.py` |
+| `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `reservations.py`, `production_ledger.py`, `resale.py` e `semi_prepared.py` sustentam o `public.py` |
 | `database/` | Models (categorias, insumos, embalagens, movimentações, reservas, modos de conservação, lotes, porções, alocações, separações e impressões de etiqueta) e o repository |
 | `dependencies.py` | `InventoryWriterContext`: quem cadastra e edita (admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |

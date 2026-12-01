@@ -51,7 +51,7 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 
 | Spec | Camada | Situação | O que entrega |
 |------|--------|----------|---------------|
-| [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) | Backend | Backlog (em aprovação) | Vendas sem escrita no livro nem divergência; leitura do esperado e do faturamento |
+| [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) | Backend | Concluída (2026-12-01) | Vendas sem escrita no livro nem divergência; leitura do esperado e do faturamento |
 
 ## 2. Dependências
 

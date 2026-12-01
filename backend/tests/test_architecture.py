@@ -134,18 +134,6 @@ INVENTORY_PUBLIC_API = {
     # Resale items (Inventory 24 · case 18)
     "ResaleMark",
     "mark_resale",
-    # Ledger lines of a sale posting (Inventory 23 · case 21)
-    "SaleShortfallReason",
-    "SaleConsumptionRequest",
-    "SaleConsumptionLine",
-    "SaleConsumption",
-    "preview_sale_consumption",
-    "post_sale_consumption",
-    # The whole sale posting is reversed (Transactions 18 · case 18)
-    "ReversedSaleLine",
-    "SaleReversal",
-    "SaleReversalConflictError",
-    "reverse_sale_posting",
     "BaseUnit",
     "ItemKind",
     "StockLevel",
@@ -165,6 +153,7 @@ INVENTORY_PUBLIC_API = {
     "factor_to_base",
     "format_quantity",  # Production 01 §6.9
     "is_compatible",
+    "round_to_base",  # Sales 20
     "to_base",
     "to_display",
     # Inventory 14 §6.5: reservations of a production order
@@ -333,4 +322,28 @@ def test_production_public_contract_exposes_the_operational_api_and_no_model():
     exported = [getattr(public, name) for name in public.__all__]
 
     assert set(public.__all__) == PRODUCTION_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+# Sales 20: what the stock count reads of the sales (write-off decision 76)
+SALES_PUBLIC_API = {
+    "DayItem",
+    "ExpectedConsumption",
+    "SalesDay",
+    "SalesGap",
+    "SalesPeriod",
+    "SalesWindow",
+    "get_expected_consumption",
+    "get_sales_period",
+}
+
+
+def test_sales_public_contract_exposes_the_readings_and_no_model():
+    """Sales 20 · §5.2."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.sales.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == SALES_PUBLIC_API
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
