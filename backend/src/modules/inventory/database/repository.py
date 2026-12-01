@@ -22,11 +22,14 @@ from src.modules.inventory.database.model import (
     StockLotAllocation,
     StockLotPortion,
     StockSeparation,
+    StockLabelReturn,
+    StockLabelUse,
     StockLotLabelPrint,
     InventoryCategory,
     InventoryItem,
     InventoryItemPackage,
     MovementType,
+    PortionStatus,
     ReservationStatus,
     StockMovement,
     StockOrigin,
@@ -1658,3 +1661,191 @@ async def lot_input_lines(
         .order_by(StockMovement.entry_number)
     )
     return [(m, i, c) for m, i, c in (await session.execute(stmt)).all()]
+
+
+# --- label readings (Inventory 30) -------------------------------------------------------------
+
+
+async def add_label_use(session: AsyncSession, use: StockLabelUse) -> StockLabelUse:
+    session.add(use)
+    await session.flush()
+    await session.refresh(use)  # created_at comes from the database
+    return use
+
+
+async def add_label_return(session: AsyncSession, entry: StockLabelReturn) -> StockLabelReturn:
+    session.add(entry)
+    await session.flush()
+    await session.refresh(entry)
+    return entry
+
+
+async def add_portion(session: AsyncSession, portion: StockLotPortion) -> StockLotPortion:
+    session.add(portion)
+    await session.flush()
+    return portion
+
+
+async def get_label_use(
+    session: AsyncSession, *, company_id: uuid.UUID, use_id: uuid.UUID, for_update: bool = False
+) -> StockLabelUse | None:
+    stmt = select(StockLabelUse).where(StockLabelUse.company_id == company_id, StockLabelUse.id == use_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    return await session.scalar(stmt)
+
+
+async def last_use_of_portion(
+    session: AsyncSession, *, company_id: uuid.UUID, portion_id: uuid.UUID
+) -> StockLabelUse | None:
+    stmt = (
+        select(StockLabelUse)
+        .where(StockLabelUse.company_id == company_id, StockLabelUse.portion_id == portion_id)
+        .order_by(StockLabelUse.created_at.desc(), StockLabelUse.id.desc())
+        .limit(1)
+    )
+    return await session.scalar(stmt)
+
+
+async def last_uses_of_portions(
+    session: AsyncSession, *, company_id: uuid.UUID, portion_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """Label -> its latest reading."""
+    if not portion_ids:
+        return {}
+    stmt = (
+        select(StockLabelUse.portion_id, StockLabelUse.id)
+        .where(StockLabelUse.company_id == company_id, StockLabelUse.portion_id.in_(portion_ids))
+        .distinct(StockLabelUse.portion_id)
+        .order_by(StockLabelUse.portion_id, StockLabelUse.created_at.desc(), StockLabelUse.id.desc())
+    )
+    return dict((await session.execute(stmt)).tuples().all())
+
+
+async def open_uses_of_portion(
+    session: AsyncSession, *, company_id: uuid.UUID, portion_id: uuid.UUID, limit: int
+) -> list[StockLabelUse]:
+    """Readings with something left to return, newest first."""
+    returned = (
+        select(func.coalesce(func.sum(StockLabelReturn.quantity), 0))
+        .where(StockLabelReturn.use_id == StockLabelUse.id, StockLabelReturn.company_id == company_id)
+        .correlate(StockLabelUse)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(StockLabelUse)
+        .where(
+            StockLabelUse.company_id == company_id,
+            StockLabelUse.portion_id == portion_id,
+            StockLabelUse.quantity > returned,
+        )
+        .order_by(StockLabelUse.created_at.desc(), StockLabelUse.id.desc())
+        .limit(limit)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def label_uses_of_lot(
+    session: AsyncSession, *, company_id: uuid.UUID, lot_id: uuid.UUID, params: PaginationParams
+) -> tuple[list[StockLabelUse], int]:
+    stmt = select(StockLabelUse).where(StockLabelUse.company_id == company_id, StockLabelUse.lot_id == lot_id)
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(StockLabelUse.created_at.desc(), StockLabelUse.id.desc()).limit(params.page_size).offset(params.offset)
+    return list(await session.scalars(page)), total
+
+
+async def returns_of_uses(
+    session: AsyncSession, *, company_id: uuid.UUID, use_ids: list[uuid.UUID]
+) -> list[StockLabelReturn]:
+    """Oldest first."""
+    if not use_ids:
+        return []
+    stmt = (
+        select(StockLabelReturn)
+        .where(StockLabelReturn.company_id == company_id, StockLabelReturn.use_id.in_(use_ids))
+        .order_by(StockLabelReturn.created_at, StockLabelReturn.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def uses_of_references(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_ids: list[uuid.UUID]
+) -> list[StockLabelUse]:
+    if not reference_ids:
+        return []
+    stmt = (
+        select(StockLabelUse)
+        .where(StockLabelUse.company_id == company_id, StockLabelUse.reference_id.in_(reference_ids))
+        .order_by(StockLabelUse.created_at, StockLabelUse.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def lot_of_reference(
+    session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID, for_update: bool = False
+) -> StockLot | None:
+    """The lot a document made; none before its completion."""
+    stmt = select(StockLot).where(StockLot.company_id == company_id, StockLot.reference_id == reference_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    return await session.scalar(stmt)
+
+
+async def unseen_expiry_alerts(
+    session: AsyncSession, *, company_id: uuid.UUID
+) -> list[tuple[StockLabelUse, StockLabelUse]]:
+    """(reading, the reading it corrects), oldest first."""
+    corrected = aliased(StockLabelUse)
+    stmt = (
+        select(StockLabelUse, corrected)
+        .join(corrected, corrected.id == StockLabelUse.corrects_use_id)
+        .where(
+            StockLabelUse.company_id == company_id,
+            StockLabelUse.expiry_alert.is_(True),
+            StockLabelUse.alert_seen_at.is_(None),
+        )
+        .order_by(StockLabelUse.created_at, StockLabelUse.id)
+    )
+    return [(use, other) for use, other in (await session.execute(stmt)).tuples().all()]
+
+
+async def labels_in_stock(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> list[tuple[StockLot, StockLotPortion]]:
+    """Labels of the lots with balance, stored or waiting for their print, by expiry, lot and number."""
+    if not item_ids:
+        return []
+    stmt = (
+        select(StockLot, StockLotPortion)
+        .join(StockLotPortion, StockLotPortion.lot_id == StockLot.id)
+        .where(
+            StockLot.company_id == company_id,
+            StockLotPortion.company_id == company_id,
+            StockLot.item_id.in_(item_ids),
+            StockLot.balance > 0,
+            StockLotPortion.status.in_((PortionStatus.STORED, PortionStatus.LABEL_PENDING)),
+        )
+        .order_by(StockLot.expires_at, StockLot.code, StockLotPortion.number)
+        .execution_options(populate_existing=True)
+    )
+    return [(lot, portion) for lot, portion in (await session.execute(stmt)).tuples().all()]
+
+
+async def last_return_names(
+    session: AsyncSession, *, company_id: uuid.UUID, portion_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Who returned each label last (returns only, not leftovers)."""
+    if not portion_ids:
+        return {}
+    stmt = (
+        select(StockLabelUse.portion_id, StockLabelReturn.actor_name)
+        .join(StockLabelUse, StockLabelUse.id == StockLabelReturn.use_id)
+        .where(
+            StockLabelReturn.company_id == company_id,
+            StockLabelUse.portion_id.in_(portion_ids),
+            StockLabelReturn.kind == "return",
+        )
+        .distinct(StockLabelUse.portion_id)
+        .order_by(StockLabelUse.portion_id, StockLabelReturn.created_at.desc())
+    )
+    return dict((await session.execute(stmt)).tuples().all())

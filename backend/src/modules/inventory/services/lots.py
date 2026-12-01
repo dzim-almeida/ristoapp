@@ -202,6 +202,18 @@ async def write_parts(
     return [_info(lot, quantity) for lot, quantity in merged.values()]
 
 
+def check_portioned_lot(lot: StockLot, portions: list[StockLotPortion]) -> None:
+    """Count decision 121: the balance of a portioned lot is the sum of its labels in stock (stored,
+    waiting for their print or, until Inventory 31, separated). Called before every write that
+    touches labels ends; a mismatch undoes the caller's transaction."""
+    if lot.portioning != PortioningKind.PORTIONS:
+        return
+    in_stock = (PortionStatus.STORED, PortionStatus.LABEL_PENDING, PortionStatus.SEPARATED)
+    total = sum((p.quantity for p in portions if p.lot_id == lot.id and p.status in in_stock), Decimal(0))
+    if lot.balance != total:
+        raise InventoryContractError("the balance of the lot is not the sum of its labels")
+
+
 async def consume_separated(
     session: AsyncSession,
     ctx: SecurityContext,
@@ -519,6 +531,7 @@ async def build_lot_outs(
                     to_display(lot.remainder_quantity, unit) if lot.remainder_quantity is not None else None
                 ),
                 origin_unlotted=lot.origin_unlotted,
+                origin_corrected=lot.origin_corrected,
                 limited_by=limited.get(lot.limited_by_lot_id) if lot.limited_by_lot_id else None,
                 portions=[
                     LotPortionOut(
@@ -674,6 +687,7 @@ class LotInfo:
     balance: Decimal
     limited_by: LotRef | None
     origin_unlotted: bool
+    origin_corrected: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -723,6 +737,7 @@ async def get_lots(
             balance=lot.balance,
             limited_by=ref,
             origin_unlotted=lot.origin_unlotted,
+            origin_corrected=lot.origin_corrected,
         )
     return result
 

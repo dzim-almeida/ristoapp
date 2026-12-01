@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-01 — Inventory 30 Leitura da etiqueta, devolução e sobra
+**Módulos afetados:** inventory
+### Adicionado
+- `POST /label-uses`, `GET /labels/by-code`, `POST /label-uses/{id}/return`, `POST /label-uses/{id}/leftover` e `GET /lots/{id}/label-uses`, para todos os papéis, sem saldo nem R$ (migração `9b3e6f12c8d4`).
+- Contrato para a OP, o aparelho e a Contagem; `label_code` na impressão; `origin_corrected` no lote.
+- Em lote porcionado, saldo = soma das etiquetas em estoque, conferido na leitura, na devolução, na sobra e na contagem.
+### Decisões
+- Código digitável `lote-número`; a etiqueta que gerou sobra fica `replaced`.
+
 ## 2026-12-01 — Inventory 28 Livro-razão da contagem
 **Módulos afetados:** inventory, transactions (código em `inventory`), production (data das linhas da OP)
 ### Adicionado

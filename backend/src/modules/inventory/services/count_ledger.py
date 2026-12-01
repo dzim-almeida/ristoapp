@@ -224,6 +224,11 @@ def _settle_whole_label(stock: _Stock, lot: StockLot) -> None:
         label.status = PortionStatus.STORED
 
 
+def _check_portioned_lots(stock: _Stock) -> None:
+    for lot in stock.lots.values():
+        lots.check_portioned_lot(lot, stock.portions_of(lot))
+
+
 # --- post (§6.5) ---------------------------------------------------------------------------------
 
 
@@ -415,6 +420,7 @@ async def post_stock_count(
         for line in ordered
         if (last := stock.items[line.item_id].last_counted_at) is None or last < line.measured_at
     }
+    _check_portioned_lots(stock)
     await session.flush()
     await repository.set_last_counted(session, company_id=ctx.company_id, values=counted)
     # No values, as the other logs of the module
@@ -565,6 +571,7 @@ async def reverse_stock_count(
                 average_cost_after=reversal.average_cost_after,
             )
         )
+    _check_portioned_lots(stock)
     await session.flush()
     await repository.set_last_counted(session, company_id=ctx.company_id, values=dict(previous_counted_at))
     logger.info(

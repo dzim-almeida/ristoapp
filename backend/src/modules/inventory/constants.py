@@ -65,4 +65,8 @@ SUGGESTED_CONSERVATION_MODES: tuple[tuple[str, str, int, int | None], ...] = (
 # Lots, portions and allocations (Inventory 17; production decisions 43 to 51, 58)
 EXPIRING_SOON_HOURS = 24  # "Vence em breve" (decision 58)
 LOT_SEARCH_MAX_LENGTH = 120
+# Label readings (Inventory 30; count decisions 123 and 124, provisional values)
+LABEL_RETURN_HOURS = 12
+LABEL_USES_SHOWN = 20  # readings a label shows with something left to return
+
 EXPIRED_LOSS_REASON = "Validade vencida"  # fixed reason of "Descartar lote" (decision 69)

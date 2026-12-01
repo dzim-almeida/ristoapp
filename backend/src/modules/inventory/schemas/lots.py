@@ -114,6 +114,7 @@ class LotOut(LotListOut):
     portion_count: int | None
     remainder_quantity: Decimal | None  # display unit
     origin_unlotted: bool  # "Origem sem lote" (decision 54)
+    origin_corrected: bool  # a label read in its order was returned later (count decision 125)
     limited_by: LotRefOut | None  # the consumed lot that set the expiry
     portions: list[LotPortionOut]  # by number
 

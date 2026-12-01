@@ -439,6 +439,8 @@ class StockLot(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Bas
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     limited_by_lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="SET NULL"))
     origin_unlotted: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # A label read in the order was returned after its completion (count decision 125)
+    origin_corrected: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     initial_quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
     balance: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
     portioning: Mapped[str] = mapped_column(String(10), nullable=False)
@@ -538,3 +540,92 @@ class StockLotLabelPrint(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     portion_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"), nullable=False)
     printed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     printed_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+
+
+# --- label readings (Inventory 30) -------------------------------------------------------------
+
+
+class LabelReturnKind(StrEnum):
+    RETURN = "return"  # "Devolver"
+    LEFTOVER = "leftover"  # "Etiquetar sobra"
+
+
+class StockLabelUse(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """One reading of a label, with the ledger line it wrote (count decisions 83 and 94). Never
+    edited: only the alert of a correction is marked as seen (decision 140)."""
+
+    __tablename__ = "stock_label_uses"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("(reference_id IS NULL) = (reference_code IS NULL)", name="reference_consistent"),
+        CheckConstraint(
+            "(alert_seen_at IS NULL) = (alert_seen_by_name IS NULL) AND (alert_seen_at IS NULL OR expiry_alert)",
+            name="alert_seen_consistent",
+        ),
+        UniqueConstraint("movement_id", name="uq_stock_label_uses_movement"),
+        Index("ix_stock_label_uses_lot_created", "lot_id", "created_at"),
+        Index("ix_stock_label_uses_portion_created", "portion_id", "created_at"),
+        Index("ix_stock_label_uses_company_created", "company_id", "created_at"),
+        Index(
+            "ix_stock_label_uses_company_reference",
+            "company_id",
+            "reference_id",
+            postgresql_where=text("reference_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_stock_label_uses_unseen_alert",
+            "company_id",
+            postgresql_where=text("expiry_alert AND alert_seen_at IS NULL"),
+        ),
+    )
+
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
+    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"), nullable=False)
+    portion_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"), nullable=False)
+    movement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_movements.id", ondelete="CASCADE"), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
+    actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    device_id: Mapped[str | None] = mapped_column(String(100))
+    # The order it was read in; no FK: the inventory knows nothing of the other module's tables
+    reference_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reference_code: Mapped[str | None] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH))
+    corrects_use_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_label_uses.id", ondelete="SET NULL"))
+    expiry_alert: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    alert_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    alert_seen_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("clock_timestamp()")
+    )
+
+
+class StockLabelReturn(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """What came back of a reading (count decisions 99 and 123), with its ledger line."""
+
+    __tablename__ = "stock_label_returns"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint(f"kind IN ({_values(LabelReturnKind)})", name="kind_valid"),
+        CheckConstraint("(kind = 'leftover') = (leftover_portion_id IS NOT NULL)", name="leftover_consistent"),
+        UniqueConstraint("movement_id", name="uq_stock_label_returns_movement"),
+        Index("ix_stock_label_returns_use", "use_id", "created_at"),
+        Index("ix_stock_label_returns_company_created", "company_id", "created_at"),
+        # One leftover per reading, also on a double click (decision 99)
+        Index(
+            "uq_stock_label_returns_leftover",
+            "use_id",
+            unique=True,
+            postgresql_where=text("kind = 'leftover'"),
+        ),
+    )
+
+    use_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_label_uses.id", ondelete="CASCADE"), nullable=False)
+    movement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_movements.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
+    leftover_portion_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"))
+    justification: Mapped[str | None] = mapped_column(String(MOVEMENT_REASON_MAX_LENGTH))
+    actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    device_id: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("clock_timestamp()")
+    )

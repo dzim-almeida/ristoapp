@@ -9,6 +9,7 @@ from src.core.schemas import ErrorDetail
 from src.modules.inventory.constants import (
     CATEGORY_LIMIT_PER_COMPANY,
     CONSERVATION_MODES_ACTIVE_MAX,
+    LABEL_RETURN_HOURS,
     PACKAGES_PER_ITEM_MAX,
 )
 from src.modules.inventory.schemas.items import Unit
@@ -377,7 +378,7 @@ def portion_replaced() -> AppError:
 
 
 def portion_label_pending() -> AppError:
-    return ConflictError(code="PORTION_LABEL_PENDING", message="Imprima a etiqueta da sobra antes de separar.")
+    return ConflictError(code="PORTION_LABEL_PENDING", message="Imprima a etiqueta antes de usar.")
 
 
 def portions_required() -> AppError:
@@ -447,3 +448,85 @@ LOT_EXPIRED_PRINT_MESSAGE = "Lote vencido: não imprime etiqueta nova."
 
 def portion_not_printable() -> AppError:
     return ConflictError(code="PORTION_NOT_PRINTABLE", message=PORTION_NOT_PRINTABLE_MESSAGE)
+
+
+# --- label readings (Inventory 30) -------------------------------------------------------------
+
+
+def label_gone() -> AppError:
+    # It left by a discard or a count: there is no reading to return
+    return ConflictError(code="LABEL_ALREADY_USED", message="Esta etiqueta já saiu do estoque.")
+
+
+def label_already_used(label: str, *, use_id: str, by: str, at_iso: str) -> AppError:
+    """Who and when go in `details`: the screen offers to return it (count decision 123)."""
+    return ConflictError(
+        code="LABEL_ALREADY_USED",
+        message=f"{label} já foi lida por {by}.",
+        details=[
+            ErrorDetail(field="use_id", message=use_id),
+            ErrorDetail(field="used_by", message=by),
+            ErrorDetail(field="used_at", message=at_iso),
+        ],
+    )
+
+
+def label_lot_expired() -> AppError:
+    return ConflictError(code="LABEL_LOT_EXPIRED", message="Lote vencido: descarte o lote.")
+
+
+def label_quantity_required() -> AppError:
+    return _unprocessable("LABEL_QUANTITY_REQUIRED", "Informe a quantidade.", "quantity")
+
+
+def label_quantity_not_allowed() -> AppError:
+    return _unprocessable("LABEL_QUANTITY_NOT_ALLOWED", "Esta etiqueta sai inteira.", "quantity")
+
+
+def label_quantity_invalid() -> AppError:
+    return _unprocessable("LABEL_QUANTITY_INVALID", "Use uma quantidade inteira em g ou ml.", "quantity")
+
+
+def label_quantity_exceeds_lot() -> AppError:
+    # Never says what is left: the cook sees no balance (count decision 122)
+    return ConflictError(
+        code="LABEL_QUANTITY_EXCEEDS_LOT", message="O lote não tem essa quantidade.", field="quantity"
+    )
+
+
+def label_correction_invalid() -> AppError:
+    return _unprocessable("LABEL_CORRECTION_INVALID", "Esta leitura não pode ser corrigida.", "corrects_use_id")
+
+
+def label_use_not_found() -> AppError:
+    # Also for a reading of another company
+    return NotFoundError(code="LABEL_USE_NOT_FOUND", message="Leitura não encontrada.")
+
+
+def label_return_expired() -> AppError:
+    return ConflictError(
+        code="LABEL_RETURN_EXPIRED",
+        message=(
+            f"Passou do prazo de {LABEL_RETURN_HOURS} horas: só o administrador devolve, com senha e justificativa."
+        ),
+    )
+
+
+def label_return_counted() -> AppError:
+    return ConflictError(
+        code="LABEL_RETURN_COUNTED", message="Este insumo já foi contado depois da leitura: vale a contagem."
+    )
+
+
+def label_return_not_allowed() -> AppError:
+    return ConflictError(code="LABEL_RETURN_NOT_ALLOWED", message="Esta leitura não pode ser devolvida.")
+
+
+def label_return_exceeds_use() -> AppError:
+    return ConflictError(
+        code="LABEL_RETURN_EXCEEDS_USE", message="A quantidade passa do que resta desta leitura.", field="quantity"
+    )
+
+
+def label_leftover_invalid() -> AppError:
+    return _unprocessable("LABEL_LEFTOVER_INVALID", "Não dá para etiquetar esta sobra.", "quantity")

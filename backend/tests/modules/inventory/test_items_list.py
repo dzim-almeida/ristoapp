@@ -66,6 +66,7 @@ async def test_list_item_fields(client, as_admin, level_scenario, category_a):
         "kind": "raw",  # Inventory 11
         "correction_factor": "1.00",
         "is_resale": False,  # Inventory 24
+        "last_counted_at": None,  # Inventory 28
     }
 
 

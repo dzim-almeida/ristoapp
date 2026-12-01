@@ -34,6 +34,7 @@ from src.modules.inventory.schemas.labels import (
 from src.modules.inventory.schemas.lots import LotItemOut, LotRefOut, LotStatus
 from src.modules.inventory.schemas.movements import MovementReferenceOut
 from src.modules.inventory.services import lots
+from src.modules.inventory.services.label_uses import label_code
 from src.modules.inventory.services.movements import movement_code
 from src.modules.inventory.units import to_display
 
@@ -81,6 +82,7 @@ async def _labels_out(
                 portion_id=portion.id,
                 portion_number=portion.number,
                 label=texts[portion.id],
+                label_code=label_code(lot, portion),
                 quantity=to_display(portion.quantity, unit),
                 status=PortionStatus(portion.status),
                 printable=reason is None,

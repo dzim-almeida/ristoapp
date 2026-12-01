@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-01) — implementação:** aprovada pelo usuário em 2026-12-01. O caso 50 são **duas** consultas fixas (marcadores e linhas), não uma. `lock_stock_items` usa `count_ledger.lock_items`. Testes provados por mutação (dez proteções removidas uma a uma). `downgrade -1` **não verificado** (falta a confirmação específica do usuário).
 
+> **Revisão 2 (2026-12-01) — correção:** a nota "nenhum teste monta `ItemOut` à mão" estava errada: `test_items_list.py` e `test_items_create.py` comparam o conjunto exato de chaves e quebraram com `last_counted_at`; corrigidos junto da Inventory 30.
+
 ---
 
 ## 1. Objetivo

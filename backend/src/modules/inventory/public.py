@@ -28,7 +28,7 @@ from src.modules.inventory.services.conservation_modes import (
     get_conservation_modes,
     register_usage_check,
 )
-from src.modules.inventory.schemas.lots import LotModeOut, LotRefOut, LotStatus, PortioningKind
+from src.modules.inventory.schemas.lots import LotModeOut, LotRefOut, LotStatus, PortioningKind, PortionStatus
 from src.modules.inventory.services.lots import (
     CreatedLot,
     LotAllocationInfo,
@@ -120,6 +120,32 @@ from src.modules.inventory.schemas.separations import (
 )
 from src.modules.inventory.services.categories import list_category_options
 from src.modules.inventory.services.items import list_items
+from src.modules.inventory.schemas.label_uses import (
+    LabelInfoOut,
+    LabelLeftoverOut,
+    LabelLeftoverRequest,
+    LabelQuery,
+    LabelReturnOut,
+    LabelReturnRequest,
+    LabelUseOut,
+    LabelUseRequest,
+)
+from src.modules.inventory.services.label_uses import (
+    CountLabel,
+    ExpiryAlert,
+    LabelUseInfo,
+    acknowledge_expiry_alert,
+    get_count_labels,
+    get_label,
+    get_reference_label_uses,
+    label_leftover,
+    list_expiry_alerts,
+    list_lot_uses,
+    register_label_use,
+    resolve_label,
+    return_label,
+    use_label,
+)
 from src.modules.inventory.services.labels import (
     get_lot_labels,
     list_lot_inputs,
@@ -213,6 +239,31 @@ __all__ = [
     "lock_stock_items",
     "post_stock_count",
     "reverse_stock_count",
+    # Labels (Inventory 30): read inside an order, on the device and by the counts. The functions the
+    # device calls commit, as its other writes (Inventory 22); use_label never does
+    "CountLabel",
+    "ExpiryAlert",
+    "LabelInfoOut",
+    "LabelLeftoverOut",
+    "LabelLeftoverRequest",
+    "LabelQuery",
+    "LabelReturnOut",
+    "LabelReturnRequest",
+    "LabelUseInfo",
+    "LabelUseOut",
+    "LabelUseRequest",
+    "PortionStatus",
+    "acknowledge_expiry_alert",
+    "get_count_labels",
+    "get_label",
+    "get_reference_label_uses",
+    "label_leftover",
+    "list_expiry_alerts",
+    "list_lot_uses",
+    "register_label_use",
+    "resolve_label",
+    "return_label",
+    "use_label",
     # Resale items (Inventory 24): the sales module marks one while pairing a product
     "ResaleMark",
     "mark_resale",
