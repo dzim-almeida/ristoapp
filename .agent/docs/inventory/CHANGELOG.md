@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-01 — Importação de insumos CSV e Excel
+**Módulos afetados:** inventory, core (leitor tabular), sales (adaptador do leitor)
+### Adicionado
+- Modelo CSV e rotas de prévia e confirmação para Admin e Estoquista; associação manual de colunas, indicação de linhas inválidas/repetidas e seleção das válidas.
+- Confirmação relê e valida arquivo e colunas e grava os insumos selecionados em uma transação; cadastro existente gera auditoria e saldo inicial com custo.
+- Nova página em Estoque e instruções em `frontend/src/features/inventory/IMPORTACAO.md`.
+### Alterado
+- Leitura de CSV/XLSX extraída de vendas para `core/tabular.py`, mantendo o adaptador do módulo de vendas.
+
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** inventory (frontend), components
 ### Alterado
@@ -145,4 +155,3 @@
 ### Alterado
 - Excluir modo de conservação usado por lote → `409 CONSERVATION_MODE_IN_USE`.
 - `InventoryContractError` mora em `services/contract.py` (mesmo nome no `public.py`).
-
