@@ -10,7 +10,7 @@ A série cruza módulos. Cada spec fica na pasta do módulo dono do código (ski
 
 ## 1. Mapa da série
 
-Situação "a escrever": prevista na divisão aprovada, ainda sem arquivo.
+Todas as specs da série estão escritas e aprovadas (2026-12-01). Ordem de implementação no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
 ### Backend
 
@@ -34,10 +34,10 @@ Situação "a escrever": prevista na divisão aprovada, ainda sem arquivo.
 | 11 | Auth 22 | [`SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md`](../auth/SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md) | Backlog (aprovada) | Tela de cadastro com busca pelo CNPJ, razão social e nome fantasia (**vai no PR do backend**: a Auth 18 muda o corpo do cadastro) |
 | 12 | UI 17 | [`SPEC-17-SETTINGS-NAV-UI.md`](../components/SPEC-17-SETTINGS-NAV-UI.md) | Backlog (aprovada) | Componentes: card de navegação com status, abas do grupo |
 | 13 | NAV-03 | [`SPEC-03-SETTINGS-NAV.md`](../nav/SPEC-03-SETTINGS-NAV.md) | Backlog (aprovada) | Nova navegação de Configurações, grupos, breadcrumb, `/minha-conta` → Configurações, `/notificacoes`, rodapé e menu do avatar |
-| 14 | Settings 04 | — | A escrever | Página inicial de Configurações com resumo da conta e status |
-| 15 | Auth 23 | — | A escrever | Telas Meu Perfil, Senha e Segurança, Sessões Ativas e Termos e Privacidade |
-| 16 | Settings 05 | — | A escrever | Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros (com histórico) |
-| 17 | Settings 06 | — | A escrever | Notificações: preferências, Central e sino com contagem |
+| 14 | Settings 04 | [`SPEC-04-FRONT-HOME-SETTINGS.md`](./SPEC-04-FRONT-HOME-SETTINGS.md) | Backlog (aprovada) | Página inicial de Configurações com resumo da conta e status |
+| 15 | Auth 23 | [`SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md`](../auth/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | Backlog (aprovada) | Telas Meu Perfil, Senha e Segurança, Sessões Ativas e Termos e Privacidade |
+| 16 | Settings 05 | [`SPEC-05-FRONT-PAGES-SETTINGS.md`](./SPEC-05-FRONT-PAGES-SETTINGS.md) | Backlog (aprovada) | Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros (com histórico) |
+| 17 | Settings 06 | [`SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md`](./SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md) | Backlog (aprovada) | Notificações: preferências, Central e sino com contagem |
 | 18 | Tech-spec 18 | [`SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md`](../tech-spec/SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | Backlog (aprovada) | Ficha nova abre com o markup padrão do restaurante (vai no PR do backend, junto da Tech-spec 17) |
 
 ## 2. Dependências

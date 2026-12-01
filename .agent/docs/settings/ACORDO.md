@@ -1,6 +1,6 @@
 # Acordo — `settings` (Configurações)
 
-_Última atualização: 2026-12-01 (telefone mantido no formato atual) · Status: **fechado** (decisões 1 a 43, revisão final em 2026-12-01) e design ajustado (seção 6.1). Faltam as seções 3 a 5, preenchidas ao propor as specs._
+_Última atualização: 2026-12-01 (telefone mantido no formato atual) · Status: **fechado** (decisões 1 a 43, revisão final em 2026-12-01) e design ajustado (seção 6.1). Seções 3 a 5 preenchidas com as 18 specs da série._
 
 Planeja o módulo de Configurações: conta, preferências, estação de trabalho e restaurante num só lugar, respeitando o que cada cargo pode ver e mudar. As specs citarão as decisões pelo número.
 
@@ -103,17 +103,43 @@ Cada decisão cita o ponto da seção 6 que ela fecha. O usuário escolheu entre
 
 ## 3. Consequências
 
-Preenchida no fechamento (Etapa 3), depois das respostas da seção 6.
+- **Dados:**
+  - `companies` ganha razão social obrigatória, nome fantasia opcional, telefone e endereço (Auth 18);
+  - `refresh_tokens` ganha `revoke_reason` (Auth 21);
+  - o `auth` ganha a tabela `auth_cnpj_lookups` (Auth 19);
+  - o `settings` cria as tabelas de preferências, versões de parâmetros, histórico da empresa e notificações (Settings 01 a 03).
+- **Comportamento existente que muda:**
+  - a detecção de reuso do refresh token passa a valer só para token girado (Auth 21);
+  - as faixas de saúde do CMV e da margem, o estoque crítico e o "vence em breve" passam a vir da empresa, com os mesmos valores padrão de hoje (Tech-spec 17, Inventory 27);
+  - o cadastro pede a razão social (Auth 18 e 22).
+- **Navegação:**
+  - `/configuracoes` vira a página inicial aberta a todos;
+  - Meu PIN sai de `/minha-conta` para `/configuracoes/meu-pin`;
+  - o rodapé do menu lateral e o menu do avatar mudam (NAV-03).
+- **Dependências entre módulos:**
+  - `settings → auth`;
+  - `recipes → settings` e `inventory → settings`;
+  - o `core` ganha a interface de fontes de notificação.
 
 ## 4. Endpoints e códigos de erro
 
-Preenchida no fechamento (Etapa 3).
+| Rota | Spec | Erros próprios |
+|------|------|----------------|
+| `POST /api/v1/auth/register` (corpo novo) | Auth 18 | — |
+| `POST /api/v1/auth/cnpj-lookup` | Auth 19 | — (sempre `200` com `status`) |
+| `GET/PATCH /api/v1/auth/me` | Auth 20 | `401 ACCESS_TOKEN_INVALID` |
+| `POST /api/v1/auth/me/password` | Auth 21 | `400 CURRENT_PASSWORD_INVALID`, `422 PASSWORD_REUSED` |
+| `GET /api/v1/auth/sessions`, `DELETE /api/v1/auth/sessions/{session_id}`, `POST /api/v1/auth/sessions/end-others` | Auth 21 | `404 SESSION_NOT_FOUND`, `409 CANNOT_END_CURRENT_SESSION` |
+| `GET/PATCH /api/v1/settings/preferences` | Settings 01 | — |
+| `GET/PATCH /api/v1/settings/parameters`, `GET /api/v1/settings/parameters/history` | Settings 01 | `422 INVALID_PARAMETER_RANGES` |
+| `GET/PATCH /api/v1/settings/company`, `GET /api/v1/settings/company/history` | Settings 02 | `404 COMPANY_NOT_FOUND` |
+| `GET /api/v1/recipes/recipes/defaults` | Tech-spec 17 | — |
+| `GET /api/v1/settings/notifications`, `…/summary`, `POST …/{notification_id}/read`, `POST …/read-all` | Settings 03 | `404 NOTIFICATION_NOT_FOUND` |
+| `GET/PATCH /api/v1/settings/notification-preferences` | Settings 03 | `422 NOTIFICATION_MANDATORY` |
 
 ## 5. Mapeamento das specs
 
-Preenchido no fechamento (Etapa 3). Prévia da divisão, sujeita às respostas: `auth` (perfil, E.164, senha autenticada, sessões, troca de e-mail, empresa), `settings` backend (preferências, parâmetros, notificações), `recipes`/`inventory` (ler parâmetros por empresa), `nav`/`components` (página inicial, abas do grupo, rodapé, sino), telas de cada página.
-
----
+18 specs em 6 módulos, todas escritas e aprovadas em 2026-12-01: mapa e dependências em [`specs/settings/README.md`](../../specs/settings/README.md); ordem, pontos de atenção e verificação final no [roteiro](../../specs/settings/ROTEIRO-IMPLEMENTACAO.md).
 
 ## 6. Pontos pendentes
 
