@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 05, Stock-Count 06 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 2, 10, 11, 12, 13, 16, 17, 21, 22, 23, 24, 25, 33; proposta v2 RF-04, RF-05 e RF-08 |
 
+> **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Stock-Count 25](./SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) põe os inativos com saldo no escopo "todos" e recusa a ocorrência acima de 1.000 itens com `COUNT_TOO_MANY_ITEMS`.
+
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Stock-Count 15](./SPEC-15-MARKER-LABELS-STOCK-COUNT.md) muda a referência da rodada, que fica só como histórico: o resultado usa o marco do primeiro salvamento.
 
 > **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de rotina e de grupo** (acordo, decisão 18 revisada): `routine` vira `{id, name}` e os grupos congelados perdem o `code` em `ExecutionListOut`, `ExecutionOut` e `PreviewOut`; o `CT-NNNN` fica. (2) **Lista de execuções** (tela 2 e histórico da rotina, tela 8): filtro `origin` (`routine` · `ad_hoc` · `correction`), `origin`, `moved_count` ("1 item movimentado") e `day_cancelled` ("Dia cancelado") em `ExecutionListOut`. (3) **Aviso de outra contagem aberta** (tela 15, achado 5.3): `ExecutionOut.overlaps` soma, por outra execução aberta, quantos insumos desta contagem estão nela. (4) **"Salvo automaticamente às 07:48":** `ExecutionOut.last_saved_at`. (5) **Evento `started`** gravado ao iniciar (a trilha do resultado mostra "Contagem iniciada"; Stock-Count 01, revisão 1). O §4 a §6, o §9 e os casos 29 e 51 a 58 valem com essas mudanças.

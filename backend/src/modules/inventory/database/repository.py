@@ -431,6 +431,31 @@ async def list_active_item_ids(
         stmt = stmt.where(InventoryItem.category_id.in_(category_ids))
     return list(await session.scalars(stmt))
 
+
+async def list_countable_item_ids(session: AsyncSession, *, company_id: uuid.UUID, limit: int) -> list[uuid.UUID]:
+    """Active items, and the inactive ones with a balance, by category name, item name and id."""
+    balance = (
+        select(StockMovement.balance_after)
+        .where(StockMovement.company_id == company_id, StockMovement.item_id == InventoryItem.id)
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+        .correlate(InventoryItem)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(InventoryItem.id)
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(
+            InventoryItem.company_id == company_id,
+            InventoryCategory.company_id == company_id,
+            or_(InventoryItem.is_active, balance > 0),
+        )
+        .order_by(InventoryCategory.normalized_name, InventoryItem.normalized_name, InventoryItem.id)
+        .limit(limit)
+    )
+    return list(await session.scalars(stmt))
+
+
 async def get_ledger_rows(
     session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
 ) -> list[LedgerRow]:

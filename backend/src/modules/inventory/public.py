@@ -58,6 +58,7 @@ from src.modules.inventory.services.count_reads import (
     get_stock_markers,
     get_unlotted_balances,
     list_active_item_ids,
+    list_countable_item_ids,
     lock_stock_items,
 )
 from src.modules.inventory.services.count_ledger import (
@@ -343,4 +344,5 @@ __all__ = [
     "get_unlotted_balances",
     "get_item_packages",
     "list_active_item_ids",
+    "list_countable_item_ids",
 ]

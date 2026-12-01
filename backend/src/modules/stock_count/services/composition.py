@@ -7,7 +7,13 @@ from dataclasses import dataclass, field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.public import StockItemInfo, get_stock_items, list_active_item_ids, list_category_options
+from src.modules.inventory.public import (
+    StockItemInfo,
+    get_stock_items,
+    list_active_item_ids,
+    list_category_options,
+    list_countable_item_ids,
+)
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import EXECUTION_ITEMS_MAX
 from src.modules.stock_count.database import repository
@@ -64,6 +70,18 @@ async def _from_groups(session: AsyncSession, ctx: SecurityContext, groups: list
     return composition
 
 
+async def _of_all(session: AsyncSession, ctx: SecurityContext) -> Composition:
+    """What a complete count holds (decisions 115 and 136): the inactive items with a balance too."""
+    ids = await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)
+    stock = await get_stock_items(session, ctx, ids)
+    return Composition(items=[stock[item_id] for item_id in ids])
+
+
+async def count_all(session: AsyncSession, ctx: SecurityContext) -> int:
+    """How many items a complete count would have now; the limit plus one means "too many"."""
+    return len(await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1))
+
+
 async def _categories_exist(session: AsyncSession, ctx: SecurityContext, category_ids: list[uuid.UUID]) -> None:
     known = {option.id for option in await list_category_options(session, ctx)}
     if any(category_id not in known for category_id in category_ids):
@@ -74,8 +92,7 @@ async def compose(session: AsyncSession, ctx: SecurityContext, body: SelectionBo
     """The composition of an ad hoc selection. Unknown or another company's ids and inactive groups
     are SELECTION_INVALID; inactive items are skipped. Size limits are the caller's."""
     if body.scope == "all":
-        ids = await list_active_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)
-        return await _from_ids(session, ctx, ids, unknown_is_invalid=False)
+        return await _of_all(session, ctx)
     if body.scope == "categories":
         await _categories_exist(session, ctx, body.category_ids)
         ids = await list_active_item_ids(session, ctx, category_ids=body.category_ids, limit=EXECUTION_ITEMS_MAX + 1)
@@ -90,7 +107,12 @@ async def compose(session: AsyncSession, ctx: SecurityContext, body: SelectionBo
 
 
 async def compose_routine(session: AsyncSession, ctx: SecurityContext, routine: StockCountRoutine) -> Composition:
-    """The active groups of the routine, in its order (decision 16)."""
+    """The active groups of the routine, in its order (decision 16), or every item (decision 136)."""
+    if routine.all_items:
+        composition = await _of_all(session, ctx)
+        if composition.too_large:
+            raise errors.count_too_many_items()
+        return composition
     groups = await repository.get_routines_groups(session, company_id=ctx.company_id, routine_ids=[routine.id])
     active = [group for group in groups[routine.id] if group.is_active]
     if not active:

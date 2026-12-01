@@ -57,6 +57,15 @@ def calendar_invalid(field: str) -> AppError:
     )
 
 
+def routine_scope_invalid() -> AppError:
+    """The routine resulting from a PATCH would have groups and all items, or neither."""
+    return _unprocessable(
+        "VALIDATION_ERROR",
+        VALIDATION_ERROR_MESSAGE,
+        details=[ErrorDetail(field="group_ids", message="Send the groups, or all_items without groups.")],
+    )
+
+
 def routine_not_found() -> AppError:
     return NotFoundError(code="ROUTINE_NOT_FOUND", message="Rotina não encontrada.")
 
@@ -152,6 +161,12 @@ def selection_invalid(field: str | None = None) -> AppError:
 
 def selection_empty() -> AppError:
     return _unprocessable("SELECTION_EMPTY", "Nenhum insumo ativo na seleção.")
+
+
+def count_too_many_items() -> AppError:
+    return _unprocessable(
+        "COUNT_TOO_MANY_ITEMS", "A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina."
+    )
 
 
 def selection_too_large() -> AppError:

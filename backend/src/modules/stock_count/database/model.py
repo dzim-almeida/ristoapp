@@ -175,7 +175,8 @@ class StockCountGroupItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
 
 
 class StockCountRoutine(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """The calendar rule of a recurring count (decisions 9 and 19). Occurrences are computed on
+    """The calendar rule of a recurring count (decisions 9 and 19). It has groups, or `all_items`
+    (decision 136), whose composition is computed at each start. Occurrences are computed on
     read (decision 10); weekdays are ISO (1 = Monday, D9)."""
 
     __tablename__ = "stock_count_routines"
@@ -213,6 +214,7 @@ class StockCountRoutine(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
         String(TIMEZONE_MAX_LENGTH), nullable=False, server_default=text(f"'{DEFAULT_TIMEZONE}'")
     )
     status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
+    all_items: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     last_changed_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
 
 

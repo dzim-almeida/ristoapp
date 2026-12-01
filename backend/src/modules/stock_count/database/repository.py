@@ -274,7 +274,7 @@ async def list_routines(
                 StockCountRoutineGroup.company_id == company_id,
                 StockCountRoutineGroup.group_id.in_(_groups_with_items(company_id, search_item_ids)),
             )
-            matches.append(StockCountRoutine.id.in_(by_item))
+            matches += [StockCountRoutine.id.in_(by_item), StockCountRoutine.all_items]
         stmt = stmt.where(or_(*matches))
     total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
     page = stmt.order_by(
@@ -319,6 +319,8 @@ async def replace_routine_groups(
             StockCountRoutineGroup.company_id == company_id, StockCountRoutineGroup.routine_id == routine_id
         )
     )
+    if not group_ids:  # a routine of all items
+        return
     await session.execute(
         sql_insert(StockCountRoutineGroup),
         [

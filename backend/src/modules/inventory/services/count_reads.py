@@ -111,6 +111,12 @@ async def list_active_item_ids(
     )
 
 
+async def list_countable_item_ids(session: AsyncSession, ctx: TenantContext, *, limit: int) -> list[uuid.UUID]:
+    """What a complete count holds (count decision 115): the active items and the inactive ones with a
+    balance, by category name then item name."""
+    return await repository.list_countable_item_ids(session, company_id=ctx.company_id, limit=limit)
+
+
 # --- what the validation of a count reads (Inventory 28) ------------------------------------------
 
 

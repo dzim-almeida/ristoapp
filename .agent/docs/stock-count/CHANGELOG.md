@@ -1,5 +1,12 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-01 — Stock-Count 25 Rotina com "Todos os insumos" (backend)
+**Módulos afetados:** stock-count, inventory (leitura `list_countable_item_ids`)
+### Adicionado
+- `all_items` na rotina, no lugar dos grupos: composição calculada ao iniciar (ativos, e inativos com saldo), com `COUNT_TOO_MANY_ITEMS` acima de 1.000. Prévia com `too_large`. Migração `c8e4713b5a90`.
+### Alterado
+- A contagem avulsa "todos" também leva os inativos com saldo: "contagem completa" tem um critério só.
+
 ## 2026-12-01 — Stock-Count 15 Marco por insumo, etiquetas e peso do pote (backend)
 **Módulos afetados:** stock-count, inventory (leitura `get_unlotted_balances`)
 ### Adicionado
