@@ -18,14 +18,13 @@ Ordem em que as 18 specs da série são implementadas, com o módulo de cada uma
 | 10 | [Inventory 27](../inventory/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | `inventory` | Backend | 6 | `tdd` |
 | 11 | [Settings 03](./SPEC-03-NOTIFICATIONS-SETTINGS.md) | `settings` | Backend | 6 | `tdd`, `migration` |
 | 12 | [Inventory 28](../inventory/SPEC-28-NOTIFICATIONS-INVENTORY.md) | `inventory` | Backend | 10, 11 | `tdd` |
-| — | **PR 1 → `develop`** | | | passos 1 a 12 | `code-review` em cada passo |
 | 13 | [UI 17](../components/SPEC-17-SETTINGS-NAV-UI.md) | `components` | Frontend | — | `tdd`, `design` |
 | 14 | [NAV-03](../nav/SPEC-03-SETTINGS-NAV.md) | `nav` | Frontend | 13 | `tdd`, `design` |
 | 15 | [Settings 04](./SPEC-04-FRONT-HOME-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
 | 16 | [Auth 23](../auth/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | `auth` | Frontend | 14, PR 1 | `tdd`, `design` |
 | 17 | [Settings 05](./SPEC-05-FRONT-PAGES-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
 | 18 | [Settings 06](./SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
-| — | **PR 2 → `develop`** | | | passos 13 a 18 e verificação final | `verify` |
+| — | **Fechamento** (skill `series` §9) | | | todos os passos | `verify`, PR único quando o usuário pedir |
 
 ## 2. Pontos de atenção por passo
 
@@ -55,8 +54,27 @@ Ordem em que as 18 specs da série são implementadas, com o módulo de cada uma
 | Impressora e dispositivo: imprimir etiqueta de teste | Janela de impressão abre; o selo e a página inicial mostram o último teste |
 | Telas no celular (360 px) | Sem rolagem horizontal; abas roláveis |
 
-## 4. Branches e entrega
+## 4. Branches, sessões e gate (skill `series`, opção A, escolhida em 2026-12-01)
 
-- Branch `feat/settings`, saindo da `develop`, com um commit por spec concluída e a revisão (`code-review`, formato §3) antes de cada commit (`AGENT.md` §7 e §8).
-- **PR 1** (passos 1 a 12, com a Auth 22 e a Tech-spec 18) e **PR 2** (passos 13 a 18), os dois para a `develop`.
-- Fora do escopo desta série (registrado no acordo §7): Tablet e Dark no design, tema escuro aplicado, troca de e-mail, notificações para o cozinheiro, impressão por Bluetooth e fuso horário.
+- **Backend:** sessão própria na branch `feat/settings` (saída da `develop`), passos 1, 2, 4 a 8 e 10 a 12, nesta ordem: Auth 18, Auth 19, Auth 20, Auth 21, Settings 01, Settings 02, Tech-spec 17, Inventory 27, Settings 03, Inventory 28.
+- **Frontend:** sessão própria na branch `feat/settings-front`, saída da `feat/settings`. Passos 3, 9 e 13 a 18, conforme o gate abaixo. Antes de cada passo dependente, faz `git fetch` e confere a spec do backend em `completed/` no `origin`; só então faz `git merge` da `feat/settings`.
+- Commit e push autorizados pelo usuário, cada sessão só na sua branch, um commit por spec. Nunca `main`, `develop`, force push ou PR.
+- **Entrega:** no fechamento, a `feat/settings-front` volta para a `feat/settings` e sai **um único PR** para a `develop`, só quando o usuário pedir. Revisão desta seção em 2026-12-01: substitui os dois PRs da versão anterior.
+
+### 4.1. Gate do frontend
+
+| Passo do frontend | Espera do backend (spec em `completed/` no `origin`) |
+|-------------------|------------------------------------------------------|
+| UI 17, NAV-03 | nada, começa já |
+| Auth 22 (cadastro) | Auth 18 e Auth 19 |
+| Tech-spec 18 (markup padrão) | Tech-spec 17 |
+| Auth 23 (telas da conta) | Auth 20 e Auth 21 (e NAV-03 do próprio frontend) |
+| Settings 05 (aparência, estação, empresa, parâmetros) | Settings 01 e Settings 02 (e NAV-03) |
+| Settings 04 (página inicial) | Auth 21, Settings 02 e Settings 03 (e UI 17 e NAV-03) |
+| Settings 06 (notificações) | Settings 03 e Inventory 28 (e NAV-03) |
+
+O backend avisa o frontend (por mensagem, só depois do push) ao concluir: Auth 19, Auth 21, Settings 02, Tech-spec 17, Settings 03 e Inventory 28.
+
+### 4.2. Fora do escopo desta série
+
+Registrado no acordo §7: Tablet e Dark no design, tema escuro aplicado, troca de e-mail, notificações para o cozinheiro, impressão por Bluetooth e fuso horário.

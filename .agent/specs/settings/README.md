@@ -65,11 +65,7 @@ flowchart LR
 
 ## 3. Entrega
 
-- Branch da série: `feat/settings`, saindo da `develop`, com um commit por spec concluída (`AGENT.md` §7).
-- **Dois PRs para a `develop`:**
-  1. backend (specs 1 a 10) **mais a Auth 22 e a Tech-spec 18**, que adapta a tela de cadastro ao corpo novo da Auth 18;
-  2. o restante do frontend (specs 12 a 17).
-- Escolha do usuário em 2026-12-01: adotar as recomendações do agente e parar só em decisão importante.
+Skill `series`, opção A: backend em `feat/settings`, frontend em `feat/settings-front` com o gate do [roteiro](./ROTEIRO-IMPLEMENTACAO.md) §4, e um PR único para a `develop` no fechamento, só quando o usuário pedir.
 
 ## 4. Referências
 
