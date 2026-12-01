@@ -66,6 +66,7 @@ Specs deste módulo na série de Configurações ([acordo](../../docs/settings/A
 | 19 | [`SPEC-19-CNPJ-LOOKUP-AUTH.md`](./SPEC-19-CNPJ-LOOKUP-AUTH.md) | Backend | Backlog (aprovada em 2026-12-01, com as recomendações) | `POST /auth/cnpj-lookup`: dados da empresa pela BrasilAPI (3 s), sempre `200` com `status`, limite por IP e global gravado no banco |
 | 20 | [`SPEC-20-MY-ACCOUNT-AUTH.md`](./SPEC-20-MY-ACCOUNT-AUTH.md) | Backend | Backlog (aprovada na série) | `GET/PATCH /auth/me`: perfil, vínculo, empresa e termos; edição de nome e telefone |
 | 21 | [`SPEC-21-PASSWORD-SESSIONS-AUTH.md`](./SPEC-21-PASSWORD-SESSIONS-AUTH.md) | Backend | Backlog (aprovada na série) | Troca de senha logado, lista e encerramento de sessões; `revoke_reason` e reuso só para token girado |
+| 22 | [`SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md`](./SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md) | Frontend | Backlog (aprovada na série) | Cadastro com busca pelo CNPJ, razão social e nome fantasia (vai no PR do backend) |
 
 ## 2. Dependências e ordem de implementação
 
