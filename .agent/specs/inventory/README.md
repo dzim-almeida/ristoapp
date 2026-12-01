@@ -53,6 +53,15 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Inventory 25 | [`SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md`](./completed/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Concluída | Campo, selo e filtro de item de revenda no cadastro, no detalhe e na lista |
 | Inventory 26 | [`SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md`](./completed/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Concluída | Marcador, legenda e lembrete de saldo desatualizado na Visão Geral e no detalhe do insumo |
 
+### Série do `settings` (planejada)
+
+Specs deste módulo na série de Configurações ([índice da série](../settings/README.md)).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 27 | [`SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md`](./SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | Backend | Backlog (aprovada) | Estoque crítico e "vence em breve" com os parâmetros do restaurante |
+| Inventory 28 | [`SPEC-28-NOTIFICATIONS-INVENTORY.md`](./SPEC-28-NOTIFICATIONS-INVENTORY.md) | Backend | Backlog (aprovada) | Notificações de estoque na gravação e varredura de validade dos lotes |
+
 ## 2. Dependências
 
 ```mermaid
