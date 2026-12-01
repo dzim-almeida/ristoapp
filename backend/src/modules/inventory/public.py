@@ -78,6 +78,12 @@ from src.modules.inventory.services.count_ledger import (
     post_stock_count,
     reverse_stock_count,
 )
+from src.modules.inventory.services.production_output import (
+    EstimatedLine,
+    EstimateLine,
+    ProductionOutput,
+    post_production_output,
+)
 from src.modules.inventory.services.separations import (
     SeparationCoverage,
     SeparationSuggestion,
@@ -220,6 +226,10 @@ __all__ = [
     "ProductionPosting",
     "InsufficientStockError",
     "post_production_completion",
+    "EstimateLine",
+    "EstimatedLine",
+    "ProductionOutput",
+    "post_production_output",
     "post_production_loss",
     # Ledger of validated counts (Inventory 28): the stock count module is the only writer
     "CountBalanceNegativeError",

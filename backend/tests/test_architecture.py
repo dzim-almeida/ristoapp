@@ -218,6 +218,10 @@ INVENTORY_PUBLIC_API = {
     "ProductionPosting",
     "InsufficientStockError",
     "post_production_completion",
+    "EstimateLine",
+    "EstimatedLine",
+    "ProductionOutput",
+    "post_production_output",
     "post_production_loss",
     # Inventory 16 §6.6: conservation modes and shelf lives
     "ConservationModeInfo",

@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-01 — Inventory 31 Contrato da OP: Entrada pelo custo da ficha (backend)
+### Adicionado
+- `post_production_output`: lote, etiquetas e Entrada pelo último custo médio conhecido da ficha, sem saída e sem saldo exigido; "custo incompleto"; validade herdada das etiquetas ainda lidas na OP; "origem não informada" quando um semi da ficha não teve leitura.
+### Alterado
+- `GET /inventory/lots/{id}/inputs` mostra cada insumo uma vez, descontadas as devoluções e as sobras.
+
 ## 2026-12-01 — Inventory 30 Leitura da etiqueta, devolução e sobra
 **Módulos afetados:** inventory
 ### Adicionado

@@ -6,6 +6,7 @@ name and the QR link are put together by the browser (decision 91, D1).
 
 import logging
 import uuid
+from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +16,8 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import (
+    InventoryCategory,
+    InventoryItem,
     MovementType,
     PortionStatus,
     StockLot,
@@ -207,41 +210,55 @@ async def list_lot_movements(
 
 
 async def list_lot_inputs(session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID) -> list[LotInputOut]:
-    """What the order of the lot consumed, by item; for a semi-prepared input, the lots (or
-    "Sem lote") it came from (D2)."""
+    """What the order of the lot used of the stock, by item and net of the labels given back; for a
+    semi-prepared input, the lots (or "Sem lote") it came from (D2; Inventory 31 §6.2). An order
+    completed since Inventory 31 only has the labels read in it: its raw items leave by the counts."""
     row = await _row(session, ctx, lot_id)
     lines = await repository.lot_input_lines(session, company_id=ctx.company_id, reference_id=row.lot.reference_id)
     allocations = await repository.allocations_of_movements(
         session, company_id=ctx.company_id, movement_ids=[movement.id for movement, _, _ in lines]
     )
-    source_ids = list({a.lot_id for rows in allocations.values() for a in rows if a.lot_id})
+    items: dict[uuid.UUID, tuple[InventoryItem, InventoryCategory]] = {}
+    totals: dict[uuid.UUID, Decimal] = {}
+    parts: dict[uuid.UUID, dict[uuid.UUID | None, Decimal]] = {}
+    for movement, item, category in lines:
+        items[item.id] = (item, category)
+        totals[item.id] = totals.get(item.id, Decimal(0)) - movement.quantity
+        taken = parts.setdefault(item.id, {})
+        for a in allocations.get(movement.id, []):
+            taken[a.lot_id] = taken.get(a.lot_id, Decimal(0)) - a.quantity
+    source_ids = list({lot for taken in parts.values() for lot in taken if lot})
     sources = {r.lot.id: r for r in await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=source_ids)}
     inputs = []
-    for movement, item, category in lines:
+    for item_id, (item, category) in items.items():
+        if totals[item_id] == 0:
+            continue
         unit = Unit(item.unit)
-        taken = allocations.get(movement.id, [])
-        unlotted = [a for a in taken if a.lot_id is None]
-        lotted = sorted((a for a in taken if a.lot_id), key=lambda a: (sources[a.lot_id].lot.expires_at, sources[a.lot_id].lot.code))
+        taken = parts[item_id]
+        lotted = sorted(
+            (lot for lot in taken if lot and taken[lot] != 0), key=lambda lot: (sources[lot].lot.expires_at, sources[lot].lot.code)
+        )
+        ordered: list[uuid.UUID | None] = [*([None] if taken.get(None) else []), *lotted]
         inputs.append(
             LotInputOut(
                 item=LotItemOut(id=item.id, name=item.name, category_name=category.name, unit=unit),
                 kind=ItemKind(item.kind),
-                quantity=to_display(-movement.quantity, unit),
+                quantity=to_display(totals[item_id], unit),
                 lots=[
                     LotSourceOut(
                         lot=(
                             LotRefOut(
-                                id=a.lot_id,
-                                code=sources[a.lot_id].lot.code,
-                                item_name=sources[a.lot_id].item.name,
-                                expires_at=sources[a.lot_id].lot.expires_at,
+                                id=lot,
+                                code=sources[lot].lot.code,
+                                item_name=sources[lot].item.name,
+                                expires_at=sources[lot].lot.expires_at,
                             )
-                            if a.lot_id
+                            if lot
                             else None
                         ),
-                        quantity=to_display(-a.quantity, unit),
+                        quantity=to_display(taken[lot], unit),
                     )
-                    for a in unlotted + lotted
+                    for lot in ordered
                 ],
             )
         )

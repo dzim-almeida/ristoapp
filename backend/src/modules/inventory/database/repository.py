@@ -1673,7 +1673,8 @@ async def lot_movements(
 async def lot_input_lines(
     session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID
 ) -> list[tuple[StockMovement, InventoryItem, InventoryCategory]]:
-    """The Saídas written for the order that made the lot, with their items, in ledger order."""
+    """The Saídas written for the order that made the lot, and what came back of the labels read in
+    it, with their items, in ledger order."""
     stmt = (
         select(StockMovement, InventoryItem, InventoryCategory)
         .join(InventoryItem, InventoryItem.id == StockMovement.item_id)
@@ -1681,7 +1682,7 @@ async def lot_input_lines(
         .where(
             StockMovement.company_id == company_id,
             StockMovement.reference_id == reference_id,
-            StockMovement.movement_type == MovementType.PRODUCTION_USE,
+            StockMovement.movement_type.in_((MovementType.PRODUCTION_USE, MovementType.LABEL_RETURN)),
         )
         .order_by(StockMovement.entry_number)
     )
