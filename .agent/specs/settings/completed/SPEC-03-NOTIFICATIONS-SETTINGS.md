@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) O controle da varredura usa o relógio da aplicação como parâmetro (`swept_at = :now ... WHERE swept_at < :now - 15 min`), não o `now()` do Postgres, que fica fixo na transação (mesmo motivo da Settings 01). (2) Cada fonte roda dentro de um `begin_nested`: uma fonte com erro é desfeita sozinha e só registra `notification_sweep_failed` (com o nome da classe da fonte). (3) O `INSERT` das notificações conta as linhas pelo `RETURNING`, porque o `rowcount` de um `INSERT` de várias linhas volta `-1` com o psycopg. (4) O `PATCH` das preferências aceita as chaves dos tipos obrigatórios no schema só para recusá-las com `NOTIFICATION_MANDATORY` (com `extra="forbid"`, viriam como `VALIDATION_ERROR` genérico); qualquer outra chave continua `422`. (5) Fora da lista: a fixture `clean_notification_sources` em `tests/conftest.py`, que esvazia e restaura o registro; `tests/test_architecture.py` ganhou `AUTH_NOTIFICATIONS_API`. (6) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `84d15badc2ab`; `upgrade head` e `alembic check` conferidos no banco local.
 
+> **Revisão 2 (2026-12-02) — migração validada:** sobe-e-desce da `84d15badc2ab` validado pela coordenadora no banco local (`ristoapp_dev`, nunca o Neon), com a permissão do usuário: as três tabelas `settings_notification*` são criadas no `upgrade` e removidas no `downgrade -1`; `upgrade head` de novo e `alembic check` sem diferenças. Substitui o "não verificado" da Revisão 1 (6).
+
 ---
 
 ## 1. Objetivo

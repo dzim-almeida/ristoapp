@@ -1,6 +1,6 @@
 # Auth — Resumo da implementação
 
-_Última atualização: 2026-10-13 (Spec 16)_
+_Última atualização: 2026-12-02 (Auth 18–23, série de Configurações); 2026-10-13 (Spec 16)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -39,6 +39,11 @@ _Última atualização: 2026-10-13 (Spec 16)_
 | Frontend | Etapa de troca de senha: `loginResponseSchema` (união por `next_step`), `authService.changePassword`, `passwordChallenge` só em memória na store, rota `/nova-senha` (`change-password`, `guestOnly` + `beforeEnter`), `useChangePassword` (aviso 60 s antes, volta ao login no fim), `ChangePasswordForm`, `ChangePasswordView`, aviso do histórico no login (`notice`), `password.schema.ts` e `TermsConsentLabel` compartilhados com o cadastro | 15 |
 | Frontend | Vitest + @vue/test-utils + jsdom + axios-mock-adapter (`npm run test`) | 09 |
 | Testes | Suíte em dois modos (`TEST_DB=neon` padrão / `local`), schema via `alembic upgrade head`, fixtures `db_session` (rollback por teste) e `client` (`get_db` sobrescrito) | 01 (Revisão 5) |
+| Backend | Empresa com razão social obrigatória, nome fantasia opcional (`display_name`), telefone e endereço; cadastro com os campos novos; `get_company`/`update_company` no `public.py` | 18 |
+| Backend | `POST /auth/cnpj-lookup`: BrasilAPI (3 s), sempre `200` com `status`, limite por IP e global em `auth_cnpj_lookups` | 19 |
+| Backend | `GET/PATCH /auth/me` (perfil, vínculo, empresa e termos) | 20 |
+| Backend | Troca de senha logado, lista e encerramento de sessões; `refresh_tokens.revoke_reason` e reuso só para token girado | 21 |
+| Frontend | Cadastro com busca por CNPJ (22) e telas de Minha Conta: Meu Perfil, Senha e Segurança, Sessões Ativas, Termos e Privacidade (23) | 22, 23 |
 
 ## Arquivos principais
 - `frontend/src/shared/api/`: `client.ts`, `session.ts`, `errors.ts`, `envelope.ts`, `query-client.ts`
@@ -87,6 +92,9 @@ _Última atualização: 2026-10-13 (Spec 16)_
 - Testes de API: fixture `client` (`httpx.AsyncClient`) + `@pytest.mark.anyio`. Testes de banco: fixture `db_session`.
 
 ## Pendências conhecidas
+- Dependência externa: BrasilAPI na busca por CNPJ (Auth 19). Cache por CNPJ fica como melhoria futura, se a BrasilAPI limitar.
+- Sem limite de tentativas da senha atual na troca logada (Auth 21), mesmo risco aceito do Auth 16.
+- `AuthCompany.trade_name` carrega o nome exibido (Auth 18 D3); renomear para `display_name` é melhoria futura.
 - Login e "Crie sua senha": conferir manualmente o preenchimento por gerenciadores de senha (Spec 10 §12, Spec 15 §11).
 - Deploy: `frontend/vercel.json` criado (proxy `/api/*` para o Render e rewrite das rotas para `/index.html`). **Trocar `https://backend.invalid` pela URL do backend no Render** antes do deploy; o endereço reservado garante que nada vá para um servidor alheio enquanto isso.
 - Trocar a `SessionPreviewView` pela home do `inventory` (Spec 12 §8.5); o import no `router.ts` está marcado como `PROVISÓRIO`.
