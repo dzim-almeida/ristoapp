@@ -320,3 +320,5 @@ Sem preço digitado: lucro, margem e barra mostram "—" e a mensagem "Informe o
 | 22 | idem | Cozinheiro abre a ficha | Campos desabilitados, sem seção financeira, sem "Salvar" |
 | 23 | idem | Cancelar com mudanças | Confirmação "Descartar alterações?" |
 | 24 | idem | Ficha de outra empresa (`404`) | "Ficha técnica não encontrada." com "Voltar ao painel" |
+
+> **Revisão (2026-12-02) — Tech-spec 18:** a ficha nova abre com o markup padrão do restaurante (`GET /recipes/recipes/defaults`), aplicado só enquanto o formulário está intacto. O `'2.80'` fixo vira o valor de reserva enquanto a leitura carrega ou quando falha. Ver [Tech-spec 18](./SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md).

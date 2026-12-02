@@ -202,6 +202,8 @@ beforeEach(() => {
   vi.spyOn(recipesService, 'previewCosting').mockResolvedValue(COSTING)
   vi.spyOn(recipesService, 'getRecipe').mockResolvedValue(RECIPE)
   vi.spyOn(recipesService, 'listConservationModeOptions').mockResolvedValue([REFRIGERADO, QUENTE])
+  // The restaurant markup equals the fixed one unless a test says otherwise (Tech-spec 18)
+  vi.spyOn(recipesService, 'getDefaults').mockResolvedValue({ default_markup: '2.80' })
 })
 
 afterEach(() => {
@@ -279,6 +281,52 @@ describe('RecipeFormView registration', () => {
 
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Descartar alterações?')
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('As informações preenchidas serão perdidas.')
+  })
+})
+
+describe('RecipeFormView default markup (Tech-spec 18)', () => {
+  const markup = () => document.querySelector<HTMLInputElement>('input[name="markup"]')!.value
+
+  it('opens a new recipe with the markup of the restaurant, still unchanged', async () => {
+    // case 3
+    vi.mocked(recipesService.getDefaults).mockResolvedValue({ default_markup: '3.10' })
+    await mountView('/fichas-tecnicas/nova')
+
+    expect(markup()).toBe('3,10')
+    await button('Cancelar')!.trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    expect(router.currentRoute.value.name).toBe('fichas-tecnicas-visao-geral')
+  })
+
+  it('does not overwrite a form already changed when the answer arrives', async () => {
+    // case 4
+    let answer!: (value: { default_markup: string }) => void
+    vi.mocked(recipesService.getDefaults).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    await mountView('/fichas-tecnicas/nova')
+
+    await typeText('name', 'Risoto')
+    answer({ default_markup: '3.10' })
+    await flushPromises()
+
+    expect(markup()).toBe('2,80')
+  })
+
+  it('keeps 2,80 without an alert when the reading fails', async () => {
+    // case 5
+    vi.mocked(recipesService.getDefaults).mockRejectedValue(new Error('Network Error'))
+    await mountView('/fichas-tecnicas/nova')
+
+    expect(markup()).toBe('2,80')
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('does not ask for the defaults when editing a recipe', async () => {
+    // case 6
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(recipesService.getDefaults).not.toHaveBeenCalled()
+    expect(markup()).toBe('2,80') // the markup saved on RECIPE
   })
 })
 

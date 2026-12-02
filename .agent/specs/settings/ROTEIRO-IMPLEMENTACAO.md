@@ -14,7 +14,7 @@ Ordem em que as 18 specs da série são implementadas, com o módulo de cada uma
 | 6 | [Settings 01](./completed/SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md) | `settings` | Backend | — | `tdd`, `migration` |
 | 7 | [Settings 02](./completed/SPEC-02-COMPANY-SETTINGS.md) | `settings` | Backend | 1, 6 | `tdd`, `migration` |
 | 8 | [Tech-spec 17](../tech-spec/completed/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | `tech-spec` | Backend | 6 | `tdd` |
-| 9 | [Tech-spec 18](../tech-spec/SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | `tech-spec` | Frontend | 8 | `tdd` |
+| 9 | [Tech-spec 18](../tech-spec/completed/SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | `tech-spec` | Frontend | 8 | `tdd` |
 | 10 | [Inventory 27](../inventory/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | `inventory` | Backend | 6 | `tdd` |
 | 11 | [Settings 03](./SPEC-03-NOTIFICATIONS-SETTINGS.md) | `settings` | Backend | 6 | `tdd`, `migration` |
 | 12 | [Inventory 28](../inventory/SPEC-28-NOTIFICATIONS-INVENTORY.md) | `inventory` | Backend | 10, 11 | `tdd` |

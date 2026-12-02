@@ -11,7 +11,7 @@ import { formatPercent } from '../utils'
 import FinancialCard from './FinancialCard.vue'
 import MarginBar from './MarginBar.vue'
 
-const { form, financials, portions, stale = false, failed = false, serverErrors, submitted } = defineProps<{
+const { form, financials, portions, stale = false, failed = false, serverErrors, submitted, markupPlaceholder = '2,80' } = defineProps<{
   form: RecipeForm
   /** The preview, or the saved recipe until the first change; null before any cost. */
   financials: FinalDishFinancials | null
@@ -23,6 +23,8 @@ const { form, financials, portions, stale = false, failed = false, serverErrors,
   failed?: boolean
   serverErrors: RecipeFieldErrors
   submitted: boolean
+  /** The restaurant markup, as the empty field's hint (Tech-spec 18): "2,80" by default. */
+  markupPlaceholder?: string
 }>()
 
 const emit = defineEmits<{ edited: [field: string] }>()
@@ -126,7 +128,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
               :places="2"
               fixed
               suffix="x"
-              placeholder="2,80"
+              :placeholder="markupPlaceholder"
               :invalid="Boolean(message(field.state.meta, 'markup'))"
               @update:model-value="
                 (value) => {

@@ -16,8 +16,9 @@ import {
   type ConservationModeBody,
 } from './schemas/conservation-mode.schema'
 import { recipeListItemSchema, recipesSummarySchema, recipeUsagesSchema } from './schemas/recipe-list.schema'
-import { itemOptionSchema, recipeCostingSchema, recipeSchema } from './schemas/recipe.schema'
+import { itemOptionSchema, recipeCostingSchema, recipeDefaultsSchema, recipeSchema } from './schemas/recipe.schema'
 import type {
+  RecipeDefaults,
   ConservationMode,
   ConservationModeFilters,
   ConservationModeOption,
@@ -49,6 +50,7 @@ const usagesEnvelope = successEnvelope(recipeUsagesSchema)
 const recipeEnvelope = successEnvelope(recipeSchema)
 const costingEnvelope = successEnvelope(recipeCostingSchema)
 const containersEnvelope = successEnvelope(z.array(z.string()))
+const defaultsEnvelope = successEnvelope(recipeDefaultsSchema)
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
 const modeEnvelope = successEnvelope(conservationModeSchema)
 const modeListEnvelope = paginatedEnvelope(conservationModeSchema)
@@ -191,6 +193,12 @@ export const recipesService = {
   },
 
   // --- recipe form (Tech-spec 07) ------------------------------------------------------------
+
+  /** The default markup of a new recipe, from the restaurant parameters (Tech-spec 17 and 18). */
+  async getDefaults(): Promise<RecipeDefaults> {
+    const { data } = await http.get<unknown>('/recipes/recipes/defaults')
+    return defaultsEnvelope.parse(data).data
+  },
 
   async getRecipe(recipeId: string): Promise<Recipe> {
     const { data } = await http.get<unknown>(recipeUrl(recipeId))

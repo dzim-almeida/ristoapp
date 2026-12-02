@@ -2,13 +2,20 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 17 (`GET /api/v1/recipes/recipes/defaults`), Tech-spec 07 (formulário do Prato Final) |
 | Bloqueia     | — |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 26 e 28 |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 26 e 28 |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série de Configurações com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02, implementação):** contrato conferido no código mergeado da Tech-spec 17.
+> - **Validador.** O "texto decimal" é o `decimalTextSchema` do `common.schema.ts`.
+> - **Leitura sem nova tentativa** (`retry: false`): o valor é só uma sugestão (D1).
+> - **Cadastro.** O `watch` usa `immediate`, para o padrão que já está em cache numa segunda ficha. "Cadastrar outra" também abre com o markup do restaurante.
+> - **Placeholder.** O `FinalDishFinancials` ganha a prop `markupPlaceholder`, que mostra o markup do restaurante no campo vazio (§6). O valor padrão continua "2,80".
+> - **Fora da lista:** `types.ts` (`RecipeDefaults`), `components/FinalDishFinancials.vue` (placeholder da §6) e o `beforeEach` do teste da view, que responde "2.80" para os casos antigos.
 
 ---
 
@@ -73,11 +80,11 @@ O validador de texto decimal é o mesmo já usado pelos schemas de resposta do `
 
 ## 9. Critérios de aceite
 
-- [ ] Ficha nova abre com o markup do restaurante quando a leitura responde antes de qualquer digitação.
-- [ ] Digitação antes da resposta não é sobrescrita.
-- [ ] Erro na leitura mantém `'2.80'`, sem alerta na tela.
-- [ ] Edição de ficha existente não chama a rota de padrões.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
+- [x] Ficha nova abre com o markup do restaurante quando a leitura responde antes de qualquer digitação.
+- [x] Digitação antes da resposta não é sobrescrita.
+- [x] Erro na leitura mantém `'2.80'`, sem alerta na tela.
+- [x] Edição de ficha existente não chama a rota de padrões.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
 
 ## 10. Casos de teste
 
