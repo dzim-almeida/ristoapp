@@ -1,5 +1,18 @@
 # Settings — Histórico de alterações
 
+## 2026-12-02 — Settings 05 Telas de Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros
+**Módulos afetados:** settings, components (`BaseAlert` com tom `info`; `deviceHttp` com `skipDeviceHandlers`)
+### Adicionado
+- Aparência (`/configuracoes/aparencia`): Light escolhido; Dark e System "Em breve".
+- Impressora e dispositivo (`/configuracoes/estacao`):
+  - etiqueta de teste pela janela do navegador, com o último teste guardado no aparelho (`LAST_PRINT_TEST_KEY`);
+  - estado do dispositivo operacional ("Pareado como …" ou "Parear este aparelho").
+- Dados da Empresa (`/configuracoes/empresa`, admin): CNPJ só leitura, razão social, nome fantasia, telefone e endereço tudo ou nada, com motivo e "Histórico de alterações".
+- Parâmetros Operacionais (`/configuracoes/parametros`, admin): aviso de confirmação, metas de CMV e margem, markup padrão, estoque crítico e "vence em breve", com motivo e "Histórico de auditoria".
+- `ChangeHistoryDialog`: uma linha por campo alterado, em PT-BR e formatado, motivo e paginação.
+### Decisões
+- Revisões 1 a 3 na Settings 05 (o 401 do aparelho não abre o pareamento; tom `info` do alerta; textos do Figma e padrões do sistema).
+
 ## 2026-12-02 — Settings 02 Dados da Empresa (admin)
 **Módulos afetados:** settings, auth (`public.py` exporta `CompanyAddressIn`)
 ### Adicionado

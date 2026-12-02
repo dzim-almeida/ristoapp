@@ -11,12 +11,18 @@
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `route.ts` | `createSettingsRoutes(pages)`: rota-mãe sem papéis, rota índice `configuracoes` e o grupo de cada página no breadcrumb |
-| `constants.ts` | `SETTINGS_GROUPS`: rótulo e ordem de cada grupo; tipo `SettingsGroup` |
-| `views/` | `SettingsLayout.vue`: cabeçalho da página do grupo e abas (`BaseRouteTabs`) |
+| `constants.ts` | `SETTINGS_GROUPS` (rótulo e ordem dos grupos), `settingsKeys`, `LAST_PRINT_TEST_KEY`, UFs e nomes dos campos do histórico |
+| `service.ts` | `settingsService`: preferências, parâmetros, empresa, históricos e o aparelho pareado (`deviceHttp` com `skipDeviceHandlers`) |
+| `schemas/` | Respostas e formulários: preferências, parâmetros, empresa, histórico e aparelho |
+| `types.ts` | Tipos derivados dos schemas e corpos dos `PATCH` |
+| `utils.ts` | Formatação do histórico e do último teste de impressão |
+| `composables/` | `usePreferences`, `useLastPrintTest`, `useDeviceStatus`, `useCompany`, `useParameters`, `useChangeHistory` e `useNotice` |
+| `components/` | `ThemeOptions`, `LabelTestCard`, `DeviceStatusCard`, `CompanyForm`, `ParametersForm` e `ChangeHistoryDialog` |
+| `views/` | `SettingsLayout.vue` (cabeçalho da página do grupo e abas) e as páginas Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros, com testes e stories |
 
 ## Dependências
 
-- Usa `shared/` e `vue-router`. Não importa de nenhuma outra feature.
+- Usa `shared/` e `vue-router`. De outra feature, só a sessão (`features/auth/store`), como permite a regra do frontend.
 - Quem usa: `router.ts` (composição).
 
 ## Testes

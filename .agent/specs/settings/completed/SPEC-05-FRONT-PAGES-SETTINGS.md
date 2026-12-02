@@ -2,13 +2,38 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em andamento (desde 2026-12-02) |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | NAV-03 (grupos), Settings 01 (preferências e parâmetros), Settings 02 (empresa), UI-09 (`useLabelPrint`, `BaseLabel`), Operational 08 (pareamento) |
 | Bloqueia     | — |
-| Referência   | [acordo](../../docs/settings/ACORDO.md) decisões 19, 20, 25 a 29, 35 a 37 e 39; Figma "05 · Aparência" (`1433:3203`), "07 · Impressora e dispositivo" (`1433:3928`), "08 · Dados da Empresa" (`1433:4203`), "09 · Parâmetros Operacionais" (`1433:4464`) e o diálogo "params-auditoria" (`1292:14720`) |
+| Referência   | [acordo](../../../docs/settings/ACORDO.md) decisões 19, 20, 25 a 29, 35 a 37 e 39; Figma "05 · Aparência" (`1433:3203`), "07 · Impressora e dispositivo" (`1433:3928`), "08 · Dados da Empresa" (`1433:4203`), "09 · Parâmetros Operacionais" (`1433:4464`) e o diálogo "params-auditoria" (`1292:14720`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02, aprovada pela coordenação da série):** o `deviceHttp` chama os handlers do `operational` em todo `401`, e eles levam a pessoa para `/dispositivo/parear` ou `/dispositivo/desativado`. A página sairia de "Impressora e dispositivo".
+> - O cliente ganha a opção por requisição `skipDeviceHandlers` (declarada no `AxiosRequestConfig`, como o `skipAuthRefresh`), e o `settingsService.getCurrentDevice` a usa.
+> - O `settings` tem schema próprio da resposta (`schemas/device.schema.ts`) e não importa o `operational`.
+> - Qualquer falha da leitura deixa o cartão em "não pareado", com o botão de pareamento.
+> - Arquivos acrescentados: `shared/api/device.ts`, `shared/api/device.test.ts` e o README de `shared/api`.
+
+> **Revisão 2 (2026-12-02, aprovada pela coordenação da série):** o `BaseAlert` ganha o tom `info` (tokens `info`, `info-soft` e `info-border` da UI-04; ícone padrão `Info`), usado no aviso azul "Confirme os parâmetros do restaurante". Arquivos acrescentados: `shared/components/BaseAlert/` (componente, teste e story).
+
+> **Revisão 3 (2026-12-02, implementação):** contrato conferido no código mergeado da Settings 01 e da Settings 02.
+> - **Formatos da API.** Os decimais chegam como texto (`"28.00"`). O histórico traz os nomes da API (`address.city`) e os valores sem formatação, que a tela formata (`35,00%`, `2,80`, `50% do mínimo`, `24 h`, CEP e telefone com máscara).
+> - **Textos que a spec não trazia**, tirados do Figma: títulos e descrições dos cards ("Tema da interface", "Identificação da empresa", "Endereço", "Metas de CMV e margem", "Markup padrão", "Estoque crítico", "Validade dos lotes"), "Percentual do estoque mínimo. Padrão atual: 50%.", "horas" e os placeholders do motivo.
+> - **Histórico:** uma linha por campo, no `BaseTable`. O motivo fica na faixa `expanded` abaixo da última linha da versão. Sem itens: "Nenhuma alteração registrada." (estado sem desenho).
+> - **Etiqueta de teste:**
+>   - título "Etiqueta de teste" e o restaurante;
+>   - "Impressa em {dd/mm/aa hh:mm}" e "TESTE DE IMPRESSÃO" no lugar da validade;
+>   - um QR fixo e a nota "Falhas de impressão não alteram o estoque.".
+> - **Padrões do sistema no lugar do frame:**
+>   - cards com `BaseSectionHeader`;
+>   - ajudas curtas no `hint` do `BaseField`; as longas (CNPJ, Nome Fantasia) abaixo do campo.
+> - **Ajuste fora da spec:** a margem do cadeado no `trailing` do `BaseInput` (o contêiner do trailing tem só `pr-0.5`), também no `ProfileForm` da Auth 23.
+> - **Fora da lista** (apoio, mesma feature):
+>   - `composables/useNotice.ts`, `schemas/device.schema.ts`, `types.ts` e `utils.ts`;
+>   - `views/settings-test-utils.ts` e `views/settings-story-context.ts`.
+> - **Commits:** um intermediário (`0e4715b`, `wip`), pedido pelo hook de commit, e o desta conclusão.
 
 ---
 
@@ -110,12 +135,12 @@ Criar quatro páginas de Configurações na feature `settings`:
 
 ## 6. Critérios de aceite
 
-- [ ] As quatro páginas nos grupos certos, com as abas da NAV-03; Dados da Empresa e Parâmetros só para o admin.
-- [ ] O teste de impressão abre a janela do navegador e atualiza o selo e o status da página inicial.
-- [ ] O card do dispositivo mostra os dois estados conforme a resposta de `/operational/device`.
-- [ ] Empresa: endereço tudo ou nada; salvar grava e o histórico mostra a mudança.
-- [ ] Parâmetros: o primeiro salvamento confirma e some o aviso; o histórico lista as versões.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
+- [x] As quatro páginas nos grupos certos, com as abas da NAV-03; Dados da Empresa e Parâmetros só para o admin.
+- [x] O teste de impressão abre a janela do navegador e atualiza o selo (o status da página inicial vem com a Settings 04, que lê `LAST_PRINT_TEST_KEY`).
+- [x] O card do dispositivo mostra os dois estados conforme a resposta de `/operational/device`.
+- [x] Empresa: endereço tudo ou nada; salvar grava e o histórico mostra a mudança.
+- [x] Parâmetros: o primeiro salvamento confirma e some o aviso; o histórico lista as versões.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
 
 ## 7. Casos de teste
 
@@ -132,10 +157,3 @@ Criar quatro páginas de Configurações na feature `settings`:
 11. Histórico paginado: trocar de página busca a página seguinte.
 12. Estoquista e cozinheiro não acessam `/configuracoes/empresa` nem `/configuracoes/parametros` (guarda da NAV-03).
 
-## Progresso (temporário — remover ao concluir)
-- [x] Service, schemas, composables, rotas e as telas Aparência, Dados da Empresa e Parâmetros (com o histórico), com testes e stories
-- [x] Teste de impressão (`useLastPrintTest`, `LabelTestCard`) com testes
-- [ ] Card do dispositivo: `useDeviceStatus` é um marcador provisório (`TODO(settings-05)`) até a decisão da coordenação sobre o 401 do `deviceHttp` (que redireciona para o pareamento)
-- [ ] Tom azul do aviso de confirmação: pergunta à coordenação (`BaseAlert` sem tom `info`); hoje `neutral`
-- [ ] Story da Impressora e dispositivo, verificação visual dela, verificação completa, revisão, docs e commit da spec
-- Fora da lista até aqui: `composables/useNotice.ts`, `utils.ts`, `types.ts`, `views/settings-test-utils.ts`, `views/settings-story-context.ts`; `auth/components/ProfileForm.vue` (margem do cadeado, ajuste visual da Auth 23)

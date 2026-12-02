@@ -9,6 +9,12 @@ import { useAuthStore } from '@/features/auth/store'
 import { settingsKeys } from '../constants'
 import type { Company, HistoryItem, Page, Parameters } from '../types'
 
+export interface StoryDevice {
+  id: string
+  name: string
+  status: 'active' | 'pending' | 'revoked'
+}
+
 export const STORY_COMPANY: Company = {
   corporate_name: 'La Piazza Restaurante Ltda.',
   trade_name: 'La Piazza',
@@ -50,7 +56,11 @@ export const STORY_HISTORY: Page<HistoryItem> = {
 }
 
 /** Call in the setup of a story's render. */
-export function provideSettingsContext({ company = STORY_COMPANY, parameters = STORY_PARAMETERS } = {}): void {
+export function provideSettingsContext({
+  company = STORY_COMPANY,
+  parameters = STORY_PARAMETERS,
+  device = null as StoryDevice | null,
+}: { company?: Company; parameters?: Parameters; device?: StoryDevice | null } = {}): void {
   const pinia = createPinia()
   setActivePinia(pinia)
   useAuthStore(pinia).setSession({
@@ -65,5 +75,7 @@ export function provideSettingsContext({ company = STORY_COMPANY, parameters = S
   client.setQueryData(settingsKeys.parameters(), parameters)
   client.setQueryData(settingsKeys.history('parameters', 1), STORY_HISTORY)
   client.setQueryData(settingsKeys.history('company', 1), { ...STORY_HISTORY, items: [] })
+  // A paired device comes from the cache; without one, the story's request fails: not paired
+  if (device) client.setQueryData(settingsKeys.device(), device)
   provide(VUE_QUERY_CLIENT, client)
 }

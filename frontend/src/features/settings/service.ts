@@ -1,7 +1,9 @@
 import { http } from '@/shared/api/client'
+import { deviceHttp } from '@/shared/api/device'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { companySchema } from './schemas/company.schema'
+import { currentDeviceSchema } from './schemas/device.schema'
 import { historyItemSchema } from './schemas/history.schema'
 import { parametersSchema } from './schemas/parameters.schema'
 import { preferencesSchema } from './schemas/preferences.schema'
@@ -20,6 +22,7 @@ const preferencesEnvelope = successEnvelope(preferencesSchema)
 const parametersEnvelope = successEnvelope(parametersSchema)
 const companyEnvelope = successEnvelope(companySchema)
 const historyEnvelope = paginatedEnvelope(historyItemSchema)
+const deviceEnvelope = successEnvelope(currentDeviceSchema)
 
 const HISTORY_URL: Record<HistoryKind, string> = {
   parameters: '/settings/parameters/history',
@@ -52,6 +55,15 @@ export const settingsService = {
   async updateCompany(payload: UpdateCompanyPayload): Promise<Company> {
     const { data } = await http.patch<unknown>('/settings/company', payload)
     return companyEnvelope.parse(data).data
+  },
+
+  /**
+   * The device paired in this browser, by its own cookie. A 401 means "not paired" and stays
+   * with the caller: no pairing screen opens over the settings page (Settings 05 revision 1).
+   */
+  async getCurrentDevice() {
+    const { data } = await deviceHttp.get<unknown>('/device', { skipDeviceHandlers: true })
+    return deviceEnvelope.parse(data).data
   },
 
   async listHistory(kind: HistoryKind, page: number): Promise<Page<HistoryItem>> {

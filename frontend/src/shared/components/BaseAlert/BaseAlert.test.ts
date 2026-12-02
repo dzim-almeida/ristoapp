@@ -73,6 +73,15 @@ describe('BaseAlert', () => {
     expect(wrapper.attributes('role')).toBe('status')
   })
 
+  it('draws the info tone in blue, with its icon, announced politely', () => {
+    // Settings 05 revision 2: "Confirme os parâmetros do restaurante"
+    const wrapper = mount(BaseAlert, { props: { tone: 'info', live: true }, slots: { default: 'Confirme' } })
+
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['border-info-border', 'bg-info-soft', 'text-info']))
+    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
+    expect(wrapper.attributes('role')).toBe('status')
+  })
+
   it('puts an action at the right only when given', () => {
     // UI 14 · case 13
     const withAction = mount(BaseAlert, { props: { tone: 'warning', title: 'Atrasado' }, slots: { default: 'Texto', actions: '<button>Lançar vendas</button>' } })

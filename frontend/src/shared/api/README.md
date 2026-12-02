@@ -15,7 +15,7 @@
 | `errors.ts` | `ApiError`, `readErrorCode` e `toApiError` |
 | `query-client.ts` | `queryClient` do TanStack Query |
 | `session.ts` | Ponte entre o cliente HTTP e a feature `auth` (`configureSession`, `getSessionHandlers`) |
-| `device.ts` | Estado do aparelho pareado deste navegador e o cliente HTTP dele (`deviceHttp`) |
+| `device.ts` | Estado do aparelho pareado deste navegador e o cliente HTTP dele (`deviceHttp`; `skipDeviceHandlers` deixa o 401 só para quem chamou) |
 
 ## Dependências
 

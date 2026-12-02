@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Info } from '@lucide/vue'
+import { CircleAlert } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
@@ -26,7 +26,7 @@ const loadError = computed(() => (parameters.error.value ? toApiError(parameters
       <template #actions><BaseButton variant="secondary" size="sm" @click="parameters.refetch()">Tentar de novo</BaseButton></template>
     </BaseAlert>
     <template v-else-if="parameters.data.value">
-      <BaseAlert v-if="!parameters.data.value.confirmed" tone="neutral" title="Confirme os parâmetros do restaurante" :icon="Info" data-part="confirm-notice">
+      <BaseAlert v-if="!parameters.data.value.confirmed" tone="info" title="Confirme os parâmetros do restaurante" data-part="confirm-notice">
         Estes são os valores que o RistoApp usa hoje. Revise e salve para confirmá-los; até lá, eles continuam valendo.
       </BaseAlert>
       <BaseAlert tone="warning" title="Cada registro usa a meta da sua época" :icon="CircleAlert">

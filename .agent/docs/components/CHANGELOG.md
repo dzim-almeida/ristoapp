@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — `BaseAlert` com tom `info` e `deviceHttp` com `skipDeviceHandlers` (Settings 05)
+**Módulos afetados:** components (`shared/components`, `shared/api`), settings
+### Adicionado
+- `BaseAlert` `tone="info"`: azul (tokens `info`, `info-soft`, `info-border` da UI-04), ícone `Info`, anunciado com educação. Story `InfoTone`.
+- `deviceHttp`: a opção `skipDeviceHandlers` deixa o `401` só para quem chamou, sem abrir o pareamento nem "Dispositivo desativado". Uma página da área logada lê o estado do aparelho sem sair dela.
+### Decisões
+- Revisões 1 e 2 na Settings 05, aprovadas pela coordenação da série.
+
 ## 2026-12-01 — UI 17 Card de navegação e abas de rota
 **Módulos afetados:** components (consumidores na série de Configurações: NAV-03 e Settings 04)
 ### Adicionado

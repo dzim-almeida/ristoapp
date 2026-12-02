@@ -1,4 +1,8 @@
-import { readonly, ref } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
+import { computed } from 'vue'
+
+import { settingsKeys } from '../constants'
+import { settingsService } from '../service'
 
 /** The view state of the device card (Settings 05 §4.2). */
 export type DeviceStatusView =
@@ -6,11 +10,17 @@ export type DeviceStatusView =
   | { state: 'paired'; name: string; status: 'active' | 'pending' | 'revoked' }
   | { state: 'not_paired' }
 
-/**
- * TODO(settings-05): provisional marker. Reading GET /operational/device waits for the
- * coordination decision on the device client (its 401 handler would leave the page).
- * Until then the card stays in "loading"; this file is replaced before Settings 05 ends.
- */
+/** Whether this browser is a paired kitchen device: 200 is paired, a 401 is not. */
 export function useDeviceStatus() {
-  return readonly(ref<DeviceStatusView>({ state: 'loading' }))
+  const device = useQuery({
+    queryKey: settingsKeys.device(),
+    queryFn: () => settingsService.getCurrentDevice(),
+    retry: false,
+  })
+  return computed<DeviceStatusView>(() => {
+    if (device.isPending.value) return { state: 'loading' }
+    const data = device.data.value
+    // Any failure leaves the card informative: the way to pair is always offered
+    return data ? { state: 'paired', name: data.name, status: data.status } : { state: 'not_paired' }
+  })
 }
