@@ -83,23 +83,23 @@ async def test_reversal_of_a_device_line_does_not_inherit_the_device(client, db_
     item = await make_item(name="Filé")
     await add_balance(item, 45500, Decimal("0.0899"))
     headers = admin_password["headers"]
-    body = {"movement_type": "waste", "item_id": str(item.id), "quantity": "1", "unit": "kg", "reason": "Queimou"}
-    waste = (await client.post("/api/v1/inventory/movements", json=body, headers=headers)).json()["data"]
+    body = {"movement_type": "purchase", "item_id": str(item.id), "quantity": "1", "unit": "kg", "cost": {"total_value": "90.00"}}
+    purchase = (await client.post("/api/v1/inventory/movements", json=body, headers=headers)).json()["data"]
     # As if a device had written it: the ledger is append-only, so the trigger is off only
     # inside the test transaction (as purge_company does)
     await db_session.execute(text("ALTER TABLE stock_movements DISABLE TRIGGER USER"))
     await db_session.execute(
-        update(StockMovement).where(StockMovement.id == uuid.UUID(waste["id"])).values(device_id=str(DEVICE_ID))
+        update(StockMovement).where(StockMovement.id == uuid.UUID(purchase["id"])).values(device_id=str(DEVICE_ID))
     )
     await db_session.execute(text("ALTER TABLE stock_movements ENABLE TRIGGER USER"))
 
     response = await client.post(
-        f"/api/v1/inventory/movements/{waste['id']}/reversal",
+        f"/api/v1/inventory/movements/{purchase['id']}/reversal",
         json={"password": ADMIN_PASSWORD, "reason": "Lançado no insumo errado."},
         headers=headers,
     )
 
     assert response.status_code == 201, response.text
     reversal = await db_session.scalar(select(StockMovement).where(StockMovement.id == uuid.UUID(response.json()["data"]["id"])))
-    assert reversal.reversal_of_id == uuid.UUID(waste["id"])
+    assert reversal.reversal_of_id == uuid.UUID(purchase["id"])
     assert reversal.device_id is None

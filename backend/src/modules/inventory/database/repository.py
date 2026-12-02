@@ -31,12 +31,14 @@ from src.modules.inventory.database.model import (
     MovementType,
     PortionStatus,
     ReservationStatus,
+    StockDeclaredLoss,
     StockMovement,
     StockOrigin,
     StockReservation,
 )
 from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRING_SOON_HOURS
 from src.modules.inventory.normalization import normalize_name
+from src.modules.inventory.schemas.declared_losses import ListLossesQuery
 from src.modules.inventory.schemas.items import (
     ItemSort,
     ItemStatusFilter,
@@ -1875,3 +1877,63 @@ async def last_return_names(
         .order_by(StockLabelUse.portion_id, StockLabelReturn.created_at.desc())
     )
     return dict((await session.execute(stmt)).tuples().all())
+
+
+# --- declared losses (Inventory 29) --------------------------------------------------------------
+
+
+async def add_declared_loss(session: AsyncSession, loss: StockDeclaredLoss) -> StockDeclaredLoss:
+    session.add(loss)
+    await session.flush()
+    await session.refresh(loss)  # created_at comes from the database
+    return loss
+
+
+async def get_declared_loss(
+    session: AsyncSession, *, company_id: uuid.UUID, loss_id: uuid.UUID, for_update: bool = False
+) -> StockDeclaredLoss | None:
+    stmt = select(StockDeclaredLoss).where(StockDeclaredLoss.company_id == company_id, StockDeclaredLoss.id == loss_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    return await session.scalar(stmt)
+
+
+async def list_declared_losses(
+    session: AsyncSession, *, company_id: uuid.UUID, query: ListLossesQuery
+) -> tuple[list[tuple[StockDeclaredLoss, InventoryItem]], int]:
+    """A page of the losses not cancelled, newest first, with their items."""
+    conditions = [StockDeclaredLoss.company_id == company_id, StockDeclaredLoss.cancelled_at.is_(None)]
+    if query.item_id is not None:
+        conditions.append(StockDeclaredLoss.item_id == query.item_id)
+    if query.actor_id is not None:
+        conditions.append(StockDeclaredLoss.created_by == query.actor_id)
+    if query.occurred_from is not None:
+        conditions.append(StockDeclaredLoss.occurred_at >= query.occurred_from)
+    if query.occurred_to is not None:
+        conditions.append(StockDeclaredLoss.occurred_at < query.occurred_to)
+    total = await session.scalar(select(func.count()).select_from(StockDeclaredLoss).where(*conditions))
+    stmt = (
+        select(StockDeclaredLoss, InventoryItem)
+        .join(InventoryItem, InventoryItem.id == StockDeclaredLoss.item_id)
+        .where(*conditions)
+        .order_by(StockDeclaredLoss.occurred_at.desc(), StockDeclaredLoss.id)
+        .offset(query.offset)
+        .limit(query.page_size)
+    )
+    return [(loss, item) for loss, item in (await session.execute(stmt)).all()], total or 0
+
+
+async def declared_losses_until(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], end: datetime
+) -> list[StockDeclaredLoss]:
+    stmt = (
+        select(StockDeclaredLoss)
+        .where(
+            StockDeclaredLoss.company_id == company_id,
+            StockDeclaredLoss.item_id.in_(item_ids),
+            StockDeclaredLoss.cancelled_at.is_(None),
+            StockDeclaredLoss.occurred_at <= end,
+        )
+        .order_by(StockDeclaredLoss.occurred_at, StockDeclaredLoss.id)
+    )
+    return list(await session.scalars(stmt))

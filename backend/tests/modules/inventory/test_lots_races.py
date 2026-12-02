@@ -58,31 +58,6 @@ async def test_two_discards_of_the_same_lot_post_one_loss(committed_company, slo
         await assert_lot_invariants(session, item)
 
 
-async def test_separation_and_a_saida_with_lot_never_take_the_same_stored(committed_company, slow_lot_read):
-    """2 L stored in a whole lot: separating 1.5 L and a Saída of 1.5 L from it at once (decision 62)."""
-    item, lot = await seed_committed_lot(committed_company, quantity=2000)
-
-    responses = await _both(
-        committed_company,
-        ("/api/v1/inventory/separations", {"lot_id": str(lot.id), "quantity": "1.5"}, "cook"),
-        (
-            "/api/v1/inventory/movements",
-            {"movement_type": "production_use", "item_id": str(item.id), "quantity": "1.5", "unit": "l", "reason": "Serviço", "lot_id": str(lot.id)},
-            "admin",
-        ),
-    )
-
-    codes = sorted(r.status_code for r in responses)
-    assert codes == [201, 409]
-    refused = next(r for r in responses if r.status_code == 409).json()["error"]["code"]
-    assert refused in {"INSUFFICIENT_STORED_STOCK", "SEPARATED_STOCK_LOCKED"}
-    async with committed_company["factory"]() as session:
-        stored = await session.scalar(select(StockLot.balance).where(StockLot.id == lot.id))
-        separated = (await repository.separated_by_lot(session, company_id=lot.company_id, lot_ids=[lot.id])).get(lot.id, Decimal(0))
-        assert stored - separated >= 0
-        await assert_lot_invariants(session, item)
-
-
 async def test_two_returns_of_the_same_lot_leave_one_leftover(committed_company, slow_lot_read):
     """Two partial returns of the same pot at once (decision 80): one leftover, the other is refused."""
     item, lot = await seed_committed_lot(committed_company, quantity=4000, portions=(2, 2000), separated=2000)

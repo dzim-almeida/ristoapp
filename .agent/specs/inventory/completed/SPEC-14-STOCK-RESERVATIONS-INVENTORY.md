@@ -8,6 +8,8 @@
 | Bloqueia     | Transactions 11, Production 01, Inventory 15 |
 | Referência   | [Acordo do `production`](../../../docs/production/ACORDO.md) decisões 4, 5, 9, 17, 19, 20 e 35; documento de visão §2.1 e §3.2; `rules/backend-architecture.md` §4 |
 
+> **Revisão 5 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](./SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) tira a Saída manual, e com ela a recusa por saldo livre.
+
 > **Revisão 1 (2026-10-29) — implementação:** (1) `reserve_stock` também recusa, como `InventoryContractError`, o mesmo `reference.id` em dois pedidos da mesma chamada (o `UniqueConstraint` por insumo não cobriria um documento repetido com insumos diferentes); a checagem de "reserva prévia" usa a função nova `repository.reference_has_reservations`. (2) O §3 dizia que nenhum teste comparava o `ItemOut` inteiro, mas `test_items_create.py::test_create_returns_the_item_with_the_initial_balance` compara o dicionário completo: ganhou os três campos novos. (3) Fora da lista: `tests/modules/inventory/conftest.py` — `purge_company` apaga as reservas antes dos insumos (FK `RESTRICT`) e `make_reservation` aceita campos extras (`created_at`), porque `now()` empata na transação única do teste (caso 12). (4) `StockOrigin` e `ReservationStatus` ficam no `model.py` (§6.1); o `schemas/items.py` importa `StockOrigin` dele, como o `schemas/movements.py` já faz com `MovementType`.
 
 > **Revisão 2 (2026-10-29) — Production 01:** `format_quantity` entra no contrato público (Production 01 §6.9), para as mensagens da produção falarem quantidades como o estoque.

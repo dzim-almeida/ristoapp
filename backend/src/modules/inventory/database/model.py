@@ -31,6 +31,7 @@ from src.modules.inventory.constants import (
     ACTOR_NAME_MAX_LENGTH,
     CATEGORY_NAME_MAX_LENGTH,
     CONSERVATION_MODE_NAME_MAX_LENGTH,
+    DECLARED_LOSS_NOTES_MAX_LENGTH,
     ITEM_NAME_MAX_LENGTH,
     MOVEMENT_NOTES_MAX_LENGTH,
     MOVEMENT_REASON_MAX_LENGTH,
@@ -629,3 +630,46 @@ class StockLabelReturn(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("clock_timestamp()")
     )
+
+
+class LossCause(StrEnum):
+    SPOILED = "spoiled"  # Estragou
+    DROPPED = "dropped"  # Queda ou quebra
+    CONTAMINATION = "contamination"  # Contaminação
+    PREP_ERROR = "prep_error"  # Erro de preparo
+    OTHER = "other"  # Outro
+
+
+class StockDeclaredLoss(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """A loss of a raw item, declared by a person (count decision 105). It only explains the
+    consumption a count found: it never writes the ledger. Cancelled, never deleted (Inventory 29 D3)."""
+
+    __tablename__ = "stock_declared_losses"
+    __table_args__ = (
+        CheckConstraint("quantity > 0 AND input_quantity > 0", name="quantity_positive"),
+        CheckConstraint(
+            f"cause IN ({_values(LossCause)})", name="cause_valid"
+        ),
+        CheckConstraint("(reference_id IS NULL) = (reference_code IS NULL)", name="reference_consistent"),
+        CheckConstraint(
+            "(cancelled_at IS NULL) = (cancelled_by IS NULL) AND (cancelled_at IS NULL) = (cancelled_by_name IS NULL)",
+            name="cancelled_consistent",
+        ),
+        Index("ix_stock_declared_losses_company_occurred", "company_id", "occurred_at"),
+        Index("ix_stock_declared_losses_company_item_occurred", "company_id", "item_id", "occurred_at"),
+    )
+
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
+    input_quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
+    input_unit: Mapped[str] = mapped_column(String(2), nullable=False)
+    cause: Mapped[str] = mapped_column(String(20), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    notes: Mapped[str | None] = mapped_column(String(DECLARED_LOSS_NOTES_MAX_LENGTH))
+    actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    device_id: Mapped[str | None] = mapped_column(String(100))
+    reference_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reference_code: Mapped[str | None] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    cancelled_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))

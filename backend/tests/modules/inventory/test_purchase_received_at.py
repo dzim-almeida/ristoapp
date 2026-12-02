@@ -1,0 +1,116 @@
+"""The date of the receipt of an Entrada (Inventory 29 §10, cases 01 to 04; agreement C10)."""
+
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import select
+
+from src.modules.inventory.database.model import StockMovement
+from src.modules.inventory.public import MovementType, get_lines_since
+from tests.modules.inventory.conftest import ADMIN_PASSWORD, error
+
+pytestmark = pytest.mark.anyio
+
+URL = "/api/v1/inventory/movements"
+
+
+@pytest.fixture
+async def tomato(make_item, with_cost):
+    item = await make_item(name="Tomate")
+    await with_cost(item, 10000, "0.008")
+    return item
+
+
+def buy(client, headers, item, quantity: str = "5", price: str = "10.00", **fields):
+    body = {"movement_type": "purchase", "item_id": str(item.id), "quantity": quantity, "unit": "kg", "cost": {"unit_price": price}}
+    return client.post(URL, json=body | fields, headers=headers)
+
+
+async def lines(session, item) -> list[StockMovement]:
+    return list(await session.scalars(select(StockMovement).where(StockMovement.item_id == item.id).order_by(StockMovement.entry_number)))
+
+
+async def test_the_receipt_is_the_date_of_the_fact(client, as_admin, as_stockist, db_session, tomato):
+    """Case 01."""
+    yesterday = datetime.now(UTC) - timedelta(days=1)
+    before = datetime.now(UTC)
+
+    given = await buy(client, as_stockist, tomato, received_at=yesterday.isoformat())
+    default = await buy(client, as_admin, tomato)
+    null = await buy(client, as_admin, tomato, received_at=None)
+    future = await buy(client, as_admin, tomato, received_at=(datetime.now(UTC) + timedelta(minutes=5)).isoformat())
+    naive = await buy(client, as_admin, tomato, received_at="2026-11-01T10:00:00")
+
+    assert [r.status_code for r in (given, default, null)] == [201, 201, 201], given.text
+    assert datetime.fromisoformat(given.json()["data"]["effective_at"]) == yesterday
+    assert before <= datetime.fromisoformat(default.json()["data"]["effective_at"]) <= datetime.now(UTC)
+    assert (future.status_code, error(future)["code"], error(future)["field"]) == (422, "RECEIVED_AT_IN_FUTURE", "received_at")
+    assert (naive.status_code, error(naive)["code"]) == (422, "VALIDATION_ERROR")
+    assert [line.effective_at for line in (await lines(db_session, tomato))[1:2]] == [yesterday]
+    assert len(await lines(db_session, tomato)) == 4
+
+
+async def test_a_receipt_before_the_marker(client, as_admin, db_session, count_ctx, tomato):
+    """Case 02 (C10): received before the measuring, recorded after it."""
+    marker = (await lines(db_session, tomato))[-1].entry_number
+    measured_at = datetime.now(UTC) - timedelta(minutes=1)
+    await buy(client, as_admin, tomato, received_at=(measured_at - timedelta(hours=2)).isoformat())
+    await buy(client, as_admin, tomato, "1")
+
+    since = (await get_lines_since(db_session, count_ctx, {tomato.id: marker}))[tomato.id]
+
+    assert [(line.movement_type, line.quantity, line.effective_at <= measured_at) for line in since] == [
+        (MovementType.PURCHASE, Decimal(5000), True),
+        (MovementType.PURCHASE, Decimal(1000), False),
+    ]
+
+
+async def test_the_order_of_the_ledger_does_not_change(client, as_admin, db_session, tomato):
+    """Case 03 (decision 130): balance and average follow the recording."""
+    await buy(client, as_admin, tomato, "10", "8.00")
+    await buy(client, as_admin, tomato, "20", "14.00", received_at=(datetime.now(UTC) - timedelta(days=30)).isoformat())
+
+    written = (await lines(db_session, tomato))[1:]
+
+    assert [line.balance_after for line in written] == [Decimal(20000), Decimal(40000)]
+    assert [line.average_cost_after for line in written] == [Decimal("0.008"), Decimal("0.011")]
+    listed = (await client.get(URL, headers=as_admin)).json()["data"]
+    assert [row["balance_after"] for row in listed][:2] == ["40.000", "20.000"]
+
+
+async def test_the_reversal_of_a_dated_purchase(client, db_session, admin_password, tomato):
+    """Case 04."""
+    received = datetime.now(UTC) - timedelta(days=2)
+    headers = admin_password["headers"]
+    purchase = (await buy(client, headers, tomato, received_at=received.isoformat())).json()["data"]
+
+    response = await client.post(
+        f"{URL}/{purchase['id']}/reversal", json={"password": ADMIN_PASSWORD, "reason": "Lançado em duplicidade"}, headers=headers
+    )
+
+    assert response.status_code == 201, response.text
+    assert (await lines(db_session, tomato))[-1].effective_at == received
+
+
+@pytest.mark.parametrize("body", [{}, {"quantity": "x"}, {"reason": "Uso", "unit": "kg"}, {"item_id": "nope"}])
+@pytest.mark.parametrize("movement_type", ["production_use", "waste", "stock_adjustment"])
+async def test_other_movements_are_refused(client, as_admin, as_cook, db_session, tomato, movement_type, body):
+    """Case 05: whatever else the body has; the role still comes first."""
+    payload = {"movement_type": movement_type, "item_id": str(tomato.id), "quantity": "1"} | body
+
+    response = await client.post(URL, json=payload, headers=as_admin)
+    cook = await client.post(URL, json=payload, headers=as_cook)
+
+    assert (response.status_code, error(response)["code"], error(response)["field"]) == (422, "MANUAL_MOVEMENT_NOT_ALLOWED", "movement_type")
+    assert error(response)["message"] == "Só a Entrada é lançada à mão. Para corrigir o saldo, faça uma contagem."
+    assert cook.status_code == 403
+    assert len(await lines(db_session, tomato)) == 1
+
+
+@pytest.mark.parametrize("movement_type", ["count_consumption", "label_use", "production_output", "sale_consumption", None, 1])
+async def test_unknown_types(client, as_admin, tomato, movement_type):
+    """The rest is the ordinary validation."""
+    response = await buy(client, as_admin, tomato, movement_type=movement_type)
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")

@@ -27,22 +27,18 @@ async def _lines(session, item_id) -> list[StockMovement]:
 
 
 async def test_common_lines_happen_now(client, as_admin, db_session, created_item, make_item, make_lot, count_ctx):
-    """Case 01: initial balance, Entrada, Saída, Perda and discard."""
+    """Case 01: initial balance, Entrada and discard."""
     start = datetime.now(UTC) - timedelta(minutes=1)
-    for body in (
-        {"movement_type": "purchase", "quantity": "1", "unit": "kg", "cost": {"total_value": "10.00"}},
-        {"movement_type": "production_use", "quantity": "0.1", "unit": "kg", "reason": "Uso"},
-        {"movement_type": "waste", "quantity": "0.1", "unit": "kg", "reason": "Queda"},
-    ):
-        response = await client.post(URL, json=body | {"item_id": created_item["id"]}, headers=as_admin)
-        assert response.status_code == 201, response.text
+    body = {"movement_type": "purchase", "quantity": "1", "unit": "kg", "cost": {"total_value": "10.00"}}
+    response = await client.post(URL, json=body | {"item_id": created_item["id"]}, headers=as_admin)
+    assert response.status_code == 201, response.text
     sauce = await make_item(name="Molho", kind="semi_prepared")
     lot = await make_lot(sauce, code="OP-2026-001", quantity=1000, expires_in=-1)
     await lots.discard_lot(db_session, count_ctx, lot.id)
 
     written = [*await _lines(db_session, created_item["id"]), (await _lines(db_session, sauce.id))[-1]]
 
-    assert len(written) == 5
+    assert len(written) == 3
     assert all(start < line.effective_at <= datetime.now(UTC) for line in written)
 
 

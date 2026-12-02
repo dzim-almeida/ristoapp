@@ -4,7 +4,7 @@ from fastapi import status
 
 from decimal import Decimal
 
-from src.core.errors import AppError, ConflictError, NotFoundError
+from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from src.core.schemas import ErrorDetail
 from src.modules.inventory.constants import (
     CATEGORY_LIMIT_PER_COMPANY,
@@ -137,6 +137,69 @@ def package_inactive() -> AppError:
     )
 
 
+def manual_movement_not_allowed() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="MANUAL_MOVEMENT_NOT_ALLOWED",
+        message="Só a Entrada é lançada à mão. Para corrigir o saldo, faça uma contagem.",
+        field="movement_type",
+    )
+
+
+def received_at_in_future() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="RECEIVED_AT_IN_FUTURE",
+        message="A data do recebimento não pode ser no futuro.",
+        field="received_at",
+    )
+
+
+# --- declared losses (Inventory 29) -----------------------------------------------------------
+
+
+def declared_loss_raw_only() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="DECLARED_LOSS_RAW_ONLY",
+        message="A perda declarada é só de insumos comprados. Para o semi-preparado, leia a etiqueta.",
+        field="item_id",
+    )
+
+
+def declared_loss_in_future() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="DECLARED_LOSS_IN_FUTURE",
+        message="A data da perda não pode ser no futuro.",
+        field="occurred_at",
+    )
+
+
+def declared_loss_quantity_invalid() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="DECLARED_LOSS_QUANTITY_INVALID",
+        message="Use gramas ou mililitros inteiros.",
+        field="quantity",
+    )
+
+
+def declared_loss_closed() -> AppError:
+    return ConflictError(
+        code="DECLARED_LOSS_CLOSED",
+        message="Este insumo já foi contado depois desta data. Peça a um administrador.",
+    )
+
+
+def declared_loss_not_yours() -> AppError:
+    return ForbiddenError(code="DECLARED_LOSS_NOT_YOURS", message="Só quem declarou pode alterar esta perda.")
+
+
+def declared_loss_not_found() -> AppError:
+    return NotFoundError(code="DECLARED_LOSS_NOT_FOUND", message="Perda declarada não encontrada.")
+
+
 def package_quantity_not_exact() -> AppError:
     # A fractional factor can leave a fraction of a gram: the balance must stay exact (decision 41)
     return _unprocessable(
@@ -184,20 +247,6 @@ def count_movement_not_reversible() -> AppError:
     return ConflictError(
         code="COUNT_MOVEMENT_NOT_REVERSIBLE",
         message="Lançamentos de contagem só podem ser estornados pela contagem inteira, na tela de Contagens.",
-    )
-
-
-def insufficient_free_stock(*, free: Decimal, reserved: Decimal, codes: list[str], unit: Unit) -> AppError:
-    """A manual outgoing movement may not take stock promised to production orders (production
-    decision 5); quantities in the display unit."""
-    holders = codes[0] if len(codes) == 1 else f"{len(codes)} ordens de produção"
-    return ConflictError(
-        code="INSUFFICIENT_FREE_STOCK",
-        message=(
-            f"Saldo livre insuficiente. Livre: {format_quantity(free, unit)} "
-            f"({format_quantity(reserved, unit)} reservados por {holders})."
-        ),
-        field="quantity",
     )
 
 
@@ -336,18 +385,6 @@ def lot_depleted(field: str | None = None) -> AppError:
     return ConflictError(code="LOT_DEPLETED", message="Este lote não tem saldo.", field=field)
 
 
-def expired_stock_only(valid: Decimal, expired: Decimal, unit: Unit) -> AppError:
-    """Saída when only expired stock is left on the way (decision 66)."""
-    return ConflictError(
-        code="EXPIRED_STOCK_ONLY",
-        message=(
-            f"Só {format_quantity(valid, unit)} válido. {format_quantity(expired, unit)} "
-            f"{'está vencido' if expired == 1 else 'estão vencidos'}: descarte antes de usar."
-        ),
-        field="quantity",
-    )
-
-
 # --- separation (Inventory 18) ----------------------------------------------------------------
 
 
@@ -419,25 +456,7 @@ def nothing_separated() -> AppError:
     return ConflictError(code="NOTHING_SEPARATED", message="Não há nada separado deste lote.")
 
 
-def separated_stock_locked(separated: Decimal, unit: Unit) -> AppError:
-    """A manual Saída, Perda or Ajuste only takes the stored part (decision 62)."""
-    return ConflictError(
-        code="SEPARATED_STOCK_LOCKED",
-        message=f"{format_quantity(separated, unit)} separados. Devolva ou registre a perda na tela de Separação.",
-        field="quantity",
-    )
-
-
 # --- lot in the movements (Transactions 13) ---------------------------------------------------
-
-
-def lot_not_found_for_movement() -> AppError:
-    # As ITEM_NOT_FOUND of the same body
-    return NotFoundError(code="LOT_NOT_FOUND", message="Lote não encontrado.", field="lot_id")
-
-
-def lot_item_mismatch() -> AppError:
-    return _unprocessable("LOT_ITEM_MISMATCH", "Este lote é de outro insumo.", "lot_id")
 
 
 # --- labels (Inventory 19) --------------------------------------------------------------------

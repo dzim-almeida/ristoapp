@@ -7,7 +7,9 @@ from decimal import Decimal
 import pytest
 
 from src.modules.auth.public import CompanyRole, SecurityContext
+from src.modules.inventory.database.model import StockLot
 from src.modules.inventory.public import LotRequest, PortioningKind, StockOrigin, StockReference, post_production_completion
+from src.modules.inventory.services import lots
 
 pytestmark = pytest.mark.anyio
 
@@ -60,22 +62,27 @@ async def scene(db_session, ctx, make_item, make_lot, add_unlotted, with_cost, m
     return {"tomate": tomate, "caldo": caldo, "molho": molho, "source": source, "made": posting.lot}
 
 
+@pytest.fixture
+def old_line(add_movement, db_session, ctx):
+    """A manual line from before Inventory 29, on the lot of Caldo."""
+
+    async def factory(scene, movement_type: str, quantity: int):
+        line = await add_movement(
+            scene["caldo"], movement_type=movement_type, quantity=str(-quantity), input_unit="ml", reason="Antes"
+        )
+        await lots.write_parts(db_session, ctx, line, [(await db_session.get(StockLot, scene["source"].id), Decimal(-quantity))])
+
+    return factory
+
+
 async def _history(client, headers, lot_id, **params) -> dict:
     return (await client.get(f"{URL}/{lot_id}/movements", params=params, headers=headers)).json()
 
 
-async def test_history_newest_first_with_labels(client, as_admin, scene):
+async def test_history_newest_first_with_labels(client, as_admin, scene, old_line):
     """Inventory 19 · case 15."""
-    await client.post(
-        "/api/v1/inventory/movements",
-        json={"movement_type": "production_use", "item_id": str(scene["caldo"].id), "quantity": "0.5", "unit": "l", "reason": "Serviço", "lot_id": str(scene["source"].id)},
-        headers=as_admin,
-    )
-    await client.post(
-        "/api/v1/inventory/movements",
-        json={"movement_type": "waste", "item_id": str(scene["caldo"].id), "quantity": "0.2", "unit": "l", "reason": "Derramou"},
-        headers=as_admin,
-    )
+    await old_line(scene, "production_use", 500)
+    await old_line(scene, "waste", 200)
 
     rows = (await _history(client, as_admin, scene["source"].id))["data"]
 
@@ -97,13 +104,9 @@ async def test_running_balance_of_the_lot(client, as_admin, scene):
     assert [row["lot_balance_after"] for row in rows] == ["1.400", "2.400", "3.000"]
 
 
-async def test_consumo_em_op_only_for_lines_of_an_order(client, as_admin, scene):
+async def test_consumo_em_op_only_for_lines_of_an_order(client, as_admin, scene, old_line):
     """Inventory 19 · case 17 (decision 72)."""
-    await client.post(
-        "/api/v1/inventory/movements",
-        json={"movement_type": "production_use", "item_id": str(scene["caldo"].id), "quantity": "0.1", "unit": "l", "reason": "Serviço", "lot_id": str(scene["source"].id)},
-        headers=as_admin,
-    )
+    await old_line(scene, "production_use", 100)
 
     rows = (await _history(client, as_admin, scene["source"].id))["data"]
 

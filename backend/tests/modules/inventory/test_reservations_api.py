@@ -8,8 +8,6 @@ from tests.modules.inventory.conftest import ITEMS_URL, TO_UNITS, error
 
 pytestmark = pytest.mark.anyio
 
-MOVEMENTS_URL = "/api/v1/inventory/movements"
-
 
 @pytest.fixture
 async def tomate(make_item, add_balance):
@@ -17,11 +15,6 @@ async def tomate(make_item, add_balance):
     item = await make_item(name="Tomate")
     await add_balance(item, 50000)
     return item
-
-
-def _outgoing(item, quantity: str, movement_type: str = "production_use", **fields) -> dict:
-    body = {"movement_type": movement_type, "item_id": str(item.id), "quantity": quantity, "unit": "kg"}
-    return body | {"reason": "Uso na cozinha"} | fields
 
 
 @pytest.mark.parametrize("role", ["admin", "cook"])
@@ -61,47 +54,6 @@ async def test_free_quantity_stops_at_zero(client, as_admin, make_item, add_bala
     assert (data["free_quantity"], data["reserved_quantity"]) == ("0.000", "45.000")
 
 
-async def test_outgoing_above_the_free_stock_is_refused(client, as_admin, tomate, make_reservation):
-    """Case 14."""
-    await make_reservation(tomate, quantity="45000", code="OP-2026-001")
-
-    refused = await client.post(MOVEMENTS_URL, json=_outgoing(tomate, "6"), headers=as_admin)
-    accepted = await client.post(MOVEMENTS_URL, json=_outgoing(tomate, "5"), headers=as_admin)
-
-    assert refused.status_code == 409
-    assert error(refused)["code"] == "INSUFFICIENT_FREE_STOCK"
-    assert error(refused)["field"] == "quantity"
-    assert error(refused)["message"] == "Saldo livre insuficiente. Livre: 5 kg (45 kg reservados por OP-2026-001)."
-    assert accepted.status_code == 201
-
-
-async def test_the_message_counts_the_orders_when_more_than_one_reserves(client, as_admin, tomate, make_reservation):
-    """Case 15."""
-    await make_reservation(tomate, quantity="40000", code="OP-2026-001")
-    await make_reservation(tomate, quantity="5000", code="OP-2026-002")
-
-    response = await client.post(MOVEMENTS_URL, json=_outgoing(tomate, "6"), headers=as_admin)
-
-    assert error(response)["message"].endswith("reservados por 2 ordens de produção).")
-
-
-async def test_loss_and_adjustment_ignore_the_reservation_and_the_physical_stock_comes_first(
-    client, as_admin, tomate, make_reservation
-):
-    """Case 16."""
-    await make_reservation(tomate, quantity="45000")
-
-    waste = await client.post(MOVEMENTS_URL, json=_outgoing(tomate, "10", "waste"), headers=as_admin)
-    adjustment = await client.post(
-        MOVEMENTS_URL, json=_outgoing(tomate, "10", "stock_adjustment", direction="decrease"), headers=as_admin
-    )
-    above_physical = await client.post(MOVEMENTS_URL, json=_outgoing(tomate, "60"), headers=as_admin)
-
-    assert (waste.status_code, adjustment.status_code) == (201, 201)
-    assert above_physical.status_code == 409
-    assert error(above_physical)["code"] == "INSUFFICIENT_STOCK"
-
-
 async def test_an_item_with_a_reservation_is_no_longer_newly_created(client, as_admin, tomate, make_reservation):
     """Case 17: only the initial balance, plus one released reservation."""
     await make_reservation(tomate, quantity="1000", status="released")
@@ -119,12 +71,10 @@ async def test_reservations_of_another_company_never_count(
     client, as_admin, tomate, company_b, make_item, make_category, add_balance, make_reservation
 ):
     """Case 18."""
-    other = await make_item(company_b, category=await make_category(company_b, name="Secos"), name="Tomate")
-    await add_balance(other, 50000)
-    await make_reservation(other, quantity="50000")
+    item_b = await make_item(company_b, await make_category(company_b, name="Carnes"))
+    await add_balance(item_b, 1000)
+    await make_reservation(item_b, quantity="1000")
 
     data = (await client.get(f"{ITEMS_URL}/{tomate.id}", headers=as_admin)).json()["data"]
-    response = await client.post(MOVEMENTS_URL, json=_outgoing(tomate, "50"), headers=as_admin)
 
-    assert (data["reserved_quantity"], data["free_quantity"], data["reservations"]) == ("0.000", "50.000", [])
-    assert response.status_code == 201
+    assert (data["reserved_quantity"], data["reservations"]) == ("0.000", [])

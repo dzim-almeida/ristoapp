@@ -8,6 +8,8 @@
 | Bloqueia     | Transactions 07 |
 | Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 8 a 14, 19 e 28; [documento do módulo](../../../docs/transactions/README.md) §4 |
 
+> **Revisão 6 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) deixa o estorno manual só para a Entrada.
+
 > **Revisão 5 (2026-12-01) — série da contagem e da etiqueta:** linha de contagem no estorno manual responde `409 COUNT_MOVEMENT_NOT_REVERSIBLE`, e o estorno leva a data do fato da linha estornada (Inventory 28).
 
 > **Revisão 1 (2026-10-13) — diferença entre o livro e o valor do estoque (análise pré-aprovação, decisão do usuário):** registrada a consequência aceita da decisão 13 (revisada): com baixas entre o lançamento estornado e o estorno, a soma dos valores do livro deixa de bater com saldo × custo médio. Sem mudança de comportamento: §1, §6.3, D5 e caso 03 documentam e fixam a diferença.

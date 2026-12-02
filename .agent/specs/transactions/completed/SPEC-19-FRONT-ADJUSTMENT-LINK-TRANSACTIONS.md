@@ -8,6 +8,8 @@
 | Bloqueia     | [Stock-Count 12](../../stock-count/completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
 | Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 3 e 14; Figma, em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md): "23 · Resultado — Contagem concluída" (`1117:2`) e "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`) |
 
+> **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) tira o Ajuste manual: a correção passa a ser a contagem.
+
 ---
 
 ## 1. Objetivo

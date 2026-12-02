@@ -78,6 +78,22 @@ from src.modules.inventory.services.count_ledger import (
     post_stock_count,
     reverse_stock_count,
 )
+from src.modules.inventory.database.model import LossCause
+from src.modules.inventory.schemas.declared_losses import (
+    DeclaredLossOut,
+    DeclareLossRequest,
+    UpdateLossRequest,
+)
+from src.modules.inventory.services.declared_losses import (
+    DeclaredLossInfo,
+    LossLine,
+    LossWindow,
+    cancel_declared_loss,
+    declare_losses,
+    get_declared_losses,
+    register_declared_loss,
+    update_declared_loss,
+)
 from src.modules.inventory.services.production_output import (
     EstimatedLine,
     EstimateLine,
@@ -225,6 +241,19 @@ __all__ = [
     "PostedLine",
     "ProductionPosting",
     "InsufficientStockError",
+    # Declared losses (Inventory 29)
+    "LossCause",
+    "DeclaredLossOut",
+    "DeclareLossRequest",
+    "UpdateLossRequest",
+    "DeclaredLossInfo",
+    "LossLine",
+    "LossWindow",
+    "cancel_declared_loss",
+    "declare_losses",
+    "get_declared_losses",
+    "register_declared_loss",
+    "update_declared_loss",
     "post_production_completion",
     "EstimateLine",
     "EstimatedLine",

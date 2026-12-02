@@ -23,6 +23,7 @@ from src.modules.inventory.database.model import (
     InventoryItem,
     InventoryItemPackage,
     StockMovement,
+    StockDeclaredLoss,
     StockReservation,
 )
 from src.modules.inventory.normalization import normalize_name
@@ -404,6 +405,7 @@ async def purge_company(session: AsyncSession, company_id) -> None:
     await session.execute(text("ALTER TABLE inventory_audit_logs ENABLE TRIGGER USER"))
     # Reservations hold their items (RESTRICT, Inventory 14 D3)
     await session.execute(delete(StockReservation).where(StockReservation.company_id == company_id))
+    await session.execute(delete(StockDeclaredLoss).where(StockDeclaredLoss.company_id == company_id))
     # Items cascade to packages and ledger lines (the ledger guard lets the cascade through)
     await session.execute(delete(InventoryItem).where(InventoryItem.company_id == company_id))
     await session.execute(delete(InventoryCategory).where(InventoryCategory.company_id == company_id))

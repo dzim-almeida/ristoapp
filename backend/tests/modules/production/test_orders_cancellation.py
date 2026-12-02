@@ -170,17 +170,4 @@ async def test_a_released_reservation_no_longer_holds_the_stock(db_session, clie
     """Case 20."""
     await cancel(client, order["id"], as_admin, UNUSED)
 
-    response = await client.post(
-        "/api/v1/inventory/movements",
-        json={
-            "movement_type": "production_use",
-            "item_id": str(kitchen["tomate"].id),
-            "quantity": "50",
-            "unit": "kg",
-            "reason": "Uso na cozinha",
-        },
-        headers=as_admin,
-    )
-
-    assert response.status_code == 201, response.text
     assert await db_session.scalar(select(func.count()).select_from(StockReservation).where(StockReservation.status == "active")) == 0
