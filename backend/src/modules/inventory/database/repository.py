@@ -4,7 +4,7 @@ and none of them commits: the transaction belongs to the use case."""
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
@@ -706,6 +706,41 @@ async def ledger_totals(
         )
     if end is not None:
         stmt = stmt.where(StockMovement.effective_at <= end)
+    if start is not None:
+        stmt = stmt.where(StockMovement.effective_at > start)
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def daily_ledger_totals(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    start: datetime | None,
+    end: datetime,
+    timezone: str,
+    day_start_hour: int,
+    breaks: list[datetime],
+) -> list[tuple[int, date, str, Decimal]]:
+    """(segment, operational day, type, value) summed, for the lines with their date of the fact in
+    (start, end], purchases and initial balances (and their reversals) left out. A reversal takes
+    the type of its original. The segment is how many breaks come before the line."""
+    original = aliased(StockMovement)
+    kind = func.coalesce(original.movement_type, StockMovement.movement_type)
+    day = func.date(func.timezone(timezone, StockMovement.effective_at) - timedelta(hours=day_start_hour))
+    segment = case(
+        *((StockMovement.effective_at <= moment, index) for index, moment in enumerate(sorted(breaks))),
+        else_=len(breaks),
+    ) if breaks else literal(0)
+    stmt = (
+        select(segment, day, kind, func.coalesce(func.sum(StockMovement.total_value), 0))
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.effective_at <= end,
+            kind.not_in([MovementType.PURCHASE.value, MovementType.INITIAL_BALANCE.value]),
+        )
+        .group_by(segment, day, kind)
+    )
     if start is not None:
         stmt = stmt.where(StockMovement.effective_at > start)
     return [tuple(row) for row in (await session.execute(stmt)).all()]

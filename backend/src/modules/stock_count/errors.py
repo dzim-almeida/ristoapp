@@ -389,3 +389,12 @@ def count_reversal_labels(labels: list[str]) -> AppError:
 
 def count_reversed() -> AppError:
     return ConflictError(code="COUNT_REVERSED", message="Esta contagem foi estornada e não tem relatório.")
+
+
+# --- period CMV (Stock-Count 23) --------------------------------------------------------------
+
+
+def cmv_period_invalid() -> AppError:
+    return _unprocessable(
+        "CMV_PERIOD_INVALID", "Escolha um período de até 366 dias, que não termine depois de hoje.", "start"
+    )

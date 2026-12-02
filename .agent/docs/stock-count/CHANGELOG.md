@@ -1,5 +1,11 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-02 — Stock-Count 23 CMV por período (backend)
+**Módulos afetados:** stock-count, inventory (leitura `get_daily_ledger_totals`), production (`get_completed_order_costs`) e sales (`get_sales_period`), só leituras
+### Adicionado
+- `GET /stock-count/cmv?start=&end=` (admin): o CMV de até 366 dias operacionais (das 4 h às 4 h), dia a dia, com selo exato, rateado ou estimado, os dias não exatos e o valor deles, e o % do faturamento quando lançamentos inteiros cobrem todos os dias.
+- Entre dois cortes de contagens completas, o que tem dia conhecido fica no dia e o resto da janela é rateado pelo esperado das vendas (todos os dias com lançamento de um dia) ou em partes iguais; o último dia recebe os centavos. Depois do último corte, o dia é estimado pela média do resto da última janela. Contagem estornada junta as janelas vizinhas.
+
 > Entradas anteriores a 2026-11-26: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
 ## 2026-12-02 — Stock-Count 18 Relatório da contagem e CMV da semana (backend)

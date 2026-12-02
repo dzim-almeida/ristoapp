@@ -234,6 +234,9 @@ INVENTORY_PUBLIC_API = {
     "LedgerTotal",
     "get_item_ledger_totals",
     "get_period_ledger_totals",
+    # Stock-Count 23 §6.1: by operational day, for the period CMV
+    "DailyLedgerTotal",
+    "get_daily_ledger_totals",
     "register_declared_loss",
     "update_declared_loss",
     "post_production_completion",

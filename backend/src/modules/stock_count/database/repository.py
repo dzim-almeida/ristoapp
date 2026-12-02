@@ -1321,3 +1321,19 @@ async def last_complete_cut(session: AsyncSession, *, company_id: uuid.UUID) -> 
         StockCountExecution.reversed_at.is_(None),
     )
     return await session.scalar(stmt)
+
+
+async def complete_cuts(session: AsyncSession, *, company_id: uuid.UUID) -> list[datetime]:
+    """The cuts of the complete counts, not reversed, in order: the edges of the closed CMV windows
+    (count decisions 132 and 135)."""
+    stmt = (
+        select(_cut())
+        .where(
+            StockCountExecution.company_id == company_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.completeness == "complete",
+            StockCountExecution.reversed_at.is_(None),
+        )
+        .order_by(_cut())
+    )
+    return [cut for cut in (await session.scalars(stmt)).all() if cut is not None]

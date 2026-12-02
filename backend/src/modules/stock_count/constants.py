@@ -41,3 +41,7 @@ FOUND_LABELS_MAX = 5000  # used labels found in one count: bounds the body of th
 # provisional)
 UNEXPLAINED_GREEN_PERCENT = 5
 UNEXPLAINED_AMBER_PERCENT = 15
+
+# Period CMV (Stock-Count 23), provisional values to calibrate with the client (count decision 131)
+OPERATIONAL_DAY_START_HOUR = 4  # the closing after midnight counts on the right day
+CMV_PERIOD_MAX_DAYS = 366
