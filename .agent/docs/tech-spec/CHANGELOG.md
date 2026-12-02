@@ -2,6 +2,19 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Tech-spec 17 Fichas técnicas com os parâmetros do restaurante
+**Módulos afetados:** tech-spec (`recipes`), settings (consumido pelo `public.py`)
+### Adicionado
+- `HealthBands` em `costing.py`; `health_of`, `margin_band_of` e `final_dish_financials` recebem as faixas.
+- O custeio e a prévia leem os parâmetros vigentes da empresa (`settings.public.get_parameters`) uma vez por chamada (`load_bands`).
+- `GET /api/v1/recipes/recipes/defaults` (admin e estoquista): `{ "default_markup": "2.80" }` com o markup vigente; `services/defaults.py` e `RecipeDefaultsOut`.
+- `tests/modules/recipes/test_recipe_parameters.py` (casos 3–9 e a leitura única na prévia); casos 1–2 em `test_recipe_costing_math.py`.
+### Alterado
+- Removidos `DEFAULT_MARKUP`, `HEALTH_PROFITABLE_BELOW`, `HEALTH_ALERT_ABOVE`, `MARGIN_CRITICAL_BELOW` e `MARGIN_TARGET_ABOVE` do `recipes/constants.py`. Sem parâmetros confirmados, os resultados são iguais aos de antes.
+- `recipes` passa a depender do `settings` (CODEMAP e README).
+### Decisões
+- Revisão (skill `code-review` §3): um achado importante corrigido (duas leituras de parâmetros na prévia). `TEST_DB=local uv run pytest`: 2312 passed (e o espião ajustado: 299 passed em `recipes` e `settings`).
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** tech-spec (frontend), components
 ### Alterado

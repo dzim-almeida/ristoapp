@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-22) — implementação:** (1) Cenário base da §10 com números fechados: Carpaccio com 185 g de um insumo a R$ 0,10/g e preço R$ 52,00 (18,50 ÷ 52,00 = 35,6%, lucro R$ 33,50); Lasanha inativa com 250 g de mussarela e preço R$ 32,00 (10,00 ÷ 32,00 = 31,3%), sem o molho, para a busca por ingrediente achar só Molho e Pizza (casos 04 e 05). Média do lucro no caso 19: (27,03 + 33,50) ÷ 2 = 30,265 → R$ 30,27. (2) `health` com `recipe_type=sub_recipe` responde lista vazia sem consultar (sub-receita não tem selo). (3) O resumo declara um `RecipesSummaryQuery` vazio com `extra="forbid"`, que basta para o FastAPI responder `422` a qualquer parâmetro (caso 22). (4) O caso 27 reaproveita a montagem do caso 32 da Tech-spec 02 (fixture `volume_scenario`); as duas rotas juntas levaram 0,45 s no banco local. Fixture de apoio `panel` (cenário base) no `conftest.py`.
 
+> **Revisão 3 (2026-12-02):** [Tech-spec 17](./SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md): as faixas de saúde do CMV e da margem vêm dos parâmetros vigentes da empresa (`settings.public.get_parameters`), com uma leitura por chamada de custeio. Os limites continuam exclusivos, e sem parâmetros confirmados os valores são os de antes (28/35 e 20/40).
+
 ---
 
 ## 1. Objetivo

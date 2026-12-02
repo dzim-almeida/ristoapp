@@ -25,7 +25,7 @@ Guarda o que é configuração e não pertence a outro módulo: o tema escolhido
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model, validadores).
 - Depende do `auth`, só pelo `public.py` (contextos de segurança e Dados da Empresa).
-- Quem usa, por `public.py`: nenhum módulo ainda (o `recipes` e o `inventory` passam a usar na Tech-spec 17 e na Inventory 27).
+- Quem usa, por `public.py`: `recipes` (Tech-spec 17); o `inventory` passa a usar na Inventory 27.
 
 ## Testes
 

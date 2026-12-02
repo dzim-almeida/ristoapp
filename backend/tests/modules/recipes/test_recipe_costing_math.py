@@ -6,6 +6,7 @@ import pytest
 
 from src.modules.recipes.costing import (
     Health,
+    HealthBands,
     MarginBand,
     correction_factor_of,
     final_dish_financials,
@@ -17,13 +18,17 @@ from src.modules.recipes.costing import (
     sub_recipe_financials,
 )
 
+from src.modules.settings.constants import DEFAULT_PARAMETERS
+
 D = Decimal
+DEFAULT_BANDS = HealthBands.from_parameters(DEFAULT_PARAMETERS)
 
 
 def test_final_dish_with_the_pdf_example():
     """Tech-spec 02 · case 07."""
     result = final_dish_financials(
-        D("7.73"), portions=1, labor=D("3.50"), additional=D("1.80"), fees=D("1.20"), markup=D("2.80"), menu_price=D("42.00")
+        D("7.73"), portions=1, labor=D("3.50"), additional=D("1.80"), fees=D("1.20"), markup=D("2.80"), menu_price=D("42.00"),
+        bands=DEFAULT_BANDS,
     )
 
     assert result.consolidated_cost == D("14.23")
@@ -37,7 +42,8 @@ def test_final_dish_with_the_pdf_example():
 def test_final_dish_with_four_portions():
     """Tech-spec 02 · case 08."""
     result = final_dish_financials(
-        D("30.92"), portions=4, labor=D("3.50"), additional=D("1.80"), fees=D("1.20"), markup=D("2.80"), menu_price=D("42.00")
+        D("30.92"), portions=4, labor=D("3.50"), additional=D("1.80"), fees=D("1.20"), markup=D("2.80"), menu_price=D("42.00"),
+        bands=DEFAULT_BANDS,
     )
 
     assert result.cost_per_portion == D("7.73")
@@ -53,8 +59,8 @@ def test_final_dish_with_four_portions():
     [("27.9", Health.PROFITABLE), ("28.0", Health.BALANCED), ("35.0", Health.BALANCED), ("35.1", Health.ALERT)],
 )
 def test_health_bands(cmv, expected):
-    """Tech-spec 02 · case 09."""
-    assert health_of(D(cmv)) == expected
+    """Tech-spec 02 · case 09; Tech-spec 17 · case 1 (default bands)."""
+    assert health_of(D(cmv), DEFAULT_BANDS) == expected
 
 
 @pytest.mark.parametrize(
@@ -67,8 +73,22 @@ def test_health_bands(cmv, expected):
     ],
 )
 def test_margin_bands(margin, expected):
-    """Tech-spec 02 · case 10."""
-    assert margin_band_of(D(margin)) == expected
+    """Tech-spec 02 · case 10; Tech-spec 17 · case 1 (default bands)."""
+    assert margin_band_of(D(margin), DEFAULT_BANDS) == expected
+
+
+def test_bands_of_the_company_change_the_result():
+    """Tech-spec 17 · case 2."""
+    bands = HealthBands(
+        cmv_profitable_below=D("30"),
+        cmv_alert_above=D("40"),
+        margin_critical_below=D("10"),
+        margin_target_above=D("70"),
+    )
+
+    assert health_of(D("35.0"), bands) == Health.BALANCED
+    assert health_of(D("41.0"), bands) == Health.ALERT
+    assert margin_band_of(D("63.4"), bands) == MarginBand.REGULAR
 
 
 def test_sub_recipe_with_the_pomodoro_example():

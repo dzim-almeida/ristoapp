@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) `OperationalParameters` foi para o `constants.py`, junto do `DEFAULT_PARAMETERS`, e o `public.py` o reexporta: definido no `public.py`, criaria um ciclo `constants → public → service → constants`. (2) `effective_from` e a leitura da versão vigente usam o relógio da aplicação (`datetime.now(UTC)`), não o `now()` do Postgres, que fica fixo dentro da transação (duas versões na mesma transação colidiriam na `UniqueConstraint`). (3) A colisão no mesmo instante (§6.5) não tem handler padrão de `IntegrityError`: o service a converte em `409 CONFLICT` (`ConflictError`), dentro de um `begin_nested`. (4) Fora da lista: `tests/modules/settings/conftest.py` com fixtures de empresa e admin; `__init__.py` do pacote e de `database/`. (5) Os testes foram escritos antes do código, mas o red não foi rodado nesta spec; três mutações conferiram os comportamentos centrais, e o caso 21 ganhou a conferência da última linha da página 1 (versão anterior em outra página). (6) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `a3bb2e7353d9`; `upgrade head` e `alembic check` conferidos no banco local.
 
+> **Revisão 2 (2026-12-02):** [Tech-spec 17](../../tech-spec/completed/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) removeu as constantes do `recipes`: o caso 27 passa a comparar o `DEFAULT_PARAMETERS` com os valores fixos (28, 35, 20, 40 e 2,80) e com as constantes que ainda existem no `inventory`.
+
 ---
 
 ## 1. Objetivo

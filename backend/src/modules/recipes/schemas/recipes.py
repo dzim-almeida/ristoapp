@@ -488,3 +488,9 @@ class RecipeByItemOut(BaseModel):
     recipe: RecipeRefOut
     unit: Unit  # the unit of control of the sub-recipe
     cost_per_unit: Decimal | None  # theoretical cost per that unit, 4 places; null for cooks
+
+
+class RecipeDefaultsOut(BaseModel):
+    """Values a new recipe starts with (Tech-spec 17): the markup in force of the company."""
+
+    default_markup: Decimal  # fixed-point text, 2 places

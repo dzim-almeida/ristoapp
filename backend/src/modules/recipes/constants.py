@@ -31,13 +31,9 @@ CODE_MIN_DIGITS = 3  # REC-001 ... REC-999, REC-1000 (decision 14)
 FINAL_DISH_YIELD_QUANTITY = Decimal(1)
 FINAL_DISH_YIELD_UNIT = "un"
 
-# Fixed in this phase (decision 4); the API returns the computed band, never the limits
+# Fixed in this phase (decision 4). The markup default and the CMV and margin bands are
+# parameters of the company in the settings module (Tech-spec 17)
 MAX_SUB_RECIPE_LEVELS = 5
-DEFAULT_MARKUP = Decimal("2.80")
-HEALTH_PROFITABLE_BELOW = Decimal("28.0")  # CMV% < 28 -> profitable
-HEALTH_ALERT_ABOVE = Decimal("35.0")  # CMV% > 35 -> alert; 28..35 balanced
-MARGIN_CRITICAL_BELOW = Decimal("20.0")  # margin% < 20 -> critical
-MARGIN_TARGET_ABOVE = Decimal("40.0")  # margin% > 40 -> target; 20..40 regular
 
 MONEY_PLACES = Decimal("0.01")
 UNIT_COST_PLACES = Decimal("0.00000001")  # per base unit, as the inventory

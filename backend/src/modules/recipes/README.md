@@ -13,7 +13,7 @@ Módulo das fichas técnicas (`tech-spec`). O custo não é gravado: é calculad
 | `public.py` | Contrato público, lido por `production` e `operational` |
 | `routers/` | Rotas de `categories` e `recipes` |
 | `schemas/` | Corpos de entrada e saída de categorias e fichas |
-| `services/` | Casos de uso: `recipes`, `categories`, `composition`, `tree` (ciclo e profundidade), `costing`, `listing`, `shelf_lives` e `production_recipes` |
+| `services/` | Casos de uso: `recipes`, `categories`, `composition`, `tree` (ciclo e profundidade), `costing` (com as faixas de saúde da empresa), `listing`, `shelf_lives`, `production_recipes` e `defaults` (markup padrão de uma ficha nova) |
 | `database/` | Models (categorias, fichas, itens, passos, contador de código e validades) e o repository |
 | `costing.py` | Aritmética de custeio e margem: funções puras, sem banco e sem `float` |
 | `dependencies.py` | `RecipeWriterContext`: quem cadastra e edita (admin e estoquista; o cozinheiro só lê) |
@@ -25,7 +25,7 @@ Módulo das fichas técnicas (`tech-spec`). O custo não é gravado: é calculad
 
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
-- Depende de `auth` e `inventory`, sempre por `public.py`.
+- Depende de `auth`, `inventory` e `settings` (parâmetros operacionais), sempre por `public.py`.
 - Quem usa, por `public.py`: `production` e `operational`.
 
 ## Testes
