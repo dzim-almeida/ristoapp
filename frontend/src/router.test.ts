@@ -73,7 +73,8 @@ describe('routes', () => {
 
     expect(modules).toHaveLength(9)
     for (const route of modules) {
-      expect(route.name).toBeTruthy()
+      // Configurações is named by its index route, its home page (NAV-03)
+      expect(route.name ?? route.children?.find((child) => child.path === '')?.name).toBeTruthy()
       expect(route.meta?.title).toBeTruthy()
       expect(route.meta?.nav?.icon).toBeTruthy()
     }

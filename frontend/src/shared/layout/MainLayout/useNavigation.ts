@@ -1,5 +1,5 @@
 import { computed, inject, type Component, type InjectionKey } from 'vue'
-import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw, type RouteRecordNormalized } from 'vue-router'
 
 import type { BreadcrumbItem } from '@/shared/components'
 
@@ -34,6 +34,16 @@ export function useNavigationScope(): NavigationScope {
   return inject(NAVIGATION_SCOPE, APP_SCOPE)
 }
 
+/**
+ * Name a route opens: its own, or the one of its empty-path child. A parent without a name
+ * renders its index route when linked by the child name (Configurações, NAV-03 §3).
+ */
+function landingName(record: RouteRecordNormalized): string | undefined {
+  if (typeof record.name === 'string') return record.name
+  const index = record.children.find((child) => child.path === '')
+  return typeof index?.name === 'string' ? index.name : undefined
+}
+
 /** Sidebar items, active item, breadcrumb and page title, all from the route meta (UI-03 §10.8). */
 export function useNavigation(scope: NavigationScope = useNavigationScope()) {
   const router = useRouter()
@@ -44,11 +54,10 @@ export function useNavigation(scope: NavigationScope = useNavigationScope()) {
   const items = computed<NavItem[]>(() =>
     router
       .getRoutes()
-      .flatMap((record) =>
-        record.meta.nav && typeof record.name === 'string'
-          ? [{ record, nav: record.meta.nav, name: record.name }]
-          : [],
-      )
+      .flatMap((record) => {
+        const name = landingName(record)
+        return record.meta.nav && name ? [{ record, nav: record.meta.nav, name }] : []
+      })
       // The app and the device never share a menu (UI 13)
       .filter(({ record }) => Boolean(record.meta.device) === scope.device)
       // A route that declares roles shows only to them (Team 04 §5.3); without a
@@ -66,7 +75,7 @@ export function useNavigation(scope: NavigationScope = useNavigationScope()) {
   // From the most specific record to the most general: /estoque/itens/42 keeps "Estoque" active
   const activeName = computed(() => {
     const record = [...route.matched].reverse().find((item) => item.meta.nav)
-    return typeof record?.name === 'string' ? record.name : undefined
+    return record ? landingName(record) : undefined
   })
 
   const breadcrumb = computed<BreadcrumbItem[]>(() => {
@@ -80,10 +89,12 @@ export function useNavigation(scope: NavigationScope = useNavigationScope()) {
 
     return [
       { label: HOME_LABEL, to: { name: homeName } },
-      ...titled.map((record, index): BreadcrumbItem => {
+      ...titled.flatMap((record, index): BreadcrumbItem[] => {
         const label = record.meta.title!
-        if (index === titled.length - 1) return { label }
-        return { label, to: record.name ? { name: record.name } : record.path }
+        // The group of a settings page: a level without a page of its own, so no link (NAV-03 §5)
+        const group: BreadcrumbItem[] = record.meta.breadcrumbGroup ? [{ label: record.meta.breadcrumbGroup }] : []
+        if (index === titled.length - 1) return [...group, { label }]
+        return [...group, { label, to: record.name ? { name: record.name } : record.path }]
       }),
     ]
   })

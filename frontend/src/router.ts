@@ -14,11 +14,7 @@ import type { Role } from '@/features/auth/types'
 import { dashboardRoutes } from '@/features/dashboard/route'
 import { inventoryRoutes } from '@/features/inventory/route'
 import { movementsRoutes } from '@/features/movements/route'
-import {
-  operationalAccountRoutes,
-  operationalDeviceRoutes,
-  operationalSettingsRoutes,
-} from '@/features/operational/route'
+import { operationalDeviceRoutes, operationalSettingsRoutes } from '@/features/operational/route'
 import { DEVICE_PRODUCTION_HOME_ROUTE_NAME, productionDeviceRoutes, productionRoutes } from '@/features/production/route'
 import { purchasingRoutes } from '@/features/purchasing/route'
 import { recipesDeviceRoutes, recipesRoutes } from '@/features/recipes/route'
@@ -67,7 +63,11 @@ const appShellRoute: RouteRecordRaw = {
     ...stockCountRoutes,
     ...purchasingRoutes,
     ...createSettingsRoutes([...teamRoutes, ...operationalSettingsRoutes]),
-    ...operationalAccountRoutes,
+    // "Minha conta" became the Minha Conta group of Configurações: old links still work (NAV-03 §3)
+    {
+      path: 'minha-conta/:rest(.*)*',
+      redirect: (to) => ['/configuracoes', ...([] as string[]).concat(to.params.rest ?? [])].join('/'),
+    },
     {
       path: ':pathMatch(.*)*',
       name: NOT_FOUND_ROUTE_NAME,

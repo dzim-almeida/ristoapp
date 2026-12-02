@@ -32,7 +32,7 @@ function withAppContext(): void {
     company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Trattoria', role: 'admin' },
   })
   // The layout reads the user as main.ts provides it: the same session, one source
-  provide(CURRENT_USER, computed(() => (auth.user ? toCurrentUser(auth.user, auth.role) : null)))
+  provide(CURRENT_USER, computed(() => (auth.user ? toCurrentUser(auth.user, auth.role, auth.company?.trade_name ?? null) : null)))
   provide(VUE_QUERY_CLIENT, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
 }
 
@@ -87,5 +87,16 @@ export const ModuleUnderConstructionPhone: Story = {
 
 export const NotFoundPhone: Story = {
   args: { path: '/app/qualquer-coisa' },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+}
+
+/** A page of a settings group: the way back, the group, the title, the actions and the tabs (NAV-03). */
+export const SettingsGroupPage: Story = { args: { path: '/app/configuracoes/dispositivos' } }
+
+/** The team: a settings page without tabs, with its action next to the title (NAV-03, decision 3). */
+export const SettingsTeamPage: Story = { args: { path: '/app/configuracoes/equipe' } }
+
+export const SettingsGroupPagePhone: Story = {
+  args: { path: '/app/configuracoes/dispositivos' },
   globals: { viewport: { value: 'phone', isRotated: false } },
 }

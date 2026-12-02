@@ -5,30 +5,36 @@ import type { RouteRecordRaw } from 'vue-router'
 import { DEVICES_ROUTE_NAME, MY_PIN_ROUTE_NAME } from './constants'
 import { DEVICE_PAIR_ROUTE_NAME, DEVICE_REVOKED_ROUTE_NAME } from './device/guard'
 
-/** Pages of Configurações (admin only, from the parent route): the devices (Operational 06). */
+/**
+ * Pages of Configurações (NAV-03 §3): the devices in Restaurante, admin only (Operational 06),
+ * and Meu PIN in Minha Conta, only for cooks and in the user menu (Operational 07).
+ */
 export const operationalSettingsRoutes: RouteRecordRaw[] = [
   {
     path: 'dispositivos',
     name: DEVICES_ROUTE_NAME,
     component: () => import('./views/DevicesView.vue'),
-    meta: { title: 'Dispositivos operacionais' },
+    meta: {
+      title: 'Dispositivos operacionais',
+      description: 'Aparelhos compartilhados da cozinha. Os cozinheiros confirmam as ações com o próprio PIN.',
+      roles: ['admin'],
+      settingsGroup: 'restaurant',
+      settingsOrder: 40,
+    },
   },
-]
-
-/** "Minha conta › Meu PIN", only for cooks, in the user menu (Operational 07). */
-export const operationalAccountRoutes: RouteRecordRaw[] = [
   {
-    path: 'minha-conta',
-    meta: { title: 'Minha conta' },
-    redirect: { name: MY_PIN_ROUTE_NAME },
-    children: [
-      {
-        path: 'meu-pin',
-        name: MY_PIN_ROUTE_NAME,
-        component: () => import('./views/MyPinView.vue'),
-        meta: { title: 'Meu PIN', roles: ['cook'], accountMenu: { icon: KeyRound, order: 10 } },
-      },
-    ],
+    path: 'meu-pin',
+    name: MY_PIN_ROUTE_NAME,
+    component: () => import('./views/MyPinView.vue'),
+    meta: {
+      title: 'Meu PIN',
+      description:
+        'Use o PIN para confirmar as ações no aparelho da cozinha. Para cadastrar ou trocar, confirme a senha da sua conta.',
+      roles: ['cook'],
+      accountMenu: { icon: KeyRound, order: 40 },
+      settingsGroup: 'account',
+      settingsOrder: 50,
+    },
   },
 ]
 

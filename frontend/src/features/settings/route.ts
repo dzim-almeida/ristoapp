@@ -1,47 +1,51 @@
 // Routes of the settings module, children of the MainLayout (NAV-01 §10.1).
 // Configurações is a parent route: its pages come from other features and are
 // joined by router.ts, so settings imports nothing from them (Team 04 §5.1).
+// Each page belongs to a group and declares its own roles (NAV-03 §3, D3).
 import { Settings } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
-/** A tab of Configurações: the title of the page and the route it opens. */
-export interface SettingsTab {
-  label: string
-  name: string
-  /** Full path of the page: the tab stays active in the pages below it. */
-  path: string
-}
+import { SETTINGS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+
+import { SETTINGS_GROUPS, type SettingsGroup } from './constants'
 
 declare module 'vue-router' {
   interface RouteMeta {
-    /** Tabs of the settings pages, on the parent route (Operational 06). */
-    settingsTabs?: SettingsTab[]
+    /** Group of a settings page (NAV-03 §3): its tabs are the pages of the same group. */
+    settingsGroup?: SettingsGroup
+    /** Position of the page among the tabs of its group, ascending. */
+    settingsOrder?: number
+    /** false: the page shows no tabs (the team, decision 3). */
+    settingsTabs?: false
+    /** Line below the page title. */
+    description?: string
   }
 }
 
-/** The route a page opens: its own name, or the name of its empty child (as the team). */
-function landingName(page: RouteRecordRaw): string | undefined {
-  if (typeof page.name === 'string') return page.name
-  const index = page.children?.find((child) => child.path === '')
-  return typeof index?.name === 'string' ? index.name : undefined
+/** The group label goes into the meta of the page, where the shared breadcrumb reads it (NAV-03 §5). */
+function withBreadcrumbGroup(page: RouteRecordRaw): RouteRecordRaw {
+  const group = page.meta?.settingsGroup
+  if (!group) return page
+  return { ...page, meta: { ...page.meta, breadcrumbGroup: SETTINGS_GROUPS[group].label } } as RouteRecordRaw
 }
 
 export function createSettingsRoutes(pages: RouteRecordRaw[]): RouteRecordRaw[] {
-  const settingsTabs = pages.flatMap((page): SettingsTab[] => {
-    const name = landingName(page)
-    return name && page.meta?.title ? [{ label: page.meta.title, name, path: `/configuracoes/${page.path}` }] : []
-  })
   return [
     {
+      // No name: "configuracoes" is the index route, so a link to it renders the home page.
+      // No roles: open to every signed-in user; each page declares its own (NAV-03 D3)
       path: 'configuracoes', // relative: child of the MainLayout
-      name: 'configuracoes',
-      // The tabs of the pages around them (Operational 06)
-      component: () => import('./views/SettingsView.vue'),
-      // The first page; a page index may take its place later
-      redirect: { name: settingsTabs[0]?.name ?? 'equipe' },
-      // roles on the parent applies to every page below (Spec 12 §4)
-      meta: { title: 'Configurações', nav: { icon: Settings, order: 60 }, roles: ['admin'], settingsTabs },
-      children: pages,
+      component: () => import('./views/SettingsLayout.vue'),
+      meta: { title: 'Configurações', nav: { icon: Settings, order: 60 } },
+      children: [
+        // The home page; Settings 04 gives it its view
+        {
+          path: '',
+          name: SETTINGS_ROUTE_NAME,
+          component: () => import('@/shared/layout/MainLayout/ModuleUnderConstruction.vue'),
+        },
+        ...pages.map(withBreadcrumbGroup),
+      ],
     },
   ]
 }

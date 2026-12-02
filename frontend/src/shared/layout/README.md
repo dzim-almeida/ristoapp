@@ -10,7 +10,7 @@ O layout do aparelho reaproveita o `MainLayout` com a navegação própria do ap
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `MainLayout/` | Layout da área autenticada: cabeçalho, barra lateral (fixa e gaveta), rodapé, menu do usuário, `navigation.ts`, `useNavigation`, `useSidebar`, `NotFoundView` e `ModuleUnderConstruction` |
+| `MainLayout/` | Layout da área autenticada: cabeçalho, barra lateral (fixa e gaveta), rodapé, menu do usuário, `navigation.ts`, `useNavigation`, `PageActions` (ações da página ao lado do título do layout), `useSidebar`, `NotFoundView` e `ModuleUnderConstruction` |
 | `DeviceLayout/` | Layout do aparelho compartilhado, sobre o `MainLayout`, com o cartão do aparelho na barra lateral |
 | `PublicLayout.vue` | Páginas públicas: barra superior com marca e ações |
 | `AuthSplitLayout.vue` | Tela dividida do login e do cadastro, com painel lateral só em telas largas |

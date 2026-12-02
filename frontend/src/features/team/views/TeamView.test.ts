@@ -96,12 +96,13 @@ describe('TeamView', () => {
     expect(document.body.textContent).toContain('Pessoa Dois')
   })
 
-  it('renders the heading and the four indicators', async () => {
+  it('renders the four indicators, leaving the heading to the settings layout', async () => {
+    // NAV-03 revision 2: the title and the description come from the route meta
     vi.spyOn(teamService, 'listMembers').mockResolvedValue(page(['Pessoa Um']))
 
     await mountView('/configuracoes/equipe')
 
-    expect(document.querySelector('h1')?.textContent).toBe('Gestão de Equipe')
+    expect(document.querySelector('h1')).toBeNull()
     expect(document.querySelectorAll('[data-part="summary"] li')).toHaveLength(4)
   })
 

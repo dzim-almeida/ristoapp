@@ -1,38 +1,43 @@
-import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-import { createSettingsRoutes } from '@/features/settings/route'
-import SettingsView from '@/features/settings/views/SettingsView.vue'
 import { routes } from '@/router'
 
-import { DEVICES_ROUTE_NAME } from './constants'
+import { DEVICES_ROUTE_NAME, MY_PIN_ROUTE_NAME } from './constants'
+
+function appRouter() {
+  return createRouter({ history: createMemoryHistory(), routes })
+}
 
 describe('operational settings routes', () => {
-  it('puts the devices under Configurações, for admins only', () => {
-    // Operational 06 §9: only admin opens it (the auth guard reads the parent roles)
-    const router = createRouter({ history: createMemoryHistory(), routes })
-    const resolved = router.resolve({ name: DEVICES_ROUTE_NAME })
+  it('puts the devices under Configurações › Restaurante, for admins only', () => {
+    // Operational 06 §9 and NAV-03 §3: the page declares its own roles
+    const resolved = appRouter().resolve({ name: DEVICES_ROUTE_NAME })
 
     expect(resolved.path).toBe('/configuracoes/dispositivos')
     expect(resolved.matched.flatMap((record) => record.meta.roles ?? [])).toEqual(['admin'])
     expect(resolved.meta.title).toBe('Dispositivos operacionais')
+    expect(resolved.meta.settingsGroup).toBe('restaurant')
   })
 
-  it('shows a tab per settings page, the current one marked', async () => {
-    // Fictitious pages shaped as the real ones: the team has its index as the empty child
-    const page = { render: () => null }
-    const pages = [
-      { path: 'equipe', meta: { title: 'Equipe' }, children: [{ path: '', name: 'equipe', component: page }, { path: 'novo', name: 'equipe-novo', component: page }] },
-      { path: 'dispositivos', name: DEVICES_ROUTE_NAME, component: page, meta: { title: 'Dispositivos operacionais' } },
-    ]
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', children: createSettingsRoutes(pages) }] })
-    await router.push('/configuracoes/equipe/novo')
-    const wrapper = mount(SettingsView, { global: { plugins: [router], stubs: { RouterView: true } } })
-    await flushPromises()
+  it('puts Meu PIN under Configurações › Minha Conta, for cooks only', () => {
+    // NAV-03 §3
+    const resolved = appRouter().resolve({ name: MY_PIN_ROUTE_NAME })
 
-    const tabs = wrapper.findAll('nav a')
-    expect(tabs.map((tab) => tab.text())).toEqual(['Equipe', 'Dispositivos operacionais'])
-    expect(tabs.map((tab) => tab.attributes('aria-current'))).toEqual(['page', undefined])
+    expect(resolved.path).toBe('/configuracoes/meu-pin')
+    expect(resolved.matched.flatMap((record) => record.meta.roles ?? [])).toEqual(['cook'])
+    expect(resolved.meta.settingsGroup).toBe('account')
+  })
+
+  it.each([
+    ['/minha-conta/meu-pin', '/configuracoes/meu-pin'],
+    ['/minha-conta', '/configuracoes'],
+  ])('redirects %s to %s', async (from, to) => {
+    // NAV-03 case 5
+    const router = appRouter()
+
+    await router.push(from)
+
+    expect(router.currentRoute.value.path).toBe(to)
   })
 })

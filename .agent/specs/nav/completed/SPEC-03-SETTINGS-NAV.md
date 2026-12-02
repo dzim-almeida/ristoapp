@@ -2,13 +2,37 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | UI 17 (`BaseRouteTabs`), NAV-01 (rotas da área logada), Team 04 e Operational 06/07 (páginas atuais de Configurações e Minha conta) |
 | Bloqueia     | Settings 04, Auth 23, Settings 05, Settings 06 |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 1 a 4, 8, 21 e 43; Figma "01 · Meu Perfil" (`1433:2257`), "12 · Menu do usuário aberto" (`1434:7324`) e o componente "Aside / Restaurante" (`1408:1425`) |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 1 a 4, 8, 21 e 43; Figma "01 · Meu Perfil" (`1433:2257`), "12 · Menu do usuário aberto" (`1434:7324`) e o componente "Aside / Restaurante" (`1408:1425`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série de Configurações com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-01, aprovada pela coordenação da série):** o layout não lê a store do `auth` (UI-03 rev. 3). Para o rodapé e o menu:
+> - `CurrentUser` ganha `companyName` (o `company.trade_name` da sessão), e `toCurrentUser` recebe esse terceiro argumento;
+> - `role` passa a vir de um mapa `admin → Administrador`, `stockist → Estoquista`, `cook → Cozinheiro`, o que resolve o `TODO(cargos)`;
+> - o `secondary` sai: o rodapé mostra o restaurante, e o menu mostra o e-mail e o selo do cargo separados.
+>
+> Arquivos acrescentados: `shared/layout/MainLayout/useCurrentUser.ts`, `main.ts` e `AppShell.stories.ts`.
+
+> **Revisão 2 (2026-12-01, aprovada pela coordenação da série):** título duplicado. O `SettingsLayout` desenha o cabeçalho só na própria página do grupo (o registro com `settingsGroup`). Numa subpágina com cabeçalho próprio (`/configuracoes/equipe/novo`) ele renderiza só o `RouterView`.
+> - As ações da página vão ao lado do título por um `Teleport` (`PageActions` e `PAGE_ACTIONS_TARGET` em `shared/layout/MainLayout`). Sem o layout, as ações ficam no lugar.
+> - `TeamView`, `DevicesView` e `MyPinView` perdem o `<h1>` e a descrição, que vão para o `meta.description` das rotas. "Cadastrar dispositivo" fica no espaço de ações, como "Adicionar Membro" (divergência intencional do frame 13, que o põe no card).
+>
+> Arquivos acrescentados: as três views, `TeamView.test.ts`, `MyPinView.test.ts`, `PageActions.vue` e `PageActions.test.ts`.
+
+> **Revisão 3 (2026-12-02, implementação):**
+> - **Rota-mãe sem nome.** O nome `configuracoes` fica na rota índice (a página inicial), senão um link pelo nome não renderiza o índice. O `useNavigation` passa a ler o nome do item lateral e do ativo pelo filho vazio (`landingName`, como a Equipe), e o `router.test.ts` caso 01 aceita o nome do índice.
+> - **Página inicial provisória.** Até a Settings 04, a rota índice usa o `ModuleUnderConstruction`.
+> - **Breadcrumb.** O grupo chega ao `shared` como `meta.breadcrumbGroup` (texto), gravado por `createSettingsRoutes` a partir do `settingsGroup`: o `shared` não conhece os rótulos dos grupos.
+> - **Menu do avatar.** "Configurações" é fixo (`SETTINGS_ROUTE_NAME` em `navigation.ts`, como o `LOGOUT_ROUTE_NAME`), na posição 30. Meu PIN usa `accountMenu.order` 40. Meu Perfil (10) e Senha (20) vêm com a Auth 23.
+> - **Rodapé.** Nome em `text-sm` (14), não 15 do frame: a escala da UI-01 não tem 15.
+> - **Meu PIN.** O card mantém a largura atual (`max-w-xl`), agora alinhado à esquerda. A descrição é o texto atual do `operational`; o frame 14 tem outro texto e o card em largura total (redesenho fora do escopo).
+> - **Testes.** No `team/route.test.ts`, o refresh falha por padrão no `beforeEach`: a primeira navegação de um teste sem `push` chamava a API real e derrubava o teste seguinte.
+> - **Stories.** `AppShell` ganha `SettingsGroupPage`, `SettingsTeamPage` e `SettingsGroupPagePhone`. Axe sem violações nas stories novas. O `heading-order` no estado de erro da `DeviceTable` (`h3` após o `h1`) já existia antes.
+> - **Fora da lista:** `features/settings/route.test.ts`, `features/operational/README.md`, `shared/layout/README.md`, `shared/layout/MainLayout/navigation.ts` (contrato `breadcrumbGroup`, `SETTINGS_ROUTE_NAME` e `PAGE_ACTIONS_TARGET`), `router.test.ts`.
 
 ---
 
@@ -112,11 +136,11 @@ Trocar a rota-mãe de Configurações, hoje só do admin, com redirecionamento e
 
 ## 10. Critérios de aceite
 
-- [ ] `/configuracoes` abre para os três cargos; páginas do grupo Restaurante dão "Acesso negado" para estoquista e cozinheiro.
-- [ ] `/minha-conta/meu-pin` redireciona para `/configuracoes/meu-pin`.
-- [ ] Equipe sem abas; Dados da Empresa, Parâmetros e Dispositivos com as abas do grupo Restaurante (verificado quando as páginas existirem).
-- [ ] Breadcrumb com o grupo; rodapé com usuário e restaurante; menu do avatar com os itens da §6.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
+- [x] `/configuracoes` abre para os três cargos; páginas do grupo Restaurante dão "Acesso negado" para estoquista e cozinheiro.
+- [x] `/minha-conta/meu-pin` redireciona para `/configuracoes/meu-pin`.
+- [x] Equipe sem abas; Dados da Empresa, Parâmetros e Dispositivos com as abas do grupo Restaurante (verificado quando as páginas existirem).
+- [x] Breadcrumb com o grupo; rodapé com usuário e restaurante; menu do avatar com os itens da §6.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
 
 ## 11. Casos de teste
 

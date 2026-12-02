@@ -10,7 +10,7 @@ Duas partes: as telas de Configurações (aparelhos, código de pareamento, aler
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `operationalSettingsRoutes`, `operationalAccountRoutes` e `operationalDeviceRoutes` |
+| `route.ts` | `operationalSettingsRoutes` (Dispositivos operacionais e Meu PIN, páginas de Configurações) e `operationalDeviceRoutes` |
 | `views/` | `DevicesView` e `MyPinView` |
 | `device/` | Fluxo do aparelho: pareamento, aparelho revogado, tela do aparelho, `guard.ts` (nunca abre sessão de usuário), `service.ts` e `pair.schema.ts` |
 | `components/` | Tabela e menu de aparelhos, diálogos de criar e de código de pareamento, alertas de segurança e formulário do PIN |

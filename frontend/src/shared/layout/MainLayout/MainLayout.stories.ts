@@ -32,7 +32,13 @@ const FAKE_ROUTES: RouteRecordRaw[] = [
   { path: '/sair', name: LOGOUT_ROUTE_NAME, component: FakePage },
 ]
 
-const USER: CurrentUser = { name: 'Carlos André', email: 'carlos@ristoapp.com.br', role: 'Chef Executivo', accessRole: 'admin' }
+const USER: CurrentUser = {
+  name: 'Carlos André',
+  email: 'carlos@ristoapp.com.br',
+  role: 'Administrador',
+  accessRole: 'admin',
+  companyName: 'La Piazza',
+}
 
 // Frame sizes of the plan: Figma desktop, tablet (iPad) and phone
 const VIEWPORTS = {
@@ -111,16 +117,17 @@ export const PhoneDrawerOpen: Story = {
   play: TabletDrawerOpen.play,
 }
 
-/** No role yet (roles module): the card and the menu show the e-mail (§10.9). */
-export const UserWithoutRole: Story = { args: { user: { ...USER, role: null } } }
+/** No name nor restaurant: the card shows only the e-mail; the menu has no role badge. */
+export const UserWithoutName: Story = { args: { user: { ...USER, name: '', role: null, companyName: null } } }
 
 export const LongName: Story = {
   args: {
     user: {
       name: 'Maria Aparecida dos Santos Figueiredo Albuquerque',
       email: 'maria.aparecida.figueiredo.albuquerque@restaurante-exemplo.com.br',
-      role: null,
+      role: 'Administrador',
       accessRole: 'admin',
+      companyName: 'Cantina e Trattoria Bella Vista do Alto da Serra',
     },
   },
 }

@@ -1,5 +1,21 @@
 # Navegação — Histórico de alterações
 
+## 2026-12-02 — NAV-03 Navegação de Configurações por grupos
+**Módulos afetados:** nav (`router.ts`), settings, components (`shared/layout/MainLayout`), team, operational
+### Adicionado
+- `SettingsLayout`: "← Configurações", o grupo, o título, a descrição, as ações da página (`PageActions`) e as abas do grupo (`BaseRouteTabs`), só na própria página do grupo.
+- Grupos (`SETTINGS_GROUPS`) e `meta.settingsGroup`, `settingsOrder`, `settingsTabs` e `description` nas rotas; o breadcrumb ganha o grupo (Início › Configurações › Restaurante › Equipe).
+- `/minha-conta/*` redireciona para `/configuracoes/*`.
+### Alterado
+- `/configuracoes` vira a página inicial (provisória até a Settings 04), aberta a todos e sem redirecionamento; cada página declara os próprios papéis. "Configurações" aparece no menu lateral de todos os cargos.
+- Meu PIN em `/configuracoes/meu-pin` (grupo Minha Conta, só cozinheiro).
+- Rodapé do menu lateral com as iniciais, o nome do usuário e o restaurante; menu do avatar com nome, e-mail, selo do cargo, as páginas da conta, "Configurações" e "Sair", sem o seletor de tema.
+- `TeamView`, `DevicesView` e `MyPinView` sem o `<h1>` próprio: o título vem do layout.
+### Removido
+- `SettingsView.vue` (abas planas da Operational 06).
+### Decisões
+- Revisões 1 a 3 na NAV-03 (cargo e restaurante no `CurrentUser`, cabeçalho só na página do grupo com ações por `Teleport`, rota-mãe sem nome).
+
 ## 2026-11-13 — NAV-02 Área do dispositivo: cliente HTTP e rota-mãe
 **Módulos afetados:** nav (`router.ts`), components (`shared/api/device.ts`), production, recipes e operational (listas de rotas)
 ### Adicionado
