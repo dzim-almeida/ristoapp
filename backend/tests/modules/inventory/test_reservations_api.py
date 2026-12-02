@@ -17,7 +17,7 @@ async def tomate(make_item, add_balance):
     return item
 
 
-@pytest.mark.parametrize("role", ["admin", "cook"])
+@pytest.mark.parametrize("role", ["admin", "stockist"])
 async def test_item_out_shows_reserved_free_and_the_active_reservations(
     client, headers_of, tomate, make_reservation, role
 ):

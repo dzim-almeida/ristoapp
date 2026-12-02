@@ -18,7 +18,7 @@ from enum import StrEnum
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
-from src.modules.auth.public import SecurityContext
+from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.constants import EXPIRED_LOSS_REASON, EXPIRING_SOON_HOURS, MONEY_PLACES
 from src.modules.inventory.database import repository
@@ -39,6 +39,9 @@ from src.modules.inventory.schemas.conservation_modes import shelf_life_out
 from src.modules.inventory.schemas.items import ItemKind, Unit
 from src.modules.inventory.schemas.lots import (
     ListLotsQuery,
+    LotCookListOut,
+    LotCookOut,
+    LotPortionCookOut,
     LotItemOut,
     LotListOut,
     LotModeOut,
@@ -508,9 +511,42 @@ def _list_out(row: repository.LotRow, portions: list[StockLotPortion], now: date
     }
 
 
+_IN_STOCK = (PortionStatus.STORED, PortionStatus.LABEL_PENDING)
+
+
+def _cook_list_fields(row: repository.LotRow, portions: list[StockLotPortion], now: datetime) -> dict:
+    """"7 de 10 porções de 0,5 kg" and nothing of the kg left (count decision 122)."""
+    fields = _list_out(row, portions, now, Decimal(0))
+    for name in ("initial_quantity", "balance", "separated_quantity"):
+        fields.pop(name)
+    lot, unit = row.lot, Unit(row.item.unit)
+    portioned = lot.portioning == PortioningKind.PORTIONS
+    return fields | {
+        "portioning": PortioningKind(lot.portioning),
+        "labels_in_stock": sum(1 for p in portions if p.status in _IN_STOCK),
+        "portion_count": lot.portion_count if portioned else None,
+        "portion_quantity": to_display(lot.portion_quantity, unit) if portioned and lot.portion_quantity is not None else None,
+    }
+
+
+def _cook_lot_out(out: LotOut, row: repository.LotRow, portions: list[StockLotPortion], now: datetime) -> LotCookOut:
+    whole = row.lot.portioning == PortioningKind.WHOLE
+    return LotCookOut(
+        **_cook_list_fields(row, portions, now),
+        reference_id=out.reference_id,
+        origin_unlotted=out.origin_unlotted,
+        origin_corrected=out.origin_corrected,
+        limited_by=out.limited_by,
+        portions=[
+            LotPortionCookOut(**portion.model_dump(exclude={"quantity"}), quantity=None if whole else portion.quantity)
+            for portion in out.portions
+        ],
+    )
+
+
 async def build_lot_outs(
-    session: AsyncSession, ctx: TenantContext, rows: list[repository.LotRow], now: datetime
-) -> list[LotOut]:
+    session: AsyncSession, ctx: TenantContext, rows: list[repository.LotRow], now: datetime, *, for_cook: bool | None = None
+) -> list[LotOut] | list[LotCookOut]:
     portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=[row.lot.id for row in rows])
     limited = await _limited_refs(session, ctx, [row.lot for row in rows])
     separated = await repository.separated_by_lot(session, company_id=ctx.company_id, lot_ids=[row.lot.id for row in rows])
@@ -547,12 +583,14 @@ async def build_lot_outs(
                 ],
             )
         )
+    if (ctx.role == CompanyRole.COOK) if for_cook is None else for_cook:
+        return [_cook_lot_out(out, row, portions.get(row.lot.id, []), now) for out, row in zip(outs, rows, strict=True)]
     return outs
 
 
 async def list_lots(
     session: AsyncSession, ctx: TenantContext, query: ListLotsQuery
-) -> tuple[list[LotListOut], int]:
+) -> tuple[list[LotListOut] | list[LotCookListOut], int]:
     now = now_utc()
     rows, total = await repository.list_lots(
         session,
@@ -566,6 +604,8 @@ async def list_lots(
     )
     lot_ids = [row.lot.id for row in rows]
     portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=lot_ids)
+    if ctx.role == CompanyRole.COOK:
+        return [LotCookListOut(**_cook_list_fields(row, portions.get(row.lot.id, []), now)) for row in rows], total
     separated = await repository.separated_by_lot(session, company_id=ctx.company_id, lot_ids=lot_ids)
     return [
         LotListOut(**_list_out(row, portions.get(row.lot.id, []), now, separated.get(row.lot.id, Decimal(0))))
@@ -573,15 +613,18 @@ async def list_lots(
     ], total
 
 
-async def get_lot_out(session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID) -> LotOut:
+async def get_lot_out(
+    session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID, *, for_cook: bool | None = None
+) -> LotOut | LotCookOut:
+    """`for_cook=False`: the separation, which leaves with Operational 09, keeps its answer."""
     rows = await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=[lot_id])
     if not rows:
         raise errors.lot_not_found()
-    [out] = await build_lot_outs(session, ctx, rows, now_utc())
+    [out] = await build_lot_outs(session, ctx, rows, now_utc(), for_cook=for_cook)
     return out
 
 
-async def get_lot_by_code_out(session: AsyncSession, ctx: TenantContext, code: str) -> LotOut:
+async def get_lot_by_code_out(session: AsyncSession, ctx: TenantContext, code: str) -> LotOut | LotCookOut:
     lot = await repository.get_lot_by_code(session, company_id=ctx.company_id, code=code)
     if lot is None:
         raise errors.lot_not_found()
@@ -603,7 +646,7 @@ async def get_summary(session: AsyncSession, ctx: TenantContext) -> LotsSummaryO
 
 async def discard_lot(
     session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID, *, device_id: uuid.UUID | None = None
-) -> LotOut:
+) -> LotOut | LotCookOut:
     """A Perda "Validade vencida" of the whole balance of an expired lot, at the average of the
     moment, allocated only to it (decision 69). Every role; never automatic. device_id: the
     operational device that discards it (Inventory 22), None from the app."""

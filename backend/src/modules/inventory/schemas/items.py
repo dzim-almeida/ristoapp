@@ -386,3 +386,16 @@ class ItemsSummaryOut(BaseModel):
     active_items: int
     below_minimum: int
     active_categories: int
+
+
+class ItemCookOut(BaseModel):
+    """What a cook sees of an item: no stock, level nor R$ (count decision 122)."""
+
+    id: uuid.UUID
+    name: str
+    unit: Unit
+    kind: ItemKind
+    category: CategoryRefOut
+    is_active: bool
+    is_resale: bool  # the device filters the sales by it
+    correction_factor: Decimal  # 2 places; not a stock figure (Inventory 11)

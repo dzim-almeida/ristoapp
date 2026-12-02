@@ -56,7 +56,6 @@ async def test_lots_separation_items_and_recipes_read_by_the_device(
         f"/inventory/lots/by-code?code={lot.code}",
         f"/inventory/lots/{lot.id}",
         f"/inventory/lots/{lot.id}/labels",
-        f"/inventory/lots/{lot.id}/movements",
         f"/inventory/lots/{lot.id}/inputs",
         "/inventory/separations",
         "/inventory/separations/summary",
@@ -69,6 +68,9 @@ async def test_lots_separation_items_and_recipes_read_by_the_device(
 
     for path in paths:
         assert await _get(client, f"{API}{path}", as_device) == await _get(client, f"/api/v1{path}", as_cook), path
+    # Inventory 33: the history of a lot brings balances; closed to the cook and gone from the device
+    assert (await client.get(f"{API}/inventory/lots/{lot.id}/movements", headers=as_device)).status_code in (404, 405)
+    assert (await client.get(f"/api/v1/inventory/lots/{lot.id}/movements", headers=as_cook)).status_code == 403
 
 
 async def test_preview_answers_and_writes_nothing(client, db_session, kitchen, as_device, as_cook):

@@ -8,6 +8,8 @@
 | Bloqueia     | Production 08, Production 10 |
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 65, 72, 74, 76, 77, 79, 80, 91; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 7; frames `535-2` e `537-2`; preview `Etiqueta da Sobra (Light).svg` |
 
+> **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 33](./SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md) fecha o histórico do lote ao cozinheiro.
+
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 31](./SPEC-31-PRODUCTION-OUTPUT-INVENTORY.md) soma os insumos do lote por insumo e lote, descontadas as devoluções das etiquetas lidas na OP.
 
 > **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** `LabelOut` traz `label_code` ("OP-2026-084-3") e `PORTION_LABEL_PENDING` diz "Imprima a etiqueta antes de usar." (Inventory 30).

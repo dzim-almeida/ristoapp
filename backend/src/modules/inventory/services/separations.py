@@ -195,7 +195,7 @@ async def separate(session: AsyncSession, ctx: SecurityContext, payload: Separat
     ).get(item.id)
     return SeparationResultOut(
         separation_ids=[row.id for row in rows],
-        lot=await lots.get_lot_out(session, ctx, lot.id) if lot else None,
+        lot=await lots.get_lot_out(session, ctx, lot.id, for_cook=False) if lot else None,
         item_separated_quantity=to_display(figures.total if figures else _ZERO, Unit(item.unit)),
     )
 
@@ -274,7 +274,7 @@ async def return_separated(session: AsyncSession, ctx: SecurityContext, payload:
     await session.flush()
     await session.commit()
     _log("inventory_separated_returned", ctx, lot_id=str(lot.id), portions=len(declared), leftovers=len(leftovers))
-    out = await lots.get_lot_out(session, ctx, lot.id)
+    out = await lots.get_lot_out(session, ctx, lot.id, for_cook=False)
     leftover_ids = {leftover.id for leftover in leftovers}
     return ReturnResultOut(lot=out, leftovers=[portion for portion in out.portions if portion.id in leftover_ids])
 
@@ -346,7 +346,7 @@ async def register_expired_loss(
     await lots.mark_separated_portions(session, ctx, lot, PortionStatus.USED)
     await session.commit()
     _log("inventory_separated_expired_lost", ctx, lot_id=str(lot.id), movement_id=str(movement.id))
-    return await lots.get_lot_out(session, ctx, lot.id)
+    return await lots.get_lot_out(session, ctx, lot.id, for_cook=False)
 
 
 # --- reading (§4) --------------------------------------------------------------------------------

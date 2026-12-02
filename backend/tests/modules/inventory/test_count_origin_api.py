@@ -99,7 +99,7 @@ async def test_the_last_count_of_an_item(client, as_admin, as_cook, db_session, 
     before = (await client.get(url, headers=as_admin)).json()["data"]
     await post(db_session, count_ctx, line(rice, "-1000"))
 
-    for headers in (as_admin, as_cook):
+    for headers in (as_admin,):  # the cook sees no stock figure (Inventory 33)
         detail = (await client.get(url, headers=headers)).json()["data"]
         [listed] = (await client.get("/api/v1/inventory/items", headers=headers)).json()["data"]
         assert datetime.fromisoformat(detail["last_counted_at"]) == datetime.fromisoformat(listed["last_counted_at"]) == MARKER

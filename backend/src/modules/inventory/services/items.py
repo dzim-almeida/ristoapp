@@ -42,6 +42,7 @@ from src.modules.inventory.schemas.items import (
     CategoryRefOut,
     CreateItemRequest,
     ItemKind,
+    ItemCookOut,
     ItemListOut,
     ItemOut,
     ItemsSummaryOut,
@@ -381,10 +382,13 @@ def build_item_out(
     )
 
 
-async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> ItemOut:
+async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> ItemOut | ItemCookOut:
     item = await repository.get_item(session, company_id=ctx.company_id, item_id=item_id)
     if item is None:
         raise errors.item_not_found()
+    if is_cook(ctx):
+        [row] = await repository.get_items_by_ids(session, company_id=ctx.company_id, item_ids=[item.id], with_category=True)
+        return _cook_out(row, row.category)
     snapshots = await repository.get_stock_snapshots(session, company_id=ctx.company_id, item_ids=[item.id])
     in_use = await repository.packages_in_use(
         session, company_id=ctx.company_id, package_ids=[package.id for package in item.packages]
@@ -454,10 +458,30 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
     )
 
 
+def is_cook(ctx: TenantContext) -> bool:
+    """A cook sees no stock figure (count decision 122); the device reads as a cook (CORE-02)."""
+    return ctx.role == CompanyRole.COOK
+
+
+def _cook_out(item: InventoryItem, category) -> ItemCookOut:
+    return ItemCookOut(
+        id=item.id,
+        name=item.name,
+        unit=Unit(item.unit),
+        kind=ItemKind(item.kind),
+        category=CategoryRefOut(id=category.id, name=category.name, is_active=category.is_active),
+        is_active=item.is_active,
+        is_resale=item.is_resale,
+        correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
+    )
+
+
 async def list_items(
     session: AsyncSession, ctx: TenantContext, query: ListItemsQuery
-) -> tuple[list[ItemListOut], int]:
+) -> tuple[list[ItemListOut] | list[ItemCookOut], int]:
     rows, total = await repository.list_items(session, company_id=ctx.company_id, query=query)
+    if is_cook(ctx):
+        return [_cook_out(row.item, row.category) for row in rows], total
     # One query for the costs of the whole page, never one per row
     snapshots = await repository.get_stock_snapshots(
         session, company_id=ctx.company_id, item_ids=[row.item.id for row in rows]

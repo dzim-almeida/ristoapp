@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
-from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
+from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import verify_origin
 from src.modules.inventory import public as inventory
 from src.modules.operational.dependencies import DeviceContext, DeviceReadCtx
@@ -69,10 +69,10 @@ async def get_order(
 # --- lots (fixed paths before /{lot_id}) -----------------------------------------------------------------
 
 
-@router.get("/inventory/lots", response_model=PaginatedResponse[inventory.LotListOut])
+@router.get("/inventory/lots", response_model=PaginatedResponse[inventory.LotCookListOut])
 async def list_lots(
     ctx: DeviceReadCtx, query: Annotated[inventory.ListLotsQuery, Query()], session: AsyncSession = Depends(get_db)
-) -> PaginatedResponse[inventory.LotListOut]:
+) -> PaginatedResponse[inventory.LotCookListOut]:
     items, total = await inventory.list_lots(session, ctx, query)
     return PaginatedResponse.build(items, total, query)
 
@@ -82,15 +82,15 @@ async def lots_summary(ctx: DeviceReadCtx, session: AsyncSession = Depends(get_d
     return SuccessResponse(data=await inventory.get_lots_summary(session, ctx))
 
 
-@router.get("/inventory/lots/by-code", response_model=SuccessResponse[inventory.LotOut])
+@router.get("/inventory/lots/by-code", response_model=SuccessResponse[inventory.LotCookOut])
 async def lot_by_code(
     ctx: DeviceReadCtx, query: Annotated[inventory.LotByCodeQuery, Query()], session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[inventory.LotOut]:
+) -> SuccessResponse[inventory.LotCookOut]:
     return SuccessResponse(data=await inventory.get_lot_by_code_out(session, ctx, query.code))
 
 
-@router.get("/inventory/lots/{lot_id}", response_model=SuccessResponse[inventory.LotOut])
-async def get_lot(lot_id: uuid.UUID, ctx: DeviceReadCtx, session: AsyncSession = Depends(get_db)) -> SuccessResponse[inventory.LotOut]:
+@router.get("/inventory/lots/{lot_id}", response_model=SuccessResponse[inventory.LotCookOut])
+async def get_lot(lot_id: uuid.UUID, ctx: DeviceReadCtx, session: AsyncSession = Depends(get_db)) -> SuccessResponse[inventory.LotCookOut]:
     return SuccessResponse(data=await inventory.get_lot_out(session, ctx, lot_id))
 
 
@@ -99,17 +99,6 @@ async def lot_labels(
     lot_id: uuid.UUID, ctx: DeviceReadCtx, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[inventory.LotLabelsOut]:
     return SuccessResponse(data=await inventory.get_lot_labels(session, ctx, lot_id))
-
-
-@router.get("/inventory/lots/{lot_id}/movements", response_model=PaginatedResponse[inventory.LotMovementOut])
-async def lot_movements(
-    lot_id: uuid.UUID,
-    ctx: DeviceReadCtx,
-    query: Annotated[PaginationParams, Query()],
-    session: AsyncSession = Depends(get_db),
-) -> PaginatedResponse[inventory.LotMovementOut]:
-    items, total = await inventory.list_lot_movements(session, ctx, lot_id, query)
-    return PaginatedResponse.build(items, total, query)
 
 
 @router.get("/inventory/lots/{lot_id}/inputs", response_model=SuccessResponse[list[inventory.LotInputOut]])
@@ -137,10 +126,10 @@ async def separations_summary(
     return SuccessResponse(data=await inventory.get_separations_summary(session, ctx))
 
 
-@router.get("/inventory/items", response_model=PaginatedResponse[inventory.ItemListOut])
+@router.get("/inventory/items", response_model=PaginatedResponse[inventory.ItemCookOut])
 async def list_items(
     ctx: DeviceReadCtx, query: Annotated[inventory.ListItemsQuery, Query()], session: AsyncSession = Depends(get_db)
-) -> PaginatedResponse[inventory.ItemListOut]:
+) -> PaginatedResponse[inventory.ItemCookOut]:
     page, total = await inventory.list_items(session, ctx, query)
     return PaginatedResponse.build(page, total, query)
 

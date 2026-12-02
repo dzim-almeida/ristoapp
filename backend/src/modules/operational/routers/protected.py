@@ -107,14 +107,14 @@ async def cancel_order(
     return SuccessResponse(data=closed)
 
 
-@router.post("/inventory/lots/{lot_id}/discard", response_model=SuccessResponse[inventory.LotOut])
+@router.post("/inventory/lots/{lot_id}/discard", response_model=SuccessResponse[inventory.AnyLotOut])
 async def discard_lot(
     lot_id: uuid.UUID,
     device: DeviceContext,
     body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(_NoFields))],
     counter_session: CounterSession,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[inventory.LotOut]:
+) -> SuccessResponse[inventory.AnyLotOut]:
     operator, _ = body
     author = await _confirm(session, counter_session, device, operator, "discard_lot", lot_id=lot_id)
     return SuccessResponse(data=await inventory.discard_lot(session, author.security, lot_id, device_id=author.device_id))

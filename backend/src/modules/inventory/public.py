@@ -130,9 +130,21 @@ from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_
 # Operational mode (Inventory 22): the reads the device makes, by TenantContext, and its writes,
 # which take the device_id. Implementation in the services; this file only re-exports.
 from src.modules.inventory.schemas.categories import CategoryOptionOut
-from src.modules.inventory.schemas.items import ItemListOut, ListItemsQuery
+from src.modules.inventory.schemas.items import ItemCookOut, ItemListOut, ListItemsQuery
 from src.modules.inventory.schemas.labels import LabelPrintRequest, LotInputOut, LotLabelsOut, LotMovementOut
-from src.modules.inventory.schemas.lots import ListLotsQuery, LotByCodeQuery, LotListOut, LotOut, LotsSummaryOut
+from src.modules.inventory.schemas.kitchen_movements import KitchenMovementOut
+from src.modules.inventory.schemas.lots import (
+    AnyLotListOut,
+    AnyLotOut,
+    ListLotsQuery,
+    LotByCodeQuery,
+    LotCookListOut,
+    LotCookOut,
+    LotListOut,
+    LotOut,
+    LotsSummaryOut,
+)
+from src.modules.inventory.services.kitchen_movements import list_kitchen_movements
 from src.modules.inventory.schemas.separations import (
     ExpiredLossRequest,
     ListSeparationsQuery,
@@ -363,6 +375,14 @@ __all__ = [
     "ListLotsQuery",
     "LotByCodeQuery",
     "LotListOut",
+    "AnyLotListOut",
+    "AnyLotOut",
+    "LotCookListOut",
+    "LotCookOut",
+    "ItemCookOut",
+    # Movements of the kitchen (Inventory 33)
+    "KitchenMovementOut",
+    "list_kitchen_movements",
     "LotOut",
     "LotsSummaryOut",
     "LabelPrintRequest",

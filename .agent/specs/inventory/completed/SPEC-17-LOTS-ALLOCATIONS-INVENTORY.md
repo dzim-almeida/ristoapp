@@ -8,6 +8,8 @@
 | Bloqueia     | Inventory 18, Production 07, Inventory 19, Inventory 20 |
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 43 a 51, 54, 58, 66, 69, 70, 71, 81; anexo A (medição); [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 3; frames `533-2` e `535-2` ([`figma/LINKS.md`](../../../docs/production/figma/LINKS.md)) |
 
+> **Revisão 5 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 33](./SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md) dá ao cozinheiro um schema de lote sem saldo.
+
 > **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 31](./SPEC-31-PRODUCTION-OUTPUT-INVENTORY.md) cria `post_production_output`, que substitui `post_production_completion` na Production 20; `origin_unlotted` passa a querer dizer "origem não informada".
 
 ---

@@ -52,13 +52,9 @@ async def test_inactive_item_counts_in_value_but_not_in_counts(client, as_admin,
 
 async def test_cook_gets_counts_without_value(client, as_admin, as_cook, level_scenario):
     """Inventory 03 · case 26."""
-    admin = (await client.get(URL, headers=as_admin)).json()["data"]
-    cook = (await client.get(URL, headers=as_cook)).json()["data"]
-
-    assert cook["total_stock_value"] is None
-    assert {k: v for k, v in cook.items() if k != "total_stock_value"} == {
-        k: v for k, v in admin.items() if k != "total_stock_value"
-    }
+    """Revised by Inventory 33: the cook sees no stock card at all."""
+    assert (await client.get(URL, headers=as_admin)).status_code == 200
+    assert (await client.get(URL, headers=as_cook)).status_code == 403
 
 
 async def test_other_company_data_does_not_count(
