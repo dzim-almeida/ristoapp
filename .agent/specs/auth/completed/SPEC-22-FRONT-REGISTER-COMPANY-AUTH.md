@@ -2,13 +2,21 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 18 (corpo novo do cadastro), Auth 19 (`POST /auth/cnpj-lookup`), Auth 11 (tela de cadastro) |
 | Bloqueia     | — (**vai no PR do backend**: sem ela, o cadastro quebra com a Auth 18) |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 17, 30, 31 e 41; Figma "Cadastro de Restaurante (Light) · v2 · CNPJ encontrado" (`1473:1190`) e "· consulta indisponível" (`1473:1409`), página "RistoApp - Board" |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 17, 30, 31 e 41; Figma "Cadastro de Restaurante (Light) · v2 · CNPJ encontrado" (`1473:1190`) e "· consulta indisponível" (`1473:1409`), página "RistoApp - Board" |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série de Configurações com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02, implementação):** contrato conferido no código mergeado da Auth 18 e da Auth 19 (`RegisterRequest`, `CnpjLookupOut`; erros aninhados chegam como `address.zip_code`).
+> - **Busca.** O `useCnpjLookup` usa `watch` e `setTimeout` (400 ms, `CNPJ_LOOKUP_DEBOUNCE_MS` em `constants.ts`), sem vue-query (§6.2). O último CNPJ consultado guarda o resultado: voltar a ele não consulta de novo.
+> - **Endereço recusado.** `RegisterFeedback` ganha `dropAddress`. Um `422` em `address.*` mostra o aviso geral mesmo quando outros campos também têm erro, para o endereço não sumir em silêncio.
+> - **Tela.** `submit(values, address)` recebe o endereço como segundo argumento. A linha "Buscando os dados do CNPJ…" fica sempre na página (região `aria-live`) e só ganha margem com texto.
+> - **Fidelidade.** Os avisos usam o `BaseAlert` (tons `success`, `warning` e `neutral`), maior que o aviso compacto de 12 px do frame (padrão do sistema). Ícone `Utensils` nos dois nomes, como no frame. Placeholders fictícios.
+> - **Critério do navegador.** O cadastro completo contra o backend fica para a verificação final da série (roteiro §3).
+> - **Fora da lista:** `constants.ts` (ordem dos campos e espera da busca), `service.test.ts` (corpo novo do cadastro).
 
 ---
 
@@ -129,10 +137,10 @@ address: foundAddress.value,  // the lookup's address, or null
 
 ## 10. Critérios de aceite
 
-- [ ] Cadastro completo funciona contra o backend com a Auth 18 e a Auth 19 (verificação no navegador, skill `verify`, ao fim da série).
-- [ ] Os quatro estados da busca aparecem conforme o §7.
-- [ ] O que foi digitado não é sobrescrito pela busca.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
+- [ ] (verificação final da série) Cadastro completo funciona contra o backend com a Auth 18 e a Auth 19 (verificação no navegador, skill `verify`, ao fim da série).
+- [x] Os quatro estados da busca aparecem conforme o §7.
+- [x] O que foi digitado não é sobrescrito pela busca.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
 
 ## 11. Casos de teste
 

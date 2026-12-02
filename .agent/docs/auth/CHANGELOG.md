@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Auth 22 Cadastro com busca pelo CNPJ (frontend)
+**Módulos afetados:** auth
+### Adicionado
+- `authService.lookupCnpj` com o schema `cnpj-lookup.schema.ts`, e o `useCnpjLookup` (espera de 400 ms, resposta atrasada descartada, falha vira "indisponível").
+- Avisos da busca no cadastro: encontrado (verde), indisponível (amarelo), não encontrado (neutro) e "Buscando os dados do CNPJ…"; ajuda com o endereço encontrado.
+### Alterado
+- O bloco "Dados da empresa" começa pelo CNPJ e pede "Razão social" (obrigatória) e "Nome fantasia (opcional)", preenchidos pela busca sem sobrescrever o que foi digitado.
+- O corpo do cadastro leva `corporate_name`, `trade_name` (ou `null`) e o `address` da busca. Se a API recusar o endereço, o próximo envio vai sem ele.
+### Decisões
+- Revisão 1 na Auth 22 (avisos com o `BaseAlert` do sistema; verificação no navegador no fim da série).
+
 ## 2026-12-02 — Auth 20 Minha conta: ler e editar o próprio perfil
 **Módulos afetados:** auth
 ### Adicionado

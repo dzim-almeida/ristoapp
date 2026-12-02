@@ -30,14 +30,18 @@ export const LOGIN_PANEL_TEXT =
 
 // --- Registration ---------------------------------------------------------------------
 
+/** Wait after the last keystroke before looking up the CNPJ (Auth 22 §6.2). */
+export const CNPJ_LOOKUP_DEBOUNCE_MS = 400
+
 /** Order of the fields on screen, to focus the first one with an error. */
 export const REGISTER_FIELD_ORDER = [
   'name',
   'email',
   'phone',
   'password',
-  'tradeName',
   'cnpj',
+  'corporateName',
+  'tradeName',
   'acceptTerms',
 ] as const
 

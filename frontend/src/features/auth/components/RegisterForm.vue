@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, IdCard, Landmark, Mail, Phone, ShieldCheck, Store, UserRound, Utensils } from '@lucide/vue'
 import { useForm } from '@tanstack/vue-form'
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import {
   BaseAlert,
@@ -16,6 +16,7 @@ import {
   BaseSectionHeader,
 } from '@/shared/components'
 
+import { useCnpjLookup } from '../composables/useCnpjLookup'
 import type { RegisterFeedback } from '../composables/useRegister'
 import {
   CNPJ_MASK,
@@ -28,12 +29,13 @@ import {
   registerFormSchema,
   type RegisterFormValues,
 } from '../schemas/register.schema'
+import type { CompanyAddress } from '../types'
 import PasswordStrengthMeter from './PasswordStrengthMeter.vue'
 import TermsConsentLabel from './TermsConsentLabel.vue'
 
 const props = defineProps<{
   isPending: boolean
-  submit: (values: RegisterFormValues) => Promise<RegisterFeedback | null>
+  submit: (values: RegisterFormValues, address: CompanyAddress | null) => Promise<RegisterFeedback | null>
 }>()
 
 type FieldName = keyof RegisterFormValues
@@ -59,9 +61,11 @@ const form = useForm({
     takenEmail.value = null
     passwordInput.value?.hide()
 
-    const feedback = await props.submit(value)
+    const feedback = await props.submit(value, foundAddress.value)
     if (!feedback) return
 
+    // The API refused the address of the lookup: the next submit goes without it (Auth 22 §7)
+    if (feedback.dropAddress) foundAddress.value = null
     // The password is kept on every error (Spec 11 §6)
     alert.value = feedback.alert
     serverErrors.value = feedback.fields
@@ -81,8 +85,52 @@ const values = form.useStore((state) => state.values)
 const passwordContext = computed(() => [
   values.value.name,
   values.value.email.split('@')[0] ?? '',
+  values.value.corporateName,
   values.value.tradeName,
 ])
+
+// --- CNPJ lookup (Auth 22) ------------------------------------------------------------
+const lookup = useCnpjLookup(computed(() => values.value.cnpj))
+/** The address the lookup found: sent with the sign-up, never edited here (D1). */
+const foundAddress = ref<CompanyAddress | null>(null)
+/** The names the last lookup filled in: a field still holding them may be filled again. */
+const filled = { corporateName: '', tradeName: '' }
+
+/** Fills a name only when the user has not typed one of their own (D2). */
+function fill(name: 'corporateName' | 'tradeName', value: string | null): void {
+  if (value === null) return
+  const current = form.getFieldValue(name)
+  if (current.trim() !== '' && current !== filled[name]) return
+  form.setFieldValue(name, value)
+  filled[name] = value
+}
+
+watch(lookup.result, (result) => {
+  foundAddress.value = result?.status === 'found' ? result.address : null
+  if (result?.status !== 'found') return
+  fill('corporateName', result.corporate_name)
+  fill('tradeName', result.trade_name)
+})
+
+const LOOKUP_NOTICES = {
+  found: { tone: 'success', text: 'Encontramos os dados deste CNPJ na Receita Federal. Confira e ajuste se precisar.' },
+  unavailable: { tone: 'warning', text: 'Não conseguimos consultar o CNPJ agora. Preencha os dados abaixo; isso não impede o cadastro.' },
+  not_found: { tone: 'neutral', text: 'Não encontramos este CNPJ na Receita Federal. Confira o número ou preencha os dados abaixo.' },
+} as const
+
+const lookupNotice = computed(() => {
+  const state = lookup.state.value
+  return state === 'found' || state === 'unavailable' || state === 'not_found' ? LOOKUP_NOTICES[state] : null
+})
+
+const companyHelp = computed(() => {
+  const address = foundAddress.value
+  if (!address) {
+    return 'Sem nome fantasia, exibimos a razão social. O endereço pode ser informado depois em Configurações › Dados da Empresa.'
+  }
+  const place = `${address.street}, ${address.number} · ${address.district} · ${address.city}/${address.state}`
+  return `Endereço encontrado: ${place}. Você pode revisar depois em Configurações › Dados da Empresa.`
+})
 
 async function focusField(name: FieldName): Promise<void> {
   await nextTick()
@@ -226,7 +274,7 @@ function onFieldInput<T>(field: { handleChange: (value: T) => void }, name: Fiel
         <div class="mt-4 flex flex-col gap-5">
           <BaseSectionHeader
             title="Dados da empresa"
-            description="Identificação jurídica e comercial da operação"
+            description="Digite o CNPJ: buscamos a razão social e o nome fantasia para você."
             :icon="Store"
           >
             <template #aside>
@@ -234,18 +282,65 @@ function onFieldInput<T>(field: { handleChange: (value: T) => void }, name: Fiel
             </template>
           </BaseSectionHeader>
 
-          <div class="grid gap-4 sm:grid-cols-[10fr_7fr]">
+          <div class="flex flex-col gap-4">
+            <form.Field name="cnpj">
+              <template #default="{ field }">
+                <div class="flex flex-col">
+                  <BaseField label="Número do CNPJ" :error="fieldError(field, 'cnpj')" required>
+                    <!-- inputmode text: a numeric keyboard would block the alphanumeric CNPJ -->
+                    <BaseInput
+                      :model-value="field.state.value"
+                      name="cnpj"
+                      inputmode="text"
+                      autocapitalize="characters"
+                      spellcheck="false"
+                      placeholder="00.000.000/0001-00"
+                      monospace
+                      :mask="CNPJ_MASK"
+                      :leading-icon="Landmark"
+                      @update:model-value="onFieldInput(field, 'cnpj', $event ?? '')"
+                      @blur="field.handleBlur"
+                    />
+                  </BaseField>
+                  <!-- Always in the page, so the live region announces; the fields stay editable (Auth 22 §7) -->
+                  <p
+                    data-part="cnpj-loading"
+                    aria-live="polite"
+                    class="text-xs text-text-muted"
+                    :class="{ 'mt-1.5': lookup.state.value === 'loading' }"
+                  >
+                    {{ lookup.state.value === 'loading' ? 'Buscando os dados do CNPJ…' : '' }}
+                  </p>
+                </div>
+              </template>
+            </form.Field>
+
+            <BaseAlert v-if="lookupNotice" :tone="lookupNotice.tone" data-part="cnpj-lookup">
+              {{ lookupNotice.text }}
+            </BaseAlert>
+
+            <form.Field name="corporateName">
+              <template #default="{ field }">
+                <BaseField label="Razão social" :error="fieldError(field, 'corporateName')" required>
+                  <BaseInput
+                    :model-value="field.state.value"
+                    name="corporateName"
+                    autocomplete="organization"
+                    placeholder="Ex: Bistrô e Trattoria Bella Ltda."
+                    :leading-icon="Utensils"
+                    @update:model-value="onFieldInput(field, 'corporateName', $event ?? '')"
+                    @blur="field.handleBlur"
+                  />
+                </BaseField>
+              </template>
+            </form.Field>
+
             <form.Field name="tradeName">
               <template #default="{ field }">
-                <BaseField
-                  label="Nome fantasia do restaurante"
-                  :error="fieldError(field, 'tradeName')"
-                  required
-                >
+                <BaseField label="Nome fantasia (opcional)" :error="fieldError(field, 'tradeName')">
                   <BaseInput
                     :model-value="field.state.value"
                     name="tradeName"
-                    autocomplete="organization"
                     placeholder="Ex: Bistrô & Trattoria Bella"
                     :leading-icon="Utensils"
                     @update:model-value="onFieldInput(field, 'tradeName', $event ?? '')"
@@ -255,26 +350,7 @@ function onFieldInput<T>(field: { handleChange: (value: T) => void }, name: Fiel
               </template>
             </form.Field>
 
-            <form.Field name="cnpj">
-              <template #default="{ field }">
-                <BaseField label="Número do CNPJ" :error="fieldError(field, 'cnpj')" required>
-                  <!-- inputmode text: a numeric keyboard would block the alphanumeric CNPJ -->
-                  <BaseInput
-                    :model-value="field.state.value"
-                    name="cnpj"
-                    inputmode="text"
-                    autocapitalize="characters"
-                    spellcheck="false"
-                    placeholder="00.000.000/0001-00"
-                    monospace
-                    :mask="CNPJ_MASK"
-                    :leading-icon="Landmark"
-                    @update:model-value="onFieldInput(field, 'cnpj', $event ?? '')"
-                    @blur="field.handleBlur"
-                  />
-                </BaseField>
-              </template>
-            </form.Field>
+            <p data-part="company-help" class="text-xs text-text-muted">{{ companyHelp }}</p>
           </div>
         </div>
 

@@ -20,6 +20,8 @@
 >
 > **Revisão 1 (2026-09-24) — decisões do usuário na implementação:** (1) **Quadro de ambiente:** texto proposto na §10 aprovado ("Ambiente exclusivo do seu restaurante", selo `ISOLADO`). (2) **Textos transcritos do Figma** e aprovados: placeholders (`Ex: Carlos André Silveira`, `carlos@seurestaurante.com`, `(11) 98765-4321`, `Ex: Bistrô & Trattoria Bella`, `00.000.000/0001-00`) e o rótulo do aceite ("Eu aceito expressamente os Termos de uso e a Política de privacidade do RistoApp."). (3) **Tokens** novos no `style.css`: `strength-weak` (`#EF4444`), `strength-fair` (`#F59E0B`) e `glow` (`#E11D48`, degradê do fundo); o nível forte usa `success`. Além disso: sem `VITE_TERMS_URL`/`VITE_PRIVACY_URL` (desenvolvimento e testes), os nomes dos documentos aparecem como texto, sem link; o build de produção falha sem elas (`vite.config.ts`, previsto na §9). As constantes de máscara e o mapa de campos da API ficam em `constants.ts`.
 
+> **Revisão (2026-12-02) — Auth 22:** o bloco "Dados da empresa" começa pelo CNPJ, com a busca na Receita (Auth 19) que preenche a "Razão social" (obrigatória) e o "Nome fantasia (opcional)"; o endereço encontrado vai junto no cadastro, só como texto. O corpo do `POST /auth/register` passa a ter `corporate_name`, `trade_name` (ou `null`) e `address`. Ver [Auth 22](./SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md).
+
 ---
 
 ## 1. Objetivo

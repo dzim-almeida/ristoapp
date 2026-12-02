@@ -1,10 +1,12 @@
 import { http } from '@/shared/api/client'
 import { successEnvelope } from '@/shared/api/envelope'
 
+import { cnpjLookupResultSchema } from './schemas/cnpj-lookup.schema'
 import { authResponseSchema, loginResponseSchema, sessionStepSchema } from './schemas/session.schema'
 import type {
   AuthResponse,
   ChangePasswordPayload,
+  CnpjLookupResult,
   LoginPayload,
   LoginResponse,
   RegisterPayload,
@@ -18,6 +20,7 @@ const AUTH = { skipAuthRefresh: true } as const
 const authEnvelope = successEnvelope(authResponseSchema)
 const loginEnvelope = successEnvelope(loginResponseSchema)
 const sessionStepEnvelope = successEnvelope(sessionStepSchema)
+const cnpjLookupEnvelope = successEnvelope(cnpjLookupResultSchema)
 
 // `unknown` until parsed: the only way to get an AuthResponse is through the schema.
 function parseAuth(body: unknown): AuthResponse {
@@ -40,6 +43,12 @@ export const authService = {
   async register(payload: RegisterPayload): Promise<AuthResponse> {
     const { data } = await http.post<unknown>('/auth/register', payload, AUTH)
     return parseAuth(data)
+  },
+
+  /** Company data of a CNPJ, before the sign-up; always a status, never an error of its own (Auth 19). */
+  async lookupCnpj(cnpj: string): Promise<CnpjLookupResult> {
+    const { data } = await http.post<unknown>('/auth/cnpj-lookup', { cnpj }, AUTH)
+    return cnpjLookupEnvelope.parse(data).data
   },
 
   async refresh(): Promise<AuthResponse> {

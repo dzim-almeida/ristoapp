@@ -9,7 +9,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import type { RegisterFormValues } from '../schemas/register.schema'
 import { authService } from '../service'
 import { useAuthStore } from '../store'
-import type { AuthResponse } from '../types'
+import type { AuthResponse, CompanyAddress } from '../types'
 import { useRegister } from './useRegister'
 
 const authResponse: AuthResponse = {
@@ -24,9 +24,20 @@ const values: RegisterFormValues = {
   email: ' helena@seurestaurante.com ',
   phone: '(11) 98765-4321',
   password: 'uma-senha-longa',
-  tradeName: ' Bistrô & Trattoria Bella ',
   cnpj: '12.abc.345/01de-35',
+  corporateName: ' Bistrô e Trattoria Bella Ltda. ',
+  tradeName: ' Bistrô & Trattoria Bella ',
   acceptTerms: true,
+}
+
+const address: CompanyAddress = {
+  zip_code: '63500000',
+  street: 'Rua Floriano Peixoto',
+  number: '120',
+  complement: null,
+  district: 'Centro',
+  city: 'Iguatu',
+  state: 'CE',
 }
 
 function apiError(status: number, code: string, message: string, details: { field: string; message: string }[] = [], field: string | null = null) {
@@ -95,9 +106,59 @@ describe('useRegister', () => {
       email: 'helena@seurestaurante.com',
       phone: '11987654321',
       password: 'uma-senha-longa',
+      corporate_name: 'Bistrô e Trattoria Bella Ltda.',
       trade_name: 'Bistrô & Trattoria Bella',
       cnpj: '12ABC34501DE35',
+      address: null,
       accept_terms: true,
+    })
+  })
+
+  it('sends the corporate name, a null trade name when empty and the address of the lookup', async () => {
+    // Auth 22 case 11
+    const register = vi.spyOn(authService, 'register').mockResolvedValue(authResponse)
+    const { submit } = await setup()
+
+    await submit({ ...values, tradeName: '   ' }, address)
+
+    expect(register.mock.calls[0][0]).toMatchObject({
+      corporate_name: 'Bistrô e Trattoria Bella Ltda.',
+      trade_name: null,
+      cnpj: '12ABC34501DE35',
+      address,
+    })
+  })
+
+  it('puts a 422 on corporate_name on the "Razão social" field', async () => {
+    // Auth 22 case 12
+    vi.spyOn(authService, 'register').mockRejectedValue(
+      apiError(422, 'VALIDATION_ERROR', 'Verifique os campos destacados.', [
+        { field: 'corporate_name', message: 'Informe a razão social.' },
+      ]),
+    )
+    const { submit } = await setup()
+
+    const feedback = await submit(values)
+
+    expect(feedback?.fields).toEqual({ corporateName: 'Informe a razão social.' })
+    expect(feedback?.focus).toBe('corporateName')
+  })
+
+  it('turns a refused address into a general alert and drops the address', async () => {
+    // Auth 22 §7: the user sends again, without the address
+    vi.spyOn(authService, 'register').mockRejectedValue(
+      apiError(422, 'VALIDATION_ERROR', 'Verifique os campos destacados.', [
+        { field: 'address.zip_code', message: 'CEP inválido.' },
+      ]),
+    )
+    const { submit } = await setup()
+
+    const feedback = await submit(values, address)
+
+    expect(feedback).toMatchObject({
+      alert: 'Não foi possível usar o endereço encontrado. Você pode informá-lo depois em Configurações.',
+      fields: {},
+      dropAddress: true,
     })
   })
 
@@ -113,6 +174,7 @@ describe('useRegister', () => {
       fields: { email: 'Este e-mail já está cadastrado.' },
       focus: 'email',
       code: 'EMAIL_ALREADY_REGISTERED',
+      dropAddress: false,
     })
   })
 
@@ -167,6 +229,7 @@ describe('useRegister', () => {
       fields: {},
       focus: null,
       code: 'NETWORK_ERROR',
+      dropAddress: false,
     })
   })
 

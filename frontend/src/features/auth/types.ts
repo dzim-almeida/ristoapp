@@ -9,6 +9,7 @@ import type {
   roleSchema,
   sessionStepSchema,
 } from './schemas/session.schema'
+import type { cnpjLookupResultSchema, cnpjLookupStatusSchema, companyAddressSchema } from './schemas/cnpj-lookup.schema'
 
 export type Role = z.infer<typeof roleSchema>
 export type AuthUser = z.infer<typeof authUserSchema>
@@ -36,10 +37,18 @@ export interface RegisterPayload {
   email: string
   phone: string
   password: string
-  trade_name: string
+  corporate_name: string
+  /** null: the app shows the corporate name (Auth 18 D3). */
+  trade_name: string | null
   cnpj: string
+  /** The address the CNPJ lookup found, or null (settings decision 41). */
+  address: CompanyAddress | null
   accept_terms: true
 }
+
+export type CnpjLookupStatus = z.infer<typeof cnpjLookupStatusSchema>
+export type CompanyAddress = z.infer<typeof companyAddressSchema>
+export type CnpjLookupResult = z.infer<typeof cnpjLookupResultSchema>
 
 export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous'
 

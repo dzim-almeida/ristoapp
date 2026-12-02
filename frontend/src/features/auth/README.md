@@ -13,10 +13,10 @@ Dona da sessão: a store guarda o usuário, a empresa e o papel, e liga o client
 | `route.ts` | Rotas públicas e `installAuthGuard`, o guard de autenticação |
 | `views/` | `LoginView`, `RegisterView`, `ChangePasswordView` e `ForbiddenView` |
 | `components/` | Formulários de login, cadastro e troca de senha, medidor de força da senha, painel de marca, aviso de sessão offline e tela de carregamento da sessão |
-| `composables/` | `useLogin`, `useRegister` e `useChangePassword` |
+| `composables/` | `useLogin`, `useRegister` (cadastro com razão social e endereço da busca), `useCnpjLookup` (busca pelo CNPJ no cadastro) e `useChangePassword` |
 | `store.ts` | `useAuthStore`: sessão, desafio de senha e papel do usuário |
 | `service.ts` | `authService`: chamadas da API de autenticação |
-| `schemas/` | Schemas zod de login, cadastro, senha, sessão e redirecionamento |
+| `schemas/` | Schemas zod de login, cadastro, busca pelo CNPJ, senha, sessão e redirecionamento |
 | `types.ts` | `Role`, `AuthUser`, `AuthCompany`, `LoginResponse`... |
 | `constants.ts` | Limites de senha, links de suporte e textos do painel do login |
 | `utils.ts` | `passwordStrength`: dica visual da força da senha (não bloqueia nada) |

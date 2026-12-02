@@ -83,7 +83,7 @@ describe('authService', () => {
   it.each([
     ['register', () => authService.register({
       name: 'Carlos', email: 'c@ristoapp.com', phone: '11987654321', password: 'uma-senha-longa',
-      trade_name: 'Matriz', cnpj: '11222333000181', accept_terms: true,
+      corporate_name: 'Matriz Ltda.', trade_name: 'Matriz', cnpj: '11222333000181', address: null, accept_terms: true,
     })],
     ['refresh', () => authService.refresh()],
   ])('%s validates the envelope and returns the data', async (_name, call) => {
@@ -103,5 +103,36 @@ describe('authService', () => {
     await authService.logout()
 
     expect(mock.history.post.every((request) => request.skipAuthRefresh === true)).toBe(true)
+  })
+
+  it('looks up a CNPJ and returns the validated result (Auth 22)', async () => {
+    const found = {
+      status: 'found',
+      corporate_name: 'La Piazza Restaurante Ltda.',
+      trade_name: 'La Piazza',
+      address: {
+        zip_code: '63500000',
+        street: 'Rua Floriano Peixoto',
+        number: '120',
+        complement: null,
+        district: 'Centro',
+        city: 'Iguatu',
+        state: 'CE',
+      },
+    }
+    mock.onPost('/auth/cnpj-lookup').reply(200, { success: true, data: found })
+
+    const result = await authService.lookupCnpj('11222333000181')
+
+    expect(result).toEqual(found)
+    expect(JSON.parse(mock.history.post[0].data)).toEqual({ cnpj: '11222333000181' })
+  })
+
+  it('rejects a lookup status outside the contract (Auth 22)', async () => {
+    mock.onPost('/auth/cnpj-lookup').reply(200, { success: true, data: { status: 'maybe' } })
+
+    const error = await authService.lookupCnpj('11222333000181').catch((e: unknown) => e)
+
+    expect(toApiError(error).code).toBe('INVALID_RESPONSE')
   })
 })
