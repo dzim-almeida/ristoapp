@@ -29,6 +29,56 @@ function withBreadcrumbGroup(page: RouteRecordRaw): RouteRecordRaw {
   return { ...page, meta: { ...page.meta, breadcrumbGroup: SETTINGS_GROUPS[group].label } } as RouteRecordRaw
 }
 
+/** The pages of the settings feature itself (Settings 05 §3); the others come from router.ts. */
+const ownPages: RouteRecordRaw[] = [
+  {
+    path: 'aparencia',
+    name: 'aparencia',
+    component: () => import('./views/AppearanceView.vue'),
+    meta: {
+      title: 'Aparência',
+      description: 'Escolha o tema que acompanha sua conta em outros dispositivos.',
+      settingsGroup: 'preferences',
+      settingsOrder: 1,
+    },
+  },
+  {
+    path: 'estacao',
+    name: 'impressora-dispositivo',
+    component: () => import('./views/StationView.vue'),
+    meta: {
+      title: 'Impressora e dispositivo',
+      description: 'Configure a impressora e as preferências deste dispositivo.',
+      settingsGroup: 'station',
+      settingsOrder: 1,
+    },
+  },
+  {
+    path: 'empresa',
+    name: 'dados-empresa',
+    component: () => import('./views/CompanyView.vue'),
+    meta: {
+      title: 'Dados da Empresa',
+      description: 'Mantenha os dados cadastrais do restaurante atualizados.',
+      roles: ['admin'],
+      settingsGroup: 'restaurant',
+      settingsOrder: 1,
+    },
+  },
+  {
+    path: 'parametros',
+    name: 'parametros-operacionais',
+    component: () => import('./views/ParametersView.vue'),
+    meta: {
+      title: 'Parâmetros Operacionais',
+      description: 'Defina metas de custo, markup e alertas de validade.',
+      roles: ['admin'],
+      settingsGroup: 'restaurant',
+      settingsOrder: 2,
+    },
+  },
+]
+
 export function createSettingsRoutes(pages: RouteRecordRaw[]): RouteRecordRaw[] {
   return [
     {
@@ -44,7 +94,7 @@ export function createSettingsRoutes(pages: RouteRecordRaw[]): RouteRecordRaw[] 
           name: SETTINGS_ROUTE_NAME,
           component: () => import('@/shared/layout/MainLayout/ModuleUnderConstruction.vue'),
         },
-        ...pages.map(withBreadcrumbGroup),
+        ...[...ownPages, ...pages].map(withBreadcrumbGroup),
       ],
     },
   ]

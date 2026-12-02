@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { RouteRecordRaw } from 'vue-router'
+import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router'
+
+import { routes } from '@/router'
 
 import { createSettingsRoutes } from './route'
 
@@ -40,5 +42,26 @@ describe('createSettingsRoutes', () => {
     const [parent] = createSettingsRoutes([])
 
     expect(parent!.children![0]).toMatchObject({ path: '', name: 'configuracoes' })
+  })
+})
+
+describe('pages of Settings 05', () => {
+  const router = createRouter({ history: createMemoryHistory(), routes })
+  const roles = (name: string) => router.resolve({ name }).matched.flatMap((record) => record.meta.roles ?? [])
+
+  it('opens Dados da Empresa and Parâmetros only to the admin', () => {
+    // Settings 05 case 12: the auth guard reads the roles (stockist and cook get "Acesso negado")
+    expect(router.resolve({ name: 'dados-empresa' }).path).toBe('/configuracoes/empresa')
+    expect(router.resolve({ name: 'parametros-operacionais' }).path).toBe('/configuracoes/parametros')
+    expect(roles('dados-empresa')).toEqual(['admin'])
+    expect(roles('parametros-operacionais')).toEqual(['admin'])
+  })
+
+  it('opens Aparência and Impressora e dispositivo to every role, in their groups', () => {
+    // Settings 05 §3
+    expect(roles('aparencia')).toEqual([])
+    expect(roles('impressora-dispositivo')).toEqual([])
+    expect(router.resolve({ name: 'aparencia' }).meta.settingsGroup).toBe('preferences')
+    expect(router.resolve({ name: 'impressora-dispositivo' }).meta.settingsGroup).toBe('station')
   })
 })

@@ -20,18 +20,7 @@ const pages: RouteRecordRaw[] = [
     component: page,
     meta: { title: 'Meu PIN', roles: ['cook'], settingsGroup: 'account', settingsOrder: 50 },
   },
-  {
-    path: 'empresa',
-    name: 'empresa',
-    component: page,
-    meta: { title: 'Dados da Empresa', roles: ['admin'], settingsGroup: 'restaurant', settingsOrder: 10 },
-  },
-  {
-    path: 'parametros',
-    name: 'parametros',
-    component: page,
-    meta: { title: 'Parâmetros Operacionais', roles: ['admin'], settingsGroup: 'restaurant', settingsOrder: 20 },
-  },
+  // Dados da Empresa and Parâmetros are pages of the settings feature itself (Settings 05)
   {
     path: 'equipe',
     meta: {
@@ -89,6 +78,7 @@ describe('SettingsLayout', () => {
     ])
     expect(tabs(wrapper).map((tab) => tab.attributes('aria-current'))).toEqual([undefined, undefined, undefined, 'page'])
     expect(tabs(wrapper)[2]!.attributes('href')).toBe('/configuracoes/equipe')
+    expect(tabs(wrapper)[0]!.attributes('href')).toBe('/configuracoes/empresa')
   })
 
   it('shows no tabs on the team page', async () => {

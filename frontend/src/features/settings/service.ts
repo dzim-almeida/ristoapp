@@ -1,0 +1,62 @@
+import { http } from '@/shared/api/client'
+import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
+
+import { companySchema } from './schemas/company.schema'
+import { historyItemSchema } from './schemas/history.schema'
+import { parametersSchema } from './schemas/parameters.schema'
+import { preferencesSchema } from './schemas/preferences.schema'
+import type {
+  Company,
+  HistoryItem,
+  HistoryKind,
+  Page,
+  Parameters,
+  Preferences,
+  UpdateCompanyPayload,
+  UpdateParametersPayload,
+} from './types'
+
+const preferencesEnvelope = successEnvelope(preferencesSchema)
+const parametersEnvelope = successEnvelope(parametersSchema)
+const companyEnvelope = successEnvelope(companySchema)
+const historyEnvelope = paginatedEnvelope(historyItemSchema)
+
+const HISTORY_URL: Record<HistoryKind, string> = {
+  parameters: '/settings/parameters/history',
+  company: '/settings/company/history',
+}
+
+export const HISTORY_PAGE_SIZE = 10
+
+export const settingsService = {
+  async getPreferences(): Promise<Preferences> {
+    const { data } = await http.get<unknown>('/settings/preferences')
+    return preferencesEnvelope.parse(data).data
+  },
+
+  async getParameters(): Promise<Parameters> {
+    const { data } = await http.get<unknown>('/settings/parameters')
+    return parametersEnvelope.parse(data).data
+  },
+
+  async updateParameters(payload: UpdateParametersPayload): Promise<Parameters> {
+    const { data } = await http.patch<unknown>('/settings/parameters', payload)
+    return parametersEnvelope.parse(data).data
+  },
+
+  async getCompany(): Promise<Company> {
+    const { data } = await http.get<unknown>('/settings/company')
+    return companyEnvelope.parse(data).data
+  },
+
+  async updateCompany(payload: UpdateCompanyPayload): Promise<Company> {
+    const { data } = await http.patch<unknown>('/settings/company', payload)
+    return companyEnvelope.parse(data).data
+  },
+
+  async listHistory(kind: HistoryKind, page: number): Promise<Page<HistoryItem>> {
+    const { data } = await http.get<unknown>(HISTORY_URL[kind], { params: { page, page_size: HISTORY_PAGE_SIZE } })
+    const parsed = historyEnvelope.parse(data)
+    return { items: parsed.data, page: parsed.meta.page, totalPages: parsed.meta.total_pages, totalItems: parsed.meta.total_items }
+  },
+}

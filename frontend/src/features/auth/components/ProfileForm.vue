@@ -110,7 +110,7 @@ function onFieldInput(field: { handleChange: (value: string) => void }, name: Fi
         <div class="grid gap-5 border-t border-divider pt-5 sm:grid-cols-2">
           <BaseField label="E-mail atual" hint="Para alterar o e-mail, fale com o suporte.">
             <BaseInput :model-value="account.email" name="email" type="email" readonly>
-              <template #trailing><Lock class="size-4 text-text-muted" aria-hidden="true" /></template>
+              <template #trailing><Lock class="mr-3.5 size-4 text-text-muted" aria-hidden="true" /></template>
             </BaseInput>
           </BaseField>
         </div>

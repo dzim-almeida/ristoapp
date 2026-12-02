@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Em andamento (desde 2026-12-02) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | NAV-03 (grupos), Settings 01 (preferências e parâmetros), Settings 02 (empresa), UI-09 (`useLabelPrint`, `BaseLabel`), Operational 08 (pareamento) |
 | Bloqueia     | — |
@@ -131,3 +131,11 @@ Criar quatro páginas de Configurações na feature `settings`:
 10. Histórico: linhas com nomes de campo em PT-BR, valores formatados e motivo; a confirmação aparece como "Parâmetros confirmados".
 11. Histórico paginado: trocar de página busca a página seguinte.
 12. Estoquista e cozinheiro não acessam `/configuracoes/empresa` nem `/configuracoes/parametros` (guarda da NAV-03).
+
+## Progresso (temporário — remover ao concluir)
+- [x] Service, schemas, composables, rotas e as telas Aparência, Dados da Empresa e Parâmetros (com o histórico), com testes e stories
+- [x] Teste de impressão (`useLastPrintTest`, `LabelTestCard`) com testes
+- [ ] Card do dispositivo: `useDeviceStatus` é um marcador provisório (`TODO(settings-05)`) até a decisão da coordenação sobre o 401 do `deviceHttp` (que redireciona para o pareamento)
+- [ ] Tom azul do aviso de confirmação: pergunta à coordenação (`BaseAlert` sem tom `info`); hoje `neutral`
+- [ ] Story da Impressora e dispositivo, verificação visual dela, verificação completa, revisão, docs e commit da spec
+- Fora da lista até aqui: `composables/useNotice.ts`, `utils.ts`, `types.ts`, `views/settings-test-utils.ts`, `views/settings-story-context.ts`; `auth/components/ProfileForm.vue` (margem do cadeado, ajuste visual da Auth 23)
