@@ -80,9 +80,7 @@ async def test_get_parameters_of_another_company_ignores_the_first(
 
 
 def test_defaults_match_the_values_of_today():
-    """Settings 01 · case 27 (Tech-spec 17: the recipes constants are gone, the values stay)."""
-    from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRING_SOON_HOURS
-
+    """Settings 01 · case 27 (Tech-spec 17 and Inventory 27: the constants are gone, the values stay)."""
     assert (
         DEFAULT_PARAMETERS.cmv_profitable_below,
         DEFAULT_PARAMETERS.cmv_alert_above,
@@ -90,5 +88,4 @@ def test_defaults_match_the_values_of_today():
         DEFAULT_PARAMETERS.margin_target_above,
         DEFAULT_PARAMETERS.default_markup,
     ) == (Decimal("28"), Decimal("35"), Decimal("20"), Decimal("40"), Decimal("2.80"))
-    assert DEFAULT_PARAMETERS.critical_stock_percent == CRITICAL_RATIO * 100
-    assert DEFAULT_PARAMETERS.expiring_soon_hours == EXPIRING_SOON_HOURS
+    assert (DEFAULT_PARAMETERS.critical_stock_percent, DEFAULT_PARAMETERS.expiring_soon_hours) == (50, 24)

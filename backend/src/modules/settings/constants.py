@@ -30,8 +30,8 @@ class OperationalParameters:
     effective_from: datetime | None  # None: defaults, not confirmed yet
 
 
-# Same values as the constants used today (recipes/constants.py lines 36-40,
-# inventory/constants.py CRITICAL_RATIO and EXPIRING_SOON_HOURS): nothing changes on delivery.
+# Same values as the constants that recipes and inventory used before Tech-spec 17 and
+# Inventory 27: nothing changed on delivery.
 DEFAULT_PARAMETERS = OperationalParameters(
     cmv_profitable_below=Decimal("28.00"),
     cmv_alert_above=Decimal("35.00"),

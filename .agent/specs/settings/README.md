@@ -23,7 +23,7 @@ Todas as specs da série estão escritas e aprovadas (2026-12-01). Ordem de impl
 | 5 | Settings 01 | [`SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md`](./completed/SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md) | Concluída | Módulo `settings`: tema por usuário, parâmetros por empresa versionados, histórico, `get_parameters`/`get_parameters_at` |
 | 6 | Settings 02 | [`SPEC-02-COMPANY-SETTINGS.md`](./completed/SPEC-02-COMPANY-SETTINGS.md) | Concluída | Dados da Empresa (admin) pelo `auth.public`, com histórico e motivo |
 | 7 | Tech-spec 17 | [`SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md`](../tech-spec/completed/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | Concluída | Fichas técnicas leem markup e faixas de CMV e margem do `settings` |
-| 8 | Inventory 27 | [`SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md`](../inventory/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | Backlog (aprovada) | Estoque crítico e "vence em breve" vindos do `settings` |
+| 8 | Inventory 27 | [`SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md`](../inventory/completed/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | Concluída | Estoque crítico e "vence em breve" vindos do `settings` |
 | 9 | Settings 03 | [`SPEC-03-NOTIFICATIONS-SETTINGS.md`](./SPEC-03-NOTIFICATIONS-SETTINGS.md) | Backlog (aprovada) | Notificações (admin e estoquista): tabela, preferências, Central, contagem, 90 dias; interface de fonte de notificações no `core` |
 | 10 | Inventory 28 | [`SPEC-28-NOTIFICATIONS-INVENTORY.md`](../inventory/SPEC-28-NOTIFICATIONS-INVENTORY.md) | Backlog (aprovada) | Gera as notificações de estoque na gravação e registra a varredura de validade |
 

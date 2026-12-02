@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-11-05):** decisão 93 A do acordo — `register_usage_check` aceita vários consumidores (`recipes` e `production`; `recipe_count` soma as contagens, `in_use` vale se algum responder uso) e a exclusão barrada por uma FK `RESTRICT` de outra tabela vira `409 CONSERVATION_MODE_IN_USE`. O `public.py` exporta também `to_hours`, `check_shelf_life_hours` e `describe_shelf_life` (prazo em palavras para as mensagens da ficha). `PATCH` com `name`, `temperature_range` ou `default_shelf_life` em `null` → `422 VALIDATION_ERROR` (só o teto aceita `null`). Fora da lista: fixture `usage_checks` no `conftest.py` (troca os consumidores registrados num teste).
 
+> **Revisão 2 (2026-12-02):** [Inventory 27](./SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md): o nível "crítico" do estoque e o "vence em breve" dos lotes vêm dos parâmetros vigentes da empresa (`settings.public.get_parameters`, lidos uma vez por caso de uso). As constantes `CRITICAL_RATIO` e `EXPIRING_SOON_HOURS` saíram; sem parâmetros confirmados, os valores são os de antes (50% do mínimo e 24 h).
+
 ## 1. Objetivo
 
 Dar a cada empresa um cadastro de **modos de conservação** (onde um preparo é guardado), usado pelas fichas técnicas para o prazo de validade (Tech-spec 10) e pelos lotes para a etiqueta (Inventory 17 e 19):

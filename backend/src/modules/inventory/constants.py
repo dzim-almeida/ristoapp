@@ -24,7 +24,6 @@ CORRECTION_FACTOR_PLACES = Decimal("0.01")  # default FC of an item (Inventory 1
 UNIT_COST_PLACES = Decimal("0.00000001")  # cost per base unit (plan §5)
 DISPLAY_COST_PLACES = Decimal("0.0001")  # cost per display unit in responses
 
-CRITICAL_RATIO = Decimal("0.5")  # decision 11
 
 SIMILARITY_MIN = 0.4  # Inventory 02 §6.7.4, calibrated on 2026-10-07
 WORD_SIMILARITY_MIN = 0.8
@@ -63,6 +62,5 @@ SUGGESTED_CONSERVATION_MODES: tuple[tuple[str, str, int, int | None], ...] = (
 )
 
 # Lots, portions and allocations (Inventory 17; production decisions 43 to 51, 58)
-EXPIRING_SOON_HOURS = 24  # "Vence em breve" (decision 58)
 LOT_SEARCH_MAX_LENGTH = 120
 EXPIRED_LOSS_REASON = "Validade vencida"  # fixed reason of "Descartar lote" (decision 69)

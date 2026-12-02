@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) O caso 07 do `test_logout.py` (Auth 07) mudou de expectativa: com a D1, o refresh logo depois do logout responde `401 SESSION_INVALID`, não mais `409 REFRESH_RACE` (revisão na Auth 07). (2) Achado da revisão, corrigido: um cookie expirado não conta como sessão atual na troca de senha (teste a mais em `test_my_password.py`, provado falhando sem a correção). (3) A troca de senha confere a senha atual e gera o hash novo antes da trava; se o hash mudou entre a conferência e a trava (outra aba trocou antes), responde `CURRENT_PASSWORD_INVALID`. (4) Mensagens dos erros novos: `SESSION_NOT_FOUND` "Sessão não encontrada." e `CANNOT_END_CURRENT_SESSION` "Esta é a sessão atual. Para encerrá-la, use Sair." (a spec não fixava o texto). (5) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `94508acac7a3`; `upgrade head` e `alembic check` conferidos no banco local. (6) Limite de tentativas da senha atual segue fora (risco aceito, a registrar no `SUMMARY` do `auth` no fim da série).
 
+> **Revisão 2 (2026-12-02):** Sobe-e-desce validado pela coordenadora em 2026-12-02 no banco local (`ristoapp_dev`, Postgres 16 do sistema, nunca o Neon), sobre `origin/feat/settings` em `e3d1eb5`: `upgrade` até o head, `alembic check` limpo, `downgrade -1` passo a passo pelas cinco migrações da série (com a recusa do caso 29 da Auth 18 sem alterar nada) e `upgrade head` de novo. Fecha o "não verificado" do `downgrade` registrado na implementação.
+
 ---
 
 ## 1. Objetivo

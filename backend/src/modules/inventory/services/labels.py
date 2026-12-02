@@ -68,7 +68,7 @@ async def _labels_out(
     portions = (await repository.portions_of(session, company_id=ctx.company_id, lot_ids=[lot.id])).get(lot.id, [])
     texts = lots.portion_labels(lot, portions)
     prints = await repository.label_prints_summary(session, company_id=ctx.company_id, lot_id=lot.id)
-    status = lots.lot_status(lot, lots.now_utc())
+    status = await lots.current_lot_status(session, ctx.company_id, lot)
     ordered = sorted(portions, key=lambda p: (p.status == PortionStatus.REPLACED, p.number))
     labels = []
     for portion in ordered:
@@ -119,7 +119,7 @@ async def register_label_prints(
         raise errors.lot_not_found()
     await repository.get_item(session, company_id=ctx.company_id, item_id=found.item_id, for_update=True)
     lot: StockLot = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id, for_update=True)
-    status = lots.lot_status(lot, lots.now_utc())
+    status = await lots.current_lot_status(session, ctx.company_id, lot)
     if status is LotStatus.EXPIRED:
         raise errors.lot_expired(errors.LOT_EXPIRED_PRINT_MESSAGE)
     if status is LotStatus.DEPLETED:

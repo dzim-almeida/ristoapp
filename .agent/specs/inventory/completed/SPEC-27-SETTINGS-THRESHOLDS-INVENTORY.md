@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Settings 01 (`settings.public.get_parameters`) |
 | Bloqueia     | Inventory 28 (geração das notificações) |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 26 e 39; decisões 11 (nível de estoque) e 58 ("vence em breve") do `inventory` |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 26 e 39; decisões 11 (nível de estoque) e 58 ("vence em breve") do `inventory` |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série de Configurações com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) Fora da lista: `lots.current_lot_status(session, company_id, lot)`, para as leituras de um lote só (separação, devolução, perda por validade, descarte, etiquetas); `tests/modules/inventory/test_valuation.py`, `test_ledger.py` e `test_items_list.py` passam o `DEFAULT_CRITICAL_RATIO`. (2) **Regra do backend:** o `rules/backend-architecture.md` §4 dizia que o `inventory` nunca importa outro módulo de negócio; ganhou a exceção do `settings.public` (configuração), conforme o acordo do `settings` §3. Nenhum teste de arquitetura proibia a dependência. (3) **Leituras de parâmetros por requisição:** o `get_stock_items` lê os limites a cada lote de insumos, então o custeio do `recipes` passa a fazer duas leituras (faixas e limites) e a prévia até três. O número é fixo e não cresce com itens ou fichas (D2); os casos de contagem da Tech-spec 17 foram ajustados (revisão lá). (4) O caso 3 usa o cenário de níveis do `inventory` (mínimo 5000 g; Batata 1500 g e Cebola 2500 g): com 30%, a Batata fica crítica e a Cebola baixa. (5) Os testes foram escritos antes do código, mas o red não foi rodado; a mutação "limites de outra empresa" derruba os casos 3 a 5. (6) Sem migração nesta spec.
 
 ---
 

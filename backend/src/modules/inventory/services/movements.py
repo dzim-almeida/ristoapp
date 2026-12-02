@@ -47,6 +47,7 @@ from src.modules.inventory.schemas.movements import (
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.services.items import lock_item
+from src.modules.inventory.thresholds import load_thresholds
 from src.modules.inventory.units import factor_to_base, is_compatible, is_exact_in_base, to_base, to_display, unit_label
 from src.modules.inventory.valuation import (
     entry_total,
@@ -107,7 +108,7 @@ async def _chosen_lot(
     if lot.item_id != item.id:
         raise errors.lot_item_mismatch()
     if isinstance(payload, ProductionUseRequest):
-        status = lots.lot_status(lot, now)
+        status = lots.lot_status(lot, now, (await load_thresholds(session, ctx.company_id)).expiring_soon)
         if status is LotStatus.DEPLETED:
             raise errors.lot_depleted(field="lot_id")
         if status is LotStatus.EXPIRED:

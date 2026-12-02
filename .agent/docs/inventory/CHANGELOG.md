@@ -2,6 +2,20 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Inventory 27 Estoque crítico e "vence em breve" com os parâmetros do restaurante
+**Módulos afetados:** inventory, settings (consumido pelo `public.py`), recipes (contagem de leituras)
+### Adicionado
+- `thresholds.py`: `InventoryThresholds` e `load_thresholds` (lê `settings.public.get_parameters`).
+- `lots.current_lot_status` para as leituras de um lote só.
+- `tests/modules/inventory/test_thresholds.py` (casos 1–8).
+### Alterado
+- `stock_level`, `lot_status`, `lot_status_filter`, `list_items` (ordenação e filtro por nível, com o limite como parâmetro ligado), `list_lots` e `count_lots_by_status` recebem os limites; cada caso de uso os carrega uma vez.
+- Removidos `CRITICAL_RATIO` e `EXPIRING_SOON_HOURS`. Sem parâmetros confirmados, os resultados são iguais aos de antes.
+- `inventory` passa a depender do `settings` (CODEMAP, README e a exceção na regra do backend §4).
+### Decisões
+- O custeio do `recipes` faz duas leituras de parâmetros por chamada (uma por módulo), fixas; revisão na Tech-spec 17.
+- Revisão (skill `code-review` §3): **✅ aprovado**, com uma pergunta registrada (número de leituras por requisição). `TEST_DB=local uv run pytest`: 2319 passed antes do ajuste dos dois testes de contagem da Tech-spec 17 (9 passed depois).
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** inventory (frontend), components
 ### Alterado

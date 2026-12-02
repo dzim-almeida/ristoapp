@@ -9,6 +9,8 @@
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 45, 49, 58, 59, 69, 70, 76, 88, V7; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 14; previews `Detalhe do Insumo - Lotes (Light).svg` e `Estoque Semi-preparado - Ver Lotes (Light).svg` |
 
 > **Revisão 1 (2026-11-06):** implementação.
+
+> **Revisão 2 (2026-12-02):** [Inventory 27](./SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md): o nível "crítico" do estoque e o "vence em breve" dos lotes vêm dos parâmetros vigentes da empresa (`settings.public.get_parameters`, lidos uma vez por caso de uso). As constantes `CRITICAL_RATIO` e `EXPIRING_SOON_HOURS` saíram; sem parâmetros confirmados, os valores são os de antes (50% do mínimo e 24 h).
 > - **Campos novos do insumo** (`unlotted_quantity`, `expired_quantity`, `separated_quantity`) entram como `nullish` no `item.schema.ts`: a API sempre os manda (nulos no bruto), e as fixtures antigas dos testes continuam válidas.
 > - **Lotes do insumo:** `GET /inventory/lots?item_id=…&page_size=100` numa página só (D2); o guardado de cada lote é saldo − separado.
 > - **Tabela própria** no bloco (linha "Sem lote" sem as colunas de um lote), com as medidas do `BaseTable`; o lote esgotado aparece atenuado e sem ação quando "Mostrar esgotados" está ligado.

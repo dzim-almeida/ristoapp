@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) A prévia lia os parâmetros duas vezes (no `cost_lines` e para as faixas); achado da revisão, corrigido: `load_bands` lê uma vez, e o `cost_lines` e o `_load_graph` aceitam as faixas já lidas. Teste a mais no `test_recipe_parameters.py`. (2) O caso 3 usa o Carpaccio do cenário da Tech-spec 04 (CMV 35,6%, alerta com os padrões, equilibrado com 30/40) no lugar de uma ficha de 33%. (3) Fora da lista: o espião do caso 20 da Tech-spec 02 (`test_recipe_costing.py`) passou a receber as faixas, pela assinatura nova do `financials_of`. (4) Os testes foram escritos antes do código, mas o red da integração não foi rodado; uma mutação (faixas de outra empresa) derruba os casos 3 a 5.
 
+> **Revisão 2 (2026-12-02):** [Inventory 27](../../inventory/completed/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md): o `get_stock_items` do `inventory` passou a ler os limites da empresa, então um custeio faz duas leituras de parâmetros (uma do `recipes`, para as faixas, e uma do `inventory`) e a prévia até três (uma por lote de insumos). O caso 7 passou a conferir que o número é fixo e não cresce com fichas ou linhas, a intenção da D2 das duas specs.
+
 ---
 
 ## 1. Objetivo

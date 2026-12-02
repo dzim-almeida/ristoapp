@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
-from src.modules.inventory.constants import EXPIRED_LOSS_REASON, EXPIRING_SOON_HOURS, MONEY_PLACES
+from src.modules.inventory.constants import EXPIRED_LOSS_REASON, MONEY_PLACES
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import (
     InventoryItem,
@@ -49,6 +49,7 @@ from src.modules.inventory.schemas.lots import (
 )
 from src.modules.inventory.services import ledger
 from src.modules.inventory.services.contract import InventoryContractError
+from src.modules.inventory.thresholds import load_thresholds
 from src.modules.inventory.units import factor_to_base, to_display
 from src.modules.inventory.valuation import round_half_up
 
@@ -60,14 +61,20 @@ def now_utc() -> datetime:
     return datetime.now(UTC)
 
 
-def lot_status(lot: StockLot, now: datetime) -> LotStatus:
+def lot_status(lot: StockLot, now: datetime, expiring_soon: timedelta) -> LotStatus:
+    """expiring_soon: the "vence em breve" window of the company (Inventory 27)."""
     if lot.balance == 0:
         return LotStatus.DEPLETED
     if now >= lot.expires_at:
         return LotStatus.EXPIRED
-    if lot.expires_at - now < timedelta(hours=EXPIRING_SOON_HOURS):
+    if lot.expires_at - now < expiring_soon:
         return LotStatus.EXPIRING
     return LotStatus.VALID
+
+
+async def current_lot_status(session: AsyncSession, company_id: uuid.UUID, lot: StockLot) -> LotStatus:
+    """The status of one lot now, with the window of the company (Inventory 27)."""
+    return lot_status(lot, now_utc(), (await load_thresholds(session, company_id)).expiring_soon)
 
 
 # --- allocation (§6.5) --------------------------------------------------------------------------
@@ -489,7 +496,13 @@ async def _limited_refs(
     }
 
 
-def _list_out(row: repository.LotRow, portions: list[StockLotPortion], now: datetime, separated: Decimal) -> dict:
+def _list_out(
+    row: repository.LotRow,
+    portions: list[StockLotPortion],
+    now: datetime,
+    separated: Decimal,
+    expiring_soon: timedelta,
+) -> dict:
     lot, item = row.lot, row.item
     unit = Unit(item.unit)
     return {
@@ -498,7 +511,7 @@ def _list_out(row: repository.LotRow, portions: list[StockLotPortion], now: date
         "item": LotItemOut(id=item.id, name=item.name, category_name=row.category.name, unit=unit),
         "produced_at": lot.produced_at,
         "expires_at": lot.expires_at,
-        "status": lot_status(lot, now),
+        "status": lot_status(lot, now, expiring_soon),
         "conservation_mode": LotModeOut(
             name=lot.conservation_mode_name,
             temperature_range=lot.temperature_range,
@@ -518,6 +531,7 @@ async def build_lot_outs(
 ) -> list[LotOut]:
     portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=[row.lot.id for row in rows])
     limited = await _limited_refs(session, ctx, [row.lot for row in rows])
+    expiring_soon = (await load_thresholds(session, ctx.company_id)).expiring_soon
     separated = await repository.separated_by_lot(session, company_id=ctx.company_id, lot_ids=[row.lot.id for row in rows])
     outs = []
     for row in rows:
@@ -527,7 +541,7 @@ async def build_lot_outs(
         held = separated.get(lot.id, Decimal(0))
         outs.append(
             LotOut(
-                **_list_out(row, own, now, held),
+                **_list_out(row, own, now, held, expiring_soon),
                 stored_quantity=to_display(lot.balance - held, unit),
                 reference_id=lot.reference_id,
                 portioning=PortioningKind(lot.portioning),
@@ -558,6 +572,7 @@ async def list_lots(
     session: AsyncSession, ctx: TenantContext, query: ListLotsQuery
 ) -> tuple[list[LotListOut], int]:
     now = now_utc()
+    expiring_soon = (await load_thresholds(session, ctx.company_id)).expiring_soon
     rows, total = await repository.list_lots(
         session,
         company_id=ctx.company_id,
@@ -566,13 +581,16 @@ async def list_lots(
         category_id=query.category_id,
         item_id=query.item_id,
         now=now,
+        expiring_soon=expiring_soon,
         params=query,
     )
     lot_ids = [row.lot.id for row in rows]
     portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=lot_ids)
     separated = await repository.separated_by_lot(session, company_id=ctx.company_id, lot_ids=lot_ids)
     return [
-        LotListOut(**_list_out(row, portions.get(row.lot.id, []), now, separated.get(row.lot.id, Decimal(0))))
+        LotListOut(
+            **_list_out(row, portions.get(row.lot.id, []), now, separated.get(row.lot.id, Decimal(0)), expiring_soon)
+        )
         for row in rows
     ], total
 
@@ -593,7 +611,10 @@ async def get_lot_by_code_out(session: AsyncSession, ctx: TenantContext, code: s
 
 
 async def get_summary(session: AsyncSession, ctx: TenantContext) -> LotsSummaryOut:
-    counts = await repository.count_lots_by_status(session, company_id=ctx.company_id, now=now_utc())
+    thresholds = await load_thresholds(session, ctx.company_id)
+    counts = await repository.count_lots_by_status(
+        session, company_id=ctx.company_id, now=now_utc(), expiring_soon=thresholds.expiring_soon
+    )
     return LotsSummaryOut(
         valid_count=counts["valid"],
         expiring_count=counts["expiring"],
@@ -619,7 +640,7 @@ async def discard_lot(
     assert item is not None  # the lot holds its item (cascade)
     lot = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id, for_update=True)
     assert lot is not None
-    status = lot_status(lot, now_utc())
+    status = await current_lot_status(session, ctx.company_id, lot)
     if status is LotStatus.DEPLETED:
         raise errors.lot_depleted()
     if status is not LotStatus.EXPIRED:
@@ -721,6 +742,7 @@ async def get_lots(
         )
     }
     now = now_utc()
+    expiring_soon = (await load_thresholds(session, ctx.company_id)).expiring_soon
     result = {}
     for row in rows:
         lot = row.lot
@@ -733,7 +755,7 @@ async def get_lots(
             unit=Unit(row.item.unit),
             produced_at=lot.produced_at,
             expires_at=lot.expires_at,
-            status=lot_status(lot, now),
+            status=lot_status(lot, now, expiring_soon),
             conservation_mode_name=lot.conservation_mode_name,
             temperature_range=lot.temperature_range,
             shelf_life_hours=lot.shelf_life_hours,

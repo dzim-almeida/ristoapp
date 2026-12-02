@@ -21,12 +21,13 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 | `normalization.py` | `clean_name` e `normalize_name`, compartilhados por categorias e insumos |
 | `units.py` | Unidades de medida e conversão para a unidade base |
 | `valuation.py` | Arredondamento, custo médio e nível de estoque: funções puras, sem banco |
+| `thresholds.py` | `InventoryThresholds` e `load_thresholds`: estoque crítico e "vence em breve" da empresa, lidos do `settings` uma vez por caso de uso |
 
 ## Dependências
 
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
-- Depende só de `auth` (via `auth.public`).
+- Depende de `auth` (via `auth.public`) e de `settings` (via `settings.public`, só os parâmetros operacionais, Inventory 27).
 - Quem usa, por `public.py`: `recipes`, `production`, `operational` e `sales`.
 - Outros módulos só entram por `public.py` (verificado por `backend/tests/test_architecture.py`).
 

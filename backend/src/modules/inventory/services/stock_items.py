@@ -13,6 +13,7 @@ from src.modules.inventory.database import repository
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, StockLevel, Unit
 from src.modules.inventory.valuation import stock_level
+from src.modules.inventory.thresholds import load_thresholds
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +48,7 @@ async def get_stock_items(
     snapshots = await repository.get_stock_snapshots(
         session, company_id=ctx.company_id, item_ids=[item.id for item in items]
     )
+    critical_ratio = (await load_thresholds(session, ctx.company_id)).critical_ratio
     # The average stays per base unit and unrounded: the recipe multiplies it by base
     # quantities (D1). Hiding R$ from cooks is the job of whoever shows it.
     return {
@@ -61,7 +63,7 @@ async def get_stock_items(
             category=item.category.name,
             correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
             balance=snapshots[item.id].balance,
-            stock_level=stock_level(snapshots[item.id].balance, item.min_stock, item.max_stock),
+            stock_level=stock_level(snapshots[item.id].balance, item.min_stock, item.max_stock, critical_ratio),
             min_stock=item.min_stock,
             average_cost=snapshots[item.id].average_cost,
         )

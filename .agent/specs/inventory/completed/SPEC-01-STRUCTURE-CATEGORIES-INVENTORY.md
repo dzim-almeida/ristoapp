@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-10-07) — `item_count` e `CATEGORY_IN_USE` entregues pela Inventory 02:** o `CategoryOut` tem `item_count` (insumos ativos e inativos) em todas as rotas, e `DELETE /categories/{category_id}` com insumos responde `409 CATEGORY_IN_USE` (§4.7 deixa de ser futuro). O caso 18 confere a lista exata de campos com `item_count`.
 
+> **Revisão 5 (2026-12-02):** [Inventory 27](./SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md): o nível "crítico" do estoque e o "vence em breve" dos lotes vêm dos parâmetros vigentes da empresa (`settings.public.get_parameters`, lidos uma vez por caso de uso). As constantes `CRITICAL_RATIO` e `EXPIRING_SOON_HOURS` saíram; sem parâmetros confirmados, os valores são os de antes (50% do mínimo e 24 h).
+
 ---
 
 ## 1. Objetivo
