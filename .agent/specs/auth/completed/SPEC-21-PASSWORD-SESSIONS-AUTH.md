@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 05–07 (sessão, refresh com rotação e detecção de reuso, logout), Auth 14 (`PASSWORD_REUSED`), Auth 20 (`/me`) |
 | Bloqueia     | Telas Senha e Segurança e Sessões Ativas (frontend) |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 33 e 35; documento de origem RN-CFG-38–47, UC-CFG-10/11; Figma "02 · Senha e Segurança" (`1433:2531`) e "03 · Sessões Ativas" (`1433:2775`) |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 33 e 35; documento de origem RN-CFG-38–47, UC-CFG-10/11; Figma "02 · Senha e Segurança" (`1433:2531`) e "03 · Sessões Ativas" (`1433:2775`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) O caso 07 do `test_logout.py` (Auth 07) mudou de expectativa: com a D1, o refresh logo depois do logout responde `401 SESSION_INVALID`, não mais `409 REFRESH_RACE` (revisão na Auth 07). (2) Achado da revisão, corrigido: um cookie expirado não conta como sessão atual na troca de senha (teste a mais em `test_my_password.py`, provado falhando sem a correção). (3) A troca de senha confere a senha atual e gera o hash novo antes da trava; se o hash mudou entre a conferência e a trava (outra aba trocou antes), responde `CURRENT_PASSWORD_INVALID`. (4) Mensagens dos erros novos: `SESSION_NOT_FOUND` "Sessão não encontrada." e `CANNOT_END_CURRENT_SESSION` "Esta é a sessão atual. Para encerrá-la, use Sair." (a spec não fixava o texto). (5) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `94508acac7a3`; `upgrade head` e `alembic check` conferidos no banco local. (6) Limite de tentativas da senha atual segue fora (risco aceito, a registrar no `SUMMARY` do `auth` no fim da série).
 
 ---
 

@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-01):** [Auth 18](../../auth/completed/SPEC-18-COMPANY-PROFILE-AUTH.md) D5: o helper `_blank_to_none` do `team/schema.py` foi para o `core` (`blank_to_none` em `core/validators/types.py`), e o `team` passa a importá-lo de lá. Comportamento igual.
 
+> **Revisão 3 (2026-12-02):** [Auth 21](../../auth/completed/SPEC-21-PASSWORD-SESSIONS-AUTH.md): as revogações do `team` gravam o motivo (`member_access` na desativação e no encerramento das sessões, `temporary_password` na nova senha provisória), sem mudar o comportamento.
+
 ---
 
 ## 1. Objetivo

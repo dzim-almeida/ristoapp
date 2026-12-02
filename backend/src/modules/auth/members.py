@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.schemas import PaginationParams
 from src.modules.auth.database import repository
-from src.modules.auth.database.model import CompanyMember, CompanyRole, User
+from src.modules.auth.database.model import CompanyMember, CompanyRole, RevokeReason, User
 from src.modules.auth.security.password import (
     generate_temporary_password,
     hash_password,
@@ -192,7 +192,9 @@ async def set_member_active(
     member.is_active = is_active
     await session.flush()
     if not is_active:
-        await repository.revoke_company_user_tokens(session, user.id, company_id)
+        await repository.revoke_company_user_tokens(
+            session, user.id, company_id, RevokeReason.MEMBER_ACCESS
+        )
     return _to_info(member, user)
 
 
@@ -228,7 +230,7 @@ async def reset_temporary_password(
     user.temporary_password_issued_by = issued_by
     await session.flush()
     # Everywhere, not only in this company: the old credential must stop working (D6)
-    await repository.revoke_all_user_tokens(session, user.id)
+    await repository.revoke_all_user_tokens(session, user.id, RevokeReason.TEMPORARY_PASSWORD)
     return IssuedTemporaryPassword(member=_to_info(member, user), temporary_password=temporary_password)
 
 
@@ -254,7 +256,9 @@ async def delete_pending_member(session: AsyncSession, *, company_id: uuid.UUID,
 
 async def revoke_member_sessions(session: AsyncSession, *, user_id: uuid.UUID, company_id: uuid.UUID) -> None:
     """Revoke the user's refresh tokens in this company only."""
-    await repository.revoke_company_user_tokens(session, user_id, company_id)
+    await repository.revoke_company_user_tokens(
+        session, user_id, company_id, RevokeReason.MEMBER_ACCESS
+    )
 
 
 def _to_info(member: CompanyMember, user: User) -> MemberInfo:

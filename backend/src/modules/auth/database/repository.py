@@ -10,6 +10,7 @@ from src.modules.auth.database.model import (
     CompanyMember,
     CompanyRole,
     RefreshToken,
+    RevokeReason,
     User,
 )
 
@@ -120,13 +121,19 @@ async def get_first_active_membership(
     return (row[0], row[1]) if row else None
 
 
-async def revoke_refresh_token_by_hash(session: AsyncSession, token_hash: str) -> None:
+def _revoked(reason: RevokeReason) -> dict:
+    return {"revoked_at": func.now(), "updated_at": func.now(), "revoke_reason": reason.value}
+
+
+async def revoke_refresh_token_by_hash(
+    session: AsyncSession, token_hash: str, reason: RevokeReason
+) -> None:
     # Only unrevoked tokens: the original revoked_at decides between REFRESH_RACE
     # and reuse (Spec 06). Validity and owner are not checked on purpose.
     await session.execute(
         update(RefreshToken)
         .where(RefreshToken.token_hash == token_hash, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=func.now(), updated_at=func.now())
+        .values(**_revoked(reason))
     )
 
 
@@ -176,11 +183,13 @@ async def get_session_context(
     return (row[0], row[1], row[2]) if row else None
 
 
-async def revoke_all_user_tokens(session: AsyncSession, user_id: uuid.UUID) -> None:
+async def revoke_all_user_tokens(
+    session: AsyncSession, user_id: uuid.UUID, reason: RevokeReason
+) -> None:
     await session.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=func.now(), updated_at=func.now())
+        .values(**_revoked(reason))
     )
 
 
@@ -309,7 +318,7 @@ async def lock_active_admins(session: AsyncSession, company_id: uuid.UUID) -> li
 
 
 async def revoke_company_user_tokens(
-    session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID
+    session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID, reason: RevokeReason
 ) -> None:
     await session.execute(
         update(RefreshToken)
@@ -318,7 +327,7 @@ async def revoke_company_user_tokens(
             RefreshToken.company_id == company_id,
             RefreshToken.revoked_at.is_(None),
         )
-        .values(revoked_at=func.now(), updated_at=func.now())
+        .values(**_revoked(reason))
     )
 
 
@@ -348,3 +357,55 @@ async def add_cnpj_lookup(session: AsyncSession, lookup: CnpjLookup) -> CnpjLook
 
 async def delete_cnpj_lookups_before(session: AsyncSession, moment: datetime) -> None:
     await session.execute(delete(CnpjLookup).where(CnpjLookup.requested_at < moment))
+
+
+# --- sessions of the logged user (Auth 21) ---------------------------------------------------
+
+
+def _active_sessions(user_id: uuid.UUID, company_id: uuid.UUID):
+    return (
+        RefreshToken.user_id == user_id,
+        RefreshToken.company_id == company_id,
+        RefreshToken.revoked_at.is_(None),
+        RefreshToken.expires_at > func.now(),
+    )
+
+
+async def list_active_sessions(
+    session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID, *, limit: int
+) -> list[RefreshToken]:
+    stmt = (
+        select(RefreshToken)
+        .where(*_active_sessions(user_id, company_id))
+        .order_by(RefreshToken.created_at.desc(), RefreshToken.id.desc())
+        .limit(limit)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def get_active_session_for_update(
+    session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID, session_id: uuid.UUID
+) -> RefreshToken | None:
+    stmt = (
+        select(RefreshToken)
+        .where(RefreshToken.id == session_id, *_active_sessions(user_id, company_id))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return await session.scalar(stmt)
+
+
+async def revoke_other_sessions(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    company_id: uuid.UUID,
+    *,
+    keep_token_hash: str | None,
+    reason: RevokeReason,
+) -> int:
+    """Revoke the active sessions of the user in the company, except the one kept. Returns the count."""
+    stmt = update(RefreshToken).where(*_active_sessions(user_id, company_id))
+    if keep_token_hash is not None:
+        stmt = stmt.where(RefreshToken.token_hash != keep_token_hash)
+    result = await session.execute(stmt.values(**_revoked(reason)))
+    return result.rowcount

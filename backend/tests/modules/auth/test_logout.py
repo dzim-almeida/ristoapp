@@ -122,7 +122,7 @@ async def test_logout_ends_only_the_current_session(client, db_session, account)
 
 
 async def test_refresh_with_the_logged_out_cookie_fails(client, db_session, account):
-    """Spec 07 · case 07."""
+    """Spec 07 · case 07 (Auth 21 D1: a logged-out token is never a race between tabs)."""
     raw = await issue_token(db_session, *account)
     await post(client, URL, raw)
 
@@ -132,7 +132,7 @@ async def test_refresh_with_the_logged_out_cookie_fails(client, db_session, acco
     await db_session.flush()
     later = await post(client, REFRESH_URL, raw)
 
-    assert (right_after.status_code, right_after.json()["error"]["code"]) == (409, "REFRESH_RACE")
+    assert (right_after.status_code, right_after.json()["error"]["code"]) == (401, "SESSION_INVALID")
     assert (later.status_code, later.json()["error"]["code"]) == (401, "SESSION_INVALID")
 
 
