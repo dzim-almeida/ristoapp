@@ -16,6 +16,7 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.recipes.costing import (
     FinalDishFinancials,
+    HealthBands,
     SubRecipeFinancials,
     final_dish_financials,
     line_cost,
@@ -23,6 +24,7 @@ from src.modules.recipes.costing import (
 )
 from src.modules.recipes.database import repository
 from src.modules.recipes.database.model import Recipe, RecipeItem, RecipeType
+from src.modules.settings import public as settings_public
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,8 +60,10 @@ class _Graph:
         recipes: dict[uuid.UUID, Recipe],
         lines: dict[uuid.UUID, list[RecipeItem]],
         stock: dict[uuid.UUID, inventory_public.StockItemInfo],
+        bands: HealthBands,
     ) -> None:
         self.recipes = recipes
+        self.bands = bands
         self.lines = lines
         self.stock = stock
         self.sub_recipe_of = {
@@ -105,13 +109,20 @@ class _Graph:
             lines=lines,
             ingredients_cost=ingredients,
             missing_cost=any(line.missing_cost for line in lines),
-            financials=financials_of(recipe, ingredients),
+            financials=financials_of(recipe, ingredients, self.bands),
         )
         self._costs[recipe_id] = cost
         return cost
 
 
-def financials_of(recipe: Recipe, ingredients: Decimal) -> FinalDishFinancials | SubRecipeFinancials:
+async def load_bands(session: AsyncSession, ctx: TenantContext) -> HealthBands:
+    """The bands in force for the company of the context: one query (Tech-spec 17 D2)."""
+    return HealthBands.from_parameters(await settings_public.get_parameters(session, ctx.company_id))
+
+
+def financials_of(
+    recipe: Recipe, ingredients: Decimal, bands: HealthBands
+) -> FinalDishFinancials | SubRecipeFinancials:
     if recipe.recipe_type == RecipeType.FINAL_DISH:
         return final_dish_financials(
             ingredients,
@@ -121,6 +132,7 @@ def financials_of(recipe: Recipe, ingredients: Decimal) -> FinalDishFinancials |
             fees=recipe.other_fees,
             markup=recipe.markup,
             menu_price=recipe.menu_price,
+            bands=bands,
         )
     # The yield of a sub-recipe is typed in its unit of control (Tech-spec 03 §4)
     return sub_recipe_financials(
@@ -133,14 +145,20 @@ def financials_of(recipe: Recipe, ingredients: Decimal) -> FinalDishFinancials |
     )
 
 
-async def _load_graph(session: AsyncSession, ctx: TenantContext, roots: Collection[uuid.UUID]) -> _Graph:
-    """Always the same queries, whatever the size of the tree."""
+async def _load_graph(
+    session: AsyncSession,
+    ctx: TenantContext,
+    roots: Collection[uuid.UUID],
+    bands: HealthBands | None = None,
+) -> _Graph:
+    """Always the same queries, whatever the size of the tree. Bands already read by the
+    caller are reused: one read of the parameters per costing call (Tech-spec 17 D2)."""
     recipe_ids = await repository.closure_down(session, company_id=ctx.company_id, recipe_ids=roots)
     recipes = await repository.load_recipes(session, company_id=ctx.company_id, recipe_ids=recipe_ids)
     lines = await repository.load_lines(session, company_id=ctx.company_id, recipe_ids=recipe_ids)
     item_ids = {line.inventory_item_id for recipe_lines in lines.values() for line in recipe_lines}
     stock = await inventory_public.get_stock_items(session, ctx, item_ids)
-    return _Graph(recipes, lines, stock)
+    return _Graph(recipes, lines, stock, bands or await load_bands(session, ctx))
 
 
 async def compute_costs(
@@ -152,12 +170,17 @@ async def compute_costs(
     return {recipe_id: graph.recipe(recipe_id) for recipe_id in recipe_ids if recipe_id in graph.recipes}
 
 
-async def cost_lines(session: AsyncSession, ctx: SecurityContext, lines: Sequence[DraftLine]) -> list[LineCost]:
+async def cost_lines(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    lines: Sequence[DraftLine],
+    bands: HealthBands | None = None,
+) -> list[LineCost]:
     """Costs of lines that are not saved yet (preview and the initial balance of a new
     sub-recipe, Tech-spec 03): each line costs as in a saved recipe."""
     item_ids = {line.item_id for line in lines}
     sub_recipes = await repository.recipes_by_item(session, company_id=ctx.company_id, item_ids=item_ids)
-    graph = await _load_graph(session, ctx, set(sub_recipes.values()))
+    graph = await _load_graph(session, ctx, set(sub_recipes.values()), bands)
     # Raw items of the draft are leaves the closure doesn't reach
     leaves = item_ids - graph.stock.keys() - graph.sub_recipe_of.keys()
     graph.stock |= await inventory_public.get_stock_items(session, ctx, leaves)

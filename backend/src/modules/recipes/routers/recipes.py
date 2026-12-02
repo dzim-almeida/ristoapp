@@ -16,6 +16,7 @@ from src.modules.recipes.schemas.recipes import (
     RecipeByItemOut,
     RecipeCostingOut,
     RecipeCostingRequest,
+    RecipeDefaultsOut,
     RecipeListOut,
     RecipeOut,
     RecipesSummaryOut,
@@ -24,7 +25,7 @@ from src.modules.recipes.schemas.recipes import (
     UpdateRecipeRequest,
     UpdateRecipeStatusRequest,
 )
-from src.modules.recipes.services import listing, recipes
+from src.modules.recipes.services import defaults, listing, recipes
 
 # The resource "recipe" of the module recipes: /api/v1/recipes/recipes (Tech-spec 03 §4)
 router = APIRouter(prefix="/api/v1/recipes", tags=["recipes"])
@@ -90,6 +91,14 @@ async def costing_preview(
     payload: RecipeCostingRequest, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[RecipeCostingOut]:
     return SuccessResponse(data=await recipes.costing_preview(session, ctx, payload))
+
+
+@router.get("/recipes/defaults", response_model=SuccessResponse[RecipeDefaultsOut])
+async def get_recipe_defaults(
+    ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[RecipeDefaultsOut]:
+    """Before /recipes/{recipe_id}: "defaults" is never read as an id (Tech-spec 17)."""
+    return SuccessResponse(data=await defaults.get_recipe_defaults(session, ctx))
 
 
 @router.get("/recipes/serving-containers", response_model=SuccessResponse[list[str]])

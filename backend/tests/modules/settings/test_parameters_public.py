@@ -79,21 +79,16 @@ async def test_get_parameters_of_another_company_ignores_the_first(
     assert await public.get_parameters(db_session, company_b.id) == DEFAULT_PARAMETERS
 
 
-def test_defaults_match_the_current_constants():
-    """Settings 01 · case 27."""
+def test_defaults_match_the_values_of_today():
+    """Settings 01 · case 27 (Tech-spec 17: the recipes constants are gone, the values stay)."""
     from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRING_SOON_HOURS
-    from src.modules.recipes.constants import (
-        DEFAULT_MARKUP,
-        HEALTH_ALERT_ABOVE,
-        HEALTH_PROFITABLE_BELOW,
-        MARGIN_CRITICAL_BELOW,
-        MARGIN_TARGET_ABOVE,
-    )
 
-    assert DEFAULT_PARAMETERS.default_markup == DEFAULT_MARKUP
-    assert DEFAULT_PARAMETERS.cmv_profitable_below == HEALTH_PROFITABLE_BELOW
-    assert DEFAULT_PARAMETERS.cmv_alert_above == HEALTH_ALERT_ABOVE
-    assert DEFAULT_PARAMETERS.margin_critical_below == MARGIN_CRITICAL_BELOW
-    assert DEFAULT_PARAMETERS.margin_target_above == MARGIN_TARGET_ABOVE
+    assert (
+        DEFAULT_PARAMETERS.cmv_profitable_below,
+        DEFAULT_PARAMETERS.cmv_alert_above,
+        DEFAULT_PARAMETERS.margin_critical_below,
+        DEFAULT_PARAMETERS.margin_target_above,
+        DEFAULT_PARAMETERS.default_markup,
+    ) == (Decimal("28"), Decimal("35"), Decimal("20"), Decimal("40"), Decimal("2.80"))
     assert DEFAULT_PARAMETERS.critical_stock_percent == CRITICAL_RATIO * 100
     assert DEFAULT_PARAMETERS.expiring_soon_hours == EXPIRING_SOON_HOURS

@@ -22,6 +22,7 @@ from src.modules.recipes.constants import (
 )
 from src.modules.recipes.costing import (
     FinalDishFinancials,
+    HealthBands,
     SubRecipeFinancials,
     format_code,
     health_of,
@@ -55,7 +56,7 @@ from src.modules.recipes.schemas.recipes import (
 )
 from src.modules.recipes.services.categories import constraint_name
 from src.modules.recipes.services.composition import ValidLine, to_rows, validate_lines
-from src.modules.recipes.services.costing import DraftLine, compute_costs, cost_lines
+from src.modules.recipes.services.costing import DraftLine, compute_costs, cost_lines, load_bands
 from src.modules.recipes.services.shelf_lives import (
     load_shelf_lives,
     replace_shelf_lives,
@@ -445,7 +446,9 @@ def _per(value: Decimal, count: int | Decimal | None, places: Decimal = MONEY_PL
     return round_half_up(value / count, places) if count else None
 
 
-def _preview_final_dish(ingredients: Decimal, payload: RecipeCostingRequest) -> FinalDishFinancialsOut:
+def _preview_final_dish(
+    ingredients: Decimal, payload: RecipeCostingRequest, bands: HealthBands
+) -> FinalDishFinancialsOut:
     """The formulas of Tech-spec 02 §6.4 with null where an input is missing (§4.8)."""
     labor = payload.labor_cost or _ZERO
     additional = payload.additional_costs or _ZERO
@@ -475,9 +478,9 @@ def _preview_final_dish(ingredients: Decimal, payload: RecipeCostingRequest) -> 
         menu_price=price,
         profit=profit,
         margin_percent=margin,
-        margin_band=margin_band_of(margin) if margin is not None else None,
+        margin_band=margin_band_of(margin, bands) if margin is not None else None,
         cmv_percent=cmv,
-        health=health_of(cmv) if cmv is not None else None,
+        health=health_of(cmv, bands) if cmv is not None else None,
     )
 
 
@@ -516,7 +519,8 @@ async def costing_preview(
         )
         for index in eligible
     ]
-    costs = dict(zip(eligible, await cost_lines(session, ctx, drafts), strict=True))
+    bands = await load_bands(session, ctx)
+    costs = dict(zip(eligible, await cost_lines(session, ctx, drafts, bands), strict=True))
     items = [
         CostingLineOut(
             inventory_item_id=line.inventory_item_id,
@@ -528,7 +532,7 @@ async def costing_preview(
     ]
     ingredients = sum((cost.cost for cost in costs.values()), _ZERO)
     financials = (
-        _preview_final_dish(ingredients, payload)
+        _preview_final_dish(ingredients, payload, bands)
         if payload.recipe_type == RecipeType.FINAL_DISH
         else _preview_sub_recipe(ingredients, payload)
     )

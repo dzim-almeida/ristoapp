@@ -58,7 +58,7 @@ Só por `public.py` do outro módulo (testado em `backend/tests/test_architectur
 | `auth` | — |
 | `team` | `auth` |
 | `inventory` | `auth` |
-| `recipes` | `auth`, `inventory` |
+| `recipes` | `auth`, `inventory`, `settings` |
 | `production` | `auth`, `inventory`, `recipes` |
 | `operational` | `auth`, `inventory`, `production`, `recipes` |
 | `sales` | `auth`, `inventory`, `recipes` |

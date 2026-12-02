@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Settings 01 (`settings.public.get_parameters`) |
 | Bloqueia     | Tech-spec 18 (markup padrão no formulário da ficha) |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 26 a 28; Tech-spec 04 (saúde do CMV e faixa de margem) |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 26 a 28; Tech-spec 04 (saúde do CMV e faixa de margem) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série de Configurações com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) A prévia lia os parâmetros duas vezes (no `cost_lines` e para as faixas); achado da revisão, corrigido: `load_bands` lê uma vez, e o `cost_lines` e o `_load_graph` aceitam as faixas já lidas. Teste a mais no `test_recipe_parameters.py`. (2) O caso 3 usa o Carpaccio do cenário da Tech-spec 04 (CMV 35,6%, alerta com os padrões, equilibrado com 30/40) no lugar de uma ficha de 33%. (3) Fora da lista: o espião do caso 20 da Tech-spec 02 (`test_recipe_costing.py`) passou a receber as faixas, pela assinatura nova do `financials_of`. (4) Os testes foram escritos antes do código, mas o red da integração não foi rodado; uma mutação (faixas de outra empresa) derruba os casos 3 a 5.
 
 ---
 

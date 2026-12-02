@@ -13,15 +13,12 @@ from src.modules.recipes.constants import (
     CODE_PREFIX,
     DISPLAY_COST_PLACES,
     FACTOR_PLACES,
-    HEALTH_ALERT_ABOVE,
-    HEALTH_PROFITABLE_BELOW,
-    MARGIN_CRITICAL_BELOW,
-    MARGIN_TARGET_ABOVE,
     MONEY_PLACES,
     PERCENT_PLACES,
     QUANTITY_PLACES,
     UNIT_COST_PLACES,
 )
+from src.modules.settings.public import OperationalParameters
 
 _HUNDRED = Decimal(100)
 
@@ -81,19 +78,39 @@ def line_cost(gross_base: Decimal, unit_cost_base: Decimal | None) -> Decimal:
     return round_half_up(gross_base * unit_cost_base, MONEY_PLACES)
 
 
-def health_of(cmv_percent: Decimal) -> Health:
-    """On the 1-place value the screen shows (Tech-spec 02 D2)."""
-    if cmv_percent < HEALTH_PROFITABLE_BELOW:
+@dataclass(frozen=True, slots=True)
+class HealthBands:
+    """CMV health and margin bands of the company (Tech-spec 17; settings decision 26).
+    Passed as an argument: the pure functions stay testable without a database (D1)."""
+
+    cmv_profitable_below: Decimal
+    cmv_alert_above: Decimal
+    margin_critical_below: Decimal
+    margin_target_above: Decimal
+
+    @classmethod
+    def from_parameters(cls, params: OperationalParameters) -> HealthBands:
+        return cls(
+            cmv_profitable_below=params.cmv_profitable_below,
+            cmv_alert_above=params.cmv_alert_above,
+            margin_critical_below=params.margin_critical_below,
+            margin_target_above=params.margin_target_above,
+        )
+
+
+def health_of(cmv_percent: Decimal, bands: HealthBands) -> Health:
+    """On the 1-place value the screen shows (Tech-spec 02 D2). Exclusive limits (Tech-spec 04)."""
+    if cmv_percent < bands.cmv_profitable_below:
         return Health.PROFITABLE
-    if cmv_percent > HEALTH_ALERT_ABOVE:
+    if cmv_percent > bands.cmv_alert_above:
         return Health.ALERT
     return Health.BALANCED
 
 
-def margin_band_of(margin_percent: Decimal) -> MarginBand:
-    if margin_percent < MARGIN_CRITICAL_BELOW:
+def margin_band_of(margin_percent: Decimal, bands: HealthBands) -> MarginBand:
+    if margin_percent < bands.margin_critical_below:
         return MarginBand.CRITICAL
-    if margin_percent > MARGIN_TARGET_ABOVE:
+    if margin_percent > bands.margin_target_above:
         return MarginBand.TARGET
     return MarginBand.REGULAR
 
@@ -111,6 +128,7 @@ def final_dish_financials(
     fees: Decimal,
     markup: Decimal,
     menu_price: Decimal,
+    bands: HealthBands,
 ) -> FinalDishFinancials:
     """Extra costs are for the whole recipe and split by the portions (decision 17)."""
     cost_per_portion = round_half_up(ingredients / portions, MONEY_PLACES)
@@ -132,9 +150,9 @@ def final_dish_financials(
         menu_price=menu_price,
         profit=profit,
         margin_percent=margin,
-        margin_band=margin_band_of(margin),
+        margin_band=margin_band_of(margin, bands),
         cmv_percent=cmv,
-        health=health_of(cmv),
+        health=health_of(cmv, bands),
     )
 
 

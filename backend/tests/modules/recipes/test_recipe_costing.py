@@ -133,9 +133,9 @@ async def test_a_shared_sub_recipe_is_costed_once(db_session, ctx, make_recipe, 
     calls: list = []
     original = costing.financials_of
 
-    def counted(recipe, ingredients):
+    def counted(recipe, ingredients, bands):  # bands: Tech-spec 17
         calls.append(recipe.id)
-        return original(recipe, ingredients)
+        return original(recipe, ingredients, bands)
 
     monkeypatch.setattr(costing, "financials_of", counted)
 
