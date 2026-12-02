@@ -29,6 +29,8 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [`frontend/package-lock.json` está no `.gitignore`: `npm ci` falha no CI e numa worktree limpa](./2026-11-17-frontend-lock-gitignored-npm-ci-fails.md) | CI · frontend · ferramentas | Ao mexer no `.github/workflows/ci.yml` ou no `frontend/Dockerfile`, quando o CI do frontend falha na instalação ou por uma versão de dependência que mudou, e ao rodar `npm ci` numa worktree |
 | [Migração editada antes do commit: o banco de testes local continua com a versão antiga](./2026-11-19-test-db-keeps-old-migration.md) | ambiente do agente · migrações · testes | Ao corrigir uma migração ainda não commitada, e quando a suíte local falha igual depois da correção |
 | [Numa série longa, a revisão "de cabeça" substitui a skill `code-review` e deixa defeitos passarem](./2026-11-19-series-skips-code-review-format.md) | processo · revisão | Ao concluir cada spec de uma série (antes do commit), e sempre que for revisar um diff |
+| [Sessão na nuvem: o classificador do modo automático recusa o `alembic downgrade -1`](./2026-12-02-cloud-classifier-blocks-alembic-downgrade.md) | ambiente do agente · migrações | Numa sessão na nuvem em modo automático, **antes de validar uma migração** com `downgrade -1` |
+| [Cache em `session.info` atravessa as requisições de um teste](./2026-12-02-session-info-cache-spans-test-requests.md) | backend · testes | Ao guardar qualquer valor em `session.info` ou criar um cache por sessão |
 
 ## Ambiente do agente
 

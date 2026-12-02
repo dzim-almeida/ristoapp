@@ -25,7 +25,7 @@ Todas as specs da série estão escritas e aprovadas (2026-12-01). Ordem de impl
 | 7 | Tech-spec 17 | [`SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md`](../tech-spec/completed/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | Concluída | Fichas técnicas leem markup e faixas de CMV e margem do `settings` |
 | 8 | Inventory 27 | [`SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md`](../inventory/completed/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | Concluída | Estoque crítico e "vence em breve" vindos do `settings` |
 | 9 | Settings 03 | [`SPEC-03-NOTIFICATIONS-SETTINGS.md`](./completed/SPEC-03-NOTIFICATIONS-SETTINGS.md) | Concluída | Notificações (admin e estoquista): tabela, preferências, Central, contagem, 90 dias; interface de fonte de notificações no `core` |
-| 10 | Inventory 28 | [`SPEC-28-NOTIFICATIONS-INVENTORY.md`](../inventory/SPEC-28-NOTIFICATIONS-INVENTORY.md) | Backlog (aprovada) | Gera as notificações de estoque na gravação e registra a varredura de validade |
+| 10 | Inventory 28 | [`SPEC-28-NOTIFICATIONS-INVENTORY.md`](../inventory/completed/SPEC-28-NOTIFICATIONS-INVENTORY.md) | Concluída | Gera as notificações de estoque na gravação e registra a varredura de validade |
 
 ### Frontend
 

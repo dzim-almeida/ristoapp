@@ -12,6 +12,7 @@ sales module (Inventory 23).
 
 from src.modules.inventory.database.model import StockOrigin
 from src.modules.inventory.normalization import clean_name, normalize_name
+from src.modules.inventory.notifications import lots_notification_source
 from src.modules.inventory.schemas.conservation_modes import (
     ShelfLifeOut,
     ShelfLifeUnit,
@@ -134,6 +135,8 @@ from src.modules.inventory.units import (
 )
 
 __all__ = [
+    # Notifications (Inventory 28): the lots sweep source that main.py registers in the core
+    "lots_notification_source",
     # Units and names: a recipe line converts and normalizes as the inventory does (decisions 11 and 13)
     "BaseUnit",
     "ItemKind",

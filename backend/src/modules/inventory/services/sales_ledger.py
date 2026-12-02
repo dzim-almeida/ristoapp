@@ -35,7 +35,7 @@ from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.services.contract import InventoryContractError
 from src.modules.inventory.services.lots import LotAllocationInfo
 from src.modules.inventory.services.reservations import StockReference
-from src.modules.inventory.thresholds import load_thresholds
+from src.modules.inventory.thresholds import load_thresholds, load_thresholds_cached
 from src.modules.inventory.units import factor_to_base, round_to_base, to_display
 from src.modules.inventory.valuation import BELOW_MINIMUM_LEVELS, replay_average, round_half_up, stock_level
 
@@ -152,7 +152,10 @@ async def _plan(
     }
     balances = {item_id: line.balance_after if line else Decimal(0) for item_id, line in latest.items()}
     coverage = await _coverage(session, ctx, [items[request.item_id] for request in ordered], balances, now)
-    critical_ratio = (await load_thresholds(session, ctx.company_id)).critical_ratio
+    # The posting (lock=True) shares the cache of the ledger's notices: one read of the
+    # parameters per sale (Inventory 28). The preview writes nothing and reads them directly.
+    load = load_thresholds_cached if lock else load_thresholds
+    critical_ratio = (await load(session, ctx.company_id)).critical_ratio
     planned = []
     for request in ordered:
         item, line = items[request.item_id], latest[request.item_id]
