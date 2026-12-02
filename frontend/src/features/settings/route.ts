@@ -6,6 +6,7 @@ import { Settings } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
 import { SETTINGS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+import { NOTIFICATIONS_ROUTE_NAME } from '@/shared/layout/MainLayout/useUnreadNotifications'
 
 import { SETTINGS_GROUPS, type SettingsGroup } from './constants'
 
@@ -40,6 +41,20 @@ const ownPages: RouteRecordRaw[] = [
       description: 'Escolha o tema que acompanha sua conta em outros dispositivos.',
       settingsGroup: 'preferences',
       settingsOrder: 1,
+    },
+  },
+  {
+    path: 'notificacoes',
+    name: 'preferencias-notificacao',
+    component: () => import('./views/NotificationPreferencesView.vue'),
+    meta: {
+      title: 'Notificações',
+      description:
+        'Escolha quais alertas você quer receber. Os alertas chegam pela Central de Notificações, no sino do cabeçalho.',
+      // The cook gets no notifications (decision 38)
+      roles: ['admin', 'stockist'],
+      settingsGroup: 'preferences',
+      settingsOrder: 2,
     },
   },
   {
@@ -95,3 +110,13 @@ export function createSettingsRoutes(pages: RouteRecordRaw[]): RouteRecordRaw[] 
     },
   ]
 }
+
+/** The notification center, opened by the bell (Settings 06 §3): outside Configurações, not in the menu. */
+export const notificationRoutes: RouteRecordRaw[] = [
+  {
+    path: 'notificacoes', // relative: child of the MainLayout
+    name: NOTIFICATIONS_ROUTE_NAME,
+    component: () => import('./views/NotificationCenterView.vue'),
+    meta: { title: 'Notificações', roles: ['admin', 'stockist'] },
+  },
+]

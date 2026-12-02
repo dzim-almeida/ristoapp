@@ -1,9 +1,11 @@
 import { ArrowLeftRight, Box, KeyRound, LayoutGrid, Lock, ShoppingCart, User } from '@lucide/vue'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, provide, type Component } from 'vue'
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router'
 
+import { http } from '@/shared/api/client'
 import logoMarkUrl from '@/shared/assets/brand/logo-mark.svg'
 import { BaseTooltipProvider } from '@/shared/components'
 
@@ -17,6 +19,7 @@ import NotFoundView from './NotFoundView.vue'
 import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME, SETTINGS_ROUTE_NAME } from './navigation'
 import { CURRENT_USER, toCurrentUser, type CurrentUser } from './useCurrentUser'
 import { useNavigation } from './useNavigation'
+import { NOTIFICATIONS_ROUTE_NAME } from './useUnreadNotifications'
 import { createSidebar, SIDEBAR_CONTEXT, SIDEBAR_STORAGE_KEY, useSidebar, type SidebarContext } from './useSidebar'
 
 const empty = { render: () => null }
@@ -38,6 +41,8 @@ const FAKE_ROUTES: RouteRecordRaw[] = [
       },
       { path: 'movimentacoes', name: 'movimentacoes', component: empty, meta: { title: 'Movimentações', nav: { icon: ArrowLeftRight, order: 30 } } },
       { path: 'sem-titulo', name: 'sem-titulo', component: empty },
+      // The bell of admin and stockist links to the notification center (Settings 06)
+      { path: 'notificacoes', name: NOTIFICATIONS_ROUTE_NAME, component: empty, meta: { title: 'Notificações' } },
       // Configurações and its pages in the user menu, shaped as the real ones (NAV-03)
       {
         path: 'configuracoes',
@@ -334,7 +339,11 @@ async function mountWithLayoutContext(
   const Wrapper = defineComponent(() => () => h(BaseTooltipProvider, null, () => h(component, props)))
   mounted = mount(Wrapper, {
     attachTo: document.body,
-    global: { plugins: [router], provide: { [CURRENT_USER as symbol]: computed(() => user) } },
+    global: {
+      // The bell reads the unread count; no request leaves (the fetch is never configured here)
+      plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]],
+      provide: { [CURRENT_USER as symbol]: computed(() => user) },
+    },
   })
   await flushPromises()
   return router
@@ -474,9 +483,9 @@ describe('MainLayout', () => {
     expect(first.getAttribute('href')).toBe('#conteudo')
   })
 
-  it('has a disabled bell without a notification dot', async () => {
-    // UI-03 case 27 (AppHeader)
-    await mountWithLayoutContext(MainLayout)
+  it('has a disabled bell without a notification dot for the cook', async () => {
+    // UI-03 case 27 (AppHeader), changed by Settings 06: admin and stockist get the active bell
+    await mountWithLayoutContext(MainLayout, { user: { ...USER, role: 'Cozinheiro', accessRole: 'cook' } })
 
     const bell = button('Notificações (em breve)')!
     expect(bell.getAttribute('aria-disabled')).toBe('true')
@@ -649,5 +658,59 @@ describe('index.html', () => {
     expect(indexHtml).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />')
     expect(indexHtml).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />')
     expect(indexHtml).not.toContain('vite.svg')
+  })
+})
+
+describe('notification bell (Settings 06 §4.3)', () => {
+  const summary = (unread: number) => ({ data: { success: true, data: { total: unread + 1, unread, read: 1 } } })
+  const bell = () => document.querySelector<HTMLAnchorElement>('a[data-part="bell"]')
+
+  beforeEach(() => mockScreen(true))
+
+  it('links the admin to the center, with the dot and the count in the label', async () => {
+    // Case 8
+    const get = vi.spyOn(http, 'get').mockResolvedValue(summary(2))
+    await mountWithLayoutContext(MainLayout)
+
+    expect(get).toHaveBeenCalledWith('/settings/notifications/summary')
+    expect(bell()!.getAttribute('href')).toBe('/notificacoes')
+    expect(bell()!.getAttribute('aria-label')).toBe('Notificações (2 não lidas)')
+    expect(bell()!.querySelector('[data-part="unread-dot"]')).not.toBeNull()
+  })
+
+  it('shows no dot without unread notifications nor when the count fails', async () => {
+    vi.spyOn(http, 'get').mockResolvedValueOnce(summary(0))
+    await mountWithLayoutContext(MainLayout, { user: { ...USER, role: 'Estoquista', accessRole: 'stockist' } })
+    expect(bell()!.getAttribute('aria-label')).toBe('Notificações')
+    expect(bell()!.querySelector('[data-part="unread-dot"]')).toBeNull()
+    mounted!.unmount()
+
+    vi.spyOn(http, 'get').mockRejectedValueOnce(new Error('offline'))
+    await mountWithLayoutContext(MainLayout)
+    expect(bell()!.getAttribute('aria-label')).toBe('Notificações')
+    expect(bell()!.querySelector('[data-part="unread-dot"]')).toBeNull()
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('keeps the bell of the cook disabled, without asking for the count', async () => {
+    // Case 9
+    const get = vi.spyOn(http, 'get')
+    await mountWithLayoutContext(MainLayout, { user: { ...USER, role: 'Cozinheiro', accessRole: 'cook' } })
+
+    expect(bell()).toBeNull()
+    expect(button('Notificações (em breve)')!.getAttribute('aria-disabled')).toBe('true')
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('shows the bell as active on the center', async () => {
+    // Case 10
+    vi.spyOn(http, 'get').mockResolvedValue(summary(0))
+    await mountWithLayoutContext(MainLayout)
+    expect(bell()!.getAttribute('aria-current')).toBeNull()
+    mounted!.unmount()
+
+    await mountWithLayoutContext(MainLayout, { path: '/notificacoes' })
+    expect(bell()!.getAttribute('aria-current')).toBe('page')
+    expect(bell()!.className).toContain('bg-primary-soft')
   })
 })

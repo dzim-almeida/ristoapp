@@ -1,7 +1,10 @@
 // Groups of Configurações (NAV-03 §3, decision 1 of the settings agreement)
 import {
   Bell,
+  Box,
   Building2,
+  CircleAlert,
+  Clock,
   FileText,
   KeyRound,
   Lock,
@@ -13,6 +16,10 @@ import {
   Users,
 } from '@lucide/vue'
 import type { Component } from 'vue'
+
+import type { BadgeTone, IconTileTone } from '@/shared/components'
+
+import type { NotificationKind } from './types'
 
 export type SettingsGroup = 'account' | 'preferences' | 'station' | 'restaurant'
 
@@ -35,7 +42,11 @@ export const settingsKeys = {
   device: () => [...settingsKeys.all, 'device'] as const,
   // Reads of the home page (Settings 04), under 'settings' so they never mix with the
   // caches of the features that own the routes
-  home: (read: 'account' | 'sessions' | 'notifications' | 'team' | 'devices') => [...settingsKeys.all, 'home', read] as const,
+  home: (read: 'account' | 'sessions' | 'team' | 'devices') => [...settingsKeys.all, 'home', read] as const,
+  // Notifications (Settings 06); the home page reads the same preferences
+  notificationPreferences: () => [...settingsKeys.all, 'notification-preferences'] as const,
+  notifications: () => [...settingsKeys.all, 'notifications'] as const,
+  notificationList: (filter: string, page: number) => [...settingsKeys.notifications(), filter, page] as const,
 }
 
 /** When this device last opened a test print (ISO 8601): read by the home page too (Settings 04). */
@@ -113,3 +124,49 @@ export const HOME_CARDS: Record<SettingsGroup, HomeCard[]> = {
     { route: 'dispositivos', title: 'Dispositivos operacionais', description: 'Aparelhos compartilhados da cozinha e alertas de PIN.', icon: Tablet },
   ],
 }
+
+// --- Notifications (Settings 06 §4) --------------------------------------------------------
+
+/** One row per kind on the preferences page, in the Figma order (frame 1433:3443). */
+export const NOTIFICATION_PREFERENCE_ORDER: NotificationKind[] = ['lot_expiring', 'stock_low', 'lot_expired', 'stock_critical']
+
+/** Texts of each kind: its preference row and its badge in the center (icon and text, RN-CFG-14–20). */
+export const NOTIFICATION_KINDS: Record<
+  NotificationKind,
+  { title: string; description: string; badge: string; icon: Component; badgeTone: BadgeTone; tileTone: IconTileTone }
+> = {
+  lot_expiring: {
+    title: 'Lotes próximos ao vencimento',
+    description: 'Lembrete de que um lote está entrando na faixa de atenção.',
+    badge: 'Vence em breve',
+    icon: Clock,
+    badgeTone: 'amber',
+    tileTone: 'amber',
+  },
+  stock_low: {
+    title: 'Estoque abaixo do mínimo',
+    description: 'Aviso quando um insumo atinge o estoque mínimo.',
+    badge: 'Abaixo do mínimo',
+    icon: Box,
+    badgeTone: 'amber',
+    tileTone: 'amber',
+  },
+  lot_expired: {
+    title: 'Lotes vencidos',
+    description: 'Fica sempre ativo para alertar sobre lotes vencidos.',
+    badge: 'Vencido',
+    icon: CircleAlert,
+    badgeTone: 'danger',
+    tileTone: 'brand',
+  },
+  stock_critical: {
+    title: 'Estoque crítico',
+    description: 'Fica sempre ativo para alertar sobre falta de insumos essenciais.',
+    badge: 'Crítico',
+    icon: Box,
+    badgeTone: 'danger',
+    tileTone: 'brand',
+  },
+}
+
+export const PREFERENCE_SAVE_ERROR = 'Não foi possível salvar a preferência. Tente de novo.'

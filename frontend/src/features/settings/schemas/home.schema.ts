@@ -12,8 +12,6 @@ export const homeAccountSchema = z.object({
 
 export const homeSessionsSchema = z.array(z.object({ id: z.string() }))
 
-export const homeNotificationPreferencesSchema = z.array(z.object({ kind: z.string(), enabled: z.boolean(), mandatory: z.boolean() }))
-
 export const homeTeamSummarySchema = z.object({ total: z.number().int() })
 
 export const homeDevicesSchema = z.array(z.object({ status: z.enum(['pending', 'active', 'revoked']) }))

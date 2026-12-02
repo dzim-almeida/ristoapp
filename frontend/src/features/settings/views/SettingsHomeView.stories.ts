@@ -40,7 +40,7 @@ const meta = {
         terms: { version: '2026-09', accepted_at: '2026-09-15T17:00:00Z' },
       })
       client.setQueryData(settingsKeys.home('sessions'), [{ id: 'a' }, { id: 'b' }, { id: 'c' }])
-      client.setQueryData(settingsKeys.home('notifications'), [
+      client.setQueryData(settingsKeys.notificationPreferences(), [
         { kind: 'stock_critical', enabled: true, mandatory: true },
         { kind: 'lot_expired', enabled: true, mandatory: true },
         { kind: 'stock_low', enabled: true, mandatory: false },

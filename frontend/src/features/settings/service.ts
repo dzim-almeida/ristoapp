@@ -8,10 +8,10 @@ import { historyItemSchema } from './schemas/history.schema'
 import {
   homeAccountSchema,
   homeDevicesSchema,
-  homeNotificationPreferencesSchema,
   homeSessionsSchema,
   homeTeamSummarySchema,
 } from './schemas/home.schema'
+import { notificationPreferencesSchema, notificationSchema, readAllSchema } from './schemas/notifications.schema'
 import { parametersSchema } from './schemas/parameters.schema'
 import { preferencesSchema } from './schemas/preferences.schema'
 import type {
@@ -19,10 +19,13 @@ import type {
   HistoryItem,
   HistoryKind,
   HomeAccount,
+  AppNotification,
   HomeDevices,
-  HomeNotificationPreferences,
   HomeSessions,
   HomeTeamSummary,
+  NotificationFilter,
+  NotificationPreferences,
+  NotificationPreferencesPatch,
   Page,
   Parameters,
   Preferences,
@@ -37,9 +40,15 @@ const historyEnvelope = paginatedEnvelope(historyItemSchema)
 const deviceEnvelope = successEnvelope(currentDeviceSchema)
 const homeAccountEnvelope = successEnvelope(homeAccountSchema)
 const homeSessionsEnvelope = successEnvelope(homeSessionsSchema)
-const homeNotificationsEnvelope = successEnvelope(homeNotificationPreferencesSchema)
 const homeTeamEnvelope = successEnvelope(homeTeamSummarySchema)
 const homeDevicesEnvelope = successEnvelope(homeDevicesSchema)
+
+const notificationPreferencesEnvelope = successEnvelope(notificationPreferencesSchema)
+const notificationsEnvelope = paginatedEnvelope(notificationSchema)
+const notificationEnvelope = successEnvelope(notificationSchema)
+const readAllEnvelope = successEnvelope(readAllSchema)
+
+export const NOTIFICATIONS_PAGE_SIZE = 20
 
 const HISTORY_URL: Record<HistoryKind, string> = {
   parameters: '/settings/parameters/history',
@@ -101,11 +110,6 @@ export const settingsService = {
     return homeSessionsEnvelope.parse(data).data
   },
 
-  async getNotificationPreferences(): Promise<HomeNotificationPreferences> {
-    const { data } = await http.get<unknown>('/settings/notification-preferences')
-    return homeNotificationsEnvelope.parse(data).data
-  },
-
   async getTeamSummary(): Promise<HomeTeamSummary> {
     const { data } = await http.get<unknown>('/team/members/summary')
     return homeTeamEnvelope.parse(data).data
@@ -114,5 +118,35 @@ export const settingsService = {
   async listDevices(): Promise<HomeDevices> {
     const { data } = await http.get<unknown>('/operational/devices')
     return homeDevicesEnvelope.parse(data).data
+  },
+
+  // --- notifications (Settings 06), admin and stockist ---------------------------------------
+
+  async getNotificationPreferences(): Promise<NotificationPreferences> {
+    const { data } = await http.get<unknown>('/settings/notification-preferences')
+    return notificationPreferencesEnvelope.parse(data).data
+  },
+
+  async updateNotificationPreferences(patch: NotificationPreferencesPatch): Promise<NotificationPreferences> {
+    const { data } = await http.patch<unknown>('/settings/notification-preferences', patch)
+    return notificationPreferencesEnvelope.parse(data).data
+  },
+
+  async listNotifications(filter: NotificationFilter, page: number): Promise<Page<AppNotification>> {
+    const { data } = await http.get<unknown>('/settings/notifications', {
+      params: { status: filter, page, page_size: NOTIFICATIONS_PAGE_SIZE },
+    })
+    const parsed = notificationsEnvelope.parse(data)
+    return { items: parsed.data, page: parsed.meta.page, totalPages: parsed.meta.total_pages, totalItems: parsed.meta.total_items }
+  },
+
+  async markNotificationRead(id: string): Promise<AppNotification> {
+    const { data } = await http.post<unknown>(`/settings/notifications/${encodeURIComponent(id)}/read`)
+    return notificationEnvelope.parse(data).data
+  },
+
+  async markAllNotificationsRead(): Promise<number> {
+    const { data } = await http.post<unknown>('/settings/notifications/read-all')
+    return readAllEnvelope.parse(data).data.updated
   },
 }

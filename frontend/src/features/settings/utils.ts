@@ -46,3 +46,27 @@ export function formatPrintTest(iso: string, now: Date = new Date()): string {
   const today = date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate()
   return `${today ? 'hoje' : DAY_MONTH.format(date)}, ${TIME.format(date)}`
 }
+
+// --- Notifications (Settings 06 §4.2), in the time zone of the browser ----------------------
+
+/** Calendar days from today to the date (0 today, 1 tomorrow, -1 yesterday). */
+function daysFrom(now: Date, date: Date): number {
+  const start = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
+  return Math.round((start(date) - start(now)) / 86_400_000)
+}
+
+/** "Vence amanhã às 08:40", "Venceu ontem às 16:12", "Vence em 05/12 às 09:00". */
+export function formatNotificationDue(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso)
+  const days = daysFrom(now, date)
+  const day = days === 0 ? 'hoje' : days === 1 ? 'amanhã' : days === -1 ? 'ontem' : `em ${DAY_MONTH.format(date)}`
+  return `${date.getTime() < now.getTime() ? 'Venceu' : 'Vence'} ${day} às ${TIME.format(date)}`
+}
+
+/** "Hoje, 07:55", "Ontem, 16:12" or "28/11, 07:00": when the notification was created. */
+export function formatNotificationCreated(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso)
+  const days = daysFrom(now, date)
+  const day = days === 0 ? 'Hoje' : days === -1 ? 'Ontem' : DAY_MONTH.format(date)
+  return `${day}, ${TIME.format(date)}`
+}

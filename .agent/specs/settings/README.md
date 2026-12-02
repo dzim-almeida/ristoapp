@@ -37,7 +37,7 @@ Todas as specs da série estão escritas e aprovadas (2026-12-01). Ordem de impl
 | 14 | Settings 04 | [`SPEC-04-FRONT-HOME-SETTINGS.md`](./completed/SPEC-04-FRONT-HOME-SETTINGS.md) | Concluída (2026-12-02) | Página inicial de Configurações com resumo da conta e status |
 | 15 | Auth 23 | [`SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md`](../auth/completed/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | Concluída (2026-12-02) | Telas Meu Perfil, Senha e Segurança, Sessões Ativas e Termos e Privacidade |
 | 16 | Settings 05 | [`SPEC-05-FRONT-PAGES-SETTINGS.md`](./completed/SPEC-05-FRONT-PAGES-SETTINGS.md) | Concluída (2026-12-02) | Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros (com histórico) |
-| 17 | Settings 06 | [`SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md`](./SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md) | Backlog (aprovada) | Notificações: preferências, Central e sino com contagem |
+| 17 | Settings 06 | [`SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md`](./completed/SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md) | Concluída (2026-12-02) | Notificações: preferências, Central e sino com contagem |
 | 18 | Tech-spec 18 | [`SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md`](../tech-spec/completed/SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | Concluída (2026-12-02) | Ficha nova abre com o markup padrão do restaurante (vai no PR do backend, junto da Tech-spec 17) |
 
 ## 2. Dependências

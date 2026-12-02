@@ -19,7 +19,7 @@ import { DEVICE_PRODUCTION_HOME_ROUTE_NAME, productionDeviceRoutes, productionRo
 import { purchasingRoutes } from '@/features/purchasing/route'
 import { recipesDeviceRoutes, recipesRoutes } from '@/features/recipes/route'
 import { salesRoutes } from '@/features/sales/route'
-import { createSettingsRoutes } from '@/features/settings/route'
+import { createSettingsRoutes, notificationRoutes } from '@/features/settings/route'
 import { stockCountRoutes } from '@/features/stock-count/route'
 import { teamRoutes } from '@/features/team/route'
 import { DEVICE_HOME_ROUTE_NAME, HOME_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
@@ -63,6 +63,7 @@ const appShellRoute: RouteRecordRaw = {
     ...stockCountRoutes,
     ...purchasingRoutes,
     ...createSettingsRoutes([...accountSettingsRoutes, ...teamRoutes, ...operationalSettingsRoutes]),
+    ...notificationRoutes,
     // "Minha conta" became the Minha Conta group of Configurações: old links still work (NAV-03 §3)
     {
       path: 'minha-conta/:rest(.*)*',

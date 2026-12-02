@@ -4,15 +4,17 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
-import { defineComponent, h, type Component } from 'vue'
+import { computed, defineComponent, h, type Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
+import { CURRENT_USER, toCurrentUser } from '@/shared/layout/MainLayout/useCurrentUser'
 
 let mounted: VueWrapper | undefined
 
-export async function mountSettingsPage(page: Component) {
+/** path: where the page opens; role: the session role the layout sees (the bell summary, Settings 06). */
+export async function mountSettingsPage(page: Component, { path = '/', role = 'admin' }: { path?: string; role?: string } = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useAuthStore().setSession({
@@ -27,13 +29,18 @@ export async function mountSettingsPage(page: Component) {
     routes: [
       { path: '/', component: empty },
       { path: '/dispositivo/parear', component: empty },
+      { path: '/notificacoes', name: 'notificacoes', component: empty },
+      { path: '/configuracoes/notificacoes', name: 'preferencias-notificacao', component: empty },
     ],
   })
-  await router.push('/')
+  await router.push(path)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   mounted = mount(defineComponent(() => () => h(BaseTooltipProvider, null, () => h(page))), {
     attachTo: document.body,
-    global: { plugins: [pinia, router, [VueQueryPlugin, { queryClient }]] },
+    global: {
+      plugins: [pinia, router, [VueQueryPlugin, { queryClient }]],
+      provide: { [CURRENT_USER as symbol]: computed(() => toCurrentUser({ name: 'Carlos André', email: 'carlos@ristoapp.com.br' }, role, 'La Piazza')) },
+    },
   })
   await flushPromises()
   return { wrapper: mounted, router, queryClient }

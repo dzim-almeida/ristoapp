@@ -1,3 +1,4 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
@@ -302,7 +303,8 @@ describe('MainLayout with the real routes', () => {
     mounted = mount(RouterView, {
       attachTo: document.body,
       global: {
-        plugins: [router],
+        // The header reads the unread count (Settings 06)
+        plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient() }]],
         provide: { [CURRENT_USER as symbol]: computed(() => ({ ...SESSION.user, role: null })) },
       },
     })

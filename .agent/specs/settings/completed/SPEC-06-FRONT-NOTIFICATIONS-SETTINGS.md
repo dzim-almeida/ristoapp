@@ -2,13 +2,22 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | NAV-03 (grupo `preferences`), Settings 03 (rotas de notificações), Inventory 28 (dados reais) |
 | Bloqueia     | — |
-| Referência   | [acordo](../../docs/settings/ACORDO.md) decisões 5, 11, 23, 24, 38 e 39; Figma "06 · Notificações" (`1433:3443`), "11 · Central de Notificações" (`1434:6977`, `1434:4193`) |
+| Referência   | [acordo](../../../docs/settings/ACORDO.md) decisões 5, 11, 23, 24, 38 e 39; Figma "06 · Notificações" (`1433:3443`), "11 · Central de Notificações" (`1434:6977`, `1434:4193`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02):** ajustes da implementação:
+> - **Interruptor:** o sistema não tem um `BaseSwitch`. O `NotificationPreferenceRow` desenha o próprio (`button` com `role="switch"`, `aria-checked`; os obrigatórios ficam focáveis com `aria-disabled`, como o sino desativado). Trilho desligado em `text-muted` (4,7:1), ligado em `primary`, travado em `border-strong`. Candidato a componente base se outra tela pedir.
+> - **Uma consulta para o resumo:** `NOTIFICATIONS_ROUTE_NAME`, `NOTIFICATION_SUMMARY_KEY` e o schema do resumo ficam em `useUnreadNotifications.ts` (`shared`). A Central lê as contagens dos filtros pela mesma consulta do sino, e as ações invalidam essa chave e a da lista.
+> - **Preferências com uma leitura só:** a página inicial (Settings 04) passa a ler as preferências pela chave `settingsKeys.notificationPreferences()` e pelo schema completo; o `home.schema` perdeu o schema próprio. Um interruptor salvo já atualiza o status do card.
+> - **Textos:** singular "Notificações (1 não lida)"; filtro "Lidas" vazio mostra "Nenhuma notificação lida" (a spec não define); o erro de "Marcar como lida" mostra a mensagem da API.
+> - **Padrões do sistema sobre o Figma:** "Marcar como lida" como botão `ghost` (o Figma usa texto vermelho, sem variante no sistema); aviso "Onde os alertas aparecem" com o `BaseAlert` neutro. No celular, o selo "Obrigatório" desce para baixo da descrição, os rótulos dos filtros quebram linha (`wrap`) e os botões do cabeçalho da Central passam para baixo do texto.
+> - **Página vazia:** se a página da URL passa do total (itens marcados como lidos em "Não lidas"), a Central volta para a última página que restou.
+> - **Fora da lista do §5 (apoio):** `types.ts`, `utils.ts` (datas da Central), `schemas/home.schema.ts`, `composables/useSettingsStatuses.ts` (chave), `views/settings-test-utils.ts` e `views/settings-story-context.ts`; testes `MainLayout.test.ts`, `DeviceLayout.test.ts`, `router.test.ts` e `route.test.ts` (instalam o `QueryClient` que o sino passa a usar); stories `MainLayout.stories.ts` e `SettingsHomeView.stories.ts`.
 
 ---
 
@@ -94,11 +103,11 @@ Criar três peças, só para admin e estoquista (decisão 38):
 
 ## 6. Critérios de aceite
 
-- [ ] Preferências gravam na hora, com os obrigatórios travados.
-- [ ] A Central lista, filtra, marca como lida e marca todas, com as contagens certas nos filtros.
-- [ ] O sino mostra o ponto com não lidas e leva à Central; o cozinheiro não vê o sino ativo nem acessa as rotas.
-- [ ] Datas de validade no fuso do navegador.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
+- [x] Preferências gravam na hora, com os obrigatórios travados.
+- [x] A Central lista, filtra, marca como lida e marca todas, com as contagens certas nos filtros.
+- [x] O sino mostra o ponto com não lidas e leva à Central; o cozinheiro não vê o sino ativo nem acessa as rotas.
+- [x] Datas de validade no fuso do navegador.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
 
 ## 7. Casos de teste
 

@@ -5,10 +5,10 @@ import type { historyItemSchema } from './schemas/history.schema'
 import type {
   homeAccountSchema,
   homeDevicesSchema,
-  homeNotificationPreferencesSchema,
   homeSessionsSchema,
   homeTeamSummarySchema,
 } from './schemas/home.schema'
+import type { notificationKindSchema, notificationPreferencesSchema, notificationSchema } from './schemas/notifications.schema'
 import type { parametersSchema } from './schemas/parameters.schema'
 import type { preferencesSchema, themeSchema } from './schemas/preferences.schema'
 
@@ -51,6 +51,13 @@ export interface UpdateCompanyPayload {
 // --- Home page (Settings 04) ---------------------------------------------------------------
 export type HomeAccount = z.infer<typeof homeAccountSchema>
 export type HomeSessions = z.infer<typeof homeSessionsSchema>
-export type HomeNotificationPreferences = z.infer<typeof homeNotificationPreferencesSchema>
 export type HomeTeamSummary = z.infer<typeof homeTeamSummarySchema>
 export type HomeDevices = z.infer<typeof homeDevicesSchema>
+
+// --- Notifications (Settings 06) -----------------------------------------------------------
+export type NotificationKind = z.infer<typeof notificationKindSchema>
+export type AppNotification = z.infer<typeof notificationSchema>
+export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>
+/** Body of PATCH /settings/notification-preferences: the changed kind (the mandatory ones are refused). */
+export type NotificationPreferencesPatch = Partial<Record<NotificationKind, boolean>>
+export type { NotificationFilter } from './schemas/notifications.schema'

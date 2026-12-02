@@ -27,7 +27,7 @@ export function useSettingsStatuses(role: Ref<Role | null>, now: () => Date = ()
   const account = useQuery({ queryKey: settingsKeys.home('account'), queryFn: () => settingsService.getHomeAccount() })
   const sessions = useQuery({ queryKey: settingsKeys.home('sessions'), queryFn: () => settingsService.listHomeSessions() })
   const notifications = useQuery({
-    queryKey: settingsKeys.home('notifications'),
+    queryKey: settingsKeys.notificationPreferences(),
     queryFn: () => settingsService.getNotificationPreferences(),
     enabled: notified,
   })

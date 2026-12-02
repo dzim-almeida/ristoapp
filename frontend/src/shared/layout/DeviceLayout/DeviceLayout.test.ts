@@ -1,4 +1,5 @@
 import { ChefHat, LayoutGrid, Package } from '@lucide/vue'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed } from 'vue'
@@ -38,7 +39,7 @@ async function mountAt(path: string) {
   await router.push(path)
   wrapper = mount({ template: '<RouterView />' }, {
     attachTo: document.body,
-    global: { plugins: [router], provide: { [CURRENT_USER as symbol]: computed(() => null) } },
+    global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient() }]], provide: { [CURRENT_USER as symbol]: computed(() => null) } },
   })
   await flushPromises()
   return wrapper

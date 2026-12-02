@@ -1,5 +1,17 @@
 # Settings — Histórico de alterações
 
+## 2026-12-02 — Settings 06 Notificações: preferências, Central e sino
+**Módulos afetados:** settings, components (`shared/layout/MainLayout`: sino do `AppHeader` e `useUnreadNotifications`)
+### Adicionado
+- Configurações › Notificações (`/configuracoes/notificacoes`, admin e estoquista): uma linha por tipo, interruptor que grava na hora (volta e anuncia o erro se falhar), "Lotes vencidos" e "Estoque crítico" travados com o selo "Obrigatório".
+- Central de Notificações (`/notificacoes`, fora de Configurações e do menu): filtros "Todas", "Não lidas" e "Lidas" com as contagens do resumo e o filtro na URL (`?filtro=nao-lidas`), lista paginada com ícone, selo do tipo, data ("Vence amanhã às 08:40", "Hoje, 07:55") e estado de leitura, "Marcar como lida" e "Marcar todas como lidas", vazios e erro com "Tentar de novo".
+- Sino do cabeçalho para admin e estoquista: link para a Central, ponto vermelho e rótulo "Notificações ({n} não lidas)" com não lidas, estado ativo na Central; consulta na entrada, ao voltar o foco e a cada 60 s. O cozinheiro e o aparelho continuam com o sino desativado, sem consulta.
+### Alterado
+- A página inicial lê as preferências de notificação pela mesma consulta da página de preferências.
+### Decisões
+- Revisão 1 na Settings 06 (interruptor próprio, consulta única do resumo, singular, padrões do sistema sobre o Figma, volta de página vazia).
+- Revisão (skill `code-review` §3): **✅ aprovado**. `npx vitest run`: 1997 passed; `vue-tsc` e lint limpos; axe sem violações nas stories das duas telas e do cabeçalho.
+
 ## 2026-12-02 — Settings 04 Página inicial de Configurações
 **Módulos afetados:** settings
 ### Adicionado
