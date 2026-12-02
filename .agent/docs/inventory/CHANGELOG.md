@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Inventory 28 Notificações de estoque e de validade
+**Módulos afetados:** inventory, settings (entrega), core (registro da fonte), main.py
+### Adicionado
+- `notifications.py`: `stock_event` (cruzamento para baixo do mínimo e do crítico; zerado conta como crítico, com "Sem estoque"), `lot_event` e `InventoryLotsNotificationSource` (até 500 lotes com saldo em "vence em breve" ou vencidos por varredura); textos em PT-BR na unidade de exibição, sem valores em R$.
+- `ledger.append` emite o aviso de estoque na mesma transação da saída (`settings.public.notify`).
+- `thresholds.load_thresholds_cached` (uma leitura por transação, nas gravações); `repository.get_item_for_notice` e `lots_to_notify`.
+- `public.lots_notification_source`, registrada pelo `main.py` no `core/notifications.py`.
+- `tests/modules/inventory/test_stock_notifications.py` (casos 1–14).
+### Decisões
+- Cache dos limites amarrado à transação e só no caminho de gravação (Revisão 1 da spec; aprendizado em `_shared`).
+- Revisão (skill `code-review` §3): **✅ aprovado**, uma sugestão (uma leitura do insumo por saída). `TEST_DB=local uv run pytest`: 2365 passed.
+
 ## 2026-12-02 — Inventory 27 Estoque crítico e "vence em breve" com os parâmetros do restaurante
 **Módulos afetados:** inventory, settings (consumido pelo `public.py`), recipes (contagem de leituras)
 ### Adicionado

@@ -9,6 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import StockMovement
+from src.modules.inventory.notifications import stock_event
+from src.modules.inventory.thresholds import load_thresholds_cached
+from src.modules.settings import public as settings_public
 
 
 async def append(
@@ -26,4 +29,21 @@ async def append(
     movement.actor_name = ctx.name
     movement.device_id = str(device_id) if device_id else None
     movement.balance_after = balance + movement.quantity
-    return await repository.add_movement(session, movement)
+    added = await repository.add_movement(session, movement)
+    if movement.quantity < 0:
+        await _notify_crossing(session, ctx, movement.item_id, balance, movement.balance_after)
+    return added
+
+
+async def _notify_crossing(
+    session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, balance: Decimal, balance_after: Decimal
+) -> None:
+    """Stock notices when this line crosses down the minimum or the critical level (Inventory
+    28 §6.1), in the movement's transaction: no notice of something that did not happen (D3)."""
+    item = await repository.get_item_for_notice(session, ctx.company_id, item_id)
+    if item is None:
+        return
+    thresholds = await load_thresholds_cached(session, ctx.company_id)
+    event = stock_event(item, balance, balance_after, thresholds.critical_ratio)
+    if event is not None:
+        await settings_public.notify(session, ctx.company_id, [event])

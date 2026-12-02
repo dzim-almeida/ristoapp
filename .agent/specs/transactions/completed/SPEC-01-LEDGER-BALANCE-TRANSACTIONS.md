@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-13) — implementação:** (1) O `downgrade` apaga o `CHECK` por `op.f("ck_stock_movements_balance_after_not_negative")`: com o nome completo sem `op.f`, a convenção duplica o prefixo (achado da Inventory 09). (2) `get_stock_snapshots` e `list_items` usam o mesmo helper `_latest_of_each_item` (o `LATERAL` da §6.5). (3) O caso 06 monta o `level_scenario` mais 23 insumos com três linhas cada e compara saldo, nível, ordem por gravidade e o filtro `below_minimum` com a soma em Python.
 
+> **Revisão 3 (2026-12-02):** [Inventory 28](../../inventory/completed/SPEC-28-NOTIFICATIONS-INVENTORY.md): o `append` também emite as notificações de estoque quando uma saída faz o saldo cruzar para baixo o mínimo ou o nível crítico, na mesma transação (`settings.public.notify`, sem `commit`).
+
 ---
 
 ## 1. Objetivo

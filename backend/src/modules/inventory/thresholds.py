@@ -29,3 +29,21 @@ async def load_thresholds(session: AsyncSession, company_id: uuid.UUID) -> Inven
         critical_ratio=Decimal(params.critical_stock_percent) / _HUNDRED,
         expiring_soon=timedelta(hours=params.expiring_soon_hours),
     )
+
+
+_CACHE_KEY = "inventory_thresholds"
+
+
+async def load_thresholds_cached(session: AsyncSession, company_id: uuid.UUID) -> InventoryThresholds:
+    """load_thresholds once per transaction (Inventory 28 §6.3): the lines of one write (a sale
+    with 30 items) read the parameters once. The cache is tied to the current transaction of
+    the session, so a later transaction (or request) never sees an old value."""
+    transaction = session.sync_session.get_transaction()
+    cached = session.info.get(_CACHE_KEY)
+    if cached is None or cached[0] is not transaction:
+        cached = (transaction, {})
+        session.info[_CACHE_KEY] = cached
+    by_company: dict[uuid.UUID, InventoryThresholds] = cached[1]
+    if company_id not in by_company:
+        by_company[company_id] = await load_thresholds(session, company_id)
+    return by_company[company_id]

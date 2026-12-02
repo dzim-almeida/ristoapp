@@ -7,6 +7,7 @@ from src.core.config import get_settings
 from src.core.errors import register_error_handlers
 from src.core.health import router as health_router
 from src.core.logging import setup_logging
+from src.core.notifications import notification_sources, register_notification_source
 from src.core.schemas import ErrorResponse
 from src.modules.auth.router import router as auth_router
 from src.modules.inventory.routers.categories import router as inventory_categories_router
@@ -79,6 +80,10 @@ def create_app() -> FastAPI:
     inventory_public.register_usage_check(recipes_public.conservation_mode_usage)
     # Composition only: the production module stays out of every public.py (decision 1)
     inventory_public.register_usage_check(production_mode_usage)
+    # The settings module sweeps the lots without importing the inventory (Settings 03 D1;
+    # Inventory 28); registered once even if the app is created again
+    if inventory_public.lots_notification_source not in notification_sources():
+        register_notification_source(inventory_public.lots_notification_source)
 
     # Auth responses carry tokens, team responses carry personal data and temporary
     # passwords, inventory responses carry the restaurant costs and employee names in the

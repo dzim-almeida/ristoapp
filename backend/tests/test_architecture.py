@@ -142,6 +142,7 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
 # Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
 # what the production module reserves
 INVENTORY_PUBLIC_API = {
+    "lots_notification_source",  # Inventory 28: registered by main.py in the core
     # Resale items (Inventory 24 · case 18)
     "ResaleMark",
     "mark_resale",

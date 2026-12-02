@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Settings 03 (`settings.public.notify`, `core/notifications.py`), Inventory 27 (`InventoryThresholds`) |
 | Bloqueia     | Settings 06 (telas de notificação com dados reais) |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 23, 38 e 39; Transactions 01 (`ledger.append`, único ponto de escrita do livro-razão) |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 23, 38 e 39; Transactions 01 (`ledger.append`, único ponto de escrita do livro-razão) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série de Configurações com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) **Cache dos limites (§6.3):** fica em `load_thresholds_cached`, amarrado à transação atual da sessão, e só o caminho de gravação o usa (`ledger.append` e o lançamento da venda, `_plan` com `lock=True`); o `load_thresholds` das leituras continua sem cache. Em `session.info` puro, nos testes (uma transação para todas as requisições), as leituras do Inventory 27 veriam limites velhos e a contagem de consultas do `sales` (caso 36 da Sales) mudava; aprendizado em `_shared`. (2) O arquivo de teste é `test_stock_notifications.py`: `test_notifications.py` já existe em `tests/modules/settings/` (nome único na pasta `tests/`). (3) O caso 8 grava pela `ledger.append` com `device_id` (o caminho das gravações do aparelho), sem montar o pareamento e o PIN. (4) O rótulo do litro nos textos é "L", o do `unit_label` das telas. (5) Fora da lista: `tests/test_architecture.py` com `lots_notification_source` no `INVENTORY_PUBLIC_API`; `services/sales_ledger.py` usa o cache no lançamento. (6) Sem migração nesta spec.
 
 ---
 

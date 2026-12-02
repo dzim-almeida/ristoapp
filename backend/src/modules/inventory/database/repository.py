@@ -1513,3 +1513,33 @@ async def lot_input_lines(
         .order_by(StockMovement.entry_number)
     )
     return [(m, i, c) for m, i, c in (await session.execute(stmt)).all()]
+
+
+# --- notifications (Inventory 28) ------------------------------------------------------------
+
+
+async def get_item_for_notice(
+    session: AsyncSession, company_id: uuid.UUID, item_id: uuid.UUID
+) -> InventoryItem | None:
+    """Name, unit, minimum and maximum of an item of the company, for a stock notice."""
+    return await session.scalar(
+        select(InventoryItem).where(InventoryItem.id == item_id, InventoryItem.company_id == company_id)
+    )
+
+
+async def lots_to_notify(
+    session: AsyncSession, *, company_id: uuid.UUID, now: datetime, expiring_soon: timedelta, limit: int
+) -> list[tuple[StockLot, InventoryItem]]:
+    """Lots with balance that expire within the window (or already expired), soonest first."""
+    stmt = (
+        select(StockLot, InventoryItem)
+        .join(InventoryItem, and_(InventoryItem.id == StockLot.item_id, InventoryItem.company_id == company_id))
+        .where(
+            StockLot.company_id == company_id,
+            StockLot.balance > 0,
+            StockLot.expires_at < now + expiring_soon,
+        )
+        .order_by(StockLot.expires_at, StockLot.code)
+        .limit(limit)
+    )
+    return list((await session.execute(stmt)).tuples().all())
