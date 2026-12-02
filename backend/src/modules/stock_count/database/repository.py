@@ -795,6 +795,19 @@ async def get_item(
     return await session.scalar(stmt.execution_options(populate_existing=True))
 
 
+async def item_of_stock_item(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, stock_item_id: uuid.UUID
+) -> StockCountItem | None:
+    """The count item of an inventory item in an execution (one at most)."""
+    return await session.scalar(
+        select(StockCountItem).where(
+            StockCountItem.company_id == company_id,
+            StockCountItem.execution_id == execution_id,
+            StockCountItem.item_id == stock_item_id,
+        )
+    )
+
+
 async def live_rounds(
     session: AsyncSession, *, company_id: uuid.UUID, count_item_ids: Collection[uuid.UUID], for_update: bool = False
 ) -> dict[uuid.UUID, StockCountRound]:

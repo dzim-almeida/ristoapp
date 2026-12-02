@@ -36,8 +36,9 @@ def labels_url(execution, item) -> str:
 
 
 async def read(client, headers, execution, item, lot=None, number: int = 1, **body):
+    """One reading for the whole count (revision 1): `item` is only where the label is expected to go."""
     target = {"lot_id": str(lot.id), "portion_number": number} if lot is not None else {}
-    return await client.post(labels_url(execution, item), json=target | body, headers=headers)
+    return await client.post(f"{STOCK_COUNT_URL}/executions/{execution['id']}/labels", json=target | body, headers=headers)
 
 
 async def listed(client, headers, execution, item) -> list[dict]:
@@ -54,7 +55,8 @@ async def test_by_code_and_by_qr(client, as_admin, db_session, sauce, portioned)
     by_qr = await read(client, as_admin, execution, item, portioned, 3)
 
     assert (by_code.status_code, by_qr.status_code) == (201, 201), by_code.text
-    data = by_qr.json()["data"]
+    data = by_qr.json()["data"]["label"]
+    assert by_qr.json()["data"]["item"] | {"version": 0} == {"id": item["id"], "name": "Molho", "status": "counted", "version": 0}
     assert (data["label"], data["label_code"], data["portioning"], data["read_by_name"]) == (
         "Porção 3 de 10", "OP-2026-084-3", "portions", "Admin A",
     )  # fmt: skip
@@ -64,7 +66,7 @@ async def test_by_code_and_by_qr(client, as_admin, db_session, sauce, portioned)
     assert await db_session.scalar(read_rows) == 1
     assert round_.marked_at is not None
     row = (await client.get(item_url(execution, item), headers=as_admin)).json()["data"]
-    assert (row["labels_read"], row["status"]) == (1, "pending")  # reading does not conclude the item (D1)
+    assert (row["labels_read"], row["status"], row["version"]) == (1, "counted", 3)  # a reading counts its item (revision 1)
 
 
 async def test_the_weight_of_a_pot(client, as_admin, sauce, portioned, whole):
@@ -86,12 +88,12 @@ async def test_the_weight_of_a_pot(client, as_admin, sauce, portioned, whole):
         (422, "VALIDATION_ERROR"), (422, "VALIDATION_ERROR"), (422, "LABEL_WEIGHT_NOT_ALLOWED"),
     ]  # fmt: skip
     assert (error(liters)["field"], error(fraction)["field"]) == ("weight_unit", "weight")
-    assert (zero.status_code, zero.json()["data"]["weight"]) == (201, "0.000")
-    assert (weighed.status_code, weighed.json()["data"]["weight"]) == (201, "3.500")
+    assert (zero.status_code, zero.json()["data"]["label"]["weight"]) == (201, "0.000")
+    assert (weighed.status_code, weighed.json()["data"]["label"]["weight"]) == (201, "3.500")
 
 
 async def test_refused_labels(client, as_admin, db_session, sauce, portioned, make_item, make_lot):
-    """Case 10."""
+    """Case 10 (revision 1): a label of an item outside the count is refused, never put elsewhere."""
     broth = await make_item(name="Caldo", kind="semi_prepared")
     other = await make_lot(broth, code="OP-2026-090", quantity=1000, portions=(2, "500"))
     raw = await make_item(name="Tomate")
@@ -104,15 +106,30 @@ async def test_refused_labels(client, as_admin, db_session, sauce, portioned, ma
         await read(client, as_admin, execution, rows["Molho"], portioned, 2),
         await read(client, as_admin, execution, rows["Molho"], code="OP-2026-999-1"),
         await read(client, as_admin, execution, rows["Molho"], portioned, 99),
-        await read(client, as_admin, execution, rows["Tomate"], portioned),
         await read(client, as_admin, execution, rows["Molho"]),
     ]
 
     assert [(r.status_code, error(r)["code"]) for r in responses] == [
-        (409, "LABEL_OF_OTHER_ITEM"), (409, "PORTION_REPLACED"), (404, "LOT_NOT_FOUND"), (404, "PORTION_NOT_FOUND"),
-        (422, "ITEM_WITHOUT_LABELS"), (422, "VALIDATION_ERROR"),
+        (422, "LABEL_ITEM_NOT_IN_COUNT"), (409, "PORTION_REPLACED"), (404, "LOT_NOT_FOUND"), (404, "PORTION_NOT_FOUND"),
+        (422, "VALIDATION_ERROR"),
     ]  # fmt: skip
-    assert error(responses[0])["message"] == "Esta etiqueta é de Caldo."
+    assert error(responses[0])["message"] == "Esta etiqueta é de Caldo, que não está nesta contagem."
+    statuses = {row["item"]["name"]: row["status"] for row in (await client.get(f"{STOCK_COUNT_URL}/executions/{execution['id']}/items", headers=as_admin)).json()["data"]}
+    assert statuses == {"Molho": "pending", "Tomate": "pending"}
+
+
+async def test_one_reading_for_the_whole_count(client, as_admin, sauce, portioned, make_item, make_lot):
+    """Revision 1 (decision 110, revision 6): each label goes to its own item."""
+    broth = await make_item(name="Caldo", kind="semi_prepared")
+    pot = await make_lot(broth, code="OP-2026-091", quantity=1000)
+    execution, items = await start_count(client, as_admin, [sauce, broth])
+    rows = {row["item"]["name"]: row for row in items}
+
+    first = await read(client, as_admin, execution, rows["Molho"], portioned, 1)
+    second = await read(client, as_admin, execution, rows["Caldo"], pot, weight="1", weight_unit="kg")
+
+    assert [r.json()["data"]["item"]["id"] for r in (first, second)] == [rows["Molho"]["id"], rows["Caldo"]["id"]]
+    assert [label["label_code"] for label in await listed(client, as_admin, execution, rows["Caldo"])] == ["OP-2026-091-1"]
 
 
 async def test_a_used_label(client, as_admin, as_cook, sauce, portioned):
@@ -126,7 +143,7 @@ async def test_a_used_label(client, as_admin, as_cook, sauce, portioned):
     await save(client, as_admin, execution, item)
     await submit(client, as_admin, execution)
 
-    assert (response.status_code, response.json()["data"]["already_used"]) == (201, True)
+    assert (response.status_code, response.json()["data"]["label"]["already_used"]) == (201, True)
     [row] = await result(client, as_admin, execution)
     assert (row["expected"], row["difference"]) == ("4.500", "0.000")
 
@@ -218,10 +235,10 @@ async def test_labels_made_after_the_marker(client, as_admin, sauce, portioned, 
 async def test_restarting_drops_the_labels(client, as_admin, db_session, sauce, portioned):
     """Case 04, semi-prepared."""
     execution, [item] = await start_count(client, as_admin, [sauce])
-    await read(client, as_admin, execution, item, portioned, 1)
+    reading = await read(client, as_admin, execution, item, portioned, 1)
     first = (await live(db_session, item)).marked_at
 
-    response = await save(client, as_admin, execution, item, restart=True)
+    response = await save(client, as_admin, execution, item, restart=True, version=reading.json()["data"]["item"]["version"])
 
     assert (response.status_code, response.json()["data"]["labels_read"]) == (200, 0)
     round_ = await live(db_session, item)

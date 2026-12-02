@@ -1,5 +1,9 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-02 — Stock-Count 15, revisão 2: leitura única das etiquetas (backend)
+### Alterado
+- A etiqueta é lida na contagem inteira (`POST .../executions/{id}/labels`): vai para o insumo dela e o deixa contado. Insumo fora da contagem: `LABEL_ITEM_NOT_IN_COUNT`. Sai a leitura por insumo.
+
 ## 2026-12-01 — Stock-Count 25 Rotina com "Todos os insumos" (backend)
 **Módulos afetados:** stock-count, inventory (leitura `list_countable_item_ids`)
 ### Adicionado

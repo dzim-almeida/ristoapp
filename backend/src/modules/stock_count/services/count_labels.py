@@ -22,8 +22,8 @@ from src.modules.inventory.public import (
 )
 from src.modules.stock_count import errors
 from src.modules.stock_count.database import repository
-from src.modules.stock_count.database.model import StockCountItem, StockCountLabel
-from src.modules.stock_count.schemas.items import CountLabelOut, CountLabelRequest
+from src.modules.stock_count.database.model import ItemStatus, StockCountItem, StockCountLabel
+from src.modules.stock_count.schemas.items import CountLabelOut, CountLabelReadOut, CountLabelRequest, ItemRefOut
 from src.modules.stock_count.services import markers, measurements
 from src.modules.stock_count.services.executions import get_or_404
 
@@ -63,19 +63,22 @@ async def list_labels(
 
 
 async def read_label(
-    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID, body: CountLabelRequest
-) -> CountLabelOut:
-    """Read a label, weighing the pot of a whole lot. Again: the reading (and the weight) is replaced.
-    Reading does not conclude the item: that is saving its parts, even none (D1)."""
-    item, round_ = await measurements.measurable(session, ctx, execution_id, item_id)
-    if not markers.is_semi_prepared(item):
-        raise errors.item_without_labels()
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: CountLabelRequest
+) -> CountLabelReadOut:
+    """One reading for the whole count (decision 110, revision 6): the label goes to its own item,
+    which becomes counted. Again: the reading (and the weight) is replaced."""
+    execution = await get_or_404(session, ctx, execution_id)
+    found = await resolve_label(session, ctx, lot_id=body.lot_id, portion_number=body.portion_number, code=body.code)
+    target = await repository.item_of_stock_item(
+        session, company_id=ctx.company_id, execution_id=execution.id, stock_item_id=found.item_id
+    )
+    if target is None:
+        name = (await get_stock_items(session, ctx, [found.item_id]))[found.item_id].name
+        raise errors.label_item_not_in_count(name)
+    item, round_ = await measurements.measurable(session, ctx, execution_id, target.id)
     await markers.ensure_marker(session, ctx, item, round_)
     await lock_stock_items(session, ctx, [item.item_id])  # status and balance of one moment
     label = await resolve_label(session, ctx, lot_id=body.lot_id, portion_number=body.portion_number, code=body.code)
-    if label.item_id != item.item_id:
-        other = await get_stock_items(session, ctx, [label.item_id])
-        raise errors.label_of_other_item(other[label.item_id].name)
     if label.status is PortionStatus.REPLACED:
         raise errors.portion_replaced()
     whole = label.portioning is PortioningKind.WHOLE
@@ -92,8 +95,13 @@ async def read_label(
     # The pot is compared with its lot now: what left or came back before the weighing is in it (D3)
     row.weight, row.pot_reference = weight, label.lot_balance if whole else None
     session.add(row)
+    item.status = ItemStatus.COUNTED.value
+    item.version += 1
     await session.commit()
-    return _out(row, Unit(item.unit))
+    return CountLabelReadOut(
+        label=_out(row, Unit(item.unit)),
+        item=ItemRefOut(id=item.id, name=item.item_name, status=item.status, version=item.version),
+    )
 
 
 async def undo_label(

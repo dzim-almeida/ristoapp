@@ -14,6 +14,7 @@ from src.modules.stock_count.dependencies import StockCountMemberContext, member
 from src.modules.stock_count.schemas.executions import ExecutionOut
 from src.modules.stock_count.schemas.items import (
     CountLabelOut,
+    CountLabelReadOut,
     CountLabelRequest,
     ExcludeItemRequest,
     ItemOpenOut,
@@ -89,18 +90,18 @@ async def list_item_labels(
 
 
 @router.post(
-    "/{execution_id}/items/{item_id}/labels",
-    response_model=SuccessResponse[CountLabelOut],
+    "/{execution_id}/labels",
+    response_model=SuccessResponse[CountLabelReadOut],
     status_code=status.HTTP_201_CREATED,
 )
-async def read_item_label(
+async def read_label(
     execution_id: uuid.UUID,
-    item_id: uuid.UUID,
     body: CountLabelRequest,
     ctx: StockCountMemberContext,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[CountLabelOut]:
-    return SuccessResponse(data=await count_labels.read_label(session, ctx, execution_id, item_id, body))
+) -> SuccessResponse[CountLabelReadOut]:
+    """One reading for the whole count: the label finds its item (Stock-Count 15, revision 1)."""
+    return SuccessResponse(data=await count_labels.read_label(session, ctx, execution_id, body))
 
 
 @router.delete("/{execution_id}/items/{item_id}/labels/{portion_id}", status_code=status.HTTP_204_NO_CONTENT)

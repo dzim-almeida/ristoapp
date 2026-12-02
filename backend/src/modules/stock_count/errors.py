@@ -235,12 +235,8 @@ def item_moved_while_measuring() -> AppError:
     )
 
 
-def item_without_labels() -> AppError:
-    return _unprocessable("ITEM_WITHOUT_LABELS", "Este insumo não tem etiquetas.")
-
-
-def label_of_other_item(name: str) -> AppError:
-    return ConflictError(code="LABEL_OF_OTHER_ITEM", message=f"Esta etiqueta é de {name}.")
+def label_item_not_in_count(name: str) -> AppError:
+    return _unprocessable("LABEL_ITEM_NOT_IN_COUNT", f"Esta etiqueta é de {name}, que não está nesta contagem.")
 
 
 def portion_replaced() -> AppError:

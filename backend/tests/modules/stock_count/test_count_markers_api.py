@@ -192,7 +192,7 @@ async def test_a_reading_in_the_kitchen_while_counting(client, as_admin, as_cook
     after_reading = await save(client, as_admin, execution, saved)
     await adjust(sauce, 300)
     after_unlotted = await save(client, as_admin, execution, after_reading.json()["data"], unit("300", "g"))
-    label = await client.post(f"{item_url(execution, item)}/labels", json={"lot_id": str(lot.id), "portion_number": 2}, headers=as_admin)
+    label = await client.post(f"{EXECUTIONS_URL}/{execution['id']}/labels", json={"lot_id": str(lot.id), "portion_number": 2}, headers=as_admin)
 
     assert label.status_code == 201, label.text  # a label is settled by itself
     assert after_reading.status_code == 200, after_reading.text
@@ -207,8 +207,9 @@ async def test_the_unlotted_of_a_semi_prepared_item(client, as_admin, make_item,
     assert await get_unlotted_balances(db_session, count_ctx, [sauce.id]) == {sauce.id: Decimal(2000)}
     execution, [item] = await start_count(client, as_admin, [sauce])
     for number in (1, 2):
-        await client.post(f"{item_url(execution, item)}/labels", json={"lot_id": str(lot.id), "portion_number": number}, headers=as_admin)
-    await save(client, as_admin, execution, item, unit("1.6", "kg"))
+        await client.post(f"{EXECUTIONS_URL}/{execution['id']}/labels", json={"lot_id": str(lot.id), "portion_number": number}, headers=as_admin)
+    item = (await client.get(item_url(execution, item), headers=as_admin)).json()["data"]  # the readings moved its version
+    assert (await save(client, as_admin, execution, item, unit("1.6", "kg"))).status_code == 200
     await submit(client, as_admin, execution)
 
     [row] = await result(client, as_admin, execution)

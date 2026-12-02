@@ -164,3 +164,18 @@ class CountLabelOut(BaseModel):
     read_by_name: str | None
     weight: Decimal | None  # display unit; the pot of a whole lot
     already_used: bool  # decision 112
+
+
+class ItemRefOut(BaseModel):
+    id: uuid.UUID  # the count item
+    name: str
+    status: str
+    version: int
+
+
+class CountLabelReadOut(BaseModel):
+    """A label read in the count, with the item it went to: that item is now counted (decision 110,
+    revision 6)."""
+
+    label: CountLabelOut
+    item: ItemRefOut

@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 16, Stock-Count 19 (frontend), Stock-Count 25 |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 100, 108, 110, 111, 112, 120 e 128; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 42 e 43 |
 
+> **Revisão 2 (2026-12-02) — leitura única:** (Revisão 6 do acordo, confirmada pelo usuário em 2026-12-02; R17 do design): a etiqueta é lida em `POST /stock-count/executions/{id}/labels`, sem o insumo; entra no insumo dela, que fica **contado** (`version` + 1), e a resposta traz o rótulo e o insumo (`CountLabelReadOut`). Insumo fora da contagem: `422 LABEL_ITEM_NOT_IN_COUNT` ("Esta etiqueta é de {insumo}, que não está nesta contagem."). Saem a rota por insumo, `LABEL_OF_OTHER_ITEM` e `ITEM_WITHOUT_LABELS`. Ficam por insumo a lista e o desfazer; desfazer não volta o insumo a pendente. A D1 vale agora para o insumo sem etiquetas: "Não há etiquetas" é salvar parcelas vazias. Provas por mutação: 3, todas mortas.
+
 ---
 
 > **Revisão 1 (2026-12-01) — implementação:** (1) a diferença é uma expressão SQL só, no repositório; não há `differences.py`. (2) Lista de parcelas vazia em insumo bruto passa de `VALIDATION_ERROR` a `MEASUREMENT_INVALID`, porque o schema não conhece o tipo. (3) O peso e a unidade vão sempre juntos; faltando um, `LABEL_WEIGHT_REQUIRED`. (4) `CountLabelOut` traz também `lot_id`. (5) Testes de movimento durante a contagem passaram a mover depois da medição. Provas por mutação: 17, todas mortas. `downgrade -1` não verificado.
