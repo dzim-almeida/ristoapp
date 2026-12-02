@@ -6,7 +6,8 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, field_validator
 
-from src.core.validators import DecimalText, blank_to_none
+from src.core.validators import BRPhone, CorporateName, DecimalText, TradeName, blank_to_none
+from src.modules.auth.public import CompanyAddressIn
 from src.modules.settings.constants import (
     CRITICAL_PERCENT_MAX,
     CRITICAL_PERCENT_MIN,
@@ -113,10 +114,15 @@ class UpdateParametersRequest(BaseModel):
     _blank_reason = field_validator("reason", mode="before")(blank_to_none)
 
 
-class ParameterChangeOut(BaseModel):
+# --- histories (parameters and company) ------------------------------------------------------
+
+
+class FieldChangeOut(BaseModel):
+    """One changed field. Null when the field was or became empty (company only)."""
+
     field: str
-    previous: str
-    new: str
+    previous: str | None
+    new: str | None
 
 
 class ParameterHistoryItemOut(BaseModel):
@@ -124,4 +130,43 @@ class ParameterHistoryItemOut(BaseModel):
     changed_at: datetime
     changed_by_name: str
     reason: str | None
-    changes: list[ParameterChangeOut]  # empty: a confirmation without change
+    changes: list[FieldChangeOut]  # empty: a confirmation without change
+
+
+# --- company data (Settings 02) --------------------------------------------------------------
+
+
+class CompanyAddressOut(BaseModel):
+    zip_code: str
+    street: str
+    number: str
+    complement: str | None
+    district: str
+    city: str
+    state: str
+
+
+class CompanyOut(BaseModel):
+    corporate_name: str
+    trade_name: str | None
+    display_name: str
+    cnpj: str | None  # read only (decision 10)
+    phone: str | None
+    address: CompanyAddressOut | None
+
+
+class UpdateCompanyRequest(BaseModel):
+    """The whole form (decision 37): every key is required. No cnpj (decision 10, D3)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    corporate_name: CorporateName
+    trade_name: TradeName | None
+    phone: BRPhone | None
+    address: CompanyAddressIn | None  # same rules as the sign-up (Auth 18)
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=REASON_MAX_LENGTH)] | None = None
+
+    _blank = field_validator("trade_name", "phone", "reason", mode="before")(blank_to_none)
+
+
+CompanyChangeOut = ParameterHistoryItemOut  # same shape: the screen reuses the history dialog

@@ -12,7 +12,7 @@ Ordem em que as 18 specs da série são implementadas, com o módulo de cada uma
 | 4 | [Auth 20](../auth/completed/SPEC-20-MY-ACCOUNT-AUTH.md) | `auth` | Backend | 1 | `tdd` |
 | 5 | [Auth 21](../auth/completed/SPEC-21-PASSWORD-SESSIONS-AUTH.md) | `auth` | Backend | 4 | `tdd`, `migration` |
 | 6 | [Settings 01](./completed/SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md) | `settings` | Backend | — | `tdd`, `migration` |
-| 7 | [Settings 02](./SPEC-02-COMPANY-SETTINGS.md) | `settings` | Backend | 1, 6 | `tdd`, `migration` |
+| 7 | [Settings 02](./completed/SPEC-02-COMPANY-SETTINGS.md) | `settings` | Backend | 1, 6 | `tdd`, `migration` |
 | 8 | [Tech-spec 17](../tech-spec/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | `tech-spec` | Backend | 6 | `tdd` |
 | 9 | [Tech-spec 18](../tech-spec/SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | `tech-spec` | Frontend | 8 | `tdd` |
 | 10 | [Inventory 27](../inventory/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | `inventory` | Backend | 6 | `tdd` |

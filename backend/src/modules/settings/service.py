@@ -21,7 +21,7 @@ from src.modules.settings.database import repository
 from src.modules.settings.database.model import ParameterVersion
 from src.modules.settings.errors import invalid_parameter_ranges
 from src.modules.settings.schema import (
-    ParameterChangeOut,
+    FieldChangeOut,
     ParameterHistoryItemOut,
     ParametersOut,
     PreferencesOut,
@@ -131,9 +131,9 @@ def _format(value: object) -> str:
     return str(value.quantize(CENT)) if isinstance(value, Decimal) else str(value)
 
 
-def _changes(previous: dict[str, object], current: dict[str, object]) -> list[ParameterChangeOut]:
+def _changes(previous: dict[str, object], current: dict[str, object]) -> list[FieldChangeOut]:
     return [
-        ParameterChangeOut(field=name, previous=_format(previous[name]), new=_format(current[name]))
+        FieldChangeOut(field=name, previous=_format(previous[name]), new=_format(current[name]))
         for name in _changed_fields(previous, current)
     ]
 

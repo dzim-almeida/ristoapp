@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.settings.database.model import ParameterVersion, UserPreference
+from src.modules.settings.database.model import CompanyChange, ParameterVersion, UserPreference
 
 
 # --- preferences -----------------------------------------------------------------------------
@@ -79,3 +79,28 @@ async def get_version_before(
         .limit(1)
     )
     return await session.scalar(stmt)
+
+
+# --- company changes (Settings 02) -----------------------------------------------------------
+
+
+async def add_company_change(session: AsyncSession, change: CompanyChange) -> CompanyChange:
+    session.add(change)
+    await session.flush()
+    return change
+
+
+async def list_company_changes(
+    session: AsyncSession, company_id: uuid.UUID, *, offset: int, limit: int
+) -> tuple[list[CompanyChange], int]:
+    """A page of changes, newest first, plus the total."""
+    where = CompanyChange.company_id == company_id
+    total = await session.scalar(select(func.count()).select_from(CompanyChange).where(where))
+    stmt = (
+        select(CompanyChange)
+        .where(where)
+        .order_by(CompanyChange.changed_at.desc(), CompanyChange.id.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+    return list(await session.scalars(stmt)), total

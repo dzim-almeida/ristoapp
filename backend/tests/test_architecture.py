@@ -78,6 +78,7 @@ AUTH_OPERATIONAL_API = {"get_active_member_by_user", "hash_password", "verify_or
 # Auth 18: company profile read and edited by the settings module
 AUTH_COMPANY_API = {
     "CompanyAddress",
+    "CompanyAddressIn",  # Settings 02: the edit form validates the address like the sign-up
     "CompanyChanges",
     "CompanyInfo",
     "CompanyUpdate",

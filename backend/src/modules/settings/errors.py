@@ -2,7 +2,7 @@
 # them); messages are shown to the end user, hence PT-BR.
 from fastapi import status
 
-from src.core.errors import AppError
+from src.core.errors import AppError, NotFoundError
 
 RANGE_MESSAGES = {
     "cmv_alert_above": "O alerta de CMV precisa ser maior que o limite rentável.",
@@ -17,3 +17,8 @@ def invalid_parameter_ranges(field: str) -> AppError:
         message=RANGE_MESSAGES[field],
         field=field,
     )
+
+
+def company_not_found() -> AppError:
+    # Inactive company with a token still valid (up to 15 min): nothing to read or edit
+    return NotFoundError(code="COMPANY_NOT_FOUND", message="Empresa não encontrada.")

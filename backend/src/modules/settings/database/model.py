@@ -11,9 +11,10 @@ from sqlalchemy import (
     SmallInteger,
     String,
     UniqueConstraint,
+    func,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
@@ -68,3 +69,20 @@ class ParameterVersion(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     reason: Mapped[str | None] = mapped_column(String(300))
     # Name of whoever saved, at that moment (D3); created_by keeps the id for auditing
     created_by_name: Mapped[str] = mapped_column(String(150), nullable=False)
+
+
+class CompanyChange(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """One saved edit of the company data (Settings 02; decision 35). Never updated."""
+
+    __tablename__ = "settings_company_changes"
+    __table_args__ = (
+        Index("ix_settings_company_changes_company_changed", "company_id", "changed_at"),
+    )
+
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    changed_by_name: Mapped[str] = mapped_column(String(150), nullable=False)  # Settings 01 D3
+    reason: Mapped[str | None] = mapped_column(String(300))
+    # [{field, previous, new}], ready for the screen (D1)
+    changes: Mapped[list[dict[str, str | None]]] = mapped_column(JSONB, nullable=False)

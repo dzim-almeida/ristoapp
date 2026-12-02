@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 18 (`get_company`, `update_company`, tipos `CorporateName`, `ZipCode`, `StateCode`, `blank_to_none`), Settings 01 (módulo `settings`) |
 | Bloqueia     | Tela Dados da Empresa (Settings 05) |
-| Referência   | [acordo](../../docs/settings/ACORDO.md) decisões 10, 14, 17, 29, 35, 36, 37 e 40; Figma "08 · Dados da Empresa" (`1433:4203`) |
+| Referência   | [acordo](../../../docs/settings/ACORDO.md) decisões 10, 14, 17, 29, 35, 36, 37 e 40; Figma "08 · Dados da Empresa" (`1433:4203`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) **Empresa inativa no `GET` (caso 15):** o `auth.get_company` lê empresa inativa de propósito (Auth 18, caso 27), e o `CompanyInfo` não traz `is_active`. Para não mudar o contrato do `auth`, o `get_company_view` confere antes com o `get_active_member_by_user` (já no `auth.public`, Auth 17): sem membro apto, `404 COMPANY_NOT_FOUND`. Um admin desativado com token ainda válido também recebe `404` no `GET`. O `PATCH` já recusa empresa inativa pelo `update_company` (Auth 18). (2) O `auth.public` exporta o `CompanyAddressIn` (§8), e o `tests/test_architecture.py` o inclui no `AUTH_COMPANY_API`. (3) `CompanyChangeOut` é o mesmo schema do item do histórico de parâmetros (`ParameterHistoryItemOut`, com `FieldChangeOut`). (4) `changed_at` vem do relógio da aplicação (mesmo motivo da Settings 01, Revisão 1). (5) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `85a0a8e2482a`; `upgrade head` e `alembic check` conferidos no banco local.
 
 ---
 

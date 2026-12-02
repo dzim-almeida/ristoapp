@@ -6,11 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import AdminContext, CurrentContext
-from src.modules.settings import service
+from src.modules.settings import company, service
 from src.modules.settings.schema import (
+    CompanyChangeOut,
+    CompanyOut,
     ParameterHistoryItemOut,
     ParametersOut,
     PreferencesOut,
+    UpdateCompanyRequest,
     UpdateParametersRequest,
     UpdatePreferencesRequest,
 )
@@ -59,4 +62,31 @@ async def list_parameter_history(
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[ParameterHistoryItemOut]:
     items, total = await service.list_history(session, ctx, query)
+    return PaginatedResponse.build(items, total, query)
+
+
+# --- company data: admin (Settings 02) -------------------------------------------------------
+
+
+@router.get("/company", response_model=SuccessResponse[CompanyOut])
+async def get_company(
+    ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[CompanyOut]:
+    return SuccessResponse(data=await company.get_company_view(session, ctx))
+
+
+@router.patch("/company", response_model=SuccessResponse[CompanyOut])
+async def update_company(
+    data: UpdateCompanyRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[CompanyOut]:
+    return SuccessResponse(data=await company.update_company(session, ctx, data))
+
+
+@router.get("/company/history", response_model=PaginatedResponse[CompanyChangeOut])
+async def list_company_history(
+    ctx: AdminContext,
+    query: Annotated[PaginationParams, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[CompanyChangeOut]:
+    items, total = await company.list_company_history(session, ctx, query)
     return PaginatedResponse.build(items, total, query)

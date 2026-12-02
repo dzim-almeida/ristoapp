@@ -1,5 +1,18 @@
 # Settings — Histórico de alterações
 
+## 2026-12-02 — Settings 02 Dados da Empresa (admin)
+**Módulos afetados:** settings, auth (`public.py` exporta `CompanyAddressIn`)
+### Adicionado
+- `GET/PATCH /api/v1/settings/company` e `GET /api/v1/settings/company/history` (admin): razão social, nome fantasia, telefone e endereço pelo formulário inteiro; CNPJ só leitura; `404 COMPANY_NOT_FOUND` com a empresa inativa.
+- Tabela `settings_company_changes` (pares antes e depois em JSONB, quem, quando e motivo), migração `85a0a8e2482a`; edição e histórico na mesma transação.
+- `company.py` (`get_company_view`, `update_company`, `list_company_history`); log `company_updated` com ids e nomes de campos.
+- `tests/modules/settings/test_company.py` (casos 1–16).
+### Alterado
+- `FieldChangeOut` (valores anuláveis) substitui o `ParameterChangeOut` e serve aos dois históricos.
+### Decisões
+- Empresa inativa no `GET` conferida pelo `get_active_member_by_user` do `auth.public`, sem mudar o `CompanyInfo` (Revisão 1 da spec).
+- Revisão (skill `code-review` §3): **✅ aprovado**. `downgrade` não verificado (bloqueado pelo classificador). `TEST_DB=local uv run pytest`: 2303 passed.
+
 ## 2026-12-02 — Settings 01 Módulo `settings`: tema e parâmetros operacionais
 **Módulos afetados:** settings (novo), core (logging), main.py
 ### Adicionado

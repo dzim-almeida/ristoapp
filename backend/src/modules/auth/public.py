@@ -48,6 +48,7 @@ from src.modules.auth.members import (
     update_member_profile,
     update_member_role,
 )
+from src.modules.auth.schema import CompanyAddressIn
 from src.modules.auth.security.password import hash_password, verify_password
 
 __all__ = [
@@ -89,6 +90,7 @@ __all__ = [
     "verify_password",
     # Company profile (Auth 18): read and edit the company, for the settings module
     "CompanyAddress",
+    "CompanyAddressIn",
     "CompanyChanges",
     "CompanyInfo",
     "CompanyUpdate",
