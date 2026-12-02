@@ -8,6 +8,8 @@ import pytest
 from src.modules.inventory.valuation import stock_level
 from tests.modules.inventory.conftest import error
 
+DEFAULT_CRITICAL_RATIO = Decimal("0.5")  # default critical_stock_percent of the settings (Inventory 27)
+
 pytestmark = pytest.mark.anyio
 
 URL = "/api/v1/inventory/items"
@@ -295,7 +297,7 @@ async def test_sql_level_matches_the_python_function(client, as_admin, make_item
         expected = [
             f"Item {index:02d}"
             for index, grams in enumerate(BALANCES)
-            if stock_level(Decimal(grams), Decimal(minimum), Decimal(maximum)) == level
+            if stock_level(Decimal(grams), Decimal(minimum), Decimal(maximum), DEFAULT_CRITICAL_RATIO) == level
         ]
         assert _names(response) == expected, level
         assert {item["stock_level"] for item in response.json()["data"]} <= {level}

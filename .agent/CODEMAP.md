@@ -57,11 +57,13 @@ Só por `public.py` do outro módulo (testado em `backend/tests/test_architectur
 |--------|------------|
 | `auth` | — |
 | `team` | `auth` |
-| `inventory` | `auth` |
+| `inventory` | `auth`, `settings` |
 | `recipes` | `auth`, `inventory`, `settings` |
 | `production` | `auth`, `inventory`, `recipes` |
 | `operational` | `auth`, `inventory`, `production`, `recipes` |
 | `sales` | `auth`, `inventory`, `recipes` |
 | `settings` | `auth` |
+
+No backend, o `core/notifications.py` é o ponto de extensão das notificações: um módulo com eventos que dependem do tempo (lotes do `inventory`) implementa `NotificationSource`, e o `main.py` o registra; o `settings` entrega sem importar quem gerou (Settings 03).
 
 No frontend, as features só leem a sessão de `auth` (`store.ts` e `types.ts`). `settings` não importa as páginas que agrupa: o `router.ts` as junta.

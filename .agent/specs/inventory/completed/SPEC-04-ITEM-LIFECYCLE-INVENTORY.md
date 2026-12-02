@@ -20,6 +20,8 @@
 
 > **Revisão 6 (2026-11-19) — Insumo de revenda (Inventory 24):** `is_resale` no cadastro, na edição e na lista (com filtro); semi-preparado nunca (`CHECK resale_only_raw` e `422 RESALE_NOT_ALLOWED`).
 
+> **Revisão 7 (2026-12-02):** [Inventory 27](./SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md): o nível "crítico" do estoque e o "vence em breve" dos lotes vêm dos parâmetros vigentes da empresa (`settings.public.get_parameters`, lidos uma vez por caso de uso). As constantes `CRITICAL_RATIO` e `EXPIRING_SOON_HOURS` saíram; sem parâmetros confirmados, os valores são os de antes (50% do mínimo e 24 h).
+
 ---
 
 ## 1. Objetivo

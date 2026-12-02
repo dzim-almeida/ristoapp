@@ -15,6 +15,7 @@ from src.modules.inventory.valuation import (
 )
 
 D = Decimal
+DEFAULT_CRITICAL_RATIO = Decimal("0.5")  # default critical_stock_percent of the settings (Inventory 27)
 
 
 def test_moving_average_follows_the_plan_example():
@@ -61,12 +62,12 @@ def test_moving_average_without_stock_or_cost_is_the_entry_cost(balance, average
 )
 def test_stock_level_bands(balance, expected):
     """Inventory 02 · case 12."""
-    assert stock_level(D(balance), D(5000), D(30000)) is expected
+    assert stock_level(D(balance), D(5000), D(30000), DEFAULT_CRITICAL_RATIO) is expected
 
 
 def test_stock_level_with_zero_minimum_is_ideal():
     """Inventory 02 · case 13."""
-    assert stock_level(D("0.5"), D(0), D(10)) is StockLevel.IDEAL
+    assert stock_level(D("0.5"), D(0), D(10), DEFAULT_CRITICAL_RATIO) is StockLevel.IDEAL
 
 
 @pytest.mark.parametrize(("balance", "cost"), [(D(0), D("0.05")), (D(100), None)])

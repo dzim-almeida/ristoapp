@@ -16,6 +16,8 @@ from src.modules.inventory.units import to_display
 from src.modules.inventory.valuation import STOCK_LEVEL_SEVERITY, stock_level
 from tests.modules.inventory.conftest import ITEMS_URL, TO_UNITS
 
+DEFAULT_CRITICAL_RATIO = Decimal("0.5")  # default critical_stock_percent of the settings (Inventory 27)
+
 pytestmark = pytest.mark.anyio
 
 
@@ -114,7 +116,7 @@ async def test_list_reads_the_same_balances_and_levels_as_the_sum(
     expected_levels = {}
     for row in data:
         balance = sums.get(uuid.UUID(row["id"]), Decimal(0))
-        level = stock_level(balance, Decimal(5000), Decimal(30000))
+        level = stock_level(balance, Decimal(5000), Decimal(30000), DEFAULT_CRITICAL_RATIO)
         expected_levels[row["id"]] = level
         assert (row["stock"], row["stock_level"]) == (str(to_display(balance, Unit.KG)), level.value)
     severities = [STOCK_LEVEL_SEVERITY[expected_levels[row["id"]]] for row in data]

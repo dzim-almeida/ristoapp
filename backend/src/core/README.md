@@ -15,6 +15,7 @@ Tudo aqui vale para o backend inteiro e não conhece nenhum módulo de negócio.
 | `database/` | `base.py` (`Base` e mixins de UUID, timestamps, tenant e auditoria) e `session.py` (`get_db`) |
 | `errors.py` | `AppError` e subclasses (`NotFoundError`, `ConflictError`...) e os handlers globais que renderizam o envelope de erro |
 | `health.py` | `GET /health`, fora do envelope |
+| `notifications.py` | Tipos das notificações e registro das fontes de varredura (`NotificationSource`), que o `main.py` preenche (Settings 03) |
 | `logging.py` | `setup_logging`: configuração de logging, com um logger por módulo |
 | `schemas.py` | Envelopes genéricos: `SuccessResponse`, `PaginatedResponse`, `ErrorResponse` e `PaginationParams` |
 | `validators/` | Normalização e validação de CNPJ, decimal, senha, telefone, CEP e UF, e os tipos Pydantic que as aplicam (`types.py`) |

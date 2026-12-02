@@ -47,6 +47,7 @@ from src.modules.inventory.schemas.separations import (
 )
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.lots import LotAllocationInfo, close_separation
+from src.modules.inventory.thresholds import load_thresholds
 from src.modules.inventory.units import factor_to_base, to_base, to_display
 from src.modules.inventory.valuation import round_half_up
 
@@ -149,7 +150,7 @@ async def separate(session: AsyncSession, ctx: SecurityContext, payload: Separat
         lot = None
     else:
         item, lot = await _lock_lot(session, ctx, payload.lot_id)
-        status = lots.lot_status(lot, lots.now_utc())
+        status = await lots.current_lot_status(session, ctx.company_id, lot)
         if status is LotStatus.DEPLETED:
             raise errors.lot_depleted()
         if status is LotStatus.EXPIRED:
@@ -221,7 +222,7 @@ async def return_separated(session: AsyncSession, ctx: SecurityContext, payload:
 
     item, lot = await _lock_lot(session, ctx, payload.lot_id)
     unit = Unit(item.unit)
-    if lots.lot_status(lot, lots.now_utc()) is LotStatus.EXPIRED:
+    if await lots.current_lot_status(session, ctx.company_id, lot) is LotStatus.EXPIRED:
         raise errors.separated_expired_not_returnable()
     separations = await repository.active_separations(session, company_id=ctx.company_id, lot_id=lot.id, for_update=True)
     if not separations:
@@ -313,7 +314,7 @@ async def register_expired_loss(
     """A Perda "Validade vencida" of the separated part of an expired lot, never automatic; the
     only Perda a cook may register (decision 64). device_id: the operational device (Inventory 22)."""
     item, lot = await _lock_lot(session, ctx, payload.lot_id)
-    status = lots.lot_status(lot, lots.now_utc())
+    status = await lots.current_lot_status(session, ctx.company_id, lot)
     if status is LotStatus.DEPLETED:
         raise errors.lot_depleted()
     if status is not LotStatus.EXPIRED:
@@ -382,6 +383,7 @@ async def _entries(
     lot_ids = list({s.lot_id for s in separations if s.lot_id})
     lot_by_id = {lot.id: lot for lot in await repository.get_lots_by_ids(session, company_id=ctx.company_id, lot_ids=lot_ids)}
     portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=lot_ids)
+    expiring_soon = (await load_thresholds(session, ctx.company_id)).expiring_soon
     grouped: dict[tuple[uuid.UUID, uuid.UUID | None], list[StockSeparation]] = {}
     for separation in separations:
         grouped.setdefault((separation.item_id, separation.lot_id), []).append(separation)
@@ -400,7 +402,7 @@ async def _entries(
         result.setdefault(item_id, []).append(
             _Entry(
                 lot=lot,
-                status=lots.lot_status(lot, now) if lot else None,
+                status=lots.lot_status(lot, now, expiring_soon) if lot else None,
                 quantity=sum((s.remaining for s in rows), _ZERO),
                 separations=rows,
                 portions_label=label,

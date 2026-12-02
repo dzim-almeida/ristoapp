@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
+from sqlalchemy import Lateral, Numeric, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -32,7 +32,6 @@ from src.modules.inventory.database.model import (
     StockOrigin,
     StockReservation,
 )
-from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRING_SOON_HOURS
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import (
     ItemSort,
@@ -714,14 +713,15 @@ _BELOW_MINIMUM_MAX_SEVERITY = 2
 
 
 async def list_items(
-    session: AsyncSession, *, company_id: uuid.UUID, query: ListItemsQuery
+    session: AsyncSession, *, company_id: uuid.UUID, query: ListItemsQuery, critical_ratio: Decimal
 ) -> tuple[list[ItemRow], int]:
-    """Filter, order and paginate in the database, so the level filter pages correctly."""
+    """Filter, order and paginate in the database, so the level filter pages correctly.
+    critical_ratio: of the company (Inventory 27), a bound parameter, never SQL text."""
     latest = _latest_of_each_item(company_id)
     balance = func.coalesce(latest.c.balance_after, 0)
     severity = case(
         (balance <= 0, 0),
-        (balance <= InventoryItem.min_stock * CRITICAL_RATIO, 1),
+        (balance <= InventoryItem.min_stock * literal(critical_ratio, Numeric), 1),
         (balance < InventoryItem.min_stock, 2),
         (balance > InventoryItem.max_stock, 4),
         else_=3,
@@ -1088,9 +1088,10 @@ async def lot_figures_by_item(
     }
 
 
-def lot_status_filter(status: str, now: datetime):
-    """SQL of a lot status, with the same clock as the Python one (Inventory 17 §6.4)."""
-    soon = now + timedelta(hours=EXPIRING_SOON_HOURS)
+def lot_status_filter(status: str, now: datetime, expiring_soon: timedelta):
+    """SQL of a lot status, with the same clock and window as the Python one (Inventory 17
+    §6.4; Inventory 27)."""
+    soon = now + expiring_soon
     return {
         "depleted": StockLot.balance == 0,
         "expired": and_(StockLot.balance > 0, StockLot.expires_at <= now),
@@ -1108,6 +1109,7 @@ async def list_lots(
     category_id: uuid.UUID | None,
     item_id: uuid.UUID | None,
     now: datetime,
+    expiring_soon: timedelta,
     params: PaginationParams,
 ) -> tuple[list[LotRow], int]:
     stmt = (
@@ -1126,7 +1128,7 @@ async def list_lots(
             )
         )
     if status is not None:
-        stmt = stmt.where(lot_status_filter(status, now))
+        stmt = stmt.where(lot_status_filter(status, now, expiring_soon))
     if category_id is not None:
         stmt = stmt.where(InventoryItem.category_id == category_id)
     if item_id is not None:
@@ -1138,8 +1140,10 @@ async def list_lots(
     return [LotRow(lot, item, category) for lot, item, category in rows], total
 
 
-async def count_lots_by_status(session: AsyncSession, *, company_id: uuid.UUID, now: datetime) -> dict[str, int]:
-    soon = now + timedelta(hours=EXPIRING_SOON_HOURS)
+async def count_lots_by_status(
+    session: AsyncSession, *, company_id: uuid.UUID, now: datetime, expiring_soon: timedelta
+) -> dict[str, int]:
+    soon = now + expiring_soon
     stmt = select(
         func.count().filter(StockLot.expires_at > now),
         func.count().filter(StockLot.expires_at > now, StockLot.expires_at < soon),

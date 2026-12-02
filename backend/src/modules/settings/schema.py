@@ -2,10 +2,13 @@ import uuid
 from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from enum import StrEnum
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, field_validator
 
+from src.core.notifications import NotificationKind
+from src.core.schemas import PaginationParams
 from src.core.validators import BRPhone, CorporateName, DecimalText, TradeName, blank_to_none
 from src.modules.auth.public import CompanyAddressIn
 from src.modules.settings.constants import (
@@ -170,3 +173,64 @@ class UpdateCompanyRequest(BaseModel):
 
 
 CompanyChangeOut = ParameterHistoryItemOut  # same shape: the screen reuses the history dialog
+
+
+# --- notifications (Settings 03) -------------------------------------------------------------
+
+
+class NotificationStatusFilter(StrEnum):
+    ALL = "all"
+    UNREAD = "unread"
+    READ = "read"
+
+
+class ListNotificationsQuery(PaginationParams):
+    """Filters of GET /notifications. FastAPI takes a single query model, so it carries the page."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: NotificationStatusFilter = NotificationStatusFilter.ALL
+
+
+class NotificationEntityOut(BaseModel):
+    type: Literal["item", "lot"]
+    id: uuid.UUID
+
+
+class NotificationOut(BaseModel):
+    id: uuid.UUID
+    kind: NotificationKind
+    title: str
+    detail: str
+    due_at: datetime | None
+    entity: NotificationEntityOut
+    created_at: datetime
+    read_at: datetime | None
+
+
+class NotificationSummaryOut(BaseModel):
+    total: int
+    unread: int
+    read: int
+
+
+class ReadAllOut(BaseModel):
+    updated: int
+
+
+class NotificationPreferenceOut(BaseModel):
+    kind: NotificationKind
+    enabled: bool
+    mandatory: bool
+
+
+class UpdateNotificationPreferencesRequest(BaseModel):
+    """Only the optional kinds change. The mandatory ones are accepted here only to be refused
+    with NOTIFICATION_MANDATORY (not a generic unknown field); any other key is refused."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lot_expiring: bool | None = None
+    stock_low: bool | None = None
+    lot_expired: bool | None = None
+    stock_critical: bool | None = None

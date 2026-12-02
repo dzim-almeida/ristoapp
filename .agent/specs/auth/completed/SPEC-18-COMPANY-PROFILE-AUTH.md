@@ -13,6 +13,8 @@
 
 > **Revisão 2 (2026-12-02):** Pedido da [Settings 02](../../settings/completed/SPEC-02-COMPANY-SETTINGS.md) §8: o `public.py` também exporta o `CompanyAddressIn`, para o formulário de Dados da Empresa validar o endereço com as mesmas regras do cadastro.
 
+> **Revisão 3 (2026-12-02):** Sobe-e-desce validado pela coordenadora em 2026-12-02 no banco local (`ristoapp_dev`, Postgres 16 do sistema, nunca o Neon), sobre `origin/feat/settings` em `e3d1eb5`: `upgrade` até o head, `alembic check` limpo, `downgrade -1` passo a passo pelas cinco migrações da série (com a recusa do caso 29 da Auth 18 sem alterar nada) e `upgrade head` de novo. Fecha o "não verificado" do `downgrade` registrado na implementação.
+
 ---
 
 ## 1. Objetivo

@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) **Empresa inativa no `GET` (caso 15):** o `auth.get_company` lê empresa inativa de propósito (Auth 18, caso 27), e o `CompanyInfo` não traz `is_active`. Para não mudar o contrato do `auth`, o `get_company_view` confere antes com o `get_active_member_by_user` (já no `auth.public`, Auth 17): sem membro apto, `404 COMPANY_NOT_FOUND`. Um admin desativado com token ainda válido também recebe `404` no `GET`. O `PATCH` já recusa empresa inativa pelo `update_company` (Auth 18). (2) O `auth.public` exporta o `CompanyAddressIn` (§8), e o `tests/test_architecture.py` o inclui no `AUTH_COMPANY_API`. (3) `CompanyChangeOut` é o mesmo schema do item do histórico de parâmetros (`ParameterHistoryItemOut`, com `FieldChangeOut`). (4) `changed_at` vem do relógio da aplicação (mesmo motivo da Settings 01, Revisão 1). (5) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `85a0a8e2482a`; `upgrade head` e `alembic check` conferidos no banco local.
 
+> **Revisão 2 (2026-12-02):** Sobe-e-desce validado pela coordenadora em 2026-12-02 no banco local (`ristoapp_dev`, Postgres 16 do sistema, nunca o Neon), sobre `origin/feat/settings` em `e3d1eb5`: `upgrade` até o head, `alembic check` limpo, `downgrade -1` passo a passo pelas cinco migrações da série (com a recusa do caso 29 da Auth 18 sem alterar nada) e `upgrade head` de novo. Fecha o "não verificado" do `downgrade` registrado na implementação.
+
 ---
 
 ## 1. Objetivo

@@ -5,7 +5,7 @@ from collections.abc import Sequence, Set
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from src.modules.inventory.constants import CRITICAL_RATIO, MONEY_PLACES, UNIT_COST_PLACES
+from src.modules.inventory.constants import MONEY_PLACES, UNIT_COST_PLACES
 from src.modules.inventory.database.model import MovementType
 from src.modules.inventory.schemas.items import InitialCostRequest, StockLevel
 
@@ -73,11 +73,11 @@ def stock_value(balance: Decimal, cost: Decimal | None) -> Decimal:
     return round_half_up(balance * cost, MONEY_PLACES)
 
 
-def stock_level(balance: Decimal, minimum: Decimal, maximum: Decimal) -> StockLevel:
-    """Decision 11, evaluated in this order."""
+def stock_level(balance: Decimal, minimum: Decimal, maximum: Decimal, critical_ratio: Decimal) -> StockLevel:
+    """Decision 11, evaluated in this order. critical_ratio: of the company (Inventory 27)."""
     if balance <= 0:
         return StockLevel.OUT_OF_STOCK
-    if balance <= minimum * CRITICAL_RATIO:
+    if balance <= minimum * critical_ratio:
         return StockLevel.CRITICAL
     if balance < minimum:
         return StockLevel.LOW

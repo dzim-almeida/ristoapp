@@ -14,6 +14,10 @@
 
 > **Revisão 2 (2026-12-02):** [Tech-spec 17](../../tech-spec/completed/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) removeu as constantes do `recipes`: o caso 27 passa a comparar o `DEFAULT_PARAMETERS` com os valores fixos (28, 35, 20, 40 e 2,80) e com as constantes que ainda existem no `inventory`.
 
+> **Revisão 3 (2026-12-02):** Sobe-e-desce validado pela coordenadora em 2026-12-02 no banco local (`ristoapp_dev`, Postgres 16 do sistema, nunca o Neon), sobre `origin/feat/settings` em `e3d1eb5`: `upgrade` até o head, `alembic check` limpo, `downgrade -1` passo a passo pelas cinco migrações da série (com a recusa do caso 29 da Auth 18 sem alterar nada) e `upgrade head` de novo. Fecha o "não verificado" do `downgrade` registrado na implementação.
+
+> **Revisão 4 (2026-12-02):** [Inventory 27](../../inventory/completed/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) removeu as constantes do `inventory`: o caso 27 compara o `DEFAULT_PARAMETERS` só com os valores fixos (50% e 24 h).
+
 ---
 
 ## 1. Objetivo

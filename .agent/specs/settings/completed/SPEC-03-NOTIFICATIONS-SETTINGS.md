@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Settings 01 (módulo `settings`), Auth 13 (contrato de membros) |
 | Bloqueia     | Inventory 28 (eventos de estoque e varredura de validade), Settings 06 (telas) |
-| Referência   | [acordo](../../docs/settings/ACORDO.md) decisões 5, 11, 23, 24, 38 e 39; documento de origem RN-CFG-21–28 e UC-CFG-06/07; Figma "06 · Notificações" (`1433:3443`) e "11 · Central de Notificações" (`1434:6977`) |
+| Referência   | [acordo](../../../docs/settings/ACORDO.md) decisões 5, 11, 23, 24, 38 e 39; documento de origem RN-CFG-21–28 e UC-CFG-06/07; Figma "06 · Notificações" (`1433:3443`) e "11 · Central de Notificações" (`1434:6977`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série com as recomendações do agente (instrução do usuário: parar só em decisão importante). Varredura de validade por interface no `core`, registrada no `main.py` (recomendação aceita).
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) O controle da varredura usa o relógio da aplicação como parâmetro (`swept_at = :now ... WHERE swept_at < :now - 15 min`), não o `now()` do Postgres, que fica fixo na transação (mesmo motivo da Settings 01). (2) Cada fonte roda dentro de um `begin_nested`: uma fonte com erro é desfeita sozinha e só registra `notification_sweep_failed` (com o nome da classe da fonte). (3) O `INSERT` das notificações conta as linhas pelo `RETURNING`, porque o `rowcount` de um `INSERT` de várias linhas volta `-1` com o psycopg. (4) O `PATCH` das preferências aceita as chaves dos tipos obrigatórios no schema só para recusá-las com `NOTIFICATION_MANDATORY` (com `extra="forbid"`, viriam como `VALIDATION_ERROR` genérico); qualquer outra chave continua `422`. (5) Fora da lista: a fixture `clean_notification_sources` em `tests/conftest.py`, que esvazia e restaura o registro; `tests/test_architecture.py` ganhou `AUTH_NOTIFICATIONS_API`. (6) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `84d15badc2ab`; `upgrade head` e `alembic check` conferidos no banco local.
 
 ---
 

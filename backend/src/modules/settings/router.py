@@ -1,3 +1,4 @@
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -6,8 +7,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import AdminContext, CurrentContext
-from src.modules.settings import company, service
+from src.modules.settings import company, notifications, service
+from src.modules.settings.dependencies import NotifiedContext
 from src.modules.settings.schema import (
+    ListNotificationsQuery,
+    NotificationOut,
+    NotificationPreferenceOut,
+    NotificationSummaryOut,
+    ReadAllOut,
+    UpdateNotificationPreferencesRequest,
     CompanyChangeOut,
     CompanyOut,
     ParameterHistoryItemOut,
@@ -90,3 +98,52 @@ async def list_company_history(
 ) -> PaginatedResponse[CompanyChangeOut]:
     items, total = await company.list_company_history(session, ctx, query)
     return PaginatedResponse.build(items, total, query)
+
+
+# --- notifications: admin and stockist (Settings 03) -----------------------------------------
+
+
+@router.get("/notifications", response_model=PaginatedResponse[NotificationOut])
+async def list_notifications(
+    ctx: NotifiedContext,
+    query: Annotated[ListNotificationsQuery, Query()],
+    session: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[NotificationOut]:
+    items, total = await notifications.list_notifications(session, ctx, query)
+    return PaginatedResponse.build(items, total, query)
+
+
+# Fixed paths before /notifications/{notification_id}
+@router.get("/notifications/summary", response_model=SuccessResponse[NotificationSummaryOut])
+async def get_notifications_summary(
+    ctx: NotifiedContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[NotificationSummaryOut]:
+    return SuccessResponse(data=await notifications.get_summary(session, ctx))
+
+
+@router.post("/notifications/read-all", response_model=SuccessResponse[ReadAllOut])
+async def mark_all_notifications_read(
+    ctx: NotifiedContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ReadAllOut]:
+    return SuccessResponse(data=ReadAllOut(updated=await notifications.mark_all_read(session, ctx)))
+
+
+@router.post("/notifications/{notification_id}/read", response_model=SuccessResponse[NotificationOut])
+async def mark_notification_read(
+    notification_id: uuid.UUID, ctx: NotifiedContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[NotificationOut]:
+    return SuccessResponse(data=await notifications.mark_read(session, ctx, notification_id))
+
+
+@router.get("/notification-preferences", response_model=SuccessResponse[list[NotificationPreferenceOut]])
+async def get_notification_preferences(
+    ctx: NotifiedContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[list[NotificationPreferenceOut]]:
+    return SuccessResponse(data=await notifications.get_preferences(session, ctx))
+
+
+@router.patch("/notification-preferences", response_model=SuccessResponse[list[NotificationPreferenceOut]])
+async def update_notification_preferences(
+    data: UpdateNotificationPreferencesRequest, ctx: NotifiedContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[list[NotificationPreferenceOut]]:
+    return SuccessResponse(data=await notifications.update_preferences(session, ctx, data))

@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) Além do `httpx.Timeout` do cliente, o `fetch_company_data` limita a chamada inteira com `asyncio.timeout(CNPJ_LOOKUP_TIMEOUT_SECONDS)`: o tempo do `httpx` vale por fase de rede (e o `MockTransport` não o aplica), e o prazo total é o que a decisão 31 pede. O caso 12 usa esse prazo. (2) CEP numérico na resposta da BrasilAPI (ex.: `1310100`) volta com o zero à esquerda (`01310100`); teste a mais no arquivo dos casos. (3) Os limites de tamanho da conversão repetem os das colunas da `companies` (sugestão da revisão: ler da coluna, se mudarem). (4) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `b6c965a18e09`, mesmo no banco local e com a autorização do usuário; `upgrade head` e `alembic check` conferidos. A coordenadora valida o sobe e desce no fechamento da série. (5) O registro no `SUMMARY` do `auth` (BrasilAPI e o cache por CNPJ como melhoria futura, §8) entra na reescrita do `SUMMARY` no fim da série.
 
+> **Revisão 2 (2026-12-02):** Sobe-e-desce validado pela coordenadora em 2026-12-02 no banco local (`ristoapp_dev`, Postgres 16 do sistema, nunca o Neon), sobre `origin/feat/settings` em `e3d1eb5`: `upgrade` até o head, `alembic check` limpo, `downgrade -1` passo a passo pelas cinco migrações da série (com a recusa do caso 29 da Auth 18 sem alterar nada) e `upgrade head` de novo. Fecha o "não verificado" do `downgrade` registrado na implementação.
+
 ---
 
 ## 1. Objetivo

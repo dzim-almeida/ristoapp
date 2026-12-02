@@ -3,6 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -18,6 +19,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
+from src.core.notifications import MANDATORY_KINDS, NotificationKind
 from src.modules.settings.constants import THEME_VALUES
 
 
@@ -86,3 +88,73 @@ class CompanyChange(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     reason: Mapped[str | None] = mapped_column(String(300))
     # [{field, previous, new}], ready for the screen (D1)
     changes: Mapped[list[dict[str, str | None]]] = mapped_column(JSONB, nullable=False)
+
+
+# --- notifications (Settings 03) -------------------------------------------------------------
+
+KIND_VALUES = ", ".join(f"'{kind.value}'" for kind in NotificationKind)
+OPTIONAL_KIND_VALUES = ", ".join(
+    f"'{kind.value}'" for kind in NotificationKind if kind not in MANDATORY_KINDS
+)
+
+
+class Notification(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """One notice for one user (D3). The text is a snapshot made by whoever raised it (D2)."""
+
+    __tablename__ = "settings_notifications"
+    __table_args__ = (
+        CheckConstraint(f"kind IN ({KIND_VALUES})", name="kind_valid"),
+        CheckConstraint("entity_type IN ('item', 'lot')", name="entity_type_valid"),
+        # A lot expires once: one notice per user, kind and lot (decision 23, D4)
+        Index(
+            "uq_settings_notifications_lot_once",
+            "user_id",
+            "kind",
+            "entity_id",
+            unique=True,
+            postgresql_where=text("entity_type = 'lot'"),
+        ),
+        Index("ix_settings_notifications_user_created", "user_id", "created_at"),
+        Index("ix_settings_notifications_company_created", "company_id", "created_at"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    detail: Mapped[str] = mapped_column(String(300), nullable=False)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class NotificationPreference(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """An optional kind turned on or off by a user. Without a row, the kind is on."""
+
+    __tablename__ = "settings_notification_preferences"
+    __table_args__ = (
+        UniqueConstraint("user_id", "kind", name="uq_settings_notification_preferences_user_kind"),
+        CheckConstraint(f"kind IN ({OPTIONAL_KIND_VALUES})", name="kind_optional"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+
+class NotificationSweep(Base):
+    """When the time-driven sources last ran for a company (D5): one row per company."""
+
+    __tablename__ = "settings_notification_sweeps"
+
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("companies.id", ondelete="CASCADE"), primary_key=True
+    )
+    swept_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

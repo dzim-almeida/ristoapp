@@ -120,27 +120,35 @@ async def test_parameters_are_read_once_per_costing(db_session, ctx, panel, comp
     await save_parameters(db_session, company_a, admin_a[0])
     ids = [panel[name].id for name in ("pizza", "carpaccio", "lasagna", "sauce")]
 
-    with count_queries(db_session) as statements:
+    with count_queries(db_session) as one:
+        await compute_costs(db_session, ctx, ids[:1])
+    with count_queries(db_session) as four:
         await compute_costs(db_session, ctx, ids)
 
-    assert sum("settings_parameter_versions" in statement for statement in statements) == 1
+    # One read by recipes (health bands) and one by inventory (stock levels of the items,
+    # Inventory 27): fixed per call, never per recipe or item
+    reads = [sum("settings_parameter_versions" in s for s in run) for run in (one, four)]
+    assert reads == [2, 2]
 
 
-async def test_costing_preview_reads_the_parameters_once(client, db_session, as_admin, reference):
-    """Tech-spec 17 · case 7 (preview): one read per call, not one per step."""
-    body = {
-        "recipe_type": "final_dish",
-        "items": [{"inventory_item_id": str(reference["mozzarella"].id), "unit": "g", "gross_quantity": "160"}],
-        "portions": 1,
-        "markup": "2.80",
-        "menu_price": "42.00",
-    }
+async def test_costing_preview_reads_the_parameters_a_fixed_number_of_times(
+    client, db_session, as_admin, reference
+):
+    """Tech-spec 17 · case 7 (preview): the bands are read once and reused; the inventory
+    reads its limits per batch of items (Inventory 27). Nothing grows with the lines."""
 
-    with count_queries(db_session) as statements:
-        response = await client.post(COSTING_URL, json=body, headers=as_admin)
+    def body(*items) -> dict:
+        lines = [{"inventory_item_id": str(item.id), "unit": "g", "gross_quantity": "100"} for item in items]
+        return {"recipe_type": "final_dish", "items": lines, "portions": 1, "markup": "2.80", "menu_price": "42.00"}
 
-    assert response.status_code == 200
-    assert sum("settings_parameter_versions" in statement for statement in statements) == 1
+    reads = []
+    for items in ((reference["mozzarella"],), (reference["mozzarella"], reference["tomato"], reference["onion"])):
+        with count_queries(db_session) as statements:
+            response = await client.post(COSTING_URL, json=body(*items), headers=as_admin)
+        assert response.status_code == 200
+        reads.append(sum("settings_parameter_versions" in statement for statement in statements))
+
+    assert reads[0] == reads[1] <= 3
 
 
 @pytest.mark.parametrize("role", ["admin", "stockist"])

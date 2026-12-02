@@ -59,7 +59,7 @@ Specs deste módulo na série de Configurações ([índice da série](../setting
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Inventory 27 | [`SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md`](./SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | Backend | Backlog (aprovada) | Estoque crítico e "vence em breve" com os parâmetros do restaurante |
+| Inventory 27 | [`SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md`](./completed/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | Backend | Concluída | Estoque crítico e "vence em breve" com os parâmetros do restaurante |
 | Inventory 28 | [`SPEC-28-NOTIFICATIONS-INVENTORY.md`](./SPEC-28-NOTIFICATIONS-INVENTORY.md) | Backend | Backlog (aprovada) | Notificações de estoque na gravação e varredura de validade dos lotes |
 
 ## 2. Dependências

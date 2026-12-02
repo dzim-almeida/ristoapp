@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.settings.constants import OperationalParameters
 from src.modules.settings.database import repository
+from src.modules.settings.notifications import notify
 from src.modules.settings.service import to_parameters
 
 
@@ -34,4 +35,6 @@ __all__ = [
     "OperationalParameters",
     "get_parameters",
     "get_parameters_at",
+    # Notifications (Settings 03): delivery in the caller's transaction, for inventory
+    "notify",
 ]

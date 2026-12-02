@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-11-05) — implementação:** (1) `LotInputOut.lots` usa `LotSourceOut` (lote ou "Sem lote" e quantidade), schema do próprio `inventory`: o `ConsumedLotOut` da Production 07 é do `production`, que o `inventory` não importa. (2) O histórico soma o saldo corrido na ordem do livro-razão (`entry_number`), não por `created_at`, que empata dentro de uma transação; os rótulos ficam em `services/labels.py` ("Consumo em OP" para `production_use` com origem de produção). (3) A impressão trava insumo, lote e porções nessa ordem, como a separação, e ignora `portion_id` repetido no mesmo pedido. (4) `stock_lot_label_prints` sem gatilho de somente-inserção: a aplicação só insere (a spec não pediu gatilho). Serviço em `services/labels.py` (a §3 listava `services/lots.py` para o histórico).
 
+> **Revisão 2 (2026-12-02):** [Inventory 27](./SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md): o nível "crítico" do estoque e o "vence em breve" dos lotes vêm dos parâmetros vigentes da empresa (`settings.public.get_parameters`, lidos uma vez por caso de uso). As constantes `CRITICAL_RATIO` e `EXPIRING_SOON_HOURS` saíram; sem parâmetros confirmados, os valores são os de antes (50% do mínimo e 24 h).
+
 ## 1. Objetivo
 
 Entregar à tela tudo o que a etiqueta e a página do lote precisam:

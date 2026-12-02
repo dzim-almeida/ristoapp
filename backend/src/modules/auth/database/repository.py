@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 
 from sqlalchemy import Select, and_, delete, exists, func, or_, select, update
@@ -87,6 +88,25 @@ async def get_account(
         stmt = stmt.with_for_update(of=User).execution_options(populate_existing=True)
     row = (await session.execute(stmt)).one_or_none()
     return None if row is None else (row[0], row[1], row[2])
+
+
+async def list_active_user_ids(
+    session: AsyncSession, company_id: uuid.UUID, roles: Collection[CompanyRole]
+) -> list[uuid.UUID]:
+    """Users with an active account, an active link in one of the roles and an active company."""
+    stmt = (
+        select(User.id)
+        .join(CompanyMember, CompanyMember.user_id == User.id)
+        .join(Company, Company.id == CompanyMember.company_id)
+        .where(
+            CompanyMember.company_id == company_id,
+            CompanyMember.role.in_([role.value for role in roles]),
+            CompanyMember.is_active.is_(True),
+            User.is_active.is_(True),
+            Company.is_active.is_(True),
+        )
+    )
+    return list(await session.scalars(stmt))
 
 
 async def get_user_by_email(session: AsyncSession, email: str) -> User | None:

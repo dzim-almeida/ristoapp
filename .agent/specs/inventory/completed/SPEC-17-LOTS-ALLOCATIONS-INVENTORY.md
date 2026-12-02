@@ -16,6 +16,8 @@
 
 > **Revisão 3 (2026-11-05) — concorrência provada:** o caso 41 falha com as travas desligadas (o mesmo saldo do lote sai duas vezes) e passa com elas; a trava do insumo é a proteção, a dos lotes sozinha não basta. Testes de corrida novos em `test_lots_races.py` (dois descartes; separação × Saída com lote; duas devoluções; duas perdas por validade), cada um provado sem as travas. Eles acharam um bug: `get_lot`, `lots_with_balance`, `active_separations`, `portions_for_update` e `get_conservation_mode` com trava devolviam o objeto já carregado na sessão, com valores de antes da espera; passaram a usar `populate_existing` (aprendizado `_shared/learn/2026-11-05-for-update-returns-stale-identity-map.md`).
 
+> **Revisão 4 (2026-12-02):** [Inventory 27](./SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md): o nível "crítico" do estoque e o "vence em breve" dos lotes vêm dos parâmetros vigentes da empresa (`settings.public.get_parameters`, lidos uma vez por caso de uso). As constantes `CRITICAL_RATIO` e `EXPIRING_SOON_HOURS` saíram; sem parâmetros confirmados, os valores são os de antes (50% do mínimo e 24 h).
+
 ## 1. Objetivo
 
 Dar ao insumo semi-preparado **lotes com saldo próprio e validade**, e ao livro-razão o registro de **quais lotes cada lançamento tocou**:

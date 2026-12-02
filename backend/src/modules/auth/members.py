@@ -7,6 +7,7 @@ Business rules of the team module (last admin, self-edit) live in that module.
 """
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -137,6 +138,14 @@ async def get_active_member_by_user(
     company leaks."""
     row = await repository.get_active_member_by_user(session, company_id, user_id)
     return _to_info(*row) if row else None
+
+
+async def list_active_user_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, roles: Collection[CompanyRole]
+) -> list[uuid.UUID]:
+    """Ids of who can receive the company's notices (Settings 03): active user, link in one
+    of the roles and active company. Ids only, nothing else leaves the auth module."""
+    return await repository.list_active_user_ids(session, company_id, roles)
 
 
 async def list_members(

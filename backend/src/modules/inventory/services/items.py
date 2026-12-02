@@ -58,6 +58,7 @@ from src.modules.inventory.schemas.items import (
 )
 from src.modules.inventory.services import audit, ledger, lots
 from src.modules.inventory.services.categories import constraint_name
+from src.modules.inventory.thresholds import load_thresholds
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
 from src.modules.inventory.valuation import (
     BELOW_MINIMUM_LEVELS,
@@ -312,6 +313,7 @@ def build_item_out(
     reservations: list[StockReservation],
     lot_figures: repository.LotFigures | None = None,
     separated: repository.SeparatedFigures | None = None,
+    critical_ratio: Decimal,
 ) -> ItemOut:
     """`lot_figures` and `separated` of a semi-prepared item (Inventory 17 and 18); None for a
     raw one. Free = stored valid − max(reserved − separated valid, 0) (decision 62)."""
@@ -338,7 +340,7 @@ def build_item_out(
         min_stock=to_display(item.min_stock, unit),
         max_stock=to_display(item.max_stock, unit),
         stock=to_display(snapshot.balance, unit),
-        stock_level=stock_level(snapshot.balance, item.min_stock, item.max_stock),
+        stock_level=stock_level(snapshot.balance, item.min_stock, item.max_stock, critical_ratio),
         average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
         last_purchase_cost=display_cost(snapshot.last_purchase_cost, unit) if show_costs else None,
         stock_value=stock_value(snapshot.balance, snapshot.average_cost) if show_costs else None,
@@ -392,6 +394,7 @@ async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uui
         item,
         snapshots[item.id],
         in_use,
+        critical_ratio=(await load_thresholds(session, ctx.company_id)).critical_ratio,
         show_costs=can_view_costs(ctx),
         newly_created=await is_newly_created(session, ctx, item.id),
         reservations=await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id),
@@ -431,7 +434,9 @@ async def find_similar(session: AsyncSession, ctx: SecurityContext, query: Simil
 # --- list and summary (Inventory 03) ----------------------------------------------------------
 
 
-def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, show_costs: bool) -> ItemListOut:
+def _to_list_out(
+    row: repository.ItemRow, snapshot: repository.StockSnapshot, show_costs: bool, critical_ratio: Decimal
+) -> ItemListOut:
     item = row.item
     unit = Unit(item.unit)
     return ItemListOut(
@@ -442,7 +447,7 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
         unit=unit,
         stock=to_display(row.balance, unit),
         min_stock=to_display(item.min_stock, unit),
-        stock_level=stock_level(row.balance, item.min_stock, item.max_stock),
+        stock_level=stock_level(row.balance, item.min_stock, item.max_stock, critical_ratio),
         average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
         stock_value=stock_value(row.balance, snapshot.average_cost) if show_costs else None,
         is_active=item.is_active,
@@ -455,13 +460,17 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
 async def list_items(
     session: AsyncSession, ctx: TenantContext, query: ListItemsQuery
 ) -> tuple[list[ItemListOut], int]:
-    rows, total = await repository.list_items(session, company_id=ctx.company_id, query=query)
+    # One read of the limits for the whole page: the SQL level and the row level agree (Inventory 27)
+    critical_ratio = (await load_thresholds(session, ctx.company_id)).critical_ratio
+    rows, total = await repository.list_items(
+        session, company_id=ctx.company_id, query=query, critical_ratio=critical_ratio
+    )
     # One query for the costs of the whole page, never one per row
     snapshots = await repository.get_stock_snapshots(
         session, company_id=ctx.company_id, item_ids=[row.item.id for row in rows]
     )
     show_costs = can_view_costs(ctx)
-    return [_to_list_out(row, snapshots[row.item.id], show_costs) for row in rows], total
+    return [_to_list_out(row, snapshots[row.item.id], show_costs, critical_ratio) for row in rows], total
 
 
 async def get_summary(session: AsyncSession, ctx: SecurityContext, query: ItemsSummaryQuery) -> ItemsSummaryOut:
@@ -474,10 +483,12 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: ItemsS
         session, company_id=ctx.company_id, item_ids=[state.id for state in states]
     )
     active = [state for state in states if state.is_active]
+    critical_ratio = (await load_thresholds(session, ctx.company_id)).critical_ratio
     below_minimum = sum(
         1
         for state in active
-        if stock_level(snapshots[state.id].balance, state.min_stock, state.max_stock) in BELOW_MINIMUM_LEVELS
+        if stock_level(snapshots[state.id].balance, state.min_stock, state.max_stock, critical_ratio)
+        in BELOW_MINIMUM_LEVELS
     )
     total_value: Decimal | None = None
     if can_view_costs(ctx):
