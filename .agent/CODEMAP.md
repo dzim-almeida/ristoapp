@@ -17,7 +17,7 @@ Os caminhos aqui são conferidos por `python3 .agent/tools/check_harness.py --ch
 | `production` | `backend/src/modules/production/` | `frontend/src/features/production/` | `.agent/docs/production/` | `.agent/specs/production/` |
 | `operational` | `backend/src/modules/operational/` | `frontend/src/features/operational/` | `.agent/docs/operational/` | `.agent/specs/operational/` |
 | `sales` | `backend/src/modules/sales/` | `frontend/src/features/sales/` | `.agent/docs/sales/` | `.agent/specs/sales/` |
-| `settings` | — (em planejamento; a Settings 01 cria a pasta do módulo) | `frontend/src/features/settings/` | `.agent/docs/settings/` | `.agent/specs/settings/` |
+| `settings` | `backend/src/modules/settings/` | `frontend/src/features/settings/` | `.agent/docs/settings/` | `.agent/specs/settings/` |
 
 Notas:
 
@@ -62,5 +62,6 @@ Só por `public.py` do outro módulo (testado em `backend/tests/test_architectur
 | `production` | `auth`, `inventory`, `recipes` |
 | `operational` | `auth`, `inventory`, `production`, `recipes` |
 | `sales` | `auth`, `inventory`, `recipes` |
+| `settings` | `auth` |
 
 No frontend, as features só leem a sessão de `auth` (`store.ts` e `types.ts`). `settings` não importa as páginas que agrupa: o `router.ts` as junta.

@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 08 (`CurrentContext`, `AdminContext`, `TenantMixin`, `AuditMixin`) |
 | Bloqueia     | Settings 02, Settings 03, Tech-spec 17, Inventory 27, telas de Aparência e Parâmetros |
-| Referência   | [acordo](../../docs/settings/ACORDO.md) decisões 13, 25 a 29, 35, 37 e 39; Figma "05 · Aparência" (`1433:3203`), "09 · Parâmetros Operacionais" (`1433:4464`) e o diálogo "params-auditoria" (`1292:14720`) |
+| Referência   | [acordo](../../../docs/settings/ACORDO.md) decisões 13, 25 a 29, 35, 37 e 39; Figma "05 · Aparência" (`1433:3203`), "09 · Parâmetros Operacionais" (`1433:4464`) e o diálogo "params-auditoria" (`1292:14720`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) `OperationalParameters` foi para o `constants.py`, junto do `DEFAULT_PARAMETERS`, e o `public.py` o reexporta: definido no `public.py`, criaria um ciclo `constants → public → service → constants`. (2) `effective_from` e a leitura da versão vigente usam o relógio da aplicação (`datetime.now(UTC)`), não o `now()` do Postgres, que fica fixo dentro da transação (duas versões na mesma transação colidiriam na `UniqueConstraint`). (3) A colisão no mesmo instante (§6.5) não tem handler padrão de `IntegrityError`: o service a converte em `409 CONFLICT` (`ConflictError`), dentro de um `begin_nested`. (4) Fora da lista: `tests/modules/settings/conftest.py` com fixtures de empresa e admin; `__init__.py` do pacote e de `database/`. (5) Os testes foram escritos antes do código, mas o red não foi rodado nesta spec; três mutações conferiram os comportamentos centrais, e o caso 21 ganhou a conferência da última linha da página 1 (versão anterior em outra página). (6) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `a3bb2e7353d9`; `upgrade head` e `alembic check` conferidos no banco local.
 
 ---
 
