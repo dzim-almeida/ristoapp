@@ -63,6 +63,31 @@ async def get_company_for_update(session: AsyncSession, company_id: uuid.UUID) -
     return await session.scalar(stmt.execution_options(populate_existing=True))
 
 
+async def get_account(
+    session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID, *, for_update: bool = False
+) -> tuple[User, CompanyMember, Company] | None:
+    """User, membership and company of the logged context, all active (Auth 20 §6.1).
+
+    With for_update, locks the user row: two tabs saving the profile apply one after the other.
+    """
+    stmt = (
+        select(User, CompanyMember, Company)
+        .join(CompanyMember, CompanyMember.user_id == User.id)
+        .join(Company, Company.id == CompanyMember.company_id)
+        .where(
+            User.id == user_id,
+            Company.id == company_id,
+            User.is_active.is_(True),
+            CompanyMember.is_active.is_(True),
+            Company.is_active.is_(True),
+        )
+    )
+    if for_update:
+        stmt = stmt.with_for_update(of=User).execution_options(populate_existing=True)
+    row = (await session.execute(stmt)).one_or_none()
+    return None if row is None else (row[0], row[1], row[2])
+
+
 async def get_user_by_email(session: AsyncSession, email: str) -> User | None:
     return await session.scalar(select(User).where(User.email == email))
 

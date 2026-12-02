@@ -11,7 +11,7 @@ Dono das tabelas de usuário, empresa, vínculo e refresh token. Entrega aos out
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público do módulo: o único ponto de import para os outros módulos |
-| `router.py` | Rotas `register`, `cnpj-lookup`, `login`, `change_password`, `refresh` e `logout` |
+| `router.py` | Rotas `register`, `cnpj-lookup`, `login`, `change_password`, `refresh`, `logout` e `me` |
 | `schema.py` | Corpos de entrada e saída (`RegisterRequest`, `LoginRequest`, `AuthResponse`...) |
 | `service.py` | Casos de uso: abrir sessão, cadastrar, entrar, trocar senha, renovar e sair |
 | `dependencies.py` | `SecurityContext`, `get_security_context`, `require_roles` e `verify_origin` |
@@ -19,6 +19,7 @@ Dono das tabelas de usuário, empresa, vínculo e refresh token. Entrega aos out
 | `members.py` | Funções de membros do contrato público, usadas pelo `team` |
 | `company.py` | Dados da empresa do contrato público (`get_company`, `update_company`), usados pelo `settings` |
 | `cnpj_lookup.py` | Busca pública dos dados da empresa pelo CNPJ na BrasilAPI, com limite de consultas por IP e global |
+| `account.py` | Minha conta: o usuário logado lê e edita o próprio perfil (`GET`/`PATCH /me`) |
 | `constants.py` | `LoginStep`: etapas do login |
 | `errors.py` | Fábricas dos erros do módulo (`invalid_credentials`, `session_invalid`...) |
 | `security/` | `password.py` (Argon2id), `tokens.py` (tokens de acesso e de refresh) e `cookies.py` (cookie de refresh) |

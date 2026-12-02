@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Auth 20 Minha conta: ler e editar o próprio perfil
+**Módulos afetados:** auth
+### Adicionado
+- `GET /api/v1/auth/me` e `PATCH /api/v1/auth/me` (qualquer cargo): perfil, cargo, data de entrada, empresa (`display_name`) e aceite dos termos; edição do nome e do telefone por substituição.
+- `account.py` (`get_my_account`, `update_my_profile`), `repository.get_account` e os schemas `MyAccountOut`, `MyCompanyOut`, `MyTermsOut`, `UpdateMyProfileRequest`.
+- Log `profile_updated` só com o `user_id`; sem mudança real, nada é escrito.
+- `tests/modules/auth/test_my_account.py` (casos 1–15).
+### Decisões
+- Conta desativada depois do login responde `401 ACCESS_TOKEN_INVALID` (D2).
+- Revisão (skill `code-review` §3): **✅ aprovado**, sem achados. `TEST_DB=local uv run pytest`: 2199 passed.
+
 ## 2026-12-02 — Auth 19 Busca dos dados da empresa pelo CNPJ (BrasilAPI)
 **Módulos afetados:** auth, core (config)
 ### Adicionado

@@ -9,10 +9,11 @@ from src.core.config import get_settings
 from src.core.database.session import get_db
 from src.core.errors import AppError, app_error_handler
 from src.core.schemas import SuccessResponse
+from src.modules.auth import account as account_service
 from src.modules.auth import cnpj_lookup as cnpj_lookup_service
 from src.modules.auth import service
 from src.modules.auth.constants import USER_AGENT_MAX_LENGTH
-from src.modules.auth.dependencies import verify_origin
+from src.modules.auth.dependencies import CurrentContext, verify_origin
 from src.modules.auth.schema import (
     AuthResponse,
     ChangePasswordRequest,
@@ -21,7 +22,9 @@ from src.modules.auth.schema import (
     LoginRequest,
     LoginResponse,
     LoginSessionResponse,
+    MyAccountOut,
     RegisterRequest,
+    UpdateMyProfileRequest,
 )
 from src.modules.auth.security.cookies import (
     clear_refresh_cookie,
@@ -69,6 +72,20 @@ async def register(
 ) -> SuccessResponse[AuthResponse]:
     issued = await service.register(session, data, get_device_info(request))
     return _session_response(response, issued)
+
+
+@router.get("/me", response_model=SuccessResponse[MyAccountOut])
+async def get_me(
+    ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[MyAccountOut]:
+    return SuccessResponse(data=await account_service.get_my_account(session, ctx))
+
+
+@router.patch("/me", response_model=SuccessResponse[MyAccountOut])
+async def update_me(
+    data: UpdateMyProfileRequest, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[MyAccountOut]:
+    return SuccessResponse(data=await account_service.update_my_profile(session, ctx, data))
 
 
 async def get_cnpj_http_client() -> AsyncIterator[httpx.AsyncClient]:
