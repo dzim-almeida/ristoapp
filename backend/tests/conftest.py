@@ -161,3 +161,19 @@ async def client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
             yield ac
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.fixture
+def clean_notification_sources() -> Iterator[list]:
+    """An empty registry of notification sources (Settings 03), restored after the test.
+
+    Yields the live list: a test registers fake sources with register_notification_source."""
+    from src.core import notifications
+
+    saved = list(notifications._sources)
+    notifications._sources.clear()
+    try:
+        yield notifications._sources
+    finally:
+        notifications._sources.clear()
+        notifications._sources.extend(saved)

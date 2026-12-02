@@ -22,3 +22,17 @@ def invalid_parameter_ranges(field: str) -> AppError:
 def company_not_found() -> AppError:
     # Inactive company with a token still valid (up to 15 min): nothing to read or edit
     return NotFoundError(code="COMPANY_NOT_FOUND", message="Empresa não encontrada.")
+
+
+def notification_not_found() -> AppError:
+    # Another user's notice or an unknown id: the same answer (no enumeration)
+    return NotFoundError(code="NOTIFICATION_NOT_FOUND", message="Notificação não encontrada.")
+
+
+def notification_mandatory(field: str) -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="NOTIFICATION_MANDATORY",
+        message="Este alerta é obrigatório e não pode ser desligado.",
+        field=field,
+    )

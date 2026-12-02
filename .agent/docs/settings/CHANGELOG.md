@@ -1,5 +1,18 @@
 # Settings — Histórico de alterações
 
+## 2026-12-02 — Settings 03 Notificações (admin e estoquista)
+**Módulos afetados:** settings, core (`notifications.py`), auth (`list_active_user_ids`)
+### Adicionado
+- `core/notifications.py`: `NotificationKind`, `MANDATORY_KINDS`, `NotificationEvent`, o protocolo `NotificationSource` e o registro das fontes (preenchido pelo `main.py`).
+- Tabelas `settings_notifications` (índice único parcial por lote), `settings_notification_preferences` e `settings_notification_sweeps`; migração `84d15badc2ab`.
+- `settings.public.notify`: entrega aos admins e estoquistas ativos, respeitando as preferências, numa instrução, sem `commit`.
+- Rotas `GET /settings/notifications`, `GET /settings/notifications/summary`, `POST /settings/notifications/{id}/read`, `POST /settings/notifications/read-all` e `GET/PATCH /settings/notification-preferences` (`NotifiedContext`: admin e estoquista); erros `NOTIFICATION_NOT_FOUND` e `NOTIFICATION_MANDATORY`.
+- Varredura na leitura da Central e do sino, no máximo uma por empresa a cada 15 min (linha de controle com upsert condicional), e retenção de 90 dias.
+- `auth.public.list_active_user_ids`.
+- Testes: `tests/core/test_notifications_registry.py`, `tests/modules/settings/test_notifications.py` e o caso 25 em `test_members_contract.py`.
+### Decisões
+- Revisão (skill `code-review` §3): **✅ aprovado**, uma sugestão (o pedido simultâneo espera a varredura terminar). `downgrade` não verificado (bloqueado pelo classificador). `TEST_DB=local uv run pytest`: 2351 passed.
+
 ## 2026-12-02 — Settings 02 Dados da Empresa (admin)
 **Módulos afetados:** settings, auth (`public.py` exporta `CompanyAddressIn`)
 ### Adicionado

@@ -638,3 +638,25 @@ async def test_temporary_password_never_reaches_the_logs(db_session, company, ad
 
     assert issued.temporary_password not in caplog.text
     assert reset.temporary_password not in caplog.text
+
+
+async def test_list_active_user_ids_returns_only_active_members_of_the_roles(db_session, company, other_company):
+    """Settings 03 · case 25."""
+    admin_user, _ = await make_member(db_session, company, role="admin")
+    stockist_user, _ = await make_member(db_session, company, role="stockist")
+    await make_member(db_session, company, role="cook")
+    await make_member(db_session, company, role="stockist", is_active=False)
+    blocked, _ = await make_member(db_session, company, role="admin")
+    blocked.is_active = False
+    await make_member(db_session, other_company, role="admin")
+    await db_session.flush()
+
+    ids = await auth.list_active_user_ids(
+        db_session, company_id=company.id, roles=(auth.CompanyRole.ADMIN, auth.CompanyRole.STOCKIST)
+    )
+
+    assert sorted(ids) == sorted([admin_user.id, stockist_user.id])
+
+    company.is_active = False
+    await db_session.flush()
+    assert await auth.list_active_user_ids(db_session, company_id=company.id, roles=(auth.CompanyRole.ADMIN,)) == []

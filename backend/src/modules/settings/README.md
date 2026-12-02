@@ -10,14 +10,16 @@ Guarda o que é configuração e não pertence a outro módulo: o tema escolhido
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `public.py` | Contrato público: `OperationalParameters`, `get_parameters` e `get_parameters_at` |
+| `public.py` | Contrato público: `OperationalParameters`, `get_parameters`, `get_parameters_at` e `notify` |
 | `router.py` | Rotas `/api/v1/settings`: preferências (todos), parâmetros e Dados da Empresa com histórico (admin) |
 | `schema.py` | Corpos de entrada e saída, com as mensagens de limite exibidas na tela |
 | `service.py` | Casos de uso: ler e gravar o tema, ler, confirmar e alterar os parâmetros, montar o histórico |
 | `company.py` | Dados da Empresa (admin): lê e edita pelo `auth.public` e grava o histórico das alterações |
+| `notifications.py` | Notificações de admin e estoquista: entrega (`notify`), varredura das fontes do `core`, Central e preferências |
+| `dependencies.py` | `NotifiedContext`: admin e estoquista (o cozinheiro fica fora das notificações no MVP) |
 | `errors.py` | Fábricas dos erros do módulo (`INVALID_PARAMETER_RANGES`) |
 | `constants.py` | `Theme`, `OperationalParameters`, `DEFAULT_PARAMETERS` (iguais às constantes antigas) e os limites |
-| `database/` | Models `UserPreference`, `ParameterVersion` e `CompanyChange` e o repository |
+| `database/` | Models `UserPreference`, `ParameterVersion`, `CompanyChange`, `Notification`, `NotificationPreference` e `NotificationSweep` e o repository |
 | `__init__.py` | Marca o pacote |
 
 ## Dependências

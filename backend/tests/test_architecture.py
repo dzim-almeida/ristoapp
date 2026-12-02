@@ -75,6 +75,9 @@ AUTH_REAUTH_API = {"verify_user_password"}
 # Auth 17: what the operational module uses (origin check, PIN hash, member able to operate)
 AUTH_OPERATIONAL_API = {"get_active_member_by_user", "hash_password", "verify_origin", "verify_password"}
 
+# Settings 03: who receives the notifications of a company
+AUTH_NOTIFICATIONS_API = {"list_active_user_ids"}
+
 # Auth 18: company profile read and edited by the settings module
 AUTH_COMPANY_API = {
     "CompanyAddress",
@@ -116,6 +119,7 @@ def test_auth_public_contract_exposes_the_security_and_members_api():
 
     assert set(public.__all__) == (
         AUTH_SECURITY_API | AUTH_MEMBERS_API | AUTH_REAUTH_API | AUTH_OPERATIONAL_API | AUTH_COMPANY_API
+        | AUTH_NOTIFICATIONS_API
     )
     for name in public.__all__:
         assert getattr(public, name) is not None

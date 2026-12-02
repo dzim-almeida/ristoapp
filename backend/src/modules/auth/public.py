@@ -40,6 +40,7 @@ from src.modules.auth.members import (
     get_active_member_by_user,
     get_email_status,
     get_member,
+    list_active_user_ids,
     list_members,
     lock_active_admins,
     reset_temporary_password,
@@ -96,4 +97,6 @@ __all__ = [
     "CompanyUpdate",
     "get_company",
     "update_company",
+    # Notification recipients (Settings 03)
+    "list_active_user_ids",
 ]
