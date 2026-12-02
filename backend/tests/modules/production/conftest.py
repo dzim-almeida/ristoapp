@@ -292,7 +292,7 @@ async def five_orders(db_session, client, as_admin, as_cook, kitchen, open_order
         assert response.status_code == 200, response.text
     for key, body in (
         ("D", {"kind": "unused", "justification": "Ajuste de quantidade no planejamento"}),
-        ("E", {"kind": "loss", "category": "burn", "justification": "Massa queimou no forno"}),
+        ("E", {"kind": "loss", "category": "prep_error", "justification": "Massa queimou no forno"}),
     ):
         response = await client.post(f"{ORDERS_URL}/{orders[key]['id']}/cancellation", json=body, headers=as_admin)
         assert response.status_code == 200, response.text
@@ -355,6 +355,19 @@ async def risoto(db_session, kitchen_semi):
         )
     await db_session.flush()
     return kitchen_semi
+
+
+@pytest.fixture
+def read_in(client, as_admin):
+    """Read a label of a lot inside an order through the route (Production 20)."""
+
+    async def read(order: dict, lot, number: int = 1, *, headers=None, **body):
+        payload = {"lot_id": str(lot.id), "portion_number": number} | body
+        response = await client.post(f"{ORDERS_URL}/{order['id']}/label-uses", json=payload, headers=headers or as_admin)
+        assert response.status_code == 201, response.text
+        return response.json()["data"]
+
+    return read
 
 
 @pytest.fixture

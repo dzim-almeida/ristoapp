@@ -4,7 +4,6 @@ user (422 error.details), hence PT-BR."""
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -24,6 +23,8 @@ from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
 from src.modules.inventory.public import (
     ItemKind,
+    LabelUseOut,
+    LossCause,
     LotModeOut,
     LotRefOut,
     LotStatus,
@@ -128,7 +129,7 @@ class LossCancellationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: Literal["loss"]
-    category: LossCategory
+    category: LossCause  # the five causes of a declared loss (count decision 105, revision 6)
     justification: Justification
 
 
@@ -136,12 +137,6 @@ CancellationRequest = Annotated[UnusedCancellationRequest | LossCancellationRequ
 
 
 # --- responses --------------------------------------------------------------------------------
-
-
-class StockStatus(StrEnum):
-    AVAILABLE = "available"  # free (or balance) covers the requirement
-    PARTIAL = "partial"  # covers at least half of it
-    MISSING = "missing"  # covers less than half
 
 
 class OrderItemRefOut(BaseModel):
@@ -162,9 +157,7 @@ class RecipeRefOut(BaseModel):
 class PreviewItemOut(BaseModel):
     item: OrderItemRefOut
     required_quantity: Decimal  # display unit, 3 places
-    free_quantity: Decimal  # display unit, 3 places; below zero when a loss cut into a reservation
-    status: StockStatus  # of the consolidated requirement of the item
-    separated_quantity: Decimal | None  # separated valid now; semi-prepared only, display unit (V4)
+    use_first: list[LotRefOut]  # semi-prepared: the lots that expire first (count decision 89); no stock figure
 
 
 class OrderShelfLifeOut(BaseModel):
@@ -174,22 +167,27 @@ class OrderShelfLifeOut(BaseModel):
     shelf_life: ShelfLifeOut
 
 
-class OrderLotOut(BaseModel):
+class OrderLotCookOut(BaseModel):
+    """The lot as a cook sees it: never what is left of it (count decision 122)."""
+
     id: uuid.UUID
     code: str
     expires_at: datetime
     status: LotStatus
     conservation_mode: LotModeOut
     label_count: int
-    balance: Decimal  # display unit
     limited_by: LotRefOut | None
-    origin_unlotted: bool
+    origin_unlotted: bool  # origin not informed: a semi-prepared item without any reading (count decision 91)
+    origin_corrected: bool  # a label read in the order was given back after it (count decision 125)
+
+
+class OrderLotOut(OrderLotCookOut):
+    balance: Decimal  # display unit
 
 
 class ConsumedLotOut(BaseModel):
     lot: LotRefOut | None  # null = "Sem lote"
     quantity: Decimal  # display unit
-    portions_label: str | None  # planned: "Porção 1 de 6" from the separation (V3); consumed: null
 
 
 class PreviewOrderOut(BaseModel):
@@ -198,13 +196,11 @@ class PreviewOrderOut(BaseModel):
     quantity: Decimal  # as sent, 3 places
     recipe_yield_quantity: Decimal  # yield of the recipe card, 3 places ("Rendimento da Ficha")
     items: list[PreviewItemOut]  # this order's own requirements, by recipe position
-    status: StockStatus  # worst status among its items: the card's badge (decision 33)
 
 
 class OrderPreviewOut(BaseModel):
     orders: list[PreviewOrderOut]  # in the order sent
     items: list[PreviewItemOut]  # consolidated over the selection, by item name (decision 10)
-    can_open: bool  # every consolidated item is available
 
 
 class CreatedOrderOut(BaseModel):
@@ -213,7 +209,7 @@ class CreatedOrderOut(BaseModel):
     recipe: RecipeRefOut
 
 
-class ClosedOrderOut(BaseModel):
+class _ClosedOrder(BaseModel):
     """Summary of a closing; the screen reloads the detail (Production 03)."""
 
     id: uuid.UUID
@@ -222,7 +218,17 @@ class ClosedOrderOut(BaseModel):
     cancel_kind: CancelKind | None
     actual_quantity: Decimal | None  # unit of control, 3 places
     yield_variance_percent: Decimal | None  # 2 places
+
+
+class ClosedOrderOut(_ClosedOrder):
     lot: OrderLotOut | None  # the lot of a completion (Production 07)
+
+
+class ClosedOrderCookOut(_ClosedOrder):
+    lot: OrderLotCookOut | None
+
+
+AnyClosedOrderOut = ClosedOrderOut | ClosedOrderCookOut
 
 
 # --- reads (Production 03) --------------------------------------------------------------------
@@ -291,7 +297,6 @@ class OrderListOut(BaseModel):
     author_name: str  # "Usuário" (decision 32)
     # Who closed a closed order, who opened a pending one (operational decision 48)
     responsible_name: str
-    separation_status: Literal["separated", "missing"] | None  # pending with semi-prepared items (V6)
     lot: LotRefOut | None  # completed after the lots (Production 07)
 
 
@@ -301,35 +306,61 @@ class OrdersSummaryOut(BaseModel):
     cancelled_count: int
 
 
-class OrderItemOut(BaseModel):
+class OrderItemCookOut(BaseModel):
     item: OrderItemRefOut  # current name, unit, kind and status of the item
     required_quantity: Decimal  # display unit, 3 places; copied at opening
-    balance_quantity: Decimal | None  # physical balance now, display unit; only while pending
-    status: StockStatus | None  # balance against requirement; only while pending (decision 34)
-    posted_total_value: Decimal | None  # R$ posted at closing, 2 places; null for cooks and before closing
-    posted_unit_cost: Decimal | None  # R$ per display unit, 4 places; same nulls
-    # Semi-prepared items (Production 07, V3): coverage while pending, lots consumed when completed
-    separated_quantity: Decimal | None  # separated valid now; pending only
-    missing_quantity: Decimal | None  # required − separated, never below zero; pending only
-    suggested_lot: LotRefOut | None  # "Leia primeiro" (decision 60); pending only
-    planned_lots: list[ConsumedLotOut]  # what PVPS would consume from the separated now, cut at the requirement
-    consumed_lots: list[ConsumedLotOut]  # completed; empty for raw items
+    read_quantity: Decimal | None  # read in the order and not given back; semi-prepared only
+    use_first: list[LotRefOut]  # pending and semi-prepared: the lots that expire first
+    consumed_lots: list[ConsumedLotOut]  # completed, net of what came back; empty for raw items
 
 
-class OrderOut(OrderListOut):
+class OrderItemOut(OrderItemCookOut):
+    # The estimate by the recipe, at the average cost of the closing (count decisions 84 and 90)
+    posted_total_value: Decimal | None  # R$, 2 places
+    posted_unit_cost: Decimal | None  # R$ per display unit, 4 places
+
+
+class _OrderDetail(OrderListOut):
     recipe_yield_quantity: Decimal  # "5× a ficha" is out (decision 12); shown as reference only
     output_item: OrderItemRefOut  # the semi-prepared item credited at completion
     closed_at: datetime | None
     closed_by_name: str | None
     loss_category: LossCategory | None
     justification: str | None
+    shelf_lives: list[OrderShelfLifeOut]  # copied at opening; empty on an order from before the lots
+    label_uses: list[LabelUseOut]  # read inside the order, in the order made, given back ones included
+
+
+class OrderCookOut(_OrderDetail):
+    """No R$ and no stock figure: the fields do not exist (count decision 122)."""
+
+    items: list[OrderItemCookOut]  # by recipe position
+    lot: OrderLotCookOut | None  # type: ignore[assignment]  # completed with a lot
+
+
+class OrderOut(_OrderDetail):
     items: list[OrderItemOut]  # by recipe position
-    # Values in R$ (decision 26): null for cooks; real and theoretical only when completed
-    real_cost: Decimal | None  # 2 places
+    lot: OrderLotOut | None  # type: ignore[assignment]  # completed with a lot: the full lot
+    # Values in R$ (decision 26): real and theoretical only when completed
+    real_cost: Decimal | None  # 2 places; by the recipe
     real_unit_cost: Decimal | None  # per unit of control (R$/L, R$/kg, R$/un), 4 places
+    real_missing_cost: bool | None  # "custo incompleto": some item without any cost counted as zero
     theoretical_cost: Decimal | None
     theoretical_unit_cost: Decimal | None
     theoretical_missing_cost: bool | None
-    loss_cost: Decimal | None  # only when cancelled with loss
-    shelf_lives: list[OrderShelfLifeOut]  # copied at opening; empty on an order from before the lots
-    lot: OrderLotOut | None  # type: ignore[assignment]  # completed with a lot: the full lot
+    loss_cost: Decimal | None  # only when cancelled with loss: the estimate
+
+
+AnyOrderOut = OrderOut | OrderCookOut
+
+
+class ExpiryAlertOut(BaseModel):
+    """The right label expires before the lot of a completed order (count decision 140)."""
+
+    use_id: uuid.UUID
+    label_item_name: str
+    label_lot_code: str
+    label_expires_at: datetime
+    lot: LotRefOut  # of the order
+    actor_name: str
+    created_at: datetime

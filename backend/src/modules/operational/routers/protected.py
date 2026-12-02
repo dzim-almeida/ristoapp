@@ -75,14 +75,14 @@ async def _confirm(
     return await actions.protected(session, device, validated, action, **details)
 
 
-@router.post("/production/orders/{order_id}/completion", response_model=SuccessResponse[production.ClosedOrderOut])
+@router.post("/production/orders/{order_id}/completion", response_model=SuccessResponse[production.AnyClosedOrderOut])
 async def complete_order(
     order_id: uuid.UUID,
     device: DeviceContext,
     body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(production.CompletionRequest))],
     counter_session: CounterSession,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[production.ClosedOrderOut]:
+) -> SuccessResponse[production.AnyClosedOrderOut]:
     """Who confirms with the PIN is the final responsible (decision 47)."""
     operator, payload = body
     author = await _confirm(session, counter_session, device, operator, "complete_order", order_id=order_id)
@@ -90,7 +90,7 @@ async def complete_order(
     return SuccessResponse(data=closed)
 
 
-@router.post("/production/orders/{order_id}/cancellation", response_model=SuccessResponse[production.ClosedOrderOut])
+@router.post("/production/orders/{order_id}/cancellation", response_model=SuccessResponse[production.AnyClosedOrderOut])
 async def cancel_order(
     order_id: uuid.UUID,
     device: DeviceContext,
@@ -99,7 +99,7 @@ async def cancel_order(
     ],
     counter_session: CounterSession,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[production.ClosedOrderOut]:
+) -> SuccessResponse[production.AnyClosedOrderOut]:
     """Both kinds ask for the PIN; kind=loss is the "Registrar perda" of the production (F10)."""
     operator, payload = body
     author = await _confirm(session, counter_session, device, operator, "cancel_order", order_id=order_id, kind=payload.kind)

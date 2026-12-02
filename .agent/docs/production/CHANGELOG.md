@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Production 20 OP sem reserva, leitura da etiqueta na OP e estimativas (backend)
+**Módulos afetados:** production, inventory (`list_lots_to_use`, `list_reference_uses`), operational (schemas do cozinheiro)
+### Adicionado
+- `POST /production/orders/{id}/label-uses`: a etiqueta lida dentro da OP baixa na hora, com a referência dela.
+- Avisos de validade (`/production/expiry-alerts`), só admin. Leituras para a contagem no `public.py`.
+- Detalhe e conclusão com schema próprio do cozinheiro, sem R$ nem saldo do lote.
+### Alterado
+- Abrir não reserva; concluir não exige saldo e grava a Entrada pelo custo da ficha (`real_missing_cost`); cancelar sem uso pede as etiquetas devolvidas (`ORDER_HAS_LABEL_USES`); cancelar com perda declara o bruto como perda e usa as cinco causas da perda declarada. Migração `e7b31c9d4f02` (libera as reservas ativas).
+### Removido
+- Saldo, situação e separado da prévia, da lista e do detalhe.
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** production (frontend), components
 ### Alterado

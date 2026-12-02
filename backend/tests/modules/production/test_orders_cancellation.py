@@ -4,16 +4,16 @@ import uuid
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 
-from src.modules.inventory.database.model import StockMovement, StockReservation
-from src.modules.production.database.model import ProductionOrder, ProductionOrderItem
+from src.modules.inventory.database.model import StockDeclaredLoss, StockMovement
+from src.modules.production.database.model import ProductionOrder
 from tests.modules.production.conftest import ORDERS_URL
 
 pytestmark = pytest.mark.anyio
 
 UNUSED = {"kind": "unused", "justification": "Ajuste de quantidade no planejamento"}
-LOSS = {"kind": "loss", "category": "burn", "justification": "Molho queimou no fundo da panela"}
+LOSS = {"kind": "loss", "category": "prep_error", "justification": "Molho queimou no fundo da panela"}
 
 
 @pytest.fixture
@@ -39,19 +39,7 @@ async def _lines(db_session, order) -> list[StockMovement]:
     return list(result)
 
 
-async def _statuses(db_session, order) -> set[str]:
-    rows = await db_session.scalars(
-        select(StockReservation.status).where(StockReservation.reference_id == uuid.UUID(order["id"]))
-    )
-    return set(rows)
-
-
-async def _free_tomate(client, headers, kitchen) -> str:
-    item = await client.get(f"/api/v1/inventory/items/{kitchen['tomate'].id}", headers=headers)
-    return item.json()["data"]["free_quantity"]
-
-
-async def test_cancelling_without_use_only_releases_the_reservation(
+async def test_cancelling_without_use(
     db_session, client, as_cook, cook_a, kitchen, order
 ):
     """Case 12."""
@@ -67,37 +55,45 @@ async def test_cancelling_without_use_only_releases_the_reservation(
         "Cozinheiro A",
     )
     assert (stored.loss_category, stored.loss_cost) == (None, None)
-    assert await _statuses(db_session, order) == {"released"}
     assert await _lines(db_session, order) == []
-    assert await _free_tomate(client, as_cook, kitchen) == "50.000"
 
 
-async def test_a_loss_posts_the_items_as_culpable_losses(db_session, client, as_cook, order):
-    """Case 13."""
+async def test_a_loss_declares_the_raw_items(db_session, client, as_cook, cook_a, kitchen, order):
+    """Production 20 · case 10 (C12, count decision 92): nothing in the ledger."""
     response = await cancel(client, order["id"], as_cook, LOSS)
 
     assert response.status_code == 200, response.text
     assert response.json()["data"]["cancel_kind"] == "loss"
     stored = await _stored(db_session, order)
-    assert (stored.loss_category, stored.loss_cost) == ("burn", Decimal("397.57"))
-    lines = await _lines(db_session, order)
-    assert [line.movement_type for line in lines] == ["waste"] * 4
-    assert {(line.reason, line.reference_code) for line in lines} == {
-        ("Perda culposa · Queima: Molho queimou no fundo da panela", order["code"])
+    assert (stored.loss_category, stored.loss_cost) == ("prep_error", Decimal("397.57"))
+    assert await _lines(db_session, order) == []
+    losses = list(await db_session.scalars(select(StockDeclaredLoss).where(StockDeclaredLoss.reference_id == stored.id)))
+    assert {(loss.item_id, loss.quantity) for loss in losses} == {
+        (kitchen["tomate"].id, Decimal(45000)), (kitchen["cebola"].id, Decimal(3000)),
+        (kitchen["alho"].id, Decimal(750)), (kitchen["sal"].id, Decimal(35)),
+    }  # fmt: skip
+    assert {(loss.cause, loss.notes, loss.actor_name, loss.reference_code, loss.created_by) for loss in losses} == {
+        ("prep_error", "Molho queimou no fundo da panela", "Cozinheiro A", order["code"], cook_a[0].id)
     }
-    assert await _statuses(db_session, order) == {"consumed"}
-    posted = await db_session.scalars(
-        select(ProductionOrderItem.posted_total_value).where(ProductionOrderItem.order_id == stored.id)
-    )
-    assert sum(posted) == Decimal("397.57")
 
 
-async def test_the_other_category_label(db_session, client, as_cook, order):
-    """Case 14."""
-    await cancel(client, order["id"], as_cook, LOSS | {"category": "other"})
+@pytest.mark.parametrize("cause", ["spoiled", "dropped", "contamination", "prep_error", "other"])
+async def test_the_five_causes(db_session, client, as_cook, order, cause):
+    """Production 20 · case 11 (count decision 105, revision 6)."""
+    response = await cancel(client, order["id"], as_cook, LOSS | {"category": cause})
 
-    [line, *_] = await _lines(db_session, order)
-    assert line.reason.startswith("Perda culposa · Outro: ")
+    assert response.status_code == 200, response.text
+    assert (await _stored(db_session, order)).loss_category == cause
+    causes = await db_session.scalars(select(StockDeclaredLoss.cause).where(StockDeclaredLoss.reference_id == uuid.UUID(order["id"])))
+    assert set(causes) == {cause}
+
+
+@pytest.mark.parametrize("category", ["burn", "weighing_error"])
+async def test_the_old_categories_are_refused(client, as_cook, order, category):
+    """Production 20 · case 11."""
+    response = await cancel(client, order["id"], as_cook, LOSS | {"category": category})
+
+    assert response.status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -120,7 +116,7 @@ async def test_the_justification_has_10_to_400_characters(client, as_cook, order
     [
         {"kind": "sold", "justification": "Ajuste de quantidade no planejamento"},
         {"kind": "loss", "justification": "Molho queimou no fundo da panela"},
-        UNUSED | {"category": "burn"},
+        UNUSED | {"category": "prep_error"},
     ],
     ids=["unknown kind", "loss without category", "unused with category"],
 )
@@ -129,18 +125,6 @@ async def test_an_invalid_cancellation_is_refused(client, as_cook, order, body):
     response = await cancel(client, order["id"], as_cook, body)
 
     assert response.status_code == 422
-
-
-async def test_a_loss_with_a_physical_shortage_is_refused(db_session, client, as_cook, kitchen, order, add_movement):
-    """Case 17 (D6)."""
-    await add_movement(kitchen["tomate"], movement_type="waste", quantity="-10000")
-
-    response = await cancel(client, order["id"], as_cook, LOSS)
-
-    assert response.status_code == 409
-    error = response.json()["error"]
-    assert (error["code"], error["message"]) == ("INSUFFICIENT_STOCK", "Saldo insuficiente para registrar a perda.")
-    assert (await _stored(db_session, order)).status == "pending"
 
 
 async def test_a_closed_order_cannot_be_cancelled(client, as_cook, kitchen, open_order):
@@ -164,10 +148,3 @@ async def test_an_order_of_another_company_is_not_found(client, as_admin_b, orde
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "ORDER_NOT_FOUND"
-
-
-async def test_a_released_reservation_no_longer_holds_the_stock(db_session, client, as_admin, kitchen, order):
-    """Case 20."""
-    await cancel(client, order["id"], as_admin, UNUSED)
-
-    assert await db_session.scalar(select(func.count()).select_from(StockReservation).where(StockReservation.status == "active")) == 0

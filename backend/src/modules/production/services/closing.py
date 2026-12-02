@@ -12,11 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.inventory.public import (
-    InsufficientStockError,
+    EstimatedLine,
+    EstimateLine,
+    ItemKind,
+    LossLine,
     LotRequest,
     PortioningKind,
-    ProductionPosting,
-    SeparatedStockInsufficientError,
     StockOrigin,
     StockReference,
     Unit,
@@ -29,21 +30,21 @@ from src.modules.production import errors
 from src.modules.production.constants import (
     COMPLETION_REASON,
     LABELS_PER_ORDER_MAX,
-    LOSS_CATEGORY_LABELS,
-    LOSS_REASON,
     QUANTITY_PLACES,
     format_code,
 )
 from src.modules.production.database import repository
-from src.modules.production.database.model import CancelKind, OrderStatus, ProductionOrder
+from src.modules.production.database.model import CancelKind, OrderStatus, ProductionOrder, ProductionOrderItem
 from src.modules.production.schemas.orders import (
+    AnyClosedOrderOut,
     CancellationRequest,
+    ClosedOrderCookOut,
     ClosedOrderOut,
     CompletionRequest,
     LossCancellationRequest,
     PortioningRequest,
 )
-from src.modules.production.services.lots import order_lot_out
+from src.modules.production.services.lots import is_cook, order_lot_out
 from src.modules.production.services.shelf_lives import copies
 from src.modules.recipes import public as recipes_public
 
@@ -53,12 +54,12 @@ _MONEY = Decimal("0.01")
 _PERCENT = Decimal("0.01")
 
 
-def _reference(order: ProductionOrder) -> StockReference:
+def reference_of(order: ProductionOrder) -> StockReference:
     code = format_code(order.code_year, order.code_number)
     return StockReference(origin=StockOrigin.PRODUCTION, id=order.id, code=code)
 
 
-async def _lock_pending(session: AsyncSession, ctx: SecurityContext, order_id: uuid.UUID) -> ProductionOrder:
+async def lock_pending(session: AsyncSession, ctx: SecurityContext, order_id: uuid.UUID) -> ProductionOrder:
     order = await repository.get_order(session, company_id=ctx.company_id, order_id=order_id, for_update=True)
     if order is None:
         raise errors.order_not_found()
@@ -67,20 +68,11 @@ async def _lock_pending(session: AsyncSession, ctx: SecurityContext, order_id: u
     return order
 
 
-async def _shortage_error(
-    session: AsyncSession, ctx: SecurityContext, exc: InsufficientStockError, *, action: str
-) -> Exception:
-    items = await inventory_public.get_stock_items(session, ctx, [shortage.item_id for shortage in exc.shortages])
-    return errors.insufficient_stock(exc.shortages, items, action=action)
-
-
-async def _record_posted_values(
-    session: AsyncSession, ctx: SecurityContext, order: ProductionOrder, posting: ProductionPosting
-) -> None:
-    """The value of each line as the ledger posted it."""
-    posted = {line.item_id: line for line in posting.lines}
-    for item in await repository.get_order_items(session, company_id=ctx.company_id, order_id=order.id):
-        line = posted[item.item_id]
+def _record_estimate(items: list[ProductionOrderItem], lines: list[EstimatedLine]) -> None:
+    """The value of each line by the recipe, at the average of the moment (count decision 84)."""
+    estimated = {line.item_id: line for line in lines}
+    for item in items:
+        line = estimated[item.item_id]
         item.posted_total_value = line.total_value
         item.posted_unit_cost = line.unit_cost
 
@@ -140,8 +132,9 @@ def _portioning(
     return PortioningKind.PORTIONS, portion_base, count
 
 
-def _out(order: ProductionOrder, lot=None) -> ClosedOrderOut:
-    return ClosedOrderOut(
+def _out(ctx: SecurityContext, order: ProductionOrder, lot=None) -> AnyClosedOrderOut:
+    schema = ClosedOrderCookOut if is_cook(ctx) else ClosedOrderOut
+    return schema(
         id=order.id,
         code=format_code(order.code_year, order.code_number),
         status=OrderStatus(order.status),
@@ -159,11 +152,12 @@ async def complete_order(
     payload: CompletionRequest,
     *,
     device_id: uuid.UUID | None = None,
-) -> ClosedOrderOut:
-    """Posts the reserved items, the output at the real cost, and records the yield variance and
-    the theoretical cost of the moment (decisions 14, 21 and 22). Inactive recipe and items
-    complete normally (decisions 19 and 20); any yield above zero is accepted."""
-    order = await _lock_pending(session, ctx, order_id)
+) -> AnyClosedOrderOut:
+    """The lot, its labels and the Entrada at the cost of the recipe (count decisions 84 and 90), the
+    yield variance and the theoretical cost of the moment (decisions 14 and 22). It needs no stock:
+    a completed order means there was some (count decision 88). Inactive recipe and items complete
+    normally (decisions 19 and 20); any yield above zero is accepted."""
+    order = await lock_pending(session, ctx, order_id)
     now = datetime.now(UTC)  # one instant for the order, the lot and its labels (Inventory 17 D2)
     actual_base = to_base(payload.actual_quantity, factor_to_base(order.unit))
     modes, new_copies = await _shelf_lives(session, ctx, order)
@@ -174,37 +168,32 @@ async def complete_order(
         if mode is None:
             raise errors.conservation_mode_not_allowed()
     portioning, portion_base, portion_count = _portioning(order, payload.portioning, actual_base, payload.actual_quantity)
-    try:
-        posting = await inventory_public.post_production_completion(
-            session,
-            ctx,
-            _reference(order),
-            output_item_id=order.output_item_id,
-            output_quantity=actual_base,
-            reason=COMPLETION_REASON.format(recipe_name=order.recipe_name),
-            lot=LotRequest(
-                conservation_mode_id=mode.id,
-                conservation_mode_name=mode.name,
-                temperature_range=mode.temperature_range,
-                shelf_life_hours=mode.hours,
-                portioning=portioning,
-                portion_quantity=portion_base,
-                portion_count=portion_count,
-                produced_at=now,
-            ),
-            use_separated=True,  # the semi-prepared items leave only the separated stock (decision 59)
-            device_id=device_id,
-        )
-    except InsufficientStockError as exc:
-        raise await _shortage_error(session, ctx, exc, action="completion") from None
-    except SeparatedStockInsufficientError as exc:
-        items = await inventory_public.get_stock_items(session, ctx, [shortage.item_id for shortage in exc.shortages])
-        raise errors.separated_stock_insufficient(exc.shortages, items) from None
+    items = await repository.get_order_items(session, company_id=ctx.company_id, order_id=order.id)
+    posting = await inventory_public.post_production_output(
+        session,
+        ctx,
+        reference_of(order),
+        output_item_id=order.output_item_id,
+        output_quantity=actual_base,
+        # As copied at the opening, never adjusted by the yield (count decision 90)
+        estimate=[EstimateLine(item_id=item.item_id, quantity=item.required_base) for item in items],
+        reason=COMPLETION_REASON.format(recipe_name=order.recipe_name),
+        lot=LotRequest(
+            conservation_mode_id=mode.id,
+            conservation_mode_name=mode.name,
+            temperature_range=mode.temperature_range,
+            shelf_life_hours=mode.hours,
+            portioning=portioning,
+            portion_quantity=portion_base,
+            portion_count=portion_count,
+            produced_at=now,
+        ),
+        device_id=device_id,
+    )
     if new_copies:
         await repository.add_shelf_lives(session, new_copies)
     theoretical = (await recipes_public.get_theoretical_costs(session, ctx, [order.recipe_id]))[order.recipe_id]
-    # Before touching the order: reading its items autoflushes it (CHECK by status)
-    await _record_posted_values(session, ctx, order, posting)
+    _record_estimate(items, posting.lines)
 
     order.status = OrderStatus.COMPLETED
     order.actual_quantity = payload.actual_quantity
@@ -215,6 +204,7 @@ async def complete_order(
     )
     order.real_cost = posting.total_value
     order.real_unit_cost_base = posting.output_unit_cost
+    order.real_missing_cost = posting.missing_cost
     order.theoretical_unit_cost_base = theoretical.ingredients_unit_cost_base
     order.theoretical_cost = (theoretical.ingredients_unit_cost_base * order.planned_base).quantize(
         _MONEY, rounding=ROUND_HALF_UP
@@ -240,7 +230,29 @@ async def complete_order(
         },
     )
     lot = (await inventory_public.get_lots(session, ctx, [order.lot_id]))[order.lot_id]
-    return _out(order, order_lot_out(lot))
+    return _out(ctx, order, order_lot_out(ctx, lot))
+
+
+async def _loss_cost(
+    session: AsyncSession, ctx: SecurityContext, items: list[ProductionOrderItem], order_id: uuid.UUID
+) -> tuple[Decimal, list[LossLine]]:
+    """What a loss is worth, at the average of now (zero without a cost), and its raw lines: the raw
+    items of the recipe and the labels still read in the order (count decision 92)."""
+    uses = (await inventory_public.get_reference_label_uses(session, ctx, [order_id])).get(order_id, [])
+    stock = await inventory_public.get_stock_items(
+        session, ctx, {item.item_id for item in items} | {use.item_id for use in uses}
+    )
+    raw = [
+        LossLine(item_id=item.item_id, quantity=item.required_base)
+        for item in items
+        if stock[item.item_id].kind != ItemKind.SEMI_PREPARED
+    ]
+    lost = [(line.item_id, line.quantity) for line in raw] + [(use.item_id, use.remaining) for use in uses]
+    values = (
+        (quantity * (stock[item_id].average_cost or Decimal(0))).quantize(_MONEY, rounding=ROUND_HALF_UP)
+        for item_id, quantity in lost
+    )
+    return sum(values, Decimal("0.00")), raw
 
 
 async def cancel_order(
@@ -250,35 +262,39 @@ async def cancel_order(
     payload: CancellationRequest,
     *,
     device_id: uuid.UUID | None = None,
-) -> ClosedOrderOut:
-    """Without use: the reservation is released and nothing enters the ledger (decision 15).
-    With a loss: the items leave as Perdas, never back to the shelf (decision 16). device_id:
-    the operational device that cancels it (Production 17), None from the app."""
-    order = await _lock_pending(session, ctx, order_id)
+) -> AnyClosedOrderOut:
+    """Without use: every label read in it was given back (decision 15, count decision 92). With a
+    loss: nothing comes back and nothing leaves; the raw items of the recipe become declared losses
+    and the labels read stay read. device_id: the operational device that cancels it (Production
+    17), None from the app."""
+    order = await lock_pending(session, ctx, order_id)
+    now = datetime.now(UTC)
     if isinstance(payload, LossCancellationRequest):
-        category = LOSS_CATEGORY_LABELS[payload.category]
-        reason = LOSS_REASON.format(category=category, justification=payload.justification)
-        try:
-            # The semi-prepared items leave the separated stock first (decision 73)
-            posting = await inventory_public.post_production_loss(
-                session, ctx, _reference(order), reason=reason, use_separated=True, device_id=device_id
-            )
-        except InsufficientStockError as exc:
-            raise await _shortage_error(session, ctx, exc, action="loss") from None
-        # Before touching the order: reading its items autoflushes it, and the CHECK by status
-        # refuses a half-closed row
-        await _record_posted_values(session, ctx, order, posting)
+        items = await repository.get_order_items(session, company_id=ctx.company_id, order_id=order.id)
+        cost, raw = await _loss_cost(session, ctx, items, order.id)
+        await inventory_public.declare_losses(
+            session,
+            ctx,
+            reference_of(order),
+            raw,
+            cause=payload.category,
+            occurred_at=now,
+            notes=payload.justification,
+            device_id=device_id,
+        )
         order.cancel_kind = CancelKind.LOSS
-        order.loss_category = payload.category
-        order.loss_cost = posting.total_value
+        order.loss_category = payload.category.value
+        order.loss_cost = cost
     else:
-        released = await inventory_public.release_reservations(session, ctx, order.id)
-        assert released > 0  # a pending order always holds its reservations
+        uses = (await inventory_public.get_reference_label_uses(session, ctx, [order.id])).get(order.id, [])
+        left = [f"{use.lot_code} · {use.portion_label}" for use in uses if use.remaining > 0]
+        if left:
+            raise errors.order_has_label_uses(left)
         order.cancel_kind = CancelKind.UNUSED
     order.status = OrderStatus.CANCELLED
     order.justification = payload.justification
     order.closed_device_id = device_id
-    _close(order, ctx)
+    _close(order, ctx, now)
     await session.commit()
     # Never the justification: typed texts stay out of the log
     logger.info(
@@ -290,4 +306,4 @@ async def cancel_order(
             "cancel_kind": order.cancel_kind,
         },
     )
-    return _out(order)
+    return _out(ctx, order)

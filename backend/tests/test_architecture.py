@@ -170,6 +170,8 @@ INVENTORY_PUBLIC_API = {
     "get_count_labels",
     "get_label",
     "get_reference_label_uses",
+    "list_lots_to_use",
+    "list_reference_uses",
     "label_leftover",
     "list_expiry_alerts",
     "list_lot_uses",
@@ -375,6 +377,20 @@ PRODUCTION_PUBLIC_API = {
     "OrdersQuery",
     "OrdersSummaryOut",
     "OrdersSummaryQuery",
+    # Production 20: the reading inside an order, the cook's schemas and what the stock count reads
+    "read_label",
+    "AnyClosedOrderOut",
+    "AnyOrderOut",
+    "ClosedOrderCookOut",
+    "OrderCookOut",
+    "CompletedOrderCosts",
+    "CountOrders",
+    "EstimateWindow",
+    "OrderRefInfo",
+    "get_cancelled_loss_orders",
+    "get_completed_order_costs",
+    "get_count_orders",
+    "get_item_estimates",
 }
 
 

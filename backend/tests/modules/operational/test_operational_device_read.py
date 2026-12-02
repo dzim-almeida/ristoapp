@@ -103,7 +103,7 @@ async def test_values_hidden_from_the_cook_stay_hidden_on_the_device(client, kit
     recipe_admin = await _get(client, f"/api/v1/recipes/recipes/{kitchen['molho'].id}", as_admin)
 
     assert by_admin["data"]["real_cost"] is not None
-    assert by_device["data"]["real_cost"] is None
+    assert "real_cost" not in by_device["data"] and "balance" not in by_device["data"]["lot"]  # Production 20
     assert recipe_device != recipe_admin
     # Tech-spec 18 · case 06: no stock information in a recipe
     assert "stock_level" not in str(recipe_device)

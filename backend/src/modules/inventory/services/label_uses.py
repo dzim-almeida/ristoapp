@@ -727,6 +727,12 @@ async def get_reference_label_uses(
     return result
 
 
+async def list_reference_uses(session: AsyncSession, ctx: TenantContext, reference_id: uuid.UUID) -> list[LabelUseOut]:
+    """The readings made inside one document, in the order made, as their reader sees them."""
+    uses = await repository.uses_of_references(session, company_id=ctx.company_id, reference_ids=[reference_id])
+    return await build_use_outs(session, ctx, uses)
+
+
 @dataclass(frozen=True, slots=True)
 class ExpiryAlert:
     """The right label expires before the lot of the completed order (decision 140)."""

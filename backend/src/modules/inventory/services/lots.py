@@ -9,6 +9,7 @@ balance minus the sum of its lots (decision 45), and its allocations have lot_id
 
 import logging
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -759,4 +760,22 @@ async def get_reference_allocations(
                 quantity=abs(allocation.quantity),
             )
         )
+    return result
+
+
+async def list_lots_to_use(
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID], *, limit: int = 3
+) -> dict[uuid.UUID, list[LotRef]]:
+    """The lots to use first of each item (decision 89), without any quantity; every item asked gets
+    an entry."""
+    ids = list(set(item_ids))
+    result: dict[uuid.UUID, list[LotRef]] = {item_id: [] for item_id in ids}
+    chosen = []
+    for lot in await repository.valid_lots_of_items(session, company_id=ctx.company_id, item_ids=ids, now=now_utc()):
+        own = [other for other in chosen if other.item_id == lot.item_id]
+        if len(own) < limit:
+            chosen.append(lot)
+    rows = {row.lot.id: row for row in await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=[lot.id for lot in chosen])}
+    for lot in chosen:
+        result[lot.item_id].append(_lot_ref(rows[lot.id]))
     return result

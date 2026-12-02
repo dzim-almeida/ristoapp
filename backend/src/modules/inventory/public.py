@@ -38,6 +38,7 @@ from src.modules.inventory.services.lots import (
     ReferenceAllocation,
     get_lots,
     get_reference_allocations,
+    list_lots_to_use,
 )
 from src.modules.inventory.services.production_ledger import (
     InsufficientStockError,
@@ -162,6 +163,7 @@ from src.modules.inventory.services.label_uses import (
     get_count_labels,
     get_label,
     get_reference_label_uses,
+    list_reference_uses,
     label_leftover,
     list_expiry_alerts,
     list_lot_uses,
@@ -298,6 +300,8 @@ __all__ = [
     "get_count_labels",
     "get_label",
     "get_reference_label_uses",
+    "list_lots_to_use",
+    "list_reference_uses",
     "label_leftover",
     "list_expiry_alerts",
     "list_lot_uses",

@@ -59,10 +59,10 @@ async def preview_orders(
     return SuccessResponse(data=await production.preview_orders(session, ctx, payload))
 
 
-@router.get("/production/orders/{order_id}", response_model=SuccessResponse[production.OrderOut])
+@router.get("/production/orders/{order_id}", response_model=SuccessResponse[production.AnyOrderOut])
 async def get_order(
     order_id: uuid.UUID, ctx: DeviceReadCtx, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[production.OrderOut]:
+) -> SuccessResponse[production.AnyOrderOut]:
     return SuccessResponse(data=await production.get_order_out(session, ctx, order_id))
 
 

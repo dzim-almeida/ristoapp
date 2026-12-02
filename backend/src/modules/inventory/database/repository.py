@@ -1249,6 +1249,25 @@ async def lots_with_balance(
     return list(await session.scalars(stmt))
 
 
+async def valid_lots_of_items(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], now: datetime
+) -> list[StockLot]:
+    """Lots with balance and not expired of several items, in PVPS order."""
+    if not item_ids:
+        return []
+    stmt = (
+        select(StockLot)
+        .where(
+            StockLot.company_id == company_id,
+            StockLot.item_id.in_(item_ids),
+            StockLot.balance > 0,
+            StockLot.expires_at > now,
+        )
+        .order_by(StockLot.expires_at, StockLot.produced_at, StockLot.code)
+    )
+    return list(await session.scalars(stmt))
+
+
 async def lot_figures_by_item(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], now: datetime
 ) -> dict[uuid.UUID, LotFigures]:

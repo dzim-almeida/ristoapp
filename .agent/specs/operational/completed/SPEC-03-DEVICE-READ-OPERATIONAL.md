@@ -8,6 +8,8 @@
 | Bloqueia     | Operational 04, 08; Production 19; Tech-spec 16 |
 | Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 8, 9, 22, 29, 44, 51, 52 |
 
+> **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Production 20](../../production/completed/SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) faz o detalhe da OP no aparelho chegar sem R$ nem saldo do lote.
+
 > **Revisão 1 (2026-11-13):** a antiga spec 03 ("Contrato de ação") foi dividida.
 > - **Fica nesta spec:** a leitura no dispositivo, com o `TenantContext` no `core` (decisão 29), as rotas próprias de leitura em `/api/v1/operational` (decisão 51), `GET /operators` e a ordem LIFO.
 > - **Vai para a spec 04:** a dependência de ação e o `device_id`.

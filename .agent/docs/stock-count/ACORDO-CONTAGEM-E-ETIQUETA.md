@@ -1,6 +1,6 @@
 # Acordo — baixa pela contagem e pela etiqueta
 
-_Última atualização: 2026-12-01 · Status: **fechado** (modelo, recomendações e Revisões 1 e 2 aprovados pelo usuário em 2026-11-30; Revisões 3 a 5 em 2026-12-01). Não implementado_
+_Última atualização: 2026-12-02 · Status: **fechado** (modelo, recomendações e Revisões 1 e 2 aprovados pelo usuário em 2026-11-30; Revisões 3 a 5 em 2026-12-01; Revisão 6 em 2026-12-02). Não implementado_
 
 Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Substitui o [acordo da baixa](./ACORDO-BAIXA.md) (decisões 38 a 80).
 
@@ -15,6 +15,8 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 > **Revisão 4 (2026-12-01) — CMV por período e data do fato, aprovada pelo usuário:** decisões 130 a 135. Revistas no texto: 104, 115, 117 e 119. Casos C27 a C31 na §3.2.
 >
 > **Revisão 5 (2026-12-01) — lacunas achadas no levantamento das telas, aprovada pelo usuário:** decisões 136 a 141 e o fato F36. A lista de telas está no [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) §10.1.
+>
+> **Revisão 6 (2026-12-02) — decisões das rodadas 1 e 2 do design, confirmadas pelo usuário à sessão do backend:** (1) **No aparelho, o PIN é a etapa final** (revê a 96; ajusta 94, 97, 123 e 127 no aparelho): leituras, devoluções e sobras formam uma lista, gravada junta com um nome e um PIN, **tudo ou nada** (uma etiqueta recusada não deixa gravar nada, e a resposta diz qual); fechar ou 60 s sem uso descarta a lista. No app nada muda. (2) **Leitura única na contagem** (completa a 110): as etiquetas são lidas na contagem inteira, sem escolher o insumo; cada uma entra no insumo dela e o deixa contado; insumo fora da contagem é recusado. Sem etiquetas, "Não há etiquetas" conclui o insumo. (3) Conferência e Resultado **mantêm** acuracidade, faltas, sobras, líquido, causa e alertas, e somam "sem leitura" e "sem diferença". (4) **Cancelar OP com perda usa as cinco causas da 105** (revê a 92). Registro completo: R1 a R20 no arquivo `figma/LINKS-CONTAGEM-E-ETIQUETA.md` da sessão de design.
 
 ---
 

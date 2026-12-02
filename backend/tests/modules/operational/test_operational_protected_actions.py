@@ -5,14 +5,14 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from src.modules.inventory.database.model import StockMovement
+from src.modules.inventory.database.model import StockDeclaredLoss, StockMovement
 from src.modules.operational.database.model import OperationalDeviceEvent, OperatorLockout, OperatorSelection
 from src.modules.production.database.model import ProductionOrder
 from tests.modules.operational.conftest import API, ORDERS_URL, PIN, device_cookie, error
 
 pytestmark = pytest.mark.anyio
 
-LOSS = {"kind": "loss", "category": "burn", "justification": "Molho queimou no fundo da panela"}
+LOSS = {"kind": "loss", "category": "prep_error", "justification": "Molho queimou no fundo da panela"}
 UNUSED = {"kind": "unused", "justification": "Ajuste de quantidade no planejamento"}
 
 
@@ -162,8 +162,9 @@ async def test_cancelling_with_a_loss_posts_it_with_the_device(client, db_sessio
     response = await client.post(f"{API}/production/orders/{order}/cancellation", json=LOSS | _who(bruno), headers=as_device)
 
     assert response.status_code == 200, response.text
-    lines = await _lines(db_session, order)
-    assert lines and {(line.movement_type, line.device_id) for line in lines} == {("waste", str(device[0].id))}
+    losses = await db_session.scalars(select(StockDeclaredLoss).where(StockDeclaredLoss.reference_id == order))
+    assert await _lines(db_session, order) == []  # nothing leaves the stock (Production 20)
+    assert {(loss.device_id, loss.created_by) for loss in losses} == {(str(device[0].id), bruno.id)}
     [event] = await _events(db_session, device[0].id)
     assert event.details == {"action": "cancel_order", "order_id": str(order), "kind": "loss"}
 
