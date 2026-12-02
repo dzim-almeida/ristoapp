@@ -1,16 +1,23 @@
+from collections.abc import AsyncIterator
+
+import httpx
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.config import get_settings
 from src.core.database.session import get_db
 from src.core.errors import AppError, app_error_handler
 from src.core.schemas import SuccessResponse
+from src.modules.auth import cnpj_lookup as cnpj_lookup_service
 from src.modules.auth import service
 from src.modules.auth.constants import USER_AGENT_MAX_LENGTH
 from src.modules.auth.dependencies import verify_origin
 from src.modules.auth.schema import (
     AuthResponse,
     ChangePasswordRequest,
+    CnpjLookupOut,
+    CnpjLookupRequest,
     LoginRequest,
     LoginResponse,
     LoginSessionResponse,
@@ -62,6 +69,28 @@ async def register(
 ) -> SuccessResponse[AuthResponse]:
     issued = await service.register(session, data, get_device_info(request))
     return _session_response(response, issued)
+
+
+async def get_cnpj_http_client() -> AsyncIterator[httpx.AsyncClient]:
+    settings = get_settings()
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(settings.CNPJ_LOOKUP_TIMEOUT_SECONDS)
+    ) as client:
+        yield client
+
+
+@router.post("/cnpj-lookup", response_model=SuccessResponse[CnpjLookupOut])
+async def cnpj_lookup(
+    payload: CnpjLookupRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+    client: httpx.AsyncClient = Depends(get_cnpj_http_client),
+) -> SuccessResponse[CnpjLookupOut]:
+    """Public: no login nor cookie. Always 200 with a status (Auth 19 D1)."""
+    result = await cnpj_lookup_service.lookup_cnpj(
+        session, client, ip=get_client_ip(request) or "unknown", cnpj=payload.cnpj
+    )
+    return SuccessResponse(data=result)
 
 
 def _login_session_response(

@@ -1,9 +1,17 @@
 import uuid
+from datetime import datetime
 
 from sqlalchemy import Select, and_, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
+from src.modules.auth.database.model import (
+    CnpjLookup,
+    Company,
+    CompanyMember,
+    CompanyRole,
+    RefreshToken,
+    User,
+)
 
 # add_* functions flush so ids and database defaults become available.
 # None of them commits: the service owns the transaction.
@@ -292,3 +300,26 @@ async def revoke_company_user_tokens(
 async def delete_user(session: AsyncSession, user_id: uuid.UUID) -> None:
     # The database cascades remove the memberships and the refresh tokens
     await session.execute(delete(User).where(User.id == user_id))
+
+
+# --- CNPJ lookups (Auth 19) ------------------------------------------------------------------
+
+
+async def count_cnpj_lookups(
+    session: AsyncSession, *, since: datetime, ip: str | None = None
+) -> int:
+    """Lookups since a moment: of one IP, or of every IP when ip is None."""
+    stmt = select(func.count()).select_from(CnpjLookup).where(CnpjLookup.requested_at >= since)
+    if ip is not None:
+        stmt = stmt.where(CnpjLookup.ip == ip)
+    return (await session.execute(stmt)).scalar_one()
+
+
+async def add_cnpj_lookup(session: AsyncSession, lookup: CnpjLookup) -> CnpjLookup:
+    session.add(lookup)
+    await session.flush()
+    return lookup
+
+
+async def delete_cnpj_lookups_before(session: AsyncSession, moment: datetime) -> None:
+    await session.execute(delete(CnpjLookup).where(CnpjLookup.requested_at < moment))

@@ -1,4 +1,5 @@
 import uuid
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -118,3 +119,38 @@ class ChangePasswordRequest(BaseModel):
     challenge_token: Annotated[str, StringConstraints(min_length=1, max_length=2048)]
     new_password: Password
     accept_terms: Literal[True]
+
+
+# --- CNPJ lookup (Auth 19) -------------------------------------------------------------------
+
+
+class CnpjLookupRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cnpj: CNPJ
+
+
+class CnpjLookupStatus(StrEnum):
+    FOUND = "found"
+    NOT_FOUND = "not_found"
+    NOT_SUPPORTED = "not_supported"
+    UNAVAILABLE = "unavailable"
+
+
+class CnpjLookupAddressOut(BaseModel):
+    """Same fields as CompanyAddressIn: the screen sends it back on the sign-up as is."""
+
+    zip_code: str
+    street: str
+    number: str
+    complement: str | None
+    district: str
+    city: str
+    state: str
+
+
+class CnpjLookupOut(BaseModel):
+    status: CnpjLookupStatus
+    corporate_name: str | None = None
+    trade_name: str | None = None
+    address: CnpjLookupAddressOut | None = None

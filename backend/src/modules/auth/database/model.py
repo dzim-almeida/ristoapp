@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
     false,
@@ -213,3 +214,23 @@ class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     @property
     def is_revoked(self) -> bool:
         return self.revoked_at is not None
+
+
+# ---------------------------------------------------------------------------
+# auth_cnpj_lookups — rate limit of the public CNPJ lookup
+# ---------------------------------------------------------------------------
+
+class CnpjLookup(UUIDPrimaryKeyMixin, Base):
+    """A CNPJ lookup on the public sign-up route, by IP (Auth 19). No company: there is none yet.
+
+    The CNPJ itself is never stored, so the table cannot tell who uses RistoApp (Auth 19 D4).
+    """
+
+    __tablename__ = "auth_cnpj_lookups"
+    __table_args__ = (
+        Index("ix_auth_cnpj_lookups_ip_requested", "ip", "requested_at"),
+        Index("ix_auth_cnpj_lookups_requested_at", "requested_at"),
+    )
+
+    ip: Mapped[str] = mapped_column(String(64), nullable=False)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

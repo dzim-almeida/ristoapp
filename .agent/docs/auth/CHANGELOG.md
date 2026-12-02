@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Auth 19 Busca dos dados da empresa pelo CNPJ (BrasilAPI)
+**Módulos afetados:** auth, core (config)
+### Adicionado
+- `POST /api/v1/auth/cnpj-lookup` (pública): sempre `200` com `status` (`found`, `not_found`, `not_supported`, `unavailable`), razão social, nome fantasia e endereço no formato do `CompanyAddressIn`.
+- `cnpj_lookup.py`: cliente da BrasilAPI com prazo total de 3 s, conversão dos campos (endereço tudo ou nada) e limite de 10 consultas por IP e 300 globais em 10 minutos, com log `cnpj_lookup_limited`.
+- Tabela `auth_cnpj_lookups` (IP e momento, sem o CNPJ), migração `b6c965a18e09`; linhas com mais de 1 dia são apagadas a cada consulta.
+- `CNPJ_LOOKUP_URL` e `CNPJ_LOOKUP_TIMEOUT_SECONDS` no `Settings` e no `.env.example`; `httpx` como dependência direta.
+- `tests/modules/auth/test_cnpj_lookup.py` (casos 1–20 e o CEP numérico).
+### Decisões
+- Prazo total com `asyncio.timeout` além do `httpx.Timeout` (Revisão 1 da spec). `downgrade` não verificado (bloqueado pelo classificador).
+- Revisão (skill `code-review` §3): **⚠️ aprovado com ressalvas**, uma sugestão (limites de tamanho repetidos das colunas). `TEST_DB=local uv run pytest`: 2180 passed.
+
 ## 2026-12-01 — Auth 18 Razão social, nome fantasia, telefone e endereço da empresa
 **Módulos afetados:** auth, core (validadores), team (helper), settings (consumidor futuro)
 ### Adicionado
