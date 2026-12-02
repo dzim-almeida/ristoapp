@@ -382,3 +382,10 @@ def count_reversal_labels(labels: list[str]) -> AppError:
         message="Etiquetas devolvidas por esta contagem já foram lidas ou descartadas.",
         details=[ErrorDetail(field="labels", message=label) for label in labels[:ITEMS_PENDING_SHOWN]],
     )
+
+
+# --- report (Stock-Count 18) ------------------------------------------------------------------
+
+
+def count_reversed() -> AppError:
+    return ConflictError(code="COUNT_REVERSED", message="Esta contagem foi estornada e não tem relatório.")

@@ -229,6 +229,11 @@ INVENTORY_PUBLIC_API = {
     "cancel_declared_loss",
     "declare_losses",
     "get_declared_losses",
+    # Stock-Count 18 §6.1: ledger totals for the count report and the week CMV
+    "EntryWindow",
+    "LedgerTotal",
+    "get_item_ledger_totals",
+    "get_period_ledger_totals",
     "register_declared_loss",
     "update_declared_loss",
     "post_production_completion",

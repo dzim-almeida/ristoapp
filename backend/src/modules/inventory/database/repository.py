@@ -668,6 +668,49 @@ async def lines_after(
     return [(movement, reversed_) for movement, reversed_ in (await session.execute(stmt)).all()]
 
 
+async def ledger_totals(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    entries: dict[uuid.UUID, tuple[int, int]] | None = None,
+    start: datetime | None = None,
+    end: datetime | None = None,
+) -> list[tuple[uuid.UUID, str, bool, Decimal, Decimal]]:
+    """(item, type, is a reversal, quantity, value) summed. A reversal takes the type of its
+    original. Filter by entry range per item ((after, until]) or by date of the fact ((start, end])."""
+    original = aliased(StockMovement)
+    kind = func.coalesce(original.movement_type, StockMovement.movement_type)
+    is_reversal = StockMovement.reversal_of_id.is_not(None)
+    stmt = (
+        select(
+            StockMovement.item_id,
+            kind,
+            is_reversal,
+            func.sum(StockMovement.quantity),
+            func.coalesce(func.sum(StockMovement.total_value), 0),
+        )
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .where(StockMovement.company_id == company_id)
+        .group_by(StockMovement.item_id, kind, is_reversal)
+    )
+    if entries is not None:
+        if not entries:
+            return []
+        stmt = stmt.where(
+            or_(
+                *(
+                    and_(StockMovement.item_id == item_id, StockMovement.entry_number > after, StockMovement.entry_number <= until)
+                    for item_id, (after, until) in entries.items()
+                )
+            )
+        )
+    if end is not None:
+        stmt = stmt.where(StockMovement.effective_at <= end)
+    if start is not None:
+        stmt = stmt.where(StockMovement.effective_at > start)
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
 async def set_last_counted(
     session: AsyncSession, *, company_id: uuid.UUID, values: dict[uuid.UUID, datetime | None]
 ) -> None:

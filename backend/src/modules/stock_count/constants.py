@@ -36,3 +36,8 @@ SURPLUS_TOLERANCE_PERCENT = 1  # of the balance at the marker (write-off decisio
 SURPLUS_TOLERANCE_FLOOR = 5  # g or ml; zero for units
 CONSUMPTION_WARNING_PERCENT = 85  # real below this share of the orders' estimate warns (count decision 113)
 FOUND_LABELS_MAX = 5000  # used labels found in one count: bounds the body of the validation
+
+# Bands of what the count leaves unexplained, over the real consumption (write-off decision 73;
+# provisional)
+UNEXPLAINED_GREEN_PERCENT = 5
+UNEXPLAINED_AMBER_PERCENT = 15

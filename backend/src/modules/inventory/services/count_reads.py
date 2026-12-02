@@ -179,3 +179,53 @@ async def get_lines_since(
             )
         )
     return result
+
+
+# --- totals for the count report and the CMV (Stock-Count 18) --------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class EntryWindow:
+    after: int  # exclusive entry number; 0 = since ever
+    until: int  # inclusive
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerTotal:
+    """The lines of an item of one type, summed. A reversal comes apart, with the type of its
+    original and its own sign (Stock-Count 18 §6.1)."""
+
+    item_id: uuid.UUID
+    movement_type: MovementType
+    reversal: bool
+    quantity: Decimal  # base unit, signed
+    value: Decimal  # R$, signed
+
+
+def _totals(rows) -> list[LedgerTotal]:
+    return [
+        LedgerTotal(item_id=item_id, movement_type=MovementType(kind), reversal=is_reversal, quantity=quantity, value=value)
+        for item_id, kind, is_reversal, quantity, value in rows
+    ]
+
+
+async def get_item_ledger_totals(
+    session: AsyncSession, ctx: TenantContext, windows: Mapping[uuid.UUID, EntryWindow]
+) -> dict[uuid.UUID, list[LedgerTotal]]:
+    """The lines of each item inside its entry window, by type. Items without lines in it, and
+    ids of other companies, are absent. One query."""
+    rows = await repository.ledger_totals(
+        session, company_id=ctx.company_id, entries={item_id: (w.after, w.until) for item_id, w in windows.items()}
+    )
+    result: dict[uuid.UUID, list[LedgerTotal]] = {}
+    for total in _totals(rows):
+        result.setdefault(total.item_id, []).append(total)
+    return result
+
+
+async def get_period_ledger_totals(
+    session: AsyncSession, ctx: TenantContext, *, start: datetime | None, end: datetime
+) -> list[LedgerTotal]:
+    """Every line of the company with its date of the fact in (start, end], by item and type
+    (count decision 130). `start` None = since ever. One query."""
+    return _totals(await repository.ledger_totals(session, company_id=ctx.company_id, start=start, end=end))

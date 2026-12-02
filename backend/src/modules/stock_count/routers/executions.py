@@ -34,7 +34,8 @@ from src.modules.stock_count.schemas.results import (
     PendingsOut,
     ValidateRequest,
 )
-from src.modules.stock_count.services import executions, reversal, review, validation
+from src.modules.stock_count.schemas.report import CountReportOut
+from src.modules.stock_count.services import executions, report, reversal, review, validation
 
 router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[member_dependency])
 
@@ -168,6 +169,14 @@ async def validate_execution(
     execution_id: uuid.UUID, body: ValidateRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ExecutionOut]:
     return SuccessResponse(data=await validation.validate(session, ctx, execution_id, body))
+
+
+@router.get("/executions/{execution_id}/report", response_model=SuccessResponse[CountReportOut])
+async def get_report(
+    execution_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[CountReportOut]:
+    """What each item consumed and what explains it, and the week CMV (Stock-Count 18)."""
+    return SuccessResponse(data=await report.get_report(session, ctx, execution_id))
 
 
 @router.post("/executions/{execution_id}/reversal", response_model=SuccessResponse[ExecutionOut])

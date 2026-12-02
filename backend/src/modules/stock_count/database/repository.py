@@ -1224,3 +1224,100 @@ async def label_names(
         .order_by(StockCountItem.position, StockCountLabel.label_code)
     )
     return [f"{name}: {code}" for name, code in (await session.execute(stmt)).all()]
+
+
+# --- report and week CMV (Stock-Count 18) -----------------------------------------------------
+
+
+async def previous_rounds(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, markers: dict[uuid.UUID, datetime]
+) -> dict[uuid.UUID, tuple[datetime, int | None]]:
+    """For each stock item, (marked_at, ledger_marker_end) of the live round of the last other
+    completed count, not reversed, marked before the given marker. Items never counted before are
+    absent."""
+    if not markers:
+        return {}
+    before = or_(
+        *(and_(StockCountItem.item_id == item_id, StockCountRound.marked_at < marked_at) for item_id, marked_at in markers.items())
+    )
+    stmt = (
+        select(StockCountItem.item_id, StockCountRound.marked_at, StockCountRound.ledger_marker_end)
+        .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
+        .join(StockCountExecution, StockCountExecution.id == StockCountItem.execution_id)
+        .where(
+            StockCountItem.company_id == company_id,
+            StockCountItem.status == "counted",
+            StockCountExecution.id != execution_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            before,
+        )
+        .order_by(StockCountItem.item_id, StockCountRound.marked_at.desc())
+        .distinct(StockCountItem.item_id)
+    )
+    return {item_id: (marked_at, end) for item_id, marked_at, end in (await session.execute(stmt)).all()}
+
+
+def _cut():
+    return func.coalesce(StockCountExecution.cut_at, StockCountExecution.submitted_at)
+
+
+async def previous_execution(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, cut: datetime
+) -> StockCountExecution | None:
+    """The last other completed count, not reversed, with its cut before the given one: where the
+    week of this one starts (count decision 117)."""
+    stmt = (
+        select(StockCountExecution)
+        .where(
+            StockCountExecution.company_id == company_id,
+            StockCountExecution.id != execution_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),
+            _cut() < cut,
+        )
+        .order_by(_cut().desc(), StockCountExecution.code_number.desc())
+        .limit(1)
+    )
+    return await session.scalar(stmt)
+
+
+async def returns_not_found(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
+) -> list[tuple[str, uuid.UUID, str, str, int, Decimal]]:
+    """(returned by, count item id, item name, unit, labels, quantity in the base unit) of the
+    labels returned by someone and written off by this count as missing (count decision 128)."""
+    stmt = (
+        select(
+            StockCountLabel.returned_by_name,
+            StockCountItem.id,
+            StockCountItem.item_name,
+            StockCountItem.unit,
+            func.count(),
+            func.sum(StockCountLabel.quantity),
+        )
+        .join(StockCountRound, StockCountRound.id == StockCountLabel.round_id)
+        .join(StockCountItem, StockCountItem.id == StockCountRound.count_item_id)
+        .where(
+            StockCountLabel.company_id == company_id,
+            StockCountItem.execution_id == execution_id,
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            StockCountLabel.outcome == "missing",
+            StockCountLabel.returned_by_name.is_not(None),
+        )
+        .group_by(StockCountLabel.returned_by_name, StockCountItem.id, StockCountItem.item_name, StockCountItem.unit, StockCountItem.position)
+        .order_by(StockCountLabel.returned_by_name, StockCountItem.position)
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def last_complete_cut(session: AsyncSession, *, company_id: uuid.UUID) -> datetime | None:
+    """The cut of the last complete count, not reversed (R19)."""
+    stmt = select(func.max(_cut())).where(
+        StockCountExecution.company_id == company_id,
+        StockCountExecution.status == "completed",
+        StockCountExecution.completeness == "complete",
+        StockCountExecution.reversed_at.is_(None),
+    )
+    return await session.scalar(stmt)

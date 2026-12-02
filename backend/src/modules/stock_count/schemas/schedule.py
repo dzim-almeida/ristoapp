@@ -1,7 +1,7 @@
 """Schedule and overview (Stock-Count 03 §5)."""
 
 import uuid
-from datetime import date, time
+from datetime import date, datetime, time
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -40,3 +40,4 @@ class OverviewOut(BaseModel):
     awaiting_validation: int
     completed_this_month: int
     overdue: int
+    last_complete_count_at: datetime | None  # the cut of the last complete count, not reversed (R19)
