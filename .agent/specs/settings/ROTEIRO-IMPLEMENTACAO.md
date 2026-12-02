@@ -21,7 +21,7 @@ Ordem em que as 18 specs da série são implementadas, com o módulo de cada uma
 | 13 | [UI 17](../components/completed/SPEC-17-SETTINGS-NAV-UI.md) | `components` | Frontend | — | `tdd`, `design` |
 | 14 | [NAV-03](../nav/completed/SPEC-03-SETTINGS-NAV.md) | `nav` | Frontend | 13 | `tdd`, `design` |
 | 15 | [Settings 04](./SPEC-04-FRONT-HOME-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
-| 16 | [Auth 23](../auth/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | `auth` | Frontend | 14, PR 1 | `tdd`, `design` |
+| 16 | [Auth 23](../auth/completed/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | `auth` | Frontend | 14, PR 1 | `tdd`, `design` |
 | 17 | [Settings 05](./SPEC-05-FRONT-PAGES-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
 | 18 | [Settings 06](./SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
 | — | **Fechamento** (skill `series` §9) | | | todos os passos | `verify`, PR único quando o usuário pedir |

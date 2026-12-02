@@ -67,7 +67,7 @@ Specs deste módulo na série de Configurações ([acordo](../../docs/settings/A
 | 20 | [`SPEC-20-MY-ACCOUNT-AUTH.md`](./completed/SPEC-20-MY-ACCOUNT-AUTH.md) | Backend | Concluída | `GET/PATCH /auth/me`: perfil, vínculo, empresa e termos; edição de nome e telefone |
 | 21 | [`SPEC-21-PASSWORD-SESSIONS-AUTH.md`](./completed/SPEC-21-PASSWORD-SESSIONS-AUTH.md) | Backend | Concluída | Troca de senha logado, lista e encerramento de sessões; `revoke_reason` e reuso só para token girado |
 | 22 | [`SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md`](./completed/SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md) | Frontend | Concluída (2026-12-02; série) | Cadastro com busca pelo CNPJ, razão social e nome fantasia (vai no PR do backend) |
-| 23 | [`SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md`](./SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | Frontend | Backlog (aprovada na série) | Telas Meu Perfil, Senha e Segurança, Sessões Ativas e Termos e Privacidade |
+| 23 | [`SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md`](./completed/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | Frontend | Concluída (2026-12-02; série) | Telas Meu Perfil, Senha e Segurança, Sessões Ativas e Termos e Privacidade |
 
 ## 2. Dependências e ordem de implementação
 

@@ -2,13 +2,28 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | NAV-03 (grupo `account`), Auth 20 (`/auth/me`), Auth 21 (senha e sessões), Auth 15 (`PasswordStrengthMeter`, `password.schema.ts`) |
 | Bloqueia     | — |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 6, 15, 22, 33 e 34; Figma "01 · Meu Perfil" (`1433:2257`), "02 · Senha e Segurança" (`1433:2531`), "03 · Sessões Ativas" (`1433:2775`), "04 · Termos e Privacidade" (`1433:3001`) e os diálogos de "04 · Diálogos, estados e feedback" (`1292:14720`): `senha-*`, `sessao-*`, `toast-senha`, `toast-sessao`, `toast-sessoes` |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 6, 15, 22, 33 e 34; Figma "01 · Meu Perfil" (`1433:2257`), "02 · Senha e Segurança" (`1433:2531`), "03 · Sessões Ativas" (`1433:2775`), "04 · Termos e Privacidade" (`1433:3001`) e os diálogos de "04 · Diálogos, estados e feedback" (`1292:14720`): `senha-*`, `sessao-*`, `toast-senha`, `toast-sessao`, `toast-sessoes` |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série de Configurações com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02, implementação):** contrato conferido no código mergeado da Auth 20 e da Auth 21.
+> - **Textos que a spec não trazia**, tirados do Figma:
+>   - descrições dos cards: "Atualize seu nome e telefone de contato.", "Dados de acesso definidos pela equipe administrativa.", "Confirme a senha que você usa para acessar sua conta.", "Precisa recuperar o acesso sem a senha atual?", "Encerre acessos que você não usa ou não reconhece." e "Versão e data em que você aceitou os documentos.";
+>   - placeholders das senhas;
+>   - diálogos `sessao-um` ("Encerrar sessão remota?", botão "Encerrar sessão") e `sessao-todas` ("Encerrar todas as demais sessões?", botão "Encerrar demais sessões").
+> - **Rotas e menu.** `accountMenu.order` 10 (Meu Perfil) e 20 (Senha), antes de "Configurações" (30, NAV-03). `MY_PROFILE_ROUTE_NAME` e `PASSWORD_SECURITY_ROUTE_NAME` em `constants.ts` para a Settings 04.
+> - **Rotas autenticadas** (`/auth/me` e `/auth/sessions`): usam o refresh automático, sem o `skipAuthRefresh` das rotas de login.
+> - **Padrões do sistema no lugar do frame:** cabeçalho dos cards com `BaseSectionHeader`, ajudas no `hint` do `BaseField`, tabela de documentos com `BaseTable`, "Última atividade" no formato da spec.
+> - **Erros de carga** de `/me` e `/sessions`: alerta com "Tentar de novo" (estado sem desenho).
+> - **Critério do navegador.** "Trocar a senha mantém a pessoa logada" fica para a verificação final da série.
+> - **Fora da lista** (apoio, mesma feature):
+>   - `composables/useAccountNotice.ts` (aviso que some sozinho, o `say` do `team`) e `profile.schema.ts` com o formulário da senha;
+>   - `constants.ts` (`accountKeys`, `ACCOUNT_NOTICE_MS`, `ROLE_LABELS` e nomes de rota) e `utils.ts` (datas);
+>   - `views/account-test-utils.ts` e `views/account-story-context.ts`.
 
 ---
 
@@ -104,11 +119,11 @@ As rotas são exportadas pela `auth` (`accountSettingsRoutes`) e juntadas pelo `
 
 ## 6. Critérios de aceite
 
-- [ ] As quatro páginas para os três cargos, com as abas de Minha Conta (NAV-03).
-- [ ] Salvar o perfil atualiza o nome no rodapé e no menu sem recarregar.
-- [ ] Trocar a senha mantém a pessoa logada (verificação no navegador ao fim da série, skill `verify`).
-- [ ] Encerrar uma sessão e "Encerrar todas as demais" atualizam a lista.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
+- [x] As quatro páginas para os três cargos, com as abas de Minha Conta (NAV-03).
+- [x] Salvar o perfil atualiza o nome no rodapé e no menu sem recarregar.
+- [ ] (verificação final da série) Trocar a senha mantém a pessoa logada (verificação no navegador ao fim da série, skill `verify`).
+- [x] Encerrar uma sessão e "Encerrar todas as demais" atualizam a lista.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
 
 ## 7. Casos de teste
 

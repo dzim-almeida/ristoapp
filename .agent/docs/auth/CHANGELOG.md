@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Auth 23 Telas de Minha Conta (frontend)
+**Módulos afetados:** auth, nav (`router.ts`)
+### Adicionado
+- Meu Perfil (`/configuracoes/perfil`): nome e telefone com "Salvar alterações" só com mudança, e-mail só leitura, vínculo com cargo, restaurante, data de entrada e status. O nome novo vai para a sessão (`setUserName`): rodapé e menu mudam na hora.
+- Senha e Segurança (`/configuracoes/senha`): troca de senha logado (a sessão atual fica, com token novo) e "Esqueci minha senha" por cargo.
+- Sessões Ativas (`/configuracoes/sessoes`): lista com "Sessão atual", "Encerrar sessão remota" e "Encerrar todas as demais", com confirmação.
+- Termos e Privacidade (`/configuracoes/termos`): versão e data do aceite dos dois documentos, com "Consultar".
+- `authService.getMe`, `updateMe`, `changeMyPassword`, `listSessions`, `endSession`, `endOtherSessions`; Meu Perfil e Senha no menu do avatar.
+### Decisões
+- Revisão 1 na Auth 23 (textos do Figma que a spec não trazia, padrões do sistema nos cards, verificação no navegador no fim da série).
+
 ## 2026-12-02 — Auth 22 Cadastro com busca pelo CNPJ (frontend)
 **Módulos afetados:** auth
 ### Adicionado

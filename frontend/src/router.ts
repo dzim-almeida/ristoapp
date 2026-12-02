@@ -9,7 +9,7 @@ import {
   type RouterScrollBehavior,
 } from 'vue-router'
 
-import { authRoutes } from '@/features/auth/route'
+import { accountSettingsRoutes, authRoutes } from '@/features/auth/route'
 import type { Role } from '@/features/auth/types'
 import { dashboardRoutes } from '@/features/dashboard/route'
 import { inventoryRoutes } from '@/features/inventory/route'
@@ -62,7 +62,7 @@ const appShellRoute: RouteRecordRaw = {
     ...salesRoutes,
     ...stockCountRoutes,
     ...purchasingRoutes,
-    ...createSettingsRoutes([...teamRoutes, ...operationalSettingsRoutes]),
+    ...createSettingsRoutes([...accountSettingsRoutes, ...teamRoutes, ...operationalSettingsRoutes]),
     // "Minha conta" became the Minha Conta group of Configurações: old links still work (NAV-03 §3)
     {
       path: 'minha-conta/:rest(.*)*',

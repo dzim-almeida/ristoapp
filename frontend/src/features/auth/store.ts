@@ -70,6 +70,11 @@ export const useAuthStore = defineStore('auth', () => {
     clearPasswordChallenge()
   }
 
+  /** The profile was saved (Auth 23): the layout shows the new name without a reload. */
+  function setUserName(name: string): void {
+    if (user.value) user.value = { ...user.value, name }
+  }
+
   function clearSession(): void {
     clearPasswordChallenge()
     accessToken.value = null
@@ -167,6 +172,7 @@ export const useAuthStore = defineStore('auth', () => {
     role,
     hasRole,
     setSession,
+    setUserName,
     clearSession,
     startPasswordChallenge,
     clearPasswordChallenge,

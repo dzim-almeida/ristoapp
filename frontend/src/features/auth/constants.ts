@@ -74,3 +74,22 @@ export const CHALLENGE_SAFETY_MARGIN_MS = 5_000
 export const CHALLENGE_WARNING_MS = 60_000
 /** Same text as the backend's STEP_TOKEN_INVALID (Spec 14 §4.2). */
 export const STEP_EXPIRED_MESSAGE = 'Sua etapa de acesso expirou. Entre novamente.'
+
+// --- Minha Conta (Auth 23) -----------------------------------------------------------------
+
+/** Routes of Minha Conta that other pages link to (Settings 04: the account summary). */
+export const MY_PROFILE_ROUTE_NAME = 'meu-perfil'
+export const PASSWORD_SECURITY_ROUTE_NAME = 'senha-seguranca'
+
+/** Query keys of Minha Conta: the own profile and the sessions. */
+export const accountKeys = {
+  all: ['account'] as const,
+  me: () => [...accountKeys.all, 'me'] as const,
+  sessions: () => [...accountKeys.all, 'sessions'] as const,
+}
+
+/** How long a success notice stays (as in the team, Team 04). */
+export const ACCOUNT_NOTICE_MS = 6000
+
+/** The role of the account, in Portuguese (Vínculo com o restaurante). */
+export const ROLE_LABELS = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' } as const

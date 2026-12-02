@@ -6,7 +6,9 @@ import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } f
 
 import { LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
-import { authRoutes, installAuthGuard } from './route'
+import { routes as appRoutes } from '@/router'
+
+import { accountSettingsRoutes, authRoutes, installAuthGuard } from './route'
 import { authService } from './service'
 import { useAuthStore } from './store'
 import type { AuthResponse, Role } from './types'
@@ -355,5 +357,38 @@ describe('change-password route (Spec 15 §8.1)', () => {
     await router.push('/nova-senha')
 
     expect(router.currentRoute.value.name).toBe('painel')
+  })
+})
+
+describe('account settings routes (Auth 23)', () => {
+  it('puts the four pages in Minha Conta, for every role, with their descriptions', () => {
+    // Auth 23 case 12
+    const router = createRouter({ history: createMemoryHistory(), routes: appRoutes })
+    const pages = ['meu-perfil', 'senha-seguranca', 'sessoes-ativas', 'termos-privacidade'].map((name) => router.resolve({ name }))
+
+    expect(pages.map((page) => page.path)).toEqual([
+      '/configuracoes/perfil',
+      '/configuracoes/senha',
+      '/configuracoes/sessoes',
+      '/configuracoes/termos',
+    ])
+    expect(pages.map((page) => page.meta.settingsGroup)).toEqual(['account', 'account', 'account', 'account'])
+    expect(pages.flatMap((page) => page.matched.flatMap((record) => record.meta.roles ?? []))).toEqual([])
+    expect(pages.map((page) => page.meta.description)).toEqual([
+      'Dados pessoais e informações do seu vínculo com o restaurante.',
+      'Gerencie sua senha e consulte as opções de recuperação de acesso.',
+      'Confira os dispositivos conectados à sua conta.',
+      'Consulte os documentos e as versões aceitas na sua conta.',
+    ])
+  })
+
+  it('lists Meu Perfil and Senha e Segurança in the user menu, before Configurações', () => {
+    // Auth 23 case 12 and decision 43
+    const inMenu = accountSettingsRoutes.filter((route) => route.meta?.accountMenu)
+
+    expect(inMenu.map((route) => [route.meta!.title, route.meta!.accountMenu!.order])).toEqual([
+      ['Meu Perfil', 10],
+      ['Senha e Segurança', 20],
+    ])
   })
 })

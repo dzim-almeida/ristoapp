@@ -9,6 +9,7 @@ import type {
   roleSchema,
   sessionStepSchema,
 } from './schemas/session.schema'
+import type { endOthersResultSchema, myAccountSchema, mySessionSchema } from './schemas/account.schema'
 import type { cnpjLookupResultSchema, cnpjLookupStatusSchema, companyAddressSchema } from './schemas/cnpj-lookup.schema'
 
 export type Role = z.infer<typeof roleSchema>
@@ -49,6 +50,22 @@ export interface RegisterPayload {
 export type CnpjLookupStatus = z.infer<typeof cnpjLookupStatusSchema>
 export type CompanyAddress = z.infer<typeof companyAddressSchema>
 export type CnpjLookupResult = z.infer<typeof cnpjLookupResultSchema>
+
+// --- Minha Conta (Auth 23) ---------------------------------------------------------------
+export type MyAccount = z.infer<typeof myAccountSchema>
+export type MySession = z.infer<typeof mySessionSchema>
+export type EndOthersResult = z.infer<typeof endOthersResultSchema>
+
+/** The whole profile form: a null phone clears it (Auth 20). */
+export interface UpdateMyProfilePayload {
+  name: string
+  phone: string | null
+}
+
+export interface ChangeMyPasswordPayload {
+  current_password: string
+  new_password: string
+}
 
 export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous'
 

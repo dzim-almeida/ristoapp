@@ -66,6 +66,25 @@ describe('useAuthStore', () => {
     expect(store.isAuthenticated).toBe(true)
   })
 
+  it('renames the signed-in user, keeping the rest of the session', () => {
+    // Auth 23 §4.1: the sidebar and the menu read the session
+    const store = useAuthStore()
+    store.setSession(authResponse())
+
+    store.setUserName('Carlos A. Silveira')
+
+    expect(store.user?.name).toBe('Carlos A. Silveira')
+    expect(store.accessToken).toBe('access-1')
+  })
+
+  it('does nothing when renaming without a session', () => {
+    const store = useAuthStore()
+
+    store.setUserName('Ninguém')
+
+    expect(store.user).toBeNull()
+  })
+
   it('checks roles against the active company', () => {
     // case 34
     const store = useAuthStore()
