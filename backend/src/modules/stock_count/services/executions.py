@@ -129,8 +129,11 @@ async def _list_fields(
             "created_at": execution.created_at,
             "started_at": execution.started_at,
             "submitted_at": execution.submitted_at,
+            "cut_at": execution.cut,
             "validated_at": execution.validated_at,
             "cancelled_at": execution.cancelled_at,
+            "completeness": execution.completeness,
+            "missing_items": execution.missing_items,
             "corrects": _code_ref(corrects.get(execution.id)),
             "corrected_by": _code_ref(corrected_by.get(execution.id)),
             # Same count as the result summary (Stock-Count 06); None before the submission

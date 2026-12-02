@@ -30,6 +30,7 @@ from src.modules.stock_count.schemas.results import (
     ResultQuery,
     ResultSummaryOut,
     ResultSummaryReadOut,
+    PendingsOut,
     ValidateRequest,
 )
 from src.modules.stock_count.services import executions, review, validation
@@ -151,6 +152,14 @@ async def list_events(
 ) -> PaginatedResponse[EventOut]:
     items, total = await review.list_events(session, ctx, execution_id, params)
     return PaginatedResponse.build(items, total, params)
+
+
+@router.get("/executions/{execution_id}/pendings", response_model=SuccessResponse[PendingsOut])
+async def get_pendings(
+    execution_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PendingsOut]:
+    """What stops the validation and what to read before it (Stock-Count 16)."""
+    return SuccessResponse(data=await validation.get_pendings(session, ctx, execution_id))
 
 
 @router.post("/executions/{execution_id}/validate", response_model=SuccessResponse[ExecutionOut])

@@ -292,14 +292,6 @@ def recount_responsible_invalid() -> AppError:
     )
 
 
-def moved_items_not_acknowledged(names: list[str]) -> AppError:
-    return ConflictError(
-        code="MOVED_ITEMS_NOT_ACKNOWLEDGED",
-        message="Há itens com movimento durante a contagem. Aceite-os ou peça recontagem.",
-        details=[ErrorDetail(field="accepted_moved_item_ids", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
-    )
-
-
 def cause_item_invalid() -> AppError:
     return _unprocessable(
         "CAUSE_ITEM_INVALID", "Causa informada para um item que não faz parte do resultado.", "causes"
@@ -312,3 +304,45 @@ def already_corrected(code: str) -> AppError:
 
 def correction_not_allowed() -> AppError:
     return ConflictError(code="CORRECTION_NOT_ALLOWED", message="Só uma contagem concluída pode ser corrigida.")
+
+
+# --- validate and write off (Stock-Count 16) --------------------------------------------------
+
+
+def purchases_not_attested() -> AppError:
+    return _unprocessable(
+        "PURCHASES_NOT_ATTESTED", "Confirme que todas as compras da janela estão lançadas.", "purchases_attested"
+    )
+
+
+def validation_pendings(pendings: list[tuple[str, str]]) -> AppError:
+    """`pendings`: (kind, what it is about), in the order of the review."""
+    return ConflictError(
+        code="VALIDATION_PENDINGS",
+        message="Há pendências a resolver antes de validar.",
+        details=[ErrorDetail(field=kind, message=name) for kind, name in pendings[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def surplus_without_cost(names: list[str]) -> AppError:
+    return ConflictError(
+        code="SURPLUS_WITHOUT_COST",
+        message="Há sobra em insumo sem custo médio. Lance a Entrada antes de validar.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def count_balance_negative(names: list[str]) -> AppError:
+    return ConflictError(
+        code="COUNT_BALANCE_NEGATIVE",
+        message="A baixa deixaria o estoque negativo. Peça a recontagem dos insumos.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def pending_item_invalid(field: str) -> AppError:
+    return _unprocessable(
+        "PENDING_ITEM_INVALID",
+        "Resolução informada para um item ou etiqueta que não faz parte desta contagem.",
+        field,
+    )

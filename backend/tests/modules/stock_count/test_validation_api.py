@@ -42,7 +42,14 @@ async def recount(client, headers, execution, item, *, version: int = 2, reason:
 
 
 async def validate(client, headers, execution, **body):
+    """Stock-Count 16: the purchases are attested unless the test says otherwise."""
+    body = {"purchases_attested": True} | body
     return await client.post(f"{EXECUTIONS_URL}/{execution['id']}/validate", json=body, headers=headers)
+
+
+def accept_cheese(submitted) -> dict:
+    """The 1 kg surplus of Queijo is above its tolerance (Stock-Count 16 §6.5)."""
+    return {"accepted_surpluses": [{"item_id": submitted["items"][1]["id"], "reason": "Sobra conferida na prateleira"}]}
 
 
 async def events(db_session, execution, event_type: str) -> list[StockCountEvent]:
@@ -187,13 +194,16 @@ async def test_a_stockist_cannot_recount(client, as_stockist, submitted):
 
 
 async def test_validate(client, as_admin, submitted, db_session):
-    """Case 46."""
-    response = await validate(client, as_admin, submitted["execution"])
+    """Case 46 (Stock-Count 16: the details of the event changed)."""
+    response = await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
 
     data = response.json()["data"]
     assert (response.status_code, data["status"], data["validated_by_name"]) == (200, "completed", "Admin A")
     [event] = await events(db_session, submitted["execution"], "validated")
-    assert event.details == {"accepted_moved": 0, "items": 3}
+    assert event.details == {
+        "items": 3, "lines": 2, "purchases_attested": True, "completeness": "complete",
+        "accepted_surpluses": 1, "found_returned": 0, "found_justified": 0,
+    }  # fmt: skip
 
 
 @pytest.fixture
@@ -207,34 +217,31 @@ async def moved(client, as_admin, pantry, add_movement):
     return {"execution": execution, "items": items}
 
 
-async def test_a_moved_item_must_be_accepted(client, as_admin, moved, db_session):
-    """Case 47."""
+async def test_a_moved_item_must_be_counted_again(client, as_admin, moved, db_session):
+    """Case 47 (Stock-Count 16: a line the count cannot explain asks for a recount, D1)."""
     response = await validate(client, as_admin, moved["execution"])
 
-    assert (response.status_code, error(response)["code"]) == (409, "MOVED_ITEMS_NOT_ACKNOWLEDGED")
-    assert [detail["message"] for detail in error(response)["details"]] == ["Carne"]
+    assert (response.status_code, error(response)["code"]) == (409, "VALIDATION_PENDINGS")
+    assert [(d["field"], d["message"]) for d in error(response)["details"]] == [("recount", "Carne")]
     stored = await db_session.get(StockCountExecution, uuid.UUID(moved["execution"]["id"]), populate_existing=True)
     assert stored.status == "awaiting_validation"
 
 
-async def test_accepting_the_moved_item(client, as_admin, moved, db_session):
-    """Case 48."""
+async def test_moved_items_are_no_longer_accepted(client, as_admin, moved):
+    """Case 48 (Stock-Count 16: the field left the body)."""
     response = await validate(client, as_admin, moved["execution"], accepted_moved_item_ids=[moved["items"][0]["id"]])
 
-    assert response.status_code == 200
-    [event] = await events(db_session, moved["execution"], "validated")
-    assert event.details == {"accepted_moved": 1, "items": 2}
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
 
 
 async def test_a_movement_after_the_submission(client, as_admin, submitted, pantry, add_movement):
     """Case 49."""
     await add_movement(pantry["rice"], movement_type="stock_adjustment", reason="Perda", quantity="-100", input_unit="g")
 
-    refused = await validate(client, as_admin, submitted["execution"])
-    accepted = await validate(client, as_admin, submitted["execution"], accepted_moved_item_ids=[submitted["items"][2]["id"]])
+    refused = await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
 
-    assert (refused.status_code, error(refused)["code"]) == (409, "MOVED_ITEMS_NOT_ACKNOWLEDGED")
-    assert accepted.status_code == 200
+    assert (refused.status_code, error(refused)["code"]) == (409, "VALIDATION_PENDINGS")
+    assert [d["message"] for d in error(refused)["details"]] == ["Arroz"]
 
 
 async def test_the_same_balance_after_an_entry_and_an_exit(client, as_admin, submitted, pantry, add_movement):
@@ -242,7 +249,7 @@ async def test_the_same_balance_after_an_entry_and_an_exit(client, as_admin, sub
     await add_movement(pantry["cheese"], movement_type="stock_adjustment", reason="Entrada", quantity="1000", input_unit="g")
     await add_movement(pantry["cheese"], movement_type="stock_adjustment", reason="Saída", quantity="-1000", input_unit="g")
 
-    response = await validate(client, as_admin, submitted["execution"])
+    response = await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
 
     assert (response.status_code, [d["message"] for d in error(response)["details"]]) == (409, ["Queijo"])
 
@@ -258,7 +265,7 @@ async def test_causes(client, as_admin, submitted, pantry, db_session):
     from_another = await validate(client, as_admin, execution, causes=[{"item_id": submitted["items"][0]["id"], "cause": "waste"}])
     unknown_code = await validate(client, as_admin, execution, causes=[{"item_id": items[0]["id"], "cause": "theft"}])
     ok = await validate(
-        client, as_admin, submitted["execution"],
+        client, as_admin, submitted["execution"], **accept_cheese(submitted),
         causes=[{"item_id": submitted["items"][0]["id"], "cause": "breakage"}, {"item_id": submitted["items"][1]["id"], "cause": "unidentified"}],
     )  # fmt: skip
 
@@ -274,7 +281,7 @@ async def test_causes(client, as_admin, submitted, pantry, db_session):
 
 async def test_validate_without_causes(client, as_admin, submitted, db_session):
     """Case 52."""
-    await validate(client, as_admin, submitted["execution"])
+    await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
 
     causes = await db_session.scalars(select(StockCountItem.cause).where(StockCountItem.execution_id == uuid.UUID(submitted["execution"]["id"])))
     assert set(causes) == {None}
@@ -282,8 +289,8 @@ async def test_validate_without_causes(client, as_admin, submitted, db_session):
 
 async def test_validate_twice(client, as_admin, submitted, db_session):
     """Case 53 (T15)."""
-    await validate(client, as_admin, submitted["execution"])
-    again = await validate(client, as_admin, submitted["execution"])
+    await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
+    again = await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
 
     assert (again.status_code, again.json()["data"]["status"]) == (200, "completed")
     assert len(await events(db_session, submitted["execution"], "validated")) == 1
@@ -298,7 +305,7 @@ async def test_two_simultaneous_validations(committed_stock_count_company):
     company = committed_stock_count_company
     rice = await committed_item(company, "Arroz")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        execution, _ = await counted(client, company["admin"], [(rice, [unit("1", "kg")])])
+        execution, _ = await counted(client, company["admin"], [(rice, [unit("0", "kg")])])
         answers = await asyncio.gather(
             validate(client, company["admin"], execution), validate(client, company["admin"], execution)
         )
@@ -353,7 +360,7 @@ async def test_a_stockist_cannot_validate(client, as_stockist, submitted, db_ses
 async def test_a_completed_count_is_immutable(client, as_admin, admin_a, submitted):
     """Case 58."""
     execution, item = submitted["execution"], submitted["items"][0]
-    await validate(client, as_admin, execution)
+    await validate(client, as_admin, execution, **accept_cheese(submitted))
     url = f"{EXECUTIONS_URL}/{execution['id']}"
 
     answers = [
@@ -370,7 +377,7 @@ async def test_a_completed_count_is_immutable(client, as_admin, admin_a, submitt
 
 async def test_a_correction(client, as_admin, submitted, db_session):
     """Case 59."""
-    await validate(client, as_admin, submitted["execution"])
+    await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
 
     response = await client.post(f"{EXECUTIONS_URL}/{submitted['execution']['id']}/corrections", json={}, headers=as_admin)
 
@@ -384,7 +391,7 @@ async def test_a_correction(client, as_admin, submitted, db_session):
 
 async def test_a_partial_correction(client, as_admin, submitted, pantry):
     """Case 60."""
-    await validate(client, as_admin, submitted["execution"])
+    await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
     url = f"{EXECUTIONS_URL}/{submitted['execution']['id']}/corrections"
     other, other_items = await start_count(client, as_admin, [pantry["meat"]])
 
@@ -397,7 +404,7 @@ async def test_a_partial_correction(client, as_admin, submitted, pantry):
 
 async def test_one_active_correction(client, as_admin, submitted):
     """Case 61."""
-    await validate(client, as_admin, submitted["execution"])
+    await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
     url = f"{EXECUTIONS_URL}/{submitted['execution']['id']}/corrections"
     first = (await client.post(url, json={}, headers=as_admin)).json()["data"]
 
@@ -523,11 +530,11 @@ async def test_the_trail(client, as_admin, pantry):
 
 async def test_the_cause_in_the_result(client, as_admin, submitted):
     """Case 70."""
-    await validate(client, as_admin, submitted["execution"], causes=[{"item_id": submitted["items"][0]["id"], "cause": "count_error"}])
+    await validate(client, as_admin, submitted["execution"], causes=[{"item_id": submitted["items"][0]["id"], "cause": "unlogged_consumption"}], **accept_cheese(submitted))
 
     rows = (await client.get(f"{EXECUTIONS_URL}/{submitted['execution']['id']}/result", headers=as_admin)).json()["data"]
 
-    assert [row["cause"] for row in rows] == ["count_error", None, None]
+    assert [row["cause"] for row in rows] == ["unlogged_consumption", None, None]
 
 
 async def test_the_stockist_before_the_submission(client, as_admin, as_stockist, pantry):
@@ -543,4 +550,4 @@ async def test_messages(client, as_admin, moved):
     """Case 72."""
     response = await validate(client, as_admin, moved["execution"])
 
-    assert error(response)["message"] == "Há itens com movimento durante a contagem. Aceite-os ou peça recontagem."
+    assert error(response)["message"] == "Há pendências a resolver antes de validar."

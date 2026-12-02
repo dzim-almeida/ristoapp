@@ -30,3 +30,9 @@ TIMEZONE_MAX_LENGTH = 40
 def format_code(number: int) -> str:
     """CT-0042: per company, never reused (decision 18)."""
     return f"{CODE_PREFIX}{number:0{CODE_MIN_DIGITS}d}"
+
+# Validate and write off (Stock-Count 16), provisional values to calibrate with the client
+SURPLUS_TOLERANCE_PERCENT = 1  # of the balance at the marker (write-off decision 50)
+SURPLUS_TOLERANCE_FLOOR = 5  # g or ml; zero for units
+CONSUMPTION_WARNING_PERCENT = 85  # real below this share of the orders' estimate warns (count decision 113)
+FOUND_LABELS_MAX = 5000  # used labels found in one count: bounds the body of the validation

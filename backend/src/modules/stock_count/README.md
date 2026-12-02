@@ -4,7 +4,7 @@
 
 ## Propósito
 
-O módulo planeja e registra as contagens físicas dos restaurantes e mostra a divergência contra o saldo registrado. Ele **só lê** o estoque, sempre pelo `public.py` do `inventory`, e **nunca escreve no livro-razão** (acordo, decisão 1): o saldo só muda pelo ajuste manual de Movimentações. Admin e estoquista entram; o cozinheiro fica de fora (decisão 13).
+O módulo planeja e registra as contagens físicas dos restaurantes e mostra a divergência contra o saldo registrado. Ele lê o estoque pelo `public.py` do `inventory` e, desde a Stock-Count 16, **só a validação escreve no livro-razão** (`post_stock_count`, tudo ou nada): a diferença de cada insumo contado, com a data do corte. Lê também as OPs pelo `public.py` do `production` (avisos e consumo estimado). Admin e estoquista entram; o cozinheiro fica de fora (decisão 13).
 
 ## Arquivos
 
@@ -13,7 +13,7 @@ O módulo planeja e registra as contagens físicas dos restaurantes e mostra a d
 | `public.py` | Contrato público (vazio: nenhum módulo consome o `stock_count`) |
 | `routers/` | Routers do módulo (`/api/v1/stock-count`), um por recurso, sem cache: `groups`, `routines` (rotinas, agenda, Visão Geral e responsáveis), `executions` (execuções, ocorrências, resultado, validação, correção e trilha), `items` (itens, medição, etiquetas, envio, recontagem, rodadas e lotes) |
 | `schemas/` | Corpos de entrada e saída: `common` (busca e referência), `groups`, `routines`, `schedule`, `executions`, `items`, `results` |
-| `services/` | Casos de uso: `groups`, `routines`, `recurrence` (datas previstas, função pura), `schedule` (agenda virtual e indicadores), `composition` (composição congelada), `executions` (avulsa, ocorrência e ciclo de vida), `access` (quem pode agir), `events` (trilha só de inserção), `measurements` (medir, excluir e enviar), `markers` (marco do insumo), `count_labels` (etiquetas lidas), `movement_check` (marcador do livro-razão), `divergence` (fórmulas, funções puras), `review` (resultado, lotes, rodadas e trilha), `recount`, `validation` (validar e corrigir) |
+| `services/` | Casos de uso: `groups`, `routines`, `recurrence` (datas previstas, função pura), `schedule` (agenda virtual e indicadores), `composition` (composição congelada), `executions` (avulsa, ocorrência e ciclo de vida), `access` (quem pode agir), `events` (trilha só de inserção), `measurements` (medir, excluir e enviar), `markers` (marco do insumo), `count_labels` (etiquetas lidas), `movement_check` (marcador do livro-razão), `divergence` (fórmulas, funções puras), `review` (resultado, lotes, rodadas e trilha), `recount`, `write_off` (plano da baixa: referência, etiquetas, pendências e avisos, sem gravar), `validation` (pendências, validar e baixar, e corrigir) |
 | `database/` | Models (grupos, rotinas, execuções, itens, rodadas, medições, etiquetas, eventos e contador `CT`) e o repository |
 | `dependencies.py` | Papéis do módulo (`member_dependency`: admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |

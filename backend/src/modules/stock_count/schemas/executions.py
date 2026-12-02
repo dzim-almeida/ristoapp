@@ -133,8 +133,11 @@ class ExecutionListOut(BaseModel):
     created_at: datetime
     started_at: datetime | None
     submitted_at: datetime | None
+    cut_at: datetime | None  # the first submission (count decision 119)
     validated_at: datetime | None
     cancelled_at: datetime | None
+    completeness: str | None  # complete | partial, once validated (count decision 115)
+    missing_items: int | None
     corrects: CodeRefOut | None
     corrected_by: CodeRefOut | None
     accuracy: Decimal | None  # %, 2 places, from awaiting validation on (Stock-Count 06)

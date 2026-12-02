@@ -7,13 +7,18 @@ omits the values, as the blind count omits the balance.
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from src.core.schemas import PaginationParams
-from src.modules.stock_count.constants import EXECUTION_ITEMS_MAX, REASON_MAX_LENGTH, REASON_MIN_LENGTH
-from src.modules.stock_count.database.model import CauseCode, Modality
+from src.modules.stock_count.constants import (
+    EXECUTION_ITEMS_MAX,
+    FOUND_LABELS_MAX,
+    REASON_MAX_LENGTH,
+    REASON_MIN_LENGTH,
+)
+from src.modules.stock_count.database.model import CauseInput, Modality
 from src.modules.stock_count.schemas.common import RefOut, SearchText
 from src.modules.stock_count.schemas.executions import Instructions
 from src.modules.stock_count.schemas.items import MeasurementOut
@@ -27,18 +32,99 @@ class RecountRequest(BaseModel):
     responsible_id: uuid.UUID | None = None  # default: the execution's responsible
 
 
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=REASON_MIN_LENGTH, max_length=REASON_MAX_LENGTH)]
+
+
 class CauseIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     item_id: uuid.UUID  # the count item
-    cause: CauseCode
+    cause: CauseInput  # without "Entrada não lançada" and "Erro de contagem" (write-off decision 53)
+
+
+class SurplusAcceptanceIn(BaseModel):
+    """A surplus above the tolerance, accepted without an explanation (write-off decision 49)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: uuid.UUID  # the count item
+    reason: Reason
+
+
+class FoundLabelIn(BaseModel):
+    """A used label found in the count: put it back, or explain it (count decision 112)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    portion_id: uuid.UUID
+    action: Literal["return", "justify"]
+    reason: Reason | None = None
+
+    @model_validator(mode="after")
+    def _reason_to_justify(self) -> Self:
+        if self.action == "justify" and self.reason is None:
+            raise ValueError("A justification needs a reason")
+        return self
 
 
 class ValidateRequest(BaseModel):
+    """Validate and write off (Stock-Count 16 §5)."""
+
     model_config = ConfigDict(extra="forbid")
 
-    accepted_moved_item_ids: list[uuid.UUID] = []
+    purchases_attested: bool = False  # write-off decision 51
     causes: Annotated[list[CauseIn], Field(max_length=EXECUTION_ITEMS_MAX)] = []
+    accepted_surpluses: Annotated[list[SurplusAcceptanceIn], Field(max_length=EXECUTION_ITEMS_MAX)] = []
+    found_labels: Annotated[list[FoundLabelIn], Field(max_length=FOUND_LABELS_MAX)] = []
+
+
+class PendingLabelOut(BaseModel):
+    portion_id: uuid.UUID
+    lot_code: str
+    label: str
+    label_code: str
+
+
+class PendingOut(BaseModel):
+    """What stops the validation (count decision 113). Quantities in the display unit."""
+
+    kind: Literal["recount", "surplus_above_tolerance", "used_label_found"]
+    item: RefOut  # the count item
+    label: PendingLabelOut | None
+    quantity: Decimal | None  # the surplus, or what the label is worth
+    tolerance: Decimal | None
+    reason: Literal["other_count", "reversal", "unexplained_line", "unlotted_changed", "no_marker"] | None
+
+
+class OrderRefOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    recipe_name: str
+
+
+class WarningOut(BaseModel):
+    """What the admin reads before validating; it never stops it (count decision 113)."""
+
+    kind: Literal[
+        "order_open_at_cut",
+        "order_completed_while_measuring",
+        "recounted_after_cut",
+        "consumption_below_estimate",
+        "purchase_after_marker",
+    ]
+    item: RefOut | None
+    order: OrderRefOut | None
+    real: Decimal | None  # display unit
+    estimated: Decimal | None
+    received_at: datetime | None
+
+
+class PendingsOut(BaseModel):
+    cut_at: datetime
+    required: list[PendingOut]
+    warnings: list[WarningOut]
+    completeness: Literal["complete", "partial"]
+    missing_items: int
 
 
 class CorrectionRequest(BaseModel):
@@ -84,11 +170,14 @@ class ResultItemReadOut(BaseModel):
     round_number: int
     recount_count: int
     cause: str | None
+    written_quantity: Decimal | None  # display unit, signed: what the validation wrote (Stock-Count 16)
 
 
 class ResultItemOut(ResultItemReadOut):
     estimated_value: Decimal | None  # R$, 2 places, signed; None without cost
     cost_missing: bool
+    written_value: Decimal | None  # R$, signed
+    surplus_status: str | None  # within_tolerance | accepted
 
 
 class ResultSummaryReadOut(BaseModel):
@@ -100,6 +189,8 @@ class ResultSummaryReadOut(BaseModel):
     surplus_count: int
     accuracy: Decimal | None  # %, 2 places; None without counted items
     moved_items: int
+    labels_missing: int  # "sem leitura" (R14): expected and not read; once validated, what was written off
+    items_without_difference: int
 
 
 class ResultSummaryOut(ResultSummaryReadOut):

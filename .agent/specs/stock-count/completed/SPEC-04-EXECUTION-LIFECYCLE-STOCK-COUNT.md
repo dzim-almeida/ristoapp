@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 05, Stock-Count 06 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 2, 10, 11, 12, 13, 16, 17, 21, 22, 23, 24, 25, 33; proposta v2 RF-04, RF-05 e RF-08 |
 
+> **Revisão 5 (2026-12-02) — série da contagem e da etiqueta:** a [Stock-Count 16](./SPEC-16-VALIDATE-AND-WRITE-OFF-STOCK-COUNT.md) grava o **corte** (`cut_at`) no primeiro envio; recontar e reenviar não o move (decisão 119). A lista de execuções ganha `cut_at`, `completeness` e `missing_items`.
+
 > **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Stock-Count 25](./SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) põe os inativos com saldo no escopo "todos" e recusa a ocorrência acima de 1.000 itens com `COUNT_TOO_MANY_ITEMS`.
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Stock-Count 15](./SPEC-15-MARKER-LABELS-STOCK-COUNT.md) muda a referência da rodada, que fica só como histórico: o resultado usa o marco do primeiro salvamento.

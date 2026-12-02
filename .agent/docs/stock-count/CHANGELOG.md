@@ -1,5 +1,15 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-02 — Stock-Count 16 Pendências e "Validar e baixar" (backend)
+**Módulos afetados:** stock-count, inventory (gravação `post_stock_count`, leituras de etiquetas e linhas), production (leituras `get_count_orders` e `get_item_estimates`)
+### Adicionado
+- A validação **grava no livro-razão**, tudo ou nada, a diferença de cada insumo contado: bruto contra o marco mais as compras recebidas antes dele (109); semi pelo "Sem lote", pelos potes (120) e pelas etiquetas que faltaram (111, com "devolvida por" da 128). Data do fato = corte. Migração `a6c2d9e47b15`.
+- `GET .../executions/{id}/pendings` (admin): pendências obrigatórias (recontagem, sobra acima da tolerância, etiqueta usada achada) e avisos (OP aberta no corte ou concluída durante a medição, recontagem depois do corte, consumo abaixo de 85% do estimado, compra depois do marco), com "completa" ou "parcial".
+- Corte da contagem (`cut_at`) no primeiro envio (119). Tolerância da sobra (1%, piso de 5 g/ml, zero em `un`) e aceite com motivo; atestado de compras obrigatório. A contagem guarda o que gravou (`written_*`, `outcome*` das etiquetas, `completeness`, `missing_items`).
+- Resumo com `labels_missing` ("sem leitura") e `items_without_difference`; resultado com `written_quantity`, `written_value` e `surplus_status`.
+### Alterado
+- Corpo de `POST .../validate`: `purchases_attested`, `causes`, `accepted_surpluses` e `found_labels`. Sai `accepted_moved_item_ids` e o erro `MOVED_ITEMS_NOT_ACKNOWLEDGED`; as causas perdem `unlogged_entry` e `count_error` (decisão 53 da baixa). Erros novos: `PURCHASES_NOT_ATTESTED`, `VALIDATION_PENDINGS`, `SURPLUS_WITHOUT_COST`, `COUNT_BALANCE_NEGATIVE` e `PENDING_ITEM_INVALID`.
+
 ## 2026-12-02 — Stock-Count 15, revisão 2: leitura única das etiquetas (backend)
 ### Alterado
 - A etiqueta é lida na contagem inteira (`POST .../executions/{id}/labels`): vai para o insumo dela e o deixa contado. Insumo fora da contagem: `LABEL_ITEM_NOT_IN_COUNT`. Sai a leitura por insumo.
