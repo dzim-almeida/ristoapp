@@ -173,6 +173,9 @@ from src.modules.inventory.schemas.label_uses import (
     LabelUseOut,
     LabelUseRequest,
 )
+from src.modules.inventory.schemas.lots import LotPortionOut
+from src.modules.inventory.schemas.movements import MovementQuantity
+from src.modules.inventory.schemas.separations import PortionNumber
 from src.modules.inventory.services.label_uses import (
     CountLabel,
     ExpiryAlert,
@@ -321,6 +324,10 @@ __all__ = [
     "LabelUseInfo",
     "LabelUseOut",
     "LabelUseRequest",
+    # The device batch of labels builds its operations with them (Operational 09)
+    "LotPortionOut",
+    "MovementQuantity",
+    "PortionNumber",
     "PortionStatus",
     "acknowledge_expiry_alert",
     "get_count_labels",

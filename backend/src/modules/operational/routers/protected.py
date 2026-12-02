@@ -18,8 +18,8 @@ from src.core.schemas import SuccessResponse
 from src.modules.auth.public import verify_origin
 from src.modules.inventory import public as inventory
 from src.modules.operational.dependencies import CounterSession, DeviceContext
-from src.modules.operational.schemas import ProtectedOperator
-from src.modules.operational.services import actions, pins
+from src.modules.operational.schemas import LabelBatchOut, LabelBatchRequest, ProtectedOperator
+from src.modules.operational.services import actions, labels, pins
 from src.modules.operational.services.actions import DeviceActionContext
 from src.modules.operational.services.devices import OperationalDeviceContext
 from src.modules.production import public as production
@@ -120,19 +120,64 @@ async def discard_lot(
     return SuccessResponse(data=await inventory.discard_lot(session, author.security, lot_id, device_id=author.device_id))
 
 
-@router.post(
-    "/inventory/separations/expired-losses",
-    status_code=status.HTTP_201_CREATED,
-    response_model=SuccessResponse[inventory.LotOut],
-)
-async def register_expired_loss(
+# --- labels and declared losses (Operational 09) ------------------------------------------------
+
+
+@router.post("/labels/batch", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[LabelBatchOut])
+async def label_batch(
     device: DeviceContext,
-    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.ExpiredLossRequest))],
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(LabelBatchRequest))],
     counter_session: CounterSession,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[inventory.LotOut]:
-    """One lot per call and one PIN per lot (decision 53)."""
+) -> SuccessResponse[LabelBatchOut]:
+    """Readings, returns and leftovers of the dialog, with one PIN at the end, all or nothing."""
     operator, payload = body
-    author = await _confirm(session, counter_session, device, operator, "expired_loss", lot_id=payload.lot_id)
-    lot = await inventory.register_expired_loss(session, author.security, payload, device_id=author.device_id)
-    return SuccessResponse(data=lot)
+    kinds = [operation.kind for operation in payload.operations]
+    author = await _confirm(
+        session, counter_session, device, operator, "label_batch", order_id=payload.order_id,
+        uses=kinds.count("use"), returns=kinds.count("return"), leftovers=kinds.count("leftover"),
+    )  # fmt: skip
+    return SuccessResponse(data=await labels.apply_batch(session, author, payload))
+
+
+@router.post(
+    "/inventory/declared-losses", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[inventory.DeclaredLossOut]
+)
+async def declare_loss(
+    device: DeviceContext,
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.DeclareLossRequest))],
+    counter_session: CounterSession,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[inventory.DeclaredLossOut]:
+    operator, payload = body
+    author = await _confirm(session, counter_session, device, operator, "declare_loss", item_id=payload.item_id)
+    loss = await inventory.register_declared_loss(session, author.security, payload, device_id=author.device_id)
+    return SuccessResponse(data=loss)
+
+
+@router.patch("/inventory/declared-losses/{loss_id}", response_model=SuccessResponse[inventory.DeclaredLossOut])
+async def update_loss(
+    loss_id: uuid.UUID,
+    device: DeviceContext,
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.UpdateLossRequest))],
+    counter_session: CounterSession,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[inventory.DeclaredLossOut]:
+    """Only its author, known by the PIN (count decision 106)."""
+    operator, payload = body
+    author = await _confirm(session, counter_session, device, operator, "update_loss", loss_id=loss_id)
+    return SuccessResponse(data=await inventory.update_declared_loss(session, author.security, loss_id, payload))
+
+
+@router.post("/inventory/declared-losses/{loss_id}/cancellation", status_code=status.HTTP_204_NO_CONTENT)
+async def cancel_loss(
+    loss_id: uuid.UUID,
+    device: DeviceContext,
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(_NoFields))],
+    counter_session: CounterSession,
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    """D3: a POST, since the PIN goes in the body."""
+    operator, _ = body
+    author = await _confirm(session, counter_session, device, operator, "cancel_loss", loss_id=loss_id)
+    await inventory.cancel_declared_loss(session, author.security, loss_id)

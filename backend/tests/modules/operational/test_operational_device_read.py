@@ -57,8 +57,6 @@ async def test_lots_separation_items_and_recipes_read_by_the_device(
         f"/inventory/lots/{lot.id}",
         f"/inventory/lots/{lot.id}/labels",
         f"/inventory/lots/{lot.id}/inputs",
-        "/inventory/separations",
-        "/inventory/separations/summary",
         "/inventory/items",
         "/inventory/categories/options",
         "/recipes/recipes",
@@ -71,6 +69,9 @@ async def test_lots_separation_items_and_recipes_read_by_the_device(
     # Inventory 33: the history of a lot brings balances; closed to the cook and gone from the device
     assert (await client.get(f"{API}/inventory/lots/{lot.id}/movements", headers=as_device)).status_code in (404, 405)
     assert (await client.get(f"/api/v1/inventory/lots/{lot.id}/movements", headers=as_cook)).status_code == 403
+    # Operational 09: the separation left the device (count decision 101)
+    for path in ("/inventory/separations", "/inventory/separations/summary"):
+        assert (await client.get(f"{API}{path}", headers=as_device)).status_code in (404, 405), path
 
 
 async def test_preview_answers_and_writes_nothing(client, db_session, kitchen, as_device, as_cook):

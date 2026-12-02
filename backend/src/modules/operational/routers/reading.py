@@ -5,6 +5,7 @@ calls the other module's public.py with the device's cook profile. The app route
 the device cookie (decision 52)."""
 
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -15,7 +16,8 @@ from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import verify_origin
 from src.modules.inventory import public as inventory
 from src.modules.operational.dependencies import DeviceContext, DeviceReadCtx
-from src.modules.operational.schemas import OperatorOut
+from src.modules.operational.constants import DEVICE_MOVEMENTS_WINDOW
+from src.modules.operational.schemas import DeviceMovementsQuery, OperatorOut
 from src.modules.operational.services import operators
 from src.modules.production import public as production
 from src.modules.recipes import public as recipes
@@ -108,22 +110,25 @@ async def lot_inputs(
     return SuccessResponse(data=await inventory.list_lot_inputs(session, ctx, lot_id))
 
 
-# --- separation and the items it reads -------------------------------------------------------------------
+# --- labels, movements and the items the cook reads (Operational 09) -----------------------------------
 
 
-@router.get("/inventory/separations", response_model=PaginatedResponse[inventory.SeparationGroupOut])
-async def list_separations(
-    ctx: DeviceReadCtx, query: Annotated[inventory.ListSeparationsQuery, Query()], session: AsyncSession = Depends(get_db)
-) -> PaginatedResponse[inventory.SeparationGroupOut]:
-    items, total = await inventory.list_separations(session, ctx, query)
-    return PaginatedResponse.build(items, total, query)
+@router.get("/inventory/labels", response_model=SuccessResponse[inventory.LabelInfoOut])
+async def get_label(
+    ctx: DeviceReadCtx, query: Annotated[inventory.LabelQuery, Query()], session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[inventory.LabelInfoOut]:
+    """What a label is now, before it enters the list of the dialog: reading it writes nothing (141)."""
+    return SuccessResponse(data=await inventory.get_label(session, ctx, query))
 
 
-@router.get("/inventory/separations/summary", response_model=SuccessResponse[inventory.SeparationsSummaryOut])
-async def separations_summary(
-    ctx: DeviceReadCtx, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[inventory.SeparationsSummaryOut]:
-    return SuccessResponse(data=await inventory.get_separations_summary(session, ctx))
+@router.get("/inventory/kitchen-movements", response_model=PaginatedResponse[inventory.KitchenMovementOut])
+async def kitchen_movements(
+    ctx: DeviceReadCtx, query: Annotated[DeviceMovementsQuery, Query()], session: AsyncSession = Depends(get_db)
+) -> PaginatedResponse[inventory.KitchenMovementOut]:
+    """Every cook's actions of the last 12 hours, without PIN (count decision 126)."""
+    since = datetime.now(UTC) - DEVICE_MOVEMENTS_WINDOW
+    page, total = await inventory.list_kitchen_movements(session, ctx, since=since, params=query, actor_name=query.actor_name)
+    return PaginatedResponse.build(page, total, query)
 
 
 @router.get("/inventory/items", response_model=PaginatedResponse[inventory.ItemCookOut])

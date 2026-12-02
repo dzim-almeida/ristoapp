@@ -4,10 +4,15 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from src.core.schemas import PaginationParams
 from src.modules.inventory import public as inventory
-from src.modules.operational.constants import DEVICE_NAME_MAX_LENGTH, PAIRING_CODE_INPUT_MAX_LENGTH
+from src.modules.operational.constants import (
+    DEVICE_NAME_MAX_LENGTH,
+    LABEL_BATCH_MAX_OPERATIONS,
+    PAIRING_CODE_INPUT_MAX_LENGTH,
+)
 from src.modules.production import public as production
 
 DeviceStatusOut = Literal["pending", "active", "revoked"]
@@ -99,14 +104,6 @@ class DeclaredOrderSelectionRequest(production.OrderSelectionRequest):
     operator_id: uuid.UUID
 
 
-class DeclaredSeparateRequest(inventory.SeparateRequest):
-    operator_id: uuid.UUID
-
-
-class DeclaredReturnRequest(inventory.ReturnRequest):
-    operator_id: uuid.UUID
-
-
 class DeclaredLabelPrintRequest(inventory.LabelPrintRequest):
     operator_id: uuid.UUID
 
@@ -119,3 +116,55 @@ class ProtectedOperator(_Request):
 
     operator_id: uuid.UUID
     pin: PinText
+
+
+# --- device batch of labels (Operational 09): PIN at the end, all or nothing ---------------------
+
+
+class LabelUseOperation(_Request):
+    kind: Literal["use"]
+    lot_id: uuid.UUID
+    portion_number: inventory.PortionNumber
+    quantity: inventory.MovementQuantity | None = None  # whole lot only
+    corrects_use_id: uuid.UUID | None = None  # "Ler a etiqueta certa" (count decision 125)
+
+
+class LabelReturnOperation(_Request):
+    kind: Literal["return"]
+    use_id: uuid.UUID
+    quantity: inventory.MovementQuantity | None = None  # whole lot only
+
+
+class LabelLeftoverOperation(_Request):
+    kind: Literal["leftover"]
+    use_id: uuid.UUID
+    quantity: inventory.MovementQuantity
+
+
+LabelOperation = Annotated[
+    LabelUseOperation | LabelReturnOperation | LabelLeftoverOperation, Field(discriminator="kind")
+]
+
+
+class LabelBatchRequest(_Request):
+    """The body without operator_id and pin, which the router splits off."""
+
+    order_id: uuid.UUID | None = None  # the readings go into this order (D1)
+    operations: Annotated[list[LabelOperation], Field(min_length=1, max_length=LABEL_BATCH_MAX_OPERATIONS)]
+
+
+class LabelBatchResultOut(BaseModel):
+    kind: Literal["use", "return", "leftover"]
+    use: inventory.LabelUseOut
+    corrected_lot: inventory.LotRefOut | None = None  # a return of a completed order's reading (125)
+    portion: inventory.LotPortionOut | None = None  # the new label of a leftover
+
+
+class LabelBatchOut(BaseModel):
+    results: list[LabelBatchResultOut]  # in the order of the operations
+
+
+class DeviceMovementsQuery(PaginationParams):
+    model_config = ConfigDict(extra="forbid")
+
+    actor_name: Annotated[str | None, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)] = None

@@ -53,3 +53,5 @@ Estes aprendizados viraram padrão e saíram da pasta. O conteúdo está agora e
 | Um só query model por rota no FastAPI | `@/rules/api-contract.md` §4 |
 | Vite no Docker (Windows) sem ver edições do host | Skill `verify` §1.2 |
 | [Formulário sem `form.Field`: o erro de um envio recusado trava o envio seguinte](./2026-11-26-form-level-validator-error-sticks.md) | frontend · formulários | Ao escrever um formulário do TanStack Form sem componentes `form.Field`, ou quando um segundo envio não chama a API depois de corrigir o erro |
+| [Request com número como texto recusa o `Decimal` já validado: recrie com `model_construct`](./2026-12-02-decimal-text-rejects-validated-decimal.md) | backend · schemas | Quando um módulo monta o request de outro com valores já validados (quantidades com `DecimalText`), ou com "Envie o número como texto" num `500` |
+| [O cliente de teste guarda o cookie do aparelho: limpe antes de testar "sem aparelho"](./2026-12-02-test-client-keeps-device-cookie.md) | testes · operational | Ao testar uma recusa por falta de aparelho ou por outra empresa nas rotas `/api/v1/operational` |

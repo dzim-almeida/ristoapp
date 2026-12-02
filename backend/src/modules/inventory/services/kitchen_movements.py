@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.core.schemas import PaginationParams
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory.constants import MY_MOVEMENTS_DAYS
@@ -17,7 +18,7 @@ from src.modules.inventory.services import lots
 from src.modules.inventory.units import to_display
 
 
-async def _line_outs(session: AsyncSession, ctx: SecurityContext, rows) -> dict[uuid.UUID, KitchenMovementOut]:
+async def _line_outs(session: AsyncSession, ctx: TenantContext, rows) -> dict[uuid.UUID, KitchenMovementOut]:
     ids = [movement.id for movement, _ in rows]
     uses = await repository.uses_of_movements(session, company_id=ctx.company_id, movement_ids=ids)
     returns = await repository.returns_of_movements(session, company_id=ctx.company_id, movement_ids=ids)
@@ -70,14 +71,17 @@ async def _line_outs(session: AsyncSession, ctx: SecurityContext, rows) -> dict[
 
 async def list_kitchen_movements(
     session: AsyncSession,
-    ctx: SecurityContext,
+    ctx: TenantContext,
     *,
     since: datetime,
     params: PaginationParams,
     actor_id: uuid.UUID | None = None,
     actor_name: str | None = None,
 ) -> tuple[list[KitchenMovementOut], int]:
-    """Newest first. Each source brings at most the end of the page; they are merged in memory."""
+    """Newest first. Each source brings at most the end of the page; they are merged in memory. A
+    context without a user (the device, Operational 09) may edit a loss not yet counted: the
+    correction checks the author by the PIN."""
+    user_id = getattr(ctx, "user_id", None)
     window = params.offset + params.page_size
     rows, line_total = await repository.kitchen_lines(
         session, company_id=ctx.company_id, since=since, actor_id=actor_id, actor_name=actor_name, limit=window
@@ -105,7 +109,7 @@ async def list_kitchen_movements(
                     use_id=None,
                     loss_id=loss.id,
                     cause=LossCause(loss.cause),
-                    can_edit=ctx.role == CompanyRole.ADMIN or (loss.created_by == ctx.user_id and not closed),
+                    can_edit=ctx.role == CompanyRole.ADMIN or (user_id in (None, loss.created_by) and not closed),
                 ),
             )
         )

@@ -105,3 +105,18 @@ def invalid_password() -> AppError:
     return AppError(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, code="INVALID_PASSWORD", message="Senha incorreta.", field="password"
     )
+
+
+# --- device batch of labels (Operational 09) ----------------------------------------------------
+
+
+def label_batch_refused(index: int, error: AppError) -> AppError:
+    """The error of the refused operation, pointing at it: nothing of the batch was written."""
+    return AppError(
+        status_code=error.status_code,
+        code=error.code,
+        message=error.message,
+        field=error.field,
+        details=[ErrorDetail(field=f"operations.{index}", message=error.message), *error.details],
+        headers=error.headers,
+    )

@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) `ItemCookOut` leva também `is_resale` (o aparelho filtra vendas por ele) e `correction_factor` (a Inventory 11 o deixou para todos; não é estoque). (2) O aparelho perde a rota do histórico do lote; os insumos e lotes dele respondem com os schemas do cozinheiro. (3) A separação, que sai na Operational 09, segue respondendo com o lote completo. (4) Linhas que empatam na data (uma transação só) saem na ordem do livro; os testes conferem a ordem à parte. Provas por mutação: 12; as 2 que sobreviveram (perda cancelada e Perda manual antiga) ganharam casos e morreram.
 
+> **Nota (2026-12-02) — Operational 09:** `list_kitchen_movements` aceita um `TenantContext`; sem usuário (o aparelho), `can_edit` vale para a perda ainda não coberta por contagem, e a correção confere o autor pelo PIN.
+
 ## 1. Objetivo
 
 O cozinheiro deixa de ver quantidade em estoque, salvo as porções dos semi-preparados, e ganha as próprias movimentações.

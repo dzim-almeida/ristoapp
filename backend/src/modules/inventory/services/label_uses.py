@@ -353,9 +353,11 @@ async def return_label(
     payload: LabelReturnRequest,
     *,
     device_id: uuid.UUID | None = None,
+    commit: bool = True,
 ) -> LabelReturnOut:
     """Any cook or user within the time limit; after it, only the admin, with the password and a
-    justification (decisions 123 to 125 and 139)."""
+    justification (decisions 123 to 125 and 139). commit=False leaves the transaction to the caller
+    (the batch of the device, Operational 09)."""
     found = await repository.get_label_use(session, company_id=ctx.company_id, use_id=use_id)
     if found is None:
         raise errors.label_use_not_found()
@@ -418,7 +420,8 @@ async def return_label(
             corrected_lot = _ref(made, row.item)
     await session.flush()
     out = LabelReturnOut(use=(await build_use_outs(session, ctx, [use]))[0], corrected_lot=corrected_lot)
-    await session.commit()  # the transparent password rehash (Auth 16) goes in this commit too
+    if commit:
+        await session.commit()  # the transparent password rehash (Auth 16) goes in this commit too
     logger.info(
         "inventory_label_returned",
         extra={"company_id": str(ctx.company_id), "use_id": str(use.id), "actor_id": str(ctx.user_id), "late": confirmed},
@@ -467,6 +470,7 @@ async def label_leftover(
     payload: LabelLeftoverRequest,
     *,
     device_id: uuid.UUID | None = None,
+    commit: bool = True,
 ) -> LabelLeftoverOut:
     """A new label of the same lot, with the same dates, for what was left of a read label; the read
     one becomes replaced, so that it never comes back whole (decision 99; D3)."""
@@ -530,7 +534,8 @@ async def label_leftover(
             status=PortionStatus.LABEL_PENDING,
         ),
     )
-    await session.commit()
+    if commit:
+        await session.commit()
     logger.info(
         "inventory_label_leftover",
         extra={"company_id": str(ctx.company_id), "use_id": str(use.id), "actor_id": str(ctx.user_id)},

@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-01) — implementação:** (1) `422 LABEL_QUANTITY_INVALID` para quantidade que não é inteira em g ou ml. (2) `origin_corrected` também em `LotOut` e `LotInfo`. (3) `check_portioned_lot` recebe só o lote e as etiquetas. (4) Erros recebem textos, não o model. (5) As datas das leituras usam `clock_timestamp()`, para não empatar na mesma transação. (6) Os casos 21 a 24 ficaram em `test_label_return_api.py` e os 33 a 36 em `test_label_lookup_api.py`. Provas por mutação **não feitas** nesta spec. `downgrade -1` não verificado.
 
+> **Nota (2026-12-02) — Operational 09:** `return_label` e `label_leftover` ganham `commit` (padrão `True`); o lote do aparelho passa `False` e grava tudo de uma vez. O `public.py` exporta também `MovementQuantity`, `PortionNumber` e `LotPortionOut`.
+
 ---
 
 ## 1. Objetivo

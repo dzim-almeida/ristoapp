@@ -34,9 +34,9 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | 13 | Stock-Count 17 | ✅ commit na `claude/clever-galileo-vfwppq` (estorno). `downgrade -1` não verificado |
 | 14 | Stock-Count 18 | ✅ commit na `claude/clever-galileo-vfwppq` (relatório e CMV da semana; R19 incluída) |
 | 15 | Stock-Count 23 | ✅ commit na `claude/clever-galileo-vfwppq` (CMV por período) |
-| 16 | Operational 09 | ⬜ Não escrita; incluir R1 a R3 (leituras em lote com PIN no fim, tudo ou nada) |
+| 16 | Operational 09 | ✅ commit na `claude/clever-galileo-vfwppq` (lote de etiquetas com PIN no fim, R1 a R3; perdas e movimentações; a separação saiu só do aparelho: apagar a do app pede confirmação) |
 
-**Pendências de verificação:** a Inventory 30 registra provas por mutação não feitas e `downgrade -1` não verificado. A última suíte completa anterior à Inventory 30 tinha uma falha em `test_server_commands_trust_the_proxy_headers` só no snapshot; no checkout real ela passa (10 de 10, em 2026-12-01). Suíte completa do backend na Stock-Count 23: 2630 passaram (2026-12-02).
+**Pendências de verificação:** a Inventory 30 registra provas por mutação não feitas e `downgrade -1` não verificado. A última suíte completa anterior à Inventory 30 tinha uma falha em `test_server_commands_trust_the_proxy_headers` só no snapshot; no checkout real ela passa (10 de 10, em 2026-12-01). Suíte completa do backend na Operational 09: 2649 passaram (2026-12-02).
 
 ## 3. Trabalho não commitado no checkout (2026-12-02, resolvido)
 
@@ -76,6 +76,6 @@ Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. Registrada
 
 1. Leia este arquivo, o `AGENT.md`, o acordo e os links do design.
 2. `git status` e `git log -3` no checkout; confirme o §3.
-3. Backend: traga a Stock-Count 16 para a `feat/count-and-label` (§1) e siga a ordem do §2, pela Operational 09 (aparelho).
+3. Backend: traga a Stock-Count 16 para a `feat/count-and-label` (§1) e o backend das specs do §2 está pronto; falta a Stock-Count 22 (com a remoção da separação do app, se o usuário confirmar). Siga para o frontend.
 4. Design: confira a rodada 3 no Figma, termine-a e peça aprovação; depois a rodada 4.
 5. **Limite de uso:** consulte o uso (`get_usage`) antes de cada spec ou rodada. Com **88%** em qualquer janela, pare, commite só o que estiver verde e atualize este arquivo.
