@@ -28,6 +28,7 @@ from src.modules.recipes.routers.categories import router as recipes_categories_
 from src.modules.recipes.routers.recipes import router as recipes_recipes_router
 from src.modules.sales.router import router as sales_router
 from src.modules.sales.router import status_router as sales_status_router
+from src.modules.settings.router import router as settings_router
 from src.modules.team.router import router as team_router
 
 setup_logging()
@@ -43,6 +44,7 @@ NO_STORE_PREFIXES = (
     "/api/v1/production",
     "/api/v1/operational",
     "/api/v1/sales",
+    "/api/v1/settings",
 )
 
 
@@ -83,7 +85,8 @@ def create_app() -> FastAPI:
     # history, recipes responses carry costs and prices, and production responses carry the
     # real cost of the orders, and operational responses carry pairing codes and the device cookie:
     # never cache them, errors included (Spec 08 §6, Team 01 §6.4, Inventory 01 §6.9, Tech-spec 01,
-    # Production 01, Operational 01)
+    # Production 01, Operational 01); settings responses carry the company parameters and,
+    # later, its notifications (Settings 01)
     @app.middleware("http")
     async def no_store_sensitive_responses(request: Request, call_next):
         response = await call_next(request)
@@ -110,6 +113,7 @@ def create_app() -> FastAPI:
     app.include_router(operational_protected_router)
     app.include_router(sales_router)
     app.include_router(sales_status_router)
+    app.include_router(settings_router)
 
     return app
 

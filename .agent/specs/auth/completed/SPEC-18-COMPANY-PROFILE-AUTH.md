@@ -11,6 +11,8 @@
 
 > **Revisão 1 (2026-12-01) — implementação:** (1) Fora da lista: `database/repository.py` ganhou também `get_company` (leitura por id, usada pelo `get_company` do contrato), além do `get_company_for_update` previsto; `tests/test_architecture.py` ganhou `AUTH_COMPANY_API` (a lista exata do `public.py`); `rules/backend-architecture.md` §4 descreve o contrato novo. (2) O teste antigo do cadastro que conferia `corporate_name is None` (Spec 04) passou a conferir a razão social enviada. (3) A migração copia a lista de UFs e a expressão de endereço completo como texto (não importa código da aplicação, skill `migration` §2). (4) **Não verificado:** o `alembic downgrade -1` (caso 29 e a parte do downgrade no critério de aceite) foi recusado pelo classificador de permissões da sessão na nuvem, mesmo no banco local; o `upgrade` com o preenchimento (caso 28) e o `alembic check` foram conferidos no banco local. (5) Revisão no formato da skill `code-review` §3: aprovado, sem achados (ver o CHANGELOG do `auth`).
 
+> **Revisão 2 (2026-12-02):** Pedido da [Settings 02](../../settings/completed/SPEC-02-COMPANY-SETTINGS.md) §8: o `public.py` também exporta o `CompanyAddressIn`, para o formulário de Dados da Empresa validar o endereço com as mesmas regras do cadastro.
+
 ---
 
 ## 1. Objetivo

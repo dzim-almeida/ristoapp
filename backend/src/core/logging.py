@@ -41,6 +41,12 @@ LOGGING_CONFIG = {
             'formatter': 'details',
             'level': 'INFO', # Team events: ids only, never names, e-mails or passwords
         },
+        'settings_file': {
+            'class': 'logging.FileHandler',
+            'filename': 'logs/settings.log',
+            'formatter': 'details',
+            'level': 'INFO', # Settings events: ids and field names, never values or names
+        },
         'main_file': {
             'class': 'logging.FileHandler',
             'filename': 'logs/main.log',
@@ -71,6 +77,13 @@ LOGGING_CONFIG = {
             'propagate': False
         },
         
+        # Config for everything inside src/modules/settings/
+        'src.modules.settings': {
+            'handlers': ['console', 'settings_file'],
+            'level': 'INFO',
+            'propagate': False
+        },
+
         # Config for everything inside src/core/
         'src.core': {
             'handlers': ['console', 'main_file'],

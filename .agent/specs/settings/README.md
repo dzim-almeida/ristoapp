@@ -20,8 +20,8 @@ Todas as specs da série estão escritas e aprovadas (2026-12-01). Ordem de impl
 | 2 | Auth 19 | [`SPEC-19-CNPJ-LOOKUP-AUTH.md`](../auth/completed/SPEC-19-CNPJ-LOOKUP-AUTH.md) | Concluída | Busca dos dados da empresa pelo CNPJ (BrasilAPI) com limite por IP |
 | 3 | Auth 20 | [`SPEC-20-MY-ACCOUNT-AUTH.md`](../auth/completed/SPEC-20-MY-ACCOUNT-AUTH.md) | Concluída | `GET/PATCH /auth/me` |
 | 4 | Auth 21 | [`SPEC-21-PASSWORD-SESSIONS-AUTH.md`](../auth/completed/SPEC-21-PASSWORD-SESSIONS-AUTH.md) | Concluída | Troca de senha logado e sessões; `revoke_reason` |
-| 5 | Settings 01 | [`SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md`](./SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md) | Backlog (aprovada) | Módulo `settings`: tema por usuário, parâmetros por empresa versionados, histórico, `get_parameters`/`get_parameters_at` |
-| 6 | Settings 02 | [`SPEC-02-COMPANY-SETTINGS.md`](./SPEC-02-COMPANY-SETTINGS.md) | Backlog (aprovada) | Dados da Empresa (admin) pelo `auth.public`, com histórico e motivo |
+| 5 | Settings 01 | [`SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md`](./completed/SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md) | Concluída | Módulo `settings`: tema por usuário, parâmetros por empresa versionados, histórico, `get_parameters`/`get_parameters_at` |
+| 6 | Settings 02 | [`SPEC-02-COMPANY-SETTINGS.md`](./completed/SPEC-02-COMPANY-SETTINGS.md) | Concluída | Dados da Empresa (admin) pelo `auth.public`, com histórico e motivo |
 | 7 | Tech-spec 17 | [`SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md`](../tech-spec/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | Backlog (aprovada) | Fichas técnicas leem markup e faixas de CMV e margem do `settings` |
 | 8 | Inventory 27 | [`SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md`](../inventory/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | Backlog (aprovada) | Estoque crítico e "vence em breve" vindos do `settings` |
 | 9 | Settings 03 | [`SPEC-03-NOTIFICATIONS-SETTINGS.md`](./SPEC-03-NOTIFICATIONS-SETTINGS.md) | Backlog (aprovada) | Notificações (admin e estoquista): tabela, preferências, Central, contagem, 90 dias; interface de fonte de notificações no `core` |
