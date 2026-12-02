@@ -252,7 +252,7 @@ async def tenant_table(db_session):
 
 async def _company_with_item(session, name: str) -> tuple[Company, TenantItem]:
     user = User(name="Carlos Almeida", email=f"{uuid.uuid4().hex[:8]}@ristoapp.com", password_hash="x")
-    company = Company(trade_name=name)
+    company = Company(corporate_name=f"{name} Ltda.", trade_name=name)
     session.add_all([user, company])
     await session.flush()
     item = TenantItem(name="Farinha", company_id=company.id, created_by=user.id)
@@ -308,6 +308,7 @@ async def test_register_success_is_not_cached(client):
             "email": "carlos@ristoapp.com.br",
             "phone": "11987654321",
             "password": "uma-senha-longa",
+            "corporate_name": "RistoApp Matriz Ltda.",
             "trade_name": "RistoApp Matriz",
             "cnpj": "11222333000181",
             "accept_terms": True,

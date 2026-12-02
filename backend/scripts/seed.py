@@ -44,7 +44,7 @@ async def seed(session: AsyncSession, data: SeedInput) -> bool:
     if exists:
         return False
 
-    company = Company(trade_name=data.company, document=data.cnpj)
+    company = Company(corporate_name=data.company, trade_name=data.company, document=data.cnpj)
     user = User(
         name=data.name,
         email=data.email,
@@ -77,7 +77,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Create the first company and admin user.")
     parser.add_argument("--name", required=True, help="Admin name")
     parser.add_argument("--email", required=True, help="Admin e-mail")
-    parser.add_argument("--company", required=True, help="Company trade name")
+    parser.add_argument("--company", required=True, help="Company corporate name (also used as trade name)")
     parser.add_argument("--cnpj", help="CNPJ, with or without punctuation")
     parser.add_argument("--password", help="Prompted without echo when omitted")
     return parser.parse_args(argv)

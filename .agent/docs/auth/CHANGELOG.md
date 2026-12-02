@@ -2,6 +2,45 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Auth 20 Minha conta: ler e editar o próprio perfil
+**Módulos afetados:** auth
+### Adicionado
+- `GET /api/v1/auth/me` e `PATCH /api/v1/auth/me` (qualquer cargo): perfil, cargo, data de entrada, empresa (`display_name`) e aceite dos termos; edição do nome e do telefone por substituição.
+- `account.py` (`get_my_account`, `update_my_profile`), `repository.get_account` e os schemas `MyAccountOut`, `MyCompanyOut`, `MyTermsOut`, `UpdateMyProfileRequest`.
+- Log `profile_updated` só com o `user_id`; sem mudança real, nada é escrito.
+- `tests/modules/auth/test_my_account.py` (casos 1–15).
+### Decisões
+- Conta desativada depois do login responde `401 ACCESS_TOKEN_INVALID` (D2).
+- Revisão (skill `code-review` §3): **✅ aprovado**, sem achados. `TEST_DB=local uv run pytest`: 2199 passed.
+
+## 2026-12-02 — Auth 19 Busca dos dados da empresa pelo CNPJ (BrasilAPI)
+**Módulos afetados:** auth, core (config)
+### Adicionado
+- `POST /api/v1/auth/cnpj-lookup` (pública): sempre `200` com `status` (`found`, `not_found`, `not_supported`, `unavailable`), razão social, nome fantasia e endereço no formato do `CompanyAddressIn`.
+- `cnpj_lookup.py`: cliente da BrasilAPI com prazo total de 3 s, conversão dos campos (endereço tudo ou nada) e limite de 10 consultas por IP e 300 globais em 10 minutos, com log `cnpj_lookup_limited`.
+- Tabela `auth_cnpj_lookups` (IP e momento, sem o CNPJ), migração `b6c965a18e09`; linhas com mais de 1 dia são apagadas a cada consulta.
+- `CNPJ_LOOKUP_URL` e `CNPJ_LOOKUP_TIMEOUT_SECONDS` no `Settings` e no `.env.example`; `httpx` como dependência direta.
+- `tests/modules/auth/test_cnpj_lookup.py` (casos 1–20 e o CEP numérico).
+### Decisões
+- Prazo total com `asyncio.timeout` além do `httpx.Timeout` (Revisão 1 da spec). `downgrade` não verificado (bloqueado pelo classificador).
+- Revisão (skill `code-review` §3): **⚠️ aprovado com ressalvas**, uma sugestão (limites de tamanho repetidos das colunas). `TEST_DB=local uv run pytest`: 2180 passed.
+
+## 2026-12-01 — Auth 18 Razão social, nome fantasia, telefone e endereço da empresa
+**Módulos afetados:** auth, core (validadores), team (helper), settings (consumidor futuro)
+### Adicionado
+- `companies`: `phone` e as colunas `address_*` (CEP, logradouro, número, complemento, bairro, cidade, UF), com as constraints `ck_companies_phone_digits`, `ck_companies_address_zip_code_digits`, `ck_companies_address_state_valid` e `ck_companies_address_complete` (endereço tudo ou nada); `Company.display_name`. Migração `8ce04bd30f32`, que preenche a razão social com o nome fantasia.
+- `core/validators/address.py` (`normalize_zip_code`, `is_valid_zip_code`, `BRAZIL_STATES`) e os tipos `CorporateName`, `ZipCode`, `StateCode` e `blank_to_none`.
+- `CompanyAddressIn` e os campos `corporate_name`, `trade_name` opcional e `address` opcional no `POST /auth/register`.
+- `company.py` no contrato público: `CompanyAddress`, `CompanyInfo`, `CompanyChanges`, `CompanyUpdate`, `get_company` e `update_company` (trava a linha, sem `commit`, `changed_fields` para o histórico).
+- Testes: `test_address.py`, `test_company_contract.py` e os casos 7–21 nos arquivos existentes.
+### Alterado
+- `corporate_name` obrigatório e `trade_name` opcional. O `company.trade_name` das respostas de sessão é o nome exibido (fantasia ou razão social).
+- `scripts/seed.py`: `--company` grava a razão social e o nome fantasia.
+- `team/schema.py` importa `blank_to_none` do `core`.
+### Decisões
+- Revisão da spec com o que ficou fora da lista e o `downgrade` não verificado (recusado pelo classificador de permissões da sessão na nuvem).
+- Revisão (skill `code-review` §3): **✅ aprovado**, sem achados. Verificado: aderência à spec e aos 27 casos automáticos; `Annotated[str, StringConstraints] | None` só no ramo do texto (aprendizado do Pydantic, `null` explícito testado); `FOR UPDATE` com `populate_existing`; nada de `commit` no contrato; contrato sem model do ORM (teste de arquitetura). `TEST_DB=local uv run pytest`: 2155 passed.
+
 ## 2026-11-17 — Guard sem sessão nas rotas do aparelho
 **Módulos afetados:** auth (frontend), `App.vue`, operational (consumidor)
 ### Corrigido

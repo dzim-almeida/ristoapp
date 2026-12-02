@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
     false,
@@ -17,6 +18,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from src.core.validators.address import BRAZIL_STATES
 
 
 # ---------------------------------------------------------------------------
@@ -91,17 +93,48 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 # companies — restaurants
 # ---------------------------------------------------------------------------
 
+STATE_VALUES = ", ".join(f"'{state}'" for state in sorted(BRAZIL_STATES))
+
+# Address columns that must be filled together; the complement is optional (Auth 18 D2)
+_REQUIRED_ADDRESS_COLUMNS = (
+    "address_zip_code",
+    "address_street",
+    "address_number",
+    "address_district",
+    "address_city",
+    "address_state",
+)
+_ADDRESS_COMPLETE = "({}) OR ({})".format(
+    " AND ".join(f"{column} IS NULL" for column in _REQUIRED_ADDRESS_COLUMNS),
+    " AND ".join(f"{column} IS NOT NULL" for column in _REQUIRED_ADDRESS_COLUMNS),
+)
+
+
 class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "companies"
     __table_args__ = (
         # Alphanumeric CNPJ (IN RFB 2.229/2024): 12 chars 0-9A-Z + 2 numeric check digits.
         # The check digits themselves are validated by the application (Spec 03).
         CheckConstraint("document ~ '^[0-9A-Z]{12}[0-9]{2}$'", name="document_format"),
+        # Same format as users.phone: national digits, area code + number (decision 40)
+        CheckConstraint("phone ~ '^[0-9]{10,11}$'", name="phone_digits"),
+        CheckConstraint("address_zip_code ~ '^[0-9]{8}$'", name="address_zip_code_digits"),
+        CheckConstraint(f"address_state IN ({STATE_VALUES})", name="address_state_valid"),
+        # The address is all or nothing; only the complement is optional
+        CheckConstraint(_ADDRESS_COMPLETE, name="address_complete"),
     )
 
-    trade_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    corporate_name: Mapped[str | None] = mapped_column(String(200))
+    corporate_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    trade_name: Mapped[str | None] = mapped_column(String(150))
     document: Mapped[str | None] = mapped_column(String(20), unique=True)
+    phone: Mapped[str | None] = mapped_column(String(20))
+    address_zip_code: Mapped[str | None] = mapped_column(String(8))
+    address_street: Mapped[str | None] = mapped_column(String(150))
+    address_number: Mapped[str | None] = mapped_column(String(20))
+    address_complement: Mapped[str | None] = mapped_column(String(100))
+    address_district: Mapped[str | None] = mapped_column(String(100))
+    address_city: Mapped[str | None] = mapped_column(String(100))
+    address_state: Mapped[str | None] = mapped_column(String(2))
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=true(), nullable=False
     )
@@ -109,6 +142,11 @@ class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     members: Mapped[list[CompanyMember]] = relationship(
         back_populates="company", lazy="raise", passive_deletes=True
     )
+
+    @property
+    def display_name(self) -> str:
+        """Trade name, or the corporate name when there is none (decision 17)."""
+        return self.trade_name or self.corporate_name
 
 
 # ---------------------------------------------------------------------------
@@ -176,3 +214,23 @@ class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     @property
     def is_revoked(self) -> bool:
         return self.revoked_at is not None
+
+
+# ---------------------------------------------------------------------------
+# auth_cnpj_lookups — rate limit of the public CNPJ lookup
+# ---------------------------------------------------------------------------
+
+class CnpjLookup(UUIDPrimaryKeyMixin, Base):
+    """A CNPJ lookup on the public sign-up route, by IP (Auth 19). No company: there is none yet.
+
+    The CNPJ itself is never stored, so the table cannot tell who uses RistoApp (Auth 19 D4).
+    """
+
+    __tablename__ = "auth_cnpj_lookups"
+    __table_args__ = (
+        Index("ix_auth_cnpj_lookups_ip_requested", "ip", "requested_at"),
+        Index("ix_auth_cnpj_lookups_requested_at", "requested_at"),
+    )
+
+    ip: Mapped[str] = mapped_column(String(64), nullable=False)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

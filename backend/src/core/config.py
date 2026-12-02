@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # not SECRET_KEY, so each one rotates alone. Required outside development and test.
     OPERATIONAL_PAIRING_SECRET: SecretStr | None = None
 
+    # Company data by CNPJ on the sign-up (Auth 19; settings decision 31). Public API, no key.
+    CNPJ_LOOKUP_URL: str = "https://brasilapi.com.br/api/cnpj/v1"
+    CNPJ_LOOKUP_TIMEOUT_SECONDS: float = Field(default=3.0, gt=0, le=10)
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"

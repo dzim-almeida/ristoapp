@@ -19,7 +19,7 @@ MemberFactory = Callable[..., Awaitable[tuple[User, CompanyMember]]]
 
 
 async def create_company(session: AsyncSession, name: str = "Trattoria") -> Company:
-    company = Company(trade_name=name)
+    company = Company(corporate_name=f"{name} Ltda.", trade_name=name)
     session.add(company)
     await session.flush()
     return company

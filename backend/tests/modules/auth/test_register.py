@@ -20,6 +20,7 @@ def payload(**overrides) -> dict:
         "email": "carlos@seurestaurante.com",
         "phone": "(11) 98765-4321",
         "password": "uma-senha-longa",
+        "corporate_name": "Bella Trattoria Comércio de Alimentos Ltda.",
         "trade_name": "Bistrô & Trattoria Bella",
         "cnpj": "12.ABC.345/01DE-35",
         "accept_terms": True,
@@ -104,7 +105,7 @@ async def test_register_normalizes_email_phone_and_cnpj(client, db_session):
     assert user.email == "carlos@restaurante.com"
     assert user.phone == "11987654321"
     assert company.document == "12ABC34501DE35"
-    assert company.corporate_name is None
+    assert company.corporate_name == CORPORATE_NAME  # Auth 18: now required
 
 
 async def test_register_records_terms_acceptance(client, db_session):
@@ -285,6 +286,111 @@ async def test_register_invalid_cnpj_message_is_shown_to_the_user(client):
     response = await register(client, cnpj="11.222.333/0001-82")
 
     assert {"field": "cnpj", "message": "CNPJ inválido."} in response.json()["error"]["details"]
+
+
+# --- company profile (Auth 18) ------------------------------------------------------
+
+CORPORATE_NAME = "Bella Trattoria Comércio de Alimentos Ltda."
+ADDRESS = {
+    "zip_code": "63500-000",
+    "street": "Rua Floriano Peixoto",
+    "number": "120",
+    "complement": None,
+    "district": "Centro",
+    "city": "Iguatu",
+    "state": "ce",
+}
+
+
+async def stored_company(session) -> Company:
+    return (await session.execute(select(Company))).scalar_one()
+
+
+async def test_register_stores_corporate_and_trade_names(client, db_session):
+    """Auth 18 · case 15."""
+    response = await register(client)
+
+    assert response.status_code == 201
+    company = await stored_company(db_session)
+    assert (company.corporate_name, company.trade_name) == (
+        CORPORATE_NAME,
+        "Bistrô & Trattoria Bella",
+    )
+    assert company.address_city is None
+    assert response.json()["data"]["company"]["trade_name"] == "Bistrô & Trattoria Bella"
+
+
+@pytest.mark.parametrize("trade_name", [..., None, "", "   "])
+async def test_register_without_trade_name_shows_corporate_name(client, db_session, trade_name):
+    """Auth 18 · case 16."""
+    response = await register(client, trade_name=trade_name)
+
+    assert response.status_code == 201
+    assert (await stored_company(db_session)).trade_name is None
+    assert response.json()["data"]["company"]["trade_name"] == CORPORATE_NAME
+
+
+async def test_register_requires_corporate_name(client, db_session):
+    """Auth 18 · case 17."""
+    response = await register(client, corporate_name=...)
+
+    assert response.status_code == 422
+    fields = [detail["field"] for detail in response.json()["error"]["details"]]
+    assert "corporate_name" in fields
+    assert await counts(db_session) == (0, 0, 0, 0)
+
+
+async def test_register_stores_normalized_address(client, db_session):
+    """Auth 18 · case 18."""
+    response = await register(client, address=ADDRESS)
+
+    assert response.status_code == 201
+    company = await stored_company(db_session)
+    assert (
+        company.address_zip_code,
+        company.address_street,
+        company.address_number,
+        company.address_complement,
+        company.address_district,
+        company.address_city,
+        company.address_state,
+    ) == ("63500000", "Rua Floriano Peixoto", "120", None, "Centro", "Iguatu", "CE")
+
+
+@pytest.mark.parametrize(
+    ("override", "field", "message"),
+    [
+        ({"zip_code": "123"}, "address.zip_code", "CEP inválido."),
+        ({"state": "XX"}, "address.state", "UF inválida."),
+    ],
+)
+async def test_register_rejects_invalid_address_parts(client, db_session, override, field, message):
+    """Auth 18 · case 19."""
+    response = await register(client, address={**ADDRESS, **override})
+
+    assert response.status_code == 422
+    assert {"field": field, "message": message} in response.json()["error"]["details"]
+    assert await counts(db_session) == (0, 0, 0, 0)
+
+
+async def test_register_rejects_address_without_city(client, db_session):
+    """Auth 18 · case 20."""
+    address = {key: value for key, value in ADDRESS.items() if key != "city"}
+
+    response = await register(client, address=address)
+
+    assert response.status_code == 422
+    fields = [detail["field"] for detail in response.json()["error"]["details"]]
+    assert "address.city" in fields
+    assert await counts(db_session) == (0, 0, 0, 0)
+
+
+async def test_register_rejects_unknown_address_field(client, db_session):
+    """Auth 18 · case 21."""
+    response = await register(client, address={**ADDRESS, "country": "BR"})
+
+    assert response.status_code == 422
+    assert await counts(db_session) == (0, 0, 0, 0)
 
 
 # --- headers ------------------------------------------------------------------------

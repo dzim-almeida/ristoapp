@@ -75,6 +75,16 @@ AUTH_REAUTH_API = {"verify_user_password"}
 # Auth 17: what the operational module uses (origin check, PIN hash, member able to operate)
 AUTH_OPERATIONAL_API = {"get_active_member_by_user", "hash_password", "verify_origin", "verify_password"}
 
+# Auth 18: company profile read and edited by the settings module
+AUTH_COMPANY_API = {
+    "CompanyAddress",
+    "CompanyChanges",
+    "CompanyInfo",
+    "CompanyUpdate",
+    "get_company",
+    "update_company",
+}
+
 AUTH_MEMBERS_API = {
     "MemberInfo",
     "IssuedTemporaryPassword",
@@ -103,7 +113,9 @@ def test_auth_public_contract_exposes_the_security_and_members_api():
     """Spec 13 · case 39; Auth 16; Auth 17."""
     public = importlib.import_module("src.modules.auth.public")
 
-    assert set(public.__all__) == AUTH_SECURITY_API | AUTH_MEMBERS_API | AUTH_REAUTH_API | AUTH_OPERATIONAL_API
+    assert set(public.__all__) == (
+        AUTH_SECURITY_API | AUTH_MEMBERS_API | AUTH_REAUTH_API | AUTH_OPERATIONAL_API | AUTH_COMPANY_API
+    )
     for name in public.__all__:
         assert getattr(public, name) is not None
 

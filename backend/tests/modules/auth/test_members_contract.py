@@ -26,7 +26,7 @@ PAGE = PaginationParams(page=1, page_size=100)
 
 
 async def make_company(session: AsyncSession, name: str = "Trattoria") -> Company:
-    company = Company(trade_name=name)
+    company = Company(corporate_name=f"{name} Ltda.", trade_name=name)
     session.add(company)
     await session.flush()
     return company

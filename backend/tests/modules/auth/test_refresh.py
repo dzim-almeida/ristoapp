@@ -28,7 +28,7 @@ ALLOWED_ORIGIN = "http://localhost:5173"
 
 def new_account(email: str = "operador@ristoapp.com", role: str = "admin"):
     user = User(name="Carlos Almeida", email=email, password_hash="not-used-here")
-    company = Company(trade_name="RistoApp Matriz")
+    company = Company(corporate_name="RistoApp Matriz Ltda.", trade_name="RistoApp Matriz")
     return user, company, role
 
 

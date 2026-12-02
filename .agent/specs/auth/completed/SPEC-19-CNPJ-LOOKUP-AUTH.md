@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 18 (razão social, nome fantasia, endereço e os tipos `ZipCode`/`StateCode`) |
 | Bloqueia     | Spec de frontend do cadastro (mesmo PR da Auth 18) |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 31, 41 e 42; Figma "Cadastro de Restaurante (Light) · v2 · CNPJ encontrado" (`1473:1190`) e "· consulta indisponível" (`1473:1409`); padrão de limite por IP da Operational 01 (decisão 4 do acordo do `operational`) |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 31, 41 e 42; Figma "Cadastro de Restaurante (Light) · v2 · CNPJ encontrado" (`1473:1190`) e "· consulta indisponível" (`1473:1409`); padrão de limite por IP da Operational 01 (decisão 4 do acordo do `operational`) |
 
 > **Aprovação (2026-12-01):** o usuário aprovou as specs da série com as recomendações do agente: `httpx` declarado como dependência direta (§3), limite atingido responde `unavailable` (D2) e limites de 10 consultas por IP e 300 globais em 10 minutos (§6.3).
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) Além do `httpx.Timeout` do cliente, o `fetch_company_data` limita a chamada inteira com `asyncio.timeout(CNPJ_LOOKUP_TIMEOUT_SECONDS)`: o tempo do `httpx` vale por fase de rede (e o `MockTransport` não o aplica), e o prazo total é o que a decisão 31 pede. O caso 12 usa esse prazo. (2) CEP numérico na resposta da BrasilAPI (ex.: `1310100`) volta com o zero à esquerda (`01310100`); teste a mais no arquivo dos casos. (3) Os limites de tamanho da conversão repetem os das colunas da `companies` (sugestão da revisão: ler da coluna, se mudarem). (4) **Não verificado — bloqueado pelo classificador:** o `alembic downgrade -1` da migração `b6c965a18e09`, mesmo no banco local e com a autorização do usuário; `upgrade head` e `alembic check` conferidos. A coordenadora valida o sobe e desce no fechamento da série. (5) O registro no `SUMMARY` do `auth` (BrasilAPI e o cache por CNPJ como melhoria futura, §8) entra na reescrita do `SUMMARY` no fim da série.
 
 ---
 

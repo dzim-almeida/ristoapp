@@ -1,3 +1,4 @@
+from datetime import timedelta
 from enum import StrEnum
 
 # Version of the Terms of Use and Privacy Policy in force. Change it whenever
@@ -21,6 +22,13 @@ TEMPORARY_PASSWORD_GROUP_SIZE = 4
 # Step token of the login while a temporary password is pending (Spec 14):
 # time to think of a password and read the terms on a tablet.
 CHALLENGE_TOKEN_TTL_MINUTES = 10
+
+# Public CNPJ lookup of the sign-up (Auth 19 §6.3): every lookup counts, whatever the result.
+# The cost is the BrasilAPI quota, not a guessed secret, so a race over by one is accepted.
+CNPJ_LOOKUP_WINDOW = timedelta(minutes=10)
+CNPJ_LOOKUP_IP_MAX = 10  # per IP in the window
+CNPJ_LOOKUP_GLOBAL_MAX = 300  # all IPs in the window: protects the BrasilAPI quota
+CNPJ_LOOKUP_RETENTION = timedelta(days=1)
 
 
 class LoginStep(StrEnum):

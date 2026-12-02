@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Auth 08 (`CurrentContext`), Auth 18 (`display_name` e `blank_to_none` no `core`) |
 | Bloqueia     | Auth 21 (senha e sessões), telas de Minha Conta e a página inicial de Configurações (frontend) |
-| Referência   | [acordo do `settings`](../../docs/settings/ACORDO.md) decisões 6, 15, 22, 34 e 35; documento de origem RN-CFG-07/08, 12/13 e UC-CFG-02, 12; Figma "01 · Meu Perfil" (`1433:2257`) e "04 · Termos e Privacidade" (`1433:3001`) |
+| Referência   | [acordo do `settings`](../../../docs/settings/ACORDO.md) decisões 6, 15, 22, 34 e 35; documento de origem RN-CFG-07/08, 12/13 e UC-CFG-02, 12; Figma "01 · Meu Perfil" (`1433:2257`) e "04 · Termos e Privacidade" (`1433:3001`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02) — implementação:** sem desvios. O `get_account` trava com `FOR UPDATE OF users` e `populate_existing` (aprendizado de `_shared`). Os casos 9 e 13 viraram testes parametrizados (19 testes para os 15 casos). Revisão no formato da skill `code-review` §3: aprovado, sem achados.
 
 ---
 

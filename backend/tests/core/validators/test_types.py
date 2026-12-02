@@ -1,7 +1,17 @@
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from src.core.validators import CNPJ, BRPhone, NormalizedEmail, Password, PersonName, TradeName
+from src.core.validators import (
+    CNPJ,
+    BRPhone,
+    CorporateName,
+    NormalizedEmail,
+    Password,
+    PersonName,
+    StateCode,
+    TradeName,
+    ZipCode,
+)
 
 
 def validate(annotation, value):
@@ -69,3 +79,25 @@ def test_phone_type_normalizes_valid_value():
 def test_phone_type_rejects_invalid_value_with_user_message():
     with pytest.raises(ValidationError, match="Telefone inválido"):
         validate(BRPhone, "98765-4321")
+
+
+def test_zip_code_type_normalizes_and_rejects_invalid():
+    """Auth 18 · case 7."""
+    assert validate(ZipCode, "63500-000") == "63500000"
+    with pytest.raises(ValidationError, match="CEP inválido."):
+        validate(ZipCode, "123")
+
+
+def test_state_code_type_uppercases_and_rejects_unknown():
+    """Auth 18 · case 8."""
+    assert validate(StateCode, " ce ") == "CE"
+    with pytest.raises(ValidationError, match="UF inválida."):
+        validate(StateCode, "XX")
+
+
+def test_corporate_name_is_trimmed_and_bounded():
+    """Auth 18 · case 9."""
+    assert validate(CorporateName, "  La Piazza Ltda.  ") == "La Piazza Ltda."
+    for value in ("x", "x" * 201):
+        with pytest.raises(ValidationError):
+            validate(CorporateName, value)

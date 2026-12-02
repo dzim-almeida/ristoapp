@@ -12,7 +12,7 @@ pytestmark = pytest.mark.anyio
 
 
 async def _company(session: AsyncSession, *, is_active: bool = True) -> Company:
-    company = Company(trade_name="Trattoria", is_active=is_active)
+    company = Company(corporate_name="Trattoria Ltda.", trade_name="Trattoria", is_active=is_active)
     session.add(company)
     await session.flush()
     return company

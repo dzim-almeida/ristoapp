@@ -35,7 +35,7 @@ def admin_hash() -> str:
 
 async def seed(session: AsyncSession, admin_hash: str) -> tuple[Company, User, auth.IssuedTemporaryPassword]:
     """Company, its admin and a pending employee created through the Spec 13 contract."""
-    company = Company(trade_name="Trattoria")
+    company = Company(corporate_name="Trattoria Ltda.", trade_name="Trattoria")
     admin = User(name="Admin", email=f"admin-{uuid.uuid4().hex[:6]}@ristoapp.com.br", password_hash=admin_hash)
     session.add_all([company, admin])
     await session.flush()

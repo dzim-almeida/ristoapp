@@ -1,9 +1,17 @@
 import uuid
+from datetime import datetime
 
 from sqlalchemy import Select, and_, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
+from src.modules.auth.database.model import (
+    CnpjLookup,
+    Company,
+    CompanyMember,
+    CompanyRole,
+    RefreshToken,
+    User,
+)
 
 # add_* functions flush so ids and database defaults become available.
 # None of them commits: the service owns the transaction.
@@ -39,6 +47,45 @@ async def add_refresh_token(session: AsyncSession, token: RefreshToken) -> Refre
     session.add(token)
     await session.flush()
     return token
+
+
+async def get_company(session: AsyncSession, company_id: uuid.UUID) -> Company | None:
+    return await session.scalar(select(Company).where(Company.id == company_id))
+
+
+async def get_company_for_update(session: AsyncSession, company_id: uuid.UUID) -> Company | None:
+    """Lock an active company: two admins saving the profile at once apply one after the other."""
+    stmt = (
+        select(Company)
+        .where(Company.id == company_id, Company.is_active.is_(True))
+        .with_for_update()
+    )
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
+async def get_account(
+    session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID, *, for_update: bool = False
+) -> tuple[User, CompanyMember, Company] | None:
+    """User, membership and company of the logged context, all active (Auth 20 §6.1).
+
+    With for_update, locks the user row: two tabs saving the profile apply one after the other.
+    """
+    stmt = (
+        select(User, CompanyMember, Company)
+        .join(CompanyMember, CompanyMember.user_id == User.id)
+        .join(Company, Company.id == CompanyMember.company_id)
+        .where(
+            User.id == user_id,
+            Company.id == company_id,
+            User.is_active.is_(True),
+            CompanyMember.is_active.is_(True),
+            Company.is_active.is_(True),
+        )
+    )
+    if for_update:
+        stmt = stmt.with_for_update(of=User).execution_options(populate_existing=True)
+    row = (await session.execute(stmt)).one_or_none()
+    return None if row is None else (row[0], row[1], row[2])
 
 
 async def get_user_by_email(session: AsyncSession, email: str) -> User | None:
@@ -278,3 +325,26 @@ async def revoke_company_user_tokens(
 async def delete_user(session: AsyncSession, user_id: uuid.UUID) -> None:
     # The database cascades remove the memberships and the refresh tokens
     await session.execute(delete(User).where(User.id == user_id))
+
+
+# --- CNPJ lookups (Auth 19) ------------------------------------------------------------------
+
+
+async def count_cnpj_lookups(
+    session: AsyncSession, *, since: datetime, ip: str | None = None
+) -> int:
+    """Lookups since a moment: of one IP, or of every IP when ip is None."""
+    stmt = select(func.count()).select_from(CnpjLookup).where(CnpjLookup.requested_at >= since)
+    if ip is not None:
+        stmt = stmt.where(CnpjLookup.ip == ip)
+    return (await session.execute(stmt)).scalar_one()
+
+
+async def add_cnpj_lookup(session: AsyncSession, lookup: CnpjLookup) -> CnpjLookup:
+    session.add(lookup)
+    await session.flush()
+    return lookup
+
+
+async def delete_cnpj_lookups_before(session: AsyncSession, moment: datetime) -> None:
+    await session.execute(delete(CnpjLookup).where(CnpjLookup.requested_at < moment))
