@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** para cumprir a regra de backend §2, o service **não** recebe `Request` nem `Response`. O router lê o cookie (`read_refresh_cookie`) e passa o valor cru ao service; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`), e o router grava o cookie (`set_refresh_cookie`) ou o apaga (`clear_refresh_cookie`). O contrato HTTP não muda. O critério "`/refresh` com o cookie antigo retorna `401`" vale depois da janela de 30 s; logo após o logout a resposta é `409 REFRESH_RACE`, como o caso 07 já prevê. O teste cobre os dois momentos. Os trechos de código desta spec que passam `request`/`response` ao service valem como referência de comportamento, não de assinatura.
 
+> **Revisão 3 (2026-12-02):** [Auth 21](./SPEC-21-PASSWORD-SESSIONS-AUTH.md): o logout grava `revoke_reason = logout`, e o refresh com o cookie de quem saiu responde `401 SESSION_INVALID` na hora (antes, `409 REFRESH_RACE` nos primeiros 30 s; caso 07 ajustado). "Sair de todos os dispositivos", fora do MVP aqui, passa a ser coberto por "Encerrar todas as demais" (`POST /auth/sessions/end-others`).
+
 ---
 
 ## 1. Objetivo

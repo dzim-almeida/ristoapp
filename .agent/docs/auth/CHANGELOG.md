@@ -12,6 +12,19 @@
 - O corpo do cadastro leva `corporate_name`, `trade_name` (ou `null`) e o `address` da busca. Se a API recusar o endereço, o próximo envio vai sem ele.
 ### Decisões
 - Revisão 1 na Auth 22 (avisos com o `BaseAlert` do sistema; verificação no navegador no fim da série).
+## 2026-12-02 — Auth 21 Troca de senha logado e gestão das sessões
+**Módulos afetados:** auth, team (motivo nas revogações)
+### Adicionado
+- `POST /api/v1/auth/me/password`: confere a senha atual, grava a nova, encerra as outras sessões e gira a atual (mantém o "Lembrar de mim"); erros `CURRENT_PASSWORD_INVALID` (400) e `PASSWORD_REUSED` (422).
+- `GET /api/v1/auth/sessions` (até 50, com `device_label` legível e `is_current` pelo cookie), `DELETE /api/v1/auth/sessions/{session_id}` (`404 SESSION_NOT_FOUND`, `409 CANNOT_END_CURRENT_SESSION`) e `POST /api/v1/auth/sessions/end-others`.
+- `refresh_tokens.revoke_reason` com `RevokeReason` e a constraint `ck_refresh_tokens_revoke_reason_valid` (migração `94508acac7a3`, sem preenchimento).
+- `sessions.py` (`change_my_password`, `list_my_sessions`, `end_session`, `end_other_sessions`, `describe_device`); logs `password_changed`, `session_ended`, `other_sessions_ended` só com ids e contagem.
+- `tests/modules/auth/test_my_password.py`, `test_my_sessions.py` e os casos 21–24 em `test_refresh.py`.
+### Alterado
+- Toda revogação grava o motivo (login, logout, rotação, contexto inválido, reuso, membro, senha provisória, senha trocada, encerrada pelo usuário).
+- Reuso do refresh token só para token girado ou revogado antes da coluna; revogação intencional responde `401 SESSION_INVALID` sem derrubar as outras sessões (inclusive logo depois do logout, que antes dava `409 REFRESH_RACE`).
+### Decisões
+- Revisão (skill `code-review` §3): um achado importante corrigido (cookie expirado contava como sessão atual). `downgrade` não verificado (bloqueado pelo classificador). `TEST_DB=local uv run pytest`: 2234 passed.
 
 ## 2026-12-02 — Auth 20 Minha conta: ler e editar o próprio perfil
 **Módulos afetados:** auth

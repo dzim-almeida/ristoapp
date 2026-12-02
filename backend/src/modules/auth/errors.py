@@ -2,7 +2,7 @@
 # them); messages are shown to the end user, hence PT-BR.
 from fastapi import status
 
-from src.core.errors import AppError, ConflictError, ForbiddenError, UnauthorizedError
+from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 
 
 def email_already_registered() -> AppError:
@@ -99,4 +99,38 @@ def password_reused() -> AppError:
         code="PASSWORD_REUSED",
         message="A nova senha precisa ser diferente da senha provisória.",
         field="new_password",
+    )
+
+
+# --- password and sessions of the logged user (Auth 21) ---------------------------------------
+
+
+def current_password_invalid() -> AppError:
+    return AppError(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        code="CURRENT_PASSWORD_INVALID",
+        message="Senha atual incorreta.",
+        field="current_password",
+    )
+
+
+def password_same_as_current() -> AppError:
+    # Same code and status as password_reused (Auth 14), with the text of this screen
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="PASSWORD_REUSED",
+        message="A nova senha precisa ser diferente da senha atual.",
+        field="new_password",
+    )
+
+
+def session_not_found() -> AppError:
+    # One answer for another user's, another company's, revoked, expired or unknown ids
+    return NotFoundError(code="SESSION_NOT_FOUND", message="Sessão não encontrada.")
+
+
+def cannot_end_current_session() -> AppError:
+    return ConflictError(
+        code="CANNOT_END_CURRENT_SESSION",
+        message="Esta é a sessão atual. Para encerrá-la, use Sair.",
     )

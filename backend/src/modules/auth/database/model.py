@@ -34,6 +34,23 @@ class CompanyRole(str, enum.Enum):
 ROLE_VALUES = ", ".join(f"'{r.value}'" for r in CompanyRole)
 
 
+class RevokeReason(str, enum.Enum):
+    """Why a refresh token was revoked (Auth 21 §6.1). Only ROTATED coming back means reuse."""
+
+    ROTATED = "rotated"  # refresh (Spec 06): the only case where a return means reuse
+    LOGOUT = "logout"  # Spec 07
+    REPLACED_BY_LOGIN = "replaced_by_login"  # login revokes the previous cookie (Spec 05)
+    INVALID_CONTEXT = "invalid_context"  # refresh found the access gone (Spec 06 rev. 4)
+    REUSE = "reuse"  # _handle_reuse revoked every session
+    MEMBER_ACCESS = "member_access"  # team: deactivated member (Team 03)
+    TEMPORARY_PASSWORD = "temporary_password"  # team: new temporary password (Team 03)
+    PASSWORD_CHANGED = "password_changed"  # Auth 14 and Auth 21
+    ENDED_BY_USER = "ended_by_user"  # Auth 21
+
+
+REVOKE_REASON_VALUES = ", ".join(f"'{r.value}'" for r in RevokeReason)
+
+
 # ---------------------------------------------------------------------------
 # users — global identity
 # ---------------------------------------------------------------------------
@@ -192,6 +209,9 @@ class CompanyMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "refresh_tokens"
+    __table_args__ = (
+        CheckConstraint(f"revoke_reason IN ({REVOKE_REASON_VALUES})", name="revoke_reason_valid"),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -206,6 +226,8 @@ class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     device_info: Mapped[str | None] = mapped_column(String(255))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Null on tokens revoked before Auth 21: they keep the old reuse rule (Auth 21 D1)
+    revoke_reason: Mapped[str | None] = mapped_column(String(30))
     # "Remember me": the rotated token inherits it (Spec 06)
     is_persistent: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False

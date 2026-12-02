@@ -464,3 +464,70 @@ async def test_refresh_responses_are_never_cached(client, db_session, account):
     assert [r.status_code for r in responses] == [200, 401, 409, 403]
     for response in responses:
         assert response.headers.get("cache-control") == "no-store"
+
+
+# --- revoke reason (Auth 21 D1) ------------------------------------------------------------
+
+
+async def test_rotated_token_coming_back_still_means_reuse(client, db_session, account, auth_logs):
+    """Auth 21 · case 21."""
+    user, company, _ = account
+    stolen = await issue_token(
+        db_session, user, company,
+        revoked_at=datetime.now(UTC) - timedelta(minutes=5), revoke_reason="rotated",
+    )
+    other_device = await issue_token(db_session, user, company)
+
+    response = await refresh(client, stolen)
+
+    assert error_code(response) == "SESSION_INVALID"
+    assert (await token_by_raw(db_session, other_device)).revoked_at is not None
+    assert "refresh_token_reuse_detected" in [r.getMessage() for r in auth_logs.records]
+
+
+@pytest.mark.parametrize("reason", ["ended_by_user", "password_changed", "logout"])
+async def test_session_ended_on_purpose_does_not_end_the_others(
+    client, db_session, account, auth_logs, reason
+):
+    """Auth 21 · case 22."""
+    user, company, _ = account
+    ended = await issue_token(
+        db_session, user, company,
+        revoked_at=datetime.now(UTC) - timedelta(minutes=5), revoke_reason=reason,
+    )
+    current = await issue_token(db_session, user, company)
+
+    response = await refresh(client, ended)
+
+    assert response.status_code == 401
+    assert error_code(response) == "SESSION_INVALID"
+    assert (await token_by_raw(db_session, current)).revoked_at is None
+    assert "refresh_token_reuse_detected" not in [r.getMessage() for r in auth_logs.records]
+
+
+async def test_token_revoked_before_the_reason_existed_keeps_the_old_rule(
+    client, db_session, account, auth_logs
+):
+    """Auth 21 · case 23."""
+    user, company, _ = account
+    old = await issue_token(db_session, user, company, revoked_at=datetime.now(UTC) - timedelta(minutes=5))
+    other_device = await issue_token(db_session, user, company)
+
+    await refresh(client, old)
+
+    assert (await token_by_raw(db_session, other_device)).revoked_at is not None
+    assert "refresh_token_reuse_detected" in [r.getMessage() for r in auth_logs.records]
+
+
+async def test_rotation_and_logout_record_their_reasons(client, db_session, account):
+    """Auth 21 · case 24."""
+    user, company, _ = account
+    old = await issue_token(db_session, user, company)
+
+    response = await refresh(client, old)
+    new = response.cookies["refresh_token"]
+    client.cookies.clear()
+    await client.post("/api/v1/auth/logout", headers={"Cookie": f"refresh_token={new}"})
+
+    assert (await token_by_raw(db_session, old)).revoke_reason == "rotated"
+    assert (await token_by_raw(db_session, new)).revoke_reason == "logout"

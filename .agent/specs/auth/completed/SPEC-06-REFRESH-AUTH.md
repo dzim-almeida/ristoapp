@@ -20,6 +20,8 @@
 
 > **Revisão 5 (2026-10-01) — nova senha provisória encerra a sessão ([Team 05](../../team/completed/SPEC-05-FRONT-ADD-MEMBER-TEAM.md), verificação ponta a ponta; decisão do usuário):** depois de `POST /team/members/{id}/temporary-password`, o refresh do funcionário respondia `409 REFRESH_RACE` por 30 s e, depois, `401` com o alarme `refresh_token_reuse_detected`, falso: o vínculo continuava ativo, e a Revisão 4 não se aplicava. O `get_session_context` passa a exigir `users.must_change_password = false`: quem espera trocar a senha provisória não tem sessão (o login só dá a etapa de troca, Spec 14). Efeito nos dois caminhos do refresh: token revogado → `401 SESSION_INVALID` sem alarme; token ainda válido → revogado e `401`. Testes em `test_refresh.py`.
 
+> **Revisão 6 (2026-12-02):** [Auth 21](./SPEC-21-PASSWORD-SESSIONS-AUTH.md) D1: `refresh_tokens.revoke_reason` registra o motivo de cada revogação, e a detecção de reuso só vale para token girado (`rotated`) ou revogado antes da coluna (nulo). Revogação intencional (logout, encerrada pelo usuário, senha trocada, acesso tirado) responde `401 SESSION_INVALID` sem derrubar as outras sessões.
+
 ## 1. Objetivo
 
 Criar o endpoint `POST /api/v1/auth/refresh`, usado em duas situações:

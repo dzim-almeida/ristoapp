@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import AsyncIterator
 
 import httpx
@@ -12,18 +13,22 @@ from src.core.schemas import SuccessResponse
 from src.modules.auth import account as account_service
 from src.modules.auth import cnpj_lookup as cnpj_lookup_service
 from src.modules.auth import service
+from src.modules.auth import sessions as sessions_service
 from src.modules.auth.constants import USER_AGENT_MAX_LENGTH
 from src.modules.auth.dependencies import CurrentContext, verify_origin
 from src.modules.auth.schema import (
     AuthResponse,
+    ChangeMyPasswordRequest,
     ChangePasswordRequest,
     CnpjLookupOut,
     CnpjLookupRequest,
+    EndOthersOut,
     LoginRequest,
     LoginResponse,
     LoginSessionResponse,
     MyAccountOut,
     RegisterRequest,
+    SessionOut,
     UpdateMyProfileRequest,
 )
 from src.modules.auth.security.cookies import (
@@ -86,6 +91,48 @@ async def update_me(
     data: UpdateMyProfileRequest, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[MyAccountOut]:
     return SuccessResponse(data=await account_service.update_my_profile(session, ctx, data))
+
+
+@router.post("/me/password", response_model=SuccessResponse[AuthResponse])
+async def change_my_password(
+    data: ChangeMyPasswordRequest,
+    ctx: CurrentContext,
+    request: Request,
+    response: Response,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[AuthResponse]:
+    issued = await sessions_service.change_my_password(
+        session, ctx, read_refresh_cookie(request), get_device_info(request), data
+    )
+    return _session_response(response, issued)
+
+
+@router.get("/sessions", response_model=SuccessResponse[list[SessionOut]])
+async def list_my_sessions(
+    ctx: CurrentContext, request: Request, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[list[SessionOut]]:
+    sessions = await sessions_service.list_my_sessions(session, ctx, read_refresh_cookie(request))
+    return SuccessResponse(data=sessions)
+
+
+# Declared before /sessions/{session_id}, so "end-others" is never read as an id
+@router.post("/sessions/end-others", response_model=SuccessResponse[EndOthersOut])
+async def end_other_sessions(
+    ctx: CurrentContext, request: Request, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[EndOthersOut]:
+    ended = await sessions_service.end_other_sessions(session, ctx, read_refresh_cookie(request))
+    return SuccessResponse(data=EndOthersOut(ended=ended))
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def end_session(
+    session_id: uuid.UUID,
+    ctx: CurrentContext,
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    await sessions_service.end_session(session, ctx, read_refresh_cookie(request), session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 async def get_cnpj_http_client() -> AsyncIterator[httpx.AsyncClient]:

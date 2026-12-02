@@ -192,3 +192,25 @@ class UpdateMyProfileRequest(BaseModel):
     phone: BRPhone | None
 
     _blank_phone = field_validator("phone", mode="before")(blank_to_none)
+
+
+# --- password and sessions (Auth 21) ---------------------------------------------------------
+
+
+class ChangeMyPasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)]
+    new_password: Password
+
+
+class SessionOut(BaseModel):
+    id: uuid.UUID
+    device_label: str
+    last_activity_at: datetime
+    expires_at: datetime
+    is_current: bool
+
+
+class EndOthersOut(BaseModel):
+    ended: int

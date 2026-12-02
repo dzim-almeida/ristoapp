@@ -10,7 +10,7 @@ Ordem em que as 18 specs da série são implementadas, com o módulo de cada uma
 | 2 | [Auth 19](../auth/completed/SPEC-19-CNPJ-LOOKUP-AUTH.md) | `auth` | Backend | 1 | `tdd`, `migration` |
 | 3 | [Auth 22](../auth/completed/SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md) | `auth` | Frontend | 1, 2 | `tdd`, `design` |
 | 4 | [Auth 20](../auth/completed/SPEC-20-MY-ACCOUNT-AUTH.md) | `auth` | Backend | 1 | `tdd` |
-| 5 | [Auth 21](../auth/SPEC-21-PASSWORD-SESSIONS-AUTH.md) | `auth` | Backend | 4 | `tdd`, `migration` |
+| 5 | [Auth 21](../auth/completed/SPEC-21-PASSWORD-SESSIONS-AUTH.md) | `auth` | Backend | 4 | `tdd`, `migration` |
 | 6 | [Settings 01](./SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md) | `settings` | Backend | — | `tdd`, `migration` |
 | 7 | [Settings 02](./SPEC-02-COMPANY-SETTINGS.md) | `settings` | Backend | 1, 6 | `tdd`, `migration` |
 | 8 | [Tech-spec 17](../tech-spec/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | `tech-spec` | Backend | 6 | `tdd` |

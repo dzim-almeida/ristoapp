@@ -12,7 +12,14 @@ from src.modules.auth.constants import (
     TERMS_VERSION,
 )
 from src.modules.auth.database import repository
-from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
+from src.modules.auth.database.model import (
+    Company,
+    CompanyMember,
+    CompanyRole,
+    RefreshToken,
+    RevokeReason,
+    User,
+)
 from src.modules.auth.errors import (
     account_disabled,
     cnpj_already_registered,
@@ -227,7 +234,7 @@ async def login(
     # 5. Session maintenance: the browser's previous session is replaced.
     if previous_refresh_token:
         await repository.revoke_refresh_token_by_hash(
-            session, hash_refresh_token(previous_refresh_token)
+            session, hash_refresh_token(previous_refresh_token), RevokeReason.REPLACED_BY_LOGIN
         )
     await repository.delete_expired_refresh_tokens(session, user.id)
 
@@ -293,7 +300,7 @@ async def change_password(
     user.terms_version = TERMS_VERSION
 
     # 6. Old sessions out, new session in.
-    await repository.revoke_all_user_tokens(session, user.id)
+    await repository.revoke_all_user_tokens(session, user.id, RevokeReason.PASSWORD_CHANGED)
     issued = await start_session(
         session,
         user=user,
@@ -330,6 +337,10 @@ async def refresh(
         # nor a theft (Spec 06 revisions 4 and 5)
         if await repository.get_session_context(session, token.user_id, token.company_id) is None:
             raise session_invalid()
+        # Only a rotated token coming back means a copy is in use (Auth 21 D1). A session
+        # ended on purpose (logout, ended by the user, password changed) just ends.
+        if token.revoke_reason not in (None, RevokeReason.ROTATED.value):
+            raise session_invalid()
         if now - token.revoked_at <= timedelta(seconds=REFRESH_REUSE_GRACE_SECONDS):
             raise refresh_race()
         await _handle_reuse(session, token, client_ip)
@@ -342,6 +353,7 @@ async def refresh(
     context = await repository.get_session_context(session, token.user_id, token.company_id)
     if context is None:
         token.revoked_at = now
+        token.revoke_reason = RevokeReason.INVALID_CONTEXT.value
         await session.commit()
         raise session_invalid()
     user, member, company = context
@@ -349,6 +361,7 @@ async def refresh(
     # Rotation: revoke the current token and issue a new one with a full,
     # sliding validity that keeps the "remember me" choice
     token.revoked_at = now
+    token.revoke_reason = RevokeReason.ROTATED.value
     issued = await start_session(
         session,
         user=user,
@@ -363,7 +376,7 @@ async def refresh(
 
 async def _handle_reuse(session: AsyncSession, token: RefreshToken, client_ip: str | None) -> None:
     """A revoked token came back: end every session of the user, everywhere."""
-    await repository.revoke_all_user_tokens(session, token.user_id)
+    await repository.revoke_all_user_tokens(session, token.user_id, RevokeReason.REUSE)
     # Commit before the error is raised, or the revocation is rolled back with it
     await session.commit()
     # The only signal of a possibly stolen token. Never log the token or its hash.
@@ -386,5 +399,7 @@ async def logout(session: AsyncSession, raw_token: str | None) -> None:
     """
     if not raw_token:
         return
-    await repository.revoke_refresh_token_by_hash(session, hash_refresh_token(raw_token))
+    await repository.revoke_refresh_token_by_hash(
+        session, hash_refresh_token(raw_token), RevokeReason.LOGOUT
+    )
     await session.commit()
