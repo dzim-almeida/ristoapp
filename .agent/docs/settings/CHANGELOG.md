@@ -1,5 +1,16 @@
 # Settings — Histórico de alterações
 
+## 2026-12-02 — Settings 04 Página inicial de Configurações
+**Módulos afetados:** settings
+### Adicionado
+- `SettingsHomeView` na rota índice de `/configuracoes`: título, card de resumo da conta (`AccountSummaryCard`) e os grupos de cards (`SettingsGroupGrid`) com `BaseNavCard`.
+- Cards filtrados pelo cargo: só as rotas que existem e cujo `meta.roles` inclui o cargo; grupo vazio some. O grupo Restaurante leva o selo "Admin".
+- `useSettingsStatuses`: uma `useQuery` por leitura (`/auth/me`, `/auth/sessions`, `/settings/notification-preferences`, `/settings/company`, `/settings/parameters`, `/team/members/summary`, `/operational/devices`), habilitada só para os cargos que abrem a página; falha ou carregamento deixam o card sem status.
+- `home.schema.ts` e os tipos das leituras; `readLastPrintTest` exportado para o status da impressora.
+### Decisões
+- Revisão 1 na Settings 04 (Notificações só com a rota da Settings 06; tema sem leitura; singular para 1; avatar de 40 px; botão como caminho de teclado do resumo; cache compartilhado com a Settings 05).
+- Revisão (skill `code-review` §3): **✅ aprovado**. `npx vitest run`: 1976 passed; `vue-tsc` e lint limpos; axe sem violações nas três stories.
+
 ## 2026-12-02 — Settings 05 Telas de Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros
 **Módulos afetados:** settings, components (`BaseAlert` com tom `info`; `deviceHttp` com `skipDeviceHandlers`)
 ### Adicionado

@@ -1,4 +1,18 @@
 // Groups of Configurações (NAV-03 §3, decision 1 of the settings agreement)
+import {
+  Bell,
+  Building2,
+  FileText,
+  KeyRound,
+  Lock,
+  MonitorSmartphone,
+  Printer,
+  SlidersHorizontal,
+  Sun,
+  Tablet,
+  Users,
+} from '@lucide/vue'
+import type { Component } from 'vue'
 
 export type SettingsGroup = 'account' | 'preferences' | 'station' | 'restaurant'
 
@@ -19,6 +33,9 @@ export const settingsKeys = {
   company: () => [...settingsKeys.all, 'company'] as const,
   history: (kind: 'parameters' | 'company', page: number) => [...settingsKeys.all, 'history', kind, page] as const,
   device: () => [...settingsKeys.all, 'device'] as const,
+  // Reads of the home page (Settings 04), under 'settings' so they never mix with the
+  // caches of the features that own the routes
+  home: (read: 'account' | 'sessions' | 'notifications' | 'team' | 'devices') => [...settingsKeys.all, 'home', read] as const,
 }
 
 /** When this device last opened a test print (ISO 8601): read by the home page too (Settings 04). */
@@ -56,4 +73,43 @@ export const HISTORY_FIELDS: Record<string, { label: string; format: FieldFormat
   'address.district': { label: 'Bairro', format: 'text' },
   'address.city': { label: 'Cidade', format: 'text' },
   'address.state': { label: 'UF', format: 'text' },
+}
+
+// --- Home page (Settings 04 §3) ------------------------------------------------------------
+
+/** A card of the home page; it shows only when its route exists and the role may open it. */
+export interface HomeCard {
+  route: string
+  title: string
+  description: string
+  icon: Component
+}
+
+/** The cards of each group, in the Figma order (frame 1433:2031). */
+export const HOME_CARDS: Record<SettingsGroup, HomeCard[]> = {
+  account: [
+    { route: 'senha-seguranca', title: 'Senha e Segurança', description: 'Troque sua senha e veja como recuperar o acesso.', icon: Lock },
+    { route: 'sessoes-ativas', title: 'Sessões Ativas', description: 'Aparelhos conectados à sua conta.', icon: MonitorSmartphone },
+    { route: 'termos-privacidade', title: 'Termos e Privacidade', description: 'Documentos e versões que você aceitou.', icon: FileText },
+    { route: 'meu-pin', title: 'Meu PIN', description: 'PIN de 4 dígitos para as ações no aparelho da cozinha.', icon: KeyRound },
+  ],
+  preferences: [
+    { route: 'aparencia', title: 'Aparência', description: 'Tema claro, escuro ou do sistema.', icon: Sun },
+    { route: 'preferencias-notificacao', title: 'Notificações', description: 'Quais alertas você quer receber.', icon: Bell },
+  ],
+  station: [
+    {
+      route: 'impressora-dispositivo',
+      title: 'Impressora e dispositivo',
+      description: 'Etiqueta de teste e pareamento deste aparelho com a cozinha.',
+      icon: Printer,
+    },
+  ],
+  restaurant: [
+    // "fuso horário" left the Figma text: the time zone is out of scope (decision 36)
+    { route: 'dados-empresa', title: 'Dados da Empresa', description: 'Razão social, contato e endereço.', icon: Building2 },
+    { route: 'parametros-operacionais', title: 'Parâmetros Operacionais', description: 'Metas de CMV, markup e alertas de validade.', icon: SlidersHorizontal },
+    { route: 'equipe', title: 'Equipe', description: 'Funcionários, cargos e acessos.', icon: Users },
+    { route: 'dispositivos', title: 'Dispositivos operacionais', description: 'Aparelhos compartilhados da cozinha e alertas de PIN.', icon: Tablet },
+  ],
 }

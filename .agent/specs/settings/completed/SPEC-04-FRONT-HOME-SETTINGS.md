@@ -2,13 +2,22 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-02) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | UI 17 (`BaseNavCard`), NAV-03 (grupos e rota-mãe), Auth 20 (`/auth/me`), Auth 21 (`/auth/sessions`), Settings 01–03 (preferências, empresa, parâmetros e preferências de notificação) |
 | Bloqueia     | — |
-| Referência   | [acordo](../../docs/settings/ACORDO.md) decisões 1, 2, 6, 7 e 21; Figma "00 · Configurações" (`1433:2031`, `1434:2091`, `1434:4534`) |
+| Referência   | [acordo](../../../docs/settings/ACORDO.md) decisões 1, 2, 6, 7 e 21; Figma "00 · Configurações" (`1433:2031`, `1434:2091`, `1434:4534`) |
 
 > **Aprovação (2026-12-01):** escrita e aprovada na série com as recomendações do agente (instrução do usuário: parar só em decisão importante).
+
+> **Revisão 1 (2026-12-02):** ajustes da implementação, sem mudar o comportamento pedido:
+> - **Notificações** aparece só quando a rota `preferencias-notificacao` existe (chega com a Settings 06). O filtro geral é `router.hasRoute` mais o `meta.roles` da rota, então nenhum card leva a uma página que o cargo não abre.
+> - **Tema:** a leitura de `/settings/preferences` não é feita. O status de Aparência é fixo ("Tema claro · escuro em breve", decisão 25), e a leitura não mudaria o texto.
+> - **Singular** para contagem 1 em todos os status ("1 alerta ativo · 1 obrigatório", "1 colaborador ativo"), como já pedido para sessões e dispositivos.
+> - **Avatar** do resumo em 40 px (`BaseAvatar` `md`), o maior tamanho do sistema; o Figma pede 56 px.
+> - **Card de resumo:** a área do card leva ao perfil com o clique do mouse; pelo teclado, o caminho é o botão "Ver meu perfil" (um só destino, sem link dentro de link). O selo do cargo usa o rótulo da sessão quando `/auth/me` falha.
+> - **Cache:** empresa e parâmetros reaproveitam as chaves da Settings 05 (`settingsKeys.company()`, `settingsKeys.parameters()`), uma leitura só para a página inicial e a página de destino.
+> - **Fora da lista do §5 (apoio do próprio módulo):** `types.ts` (tipos das leituras) e `useLastPrintTest.ts` (exporta `readLastPrintTest` para o status da impressora).
 
 ---
 
@@ -85,11 +94,11 @@ A descrição de Dados da Empresa difere do Figma ("…endereço e fuso horário
 
 ## 6. Critérios de aceite
 
-- [ ] Os três cargos veem só os cards que podem abrir; o cozinheiro vê Meu PIN e não vê Notificações nem Restaurante.
-- [ ] Status conforme o §3, com tom de atenção onde indicado.
-- [ ] Uma leitura falhando não esconde nenhum card nem mostra erro na página.
-- [ ] Card de resumo e cards navegam por teclado.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
+- [x] Os três cargos veem só os cards que podem abrir; o cozinheiro vê Meu PIN e não vê Notificações nem Restaurante.
+- [x] Status conforme o §3, com tom de atenção onde indicado.
+- [x] Uma leitura falhando não esconde nenhum card nem mostra erro na página.
+- [x] Card de resumo e cards navegam por teclado.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passando.
 
 ## 7. Casos de teste
 

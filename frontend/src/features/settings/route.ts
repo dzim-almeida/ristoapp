@@ -88,12 +88,8 @@ export function createSettingsRoutes(pages: RouteRecordRaw[]): RouteRecordRaw[] 
       component: () => import('./views/SettingsLayout.vue'),
       meta: { title: 'Configurações', nav: { icon: Settings, order: 60 } },
       children: [
-        // The home page; Settings 04 gives it its view
-        {
-          path: '',
-          name: SETTINGS_ROUTE_NAME,
-          component: () => import('@/shared/layout/MainLayout/ModuleUnderConstruction.vue'),
-        },
+        // The home page: the account summary and the cards of each group (Settings 04)
+        { path: '', name: SETTINGS_ROUTE_NAME, component: () => import('./views/SettingsHomeView.vue') },
         ...[...ownPages, ...pages].map(withBreadcrumbGroup),
       ],
     },

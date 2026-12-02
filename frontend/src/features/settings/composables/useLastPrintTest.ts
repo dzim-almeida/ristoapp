@@ -6,7 +6,8 @@ import { LAST_PRINT_TEST_KEY } from '../constants'
 
 const DATE_TIME = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 
-function read(): string | null {
+/** The last test print of this device, or null (also read by the home page, Settings 04). */
+export function readLastPrintTest(): string | null {
   try {
     return localStorage.getItem(LAST_PRINT_TEST_KEY)
   } catch {
@@ -29,7 +30,7 @@ function write(value: string): void {
  * the app cannot know whether the printer printed (UI-09 D2).
  */
 export function useLastPrintTest(restaurant: () => string, now: () => Date = () => new Date()) {
-  const lastTest = ref<string | null>(read())
+  const lastTest = ref<string | null>(readLastPrintTest())
   const { print, printing } = useLabelPrint()
 
   async function printTest(): Promise<void> {

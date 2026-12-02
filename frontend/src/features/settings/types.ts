@@ -2,6 +2,13 @@ import type { z } from 'zod'
 
 import type { companyAddressSchema, companySchema } from './schemas/company.schema'
 import type { historyItemSchema } from './schemas/history.schema'
+import type {
+  homeAccountSchema,
+  homeDevicesSchema,
+  homeNotificationPreferencesSchema,
+  homeSessionsSchema,
+  homeTeamSummarySchema,
+} from './schemas/home.schema'
 import type { parametersSchema } from './schemas/parameters.schema'
 import type { preferencesSchema, themeSchema } from './schemas/preferences.schema'
 
@@ -40,3 +47,10 @@ export interface UpdateCompanyPayload {
   address: CompanyAddress | null
   reason: string | null
 }
+
+// --- Home page (Settings 04) ---------------------------------------------------------------
+export type HomeAccount = z.infer<typeof homeAccountSchema>
+export type HomeSessions = z.infer<typeof homeSessionsSchema>
+export type HomeNotificationPreferences = z.infer<typeof homeNotificationPreferencesSchema>
+export type HomeTeamSummary = z.infer<typeof homeTeamSummarySchema>
+export type HomeDevices = z.infer<typeof homeDevicesSchema>

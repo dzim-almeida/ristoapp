@@ -10,15 +10,15 @@
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `createSettingsRoutes(pages)`: rota-mãe sem papéis, rota índice `configuracoes` e o grupo de cada página no breadcrumb |
-| `constants.ts` | `SETTINGS_GROUPS` (rótulo e ordem dos grupos), `settingsKeys`, `LAST_PRINT_TEST_KEY`, UFs e nomes dos campos do histórico |
-| `service.ts` | `settingsService`: preferências, parâmetros, empresa, históricos e o aparelho pareado (`deviceHttp` com `skipDeviceHandlers`) |
-| `schemas/` | Respostas e formulários: preferências, parâmetros, empresa, histórico e aparelho |
+| `route.ts` | `createSettingsRoutes(pages)`: rota-mãe sem papéis, rota índice `configuracoes` (`SettingsHomeView`) e o grupo de cada página no breadcrumb |
+| `constants.ts` | `SETTINGS_GROUPS` (rótulo e ordem dos grupos), `HOME_CARDS` (cards da página inicial por grupo), `settingsKeys`, `LAST_PRINT_TEST_KEY`, UFs e nomes dos campos do histórico |
+| `service.ts` | `settingsService`: leituras de status da página inicial, preferências, parâmetros, empresa, históricos e o aparelho pareado (`deviceHttp` com `skipDeviceHandlers`) |
+| `schemas/` | Respostas e formulários: leituras da página inicial (`home.schema`), preferências, parâmetros, empresa, histórico e aparelho |
 | `types.ts` | Tipos derivados dos schemas e corpos dos `PATCH` |
 | `utils.ts` | Formatação do histórico e do último teste de impressão |
-| `composables/` | `usePreferences`, `useLastPrintTest`, `useDeviceStatus`, `useCompany`, `useParameters`, `useChangeHistory` e `useNotice` |
-| `components/` | `ThemeOptions`, `LabelTestCard`, `DeviceStatusCard`, `CompanyForm`, `ParametersForm` e `ChangeHistoryDialog` |
-| `views/` | `SettingsLayout.vue` (cabeçalho da página do grupo e abas) e as páginas Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros, com testes e stories |
+| `composables/` | `useSettingsStatuses` (status dos cards da página inicial), `usePreferences`, `useLastPrintTest`, `useDeviceStatus`, `useCompany`, `useParameters`, `useChangeHistory` e `useNotice` |
+| `components/` | `AccountSummaryCard`, `SettingsGroupGrid`, `ThemeOptions`, `LabelTestCard`, `DeviceStatusCard`, `CompanyForm`, `ParametersForm` e `ChangeHistoryDialog` |
+| `views/` | `SettingsLayout.vue` (cabeçalho da página do grupo e abas), `SettingsHomeView.vue` (página inicial) e as páginas Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros, com testes e stories |
 
 ## Dependências
 

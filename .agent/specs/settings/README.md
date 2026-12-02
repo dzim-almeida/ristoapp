@@ -34,7 +34,7 @@ Todas as specs da série estão escritas e aprovadas (2026-12-01). Ordem de impl
 | 11 | Auth 22 | [`SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md`](../auth/completed/SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md) | Concluída (2026-12-02) | Tela de cadastro com busca pelo CNPJ, razão social e nome fantasia (**vai no PR do backend**: a Auth 18 muda o corpo do cadastro) |
 | 12 | UI 17 | [`SPEC-17-SETTINGS-NAV-UI.md`](../components/completed/SPEC-17-SETTINGS-NAV-UI.md) | Concluída (2026-12-01) | Componentes: card de navegação com status, abas do grupo |
 | 13 | NAV-03 | [`SPEC-03-SETTINGS-NAV.md`](../nav/completed/SPEC-03-SETTINGS-NAV.md) | Concluída (2026-12-02) | Nova navegação de Configurações, grupos, breadcrumb, `/minha-conta` → Configurações, `/notificacoes`, rodapé e menu do avatar |
-| 14 | Settings 04 | [`SPEC-04-FRONT-HOME-SETTINGS.md`](./SPEC-04-FRONT-HOME-SETTINGS.md) | Backlog (aprovada) | Página inicial de Configurações com resumo da conta e status |
+| 14 | Settings 04 | [`SPEC-04-FRONT-HOME-SETTINGS.md`](./completed/SPEC-04-FRONT-HOME-SETTINGS.md) | Concluída (2026-12-02) | Página inicial de Configurações com resumo da conta e status |
 | 15 | Auth 23 | [`SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md`](../auth/completed/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | Concluída (2026-12-02) | Telas Meu Perfil, Senha e Segurança, Sessões Ativas e Termos e Privacidade |
 | 16 | Settings 05 | [`SPEC-05-FRONT-PAGES-SETTINGS.md`](./completed/SPEC-05-FRONT-PAGES-SETTINGS.md) | Concluída (2026-12-02) | Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros (com histórico) |
 | 17 | Settings 06 | [`SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md`](./SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md) | Backlog (aprovada) | Notificações: preferências, Central e sino com contagem |
