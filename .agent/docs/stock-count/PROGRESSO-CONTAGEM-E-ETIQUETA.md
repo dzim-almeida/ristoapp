@@ -31,7 +31,7 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | 10 | Production 20 | ✅ `67da7c8` |
 | 11 | Inventory 33 | ✅ `9ce7e66` (com a revisão da Stock-Count 15, leitura única, em `626bfe2`) |
 | 12 | Stock-Count 16 | ✅ commit na `claude/clever-galileo-vfwppq` (pendências e "Validar e baixar"; R14 e R18 incluídas). `downgrade -1` não verificado |
-| 13 | Stock-Count 17 | ⬜ Não escrita |
+| 13 | Stock-Count 17 | ✅ commit na `claude/clever-galileo-vfwppq` (estorno). `downgrade -1` não verificado |
 | 14 | Stock-Count 18 | ⬜ Não escrita; incluir R19 |
 | 15 | Stock-Count 23 | ⬜ Não escrita |
 | 16 | Operational 09 | ⬜ Não escrita; incluir R1 a R3 (leituras em lote com PIN no fim, tudo ou nada) |

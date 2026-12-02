@@ -134,6 +134,7 @@ async def _list_fields(
             "cancelled_at": execution.cancelled_at,
             "completeness": execution.completeness,
             "missing_items": execution.missing_items,
+            "reversed_at": execution.reversed_at,
             "corrects": _code_ref(corrects.get(execution.id)),
             "corrected_by": _code_ref(corrected_by.get(execution.id)),
             # Same count as the result summary (Stock-Count 06); None before the submission
@@ -181,6 +182,8 @@ async def execution_out(session: AsyncSession, ctx: SecurityContext, execution: 
         validated_by_name=execution.validated_by_name,
         cancelled_by_name=execution.cancelled_by_name,
         cancel_reason=execution.cancel_reason,
+        reversed_by_name=execution.reversed_by_name,
+        reversal_reason=execution.reversal_reason,
         last_saved_at=await repository.last_saved_at(session, company_id=ctx.company_id, execution_id=execution.id),
         groups=[
             GroupProgressOut(id=group.id, name=group.group_name, position=group.position, total=total, counted=counted, excluded=excluded)

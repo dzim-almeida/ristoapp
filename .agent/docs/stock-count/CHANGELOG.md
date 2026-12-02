@@ -1,5 +1,13 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-02 — Stock-Count 17 Estorno da contagem (backend)
+**Módulos afetados:** stock-count, inventory (gravação `reverse_stock_count`)
+### Adicionado
+- `POST .../executions/{id}/reversal` (admin, senha e motivo): desfaz no livro tudo o que a validação gravou, com a data do corte; etiquetas baixadas voltam a Guardada e as devolvidas a Usada. A contagem fica Concluída, com `reversed_at`, `reversed_by_name`, `reversal_reason` e o evento `reversed`. Migração `37914b890e16`.
+- Recusas: `COUNT_ALREADY_REVERSED`, `COUNT_SUPERSEDED` (contagem posterior do insumo, com ou sem diferença), `COUNT_REVERSAL_BALANCE`, `COUNT_REVERSAL_LABELS` e `INVALID_PASSWORD`.
+### Alterado
+- `last_counted_at` e a janela do aviso de consumo ignoram as contagens estornadas.
+
 ## 2026-12-02 — Stock-Count 16 Pendências e "Validar e baixar" (backend)
 **Módulos afetados:** stock-count, inventory (gravação `post_stock_count`, leituras de etiquetas e linhas), production (leituras `get_count_orders` e `get_item_estimates`)
 ### Adicionado

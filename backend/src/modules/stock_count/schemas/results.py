@@ -12,6 +12,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from src.core.schemas import PaginationParams
+from src.core.validators.password import PASSWORD_MAX_LENGTH
 from src.modules.stock_count.constants import (
     EXECUTION_ITEMS_MAX,
     FOUND_LABELS_MAX,
@@ -125,6 +126,16 @@ class PendingsOut(BaseModel):
     warnings: list[WarningOut]
     completeness: Literal["complete", "partial"]
     missing_items: int
+
+
+class ReversalRequest(BaseModel):
+    """Reverse a validated count, as a whole (Stock-Count 17; write-off decision 56)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # As typed (never stripped: it is the password); repr=False keeps it out of reprs and logs
+    password: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)] = Field(repr=False)
+    reason: Reason
 
 
 class CorrectionRequest(BaseModel):

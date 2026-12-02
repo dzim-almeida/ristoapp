@@ -346,3 +346,39 @@ def pending_item_invalid(field: str) -> AppError:
         "Resolução informada para um item ou etiqueta que não faz parte desta contagem.",
         field,
     )
+
+
+# --- reversal (Stock-Count 17) ----------------------------------------------------------------
+
+
+def invalid_password() -> AppError:
+    # Never 401: the frontend reads 401 as an expired session
+    return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")
+
+
+def count_already_reversed() -> AppError:
+    return ConflictError(code="COUNT_ALREADY_REVERSED", message="Esta contagem já foi estornada.")
+
+
+def count_superseded(names: list[str]) -> AppError:
+    return ConflictError(
+        code="COUNT_SUPERSEDED",
+        message="Há uma contagem posterior destes insumos. Estorne a posterior antes.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def count_reversal_balance(names: list[str]) -> AppError:
+    return ConflictError(
+        code="COUNT_REVERSAL_BALANCE",
+        message="Desfazer a contagem deixaria o estoque negativo.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def count_reversal_labels(labels: list[str]) -> AppError:
+    return ConflictError(
+        code="COUNT_REVERSAL_LABELS",
+        message="Etiquetas devolvidas por esta contagem já foram lidas ou descartadas.",
+        details=[ErrorDetail(field="labels", message=label) for label in labels[:ITEMS_PENDING_SHOWN]],
+    )

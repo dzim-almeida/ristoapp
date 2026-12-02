@@ -138,6 +138,7 @@ class ExecutionListOut(BaseModel):
     cancelled_at: datetime | None
     completeness: str | None  # complete | partial, once validated (count decision 115)
     missing_items: int | None
+    reversed_at: datetime | None  # "Estornada": the count stays completed (Stock-Count 17)
     corrects: CodeRefOut | None
     corrected_by: CodeRefOut | None
     accuracy: Decimal | None  # %, 2 places, from awaiting validation on (Stock-Count 06)
@@ -164,6 +165,8 @@ class ExecutionOut(ExecutionListOut):
     validated_by_name: str | None
     cancelled_by_name: str | None
     cancel_reason: str | None
+    reversed_by_name: str | None
+    reversal_reason: str | None
     last_saved_at: datetime | None
     groups: list[GroupProgressOut]
     overlaps: list[OverlapOut]

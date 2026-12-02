@@ -119,6 +119,7 @@ class EventType(StrEnum):
     RECOUNT_REQUESTED = "recount_requested"
     VALIDATED = "validated"
     DAY_CANCELLED = "day_cancelled"
+    REVERSED = "reversed"  # Stock-Count 17
 
 
 class CauseCode(StrEnum):
@@ -278,6 +279,14 @@ _EXECUTION_STATUS_COLUMNS = (
 )
 
 
+# A reversal is the whole of the four columns, and only a completed count has one (Stock-Count 17)
+_REVERSAL_COLUMNS = (
+    "(reversed_at IS NULL AND reversed_by IS NULL AND reversed_by_name IS NULL AND reversal_reason IS NULL)"
+    " OR (reversed_at IS NOT NULL AND reversed_by IS NOT NULL AND reversed_by_name IS NOT NULL"
+    " AND reversal_reason IS NOT NULL AND status = 'completed')"
+)
+
+
 class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
     """One count: ad hoc, or the occurrence of a routine (decisions 2 and 10 to 12). A routine's
     occurrence is written only when started or cancelled; `in_progress` accepts a filled
@@ -301,6 +310,7 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
         CheckConstraint(_EXECUTION_STATUS_COLUMNS, name="status_columns_consistent"),
         CheckConstraint(f"completeness IS NULL OR completeness IN ({_values(Completeness)})", name="completeness_valid"),
         CheckConstraint("(completeness IS NULL) = (missing_items IS NULL) AND missing_items >= 0", name="missing_items_consistent"),
+        CheckConstraint(_REVERSAL_COLUMNS, name="reversal_consistent"),
         # Decision 10: one execution per routine and expected date, so a resend never duplicates
         Index(
             EXECUTION_ROUTINE_DATE_INDEX,
@@ -364,6 +374,11 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     cancelled_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
     cancel_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+    # The count stays completed and immutable; its ledger lines were reversed (write-off decision 56)
+    reversed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reversed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    reversed_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    reversal_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
 
     @property
     def code(self) -> str:

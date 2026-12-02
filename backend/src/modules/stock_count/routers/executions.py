@@ -24,6 +24,7 @@ from src.modules.stock_count.schemas.executions import (
 )
 from src.modules.stock_count.schemas.results import (
     CorrectionRequest,
+    ReversalRequest,
     EventOut,
     ResultItemOut,
     ResultItemReadOut,
@@ -33,7 +34,7 @@ from src.modules.stock_count.schemas.results import (
     PendingsOut,
     ValidateRequest,
 )
-from src.modules.stock_count.services import executions, review, validation
+from src.modules.stock_count.services import executions, reversal, review, validation
 
 router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[member_dependency])
 
@@ -167,6 +168,14 @@ async def validate_execution(
     execution_id: uuid.UUID, body: ValidateRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ExecutionOut]:
     return SuccessResponse(data=await validation.validate(session, ctx, execution_id, body))
+
+
+@router.post("/executions/{execution_id}/reversal", response_model=SuccessResponse[ExecutionOut])
+async def reverse_execution(
+    execution_id: uuid.UUID, body: ReversalRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut]:
+    """Reverse a validated count, as a whole (Stock-Count 17)."""
+    return SuccessResponse(data=await reversal.reverse(session, ctx, execution_id, body))
 
 
 @router.post(

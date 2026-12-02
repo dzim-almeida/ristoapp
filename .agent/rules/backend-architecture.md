@@ -122,7 +122,7 @@ Contrato do `production` (`src/modules/production/public.py`, Production 17): s�
 
 Contrato do `sales` (`src/modules/sales/public.py`, Sales 20), para o `stock_count`: enum `SalesGap`; DTOs `SalesWindow`, `ExpectedConsumption`, `DayItem`, `SalesDay`, `SalesPeriod`; funções `get_expected_consumption` (consumo esperado por insumo, cada um na sua janela de datas) e `get_sales_period` (cobertura, faturamento e o dia a dia, quando há lançamentos de um dia só). Implementação em `services/expected.py`. O `sales` não grava no estoque.
 
-**Dependências aprovadas** ([ADR-002 da Contagem](../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), 2026-11-30): `stock_count → production` (estimativa das OPs; em uso desde a Stock-Count 16, que lê `get_count_orders` e `get_item_estimates` e grava pela `post_stock_count` do `inventory`), `stock_count → sales` (consumo esperado) e `stock_count → recipes` (uso direto ou só em sub-receita), só por `public.py`. No `inventory`, o contrato da OP perde a reserva e a baixa (Inventory 31). Cada spec atualiza o contrato acima ao ser concluída.
+**Dependências aprovadas** ([ADR-002 da Contagem](../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), 2026-11-30): `stock_count → production` (estimativa das OPs; em uso desde a Stock-Count 16, que lê `get_count_orders` e `get_item_estimates` e grava pela `post_stock_count` do `inventory`; a Stock-Count 17 estorna pela `reverse_stock_count`), `stock_count → sales` (consumo esperado) e `stock_count → recipes` (uso direto ou só em sub-receita), só por `public.py`. No `inventory`, o contrato da OP perde a reserva e a baixa (Inventory 31). Cada spec atualiza o contrato acima ao ser concluída.
 
 ---
 
