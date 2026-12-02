@@ -65,6 +65,18 @@ describe('deviceHttp', () => {
     expect(onRevoked).not.toHaveBeenCalled()
   })
 
+  it.each(['DEVICE_NOT_PAIRED', 'DEVICE_REVOKED'])('leaves %s to the caller with skipDeviceHandlers', async (code) => {
+    // Settings 05 revision 1: a settings page reads the device without leaving the page
+    mock.onGet('/device').reply(401, errorBody(code))
+
+    await expect(deviceHttp.get('/device', { skipDeviceHandlers: true })).rejects.toBeTruthy()
+
+    expect(onNotPaired).not.toHaveBeenCalled()
+    expect(onRevoked).not.toHaveBeenCalled()
+    // The state of a device in use is not touched either
+    expect(deviceState.name).toBe('Bancada quente')
+  })
+
   it('leaves other errors to the caller', async () => {
     mock.onPost('/production/orders').reply(403, errorBody('INVALID_PIN'))
 

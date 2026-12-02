@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+
+## 2026-12-02 — Tech-spec 18 Markup padrão do restaurante na ficha nova (frontend)
+**Módulos afetados:** tech-spec (código em `recipes`)
+### Alterado
+- A ficha nova abre com o markup dos Parâmetros Operacionais (`useRecipeDefaults`, `GET /recipes/recipes/defaults`), só enquanto o formulário não foi alterado; sem resposta ou com erro, vale 2,80, sem alerta. O placeholder do campo mostra o markup do restaurante.
+- Fichas existentes não leem a rota de padrões e mantêm o markup gravado (decisão 28).
+### Decisões
+- Revisão 1 na Tech-spec 18.
+
 ## 2026-12-02 — Tech-spec 17 Fichas técnicas com os parâmetros do restaurante
 **Módulos afetados:** tech-spec (`recipes`), settings (consumido pelo `public.py`)
 ### Adicionado

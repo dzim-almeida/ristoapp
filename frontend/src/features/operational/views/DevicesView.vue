@@ -4,6 +4,7 @@ import { computed } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseConfirmDialog } from '@/shared/components'
+import PageActions from '@/shared/layout/MainLayout/PageActions.vue'
 
 import DeviceCreateDialog from '../components/DeviceCreateDialog.vue'
 import DeviceTable from '../components/DeviceTable.vue'
@@ -27,16 +28,11 @@ const confirmOpen = computed({
 </script>
 
 <template>
-  <section aria-labelledby="devices-title" class="flex flex-col gap-6">
-    <header class="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h1 id="devices-title" class="text-2xl font-bold tracking-tight text-text">Dispositivos operacionais</h1>
-        <p class="mt-1 text-sm text-text-muted">
-          Aparelhos compartilhados da cozinha. Os cozinheiros confirmam as ações com o próprio PIN.
-        </p>
-      </div>
+  <div class="flex flex-col gap-6">
+    <!-- The title and the description come from the route, drawn by the settings layout (NAV-03 revision 2) -->
+    <PageActions>
       <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="actions.openCreate">Cadastrar dispositivo</BaseButton>
-    </header>
+    </PageActions>
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <DeviceTable
@@ -78,5 +74,5 @@ const confirmOpen = computed({
       <p>{{ actions.confirmation.value?.body }}</p>
       <BaseAlert v-if="actions.dialogError.value" tone="danger" live class="mt-4">{{ actions.dialogError.value }}</BaseAlert>
     </BaseConfirmDialog>
-  </section>
+  </div>
 </template>

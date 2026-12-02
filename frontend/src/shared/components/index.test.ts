@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { Star } from '@lucide/vue'
 import { describe, expect, it } from 'vitest'
 import type { Component } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 
 import * as components from './index'
 
@@ -42,7 +43,19 @@ const requiredProps: Record<string, Record<string, unknown>> = {
   // UI 14: late, so the reminder renders
   StaleBalanceCaption: { state: { postedUntil: '2026-11-09', daysBehind: 9, overdue: true } },
   StaleBalanceReminder: { state: { postedUntil: '2026-11-09', daysBehind: 9, overdue: true } },
+  // UI 17: two tabs, so the bar renders
+  BaseNavCard: { to: '/', title: 'Aparência', description: 'Tema', icon: Star },
+  BaseRouteTabs: {
+    label: 'Abas',
+    tabs: [
+      { label: 'A', to: '/', active: true },
+      { label: 'B', to: '/', active: false },
+    ],
+  },
 }
+
+// UI 17: the route links need a router
+const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
 
 // Components without a root element of their own, with the reason
 const noRootElement: Record<string, string> = {
@@ -84,12 +97,12 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 55 base components', () => {
+  it('exports the 57 base components', () => {
     // case 38 of UI-04 (36), case 33 of UI-05 (BaseTextarea, BaseDecimalInput, BaseSegmentedControl)
     // UI-08 (BaseQrScanner, BaseLotCodeInput), UI-09 (BaseQrCode, BaseLabel) UI 11 (PinInput, PinPad) and UI 12 (OperatorStrip, OperatorGrid)
     // UI 14 (StaleBalanceCaption, StaleBalanceMarker, StaleBalanceReminder, describeStaleBalance)
-    // UI 15 (BaseFilterBar, BaseTableFooter)
-    expect(allNames).toHaveLength(55)
+    // UI 15 (BaseFilterBar, BaseTableFooter), UI 17 (BaseNavCard, BaseRouteTabs)
+    expect(allNames).toHaveLength(57)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).
@@ -99,6 +112,7 @@ describe('shared/components', () => {
       props: requiredProps[name] ?? {},
       attrs: { class: 'mt-4' },
       slots: { default: 'conteúdo' },
+      global: { plugins: [router] },
     })
 
     expect(wrapper.element.nodeType).toBe(Node.ELEMENT_NODE)

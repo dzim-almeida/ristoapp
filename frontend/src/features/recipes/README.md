@@ -13,7 +13,7 @@ O formulário monta a composição (bruto, líquido e fator de correção: dois 
 | `route.ts` | `recipesRoutes` e as rotas do aparelho compartilhado (`DEVICE_RECIPE*`) |
 | `views/` | `RecipesView`, `RecipeFormView`, `RecipeCategoriesView` e `ConservationModesView` |
 | `components/` | Tabelas e filtros, formulário da ficha (dados, composição, passos, validade), cartões financeiros e barra de margem, diálogos e menus, e `health-presentation.ts` e `margin-presentation.ts` com os textos e tons |
-| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`...) |
+| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`, `useRecipeDefaults` com o markup padrão do restaurante...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`...) |
 | `service.ts` | `recipesService`: chamadas de `/recipes` |
 | `device/` | `service.ts`: o serviço das mesmas leituras pelo cliente do aparelho compartilhado |
 | `schemas/` | Schemas zod de ficha, lista, categoria, modo de conservação e filtros |

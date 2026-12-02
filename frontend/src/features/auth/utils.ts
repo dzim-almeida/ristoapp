@@ -26,3 +26,31 @@ export function passwordStrength(password: string, context: string[] = []): Stre
   if (classes >= 3 || password.length >= 16) score++
   return Math.min(score, 4) as StrengthLevel
 }
+
+// --- Dates of Minha Conta (Auth 23), in the browser zone ----------------------------------
+const DATE = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+const DAY_MONTH = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
+const TIME = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
+
+/** "10/01/2023". */
+export function formatJoinedAt(iso: string): string {
+  return DATE.format(new Date(iso))
+}
+
+/** "15/09/2026, 14:02". */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso)
+  return `${DATE.format(date)}, ${TIME.format(date)}`
+}
+
+function sameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+}
+
+/** "hoje, 08:05", "ontem, 22:40" or "28/11, 07:00" (Auth 23 §4.3). */
+export function formatLastActivity(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso)
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  const day = sameDay(date, now) ? 'hoje' : sameDay(date, yesterday) ? 'ontem' : DAY_MONTH.format(date)
+  return `${day}, ${TIME.format(date)}`
+}

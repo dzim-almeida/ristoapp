@@ -7,6 +7,16 @@ import { reactive } from 'vue'
 
 import { readErrorCode } from './errors'
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /**
+     * A 401 of this request goes only to the caller: no pairing nor "desativado" screen.
+     * A page of the signed-in app reading the device state (Settings 05 revision 1).
+     */
+    skipDeviceHandlers?: boolean
+  }
+}
+
 export type DeviceStatus = 'pending' | 'active' | 'revoked'
 
 export interface DeviceState {
@@ -51,7 +61,7 @@ export function setDeviceHandlers(value: DeviceHandlers | null): void {
 }
 
 deviceHttp.interceptors.response.use(undefined, (error: AxiosError) => {
-  if (error.response?.status === 401) {
+  if (error.response?.status === 401 && !error.config?.skipDeviceHandlers) {
     const code = readErrorCode(error.response.data)
     if (code === 'DEVICE_REVOKED') {
       clearDeviceState()

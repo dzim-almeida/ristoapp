@@ -7,8 +7,9 @@ const valid: RegisterFormValues = {
   email: 'helena@seurestaurante.com',
   phone: '(11) 98765-4321',
   password: 'uma-senha-longa',
-  tradeName: 'Bistrô & Trattoria Bella',
   cnpj: '12.ABC.345/01DE-35',
+  corporateName: 'Bistrô e Trattoria Bella Ltda.',
+  tradeName: 'Bistrô & Trattoria Bella',
   acceptTerms: true,
 }
 
@@ -30,6 +31,8 @@ describe('registerFormSchema', () => {
     ['case 18: masked alphanumeric CNPJ', { cnpj: '12.ABC.345/01DE-35' }],
     ['numeric CNPJ without mask', { cnpj: '11222333000181' }],
     ['password with spaces around', { password: '  frase com espaços  ' }],
+    ['Auth 22 case 2: empty trade name', { tradeName: '' }],
+    ['trade name of only spaces', { tradeName: '   ' }],
   ])('accepts %s', (_name, values) => {
     expect(errorsOf(values)).toEqual([])
   })
@@ -44,7 +47,10 @@ describe('registerFormSchema', () => {
     ['case 16: 7-character password', { password: 'x'.repeat(7) }, 'A senha precisa ter pelo menos 8 caracteres.'],
     ['password over 128', { password: 'x'.repeat(129) }, 'A senha pode ter no máximo 128 caracteres.'],
     ['case 17: only spaces', { password: ' '.repeat(8) }, 'A senha não pode ser composta só de espaços.'],
-    ['1-character trade name', { tradeName: 'B' }, 'Informe o nome fantasia do restaurante.'],
+    ['Auth 22 case 1: empty corporate name', { corporateName: '' }, 'Informe a razão social.'],
+    ['Auth 22 case 1: corporate name over 200', { corporateName: 'x'.repeat(201) }, 'A razão social pode ter no máximo 200 caracteres.'],
+    ['Auth 22 case 2: 1-character trade name', { tradeName: 'B' }, 'O nome fantasia precisa ter pelo menos 2 caracteres.'],
+    ['trade name over 150', { tradeName: 'x'.repeat(151) }, 'O nome fantasia pode ter no máximo 150 caracteres.'],
     ['empty CNPJ', { cnpj: '' }, 'Informe o CNPJ.'],
     ['case 19: wrong check digit', { cnpj: '11.222.333/0001-82' }, 'CNPJ inválido.'],
     ['case 20: terms not accepted', { acceptTerms: false }, 'Para continuar, aceite os Termos de uso e a Política de privacidade.'],

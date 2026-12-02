@@ -23,7 +23,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | NAV-02 | [`SPEC-02-DEVICE-AREA-NAV.md`](./completed/SPEC-02-DEVICE-AREA-NAV.md) | Frontend | Concluída | Cliente HTTP do aparelho em `shared/api` e rota-mãe `/dispositivo` |
-| NAV-03 | [`SPEC-03-SETTINGS-NAV.md`](./SPEC-03-SETTINGS-NAV.md) | Frontend | Backlog (aprovada; série do [`settings`](../settings/README.md)) | Configurações por grupos: página inicial para todos, abas do grupo, breadcrumb com grupo, rodapé e menu do avatar |
+| NAV-03 | [`SPEC-03-SETTINGS-NAV.md`](./completed/SPEC-03-SETTINGS-NAV.md) | Frontend | Concluída (2026-12-02; série do [`settings`](../settings/README.md)) | Configurações por grupos: página inicial para todos, abas do grupo, breadcrumb com grupo, rodapé e menu do avatar |
 
 ## 2. Dependências
 

@@ -30,6 +30,7 @@ function withText(text: string, args: Story['args']): Story {
 export const Danger = withText('E-mail ou senha incorretos.', { tone: 'danger', live: true })
 export const Success = withText('Cadastro concluído.', { tone: 'success', live: true })
 export const Warning = withText('2 insumos têm saldo sem lote.', { tone: 'warning' })
+export const InfoTone = withText('Revise e salve os parâmetros para confirmá-los.', { tone: 'info', title: 'Confirme os parâmetros do restaurante' })
 /** One line sits at the middle of the icon tile (UI 10). */
 export const NeutralOneLine = withText('Separe os insumos antes de concluir.', { tone: 'neutral', icon: Info })
 export const NeutralWithBadge: Story = {

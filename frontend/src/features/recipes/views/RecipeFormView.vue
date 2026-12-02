@@ -3,6 +3,7 @@ import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from '
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { formatDecimal } from '@/shared/utils/decimal'
 
 import FinalDishFinancials from '../components/FinalDishFinancials.vue'
 import RecipeCompositionSection from '../components/RecipeCompositionSection.vue'
@@ -19,11 +20,13 @@ import { useConservationModeOptions } from '../composables/useConservationModes'
 import { useRecipe } from '../composables/useRecipe'
 import { useRecipesApi } from '../composables/useRecipesApi'
 import { useRecipeCosting } from '../composables/useRecipeCosting'
+import { useRecipeDefaults } from '../composables/useRecipeDefaults'
 import { useRecipeForm, type RecipeFieldErrors } from '../composables/useRecipeForm'
 import { useSaveRecipe, type SaveResult } from '../composables/useSaveRecipe'
 import { useServingContainers } from '../composables/useServingContainers'
 import { NOTICE_MS } from '../constants'
 import {
+  DEFAULT_MARKUP,
   emptyShelfLine,
   readPortions,
   recipeEditSchema,
@@ -123,6 +126,24 @@ const recipeType = computed(() => values.value.recipeType)
 /** The values the form started from: dirty is any difference from them. */
 const baseline = ref<RecipeFormValues>(recipeFormDefaults(initialType))
 const dirty = computed(() => JSON.stringify(values.value) !== JSON.stringify(baseline.value))
+
+// --- default markup of the restaurant (Tech-spec 18) -------------------------------------
+// Only on the registration: an existing recipe keeps its own markup (decision 28)
+const defaults = recipeId === null ? useRecipeDefaults() : null
+/** The restaurant markup, or the fixed one while it loads or when it fails (D1). */
+const restaurantMarkup = computed(() => defaults?.data.value?.default_markup ?? DEFAULT_MARKUP)
+
+watch(
+  () => defaults?.data.value?.default_markup,
+  (markup) => {
+    // Never over what was typed (D2): only a form still as it opened takes the default
+    if (!markup || dirty.value) return
+    form.setFieldValue('markup', markup)
+    baseline.value = { ...baseline.value, markup }
+  },
+  // Already in the cache on a second registration: applied when the page opens
+  { immediate: true },
+)
 
 function startFrom(current: Recipe): void {
   const next = recipeFormValues(current)
@@ -304,7 +325,7 @@ function discard(): void {
 
 /** "Cadastrar outra": a clean form, still on the registration (§9.5). */
 function registerAnother(): void {
-  const fresh = recipeFormDefaults(initialType)
+  const fresh = recipeFormDefaults(initialType, restaurantMarkup.value)
   form.reset(fresh)
   baseline.value = fresh
   submitted.value = false
@@ -493,6 +514,7 @@ const savedMessage = computed(() =>
             :failed="costing.failed.value"
             :server-errors="serverErrors"
             :submitted="submitted"
+            :markup-placeholder="formatDecimal(restaurantMarkup, { minPlaces: 2, maxPlaces: 2 })"
             @edited="clearServerError"
           />
         </BaseCard>

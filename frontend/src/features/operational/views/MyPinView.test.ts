@@ -67,9 +67,9 @@ afterEach(() => {
 
 describe('MyPinView', () => {
   it('is a route for cooks only', () => {
-    // Operational 07 · case 1: the auth guard sends any other role to "Acesso negado"
+    // Operational 07 · case 1 (path from NAV-03): the auth guard sends any other role to "Acesso negado"
     const resolved = createRouter({ history: createMemoryHistory(), routes }).resolve({ name: MY_PIN_ROUTE_NAME })
-    expect(resolved.path).toBe('/minha-conta/meu-pin')
+    expect(resolved.path).toBe('/configuracoes/meu-pin')
     expect(resolved.matched.flatMap((record) => record.meta.roles ?? [])).toEqual(['cook'])
   })
 

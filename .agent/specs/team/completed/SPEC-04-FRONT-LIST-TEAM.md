@@ -671,3 +671,5 @@ Com `vitest` e `@vue/test-utils`, `teamService` e `authService` substituídos po
 | 49 | `422` com `phone` | Erro abaixo do telefone, diálogo aberto |
 
 > **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
+
+> **Revisão (2026-12-02) — NAV-03:** `/configuracoes` deixa de ser só do admin e de redirecionar para a Equipe: vira a página inicial de Configurações, aberta a todos. A Equipe fica no grupo Restaurante, com `roles: ['admin']` na própria rota, sem abas, e o `<h1>` e a descrição saem da `TeamView`: o `SettingsLayout` desenha "← Configurações", o grupo, o título "Equipe" e a descrição (`meta.description`), e "Adicionar Membro" vai ao lado do título pelo `PageActions`. Os casos 13 e 15 mudaram com isso. Ver [NAV-03](../../nav/completed/SPEC-03-SETTINGS-NAV.md).

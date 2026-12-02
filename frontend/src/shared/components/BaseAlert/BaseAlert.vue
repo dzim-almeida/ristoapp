@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { CircleAlert, CircleCheck, TriangleAlert } from '@lucide/vue'
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@lucide/vue'
 import { computed, type Component } from 'vue'
 
 import BaseIconTile from '../BaseIconTile/BaseIconTile.vue'
 
-export type AlertTone = 'neutral' | 'danger' | 'success' | 'warning'
+export type AlertTone = 'neutral' | 'danger' | 'success' | 'warning' | 'info'
 
 const props = withDefaults(
   defineProps<{
@@ -31,6 +31,7 @@ const defaultIcons: Record<AlertTone, Component | undefined> = {
   danger: CircleAlert,
   success: CircleCheck,
   warning: TriangleAlert,
+  info: Info,
 }
 
 const tones: Record<AlertTone, string> = {
@@ -39,6 +40,8 @@ const tones: Record<AlertTone, string> = {
   success: 'rounded-xl border-success-border bg-success-soft text-success-text',
   // Attention without an error: the balance without lot (production review R14)
   warning: 'rounded-xl border-amber-border bg-amber-soft text-amber',
+  // Information that asks for an action, without a risk ("Confirme os parâmetros", Settings 05)
+  info: 'rounded-xl border-info-border bg-info-soft text-info',
 }
 
 const icon = computed(() => props.icon ?? defaultIcons[props.tone])

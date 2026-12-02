@@ -43,7 +43,7 @@ Specs deste módulo na série de Configurações ([índice da série](../setting
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Tech-spec 17 | [`SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md`](./completed/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | Backend | Concluída | Saúde do CMV e faixa de margem com os parâmetros do restaurante; `GET /recipes/recipes/defaults` |
-| Tech-spec 18 | [`SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md`](./SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | Frontend | Backlog (aprovada) | Ficha nova abre com o markup padrão do restaurante |
+| Tech-spec 18 | [`SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md`](./completed/SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | Frontend | Concluída (2026-12-02) | Ficha nova abre com o markup padrão do restaurante |
 
 ## 2. Dependências
 

@@ -37,10 +37,13 @@ export const RECIPE_LIMITS = {
   shelfLivesMax: 10,
 } as const
 
-/** Markup of a new final dish (Figma 398:493: "2.80x"). */
+/**
+ * Markup of a new final dish (Figma 398:493: "2.80x"): the fallback while the restaurant
+ * default does not arrive or fails (Tech-spec 18).
+ */
 export const DEFAULT_MARKUP = '2.80'
 
-export function recipeFormDefaults(recipeType: RecipeType = 'final_dish'): RecipeFormValues {
+export function recipeFormDefaults(recipeType: RecipeType = 'final_dish', markup: string = DEFAULT_MARKUP): RecipeFormValues {
   return {
     recipeType,
     name: '',
@@ -57,7 +60,7 @@ export function recipeFormDefaults(recipeType: RecipeType = 'final_dish'): Recip
     laborCost: null,
     additionalCosts: null,
     otherFees: null,
-    markup: DEFAULT_MARKUP,
+    markup,
     menuPrice: null,
     // Quilograma first, as the Figma (401:2334)
     controlUnit: 'kg',

@@ -29,15 +29,22 @@ export const registerFormSchema = z.object({
     .min(1, { message: 'Informe o telefone do responsável.', abort: true })
     .refine((v) => isValidPhone(normalizePhone(v)), 'Telefone inválido. Informe DDD e número.'),
   password: newPasswordSchema,
-  tradeName: z
-    .string()
-    .trim()
-    .min(2, 'Informe o nome fantasia do restaurante.')
-    .max(150, 'O nome fantasia pode ter no máximo 150 caracteres.'),
+  // The company block starts at the CNPJ: its lookup fills the names (Auth 22)
   cnpj: z
     .string()
     .min(1, { message: 'Informe o CNPJ.', abort: true })
     .refine((v) => isValidCnpj(normalizeCnpj(v)), 'CNPJ inválido.'),
+  corporateName: z
+    .string()
+    .trim()
+    .min(2, 'Informe a razão social.')
+    .max(200, 'A razão social pode ter no máximo 200 caracteres.'),
+  // Optional: without it the app shows the corporate name (Auth 18 D3)
+  tradeName: z
+    .string()
+    .trim()
+    .max(150, 'O nome fantasia pode ter no máximo 150 caracteres.')
+    .refine((v) => v === '' || v.length >= 2, 'O nome fantasia precisa ter pelo menos 2 caracteres.'),
   acceptTerms: z
     .boolean()
     .refine((v) => v, 'Para continuar, aceite os Termos de uso e a Política de privacidade.'),
@@ -50,7 +57,8 @@ export const registerFormDefaults: RegisterFormValues = {
   email: '',
   phone: '',
   password: '',
-  tradeName: '',
   cnpj: '',
+  corporateName: '',
+  tradeName: '',
   acceptTerms: false,
 }

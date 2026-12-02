@@ -6,24 +6,30 @@ import { computed, inject, type ComputedRef, type InjectionKey } from 'vue'
 export interface CurrentUser {
   name: string
   email: string
-  /** Role shown ("Chef Executivo"). null while the roles module does not exist. */
+  /** Role shown ("Administrador"), from the technical role; null without one. */
   role: string | null
   /**
    * Technical role of the session (admin, stockist, cook): decides which sidebar items
    * appear (Team 04 §5.3). Not the role shown above.
    */
   accessRole: string | null
+  /** Name of the restaurant shown under the user (decision 8 of the settings agreement). */
+  companyName: string | null
 }
 
 export const CURRENT_USER: InjectionKey<ComputedRef<CurrentUser | null>> = Symbol('CurrentUser')
 
-/** Maps the session user. The only place to change when the roles module exists. */
+/** Label of each technical role; shared/ cannot read the one of the auth feature (NAV-03 revision 1). */
+const ROLE_LABELS: Record<string, string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }
+
+/** Maps the session user and the name of its restaurant (NAV-03 revision 1). */
 export function toCurrentUser(
   user: { name?: string | null; email: string },
   accessRole: string | null = null,
+  companyName: string | null = null,
 ): CurrentUser {
-  // TODO(cargos): mapear o cargo quando o módulo for concluído
-  return { name: user.name ?? '', email: user.email, role: null, accessRole }
+  const role = accessRole ? (ROLE_LABELS[accessRole] ?? null) : null
+  return { name: user.name ?? '', email: user.email, role, accessRole, companyName }
 }
 
 export function useCurrentUser() {
@@ -37,7 +43,11 @@ export function useCurrentUser() {
     displayName: computed(() => user?.value?.name.trim() || user?.value?.email || ''),
     /** Technical role of the session, or null without a session. */
     accessRole: computed(() => user?.value?.accessRole ?? null),
-    /** Secondary line of the card and the menu: the role, or the e-mail while there is none. */
-    secondary: computed(() => user?.value?.role ?? user?.value?.email ?? ''),
+    /** Role shown, or null. */
+    role: computed(() => user?.value?.role ?? null),
+    /** Name of the restaurant, or null. */
+    companyName: computed(() => user?.value?.companyName ?? null),
+    /** E-mail of the user. */
+    email: computed(() => user?.value?.email ?? ''),
   }
 }

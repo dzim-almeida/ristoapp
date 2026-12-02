@@ -1,5 +1,40 @@
 # Settings — Histórico de alterações
 
+## 2026-12-02 — Settings 06 Notificações: preferências, Central e sino
+**Módulos afetados:** settings, components (`shared/layout/MainLayout`: sino do `AppHeader` e `useUnreadNotifications`)
+### Adicionado
+- Configurações › Notificações (`/configuracoes/notificacoes`, admin e estoquista): uma linha por tipo, interruptor que grava na hora (volta e anuncia o erro se falhar), "Lotes vencidos" e "Estoque crítico" travados com o selo "Obrigatório".
+- Central de Notificações (`/notificacoes`, fora de Configurações e do menu): filtros "Todas", "Não lidas" e "Lidas" com as contagens do resumo e o filtro na URL (`?filtro=nao-lidas`), lista paginada com ícone, selo do tipo, data ("Vence amanhã às 08:40", "Hoje, 07:55") e estado de leitura, "Marcar como lida" e "Marcar todas como lidas", vazios e erro com "Tentar de novo".
+- Sino do cabeçalho para admin e estoquista: link para a Central, ponto vermelho e rótulo "Notificações ({n} não lidas)" com não lidas, estado ativo na Central; consulta na entrada, ao voltar o foco e a cada 60 s. O cozinheiro e o aparelho continuam com o sino desativado, sem consulta.
+### Alterado
+- A página inicial lê as preferências de notificação pela mesma consulta da página de preferências.
+### Decisões
+- Revisão 1 na Settings 06 (interruptor próprio, consulta única do resumo, singular, padrões do sistema sobre o Figma, volta de página vazia).
+- Revisão (skill `code-review` §3): **✅ aprovado**. `npx vitest run`: 1997 passed; `vue-tsc` e lint limpos; axe sem violações nas stories das duas telas e do cabeçalho.
+
+## 2026-12-02 — Settings 04 Página inicial de Configurações
+**Módulos afetados:** settings
+### Adicionado
+- `SettingsHomeView` na rota índice de `/configuracoes`: título, card de resumo da conta (`AccountSummaryCard`) e os grupos de cards (`SettingsGroupGrid`) com `BaseNavCard`.
+- Cards filtrados pelo cargo: só as rotas que existem e cujo `meta.roles` inclui o cargo; grupo vazio some. O grupo Restaurante leva o selo "Admin".
+- `useSettingsStatuses`: uma `useQuery` por leitura (`/auth/me`, `/auth/sessions`, `/settings/notification-preferences`, `/settings/company`, `/settings/parameters`, `/team/members/summary`, `/operational/devices`), habilitada só para os cargos que abrem a página; falha ou carregamento deixam o card sem status.
+- `home.schema.ts` e os tipos das leituras; `readLastPrintTest` exportado para o status da impressora.
+### Decisões
+- Revisão 1 na Settings 04 (Notificações só com a rota da Settings 06; tema sem leitura; singular para 1; avatar de 40 px; botão como caminho de teclado do resumo; cache compartilhado com a Settings 05).
+- Revisão (skill `code-review` §3): **✅ aprovado**. `npx vitest run`: 1976 passed; `vue-tsc` e lint limpos; axe sem violações nas três stories.
+
+## 2026-12-02 — Settings 05 Telas de Aparência, Impressora e dispositivo, Dados da Empresa e Parâmetros
+**Módulos afetados:** settings, components (`BaseAlert` com tom `info`; `deviceHttp` com `skipDeviceHandlers`)
+### Adicionado
+- Aparência (`/configuracoes/aparencia`): Light escolhido; Dark e System "Em breve".
+- Impressora e dispositivo (`/configuracoes/estacao`):
+  - etiqueta de teste pela janela do navegador, com o último teste guardado no aparelho (`LAST_PRINT_TEST_KEY`);
+  - estado do dispositivo operacional ("Pareado como …" ou "Parear este aparelho").
+- Dados da Empresa (`/configuracoes/empresa`, admin): CNPJ só leitura, razão social, nome fantasia, telefone e endereço tudo ou nada, com motivo e "Histórico de alterações".
+- Parâmetros Operacionais (`/configuracoes/parametros`, admin): aviso de confirmação, metas de CMV e margem, markup padrão, estoque crítico e "vence em breve", com motivo e "Histórico de auditoria".
+- `ChangeHistoryDialog`: uma linha por campo alterado, em PT-BR e formatado, motivo e paginação.
+### Decisões
+- Revisões 1 a 3 na Settings 05 (o 401 do aparelho não abre o pareamento; tom `info` do alerta; textos do Figma e padrões do sistema).
 ## 2026-12-02 — Settings 03 Notificações (admin e estoquista)
 **Módulos afetados:** settings, core (`notifications.py`), auth (`list_active_user_ids`)
 ### Adicionado

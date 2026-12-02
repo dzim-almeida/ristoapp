@@ -8,22 +8,22 @@ Ordem em que as 18 specs da série são implementadas, com o módulo de cada uma
 |-------|------|----------------------|--------|------------|--------|
 | 1 | [Auth 18](../auth/completed/SPEC-18-COMPANY-PROFILE-AUTH.md) | `auth` | Backend | — | `tdd`, `migration` |
 | 2 | [Auth 19](../auth/completed/SPEC-19-CNPJ-LOOKUP-AUTH.md) | `auth` | Backend | 1 | `tdd`, `migration` |
-| 3 | [Auth 22](../auth/SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md) | `auth` | Frontend | 1, 2 | `tdd`, `design` |
+| 3 | [Auth 22](../auth/completed/SPEC-22-FRONT-REGISTER-COMPANY-AUTH.md) | `auth` | Frontend | 1, 2 | `tdd`, `design` |
 | 4 | [Auth 20](../auth/completed/SPEC-20-MY-ACCOUNT-AUTH.md) | `auth` | Backend | 1 | `tdd` |
 | 5 | [Auth 21](../auth/completed/SPEC-21-PASSWORD-SESSIONS-AUTH.md) | `auth` | Backend | 4 | `tdd`, `migration` |
 | 6 | [Settings 01](./completed/SPEC-01-PREFERENCES-PARAMETERS-SETTINGS.md) | `settings` | Backend | — | `tdd`, `migration` |
 | 7 | [Settings 02](./completed/SPEC-02-COMPANY-SETTINGS.md) | `settings` | Backend | 1, 6 | `tdd`, `migration` |
 | 8 | [Tech-spec 17](../tech-spec/completed/SPEC-17-SETTINGS-PARAMETERS-TECH-SPEC.md) | `tech-spec` | Backend | 6 | `tdd` |
-| 9 | [Tech-spec 18](../tech-spec/SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | `tech-spec` | Frontend | 8 | `tdd` |
+| 9 | [Tech-spec 18](../tech-spec/completed/SPEC-18-FRONT-DEFAULT-MARKUP-TECH-SPEC.md) | `tech-spec` | Frontend | 8 | `tdd` |
 | 10 | [Inventory 27](../inventory/completed/SPEC-27-SETTINGS-THRESHOLDS-INVENTORY.md) | `inventory` | Backend | 6 | `tdd` |
 | 11 | [Settings 03](./completed/SPEC-03-NOTIFICATIONS-SETTINGS.md) | `settings` | Backend | 6 | `tdd`, `migration` |
 | 12 | [Inventory 28](../inventory/completed/SPEC-28-NOTIFICATIONS-INVENTORY.md) | `inventory` | Backend | 10, 11 | `tdd` |
-| 13 | [UI 17](../components/SPEC-17-SETTINGS-NAV-UI.md) | `components` | Frontend | — | `tdd`, `design` |
-| 14 | [NAV-03](../nav/SPEC-03-SETTINGS-NAV.md) | `nav` | Frontend | 13 | `tdd`, `design` |
-| 15 | [Settings 04](./SPEC-04-FRONT-HOME-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
-| 16 | [Auth 23](../auth/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | `auth` | Frontend | 14, PR 1 | `tdd`, `design` |
-| 17 | [Settings 05](./SPEC-05-FRONT-PAGES-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
-| 18 | [Settings 06](./SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
+| 13 | [UI 17](../components/completed/SPEC-17-SETTINGS-NAV-UI.md) | `components` | Frontend | — | `tdd`, `design` |
+| 14 | [NAV-03](../nav/completed/SPEC-03-SETTINGS-NAV.md) | `nav` | Frontend | 13 | `tdd`, `design` |
+| 15 | [Settings 04](./completed/SPEC-04-FRONT-HOME-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
+| 16 | [Auth 23](../auth/completed/SPEC-23-FRONT-ACCOUNT-PAGES-AUTH.md) | `auth` | Frontend | 14, PR 1 | `tdd`, `design` |
+| 17 | [Settings 05](./completed/SPEC-05-FRONT-PAGES-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
+| 18 | [Settings 06](./completed/SPEC-06-FRONT-NOTIFICATIONS-SETTINGS.md) | `settings` | Frontend | 14, PR 1 | `tdd`, `design` |
 | — | **Fechamento** (skill `series` §9) | | | todos os passos | `verify`, PR único quando o usuário pedir |
 
 ## 2. Pontos de atenção por passo

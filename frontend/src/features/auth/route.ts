@@ -1,12 +1,63 @@
 // Routes of the auth feature and the authentication guard: both answer the same
 // question (who may enter which route). Protected by default (Spec 12 §4).
+import { ShieldCheck, UserRound } from '@lucide/vue'
 import { watch } from 'vue'
 import type { RouteLocationNormalized, RouteRecordRaw, Router } from 'vue-router'
 
 import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
+import { MY_PROFILE_ROUTE_NAME, PASSWORD_SECURITY_ROUTE_NAME } from './constants'
 import { parseRedirect } from './schemas/redirect.schema'
 import { useAuthStore } from './store'
+
+/**
+ * Pages of Configurações › Minha Conta, for every role (Auth 23 §3). router.ts joins them
+ * in createSettingsRoutes, as the team's; Meu Perfil and Senha are also in the user menu
+ * (decision 43), before "Configurações".
+ */
+export const accountSettingsRoutes: RouteRecordRaw[] = [
+  {
+    path: 'perfil',
+    name: MY_PROFILE_ROUTE_NAME,
+    component: () => import('./views/MyProfileView.vue'),
+    meta: {
+      title: 'Meu Perfil',
+      description: 'Dados pessoais e informações do seu vínculo com o restaurante.',
+      settingsGroup: 'account',
+      settingsOrder: 1,
+      accountMenu: { icon: UserRound, order: 10 },
+    },
+  },
+  {
+    path: 'senha',
+    name: PASSWORD_SECURITY_ROUTE_NAME,
+    component: () => import('./views/PasswordSecurityView.vue'),
+    meta: {
+      title: 'Senha e Segurança',
+      description: 'Gerencie sua senha e consulte as opções de recuperação de acesso.',
+      settingsGroup: 'account',
+      settingsOrder: 2,
+      accountMenu: { icon: ShieldCheck, order: 20 },
+    },
+  },
+  {
+    path: 'sessoes',
+    name: 'sessoes-ativas',
+    component: () => import('./views/ActiveSessionsView.vue'),
+    meta: { title: 'Sessões Ativas', description: 'Confira os dispositivos conectados à sua conta.', settingsGroup: 'account', settingsOrder: 3 },
+  },
+  {
+    path: 'termos',
+    name: 'termos-privacidade',
+    component: () => import('./views/TermsPrivacyView.vue'),
+    meta: {
+      title: 'Termos e Privacidade',
+      description: 'Consulte os documentos e as versões aceitas na sua conta.',
+      settingsGroup: 'account',
+      settingsOrder: 4,
+    },
+  },
+]
 
 export const authRoutes: RouteRecordRaw[] = [
   {

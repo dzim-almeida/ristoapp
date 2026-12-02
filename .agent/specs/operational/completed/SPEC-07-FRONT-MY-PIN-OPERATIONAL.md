@@ -103,3 +103,5 @@ Nenhum.
 6. Sucesso limpa os campos e mostra a mensagem.
 7. Mensagem de bloqueio removido aparece só com `unlocked: true`.
 8. Visual em 390 × 844: formulário em coluna única.
+
+> **Revisão 4 (2026-12-02) — NAV-03:** Meu PIN muda de `/minha-conta/meu-pin` para `/configuracoes/meu-pin`, no grupo Minha Conta, só para o cozinheiro; `/minha-conta/*` redireciona para `/configuracoes/*`. No menu do avatar fica depois de "Configurações" (`accountMenu.order` 40). O cabeçalho (ícone, `<h1>` e descrição) sai da `MyPinView`; o título e a descrição vêm do `SettingsLayout`. Ver [NAV-03](../../nav/completed/SPEC-03-SETTINGS-NAV.md).

@@ -6,6 +6,7 @@ import { onBeforeRouteLeave, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseConfirmDialog, BaseTableFooter } from '@/shared/components'
+import PageActions from '@/shared/layout/MainLayout/PageActions.vue'
 
 import EditMemberDialog from '../components/EditMemberDialog.vue'
 import TeamFilters from '../components/TeamFilters.vue'
@@ -80,18 +81,14 @@ const editOpen = computed({
 </script>
 
 <template>
-  <section aria-labelledby="team-title" class="flex flex-col gap-6">
-    <!-- Measures of the Figma header (225:83) -->
-    <header class="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h1 id="team-title" class="text-2xl font-bold tracking-tight text-text">Gestão de Equipe</h1>
-        <p class="mt-1 text-sm text-text-muted">Gerenciamento de membros, acessos e cargos da unidade atual.</p>
-      </div>
+  <div class="flex flex-col gap-6">
+    <!-- The title and the description come from the route, drawn by the settings layout (NAV-03 revision 2) -->
+    <PageActions>
       <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
       <RouterLink v-slot="{ navigate }" :to="{ name: 'equipe-novo' }" custom>
         <BaseButton :leading-icon="UserPlus" class="w-full sm:w-auto" @click="navigate">Adicionar Membro</BaseButton>
       </RouterLink>
-    </header>
+    </PageActions>
 
     <BaseAlert v-if="actions.notice.value" tone="success" live>{{ actions.notice.value }}</BaseAlert>
 
@@ -164,5 +161,5 @@ const editOpen = computed({
       :password="actions.issued.value?.temporary_password ?? ''"
       @finish="actions.finishPassword"
     />
-  </section>
+  </div>
 </template>

@@ -1,9 +1,11 @@
-import { ArrowLeftRight, Box, LayoutGrid, ShoppingCart } from '@lucide/vue'
+import { ArrowLeftRight, Box, KeyRound, LayoutGrid, Lock, ShoppingCart, User } from '@lucide/vue'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, provide, type Component } from 'vue'
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router'
 
+import { http } from '@/shared/api/client'
 import logoMarkUrl from '@/shared/assets/brand/logo-mark.svg'
 import { BaseTooltipProvider } from '@/shared/components'
 
@@ -14,9 +16,10 @@ import AppSidebarUserCard from './AppSidebarUserCard.vue'
 import MainLayout from './MainLayout.vue'
 import ModuleUnderConstruction from './ModuleUnderConstruction.vue'
 import NotFoundView from './NotFoundView.vue'
-import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from './navigation'
+import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME, SETTINGS_ROUTE_NAME } from './navigation'
 import { CURRENT_USER, toCurrentUser, type CurrentUser } from './useCurrentUser'
 import { useNavigation } from './useNavigation'
+import { NOTIFICATIONS_ROUTE_NAME } from './useUnreadNotifications'
 import { createSidebar, SIDEBAR_CONTEXT, SIDEBAR_STORAGE_KEY, useSidebar, type SidebarContext } from './useSidebar'
 
 const empty = { render: () => null }
@@ -38,6 +41,25 @@ const FAKE_ROUTES: RouteRecordRaw[] = [
       },
       { path: 'movimentacoes', name: 'movimentacoes', component: empty, meta: { title: 'Movimentações', nav: { icon: ArrowLeftRight, order: 30 } } },
       { path: 'sem-titulo', name: 'sem-titulo', component: empty },
+      // The bell of admin and stockist links to the notification center (Settings 06)
+      { path: 'notificacoes', name: NOTIFICATIONS_ROUTE_NAME, component: empty, meta: { title: 'Notificações' } },
+      // Configurações and its pages in the user menu, shaped as the real ones (NAV-03)
+      {
+        path: 'configuracoes',
+        component: { template: '<RouterView />' },
+        meta: { title: 'Configurações' },
+        children: [
+          { path: '', name: SETTINGS_ROUTE_NAME, component: empty },
+          { path: 'perfil', name: 'perfil', component: empty, meta: { title: 'Meu Perfil', accountMenu: { icon: User, order: 10 } } },
+          { path: 'senha', name: 'senha', component: empty, meta: { title: 'Senha e Segurança', accountMenu: { icon: Lock, order: 20 } } },
+          {
+            path: 'meu-pin',
+            name: 'meu-pin',
+            component: empty,
+            meta: { title: 'Meu PIN', roles: ['cook'], accountMenu: { icon: KeyRound, order: 40 } },
+          },
+        ],
+      },
     ],
   },
   { path: '/login', name: 'login', component: empty, meta: { title: 'Entrar' } },
@@ -156,13 +178,23 @@ describe('useNavigation', () => {
 })
 
 describe('toCurrentUser', () => {
-  it('maps the session user, without a role until the roles module exists', () => {
-    expect(toCurrentUser({ name: 'Carlos André', email: 'carlos@ristoapp.com.br' }, 'admin')).toEqual({
+  it('maps the session user, with the role label and the restaurant name', () => {
+    // NAV-03 revision 1
+    expect(toCurrentUser({ name: 'Carlos André', email: 'carlos@ristoapp.com.br' }, 'admin', 'La Piazza')).toEqual({
       name: 'Carlos André',
       email: 'carlos@ristoapp.com.br',
-      role: null,
+      role: 'Administrador',
       accessRole: 'admin',
+      companyName: 'La Piazza',
     })
+  })
+
+  it.each([
+    ['stockist', 'Estoquista'],
+    ['cook', 'Cozinheiro'],
+    [null, null],
+  ])('labels the role %s as %s', (accessRole, role) => {
+    expect(toCurrentUser({ email: 'ana@ristoapp.com.br' }, accessRole).role).toBe(role)
   })
 })
 
@@ -289,7 +321,13 @@ describe('useSidebar', () => {
   })
 })
 
-const USER: CurrentUser = { name: 'Carlos André', email: 'carlos@ristoapp.com.br', role: null, accessRole: 'admin' }
+const USER: CurrentUser = {
+  name: 'Carlos André',
+  email: 'carlos@ristoapp.com.br',
+  role: 'Administrador',
+  accessRole: 'admin',
+  companyName: 'La Piazza',
+}
 
 /** Mounts a component with the router, the tooltip provider and the signed-in user, as the app does. */
 async function mountWithLayoutContext(
@@ -301,7 +339,11 @@ async function mountWithLayoutContext(
   const Wrapper = defineComponent(() => () => h(BaseTooltipProvider, null, () => h(component, props)))
   mounted = mount(Wrapper, {
     attachTo: document.body,
-    global: { plugins: [router], provide: { [CURRENT_USER as symbol]: computed(() => user) } },
+    global: {
+      // The bell reads the unread count; no request leaves (the fetch is never configured here)
+      plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]],
+      provide: { [CURRENT_USER as symbol]: computed(() => user) },
+    },
   })
   await flushPromises()
   return router
@@ -312,6 +354,14 @@ const byText = (selector: string, text: string) =>
 const navLinks = () => [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Principal"] a')]
 const button = (name: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)
 const main = () => document.getElementById('conteudo')
+const menuItems = () => [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
+
+async function openUserMenu(): Promise<void> {
+  const trigger = document.querySelector<HTMLButtonElement>('button[aria-label^="Menu do usuário"]')!
+  trigger.focus()
+  trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  await flushPromises()
+}
 
 describe('MainLayout', () => {
   beforeEach(() => {
@@ -433,31 +483,36 @@ describe('MainLayout', () => {
     expect(first.getAttribute('href')).toBe('#conteudo')
   })
 
-  it('has a disabled bell without a notification dot', async () => {
-    // UI-03 case 27 (AppHeader)
-    await mountWithLayoutContext(MainLayout)
+  it('has a disabled bell without a notification dot for the cook', async () => {
+    // UI-03 case 27 (AppHeader), changed by Settings 06: admin and stockist get the active bell
+    await mountWithLayoutContext(MainLayout, { user: { ...USER, role: 'Cozinheiro', accessRole: 'cook' } })
 
     const bell = button('Notificações (em breve)')!
     expect(bell.getAttribute('aria-disabled')).toBe('true')
     expect(bell.children).toHaveLength(1) // only the icon
   })
 
-  it('opens the user menu with the name, the disabled theme and "Sair"', async () => {
-    // UI-03 case 28 (AppUserMenu)
+  it('opens the user menu with the name, the e-mail, the role and the account items', async () => {
+    // UI-03 case 28, changed by NAV-03 (case 8): no theme selector
     await mountWithLayoutContext(MainLayout)
-    const trigger = button('Menu do usuário: Carlos André')!
-
-    trigger.focus()
-    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
-    await flushPromises()
+    await openUserMenu()
 
     const menu = document.querySelector('[role="menu"]')!
     expect(menu.textContent).toContain('Carlos André')
     expect(menu.textContent).toContain('carlos@ristoapp.com.br')
-    const themes = [...menu.querySelectorAll('[role="menuitemradio"]')]
-    expect(themes).toHaveLength(3)
-    for (const theme of themes) expect(theme.getAttribute('aria-disabled')).toBe('true')
+    expect(menu.querySelector('[data-part="role"]')?.textContent?.trim()).toBe('Administrador')
+    expect(menu.querySelectorAll('[role="menuitemradio"]')).toHaveLength(0)
+    expect(menuItems()).toEqual(['Meu Perfil', 'Senha e Segurança', 'Configurações', 'Sair'])
+    expect(byText('[role="menuitem"]', 'Configurações')!.getAttribute('href')).toBe('/configuracoes')
     expect(byText('[role="menuitem"]', 'Sair')!.getAttribute('href')).toBe('/sair')
+  })
+
+  it('adds Meu PIN to the user menu of the cook', async () => {
+    // NAV-03 case 8
+    await mountWithLayoutContext(MainLayout, { user: { ...USER, role: 'Cozinheiro', accessRole: 'cook' } })
+    await openUserMenu()
+
+    expect(menuItems()).toEqual(['Meu Perfil', 'Senha e Segurança', 'Configurações', 'Meu PIN', 'Sair'])
   })
 
   it('shows the fixed footer', async () => {
@@ -476,20 +531,23 @@ describe('MainLayout', () => {
 })
 
 describe('AppSidebarUserCard', () => {
-  it('shows the e-mail while there is no role', async () => {
-    // UI-03 case 29
+  it('shows the initials, the name of the user and the restaurant', async () => {
+    // NAV-03 case 7 (decision 8)
     await mountWithLayoutContext(AppSidebarUserCard)
 
-    expect(document.body.textContent).toContain('Carlos André')
-    expect(document.body.textContent).toContain('carlos@ristoapp.com.br')
+    const card = document.querySelector('[data-part="user-card"]')!
+    expect(card.textContent).toContain('CA')
+    expect(card.textContent).toContain('Carlos André')
+    expect(card.textContent).toContain('La Piazza')
+    expect(card.textContent).not.toContain('carlos@ristoapp.com.br')
   })
 
-  it('shows the role when there is one', async () => {
-    // UI-03 case 30
-    await mountWithLayoutContext(AppSidebarUserCard, { user: { ...USER, role: 'Chef Executivo' } })
+  it('shows the e-mail without a name and leaves out the missing restaurant', async () => {
+    // UI-03 case 29, changed by NAV-03: the second line is the restaurant
+    await mountWithLayoutContext(AppSidebarUserCard, { user: { ...USER, name: '', companyName: null } })
 
-    expect(document.body.textContent).toContain('Chef Executivo')
-    expect(document.body.textContent).not.toContain('carlos@ristoapp.com.br')
+    const card = document.querySelector('[data-part="user-card"]')!
+    expect(card.textContent?.trim()).toBe('carlos@ristoapp.com.br')
   })
 })
 
@@ -600,5 +658,59 @@ describe('index.html', () => {
     expect(indexHtml).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />')
     expect(indexHtml).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />')
     expect(indexHtml).not.toContain('vite.svg')
+  })
+})
+
+describe('notification bell (Settings 06 §4.3)', () => {
+  const summary = (unread: number) => ({ data: { success: true, data: { total: unread + 1, unread, read: 1 } } })
+  const bell = () => document.querySelector<HTMLAnchorElement>('a[data-part="bell"]')
+
+  beforeEach(() => mockScreen(true))
+
+  it('links the admin to the center, with the dot and the count in the label', async () => {
+    // Case 8
+    const get = vi.spyOn(http, 'get').mockResolvedValue(summary(2))
+    await mountWithLayoutContext(MainLayout)
+
+    expect(get).toHaveBeenCalledWith('/settings/notifications/summary')
+    expect(bell()!.getAttribute('href')).toBe('/notificacoes')
+    expect(bell()!.getAttribute('aria-label')).toBe('Notificações (2 não lidas)')
+    expect(bell()!.querySelector('[data-part="unread-dot"]')).not.toBeNull()
+  })
+
+  it('shows no dot without unread notifications nor when the count fails', async () => {
+    vi.spyOn(http, 'get').mockResolvedValueOnce(summary(0))
+    await mountWithLayoutContext(MainLayout, { user: { ...USER, role: 'Estoquista', accessRole: 'stockist' } })
+    expect(bell()!.getAttribute('aria-label')).toBe('Notificações')
+    expect(bell()!.querySelector('[data-part="unread-dot"]')).toBeNull()
+    mounted!.unmount()
+
+    vi.spyOn(http, 'get').mockRejectedValueOnce(new Error('offline'))
+    await mountWithLayoutContext(MainLayout)
+    expect(bell()!.getAttribute('aria-label')).toBe('Notificações')
+    expect(bell()!.querySelector('[data-part="unread-dot"]')).toBeNull()
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('keeps the bell of the cook disabled, without asking for the count', async () => {
+    // Case 9
+    const get = vi.spyOn(http, 'get')
+    await mountWithLayoutContext(MainLayout, { user: { ...USER, role: 'Cozinheiro', accessRole: 'cook' } })
+
+    expect(bell()).toBeNull()
+    expect(button('Notificações (em breve)')!.getAttribute('aria-disabled')).toBe('true')
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('shows the bell as active on the center', async () => {
+    // Case 10
+    vi.spyOn(http, 'get').mockResolvedValue(summary(0))
+    await mountWithLayoutContext(MainLayout)
+    expect(bell()!.getAttribute('aria-current')).toBeNull()
+    mounted!.unmount()
+
+    await mountWithLayoutContext(MainLayout, { path: '/notificacoes' })
+    expect(bell()!.getAttribute('aria-current')).toBe('page')
+    expect(bell()!.className).toContain('bg-primary-soft')
   })
 })

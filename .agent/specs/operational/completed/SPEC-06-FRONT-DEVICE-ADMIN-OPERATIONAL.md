@@ -128,3 +128,5 @@ Nenhum.
 8. Alertas vazios mostram texto próprio; alertas dos dois tipos aparecem com a duração certa.
 9. Visual em 390 × 844: cartões, sem rolagem horizontal.
 10. Visual em 1440 × 900: tabela com menu "⋯".
+
+> **Revisão 3 (2026-12-02) — NAV-03:** Dispositivos operacionais fica no grupo Restaurante de Configurações, com `roles: ['admin']` na própria rota e as abas do grupo. O `<h1>` e a descrição saem da `DevicesView` (vêm do `meta` e do `SettingsLayout`), e "Cadastrar dispositivo" vai ao lado do título pelo `PageActions`. O `SettingsView.vue` foi removido. Ver [NAV-03](../../nav/completed/SPEC-03-SETTINGS-NAV.md).

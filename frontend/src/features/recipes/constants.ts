@@ -25,6 +25,8 @@ export const recipeKeys = {
   summary: ['recipes', 'summary'] as const,
   usages: (recipeId: string) => ['recipes', 'usages', recipeId] as const,
   recipe: (recipeId: string) => ['recipes', 'recipe', recipeId] as const,
+  // Tech-spec 18: the default markup of a new recipe, from the restaurant parameters
+  defaults: ['recipes', 'defaults'] as const,
   servingContainers: ['recipes', 'serving-containers'] as const,
   itemSearch: (search: string) => ['recipes', 'item-search', search] as const,
   // Tech-spec 11 §8: under 'recipes', reloaded with the rest after a write

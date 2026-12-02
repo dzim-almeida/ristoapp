@@ -20,6 +20,7 @@ import type {
   itemOptionSchema,
   marginBandSchema,
   recipeCostingSchema,
+  recipeDefaultsSchema,
   recipeLineSchema,
   recipeSchema,
   stockLevelSchema,
@@ -128,6 +129,7 @@ export type RecipeAction = { kind: 'deactivate' } | { kind: 'reactivate' }
 // --- recipe form (Tech-spec 07) ----------------------------------------------------------------
 
 export type Recipe = z.infer<typeof recipeSchema>
+export type RecipeDefaults = z.infer<typeof recipeDefaultsSchema>
 export type RecipeLine = z.infer<typeof recipeLineSchema>
 export type FinalDishFinancials = z.infer<typeof finalDishFinancialsSchema>
 export type SubRecipeFinancials = z.infer<typeof subRecipeFinancialsSchema>

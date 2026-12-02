@@ -127,3 +127,6 @@ export const itemOptionSchema = z.object({
   stock_level: stockLevelSchema,
   is_active: z.boolean(),
 })
+
+/** Suggestions of a new recipe from the restaurant parameters (Tech-spec 17): the default markup. */
+export const recipeDefaultsSchema = z.object({ default_markup: decimalTextSchema })
