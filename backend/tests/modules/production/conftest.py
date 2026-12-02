@@ -371,8 +371,9 @@ def read_in(client, as_admin):
 
 
 @pytest.fixture
-def separate_for(client, as_admin):
-    """Separate a quantity of a lot (whole) or of "Sem lote" through the route."""
+def separate_for(client, as_admin, separation_routes):
+    """Separate a quantity of a lot (whole) or of "Sem lote" through the route (deactivated in the app
+    since the Operational 09 rev. 2: the dormant router is mounted for the test)."""
 
     async def separate(*, lot=None, item=None, quantity: str, headers=None):
         body = {"quantity": quantity} | ({"lot_id": str(lot.id)} if lot else {"item_id": str(item.id)})

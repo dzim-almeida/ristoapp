@@ -35,7 +35,8 @@ from src.modules.inventory.public import (
 )
 from tests.modules.inventory.conftest import assert_lot_invariants
 
-pytestmark = pytest.mark.anyio
+# Deactivated in the app (Operational 09 rev. 2): the dormant router is mounted for these tests
+pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("separation_routes")]
 
 
 def _item(company, admin_id, category_id, name: str, kind: str = "semi_prepared") -> InventoryItem:

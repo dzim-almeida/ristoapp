@@ -9,7 +9,8 @@ from sqlalchemy import select
 from src.modules.inventory.database.model import StockLotPortion, StockMovement, StockSeparation
 from tests.modules.inventory.conftest import assert_lot_invariants, error
 
-pytestmark = pytest.mark.anyio
+# Deactivated in the app (Operational 09 rev. 2): the dormant router is mounted for these tests
+pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("separation_routes")]
 
 URL = "/api/v1/inventory/separations"
 LOTS = "/api/v1/inventory/lots"

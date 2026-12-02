@@ -783,3 +783,18 @@ async def seed_committed_lot(
             )
         await session.commit()
     return item, lot
+
+
+@pytest.fixture
+def separation_routes():
+    """The separation is deactivated in the app (Operational 09 rev. 2): its tests mount the dormant
+    router for themselves and put the routes back afterwards."""
+    from src.main import app
+    from src.modules.inventory.routers.separations import router
+
+    before = list(app.router.routes)
+    app.include_router(router)
+    try:
+        yield
+    finally:
+        app.router.routes[:] = before

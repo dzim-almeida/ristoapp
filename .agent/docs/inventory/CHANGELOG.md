@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-02 — Separação desativada no app (Operational 09, revisão 2)
+**Módulos afetados:** inventory (rotas), operational
+### Removido
+- As rotas da separação deixam de ser registradas no app (decisão 101 da contagem): `GET /inventory/separations`, `.../summary`, `POST /inventory/separations`, `.../returns` e `.../expired-losses` respondem `404`. Nada foi apagado: router, serviços, schemas, testes e tabelas ficam até a Stock-Count 22, e os testes montam o router só durante a execução (`separation_routes`).
+
 ## 2026-12-02 — Inventory 33 Leituras do cozinheiro sem quantidade e movimentações dos cozinheiros (backend)
 ### Adicionado
 - `GET /inventory/my-movements`: o que a pessoa fez nos últimos 7 dias (leituras, devoluções, sobras, produções, descartes e perdas declaradas), com a quantidade da própria ação; `list_kitchen_movements` para o aparelho.

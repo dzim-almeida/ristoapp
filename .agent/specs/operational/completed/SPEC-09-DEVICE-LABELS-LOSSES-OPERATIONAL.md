@@ -2,6 +2,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) Sem router novo: o lote e as perdas ficam em `routers/protected.py`, a etiqueta e as movimentações em `routers/reading.py`; o `main.py` não muda e `routers/labels.py` não existe. (2) O lote roda dentro de um **savepoint** (`begin_nested`): uma recusa desfaz as operações já aplicadas mesmo numa transação maior; o evento e a seleção LIFO ficam na transação da requisição, que termina sem commit. (3) As operações viram os requests do `inventory` por `model_construct`, porque o validador de número como texto recusa o `Decimal` já validado. (4) Fora da lista do §3: o `inventory.public` exporta `MovementQuantity`, `PortionNumber` e `LotPortionOut` (os schemas do lote os usam), com a lista do `tests/test_architecture.py`; `operational/constants.py` ganha `LABEL_BATCH_MAX_OPERATIONS` e `DEVICE_MOVEMENTS_WINDOW`; os testes das gravações declaradas trocam a separação pela reimpressão de etiquetas como veículo (os casos 3 a 5 da Operational 04 saem com a separação), e o da perda de vencidos da Operational 05 sai. (5) O cliente de teste guarda o cookie do aparelho: os casos sem aparelho limpam os cookies, e o de outra empresa lê um lote da empresa B pelo aparelho da A (`404`).
 
+> **Revisão 2 (2026-12-02) — separação desativada no app, a pedido do usuário (sem apagar nada):** o `main.py` deixa de registrar `inventory/routers/separations.py`; as cinco rotas da separação respondem `404` também no app (`test_separations_deactivated.py`). Rotas, serviços, schemas, testes e tabelas ficam até a Stock-Count 22. Os testes da separação montam o router desativado só durante o teste, pelo fixture `separation_routes` (`tests/modules/inventory/conftest.py`), que devolve as rotas do app ao fim; o `separate_for` da produção também o usa. O frontend ainda chama as rotas (`features/production`: `useSeparate`, `service.ts`): a tela da separação passa a receber `404` até as specs de frontend da série a tirarem. Substitui a D4.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-02) |
@@ -127,7 +129,7 @@ Prazo de 12 h da devolução (depois, só o admin, que não usa o aparelho: `LAB
 | D1 | Um lote só tem uma OP (`order_id` no lote, não por operação) | O diálogo do aparelho é aberto numa OP ou fora dela |
 | D2 | Até 50 operações por lote | Limita a transação e as travas |
 | D3 | Cancelar perda no aparelho é `POST .../cancellation` | `DELETE` com corpo (o PIN) não é padrão do contrato |
-| D4 | A separação sai só do aparelho nesta spec | Apagar a do app apaga arquivos de outras sessões (§2) |
+| D4 | A separação sai do aparelho e é desativada no app (Revisão 2), sem apagar arquivos | O usuário pediu para desativar e não apagar nada por ora; a Stock-Count 22 remove o código e as tabelas |
 
 ## 8. Ajustes em outras specs
 

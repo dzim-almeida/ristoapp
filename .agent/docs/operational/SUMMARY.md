@@ -43,7 +43,7 @@ _Última atualização: 2026-12-02 (Operational 09: etiquetas em lote com PIN no
 - O rastro do aparelho: `device_id` nas linhas do livro-razão (descarte, perda de vencidos, conclusão, perda da OP), `opened_device_id`/`closed_device_id` na OP e os eventos `declared_action`/`protected_action`.
 
 ## Pendências conhecidas
-- **Separação no app:** saiu só do aparelho (Operational 09 D4). Apagar as rotas, serviços, schemas e testes do `inventory` apaga arquivos de outras sessões e pede confirmação do usuário; as tabelas saem na Stock-Count 22.
+- **Separação:** saiu do aparelho e está desativada no app (Operational 09, revisão 2): as rotas respondem `404`, e os arquivos e as tabelas ficam até a Stock-Count 22. O frontend da produção ainda chama as rotas (`useSeparate`) até as specs de frontend da série.
 - **Telas do aparelho para o lote de etiquetas, perdas e movimentações:** Operational 10 (frontend).
 - **"Último uso" do aparelho:** é regravado no máximo a cada 5 minutos (decisão 4 da Operational 01), então uso logo após o pareamento não muda o horário. Comportamento esperado.
 - **"Sem lote" no aparelho:** a aba não aparece, porque a Operational 03 não expõe o detalhe do item (`GET /inventory/items/{id}`), de onde vem o saldo sem lote.
