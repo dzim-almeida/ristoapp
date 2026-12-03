@@ -1337,3 +1337,63 @@ async def complete_cuts(session: AsyncSession, *, company_id: uuid.UUID) -> list
         .order_by(_cut())
     )
     return [cut for cut in (await session.scalars(stmt)).all() if cut is not None]
+
+
+# --- declared losses seen by the count (Stock-Count 27) -------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class CountedRound:
+    item_id: uuid.UUID  # the stock item
+    execution_id: uuid.UUID
+    code_number: int
+    marked_at: datetime
+    ledger_marker_end: int
+
+
+async def counted_rounds_of_items(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
+) -> list[CountedRound]:
+    """The live rounds with a marker of the counted items, in completed counts not reversed, by
+    item and marker: the windows a declared loss can fall in."""
+    if not item_ids:
+        return []
+    stmt = (
+        select(
+            StockCountItem.item_id,
+            StockCountExecution.id,
+            StockCountExecution.code_number,
+            StockCountRound.marked_at,
+            StockCountRound.ledger_marker_end,
+        )
+        .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
+        .join(StockCountExecution, StockCountExecution.id == StockCountItem.execution_id)
+        .where(
+            StockCountItem.company_id == company_id,
+            StockCountItem.item_id.in_(list(item_ids)),
+            StockCountItem.status == "counted",
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            StockCountRound.marked_at.is_not(None),
+            StockCountRound.ledger_marker_end.is_not(None),
+        )
+        .order_by(StockCountItem.item_id, StockCountRound.marked_at)
+    )
+    return [CountedRound(*row) for row in (await session.execute(stmt)).all()]
+
+
+async def last_completed_execution(session: AsyncSession, *, company_id: uuid.UUID) -> StockCountExecution | None:
+    """The completed count, not reversed, with the latest cut, of any completeness: where the open
+    week of the losses tab starts (Stock-Count 27 D3)."""
+    stmt = (
+        select(StockCountExecution)
+        .where(
+            StockCountExecution.company_id == company_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),
+        )
+        .order_by(_cut().desc(), StockCountExecution.code_number.desc())
+        .limit(1)
+    )
+    return await session.scalar(stmt)

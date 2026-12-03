@@ -9,7 +9,8 @@ fact, with every line of the company.
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
@@ -20,6 +21,7 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import (
     EntryWindow,
     ItemKind,
+    DeclaredLossInfo,
     LedgerTotal,
     LossWindow,
     MovementType,
@@ -85,6 +87,48 @@ def _sales_window(previous: datetime, marked_at: datetime, timezone: str) -> Sal
     return SalesWindow(start=previous.astimezone(zone).date() + timedelta(days=1), end=marked_at.astimezone(zone).date())
 
 
+@dataclass(frozen=True, slots=True)
+class ItemWindow:
+    start: datetime | None  # marked_at of the previous round; None = since ever
+    end: datetime  # marked_at of this round
+    ledger_after: int  # ledger_marker_end of the previous round, 0 without one
+    ledger_until: int  # ledger_marker_end of this round
+
+
+def _consumed(lines: Iterable[LedgerTotal]) -> tuple[Decimal, Decimal]:
+    """(quantity, value) the ledger took out of an item, entries left out (count decision 85)."""
+    consumed = [total for total in lines if total.movement_type not in _ENTRIES]
+    return -sum((total.quantity for total in consumed), _ZERO), -sum((total.value for total in consumed), _ZERO)
+
+
+def _lost(losses: Iterable[DeclaredLossInfo]) -> Decimal:
+    return sum((loss.quantity for loss in losses), _ZERO)
+
+
+async def _ledger_and_losses(
+    session: AsyncSession, ctx: SecurityContext, windows: Mapping[uuid.UUID, ItemWindow]
+) -> tuple[dict[uuid.UUID, list[LedgerTotal]], dict[uuid.UUID, list[DeclaredLossInfo]]]:
+    totals = await get_item_ledger_totals(
+        session, ctx, {item_id: EntryWindow(after=w.ledger_after, until=w.ledger_until) for item_id, w in windows.items()}
+    )
+    losses = await get_declared_losses(
+        session, ctx, {item_id: LossWindow(start=w.start, end=w.end) for item_id, w in windows.items()}
+    )
+    return totals, losses
+
+
+async def consumption_and_losses(
+    session: AsyncSession, ctx: SecurityContext, windows: Mapping[uuid.UUID, ItemWindow]
+) -> dict[uuid.UUID, tuple[Decimal, Decimal]]:
+    """(real, lost) by item, in the base unit: what the ledger took out of the item in the window,
+    entries left out, and what was declared lost in it (count decisions 106 and 116; Stock-Count 27
+    §6.3). The report and the losses tab read the same rule."""
+    totals, losses = await _ledger_and_losses(session, ctx, windows)
+    return {
+        item_id: (_consumed(totals.get(item_id, []))[0], _lost(losses.get(item_id, []))) for item_id in windows
+    }
+
+
 async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> list[ReportItemOut]:
     counted = [
         item
@@ -103,18 +147,16 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         markers={item.item_id: round_.marked_at for item, round_ in pairs},
     )  # fmt: skip
     starts = {item.item_id: previous[item.item_id][0] if item.item_id in previous else None for item, _ in pairs}
-    totals = await get_item_ledger_totals(
-        session, ctx,
-        {
-            item.item_id: EntryWindow(after=(previous.get(item.item_id, (None, None))[1] or 0), until=round_.ledger_marker_end)
-            for item, round_ in pairs
-        },
-    )  # fmt: skip
+    windows = {
+        item.item_id: ItemWindow(
+            start=starts[item.item_id], end=round_.marked_at,
+            ledger_after=previous.get(item.item_id, (None, None))[1] or 0, ledger_until=round_.ledger_marker_end,
+        )  # fmt: skip
+        for item, round_ in pairs
+    }
+    totals, losses = await _ledger_and_losses(session, ctx, windows)
     estimates = await get_item_estimates(
         session, ctx, {item.item_id: EstimateWindow(start=starts[item.item_id], end=round_.marked_at) for item, round_ in pairs}
-    )
-    losses = await get_declared_losses(
-        session, ctx, {item.item_id: LossWindow(start=starts[item.item_id], end=round_.marked_at) for item, round_ in pairs}
     )
     expected = await get_expected_consumption(
         session, ctx,
@@ -129,11 +171,9 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
     for item, round_ in pairs:
         unit, cost = Unit(item.unit), round_.marker_average_cost
         lines = totals.get(item.item_id, [])
-        consumed = [total for total in lines if total.movement_type not in _ENTRIES]
-        real = -sum((total.quantity for total in consumed), _ZERO)
-        real_value = -sum((total.value for total in consumed), _ZERO)
+        real, real_value = _consumed(lines)
         estimated = estimates.get(item.item_id, _ZERO)
-        lost = sum((loss.quantity for loss in losses.get(item.item_id, [])), _ZERO)
+        lost = _lost(losses.get(item.item_id, []))
         sales = expected.get(item.item_id)
         gaps = [gap.value for gap in sales.gaps] if sales is not None else [_NO_PREVIOUS_COUNT]
         sold = sales.quantity if sales is not None else None

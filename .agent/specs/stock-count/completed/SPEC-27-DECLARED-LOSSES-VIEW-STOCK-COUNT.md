@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-03) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 35, Stock-Count 16, Stock-Count 17, Stock-Count 18 |
 | Bloqueia     | Transactions 20 (frontend) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105 a 107, 116 e 138; Figma H01, H02, H05 e H06 ([links](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), rodada 3, seção H); decisão do usuário de 2026-12-03 (spec de backend sem histórico) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105 a 107, 116 e 138; Figma H01, H02, H05 e H06 ([links](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), rodada 3, seção H); decisão do usuário de 2026-12-03 (spec de backend sem histórico) |
 
 ---
+
+> **Revisão 1 (2026-12-03) — implementação:** (1) `reference` e `count` reusam o `CodeRefOut(id, code)` de `schemas/common.py` no lugar de um `LossCountRefOut` novo: é o mesmo par. (2) `search` reusa o `SearchText` do módulo (120 caracteres). (3) Em `report.py`, além de `consumption_and_losses`, saem `_ledger_and_losses` (as duas leituras por janela), `_consumed` e `_lost`: `_items` usa as mesmas leituras e as mesmas somas, sem consulta a mais, e calcula `real_value` junto. (4) O repositório ganha a dataclass `CountedRound`. (5) O caso 08 ganhou um teste para `reference` (OP cancelada com perda, pelo `declare_losses` do contrato); os casos 03, 11, 12 e 15 foram reforçados para matar mutações (janela que começa na contagem anterior, no livro e nas perdas; desempate; janela do resumo com contagem anterior; `open_value` vazio em `"0.00"`). Provas por mutação: 14, 13 mortas; sobrevive só `occurred_at > since` trocado por verdadeiro, equivalente fora do instante exato do corte, porque a leitura já filtra por `occurred_from` inclusivo.
 
 ## 1. Objetivo
 
@@ -189,9 +191,9 @@ async def consumption_and_losses(
 
 ## 9. Critérios de aceite
 
-- [ ] As duas rotas respondem conforme o §4, com o schema escolhido pelo papel; nenhum campo de valor para o estoquista.
-- [ ] Os casos do §10 passam; os casos 04 a 17 da Stock-Count 18 seguem verdes.
-- [ ] Suíte completa do backend verde, `alembic check` limpo (sem migração).
+- [x] As duas rotas respondem conforme o §4, com o schema escolhido pelo papel; nenhum campo de valor para o estoquista.
+- [x] Os casos do §10 passam; os casos 04 a 17 da Stock-Count 18 seguem verdes.
+- [x] Suíte completa do backend verde, `alembic check` limpo (sem migração).
 
 ## 10. Casos de teste
 
@@ -215,3 +217,4 @@ async def consumption_and_losses(
 | 14 | Cozinheiro | `403 FORBIDDEN_ROLE` nas duas rotas |
 | 15 | Outra empresa | Perdas e contagens da outra empresa fora |
 | 16 | Página com perdas de duas contagens diferentes | Uma chamada de `consumption_and_losses` por contagem; situação certa nas duas |
+| 17 | Perda de OP cancelada (`declare_losses`) | `reference` com id e código da OP |

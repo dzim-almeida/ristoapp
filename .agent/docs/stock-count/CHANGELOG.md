@@ -1,5 +1,13 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-03 — Stock-Count 27 Perdas declaradas vistas pela contagem (backend)
+**Módulos afetados:** stock-count, inventory (leituras `list_declared_loss_rows` e `list_declared_loss_actors`, da Inventory 35)
+### Adicionado
+- `GET /stock-count/declared-losses` (admin e estoquista): as perdas declaradas com as canceladas, filtros (busca, insumo, pessoa, causa e período) e a situação de cada uma: Em aberto, Na contagem (com o código), Maior que a saída (107) ou Cancelada. O valor estimado só para o admin.
+- `GET /stock-count/declared-losses/summary`: os cartões da aba (semana aberta desde o corte da última contagem validada, completa ou parcial; valor só para o admin; causa mais comum no mês; insumos com perda maior que a saída na última contagem) e as pessoas do filtro.
+### Alterado
+- O relatório (Stock-Count 18) passa a ler o consumo real e a perda declarada por `consumption_and_losses`, a mesma regra da aba; a resposta não muda.
+
 ## 2026-12-02 — Stock-Count 23 CMV por período (backend)
 **Módulos afetados:** stock-count, inventory (leitura `get_daily_ledger_totals`), production (`get_completed_order_costs`) e sales (`get_sales_period`), só leituras
 ### Adicionado

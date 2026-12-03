@@ -10,7 +10,7 @@
 
 ---
 
-> **Revisão 3 (2026-12-03) — leitura da aba:** a [Inventory 35](./SPEC-35-DECLARED-LOSS-ROWS-INVENTORY.md) acrescenta ao contrato `list_declared_loss_rows` (com canceladas, causa, busca e origem) e `list_declared_loss_actors`, lidas pela aba "Perdas declaradas" da [Stock-Count 27](../../stock-count/SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md). A rota `GET /inventory/declared-losses` não muda.
+> **Revisão 3 (2026-12-03) — leitura da aba:** a [Inventory 35](./SPEC-35-DECLARED-LOSS-ROWS-INVENTORY.md) acrescenta ao contrato `list_declared_loss_rows` (com canceladas, causa, busca e origem) e `list_declared_loss_actors`, lidas pela aba "Perdas declaradas" da [Stock-Count 27](../../stock-count/completed/SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md). A rota `GET /inventory/declared-losses` não muda.
 
 > **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `d1f90a52c6b8` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
 

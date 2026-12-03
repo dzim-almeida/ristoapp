@@ -23,7 +23,7 @@ Dar ao módulo da contagem uma leitura das perdas declaradas com tudo o que a ab
 - Função pública `list_declared_loss_actors`: quem já declarou, para o filtro "Todas as pessoas".
 
 **Fora do escopo**
-- Rota HTTP nova. A aba lê pelas rotas da [Stock-Count 27](../../stock-count/SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md), que somam a situação na contagem. A rota `GET /inventory/declared-losses` da Inventory 29 não muda.
+- Rota HTTP nova. A aba lê pelas rotas da [Stock-Count 27](../../stock-count/completed/SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md), que somam a situação na contagem. A rota `GET /inventory/declared-losses` da Inventory 29 não muda.
 - **Histórico de correções** (gaveta H05): pede tabela de eventos e migração. Fica pendente por decisão do usuário (2026-12-03) e registrado no `SUMMARY.md` do `inventory`.
 - **Nome do aparelho** ("Bancada quente"): o `inventory` guarda só o `device_id` e não pode ler o `operational`, que depende dele. A linha diz só se veio de um aparelho (D2).
 

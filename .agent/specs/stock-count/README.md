@@ -57,7 +57,7 @@ flowchart LR
 |------|--------|----------|----------|
 | [Stock-Count 15 — Marco por insumo, etiquetas e peso do pote](./completed/SPEC-15-MARKER-LABELS-STOCK-COUNT.md) | Backend | Concluída (2026-12-01) | 100, 108, 110 a 112, 120, 128 |
 | [Stock-Count 25 — Rotina com "Todos os insumos"](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) | Backend | Concluída (2026-12-01) | 115, 136 |
-| [Stock-Count 27 — Perdas declaradas vistas pela contagem](./SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md) | Backend | Backlog (aguardando aprovação; depende da Inventory 35) | 105 a 107, 116, 138 |
+| [Stock-Count 27 — Perdas declaradas vistas pela contagem](./completed/SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md) | Backend | Concluída (2026-12-03) | 105 a 107, 116, 138 |
 | [Stock-Count 16 — Pendências e "Validar e baixar"](./completed/SPEC-16-VALIDATE-AND-WRITE-OFF-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 109, 111 a 115, 119 a 121, 128; da baixa, 49 a 53 |
 | [Stock-Count 17 — Estorno da contagem](./completed/SPEC-17-REVERSE-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 114, 129, 130; da baixa, 56 a 58 |
 | [Stock-Count 18 — Relatório da contagem e CMV da semana](./completed/SPEC-18-REPORT-WEEK-CMV-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 85, 115 a 119, 128, R19; da baixa, 59 a 62, 72, 73, 75 |

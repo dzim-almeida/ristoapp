@@ -15,7 +15,7 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | Figma | Arquivo `uQ1EIUdvEy6pG1Uu570cXb`, página nova "RistoApp - Contagem e Etiqueta" (`1504:1190`). As páginas originais não mudam |
 | Autorização | O usuário liberou commit e push na `feat/count-and-label`, um commit por spec, sem parar a cada lote; só decisões importantes. Nunca `main`, `develop`, force push, `--no-verify` nem PR |
 
-## 2. Specs de backend (16)
+## 2. Specs de backend (18)
 
 | # | Spec | Situação |
 |---|------|----------|
@@ -35,6 +35,8 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | 14 | Stock-Count 18 | ✅ `4306a2e` (relatório e CMV da semana; R19 incluída) |
 | 15 | Stock-Count 23 | ✅ `6cd4a71` (CMV por período) |
 | 16 | Operational 09 | ✅ `6984190` (lote de etiquetas com PIN no fim, R1 a R3; perdas e movimentações). Revisão 2 em `24f6318`: separação desativada também no app, sem apagar arquivos |
+| 17 | Inventory 35 | ✅ `17e4251` (leitura das perdas para a aba, pedida pela Transactions 20) |
+| 18 | Stock-Count 27 | ✅ (aba "Perdas declaradas": lista com a situação e resumo; mesma regra do relatório) |
 
 **Verificação (2026-12-03, depois do merge `d631c20`):** suíte completa do backend com 2.654 testes passando; `downgrade` verificado, uma migração por vez, do head `37914b890e16` até o `6eefddedecbd` (Stock-Count 01, Sales 20, Inventory 28, 30 e 29, Stock-Count 15, 25, 16 e 17 e Production 20), com `upgrade head` e `alembic check` limpos, em banco vazio (nota de revisão em cada spec). Antes: as provas por mutação foram feitas depois (Revisão 2 da spec), e a suíte completa no `8c1dfc2` passou: 2.501 testes. As Inventory 29 e 33 e a Production 20 registram a suíte completa e o `check_harness.py` verdes. Suíte completa do backend na revisão 2 da Operational 09: 2654 passaram (2026-12-02).
 
