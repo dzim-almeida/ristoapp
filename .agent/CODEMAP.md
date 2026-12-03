@@ -17,7 +17,8 @@ Os caminhos aqui são conferidos por `python3 .agent/tools/check_harness.py --ch
 | `production` | `backend/src/modules/production/` | `frontend/src/features/production/` | `.agent/docs/production/` | `.agent/specs/production/` |
 | `operational` | `backend/src/modules/operational/` | `frontend/src/features/operational/` | `.agent/docs/operational/` | `.agent/specs/operational/` |
 | `sales` | `backend/src/modules/sales/` | `frontend/src/features/sales/` | `.agent/docs/sales/` | `.agent/specs/sales/` |
-| `dashboard` (em planejamento) | — | `frontend/src/features/dashboard/` (provisório) | `.agent/docs/dashboard/` | — |
+| `dashboard` (specs escritas; código não iniciado) | — (módulo planejado, sem pasta ainda) | `frontend/src/features/dashboard/` (provisório) | `.agent/docs/dashboard/` | `.agent/specs/dashboard/` |
+| `stock-count` (código na `feat/count-and-label`) | — | — | — | `.agent/specs/stock-count/` |
 
 Notas:
 
