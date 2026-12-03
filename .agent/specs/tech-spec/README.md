@@ -44,6 +44,7 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 |------|---------|--------|----------|---------------|
 | Tech-spec 17 | [`SPEC-17-ITEM-RECIPE-USE-TECH-SPEC.md`](./completed/SPEC-17-ITEM-RECIPE-USE-TECH-SPEC.md) | Backend | Concluída (2026-12-01) | Leitura pública: insumo de uso direto ou só em sub-receita |
 | Tech-spec 18 | [`SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md`](./completed/SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) | Backend | Concluída (2026-12-01) | Ficha sem o nível de estoque para o cozinheiro |
+| Tech-spec 19 | [`SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md`](./SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) | Frontend | Backlog (escrita em 2026-12-03) | Ficha sem o selo de nível e sem "Ver insumo no estoque" para o cozinheiro e o aparelho |
 
 ## 2. Dependências
 
