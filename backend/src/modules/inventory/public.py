@@ -51,11 +51,17 @@ from src.modules.inventory.services.production_ledger import (
 from src.modules.inventory.services.resale import ResaleMark, mark_resale
 # Reads for the stock count module (Inventory 27)
 from src.modules.inventory.services.count_reads import (
+    DailyLedgerTotal,
+    EntryWindow,
     ItemPackageInfo,
     LedgerLineInfo,
+    LedgerTotal,
     StockMarker,
+    get_daily_ledger_totals,
+    get_item_ledger_totals,
     get_item_packages,
     get_lines_since,
+    get_period_ledger_totals,
     get_stock_markers,
     get_unlotted_balances,
     list_active_item_ids,
@@ -167,6 +173,9 @@ from src.modules.inventory.schemas.label_uses import (
     LabelUseOut,
     LabelUseRequest,
 )
+from src.modules.inventory.schemas.lots import LotPortionOut
+from src.modules.inventory.schemas.movements import MovementQuantity
+from src.modules.inventory.schemas.separations import PortionNumber
 from src.modules.inventory.services.label_uses import (
     CountLabel,
     ExpiryAlert,
@@ -291,6 +300,14 @@ __all__ = [
     "PostedCountLine",
     "ReversedCountLine",
     "get_lines_since",
+    # Totals of the ledger for the count report and the CMV (Stock-Count 18)
+    "EntryWindow",
+    "LedgerTotal",
+    "get_item_ledger_totals",
+    "get_period_ledger_totals",
+    # By operational day, for the period CMV (Stock-Count 23)
+    "DailyLedgerTotal",
+    "get_daily_ledger_totals",
     "lock_stock_items",
     "post_stock_count",
     "reverse_stock_count",
@@ -307,6 +324,10 @@ __all__ = [
     "LabelUseInfo",
     "LabelUseOut",
     "LabelUseRequest",
+    # The device batch of labels builds its operations with them (Operational 09)
+    "LotPortionOut",
+    "MovementQuantity",
+    "PortionNumber",
     "PortionStatus",
     "acknowledge_expiry_alert",
     "get_count_labels",

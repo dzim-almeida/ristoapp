@@ -1084,3 +1084,256 @@ async def get_correction_of(
         StockCountExecution.status != "cancelled",
     )
     return await session.scalar(stmt)
+
+
+# --- validate and write off (Stock-Count 16) --------------------------------------------------
+
+
+async def parts_of_rounds(
+    session: AsyncSession, *, company_id: uuid.UUID, round_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, Decimal]:
+    """What was measured in each round, in the base unit; rounds without parts are absent."""
+    if not round_ids:
+        return {}
+    stmt = (
+        select(StockCountMeasurement.round_id, func.sum(StockCountMeasurement.base_quantity))
+        .where(StockCountMeasurement.company_id == company_id, StockCountMeasurement.round_id.in_(list(round_ids)))
+        .group_by(StockCountMeasurement.round_id)
+    )
+    return dict((await session.execute(stmt)).all())
+
+
+async def previous_marked_at(
+    session: AsyncSession, *, company_id: uuid.UUID, stock_item_ids: Collection[uuid.UUID], execution_id: uuid.UUID
+) -> dict[uuid.UUID, datetime]:
+    """The marker of the last validated count of each stock item, other than this one and the
+    reversed ones: where the window of its consumption starts, and where a reversal takes
+    `last_counted_at` back to. Items never counted are absent."""
+    if not stock_item_ids:
+        return {}
+    stmt = (
+        select(StockCountItem.item_id, func.max(StockCountRound.marked_at))
+        .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
+        .join(StockCountExecution, StockCountExecution.id == StockCountItem.execution_id)
+        .where(
+            StockCountItem.company_id == company_id,
+            StockCountItem.item_id.in_(list(stock_item_ids)),
+            StockCountItem.status == "counted",
+            StockCountExecution.id != execution_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),  # a reversed count is as if it never was (Stock-Count 17)
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            StockCountRound.marked_at.is_not(None),
+        )
+        .group_by(StockCountItem.item_id)
+    )
+    return dict((await session.execute(stmt)).all())
+
+
+async def read_portions(session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID) -> set[uuid.UUID]:
+    """The labels read in the live rounds of a count."""
+    stmt = (
+        select(StockCountLabel.portion_id)
+        .join(StockCountRound, StockCountRound.id == StockCountLabel.round_id)
+        .join(StockCountItem, StockCountItem.id == StockCountRound.count_item_id)
+        .where(
+            StockCountLabel.company_id == company_id,
+            StockCountItem.execution_id == execution_id,
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            StockCountLabel.read_at.is_not(None),
+        )
+    )
+    return set(await session.scalars(stmt))
+
+
+async def labels_missing(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, validated: bool
+) -> int:
+    """Labels "sem leitura" of the counted items (R14): expected and not read; once validated, the
+    ones the validation wrote off (a pot with nothing left in its lot is not one)."""
+    unread = and_(StockCountLabel.expected, StockCountLabel.read_at.is_(None))
+    if validated:
+        unread = and_(
+            unread,
+            StockCountLabel.outcome.in_(("missing", "pot")),
+            StockCountLabel.outcome_quantity != 0,
+        )
+    stmt = (
+        select(func.count())
+        .select_from(StockCountLabel)
+        .join(StockCountRound, StockCountRound.id == StockCountLabel.round_id)
+        .join(StockCountItem, StockCountItem.id == StockCountRound.count_item_id)
+        .where(
+            StockCountLabel.company_id == company_id,
+            StockCountItem.execution_id == execution_id,
+            StockCountItem.status == "counted",
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            unread,
+        )
+    )
+    return await session.scalar(stmt) or 0
+
+
+# --- reversal (Stock-Count 17) ----------------------------------------------------------------
+
+
+async def later_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, markers: dict[uuid.UUID, datetime]
+) -> list[uuid.UUID]:
+    """Stock items measured by another completed count, not reversed, after the given marker,
+    with or without a ledger line (Stock-Count 17 D1)."""
+    if not markers:
+        return []
+    later = or_(
+        *(and_(StockCountItem.item_id == item_id, StockCountRound.marked_at > marked_at) for item_id, marked_at in markers.items())
+    )
+    stmt = (
+        select(StockCountItem.item_id)
+        .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
+        .join(StockCountExecution, StockCountExecution.id == StockCountItem.execution_id)
+        .where(
+            StockCountItem.company_id == company_id,
+            StockCountItem.status == "counted",
+            StockCountExecution.id != execution_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            later,
+        )
+        .distinct()
+    )
+    return list(await session.scalars(stmt))
+
+
+async def label_names(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, portion_ids: Collection[uuid.UUID]
+) -> list[str]:
+    """ "Item: LABEL-CODE" of the labels read in a count, in the order of the count."""
+    if not portion_ids:
+        return []
+    stmt = (
+        select(StockCountItem.item_name, StockCountLabel.label_code)
+        .join(StockCountRound, StockCountRound.id == StockCountLabel.round_id)
+        .join(StockCountItem, StockCountItem.id == StockCountRound.count_item_id)
+        .where(
+            StockCountLabel.company_id == company_id,
+            StockCountItem.execution_id == execution_id,
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            StockCountLabel.portion_id.in_(list(portion_ids)),
+        )
+        .order_by(StockCountItem.position, StockCountLabel.label_code)
+    )
+    return [f"{name}: {code}" for name, code in (await session.execute(stmt)).all()]
+
+
+# --- report and week CMV (Stock-Count 18) -----------------------------------------------------
+
+
+async def previous_rounds(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, markers: dict[uuid.UUID, datetime]
+) -> dict[uuid.UUID, tuple[datetime, int | None]]:
+    """For each stock item, (marked_at, ledger_marker_end) of the live round of the last other
+    completed count, not reversed, marked before the given marker. Items never counted before are
+    absent."""
+    if not markers:
+        return {}
+    before = or_(
+        *(and_(StockCountItem.item_id == item_id, StockCountRound.marked_at < marked_at) for item_id, marked_at in markers.items())
+    )
+    stmt = (
+        select(StockCountItem.item_id, StockCountRound.marked_at, StockCountRound.ledger_marker_end)
+        .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
+        .join(StockCountExecution, StockCountExecution.id == StockCountItem.execution_id)
+        .where(
+            StockCountItem.company_id == company_id,
+            StockCountItem.status == "counted",
+            StockCountExecution.id != execution_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            before,
+        )
+        .order_by(StockCountItem.item_id, StockCountRound.marked_at.desc())
+        .distinct(StockCountItem.item_id)
+    )
+    return {item_id: (marked_at, end) for item_id, marked_at, end in (await session.execute(stmt)).all()}
+
+
+def _cut():
+    return func.coalesce(StockCountExecution.cut_at, StockCountExecution.submitted_at)
+
+
+async def previous_execution(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, cut: datetime
+) -> StockCountExecution | None:
+    """The last other completed count, not reversed, with its cut before the given one: where the
+    week of this one starts (count decision 117)."""
+    stmt = (
+        select(StockCountExecution)
+        .where(
+            StockCountExecution.company_id == company_id,
+            StockCountExecution.id != execution_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),
+            _cut() < cut,
+        )
+        .order_by(_cut().desc(), StockCountExecution.code_number.desc())
+        .limit(1)
+    )
+    return await session.scalar(stmt)
+
+
+async def returns_not_found(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
+) -> list[tuple[str, uuid.UUID, str, str, int, Decimal]]:
+    """(returned by, count item id, item name, unit, labels, quantity in the base unit) of the
+    labels returned by someone and written off by this count as missing (count decision 128)."""
+    stmt = (
+        select(
+            StockCountLabel.returned_by_name,
+            StockCountItem.id,
+            StockCountItem.item_name,
+            StockCountItem.unit,
+            func.count(),
+            func.sum(StockCountLabel.quantity),
+        )
+        .join(StockCountRound, StockCountRound.id == StockCountLabel.round_id)
+        .join(StockCountItem, StockCountItem.id == StockCountRound.count_item_id)
+        .where(
+            StockCountLabel.company_id == company_id,
+            StockCountItem.execution_id == execution_id,
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            StockCountLabel.outcome == "missing",
+            StockCountLabel.returned_by_name.is_not(None),
+        )
+        .group_by(StockCountLabel.returned_by_name, StockCountItem.id, StockCountItem.item_name, StockCountItem.unit, StockCountItem.position)
+        .order_by(StockCountLabel.returned_by_name, StockCountItem.position)
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def last_complete_cut(session: AsyncSession, *, company_id: uuid.UUID) -> datetime | None:
+    """The cut of the last complete count, not reversed (R19)."""
+    stmt = select(func.max(_cut())).where(
+        StockCountExecution.company_id == company_id,
+        StockCountExecution.status == "completed",
+        StockCountExecution.completeness == "complete",
+        StockCountExecution.reversed_at.is_(None),
+    )
+    return await session.scalar(stmt)
+
+
+async def complete_cuts(session: AsyncSession, *, company_id: uuid.UUID) -> list[datetime]:
+    """The cuts of the complete counts, not reversed, in order: the edges of the closed CMV windows
+    (count decisions 132 and 135)."""
+    stmt = (
+        select(_cut())
+        .where(
+            StockCountExecution.company_id == company_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.completeness == "complete",
+            StockCountExecution.reversed_at.is_(None),
+        )
+        .order_by(_cut())
+    )
+    return [cut for cut in (await session.scalars(stmt)).all() if cut is not None]

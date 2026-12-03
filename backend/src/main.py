@@ -18,7 +18,6 @@ from src.modules.inventory.routers.label_uses import router as inventory_label_u
 from src.modules.inventory.routers.lots import router as inventory_lots_router
 from src.modules.inventory.routers.movements import router as inventory_movements_router
 from src.modules.inventory.routers.packages import router as inventory_packages_router
-from src.modules.inventory.routers.separations import router as inventory_separations_router
 from src.modules.operational.routers.declared import router as operational_declared_router
 from src.modules.operational.routers.devices import router as operational_devices_router
 from src.modules.operational.routers.protected import router as operational_protected_router
@@ -111,7 +110,8 @@ def create_app() -> FastAPI:
     app.include_router(inventory_declared_losses_router)
     app.include_router(inventory_label_uses_router)
     app.include_router(inventory_kitchen_movements_router)
-    app.include_router(inventory_separations_router)
+    # The separation is deactivated (count decision 101; Operational 09 rev. 2): its router stays in
+    # inventory/routers/separations.py, unmounted, until the Stock-Count 22 removes it with its tables
     app.include_router(recipes_categories_router)
     app.include_router(recipes_recipes_router)
     app.include_router(production_orders_router)

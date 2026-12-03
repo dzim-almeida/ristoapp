@@ -123,9 +123,15 @@ async def get_result(
             "round_number": row.round.number,
             "recount_count": recounts.get(row.item.id, 0),
             "cause": row.item.cause,
+            "written_quantity": to_display(row.item.written_quantity, unit) if row.item.written_quantity is not None else None,
         }
         if admin:
-            items.append(ResultItemOut(**fields, estimated_value=row.value, cost_missing=row.value is None))
+            items.append(
+                ResultItemOut(
+                    **fields, estimated_value=row.value, cost_missing=row.value is None,
+                    written_value=row.item.written_value, surplus_status=row.item.surplus_status,
+                )  # fmt: skip
+            )
         else:
             items.append(ResultItemReadOut(**fields))
     return items, len(rows)
@@ -147,6 +153,12 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, execution_id:
         "surplus_count": sum(1 for row in rows if row.difference > 0),
         "accuracy": divergence.accuracy(len(rows), len(with_difference)),
         "moved_items": sum(1 for row in rows if row.round.moved_during_count),
+        # R14: once validated, what was written off without a reading; before, what is still unread
+        "labels_missing": await repository.labels_missing(
+            session, company_id=ctx.company_id, execution_id=execution.id,
+            validated=execution.status == ExecutionStatus.COMPLETED.value,
+        ),  # fmt: skip
+        "items_without_difference": len(rows) - len(with_difference),
     }
     if not access.is_admin(ctx):
         return ResultSummaryReadOut(**fields)

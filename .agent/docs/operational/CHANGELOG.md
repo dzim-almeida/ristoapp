@@ -1,5 +1,14 @@
 # CHANGELOG — `operational`
 
+## 2026-12-02 — Operational 09 Etiquetas, perdas e movimentações no aparelho (backend)
+**Módulos afetados:** operational, inventory (`commit` nas gravações de etiqueta, movimentações com o contexto do aparelho, tipos exportados), production (`commit` na leitura da OP)
+### Adicionado
+- `POST /operational/labels/batch`: leituras (na OP ou fora), devoluções e sobras numa lista, com um nome e um PIN no fim, tudo ou nada; a recusa traz o erro da operação e `details[0].field = "operations.<i>"`. Até 50 operações.
+- `GET /operational/inventory/labels` (o que a etiqueta é agora) e `GET /operational/inventory/kitchen-movements` (últimas 12 h, todos os cozinheiros, filtro `actor_name`, sem PIN).
+- Perda declarada no aparelho com PIN: `POST /operational/inventory/declared-losses`, `PATCH .../{id}` (só o autor) e `POST .../{id}/cancellation`.
+### Removido
+- Separação no aparelho (decisão 101 da contagem): `GET /inventory/separations`, `.../summary`, `POST /inventory/separations`, `.../returns` e `.../expired-losses`. O descarte do lote vencido continua, com PIN.
+
 ## 2026-11-19 — Inventory 24 `is_resale` na lista de insumos do aparelho
 **Módulos afetados:** operational (leitura), inventory
 ### Alterado

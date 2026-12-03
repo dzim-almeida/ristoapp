@@ -4,7 +4,7 @@ and none of them commits: the transaction belongs to the use case."""
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
@@ -666,6 +666,84 @@ async def lines_after(
         .order_by(StockMovement.entry_number)
     )
     return [(movement, reversed_) for movement, reversed_ in (await session.execute(stmt)).all()]
+
+
+async def ledger_totals(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    entries: dict[uuid.UUID, tuple[int, int]] | None = None,
+    start: datetime | None = None,
+    end: datetime | None = None,
+) -> list[tuple[uuid.UUID, str, bool, Decimal, Decimal]]:
+    """(item, type, is a reversal, quantity, value) summed. A reversal takes the type of its
+    original. Filter by entry range per item ((after, until]) or by date of the fact ((start, end])."""
+    original = aliased(StockMovement)
+    kind = func.coalesce(original.movement_type, StockMovement.movement_type)
+    is_reversal = StockMovement.reversal_of_id.is_not(None)
+    stmt = (
+        select(
+            StockMovement.item_id,
+            kind,
+            is_reversal,
+            func.sum(StockMovement.quantity),
+            func.coalesce(func.sum(StockMovement.total_value), 0),
+        )
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .where(StockMovement.company_id == company_id)
+        .group_by(StockMovement.item_id, kind, is_reversal)
+    )
+    if entries is not None:
+        if not entries:
+            return []
+        stmt = stmt.where(
+            or_(
+                *(
+                    and_(StockMovement.item_id == item_id, StockMovement.entry_number > after, StockMovement.entry_number <= until)
+                    for item_id, (after, until) in entries.items()
+                )
+            )
+        )
+    if end is not None:
+        stmt = stmt.where(StockMovement.effective_at <= end)
+    if start is not None:
+        stmt = stmt.where(StockMovement.effective_at > start)
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def daily_ledger_totals(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    start: datetime | None,
+    end: datetime,
+    timezone: str,
+    day_start_hour: int,
+    breaks: list[datetime],
+) -> list[tuple[int, date, str, Decimal]]:
+    """(segment, operational day, type, value) summed, for the lines with their date of the fact in
+    (start, end], purchases and initial balances (and their reversals) left out. A reversal takes
+    the type of its original. The segment is how many breaks come before the line."""
+    original = aliased(StockMovement)
+    kind = func.coalesce(original.movement_type, StockMovement.movement_type)
+    day = func.date(func.timezone(timezone, StockMovement.effective_at) - timedelta(hours=day_start_hour))
+    segment = case(
+        *((StockMovement.effective_at <= moment, index) for index, moment in enumerate(sorted(breaks))),
+        else_=len(breaks),
+    ) if breaks else literal(0)
+    stmt = (
+        select(segment, day, kind, func.coalesce(func.sum(StockMovement.total_value), 0))
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.effective_at <= end,
+            kind.not_in([MovementType.PURCHASE.value, MovementType.INITIAL_BALANCE.value]),
+        )
+        .group_by(segment, day, kind)
+    )
+    if start is not None:
+        stmt = stmt.where(StockMovement.effective_at > start)
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
 
 
 async def set_last_counted(

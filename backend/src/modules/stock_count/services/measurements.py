@@ -337,6 +337,7 @@ async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid
             round_.ledger_marker_end, round_.moved_during_count = result.marker_now, result.moved
             round_.status, round_.submitted_at = RoundStatus.SUBMITTED.value, now
         execution.status, execution.submitted_at = ExecutionStatus.AWAITING_VALIDATION.value, now
+        execution.cut_at = execution.cut_at or now  # a recount never moves the cut (count decision 119)
         await record_event(
             session, ctx, execution_id=execution.id, event_type=EventType.SUBMITTED,
             details={"items": len(countable), "excluded": len(items) - len(countable)},

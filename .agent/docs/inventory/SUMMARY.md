@@ -31,7 +31,7 @@ _Última atualização: 2026-11-06 (Inventory 16 a 20, série da parte 3 do `pro
 | Frontend | Seletor de tipo na Visão Geral (parâmetro `tipo`), selo "Semi-preparado", campo FC no cadastro e no detalhe, insumo semi-preparado travado com o custo teórico da ficha e o link "Ver ficha técnica", Entrada indisponível no modal | 13 |
 | Backend | Modos de conservação (`conservation_modes`, sugeridos, teto do prazo) | 16 |
 | Backend | Lotes, porções e alocações dos semi-preparados (`stock_lots`, `stock_lot_portions`, `stock_lot_allocations`); saldo "Sem lote"; PVPS nas saídas | 17 |
-| Backend | Separação e devolução (`stock_separations`), perda do separado vencido, sobra com "Etiqueta pendente"; livre = guardado válido − reserva não coberta | 18 |
+| Backend | Separação e devolução (`stock_separations`), perda do separado vencido, sobra com "Etiqueta pendente"; livre = guardado válido − reserva não coberta. **Desativada no app desde a Operational 09 (revisão 2):** rotas sem registro, arquivos e tabelas até a Stock-Count 22 | 18 |
 | Backend | Etiquetas, impressões (`stock_lot_label_prints`), histórico e origem do lote; concorrência dos lotes travada | 19 |
 | Frontend | Bloco "Lotes" no detalhe do semi-preparado (com "Sem lote" e esgotados) e "Ver lotes" na Visão Geral filtrada por semi-preparado | 20 |
 

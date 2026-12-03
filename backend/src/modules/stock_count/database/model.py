@@ -119,6 +119,7 @@ class EventType(StrEnum):
     RECOUNT_REQUESTED = "recount_requested"
     VALIDATED = "validated"
     DAY_CANCELLED = "day_cancelled"
+    REVERSED = "reversed"  # Stock-Count 17
 
 
 class CauseCode(StrEnum):
@@ -130,6 +131,35 @@ class CauseCode(StrEnum):
     UNLOGGED_ENTRY = "unlogged_entry"
     COUNT_ERROR = "count_error"
     UNIDENTIFIED = "unidentified"
+
+
+class CauseInput(StrEnum):
+    """The causes the admin can still pick: "Entrada não lançada" and "Erro de contagem" became
+    pendencies (write-off decision 53). The other codes stay in the history."""
+
+    BREAKAGE = CauseCode.BREAKAGE.value
+    WASTE = CauseCode.WASTE.value
+    UNLOGGED_CONSUMPTION = CauseCode.UNLOGGED_CONSUMPTION.value
+    UNIDENTIFIED = CauseCode.UNIDENTIFIED.value
+
+
+class Completeness(StrEnum):
+    COMPLETE = "complete"  # every countable item, none excluded (count decision 115)
+    PARTIAL = "partial"
+
+
+class SurplusStatus(StrEnum):
+    WITHIN_TOLERANCE = "within_tolerance"  # write-off decision 50
+    ACCEPTED = "accepted"  # above it, accepted with a reason (decision 49)
+
+
+class LabelOutcome(StrEnum):
+    """What the validation did with a label of the count (Stock-Count 16 §6.3)."""
+
+    MISSING = "missing"  # in stock at the marker, not read: "saída sem leitura" (decision 111)
+    FOUND_RETURNED = "found_returned"  # used, found and put back (decision 112)
+    FOUND_JUSTIFIED = "found_justified"  # used, found and explained: nothing written
+    POT = "pot"  # a pot of a whole lot: weighed, or expected and not read (decision 120)
 
 
 class CounterKind(StrEnum):
@@ -249,6 +279,14 @@ _EXECUTION_STATUS_COLUMNS = (
 )
 
 
+# A reversal is the whole of the four columns, and only a completed count has one (Stock-Count 17)
+_REVERSAL_COLUMNS = (
+    "(reversed_at IS NULL AND reversed_by IS NULL AND reversed_by_name IS NULL AND reversal_reason IS NULL)"
+    " OR (reversed_at IS NOT NULL AND reversed_by IS NOT NULL AND reversed_by_name IS NOT NULL"
+    " AND reversal_reason IS NOT NULL AND status = 'completed')"
+)
+
+
 class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
     """One count: ad hoc, or the occurrence of a routine (decisions 2 and 10 to 12). A routine's
     occurrence is written only when started or cancelled; `in_progress` accepts a filled
@@ -270,6 +308,9 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
             "corrects_execution_id IS NULL OR corrects_execution_id <> id", name="correction_not_self"
         ),
         CheckConstraint(_EXECUTION_STATUS_COLUMNS, name="status_columns_consistent"),
+        CheckConstraint(f"completeness IS NULL OR completeness IN ({_values(Completeness)})", name="completeness_valid"),
+        CheckConstraint("(completeness IS NULL) = (missing_items IS NULL) AND missing_items >= 0", name="missing_items_consistent"),
+        CheckConstraint(_REVERSAL_COLUMNS, name="reversal_consistent"),
         # Decision 10: one execution per routine and expected date, so a resend never duplicates
         Index(
             EXECUTION_ROUTINE_DATE_INDEX,
@@ -321,7 +362,11 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
         ForeignKey("stock_count_executions.id", ondelete="RESTRICT")
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the last submission
+    # The cut: the first submission, never moved by a recount (count decision 119). Read through cut()
+    cut_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completeness: Mapped[str | None] = mapped_column(String(10))  # written by the validation
+    missing_items: Mapped[int | None] = mapped_column(Integer)
     validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     validated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     validated_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
@@ -329,10 +374,20 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     cancelled_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
     cancel_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+    # The count stays completed and immutable; its ledger lines were reversed (write-off decision 56)
+    reversed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reversed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    reversed_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    reversal_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
 
     @property
     def code(self) -> str:
         return format_code(self.code_number)
+
+    @property
+    def cut(self) -> datetime | None:
+        """The cut; a count submitted before the column existed was filled by its migration."""
+        return self.cut_at or self.submitted_at
 
 
 class StockCountExecutionGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):
@@ -373,6 +428,14 @@ class StockCountItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
             name="exclusion_consistent",
         ),
         CheckConstraint(f"cause IS NULL OR cause IN ({_values(CauseCode)})", name="cause_valid"),
+        CheckConstraint(
+            f"surplus_status IS NULL OR surplus_status IN ({_values(SurplusStatus)})", name="surplus_status_valid"
+        ),
+        CheckConstraint(
+            "(surplus_status = 'accepted') = (surplus_reason IS NOT NULL)", name="surplus_reason_consistent"
+        ),
+        CheckConstraint("(written_quantity IS NULL) = (written_value IS NULL)", name="written_consistent"),
+        CheckConstraint("tolerance >= 0", name="tolerance_not_negative"),
     )
 
     execution_id: Mapped[uuid.UUID] = mapped_column(
@@ -391,6 +454,12 @@ class StockCountItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
     status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'pending'"))
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     cause: Mapped[str | None] = mapped_column(String(30))
+    # Written by the validation (Stock-Count 16): base unit; R$ signed as the quantity
+    tolerance: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    surplus_status: Mapped[str | None] = mapped_column(String(20))
+    surplus_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+    written_quantity: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    written_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     excluded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     excluded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     excluded_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
@@ -530,6 +599,12 @@ class StockCountLabel(UUIDPrimaryKeyMixin, TenantMixin, Base):
         ),
         CheckConstraint("weight >= 0", name="weight_not_negative"),
         CheckConstraint("NOT was_used OR read_at IS NOT NULL", name="was_used_read"),
+        CheckConstraint(f"outcome IS NULL OR outcome IN ({_values(LabelOutcome)})", name="outcome_valid"),
+        CheckConstraint(
+            "(outcome IS NULL) = (outcome_quantity IS NULL)"
+            " AND (outcome = 'found_justified') = (outcome_reason IS NOT NULL)",
+            name="outcome_consistent",
+        ),
     )
 
     round_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_count_rounds.id", ondelete="CASCADE"), nullable=False)
@@ -551,6 +626,11 @@ class StockCountLabel(UUIDPrimaryKeyMixin, TenantMixin, Base):
     was_used: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     weight: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
     pot_reference: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    # What the validation did with it (Stock-Count 16 §6.3): base unit, signed; zero when nothing left
+    outcome: Mapped[str | None] = mapped_column(String(20))
+    outcome_quantity: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
+    outcome_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+    returned_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))  # decision 128
 
 
 class StockCountEvent(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):

@@ -206,20 +206,6 @@ async def test_discarding_with_the_pin_writes_the_author_and_the_device(client, 
     assert (line.created_by, line.actor_name, line.device_id) == (bruno.id, "Bruno", str(device[0].id))
 
 
-async def test_expired_loss_with_the_pin_writes_the_loss_of_the_lot(client, db_session, kitchen, make_lot, make_separation, device, as_device, bruno):
-    """Operational 05 · case 9."""
-    lot = await make_lot(kitchen["molho_item"], code="OP-2026-502", quantity=2000, expires_in=-1)
-    await make_separation(kitchen["molho_item"], quantity=800, lot=lot)
-
-    response = await client.post(f"{API}/inventory/separations/expired-losses", json={"lot_id": str(lot.id)} | _who(bruno), headers=as_device)
-
-    assert response.status_code == 201, response.text
-    waste = list(await db_session.scalars(select(StockMovement).where(StockMovement.item_id == kitchen["molho_item"].id, StockMovement.movement_type == "waste")))
-    assert [(line.quantity, line.created_by, line.device_id) for line in waste] == [(-800, bruno.id, str(device[0].id))]
-    [event] = await _events(db_session, device[0].id)
-    assert event.details == {"action": "expired_loss", "lot_id": str(lot.id)}
-
-
 # --- deactivated between the PIN and the write (§9) ------------------------------------------------------
 
 

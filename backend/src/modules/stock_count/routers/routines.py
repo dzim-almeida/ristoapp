@@ -1,4 +1,4 @@
-"""Routes of the routines, the schedule and the overview (Stock-Count 03 §4)."""
+"""Routes of the routines, the schedule, the overview (Stock-Count 03 §4) and the period CMV (Stock-Count 23)."""
 
 import uuid
 from typing import Annotated
@@ -22,7 +22,8 @@ from src.modules.stock_count.schemas.routines import (
     UpdateRoutineRequest,
 )
 from src.modules.stock_count.schemas.schedule import OverviewOut, ScheduleItemOut, ScheduleQuery
-from src.modules.stock_count.services import routines, schedule
+from src.modules.stock_count.schemas.cmv import CmvPeriodOut, CmvQuery
+from src.modules.stock_count.services import cmv, routines, schedule
 
 router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[member_dependency])
 
@@ -40,6 +41,14 @@ async def get_schedule(
 @router.get("/overview", response_model=SuccessResponse[OverviewOut])
 async def get_overview(ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[OverviewOut]:
     return SuccessResponse(data=await schedule.build_overview(session, ctx))
+
+
+@router.get("/cmv", response_model=SuccessResponse[CmvPeriodOut])
+async def get_period_cmv(
+    ctx: AdminContext, query: Annotated[CmvQuery, Query()], session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[CmvPeriodOut]:
+    """Stock-Count 23: the CMV of a period of days, with its seal."""
+    return SuccessResponse(data=await cmv.get_period_cmv(session, ctx, query))
 
 
 @router.get("/responsibles", response_model=SuccessResponse[list[ResponsibleOut]])

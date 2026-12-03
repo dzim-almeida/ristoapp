@@ -1,6 +1,6 @@
 # Progresso — série da baixa pela contagem e pela etiqueta
 
-_Registro de continuidade. Atualizado em 2026-12-03. Comece por aqui ao retomar a série em outra sessão ou conta._
+_Registro de continuidade. Atualizado em 2026-12-03, com o backend da série na `feat/count-and-label`. Comece por aqui ao retomar a série em outra sessão ou conta._
 
 Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141; §5 com as 29 specs e as dependências), [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) e os links do design em [`figma/LINKS-CONTAGEM-E-ETIQUETA.md`](./figma/LINKS-CONTAGEM-E-ETIQUETA.md) (revisões R1 a R20). Processo: skill `series` (fases 5 e 6) e `AGENT.md`.
 
@@ -8,8 +8,8 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 
 | Item | Valor |
 |------|-------|
-| Branch da série | `feat/count-and-label`, saída da `chore/count-write-off-analysis` com merge da `develop` (a Contagem ainda não está na `develop`) |
-| Último commit do backend | `9ce7e66` (Inventory 33), enviado ao `origin` |
+| Branch da série | `feat/count-and-label`, saída da `chore/count-write-off-analysis` com merge da `develop` (a Contagem ainda não está na `develop`). As Stock-Count 16, 17, 18 e 23 e a Operational 09 foram feitas numa sessão na nuvem e trazidas por merge em 2026-12-03 |
+| Último commit do backend | Operational 09, revisão 2 (separação desativada no app), enviado ao `origin` |
 | Checkout | `C:/dev/ristoapp`; o trabalho que estava sem commit foi commitado (§3) |
 | Banco de testes da série | `TEST_DB=local` e `TEST_DATABASE_URL=postgresql+psycopg://ristoapp:ristoapp_dev_password@localhost:5432/ristoapp_test_count` |
 | Figma | Arquivo `uQ1EIUdvEy6pG1Uu570cXb`, página nova "RistoApp - Contagem e Etiqueta" (`1504:1190`). As páginas originais não mudam |
@@ -30,13 +30,13 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | 9 | Inventory 29 | ✅ `7d4a6d0` |
 | 10 | Production 20 | ✅ `67da7c8`, com a R6 (causas da 105 no cancelamento com perda) |
 | 11 | Inventory 33 | ✅ `9ce7e66` |
-| 12 | Stock-Count 16 | ⬜ Não escrita; incluir R14 e R18 |
-| 13 | Stock-Count 17 | ⬜ Não escrita |
-| 14 | Stock-Count 18 | ⬜ Não escrita; incluir R19 |
-| 15 | Stock-Count 23 | ⬜ Não escrita |
-| 16 | Operational 09 | ⬜ Não escrita; incluir R1 a R3 (leituras em lote com PIN no fim, tudo ou nada) |
+| 12 | Stock-Count 16 | ✅ `75afafa` (pendências e "Validar e baixar"; R14 e R18 incluídas). `downgrade -1` não verificado |
+| 13 | Stock-Count 17 | ✅ `3071a46` (estorno). `downgrade -1` não verificado |
+| 14 | Stock-Count 18 | ✅ `4306a2e` (relatório e CMV da semana; R19 incluída) |
+| 15 | Stock-Count 23 | ✅ `6cd4a71` (CMV por período) |
+| 16 | Operational 09 | ✅ `6984190` (lote de etiquetas com PIN no fim, R1 a R3; perdas e movimentações). Revisão 2 em `24f6318`: separação desativada também no app, sem apagar arquivos |
 
-**Pendências de verificação:** na Inventory 30, o `downgrade -1` não foi verificado. As provas por mutação foram feitas depois (Revisão 2 da spec), e a suíte completa no `8c1dfc2` passou: 2.501 testes. As Inventory 29 e 33 e a Production 20 registram a suíte completa e o `check_harness.py` verdes.
+**Pendências de verificação:** na Inventory 30, o `downgrade -1` não foi verificado. As provas por mutação foram feitas depois (Revisão 2 da spec), e a suíte completa no `8c1dfc2` passou: 2.501 testes. As Inventory 29 e 33 e a Production 20 registram a suíte completa e o `check_harness.py` verdes. Nas Stock-Count 16 e 17, o `downgrade -1` das migrações `a6c2d9e47b15` e `37914b890e16` não foi verificado. Suíte completa do backend na revisão 2 da Operational 09: 2654 passaram (2026-12-02).
 
 ## 3. Trabalho não commitado (2026-12-03)
 
@@ -46,9 +46,9 @@ Nenhum na `feat/count-and-label` do `origin`. O que estava fora de commit em 202
 
 Ao retomar no `C:/dev/ristoapp`, rode `git status` e `git log -3` e confira que o checkout está igual ao `origin` antes de seguir. Não use `git restore`, `checkout --` nem `reset`.
 
-## 4. Decisões do usuário que ainda não estão no acordo
+## 4. Decisões do usuário da sessão de design
 
-Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. **Já estão no acordo como Revisão 6** (2026-12-02). Nas specs concluídas, já têm nota de revisão a Stock-Count 15 (R17) e a Production 20 (R6); falta a Inventory 30 (R1 a R3 e R7):
+Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. **Já estão no acordo como Revisão 6** (2026-12-02). Nas specs concluídas, já têm nota de revisão a Stock-Count 15 (R17) e a Production 20 (R6); a Inventory 30 tem a nota da Operational 09 (R1 a R3) e falta a R7:
 
 1. **PIN no fim, no aparelho** (revê a 96; 94, 97, 123 e 127 no aparelho): leituras, devoluções e sobras formam uma lista gravada de uma vez, com um nome e um PIN; nada é gravado antes; **tudo ou nada**, e a resposta diz qual etiqueta foi recusada; "Desfazer" vira "Remover". No app nada muda. Pede rota em lote no dispositivo (R1 a R3).
 2. **Código digitado** = código do lote + número da porção (R7).
@@ -82,6 +82,6 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
 
 1. Leia este arquivo, o `AGENT.md`, o acordo e os links do design.
 2. `git status` e `git log -3` no checkout; confirme o §3.
-3. Backend: siga a ordem do §2. A próxima é a Stock-Count 16; a revisão da Inventory 30 (R1, R2, R3 e R7) segue pendente.
+3. Backend: as 16 specs do §2 estão prontas; falta a Stock-Count 22 (remove o código e as tabelas da separação, hoje desativada no app). A revisão da Inventory 30 (R7) segue pendente.
 4. Design: fechado (§5). As decisões de tela das rodadas 3 e 4 vão para as specs de frontend (§6).
 5. **Limite de uso:** consulte o uso (`get_usage`) antes de cada spec ou rodada. Com **88%** em qualquer janela, pare, commite só o que estiver verde e atualize este arquivo.

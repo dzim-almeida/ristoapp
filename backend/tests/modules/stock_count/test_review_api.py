@@ -356,8 +356,9 @@ async def test_isolation(client, as_admin_b, reviewed):
         assert (await client.get(url, headers=as_admin_b)).status_code == 404
 
 
-async def test_nothing_writes_the_ledger(client, as_admin, admin_a, pantry, db_session):
-    """Case 34 (decision 1): the whole series, from the start to the correction, writes no ledger line."""
+async def test_only_the_validation_writes_the_ledger(client, as_admin, admin_a, pantry, db_session):
+    """Case 34, revised by Stock-Count 16: from the start to the correction, only the validation
+    writes, one line per item with a difference."""
     lines = select(func.count()).select_from(StockMovement)
     before = await db_session.scalar(lines)
 
@@ -368,9 +369,12 @@ async def test_nothing_writes_the_ledger(client, as_admin, admin_a, pantry, db_s
     recount = await client.post(f"{url}/items/{items[0]['id']}/recount", json={"version": 2, "reason": "Conferir de novo"}, headers=as_admin)
     await save(client, as_admin, execution, recount.json()["data"], unit("9", "kg"))
     await client.post(f"{url}/submit", headers=as_admin)
-    validated = await client.post(f"{url}/validate", json={"causes": [{"item_id": items[0]["id"], "cause": "waste"}]}, headers=as_admin)
+    unwritten = await db_session.scalar(lines)
+    body = {"purchases_attested": True, "causes": [{"item_id": items[0]["id"], "cause": "waste"}]}
+    validated = await client.post(f"{url}/validate", json=body, headers=as_admin)
     correction = await client.post(f"{url}/corrections", json={}, headers=as_admin)
     await client.get(f"{url}/events", headers=as_admin)
 
     assert (validated.status_code, correction.status_code) == (200, 201)
-    assert await db_session.scalar(lines) == before
+    assert unwritten == before
+    assert await db_session.scalar(lines) == before + 1  # Carne: 10 kg, counted 9 kg

@@ -58,6 +58,7 @@ async def test_two_discards_of_the_same_lot_post_one_loss(committed_company, slo
         await assert_lot_invariants(session, item)
 
 
+@pytest.mark.usefixtures("separation_routes")  # deactivated in the app (Operational 09 rev. 2)
 async def test_two_returns_of_the_same_lot_leave_one_leftover(committed_company, slow_lot_read):
     """Two partial returns of the same pot at once (decision 80): one leftover, the other is refused."""
     item, lot = await seed_committed_lot(committed_company, quantity=4000, portions=(2, 2000), separated=2000)
@@ -73,6 +74,7 @@ async def test_two_returns_of_the_same_lot_leave_one_leftover(committed_company,
     assert next(r for r in responses if r.status_code == 409).json()["error"]["code"] == "NOTHING_SEPARATED"
 
 
+@pytest.mark.usefixtures("separation_routes")  # deactivated in the app (Operational 09 rev. 2)
 async def test_two_expired_losses_of_the_same_separated_post_one_loss(committed_company, slow_lot_read):
     """Two expired losses of the same separated at once (decision 64)."""
     item, lot = await seed_committed_lot(committed_company, quantity=2000, expires_in=-1, separated=2000)
