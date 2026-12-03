@@ -134,4 +134,5 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Inventory 29 | [`SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md`](./completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) | Backend | Concluída (2026-12-01) | Data do recebimento na Entrada, Movimentações só com Entrada e perda declarada |
 | Inventory 30 | [`SPEC-30-LABEL-USE-INVENTORY.md`](./completed/SPEC-30-LABEL-USE-INVENTORY.md) | Backend | Concluída (2026-12-01) | Leitura da etiqueta, devolução, sobra etiquetada e consulta por código |
 | Inventory 33 | [`SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md`](./completed/SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md) | Backend | Concluída (2026-12-02) | Cozinheiro sem quantidade de estoque e "Minhas movimentações" |
+| Inventory 35 | [`SPEC-35-DECLARED-LOSS-ROWS-INVENTORY.md`](./SPEC-35-DECLARED-LOSS-ROWS-INVENTORY.md) | Backend | Backlog (aguardando aprovação) | Leitura das perdas declaradas no contrato, com canceladas, causa, busca e origem, para a aba de Movimentações |
 | [31 — Contrato da OP: Entrada pelo custo da ficha](./completed/SPEC-31-PRODUCTION-OUTPUT-INVENTORY.md) | Backend | 30 | Concluída (2026-12-01) |

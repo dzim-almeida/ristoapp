@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 18, Sales 21 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 81, 118, 133 e 135; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 59 a 62 e 75 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
 
+> **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `c41f7a0d9e28` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
+
 > **Revisão 1 (2026-12-01) — implementação:** aprovada pelo usuário em 2026-12-01, com as recomendações. Fora da lista: `conftest.py` do `sales` (insumo com saldo gravado de verdade, no lugar do que vinha do teste removido) e nomes curtos para os parâmetros de um teste de `test_sales_import_reading.py`, que estouravam a variável `PYTEST_CURRENT_TEST` no Windows. `downgrade -1` **não verificado** (falta a confirmação específica do usuário).
 
 ---

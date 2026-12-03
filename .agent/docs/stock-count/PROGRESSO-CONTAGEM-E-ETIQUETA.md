@@ -30,13 +30,13 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | 9 | Inventory 29 | ✅ `7d4a6d0` |
 | 10 | Production 20 | ✅ `67da7c8`, com a R6 (causas da 105 no cancelamento com perda) |
 | 11 | Inventory 33 | ✅ `9ce7e66` |
-| 12 | Stock-Count 16 | ✅ `75afafa` (pendências e "Validar e baixar"; R14 e R18 incluídas). `downgrade -1` não verificado |
-| 13 | Stock-Count 17 | ✅ `3071a46` (estorno). `downgrade -1` não verificado |
+| 12 | Stock-Count 16 | ✅ `75afafa` (pendências e "Validar e baixar"; R14 e R18 incluídas) |
+| 13 | Stock-Count 17 | ✅ `3071a46` (estorno) |
 | 14 | Stock-Count 18 | ✅ `4306a2e` (relatório e CMV da semana; R19 incluída) |
 | 15 | Stock-Count 23 | ✅ `6cd4a71` (CMV por período) |
 | 16 | Operational 09 | ✅ `6984190` (lote de etiquetas com PIN no fim, R1 a R3; perdas e movimentações). Revisão 2 em `24f6318`: separação desativada também no app, sem apagar arquivos |
 
-**Pendências de verificação:** na Inventory 30, o `downgrade -1` não foi verificado. As provas por mutação foram feitas depois (Revisão 2 da spec), e a suíte completa no `8c1dfc2` passou: 2.501 testes. As Inventory 29 e 33 e a Production 20 registram a suíte completa e o `check_harness.py` verdes. Nas Stock-Count 16 e 17, o `downgrade -1` das migrações `a6c2d9e47b15` e `37914b890e16` não foi verificado. Suíte completa do backend na revisão 2 da Operational 09: 2654 passaram (2026-12-02).
+**Verificação (2026-12-03, depois do merge `d631c20`):** suíte completa do backend com 2.654 testes passando; `downgrade` verificado, uma migração por vez, do head `37914b890e16` até o `6eefddedecbd` (Stock-Count 01, Sales 20, Inventory 28, 30 e 29, Stock-Count 15, 25, 16 e 17 e Production 20), com `upgrade head` e `alembic check` limpos, em banco vazio (nota de revisão em cada spec). Antes: as provas por mutação foram feitas depois (Revisão 2 da spec), e a suíte completa no `8c1dfc2` passou: 2.501 testes. As Inventory 29 e 33 e a Production 20 registram a suíte completa e o `check_harness.py` verdes. Suíte completa do backend na revisão 2 da Operational 09: 2654 passaram (2026-12-02).
 
 ## 3. Trabalho não commitado (2026-12-03)
 

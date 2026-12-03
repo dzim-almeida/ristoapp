@@ -10,6 +10,8 @@
 
 ---
 
+> **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `c8e4713b5a90` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
+
 > **Revisão 1 (2026-12-01) — implementação:** `replace_routine_groups` passa a aceitar lista vazia. Provas por mutação: 9, todas mortas. `downgrade -1` não verificado. P25 (o cliente passa de 1.000 insumos?) continua com o cliente.
 
 ## 1. Objetivo

@@ -31,7 +31,7 @@ _Última atualização: 2026-11-26 (Stock-Count 14: correções do usuário; blo
 
 ## Pendências conhecidas
 - **Frontend inteiro** (UI 17, Transactions 19, Stock-Count 07 a 12) e a verificação final ponta a ponta do roteiro (V1 a V16).
-- **Não verificado:** o `downgrade -1` da migração `5a09cf00f85f` no banco local (recusado pela permissão da sessão; `upgrade head` e `alembic check` passaram) e a suíte contra o Neon (sem `TEST_DB`), prevista para antes do PR.
+- **Não verificado:** ~~o `downgrade -1` da migração `5a09cf00f85f`~~ (verificado em 2026-12-03, Revisão 3 da Stock-Count 01) e a suíte contra o Neon (sem `TEST_DB`), prevista para antes do PR.
 - Divergências internas das specs resolvidas na Revisão 2 de cada uma (ex.: recontar contagem concluída responde `EXECUTION_STATUS_INVALID`; o resultado lista só os contados): confirmar com o time.
 - Fuso por empresa e título dinâmico no breadcrumb seguem fora da V1 (roteiro §6).
 

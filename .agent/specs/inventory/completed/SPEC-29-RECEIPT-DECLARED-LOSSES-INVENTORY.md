@@ -10,6 +10,8 @@
 
 ---
 
+> **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `d1f90a52c6b8` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
+
 > **Revisão 1 (2026-12-01) — implementação:** (1) feita **antes** da Production 20, que depende da perda declarada para cancelar com perda; a ordem recebida punha depois. (2) `DECLARED_LOSS_QUANTITY_INVALID` no lugar de `QUANTITY_NOT_EXACT`. (3) `POST /movements` confere o papel antes do corpo. (4) `test_lots_concurrency.py` foi apagado e os testes das três ações manuais saíram: só exercitavam rotas que não existem mais; a ordem de alocação segue coberta pela OP até a Production 20. (5) Erros que só elas usavam saíram de `errors.py`. Provas por mutação: 16, todas mortas. `downgrade -1` não verificado. O frontend ainda mostra as ações antigas até a Transactions 20.
 
 ## 1. Objetivo
