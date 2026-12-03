@@ -25,7 +25,11 @@ from src.modules.production import public as production
 
 
 async def _apply(
-    session: AsyncSession, author: DeviceActionContext, order_id: uuid.UUID | None, operation: LabelOperation
+    session: AsyncSession,
+    author: DeviceActionContext,
+    order_id: uuid.UUID | None,
+    operation: LabelOperation,
+    results: list[LabelBatchResultOut],
 ) -> LabelBatchResultOut:
     ctx, device_id = author.security, author.device_id
     if isinstance(operation, LabelUseOperation):
@@ -45,8 +49,10 @@ async def _apply(
             device_id=device_id, commit=False,
         )  # fmt: skip
         return LabelBatchResultOut(kind="return", use=returned.use, corrected_lot=returned.corrected_lot)
+    # A reading of this batch, by its index (Operational 11): saved above, in the same savepoint
+    use_id = operation.use_id if operation.use_index is None else results[operation.use_index].use.id
     leftover = await inventory.label_leftover(
-        session, ctx, operation.use_id, inventory.LabelLeftoverRequest.model_construct(quantity=operation.quantity),
+        session, ctx, use_id, inventory.LabelLeftoverRequest.model_construct(quantity=operation.quantity),
         device_id=device_id, commit=False,
     )  # fmt: skip
     return LabelBatchResultOut(kind="leftover", use=leftover.use, portion=leftover.portion)
@@ -57,7 +63,7 @@ async def apply_batch(session: AsyncSession, author: DeviceActionContext, payloa
     savepoint = await session.begin_nested()  # all or nothing, even inside a longer transaction
     for index, operation in enumerate(payload.operations):
         try:
-            results.append(await _apply(session, author, payload.order_id, operation))
+            results.append(await _apply(session, author, payload.order_id, operation, results))
         except AppError as exc:
             await savepoint.rollback()
             raise errors.label_batch_refused(index, exc) from exc

@@ -1,5 +1,11 @@
 # CHANGELOG — `operational`
 
+## 2026-12-03 — Operational 11 Sobra de uma leitura do mesmo lote (backend)
+**Módulos afetados:** operational
+### Alterado
+- `POST /operational/labels/batch`: a operação `leftover` aceita `use_index` (o índice de uma operação `use` anterior do mesmo lote) no lugar de `use_id`, com exatamente um dos dois. Leitura e sobra são gravadas juntas, tudo ou nada; a recusa da sobra desfaz também a leitura.
+- Índice que não aponta para uma leitura anterior, ou duas sobras da mesma leitura, recusam o lote com `422 VALIDATION_ERROR` e `details[].field = "operations.<i>.use_index"`, antes de qualquer gravação.
+
 ## 2026-12-02 — Operational 09 Etiquetas, perdas e movimentações no aparelho (backend)
 **Módulos afetados:** operational, inventory (`commit` nas gravações de etiqueta, movimentações com o contexto do aparelho, tipos exportados), production (`commit` na leitura da OP)
 ### Adicionado

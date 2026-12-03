@@ -161,3 +161,62 @@ async def test_without_the_device(client, bruno, portioned):
     """Case 09."""
     client.cookies.clear()
     assert (await batch(client, {}, bruno, [use(portioned, 1)])).status_code == 401
+
+
+# Operational 11: the leftover of a reading of the same batch, by its index (cases 16 to 21)
+
+
+def leftover_of(index: int, quantity: str = "0.5", **extra) -> dict:
+    return {"kind": "leftover", "use_index": index, "quantity": quantity} | extra
+
+
+async def test_a_leftover_by_index(client, as_device, bruno, portioned):
+    """Case 16."""
+    done = await results(client, as_device, bruno, [use(portioned, 3), leftover_of(0)])
+
+    assert [row["kind"] for row in done] == ["use", "leftover"]
+    assert done[1]["use"]["id"] == done[0]["use"]["id"]
+    assert (done[1]["use"]["returned_quantity"], done[1]["use"]["can_label_leftover"]) == ("0.500", False)
+    assert (done[1]["portion"]["status"], done[1]["portion"]["quantity"]) == ("label_pending", "0.500")
+
+
+async def test_a_refused_leftover_undoes_the_reading(client, db_session, as_device, bruno, portioned):
+    """Case 17."""
+    response = await batch(client, as_device, bruno, [use(portioned, 3), leftover_of(0, "3")])
+
+    assert (response.status_code, error(response)["code"]) == (422, "LABEL_LEFTOVER_INVALID")
+    assert error(response)["details"][0]["field"] == "operations.1"
+    assert await uses_count(db_session) == 0
+
+
+@pytest.mark.parametrize(
+    ("operations", "field"),
+    [
+        pytest.param(lambda lot: [use(lot, 1), leftover_of(1)], "operations.1.use_index", id="itself"),
+        pytest.param(lambda lot: [use(lot, 1), leftover_of(2), use(lot, 2)], "operations.1.use_index", id="ahead"),
+        pytest.param(
+            lambda lot: [{"kind": "return", "use_id": str(uuid.uuid4())}, leftover_of(0)], "operations.1.use_index", id="a-return"
+        ),
+        pytest.param(lambda lot: [use(lot, 1), leftover_of(0), leftover_of(0)], "operations.2.use_index", id="twice"),
+    ],
+)
+async def test_an_invalid_use_index(client, db_session, as_device, bruno, portioned, operations, field):
+    """Cases 18, 19 and 21: refused before any write."""
+    response = await batch(client, as_device, bruno, operations(portioned))
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+    assert [detail["field"] for detail in error(response)["details"]] == [field]
+    assert await uses_count(db_session) == 0
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [pytest.param({"use_id": str(uuid.uuid4()), "use_index": 0}, id="both"), pytest.param({}, id="none")],
+)
+async def test_one_reference_for_a_leftover(client, db_session, as_device, bruno, portioned, reference):
+    """Case 20."""
+    response = await batch(client, as_device, bruno, [use(portioned, 1), {"kind": "leftover", "quantity": "0.5"} | reference])
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+    assert error(response)["details"][0]["field"].startswith("operations.1")
+    assert await uses_count(db_session) == 0

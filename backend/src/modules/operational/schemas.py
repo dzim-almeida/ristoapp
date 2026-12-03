@@ -2,9 +2,10 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
+from pydantic_core import InitErrorDetails, PydanticCustomError
 
 from src.core.schemas import PaginationParams
 from src.modules.inventory import public as inventory
@@ -137,8 +138,15 @@ class LabelReturnOperation(_Request):
 
 class LabelLeftoverOperation(_Request):
     kind: Literal["leftover"]
-    use_id: uuid.UUID
+    use_id: uuid.UUID | None = None  # a reading already saved
+    use_index: Annotated[int, Field(ge=0)] | None = None  # a "use" earlier in this batch (Operational 11)
     quantity: inventory.MovementQuantity
+
+    @model_validator(mode="after")
+    def _one_reference(self) -> Self:
+        if (self.use_id is None) == (self.use_index is None):
+            raise ValueError("Send either use_id or use_index")
+        return self
 
 
 LabelOperation = Annotated[
@@ -151,6 +159,33 @@ class LabelBatchRequest(_Request):
 
     order_id: uuid.UUID | None = None  # the readings go into this order (D1)
     operations: Annotated[list[LabelOperation], Field(min_length=1, max_length=LABEL_BATCH_MAX_OPERATIONS)]
+
+    @model_validator(mode="after")
+    def _leftover_indexes(self) -> Self:
+        """use_index points back to a "use" of this batch, at most once each (Operational 11 D3)."""
+        taken: set[int] = set()
+        problems: list[InitErrorDetails] = []
+        for position, operation in enumerate(self.operations):
+            if not isinstance(operation, LabelLeftoverOperation) or operation.use_index is None:
+                continue
+            index = operation.use_index
+            if index >= position:
+                message = "use_index must point to an earlier operation"
+            elif not isinstance(self.operations[index], LabelUseOperation):
+                message = "use_index must point to a use"
+            elif index in taken:
+                message = "A reading takes one leftover"
+            else:
+                taken.add(index)
+                continue
+            problems.append(
+                InitErrorDetails(
+                    type=PydanticCustomError("value_error", message), loc=("operations", position, "use_index"), input=index
+                )
+            )
+        if problems:
+            raise ValidationError.from_exception_data(type(self).__name__, problems)
+        return self
 
 
 class LabelBatchResultOut(BaseModel):

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-03) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Operational 09 (`POST /operational/labels/batch`) |
 | Bloqueia     | Operational 10 (a sobra de uma etiqueta lida na mesma lista vai no mesmo lote) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) revisão 6 (1) (tudo ou nada) e decisões 97, 123 e 124; [Operational 09](./completed/SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) §4 a §6; Figma A03, A09 e A12 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) revisão 6 (1) (tudo ou nada) e decisões 97, 123 e 124; [Operational 09](./SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) §4 a §6; Figma A03, A09 e A12 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
+
+> **Revisão 2 (2026-12-03) — implementação:** a recusa por `use_id` e `use_index` juntos, ou nenhum, vem do validador da própria operação; o Pydantic põe o tipo da união no caminho, então o `field` chega como `operations.<i>.leftover`, não `operations.<i>` (§4). O caso 20 confere o prefixo `operations.<i>`. As recusas do índice saem do validador do lote com o caminho exato (`ValidationError` com `loc`), como na tabela do §4.
 
 > **Revisão 1 (2026-12-03) — escrita a pedido do usuário:** na revisão do conjunto, o usuário escolheu manter o "tudo ou nada" do aparelho também para a sobra de uma etiqueta lida na mesma lista (alternativa A da pergunta da Operational 10, D3).
 
@@ -116,11 +118,11 @@ As mensagens de validação ficam em inglês (são do contrato, não da tela).
 
 ## 9. Critérios de aceite
 
-- [ ] Leitura e sobra da mesma porção no mesmo lote são gravadas juntas; a etiqueta nova volta em `portion`.
-- [ ] Recusa da sobra desfaz também a leitura (tudo ou nada) e aponta `operations.<i>` da sobra.
-- [ ] `use_index` inválido é recusado com `422` antes de qualquer gravação.
-- [ ] A sobra por `use_id` continua como hoje.
-- [ ] Suíte completa do backend e `check_harness.py` verdes.
+- [x] Leitura e sobra da mesma porção no mesmo lote são gravadas juntas; a etiqueta nova volta em `portion`.
+- [x] Recusa da sobra desfaz também a leitura (tudo ou nada) e aponta `operations.<i>` da sobra.
+- [x] `use_index` inválido é recusado com `422` antes de qualquer gravação.
+- [x] A sobra por `use_id` continua como hoje.
+- [x] Suíte completa do backend e `check_harness.py` verdes.
 
 ## 10. Casos de teste
 
