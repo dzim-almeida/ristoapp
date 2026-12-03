@@ -11,6 +11,8 @@
 
 > **Revisão 1 (2026-12-03) — perguntas da entrega:** o usuário pediu para escrever todas as specs pendentes de uma vez. As seis perguntas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) sem botão de leitura no Estoque, os botões entram nas Production 21 e Inventory 34 (D1); (2) "Digitar código" segue o A04 (D4); (3) faixa só acima de 7 dias e "Nenhuma contagem completa ainda" (D3); (4) do I02, só legendas e aviso (D8); (5) sobra sem impressão no diálogo (D5); (6) textos sem frame: "ainda não contado", "Perda de {nome} declarada.", o cabeçalho de Lotes (D9) e os botões "Tirar {q}", "Devolver {q}" e "Etiquetar sobra de {q}".
 
+> **Revisão 2 (2026-12-03):** a Production 21 (D1) acrescenta à ponte o pedido `{ order: { id, code } }`: com ele, o diálogo abre no scan com a descrição "As leituras entram na {código}." e cada leitura vai para `POST /production/orders/{id}/label-uses` (mesmo corpo e resposta); desfazer e sobra seguem pelas rotas do `inventory`. O tipo da §12.1 passa a ter a terceira forma.
+
 ---
 
 ## 1. Objetivo
