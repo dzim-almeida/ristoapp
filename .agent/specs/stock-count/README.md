@@ -51,7 +51,7 @@ flowchart LR
 
 ## Série da baixa por contagem (planejada)
 
-[Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141, fechado em 2026-11-30) e [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). A ordem das 29 specs está na §5 do acordo. A [Inventory 28](../inventory/completed/SPEC-28-COUNT-LEDGER-INVENTORY.md) foi reescrita em 2026-12-01. As Stock-Count 16, 17, 18 e 23 foram escritas e concluídas em 2026-12-02; e as de frontend ainda não foram escritas.
+[Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141, fechado em 2026-11-30) e [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). A ordem das 29 specs está na §5 do acordo. A [Inventory 28](../inventory/completed/SPEC-28-COUNT-LEDGER-INVENTORY.md) foi reescrita em 2026-12-01. As Stock-Count 16, 17, 18 e 23 foram escritas e concluídas em 2026-12-02; e as de frontend foram escritas em 2026-12-03 e aguardam a revisão do usuário.
 
 | Spec | Camada | Situação | Decisões |
 |------|--------|----------|----------|
@@ -62,6 +62,7 @@ flowchart LR
 | [Stock-Count 17 — Estorno da contagem](./completed/SPEC-17-REVERSE-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 114, 129, 130; da baixa, 56 a 58 |
 | [Stock-Count 18 — Relatório da contagem e CMV da semana](./completed/SPEC-18-REPORT-WEEK-CMV-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 85, 115 a 119, 128, R19; da baixa, 59 a 62, 72, 73, 75 |
 | [Stock-Count 23 — CMV por período](./completed/SPEC-23-PERIOD-CMV-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 130 a 135 |
+| [Stock-Count 26 — Rotina com "Todos os insumos" (tela)](./SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) | Frontend | Backlog (escrita em 2026-12-03) | 115, 136 |
 
 **Onde cada caso da simulação (§3.2 do acordo) vira teste:**
 
