@@ -10,6 +10,9 @@
 
 > **Revisão 1 (2026-11-20) — implementação:** (1) **Legenda:** dentro da `<li>` do "Saldo atual", abaixo do cartão, como pede o §9.3; a `<li>` empilha cartão e legenda (`flex-col gap-2`) e a grade passou a `items-start`. Sem isso o `h-full` do cartão empurrava a legenda sobre a linha "Última compra" (achado na captura). A folha `663:417` desenha a legenda dentro do cartão; a spec (D3 da UI 14) a mantém fora. (2) **Testes antigos:** sem resposta para `/sales/status`, a consulta falha em silêncio (D3), então os testes existentes não mudaram. (3) `useSalesStatus` ignora o dado quando a consulta está em erro (um 403 depois de um 200 apaga o aviso). (4) **Fora da lista:** `README.md` da feature (linha do `service.ts`). (5) axe sem violações nas stories ComAvisoAtrasado, ComAvisoEmDia, SemVendas e ComLegenda; captura em 390 px sem rolagem horizontal. (6) Revisão `code-review`: sem achados.
 
+
+> **Revisão 2 (2026-12-03):** o aviso de saldo desatualizado sai do Estoque (Inventory 32 D11): a Visão Geral mostra a faixa da última contagem completa e cada saldo leva "contado há X dias"; `useSalesStatus`, `getSalesStatus` e o schema saíram da feature. Os componentes `StaleBalance*` ficam em `shared/` para Vendas e Contagem.
+
 ---
 
 ## 1. Objetivo

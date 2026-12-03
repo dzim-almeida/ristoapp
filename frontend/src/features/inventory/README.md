@@ -4,7 +4,7 @@
 
 ## Propósito
 
-Exibe saldo, faixa de estoque, custo médio, embalagens, lotes, reservas e histórico do insumo. A API não envia valores em R$ ao cozinheiro. As movimentações do estoque vivem na feature `movements`.
+Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalagens, lotes e histórico do insumo, e o aviso da última contagem completa. Hospeda o diálogo "Ler etiqueta" do app, que outras features abrem pela ponte `shared/composables/useLabelReading`. A API não envia valores em R$ ao cozinheiro. As movimentações do estoque vivem na feature `movements`.
 
 ## Arquivos
 
@@ -12,21 +12,24 @@ Exibe saldo, faixa de estoque, custo médio, embalagens, lotes, reservas e hist�
 |---------|------------------|
 | `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, detalhe, troca de unidade base) |
 | `views/` | `InventoryView`, `CategoriesView`, `AddItemView`, `ItemDetailView` e `BaseUnitChangeView` |
-| `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, reservas, histórico), selos de nível e de lote e diálogos de categoria e embalagem |
-| `composables/` | Leitura e filtros (`useInventoryItems`, `useItem`, `useItemHistory`, `useItemLots`...) e ações (`useCreateItem`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`...) |
-| `service.ts` | `inventoryService`: chamadas de `/inventory`, montagem dos parâmetros de listagem e `GET /sales/status` (aviso de saldo, Inventory 26) |
-| `schemas/` | Schemas zod de insumo, categoria, embalagem, lote, filtros e troca de unidade base |
+| `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, histórico), selos de nível e de lote, `CountedAgo`, `LastCountBanner`, diálogos de categoria e embalagem, e o diálogo "Ler etiqueta" (`LabelReadingHost`, `LabelReadingDialog` e os painéis `Label*`) |
+| `composables/` | Leitura e filtros (`useInventoryItems`, `useItem`, `useItemHistory`, `useItemLots`, `useCountOverview`...), ações (`useCreateItem`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`...) e o estado do diálogo de leitura (`useLabelReading`) |
+| `service.ts` | `inventoryService`: chamadas de `/inventory` (inclusive a leitura da etiqueta), montagem dos parâmetros de listagem e `GET /stock-count/overview` (aviso da última contagem completa, Inventory 32) |
+| `schemas/` | Schemas zod de insumo, categoria, embalagem, lote, etiqueta (`label.schema.ts`), resumo da contagem, filtros e troca de unidade base |
 | `types.ts` | `Unit`, `BaseUnit`, `StockLevel`, `ItemKind`, `ItemListEntry`... |
 | `constants.ts` | Tamanho de página, limites, chaves de cache e nomes de rota |
 | `history.ts` | Textos do histórico do insumo: funções puras (`describeHistoryEntry`) |
-| `utils.ts` | Formatação de quantidade e custo, substantivos no plural e `normalizeName` |
+| `label-reading.ts` | Textos das recusas da leitura da etiqueta e funções puras do diálogo (`refusalText`, `toLabelError`, `useMoment`, `portionShort`) |
+| `label-reading.fixtures.ts` | Corpos de exemplo da leitura da etiqueta, para os testes e as stories |
+| `utils.ts` | Formatação de quantidade e custo, "contado há X dias" (`countedAgo`), substantivos no plural e `normalizeName` |
 
 ## Dependências
 
 - Camadas, em uma direção só: `views → components/composables → store/service → schemas/types → shared/api` ([regras do frontend](../../../../.agent/rules/frontend-architecture.md)).
 - Usa `shared/` (componentes `Base*`, cliente HTTP, utilitários).
 - Da feature `auth`, só `store.ts` e `types.ts` (a sessão), como a regra 3 permite.
-- Nenhuma outra feature importa esta.
+- Nenhuma outra feature importa esta: o diálogo de leitura é aberto pela ponte de `shared/composables` e o `App.vue` monta o `LabelReadingHost`.
+- Abre o diálogo da perda declarada (feature `movements`) pela ponte `shared/composables/useDeclaredLoss`.
 
 ## Testes
 

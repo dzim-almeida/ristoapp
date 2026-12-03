@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-03 — Inventory 32 Estoque sem reserva e leitura da etiqueta no app (frontend)
+**Módulos afetados:** inventory (frontend), shared (ponte), App.vue
+### Adicionado
+- Diálogo "Ler etiqueta" (`LabelReadingDialog`) atrás da ponte `shared/composables/useLabelReading` e do `LabelReadingHost` no `App.vue`: leitura pelo QR e pelo código do lote com a grade de porções, lote inteiro por quantidade ("Tirar" e "Devolver"), devolução, "Desfazer", sobra etiquetada com "Ver lote", descarte do lote vencido, correção da OP concluída e leitura dentro de uma OP. Cada leitura grava na hora.
+- "contado há X dias" abaixo do saldo na Visão Geral e no detalhe, em cinza, âmbar e vermelho; faixa "Última contagem completa há X dias" com "Ver contagens".
+- "Declarar perda" no menu da linha e no menu "Ações" do insumo bruto, pela ponte da perda declarada.
+- Detalhe do bruto: legendas "média das entradas" e "saldo × custo médio" e o aviso de que o saldo do bruto é o da última contagem mais as entradas.
+### Removido
+- Reservas do detalhe (`ItemReservations`), a coluna "Separado" do bloco Lotes e o aviso de saldo desatualizado das vendas no Estoque (`useSalesStatus`, `getSalesStatus`); os schemas deixam de ler reserva, livre, separado e vencido.
+
 ## 2026-12-03 — Inventory 36 Tipo do insumo nas movimentações (backend)
 **Módulos afetados:** inventory
 ### Adicionado

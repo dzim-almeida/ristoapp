@@ -3,7 +3,14 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { CATEGORIES_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
-import { salesStatusSchema } from './schemas/sales-status.schema'
+import { countOverviewSchema } from './schemas/count-overview.schema'
+import {
+  labelInfoSchema,
+  labelLeftoverResultSchema,
+  labelReturnResultSchema,
+  labelUseSchema,
+  lotByCodeSchema,
+} from './schemas/label.schema'
 import {
   historyEntrySchema,
   itemListSchema,
@@ -14,7 +21,13 @@ import {
 } from './schemas/item.schema'
 import type {
   BaseUnitChangePayload,
-  SalesStatus,
+  CountOverview,
+  LabelInfo,
+  LabelLeftoverResult,
+  LabelReturnResult,
+  LabelUse,
+  LabelUsePayload,
+  LotByCode,
   Category,
   CategoryFilters,
   CreateItemPayload,
@@ -36,7 +49,13 @@ import type {
 import { itemLotSchema } from './schemas/lot.schema'
 
 const listEnvelope = paginatedEnvelope(itemListSchema)
-const salesStatusEnvelope = successEnvelope(salesStatusSchema)
+const countOverviewEnvelope = successEnvelope(countOverviewSchema)
+const labelInfoEnvelope = successEnvelope(labelInfoSchema)
+const labelUseEnvelope = successEnvelope(labelUseSchema)
+const labelReturnEnvelope = successEnvelope(labelReturnResultSchema)
+const labelLeftoverEnvelope = successEnvelope(labelLeftoverResultSchema)
+const lotByCodeEnvelope = successEnvelope(lotByCodeSchema)
+const labelUseUrl = (useId: string) => `/inventory/label-uses/${encodeURIComponent(useId)}`
 const summaryEnvelope = successEnvelope(itemsSummarySchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const categoryEnvelope = successEnvelope(categorySchema)
@@ -227,11 +246,48 @@ export const inventoryService = {
     return recipeByItemEnvelope.parse(data).data
   },
 
-  // --- stale balance notice (Inventory 26) ---------------------------------------------------
+  // --- counts and label reading (Inventory 32) ------------------------------------------------
 
-  /** Route of the sales module, called here: features do not import each other (D1). */
-  async getSalesStatus(): Promise<SalesStatus> {
-    const { data } = await http.get<unknown>('/sales/status')
-    return salesStatusEnvelope.parse(data).data
+  /** Route of the stock-count module, called here: features do not import each other. */
+  async getCountOverview(): Promise<CountOverview> {
+    const { data } = await http.get<unknown>('/stock-count/overview')
+    return countOverviewEnvelope.parse(data).data
+  },
+
+  /** What the label is now; never writes (count decision 141). */
+  async getLabel(lotId: string, portionNumber: number): Promise<LabelInfo> {
+    const { data } = await http.get<unknown>('/inventory/labels/by-code', {
+      params: { lot_id: lotId, portion_number: portionNumber },
+    })
+    return labelInfoEnvelope.parse(data).data
+  },
+
+  /** The lot and its portions, for "Digitar código" (A04). */
+  async getLotByCode(code: string): Promise<LotByCode> {
+    const { data } = await http.get<unknown>('/inventory/lots/by-code', { params: { code } })
+    return lotByCodeEnvelope.parse(data).data
+  },
+
+  /** A reading takes the label out of the stock at once (count decision 94). */
+  async useLabel(payload: LabelUsePayload): Promise<LabelUse> {
+    const { data } = await http.post<unknown>('/inventory/label-uses', payload)
+    return labelUseEnvelope.parse(data).data
+  },
+
+  /** A reading inside an order (Production 21 D1): route of the production module, same body and answer. */
+  async useLabelInOrder(orderId: string, payload: LabelUsePayload): Promise<LabelUse> {
+    const { data } = await http.post<unknown>(`/production/orders/${encodeURIComponent(orderId)}/label-uses`, payload)
+    return labelUseEnvelope.parse(data).data
+  },
+
+  /** "Devolver" and "Desfazer" (count decisions 123 and 124); quantity on a whole lot only. */
+  async returnLabel(useId: string, payload: { quantity?: string }): Promise<LabelReturnResult> {
+    const { data } = await http.post<unknown>(`${labelUseUrl(useId)}/return`, payload)
+    return labelReturnEnvelope.parse(data).data
+  },
+
+  async labelLeftover(useId: string, payload: { quantity: string }): Promise<LabelLeftoverResult> {
+    const { data } = await http.post<unknown>(`${labelUseUrl(useId)}/leftover`, payload)
+    return labelLeftoverEnvelope.parse(data).data
   },
 }

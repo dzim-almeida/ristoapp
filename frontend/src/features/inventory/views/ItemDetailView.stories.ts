@@ -7,9 +7,9 @@ import type { Role } from '@/features/auth/types'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { inventoryKeys, SALES_STATUS_KEY } from '../constants'
+import { inventoryKeys } from '../constants'
 import { inventoryService } from '../service'
-import type { HistoryEntry, Item, ItemLot, SalesStatus } from '../types'
+import type { HistoryEntry, Item, ItemLot } from '../types'
 import ItemDetailView from './ItemDetailView.vue'
 
 const SECOS = { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos' }
@@ -31,9 +31,7 @@ const ITEM: Item = {
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
-  reserved_quantity: '0.000',
-  free_quantity: '0.000',
-  reservations: [],
+  last_counted_at: null,
   kind: 'raw',
   correction_factor: '1.00',
   is_resale: false,
@@ -69,7 +67,6 @@ interface StoryParameters {
   role?: Role
   item?: Item
   lots?: ItemLot[]
-  salesStatus?: SalesStatus | null
 }
 
 /** "Voltar para Estoque" and the actions go to the other inventory pages. */
@@ -79,8 +76,6 @@ function useInventoryRoutes(): void {
     ['/estoque', 'estoque-visao-geral'],
     ['/estoque/insumos/:itemId', 'estoque-insumo'],
     ['/estoque/insumos/:itemId/unidade-base', 'estoque-insumo-unidade-base'],
-    // The reservations link to the production orders (Inventory 15)
-    ['/producao/:orderId', 'producao-ordem'],
     ['/producao/lotes', 'producao-lotes'],
     ['/producao/lotes/:lotId', 'producao-lote'],
     ['/fichas-tecnicas/:recipeId', 'ficha-tecnica'],
@@ -124,9 +119,6 @@ const meta = {
         unit: item.unit,
         cost_per_unit: '3.2000',
       })
-      const { salesStatus = null } = context.parameters as StoryParameters
-      // Without a status the stale caption stays out (Inventory 26 D3)
-      if (salesStatus) client.setQueryData(SALES_STATUS_KEY, salesStatus)
       inventoryService.findSimilarItems = async () => []
       return {
         components: { BaseTooltipProvider },
@@ -158,34 +150,6 @@ export const Cook: Story = { parameters: { role: 'cook' } }
 
 export const Inactive: Story = { parameters: { item: { ...ITEM, is_active: false } } }
 
-/** Reserved by two production orders, with the balance below the reserved stock (Inventory 15). */
-export const WithReservations: Story = {
-  parameters: {
-    item: {
-      ...ITEM,
-      is_newly_created: false,
-      reserved_quantity: '13.000',
-      free_quantity: '0.000',
-      reservations: [
-        {
-          origin: 'production',
-          reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c01',
-          reference_code: 'OP-2026-084',
-          quantity: '10.000',
-          created_at: '2026-10-29T16:00:00Z',
-        },
-        {
-          origin: 'production',
-          reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c02',
-          reference_code: 'OP-2026-085',
-          quantity: '3.000',
-          created_at: '2026-10-29T17:00:00Z',
-        },
-      ],
-    },
-  },
-}
-
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
 const lot = (code: string, fields: Partial<ItemLot>): ItemLot => ({
   id: `7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e${code.slice(-2)}`,
@@ -195,7 +159,6 @@ const lot = (code: string, fields: Partial<ItemLot>): ItemLot => ({
   status: 'valid',
   conservation_mode: { name: 'Refrigerado', temperature_range: 'até 4 °C' },
   balance: '5.000',
-  separated_quantity: '2.000',
   ...fields,
 })
 
@@ -211,27 +174,16 @@ export const SemiPreparedWithLots: Story = {
       stock: '17.000',
       is_newly_created: false,
       unlotted_quantity: '2.000',
-      expired_quantity: '2.500',
-      separated_quantity: '6.000',
     },
     lots: [
-      lot('OP-2026-079', { status: 'expiring', balance: '5.000', separated_quantity: '2.000' }),
-      lot('OP-2026-084', { expires_at: inHours(50), balance: '7.500', separated_quantity: '4.000' }),
-      lot('OP-2026-071', { status: 'expired', expires_at: inHours(-90), balance: '2.500', separated_quantity: '0.000' }),
+      lot('OP-2026-079', { status: 'expiring', balance: '5.000' }),
+      lot('OP-2026-084', { expires_at: inHours(50), balance: '7.500' }),
+      lot('OP-2026-071', { status: 'expired', expires_at: inHours(-90), balance: '2.500' }),
     ],
   },
 }
 
-/** The caption under "Saldo atual": sales posted 9 days ago (Inventory 26). */
-export const ComLegenda: Story = {
-  parameters: {
-    salesStatus: {
-      posted_until: '2026-11-09',
-      last_confirmed_at: '2026-11-10T09:12:00-03:00',
-      rhythm: 'weekly',
-      today: '2026-11-18',
-      days_behind: 9,
-      overdue: true,
-    },
-  },
+/** "contado há 9 dias" in amber under "Saldo atual" (Inventory 32, I02). */
+export const ContadoHa9Dias: Story = {
+  parameters: { item: { ...ITEM, last_counted_at: new Date(Date.now() - 9 * 86_400_000).toISOString() } },
 }

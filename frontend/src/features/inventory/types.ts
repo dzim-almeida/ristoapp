@@ -17,7 +17,6 @@ import type {
 import type {
   historyEntrySchema,
   itemListSchema,
-  itemReservationSchema,
   itemSchema,
   itemsSummarySchema,
   packageSchema,
@@ -25,7 +24,16 @@ import type {
   similarItemSchema,
 } from './schemas/item.schema'
 import type { itemLotSchema, lotSituationSchema } from './schemas/lot.schema'
-import type { salesStatusSchema } from './schemas/sales-status.schema'
+import type { countOverviewSchema } from './schemas/count-overview.schema'
+import type {
+  labelInfoSchema,
+  labelLeftoverResultSchema,
+  labelReturnResultSchema,
+  labelUseSchema,
+  lotByCodeSchema,
+  lotRefSchema,
+  portionStatusSchema,
+} from './schemas/label.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
@@ -69,7 +77,8 @@ export interface Paginated<T> {
 }
 
 /** Actions of a row of the item table (Inventory 05 §10). */
-export type ItemAction = { kind: 'deactivate' } | { kind: 'reactivate' }
+/** "Declarar perda" only on a raw item, through the bridge of Transactions 20 (Inventory 32 §11.3). */
+export type ItemAction = { kind: 'deactivate' } | { kind: 'reactivate' } | { kind: 'declare-loss' }
 
 // --- categories (Inventory 06) -------------------------------------------------------------
 
@@ -96,7 +105,6 @@ export type CategoryAction =
 
 export type Item = z.infer<typeof itemSchema>
 export type ItemPackage = z.infer<typeof packageSchema>
-export type ItemReservation = z.infer<typeof itemReservationSchema>
 export type SimilarItem = z.infer<typeof similarItemSchema>
 
 /** Unit of the initial stock: a unit of the same quantity or a package of the form list. */
@@ -189,6 +197,22 @@ export interface HistoryContext {
 export type ItemLot = z.infer<typeof itemLotSchema>
 export type LotSituation = z.infer<typeof lotSituationSchema>
 
+// --- label reading (Inventory 32) ------------------------------------------------------------
 
-/** GET /sales/status, for the stale balance notice (Inventory 26). */
-export type SalesStatus = z.infer<typeof salesStatusSchema>
+export type CountOverview = z.infer<typeof countOverviewSchema>
+export type PortionStatus = z.infer<typeof portionStatusSchema>
+export type LotRef = z.infer<typeof lotRefSchema>
+export type LabelUse = z.infer<typeof labelUseSchema>
+export type LabelInfo = z.infer<typeof labelInfoSchema>
+export type LabelReturnResult = z.infer<typeof labelReturnResultSchema>
+export type LabelLeftoverResult = z.infer<typeof labelLeftoverResultSchema>
+export type LotByCode = z.infer<typeof lotByCodeSchema>
+
+export interface LabelUsePayload {
+  lot_id: string
+  portion_number: number
+  /** Whole lot only, fixed point. */
+  quantity?: string
+  /** "Ler a etiqueta certa" (count decision 125). */
+  corrects_use_id?: string
+}

@@ -15,6 +15,9 @@
 > - **Rotas de Produções** como texto em `constants.ts` (`LOTS_ROUTE_NAME`, `LOT_ROUTE_NAME`), como a `ficha-tecnica`.
 > - **Arquivos fora da lista:** `types.ts`, `constants.ts` (chave `itemLots` e as rotas), `components/ItemLotsSection.test.ts`, `views/ItemDetailView.stories.ts` (story "com lotes"), e os testes `InventoryView.test.ts` e `ItemDetailView.test.ts` (rotas de lotes no roteador de teste e o mock da lista de lotes).
 
+
+> **Revisão 2 (2026-12-03):** a Inventory 32 tirou a coluna "Separado" do bloco Lotes ("Guardado" virou "Saldo", o `balance` do lote), o rodapé "Vencido não conta no saldo livre" e trocou a descrição para "Saldo de cada produção. A leitura da etiqueta tira do lote a porção lida." (D9).
+
 ---
 
 ## 1. Objetivo

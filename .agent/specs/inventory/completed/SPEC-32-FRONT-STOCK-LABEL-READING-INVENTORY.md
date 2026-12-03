@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-03) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 28, 29 e 30 (backend), Stock-Count 18 (`last_complete_count_at`), Transactions 20 (ponte `useDeclaredLoss`) |
 | Bloqueia     | Production 21 e Inventory 34 (abrem a leitura pela ponte desta spec), Stock-Count 22 (sai do frontend o que lia reserva e separação) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88, 94 a 101, 105, 114 (55 do [acordo da baixa](../../docs/stock-count/ACORDO-BAIXA.md)), 120 a 125 e 141; [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md); Figma I01 (`1557:6098`), I02 (`1557:6527`), D08 (`1513:4004`), D09 (`1513:4084`), A04 a A09, A13, A14 (`1506:1489` a `1506:2109`), B01 (`1508:1563`), B02 (`1508:1709`) e D10 (`1513:4168`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88, 94 a 101, 105, 114 (55 do [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md)), 120 a 125 e 141; [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md); Figma I01 (`1557:6098`), I02 (`1557:6527`), D08 (`1513:4004`), D09 (`1513:4084`), A04 a A09, A13, A14 (`1506:1489` a `1506:2109`), B01 (`1508:1563`), B02 (`1508:1709`) e D10 (`1513:4168`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 
 > **Revisão 1 (2026-12-03) — perguntas da entrega:** o usuário pediu para escrever todas as specs pendentes de uma vez. As seis perguntas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) sem botão de leitura no Estoque, os botões entram nas Production 21 e Inventory 34 (D1); (2) "Digitar código" segue o A04 (D4); (3) faixa só acima de 7 dias e "Nenhuma contagem completa ainda" (D3); (4) do I02, só legendas e aviso (D8); (5) sobra sem impressão no diálogo (D5); (6) textos sem frame: "ainda não contado", "Perda de {nome} declarada.", o cabeçalho de Lotes (D9) e os botões "Tirar {q}", "Devolver {q}" e "Etiquetar sobra de {q}".
@@ -14,6 +14,8 @@
 > **Revisão 2 (2026-12-03):** a Production 21 (D1) acrescenta à ponte o pedido `{ order: { id, code } }`: com ele, o diálogo abre no scan com a descrição "As leituras entram na {código}." e cada leitura vai para `POST /production/orders/{id}/label-uses` (mesmo corpo e resposta); desfazer e sobra seguem pelas rotas do `inventory`. O tipo da §12.1 passa a ter a terceira forma.
 
 > **Revisão 3 (2026-12-03):** a Operational 10 acrescenta aos painéis (`LabelCodeLookup`, `LabelWholeLotPanel`, `LabelReturnPanel`, `LabelLeftoverPanel`, `LabelDiscardPanel`) a prop `device`: com ela, o painel emite a intenção em vez de gravar e o botão vira "Incluir". Os painéis devem nascer emitindo eventos, com a gravação no composable.
+
+> **Revisão 4 (2026-12-03) — implementação:** (1) a ponte já nasce com o pedido `{ order }` da Revisão 2 (`useLabelInOrder` no serviço); (2) os painéis só emitem a escolha e as gravações ficam no composable, como pede a Revisão 3; (3) `BaseSegmentedControl` não tem ícones: "Ler QR Code"/"Digitar código" e "Tirar"/"Devolver" saem sem eles (no lote inteiro, o ícone da aba fica ao lado do controle); (4) o `BaseDialog` não tem tela cheia: no celular o diálogo ocupa a largura menos 32 px, e mudar o `BaseDialog` é do `shared` (fora desta spec); (5) o rodapé do bloco Lotes perde "Vencido não conta no saldo livre", que falava do livre que saiu (88); (6) QR de lote sem o número da porção vira "QR Code desconhecido": a etiqueta do sistema sempre traz `p` e a rota pede lote e porção; (7) arquivo de apoio novo: `components/LabelLotCard.vue` (cartão do lote dos painéis A04 e A07) e `label-reading.fixtures.ts` (testes e stories); (8) `useItemStatusActions.request` ignora `declare-loss`, que a view trata pela ponte; (9) o descarte recusado no diálogo não marca `changed`.
 
 ---
 
@@ -498,12 +500,12 @@ As faixas são as provisórias da decisão 55 (P23). A faixa da Visão Geral (§
 
 ## 15. Critérios de aceite
 
-- [ ] A Visão Geral mostra "contado há X dias" abaixo de cada saldo, com o tom da §12.8, e a faixa da §11.2 no lugar do lembrete de vendas.
-- [ ] O detalhe do insumo não mostra reservado, livre nem separado; mostra as legendas e o aviso do bruto.
-- [ ] "Declarar perda" abre o diálogo da Transactions 20 com o insumo, só no bruto.
-- [ ] O diálogo lê pelo QR e pelo código, tira do lote inteiro, devolve, desfaz, etiqueta a sobra, oferece o descarte do vencido e liga a leitura certa à OP concluída, com os textos das §9 e §11.
-- [ ] A ponte abre o diálogo de outra feature e devolve `changed`.
-- [ ] Os casos da §16 passam; `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` limpos.
+- [x] A Visão Geral mostra "contado há X dias" abaixo de cada saldo, com o tom da §12.8, e a faixa da §11.2 no lugar do lembrete de vendas.
+- [x] O detalhe do insumo não mostra reservado, livre nem separado; mostra as legendas e o aviso do bruto.
+- [x] "Declarar perda" abre o diálogo da Transactions 20 com o insumo, só no bruto.
+- [x] O diálogo lê pelo QR e pelo código, tira do lote inteiro, devolve, desfaz, etiqueta a sobra, oferece o descarte do vencido e liga a leitura certa à OP concluída, com os textos das §9 e §11.
+- [x] A ponte abre o diálogo de outra feature e devolve `changed`.
+- [x] Os casos da §16 passam; `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` limpos.
 - [ ] Fluxo no navegador (Visão Geral, detalhe e o diálogo pela story) fica para a skill `verify` no fim da série: o diálogo só ganha botão nas Production 21 e Inventory 34.
 
 ## 16. Casos de teste
