@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As escolhas que seriam perguntas ficaram com a recomendação (D2, D3, D5 e D6), a confirmar na revisão do conjunto.
 
+> **Revisão 2 (2026-12-03):** a Operational 10 reaproveita `MyMovementsTable`, `MyMovementBadge` e o menu da linha na Movimentações do aparelho; a tabela ganha as props `showActor` (coluna "Quem") e `dayGroups` (padrão `true`).
+
 ---
 
 ## 1. Objetivo

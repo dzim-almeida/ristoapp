@@ -13,6 +13,8 @@
 
 > **Revisão 2 (2026-12-03):** a Production 21 (D1) acrescenta à ponte o pedido `{ order: { id, code } }`: com ele, o diálogo abre no scan com a descrição "As leituras entram na {código}." e cada leitura vai para `POST /production/orders/{id}/label-uses` (mesmo corpo e resposta); desfazer e sobra seguem pelas rotas do `inventory`. O tipo da §12.1 passa a ter a terceira forma.
 
+> **Revisão 3 (2026-12-03):** a Operational 10 acrescenta aos painéis (`LabelCodeLookup`, `LabelWholeLotPanel`, `LabelReturnPanel`, `LabelLeftoverPanel`, `LabelDiscardPanel`) a prop `device`: com ela, o painel emite a intenção em vez de gravar e o botão vira "Incluir". Os painéis devem nascer emitindo eventos, com a gravação no composable.
+
 ---
 
 ## 1. Objetivo

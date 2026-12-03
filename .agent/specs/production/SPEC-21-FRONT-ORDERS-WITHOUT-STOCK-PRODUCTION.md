@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) a leitura na OP do app usa o diálogo da Inventory 32 com a OP no pedido da ponte (D1); (2) no aparelho, "Ler etiquetas" na OP fica para a Operational 10 (D2); (3) a separação sai inteira do frontend, e os arquivos dela são apagados na implementação, com a confirmação do usuário pedida ao ativar a spec (D3); (4) a "perda por validade" do separado sai, e o lote vencido usa "Descartar lote" (D4); (5) a coluna "Última leitura" das etiquetas do lote junta as leituras pela porção (D6).
 
+> **Revisão 2 (2026-12-03):** a Operational 10 liga no aparelho o "Ler etiquetas" da OP, o "Ler etiqueta" da Visão Geral e o da etapa "Etiquetas lidas", pelo host do aparelho da ponte `useLabelReading`. A D2 vale só até ela ser implementada.
+
 ---
 
 ## 1. Objetivo
