@@ -70,6 +70,8 @@ class WeekCmvOut(BaseModel):
     surpluses: Decimal
     others: Decimal
     total: Decimal
+    revenue: Decimal | None  # sales of the window, only when whole postings cover every day (135)
+    cmv_percent: Decimal | None  # total / revenue x 100, 2 places; only with revenue > 0 and a closed week
 
 
 class ReturnNotFoundOut(BaseModel):

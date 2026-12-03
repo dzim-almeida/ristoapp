@@ -888,6 +888,25 @@ async def labels_read_counts(
     return dict((await session.execute(stmt)).all())
 
 
+async def pots_weighed_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, round_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Whole-lot labels read with a weight, by round (Stock-Count 28)."""
+    if not round_ids:
+        return {}
+    stmt = (
+        select(StockCountLabel.round_id, func.count())
+        .where(
+            StockCountLabel.company_id == company_id,
+            StockCountLabel.round_id.in_(list(round_ids)),
+            StockCountLabel.read_at.is_not(None),
+            StockCountLabel.weight.is_not(None),
+        )
+        .group_by(StockCountLabel.round_id)
+    )
+    return dict((await session.execute(stmt)).all())
+
+
 async def get_round_label(
     session: AsyncSession, *, company_id: uuid.UUID, round_id: uuid.UUID, portion_id: uuid.UUID
 ) -> StockCountLabel | None:

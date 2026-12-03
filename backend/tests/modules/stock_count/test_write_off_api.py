@@ -432,6 +432,35 @@ async def test_a_used_label_found_and_justified(client, as_admin, db_session, sa
     assert (row.outcome, row.outcome_quantity, row.outcome_reason) == ("found_justified", 0, "Pote vazio na geladeira")
 
 
+async def test_sc28_a_returned_label_in_the_trail(client, as_admin, sauce, portioned, found):
+    """Stock-Count 28, case 07 (the label part)."""
+    response = await validate(
+        client, as_admin, found["execution"], found_labels=[{"portion_id": found["portion_id"], "action": "return"}]
+    )
+    assert response.status_code == 200, response.text
+
+    data = (await client.get(f"{EXECUTIONS_URL}/{found['execution']['id']}/events", headers=as_admin)).json()["data"]
+
+    assert [event["event_type"] for event in data[:2]] == ["validated", "label_returned"]
+    returned = data[1]
+    assert (returned["item"]["name"], returned["actor_name"], returned["reason"]) == ("Molho", "Admin A", None)
+    assert returned["details"] == {"lot_code": "OP-2026-084", "label": "Porção 10 de 10", "quantity": "0.500", "unit": "kg"}
+
+
+async def test_sc28_a_justified_label_stays_in_the_details(client, as_admin, sauce, portioned, found):
+    """Stock-Count 28, case 09."""
+    response = await validate(
+        client, as_admin, found["execution"],
+        found_labels=[{"portion_id": found["portion_id"], "action": "justify", "reason": "Pote vazio na geladeira"}],
+    )  # fmt: skip
+    assert response.status_code == 200, response.text
+
+    data = (await client.get(f"{EXECUTIONS_URL}/{found['execution']['id']}/events", headers=as_admin)).json()["data"]
+
+    assert "label_returned" not in [event["event_type"] for event in data]
+    assert data[0]["details"]["found_justified"] == 1
+
+
 async def test_a_found_label_returned_by_the_kitchen(client, as_admin, as_cook, db_session, sauce, portioned, found):
     """Case 19 (C22): the pendency goes away and nothing comes back twice."""
     assert (await give_back(client, as_cook, found["use"])).status_code == 201

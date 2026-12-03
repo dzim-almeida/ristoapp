@@ -1,11 +1,15 @@
 """The report of a validated count and its week CMV (Stock-Count 18 §10, cases 04 to 17)."""
 
+import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
+from sqlalchemy import update
 
 from src.modules.sales.database.model import SalePostingLine
+from src.modules.stock_count.database.model import StockCountExecution
 from tests.modules.inventory.conftest import admin_password  # noqa: F401
 from tests.modules.inventory.test_label_return_api import expire, give_back, used
 from tests.modules.production.conftest import ORDERS_URL, kitchen, open_order  # noqa: F401
@@ -263,3 +267,78 @@ async def test_the_overview(client, as_admin, admin_password, db_session, tomato
 
     detail = (await client.get(f"{EXECUTIONS_URL}/{first['id']}", headers=as_admin)).json()["data"]
     assert overview["last_complete_count_at"] == detail["cut_at"]
+
+
+# Stock-Count 28: the revenue of the week and the CMV share (cases 03 to 06)
+
+
+async def _week_with_sales(client, as_admin, db_session, tomato, make_posting, *, days_back: int = 3):
+    """Two complete counts of the tomato, the first one `days_back` days ago: (second, sales window)."""
+    first, _ = await counted(client, as_admin, tomato, "10")
+    await db_session.execute(
+        update(StockCountExecution)
+        .where(StockCountExecution.id == uuid.UUID(first["id"]))
+        .values(cut_at=datetime.now(UTC) - timedelta(days=days_back))
+    )
+    second, _ = await counted(client, as_admin, tomato, "7")
+    execution = await db_session.get(StockCountExecution, uuid.UUID(second["id"]))
+    zone = ZoneInfo(execution.timezone)
+    start = (datetime.now(UTC) - timedelta(days=days_back)).astimezone(zone).date() + timedelta(days=1)
+    return second, start, execution.cut.astimezone(zone).date()
+
+
+def _revenue(value: str) -> dict:
+    return {"total_revenue": Decimal(value), "covered_revenue": Decimal(value)}
+
+
+async def test_sc28_the_revenue_of_a_closed_week(client, as_admin, db_session, tomato, make_posting):
+    """Case 03."""
+    second, start, end = await _week_with_sales(client, as_admin, db_session, tomato, make_posting)
+    await make_posting(period_start=start, period_end=end, **_revenue("200.00"))
+
+    week = (await report_of(client, as_admin, second))["week"]
+
+    assert (week["total"], week["revenue"], week["cmv_percent"]) == ("60.00", "200.00", "30.00")
+
+
+async def test_sc28_a_day_without_sales(client, as_admin, db_session, tomato, make_posting):
+    """Case 04."""
+    second, start, end = await _week_with_sales(client, as_admin, db_session, tomato, make_posting)
+    await make_posting(period_start=start, period_end=start, **_revenue("200.00"))
+
+    week = (await report_of(client, as_admin, second))["week"]
+
+    assert (week["revenue"], week["cmv_percent"]) == (None, None)
+
+
+async def test_sc28_an_open_week_shows_the_revenue_only(client, as_admin, db_session, tomato, make_posting, make_item, with_cost):
+    """Case 05: one end is partial."""
+    onion = await make_item(name="Cebola")
+    await with_cost(onion, 1000, "0.005")
+    second, start, end = await _week_with_sales(client, as_admin, db_session, tomato, make_posting)
+    await make_posting(period_start=start, period_end=end, **_revenue("200.00"))
+
+    week = (await report_of(client, as_admin, second))["week"]
+
+    assert (week["closed"], week["revenue"], week["cmv_percent"]) == (False, "200.00", None)
+
+
+async def test_sc28_sales_of_another_company(client, as_admin, db_session, tomato, make_posting, company_b):
+    """Case 06."""
+    second, start, end = await _week_with_sales(client, as_admin, db_session, tomato, make_posting)
+    await make_posting(period_start=start, period_end=end, **_revenue("200.00"))
+    await make_posting(company=company_b, period_start=start, period_end=end, **_revenue("9999.00"))
+
+    week = (await report_of(client, as_admin, second))["week"]
+
+    assert (week["revenue"], week["cmv_percent"]) == ("200.00", "30.00")
+
+
+async def test_sc28_both_cuts_on_the_same_day(client, as_admin, tomato):
+    """Without a whole day in the window there is nothing to compare."""
+    await counted(client, as_admin, tomato, "10")
+    second, _ = await counted(client, as_admin, tomato, "7")
+
+    week = (await report_of(client, as_admin, second))["week"]
+
+    assert (week["revenue"], week["cmv_percent"]) == (None, None)

@@ -1,5 +1,12 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-03 — Stock-Count 28 Potes pesados, faturamento da semana e decisões da validação na trilha (backend)
+**Módulos afetados:** stock-count, sales (leitura `get_sales_period`)
+### Adicionado
+- `pots_weighed` no item da contagem: potes de lote inteiro lidos e pesados na rodada; desfazer a leitura tira o pote da conta.
+- `week.revenue` e `week.cmv_percent` no relatório: o faturamento da mesma janela de vendas dos itens (do dia seguinte ao corte anterior ao dia do corte), só com lançamentos inteiros cobrindo todos os dias (135); o percentual só na semana fechada e com faturamento acima de zero.
+- Eventos `surplus_accepted` (com a justificativa, a diferença e a tolerância) e `label_returned` (com o lote, a porção e a quantidade), gravados pela validação logo antes do `validated`. Migração `b3d81f0c6a27` (só o `CHECK` de `event_type`).
+
 ## 2026-12-03 — Stock-Count 27 Perdas declaradas vistas pela contagem (backend)
 **Módulos afetados:** stock-count, inventory (leituras `list_declared_loss_rows` e `list_declared_loss_actors`, da Inventory 35)
 ### Adicionado

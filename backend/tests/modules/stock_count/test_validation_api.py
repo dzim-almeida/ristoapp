@@ -551,3 +551,36 @@ async def test_messages(client, as_admin, moved):
     response = await validate(client, as_admin, moved["execution"])
 
     assert error(response)["message"] == "Há pendências a resolver antes de validar."
+
+
+async def trail(client, headers, execution) -> list[dict]:
+    response = await client.get(f"{EXECUTIONS_URL}/{execution['id']}/events", headers=headers)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+async def test_sc28_an_accepted_surplus_in_the_trail(client, as_admin, submitted):
+    """Stock-Count 28, case 07 (the surplus part; the returned label is in test_write_off_api)."""
+    assert (await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))).status_code == 200
+
+    data = await trail(client, as_admin, submitted["execution"])
+
+    assert [event["event_type"] for event in data[:3]] == ["validated", "surplus_accepted", "submitted"]
+    accepted = data[1]
+    assert accepted["item"] == {"id": submitted["items"][1]["id"], "name": "Queijo"}
+    assert (accepted["reason"], accepted["actor_name"]) == ("Sobra conferida na prateleira", "Admin A")
+    assert accepted["details"]["unit"] == "kg" and accepted["details"]["difference"] == "1.000"
+    assert set(accepted["details"]) == {"difference", "tolerance", "unit"}
+    assert accepted["created_at"] <= data[0]["created_at"]
+
+
+async def test_sc28_nothing_to_record(client, as_admin, pantry):
+    """Stock-Count 28, case 08: no accepted surplus and no found label."""
+    plan = [(pantry["meat"], [unit("8", "kg")]), (pantry["rice"], [unit("5", "kg")])]
+    execution, _ = await counted(client, as_admin, plan)
+    assert (await validate(client, as_admin, execution)).status_code == 200
+
+    types = [event["event_type"] for event in await trail(client, as_admin, execution)]
+
+    assert "surplus_accepted" not in types and "label_returned" not in types
+    assert types[0] == "validated"

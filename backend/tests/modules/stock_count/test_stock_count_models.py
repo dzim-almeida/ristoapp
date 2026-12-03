@@ -362,3 +362,21 @@ async def test_deleting_an_execution_cascades_and_used_items_are_kept(
 async def _delete(db_session, model, row_id) -> None:
     await db_session.execute(delete(model).where(model.id == row_id))
     await db_session.flush()
+
+
+async def test_sc28_event_types(db_session, make_execution, admin_a):
+    """Stock-Count 28, case 10: the two new types pass, anything else is refused."""
+    execution = await make_execution()
+
+    async def event(event_type: str) -> None:
+        db_session.add(
+            StockCountEvent(
+                company_id=execution.company_id, created_by=admin_a[0].id, execution_id=execution.id,
+                event_type=event_type, actor_name="Admin A",
+            )  # fmt: skip
+        )
+        await db_session.flush()
+
+    await _passes(db_session, lambda: event("surplus_accepted"))
+    await _passes(db_session, lambda: event("label_returned"))
+    assert await _fails(db_session, lambda: event("label_found")) == "ck_stock_count_events_event_type_valid"

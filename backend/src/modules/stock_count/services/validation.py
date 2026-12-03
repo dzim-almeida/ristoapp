@@ -19,8 +19,10 @@ from src.modules.inventory.public import (
     CountSurplusWithoutCostError,
     StockOrigin,
     StockReference,
+    Unit,
     lock_stock_items,
     post_stock_count,
+    to_display,
 )
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import format_code
@@ -127,6 +129,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
     written = write_off.written_by_item(posting.lines)
     causes = {cause.item_id: cause.cause.value for cause in body.causes}
     totals = {"found_returned": 0, "found_justified": 0, "accepted_surpluses": 0}
+    decisions: list[tuple[EventType, uuid.UUID, str | None, dict]] = []  # recorded before "validated" (Stock-Count 28)
     for item_plan in plan.items:
         item = item_plan.item
         item.written_quantity, item.written_value = written.get(item.item_id, (Decimal(0), Decimal("0.00")))
@@ -134,6 +137,16 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         if item_plan.difference > item_plan.tolerance:
             item.surplus_status, item.surplus_reason = SurplusStatus.ACCEPTED.value, accepted[item.id]
             totals["accepted_surpluses"] += 1
+            unit = Unit(item.unit)
+            decisions.append(
+                (
+                    EventType.SURPLUS_ACCEPTED, item.id, accepted[item.id],
+                    {
+                        "difference": str(to_display(item_plan.difference, unit)),
+                        "tolerance": str(to_display(item_plan.tolerance, unit)), "unit": unit.value,
+                    },
+                )  # fmt: skip
+            )
         elif item_plan.difference > 0:
             item.surplus_status = SurplusStatus.WITHIN_TOLERANCE.value
         if item.id in causes:
@@ -146,6 +159,16 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
             if resolution.action == "return":
                 found_label.row.outcome, found_label.row.outcome_quantity = LabelOutcome.FOUND_RETURNED.value, found_label.quantity
                 totals["found_returned"] += 1
+                unit = Unit(item.unit)
+                decisions.append(
+                    (
+                        EventType.LABEL_RETURNED, item.id, None,
+                        {
+                            "lot_code": found_label.row.lot_code, "label": found_label.row.label,
+                            "quantity": str(to_display(found_label.quantity, unit)), "unit": unit.value,
+                        },
+                    )  # fmt: skip
+                )
             else:
                 found_label.row.outcome, found_label.row.outcome_quantity = LabelOutcome.FOUND_JUSTIFIED.value, 0
                 found_label.row.outcome_reason = resolution.reason
@@ -156,6 +179,11 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
     execution.completeness, execution.missing_items = plan.completeness.value, plan.missing_items
     execution.status = ExecutionStatus.COMPLETED.value
     execution.validated_at, execution.validated_by, execution.validated_by_name = datetime.now(UTC), ctx.user_id, ctx.name
+    for event_type, count_item_id, reason, details in decisions:
+        await record_event(
+            session, ctx, execution_id=execution.id, event_type=event_type, count_item_id=count_item_id,
+            reason=reason, details=details,
+        )  # fmt: skip
     await record_event(
         session, ctx, execution_id=execution.id, event_type=EventType.VALIDATED,
         details={

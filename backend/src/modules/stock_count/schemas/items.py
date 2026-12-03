@@ -143,6 +143,7 @@ class ItemOut(BaseModel):
     excluded: ExcludedOut | None
     measured_at: datetime | None  # the first save (decision 108)
     labels_read: int
+    pots_weighed: int  # whole-lot labels read with a weight in this round (count decision 120)
     moved_during_count: bool
     other_executions: list[ExecutionStatusRefOut]
 

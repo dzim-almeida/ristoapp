@@ -106,9 +106,9 @@ async def item_outs(
     others = await repository.other_open_executions(
         session, company_id=ctx.company_id, inventory_item_ids=inventory_ids, except_execution_id=execution.id
     )
-    labels_read = await repository.labels_read_counts(
-        session, company_id=ctx.company_id, round_ids=[round_.id for round_ in rounds.values()]
-    )
+    round_ids = [round_.id for round_ in rounds.values()]
+    labels_read = await repository.labels_read_counts(session, company_id=ctx.company_id, round_ids=round_ids)
+    pots_weighed = await repository.pots_weighed_counts(session, company_id=ctx.company_id, round_ids=round_ids)
     open_count = shows_expected(execution)
     result: list[ItemOut] = []
     for item in items:
@@ -145,6 +145,7 @@ async def item_outs(
             else None,
             "measured_at": round_.marked_at if round_ else None,
             "labels_read": labels_read.get(round_.id, 0) if round_ else 0,
+            "pots_weighed": pots_weighed.get(round_.id, 0) if round_ else 0,
             "moved_during_count": bool(round_ and round_.moved_during_count),
             "other_executions": [
                 ExecutionStatusRefOut(id=other.id, code=format_code(other.code_number), status=other.status)

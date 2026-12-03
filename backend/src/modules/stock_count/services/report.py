@@ -34,7 +34,7 @@ from src.modules.inventory.public import (
 )
 from src.modules.production.public import EstimateWindow, get_item_estimates
 from src.modules.recipes.public import get_item_recipe_use
-from src.modules.sales.public import SalesWindow, get_expected_consumption
+from src.modules.sales.public import SalesWindow, get_expected_consumption, get_sales_period
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import UNEXPLAINED_AMBER_PERCENT, UNEXPLAINED_GREEN_PERCENT, format_code
 from src.modules.stock_count.database import repository
@@ -214,6 +214,17 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
     return result
 
 
+async def _week_revenue(session: AsyncSession, ctx: SecurityContext, window: SalesWindow) -> Decimal | None:
+    """The sales of the same window as the items (Stock-Count 28 D3); None without whole coverage (135).
+    Both cuts on one day, or a window past the sales limit, have no revenue to compare."""
+    if window.start > window.end:
+        return None
+    try:
+        return (await get_sales_period(session, ctx, window)).revenue
+    except ValueError:  # longer than the sales period limit
+        return None
+
+
 async def _week(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> WeekCmvOut | None:
     """Count decisions 85, 117 and 119: what left, by part, from one cut to the next."""
     previous = await repository.previous_execution(
@@ -247,11 +258,15 @@ async def _week(session: AsyncSession, ctx: SecurityContext, execution: StockCou
         money["raw_counted"] - money["semi_produced"] + money["semi_out"] + money["discards"] - money["surpluses"] + money["others"]
     )
     complete = Completeness.COMPLETE.value
+    closed = previous.completeness == complete and execution.completeness == complete
+    revenue = await _week_revenue(session, ctx, _sales_window(previous.cut, execution.cut, execution.timezone))
+    percent = None
+    if closed and revenue is not None and revenue > 0:
+        percent = (total / revenue * HUNDRED).quantize(CENTS, rounding=ROUND_HALF_UP)
     return WeekCmvOut(
         previous=CodeRefOut(id=previous.id, code=format_code(previous.code_number)),
-        start=previous.cut, end=execution.cut,
-        closed=previous.completeness == complete and execution.completeness == complete,
-        **money, total=total,
+        start=previous.cut, end=execution.cut, closed=closed,
+        **money, total=total, revenue=revenue, cmv_percent=percent,
     )  # fmt: skip
 
 

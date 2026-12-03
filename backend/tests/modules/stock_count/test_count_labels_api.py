@@ -168,6 +168,25 @@ async def test_undoing_a_reading(client, as_admin, db_session, sauce, portioned,
     assert await db_session.scalar(select(func.count()).where(StockCountLabel.round_id == round_.id)) == 10  # the expected ones
 
 
+async def test_sc28_pots_weighed(client, as_admin, sauce, portioned, make_lot):
+    """Stock-Count 28, cases 01 and 02: only the pots read with a weight count, and undoing takes one out."""
+    other = await make_lot(sauce, code="OP-2026-086", quantity=2000, cost="0.0128")
+    whole = await make_lot(sauce, code="OP-2026-087", quantity=3000, cost="0.0128")
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    for lot in (other, whole):
+        assert (await read(client, as_admin, execution, item, lot, weight="1", weight_unit="kg")).status_code == 201
+    assert (await read(client, as_admin, execution, item, portioned, 2)).status_code == 201
+
+    row = (await client.get(item_url(execution, item), headers=as_admin)).json()["data"]
+    [pot] = [label for label in await listed(client, as_admin, execution, item) if label["lot_code"] == "OP-2026-087"]
+    undone = await client.delete(f"{labels_url(execution, item)}/{pot['portion_id']}", headers=as_admin)
+    after = (await client.get(item_url(execution, item), headers=as_admin)).json()["data"]
+
+    assert (row["labels_read"], row["pots_weighed"]) == (3, 2)
+    assert undone.status_code == 204
+    assert (after["labels_read"], after["pots_weighed"]) == (2, 1)
+
+
 async def test_blind_and_open(client, as_admin, sauce, portioned):
     """Case 13 (decision 8)."""
     blind, [blind_item] = await start_count(client, as_admin, [sauce])

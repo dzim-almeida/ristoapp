@@ -120,6 +120,8 @@ class EventType(StrEnum):
     VALIDATED = "validated"
     DAY_CANCELLED = "day_cancelled"
     REVERSED = "reversed"  # Stock-Count 17
+    SURPLUS_ACCEPTED = "surplus_accepted"  # Stock-Count 28
+    LABEL_RETURNED = "label_returned"  # Stock-Count 28
 
 
 class CauseCode(StrEnum):
