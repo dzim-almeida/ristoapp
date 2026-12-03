@@ -1,6 +1,6 @@
 # Progresso — série da baixa pela contagem e pela etiqueta
 
-_Registro de continuidade. Atualizado em 2026-12-02 às 08h30. Comece por aqui ao retomar a série em outra sessão ou conta._
+_Registro de continuidade. Atualizado em 2026-12-03. Comece por aqui ao retomar a série em outra sessão ou conta._
 
 Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141; §5 com as 29 specs e as dependências), [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) e os links do design em [`figma/LINKS-CONTAGEM-E-ETIQUETA.md`](./figma/LINKS-CONTAGEM-E-ETIQUETA.md) (revisões R1 a R20). Processo: skill `series` (fases 5 e 6) e `AGENT.md`.
 
@@ -9,8 +9,8 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | Item | Valor |
 |------|-------|
 | Branch da série | `feat/count-and-label`, saída da `chore/count-write-off-analysis` com merge da `develop` (a Contagem ainda não está na `develop`) |
-| Último commit enviado | `e2cea82` (Inventory 31), igual ao `origin` |
-| Checkout | `C:/dev/ristoapp`, **com trabalho não commitado** (§3) |
+| Último commit do backend | `9ce7e66` (Inventory 33), enviado ao `origin` |
+| Checkout | `C:/dev/ristoapp`; o trabalho que estava sem commit foi commitado (§3) |
 | Banco de testes da série | `TEST_DB=local` e `TEST_DATABASE_URL=postgresql+psycopg://ristoapp:ristoapp_dev_password@localhost:5432/ristoapp_test_count` |
 | Figma | Arquivo `uQ1EIUdvEy6pG1Uu570cXb`, página nova "RistoApp - Contagem e Etiqueta" (`1504:1190`). As páginas originais não mudam |
 | Autorização | O usuário liberou commit e push na `feat/count-and-label`, um commit por spec, sem parar a cada lote; só decisões importantes. Nunca `main`, `develop`, force push, `--no-verify` nem PR |
@@ -24,29 +24,31 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | 3 | Tech-spec 17 | ✅ `c255a23` |
 | 4 | Inventory 28 | ✅ `8730dc2` |
 | 5 | Inventory 30 | ✅ `8c1dfc2`, **precisa de revisão** (R1, R2, R3, R7) |
-| 6 | Stock-Count 15 | ✅ `18a795c`, **precisa de revisão** (R17) |
+| 6 | Stock-Count 15 | ✅ `18a795c`; revista em `626bfe2` (Revisão 2, leitura única, R17) |
 | 7 | Stock-Count 25 | ✅ `51c38b9` |
 | 8 | Inventory 31 | ✅ `e2cea82` |
-| 9 | Inventory 29 | 🟡 **Concluída e não commitada**: spec em `completed/`, arquivos no índice do git (`git diff --cached`) |
-| 10 | Production 20 | 🟡 **Em andamento**: spec escrita (`specs/production/SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md`, Backlog), código em `production/` e partes de `inventory` e `operational` alteradas sem commit; testes e suíte não confirmados. Incluir a R6 (causas da 105 no cancelamento com perda) |
-| 11 | Inventory 33 | ⬜ Não escrita |
+| 9 | Inventory 29 | ✅ `7d4a6d0` |
+| 10 | Production 20 | ✅ `67da7c8`, com a R6 (causas da 105 no cancelamento com perda) |
+| 11 | Inventory 33 | ✅ `9ce7e66` |
 | 12 | Stock-Count 16 | ⬜ Não escrita; incluir R14 e R18 |
 | 13 | Stock-Count 17 | ⬜ Não escrita |
 | 14 | Stock-Count 18 | ⬜ Não escrita; incluir R19 |
 | 15 | Stock-Count 23 | ⬜ Não escrita |
 | 16 | Operational 09 | ⬜ Não escrita; incluir R1 a R3 (leituras em lote com PIN no fim, tudo ou nada) |
 
-**Pendências de verificação:** a Inventory 30 registra provas por mutação não feitas e `downgrade -1` não verificado. A última suíte completa anterior à Inventory 30 tinha uma falha em `test_server_commands_trust_the_proxy_headers` só no snapshot; no checkout real ela passa (10 de 10, em 2026-12-01). Confirmar a suíte completa no HEAD antes do próximo commit.
+**Pendências de verificação:** na Inventory 30, o `downgrade -1` não foi verificado. As provas por mutação foram feitas depois (Revisão 2 da spec), e a suíte completa no `8c1dfc2` passou: 2.501 testes. As Inventory 29 e 33 e a Production 20 registram a suíte completa e o `check_harness.py` verdes.
 
-## 3. Trabalho não commitado no checkout (2026-12-02)
+## 3. Trabalho não commitado (2026-12-03)
 
-- **No índice (Inventory 29):** documentos, migração `d1f90a52c6b8_inventory_create_declared_losses.py`, perda declarada (rotas, schemas, serviço) e testes.
-- **Fora do índice (Production 20 em andamento):** `production/` (constants, model, repository, errors, public, quantities, routers, schemas, services) e ajustes em `inventory` (`repository`, `public`, `label_uses`, `lots`) e `operational` (`protected`, `reading`).
-- **Não perca isso:** não use `git restore`, `checkout --` nem `reset`. Ao retomar, confira com `git status` e `git diff`, termine a Production 20, rode os testes e commite a Inventory 29 e a Production 20 em commits separados.
+Nenhum na `feat/count-and-label` do `origin`. O que estava fora de commit em 2026-12-02 entrou nos commits:
+- a Inventory 29, que estava no índice, em `7d4a6d0`;
+- a Production 20, que estava fora do índice, em `67da7c8`.
+
+Ao retomar no `C:/dev/ristoapp`, rode `git status` e `git log -3` e confira que o checkout está igual ao `origin` antes de seguir. Não use `git restore`, `checkout --` nem `reset`.
 
 ## 4. Decisões do usuário que ainda não estão no acordo
 
-Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. Registrar como **Revisão 6** do acordo e como nota de revisão nas specs já concluídas:
+Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. **Já estão no acordo como Revisão 6** (2026-12-02). Nas specs concluídas, já têm nota de revisão a Stock-Count 15 (R17) e a Production 20 (R6); falta a Inventory 30 (R1 a R3 e R7):
 
 1. **PIN no fim, no aparelho** (revê a 96; 94, 97, 123 e 127 no aparelho): leituras, devoluções e sobras formam uma lista gravada de uma vez, com um nome e um PIN; nada é gravado antes; **tudo ou nada**, e a resposta diz qual etiqueta foi recusada; "Desfazer" vira "Remover". No app nada muda. Pede rota em lote no dispositivo (R1 a R3).
 2. **Código digitado** = código do lote + número da porção (R7).
@@ -80,6 +82,6 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
 
 1. Leia este arquivo, o `AGENT.md`, o acordo e os links do design.
 2. `git status` e `git log -3` no checkout; confirme o §3.
-3. Backend: termine a Production 20, commite a Inventory 29 e a Production 20, aplique a Revisão 6 (§4) e siga a ordem do §2.
+3. Backend: siga a ordem do §2. A próxima é a Stock-Count 16; a revisão da Inventory 30 (R1, R2, R3 e R7) segue pendente.
 4. Design: fechado (§5). As decisões de tela das rodadas 3 e 4 vão para as specs de frontend (§6).
 5. **Limite de uso:** consulte o uso (`get_usage`) antes de cada spec ou rodada. Com **88%** em qualquer janela, pare, commite só o que estiver verde e atualize este arquivo.
