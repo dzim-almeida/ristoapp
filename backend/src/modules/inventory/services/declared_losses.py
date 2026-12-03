@@ -71,16 +71,27 @@ def _date(occurred_at: datetime | None) -> datetime:
 # --- reading -----------------------------------------------------------------------------------
 
 
+async def _averages(session: AsyncSession, ctx: TenantContext, items: list[InventoryItem]) -> dict[uuid.UUID, Decimal | None]:
+    """The average cost of now of each item: the estimate of a loss (decision 138)."""
+    markers = await repository.get_latest_markers(session, company_id=ctx.company_id, item_ids=list({item.id for item in items}))
+    return {item_id: cost for item_id, (_, _, cost) in markers.items()}
+
+
+def _estimated(loss: StockDeclaredLoss, cost: Decimal | None) -> Decimal | None:
+    return round_half_up(loss.quantity * cost, MONEY_PLACES) if cost is not None else None
+
+
+def _can_edit(ctx: TenantContext, loss: StockDeclaredLoss, item: InventoryItem) -> bool:
+    """Decision 106: the admin, or who declared it while the window is open; never once cancelled."""
+    if loss.cancelled_at is not None:
+        return False
+    return ctx.role == CompanyRole.ADMIN or (loss.created_by == ctx.user_id and not _closed(item, loss.occurred_at))
+
+
 async def _outs(
     session: AsyncSession, ctx: TenantContext, rows: list[tuple[StockDeclaredLoss, InventoryItem]], *, costs: bool
 ) -> list[DeclaredLossOut]:
-    averages = {}
-    if costs:
-        markers = await repository.get_latest_markers(
-            session, company_id=ctx.company_id, item_ids=list({item.id for _, item in rows})
-        )
-        averages = {item_id: cost for item_id, (_, _, cost) in markers.items()}
-    admin = ctx.role == CompanyRole.ADMIN
+    averages = await _averages(session, ctx, [item for _, item in rows]) if costs else {}
     outs: list[DeclaredLossOut] = []
     for loss, item in rows:
         fields = {
@@ -97,12 +108,10 @@ async def _outs(
                 MovementReferenceOut(id=loss.reference_id, code=loss.reference_code) if loss.reference_code else None
             ),
             "created_at": loss.created_at,
-            "can_edit": admin or (loss.created_by == ctx.user_id and not _closed(item, loss.occurred_at)),
+            "can_edit": _can_edit(ctx, loss, item),
         }
         if costs:
-            cost = averages.get(item.id)
-            value = round_half_up(loss.quantity * cost, MONEY_PLACES) if cost is not None else None
-            outs.append(DeclaredLossAdminOut(**fields, estimated_value=value))
+            outs.append(DeclaredLossAdminOut(**fields, estimated_value=_estimated(loss, averages.get(item.id))))
         else:
             outs.append(DeclaredLossOut(**fields))
     return outs
@@ -196,6 +205,103 @@ async def cancel_declared_loss(session: AsyncSession, ctx: SecurityContext, loss
     loss.cancelled_at, loss.cancelled_by, loss.cancelled_by_name = now_utc(), ctx.user_id, ctx.name
     await session.commit()
     _log("inventory_loss_cancelled", ctx, loss)
+
+
+# --- the losses tab (Inventory 35) -------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class LossRowFilters:
+    search: str | None = None  # part of the item name, accents and case ignored
+    item_id: uuid.UUID | None = None
+    actor_id: uuid.UUID | None = None
+    cause: LossCause | None = None
+    occurred_from: datetime | None = None  # inclusive
+    occurred_to: datetime | None = None  # exclusive
+    include_cancelled: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class DeclaredLossRow:
+    loss_id: uuid.UUID
+    item_id: uuid.UUID
+    item_name: str
+    item_unit: Unit  # display unit of the item
+    category_name: str
+    quantity: Decimal  # as typed, 3 places
+    unit: Unit  # as typed
+    base_quantity: Decimal  # base unit
+    cause: LossCause
+    occurred_at: datetime
+    notes: str | None
+    actor_id: uuid.UUID
+    actor_name: str
+    from_device: bool  # declared on an operational device (Operational 09)
+    reference_id: uuid.UUID | None
+    reference_code: str | None  # the order cancelled with a loss (decision 92)
+    created_at: datetime
+    cancelled_at: datetime | None
+    cancelled_by_name: str | None
+    can_edit: bool  # for who asks, now (decision 106); False once cancelled
+    estimated_value: Decimal | None  # at the average cost of now, 2 places; the caller decides who sees it
+
+
+async def list_declared_loss_rows(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    filters: LossRowFilters,
+    *,
+    offset: int | None = None,
+    limit: int | None = None,
+) -> tuple[list[DeclaredLossRow], int]:
+    """Newest first (occurred_at desc, id). Without offset and limit, every matching row: the summary
+    of a week or a month. Never commits."""
+    found, total = await repository.declared_loss_rows(
+        session,
+        company_id=ctx.company_id,
+        search=filters.search,
+        item_id=filters.item_id,
+        actor_id=filters.actor_id,
+        cause=filters.cause.value if filters.cause is not None else None,
+        occurred_from=filters.occurred_from,
+        occurred_to=filters.occurred_to,
+        include_cancelled=filters.include_cancelled,
+        offset=offset,
+        limit=limit,
+    )
+    averages = await _averages(session, ctx, [item for _, item, _ in found]) if found else {}
+    return [
+        DeclaredLossRow(
+            loss_id=loss.id,
+            item_id=item.id,
+            item_name=item.name,
+            item_unit=Unit(item.unit),
+            category_name=category,
+            quantity=loss.input_quantity.quantize(QUANTITY_PLACES),
+            unit=Unit(loss.input_unit),
+            base_quantity=loss.quantity,
+            cause=LossCause(loss.cause),
+            occurred_at=loss.occurred_at,
+            notes=loss.notes,
+            actor_id=loss.created_by,
+            actor_name=loss.actor_name,
+            from_device=loss.device_id is not None,
+            reference_id=loss.reference_id,
+            reference_code=loss.reference_code,
+            created_at=loss.created_at,
+            cancelled_at=loss.cancelled_at,
+            cancelled_by_name=loss.cancelled_by_name,
+            can_edit=_can_edit(ctx, loss, item),
+            estimated_value=_estimated(loss, averages.get(item.id)),
+        )
+        for loss, item, category in found
+    ], total
+
+
+async def list_declared_loss_actors(session: AsyncSession, ctx: SecurityContext) -> list[tuple[uuid.UUID, str]]:
+    """Who declared at least one loss, cancelled ones included, by name. The name is the most recent
+    one the person declared with."""
+    return await repository.declared_loss_actors(session, company_id=ctx.company_id)
 
 
 # --- contract (§6.3) -----------------------------------------------------------------------------

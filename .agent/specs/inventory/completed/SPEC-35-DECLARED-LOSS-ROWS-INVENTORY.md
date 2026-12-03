@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-03) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 29 |
 | Bloqueia     | Stock-Count 27, Transactions 20 (frontend) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105, 106 e 138; Figma H01, H02 e H05 ([links](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), rodada 3, seção H); decisão do usuário de 2026-12-03 (spec de backend sem histórico) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105, 106 e 138; Figma H01, H02 e H05 ([links](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), rodada 3, seção H); decisão do usuário de 2026-12-03 (spec de backend sem histórico) |
 
 ---
+
+> **Revisão 1 (2026-12-03) — implementação:** aprovada pelo usuário em 2026-12-03, com as duas recomendações ("Aparelho" ou "App" no lugar do nome do aparelho; semana aberta desde a última contagem validada, na Stock-Count 27). `_averages`, `_estimated` e `_can_edit` saíram de `_outs` e servem às duas leituras; `_outs` responde igual. Fora da lista: nada. Sem `ruff` no projeto (o CI do backend roda só o pytest).
 
 ## 1. Objetivo
 
@@ -21,7 +23,7 @@ Dar ao módulo da contagem uma leitura das perdas declaradas com tudo o que a ab
 - Função pública `list_declared_loss_actors`: quem já declarou, para o filtro "Todas as pessoas".
 
 **Fora do escopo**
-- Rota HTTP nova. A aba lê pelas rotas da [Stock-Count 27](../stock-count/SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md), que somam a situação na contagem. A rota `GET /inventory/declared-losses` da Inventory 29 não muda.
+- Rota HTTP nova. A aba lê pelas rotas da [Stock-Count 27](../../stock-count/SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md), que somam a situação na contagem. A rota `GET /inventory/declared-losses` da Inventory 29 não muda.
 - **Histórico de correções** (gaveta H05): pede tabela de eventos e migração. Fica pendente por decisão do usuário (2026-12-03) e registrado no `SUMMARY.md` do `inventory`.
 - **Nome do aparelho** ("Bancada quente"): o `inventory` guarda só o `device_id` e não pode ler o `operational`, que depende dele. A linha diz só se veio de um aparelho (D2).
 
@@ -127,10 +129,10 @@ async def list_declared_loss_actors(session: AsyncSession, ctx: SecurityContext)
 
 ## 9. Critérios de aceite
 
-- [ ] As quatro entradas exportadas no `public.py` e aceitas no `test_architecture.py`.
-- [ ] Os casos do §10 passam; a suíte do `inventory` segue verde.
-- [ ] `GET /inventory/declared-losses` responde igual a antes (casos da Inventory 29 sem mudança).
-- [ ] Nenhuma migração nova; `alembic check` limpo.
+- [x] As quatro entradas exportadas no `public.py` e aceitas no `test_architecture.py`.
+- [x] Os casos do §10 passam; a suíte do `inventory` segue verde.
+- [x] `GET /inventory/declared-losses` responde igual a antes (casos da Inventory 29 sem mudança).
+- [x] Nenhuma migração nova; `alembic check` limpo.
 
 ## 10. Casos de teste
 

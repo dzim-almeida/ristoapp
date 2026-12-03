@@ -2020,6 +2020,67 @@ async def list_declared_losses(
     return [(loss, item) for loss, item in (await session.execute(stmt)).all()], total or 0
 
 
+async def declared_loss_rows(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    search: str | None,
+    item_id: uuid.UUID | None,
+    actor_id: uuid.UUID | None,
+    cause: str | None,
+    occurred_from: datetime | None,
+    occurred_to: datetime | None,
+    include_cancelled: bool,
+    offset: int | None,
+    limit: int | None,
+) -> tuple[list[tuple[StockDeclaredLoss, InventoryItem, str]], int]:
+    """The losses of the losses tab (Inventory 35), newest first, with the item and its category
+    name. Without offset and limit, every matching row."""
+    conditions = [StockDeclaredLoss.company_id == company_id]
+    if not include_cancelled:
+        conditions.append(StockDeclaredLoss.cancelled_at.is_(None))
+    if search and search.strip():
+        pattern = f"%{escape_like(normalize_name(search))}%"
+        conditions.append(InventoryItem.normalized_name.ilike(pattern, escape="\\"))
+    if item_id is not None:
+        conditions.append(StockDeclaredLoss.item_id == item_id)
+    if actor_id is not None:
+        conditions.append(StockDeclaredLoss.created_by == actor_id)
+    if cause is not None:
+        conditions.append(StockDeclaredLoss.cause == cause)
+    if occurred_from is not None:
+        conditions.append(StockDeclaredLoss.occurred_at >= occurred_from)
+    if occurred_to is not None:
+        conditions.append(StockDeclaredLoss.occurred_at < occurred_to)
+    joined = select(StockDeclaredLoss).join(InventoryItem, InventoryItem.id == StockDeclaredLoss.item_id).where(*conditions)
+    total = await session.scalar(select(func.count()).select_from(joined.subquery())) or 0
+    stmt = (
+        select(StockDeclaredLoss, InventoryItem, InventoryCategory.name)
+        .join(InventoryItem, InventoryItem.id == StockDeclaredLoss.item_id)
+        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        .where(*conditions)
+        .order_by(StockDeclaredLoss.occurred_at.desc(), StockDeclaredLoss.id)
+    )
+    if offset is not None:
+        stmt = stmt.offset(offset)
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    return [(loss, item, category) for loss, item, category in (await session.execute(stmt)).all()], total
+
+
+async def declared_loss_actors(session: AsyncSession, *, company_id: uuid.UUID) -> list[tuple[uuid.UUID, str]]:
+    """Who declared a loss, with the name of the most recent one, by name (Inventory 35)."""
+    latest = (
+        select(StockDeclaredLoss.created_by, StockDeclaredLoss.actor_name)
+        .where(StockDeclaredLoss.company_id == company_id)
+        .order_by(StockDeclaredLoss.created_by, StockDeclaredLoss.created_at.desc(), StockDeclaredLoss.id.desc())
+        .distinct(StockDeclaredLoss.created_by)
+        .subquery()
+    )
+    stmt = select(latest.c.created_by, latest.c.actor_name).order_by(latest.c.actor_name, latest.c.created_by)
+    return [(actor_id, name) for actor_id, name in (await session.execute(stmt)).all()]
+
+
 async def declared_losses_until(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], end: datetime
 ) -> list[StockDeclaredLoss]:

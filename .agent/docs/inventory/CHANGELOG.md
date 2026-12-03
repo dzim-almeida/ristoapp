@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-03 — Inventory 35 Leitura das perdas declaradas para a aba de Movimentações (backend)
+**Módulos afetados:** inventory (contrato), stock-count (próximo consumidor)
+### Adicionado
+- `list_declared_loss_rows` no `public.py`: perdas com canceladas opcionais, categoria, busca pelo nome do insumo, filtros por insumo, pessoa, causa e período, `from_device` e o valor estimado pelo custo médio de agora; paginação opcional.
+- `list_declared_loss_actors`: quem já declarou, para o filtro de pessoas.
+### Alterado
+- `can_edit` passa a ser `False` em perda cancelada (só visível na leitura nova; a rota da Inventory 29 continua sem canceladas).
+
 ## 2026-12-02 — Separação desativada no app (Operational 09, revisão 2)
 **Módulos afetados:** inventory (rotas), operational
 ### Removido
