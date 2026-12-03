@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-03) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Tech-spec 18 (backend: o campo some da resposta do cozinheiro e do aparelho) |
 | Bloqueia     | — (vai no mesmo PR da Tech-spec 18: sem esta spec, a ficha aberta pelo cozinheiro falha no zod) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 122 e 137; [Tech-spec 18](./completed/SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) §4; Figma N02 (`1650:7429`, matriz do que cada papel vê), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 122 e 137; [Tech-spec 18](./SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) §4; Figma N02 (`1650:7429`, matriz do que cada papel vê), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. Sem perguntas abertas: as escolhas estão em §7.
+
+> **Revisão 2 (2026-12-03) — implementação:** sem desvios. (1) O caso 3 confere o texto "Estoque baixo" (o selo põe em maiúsculas pelo CSS, por isso a spec dizia "BAIXO"); (2) arquivos de apoio: `recipe-form.schema.test.ts` (casos 1 e 2, com o `recipeLineSchema`), `components.test.ts`, `RecipeFormView.test.ts`, `recipes-device.test.ts` e as stories `Cook` e `SubRecipeCook` sem `stock_level`.
 
 ---
 

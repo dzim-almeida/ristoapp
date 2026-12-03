@@ -147,7 +147,8 @@ export interface CompositionLineValues {
   itemName: string
   itemUnit: Unit
   kind: ItemKind
-  stockLevel: StockLevel
+  /** null when the API sends none: cooks and the device (count decision 137). */
+  stockLevel: StockLevel | null
   isActive: boolean
   unit: Unit
   gross: string | null

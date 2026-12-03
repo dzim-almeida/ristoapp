@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-03 — Tech-spec 19 Ficha sem nível de estoque para o cozinheiro (tela)
+**Módulos afetados:** tech-spec (frontend em `features/recipes`), operational (aparelho, mesma tela)
+### Alterado
+- `recipeLineSchema.inventory_item.stock_level` opcional: a ficha abre para o cozinheiro e no aparelho com a resposta da Tech-spec 18, sem erro do zod.
+- O selo de nível da composição só aparece quando a linha traz o nível (`CompositionLineValues.stockLevel` aceita `null`).
+- "Ver insumo no estoque" no aviso da sub-receita só para quem edita (admin e estoquista); o texto e a unidade de controle ficam para todos.
+
 ## 2026-12-01 — Tech-spec 17 Uso direto ou só em sub-receita
 **Módulos afetados:** tech-spec (código em `recipes`)
 ### Adicionado
