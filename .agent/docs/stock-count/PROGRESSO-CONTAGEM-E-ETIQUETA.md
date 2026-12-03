@@ -57,12 +57,16 @@ Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. Registrar 
 
 ## 5. Design
 
+**Fechado em 2026-12-03:** as quatro rodadas estão aprovadas pelo usuário. Os links, o registro R1 a R20 e as decisões de tela das rodadas 3 e 4 estão em [`figma/LINKS-CONTAGEM-E-ETIQUETA.md`](./figma/LINKS-CONTAGEM-E-ETIQUETA.md), recriado a partir do Figma.
+
 | Rodada | Situação |
 |--------|----------|
-| 1 · Cozinha | ✅ Aprovada (47 frames) |
-| 2 · Contagem | ✅ Aprovada (36 frames) |
-| 3 · Gerência (Relatório, CMV por período, Perdas declaradas) | 🟡 Entregue em 2026-12-02 (12 frames), aguardando aprovação do usuário |
-| 4 · Ajustes (Estoque, Movimentações, Vendas, Rotina, Fichas, Nova Produção, Visão Geral da Produção, menus) | ⬜ Não iniciada |
+| 1 · Cozinha (A a D) | ✅ Aprovada (47 frames) |
+| 2 · Contagem (E e F) | ✅ Aprovada (36 frames; valem a F01b e as cópias "b" da leitura única) |
+| 3 · Gerência: Relatório, CMV por período e Perdas declaradas (G e H) | ✅ Aprovada em 2026-12-03 (17 frames; o bloco "CMV da semana" segue a G01f) |
+| 4 · Ajustes: Estoque e Movimentações (I e J), Vendas (K), Rotina de contagem (L), Produção (M) e menus por papel (N) | ✅ Aprovada em 2026-12-03 (19 frames) |
+
+Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo original de links. Os frames aprovados são a fonte para as specs de frontend (§3 dos links).
 
 ## 6. Depois do backend e do design
 
@@ -77,5 +81,5 @@ Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. Registrar 
 1. Leia este arquivo, o `AGENT.md`, o acordo e os links do design.
 2. `git status` e `git log -3` no checkout; confirme o §3.
 3. Backend: termine a Production 20, commite a Inventory 29 e a Production 20, aplique a Revisão 6 (§4) e siga a ordem do §2.
-4. Design: confira a rodada 3 no Figma, termine-a e peça aprovação; depois a rodada 4.
+4. Design: fechado (§5). As decisões de tela das rodadas 3 e 4 vão para as specs de frontend (§6).
 5. **Limite de uso:** consulte o uso (`get_usage`) antes de cada spec ou rodada. Com **88%** em qualquer janela, pare, commite só o que estiver verde e atualize este arquivo.
