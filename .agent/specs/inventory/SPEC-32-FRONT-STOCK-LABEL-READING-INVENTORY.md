@@ -354,7 +354,7 @@ Como o `DeclaredLossHost`: `registerLabelReadingHost()`, `onUnmounted(unregister
 - Retorno abaixo da leitura (`BaseAlert`, `live`): o último `Feedback`.
 - `LabelReadList` abaixo, com as leituras da sessão.
 - Rodapé: "Fechar" (secondary) sempre; "Concluir · {n} etiqueta(s) lida(s)" (primary, ícone `Check`) só com leituras. Os dois fecham: tudo já foi gravado (D2). No celular, só o "Concluir" quando houver leituras.
-- Pedido com `lotId` e `portionNumber` (D07, Inventory 34): ao abrir, chama `read` direto, sem câmera.
+- Pedido com `lotId` e `portionNumber` (D07): ao abrir, chama `read` direto, sem câmera. Pedido com `lotCode` e `portionLabel` (Inventory 34): `getLotByCode`, acha a porção pelo `label` em `lot.portions` e chama `read(lot.id, number)`; sem porção com esse rótulo, "Lote não encontrado."
 - Os outros painéis trocam o conteúdo do corpo; "Voltar à leitura" volta ao `scan`.
 
 ### 11.8. `LabelReadList.vue`
@@ -397,8 +397,11 @@ Cabeçalho "Lidas agora · {n}" e "Cada leitura já sai do estoque.". Cada linha
 Mesmo desenho do `useDeclaredLoss` (Transactions 20 §6.1):
 
 ```ts
-/** A label to open the dialog on (a QR link, a "Devolver" of Minhas movimentações). */
-export interface LabelReadingRequest { lotId: string; portionNumber: number }
+/**
+ * A label to open the dialog on: by ids (the QR link, D07), or by the lot code and the portion label
+ * ("Devolver" of Minhas movimentações, whose rows carry `lot_code` and `label`, Inventory 33 §5).
+ */
+export type LabelReadingRequest = { lotId: string; portionNumber: number } | { lotCode: string; portionLabel: string }
 
 /** closed: the dialog closed; changed says whether anything was written. unavailable: no host. */
 export type LabelReadingResult = { status: 'closed'; changed: boolean } | { status: 'unavailable' }
@@ -538,7 +541,7 @@ As faixas são as provisórias da decisão 55 (P23). A faixa da Visão Geral (§
 
 **`features/inventory/components/LabelReadingDialog.test.ts`**
 26. Abre com título, descrição e as duas abas; "Concluir" só com leituras, com o plural certo.
-27. Pedido com `lotId` e `portionNumber` lê ao abrir.
+27. Pedido com `lotId` e `portionNumber` lê ao abrir; pedido com `lotCode` e `portionLabel` busca o lote, acha a porção pelo rótulo e lê; rótulo que não existe → "Lote não encontrado."
 28. "Digitar código": busca o lote, mostra a grade, porção usada oferece devolver.
 29. Painéis: textos do A06, A07, A08, A09, A13 e A14.
 

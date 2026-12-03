@@ -126,7 +126,7 @@ Prefixo `/api/v1/inventory`, todos com `Cache-Control: no-store`. Papéis pela d
 
 ## 6. Série da baixa por contagem (planejada)
 
-Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md), fechado em 2026-11-30. Ordem da série na §5 dele. A Inventory 28 foi reescrita em 2026-12-01 e aguarda a aprovação do usuário; a Inventory 32 foi escrita em 2026-12-03 e aguarda a aprovação; a Inventory 34 ainda não foi escrita.
+Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md), fechado em 2026-11-30. Ordem da série na §5 dele. A Inventory 28 foi reescrita em 2026-12-01 e aguarda a aprovação do usuário; as Inventory 32 e 34 foram escritas em 2026-12-03 e aguardam a revisão do usuário.
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
@@ -136,5 +136,6 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Inventory 33 | [`SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md`](./completed/SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md) | Backend | Concluída (2026-12-02) | Cozinheiro sem quantidade de estoque e "Minhas movimentações" |
 | Inventory 35 | [`SPEC-35-DECLARED-LOSS-ROWS-INVENTORY.md`](./completed/SPEC-35-DECLARED-LOSS-ROWS-INVENTORY.md) | Backend | Concluída (2026-12-03) | Leitura das perdas declaradas no contrato, com canceladas, causa, busca e origem, para a aba de Movimentações |
 | Inventory 32 | [`SPEC-32-FRONT-STOCK-LABEL-READING-INVENTORY.md`](./SPEC-32-FRONT-STOCK-LABEL-READING-INVENTORY.md) | Frontend | Backlog (escrita em 2026-12-03, aguarda aprovação) | Estoque sem reserva e separado, "contado há X dias", faixa da última contagem completa, "Declarar perda" no bruto e o diálogo Ler etiqueta do app com a ponte `useLabelReading` |
+| Inventory 34 | [`SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md`](./SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md) | Frontend | Backlog (escrita em 2026-12-03) | Cozinheiro sem Estoque e a tela "Minhas movimentações" |
 | Inventory 36 | [`SPEC-36-MOVEMENT-ITEM-KIND-INVENTORY.md`](./completed/SPEC-36-MOVEMENT-ITEM-KIND-INVENTORY.md) | Backend | Concluída (2026-12-03) | Tipo do insumo nas movimentações (`item.kind` e filtro `item_kind`), para o selo "Saída sem leitura" |
 | [31 — Contrato da OP: Entrada pelo custo da ficha](./completed/SPEC-31-PRODUCTION-OUTPUT-INVENTORY.md) | Backend | 30 | Concluída (2026-12-01) |
