@@ -90,7 +90,8 @@ Conferido no código (2026-12-03): a validação de hoje manda `accepted_moved_i
 |---------|-------------|
 | `schemas/*.test.ts` da execução, do item e do resultado | Campos novos; casos 1 a 4 |
 | `components/MeasureItemCard.test.ts`, `GroupProgressCard.test.ts`, `ResultTable.test.ts` (e `ValidateDialog.test.ts`, criar) | Etiquetas, alertas e validação nova; casos 5 a 16 |
-| `views/ExecutionProgressView.test.ts`, `MeasureView.test.ts`, `ReviewView.test.ts` | Sem movimentados; casos 17 a 30 |
+| `views/ExecutionProgressView.test.ts`, `MeasureView.test.ts`, `ReviewView.test.ts` | Sem movimentados; casos 17 a 23 |
+| `components/ReviewDialogs.test.ts`, `ResultParts.test.ts` | Saem os casos de `MovedItemsDrawer` e `MovedItemsNotice` |
 
 ## 5. Contrato consumido
 

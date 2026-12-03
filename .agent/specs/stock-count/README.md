@@ -64,6 +64,7 @@ flowchart LR
 | [Stock-Count 23 — CMV por período](./completed/SPEC-23-PERIOD-CMV-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 130 a 135 |
 | [Stock-Count 26 — Rotina com "Todos os insumos" (tela)](./SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) | Frontend | Backlog (escrita em 2026-12-03) | 115, 136 |
 | [Stock-Count 19 — Medição com etiquetas e conferência com pendências (telas)](./SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md) | Frontend | Backlog (escrita em 2026-12-03) | 108 a 115, 119, 120 |
+| [Stock-Count 20 — Resultado e estorno da contagem (telas)](./SPEC-20-FRONT-RESULT-REVERSAL-STOCK-COUNT.md) | Frontend | Backlog (escrita em 2026-12-03) | 114, 129; da baixa, 56 a 58 |
 
 **Onde cada caso da simulação (§3.2 do acordo) vira teste:**
 
