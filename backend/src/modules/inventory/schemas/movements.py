@@ -29,7 +29,7 @@ from src.modules.inventory.constants import (
     REVERSAL_REASON_MIN_LENGTH,
 )
 from src.modules.inventory.database.model import MovementType, StockOrigin
-from src.modules.inventory.schemas.items import InitialCostRequest, Unit, blank_to_none, field_error
+from src.modules.inventory.schemas.items import InitialCostRequest, ItemKind, Unit, blank_to_none, field_error
 
 # g and ml are base units: whole numbers keep every balance exact in kg and L (decision 22).
 # Here, not in constants.py: Unit comes from schemas/items.py, which imports constants.py
@@ -98,6 +98,7 @@ class MovementItemOut(BaseModel):
     sku: str | None
     category_name: str
     unit: Unit  # the item's display unit
+    kind: ItemKind  # splits the count consumption: raw vs. "Saída sem leitura" (Inventory 36)
 
 
 class MovementRefOut(BaseModel):
@@ -171,6 +172,7 @@ class ListMovementsQuery(PaginationParams, MovementPeriod):
     origin: StockOrigin | None = None  # production decision 27; "production" or "sales"
     category_id: uuid.UUID | None = None
     item_id: uuid.UUID | None = None
+    item_kind: ItemKind | None = None  # Inventory 36
 
     @field_validator("search")
     @classmethod

@@ -72,6 +72,7 @@ async def test_purchase_by_unit_price(client, as_admin, filet, move):
         "sku": "PROD-0012",
         "category_name": "Secos",
         "unit": "kg",
+        "kind": "raw",
     }
     item = await _item(client, as_admin, filet)
     assert (item["average_cost"], item["last_purchase_cost"]) == ("92.4041", "100.0000")

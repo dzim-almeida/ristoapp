@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-03 — Inventory 36 Tipo do insumo nas movimentações (backend)
+**Módulos afetados:** inventory
+### Adicionado
+- `MovementOut.item.kind` (`raw` ou `semi_prepared`) e o filtro `item_kind` em `GET /inventory/movements`, para separar "Consumo da contagem" de "Saída sem leitura" (J03).
+
 ## 2026-12-03 — Inventory 35 Leitura das perdas declaradas para a aba de Movimentações (backend)
 **Módulos afetados:** inventory (contrato), stock-count (próximo consumidor)
 ### Adicionado

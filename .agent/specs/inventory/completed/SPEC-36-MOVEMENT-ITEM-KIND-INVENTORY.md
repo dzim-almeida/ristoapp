@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em revisão (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-03) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 29, Inventory 30 |
 | Bloqueia     | Transactions 20 (frontend) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 83 e 102; Figma J01 e J03 ([links](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), §3: chip "Saída sem leitura") |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 83 e 102; Figma J01 e J03 ([links](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), §3: chip "Saída sem leitura") |
 
 ---
+
+> **Revisão 1 (2026-12-03) — implementação:** aprovada pelo usuário junto com a série ("pode fazer todas as specs e no final eu valido tudo"). Fora da lista do §3: `test_movements_create.py` passa a esperar `kind` no `item`. Testes em `test_movements_item_kind.py`.
 
 ## 1. Objetivo
 
@@ -40,8 +42,8 @@ O frame J03 separa o consumo da contagem em dois selos: "Consumo da contagem" no
 
 ## 5. Critérios de aceite
 
-- [ ] `kind` em toda linha devolvida; filtro conforme o §4.
-- [ ] Suíte completa verde, sem migração.
+- [x] `kind` em toda linha devolvida; filtro conforme o §4.
+- [x] Suíte completa verde, sem migração.
 
 ## 10. Casos de teste
 

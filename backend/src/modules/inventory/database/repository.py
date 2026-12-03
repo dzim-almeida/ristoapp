@@ -543,6 +543,8 @@ async def list_ledger(
         stmt = stmt.where(InventoryItem.category_id == query.category_id)
     if query.item_id is not None:
         stmt = stmt.where(StockMovement.item_id == query.item_id)
+    if query.item_kind is not None:
+        stmt = stmt.where(InventoryItem.kind == query.item_kind)
     if query.created_from is not None:
         stmt = stmt.where(StockMovement.created_at >= query.created_from)
     if query.created_to is not None:
