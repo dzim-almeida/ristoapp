@@ -8,11 +8,17 @@ import { useCancelLoss } from '../composables/useDeclaredLosses'
 import type { DeclaredLoss } from '../types'
 import { shortDateTime, lossQuantityText } from '../utils'
 
+/**
+ * What cancelling needs: a row of the losses tab or a line of Minhas movimentações (Inventory 34
+ * §11.5), whose shapes differ.
+ */
+export type CancellableLoss = Pick<DeclaredLoss, 'id' | 'quantity' | 'unit' | 'occurred_at'> & { item: { name: string } }
+
 /** H04: cancelling marks the loss, never deletes it (Inventory 29 D3). */
-const { loss } = defineProps<{ loss: DeclaredLoss | null }>()
+const { loss } = defineProps<{ loss: CancellableLoss | null }>()
 
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ cancelled: [loss: DeclaredLoss] }>()
+const emit = defineEmits<{ cancelled: [loss: CancellableLoss] }>()
 
 const { cancel, isPending } = useCancelLoss()
 const alert = ref<string | null>(null)

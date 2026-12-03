@@ -33,6 +33,11 @@ const withoutSession = () => vi.spyOn(authService, 'refresh').mockRejectedValue(
 /** The routes of the signed-in area (children of the MainLayout). */
 const shellChildren = () => routes.find((route) => route.path === '/')!.children!
 const moduleRoutes = () => shellChildren().filter((route) => route.meta?.nav)
+/** The sidebar of a role, in its order: the routes without roles and the ones of the role. */
+const menu = (role: 'admin' | 'stockist' | 'cook') =>
+  moduleRoutes()
+    .filter((route) => !route.meta?.roles || route.meta.roles.includes(role))
+    .sort((a, b) => a.meta!.nav!.order - b.meta!.nav!.order)
 
 /** Every `component: () => import(...)` of the routes, children included. */
 function lazyPages(records: RouteRecordRaw[]): (() => Promise<unknown>)[] {
@@ -67,27 +72,34 @@ afterEach(() => {
 const current = () => router.currentRoute.value
 
 describe('routes', () => {
-  it('has the nine modules with name, title, icon and unique order', () => {
-    // NAV-01 case 01; Tech-spec 05 adds Fichas Técnicas, Production 04 adds Produções, Sales 10 adds Vendas
+  it('has the ten modules with name, title, icon and an order unique for each role', () => {
+    // NAV-01 case 01; Tech-spec 05 adds Fichas Técnicas, Production 04 adds Produções, Sales 10 adds
+    // Vendas; Inventory 34 adds Minhas movimentações, the cook's twin of Movimentações (same order)
     const modules = moduleRoutes()
 
-    expect(modules).toHaveLength(9)
+    expect(modules).toHaveLength(10)
     for (const route of modules) {
       expect(route.name).toBeTruthy()
       expect(route.meta?.title).toBeTruthy()
       expect(route.meta?.nav?.icon).toBeTruthy()
     }
-    const orders = modules.map((route) => route.meta!.nav!.order)
-    expect(new Set(orders).size).toBe(9)
+    for (const role of ['admin', 'stockist', 'cook'] as const) {
+      const orders = menu(role).map((route) => route.meta!.nav!.order)
+      expect(new Set(orders).size).toBe(orders.length)
+    }
   })
 
   it('orders the sidebar as in the Figma', () => {
     // NAV-01 case 02; Production 04 · case 14
-    const labels = [...moduleRoutes()]
-      .sort((a, b) => a.meta!.nav!.order - b.meta!.nav!.order)
-      .map((route) => route.meta!.title)
+    const labels = menu('admin').map((route) => route.meta!.title)
 
     expect(labels).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Movimentações', 'Vendas', 'Contagem', 'Compras', 'Configurações'])
+  })
+
+  it('gives the cook "Minhas movimentações" and neither Estoque nor Movimentações', () => {
+    // Inventory 34 · cases 2 and 3 (N01)
+    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras'])
+    expect(menu('stockist').map((route) => route.meta!.title)).not.toContain('Minhas movimentações')
   })
 
   it('loads every page and the layout on demand', () => {
@@ -125,6 +137,19 @@ describe('router', () => {
     await router.push('/contagem')
 
     expect(current().name).toBe('forbidden')
+  })
+
+  it.each([
+    ['admin', 'forbidden'],
+    ['stockist', 'forbidden'],
+    ['cook', 'minhas-movimentacoes'],
+  ] as const)('sends the %s in /minhas-movimentacoes to %s', async (role, expected) => {
+    // Inventory 34 · case 3 (D3: the standard "Acesso negado")
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role } })
+
+    await router.push('/minhas-movimentacoes')
+
+    expect(current().name).toBe(expected)
   })
 
   it('opens Contagem on the overview for the stockist', async () => {

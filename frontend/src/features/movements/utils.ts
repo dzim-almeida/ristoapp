@@ -2,8 +2,8 @@ import type { BadgeTone } from '@/shared/components'
 import type { DeclaredLossDraft } from '@/shared/composables/useDeclaredLoss'
 import { addDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { LOSS_SITUATION_TONES, TYPE_BADGES, UNIT_LABELS, type TypeBadge } from './constants'
-import type { BaseUnit, DeclaredLoss, ItemKind, LossesSummary, Movement, MovementItem, MovementOrigin, MovementPackage, MovementType, Period, PeriodPreset, SavedLoss, Unit } from './types'
+import { LOSS_CAUSE_LABELS, LOSS_SITUATION_TONES, TYPE_BADGES, UNIT_LABELS, type TypeBadge } from './constants'
+import type { BaseUnit, DeclaredLoss, ItemKind, LossesSummary, Movement, MovementItem, MovementOrigin, MovementPackage, MovementType, MyMovement, Period, PeriodPreset, SavedLoss, Unit } from './types'
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
@@ -270,5 +270,47 @@ export function toLossDraft(loss: DeclaredLoss): DeclaredLossDraft {
     actorName: loss.actor_name,
     createdAt: loss.created_at,
     countCode: loss.situation === 'counted' || loss.situation === 'exceeds' ? (loss.count?.code ?? null) : null,
+  }
+}
+
+// --- Minhas movimentações (Inventory 34) --------------------------------------------------------
+
+/** The local day of an instant, as a key: "2026-12-03". */
+export function localDayKey(iso: string): string {
+  const day = new Date(iso)
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+}
+
+/** "Hoje, 03/12", "Ontem, 02/12" or "01/12" (B11), in the browser's day. */
+export function dayHeading(iso: string, now: Date = new Date()): string {
+  const day = startOfDay(new Date(iso)).getTime()
+  if (day === startOfDay(now).getTime()) return `Hoje, ${dayMonth(iso)}`
+  if (day === addDays(now, -1).getTime()) return `Ontem, ${dayMonth(iso)}`
+  return dayMonth(iso)
+}
+
+/** The two lines of the item: "{item} · {porção}" and the lot, the order or the cause (§11.3). */
+export function myMovementItemText(row: MyMovement): { title: string; detail: string | null } {
+  const title = row.label ? `${row.item.name} · ${row.label}` : row.item.name
+  if (row.kind === 'production') return { title, detail: row.reference_code }
+  if (row.kind === 'declared_loss') return { title, detail: row.cause ? LOSS_CAUSE_LABELS[row.cause] : null }
+  return { title, detail: row.lot_code }
+}
+
+/**
+ * A declared loss of the cook's list as the dialog takes it (§11.6): the row has no created_at,
+ * so the description says the day of the loss (D2); editable means no count explained it (106).
+ */
+export function toKitchenLossDraft(row: MyMovement): DeclaredLossDraft {
+  return {
+    id: row.loss_id ?? row.id,
+    item: { id: row.item.id, name: row.item.name, unit: row.item.unit },
+    quantity: row.quantity,
+    unit: row.item.unit,
+    cause: row.cause ?? 'other',
+    occurredAt: row.occurred_at,
+    actorName: row.actor_name,
+    createdAt: row.occurred_at,
+    countCode: null,
   }
 }

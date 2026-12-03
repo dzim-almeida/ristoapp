@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { compareDecimal } from '@/shared/utils/decimal'
 
-import { BOX, declaredLoss, movement, movementItem } from './fixtures'
+import { BOX, declaredLoss, movement, movementItem, myMovement } from './fixtures'
 import {
+  dayHeading,
+  myMovementItemText,
+  toKitchenLossDraft,
   typeBadge,
   applyShortcut,
   createdNotice,
@@ -184,5 +187,41 @@ describe('declared losses (Transactions 20)', () => {
     expect(toLossDraft(declaredLoss({ situation: 'counted', count })).countCode).toBe('CT-0041')
     expect(toLossDraft(declaredLoss({ situation: 'exceeds', count })).countCode).toBe('CT-0041')
     expect(toLossDraft(declaredLoss())).toMatchObject({ quantity: '2.000', unit: 'kg', cause: 'spoiled', actorName: 'Rafael Souza' })
+  })
+})
+
+describe('Minhas movimentações (Inventory 34 · cases 6 to 8)', () => {
+  it('heads each day: today, yesterday and another day, in local dates', () => {
+    // Case 6
+    const now = new Date(2026, 11, 3, 18)
+    expect(dayHeading(new Date(2026, 11, 3, 0, 5).toISOString(), now)).toBe('Hoje, 03/12')
+    expect(dayHeading(new Date(2026, 11, 2, 23, 50).toISOString(), now)).toBe('Ontem, 02/12')
+    expect(dayHeading(new Date(2026, 10, 29, 12).toISOString(), now)).toBe('29/11')
+  })
+
+  it('writes the item with and without the label, and the line below by kind', () => {
+    // Case 7
+    expect(myMovementItemText(myMovement())).toEqual({ title: 'Molho de Tomate Rústico · Porção 3 de 10', detail: 'OP-2026-084' })
+    expect(myMovementItemText(myMovement({ kind: 'production', label: null, lot_code: null, reference_code: 'OP-2026-091' }))).toEqual({
+      title: 'Molho de Tomate Rústico',
+      detail: 'OP-2026-091',
+    })
+    expect(myMovementItemText(myMovement({ kind: 'declared_loss', label: null, cause: 'dropped' })).detail).toBe('Queda ou quebra')
+  })
+
+  it('turns a loss of the list into the draft of the dialog', () => {
+    // Case 8
+    const row = myMovement({ kind: 'declared_loss', loss_id: '7a1b2c3d-4e5f-4a6b-8c7d-0000000000b1', cause: 'spoiled', can_edit: true })
+    expect(toKitchenLossDraft(row)).toEqual({
+      id: '7a1b2c3d-4e5f-4a6b-8c7d-0000000000b1',
+      item: { id: row.item.id, name: 'Molho de Tomate Rústico', unit: 'kg' },
+      quantity: '0.500',
+      unit: 'kg',
+      cause: 'spoiled',
+      occurredAt: row.occurred_at,
+      actorName: 'Ana Souza',
+      createdAt: row.occurred_at,
+      countCode: null,
+    })
   })
 })

@@ -1,6 +1,6 @@
 import type { BadgeTone, IconTileTone, SelectOption } from '@/shared/components'
 
-import type { ItemKind, LossCause, LossesQuery, LossPeriod, LossSituation, MovementOrigin, MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
+import type { ItemKind, LossCause, MyMovementKind, LossesQuery, LossPeriod, LossSituation, MovementOrigin, MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
 
 /**
  * Query keys start with 'inventory': one invalidation of ['inventory'] after a movement
@@ -17,9 +17,13 @@ export const movementsKeys = {
   itemSearch: (term: string) => ['inventory', 'movements', 'item-search', term] as const,
   lossItemSearch: (term: string) => ['inventory', 'declared-losses', 'item-search', term] as const,
   item: (itemId: string) => ['inventory', 'movements', 'item', itemId] as const,
+  /** "Minhas movimentações" (Inventory 34). */
+  mine: (page: number) => ['inventory', 'movements', 'mine', page] as const,
 }
 
 export const MOVEMENTS_PAGE_SIZE = 20
+/** Seven days of one person fit in one or two pages (Inventory 34 D7). */
+export const MY_MOVEMENTS_PAGE_SIZE = 50
 export const SEARCH_MAX = 120
 export const SEARCH_DEBOUNCE_MS = 300
 
@@ -102,6 +106,8 @@ export const ORDER_ROUTE_NAME = 'producao-ordem'
 export const POSTING_ROUTE_NAME = 'vendas-lancamento'
 /** The lot page of Produções, written as text (Transactions 14). */
 export const LOT_ROUTE_NAME = 'producao-lote'
+/** Lotes e Validade of Produções, written as text: "Ver lote" of Minhas movimentações (Inventory 34). */
+export const LOTS_ROUTE_NAME = 'producao-lotes'
 /** The result of a stock count, written as text (Transactions 20). */
 export const COUNT_RESULT_ROUTE_NAME = 'contagem-resultado'
 
@@ -218,3 +224,13 @@ export const LOSS_BANNER = 'A perda declarada só explica a diferença da contag
 export const LOSS_FUTURE = 'A data da perda não pode estar no futuro.'
 export const LOSS_NOT_YOURS = 'Só quem declarou pode corrigir antes da contagem ser validada.'
 export const LOSS_CLOSED = 'A contagem já foi validada. Só o administrador pode corrigir.'
+
+/** The badge of each line of "Minhas movimentações" (Inventory 34 §11.3; D5 for the two not in B11). */
+export const MY_MOVEMENT_KINDS: Record<MyMovementKind, { label: string; tone: BadgeTone }> = {
+  label_use: { label: 'Leitura', tone: 'brand' },
+  label_return: { label: 'Devolução', tone: 'info' },
+  label_leftover: { label: 'Sobra', tone: 'amber' },
+  production: { label: 'Produção concluída', tone: 'success' },
+  declared_loss: { label: 'Perda declarada', tone: 'neutral' },
+  discard: { label: 'Descarte', tone: 'danger' },
+}

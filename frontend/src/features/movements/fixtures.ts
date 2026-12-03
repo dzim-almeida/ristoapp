@@ -1,5 +1,5 @@
 // Movements as the API answers them, for tests and stories (Transactions 02 §4.2).
-import type { DeclaredLoss, LossesSummary, Movement, MovementItem, MovementPackage, MovementsSummary, Paginated } from './types'
+import type { DeclaredLoss, LossesSummary, Movement, MovementItem, MovementPackage, MovementsSummary, MyMovement, Paginated } from './types'
 
 export const ITEM_ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'
 
@@ -178,4 +178,24 @@ export const LOSSES_SUMMARY: LossesSummary = {
   exceeding_count: 1,
   last_count: { id: '0c8a3b1e-6f2d-4e7a-9b3c-5d1e2f3a4b5c', code: 'CT-0041' },
   actors: [{ id: ACTOR_ID, name: 'Rafael Souza' }],
+}
+
+/** A line of "Minhas movimentações" as the API answers (Inventory 33 §5): a reading by default. */
+export function myMovement(overrides: Partial<MyMovement> = {}): MyMovement {
+  return {
+    id: '7a1b2c3d-4e5f-4a6b-8c7d-000000000001',
+    kind: 'label_use',
+    occurred_at: '2026-12-03T17:10:00Z',
+    actor_name: 'Ana Souza',
+    item: { id: ITEM_ID, name: 'Molho de Tomate Rústico', unit: 'kg' },
+    quantity: '0.500',
+    lot_code: 'OP-2026-084',
+    label: 'Porção 3 de 10',
+    reference_code: null,
+    use_id: '7a1b2c3d-4e5f-4a6b-8c7d-0000000000a1',
+    loss_id: null,
+    cause: null,
+    can_edit: null,
+    ...overrides,
+  }
 }

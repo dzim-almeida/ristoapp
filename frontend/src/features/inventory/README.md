@@ -4,7 +4,7 @@
 
 ## Propósito
 
-Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalagens, lotes e histórico do insumo, e o aviso da última contagem completa. Hospeda o diálogo "Ler etiqueta" do app, que outras features abrem pela ponte `shared/composables/useLabelReading`. A API não envia valores em R$ ao cozinheiro. As movimentações do estoque vivem na feature `movements`.
+Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalagens, lotes e histórico do insumo, e o aviso da última contagem completa. Hospeda o diálogo "Ler etiqueta" do app, que outras features abrem pela ponte `shared/composables/useLabelReading`. As telas do Estoque são do admin e do estoquista: o cozinheiro não as vê no menu e recebe "Acesso negado" pela URL (Inventory 34). As movimentações do estoque vivem na feature `movements`.
 
 ## Arquivos
 

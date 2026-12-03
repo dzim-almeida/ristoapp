@@ -21,6 +21,7 @@ import type {
   movementTypeSchema,
   unitSchema,
 } from './schemas/movement.schema'
+import type { myMovementKindSchema, myMovementSchema } from './schemas/my-movement.schema'
 
 export type MovementType = z.infer<typeof movementTypeSchema>
 /** Raw or semi-prepared (Inventory 36). */
@@ -150,3 +151,7 @@ export interface DeclareLossPayload {
 
 /** Body of PATCH /inventory/declared-losses/{id}: the item never changes. */
 export type UpdateLossPayload = Omit<DeclareLossPayload, 'item_id'>
+
+/** A line of "Minhas movimentações" (Inventory 34). */
+export type MyMovement = z.infer<typeof myMovementSchema>
+export type MyMovementKind = z.infer<typeof myMovementKindSchema>

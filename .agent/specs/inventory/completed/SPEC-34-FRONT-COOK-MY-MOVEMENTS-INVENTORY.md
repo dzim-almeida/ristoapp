@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-03) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 33 (backend: leituras do cozinheiro e `GET /inventory/my-movements`), Inventory 32 (ponte `useLabelReading`), Transactions 20 (diálogos da perda declarada) |
 | Bloqueia     | — |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 106, 122 e 126; Figma B11 (`1508:2668`), B10 (`1508:2608`), D10 (`1513:4168`), N01 (`1650:7085`) e N02 (`1650:7429`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) §3 (N) e §4 |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 106, 122 e 126; Figma B11 (`1508:2668`), B10 (`1508:2608`), D10 (`1513:4168`), N01 (`1650:7085`) e N02 (`1650:7429`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) §3 (N) e §4 |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As escolhas que seriam perguntas ficaram com a recomendação (D2, D3, D5 e D6), a confirmar na revisão do conjunto.
 
 > **Revisão 2 (2026-12-03):** a Operational 10 reaproveita `MyMovementsTable`, `MyMovementBadge` e o menu da linha na Movimentações do aparelho; a tabela ganha as props `showActor` (coluna "Quem") e `dayGroups` (padrão `true`).
+
+> **Revisão 3 (2026-12-03) — implementação:** (1) **guard do `auth`** (código fora dos arquivos afetados, aprovado pelo usuário): o guard juntava os `roles` de todas as rotas do caminho, então pôr admin e estoquista na mãe `estoque` abriria "Categorias" (só admin) ao estoquista; agora cada rota do caminho com `roles` precisa aceitar o papel (`features/auth/route.ts` e o teste); (2) o cabeçalho não tem sobretítulo: só o título e o subtítulo; (3) as quantidades usam o rótulo da unidade (`lossQuantityText`: "2 L"), como a aba de perdas; (4) `toKitchenLossDraft` usa a causa `other` quando a linha vem sem causa, e o id da perda (`loss_id`, ou o id da linha); (5) "Devolver" e "Ler etiqueta" só aparecem com o host da leitura montado (`isLabelReadingAvailable()`), como o resto da ponte; (6) §6.1: os testes do cozinheiro em `InventoryView.test.ts` e `ItemDetailView.test.ts` já montam a view direto (fora do guard) e ficam, como defesa em profundidade do modo só leitura que segue na view; (7) arquivos de apoio: `fixtures.ts` (`myMovement()`), `views/MyMovementsView.stories.ts` e o teste de `src/router.test.ts` por papel.
 
 ---
 

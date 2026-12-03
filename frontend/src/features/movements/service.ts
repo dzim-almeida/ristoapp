@@ -1,7 +1,7 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { ITEM_SEARCH_SIZE, LOSSES_PAGE_SIZE, MOVEMENTS_PAGE_SIZE } from './constants'
+import { ITEM_SEARCH_SIZE, LOSSES_PAGE_SIZE, MOVEMENTS_PAGE_SIZE, MY_MOVEMENTS_PAGE_SIZE } from './constants'
 import {
   categoryOptionSchema,
   itemOptionSchema,
@@ -9,6 +9,7 @@ import {
   movementSchema,
   movementsSummarySchema,
 } from './schemas/movement.schema'
+import { myMovementSchema } from './schemas/my-movement.schema'
 import { declaredLossSchema, lossesSummarySchema, lossItemOptionSchema, savedLossSchema } from './schemas/declared-loss.schema'
 import type {
   CategoryOption,
@@ -25,6 +26,7 @@ import type {
   MovementItem,
   MovementsQuery,
   MovementsSummary,
+  MyMovement,
   Paginated,
   Period,
 } from './types'
@@ -40,6 +42,7 @@ const lossesEnvelope = paginatedEnvelope(declaredLossSchema)
 const lossesSummaryEnvelope = successEnvelope(lossesSummarySchema)
 const savedLossEnvelope = successEnvelope(savedLossSchema)
 const lossItemsEnvelope = paginatedEnvelope(lossItemOptionSchema)
+const myMovementsEnvelope = paginatedEnvelope(myMovementSchema)
 
 const periodParams = (period: Period) => ({ created_from: period.createdFrom, created_to: period.createdTo })
 
@@ -98,6 +101,13 @@ export const movementsService = {
   async reverseMovement(movementId: string, payload: { password: string; reason: string }): Promise<Movement> {
     const { data } = await http.post<unknown>(`/inventory/movements/${encodeURIComponent(movementId)}/reversal`, payload)
     return movementEnvelope.parse(data).data
+  },
+
+  /** "Minhas movimentações" (Inventory 34): the person's own actions of the last 7 days, newest first. */
+  async listMyMovements(page: number): Promise<Paginated<MyMovement>> {
+    const { data } = await http.get<unknown>('/inventory/my-movements', { params: { page, page_size: MY_MOVEMENTS_PAGE_SIZE } })
+    const parsed = myMovementsEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
   },
 }
 

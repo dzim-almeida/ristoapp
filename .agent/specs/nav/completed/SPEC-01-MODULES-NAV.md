@@ -33,6 +33,8 @@
 > **Revisão 1 (2026-09-29) — caminho das referências (usuário):** os frames do Figma ficam em `.agent/docs/components/figma/`, e não em `.agent/docs/layout/figma/` (pasta que não existe). Corrigido na linha "Referência". Índice da série criado em `specs/nav/README.md` e documentação do módulo em `docs/nav/`.
 
 > **Revisão 6 (2026-10-13) — Transactions 05:** `/movimentacoes` deixou de ser provisória e ganhou `roles` admin e estoquista; o caso 17 passou a usar `/compras`.
+
+> **Revisão 7 (2026-12-03) — Inventory 34:** o menu do cozinheiro perde o Estoque e ganha "Minhas movimentações" (`/minhas-movimentacoes`, `order: 30`, só `cook`). O guard passa a exigir que cada rota do caminho com `roles` aceite o papel (antes juntava os papéis de todas): uma filha mais estreita que a mãe continua estreita. Ver [Inventory 34](../../inventory/completed/SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md).
 >
 > **Numeração:** esta spec abre a série **NAV**, separada das séries de autenticação e UI (decisão do usuário). Mudanças futuras na estrutura de rotas (permissões por perfil, submenus) entram como NAV-02, NAV-03 etc.
 
