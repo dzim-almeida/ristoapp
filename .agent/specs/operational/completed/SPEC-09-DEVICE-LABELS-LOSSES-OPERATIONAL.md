@@ -4,6 +4,8 @@
 
 > **Revisão 2 (2026-12-02) — separação desativada no app, a pedido do usuário (sem apagar nada):** o `main.py` deixa de registrar `inventory/routers/separations.py`; as cinco rotas da separação respondem `404` também no app (`test_separations_deactivated.py`). Rotas, serviços, schemas, testes e tabelas ficam até a Stock-Count 22. Os testes da separação montam o router desativado só durante o teste, pelo fixture `separation_routes` (`tests/modules/inventory/conftest.py`), que devolve as rotas do app ao fim; o `separate_for` da produção também o usa. O frontend ainda chama as rotas (`features/production`: `useSeparate`, `service.ts`): a tela da separação passa a receber `404` até as specs de frontend da série a tirarem. Substitui a D4.
 
+> **Revisão 3 (2026-12-03):** a Operational 11 deixa a sobra (`leftover`) apontar para uma leitura anterior do mesmo lote por `use_index`, no lugar de `use_id`.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-02) |
