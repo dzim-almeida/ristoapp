@@ -73,18 +73,6 @@ export const movementSchema = z.object({
     .optional(),
 })
 
-/** A lot of the chosen item (GET /inventory/lots?item_id, Transactions 14 D1). */
-export const movementLotSchema = z.object({
-  id: z.uuid(),
-  code: z.string().min(1),
-  item: z.object({ id: z.uuid(), name: z.string() }),
-  expires_at: z.string().min(1),
-  status: z.enum(['valid', 'expiring', 'expired', 'depleted']),
-  balance: decimalTextSchema,
-  separated_quantity: decimalTextSchema,
-  conservation_mode: z.object({ name: z.string(), temperature_range: z.string() }),
-})
-
 export const movementsSummarySchema = z.object({
   purchases_value: decimalTextSchema,
   production_use_value: decimalTextSchema,

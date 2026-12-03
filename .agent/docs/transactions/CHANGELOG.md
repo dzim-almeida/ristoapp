@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-03 — Limpeza do que a Transactions 20 deixou sem uso
+**Módulos afetados:** transactions (feature `movements`)
+### Removido
+- `MovementTypeCards` (e o teste), `MovementLotField`, `QrScanDialog`, `composables/useItemLots.ts` e `earlierExpiring` (com os casos dele em `utils.test.ts`): eram da Saída manual, que saiu do app.
+- O que só eles usavam: `listItemLots`, `getLotByCode` e `getLot` do `movementsService`, `movementLotSchema` e o tipo `MovementLot`.
+
 ## 2026-12-03 — Transactions 20 Só Entrada, tipos novos e aba "Perdas declaradas"
 **Módulos afetados:** transactions (feature `movements`), composição (`App.vue`), `shared/composables`; consome Inventory 29, 35 e 36 e Stock-Count 27
 ### Adicionado

@@ -1,9 +1,9 @@
 import type { BadgeTone } from '@/shared/components'
 import type { DeclaredLossDraft } from '@/shared/composables/useDeclaredLoss'
-import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
+import { addDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { LOSS_SITUATION_TONES, TYPE_BADGES, UNIT_LABELS, type TypeBadge } from './constants'
-import type { BaseUnit, DeclaredLoss, ItemKind, LossesSummary, Movement, MovementItem, MovementLot, MovementOrigin, MovementPackage, MovementType, Period, PeriodPreset, SavedLoss, Unit } from './types'
+import type { BaseUnit, DeclaredLoss, ItemKind, LossesSummary, Movement, MovementItem, MovementOrigin, MovementPackage, MovementType, Period, PeriodPreset, SavedLoss, Unit } from './types'
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
@@ -174,23 +174,6 @@ export function createdNotice(movement: Pick<Movement, 'effective_at'>, lastCoun
     return `Entrada registrada. Ela foi recebida antes do corte de ${dayMonth(lastCountedAt)}, que já foi validado: a diferença aparece na contagem seguinte.`
   }
   return 'Entrada registrada.'
-}
-
-// --- lots (Transactions 14) -----------------------------------------------------------------
-
-/**
- * A stored valid lot of the same item that expires before the chosen one (decision 68): the
- * warning of the field. It never blocks (Transactions 13 D3).
- */
-export function earlierExpiring(chosen: MovementLot, lots: MovementLot[]): MovementLot | null {
-  const usable = lots.filter(
-    (lot) =>
-      lot.id !== chosen.id &&
-      (lot.status === 'valid' || lot.status === 'expiring') &&
-      compareDecimal(addDecimal(lot.balance, `-${lot.separated_quantity}`, 3), '0') > 0 &&
-      lot.expires_at < chosen.expires_at,
-  )
-  return usable.sort((a, b) => a.expires_at.localeCompare(b.expires_at))[0] ?? null
 }
 
 /** The label of a type; a Saída of a production order is "Consumo em OP" (decision 72). */

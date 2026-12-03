@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { compareDecimal } from '@/shared/utils/decimal'
 
 import { BOX, declaredLoss, movement, movementItem } from './fixtures'
-import type { MovementLot } from './types'
 import {
-  earlierExpiring,
   typeBadge,
   applyShortcut,
   createdNotice,
@@ -135,31 +133,7 @@ describe('quantity shortcuts (Transactions 10)', () => {
   })
 })
 
-describe('lots in the Saída (Transactions 14)', () => {
-  const lot = (code: string, expiresAt: string, fields: Partial<MovementLot> = {}): MovementLot => ({
-    id: `7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e${code.slice(-2)}`,
-    code,
-    item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', name: 'Molho de Tomate Base' },
-    expires_at: expiresAt,
-    status: 'valid',
-    balance: '5.000',
-    separated_quantity: '0.000',
-    conservation_mode: { name: 'Refrigerado', temperature_range: 'até 4 °C' },
-    ...fields,
-  })
-  const EARLY = lot('OP-2026-079', '2026-11-04T23:00:00Z', { status: 'expiring' })
-  const CHOSEN = lot('OP-2026-084', '2026-11-06T17:32:00Z')
-
-  it('finds a stored valid lot that expires before the chosen one (case 6)', () => {
-    expect(earlierExpiring(CHOSEN, [EARLY, CHOSEN])?.code).toBe('OP-2026-079')
-    expect(earlierExpiring(EARLY, [EARLY, CHOSEN])).toBeNull()
-  })
-
-  it('ignores expired, depleted and fully separated lots', () => {
-    expect(earlierExpiring(CHOSEN, [{ ...EARLY, status: 'expired' }, CHOSEN])).toBeNull()
-    expect(earlierExpiring(CHOSEN, [{ ...EARLY, balance: '2.000', separated_quantity: '2.000' }, CHOSEN])).toBeNull()
-  })
-
+describe('type badges', () => {
   it('labels the Saída of an order "Consumo em produção" and the old manual one "Saída" (J03)', () => {
     expect(typeBadge('production_use', 'production').label).toBe('Consumo em produção')
     expect(typeBadge('production_use', null).label).toBe('Saída')

@@ -14,7 +14,6 @@ import type {
   itemKindSchema,
   itemOptionSchema,
   movementItemSchema,
-  movementLotSchema,
   movementOriginSchema,
   movementPackageSchema,
   movementSchema,
@@ -107,7 +106,6 @@ export type CreateMovementPayload = {
 } & ({ unit: Unit } | { package_id: string })
 
 /** A lot of a semi-prepared item, for the Saída with lot (Transactions 14). */
-export type MovementLot = z.infer<typeof movementLotSchema>
 
 
 // --- declared losses (Transactions 20) ---------------------------------------------------------

@@ -6,7 +6,6 @@ import {
   categoryOptionSchema,
   itemOptionSchema,
   movementItemSchema,
-  movementLotSchema,
   movementSchema,
   movementsSummarySchema,
 } from './schemas/movement.schema'
@@ -24,7 +23,6 @@ import type {
   ItemOption,
   Movement,
   MovementItem,
-  MovementLot,
   MovementsQuery,
   MovementsSummary,
   Paginated,
@@ -37,8 +35,6 @@ const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
 const itemEnvelope = successEnvelope(movementItemSchema)
 const movementEnvelope = successEnvelope(movementSchema)
-const lotListEnvelope = paginatedEnvelope(movementLotSchema)
-const lotEnvelope = successEnvelope(movementLotSchema)
 
 const lossesEnvelope = paginatedEnvelope(declaredLossSchema)
 const lossesSummaryEnvelope = successEnvelope(lossesSummarySchema)
@@ -102,24 +98,6 @@ export const movementsService = {
   async reverseMovement(movementId: string, payload: { password: string; reason: string }): Promise<Movement> {
     const { data } = await http.post<unknown>(`/inventory/movements/${encodeURIComponent(movementId)}/reversal`, payload)
     return movementEnvelope.parse(data).data
-  },
-
-  // --- lots (Transactions 14) -----------------------------------------------------------------
-
-  /** The lots of a semi-prepared item, by expiry (D1). */
-  async listItemLots(itemId: string): Promise<MovementLot[]> {
-    const { data } = await http.get<unknown>('/inventory/lots', { params: { item_id: itemId, page: 1, page_size: 100 } })
-    return lotListEnvelope.parse(data).data
-  },
-
-  async getLotByCode(code: string): Promise<MovementLot> {
-    const { data } = await http.get<unknown>('/inventory/lots/by-code', { params: { code } })
-    return lotEnvelope.parse(data).data
-  },
-
-  async getLot(lotId: string): Promise<MovementLot> {
-    const { data } = await http.get<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}`)
-    return lotEnvelope.parse(data).data
   },
 }
 
