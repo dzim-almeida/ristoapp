@@ -4,11 +4,14 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Stock-Count 18 (backend: `GET /executions/{id}/report`), Stock-Count 20 ("Ver relatório" no resultado) |
+| Dependências | Stock-Count 28 (dados que faltavam do Figma), Stock-Count 18 (backend: `GET /executions/{id}/report`), Stock-Count 20 ("Ver relatório" no resultado) |
 | Bloqueia     | Stock-Count 24 ("Ver CMV por período" leva à tela dela) |
 | Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 116 a 119 e 128; [acordo da baixa](../../docs/stock-count/ACORDO-BAIXA.md) decisões 59 a 62, 72, 73 e 75; [Stock-Count 18](./completed/SPEC-18-REPORT-WEEK-CMV-STOCK-COUNT.md) §4 e §5; Figma G01, G01f, G02 e G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "G · Relatório e CMV") |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) o que o G01 mostra e a API não traz fica de fora ou vira contagem: "{%} do faturamento" do CMV da semana sai; os cartões "Perda declarada" e "Sem leitura" mostram o que dá para somar (D1); (2) "Devoluções por pessoa" mostra só as devoluções não encontradas (`returns_not_found`), com o título "Devoluções não encontradas" (D2); (3) a contagem estornada mostra o estado do G06 com o texto da API, porque o backend não devolve relatório dela (D3).
+
+
+> **Revisão 2 (2026-12-03) — respostas da revisão do conjunto:** parte da D1 deixa de valer: o CMV da semana mostra "{%} do faturamento" (`week.cmv_percent`) e o faturamento (`week.revenue`), da Stock-Count 28; sem `revenue`, "sem faturamento para comparar"; semana aberta mostra o faturamento sem o percentual. O R$ de "Sem leitura" e a OP de custo incompleto continuam fora. As outras decisões da Revisão 1 continuam a confirmar.
 
 ---
 

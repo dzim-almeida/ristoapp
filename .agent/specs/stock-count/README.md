@@ -62,6 +62,7 @@ flowchart LR
 | [Stock-Count 17 — Estorno da contagem](./completed/SPEC-17-REVERSE-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 114, 129, 130; da baixa, 56 a 58 |
 | [Stock-Count 18 — Relatório da contagem e CMV da semana](./completed/SPEC-18-REPORT-WEEK-CMV-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 85, 115 a 119, 128, R19; da baixa, 59 a 62, 72, 73, 75 |
 | [Stock-Count 23 — CMV por período](./completed/SPEC-23-PERIOD-CMV-STOCK-COUNT.md) | Backend | Concluída (2026-12-02) | 130 a 135 |
+| [Stock-Count 28 — Potes pesados, faturamento da semana e decisões da validação na trilha](./SPEC-28-POTS-REVENUE-EVENTS-STOCK-COUNT.md) | Backend | Backlog (escrita em 2026-12-03) | 112, 115, 117, 120, 135; da baixa, 49 e 62 |
 | [Stock-Count 26 — Rotina com "Todos os insumos" (tela)](./SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) | Frontend | Backlog (escrita em 2026-12-03) | 115, 136 |
 | [Stock-Count 19 — Medição com etiquetas e conferência com pendências (telas)](./SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md) | Frontend | Backlog (escrita em 2026-12-03) | 108 a 115, 119, 120 |
 | [Stock-Count 20 — Resultado e estorno da contagem (telas)](./SPEC-20-FRONT-RESULT-REVERSAL-STOCK-COUNT.md) | Frontend | Backlog (escrita em 2026-12-03) | 114, 129; da baixa, 56 a 58 |

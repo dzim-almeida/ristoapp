@@ -4,11 +4,14 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Stock-Count 16 (validação grava a baixa), Stock-Count 17 (estorno), Stock-Count 19 (cabeçalho, alertas e rodapé da tabela da conferência) |
+| Dependências | Stock-Count 28 (dados que faltavam do Figma), Stock-Count 16 (validação grava a baixa), Stock-Count 17 (estorno), Stock-Count 19 (cabeçalho, alertas e rodapé da tabela da conferência) |
 | Bloqueia     | Stock-Count 21 ("Ver relatório" leva ao relatório) |
 | Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 114 e 129; [acordo da baixa](../../docs/stock-count/ACORDO-BAIXA.md) decisões 56 a 58; [Stock-Count 17](./completed/SPEC-17-REVERSE-STOCK-COUNT.md) §4 e §5; Figma F07 a F13 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) o atalho "Ajustar estoque" (Transactions 19) sai do resultado, porque a validação já baixa (D1); (2) a trilha mostra só os eventos que a API grava; "Sobra aceita sem explicação" e "Etiqueta devolvida pela contagem" do F07 ficam de fora até o backend gravar esses eventos (D2); (3) as recusas do estorno (F09) agrupam os `details` por código, com "Ver lote"/"Ver {código}" quando o texto traz o código (D3).
+
+
+> **Revisão 2 (2026-12-03) — respostas da revisão do conjunto:** (1) a D2 deixa de valer: a trilha mostra "Sobra aceita sem explicação" (`surplus_accepted`, com a justificativa) e "Etiqueta devolvida pela contagem" (`label_returned`, com lote e porção), da Stock-Count 28; (2) a D1 vale com apagamento aprovado pelo usuário: saem `useAdjustStock`, `AdjustStockButton`, `adjustmentRequest`, a ponte `shared/composables/useStockAdjustment.ts` (e o teste) e o `StockAdjustmentHost` (e o `App.vue` deixa de montá-lo). As outras decisões da Revisão 1 continuam a confirmar.
 
 ---
 

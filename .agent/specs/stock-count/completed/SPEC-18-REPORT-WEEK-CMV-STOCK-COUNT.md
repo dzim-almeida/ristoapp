@@ -4,6 +4,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) A D6 entrou durante a implementação: rodada sem marco ou sem `ledger_marker_end` fica fora dos itens. (2) Fora da lista do §3: `tests/test_architecture.py` passa a aceitar `EntryWindow`, `LedgerTotal`, `get_item_ledger_totals` e `get_period_ledger_totals` no contrato do `inventory`. (3) Os testes 04 a 17 reaproveitam os helpers da Stock-Count 16 e 17 (`counted`, `reverse`, `validate`, `read_all`) e o fixture `kitchen` da Production. (4) Perda declarada não escreve no livro: ela só explica, como previsto.
 
+> **Revisão 3 (2026-12-03):** a Stock-Count 28 acrescenta `revenue` e `cmv_percent` ao `WeekCmvOut`.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-02) |

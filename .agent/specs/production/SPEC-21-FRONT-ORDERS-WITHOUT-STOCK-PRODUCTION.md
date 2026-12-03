@@ -12,6 +12,9 @@
 
 > **Revisão 2 (2026-12-03):** a Operational 10 liga no aparelho o "Ler etiquetas" da OP, o "Ler etiqueta" da Visão Geral e o da etapa "Etiquetas lidas", pelo host do aparelho da ponte `useLabelReading`. A D2 vale só até ela ser implementada.
 
+
+> **Revisão 3 (2026-12-03) — respostas da revisão do conjunto:** a D3 está aprovada pelo usuário: os arquivos da separação são apagados nesta spec, sem nova confirmação ao ativar.
+
 ---
 
 ## 1. Objetivo

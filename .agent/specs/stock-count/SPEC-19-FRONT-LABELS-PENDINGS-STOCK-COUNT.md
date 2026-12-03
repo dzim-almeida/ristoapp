@@ -4,11 +4,14 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Stock-Count 15 (marco, leitura única das etiquetas, pote), Stock-Count 16 (pendências, avisos e "Validar e baixar") |
+| Dependências | Stock-Count 28 (dados que faltavam do Figma), Stock-Count 15 (marco, leitura única das etiquetas, pote), Stock-Count 16 (pendências, avisos e "Validar e baixar") |
 | Bloqueia     | Stock-Count 20 (resultado depois de baixar) |
 | Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 108 a 115, 119 e 120; [Stock-Count 15](./completed/SPEC-15-MARKER-LABELS-STOCK-COUNT.md) §4 e Revisão 2; [Stock-Count 16](./completed/SPEC-16-VALIDATE-AND-WRITE-OFF-STOCK-COUNT.md) §4 e §5; Figma E02b, E03, E04, E05b a E10b, E11, F01b, F02 a F06, F12, F14 a F16 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) "Potes pesados" e "· {n} potes" do E02b ficam de fora: a API não traz esse número, e uma spec de tela não muda o backend (D1); (2) "Lançar a compra que faltou" (F03) e "Nova Entrada" (F16) abrem Movimentações em nova aba, e as pendências recarregam ao voltar (D2); (3) as resoluções de sobra e de etiqueta achada ficam na tela até "Validar e baixar", que as manda juntas (D3).
+
+
+> **Revisão 2 (2026-12-03) — respostas da revisão do conjunto:** (1) a D1 deixa de valer: "Potes pesados" (cartão do progresso, soma de `pots_weighed`) e "· {n} potes" no cartão da categoria entram, com a Stock-Count 28 como dependência; (2) os `MovedItems*` são apagados nesta spec, com os casos deles em `ReviewDialogs.test.ts` e `ResultParts.test.ts` (aprovado pelo usuário). As outras decisões da Revisão 1 continuam a confirmar.
 
 ---
 
