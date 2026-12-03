@@ -50,7 +50,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Transactions 17 | [`SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md`](./completed/SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) | Frontend | Concluída | Movimentações com "Consumo por venda", origem `sales`, filtros e nota no painel |
 | Transactions 18 | [`SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Concluída | Estorno do lançamento de vendas inteiro: uma linha de estorno por linha, mesmos lotes, custo médio refeito |
 | Transactions 19 | [`SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md`](./completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) | Frontend | Concluída | Atalho `?novo=ajuste&insumo&sentido&quantidade&motivo`: o painel de Movimentações abre com o ajuste preenchido (resultado da contagem, série `stock-count`) |
-| Transactions 20 | [`SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md`](./SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md) | Frontend | Em revisão | Movimentações só com Entrada e data do recebimento, tipos da contagem e da etiqueta, aba "Perdas declaradas" e diálogos de perda (série da contagem e da etiqueta) |
+| Transactions 20 | [`SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md`](./completed/SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md) | Frontend | Concluída (2026-12-03) | Movimentações só com Entrada e data do recebimento, tipos da contagem e da etiqueta, aba "Perdas declaradas" e diálogos de perda (série da contagem e da etiqueta) |
 
 ## 2. Dependências
 

@@ -131,7 +131,7 @@ watch(open, (isOpen) => {
         <p class="font-mono text-xs text-text-body">{{ movement.code }} · {{ formatDateTime(movement.created_at) }}</p>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-semibold text-text">{{ movement.item.name }}</span>
-          <MovementTypeBadge :type="movement.movement_type" />
+          <MovementTypeBadge :type="movement.movement_type" :origin="movement.origin" :kind="movement.item.kind" />
         </div>
         <div class="flex items-center justify-between gap-2 tabular-nums">
           <span :class="movement.quantity.startsWith('-') ? 'text-danger-text' : 'text-success-text'">

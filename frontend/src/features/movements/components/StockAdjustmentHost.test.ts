@@ -1,21 +1,15 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { h } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
+import { BaseTooltipProvider } from '@/shared/components'
 import { isStockAdjustmentAvailable, requestStockAdjustment } from '@/shared/composables/useStockAdjustment'
 
+import { MANUAL_MOVEMENT_GONE } from '../constants'
 import StockAdjustmentHost from './StockAdjustmentHost.vue'
-
-// The drawer itself has its own tests (MovementDrawer.test.ts): here only what the host hands it
-const DrawerStub = defineComponent({
-  name: 'MovementDrawer',
-  props: { open: Boolean, preset: { type: Object, default: null } },
-  emits: ['update:open', 'created'],
-  setup: (_, { slots }) => () => h('div', slots.default?.()),
-})
 
 let wrapper: VueWrapper | undefined
 const REQUEST = { itemId: '3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6071', direction: 'decrease' as const, quantity: '4', reason: 'Contagem CT-0031' }
@@ -31,39 +25,30 @@ function signIn(role: Role): void {
 
 async function mountHost(role: Role = 'stockist') {
   signIn(role)
-  wrapper = mount(StockAdjustmentHost, { global: { stubs: { MovementDrawer: DrawerStub } } })
+  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(StockAdjustmentHost)) }, { attachTo: document.body })
   await flushPromises()
 }
 
-const drawer = () => wrapper!.findComponent(DrawerStub)
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')
 
 beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  document.body.innerHTML = ''
 })
 
-describe('StockAdjustmentHost (Stock-Count 14 · case 15)', () => {
-  it('opens "Nova Movimentação" filled as an adjustment and answers "created" after the write', async () => {
+// Saída, Perda and Ajuste left the app (Inventory 29): the bridge only refuses (Transactions 20 · case 04)
+describe('StockAdjustmentHost', () => {
+  it('opens the refusal and answers "cancelled" once it is closed', async () => {
     await mountHost()
     expect(isStockAdjustmentAvailable()).toBe(true)
 
     const answer = requestStockAdjustment(REQUEST)
     await flushPromises()
-    expect(drawer().props()).toEqual({ open: true, preset: { kind: 'adjustment', ...REQUEST } })
+    expect(dialog()!.textContent).toContain(MANUAL_MOVEMENT_GONE)
 
-    drawer().vm.$emit('created', {})
-    drawer().vm.$emit('update:open', false)
-    await expect(answer).resolves.toEqual({ status: 'created' })
-  })
-
-  it('answers "cancelled" when the panel closes without a write', async () => {
-    await mountHost('admin')
-
-    const answer = requestStockAdjustment(REQUEST)
-    await flushPromises()
-    drawer().vm.$emit('update:open', false)
-
+    ;[...dialog()!.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === 'Entendi')!.click()
     await expect(answer).resolves.toEqual({ status: 'cancelled' })
   })
 
@@ -71,7 +56,7 @@ describe('StockAdjustmentHost (Stock-Count 14 · case 15)', () => {
     await mountHost('cook')
 
     await expect(requestStockAdjustment(REQUEST)).resolves.toEqual({ status: 'cancelled' })
-    expect(drawer().exists()).toBe(false)
+    expect(dialog()).toBeNull()
 
     wrapper!.unmount()
     wrapper = undefined

@@ -10,6 +10,8 @@
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) tira o Ajuste manual: a correção passa a ser a contagem.
 
+> **Revisão (2026-12-03) — Transactions 20:** `?novo=ajuste` e a ponte do `StockAdjustmentHost` não abrem mais o painel: mostram que Saída, Perda e Ajuste saíram (o bruto só baixa na contagem) e respondem `cancelled`. O atalho sai da tela de resultado na Stock-Count 20. Ver [Transactions 20](./SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md).
+
 ---
 
 ## 1. Objetivo

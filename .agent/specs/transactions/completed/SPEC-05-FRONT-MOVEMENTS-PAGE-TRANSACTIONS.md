@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-14) — Transactions 10:** saem o `BaseSectionHeader` do histórico (o cartão vira `<section aria-label="Histórico de movimentações">`) e o `ReversalHelpCard` (arquivo removido); cards com os tons do Figma (`success`, `neutral`, `brand`, `neutral`) e grade `@4xl:grid-cols-4`.
 
+> **Revisão (2026-12-03) — Transactions 20:** a página passa a ter as abas "Movimentações | Perdas declaradas" (`?aba=perdas`), o subtítulo novo, os botões "Declarar perda" e "Nova Entrada", os cartões do J01 ("Entradas no mês", "Saídas no mês", "Descartes no mês", "Estornos") e o período padrão "Este mês". Os selos e o filtro de tipo seguem o §6.2 dela (tipos da contagem e da etiqueta; Saída, Perda e Ajuste só no histórico, em tom neutro), e a data da linha é o `effective_at`. Ver [Transactions 20](./SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md).
+
 ---
 
 ## 1. Objetivo

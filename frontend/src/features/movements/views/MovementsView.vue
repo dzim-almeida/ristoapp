@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Plus } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { ArrowLeftRight, Plus, TriangleAlert } from '@lucide/vue'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
+import type { DeclaredLossRequest } from '@/shared/composables/useDeclaredLoss'
 
+import DeclaredLossDialog from '../components/DeclaredLossDialog.vue'
+import DeclaredLossesTab from '../components/DeclaredLossesTab.vue'
 import MovementDetailsDrawer from '../components/MovementDetailsDrawer.vue'
 import MovementDrawer from '../components/MovementDrawer.vue'
 import MovementsFilters from '../components/MovementsFilters.vue'
@@ -17,9 +21,9 @@ import { useMovements } from '../composables/useMovements'
 import { useMovementsFilters } from '../composables/useMovementsFilters'
 import { useMovementPreset } from '../composables/useMovementPreset'
 import { useMovementsSummary } from '../composables/useMovementsSummary'
-import { MOVEMENTS_PAGE_SIZE, TYPE_FILTERS } from '../constants'
-import type { Movement, MovementsQuery, Period } from '../types'
-import { createdNotice, movementsNoun, periodRange, todayText } from '../utils'
+import { MANUAL_MOVEMENT_GONE, MOVEMENTS_PAGE_SIZE, TYPE_FILTERS } from '../constants'
+import type { DeclaredLoss, Movement, MovementsQuery, Period, SavedLoss } from '../types'
+import { createdNotice, movementsNoun, periodRange, savedLossText, todayText, toLossDraft } from '../utils'
 
 const {
   filters,
@@ -40,14 +44,19 @@ const {
 const period = computed<Period>(() =>
   periodRange(filters.value.period, new Date(), { from: filters.value.from, to: filters.value.to }),
 )
-const query = computed<MovementsQuery>(() => ({
-  search: filters.value.search,
-  type: filters.value.type ? TYPE_FILTERS[filters.value.type] : null,
-  origin: filters.value.origin,
-  categoryId: filters.value.categoryId,
-  period: period.value,
-  page: filters.value.page,
-}))
+const query = computed<MovementsQuery>(() => {
+  const typeFilter = filters.value.type ? TYPE_FILTERS[filters.value.type] : null
+  return {
+    search: filters.value.search,
+    type: typeFilter?.type ?? null,
+    itemKind: typeFilter?.itemKind ?? null,
+    // "Consumo em produção" is the Saída of an order: its origin wins over the origin filter
+    origin: typeFilter?.origin ?? filters.value.origin,
+    categoryId: filters.value.categoryId,
+    period: period.value,
+    page: filters.value.page,
+  }
+})
 
 const movements = useMovements(query)
 const summary = useMovementsSummary(period)
@@ -73,17 +82,70 @@ function openDetails(movement: Movement): void {
   detailsOpen.value = true
 }
 
-// --- "Nova Movimentação" (Transactions 06) ----------------------------------------------------
+// --- "Nova Entrada" (Transactions 06 and 20) ---------------------------------------------------
 const auth = useAuthStore()
-// The route already keeps the cook out (decision 32); the button follows the same rule
+// The route already keeps the cook out (decision 32); the buttons follow the same rule
 const canMove = computed(() => auth.hasRole('admin', 'stockist'))
-// "Nova Movimentação" and the shortcuts of the URL open the same panel: ?novo=saida of the lot page
-// (Transactions 14 §5) and ?novo=ajuste of a stock count (Transactions 19)
-const { preset, open: newOpen } = useMovementPreset(canMove)
-const notice = ref<{ text: string; tone: 'success' | 'neutral' } | null>(null)
+const newOpen = ref(false)
+const notice = ref<{ text: string; tone: 'success' | 'neutral' | 'danger' } | null>(null)
 
-function onCreated(movement: Movement): void {
-  notice.value = { text: createdNotice(movement), tone: 'success' }
+// The old shortcuts ?novo=saida and ?novo=ajuste open nothing: the page says why (D4)
+const { refused } = useMovementPreset(canMove)
+watch(
+  refused,
+  (isRefused) => {
+    if (!isRefused) return
+    notice.value = { text: MANUAL_MOVEMENT_GONE, tone: 'danger' }
+    refused.value = false
+  },
+  { immediate: true },
+)
+
+function onCreated(movement: Movement, lastCountedAt: string | null): void {
+  notice.value = { text: createdNotice(movement, lastCountedAt), tone: 'success' }
+}
+
+// --- tabs: ?aba=perdas (Transactions 20 §2) ----------------------------------------------------
+const route = useRoute()
+const router = useRouter()
+type Tab = 'movimentacoes' | 'perdas'
+const tab = computed<Tab>(() => (route.query.aba === 'perdas' ? 'perdas' : 'movimentacoes'))
+const tabs: { value: Tab; label: string }[] = [
+  { value: 'movimentacoes', label: 'Movimentações' },
+  { value: 'perdas', label: 'Perdas declaradas' },
+]
+
+// Each tab keeps its own filters in the URL: only `aba` changes (case 07)
+function selectTab(next: Tab): void {
+  if (next === tab.value) return
+  const query = { ...route.query }
+  if (next === 'perdas') query.aba = 'perdas'
+  else delete query.aba
+  notice.value = null
+  void router.replace({ query })
+}
+
+// --- declare and correct a loss (B07, H03; one dialog, D2) ----------------------------------------
+const lossRequest = shallowRef<DeclaredLossRequest | null>(null)
+const lossOpen = ref(false)
+
+function declareLoss(): void {
+  lossRequest.value = { mode: 'declare' }
+  lossOpen.value = true
+}
+
+function editLoss(loss: DeclaredLoss): void {
+  lossRequest.value = { mode: 'edit', loss: toLossDraft(loss) }
+  lossOpen.value = true
+}
+
+function onLossSaved(loss: SavedLoss, mode: 'declare' | 'edit'): void {
+  const text = savedLossText(loss)
+  notice.value = { text: mode === 'edit' ? `Perda corrigida: ${text}.` : `Perda declarada: ${text}.`, tone: 'success' }
+}
+
+function onLossNotice(text: string): void {
+  notice.value = { text, tone: 'success' }
 }
 
 // --- reversal (Transactions 07) ----------------------------------------------------------------
@@ -113,14 +175,48 @@ function onGone(text: string): void {
           Módulo de suprimentos
         </p>
         <h1 id="movements-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Movimentações</h1>
-        <p class="mt-1 text-sm text-text-muted">Acompanhe as entradas, saídas, perdas e ajustes do estoque.</p>
+        <p class="mt-1 text-sm text-text-muted">
+          Acompanhe as entradas do estoque e o que a contagem, as etiquetas e a produção registraram.
+        </p>
       </div>
-      <div v-if="canMove" data-part="header-actions" class="flex flex-wrap gap-3">
-        <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="newOpen = true">Nova Movimentação</BaseButton>
+      <div v-if="canMove" data-part="header-actions" class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+        <BaseButton variant="secondary" :leading-icon="TriangleAlert" @click="declareLoss">Declarar perda</BaseButton>
+        <BaseButton :leading-icon="Plus" @click="newOpen = true">Nova Entrada</BaseButton>
       </div>
     </header>
 
     <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
+
+    <div role="tablist" aria-label="Movimentações e perdas declaradas" data-part="tabs" class="flex gap-1 border-b border-divider">
+      <button
+        v-for="option in tabs"
+        :id="`tab-${option.value}`"
+        :key="option.value"
+        type="button"
+        role="tab"
+        :data-tab="option.value"
+        :aria-selected="tab === option.value"
+        :aria-controls="`panel-${option.value}`"
+        :tabindex="tab === option.value ? 0 : -1"
+        class="-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+        :class="tab === option.value ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:text-text'"
+        @click="selectTab(option.value)"
+        @keydown.right.prevent="selectTab('perdas')"
+        @keydown.left.prevent="selectTab('movimentacoes')"
+      >
+        {{ option.label }}
+      </button>
+    </div>
+
+    <DeclaredLossesTab
+      v-if="tab === 'perdas'"
+      id="panel-perdas"
+      role="tabpanel"
+      aria-labelledby="tab-perdas"
+      @edit="editLoss"
+      @notice="onLossNotice"
+    />
+    <div v-else id="panel-movimentacoes" role="tabpanel" aria-labelledby="tab-movimentacoes" class="flex flex-col gap-6">
 
     <MovementsSummaryCards
       :summary="summary.data.value ?? null"
@@ -171,9 +267,11 @@ function onGone(text: string): void {
         @update:page="setPage"
       />
     </section>
+    </div>
 
     <MovementDetailsDrawer v-model:open="detailsOpen" :movement="selected" @reverse="openReversal" />
     <ReversalDialog v-model:open="reversalOpen" :movement="reversing" @reversed="onReversed" @gone="onGone" />
-    <MovementDrawer v-if="canMove" v-model:open="newOpen" :preset="preset" @created="onCreated" />
+    <MovementDrawer v-if="canMove" v-model:open="newOpen" @created="onCreated" />
+    <DeclaredLossDialog v-model:open="lossOpen" :request="lossRequest" @saved="onLossSaved" />
   </section>
 </template>

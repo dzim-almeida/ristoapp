@@ -12,9 +12,23 @@ import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
+import DeclaredLossDialog from '../components/DeclaredLossDialog.vue'
 import MovementDrawer from '../components/MovementDrawer.vue'
-import { OUTGOING, PRODUCTION_OUTPUT, SALE_CONSUMPTION, SUMMARY, movement, movementItem, page } from '../fixtures'
-import { movementsService } from '../service'
+import { MANUAL_MOVEMENT_GONE } from '../constants'
+import {
+  COUNT_CONSUMPTION,
+  LOSSES_SUMMARY,
+  OUTGOING,
+  PRODUCTION_OUTPUT,
+  SALE_CONSUMPTION,
+  SUMMARY,
+  declaredLoss,
+  movement,
+  movementItem,
+  page,
+} from '../fixtures'
+import { declaredLossesService, movementsService } from '../service'
+import type { DeclaredLoss, Paginated } from '../types'
 import MovementsView from './MovementsView.vue'
 
 let router: Router
@@ -52,6 +66,12 @@ async function mountMovementsView(path = '/movimentacoes', role: Role = 'admin')
   return wrapper
 }
 
+const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)!
+const lossesPage = (losses: DeclaredLoss[]): Paginated<DeclaredLoss> => ({
+  data: losses,
+  meta: { page: 1, page_size: 20, total_items: losses.length, total_pages: losses.length ? 1 : 0 },
+})
+
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.spyOn(movementsService, 'getSummary').mockResolvedValue(SUMMARY)
@@ -73,7 +93,7 @@ describe('MovementsView', () => {
     await mountMovementsView()
 
     expect(wrapper!.get('h1').text()).toBe('Movimentações')
-    expect(wrapper!.text()).toContain('Acompanhe as entradas, saídas, perdas e ajustes do estoque.')
+    expect(wrapper!.text()).toContain('Acompanhe as entradas do estoque e o que a contagem, as etiquetas e a produção registraram.')
     expect(wrapper!.get('[data-part="summary"]').text()).toContain('R$ 1.500,00')
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 2 de 2 movimentações')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
@@ -83,14 +103,23 @@ describe('MovementsView', () => {
     expect(wrapper!.find('[aria-label="Histórico de movimentações"]').exists()).toBe(true)
   })
 
-  it('asks the API with today in the browser and the filters of the URL', async () => {
+  it('asks the API with the month in the browser and the filters of the URL', async () => {
     const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
 
-    await mountMovementsView('/movimentacoes?tipo=perda&busca=file')
+    await mountMovementsView('/movimentacoes?tipo=descarte&busca=file')
 
     const query = list.mock.calls[0]![0]
-    expect(query).toMatchObject({ type: 'waste', search: 'file', page: 1 })
-    expect(new Date(query.period.createdTo).getTime() - new Date(query.period.createdFrom).getTime()).toBeGreaterThanOrEqual(23 * 3600 * 1000)
+    expect(query).toMatchObject({ type: 'waste', itemKind: null, search: 'file', page: 1 })
+    expect(new Date(query.period.createdFrom).getDate()).toBe(1)
+  })
+
+  it('asks "Saída sem leitura" as the count consumption of a semi-prepared item', async () => {
+    // Transactions 20 · case 06
+    const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+
+    await mountMovementsView('/movimentacoes?tipo=saida-sem-leitura&origem=vendas')
+
+    expect(list.mock.calls[0]![0]).toMatchObject({ type: 'count_consumption', itemKind: 'semi_prepared', origin: 'sales' })
   })
 
   it('tells an empty period from empty filters', async () => {
@@ -101,7 +130,7 @@ describe('MovementsView', () => {
     expect(wrapper!.text()).toContain('Nenhuma movimentação neste período.')
     wrapper!.unmount()
 
-    await mountMovementsView('/movimentacoes?tipo=perda')
+    await mountMovementsView('/movimentacoes?tipo=descarte')
     expect(wrapper!.text()).toContain('Nenhuma movimentação encontrada com esses filtros.')
     expect(wrapper!.findAll('button').some((button) => button.text() === 'Limpar filtros')).toBe(true)
   })
@@ -159,46 +188,58 @@ describe('MovementsView', () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Detalhes do lançamento')
   })
 
-  it.each<Role>(['admin', 'stockist'])('opens "Nova Movimentação" for the %s', async (role) => {
-    // Transactions 06 · case 19
+  it.each<Role>(['admin', 'stockist'])('opens "Nova Entrada" and "Declarar perda" for the %s', async (role) => {
+    // Transactions 06 · case 19; buttons of Transactions 20 §5.1
     vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
     await mountMovementsView('/movimentacoes', role)
 
-    await wrapper!.findAll('button').find((button) => button.text() === 'Nova Movimentação')!.trigger('click')
+    await button('Nova Entrada').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nova Entrada')
+    wrapper!.findComponent(MovementDrawer).vm.$emit('update:open', false)
     await flushPromises()
 
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nova Movimentação')
+    await button('Declarar perda').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('A perda só explica a diferença.')
   })
 
-  it('shows the notice after a movement is recorded', async () => {
-    // Transactions 06 · case 20 (the request itself: useCreateMovement.test.ts)
+  it('says "Entrada registrada." and names the cut when it was received before it', async () => {
+    // Transactions 20 · case 03 (the wording: utils.test.ts)
     vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
     await mountMovementsView()
-    await wrapper!.findAll('button').find((button) => button.text() === 'Nova Movimentação')!.trigger('click')
+    await button('Nova Entrada').trigger('click')
     await flushPromises()
 
     const drawer = wrapper!.findComponent(MovementDrawer)
     drawer.vm.$emit('update:open', false)
-    drawer.vm.$emit('created', movement())
+    drawer.vm.$emit('created', movement(), null)
     await flushPromises()
+    expect(wrapper!.get('[role="alert"], [role="status"]').text()).toBe('Entrada registrada.')
 
-    expect(wrapper!.text()).toContain('Entrada de 15 kg de Filé mignon registrada.')
+    drawer.vm.$emit(
+      'created',
+      movement({ effective_at: new Date(2026, 10, 28, 10, 0).toISOString() }),
+      new Date(2026, 10, 29, 23, 0).toISOString(),
+    )
+    await flushPromises()
+    expect(wrapper!.text()).toContain('Ela foi recebida antes do corte de 29/11')
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 
-  it('names the package in the notice of an entry by package', async () => {
-    // Transactions 09 · case 14
+  it('says what was declared or corrected (Transactions 20 §5.5)', async () => {
     vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
     await mountMovementsView()
-    await wrapper!.findAll('button').find((button) => button.text() === 'Nova Movimentação')!.trigger('click')
-    await flushPromises()
+    const dialog = wrapper!.findComponent(DeclaredLossDialog)
+    const saved = { id: '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d', item: { id: movementItem().id, name: 'Tomate', unit: 'kg' }, quantity: '2.000', unit: 'kg' }
 
-    const drawer = wrapper!.findComponent(MovementDrawer)
-    drawer.vm.$emit('update:open', false)
-    drawer.vm.$emit('created', movement({ quantity: '2.000', quantity_unit: 'Caixa 12 kg', stock_quantity: '24.000' }))
+    dialog.vm.$emit('saved', saved, 'declare')
     await flushPromises()
+    expect(wrapper!.text()).toContain('Perda declarada: 2 kg de Tomate.')
 
-    expect(wrapper!.text()).toContain('Entrada de 2 Caixa 12 kg de Filé mignon registrada.')
+    dialog.vm.$emit('saved', { ...saved, quantity: '1.500' }, 'edit')
+    await flushPromises()
+    expect(wrapper!.text()).toContain('Perda corrigida: 1,5 kg de Tomate.')
   })
 
   it('reverses from the row menu and says so', async () => {
@@ -239,13 +280,15 @@ describe('MovementsView', () => {
       // Transactions 17 · case 14: the real parse of the service runs
       configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
       const mock = new MockAdapter(http)
-      mock.onGet('/inventory/movements').reply(200, { success: true, ...page([movement(), PRODUCTION_OUTPUT, SALE_CONSUMPTION]) })
+      mock.onGet('/inventory/movements').reply(200, { success: true, ...page([movement(), PRODUCTION_OUTPUT, SALE_CONSUMPTION, COUNT_CONSUMPTION]) })
 
       try {
         await mountMovementsView()
 
-        expect(wrapper!.findAll('tbody tr')).toHaveLength(3)
-        expect(wrapper!.text()).toContain('Consumo por venda')
+        expect(wrapper!.findAll('tbody tr')).toHaveLength(4)
+        expect(wrapper!.text()).toContain('Consumo da contagem')
+        expect(wrapper!.text()).toContain('Consumo de vendas')
+        expect(wrapper!.text()).toContain('Entrada de produção')
         expect(wrapper!.text()).not.toContain('Não foi possível carregar as movimentações.')
       } finally {
         mock.restore()
@@ -264,54 +307,72 @@ describe('MovementsView', () => {
       expect(router.currentRoute.value.query).toMatchObject({ origem: 'vendas' })
     })
 
-    it('filters by the sale consumption type and writes it in the URL', async () => {
-      // Transactions 17 · case 16
+    it('filters by a new type and writes it in the URL', async () => {
+      // Transactions 17 · case 16; the types of Transactions 20 §6.2
       const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
       await mountMovementsView()
 
-      filterSelect('Filtrar por tipo').vm.$emit('update:modelValue', 'consumo-venda')
+      filterSelect('Filtrar por tipo').vm.$emit('update:modelValue', 'consumo-producao')
       await flushPromises()
 
-      expect(list.mock.calls.at(-1)![0]).toMatchObject({ type: 'sale_consumption' })
-      expect(router.currentRoute.value.query).toMatchObject({ tipo: 'consumo-venda' })
+      expect(list.mock.calls.at(-1)![0]).toMatchObject({ type: 'production_use', origin: 'production' })
+      expect(router.currentRoute.value.query).toMatchObject({ tipo: 'consumo-producao' })
     })
   })
 })
 
-describe('MovementsView with the "Ajustar estoque" shortcut (Transactions 19)', () => {
+describe('MovementsView with the old shortcuts (Transactions 19 and 20 · case 04)', () => {
   const SHORTCUT = `novo=ajuste&insumo=${movementItem().id}&sentido=reducao&quantidade=7&motivo=Contagem%20CT-0031`
   const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')
 
   beforeEach(() => {
-    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
-    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([movement()], { page: 2, total_items: 41, total_pages: 3 }))
   })
 
-  it('opens the panel filled and takes the shortcut out of the URL on closing', async () => {
-    // Transactions 19 · case 16 (three pages, so the view keeps "pagina=2")
-    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([movement()], { page: 2, total_items: 41, total_pages: 3 }))
+  it('opens nothing on ?novo=ajuste, says why and keeps the other parameters', async () => {
     await mountMovementsView(`/movimentacoes?${SHORTCUT}&busca=file&pagina=2`)
 
-    expect(dialog()).not.toBeNull()
-    expect(dialog()!.querySelector<HTMLInputElement>('input[name="reason"]')!.value).toBe('Contagem CT-0031')
-    wrapper!.findComponent(MovementDrawer).vm.$emit('update:open', false)
-    await flushPromises()
-
+    expect(dialog()).toBeNull()
+    expect(wrapper!.text()).toContain(MANUAL_MOVEMENT_GONE)
     expect(router.currentRoute.value.query).toEqual({ busca: 'file', pagina: '2' })
   })
 
-  it('does not open on an invalid shortcut and cleans the URL', async () => {
-    // Transactions 19 · case 17
-    await mountMovementsView(`/movimentacoes?novo=ajuste&insumo=${movementItem().id}&sentido=reducao&quantidade=-1&motivo=Contagem&busca=file`)
-
-    expect(dialog()).toBeNull()
-    expect(router.currentRoute.value.query).toEqual({ busca: 'file' })
-  })
-
-  it('does not open for the cook', async () => {
-    // Transactions 19 · case 18
+  it('says nothing to the cook and still cleans the URL', async () => {
     await mountMovementsView(`/movimentacoes?${SHORTCUT}`, 'cook')
 
     expect(dialog()).toBeNull()
+    expect(wrapper!.text()).not.toContain(MANUAL_MOVEMENT_GONE)
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+})
+
+describe('MovementsView tabs (Transactions 20 · case 07)', () => {
+  beforeEach(() => {
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+    vi.spyOn(declaredLossesService, 'listLosses').mockResolvedValue(lossesPage([declaredLoss()]))
+    vi.spyOn(declaredLossesService, 'getSummary').mockResolvedValue(LOSSES_SUMMARY)
+  })
+
+  const tab = (name: string) => wrapper!.findAll('[role="tab"]').find((node) => node.text() === name)!
+
+  it('opens the losses tab from the URL', async () => {
+    await mountMovementsView('/movimentacoes?aba=perdas')
+
+    expect(tab('Perdas declaradas').attributes('aria-selected')).toBe('true')
+    expect(wrapper!.find('[data-part="losses-banner"]').exists()).toBe(true)
+    expect(wrapper!.find('[aria-label="Histórico de movimentações"]').exists()).toBe(false)
+  })
+
+  it('switches tabs keeping the filters of each one', async () => {
+    await mountMovementsView('/movimentacoes?tipo=entrada&causa=spoiled')
+
+    await tab('Perdas declaradas').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tipo: 'entrada', causa: 'spoiled', aba: 'perdas' })
+    expect(declaredLossesService.listLosses).toHaveBeenCalledWith(expect.objectContaining({ cause: 'spoiled' }))
+
+    await tab('Movimentações').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tipo: 'entrada', causa: 'spoiled' })
   })
 })

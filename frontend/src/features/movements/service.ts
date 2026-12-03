@@ -1,7 +1,7 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { ITEM_SEARCH_SIZE, MOVEMENTS_PAGE_SIZE } from './constants'
+import { ITEM_SEARCH_SIZE, LOSSES_PAGE_SIZE, MOVEMENTS_PAGE_SIZE } from './constants'
 import {
   categoryOptionSchema,
   itemOptionSchema,
@@ -10,8 +10,16 @@ import {
   movementSchema,
   movementsSummarySchema,
 } from './schemas/movement.schema'
+import { declaredLossSchema, lossesSummarySchema, lossItemOptionSchema, savedLossSchema } from './schemas/declared-loss.schema'
 import type {
   CategoryOption,
+  DeclaredLoss,
+  DeclareLossPayload,
+  LossesQuery,
+  LossesSummary,
+  LossItemOption,
+  SavedLoss,
+  UpdateLossPayload,
   CreateMovementPayload,
   ItemOption,
   Movement,
@@ -32,6 +40,11 @@ const movementEnvelope = successEnvelope(movementSchema)
 const lotListEnvelope = paginatedEnvelope(movementLotSchema)
 const lotEnvelope = successEnvelope(movementLotSchema)
 
+const lossesEnvelope = paginatedEnvelope(declaredLossSchema)
+const lossesSummaryEnvelope = successEnvelope(lossesSummarySchema)
+const savedLossEnvelope = successEnvelope(savedLossSchema)
+const lossItemsEnvelope = paginatedEnvelope(lossItemOptionSchema)
+
 const periodParams = (period: Period) => ({ created_from: period.createdFrom, created_to: period.createdTo })
 
 /** Only the filled filters go to the API (Transactions 03 §4.1). */
@@ -44,6 +57,7 @@ export function toListParams(query: MovementsQuery): Record<string, string | num
   const search = query.search.trim()
   if (search) params.search = search
   if (query.type) params.movement_type = query.type
+  if (query.itemKind) params.item_kind = query.itemKind
   if (query.origin) params.origin = query.origin
   if (query.categoryId) params.category_id = query.categoryId
   return params
@@ -66,10 +80,10 @@ export const movementsService = {
     return categoryOptionsEnvelope.parse(data).data
   },
 
-  /** Suggestions of the modal: active items only, by name or SKU (decision 34). */
+  /** Suggestions of the Entrada: active raw items only, by name or SKU (decision 34, J03). */
   async searchItems(term: string): Promise<ItemOption[]> {
     const { data } = await http.get<unknown>('/inventory/items', {
-      params: { search: term, status: 'active', page_size: ITEM_SEARCH_SIZE },
+      params: { search: term, status: 'active', kind: 'raw', page_size: ITEM_SEARCH_SIZE },
     })
     return itemOptionsEnvelope.parse(data).data
   },
@@ -106,5 +120,54 @@ export const movementsService = {
   async getLot(lotId: string): Promise<MovementLot> {
     const { data } = await http.get<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}`)
     return lotEnvelope.parse(data).data
+  },
+}
+
+/** Only the filled filters go to the API (Stock-Count 27 §4). */
+export function toLossesParams(query: LossesQuery): Record<string, string | number> {
+  const params: Record<string, string | number> = { page: query.page, page_size: LOSSES_PAGE_SIZE }
+  const search = query.search.trim()
+  if (search) params.search = search
+  if (query.actorId) params.actor_id = query.actorId
+  if (query.cause) params.cause = query.cause
+  if (query.occurredFrom) params.occurred_from = query.occurredFrom
+  if (query.occurredTo) params.occurred_to = query.occurredTo
+  return params
+}
+
+/** The losses tab (Stock-Count 27) and the writes of a declared loss (Inventory 29). */
+export const declaredLossesService = {
+  async listLosses(query: LossesQuery): Promise<Paginated<DeclaredLoss>> {
+    const { data } = await http.get<unknown>('/stock-count/declared-losses', { params: toLossesParams(query) })
+    const parsed = lossesEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  /** Raw items only: the semi-prepared one is read by its label (DECLARED_LOSS_RAW_ONLY). */
+  async searchItems(term: string): Promise<LossItemOption[]> {
+    const { data } = await http.get<unknown>('/inventory/items', {
+      params: { search: term, status: 'active', kind: 'raw', page_size: ITEM_SEARCH_SIZE },
+    })
+    return lossItemsEnvelope.parse(data).data
+  },
+
+  async getSummary(): Promise<LossesSummary> {
+    const { data } = await http.get<unknown>('/stock-count/declared-losses/summary')
+    return lossesSummaryEnvelope.parse(data).data
+  },
+
+  async declare(payload: DeclareLossPayload): Promise<SavedLoss> {
+    const { data } = await http.post<unknown>('/inventory/declared-losses', payload)
+    return savedLossEnvelope.parse(data).data
+  },
+
+  async update(lossId: string, payload: UpdateLossPayload): Promise<SavedLoss> {
+    const { data } = await http.patch<unknown>(`/inventory/declared-losses/${encodeURIComponent(lossId)}`, payload)
+    return savedLossEnvelope.parse(data).data
+  },
+
+  /** Cancels, never deletes: the loss stays as "Cancelada" (Inventory 29 D3). */
+  async cancel(lossId: string): Promise<void> {
+    await http.delete(`/inventory/declared-losses/${encodeURIComponent(lossId)}`)
   },
 }

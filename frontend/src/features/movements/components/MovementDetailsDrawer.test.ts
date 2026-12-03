@@ -7,6 +7,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { PRODUCTION_NOT_REVERSIBLE } from '../constants'
 import { OUTGOING, PRODUCTION_OUTPUT, SALE_CONSUMPTION, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
@@ -109,7 +110,7 @@ describe('MovementDetailsDrawer', () => {
     expect(dialog.textContent).toContain('Ordem de produção')
     expect(dialog.querySelector('[data-part="order-link"]')!.getAttribute('href')).toBe(`/producao/${PRODUCTION_OUTPUT.reference!.id}`)
     expect(dialog.querySelector('[data-part="not-reversible"]')!.textContent?.trim()).toBe(
-      'Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste.',
+      PRODUCTION_NOT_REVERSIBLE,
     )
     expect([...dialog.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
   })
@@ -142,7 +143,7 @@ describe('MovementDetailsDrawer', () => {
 
       expect(dialog.querySelector('[data-part="reference-label"]')!.textContent?.trim()).toBe('Lançamento de vendas')
       expect(dialog.querySelector('[data-part="posting-code"]')!.textContent).toBe('VD-2026-001')
-      expect(dialog.querySelector('[data-type="sale_consumption"]')!.textContent).toBe('Consumo por venda')
+      expect(dialog.querySelector('[data-type="sale_consumption"]')!.textContent).toBe('Consumo de vendas')
       expect(dialog.querySelector('[data-part="not-reversible"]')!.textContent?.trim()).toBe(
         'Lançamentos de vendas só podem ser estornados pelo lançamento inteiro, na tela de Vendas.',
       )

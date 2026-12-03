@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import SessionOfflineNotice from '@/features/auth/components/SessionOfflineNotice.vue'
 import SessionSplash from '@/features/auth/components/SessionSplash.vue'
 import { useAuthStore } from '@/features/auth/store'
+import DeclaredLossHost from '@/features/movements/components/DeclaredLossHost.vue'
 import StockAdjustmentHost from '@/features/movements/components/StockAdjustmentHost.vue'
 
 const auth = useAuthStore()
@@ -50,6 +51,8 @@ async function retry(): Promise<void> {
   <RouterView v-else />
   <!-- The movements panel that other screens open in place (bridge of shared/composables, Stock-Count 14 §6.3) -->
   <StockAdjustmentHost v-if="!deviceArea && auth.isAuthenticated" />
+  <!-- The declared loss dialog, asked by Estoque and Minhas movimentações (Transactions 20 §6.1) -->
+  <DeclaredLossHost v-if="!deviceArea && auth.isAuthenticated" />
 
   <p class="sr-only" aria-live="polite">{{ announcement }}</p>
 </template>

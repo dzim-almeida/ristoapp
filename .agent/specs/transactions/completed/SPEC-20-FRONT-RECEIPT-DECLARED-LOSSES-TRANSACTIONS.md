@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em revisão (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-03) |
 | Camada       | Frontend (Vue) |
 | Dependências | Inventory 29, Inventory 35, Inventory 36, Stock-Count 27 (backend); UI 15, UI 16 |
 | Bloqueia     | Inventory 32 e Inventory 34 (abrem o diálogo de perda pela ponte desta spec) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 83, 102 a 107, 130 e 138; Figma J01, J02, J03, H01 a H06 e B07 ([links](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), §3 rodadas 3 e 4) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 83, 102 a 107, 130 e 138; Figma J01, J02, J03, H01 a H06 e B07 ([links](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), §3 rodadas 3 e 4) |
 
 ---
+
+> **Revisão 1 (2026-12-03) — implementação:** (1) **Aviso em vez de toast:** o app não tem toast; os avisos de sucesso e de recusa usam o `BaseAlert` da página, como as outras telas de Movimentações. (2) **Datas com máscara:** o `BaseInput` não tem `type="date"` nem `"time"`; "Recebida em" e "Hora" usam máscara `DD/MM/AAAA` e `HH:MM`, e "Quando" da perda, `DD/MM/AAAA HH:MM`. Datas inexistentes (31/02) são recusadas no campo. (3) **Ponte (§6.1):** o contrato ficou `requestDeclaredLoss({ mode: 'declare', item? } | { mode: 'edit', loss })`, que devolve `saved`, `cancelled` ou `unavailable`, no padrão do `useStockAdjustment`. O pedido leva o insumo e a perda inteiros, e não só os ids, porque o cozinheiro recebe o insumo sem saldo e cada tela tem a linha da perda num formato diferente. (4) **Busca própria de insumo no diálogo:** `GET /inventory/items?kind=raw` com o schema que todo papel recebe; a unidade vem do insumo. (5) **Filtro de categoria mantido** na aba Movimentações (o §5.1 não o lista; ele já existia e o J01 tem espaço). (6) **Origem `stock_count`** acrescentada ao schema da lista, que recusava as linhas da contagem, e ao filtro de origem ("Contagem", `origem=contagem`). O detalhe e a tabela linkam o resultado da contagem. (7) `PRODUCTION_NOT_REVERSIBLE` perdeu o "Corrija o saldo com um Ajuste". (8) **Arquivos sem uso:** apagar `MovementTypeCards.vue` (e o teste), `MovementLotField.vue`, `QrScanDialog.vue` e `useItemLots.ts`, pedidos no §3 e na D5, foi barrado pela permissão do ambiente. Os quatro ficaram no lugar, sem import, à espera da confirmação do usuário. O schema do formulário e o corpo do `POST` passaram a ser só da Entrada; `MovementQuantityField` e `MovementCostSection` continuam aceitando os outros tipos (só a Entrada os usa). (9) **Testes antigos** de Saída, Perda, Ajuste, lote e atalho foram reescritos para o comportamento novo, e não apagados. (10) **Verificação no navegador (skill `verify`) não feita nesta sessão:** fica para a validação do usuário no fim da série.
 
 ## 1. Objetivo
 
@@ -133,11 +135,11 @@ Tons e ícones: os do frame J03. Os `tipo` antigos da URL (`saida`, `perda`, `aj
 
 ## 9. Critérios de aceite
 
-- [ ] Só a Entrada é lançada pela tela, com "Recebida em"; data futura recusada antes de enviar.
-- [ ] Selos e filtro conforme o §6.2.
-- [ ] A aba de perdas mostra a situação, os cartões e o menu por papel; o estoquista não vê valor em lugar nenhum.
-- [ ] Declarar, corrigir e cancelar funcionam pela aba e pela ponte.
-- [ ] `npm run test`, `vue-tsc` e lint verdes; verificação no navegador (skill `verify`) da Entrada, da aba e dos três diálogos, como admin e como estoquista.
+- [x] Só a Entrada é lançada pela tela, com "Recebida em"; data futura recusada antes de enviar.
+- [x] Selos e filtro conforme o §6.2.
+- [x] A aba de perdas mostra a situação, os cartões e o menu por papel; o estoquista não vê valor em lugar nenhum.
+- [x] Declarar, corrigir e cancelar funcionam pela aba e pela ponte.
+- [ ] `npm run test`, `vue-tsc` e lint verdes ✅; verificação no navegador (skill `verify`) da Entrada, da aba e dos três diálogos, como admin e como estoquista: **não verificada** (Revisão 1, item 10).
 
 ## 10. Casos de teste
 

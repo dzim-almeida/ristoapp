@@ -58,7 +58,7 @@ const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
       <template #cell-code="{ row }">
         <span class="flex flex-col gap-0.5">
           <span data-part="code" class="font-mono text-sm font-semibold whitespace-nowrap text-primary">{{ row.code }}</span>
-          <span class="text-xs whitespace-nowrap text-text-muted">{{ formatDateTime(row.created_at) }}</span>
+          <span class="text-xs whitespace-nowrap text-text-muted">{{ formatDateTime(row.effective_at) }}</span>
         </span>
       </template>
       <template #cell-item="{ row }">
@@ -69,7 +69,7 @@ const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
       </template>
       <template #cell-type="{ row }">
         <span class="flex flex-wrap items-center gap-1.5">
-          <MovementTypeBadge :type="row.movement_type" :origin="row.origin" />
+          <MovementTypeBadge :type="row.movement_type" :origin="row.origin" :kind="row.item.kind" />
           <BaseBadge v-if="row.reversed_by" size="sm" data-part="reversed">Estornado</BaseBadge>
         </span>
       </template>
