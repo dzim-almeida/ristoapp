@@ -4,11 +4,14 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | Operational 09 (backend: `POST /operational/labels/batch`, perdas com PIN e `kitchen-movements`), Inventory 32 (diálogo e painéis da leitura no app, ponte `useLabelReading`), Inventory 34 (`MyMovementsTable`, `MyMovementBadge`, `toKitchenLossDraft`), Transactions 20 (`DeclaredLossDialog`, ponte `useDeclaredLoss`), Production 21 (detalhe da OP e conclusão com "Etiquetas lidas") |
+| Dependências | Operational 09 (backend: `POST /operational/labels/batch`, perdas com PIN e `kitchen-movements`), Operational 11 (sobra pelo `use_index`), Inventory 32 (diálogo e painéis da leitura no app, ponte `useLabelReading`), Inventory 34 (`MyMovementsTable`, `MyMovementBadge`, `toKitchenLossDraft`), Transactions 20 (`DeclaredLossDialog`, ponte `useDeclaredLoss`), Production 21 (detalhe da OP e conclusão com "Etiquetas lidas") |
 | Bloqueia     | — |
 | Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) revisão 6 (1), decisões 94 a 100, 105, 120, 123 a 125 e 127; [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 12, 43, 44, 47 e 50; [Operational 09](./completed/SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) §4 a §6; Figma A01 a A14 e B01 a B10 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) o código fica nas features donas das telas do app (`inventory`, `movements`, `production`), com serviços do aparelho, como a Production 19 (D1); (2) `OperatorStep`, `usePinErrors` e a lista de cozinheiros vão para `shared/`, porque três features passam a usá-los (D2); (3) a sobra de uma leitura da mesma lista vai numa segunda chamada logo depois do lote, com o mesmo PIN, porque o lote não referencia uma leitura que ainda não existe (D3); (4) "Ler etiqueta" do menu é uma rota que abre o diálogo e volta para Produções ao fechar (D4); (5) "Lotes e Validade" vira item próprio do menu do aparelho (D5); (6) a etiqueta da sobra é impressa no próprio diálogo (A12), com a montagem da etiqueta movida para `shared/utils` (D6); (7) os sons são gerados pelo Web Audio, sem arquivo (D7).
+
+
+> **Revisão 2 (2026-12-03) — respostas da revisão do conjunto:** o usuário escolheu manter o tudo ou nada também na sobra: a D3 passa a usar a Operational 11 (`use_index`), e a segunda chamada sai. As outras decisões da Revisão 1 continuam a confirmar na revisão do conjunto.
 
 ---
 
@@ -31,7 +34,7 @@ Levar ao aparelho compartilhado da cozinha o que o app ganhou na série: ler eti
 
 - Leitura no app, Minhas movimentações do cozinheiro e a perda no app: Inventory 32, Inventory 34 e Transactions 20 (já escritas).
 - Devolução pelo admin com senha (D06): só no app (Production 21); no aparelho a recusa `LABEL_RETURN_EXPIRED` explica.
-- Qualquer mudança de backend. O que faltaria no backend está na D3 (alternativa).
+- Qualquer mudança de backend. A sobra pelo índice é da Operational 11.
 - B07 (Declarar perda no app, qualquer papel) e B11 (Minhas movimentações): Transactions 20 e Inventory 34.
 
 ## 3. Inventário do Figma
@@ -182,7 +185,6 @@ export const labelBatchSchema = z.object({ results: z.array(labelBatchResultSche
 | Recusa do lote (`operations.<i>`) | A mensagem da API na linha `i`, que vira "Recusada"; retorno "Nada foi gravado. Remova a etiqueta recusada e continue." | Volta à etapa 1; o PIN é apagado |
 | Erros do PIN | `usePinErrors` (como na produção do aparelho) | Etapa 2 (A11) |
 | `LABEL_RETURN_EXPIRED` | "Passaram 12 horas da leitura." / "Só o administrador pode devolver, com senha, no app." | Linha recusada |
-| Sobra recusada depois do lote (D3) | "As leituras foram gravadas, mas a sobra não: {mensagem}." | `DeviceLabelResult`, alerta âmbar |
 | 60 s sem uso | O diálogo fecha e a lista é descartada (nada foi gravado) | — |
 | `DECLARED_LOSS_NOT_YOURS` | "Só quem declarou pode corrigir ou cancelar esta perda." | Etapa 2 da perda (B08) |
 | `DECLARED_LOSS_COUNTED` | "Esta perda já entrou numa contagem validada e não pode mais mudar." | B08 |
@@ -259,8 +261,7 @@ type DraftEntry =
 
 ### 12.2. `label-batch.ts` (funções puras)
 
-- `toOperations(entries)`: `use` → `{ kind: 'use', lot_id, portion_number, quantity?, corrects_use_id? }`; `return` → `{ kind: 'return', use_id, quantity? }`; `leftover` → `{ kind: 'leftover', use_id, quantity }`; `refused` fica de fora. Devolve também o mapa índice → `key`.
-- `pendingLeftovers(entries, results)`: as sobras guardadas em linhas `use` viram `{ kind: 'leftover', use_id: results[i].use.id, quantity }` (D3).
+- `toOperations(entries)`: `use` → `{ kind: 'use', lot_id, portion_number, quantity?, corrects_use_id? }`, seguido, quando a linha tem `leftover`, de `{ kind: 'leftover', use_index: <índice do use>, quantity }` (D3); `return` → `{ kind: 'return', use_id, quantity? }`; `leftover` (leitura antiga) → `{ kind: 'leftover', use_id, quantity }`; `refused` fica de fora. Devolve também o mapa índice → `key` (a sobra aponta para a mesma linha da leitura).
 - `batchSummary(entries, tense)`: "{n} etiqueta(s) sai(em) do estoque e {m} volta(m). Sobra de {q} para etiquetar." (presente) ou "saíram / voltou / voltou ao lote" (passado); partes vazias saem.
 - `refusalIndex(error)`: lê `details[0].field` (`operations.<i>`) e devolve `i` ou `null`.
 
@@ -268,7 +269,7 @@ type DraftEntry =
 
 1. `labelBatch({ operator_id, pin, order_id, operations })`.
 2. Recusa com índice: a linha vira `refused` com a mensagem; volta à etapa 1; som de recusa. Erro do PIN: fica na etapa 2 (`usePinErrors`).
-3. Sucesso: com `pendingLeftovers`, `labelBatch` de novo, com o mesmo `operator_id` e `pin`, só com as sobras (D3). Recusa aqui não desfaz o lote: aviso do §9.
+3. A sobra vai no mesmo lote, logo depois da leitura dela (`use_index`, D3): uma recusa dela desfaz tudo e marca a linha da leitura, como qualquer recusa.
 4. O PIN fica só numa variável local da função de gravar e é apagado ao fim, com sucesso ou erro. Nunca vai para estado reativo, log ou armazenamento.
 5. `invalidateQueries` (§10); `changed = true`; mostra `DeviceLabelResult`.
 
@@ -290,7 +291,7 @@ Conta de 60 em 60 s a partir da abertura; qualquer `pointerdown`, `keydown` ou l
 |---|---------|--------|
 | D1 | O código do aparelho fica nas features donas (`inventory`, `movements`, `production`), com `device/service.ts` | É o padrão da Production 19; uma feature não importa outra e os painéis e diálogos já vivem nelas |
 | D2 | `OperatorStep`, `usePinErrors` e a lista de cozinheiros vão para `shared/` | Três features passam a pedir o PIN; duplicar o passo e o mapa de erros espalharia regras de segurança |
-| D3 | A sobra de uma leitura da mesma lista vai numa segunda chamada do lote, logo depois, com o mesmo PIN | O lote só aceita `leftover` de uma leitura que já existe (`use_id`). Alternativa: Operational 11 no backend, com `use_index` apontando para uma operação anterior do mesmo lote, para ficar tudo ou nada |
+| D3 | A sobra de uma leitura da mesma lista vai no mesmo lote, logo depois da leitura, com `use_index` (Operational 11) | Mantém o tudo ou nada da revisão 6 do acordo; escolha do usuário na revisão do conjunto |
 | D4 | "Ler etiqueta" do menu é uma rota que abre o diálogo e volta para Produções ao fechar | O menu só lista rotas (`meta.nav`); o diálogo continua um só |
 | D5 | "Lotes e Validade" vira item próprio do menu do aparelho, em `/dispositivo/lotes`, com os mesmos nomes de rota | É o A01; os links usam os nomes, só a URL muda |
 | D6 | A etiqueta da sobra é impressa no próprio diálogo, e a montagem da etiqueta (`lotLabels`, `labelQrValue`, `shortDateTime`) vai para `shared/utils/lot-label.ts` | O A12 imprime ali; a feature `inventory` não pode importar `production/labels.ts` |
@@ -324,7 +325,7 @@ Conta de 60 em 60 s a partir da abertura; qualquer `pointerdown`, `keydown` ou l
 **`features/inventory/device/label-batch.test.ts`**
 
 1. `toOperations` converte `use` (porção e lote inteiro), `return` e `leftover`, sem as recusadas, e devolve o mapa de índices.
-2. `pendingLeftovers` usa o `use.id` do resultado na mesma posição.
+2. Linha `use` com sobra gera `use` seguido de `leftover` com o `use_index` certo, mesmo com recusadas antes dela.
 3. `batchSummary` no presente e no passado, com e sem devolução e sobra.
 4. `refusalIndex` com `operations.2`, sem `details` e com outro campo.
 
@@ -337,7 +338,7 @@ Conta de 60 em 60 s a partir da abertura; qualquer `pointerdown`, `keydown` ou l
 9. Lote inteiro → "Incluir {q}" vira `use` com `quantity`.
 10. Gravar com sucesso chama o lote com `operator_id`, `pin`, `order_id` e as operações; invalida as consultas; `changed`.
 11. Recusa em `operations.1` marca a segunda linha e volta à etapa 1; o PIN não fica guardado.
-12. Sobra numa leitura da lista: segunda chamada só com o `leftover`; recusa dela mostra o aviso do §9 sem desfazer o lote.
+12. Sobra numa leitura da lista vai no mesmo lote com `use_index`; recusa dela (`operations.<i>` da sobra) marca a linha da leitura e nada fica gravado.
 13. 50 itens: novo QR recusado com o texto do §9.
 
 **`features/inventory/device/DeviceLabelReadingDialog.test.ts`**
