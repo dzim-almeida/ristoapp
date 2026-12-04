@@ -174,3 +174,5 @@ Estado `form` (F08): o aviso usa `lines` do evento `validated` (busca o primeiro
 11. Estoquista: modo de leitura, sem R$, sem menu.
 12. Trilha: `validated` e `reversed` com os textos do §9.4.
 13. `ExecutionsTable`: menu da concluída com "Estornar contagem" só para o admin e só sem `reversed_at`.
+
+> **Revisão 4 (2026-12-04), [Stock-Count 21](./SPEC-21-FRONT-REPORT-STOCK-COUNT.md):** "Ver relatório" no cabeçalho do resultado aparece só para o admin: o relatório tem valores em R$ e a rota é do admin.

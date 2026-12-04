@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest'
+
+import { successEnvelope } from '@/shared/api/envelope'
+
+import { PARTIAL_REPORT, REPORT } from '../fixtures'
+import { countReportSchema } from './report.schema'
+
+describe('countReportSchema', () => {
+  it('accepts the complete report, the partial one and a report without week', () => {
+    // Stock-Count 21 · case 1
+    const envelope = successEnvelope(countReportSchema)
+    expect(envelope.parse({ success: true, data: REPORT }).data).toEqual(REPORT)
+    expect(countReportSchema.parse(PARTIAL_REPORT).completeness).toBe('partial')
+    expect(countReportSchema.parse({ ...REPORT, week: null }).week).toBeNull()
+    // A gap the screen does not know is text, never an error
+    expect(countReportSchema.parse({ ...REPORT, items: [{ ...REPORT.items[0]!, sales_gaps: ['new_code'] }] }).items[0]!.sales_gaps).toEqual(['new_code'])
+    expect(countReportSchema.safeParse({ ...REPORT, completeness: 'whole' }).success).toBe(false)
+  })
+})

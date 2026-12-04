@@ -8,6 +8,7 @@ import type { GroupBody } from './schemas/group-form.schema'
 import { executionSchema } from './schemas/execution-detail.schema'
 import { countLabelReadSchema, countLabelSchema, executionItemSchema } from './schemas/item.schema'
 import { pendingsSchema } from './schemas/pendings.schema'
+import { countReportSchema, type CountReport } from './schemas/report.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { ExcludeItemBody, RecountBody, ReverseCountBody, ValidateBody } from './schemas/review-actions.schema'
 import { roundSchema } from './schemas/round.schema'
@@ -57,6 +58,7 @@ import type {
 } from './types'
 
 const overviewEnvelope = successEnvelope(overviewSchema)
+const reportEnvelope = successEnvelope(countReportSchema)
 const routinesEnvelope = paginatedEnvelope(routineListSchema)
 const executionsEnvelope = paginatedEnvelope(executionListSchema)
 const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
@@ -406,6 +408,12 @@ export const stockCountService = {
       items.push(...parsed.data)
       if (page >= parsed.meta.total_pages) return items
     }
+  },
+
+  /** The report of a validated count and its week CMV (Stock-Count 21, admin). */
+  async getReport(id: string): Promise<CountReport> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/report`)
+    return reportEnvelope.parse(data).data
   },
 
   async getResultSummary(id: string): Promise<ResultSummary> {

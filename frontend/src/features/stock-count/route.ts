@@ -12,6 +12,7 @@ import {
   GROUPS_ROUTE_NAME,
   MEASURE_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
+  REPORT_ROUTE_NAME,
   RESULT_ROUTE_NAME,
   REVIEW_ROUTE_NAME,
   ROUTINE_EDIT_ROUTE_NAME,
@@ -100,6 +101,14 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         name: RESULT_ROUTE_NAME,
         component: () => import('./views/ResultView.vue'),
         meta: { title: 'Resultado' },
+      },
+      // The report and the week CMV (Stock-Count 21): money, admin only (D4)
+      {
+        path: 'execucoes/:executionId/relatorio',
+        name: REPORT_ROUTE_NAME,
+        component: () => import('./views/CountReportView.vue'),
+        meta: { title: 'Relatório da contagem' },
+        beforeEnter: requireAdmin,
       },
     ],
   },

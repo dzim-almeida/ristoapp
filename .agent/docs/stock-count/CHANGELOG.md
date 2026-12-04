@@ -1,5 +1,14 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-04 — Stock-Count 21 Relatório da contagem e CMV da semana (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Tela "Relatório da contagem" (`/contagem/execucoes/:id/relatorio`, só admin): o CMV da semana em cascata (Bruto contado, Semi produzido, Semi que saiu, Descartes, Sobras, "Outros" quando houver), com o selo "Exato", o percentual do faturamento e a conferência; "Não fecha" e o aviso na contagem parcial; "Ainda não há CMV" sem contagem anterior.
+- Cartões NÃO EXPLICADO, PERDA DECLARADA, SEM LEITURA e SEM COMPARAÇÃO; "Bruto e revenda" com busca, classe, faixa e ordem, a faixa do não explicado e os avisos da linha; "Semi-preparado"; "Devoluções não encontradas".
+- Estados: contagem estornada (texto da API), contagem não validada, não encontrada, erro com "Tentar novamente", sem vendas para comparar e insumo sem custo.
+### Alterado
+- "Ver relatório" no resultado e no menu da lista leva à tela nova; no resultado, só o admin vê o botão.
+
 ## 2026-12-04 — Stock-Count 20 Resultado depois da baixa e estorno da contagem (frontend)
 **Módulos afetados:** stock-count (frontend), transactions (frontend: `StockAdjustmentHost` removido)
 ### Adicionado

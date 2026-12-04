@@ -26,6 +26,7 @@ import type {
   Responsible,
   RoutineListEntry,
 } from './types'
+import type { CountReport, ReportItem } from './schemas/report.schema'
 
 /** "Today" of the fixtures: Tuesday 24/11/2026 in São Paulo. */
 export const TODAY = '2026-11-24'
@@ -859,4 +860,138 @@ export const PENDINGS: Pendings = {
   ],
   completeness: 'complete',
   missing_items: 0,
+}
+
+// --- the report of the count (Stock-Count 21) ------------------------------------------------------
+
+export function reportItem(overrides: Partial<ReportItem> = {}): ReportItem {
+  return {
+    item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d', name: 'Filé mignon' },
+    stock_item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d4e',
+    kind: 'raw',
+    unit: 'kg',
+    use: 'direct',
+    window_start: '2026-11-22T13:40:00Z',
+    window_end: '2026-11-29T13:48:00Z',
+    real: '9',
+    real_value: '540.00',
+    estimated: '0',
+    estimated_value: '0.00',
+    expected: '6',
+    expected_value: '360.00',
+    sales_gaps: [],
+    losses: '0.5',
+    losses_value: '30.00',
+    unexplained: '2.5',
+    unexplained_value: '150.00',
+    unexplained_percent: '27.78',
+    band: 'red',
+    judged: true,
+    semi: null,
+    cost_missing: false,
+    ...overrides,
+  }
+}
+
+/** G01: a closed week, raw items of each class and band, a semi-prepared one and a return not found. */
+export const REPORT: CountReport = {
+  execution: { id: 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e', code: 'CT-0031' },
+  cut_at: '2026-11-29T13:48:00Z',
+  completeness: 'complete',
+  missing_items: 0,
+  week: {
+    previous: { id: 'c6d7e8f9-a0b1-4c2d-8e3f-4a5b6c7d8e9f', code: 'CT-0027' },
+    start: '2026-11-22T13:40:00Z',
+    end: '2026-11-29T13:48:00Z',
+    closed: true,
+    raw_counted: '755.50',
+    semi_produced: '76.80',
+    semi_out: '81.80',
+    discards: '3.20',
+    surpluses: '0.00',
+    others: '0.00',
+    total: '763.70',
+    revenue: '2455.63',
+    cmv_percent: '31.10',
+  },
+  items: [
+    reportItem(),
+    reportItem({
+      item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c31', name: 'Tomate italiano' },
+      stock_item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d41',
+      use: 'sub_recipe_only',
+      real: '14',
+      real_value: '112.00',
+      estimated: '8',
+      estimated_value: '64.00',
+      expected: '5.6',
+      expected_value: '44.80',
+      losses: '0',
+      losses_value: '0.00',
+      unexplained: '0.4',
+      unexplained_value: '3.20',
+      unexplained_percent: '2.86',
+      band: 'green',
+    }),
+    reportItem({
+      item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c32', name: 'Alface americana' },
+      stock_item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d42',
+      unit: 'un',
+      window_start: null,
+      real: '4',
+      real_value: '18.00',
+      expected: null,
+      expected_value: null,
+      sales_gaps: ['missing_days'],
+      losses: '1',
+      losses_value: '4.50',
+      unexplained: null,
+      unexplained_value: null,
+      unexplained_percent: null,
+      band: null,
+      judged: false,
+    }),
+    reportItem({
+      item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c33', name: 'Manjericão' },
+      stock_item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d43',
+      real: '0.3',
+      real_value: '12.00',
+      expected: '0.1',
+      expected_value: '4.00',
+      losses: '0.5',
+      losses_value: '20.00',
+      unexplained: '-0.3',
+      unexplained_value: '-12.00',
+      unexplained_percent: '-100',
+      band: 'amber',
+    }),
+    reportItem({
+      item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c34', name: 'Molho de Tomate Rústico' },
+      stock_item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d44',
+      kind: 'semi_prepared',
+      use: 'sub_recipe_only',
+      real: '4',
+      real_value: '51.20',
+      estimated: '1',
+      estimated_value: '12.80',
+      expected: '2',
+      expected_value: '25.60',
+      losses: '0',
+      losses_value: '0.00',
+      unexplained: '0.5',
+      unexplained_value: '6.40',
+      unexplained_percent: '14.3',
+      band: 'amber',
+      semi: { read: '3.5', without_reading: '0.5', discarded: '0', surplus: '0' },
+    }),
+  ],
+  returns_not_found: [{ returned_by_name: 'João Ferreira', item: { id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d44', name: 'Molho de Tomate Rústico' }, labels: 1, quantity: '0.5' }],
+}
+
+/** G02: a partial count; the week does not close. */
+export const PARTIAL_REPORT: CountReport = {
+  ...REPORT,
+  completeness: 'partial',
+  missing_items: 4,
+  week: { ...REPORT.week!, closed: false, revenue: null, cmv_percent: null },
 }

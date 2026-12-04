@@ -180,6 +180,11 @@ describe('ResultHeader', () => {
     // Stock-Count 12 · case 19, Stock-Count 20 · case 5
     const admin = await header({ execution: completed, isAdmin: true, isResponsible: false })
     expect(buttons(admin)).toEqual(['Ver relatório'])
+    // Stock-Count 21 · case 12: the button opens the report
+    const router = admin.vm.$router
+    await admin.findAll('button').find((button) => button.text() === 'Ver relatório')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('contagem-relatorio')
     expect(admin.find('[data-part="execution-menu"]').exists()).toBe(true)
 
     const reversedAdmin = await header({ execution: reversed, isAdmin: true, isResponsible: false })
@@ -187,11 +192,12 @@ describe('ResultHeader', () => {
     expect(reversedAdmin.find('[data-part="execution-menu"]').exists()).toBe(false)
     expect(reversedAdmin.get('[data-part="reversed"]').text()).toBe('Estornada')
 
+    // The report has money: admin only (Stock-Count 21 · case 12)
     const stockist = await header({ execution: completed, isAdmin: false, isResponsible: true })
-    expect(buttons(stockist)).toEqual(['Ver relatório'])
+    expect(buttons(stockist)).toEqual([])
     expect(stockist.find('[data-part="execution-menu"]').exists()).toBe(false)
 
     // Before the report route (Stock-Count 21) there is no "Ver relatório"
-    expect(buttons(await header({ execution: completed, isAdmin: false, isResponsible: true }, false))).toEqual([])
+    expect(buttons(await header({ execution: completed, isAdmin: true, isResponsible: false }, false))).toEqual([])
   })
 })

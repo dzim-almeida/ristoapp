@@ -39,9 +39,10 @@ const message = computed(() => {
 })
 const completed = computed(() => execution.status === 'completed')
 const reversed = computed(() => completed.value && Boolean(execution.reversed_at))
-// "Ver relatório" waits for the report route (Stock-Count 21); a reversed count is no cut of CMV
+// "Ver relatório" waits for the report route; the report has money, so admin only (Stock-Count 21 D4);
+// a reversed count is no cut of CMV
 const reportRoute = computed(() =>
-  completed.value && !reversed.value && router.hasRoute(REPORT_ROUTE_NAME) ? { name: REPORT_ROUTE_NAME, params: { executionId: execution.id } } : null,
+  isAdmin && completed.value && !reversed.value && router.hasRoute(REPORT_ROUTE_NAME) ? { name: REPORT_ROUTE_NAME, params: { executionId: execution.id } } : null,
 )
 // F10: the correction stays in the header of a reversed count, as a button
 const correctButton = computed(() => isAdmin && reversed.value && !execution.corrected_by)

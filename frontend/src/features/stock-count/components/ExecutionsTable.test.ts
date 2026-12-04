@@ -6,6 +6,7 @@ import { h } from 'vue'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { REPORT_ROUTE_NAME } from '../constants'
 import { EXECUTIONS, NOW } from '../fixtures'
 import { mockScreenWidth } from '../test-screen'
 import { signIn, testRouter } from '../test-utils'
@@ -192,5 +193,28 @@ describe('ExecutionsTable after Stock-Count 20', () => {
 
     await mountTable({}, 'stockist')
     expect(wrapper!.find('[data-part="row-menu"]').exists()).toBe(false)
+  })
+})
+
+describe('ExecutionsTable after Stock-Count 21', () => {
+  it('takes "Ver relatório" of a completed count to the report', async () => {
+    // Stock-Count 21 · case 12
+    signIn('admin')
+    const router = testRouter()
+    router.addRoute({ path: '/contagem/execucoes/:executionId/relatorio', name: REPORT_ROUTE_NAME, component: { render: () => null } })
+    await router.push('/contagem')
+    wrapper = mount(
+      { render: () => h(BaseTooltipProvider, () => h(ExecutionsTable, { executions: EXECUTIONS, now: NOW })) },
+      { attachTo: document.body, global: { plugins: [router] } },
+    )
+    await flushPromises()
+    await rows()[3]!.get('[data-part="row-menu"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    expect(items.map((node) => node.textContent?.trim())).toEqual(['Ver resultado', 'Ver relatório', 'Estornar contagem'])
+    items[1]!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(REPORT_ROUTE_NAME)
+    expect(router.currentRoute.value.params.executionId).toBe(EXECUTIONS[3]!.id)
   })
 })

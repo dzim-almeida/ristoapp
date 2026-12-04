@@ -46,6 +46,8 @@ export const REVIEW_ROUTE_NAME = 'contagem-conferencia'
 export const RESULT_ROUTE_NAME = 'contagem-resultado'
 /** The report of a validated count (Stock-Count 21): "Ver relatório" waits for the route. */
 export const REPORT_ROUTE_NAME = 'contagem-relatorio'
+/** The period CMV (Stock-Count 24): "Ver CMV por período" waits for the route. */
+export const CMV_ROUTE_NAME = 'contagem-cmv'
 /** The lots of the production feature (F09 "Ver lote", searched by the code). */
 export const LOTS_ROUTE_NAME = 'producao-lotes'
 
@@ -112,6 +114,7 @@ export const stockCountKeys = {
   /** Its own key: the inventory reads the same route with another schema. */
   salesStatus: ['stock-count', 'sales-status'] as const,
   events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
+  report: (id: string) => ['stock-count', 'executions', 'detail', id, 'report'] as const,
   resultItems: (id: string, divergence: Divergence) => ['stock-count', 'executions', 'detail', id, 'result-all', divergence] as const,
   selectionPreview: (body: SelectionBody | null) => ['stock-count', 'executions', 'preview', body] as const,
 }
