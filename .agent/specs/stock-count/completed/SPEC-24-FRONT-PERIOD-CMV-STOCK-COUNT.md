@@ -2,13 +2,16 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-04) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Stock-Count 23 (backend: `GET /stock-count/cmv`), Stock-Count 21 ("Ver CMV por período" no relatório) |
 | Bloqueia     | — |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 131 a 135; [Stock-Count 23](./completed/SPEC-23-PERIOD-CMV-STOCK-COUNT.md) §4 e §5; Figma G03, G04, G05 e G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 131 a 135; [Stock-Count 23](./SPEC-23-PERIOD-CMV-STOCK-COUNT.md) §4 e §5; Figma G03, G04, G05 e G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) a tela abre também por um botão "CMV por período" no cabeçalho da Visão Geral, para o admin (D1); (2) a tela abre na semana atual (D2); (3) o gráfico é feito em SVG na própria feature, sem biblioteca (D3); (4) o período fica na URL (D4).
+
+
+> **Revisão 2 (2026-12-04) — implementação:** (1) **divergência com o §9.5, a confirmar com o usuário:** o G03 aprovado mostra "Rateado" nos dias de uma semana Exata, e o §3 lista os selos "Rateado", "Parte conhecida" e "Estimado"; a tabela segue o Figma: "Estimado" no dia estimado, "Parte conhecida" com parte conhecida e resto, "Rateado" só com resto, e sem selo quando o dia é todo conhecido (`cmvDaySeal`); (2) o gráfico é feito em HTML e CSS, não em SVG, pelo mesmo motivo da D3 (sem biblioteca) e porque a dica do `BaseTooltip` pede um gatilho HTML; continua com `role="img"` e a tabela como alternativa; (3) o aviso de "Rateado" usa o tom neutro do `BaseAlert` (não há tom informativo; pergunta em aberto do `shared`); (4) "Ver CMV por período" do relatório abre em "Datas livres" com os dias operacionais da semana do relatório; (5) o texto do "CMV por dia" muda com o modo e o selo ("O total da semana é exato.", "da quinzena tem dias rateados nas pontas", "do mês é estimado depois da última contagem completa"); (6) "Datas livres" também recusa o início depois do fim ("A data inicial vem antes da final."); `CMV_PERIOD_INVALID` da API mostra "Período inválido" com o texto dela e o erro no campo; (7) no celular, "CMV por período" entra no menu do cabeçalho da Visão Geral; (8) arquivos de apoio: `OPERATIONAL_DAY_START_HOUR` e `CMV_PERIOD_MAX_DAYS` em `constants.ts` (o `NEW_SALES_ROUTE_NAME` já existia), `CountReportView.test.ts`, `schemas/cmv.schema.test.ts` e `components/CmvParts24.test.ts`.
 
 ---
 
@@ -144,11 +147,11 @@ Os dias com valor, do primeiro ao último: DIA, DIA CONHECIDO, RATEADO OU ESTIMA
 
 ## 11. Critérios de aceite
 
-- [ ] Os cinco modos calculam o período no dia operacional (virada às 4 h) e chamam a API com `start` e `end`.
-- [ ] Os cartões, o selo, os avisos e o gráfico seguem o G03, o G04 e o G05.
-- [ ] Os estados do G06 aparecem com os textos do §7.
-- [ ] Só o admin abre a tela; as duas entradas levam a ela.
-- [ ] Os casos da §12 passam; `npm run test`, `vue-tsc` e `lint` limpos.
+- [x] Os cinco modos calculam o período no dia operacional (virada às 4 h) e chamam a API com `start` e `end`.
+- [x] Os cartões, o selo, os avisos e o gráfico seguem o G03, o G04 e o G05.
+- [x] Os estados do G06 aparecem com os textos do §7.
+- [x] Só o admin abre a tela; as duas entradas levam a ela.
+- [x] Os casos da §12 passam; `npm run test`, `vue-tsc` e `lint` limpos.
 
 ## 12. Casos de teste
 

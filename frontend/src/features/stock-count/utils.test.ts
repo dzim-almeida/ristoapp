@@ -36,6 +36,12 @@ import {
   salesNoticeNeeded,
   scheduleText,
   toDisplayTotal,
+  cmvDayLabel,
+  cmvDaySeal,
+  operationalDay,
+  periodLabel,
+  periodOf,
+  shiftPeriod,
 } from './utils'
 
 // NOW is Tuesday 24/11/2026, 10:00 in São Paulo
@@ -390,5 +396,40 @@ describe('pendings and warnings (Stock-Count 19)', () => {
     expect(enteredExpected(after, PENDINGS.cut_at)).toBe(false)
     expect(purchaseText(after, PENDINGS.cut_at, 'un')).toContain('recebida depois: fica para a semana seguinte.')
     expect(expectedWithEntry('25.000', 10)).toBe('15 + entrada 10')
+  })
+})
+
+describe('the period CMV', () => {
+  it('turns the operational day at 4 a.m. in São Paulo', () => {
+    // Stock-Count 24 · case 1 (São Paulo is UTC−3)
+    expect(operationalDay(new Date('2026-11-25T06:59:00Z'))).toBe('2026-11-24')
+    expect(operationalDay(new Date('2026-11-25T07:00:00Z'))).toBe('2026-11-25')
+  })
+
+  it('finds the week, the fortnight and the month, and the period before and after', () => {
+    // Stock-Count 24 · case 2
+    expect(periodOf('dia', '2026-11-25')).toEqual({ start: '2026-11-25', end: '2026-11-25' })
+    expect(periodOf('semana', '2026-11-25')).toEqual({ start: '2026-11-23', end: '2026-11-29' })
+    expect(periodOf('semana', '2026-11-29')).toEqual({ start: '2026-11-23', end: '2026-11-29' })
+    expect(periodOf('quinzena', '2026-11-15')).toEqual({ start: '2026-11-01', end: '2026-11-15' })
+    expect(periodOf('quinzena', '2026-02-16')).toEqual({ start: '2026-02-16', end: '2026-02-28' })
+    expect(periodOf('mes', '2026-12-04')).toEqual({ start: '2026-12-01', end: '2026-12-31' })
+    expect(shiftPeriod('semana', { start: '2026-11-23', end: '2026-11-29' }, -1)).toEqual({ start: '2026-11-16', end: '2026-11-22' })
+    expect(shiftPeriod('quinzena', { start: '2026-11-16', end: '2026-11-30' }, 1)).toEqual({ start: '2026-12-01', end: '2026-12-15' })
+    expect(shiftPeriod('mes', { start: '2026-01-01', end: '2026-01-31' }, -1)).toEqual({ start: '2025-12-01', end: '2025-12-31' })
+    expect(periodLabel('semana', { start: '2026-11-23', end: '2026-11-29' })).toBe('23/11 a 29/11/2026')
+    expect(periodLabel('dia', { start: '2026-11-25', end: '2026-11-25' })).toBe('25/11/2026')
+    expect(periodLabel('mes', { start: '2026-11-01', end: '2026-11-30' })).toBe('Novembro de 2026')
+    expect(periodLabel('livre', { start: '2025-12-29', end: '2026-01-04' })).toBe('29/12/2025 a 04/01/2026')
+    expect(cmvDayLabel('2026-11-23')).toBe('Seg 23')
+  })
+
+  it('seals each day by what it holds', () => {
+    // Stock-Count 24 · case 8
+    expect(cmvDaySeal({ status: 'exact', value: '58.54', known: '0.00' })).toBe('Rateado')
+    expect(cmvDaySeal({ status: 'exact', value: '119.81', known: '32.00' })).toBe('Parte conhecida')
+    expect(cmvDaySeal({ status: 'exact', value: '32.00', known: '32.00' })).toBeNull()
+    expect(cmvDaySeal({ status: 'estimated', value: '60.00', known: '10.00' })).toBe('Estimado')
+    expect(cmvDaySeal({ status: 'none', value: null, known: null })).toBeNull()
   })
 })

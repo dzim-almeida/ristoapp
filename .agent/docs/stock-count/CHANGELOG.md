@@ -1,5 +1,14 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-04 — Stock-Count 24 CMV por período (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Tela "CMV por período" (`/contagem/cmv`, só admin): Dia, Semana, Quinzena, Mês e Datas livres no dia operacional (virada às 4 h), com "‹ ›" até hoje e o período na URL (`?modo=&de=&ate=`); abre na semana atual.
+- Cartões CMV DO PERÍODO (selo Exato, Rateado ou Estimado e a legenda), DO FATURAMENTO (percentual e faturamento, ou "sem faturamento para comparar" com "Lançar vendas") e DIAS NÃO EXATOS; avisos de dias rateados e estimados e de "O CMV começa em {data}".
+- "CMV por dia" com a parte conhecida sob o resto, barras estimadas tracejadas e a dica de cada dia; "Dia a dia" com o selo de cada dia.
+- Estados: "Ainda não há CMV" com "Ver contagens", período inválido e erro com "Tentar novamente".
+- Entradas: "CMV por período" no cabeçalho da Visão Geral (admin) e "Ver CMV por período" no relatório, na semana dele.
+
 ## 2026-12-04 — Stock-Count 21 Relatório da contagem e CMV da semana (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

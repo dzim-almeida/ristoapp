@@ -110,5 +110,7 @@ describe('CountReportView', () => {
     await wrapper!.get('[data-part="period-cmv"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(CMV_ROUTE_NAME)
+    // Stock-Count 24: on the week of the report
+    expect(router.currentRoute.value.query).toEqual({ modo: 'livre', de: '2026-11-22', ate: '2026-11-29' })
   })
 })

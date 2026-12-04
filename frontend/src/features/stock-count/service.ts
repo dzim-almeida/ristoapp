@@ -9,6 +9,7 @@ import { executionSchema } from './schemas/execution-detail.schema'
 import { countLabelReadSchema, countLabelSchema, executionItemSchema } from './schemas/item.schema'
 import { pendingsSchema } from './schemas/pendings.schema'
 import { countReportSchema, type CountReport } from './schemas/report.schema'
+import { cmvPeriodSchema, type PeriodCmv } from './schemas/cmv.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { ExcludeItemBody, RecountBody, ReverseCountBody, ValidateBody } from './schemas/review-actions.schema'
 import { roundSchema } from './schemas/round.schema'
@@ -59,6 +60,7 @@ import type {
 
 const overviewEnvelope = successEnvelope(overviewSchema)
 const reportEnvelope = successEnvelope(countReportSchema)
+const periodCmvEnvelope = successEnvelope(cmvPeriodSchema)
 const routinesEnvelope = paginatedEnvelope(routineListSchema)
 const executionsEnvelope = paginatedEnvelope(executionListSchema)
 const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
@@ -414,6 +416,12 @@ export const stockCountService = {
   async getReport(id: string): Promise<CountReport> {
     const { data } = await http.get<unknown>(`/stock-count/executions/${id}/report`)
     return reportEnvelope.parse(data).data
+  },
+
+  /** The CMV of a period of operational days, both ends included (Stock-Count 24, admin). */
+  async getPeriodCmv(start: string, end: string): Promise<PeriodCmv> {
+    const { data } = await http.get<unknown>('/stock-count/cmv', { params: { start, end } })
+    return periodCmvEnvelope.parse(data).data
   },
 
   async getResultSummary(id: string): Promise<ResultSummary> {

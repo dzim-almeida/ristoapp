@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ClipboardList, Plus, Tag } from '@lucide/vue'
+import { ChartColumn, ClipboardList, Plus, Tag } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -24,7 +24,7 @@ import { useRoutines } from '../composables/useRoutines'
 import { usePhone } from '../composables/useScreen'
 import { useSetRoutineStatus } from '../composables/useSetRoutineStatus'
 import { useTabTotals } from '../composables/useTabTotals'
-import { AD_HOC_ROUTE_NAME, GROUPS_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME, ROUTINE_NEW_ROUTE_NAME } from '../constants'
+import { AD_HOC_ROUTE_NAME, CMV_ROUTE_NAME, GROUPS_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME, ROUTINE_NEW_ROUTE_NAME } from '../constants'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
 import type { ExecutionListEntry, ExecutionsQuery, OverviewTab, RoutineListEntry } from '../types'
@@ -86,6 +86,8 @@ function retry(): void {
 const showGroups = computed(() => isAdmin.value && router.hasRoute(GROUPS_ROUTE_NAME))
 const showAdHoc = computed(() => router.hasRoute(AD_HOC_ROUTE_NAME))
 const showNewRoutine = computed(() => isAdmin.value && router.hasRoute(ROUTINE_NEW_ROUTE_NAME))
+// The period CMV is money: admin only (Stock-Count 24 D1)
+const showCmv = computed(() => isAdmin.value && router.hasRoute(CMV_ROUTE_NAME))
 // On phones the header buttons turn into a "+" with a menu (frame 13)
 const phone = usePhone()
 
@@ -146,15 +148,19 @@ function correct(execution: ExecutionListEntry): void {
         <h1 id="stock-count-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Contagem</h1>
         <p class="mt-1 text-sm text-text-muted">Organize rotinas, acompanhe as contagens e valide os resultados.</p>
       </div>
-      <BaseDropdownMenu v-if="phone && (showGroups || showAdHoc || showNewRoutine)" align="end" width="md">
+      <BaseDropdownMenu v-if="phone && (showGroups || showAdHoc || showNewRoutine || showCmv)" align="end" width="md">
         <template #trigger>
           <BaseButton :leading-icon="Plus" data-part="header-menu" aria-label="Ações da contagem" />
         </template>
+        <BaseDropdownMenuItem v-if="showCmv" :icon="ChartColumn" :to="{ name: CMV_ROUTE_NAME }">CMV por período</BaseDropdownMenuItem>
         <BaseDropdownMenuItem v-if="showGroups" :icon="Tag" :to="{ name: GROUPS_ROUTE_NAME }">Gerenciar grupos</BaseDropdownMenuItem>
         <BaseDropdownMenuItem v-if="showAdHoc" :icon="ClipboardList" :to="{ name: AD_HOC_ROUTE_NAME }">Nova contagem</BaseDropdownMenuItem>
         <BaseDropdownMenuItem v-if="showNewRoutine" :icon="Plus" :to="{ name: ROUTINE_NEW_ROUTE_NAME }">Nova rotina</BaseDropdownMenuItem>
       </BaseDropdownMenu>
-      <div v-else-if="showGroups || showAdHoc || showNewRoutine" data-part="header-actions" class="flex w-full flex-wrap gap-3 sm:w-auto">
+      <div v-else-if="showGroups || showAdHoc || showNewRoutine || showCmv" data-part="header-actions" class="flex w-full flex-wrap gap-3 sm:w-auto">
+        <BaseButton v-if="showCmv" data-part="period-cmv" variant="secondary" :leading-icon="ChartColumn" class="w-full sm:w-auto" @click="router.push({ name: CMV_ROUTE_NAME })">
+          CMV por período
+        </BaseButton>
         <BaseButton v-if="showGroups" variant="secondary" :leading-icon="Tag" class="w-full sm:w-auto" @click="router.push({ name: GROUPS_ROUTE_NAME })">
           Gerenciar grupos
         </BaseButton>

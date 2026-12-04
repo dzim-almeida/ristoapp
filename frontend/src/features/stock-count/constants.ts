@@ -48,6 +48,10 @@ export const RESULT_ROUTE_NAME = 'contagem-resultado'
 export const REPORT_ROUTE_NAME = 'contagem-relatorio'
 /** The period CMV (Stock-Count 24): "Ver CMV por período" waits for the route. */
 export const CMV_ROUTE_NAME = 'contagem-cmv'
+/** The operational day turns at 4 a.m. (count decision 131), as the backend. */
+export const OPERATIONAL_DAY_START_HOUR = 4
+/** The longest period of the CMV, in days (Stock-Count 23). */
+export const CMV_PERIOD_MAX_DAYS = 366
 /** The lots of the production feature (F09 "Ver lote", searched by the code). */
 export const LOTS_ROUTE_NAME = 'producao-lotes'
 
@@ -115,6 +119,7 @@ export const stockCountKeys = {
   salesStatus: ['stock-count', 'sales-status'] as const,
   events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
   report: (id: string) => ['stock-count', 'executions', 'detail', id, 'report'] as const,
+  periodCmv: (start: string, end: string) => ['stock-count', 'cmv', start, end] as const,
   resultItems: (id: string, divergence: Divergence) => ['stock-count', 'executions', 'detail', id, 'result-all', divergence] as const,
   selectionPreview: (body: SelectionBody | null) => ['stock-count', 'executions', 'preview', body] as const,
 }

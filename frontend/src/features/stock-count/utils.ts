@@ -2,7 +2,7 @@ import type { Role } from '@/features/auth/types'
 import { toApiError } from '@/shared/api/errors'
 import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
+import { EXECUTION_ROUTE_NAME, OPERATIONAL_DAY_START_HOUR, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
 import type { MeasurementRowValues } from './schemas/measurement-form.schema'
 import type { AccuracyBand, CountWarning, Pending, ExecutionEvent, ExecutionItem, ExecutionListEntry, ResultItem, TimelineEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
@@ -597,4 +597,74 @@ export interface CascadeLine {
   caption: string
   /** The value with the sign it has in the total. */
   value: string
+}
+
+// --- the period CMV (Stock-Count 24) ---------------------------------------------------------------
+
+export type CmvMode = 'dia' | 'semana' | 'quinzena' | 'mes' | 'livre'
+export interface CmvPeriod {
+  start: string
+  end: string
+}
+
+const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+
+/** The operational day of an instant: the local day of São Paulo, turning at 4 a.m. (131). */
+export function operationalDay(instant: Date): string {
+  return localDay(new Date(instant.getTime() - OPERATIONAL_DAY_START_HOUR * 3_600_000))
+}
+
+/** Days from start to end, both included. */
+export const daysBetween = (start: string, end: string): number => Math.round((calendar(end).getTime() - calendar(start).getTime()) / 86_400_000) + 1
+
+const lastOfMonth = (day: string): string => {
+  const date = calendar(`${day.slice(0, 7)}-01`)
+  date.setUTCMonth(date.getUTCMonth() + 1, 0)
+  return date.toISOString().slice(0, 10)
+}
+
+/** The fixed period that holds a day: the day, the week (Monday to Sunday), the fortnight (1–15, 16–end) or the month. */
+export function periodOf(mode: Exclude<CmvMode, 'livre'>, day: string): CmvPeriod {
+  if (mode === 'dia') return { start: day, end: day }
+  if (mode === 'semana') {
+    const monday = addDays(day, -((calendar(day).getUTCDay() + 6) % 7))
+    return { start: monday, end: addDays(monday, 6) }
+  }
+  const month = day.slice(0, 7)
+  if (mode === 'quinzena') return Number(day.slice(8)) <= 15 ? { start: `${month}-01`, end: `${month}-15` } : { start: `${month}-16`, end: lastOfMonth(day) }
+  return { start: `${month}-01`, end: lastOfMonth(day) }
+}
+
+/** The period before (‹) or after (›) the one shown. */
+export function shiftPeriod(mode: Exclude<CmvMode, 'livre'>, period: CmvPeriod, direction: -1 | 1): CmvPeriod {
+  return periodOf(mode, direction < 0 ? addDays(period.start, -1) : addDays(period.end, 1))
+}
+
+/** "29/11/2026", "23/11 a 29/11/2026" or "Novembro de 2026". */
+export function periodLabel(mode: CmvMode, period: CmvPeriod): string {
+  const short = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
+  const full = (day: string) => `${short(day)}/${day.slice(0, 4)}`
+  if (mode === 'mes') return `${MONTHS[Number(period.start.slice(5, 7)) - 1]} de ${period.start.slice(0, 4)}`
+  if (period.start === period.end) return full(period.start)
+  return period.start.slice(0, 4) === period.end.slice(0, 4) ? `${short(period.start)} a ${full(period.end)}` : `${full(period.start)} a ${full(period.end)}`
+}
+
+/** "Seg 23": a day of the chart and of the table. */
+export const cmvDayLabel = (day: string): string => `${WEEKDAY_SHORT[calendar(day).getUTCDay()]} ${day.slice(8, 10)}`
+
+/** "Ter 24/11" for the dica of a bar. */
+export const cmvDayTitle = (day: string): string => weekdayDay(day)
+
+/** What the day adds beyond the known part: the prorated or estimated rest, in R$. */
+export const cmvRest = (value: string, known: string | null): string =>
+  addDecimal(value, known ? (known.startsWith('-') ? known.slice(1) : `-${known}`) : '0', 2)
+
+/** The seal of a day in "Dia a dia" (G03 to G05): estimated, a known part with a rest, or only prorated. */
+export function cmvDaySeal(day: { status: string; value: string | null; known: string | null }): 'Estimado' | 'Parte conhecida' | 'Rateado' | null {
+  if (day.value === null) return null
+  if (day.status === 'estimated') return 'Estimado'
+  const known = day.known !== null && compareDecimal(day.known, '0') !== 0
+  const rest = compareDecimal(cmvRest(day.value, day.known), '0') !== 0
+  if (known && rest) return 'Parte conhecida'
+  return rest ? 'Rateado' : null
 }

@@ -75,7 +75,7 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
 ## 6. Depois do backend e do design
 
 1. Specs de frontend (12), com o Inventário do Figma: Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Sales 21, Stock-Count 19, 20, 21, 24, 26 e Operational 10.
-   - Implementação (branch `feat/count-and-label`, um commit por spec): Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Stock-Count 26, Sales 21, Stock-Count 19, 20 e 21 concluídas; backend extra Stock-Count 28 e Operational 11 concluído. Ordem que falta: Stock-Count 24, Operational 10.
+   - Implementação (branch `feat/count-and-label`, um commit por spec): Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Stock-Count 26, Sales 21, Stock-Count 19, 20, 21 e 24 concluídas; backend extra Stock-Count 28 e Operational 11 concluído. Ordem que falta: Operational 10.
 2. Roteiro de implementação (skill `spec` §2.7) e sessão de frontend com o gate da skill `series`.
 3. Stock-Count 22 (seed, remoção das tabelas de reserva e separação, docs), fechamento da série (skill `series` §9) e um PR para a `develop`.
 4. Atualizar o [documento explicativo](./COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e o PDF do cliente, anteriores às Revisões 4 a 6.

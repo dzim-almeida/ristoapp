@@ -16,7 +16,7 @@ import WeekCmvCascade from '../components/WeekCmvCascade.vue'
 import { useExecution } from '../composables/useExecution'
 import { useReport } from '../composables/useReport'
 import { CMV_ROUTE_NAME, RESULT_ROUTE_NAME } from '../constants'
-import { executionOriginText } from '../utils'
+import { executionOriginText, operationalDay } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,7 +39,12 @@ const subtitle = computed(() => {
   return [name, code.value, 'consumo de cada insumo entre a medição anterior e a atual.'].filter(Boolean).join(' · ')
 })
 const resultRoute = computed(() => ({ name: RESULT_ROUTE_NAME, params: { executionId: executionId.value } }))
-const cmvRoute = computed(() => (router.hasRoute(CMV_ROUTE_NAME) ? { name: CMV_ROUTE_NAME } : null))
+// "Ver CMV por período" opens on the week of the report, as free dates (Stock-Count 24)
+const cmvRoute = computed(() => {
+  if (!router.hasRoute(CMV_ROUTE_NAME)) return null
+  const week = data.value?.week
+  return week ? { name: CMV_ROUTE_NAME, query: { modo: 'livre', de: operationalDay(new Date(week.start)), ate: operationalDay(new Date(week.end)) } } : { name: CMV_ROUTE_NAME }
+})
 
 // G06: the notices of the page
 const noSales = computed(() => data.value !== null && data.value.items.length > 0 && data.value.items.every((item) => item.expected === null))

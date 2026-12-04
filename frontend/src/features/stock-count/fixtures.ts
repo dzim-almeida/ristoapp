@@ -27,6 +27,7 @@ import type {
   RoutineListEntry,
 } from './types'
 import type { CountReport, ReportItem } from './schemas/report.schema'
+import type { PeriodCmv } from './schemas/cmv.schema'
 
 /** "Today" of the fixtures: Tuesday 24/11/2026 in São Paulo. */
 export const TODAY = '2026-11-24'
@@ -994,4 +995,75 @@ export const PARTIAL_REPORT: CountReport = {
   completeness: 'partial',
   missing_items: 4,
   week: { ...REPORT.week!, closed: false, revenue: null, cmv_percent: null },
+}
+
+// --- the period CMV (Stock-Count 24) ---------------------------------------------------------------
+
+const WEEK_DAYS: [string, string, string][] = [
+  ['2026-11-23', '58.54', '0.00'],
+  ['2026-11-24', '73.17', '0.00'],
+  ['2026-11-25', '119.81', '32.00'],
+  ['2026-11-26', '102.44', '0.00'],
+  ['2026-11-27', '146.34', '0.00'],
+  ['2026-11-28', '175.61', '0.00'],
+  ['2026-11-29', '87.79', '0.00'],
+]
+
+/** G03: a week between two complete counts. */
+export const CMV_EXACT: PeriodCmv = {
+  start: '2026-11-23',
+  end: '2026-11-29',
+  seal: 'exact',
+  total: '763.70',
+  inexact_days: 0,
+  inexact_value: '0.00',
+  days_without_cmv: 0,
+  revenue: '2455.60',
+  cmv_percent: '31.10',
+  days: WEEK_DAYS.map(([day, value, known]) => ({ day, status: 'exact', value, known })),
+  windows: [{ start: '2026-11-23T03:30:00Z', end: '2026-11-30T03:30:00Z', first_day: '2026-11-23', last_day: '2026-11-29', total: '763.70', known: '32.00', spread: 'sales' }],
+}
+
+/** G04: an end inside a closed week; G05: days after the last complete count. */
+export const CMV_PRORATED: PeriodCmv = {
+  ...CMV_EXACT,
+  end: '2026-11-30',
+  seal: 'prorated',
+  total: '813.70',
+  inexact_days: 1,
+  inexact_value: '50.00',
+  days: [...CMV_EXACT.days, { day: '2026-11-30', status: 'prorated', value: '50.00', known: '0.00' }],
+  windows: [...CMV_EXACT.windows, { start: '2026-11-30T03:30:00Z', end: '2026-12-07T03:30:00Z', first_day: '2026-11-30', last_day: '2026-12-06', total: '400.00', known: '0.00', spread: 'sales' }],
+}
+
+export const CMV_ESTIMATED: PeriodCmv = {
+  ...CMV_EXACT,
+  start: '2026-11-21',
+  end: '2026-12-01',
+  seal: 'estimated',
+  total: '863.70',
+  inexact_days: 2,
+  inexact_value: '100.00',
+  days_without_cmv: 2,
+  revenue: null,
+  cmv_percent: null,
+  days: [
+    { day: '2026-11-21', status: 'none', value: null, known: null },
+    { day: '2026-11-22', status: 'none', value: null, known: null },
+    ...CMV_EXACT.days,
+    { day: '2026-11-30', status: 'estimated', value: '60.00', known: '10.00' },
+    { day: '2026-12-01', status: 'estimated', value: '40.00', known: '0.00' },
+  ],
+}
+
+/** G06: no complete count yet. */
+export const CMV_NONE: PeriodCmv = {
+  ...CMV_EXACT,
+  seal: null,
+  total: null,
+  days_without_cmv: 7,
+  revenue: null,
+  cmv_percent: null,
+  days: WEEK_DAYS.map(([day]) => ({ day, status: 'none', value: null, known: null })),
+  windows: [],
 }

@@ -196,3 +196,5 @@ Os itens `semi_prepared`: LIDO (`semi.read`), SEM LEITURA (`semi.without_reading
 10. `COUNT_REVERSED` mostra o estado; erro de rede mostra "Tentar novamente".
 11. "Voltar para o resultado" leva ao resultado.
 12. `ResultHeader` e `ExecutionsTable`: "Ver relatório" leva à rota nova.
+
+> **Revisão 4 (2026-12-04), [Stock-Count 24](./SPEC-24-FRONT-PERIOD-CMV-STOCK-COUNT.md):** "Ver CMV por período" aparece com a rota nova e abre o CMV em "Datas livres" na semana do relatório.
