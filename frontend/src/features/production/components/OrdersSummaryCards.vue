@@ -33,7 +33,7 @@ const LINK =
 <template>
   <div class="@container">
     <!-- M01: four cards, always visible; the two of expiry open the lots with the filter -->
-    <ul data-part="summary" class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
+    <ul data-part="summary" class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @3xl:grid-cols-4">
       <li>
         <BaseStatCard
           label="Ordens pendentes"

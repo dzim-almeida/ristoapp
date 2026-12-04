@@ -227,6 +227,28 @@ describe('useLabelReading (Inventory 32 §10.3 · cases 16 to 25)', () => {
     expect(api.panel.value.kind).toBe('whole')
   })
 
+  it('refreshes the portions of the typed lot after a reading, and never a whole lot (Production 21 Revisão 5)', async () => {
+    const used = lotByCode({
+      portions: lotByCode().portions.map((portion) => (portion.number === 2 ? { ...portion, status: 'used' as const } : portion)),
+    })
+    const byCode = vi.spyOn(inventoryService, 'getLotByCode').mockResolvedValueOnce(lotByCode()).mockResolvedValueOnce(used)
+    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo({ portion_number: 2 }))
+    vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(labelUse())
+    const { api } = setup()
+
+    await api.findLot('OP-2026-084')
+    await api.read(LOT_ID, 2)
+    await vi.waitFor(() => expect(api.lookup.value.lot).toStrictEqual(used))
+    expect(byCode).toHaveBeenLastCalledWith('OP-2026-084')
+
+    byCode.mockClear()
+    byCode.mockResolvedValueOnce(lotByCode({ id: WHOLE_LOT_ID, portioning: 'whole' }))
+    vi.mocked(inventoryService.getLabel).mockResolvedValue(labelInfo({ portion_number: 3 }))
+    await api.findLot('OP-2026-090')
+    await api.read(LOT_ID, 3)
+    expect(byCode).toHaveBeenCalledTimes(1)
+  })
+
   it('reads into an order and finds a portion by its label', async () => {
     vi.spyOn(inventoryService, 'getLotByCode').mockResolvedValue(lotByCode())
     vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo({ portion_number: 2 }))

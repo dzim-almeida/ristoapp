@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Ajustes da verificação no navegador e no Figma (Production 21, Revisão 5)
+**Módulos afetados:** production (frontend)
+### Corrigido
+- Detalhe do lote: "Registrar Saída" levava a um atalho que não existe mais; no lugar, "Ler etiqueta" abre a leitura.
+- "Insumos da receita" do lote vem dos itens da OP: o insumo bruto não aparecia na tabela. Sai a chamada a `lots/{id}/inputs`.
+- O cozinheiro e o aparelho não pedem mais o histórico do lote (a API respondia `403`); a seção "Movimentações do Lote" some para eles.
+### Alterado
+- OP: "Etiquetas lidas" em âmbar ("Nenhuma ainda") ou verde, "Quem leu" com avatar e as ações da leitura num menu ⋮ ("Ver lote", "Devolver").
+- Visão geral: os quatro cartões numa linha.
+- Lotes do cozinheiro e do aparelho: coluna "Porções" com barra e sem "Responsável".
+
 ## 2026-12-04 — Production 21 OP sem reserva, leituras na OP e validade a revisar (frontend)
 **Módulos afetados:** production (frontend), `shared/composables/useLabelReading` (consumidor), inventory (diálogo de devolução da Inventory 32, por referência)
 ### Adicionado

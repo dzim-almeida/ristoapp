@@ -138,7 +138,10 @@ describe('OrderDetailView', () => {
     const giveBack = vi.spyOn(productionService, 'returnLabelUse').mockResolvedValue({ ...use, remaining_quantity: '0.000' })
     await mountView('cook')
 
-    await wrapper!.get('[data-part="order-label-uses"]').findAll('button').find((node) => node.text() === 'Devolver')!.trigger('click')
+    // The three dots of the reading (C02), then "Devolver"
+    await wrapper!.get('[data-part="order-label-uses"] button[aria-label^="Ações para"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Devolver')!.click()
     await flushPromises()
 
     expect(giveBack).toHaveBeenCalledWith(use.id, {})

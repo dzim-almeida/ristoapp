@@ -25,11 +25,12 @@ const TONE_CLASS = {
   <span
     data-part="counted-ago"
     :data-tone="state.tone"
-    class="inline-flex items-center gap-1 text-xs whitespace-nowrap"
+    class="inline-flex items-start gap-1 text-right text-xs"
     :class="TONE_CLASS[state.tone]"
   >
-    <Clock v-if="state.tone === 'warning'" class="size-3 shrink-0" aria-hidden="true" />
-    <TriangleAlert v-else-if="state.tone === 'danger'" class="size-3 shrink-0" aria-hidden="true" />
+    <!-- It wraps only when the table runs out of room: the table fits 960 px (sidebar open, 1280 px) -->
+    <Clock v-if="state.tone === 'warning'" class="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+    <TriangleAlert v-else-if="state.tone === 'danger'" class="mt-0.5 size-3 shrink-0" aria-hidden="true" />
     {{ state.text }}
   </span>
 </template>

@@ -77,6 +77,7 @@ export function useLabelReading() {
   function wrote(): void {
     changed.value = true
     void queryClient.invalidateQueries({ queryKey: inventoryKeys.all })
+    void refreshLookup()
   }
 
   function show(tone: Feedback['tone'], title: string, text: string | null = null, action?: Feedback['action']): void {
@@ -173,6 +174,19 @@ export function useLabelReading() {
       lookup.value = { lot: null, error: refusalText(apiError.code, {}, apiError.message).text }
     } finally {
       pending.value = false
+    }
+  }
+
+  /** The typed lot again after a write: the grid shows the portion as used (Production 21 Revisão 5).
+   * Never a whole lot: the lookup reads its label as soon as the lot arrives. */
+  async function refreshLookup(): Promise<void> {
+    const lot = lookup.value.lot
+    if (lot?.portioning !== 'portions') return
+    try {
+      const fresh = await inventoryService.getLotByCode(lot.code)
+      if (lookup.value.lot?.id === lot.id) lookup.value = { lot: fresh, error: null }
+    } catch {
+      // The grid stays as it was: the next reading answers with the refusal
     }
   }
 

@@ -17,7 +17,6 @@ import {
   anyLotListItemSchema,
   anyLotSchema,
   itemCategoryOptionSchema,
-  lotInputSchema,
   lotLabelsSchema,
   lotMovementSchema,
   lotsSummarySchema,
@@ -45,7 +44,6 @@ import type {
   ItemCategoryOption,
   LabelReturnPayload,
   LabelUse,
-  LotInput,
   LotLabels,
   LotMovement,
   LotsFilters,
@@ -75,7 +73,6 @@ const lotEnvelope = successEnvelope(anyLotSchema)
 const lotsSummaryEnvelope = successEnvelope(lotsSummarySchema)
 const lotLabelsEnvelope = successEnvelope(lotLabelsSchema)
 const lotMovementsEnvelope = paginatedEnvelope(lotMovementSchema)
-const lotInputsEnvelope = successEnvelope(lotInputSchema.array())
 const itemCategoryOptionsEnvelope = successEnvelope(itemCategoryOptionSchema.array())
 const expiryAlertsEnvelope = successEnvelope(expiryAlertSchema.array())
 const labelReturnEnvelope = successEnvelope(z.object({ use: labelUseSchema, corrected_lot: lotRefSchema.nullable() }))
@@ -214,11 +211,6 @@ export function createProductionService(client: AxiosInstance) {
       })
       const parsed = lotMovementsEnvelope.parse(data)
       return { data: parsed.data, meta: parsed.meta }
-    },
-
-    async listLotInputs(lotId: string): Promise<LotInput[]> {
-      const { data } = await client.get<unknown>(`${lotUrl(lotId)}/inputs`)
-      return lotInputsEnvelope.parse(data).data
     },
 
     /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */

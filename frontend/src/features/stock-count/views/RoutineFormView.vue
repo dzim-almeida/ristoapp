@@ -297,6 +297,7 @@ const loading = computed(() => editing.value && (detail.isPending.value || (opti
             :all-items="values.allItems"
             :groups="groups"
             :preview="scopePreview"
+            :schedule-incomplete="toPreviewBody(values) === null"
             :error="message('groups')"
             :saved-group-count="savedGroupCount"
             @update:all-items="set('allItems', $event)"

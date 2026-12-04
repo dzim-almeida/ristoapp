@@ -217,7 +217,7 @@ describe('RoutineFormView · "Todos os insumos" (Stock-Count 26)', () => {
 
     expect(wrapper!.getComponent(BaseSegmentedControl).props('modelValue')).toBe('all')
     expect(wrapper!.find('[data-part="routine-groups"]').exists()).toBe(false)
-    expect(allItemsTotal().text()).toBe('Calculando…')
+    expect(allItemsTotal().text()).toBe('Preencha a frequência para ver quantos insumos entram hoje.')
     await fillNew()
     expect(stockCountService.previewRoutine).toHaveBeenLastCalledWith({ frequency: 'weekly', weekdays: [2], all_items: true })
     expect(allItemsTotal().text()).toBe(
@@ -268,7 +268,7 @@ describe('RoutineFormView · "Todos os insumos" (Stock-Count 26)', () => {
     expect(router.currentRoute.value.name).toBe(ROUTINE_ROUTE_NAME)
     expect(router.options.history.state.notice).toEqual({
       text: 'Rotina salva. Ela conta todos os insumos a partir da próxima contagem.',
-      tone: 'neutral',
+      tone: 'info',
     })
   })
 })

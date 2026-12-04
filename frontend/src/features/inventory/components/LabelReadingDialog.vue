@@ -100,7 +100,7 @@ const wholeTab = computed({
   <BaseDialog v-model:open="open" title="Ler etiqueta" :description="description" :icon="ScanLine" size="lg">
     <div data-part="label-reading" class="flex flex-col gap-5">
       <template v-if="panel.kind === 'scan'">
-        <BaseSegmentedControl v-model="mode" :options="MODES" legend="Como ler a etiqueta" block />
+        <BaseSegmentedControl v-model="mode" :options="MODES" legend="Como ler a etiqueta" tone="brand" block />
         <div v-if="mode === 'qr'" class="flex flex-col gap-2">
           <BaseQrScanner :active="scanning" :paused="busy" @decode="onDecode" />
           <p class="text-xs text-text-muted">Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.</p>

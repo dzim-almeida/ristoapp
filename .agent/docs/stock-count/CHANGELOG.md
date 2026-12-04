@@ -1,5 +1,11 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-04 — Ajustes da verificação no navegador e no Figma (Stock-Count 26, Revisão 3)
+**Módulos afetados:** stock-count (frontend)
+### Alterado
+- "O que contar": o total de hoje e o aviso "Rotina salva…" na caixa azul de informação; acima de 1.000 insumos, aviso neutro; o controle no tom da marca e na largura do conteúdo.
+- Com a frequência incompleta, o total diz "Preencha a frequência para ver quantos insumos entram hoje." em vez de "Calculando…".
+
 ## 2026-12-04 — Stock-Count 26 Rotina com "Todos os insumos" (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

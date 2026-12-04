@@ -115,7 +115,7 @@ describe('useSaveRoutine', () => {
     expect(update).toHaveBeenCalledWith(ROUTINE.id, { all_items: true })
     expect(router.options.history.state.notice).toEqual({
       text: 'Rotina salva. Ela conta todos os insumos a partir da próxima contagem.',
-      tone: 'neutral',
+      tone: 'info',
     })
   })
 

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ScanLine, Undo2 } from '@lucide/vue'
+import { Ellipsis, Eye, Tag, Undo2 } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseButton, BaseTable, type TableColumn } from '@/shared/components'
+import { BaseAvatar, BaseDropdownMenu, BaseDropdownMenuItem, BaseIconButton, BaseTable, type TableColumn } from '@/shared/components'
 import { compareDecimal } from '@/shared/utils/decimal'
 
+import { useProductionApi } from '../composables/useProductionApi'
 import { orderLabelUses } from '../composables/useOrderLabelUses'
+import { LOT_ROUTE_NAME } from '../route'
 import type { LabelUse, Order } from '../types'
 import { formatQuantity, hourMinute } from '../utils'
 
@@ -18,6 +20,7 @@ const { order, canReturn = false } = defineProps<{
 // The page gives the reading back (frontend rule §2)
 const emit = defineEmits<{ return: [use: LabelUse] }>()
 
+const { routeName } = useProductionApi()
 const pending = computed(() => order.status === 'pending')
 const caption = computed(() => orderLabelUses(order).caption)
 const columns = computed<TableColumn[]>(() => [
@@ -40,8 +43,8 @@ function returnedText(use: LabelUse): string | null {
   <!-- "Etiquetas lidas nesta OP" (C02, C09): each reading already left the stock (94) -->
   <section data-part="order-label-uses" aria-labelledby="label-uses-title" class="rounded-2xl border border-border/90 bg-surface p-6 shadow-field">
     <header class="flex items-start gap-3">
-      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-        <ScanLine class="size-5" aria-hidden="true" />
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
+        <Tag class="size-5" aria-hidden="true" />
       </span>
       <div class="min-w-0 flex-1">
         <h2 id="label-uses-title" class="text-base font-semibold text-text">Etiquetas lidas nesta OP</h2>
@@ -64,14 +67,25 @@ function returnedText(use: LabelUse): string | null {
             {{ formatQuantity(row.quantity, row.unit) }}
           </span>
         </template>
-        <template #cell-actor="{ row }">{{ row.actor_name }}</template>
+        <template #cell-actor="{ row }">
+          <span class="flex items-center gap-2 whitespace-nowrap text-text">
+            <BaseAvatar :name="row.actor_name" size="sm" />{{ row.actor_name }}
+          </span>
+        </template>
         <template #cell-time="{ row }">
           <span class="tabular-nums">{{ hourMinute(row.used_at) }}</span>
         </template>
         <template #cell-actions="{ row }">
-          <BaseButton v-if="row.can_return && !returned(row)" variant="ghost" size="sm" :leading-icon="Undo2" @click="emit('return', row)">
-            Devolver
-          </BaseButton>
+          <!-- The three dots of the tables (C02, D10): see the lot, give the reading back -->
+          <div class="flex justify-end">
+            <BaseDropdownMenu align="end" width="md">
+              <template #trigger>
+                <BaseIconButton :icon="Ellipsis" :label="`Ações para ${row.lot.item_name} · ${row.portion_label}`" />
+              </template>
+              <BaseDropdownMenuItem :icon="Eye" :to="{ name: routeName(LOT_ROUTE_NAME), params: { lotId: row.lot.id } }">Ver lote</BaseDropdownMenuItem>
+              <BaseDropdownMenuItem v-if="row.can_return && !returned(row)" :icon="Undo2" @select="emit('return', row)">Devolver</BaseDropdownMenuItem>
+            </BaseDropdownMenu>
+          </div>
         </template>
       </BaseTable>
     </div>

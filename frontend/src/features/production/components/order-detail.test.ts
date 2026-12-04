@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { CALDO_ITEM, COMPLETED_DETAIL, COMPLETED_FOR_COOK, labelUse, lotRef, orderDetail, orderItem, UNUSED_DETAIL } from '../fixtures'
+import { CALDO_ITEM, COMPLETED_DETAIL, COMPLETED_FOR_COOK, labelUse, lotRef, orderDetail, orderItem, PRODUCTION_TEST_ROUTES, UNUSED_DETAIL } from '../fixtures'
 import type { Order, OrderItem, OrderLot } from '../types'
 import OrderCostCard from './OrderCostCard.vue'
 import OrderHeader from './OrderHeader.vue'
@@ -95,8 +95,27 @@ describe('OrderItemsTable', () => {
   })
 })
 
+/** The readings of the order, with the lot route of "Ver lote". */
+async function mountUses(props: { order: Order; canReturn?: boolean }) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: PRODUCTION_TEST_ROUTES.map(([path, name]) => ({ path, name, component: { render: () => null } })),
+  })
+  await router.push('/producao')
+  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(OrderLabelUses, props)) }, { attachTo: document.body, global: { plugins: [router] } })
+  await flushPromises()
+  return wrapper
+}
+
+/** The items of the "Ações" menu of a reading (C02: three dots). */
+async function usesMenu(label: string) {
+  await wrapper!.get(`button[aria-label="Ações para ${label}"]`).trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent?.trim())
+}
+
 describe('OrderLabelUses', () => {
-  it('strikes a reading given back, with who did it and when', () => {
+  it('strikes a reading given back, with who did it and when', async () => {
     // Production 21 · case 12
     const back = labelUse({
       returned_quantity: '0.500',
@@ -105,23 +124,27 @@ describe('OrderLabelUses', () => {
       returns: [{ kind: 'return', quantity: '0.500', actor_name: 'Bruno Lima', justification: null, created_at: '2026-10-29T17:45:00Z' }],
     })
     const order = orderDetail({ label_uses: [back, labelUse({ id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c02', portion_number: 3, portion_label: 'Porção 3' })] })
-    wrapper = mount(OrderLabelUses, { props: { order, canReturn: true } })
+    await mountUses({ order, canReturn: true })
 
-    expect(wrapper.get('[data-part="label-uses-caption"]').text()).toBe('1 etiqueta · cada leitura já saiu do estoque')
-    const [first, second] = wrapper.findAll('[data-part="label-use"]')
+    expect(wrapper!.get('[data-part="label-uses-caption"]').text()).toBe('1 etiqueta · cada leitura já saiu do estoque')
+    const [first, second] = wrapper!.findAll('[data-part="label-use"]')
     expect(first!.classes()).toContain('line-through')
     expect(second!.classes()).not.toContain('line-through')
-    expect(wrapper.get('[data-part="returned"]').text()).toBe('devolvida por Bruno Lima às 17:45')
-    expect(wrapper.findAll('button').filter((button) => button.text() === 'Devolver')).toHaveLength(1)
+    expect(wrapper!.get('[data-part="returned"]').text()).toBe('devolvida por Bruno Lima às 17:45')
+    // Only the reading still out gives back; both see their lot
+    expect(await usesMenu(`${back.lot.item_name} · ${back.portion_label}`)).toEqual(['Ver lote'])
+    wrapper!.unmount()
+    await mountUses({ order, canReturn: true })
+    expect(await usesMenu(`${back.lot.item_name} · Porção 3`)).toEqual(['Ver lote', 'Devolver'])
   })
 
-  it('has no "Devolver" without permission and says when nothing was read', () => {
-    wrapper = mount(OrderLabelUses, { props: { order: orderDetail({ label_uses: [labelUse()] }) } })
-    expect(wrapper.findAll('button').some((button) => button.text() === 'Devolver')).toBe(false)
-    wrapper.unmount()
+  it('has no "Devolver" without permission and says when nothing was read', async () => {
+    await mountUses({ order: orderDetail({ label_uses: [labelUse()] }) })
+    expect(wrapper!.find('button[aria-label^="Ações para"]').exists()).toBe(false)
+    wrapper!.unmount()
 
-    wrapper = mount(OrderLabelUses, { props: { order: orderDetail() } })
-    expect(wrapper.get('[data-part="no-label-uses"]').text()).toBe('Nenhuma etiqueta lida ainda.')
+    await mountUses({ order: orderDetail() })
+    expect(wrapper!.get('[data-part="no-label-uses"]').text()).toBe('Nenhuma etiqueta lida ainda.')
   })
 })
 

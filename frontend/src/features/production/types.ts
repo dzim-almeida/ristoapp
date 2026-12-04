@@ -35,7 +35,6 @@ import type {
   itemCategoryOptionSchema,
   lotCookListItemSchema,
   lotCookSchema,
-  lotInputSchema,
   lotLabelSchema,
   lotLabelsSchema,
   lotListItemSchema,
@@ -154,7 +153,6 @@ export type LotsSummary = z.infer<typeof lotsSummarySchema>
 export type LotLabels = z.infer<typeof lotLabelsSchema>
 export type LotLabel = z.infer<typeof lotLabelSchema>
 export type LotMovement = z.infer<typeof lotMovementSchema>
-export type LotInput = z.infer<typeof lotInputSchema>
 export type ItemCategoryOption = z.infer<typeof itemCategoryOptionSchema>
 
 /** Filters of the lots page as kept in the URL (Production 08 §5). */

@@ -57,12 +57,14 @@ const columns = computed<TableColumn[]>(() => {
 
 const semi = (row: OrderItem) => row.item.kind === 'semi_prepared'
 
+const NOTHING_READ = 'Nenhuma ainda'
+
 /** "2 porções · 1 kg" from the readings still out of the item; "Nenhuma ainda" without any. */
 function readText(row: OrderItem): string {
   const uses = order.label_uses.filter(
     (use) => use.lot.item_name === row.item.name && compareDecimal(use.remaining_quantity, '0') > 0,
   )
-  if (uses.length === 0 || row.read_quantity === null || compareDecimal(row.read_quantity, '0') <= 0) return 'Nenhuma ainda'
+  if (uses.length === 0 || row.read_quantity === null || compareDecimal(row.read_quantity, '0') <= 0) return NOTHING_READ
   const noun = uses.length === 1 ? 'porção' : 'porções'
   return `${uses.length} ${noun} · ${formatQuantity(row.read_quantity, row.item.unit)}`
 }
@@ -133,7 +135,13 @@ const unitCost = (row: OrderItem) =>
             <span v-else class="text-text-muted">—</span>
           </template>
           <template #cell-read="{ row }">
-            <span v-if="semi(row)" data-part="read" class="whitespace-nowrap text-text-body tabular-nums">{{ readText(row) }}</span>
+            <!-- Green once read, amber while nothing was read (C02) -->
+            <span
+              v-if="semi(row)"
+              data-part="read"
+              :class="['whitespace-nowrap font-medium tabular-nums', readText(row) === NOTHING_READ ? 'text-amber' : 'text-success-text']"
+              >{{ readText(row) }}</span
+            >
             <span v-else data-part="read" class="text-text-muted">—</span>
           </template>
           <template #cell-readClosed="{ row }">

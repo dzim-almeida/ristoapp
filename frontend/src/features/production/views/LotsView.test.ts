@@ -210,6 +210,17 @@ describe('LotsView without stock (Production 21)', () => {
     expect(cook!.find('[data-part="balance-bar"]').exists()).toBe(false)
   })
 
+  it('lists the cook "Porções" with a bar of the portions and no "Responsável", as the D01 (Production 21 Revisão 5)', async () => {
+    vi.spyOn(productionService, 'listLots').mockResolvedValue(page([lotCookItem({ labels_in_stock: 3, portion_count: 4 })]))
+    await mountView()
+
+    const headers = wrapper!.findAll('thead th').map((cell) => cell.text())
+    expect(headers).toContain('Porções')
+    expect(headers).not.toContain('Saldo')
+    expect(headers).not.toContain('Responsável')
+    expect(wrapper!.get('[data-part="portions-bar"]').attributes('style')).toContain('width: 75%')
+  })
+
   it('reads a label through the bridge without a request; without a host the button is gone', async () => {
     // case 22
     vi.spyOn(productionService, 'listLots').mockResolvedValue(page(LOTS))

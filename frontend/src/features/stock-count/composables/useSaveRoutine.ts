@@ -13,20 +13,20 @@ import { formatTime } from '../utils'
 /** The notice of the detail after a save, with its tone (Stock-Count 26 §7). */
 export interface RoutineNotice {
   text: string
-  tone: 'success' | 'neutral'
+  tone: 'success' | 'info'
 }
 
 /** The notice carried in the navigation state; a plain text (before Stock-Count 26) is a success. */
 export function readRoutineNotice(value: unknown): RoutineNotice | null {
   if (typeof value === 'string' && value) return { text: value, tone: 'success' }
   if (value && typeof value === 'object' && 'text' in value && typeof value.text === 'string') {
-    return { text: value.text, tone: 'tone' in value && value.tone === 'neutral' ? 'neutral' : 'success' }
+    return { text: value.text, tone: 'tone' in value && value.tone === 'info' ? 'info' : 'success' }
   }
   return null
 }
 
 function savedNotice(allItems: boolean, editing: boolean): RoutineNotice {
-  if (allItems) return { text: 'Rotina salva. Ela conta todos os insumos a partir da próxima contagem.', tone: 'neutral' }
+  if (allItems) return { text: 'Rotina salva. Ela conta todos os insumos a partir da próxima contagem.', tone: 'info' }
   return { text: editing ? 'Rotina atualizada.' : 'Rotina criada.', tone: 'success' }
 }
 

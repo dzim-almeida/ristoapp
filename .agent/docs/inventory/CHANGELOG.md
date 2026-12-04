@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Ajustes da verificação no navegador e no Figma (Inventory 32, Revisão 6)
+**Módulos afetados:** inventory (frontend), `App.vue` (hosts das pontes; conserta também a Transactions 20 e a Stock-Count 14)
+### Corrigido
+- Os diálogos abertos pelas pontes ("Ler etiqueta", "Declarar perda" e o painel de movimentação) não abriam no app: os hosts do `App.vue` ganham um `BaseTooltipProvider`.
+- A tabela do Estoque cabe em 960 px de novo: "contado há…" quebra em até duas linhas, e o menu ⋮ volta a aparecer sem rolagem.
+- "Digitar código": depois de cada leitura, a grade do lote mostra a porção como "usada" e limpa a escolha.
+### Alterado
+- Faixa da última contagem com o ícone de relógio; "Ler QR Code" / "Digitar código" no tom da marca.
+
 ## 2026-12-03 — Inventory 34 Cozinheiro sem Estoque e "Minhas movimentações" (frontend)
 **Módulos afetados:** inventory e movements (frontend), auth (guard), nav (menu do cozinheiro)
 ### Adicionado

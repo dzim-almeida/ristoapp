@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Snowflake } from '@lucide/vue'
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { BaseAvatar, BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
@@ -31,17 +32,27 @@ const {
 
 const emit = defineEmits<{ clearFilters: []; discard: [lot: AnyLotListItem] }>()
 
-// Frame 533-2; ordered by the API (expiry first, PVPS)
-const columns: TableColumn[] = [
+// The cook and the device get portions, not kg (D01): their list has no "Responsável", so the
+// actions fit 1280 px
+const portionsView = computed(() => lots.length > 0 && !isManagerLot(lots[0]!))
+
+// Frame 533-2 (D02) and D01; ordered by the API (expiry first, PVPS)
+const columns = computed<TableColumn[]>(() => [
   { key: 'code', label: 'Lote / Fabricação' },
   { key: 'item', label: 'Insumo' },
   { key: 'expiry', label: 'Validade / Conservação' },
-  { key: 'balance', label: 'Saldo', align: 'end' },
+  portionsView.value ? { key: 'balance', label: 'Porções' } : { key: 'balance', label: 'Saldo', align: 'end' },
   { key: 'status', label: 'Situação' },
-  { key: 'author', label: 'Responsável' },
+  ...(portionsView.value ? [] : [{ key: 'author', label: 'Responsável' } satisfies TableColumn]),
   // Production review R15: the detail of the lot and the discard of an expired one
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
-]
+])
+
+/** The bar of the portions still stored (D01); a whole lot has none. */
+const portionsPercent = (lot: AnyLotListItem) =>
+  'portion_count' in lot && lot.portioning === 'portions' && lot.portion_count
+    ? Math.round((lot.labels_in_stock / lot.portion_count) * 100)
+    : null
 
 const labelsNoun = (count: number) => (count === 1 ? '1 etiqueta' : `${count} etiquetas`)
 </script>
@@ -86,9 +97,16 @@ const labelsNoun = (count: number) => (count === 1 ? '1 etiqueta' : `${count} et
         </p>
       </template>
       <template #cell-balance="{ row }">
-        <p v-if="!isManagerLot(row)" data-part="lot-portions" class="text-sm font-semibold whitespace-nowrap text-text tabular-nums">
-          {{ lotPortionsText(row) }}
-        </p>
+        <div v-if="!isManagerLot(row)" class="flex w-40 flex-col gap-1.5">
+          <p data-part="lot-portions" class="text-sm font-semibold whitespace-nowrap text-text tabular-nums">{{ lotPortionsText(row) }}</p>
+          <span v-if="portionsPercent(row) !== null" class="h-1 w-full overflow-hidden rounded-full bg-surface-subtle" aria-hidden="true">
+            <span
+              data-part="portions-bar"
+              :class="['block h-full rounded-full', LOT_BAR[row.status]]"
+              :style="{ width: `${portionsPercent(row)}%` }"
+            />
+          </span>
+        </div>
         <div v-else class="ml-auto flex w-24 flex-col items-end gap-1">
           <span class="text-sm font-bold whitespace-nowrap text-text tabular-nums">{{ formatQuantity(row.balance, row.item.unit) }}</span>
           <span class="h-1 w-full overflow-hidden rounded-full bg-surface-subtle" aria-hidden="true">

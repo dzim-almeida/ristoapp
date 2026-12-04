@@ -149,13 +149,5 @@ export const lotMovementSchema = z.object({
   lot_balance_after: decimalTextSchema,
 })
 
-export const lotInputSchema = z.object({
-  item: lotItemSchema,
-  kind: z.enum(['raw', 'semi_prepared']),
-  quantity: decimalTextSchema,
-  /** Semi-prepared: the lots it came from (null = "Sem lote"); raw: empty. */
-  lots: z.array(z.object({ lot: lotRefSchema.nullable(), quantity: decimalTextSchema })),
-})
-
 /** An inventory category of the filter (GET /inventory/categories/options). */
 export const itemCategoryOptionSchema = z.object({ id: z.uuid(), name: z.string().min(1) })

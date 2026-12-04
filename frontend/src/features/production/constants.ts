@@ -46,7 +46,6 @@ export const lotKeys = {
   lot: (lotId: string) => ['inventory', 'lots', 'lot', lotId] as const,
   labels: (lotId: string) => ['inventory', 'lots', 'labels', lotId] as const,
   movements: (lotId: string, page: number) => ['inventory', 'lots', 'movements', lotId, page] as const,
-  inputs: (lotId: string) => ['inventory', 'lots', 'inputs', lotId] as const,
   /** The readings of the lot: "Última leitura" of each label (Production 21 D6). */
   labelUses: (lotId: string) => ['inventory', 'lots', 'label-uses', lotId] as const,
 }

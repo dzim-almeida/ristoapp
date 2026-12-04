@@ -42,6 +42,7 @@ const canSeeMovements = computed(() => !device && auth.hasRole('admin', 'stockis
 
 const { lot, loading, notFound, error, refetch, labels, inputs, inputsLoading, movements, movementsLoading, movementsPage } = useLot(
   computed(() => props.lotId),
+  canSeeMovements,
 )
 const printing = useLotLabels()
 const discarding = useDiscardLot()
@@ -64,6 +65,12 @@ async function read(label?: LotLabel): Promise<void> {
   const portionNumber = label?.portion_number ?? highlight.value
   if (portionNumber === null) return
   const answer = await requestLabelReading({ lotId: props.lotId, portionNumber })
+  if (answer.status === 'closed' && answer.changed) reload()
+}
+
+/** The header's "Ler etiqueta" (D05): the dialog opens on the scan, any label of any lot. */
+async function scan(): Promise<void> {
+  const answer = await requestLabelReading()
   if (answer.status === 'closed' && answer.changed) reload()
 }
 
@@ -182,13 +189,6 @@ async function discard(operator?: OperatorIdentity): Promise<void> {
   notice.value = `Lote ${result.lot.code} descartado. A perda foi lançada com o motivo "Validade vencida".`
 }
 
-/** Movements: Saída with the lot already chosen (Transactions 14 opens the modal filled). */
-function registerExit(): void {
-  const current = lot.value
-  if (!current) return
-  void router.push({ name: MOVEMENTS_ROUTE_NAME, query: { novo: 'saida', insumo: current.item.id, lote: current.id } })
-}
-
 const movementsLink = computed<RouteLocationRaw | null>(() =>
   canSeeMovements.value && lot.value ? { name: MOVEMENTS_ROUTE_NAME, query: { busca: lot.value.item.name } } : null,
 )
@@ -232,12 +232,12 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
     <template v-else-if="lot">
       <LotHeader
         :lot="lot"
-        :can-register-exit="canSeeMovements"
+        :can-read="canRead"
         :can-print="printableCount > 0"
         :printing="printing.busy.value"
         @print="printAll"
         @discard="openDiscard"
-        @register-exit="registerExit"
+        @read="scan()"
       />
 
       <!-- D07: the portion of the QR on top; reading it is a choice of the person -->
@@ -271,7 +271,7 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
         <LotQrCard :code="lot.code" :qr-value="qrValue" />
       </div>
 
-      <LotInputsTable :inputs="inputs ?? []" :loading="inputsLoading" />
+      <LotInputsTable :items="inputs ?? []" :loading="inputsLoading" />
       <LotLabelsTable
         v-if="labels"
         :labels="labels"
@@ -286,6 +286,7 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
         @return="giveBack"
       />
       <LotMovementsTable
+        v-if="canSeeMovements"
         v-model:page="movementsPage"
         :movements="movements"
         :unit="lot.item.unit"

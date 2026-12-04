@@ -5,7 +5,6 @@ import type {
   Lot,
   LotCook,
   LotCookListItem,
-  LotInput,
   LotLabel,
   LotLabels,
   LotListItem,
@@ -387,26 +386,22 @@ export const LOT_LABELS: LotLabels = {
   ],
 }
 
-export const LOT_INPUTS: LotInput[] = [
-  {
-    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c01', name: 'Tomate Pelado', category_name: 'Enlatados', unit: 'kg' },
-    kind: 'raw',
-    quantity: '6.000',
-    lots: [],
-  },
-  {
-    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', name: 'Fundo de Legumes', category_name: 'Bases', unit: 'l' },
-    kind: 'semi_prepared',
-    quantity: '2.000',
-    lots: [
-      {
-        lot: { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e82', code: 'OP-2026-082', item_name: 'Fundo de Legumes', expires_at: '2026-11-30T12:00:00Z' },
-        quantity: '1.500',
-      },
-      { lot: null, quantity: '0.500' },
-    ],
-  },
-]
+/** The order that made LOT (D05 "Insumos da receita"): Tomate (raw) and Caldo Base read from OP-2026-077. */
+export const LOT_ORDER: Order = orderDetail({
+  status: 'completed',
+  id: LOT.reference_id,
+  items: [
+    orderItem('tomate'),
+    orderItem('alho', {
+      item: { id: ITEM_IDS.caldo, name: 'Caldo Base', unit: 'l', kind: 'semi_prepared', is_active: true },
+      required_quantity: '2.000',
+      consumed_lots: [
+        { lot: lotRef('OP-2026-077', '2026-11-05T12:00:00Z', '77'), quantity: '1.500' },
+        { lot: null, quantity: '0.500' },
+      ],
+    }),
+  ],
+})
 
 export const LOT_MOVEMENTS: Paginated<LotMovement> = {
   data: [

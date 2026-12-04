@@ -11,7 +11,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 import { registerLabelReadingHost } from '@/shared/composables/useLabelReading'
 
-import { labelUse, LOT, LOT_FOR_COOK, LOT_ID, LOT_INPUTS, LOT_LABELS, LOT_MOVEMENTS, PRODUCTION_TEST_ROUTES } from '../fixtures'
+import { labelUse, LOT, LOT_FOR_COOK, LOT_ID, LOT_LABELS, LOT_ORDER, LOT_MOVEMENTS, PRODUCTION_TEST_ROUTES } from '../fixtures'
 import { productionService } from '../service'
 import LotDetailView from './LotDetailView.vue'
 
@@ -64,7 +64,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   vi.spyOn(productionService, 'getLot').mockResolvedValue(LOT)
   vi.spyOn(productionService, 'getLotLabels').mockResolvedValue(LOT_LABELS)
-  vi.spyOn(productionService, 'listLotInputs').mockResolvedValue(LOT_INPUTS)
+  vi.spyOn(productionService, 'getOrder').mockResolvedValue(LOT_ORDER)
   vi.spyOn(productionService, 'listLotMovements').mockResolvedValue(LOT_MOVEMENTS)
   vi.spyOn(productionService, 'listLotLabelUses').mockResolvedValue([])
   print = vi.fn()
@@ -99,18 +99,6 @@ describe('LotDetailView', () => {
     expect(summary).toContain('+ restante de 1,5 L · 5 etiquetas')
     expect(wrapper!.get('[data-part="lot-qr"]').attributes('data-value')).toBe(`${window.location.origin}/l/${LOT_ID}`)
     expect(button('Copiar código')).toBeDefined()
-  })
-
-  it('lists the inputs with the source lot of the semi-prepared item and "Sem lote" of the raw one', async () => {
-    // case 7
-    await mountView()
-
-    const rows = wrapper!.get('[aria-labelledby="lot-inputs-title"]').findAll('tbody tr')
-    expect(rows[0]!.text()).toContain('Tomate Pelado')
-    expect(rows[0]!.text()).toContain('Sem lote')
-    expect(rows[1]!.text()).toContain('Semi-preparado')
-    expect(rows[1]!.text()).toContain('OP-2026-082')
-    expect(rows[1]!.text()).toContain('Sem lote · 0,5 L')
   })
 
   it('lists the labels with their status and "—" without any reading', async () => {
@@ -212,17 +200,37 @@ describe('LotDetailView', () => {
     ['admin', true],
     ['stockist', true],
     ['cook', false],
-  ] as const)('shows "Registrar Saída" and "Ver em Movimentações" to %s: %s', async (role, shown) => {
+  ] as const)('shows "Ver em Movimentações" to %s: %s, and no "Registrar Saída" (Production 21 Revisão 5)', async (role, shown) => {
     // case 14
     await mountView(role)
 
-    expect(button('Registrar Saída') !== undefined).toBe(shown)
+    expect(button('Registrar Saída')).toBeUndefined()
     expect(wrapper!.find('[data-part="movements-link"]').exists()).toBe(shown)
-    if (!shown) return
-    await button('Registrar Saída')!.trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.name).toBe('movimentacoes')
-    expect(router.currentRoute.value.query).toEqual({ novo: 'saida', insumo: LOT.item.id, lote: LOT_ID })
+  })
+
+  it('lists the recipe inputs from the order: the raw without lot, the semi with the lots read (Production 21 Revisão 5)', async () => {
+    // case 7
+    await mountView()
+
+    expect(productionService.getOrder).toHaveBeenCalledWith(LOT.reference_id)
+    const section = wrapper!.get('[aria-labelledby="lot-inputs-title"]')
+    expect(section.text()).toContain('Insumos da receita')
+    const rows = section.findAll('tbody tr')
+    expect(rows[0]!.text()).toContain('Tomate Italiano')
+    expect(rows[0]!.get('[data-part="origin-lot"]').text()).toBe('Sem lote')
+    expect(rows[1]!.get('[data-part="input-kind"]').text()).toBe('Semi-preparado')
+    const origins = rows[1]!.findAll('[data-part="origin-lot"]')
+    expect(origins[0]!.text()).toContain('OP-2026-077')
+    expect(origins[1]!.text()).toBe('Sem lote')
+  })
+
+  it('neither asks nor shows the history of the lot to the cook (Production 21 Revisão 5)', async () => {
+    // GET lots/{id}/movements is the writers' (Inventory 33 D1): the cook got a 403 and an empty table
+    vi.mocked(productionService.getLot).mockResolvedValue(LOT_FOR_COOK)
+    await mountView('cook')
+
+    expect(productionService.listLotMovements).not.toHaveBeenCalled()
+    expect(wrapper!.find('[aria-labelledby="lot-movements-title"]').exists()).toBe(false)
   })
 
   it('lists the history with "Consumo em OP" and the balance of the lot', async () => {
@@ -366,6 +374,16 @@ describe('LotDetailView without stock (Production 21)', () => {
 
     await card.findAll('button').find((node) => node.text() === 'Ler etiqueta')!.trigger('click')
     expect(host.pending.value?.request).toEqual({ lotId: LOT_ID, portionNumber: 3 })
+  })
+
+  it('opens the reading on the scan from the header, with no request (Production 21 Revisão 5)', async () => {
+    host = registerLabelReadingHost()
+    await mountView()
+
+    const header = wrapper!.get('[data-part="lot-header"]')
+    await header.findAll('button').find((node) => node.text() === 'Ler etiqueta')!.trigger('click')
+    expect(host.pending.value).not.toBeNull()
+    expect(host.pending.value?.request).toBeNull()
   })
 
   it('offers "Descartar lote" on an expired lot and no loss by expiry', async () => {

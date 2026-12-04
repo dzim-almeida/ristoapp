@@ -18,7 +18,6 @@ import {
   COMPLETED_FOR_COOK,
   LOT_FOR_COOK,
   LOT_ID,
-  LOT_INPUTS,
   LOT_LABELS,
   LOT_MOVEMENTS,
   orderDetail,
@@ -230,7 +229,6 @@ describe('production on the device', () => {
 
     vi.spyOn(deviceProductionService, 'getLot').mockResolvedValue(LOT_FOR_COOK)
     vi.spyOn(deviceProductionService, 'getLotLabels').mockResolvedValue(LOT_LABELS)
-    vi.spyOn(deviceProductionService, 'listLotInputs').mockResolvedValue(LOT_INPUTS)
     vi.spyOn(deviceProductionService, 'listLotMovements').mockResolvedValue(LOT_MOVEMENTS)
     await mountAt(`/dispositivo/producao/lotes/${LOT_ID}`, LotDetailView, { lotId: LOT_ID })
 

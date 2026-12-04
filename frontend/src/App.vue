@@ -8,6 +8,7 @@ import { useAuthStore } from '@/features/auth/store'
 import DeclaredLossHost from '@/features/movements/components/DeclaredLossHost.vue'
 import StockAdjustmentHost from '@/features/movements/components/StockAdjustmentHost.vue'
 import LabelReadingHost from '@/features/inventory/components/LabelReadingHost.vue'
+import { BaseTooltipProvider } from '@/shared/components'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -50,12 +51,16 @@ async function retry(): Promise<void> {
   />
   <SessionSplash v-else-if="!deviceArea && auth.status === 'unknown'" />
   <RouterView v-else />
-  <!-- The movements panel that other screens open in place (bridge of shared/composables, Stock-Count 14 §6.3) -->
-  <StockAdjustmentHost v-if="!deviceArea && auth.isAuthenticated" />
-  <!-- The declared loss dialog, asked by Estoque and Minhas movimentações (Transactions 20 §6.1) -->
-  <DeclaredLossHost v-if="!deviceArea && auth.isAuthenticated" />
-  <!-- The label reading dialog, asked by Produções and Minhas movimentações (Inventory 32 §12.1) -->
-  <LabelReadingHost v-if="!deviceArea && auth.isAuthenticated" />
+  <!-- The hosts sit outside the MainLayout and its tooltip provider: the close button of their
+       dialogs has a tooltip, so they bring their own (Production 21 Revisão 5) -->
+  <BaseTooltipProvider v-if="!deviceArea && auth.isAuthenticated">
+    <!-- The movements panel that other screens open in place (bridge of shared/composables, Stock-Count 14 §6.3) -->
+    <StockAdjustmentHost />
+    <!-- The declared loss dialog, asked by Estoque and Minhas movimentações (Transactions 20 §6.1) -->
+    <DeclaredLossHost />
+    <!-- The label reading dialog, asked by Produções and Minhas movimentações (Inventory 32 §12.1) -->
+    <LabelReadingHost />
+  </BaseTooltipProvider>
 
   <p class="sr-only" aria-live="polite">{{ announcement }}</p>
 </template>

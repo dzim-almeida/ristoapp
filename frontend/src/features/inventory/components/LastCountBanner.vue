@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The banner of the last complete count (Inventory 32 §11.2, I01), in place of the sales reminder:
 // only past a week or with no complete count at all (D3).
+import { Clock } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -25,7 +26,15 @@ const banner = computed<{ tone: 'warning' | 'danger'; title: string } | null>(()
 </script>
 
 <template>
-  <BaseAlert v-if="banner" data-part="last-count-banner" :data-tone="banner.tone" :tone="banner.tone" :title="banner.title">
+  <!-- The clock of I01 when the count is old; with no count at all, the tone's own icon -->
+  <BaseAlert
+    v-if="banner"
+    data-part="last-count-banner"
+    :data-tone="banner.tone"
+    :tone="banner.tone"
+    :title="banner.title"
+    :icon="lastCompleteCountAt ? Clock : undefined"
+  >
     O bruto só baixa na contagem: até a próxima, o saldo dele é o da última contagem mais as compras.
     <template #actions>
       <RouterLink v-slot="{ navigate }" :to="{ name: COUNT_OVERVIEW_ROUTE_NAME }" custom>

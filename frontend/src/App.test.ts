@@ -10,6 +10,7 @@ import { installAuthGuard } from './features/auth/route'
 import { authService } from './features/auth/service'
 import type { AuthResponse } from './features/auth/types'
 import { tabTitle } from './router'
+import { requestLabelReading } from './shared/composables/useLabelReading'
 import { isStockAdjustmentAvailable } from './shared/composables/useStockAdjustment'
 
 const page = (text: string) => ({ template: `<p data-part="page">${text}</p>` })
@@ -108,6 +109,20 @@ describe('App', () => {
 
     mounted.splice(0).forEach((wrapper) => wrapper.unmount())
     expect(isStockAdjustmentAvailable()).toBe(false)
+  })
+
+  it('opens the dialogs of the bridges outside the layout, with their tooltips', async () => {
+    // Production 21 Revisão 5: the hosts sit outside the MainLayout, and the dialog's close
+    // button has a tooltip; without a provider of their own the dialog never opened
+    vi.spyOn(authService, 'refresh').mockResolvedValue(authResponse())
+    const errors = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await openApp('/estoque')
+
+    void requestLabelReading()
+    await flushPromises()
+
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Ler etiqueta')
+    expect(errors.mock.calls.some(([message]) => String(message).includes('Unhandled error'))).toBe(false)
   })
 
   it('announces the page title after each navigation', async () => {

@@ -120,7 +120,7 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
           <span data-part="stock" class="font-semibold whitespace-nowrap tabular-nums" :class="isAlarming(row) ? 'text-danger' : strongText(row)">
             {{ formatQuantity(row.stock, row.unit) }}
           </span>
-          <CountedAgo :at="row.last_counted_at" />
+          <CountedAgo :at="row.last_counted_at" class="min-w-14" />
         </span>
       </template>
       <template #cell-minStock="{ row }">
