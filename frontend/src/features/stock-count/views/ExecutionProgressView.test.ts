@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, NOW, page, PENDING_ITEM, RESPONSIBLES } from '../fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, GROUP_OPTIONS, NOW, page, PENDING_ITEM, RESPONSIBLES, SEMI_ITEM } from '../fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-screen'
 import { LATER_ROUTES, signIn } from '../test-utils'
@@ -32,6 +32,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW)
   vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
   vi.spyOn(stockCountService, 'listExecutionEvents').mockResolvedValue(page([]))
+  vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue([executionItem()])
 })
 
 afterEach(() => {
@@ -91,6 +92,12 @@ describe('ExecutionProgressView', () => {
     await mountView(executionInProgress({ responsible: SELF, progress: { total: 15, counted: 14, pending: 0, excluded: 1 } }))
 
     await button('Enviar contagem')!.trigger('click')
+    await flushPromises()
+    expect(submit).not.toHaveBeenCalled()
+    // Stock-Count 19: the confirmation says the cut first
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog.textContent).toContain('Corte: hoje, 24/11/2026 às 10:00')
+    ;[...dialog.querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === 'Enviar contagem')!.click()
     await flushPromises()
     expect(submit).toHaveBeenCalledWith(MINE.id)
     expect(wrapper!.text()).toContain('Contagem enviada.')
@@ -250,5 +257,35 @@ describe('ExecutionProgressView on a phone (Stock-Count 13)', () => {
     expect(trail.get('[data-part="event-title"]').text()).toBe('Responsável alterado')
     expect(trail.get('[data-part="event-detail"]').text()).toBe('De Marcos Silva para Davi Santos.')
     expect(trail.text()).toContain('Carlos André')
+  })
+
+  it('offers "Ler etiquetas" to the responsible with a semi-prepared item, and counts the labels per group', async () => {
+    // Stock-Count 19 · case 17
+    vi.mocked(stockCountService.listAllExecutionItems).mockResolvedValue([
+      executionItem(),
+      { ...SEMI_ITEM, labels_read: 3, pots_weighed: 1, groups: [{ id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos' }] },
+    ])
+    await mountView(MINE)
+
+    expect(button('Ler etiquetas')).toBeTruthy()
+    expect(wrapper!.get('[data-part="labels-read"]').text()).toBe('3 Etiquetas lidas')
+    expect(wrapper!.get('[data-part="pots-weighed"]').text()).toBe('1 Potes pesados')
+    const cards = wrapper!.findAll('[data-part="group-labels"]').map((node) => node.text())
+    expect(cards).toEqual(['3 etiquetas · 1 pote', 'sem etiquetas', 'sem etiquetas'])
+
+    await button('Ler etiquetas')!.trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Leia em qualquer ordem.')
+  })
+
+  it('hides "Ler etiquetas" without a semi-prepared item and from who is not the responsible', async () => {
+    // Stock-Count 19 · case 17
+    await mountView(MINE)
+    expect(button('Ler etiquetas')).toBeUndefined()
+    wrapper!.unmount()
+
+    vi.mocked(stockCountService.listAllExecutionItems).mockResolvedValue([SEMI_ITEM])
+    await mountView(executionInProgress(), 'admin')
+    expect(button('Ler etiquetas')).toBeUndefined()
   })
 })

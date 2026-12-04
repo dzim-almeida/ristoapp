@@ -9,7 +9,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseDecimalInput, BaseIconButton, BaseInput, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { executionInProgress, executionItem, NOW, page, PENDING_ITEM } from '../fixtures'
+import { executionInProgress, executionItem, ITEM_LABELS, SEMI_ITEM, NOW, page, PENDING_ITEM } from '../fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-screen'
 import { signIn } from '../test-utils'
@@ -170,8 +170,25 @@ describe('MeasureView', () => {
     // Stock-Count 10 · case 47
     await mountView(MINE)
 
-    expect(wrapper!.text().toLowerCase()).not.toContain('esperado')
+    // Stock-Count 19: the blind notice says it is not shown
+    const notice = wrapper!.get('[data-part="blind-notice"]').text()
+    expect(notice).toBe('Contagem cega: o saldo esperado não é mostrado. Leia as etiquetas em qualquer ordem: cada uma entra sozinha no insumo dela.')
+    expect(wrapper!.text().replace(notice, '').toLowerCase()).not.toContain('esperado')
     expect(wrapper!.find('[data-part="open-notice"]').exists()).toBe(false)
+  })
+
+  it('shows the labels of a semi-prepared item without any quantity in the blind count, and "Ler etiquetas"', async () => {
+    // Stock-Count 19 · case 18
+    vi.spyOn(stockCountService, 'listItemLabels').mockResolvedValue(ITEM_LABELS)
+    await mountView(MINE, [executionItem(), { ...SEMI_ITEM, labels_read: 3 }])
+
+    expect(wrapper!.get('[data-part="labels-heading"]').text()).toBe('3 etiquetas lidas')
+    const card = wrapper!.findAll('[data-part="measure-item"]')[1]!
+    expect(card.text()).not.toMatch(/esperado|saldo/i)
+    expect(card.text()).not.toMatch(/\d+(,\d+)? kg/)
+    await wrapper!.findAll('button').find((node) => node.text() === 'Ler etiquetas')!.trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ler etiquetas')
   })
 
   it('shows the open notice and the expected balance in an open count', async () => {

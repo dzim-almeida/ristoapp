@@ -6,14 +6,12 @@ import { h } from 'vue'
 
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { DAVI, executionInProgress, MARCOS, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, ROUNDS } from '../fixtures'
+import { DAVI, executionInProgress, MARCOS, RESPONSIBLES, RESULT_ITEMS, ROUNDS } from '../fixtures'
 import { stockCountService } from '../service'
 import { testRouter } from '../test-utils'
 import ExcludeItemDialog from './ExcludeItemDialog.vue'
-import MovedItemsDrawer from './MovedItemsDrawer.vue'
 import RecountDialog from './RecountDialog.vue'
 import RoundsDrawer from './RoundsDrawer.vue'
-import ValidateDialog from './ValidateDialog.vue'
 
 let wrapper: VueWrapper | undefined
 let events: unknown[][] = []
@@ -85,48 +83,6 @@ describe('RecountDialog', () => {
       ['Diferença grande demais', null, 'Marcos Silva'],
       ['Diferença grande demais', DAVI.id, 'Davi Santos'],
     ])
-  })
-})
-
-describe('ValidateDialog', () => {
-  it('shows the summary of the frame', async () => {
-    // Stock-Count 11 · case 22
-    await open(ValidateDialog, { execution: executionInProgress({ status: 'awaiting_validation' }), summary: RESULT_SUMMARY, moved: 2, accepted: 2 })
-    expect(dialog().textContent).toContain('Validar a contagem CT-0031?')
-    expect(dialog().textContent).toContain('CT-0031 · Aguardando validação · Bebidas e Bar · 14 itens conferidos')
-    expect(document.querySelector('[data-part="validate-summary"]')!.textContent?.replace(/\s+/g, ' ')).toBe(
-      'Acuracidade86%, acuracidade críticaLíquido\u2212R$ 176,40Movimentados aceitos2 de 2',
-    )
-  })
-})
-
-describe('MovedItemsDrawer', () => {
-  it('accepts, undoes, asks a recount and links to the movements of the item', async () => {
-    // Stock-Count 11 · case 19
-    const moved = [RESULT_ITEMS[2]!]
-    let accepted = false
-    const router = await open(MovedItemsDrawer, {
-      items: moved,
-      isAccepted: () => accepted,
-      startedAt: '2026-11-24T10:32:00Z',
-      submittedAt: '2026-11-24T12:15:00Z',
-      onAccept: () => events.push(['accept']),
-      onUndo: () => events.push(['undo']),
-      onRecount: () => events.push(['recount']),
-    })
-    expect(dialog().textContent).toContain('O saldo destes insumos mudou entre o início da contagem (07:32) e o envio (09:15). Decida cada um.')
-    button('Aceitar movimento').click()
-    button('Pedir recontagem').click()
-    expect(events).toEqual([['accept'], ['recount']])
-
-    const link = dialog().querySelector<HTMLAnchorElement>('[data-part="movements-link"]')!
-    expect(router.resolve(link.getAttribute('href')!).query).toEqual({ busca: 'Vodka Importada 1 L' })
-    accepted = true
-    wrapper!.unmount()
-    await open(MovedItemsDrawer, { items: moved, isAccepted: () => accepted, startedAt: null, submittedAt: null, onUndo: () => events.push(['undo']) })
-    expect(dialog().textContent).toContain('Movimento aceito')
-    button('Desfazer').click()
-    expect(events.at(-1)).toEqual(['undo'])
   })
 })
 

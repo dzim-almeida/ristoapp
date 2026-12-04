@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Info, ListChecks, RefreshCw, Search, SearchX, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, TriangleAlert } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
@@ -18,6 +18,7 @@ import {
   BaseTableFooter,
 } from '@/shared/components'
 
+import CountLabelReadingDialog from '../components/CountLabelReadingDialog.vue'
 import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
 import MeasureItemCard from '../components/MeasureItemCard.vue'
@@ -74,6 +75,10 @@ const group = computed(() => {
 const isResponsible = computed(() => execution.value?.responsible.id === auth.user?.id)
 const editable = computed(() => isResponsible.value && execution.value?.status === 'in_progress')
 const openCount = computed(() => execution.value?.modality === 'open' && execution.value.status === 'in_progress')
+const blindCount = computed(() => execution.value?.modality === 'blind' && execution.value.status === 'in_progress')
+/** "Ler etiquetas" here too (E05b): the reading is for the whole count, from any group. */
+const canReadLabels = computed(() => editable.value && (page.value?.data ?? []).some((item) => item.item.kind === 'semi_prepared'))
+const readingOpen = ref(false)
 
 const tabs = computed(() => {
   const current = group.value
@@ -163,9 +168,12 @@ const progressRoute = computed<RouteLocationRaw>(() =>
           <h1 id="measure-title" class="text-2xl font-bold tracking-tight text-text">{{ group.name }}</h1>
           <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
         </div>
-        <div v-if="!phone" class="flex flex-col items-start gap-0.5 sm:items-end">
-          <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
-          <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <div v-if="!phone" class="flex flex-col items-start gap-0.5 sm:items-end">
+            <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
+            <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
+          </div>
+          <BaseButton v-if="canReadLabels || readingOpen" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas</BaseButton>
         </div>
       </header>
       <!-- Phones: the save state stays in sight under the top bar while the items scroll (frame 20) -->
@@ -196,6 +204,11 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       <p v-if="openCount" data-part="open-notice" class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info">
         <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem aberta: o saldo esperado aparece em cada item. Conte o que existe e informe a quantidade.
       </p>
+      <p v-else-if="blindCount" data-part="blind-notice" class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info">
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem cega: o saldo esperado não é mostrado. Leia as etiquetas em qualquer ordem: cada uma entra sozinha no
+        insumo dela.
+      </p>
+      <CountLabelReadingDialog v-if="canReadLabels || readingOpen" v-model:open="readingOpen" :execution-id="executionId" />
 
       <!-- One card: the tabs and the search at the top, the items under them (option B2 of the Figma,
            Stock-Count 14 item 8). The search takes all the room left in the row; on phones it goes under the tabs -->

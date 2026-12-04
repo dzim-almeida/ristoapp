@@ -1,65 +1,114 @@
 <script setup lang="ts">
-import { RefreshCw } from '@lucide/vue'
-import { computed } from 'vue'
+// "Validar e baixar o estoque?" (F05) and the pending that appeared at the validation (F06;
+// Stock-Count 19 §9.7). The purchases box is required; the body is built by the review.
+import { ArrowRight, RefreshCw, TriangleAlert } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 
-import { BaseAlert, BaseButton, BaseDialog } from '@/shared/components'
-import { formatDecimal } from '@/shared/utils/decimal'
+import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog } from '@/shared/components'
 
-import { EXECUTION_STATUS_BADGES } from '../constants'
+import type { NewPending } from '../composables/useValidateExecution'
 import type { Execution, ResultSummary } from '../types'
-import { adjustmentTone, executionOriginText, formatSigned } from '../utils'
-import AccuracyValue from './AccuracyValue.vue'
+import { adjustmentTone, cutMoment, formatSigned, NEW_PENDING_TEXTS } from '../utils'
 
-const { execution, summary, moved, accepted, pending = false, error = null } = defineProps<{
+const {
+  execution,
+  summary,
+  cutAt,
+  pending = false,
+  error = null,
+  refusedNames = [],
+  newPendings = null,
+  purchasesError = null,
+} = defineProps<{
   execution: Execution
   summary: ResultSummary
-  /** Moved items and how many were accepted on this screen. */
-  moved: number
-  accepted: number
+  cutAt: string | null
   pending?: boolean
   error?: string | null
+  /** SURPLUS_WITHOUT_COST and COUNT_BALANCE_NEGATIVE: the items the API named. */
+  refusedNames?: string[]
+  /** VALIDATION_PENDINGS: the dialog turns into F06. */
+  newPendings?: NewPending[] | null
+  purchasesError?: string | null
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ confirm: [] }>()
+const emit = defineEmits<{ confirm: [purchasesAttested: boolean]; pendings: [] }>()
 
-const subtitle = computed(
-  () => `${execution.code} · ${EXECUTION_STATUS_BADGES[execution.status].label} · ${executionOriginText(execution)} · ${summary.items_counted} itens conferidos`,
-)
+const attested = ref(false)
+watch(open, (isOpen) => {
+  if (isOpen) attested.value = false
+})
+
 const colors = { danger: 'text-danger-text', success: 'text-success-text', neutral: 'text-text' }
+const cards = computed(() => [
+  { key: 'shortage', label: 'Sai', value: summary.shortage_value === undefined ? '—' : formatSigned(summary.shortage_value, 'money'), tone: adjustmentTone(summary.shortage_value) },
+  { key: 'surplus', label: 'Sobras', value: summary.surplus_value === undefined ? '—' : formatSigned(summary.surplus_value, 'money'), tone: adjustmentTone(summary.surplus_value) },
+  { key: 'items', label: 'Insumos', value: String(summary.items_counted), tone: 'neutral' as const },
+  { key: 'cut', label: 'Corte', value: cutAt ? cutMoment(cutAt) : '—', tone: 'neutral' as const },
+])
+const newTexts = computed(() =>
+  (newPendings ?? []).map((entry) => {
+    const texts = NEW_PENDING_TEXTS[entry.kind]
+    return texts ? { title: texts.title(entry.name), text: texts.text } : { title: entry.name, text: '' }
+  }),
+)
+const title = computed(() => (newPendings ? 'Apareceu uma pendência' : 'Validar e baixar o estoque?'))
+const description = computed(() =>
+  newPendings
+    ? 'Algo mudou desde que você abriu a conferência. Resolva antes de validar; as outras resoluções continuam guardadas.'
+    : `${execution.code} · ${summary.items_counted} insumos conferidos`,
+)
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="`Validar a contagem ${execution.code}?`" :description="subtitle" :dismissible="!pending">
-    <div class="flex flex-col gap-4">
-      <dl data-part="validate-summary" class="grid grid-cols-3 gap-3 rounded-xl border border-border bg-surface-muted/40 p-4">
-        <div>
-          <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Acuracidade</dt>
-          <dd class="text-lg font-bold">
-            <AccuracyValue :accuracy="summary.accuracy" :text="summary.accuracy === null ? '—' : `${formatDecimal(summary.accuracy, { maxPlaces: 0 })}%`" />
-          </dd>
-        </div>
-        <div v-if="summary.net_value !== undefined">
-          <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Líquido</dt>
-          <dd :class="['text-lg font-bold', colors[adjustmentTone(summary.net_value)]]">{{ formatSigned(summary.net_value, 'money') }}</dd>
-        </div>
-        <div>
-          <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Movimentados aceitos</dt>
-          <dd class="text-lg font-bold text-text">{{ accepted }} de {{ moved }}</dd>
+  <BaseDialog v-model:open="open" :title="title" :description="description" :dismissible="!pending">
+    <div v-if="newPendings" data-part="new-pendings" class="flex flex-col gap-3">
+      <ul class="flex flex-col gap-2">
+        <li v-for="entry in newTexts" :key="entry.title" data-part="new-pending" class="flex items-start gap-3 rounded-xl border border-danger-border bg-danger-soft/40 p-3">
+          <TriangleAlert class="mt-0.5 size-4 shrink-0 text-danger-text" aria-hidden="true" />
+          <span class="flex flex-col">
+            <span class="font-semibold text-text">{{ entry.title }}</span>
+            <span v-if="entry.text" class="text-sm text-text-muted">{{ entry.text }}</span>
+          </span>
+        </li>
+      </ul>
+    </div>
+    <div v-else class="flex flex-col gap-4">
+      <dl data-part="validate-summary" class="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-muted/40 p-4 sm:grid-cols-4">
+        <div v-for="card in cards" :key="card.key" :data-part="`validate-${card.key}`">
+          <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ card.label }}</dt>
+          <dd :class="['text-lg font-bold whitespace-nowrap', colors[card.tone]]">{{ card.value }}</dd>
         </div>
       </dl>
-      <p class="text-sm text-text-body">Depois de validada, a contagem não muda mais. Se achar um erro, abra uma contagem corretiva.</p>
-      <p class="text-sm text-text-muted">Validar não altera o saldo do estoque. Para corrigir o saldo, use "Ajustar estoque" no resultado.</p>
-      <BaseAlert v-if="error" tone="danger" live>
+      <div class="flex flex-col gap-1">
+        <BaseCheckbox v-model="attested" data-part="purchases" :error="purchasesError ?? undefined">Todas as compras da janela estão lançadas</BaseCheckbox>
+        <p data-part="window" class="text-xs text-text-muted">
+          Janela: {{ cutAt ? `até ${cutMoment(cutAt)}` : 'até o corte' }}. Fica na trilha com seu nome e a hora.
+        </p>
+      </div>
+      <BaseAlert tone="warning">
+        Grava tudo ou nada: a baixa das faltas, as sobras e as etiquetas sem leitura. Depois de validada, a contagem não muda mais.
+      </BaseAlert>
+      <BaseAlert v-if="error" data-part="validate-error" tone="danger" live>
         {{ error }}
-        <template #actions>
-          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" @click="emit('confirm')">Tentar novamente</BaseButton>
+        <ul v-if="refusedNames.length > 0" data-part="refused-names" class="mt-1 list-disc pl-5">
+          <li v-for="name in refusedNames" :key="name">{{ name }}</li>
+        </ul>
+        <template v-if="refusedNames.length === 0" #actions>
+          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" :disabled="!attested" @click="emit('confirm', attested)">Tentar novamente</BaseButton>
         </template>
       </BaseAlert>
     </div>
     <template #footer>
-      <BaseButton variant="secondary" :disabled="pending" @click="open = false">Voltar</BaseButton>
-      <BaseButton :loading="pending" @click="emit('confirm')">Validar contagem</BaseButton>
+      <template v-if="newPendings">
+        <BaseButton variant="secondary" @click="open = false">Fechar</BaseButton>
+        <BaseButton :trailing-icon="ArrowRight" @click="emit('pendings')">Ver pendências</BaseButton>
+      </template>
+      <template v-else>
+        <BaseButton variant="secondary" :disabled="pending" @click="open = false">Voltar</BaseButton>
+        <BaseButton :loading="pending" :disabled="!attested" @click="emit('confirm', attested)">Validar e baixar</BaseButton>
+      </template>
     </template>
   </BaseDialog>
 </template>

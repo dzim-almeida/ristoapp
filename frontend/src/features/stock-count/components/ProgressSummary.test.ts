@@ -21,3 +21,15 @@ describe('ProgressSummary', () => {
     expect(wrapper.get('[data-part="shared"]').text()).toBe('1 insumo está em mais de um grupo e conta uma vez no total.')
   })
 })
+
+describe('ProgressSummary after Stock-Count 19', () => {
+  it('counts the labels read and the pots weighed', () => {
+    // Stock-Count 19 · case 17
+    const wrapper = mount(ProgressSummary, {
+      props: { progress: { total: 148, counted: 96, pending: 52, excluded: 0 }, groups: [], labels: { labels: 41, pots: 3 } },
+    })
+    expect(wrapper.get('[data-part="labels-read"]').text()).toBe('41 Etiquetas lidas')
+    expect(wrapper.get('[data-part="pots-weighed"]').text()).toBe('3 Potes pesados')
+    expect(mount(ProgressSummary, { props: { progress: { total: 1, counted: 0, pending: 1, excluded: 0 }, groups: [] } }).find('[data-part="labels-read"]').exists()).toBe(false)
+  })
+})

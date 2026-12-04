@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useQuery } from '@tanstack/vue-query'
 import { ArrowLeft, Ban, CircleCheck, RefreshCw, SearchX, TriangleAlert } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -12,35 +13,40 @@ import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import ExcludedItemsBlock from '../components/ExcludedItemsBlock.vue'
 import EventTimeline from '../components/EventTimeline.vue'
 import ExcludeItemDialog from '../components/ExcludeItemDialog.vue'
-import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionMenu from '../components/ExecutionMenu.vue'
-import MovedItemsDrawer from '../components/MovedItemsDrawer.vue'
-import MovedItemsNotice from '../components/MovedItemsNotice.vue'
+import FoundLabelDialog from '../components/FoundLabelDialog.vue'
+import PendingsDrawer from '../components/PendingsDrawer.vue'
 import RecountDialog from '../components/RecountDialog.vue'
+import ResolveSurplusDialog from '../components/ResolveSurplusDialog.vue'
 import ResultFilters from '../components/ResultFilters.vue'
 import ResultSummaryCards from '../components/ResultSummaryCards.vue'
 import ResultTable from '../components/ResultTable.vue'
+import ReviewBanners from '../components/ReviewBanners.vue'
+import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
+import ReviewTableInsights from '../components/ReviewTableInsights.vue'
 import RoundsDrawer from '../components/RoundsDrawer.vue'
 import SalesStatusNotice from '../components/SalesStatusNotice.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import ValidateDialog from '../components/ValidateDialog.vue'
+import WarningsDrawer from '../components/WarningsDrawer.vue'
 import { useAssignExecution } from '../composables/useAssignExecution'
 import { useCancelExecution } from '../composables/useCancelExecution'
 import { useExcludedItems } from '../composables/useExcludedItems'
 import { useExcludeItem } from '../composables/useExcludeItem'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionEvents } from '../composables/useExecutionEvents'
+import { usePendings } from '../composables/usePendings'
 import { useRequestRecount } from '../composables/useRequestRecount'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
-import { useReviewState } from '../composables/useReviewState'
+import { useReviewState, type LabelAction } from '../composables/useReviewState'
 import { useSalesStatus } from '../composables/useSalesStatus'
 import { useValidateExecution } from '../composables/useValidateExecution'
-import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME } from '../constants'
+import { EXECUTION_ROUTE_NAME, MOVEMENTS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
-import type { ResultItem } from '../types'
-import { executionOriginText } from '../utils'
+import type { Pending, ResultItem } from '../types'
+import { enteredExpected, executionOriginText, expectedWithEntry, labelTotals, pendingAlert, resultAlerts, type ItemAlert } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -81,7 +87,15 @@ const { filters, searchText, hasActiveFilters, setFilter, setPage, clear } = use
 const result = useResult(executionId, filters, reading)
 const summary = useResultSummary(executionId, reading)
 const excluded = useExcludedItems(executionId, reading)
-const moved = useResultItems(executionId, 'moved', reading)
+// Every row of the result: the pendings and the warnings show the expected and the counted of their item
+const allResults = useResultItems(executionId, 'all', reading)
+const pendings = usePendings(executionId, reading)
+// The labels read in the whole count, for the composition card
+const countItems = useQuery({
+  queryKey: computed(() => stockCountKeys.allItems(executionId.value)),
+  queryFn: () => stockCountService.listAllExecutionItems(executionId.value),
+  enabled: reading,
+})
 const sales = useSalesStatus(reading)
 const responsibles = useResponsibles(ref(true))
 const state = useReviewState()
@@ -99,27 +113,95 @@ const notAvailable = computed(() =>
 const loadFailed = computed(() => !notAvailable.value && (detail.isError.value || result.isError.value || summary.isError.value) && !notFound.value)
 const notice = ref<string | null>(null)
 
-// --- moved items: each one accepted or recounted before the validation (D1) ------------------------
-const movedItems = computed(() => moved.data.value ?? [])
-const undecided = computed(() => movedItems.value.filter((item) => !state.isAccepted(item.id)).length)
-const movedOpen = ref(false)
-const movedFooter = computed(() => {
-  const total = movedItems.value.length
-  if (undecided.value === 0 || total === 0) return null
-  const reviewed = total - undecided.value
-  const counted = total === 1 ? `${reviewed} de 1 item movimentado revisado.` : `${reviewed} de ${total} itens movimentados revisados.`
-  const rest = total === 1 ? 'Revise-o' : undecided.value === 1 ? 'Revise o outro' : 'Revise os outros'
-  return `${counted} ${rest} para poder validar.`
-})
+// --- pendings and warnings (Stock-Count 19 §9.5, §9.6) ------------------------------------------------
+const required = computed(() => pendings.data.value?.required ?? [])
+const warnings = computed(() => pendings.data.value?.warnings ?? [])
+const cutAt = computed(() => pendings.data.value?.cut_at ?? execution.value?.cut_at ?? null)
+// A pending that left the answer loses its resolution; the others stay (§10.2)
+watch(required, (current) => state.prune(current))
+const resolved = computed(() => state.resolvedCount(required.value))
+const labels = computed(() => (countItems.data.value ? labelTotals(countItems.data.value).total.labels : null))
+const resultOf = (itemId: string) => allResults.data.value?.find((item) => item.id === itemId)
+const unitOf = (itemId: string) => resultOf(itemId)?.item.unit ?? null
+
+function alertsOf(item: ResultItem): ItemAlert[] {
+  const own = required.value.filter((pending) => pending.item.id === item.id).map((pending) => pendingAlert(pending, state.resolutionOf(pending) !== null))
+  const base = resultAlerts(item)
+  return [...own, ...base.filter((alert) => !own.some((other) => other.text === alert.text))]
+}
+/** "15 + entrada 10" when purchases received before the cut entered the expected of the item. */
+function expectedOf(item: ResultItem): string | null {
+  if (!cutAt.value) return null
+  const entry = warnings.value
+    .filter((warning) => warning.item?.id === item.id && enteredExpected(warning, cutAt.value!))
+    .reduce((total, warning) => total + Number(warning.real ?? 0), 0)
+  return entry > 0 ? expectedWithEntry(item.expected, entry) : null
+}
+
+const pendingsOpen = ref(false)
+const warningsOpen = ref(false)
+const surplusTarget = ref<Pending | null>(null)
+const surplusOpen = ref(false)
+const labelTarget = ref<Pending | null>(null)
+const labelChoice = ref<LabelAction>('return')
+const labelOpen = ref(false)
+function recountPending(pending: Pending): void {
+  const item = resultOf(pending.item.id)
+  if (!item) return
+  pendingsOpen.value = false
+  openRecount(item)
+}
+function resolvePending(pending: Pending, choice?: LabelAction): void {
+  if (pending.kind === 'surplus_above_tolerance') {
+    surplusTarget.value = pending
+    surplusOpen.value = true
+  } else if (pending.kind === 'used_label_found') {
+    labelTarget.value = pending
+    labelChoice.value = choice ?? 'return'
+    labelOpen.value = true
+  }
+}
+/** "Lançar a compra que faltou": Movements in a new tab, so the resolutions of this screen stay (D2). */
+function launchPurchase(pending: Pending): void {
+  if (!router.hasRoute(MOVEMENTS_ROUTE_NAME)) return
+  window.open(router.resolve({ name: MOVEMENTS_ROUTE_NAME, query: { busca: pending.item.name } }).href, '_blank', 'noopener')
+}
+function surplusAction(action: 'recount' | 'exclude'): void {
+  const item = surplusTarget.value ? resultOf(surplusTarget.value.item.id) : undefined
+  surplusOpen.value = false
+  if (!item) return
+  pendingsOpen.value = false
+  if (action === 'recount') openRecount(item)
+  else openExclude(item)
+}
+function acceptSurplus(reason: string): void {
+  if (surplusTarget.value) state.acceptSurplus(surplusTarget.value.item.id, reason)
+  surplusOpen.value = false
+}
+function confirmLabel(action: LabelAction, reason?: string): void {
+  if (labelTarget.value?.label) state.resolveLabel(labelTarget.value.label.portion_id, action, reason)
+  labelOpen.value = false
+}
 
 // --- validation --------------------------------------------------------------------------------------
 const allExcluded = computed(() => summary.data.value !== undefined && summary.data.value.items_counted === 0)
 const noDivergence = computed(() => summary.data.value !== undefined && summary.data.value.items_counted > 0 && summary.data.value.items_with_difference === 0)
+// "Validar e baixar" waits for every pending: a recount is never resolved on this screen
 const validateBlocked = computed(
-  () => undecided.value > 0 || allExcluded.value || (execution.value?.progress.pending ?? 0) > 0 || validateAction.pending.value || moved.isPending.value,
+  () =>
+    resolved.value < required.value.length ||
+    allExcluded.value ||
+    (execution.value?.progress.pending ?? 0) > 0 ||
+    validateAction.pending.value ||
+    pendings.isPending.value ||
+    pendings.isError.value,
 )
 const validateOpen = ref(false)
-async function validate(): Promise<void> {
+function openValidate(): void {
+  validateAction.reset()
+  validateOpen.value = true
+}
+async function validate(purchasesAttested: boolean): Promise<void> {
   // D4: every divergent item goes with a cause, the ones of the other pages too
   let divergent: ResultItem[]
   try {
@@ -132,7 +214,12 @@ async function validate(): Promise<void> {
     validateAction.error.value = 'Não foi possível validar agora. Tente novamente.'
     return
   }
-  await validateAction.validate(executionId.value, state.body(movedItems.value.map((item) => item.id), divergent))
+  await validateAction.validate(executionId.value, state.body(purchasesAttested, divergent))
+}
+/** F06: "Ver pendências" closes the dialog and opens the drawer, with the pendings read again. */
+function showPendings(): void {
+  validateOpen.value = false
+  pendingsOpen.value = true
 }
 
 // --- per item ------------------------------------------------------------------------------------------
@@ -146,7 +233,6 @@ function openExclude(item: ResultItem): void {
 }
 function openRecount(item: ResultItem): void {
   target.value = item
-  movedOpen.value = false
   recountOpen.value = true
 }
 function openRounds(item: ResultItem): void {
@@ -248,7 +334,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
             <StatusBadge kind="execution" :status="execution.status" />
           </div>
           <p class="mt-1 max-w-2xl text-sm text-text-muted">
-            Confira a divergência de cada item, aceite ou peça recontagem e valide. Depois de validada, a contagem não muda mais.
+            Resolva as pendências, confira o que vai ser gravado e valide. Ao validar, o estoque é baixado.
           </p>
         </div>
         <div class="flex items-center gap-3">
@@ -258,16 +344,22 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
             data-part="primary-action"
             class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-1 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
           >
-            <BaseButton :leading-icon="CircleCheck" :disabled="validateBlocked" class="w-full sm:w-auto" @click="validateOpen = true">Validar contagem</BaseButton>
+            <BaseButton :leading-icon="CircleCheck" :disabled="validateBlocked" class="w-full sm:w-auto" @click="openValidate">Validar e baixar</BaseButton>
           </div>
         </div>
       </header>
 
       <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
-      <ExecutionHeaderCard :execution="execution" :now="now" sent />
+      <ReviewHeaderCards :execution="execution" :pendings="pendings.data.value ?? null" :labels="labels" />
       <SalesStatusNotice :status="sales.isError.value ? null : (sales.data.value ?? null)" :started-at="execution.started_at" can-post />
-      <MovedItemsNotice :total="movedItems.length" :decided="movedItems.length - undecided" @review="movedOpen = true" />
+      <BaseAlert v-if="pendings.isError.value" data-part="pendings-error" tone="danger" live>
+        Não foi possível carregar as pendências. Sem elas, a contagem não pode ser validada.
+        <template #actions>
+          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" @click="pendings.refetch()">Tentar novamente</BaseButton>
+        </template>
+      </BaseAlert>
+      <ReviewBanners :pendings="required.length" :resolved="resolved" :warnings="warnings.length" @pendings="pendingsOpen = true" @warnings="warningsOpen = true" />
       <BaseAlert v-if="allExcluded" data-part="all-excluded" tone="danger" :icon="Ban" live>
         Todos os itens foram excluídos. Cancele a contagem; ela não pode ser validada.
         <template #actions>
@@ -296,7 +388,8 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           :items="page?.data ?? []"
           review
           :cause-of="(item) => state.causeOf(item.id, item.cause)"
-          :is-accepted="state.isAccepted"
+          :alerts-of="alertsOf"
+          :expected-of="expectedOf"
           :loading="result.isPending.value || result.isPlaceholderData.value"
           :has-filters="hasActiveFilters"
           @cause="(item, cause) => state.setCause(item.id, cause)"
@@ -305,19 +398,22 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           @exclude="openExclude"
           @clear-filters="clear"
         />
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-divider">
-          <BaseTableFooter
-            v-if="page && page.data.length > 0"
-            :page="filters.page"
-            :page-size="PAGE_SIZE"
-            :count="page.data.length"
-            :total="page.meta.total_items"
-            :noun="(n: number) => (n === 1 ? 'item' : 'itens')"
-            class="flex-1"
-            @update:page="setPage"
-          />
-          <p v-if="movedFooter" data-part="moved-footer" class="px-5 py-3 text-xs font-medium text-amber">{{ movedFooter }}</p>
-        </div>
+        <ReviewTableInsights
+          v-if="summary.data.value"
+          :labels-missing="summary.data.value.labels_missing"
+          :items-without-difference="summary.data.value.items_without_difference"
+          :items-counted="summary.data.value.items_counted"
+        />
+        <BaseTableFooter
+          v-if="page && page.data.length > 0"
+          :page="filters.page"
+          :page-size="PAGE_SIZE"
+          :count="page.data.length"
+          :total="page.meta.total_items"
+          :noun="(n: number) => (n === 1 ? 'item' : 'itens')"
+          class="border-t border-divider"
+          @update:page="setPage"
+        />
       </section>
 
       <ExcludedItemsBlock :items="excluded.data.value ?? []" />
@@ -330,15 +426,33 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         @retry="events.refetch()"
       />
 
-      <MovedItemsDrawer
-        v-model:open="movedOpen"
-        :items="movedItems"
-        :is-accepted="state.isAccepted"
-        :started-at="execution.started_at"
-        :submitted-at="execution.submitted_at"
-        @accept="(item) => state.accept(item.id)"
-        @undo="(item) => state.undo(item.id)"
-        @recount="openRecount"
+      <PendingsDrawer
+        v-model:open="pendingsOpen"
+        :pendings="required"
+        :result-of="resultOf"
+        :resolution-of="state.resolutionOf"
+        @recount="recountPending"
+        @resolve="resolvePending"
+        @undo="state.undo"
+      />
+      <WarningsDrawer v-if="cutAt" v-model:open="warningsOpen" :warnings="warnings" :cut-at="cutAt" :unit-of="unitOf" />
+      <ResolveSurplusDialog
+        v-if="surplusTarget"
+        v-model:open="surplusOpen"
+        :pending="surplusTarget"
+        :item="resultOf(surplusTarget.item.id) ?? null"
+        @purchase="launchPurchase(surplusTarget)"
+        @recount="surplusAction('recount')"
+        @exclude="surplusAction('exclude')"
+        @accept="acceptSurplus"
+      />
+      <FoundLabelDialog
+        v-if="labelTarget"
+        v-model:open="labelOpen"
+        :pending="labelTarget"
+        :unit="unitOf(labelTarget.item.id)"
+        :initial="labelChoice"
+        @confirm="confirmLabel"
       />
       <ExcludeItemDialog v-if="target" v-model:open="excludeOpen" :item="target" :pending="excludeAction.pending.value" :error="excludeAction.error.value" @confirm="exclude" />
       <RecountDialog
@@ -357,11 +471,14 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         v-model:open="validateOpen"
         :execution="execution"
         :summary="summary.data.value"
-        :moved="movedItems.length"
-        :accepted="movedItems.length - undecided"
+        :cut-at="cutAt"
         :pending="validateAction.pending.value"
         :error="validateAction.error.value"
+        :refused-names="validateAction.refusedNames.value"
+        :new-pendings="validateAction.newPendings.value"
+        :purchases-error="validateAction.purchasesError.value"
         @confirm="validate"
+        @pendings="showPendings"
       />
       <AssignDialog
         v-if="auth.user"

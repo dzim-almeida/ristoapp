@@ -40,6 +40,8 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
   const current = ref<ExecutionItem | null>(null)
   /** The time of the last answer of this item. */
   const savedAt = ref<string | null>(null)
+  /** ITEM_MOVED_WHILE_MEASURING: the stock moved after the marker; "Medir de novo" (Stock-Count 19). */
+  const moved = ref(false)
 
   let version = item.value.version
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -74,6 +76,7 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
     rows.value = next
     rowErrors.value = {}
     message.value = null
+    moved.value = false
     setState('dirty')
     clearTimer()
     if (toMeasurementsBody(version, next)) timer = setTimeout(() => void flush(), AUTOSAVE_DEBOUNCE_MS)
@@ -117,6 +120,9 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
       queued = false
       const apiError = toApiError(error)
       switch (apiError.code) {
+        case 'ITEM_MOVED_WHILE_MEASURING':
+          moved.value = true
+          return setState('idle')
         case 'ITEM_VERSION_CONFLICT':
           // D3: the local edit goes; the current value comes back after "Entendi"
           setState('conflict')
@@ -155,6 +161,40 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
     }
   }
 
+  /**
+   * A save without parts: "Não há etiquetas" concludes a semi-prepared item (Stock-Count 15 D1);
+   * with `restart`, "Medir de novo" drops the parts and the marker (Stock-Count 19 §7).
+   */
+  async function sendEmpty(restart: boolean): Promise<void> {
+    clearTimer()
+    if (inFlight) return
+    inFlight = true
+    message.value = null
+    setState('saving')
+    try {
+      const body = restart ? { version, measurements: [], restart: true } : { version, measurements: [] }
+      const saved = await stockCountService.saveMeasurements(executionId.value, item.value.id, body)
+      inFlight = false
+      version = saved.version
+      moved.value = false
+      rows.value = rowsOf(saved)
+      options.onSaved(saved)
+      setState('saved', new Date().toISOString())
+    } catch (error) {
+      inFlight = false
+      const apiError = toApiError(error)
+      if (apiError.code === 'ITEM_VERSION_CONFLICT') {
+        setState('conflict')
+        current.value = await reread()
+        return
+      }
+      message.value = apiError.status === 0 ? NETWORK_MESSAGE : apiError.message
+      setState('error')
+    }
+  }
+  const restart = () => sendEmpty(true)
+  const noLabels = () => sendEmpty(false)
+
   /** "Tentar novamente": sends what is on the screen. */
   const retry = () => flush()
 
@@ -174,5 +214,5 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
     else options.tracker?.remove(id)
   })
 
-  return { rows, state, rowErrors, message, savedAt, edit, retry, acknowledge }
+  return { rows, state, rowErrors, message, savedAt, moved, edit, retry, acknowledge, restart, noLabels }
 }

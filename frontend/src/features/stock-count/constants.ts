@@ -96,12 +96,15 @@ export const stockCountKeys = {
   routineHistory: (id: string, query: ExecutionsQuery) => ['stock-count', 'executions', 'history', id, query] as const,
   execution: (id: string) => ['stock-count', 'executions', 'detail', id] as const,
   items: (id: string, query: ItemsQuery) => ['stock-count', 'executions', 'detail', id, 'items', query] as const,
+  allItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'all-items'] as const,
   pendingItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'pending'] as const,
   result: (id: string, filters: ResultFilters) => ['stock-count', 'executions', 'detail', id, 'result', filters] as const,
   resultSummary: (id: string) => ['stock-count', 'executions', 'detail', id, 'summary'] as const,
   excluded: (id: string) => ['stock-count', 'executions', 'detail', id, 'excluded'] as const,
   lots: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'lots', itemId] as const,
   rounds: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'rounds', itemId] as const,
+  itemLabels: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'labels', itemId] as const,
+  pendings: (id: string) => ['stock-count', 'executions', 'detail', id, 'pendings'] as const,
   /** Its own key: the inventory reads the same route with another schema. */
   salesStatus: ['stock-count', 'sales-status'] as const,
   events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
@@ -266,6 +269,8 @@ export const SALES_STATUS_STALE_MS = 5 * 60_000
 /** Routes of other features, written as text (no import between features, rule 3). */
 export const NEW_SALES_ROUTE_NAME = 'vendas-novo'
 export const MOVEMENTS_ROUTE_NAME = 'movimentacoes'
+/** "Ver OP →" of the warnings (Stock-Count 19): the order of production. */
+export const ORDER_ROUTE_NAME = 'producao-ordem'
 
 // --- result (Stock-Count 12) ---------------------------------------------------------------------
 

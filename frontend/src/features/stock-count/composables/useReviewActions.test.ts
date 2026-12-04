@@ -14,7 +14,7 @@ import { useValidateExecution } from './useValidateExecution'
 
 const ID = executionInProgress().id
 const ITEM = executionItem()
-const BODY = { accepted_moved_item_ids: [], causes: [] }
+const BODY = { purchases_attested: true, causes: [], accepted_surpluses: [], found_labels: [] }
 
 async function setup<T>(use: () => T) {
   const router = testRouter()
@@ -90,18 +90,40 @@ describe('review actions', () => {
   })
 
   it.each([
-    [new ApiError(409, 'MOVED_ITEMS_NOT_ACKNOWLEDGED', 'x', {}, [{ field: 'accepted_moved_item_ids', message: 'Vodka Importada 1 L' }]), 'Há itens com movimento durante a contagem. Aceite-os ou peça recontagem.'],
+    [new ApiError(409, 'SURPLUS_WITHOUT_COST', 'x', {}, [{ field: 'items', message: 'Molho de Pimenta Artesanal' }]), 'Há sobra em insumo sem custo médio. Lance a Entrada antes de validar.'],
+    [new ApiError(409, 'COUNT_BALANCE_NEGATIVE', 'x', {}, [{ field: 'items', message: 'Molho de Pimenta Artesanal' }]), 'A baixa deixaria o estoque negativo. Peça a recontagem dos insumos.'],
     [new ApiError(422, 'ITEMS_PENDING', 'x'), 'Há itens sem medição. Conte todos ou peça ao administrador para excluir.'],
+    [new ApiError(422, 'PENDING_ITEM_INVALID', 'Resolução informada para um item ou etiqueta que não faz parte desta contagem.'), 'Resolução informada para um item ou etiqueta que não faz parte desta contagem.'],
     [new ApiError(409, 'ALREADY_CORRECTED', 'Esta contagem já foi corrigida por CT-0032.'), 'Esta contagem já foi corrigida por CT-0032.'],
     [new Error('Network Error'), 'Não foi possível validar agora. Tente novamente.'],
   ])('keeps the message of a refused validation in the dialog (%s)', async (error, message) => {
-    // Stock-Count 11 · case 27
+    // Stock-Count 11 · case 27, Stock-Count 19 · case 21
     vi.spyOn(stockCountService, 'validateExecution').mockRejectedValue(error)
     const { api, router } = await setup(useValidateExecution)
 
     expect(await api.validate(ID, BODY)).toBe(false)
     expect(api.error.value).toBe(message)
     expect(router.currentRoute.value.name).toBe('contagem-conferencia')
-    if (error instanceof ApiError && error.code === 'MOVED_ITEMS_NOT_ACKNOWLEDGED') expect(api.refusedNames.value).toEqual(['Vodka Importada 1 L'])
+    if (error instanceof ApiError && ['SURPLUS_WITHOUT_COST', 'COUNT_BALANCE_NEGATIVE'].includes(error.code)) {
+      expect(api.refusedNames.value).toEqual(['Molho de Pimenta Artesanal'])
+    }
+  })
+
+  it('turns a new pending into F06 and the purchases into the error of the box', async () => {
+    // Stock-Count 19 · case 16
+    vi.spyOn(stockCountService, 'validateExecution')
+      .mockRejectedValueOnce(new ApiError(409, 'VALIDATION_PENDINGS', 'x', {}, [{ field: 'recount', message: 'Batata Inglesa' }]))
+      .mockRejectedValueOnce(new ApiError(422, 'PURCHASES_NOT_ATTESTED', 'Confirme que todas as compras da janela estão lançadas.'))
+    const { api, invalidate } = await setup(useValidateExecution)
+
+    expect(await api.validate(ID, BODY)).toBe(false)
+    expect(api.newPendings.value).toEqual([{ kind: 'recount', name: 'Batata Inglesa' }])
+    expect(api.error.value).toBeNull()
+    expect(invalidate).toHaveBeenCalled()
+
+    expect(await api.validate(ID, { ...BODY, purchases_attested: false })).toBe(false)
+    expect(api.newPendings.value).toBeNull()
+    expect(api.purchasesError.value).toBe('Confirme que todas as compras da janela estão lançadas.')
+    expect(api.error.value).toBeNull()
   })
 })

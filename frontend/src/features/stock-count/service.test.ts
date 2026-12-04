@@ -20,6 +20,10 @@ import {
   executionDetail,
   executionInProgress,
   executionItem,
+  COUNT_LABEL_READ,
+  ITEM_LABELS,
+  PENDINGS,
+  SEMI_ITEM,
   group,
   RESULT_ITEMS,
   page,
@@ -284,13 +288,19 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     await stockCountService.getResult(id, { search: '', groupId: null, divergence: 'all', page: 1 })
     await stockCountService.excludeItem(id, itemId, { version: 3, reason: 'Garrafa quebrada.' })
     await stockCountService.requestRecount(id, itemId, { version: 3, reason: 'Diferença grande demais.', responsible_id: MARCOS.id })
-    await stockCountService.validateExecution(id, { accepted_moved_item_ids: [itemId], causes: [{ item_id: itemId, cause: 'breakage' }] })
+    const body = {
+      purchases_attested: true,
+      causes: [{ item_id: itemId, cause: 'breakage' as const }],
+      accepted_surpluses: [{ item_id: RESULT_ITEMS[1]!.id, reason: 'Sobra conferida na câmara fria.' }],
+      found_labels: [{ portion_id: ITEM_LABELS[2]!.portion_id, action: 'return' as const }],
+    }
+    await stockCountService.validateExecution(id, body)
 
     expect(mock.history.get[0]!.params).toEqual({ search: 'vodka', group_id: GROUP_OPTIONS[1]!.id, divergence: 'shortage', page: 2, page_size: 20 })
     expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20 })
     expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ version: 3, reason: 'Garrafa quebrada.' })
     expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ version: 3, reason: 'Diferença grande demais.', responsible_id: MARCOS.id })
-    expect(JSON.parse(mock.history.post[2]!.data)).toEqual({ accepted_moved_item_ids: [itemId], causes: [{ item_id: itemId, cause: 'breakage' }] })
+    expect(JSON.parse(mock.history.post[2]!.data)).toEqual(body)
   })
 
   it('reads the trail and creates a correction', async () => {
@@ -305,5 +315,34 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 50 })
     expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
   })
-})
 
+  it('reads and removes the labels of the count, reads the pendings and restarts a measurement', async () => {
+    // Stock-Count 19 · cases 01, 07 and 10
+    const id = executionDetail().id
+    const lot = ITEM_LABELS[0]!.lot_id
+    mock.onPost(`/stock-count/executions/${id}/labels`).reply(201, { success: true, data: COUNT_LABEL_READ })
+    mock.onGet(`/stock-count/executions/${id}/items/${SEMI_ITEM.id}/labels`).reply(200, { success: true, data: ITEM_LABELS })
+    mock.onDelete(`/stock-count/executions/${id}/items/${SEMI_ITEM.id}/labels/${ITEM_LABELS[0]!.portion_id}`).reply(204)
+    mock.onGet(`/stock-count/executions/${id}/pendings`).reply(200, { success: true, data: PENDINGS })
+    mock.onPatch(`/stock-count/executions/${id}/items/${SEMI_ITEM.id}`).reply(200, { success: true, data: SEMI_ITEM })
+
+    const read = await stockCountService.readCountLabel(id, { lot_id: lot, portion_number: 1 })
+    await stockCountService.readCountLabel(id, { code: 'L-0240', weight: '1.25', weight_unit: 'kg' })
+    const labels = await stockCountService.listItemLabels(id, SEMI_ITEM.id)
+    await stockCountService.removeItemLabel(id, SEMI_ITEM.id, ITEM_LABELS[0]!.portion_id)
+    const pendings = await stockCountService.getPendings(id)
+    mock.onGet(`/stock-count/executions/${id}/items`).replyOnce(200, { success: true, ...page([SEMI_ITEM], { total_pages: 2 }) })
+    mock.onGet(`/stock-count/executions/${id}/items`).replyOnce(200, { success: true, ...page([SEMI_ITEM], { page: 2, total_pages: 2 }) })
+    const all = await stockCountService.listAllExecutionItems(id)
+    expect(all).toHaveLength(2)
+    await stockCountService.saveMeasurements(id, SEMI_ITEM.id, { version: 2, measurements: [], restart: true })
+
+    expect(read.item.status).toBe('counted')
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ lot_id: lot, portion_number: 1 })
+    expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ code: 'L-0240', weight: '1.25', weight_unit: 'kg' })
+    expect(labels).toHaveLength(3)
+    expect(mock.history.delete).toHaveLength(1)
+    expect(pendings.required).toHaveLength(3)
+    expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ version: 2, measurements: [], restart: true })
+  })
+})

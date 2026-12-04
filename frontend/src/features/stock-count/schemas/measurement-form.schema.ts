@@ -29,7 +29,10 @@ export interface MeasurementRowValues {
 
 export interface MeasurementsBody {
   version: number
+  /** Empty: a semi-prepared item with no label (Stock-Count 15 D1). */
   measurements: ({ quantity: string; unit: z.infer<typeof unitSchema> } | { quantity: string; package_id: string })[]
+  /** "Medir de novo" after ITEM_MOVED_WHILE_MEASURING: drops the parts and the marker. */
+  restart?: boolean
 }
 
 /** The PATCH body, or null while a row is blank or invalid (nothing to send yet). */

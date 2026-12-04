@@ -6,7 +6,8 @@ import { executionListSchema } from './schemas/execution.schema'
 import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { GroupBody } from './schemas/group-form.schema'
 import { executionSchema } from './schemas/execution-detail.schema'
-import { executionItemSchema } from './schemas/item.schema'
+import { countLabelReadSchema, countLabelSchema, executionItemSchema } from './schemas/item.schema'
+import { pendingsSchema } from './schemas/pendings.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { ExcludeItemBody, RecountBody, ValidateBody } from './schemas/review-actions.schema'
 import { roundSchema } from './schemas/round.schema'
@@ -23,6 +24,9 @@ import { groupOptionSchema, overviewSchema, responsibleSchema } from './schemas/
 import { routineListSchema } from './schemas/routine.schema'
 import type {
   CategoryOption,
+  CountLabel,
+  CountLabelRead,
+  Pendings,
   Execution,
   ExecutionEvent,
   ExecutionItem,
@@ -73,6 +77,15 @@ const lotsEnvelope = successEnvelope(itemLotSchema.array())
 const roundsEnvelope = successEnvelope(roundSchema.array())
 const salesStatusEnvelope = successEnvelope(salesStatusSchema)
 const eventsEnvelope = paginatedEnvelope(eventSchema)
+const countLabelReadEnvelope = successEnvelope(countLabelReadSchema)
+const countLabelsEnvelope = successEnvelope(countLabelSchema.array())
+const pendingsEnvelope = successEnvelope(pendingsSchema)
+
+/** POST /executions/{id}/labels: by the typed code or by the QR; the weight only for a whole-lot pot. */
+export type CountLabelBody = ({ code: string } | { lot_id: string; portion_number: number }) & {
+  weight?: string
+  weight_unit?: string
+}
 
 /** POST /routines/preview: nothing is saved; the groups may be missing while the form is half filled. */
 export interface RoutinePreviewBody {
@@ -314,6 +327,17 @@ export const stockCountService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
+  /** Every item of the count, in pages of 100 (up to 1000): the labels per group (Stock-Count 19). */
+  async listAllExecutionItems(id: string): Promise<ExecutionItem[]> {
+    const items: ExecutionItem[] = []
+    for (let page = 1; ; page += 1) {
+      const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items`, { params: { page, page_size: 100 } })
+      const parsed = itemsEnvelope.parse(data)
+      items.push(...parsed.data)
+      if (page >= parsed.meta.total_pages) return items
+    }
+  },
+
   /** One item read again (a version conflict, an item that left the count). */
   async getExecutionItem(id: string, itemId: string): Promise<ExecutionItem> {
     const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items/${itemId}`)
@@ -324,6 +348,24 @@ export const stockCountService = {
   async saveMeasurements(id: string, itemId: string, body: MeasurementsBody): Promise<ExecutionItem> {
     const { data } = await http.patch<unknown>(`/stock-count/executions/${id}/items/${itemId}`, body)
     return itemEnvelope.parse(data).data
+  },
+
+  // --- labels in the count (Stock-Count 19) -------------------------------------------------------
+
+  /** One reading for the whole count: the label goes to its own item, which becomes counted. */
+  async readCountLabel(id: string, body: CountLabelBody): Promise<CountLabelRead> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/labels`, body)
+    return countLabelReadEnvelope.parse(data).data
+  },
+
+  /** The labels of an item: the read ones and, in the open count, the expected ones not read. */
+  async listItemLabels(id: string, itemId: string): Promise<CountLabel[]> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/items/${itemId}/labels`)
+    return countLabelsEnvelope.parse(data).data
+  },
+
+  async removeItemLabel(id: string, itemId: string, portionId: string): Promise<void> {
+    await http.delete(`/stock-count/executions/${id}/items/${itemId}/labels/${portionId}`)
   },
 
   async startExecution(id: string): Promise<Execution> {
@@ -395,6 +437,12 @@ export const stockCountService = {
   async requestRecount(id: string, itemId: string, body: RecountBody): Promise<ExecutionItem> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/items/${itemId}/recount`, body)
     return itemEnvelope.parse(data).data
+  },
+
+  /** What stops the validation and what only warns (admin, awaiting validation). */
+  async getPendings(id: string): Promise<Pendings> {
+    const { data } = await http.get<unknown>(`/stock-count/executions/${id}/pendings`)
+    return pendingsEnvelope.parse(data).data
   },
 
   async validateExecution(id: string, body: ValidateBody): Promise<Execution> {

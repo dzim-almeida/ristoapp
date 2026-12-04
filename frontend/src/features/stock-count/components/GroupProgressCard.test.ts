@@ -23,3 +23,17 @@ describe('GroupProgressCard', () => {
     expect(closed.emitted('open')).toHaveLength(1)
   })
 })
+
+describe('GroupProgressCard after Stock-Count 19', () => {
+  it('shows the labels of the group and "Revisar" on a complete group', () => {
+    // Stock-Count 19 · case 17
+    const labels = (count: number, pots: number) =>
+      mount(GroupProgressCard, { props: { group: { name: 'Molhos', total: 6, counted: 6, excluded: 0 }, canMeasure: true, labels: { labels: count, pots } } })
+    expect(labels(0, 0).get('[data-part="group-labels"]').text()).toBe('sem etiquetas')
+    expect(labels(28, 0).get('[data-part="group-labels"]').text()).toBe('28 etiquetas lidas')
+    const pots = labels(13, 3)
+    expect(pots.get('[data-part="group-labels"]').text()).toBe('13 etiquetas · 3 potes')
+    expect(pots.get('button').text()).toBe('Revisar')
+    expect(mountCard(4, 0).find('[data-part="group-labels"]').exists()).toBe(false)
+  })
+})

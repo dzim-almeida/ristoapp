@@ -3,8 +3,17 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/shared/api/errors'
 
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './constants'
-import { EXECUTIONS, NOW, ROUTINES, execution, routine } from './fixtures'
+import { EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from './fixtures'
 import {
+  cutText,
+  enteredExpected,
+  expectedWithEntry,
+  pendingReason,
+  pendingTitle,
+  purchaseText,
+  warningText,
+  labelsText,
+  labelTotals,
   accuracyBand,
   adjustmentRequest,
   eventText,
@@ -326,5 +335,60 @@ describe('occurrenceError', () => {
       'A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina.',
     )
     expect(occurrenceError(new ApiError(422, 'SELECTION_EMPTY', 'x'))).toBe('Não há insumos ativos, nem inativos com saldo, para contar.')
+  })
+})
+
+describe('labels in the count (Stock-Count 19)', () => {
+  it('sums the labels and the pots of the count and of each group', () => {
+    // Stock-Count 19 · case 17
+    const a = { id: 'a', name: 'A' }
+    const b = { id: 'b', name: 'B' }
+    const { total, byGroup } = labelTotals([
+      { labels_read: 3, pots_weighed: 1, groups: [a] },
+      { labels_read: 2, pots_weighed: 0, groups: [a, b] },
+      { labels_read: 0, pots_weighed: 0, groups: [] },
+    ])
+    expect(total).toEqual({ labels: 5, pots: 1 })
+    expect(byGroup.get('a')).toEqual({ labels: 5, pots: 1 })
+    expect(byGroup.get('b')).toEqual({ labels: 2, pots: 0 })
+    expect(labelsText({ labels: 0, pots: 0 })).toBe('sem etiquetas')
+    expect(labelsText({ labels: 28, pots: 0 })).toBe('28 etiquetas lidas')
+    expect(labelsText({ labels: 1, pots: 0 })).toBe('1 etiqueta lida')
+    expect(labelsText({ labels: 13, pots: 3 })).toBe('13 etiquetas · 3 potes')
+  })
+
+  it('says the cut: now on the first submission, the one written on a new one', () => {
+    // Stock-Count 19 · case 11
+    expect(cutText(null, NOW)).toBe('hoje, 24/11/2026 às 10:00')
+    expect(cutText('2026-11-23T17:10:00Z', NOW)).toBe('23/11/2026 às 14:10')
+  })
+})
+
+describe('pendings and warnings (Stock-Count 19)', () => {
+  it('says the reason of each pending and the title of a label', () => {
+    // Stock-Count 19 · case 12
+    const [recount, surplus, label] = PENDINGS.required
+    expect(pendingReason(recount!, 'un')).toBe('outra contagem gravou este insumo depois do marco')
+    expect(pendingReason({ ...recount!, reason: 'no_marker' }, 'un')).toBe('a medição é de antes da série: meça de novo')
+    expect(pendingReason(surplus!, 'un')).toBe('sobra acima da tolerância de 2,25 un')
+    expect(pendingTitle(label!)).toBe('Porção 3 de Molho de Pimenta Artesanal')
+  })
+
+  it('says the five warnings, and whether a purchase enters the expected', () => {
+    // Stock-Count 19 · case 15
+    const texts = PENDINGS.warnings.map((warning) => warningText(warning, PENDINGS.cut_at, 'un'))
+    expect(texts.map((text) => text.title)).toEqual([
+      'Consumo real abaixo do estimado: Suco Integral de Laranja 1 L',
+      'OP-0112 aberta no corte',
+      'OP-0113 concluída durante a medição',
+      'Vodka Importada 1 L recontado depois do corte',
+      'Entrada lançada depois do marco: Refrigerante Cola Lata 350 ml',
+    ])
+    expect(texts[0]!.text).toBe('Saíram 2 un e as OPs estimam 6 un. Falta lançar uma compra?')
+    expect(texts[4]!.text).toBe('Refrigerante Cola Lata 350 ml, 10 un, recebida antes: entra no esperado.')
+    const after = { ...PENDINGS.warnings[4]!, received_at: '2026-11-24T15:00:00Z' }
+    expect(enteredExpected(after, PENDINGS.cut_at)).toBe(false)
+    expect(purchaseText(after, PENDINGS.cut_at, 'un')).toContain('recebida depois: fica para a semana seguinte.')
+    expect(expectedWithEntry('25.000', 10)).toBe('15 + entrada 10')
   })
 })

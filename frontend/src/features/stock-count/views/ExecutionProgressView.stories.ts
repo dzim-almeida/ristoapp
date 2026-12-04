@@ -7,7 +7,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { executionInProgress, RESPONSIBLES } from '../fixtures'
+import { executionInProgress, executionItem, RESPONSIBLES, SEMI_ITEM } from '../fixtures'
 import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { Execution } from '../types'
 import ExecutionProgressView from './ExecutionProgressView.vue'
@@ -21,6 +21,8 @@ function filledClient(execution: Execution): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(stockCountKeys.execution(execution.id), execution)
   client.setQueryData(stockCountKeys.responsibles, RESPONSIBLES)
+  // A semi-prepared item with labels read: "Ler etiquetas" and the labels of the group (Stock-Count 19)
+  client.setQueryData(stockCountKeys.allItems(execution.id), [executionItem(), SEMI_ITEM])
   return client
 }
 

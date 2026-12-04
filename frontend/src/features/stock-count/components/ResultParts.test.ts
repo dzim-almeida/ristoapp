@@ -10,7 +10,6 @@ import { signIn, testRouter } from '../test-utils'
 import CauseSelect from './CauseSelect.vue'
 import ExcludedItemsBlock from './ExcludedItemsBlock.vue'
 import ItemAlerts from './ItemAlerts.vue'
-import MovedItemsNotice from './MovedItemsNotice.vue'
 import ResultFilters from './ResultFilters.vue'
 import ResultItemMenu from './ResultItemMenu.vue'
 import ResultSummaryCards from './ResultSummaryCards.vue'
@@ -79,17 +78,27 @@ describe('CauseSelect', () => {
     const select = wrapper.getComponent(BaseSelect)
     expect(select.props('modelValue')).toBe('unidentified')
     expect(select.props('options').find((option: { value: string | null }) => option.value === 'unidentified')!.label).toBe('Não identificada')
+    // Only the four causes of the validation (Stock-Count 19 §9.5)
+    expect(select.props('options').map((option: { value: string | null }) => option.value)).toEqual(['breakage', 'waste', 'unlogged_consumption', 'unidentified'])
     select.vm.$emit('update:modelValue', 'breakage')
     expect(wrapper.getComponent(CauseSelect).emitted('change')).toEqual([['breakage']])
   })
 })
 
 describe('ItemAlerts', () => {
-  it('shows moved, accepted and no cost', () => {
-    // Stock-Count 11 · case 15
-    expect(mount(ItemAlerts, { props: { moved: true, accepted: false, costMissing: false } }).text()).toBe('Movimentado')
-    expect(mount(ItemAlerts, { props: { moved: true, accepted: true, costMissing: true } }).text()).toBe('Movimento aceitoSem custo')
-    expect(mount(ItemAlerts, { props: { moved: false, accepted: false, costMissing: false } }).text()).toBe('')
+  it('shows the seals of the row', () => {
+    // Stock-Count 11 · case 15, Stock-Count 19 §9.5: the moved seals left with the acceptance
+    expect(
+      mount(ItemAlerts, {
+        props: {
+          alerts: [
+            { tone: 'danger', text: 'Sobra acima da tolerância' },
+            { tone: 'amber', text: 'Sem custo' },
+          ],
+        },
+      }).text(),
+    ).toBe('Sobra acima da tolerânciaSem custo')
+    expect(mount(ItemAlerts, { props: { alerts: [] } }).text()).toBe('')
   })
 })
 
@@ -136,15 +145,6 @@ describe('SalesStatusNotice', () => {
     await withRouter(SalesStatusNotice, { status: SALES_STATUS, startedAt: started, canPost: true })
     expect(wrapper!.text()).toContain('As vendas estão lançadas só até 22/11')
     expect(wrapper!.text()).not.toContain('Lançar vendas')
-  })
-})
-
-describe('MovedItemsNotice', () => {
-  it('says how many are left to decide', async () => {
-    // Stock-Count 11 · case 18
-    await withRouter(MovedItemsNotice, { total: 2, decided: 1 })
-    expect(wrapper!.get('[data-part="moved-notice"]').text()).toContain('2 itens tiveram movimento durante a contagem')
-    expect(wrapper!.text()).toContain('Revise cada um: aceite ou peça recontagem. Falta decidir 1 de 2.')
   })
 })
 

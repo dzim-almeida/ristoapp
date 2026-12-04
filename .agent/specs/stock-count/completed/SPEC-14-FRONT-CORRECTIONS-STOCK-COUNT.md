@@ -202,3 +202,5 @@ Referência: [Figma B2](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb?node
 16. As abas trazem os contadores entre parênteses ("Todos (6)", "Pendentes (4)", "Contados (2)") e continuam filtrando pela URL; a busca continua filtrando (caso 39 da Stock-Count 10, atualizado).
 17. Abas e busca no topo do cartão dos itens, a busca com `w-full min-w-0 md:flex-1` e o controle no tom neutro; os itens dentro do cartão, depois da barra.
 18. Celular: a barra empilha (`flex-col`, `md:flex-row`), a busca na largura toda; a barra de salvamento e a ficha recolhível continuam.
+
+> **Revisão 1 (2026-12-04), [Stock-Count 19](./SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md):** o diálogo "Validar contagem" deixou de existir: "Validar e baixar" mostra SAI, SOBRAS, INSUMOS e CORTE, sem a acuracidade. A acuracidade com cor continua nos cartões do resultado e da conferência.

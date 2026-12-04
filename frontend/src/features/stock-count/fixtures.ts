@@ -1,8 +1,11 @@
 // Answers of the stock-count API for tests and stories (fictitious names). Each list fixture has
 // only the fields of its *ListOut (docs/_shared/learn, list-fixture-copied-from-detail).
 import type {
+  CountLabel,
+  CountLabelRead,
   ExecutionEvent,
   ExecutionItem,
+  Pendings,
   ItemLot,
   ResultItem,
   ResultSummary,
@@ -163,6 +166,9 @@ export function execution(overrides: Partial<ExecutionListEntry> = {}): Executio
     corrects: null,
     corrected_by: null,
     accuracy: null,
+    cut_at: null,
+    completeness: null,
+    missing_items: null,
     ...overrides,
   }
 }
@@ -485,6 +491,9 @@ export function executionItem(overrides: Partial<ExecutionItem> = {}): Execution
     ],
     total: '41.000',
     excluded: null,
+    measured_at: '2026-11-24T10:40:00Z',
+    labels_read: 0,
+    pots_weighed: 0,
     moved_during_count: false,
     other_executions: [],
     ...overrides,
@@ -508,6 +517,7 @@ export const PENDING_ITEM = executionItem({
   version: 1,
   measurements: [],
   total: null,
+  measured_at: null,
 })
 
 /** CT-0031 in progress, blind, 6 of 15 with 1 excluded, three groups and an overlap. */
@@ -543,8 +553,11 @@ export function resultItem(overrides: Partial<ResultItem> = {}): ResultItem {
     round_number: 1,
     recount_count: 0,
     cause: null,
+    written_quantity: null,
     estimated_value: '-87.50',
     cost_missing: false,
+    written_value: null,
+    surplus_status: null,
     ...overrides,
   }
 }
@@ -605,6 +618,8 @@ export const RESULT_SUMMARY: ResultSummary = {
   surplus_count: 1,
   accuracy: '85.71',
   moved_items: 2,
+  labels_missing: 3,
+  items_without_difference: 11,
   shortage_value: '-214.40',
   surplus_value: '38.00',
   net_value: '-176.40',
@@ -704,3 +719,141 @@ export const ASSIGNED_EVENT: ExecutionEvent = event('6f6f6f6f-6f6f-4f6f-8f6f-6f6
   details: { from: 'Marcos Silva', to: 'Davi Santos' },
   created_at: '2026-11-24T11:20:00Z',
 })
+
+// --- labels and pendings (Stock-Count 19) ----------------------------------------------------------
+
+/** A semi-prepared item of CT-0031, counted by its labels. */
+export const SEMI_ITEM = executionItem({
+  id: '8d9e0f1a-2b3c-4d4e-8f5a-6b7c8d9e0f1a',
+  position: 3,
+  item: {
+    id: '9e0f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b',
+    name: 'Molho de Tomate da Casa',
+    sku: null,
+    category: 'Preparos',
+    kind: 'semi_prepared',
+    unit: 'kg',
+    base_unit: 'g',
+    packages: [],
+  },
+  status: 'counted',
+  version: 2,
+  groups: [{ id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos' }],
+  measurements: [],
+  total: null,
+  labels_read: 2,
+})
+
+/** Portions of the lot L-0231 of the sauce: two read, one used and found. */
+export function countLabel(overrides: Partial<CountLabel> = {}): CountLabel {
+  return {
+    portion_id: 'a0b1c2d3-e4f5-4a6b-8c7d-8e9f0a1b2c3d',
+    lot_id: ITEM_LOTS[0]!.id,
+    lot_code: 'L-0231',
+    label: 'Porção 1',
+    label_code: 'L-0231-1',
+    portioning: 'portions',
+    read_at: '2026-11-24T10:42:00Z',
+    read_by_name: 'Marcos Silva',
+    weight: null,
+    already_used: false,
+    ...overrides,
+  }
+}
+
+export const ITEM_LABELS: CountLabel[] = [
+  countLabel(),
+  countLabel({ portion_id: 'b1c2d3e4-f5a6-4b7c-8d8e-9f0a1b2c3d4e', label: 'Porção 2', label_code: 'L-0231-2' }),
+  countLabel({ portion_id: 'c2d3e4f5-a6b7-4c8d-9e9f-0a1b2c3d4e5f', label: 'Porção 3', label_code: 'L-0231-3', already_used: true }),
+]
+
+/** The pot of a whole lot, read and weighed. */
+export const POT_LABEL = countLabel({
+  portion_id: 'd3e4f5a6-b7c8-4d9e-8f0a-1b2c3d4e5f60',
+  lot_id: 'e4f5a6b7-c8d9-4e0f-9a1b-2c3d4e5f6071',
+  lot_code: 'L-0240',
+  label: 'Lote inteiro',
+  label_code: 'L-0240',
+  portioning: 'whole',
+  weight: '1.250',
+})
+
+export const COUNT_LABEL_READ: CountLabelRead = {
+  label: countLabel(),
+  item: { id: SEMI_ITEM.id, name: 'Molho de Tomate da Casa', status: 'counted', version: 2 },
+}
+
+/** The pendings of CT-0031 in review: one of each kind and the five warnings. */
+export const PENDINGS: Pendings = {
+  cut_at: '2026-11-24T14:10:00Z',
+  required: [
+    {
+      kind: 'recount',
+      item: { id: RESULT_ITEMS[0]!.id, name: 'Cerveja Long Neck 355 ml' },
+      label: null,
+      quantity: null,
+      tolerance: null,
+      reason: 'other_count',
+    },
+    {
+      kind: 'surplus_above_tolerance',
+      item: { id: RESULT_ITEMS[1]!.id, name: 'Refrigerante Cola Lata 350 ml' },
+      label: null,
+      quantity: '3.000',
+      tolerance: '2.250',
+      reason: null,
+    },
+    {
+      kind: 'used_label_found',
+      item: { id: RESULT_ITEMS[4]!.id, name: 'Molho de Pimenta Artesanal' },
+      label: { portion_id: ITEM_LABELS[2]!.portion_id, lot_code: 'L-0231', label: 'Porção 3', label_code: 'L-0231-3' },
+      quantity: '0.500',
+      tolerance: null,
+      reason: null,
+    },
+  ],
+  warnings: [
+    {
+      kind: 'consumption_below_estimate',
+      item: { id: RESULT_ITEMS[3]!.id, name: 'Suco Integral de Laranja 1 L' },
+      order: null,
+      real: '2.000',
+      estimated: '6.000',
+      received_at: null,
+    },
+    {
+      kind: 'order_open_at_cut',
+      item: null,
+      order: { id: 'f5a6b7c8-d9e0-4f1a-8b2c-3d4e5f607182', code: 'OP-0112', recipe_name: 'Molho de Tomate da Casa' },
+      real: null,
+      estimated: null,
+      received_at: null,
+    },
+    {
+      kind: 'order_completed_while_measuring',
+      item: null,
+      order: { id: 'a6b7c8d9-e0f1-4a2b-9c3d-4e5f60718293', code: 'OP-0113', recipe_name: 'Caldo de Legumes' },
+      real: null,
+      estimated: null,
+      received_at: null,
+    },
+    {
+      kind: 'recounted_after_cut',
+      item: { id: RESULT_ITEMS[2]!.id, name: 'Vodka Importada 1 L' },
+      order: null,
+      real: null,
+      estimated: null,
+      received_at: null,
+    },
+    {
+      kind: 'purchase_after_marker',
+      item: { id: RESULT_ITEMS[1]!.id, name: 'Refrigerante Cola Lata 350 ml' },
+      order: null,
+      real: '10.000',
+      estimated: null,
+      received_at: '2026-11-24T12:00:00Z',
+    },
+  ],
+  completeness: 'complete',
+  missing_items: 0,
+}

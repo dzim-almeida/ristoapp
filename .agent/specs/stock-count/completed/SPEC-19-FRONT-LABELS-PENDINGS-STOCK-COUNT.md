@@ -2,16 +2,25 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-04) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Stock-Count 28 (dados que faltavam do Figma), Stock-Count 15 (marco, leitura única das etiquetas, pote), Stock-Count 16 (pendências, avisos e "Validar e baixar") |
 | Bloqueia     | Stock-Count 20 (resultado depois de baixar) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 108 a 115, 119 e 120; [Stock-Count 15](./completed/SPEC-15-MARKER-LABELS-STOCK-COUNT.md) §4 e Revisão 2; [Stock-Count 16](./completed/SPEC-16-VALIDATE-AND-WRITE-OFF-STOCK-COUNT.md) §4 e §5; Figma E02b, E03, E04, E05b a E10b, E11, F01b, F02 a F06, F12, F14 a F16 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 108 a 115, 119 e 120; [Stock-Count 15](./SPEC-15-MARKER-LABELS-STOCK-COUNT.md) §4 e Revisão 2; [Stock-Count 16](./SPEC-16-VALIDATE-AND-WRITE-OFF-STOCK-COUNT.md) §4 e §5; Figma E02b, E03, E04, E05b a E10b, E11, F01b, F02 a F06, F12, F14 a F16 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) "Potes pesados" e "· {n} potes" do E02b ficam de fora: a API não traz esse número, e uma spec de tela não muda o backend (D1); (2) "Lançar a compra que faltou" (F03) e "Nova Entrada" (F16) abrem Movimentações em nova aba, e as pendências recarregam ao voltar (D2); (3) as resoluções de sobra e de etiqueta achada ficam na tela até "Validar e baixar", que as manda juntas (D3).
 
 
 > **Revisão 2 (2026-12-03) — respostas da revisão do conjunto:** (1) a D1 deixa de valer: "Potes pesados" (cartão do progresso, soma de `pots_weighed`) e "· {n} potes" no cartão da categoria entram, com a Stock-Count 28 como dependência; (2) os `MovedItems*` são apagados nesta spec, com os casos deles em `ReviewDialogs.test.ts` e `ResultParts.test.ts` (aprovado pelo usuário). As outras decisões da Revisão 1 continuam a confirmar.
+
+
+> **Revisão 3 (2026-12-04) — implementação:** o que ficou diferente do texto, por falta no contrato ou por ser de `shared` (perguntas abertas ao usuário, sem mexer em `shared`):
+> 1. **Fora da API, omitidos:** o selo "{n} sem leitura" e "Devolvida e não achada" por insumo e o "· {n} etiquetas" na coluna INSUMOS / GRUPO do F01b (o resultado não traz etiquetas por item); LIDA POR / QUANDO e "Ver lote →" no cartão da etiqueta achada (a pendência traz só `portion_id`, `lot_code`, `label` e `label_code`); o código da outra contagem no motivo da recontagem (o `reason` vem sem código: sai o texto genérico); o nome do insumo e a validade no painel do pote (E08b); a quantidade de semi-preparado no rodapé da tabela ("{q} de semi-preparado"), que diz só "{n} etiquetas sem leitura".
+> 2. **Janela do F05:** "Janela: até {corte}"; o resumo não traz o último corte validado (§9.7 já previa).
+> 3. **Selos da coluna ALERTAS:** "Recontagem pendente", "Sobra acima da tolerância" (verde "Sobra aceita" depois de resolvida), "Etiqueta usada achada" ("Etiqueta resolvida"), "Dentro da tolerância" e "Sobra aceita" (`surplus_status`) e "Sem custo". `ItemAlerts` passa a receber a lista de selos; `ResultTable` ganha `alertsOf` e `expectedOf` (no lugar de `isAccepted`); o resultado concluído usa os selos do próprio item.
+> 4. **Conferência:** os cartões do F01b substituem o `ExecutionHeaderCard` na conferência; com a leitura das pendências falhando, aparece "Não foi possível carregar as pendências" com "Tentar novamente" e "Validar e baixar" fica desabilitado (achado da revisão). Uma pendência de recontagem nunca se resolve na tela: "Pedir recontagem" abre o `RecountDialog` de hoje.
+> 5. **Leitura das etiquetas:** o diálogo não abre em tela cheia no celular (o `BaseDialog` não tem essa opção; é de `shared`); a contagem "Lidas · {n} em {m} insumos" é da sessão do diálogo.
+> 6. **Arquivos de apoio fora da tabela da §4:** `service.listAllExecutionItems` e a chave `allItems` (soma de etiquetas e potes no progresso e na conferência), `ORDER_ROUTE_NAME` ("Ver OP"), `utils.cutMoment`, `resultAlerts` e `pendingAlert`; testes novos `components/ReviewPendings.test.ts` (casos 12 a 15) e `components/ValidateDialog.test.ts` (caso 16). O filtro "Movimentados" do resultado continua (é filtro do resultado, não o aceite).
 
 ---
 
@@ -245,13 +254,13 @@ Query de `GET /pendings` (admin, `awaiting_validation`), com `refetchOnWindowFoc
 
 ## 12. Critérios de aceite
 
-- [ ] Ler etiquetas da contagem inteira pelo QR e pelo código, com o pote pedindo o peso; cada etiqueta deixa o insumo contado.
-- [ ] A medição mostra as etiquetas do insumo, o pote, "Sem lote" e "Não há etiquetas"; "Medir de novo" resolve `ITEM_MOVED_WHILE_MEASURING`.
-- [ ] O envio mostra o corte.
-- [ ] A conferência mostra corte, composição, pendências, avisos e os alertas; validar só com tudo resolvido e as compras confirmadas.
-- [ ] A pendência nova no validar mostra o F06 e mantém as resoluções.
-- [ ] Nenhuma tela diz saldo na contagem cega.
-- [ ] Os casos da §13 passam; `npm run test`, `vue-tsc` e `lint` limpos.
+- [x] Ler etiquetas da contagem inteira pelo QR e pelo código, com o pote pedindo o peso; cada etiqueta deixa o insumo contado.
+- [x] A medição mostra as etiquetas do insumo, o pote, "Sem lote" e "Não há etiquetas"; "Medir de novo" resolve `ITEM_MOVED_WHILE_MEASURING`.
+- [x] O envio mostra o corte.
+- [x] A conferência mostra corte, composição, pendências, avisos e os alertas; validar só com tudo resolvido e as compras confirmadas.
+- [x] A pendência nova no validar mostra o F06 e mantém as resoluções.
+- [x] Nenhuma tela diz saldo na contagem cega.
+- [x] Os casos da §13 passam; `npm run test`, `vue-tsc` e `lint` limpos.
 
 ## 13. Casos de teste
 

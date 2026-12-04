@@ -163,4 +163,35 @@ describe('useMeasurementAutosave', () => {
     expect(changed).toBe(1)
     expect(api.state.value).toBe('error')
   })
+
+  it('asks to measure again when the item moved while measuring; "Medir de novo" restarts it', async () => {
+    // Stock-Count 19 · case 10
+    const save = vi
+      .spyOn(stockCountService, 'saveMeasurements')
+      .mockRejectedValueOnce(new ApiError(409, 'ITEM_MOVED_WHILE_MEASURING', 'x'))
+      .mockResolvedValueOnce(answer(4, { status: 'pending', measurements: [], total: null }))
+    const { api } = setup()
+
+    api.edit([row('40')])
+    await vi.advanceTimersByTimeAsync(600)
+    expect(api.moved.value).toBe(true)
+    expect(api.state.value).toBe('idle')
+
+    await api.restart()
+    expect(save).toHaveBeenLastCalledWith(EXECUTION_ID, executionItem().id, { version: 3, measurements: [], restart: true })
+    expect(api.moved.value).toBe(false)
+    expect(api.rows.value).toEqual([{ quantity: null, unit: 'un', packageId: null }])
+    expect(saved.at(-1)!.version).toBe(4)
+  })
+
+  it('"Não há etiquetas" saves no part for a semi-prepared item', async () => {
+    // Stock-Count 19 · case 10
+    const semi = executionItem({ status: 'pending', measurements: [], total: null, version: 1 })
+    const save = vi.spyOn(stockCountService, 'saveMeasurements').mockResolvedValue(answer(2, { status: 'counted', measurements: [], total: null }))
+    const { api } = setup(semi)
+
+    await api.noLabels()
+    expect(save).toHaveBeenCalledWith(EXECUTION_ID, semi.id, { version: 1, measurements: [] })
+    expect(api.state.value).toBe('saved')
+  })
 })

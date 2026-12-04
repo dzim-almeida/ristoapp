@@ -11,15 +11,17 @@ import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import CauseSelect from '../components/CauseSelect.vue'
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, PENDINGS, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS, SEMI_ITEM } from '../fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
 import { LATER_ROUTES, signIn } from '../test-utils'
-import type { Execution, ResultItem } from '../types'
+import type { Execution, Pending, Pendings } from '../types'
 import ReviewView from './ReviewView.vue'
 
 const SENT = executionInProgress({ status: 'awaiting_validation', submitted_at: '2026-11-24T12:15:00Z', progress: { total: 15, counted: 14, pending: 0, excluded: 1 } })
-const MOVED = RESULT_ITEMS.filter((item) => item.moved_during_count)
+const [RECOUNT, SURPLUS, LABEL] = PENDINGS.required as [Pending, Pending, Pending]
+/** No pending and no warning: the review of the old cases. */
+const CLEAR: Pendings = { ...PENDINGS, required: [], warnings: [] }
 const EXCLUDED = executionItem({
   id: '9e0f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b',
   status: 'excluded',
@@ -41,8 +43,10 @@ beforeEach(() => {
   vi.spyOn(stockCountService, 'getResultSummary').mockResolvedValue(RESULT_SUMMARY)
   vi.spyOn(stockCountService, 'listExcludedItems').mockResolvedValue([EXCLUDED])
   vi.spyOn(stockCountService, 'listAllResultItems').mockImplementation(async (_id, divergence) =>
-    divergence === 'moved' ? MOVED : RESULT_ITEMS.filter((item) => (divergence === 'shortage' ? item.difference.startsWith('-') : !item.difference.startsWith('-') && Number(item.difference) > 0)),
+    divergence === 'all' ? RESULT_ITEMS : RESULT_ITEMS.filter((item) => (divergence === 'shortage' ? item.difference.startsWith('-') : !item.difference.startsWith('-') && Number(item.difference) > 0)),
   )
+  vi.spyOn(stockCountService, 'getPendings').mockResolvedValue(CLEAR)
+  vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue([executionItem(), SEMI_ITEM])
   vi.spyOn(stockCountService, 'getSalesStatus').mockResolvedValue(SALES_STATUS)
   vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
   vi.spyOn(stockCountService, 'listExecutionEvents').mockResolvedValue(page([]))
@@ -81,13 +85,35 @@ async function mountView(execution: Execution | Error = SENT, role: Role = 'admi
 
 const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)
 const dialogButton = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === text)!
-const accept = (item: ResultItem) => async () => {
-  await button('Revisar itens')!.trigger('click')
+const validateButton = () => button('Validar e baixar')!
+async function openPendings() {
+  await wrapper!.get('[data-part="pendings-banner"]').findAll('button').find((node) => node.text() === 'Ver detalhes')!.trigger('click')
   await flushPromises()
-  const card = [...document.querySelectorAll<HTMLElement>('[data-part="moved-item"]')].find((node) => node.textContent?.includes(item.item.name))!
-  ;[...card.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Aceitar movimento')!.click()
+}
+const pendingCard = (kind: Pending['kind']) => document.querySelector<HTMLElement>(`[data-part="pending"][data-kind="${kind}"]`)!
+const buttonIn = (root: ParentNode, text: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].filter((node) => node.textContent?.trim() === text)
+async function choose(title: string) {
+  ;[...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="radio"]')].find((node) => node.textContent?.includes(title))!.click()
   await flushPromises()
-  dialogButton('Fechar').click()
+}
+/** Resolves the surplus and the label of PENDINGS on the screen, through the drawer and the dialogs. */
+async function resolveSurplusAndLabel() {
+  await openPendings()
+  buttonIn(pendingCard('surplus_above_tolerance'), 'Resolver')[0]!.click()
+  await flushPromises()
+  await choose('Aceitar sem explicação')
+  await type('Sobra conferida na câmara fria.')
+  dialogButton('Aceitar a sobra').click()
+  await flushPromises()
+  buttonIn(pendingCard('used_label_found'), 'Devolver')[0]!.click()
+  await flushPromises()
+  buttonIn(document.querySelectorAll('[role="dialog"]')[1]!, 'Devolver pela contagem').at(-1)!.click()
+  await flushPromises()
+}
+async function openValidate() {
+  await validateButton().trigger('click')
+  await flushPromises()
+  document.querySelector<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')!.click()
   await flushPromises()
 }
 async function menuOf(rowIndex: number, item: string) {
@@ -116,31 +142,74 @@ describe('ReviewView', () => {
 
     expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar · CT-0031')
     expect(wrapper!.text()).toContain('Aguardando validação')
-    expect(wrapper!.get('[data-part="started"]').text()).toBe('Hoje, 09:15')
+    expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
     expect(wrapper!.get('[data-part="sales-notice"]').text()).toContain('As vendas estão lançadas só até 22/11')
-    expect(wrapper!.get('[data-part="moved-notice"]').text()).toContain('Falta decidir 1 de 1.')
     expect(wrapper!.get('[data-part="summary-net"]').text()).toContain('−R$ 176,40')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
     expect(wrapper!.get('[data-part="excluded-item"]').text()).toContain('Água com Gás 500 ml')
   })
 
-  it('keeps "Validar contagem" off while a moved item is not decided', async () => {
-    // Stock-Count 11 · case 29
+  it('shows the bands, the cards of the header and the foot of the table, without the moved items', async () => {
+    // Stock-Count 19 · cases 19 and 23
+    vi.mocked(stockCountService.getPendings).mockResolvedValue(PENDINGS)
     await mountView()
-    expect(button('Validar contagem')!.attributes()).toHaveProperty('disabled')
-    expect(wrapper!.get('[data-part="moved-footer"]').text()).toBe('0 de 1 item movimentado revisado. Revise-o para poder validar.')
+
+    expect(wrapper!.get('[data-part="cut"]').text()).toBe('Ter 24/11 · 11:10')
+    expect(wrapper!.get('[data-part="completeness"]').text()).toBe('Completa')
+    expect(wrapper!.get('[data-part="composition"]').text()).toBe('14 insumos · 2 etiquetas')
+    expect(wrapper!.get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências para resolver')
+    expect(wrapper!.get('[data-part="warnings-banner"]').text()).toContain('5 avisos')
+    expect(wrapper!.get('[data-part="labels-missing"]').text()).toContain('3 etiquetas sem leitura')
+    expect(wrapper!.get('[data-part="without-difference"]').text()).toContain('11 de 14 insumos sem diferença')
+
+    const alerts = wrapper!.findAll('[data-part="item-alerts"]').map((node) => node.text())
+    expect(alerts[0]).toBe('Recontagem pendente')
+    expect(alerts[1]).toBe('Sobra acima da tolerância')
+    expect(alerts[4]).toBe('Etiqueta usada achadaSem custo')
+    // The purchase received before the cut entered the expected (aviso purchase_after_marker)
+    expect(wrapper!.findAll('[data-part="expected"]')[1]!.text()).toBe('35 + entrada 10 un')
+
+    expect(wrapper!.text()).not.toMatch(/movimentad/i)
+    expect(wrapper!.find('[data-part="moved-notice"]').exists()).toBe(false)
   })
 
-  it('turns it on once every moved item is decided, and opens the dialog', async () => {
-    // Stock-Count 11 · case 30
+  it('keeps "Validar e baixar" off with a pending and turns it on once all are resolved', async () => {
+    // Stock-Count 19 · case 20
+    vi.mocked(stockCountService.getPendings).mockResolvedValue(PENDINGS)
     await mountView()
-    await accept(MOVED[0]!)()
+    expect(validateButton().attributes()).toHaveProperty('disabled')
+    wrapper!.unmount()
 
-    expect(button('Validar contagem')!.attributes()).not.toHaveProperty('disabled')
-    expect(wrapper!.find('[data-part="moved-footer"]').exists()).toBe(false)
-    await button('Validar contagem')!.trigger('click')
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [SURPLUS, LABEL] })
+    await mountView()
+    expect(validateButton().attributes()).toHaveProperty('disabled')
+    await resolveSurplusAndLabel()
+    expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('2 de 2 resolvidas')
+    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('Pendências resolvidas')
+    expect(validateButton().attributes()).not.toHaveProperty('disabled')
+  })
+
+  it('says why it cannot validate when the pendings cannot be read', async () => {
+    // Stock-Count 19 §10.2: without the pendings, the validation stays off
+    vi.mocked(stockCountService.getPendings).mockRejectedValueOnce(new Error('Network Error')).mockResolvedValue(CLEAR)
+    await mountView()
+    expect(wrapper!.get('[data-part="pendings-error"]').text()).toContain('Não foi possível carregar as pendências.')
+    expect(validateButton().attributes()).toHaveProperty('disabled')
+    await wrapper!.get('[data-part="pendings-error"]').findAll('button').find((node) => node.text() === 'Tentar novamente')!.trigger('click')
     await flushPromises()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Validar a contagem CT-0031?')
+    expect(wrapper!.find('[data-part="pendings-error"]').exists()).toBe(false)
+    expect(validateButton().attributes()).not.toHaveProperty('disabled')
+  })
+
+  it('sends a recount pending to the recount dialog', async () => {
+    // Stock-Count 19 §9.6: a recount is never resolved on the screen
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [RECOUNT] })
+    await mountView()
+    await openPendings()
+    buttonIn(pendingCard('recount'), 'Pedir recontagem')[0]!.click()
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Cerveja Long Neck 355 ml · Rodada 1 → 2')
   })
 
   it.each([
@@ -157,6 +226,8 @@ describe('ReviewView', () => {
     // Stock-Count 11 · case 32
     await mountView(SENT, 'stockist')
     expect(router.currentRoute.value.name).toBe(OVERVIEW_ROUTE_NAME)
+    // Stock-Count 19 · case 22: the pendings are of the admin
+    expect(stockCountService.getPendings).not.toHaveBeenCalled()
   })
 
   it('shows the states of frame 25', async () => {
@@ -181,7 +252,7 @@ describe('ReviewView', () => {
     vi.mocked(stockCountService.getResultSummary).mockResolvedValueOnce({ ...RESULT_SUMMARY, items_counted: 0, items_excluded: 15 })
     await mountView()
     expect(wrapper!.get('[data-part="all-excluded"]').text()).toContain('Todos os itens foram excluídos. Cancele a contagem; ela não pode ser validada.')
-    expect(button('Validar contagem')!.attributes()).toHaveProperty('disabled')
+    expect(validateButton().attributes()).toHaveProperty('disabled')
     wrapper!.unmount()
 
     await mountView(new Error('Network Error'))
@@ -289,28 +360,70 @@ describe('ReviewView', () => {
     expect(stockCountService.listExcludedItems).toHaveBeenCalledTimes(2)
   })
 
-  it('validates with the cause chosen and "unidentified" for the others', async () => {
-    // Stock-Count 11 · case 37
+  it('validates with the purchases, the cause chosen, "unidentified" for the others and the resolutions', async () => {
+    // Stock-Count 11 · case 37, Stock-Count 19 · case 20
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [SURPLUS, LABEL] })
     const validate = vi.spyOn(stockCountService, 'validateExecution').mockResolvedValue(executionInProgress({ status: 'completed' }))
     await mountView()
     wrapper!.findAllComponents(CauseSelect)[0]!.vm.$emit('change', 'breakage')
-    await accept(MOVED[0]!)()
-
-    await button('Validar contagem')!.trigger('click')
+    await resolveSurplusAndLabel()
+    dialogButton('Fechar').click()
     await flushPromises()
-    dialogButton('Validar contagem').click()
+
+    await openValidate()
+    dialogButton('Validar e baixar').click()
     await flushPromises()
 
     expect(validate).toHaveBeenCalledWith(SENT.id, {
-      accepted_moved_item_ids: [MOVED[0]!.id],
+      purchases_attested: true,
       causes: [
         { item_id: RESULT_ITEMS[0]!.id, cause: 'breakage' },
         { item_id: RESULT_ITEMS[2]!.id, cause: 'unidentified' },
         { item_id: RESULT_ITEMS[1]!.id, cause: 'unidentified' },
         { item_id: RESULT_ITEMS[4]!.id, cause: 'unidentified' },
       ],
+      accepted_surpluses: [{ item_id: SURPLUS.item.id, reason: 'Sobra conferida na câmara fria.' }],
+      found_labels: [{ portion_id: LABEL.label!.portion_id, action: 'return' }],
     })
     expect(router.currentRoute.value.name).toBe(RESULT_ROUTE_NAME)
+  })
+
+  it('shows the names of SURPLUS_WITHOUT_COST and COUNT_BALANCE_NEGATIVE', async () => {
+    // Stock-Count 19 · case 21
+    const refused = (code: string) =>
+      new ApiError(409, code, 'x', undefined, [{ field: 'item_id', message: 'Molho de Pimenta Artesanal' }, { field: 'item_id', message: 'Vodka Importada 1 L' }])
+    vi.spyOn(stockCountService, 'validateExecution').mockRejectedValueOnce(refused('SURPLUS_WITHOUT_COST')).mockRejectedValueOnce(refused('COUNT_BALANCE_NEGATIVE'))
+    await mountView()
+    await openValidate()
+    dialogButton('Validar e baixar').click()
+    await flushPromises()
+    expect(document.querySelector('[data-part="validate-error"]')!.textContent).toContain('Há sobra em insumo sem custo médio. Lance a Entrada antes de validar.')
+    expect(document.querySelector('[data-part="refused-names"]')!.textContent).toBe('Molho de Pimenta ArtesanalVodka Importada 1 L')
+
+    dialogButton('Validar e baixar').click()
+    await flushPromises()
+    expect(document.querySelector('[data-part="validate-error"]')!.textContent).toContain('A baixa deixaria o estoque negativo. Peça a recontagem dos insumos.')
+    expect(document.querySelector('[data-part="refused-names"]')!.textContent).toBe('Molho de Pimenta ArtesanalVodka Importada 1 L')
+  })
+
+  it('turns the dialog into F06 on VALIDATION_PENDINGS and "Ver pendências" opens the drawer', async () => {
+    // Stock-Count 19 §7 and §9.7
+    vi.spyOn(stockCountService, 'validateExecution').mockRejectedValue(
+      new ApiError(409, 'VALIDATION_PENDINGS', 'x', undefined, [{ field: 'recount', message: 'Cerveja Long Neck 355 ml' }]),
+    )
+    await mountView()
+    const reads = vi.mocked(stockCountService.getPendings).mock.calls.length
+    await openValidate()
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [RECOUNT] })
+    dialogButton('Validar e baixar').click()
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Apareceu uma pendência')
+    expect(document.querySelector('[data-part="new-pending"]')!.textContent).toContain('Cerveja Long Neck 355 ml: meça de novo')
+    expect(vi.mocked(stockCountService.getPendings).mock.calls.length).toBeGreaterThan(reads)
+
+    dialogButton('Ver pendências').click()
+    await flushPromises()
+    expect(document.querySelector('[data-part="pending"][data-kind="recount"]')).not.toBeNull()
   })
 
   it('shows the expected and the value of a blind count to the admin, with only the calls of the contract', async () => {
@@ -335,14 +448,13 @@ describe('ReviewView', () => {
   it('keeps the validate dialog open with the message when the divergent items cannot be read', async () => {
     const validate = vi.spyOn(stockCountService, 'validateExecution')
     vi.mocked(stockCountService.listAllResultItems).mockImplementation(async (_id, divergence) => {
-      if (divergence === 'moved') return []
+      if (divergence === 'all') return RESULT_ITEMS
       throw new Error('Network Error')
     })
     await mountView()
 
-    await button('Validar contagem')!.trigger('click')
-    await flushPromises()
-    dialogButton('Validar contagem').click()
+    await openValidate()
+    dialogButton('Validar e baixar').click()
     await flushPromises()
     expect(validate).not.toHaveBeenCalled()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Não foi possível validar agora. Tente novamente.')

@@ -11,6 +11,7 @@ import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-screen'
 import { testRouter } from '../test-utils'
 import type { ResultItem } from '../types'
+import { resultAlerts } from '../utils'
 import CauseSelect from './CauseSelect.vue'
 import ResultTable from './ResultTable.vue'
 
@@ -25,7 +26,7 @@ afterEach(() => {
 
 function mountTable(items: ResultItem[] = RESULT_ITEMS, review = true) {
   wrapper = mount(
-    { render: () => h(BaseTooltipProvider, () => h(ResultTable, { executionId: EXECUTION_ID, items, review, isAccepted: (id: string) => id === RESULT_ITEMS[2]!.id })) },
+    { render: () => h(BaseTooltipProvider, () => h(ResultTable, { executionId: EXECUTION_ID, items, review, alertsOf: (item: ResultItem) => (item.id === RESULT_ITEMS[2]!.id ? [{ tone: 'danger' as const, text: 'Recontagem pendente' }] : resultAlerts(item)) })) },
     { global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
   )
   return wrapper
@@ -48,7 +49,7 @@ describe('ResultTable', () => {
     expect(first.get('[data-part="physical"]').text()).toBe('41 un')
     expect(first.get('[data-part="value"]').text()).toBe('−R$ 87,50')
     expect(first.findComponent(CauseSelect).props('cause')).toBe('unidentified')
-    expect(rows()[2]!.get('[data-part="item-alerts"]').text()).toBe('Movimento aceito')
+    expect(rows()[2]!.get('[data-part="item-alerts"]').text()).toBe('Recontagem pendente')
     // No divergence: "igual" and no select
     const equal = rows()[3]!
     expect(equal.text()).toContain('igual')
@@ -123,7 +124,7 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
             h(ResultTable, {
               executionId: EXECUTION_ID,
               items: RESULT_ITEMS,
-              isAccepted: (id: string) => id === RESULT_ITEMS[2]!.id,
+              alertsOf: (item: ResultItem) => (item.id === RESULT_ITEMS[2]!.id ? [{ tone: 'danger' as const, text: 'Recontagem pendente' }] : resultAlerts(item)),
               onRecount: on('recount'),
               onCause: on('cause'),
               ...props,
@@ -153,7 +154,7 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
     expect(first.get('[data-part="value"]').text()).toBe('−R$ 87,50')
     expect(first.findComponent(CauseSelect).props('cause')).toBe('unidentified')
     expect(first.find('[data-part="item-menu"]').exists()).toBe(true)
-    expect(cards()[2]!.get('[data-part="item-alerts"]').text()).toBe('Movimento aceito')
+    expect(cards()[2]!.get('[data-part="item-alerts"]').text()).toBe('Recontagem pendente')
   })
 
   it('gives the stockist cards without value, money nor cause', async () => {

@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { BaseProgress } from '@/shared/components'
 
 import type { ExecutionProgress, GroupProgress } from '../types'
-import { instantTime } from '../utils'
+import { instantTime, type LabelTotals } from '../utils'
 
 const {
   progress,
@@ -13,6 +13,7 @@ const {
   lastSavedAt = null,
   bar = false,
   hideTotal = false,
+  labels = null,
 } = defineProps<{
   progress: ExecutionProgress
   groups: GroupProgress[]
@@ -21,6 +22,8 @@ const {
   bar?: boolean
   /** The card without the total and its progress bar: the fixed bar shows them (phones). */
   hideTotal?: boolean
+  /** Labels read and pots weighed in the whole count (Stock-Count 19); null while loading. */
+  labels?: LabelTotals | null
 }>()
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -67,6 +70,10 @@ const sharedText = computed(() =>
     <ul class="flex flex-wrap gap-x-6 gap-y-1 text-sm" data-part="counters">
       <li><span class="font-bold text-text">{{ progress.counted }}</span> <span class="text-text-muted">Contados</span></li>
       <li><span class="font-bold text-amber">{{ progress.pending }}</span> <span class="text-text-muted">Pendentes</span></li>
+      <template v-if="labels">
+        <li data-part="labels-read"><span class="font-bold text-text">{{ labels.labels }}</span> <span class="text-text-muted">Etiquetas lidas</span></li>
+        <li data-part="pots-weighed"><span class="font-bold text-text">{{ labels.pots }}</span> <span class="text-text-muted">Potes pesados</span></li>
+      </template>
       <li><span class="font-bold text-text-body">{{ progress.excluded }}</span> <span class="text-text-muted">Excluídos</span></li>
     </ul>
     <p v-if="shared > 0" data-part="shared" class="text-xs text-text-muted">{{ sharedText }}</p>
