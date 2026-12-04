@@ -33,3 +33,10 @@ export interface ValidateBody {
   accepted_surpluses: { item_id: string; reason: string }[]
   found_labels: { portion_id: string; action: 'return' | 'justify'; reason?: string }[]
 }
+
+/** The reversal of a validated count (Stock-Count 20 §8): the justification and the password, as typed. */
+export const reverseCountSchema = z.object({
+  reason: z.string().trim().min(REASON_MIN, 'Escreva ao menos 10 caracteres.').max(REASON_MAX, 'A justificativa pode ter até 500 caracteres.'),
+  password: z.string().min(1, 'Informe a sua senha.'),
+})
+export type ReverseCountBody = z.output<typeof reverseCountSchema>

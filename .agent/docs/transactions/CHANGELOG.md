@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — O atalho "Ajustar estoque" sai do resultado da contagem (Stock-Count 20)
+**Módulos afetados:** transactions (feature `movements`), `shared/composables`
+### Removido
+- `StockAdjustmentHost` (e o teste) e a ponte `shared/composables/useStockAdjustment.ts` (e o teste): o resultado da contagem não abre mais a "Nova Movimentação"; o `App.vue` deixa de montar o host. O atalho por URL `?novo=ajuste` segue como a Transactions 20 deixou.
+
 ## 2026-12-03 — Limpeza do que a Transactions 20 deixou sem uso
 **Módulos afetados:** transactions (feature `movements`)
 ### Removido

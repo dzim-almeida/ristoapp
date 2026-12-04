@@ -1,7 +1,7 @@
 import { computed, readonly, ref, shallowRef, type ComputedRef, type Ref } from 'vue'
 
 /**
- * The bridge of the declared loss dialog (Transactions 20 §6.1), as `useStockAdjustment`: `shared/`
+ * The bridge of the declared loss dialog (Transactions 20 §6.1): `shared/`
  * only declares the contract. A screen (Estoque, Minhas movimentações) asks for the dialog and waits
  * for the answer; the dialog and the writes live in `features/movements`, which registers the host
  * that `App.vue` mounts once. No feature imports another.

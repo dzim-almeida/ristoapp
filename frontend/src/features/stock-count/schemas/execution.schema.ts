@@ -44,4 +44,6 @@ export const executionListSchema = z.object({
   /** Once validated (decision 115). */
   completeness: z.enum(['complete', 'partial']).nullable(),
   missing_items: z.number().int().nullable(),
+  /** "Estornada": the count stays completed and stops being a cut of CMV (Stock-Count 17). */
+  reversed_at: instantSchema.nullable(),
 })

@@ -6,17 +6,15 @@ import { h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import type { Role } from '@/features/auth/types'
-import { http } from '@/shared/api/client'
-import { registerStockAdjustmentHost } from '@/shared/composables/useStockAdjustment'
 import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { EVENTS, executionInProgress, executionItem, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
+import { EVENTS, executionInProgress, executionItem, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS, SEMI_ITEM } from '../fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-screen'
 import { LATER_ROUTES, signIn } from '../test-utils'
-import type { Execution, ResultItem, ResultSummary } from '../types'
+import type { Execution, ExecutionEvent, ResultItem, ResultSummary } from '../types'
 import ResultView from './ResultView.vue'
 
 const COMPLETED = executionInProgress({
@@ -36,7 +34,6 @@ const EXCLUDED = executionItem({
   excluded: { reason: 'Garrafa quebrada, item descontinuado.', by: 'Carlos André', at: '2026-11-24T12:00:00Z' },
 })
 let wrapper: VueWrapper | undefined
-let adjustmentHost: ReturnType<typeof registerStockAdjustmentHost> | undefined
 let router: Router
 
 beforeAll(() => {
@@ -51,12 +48,10 @@ beforeEach(() => {
   vi.spyOn(stockCountService, 'listExecutionEvents').mockResolvedValue(page(EVENTS))
   vi.spyOn(stockCountService, 'getSalesStatus').mockResolvedValue({ ...SALES_STATUS, posted_until: '2026-11-23' })
   vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
-  // The movements host of App.vue (Stock-Count 14 §6.3)
-  adjustmentHost = registerStockAdjustmentHost()
+  vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue([executionItem(), SEMI_ITEM])
 })
 
 afterEach(() => {
-  adjustmentHost?.unregister()
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''
@@ -92,6 +87,27 @@ async function mountView(execution: Execution | Error, role: Role = 'admin', opt
 }
 
 const headers = () => wrapper!.findAll('thead th').map((th) => th.text())
+const menuItems = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((node) => node.textContent?.trim())
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
+const dialogButton = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === text)!
+async function chooseMenu(selector: string, item: string) {
+  await wrapper!.get(selector).trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === item)!.click()
+  await flushPromises()
+}
+async function fill(reason: string, password: string) {
+  const textarea = dialog().querySelector<HTMLTextAreaElement>('textarea')!
+  textarea.value = reason
+  textarea.dispatchEvent(new Event('input'))
+  const input = dialog().querySelector<HTMLInputElement>('input[type="password"]')!
+  input.value = password
+  input.dispatchEvent(new Event('input'))
+  await flushPromises()
+}
+const VALIDATED: ExecutionEvent = { ...EVENTS[0]!, id: '7a7a7a7a-7a7a-4a7a-8a7a-7a7a7a7a7a7a', event_type: 'validated', reason: null, item: null, details: { items: 14, lines: 18, completeness: 'complete' } }
+const REVERSED: ExecutionEvent = { ...VALIDATED, id: '8b8b8b8b-8b8b-4b8b-8b8b-8b8b8b8b8b8b', event_type: 'reversed', reason: 'Validada com a compra errada.', details: { items: 14, lines: 18 } }
+const REVERSED_COUNT = { ...COMPLETED, reversed_at: '2026-11-25T12:00:00Z', reversed_by_name: 'Carlos André', reversal_reason: 'Validada com a compra errada.' }
 
 describe('ResultView', () => {
   it('shows the admin the completed result: values, causes as text, the shortcut, the excluded and the trail', async () => {
@@ -99,16 +115,20 @@ describe('ResultView', () => {
     await mountView(COMPLETED)
 
     expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar · CT-0031')
-    expect(wrapper!.get('[data-part="result-message"]').text()).toBe('Validada por Carlos André em 24/11 às 10:02. Esta contagem não muda mais.')
-    expect(wrapper!.get('[data-part="started"]').text()).toBe('Hoje, 10:02')
-    expect(wrapper!.get('[data-part="execution-card"]').text()).toContain('por Carlos André')
+    // Stock-Count 20 · case 7: the validation wrote off the stock
+    expect(wrapper!.get('[data-part="result-message"]').text()).toBe('Validada por Carlos André em 24/11 às 10:02. O estoque foi baixado.')
+    expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
     expect(wrapper!.get('[data-part="summary-net"]').text()).toContain('−R$ 176,40')
     expect(headers()).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
     expect(wrapper!.findAll('[data-part="cause"]')[0]!.text()).toBe('Não identificada')
-    expect(wrapper!.findAll('[data-part="adjust-stock"]')).toHaveLength(4)
+    expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
+    expect(wrapper!.findAll('[data-part="item-menu"]')).toHaveLength(RESULT_ITEMS.length)
+    expect(wrapper!.get('[data-part="labels-missing"]').text()).toContain('3 etiquetas sem leitura')
     expect(wrapper!.get('[data-part="excluded-item"]').text()).toContain('Água com Gás 500 ml')
     expect(wrapper!.findAll('[data-part="event"]')).toHaveLength(5)
-    expect(wrapper!.text()).toContain('Contagem corretiva')
+    await wrapper!.get('[data-part="execution-menu"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(menuItems()).toEqual(['Contagem corretiva', 'Estornar contagem'])
   })
 
   it('takes the admin of a submitted count to the review', async () => {
@@ -121,24 +141,25 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 24
     await mountView(SENT, 'stockist')
 
-    expect(wrapper!.get('[data-part="values-notice"]').text()).toBe('Valores em R$ e custos aparecem só para o administrador.')
+    expect(wrapper!.get('[data-part="values-notice"]').text()).toBe('Só o administrador confere e valida. Você vê o resultado em modo de leitura.')
     expect(headers()).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Alertas'])
     expect(wrapper!.get('[data-part="read-only-note"]').text()).toBe('Somente leitura. Dúvidas sobre algum item? Fale com o administrador.')
-    expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="item-menu"]').exists()).toBe(false)
   })
 
-  it('shows the stockist a completed count with "Validada por..." and the shortcut', async () => {
-    // Stock-Count 12 · case 25
+  it('shows the stockist a completed count in reading mode, without R$ and without menus', async () => {
+    // Stock-Count 12 · case 25, Stock-Count 20 · case 11
     await mountView(COMPLETED, 'stockist')
     expect(wrapper!.get('[data-part="result-message"]').text()).toContain('Validada por Carlos André')
-    expect(wrapper!.findAll('[data-part="adjust-stock"]').length).toBeGreaterThan(0)
+    expect(wrapper!.find('[data-part="execution-menu"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="item-menu"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('R$')
   })
 
   it('never writes R$ for the stockist', async () => {
     // Stock-Count 12 · case 26
     await mountView(COMPLETED, 'stockist')
-    const text = wrapper!.text().replace('Valores em R$ e custos aparecem só para o administrador.', '')
-    expect(text).not.toContain('R$')
+    expect(wrapper!.text()).not.toContain('R$')
     expect(wrapper!.text()).not.toContain('sem custo')
   })
 
@@ -155,7 +176,9 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 28
     await mountView({ ...COMPLETED, corrected_by: { id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'CT-0032' } })
     expect(wrapper!.get('[data-part="corrected-notice"]').text()).toContain('Esta contagem foi corrigida por CT-0032.')
-    expect(wrapper!.findAll('button').some((button) => button.text() === 'Contagem corretiva')).toBe(false)
+    await wrapper!.get('[data-part="execution-menu"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(menuItems()).toEqual(['Estornar contagem'])
   })
 
   it('shows the states of frame 25', async () => {
@@ -214,44 +237,109 @@ describe('ResultView', () => {
     expect(wrapper!.get('[data-part="timeline-error"]').text()).toContain('Não foi possível carregar o histórico.')
   })
 
-  it('opens the movements panel filled on this screen when "Ajustar estoque" is clicked, without calling any API', async () => {
-    // Stock-Count 12 · case 36; Stock-Count 14 · case 15: no change of route
+  it('reverses with the password and the justification, and says how many lines were undone', async () => {
+    // Stock-Count 20 · case 8
+    vi.mocked(stockCountService.listExecutionEvents).mockResolvedValue(page([VALIDATED, ...EVENTS]))
+    const reverse = vi.spyOn(stockCountService, 'reverseExecution').mockResolvedValue(REVERSED_COUNT)
     await mountView(COMPLETED)
-    const before = router.currentRoute.value.fullPath
-    const writes = [vi.spyOn(http, 'post'), vi.spyOn(http, 'patch'), vi.spyOn(http, 'put'), vi.spyOn(http, 'delete')]
-    await wrapper!.findAll('[data-part="adjust-stock"]')[0]!.trigger('click')
+    await chooseMenu('[data-part="execution-menu"]', 'Estornar contagem')
+    expect(dialog().textContent).toContain('Estornar a contagem CT-0031?')
+    expect(dialog().querySelector('[data-part="reversal-warning"]')!.textContent).toContain('18 linhas são estornadas.')
+
+    vi.mocked(stockCountService.getExecution).mockResolvedValue(REVERSED_COUNT)
+    vi.mocked(stockCountService.listExecutionEvents).mockResolvedValue(page([REVERSED, VALIDATED, ...EVENTS]))
+    await fill('  Validada com a compra errada.  ', 'segredo 1')
+    dialogButton('Estornar contagem').click()
+    await flushPromises()
+    expect(reverse).toHaveBeenCalledWith(COMPLETED.id, { reason: 'Validada com a compra errada.', password: 'segredo 1' })
+    expect(wrapper!.get('[data-part="reversed-success"]').text()).toBe('Contagem estornada. 18 linhas desfeitas.')
+  })
+
+  it('shows "Senha incorreta." in the field and the refusals of F09', async () => {
+    // Stock-Count 20 §7
+    vi.spyOn(stockCountService, 'reverseExecution')
+      .mockRejectedValueOnce(new ApiError(422, 'INVALID_PASSWORD', 'Senha incorreta.', { password: 'Senha incorreta.' }))
+      .mockRejectedValueOnce(new ApiError(409, 'COUNT_SUPERSEDED', 'x', undefined, [{ field: 'items', message: 'Cerveja Long Neck 355 ml' }]))
+    await mountView(COMPLETED)
+    await chooseMenu('[data-part="execution-menu"]', 'Estornar contagem')
+    await fill('Validada com a compra errada.', 'errada')
+    dialogButton('Estornar contagem').click()
+    await flushPromises()
+    expect(dialog().textContent).toContain('Senha incorreta.')
+    expect(dialog().querySelector<HTMLInputElement>('input[type="password"]')!.value).toBe('')
+
+    await fill('Validada com a compra errada.', 'segredo 1')
+    dialogButton('Estornar contagem').click()
+    await flushPromises()
+    expect(dialog().textContent).toContain('Não é possível estornar')
+    expect(dialog().querySelector('[data-part="refusal-title"]')!.textContent).toBe('Há uma contagem posterior destes insumos')
+    expect(dialog().querySelector('[data-part="refusal-line"]')!.textContent).toContain('Cerveja Long Neck 355 ml')
+    dialogButton('Entendi').click()
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('says the count was already reversed and reads it again', async () => {
+    // Stock-Count 20 · case 9
+    vi.spyOn(stockCountService, 'reverseExecution').mockRejectedValue(new ApiError(409, 'COUNT_ALREADY_REVERSED', 'Esta contagem já foi estornada.'))
+    await mountView(COMPLETED)
+    const reads = vi.mocked(stockCountService.getExecution).mock.calls.length
+    await chooseMenu('[data-part="execution-menu"]', 'Estornar contagem')
+    await fill('Validada com a compra errada.', 'segredo 1')
+    dialogButton('Estornar contagem').click()
+    await flushPromises()
+    expect(dialog().querySelector('[data-part="reversal-error"]')!.textContent).toContain('Esta contagem já foi estornada.')
+    expect(vi.mocked(stockCountService.getExecution).mock.calls.length).toBeGreaterThan(reads)
+  })
+
+  it('shows a reversed count with its badge, its band and the trail, without reversing again', async () => {
+    // Stock-Count 20 · cases 10 and 12
+    vi.mocked(stockCountService.listExecutionEvents).mockResolvedValue(page([REVERSED, VALIDATED]))
+    await mountView(REVERSED_COUNT)
+    expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Estornada')
+    expect(wrapper!.get('[data-part="result-message"]').text()).toBe('Estornada por Carlos André em 25/11 às 09:00.')
+    expect(wrapper!.get('[data-part="reversed-notice"]').text()).toContain('Contagem estornada: "Validada com a compra errada."')
+    expect(wrapper!.get('[data-part="reversed-notice"]').text()).toContain('Esta contagem não é mais corte de CMV.')
+    expect(wrapper!.find('[data-part="execution-menu"]').exists()).toBe(false)
+    expect(wrapper!.findAll('button').some((button) => button.text() === 'Contagem corretiva')).toBe(true)
+
+    const titles = wrapper!.findAll('[data-part="event-title"]').map((node) => node.text())
+    const details = wrapper!.findAll('[data-part="event-detail"]').map((node) => node.text())
+    expect(titles).toEqual(['Contagem estornada', 'Contagem validada'])
+    expect(details).toEqual(['"Validada com a compra errada.". 18 linhas desfeitas.', 'Atestado: todas as compras da janela estão lançadas. 18 linhas gravadas.'])
+  })
+
+  it('opens the rounds, the movements and the labels of an item from its menu', async () => {
+    // Stock-Count 20 §9.5 (F13)
+    const labels = vi.spyOn(stockCountService, 'listItemLabels').mockResolvedValue(ITEM_LABELS)
+    await mountView(COMPLETED)
+    await wrapper!.findAll('[data-part="item-menu"]')[4]!.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(menuItems()).toEqual(['Ver rodadas', 'Ver movimentações', 'Ver etiquetas'])
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === 'Ver etiquetas')!.click()
+    await flushPromises()
+    expect(labels).toHaveBeenCalledWith(COMPLETED.id, RESULT_ITEMS[4]!.id)
+    expect(document.querySelectorAll('[data-part="item-label"]')).toHaveLength(ITEM_LABELS.length)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await flushPromises()
 
-    expect(router.currentRoute.value.fullPath).toBe(before)
-    expect(adjustmentHost!.pending.value).toEqual({
-      itemId: RESULT_ITEMS[0]!.item.id,
-      direction: 'decrease',
-      quantity: '7',
-      reason: 'Contagem CT-0031',
-    })
-    // D2: the count never writes; the movements panel waits for the confirmation
-    for (const write of writes) expect(write).not.toHaveBeenCalled()
-
-    // Confirmed in the panel: the screen says so and stays, for the next adjustment
-    adjustmentHost!.settle({ status: 'created' })
-    await flushPromises()
-    expect(wrapper!.get('[data-part="adjust-notice"]').text()).toBe(`Ajuste de ${RESULT_ITEMS[0]!.item.name} registrado.`)
-    expect(router.currentRoute.value.fullPath).toBe(before)
-    expect(wrapper!.findAll('[data-part="adjust-stock"]').length).toBeGreaterThan(1)
+    await chooseMenu('[data-part="item-menu"]', 'Ver movimentações')
+    expect(router.currentRoute.value.name).toBe('movimentacoes')
+    expect(router.currentRoute.value.query).toEqual({ busca: 'Cerveja Long Neck 355 ml' })
   })
 })
 
 describe('ResultView on a phone (Stock-Count 13)', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('shows cards with "Ajustar estoque", the note about it and the history folded', async () => {
-    // Stock-Count 13 · case 24
+  it('shows cards with the menu of the item and the history folded', async () => {
+    // Stock-Count 13 · case 24; Stock-Count 20: the menu of the item instead of "Ajustar estoque"
     mockScreenWidth(390)
     await mountView(COMPLETED)
 
     expect(wrapper!.find('table').exists()).toBe(false)
-    expect(wrapper!.findAll('[data-part="adjust-stock"]').every((link) => link.text() === 'Ajustar estoque')).toBe(true)
-    expect(wrapper!.get('[data-part="adjust-note"]').text()).toBe('"Ajustar estoque" abre a Nova Movimentação aqui mesmo, já preenchida. A contagem nunca altera o saldo sozinha.')
+    expect(wrapper!.findAll('[data-part="result-card"] [data-part="item-menu"]')).toHaveLength(RESULT_ITEMS.length)
+    expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
     expect(wrapper!.get('#timeline-list').isVisible()).toBe(false)
     expect(wrapper!.findAll('button').some((button) => button.text() === 'Mostrar histórico')).toBe(true)
   })

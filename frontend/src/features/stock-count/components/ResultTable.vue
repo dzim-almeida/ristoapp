@@ -9,7 +9,6 @@ import { usePhone, useTablet } from '../composables/useScreen'
 import { CAUSE_LABELS, UNIT_LABELS } from '../constants'
 import type { CauseCode, ResultItem, Unit } from '../types'
 import { adjustmentTone, formatSigned, resultAlerts, type ItemAlert } from '../utils'
-import AdjustStockButton from './AdjustStockButton.vue'
 import CauseSelect from './CauseSelect.vue'
 import ItemAlerts from './ItemAlerts.vue'
 import ItemLotsRow from './ItemLotsRow.vue'
@@ -27,7 +26,7 @@ const {
   loading = false,
   hasFilters = false,
   showCause = true,
-  adjustCode = null,
+  itemMenu = false,
 } = defineProps<{
   executionId: string
   items: ResultItem[]
@@ -42,8 +41,8 @@ const {
   hasFilters?: boolean
   /** The stockist has no cause (D8 of Stock-Count 12). */
   showCause?: boolean
-  /** The result of a completed count: "Ajustar estoque" on each divergent row, with this code. */
-  adjustCode?: string | null
+  /** The result of the admin: each row has the menu of the item (F13; Stock-Count 20 §9.5). */
+  itemMenu?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -51,8 +50,9 @@ const emit = defineEmits<{
   recount: [item: ResultItem]
   rounds: [item: ResultItem]
   exclude: [item: ResultItem]
-  /** "Ajustar estoque" of a completed count: the view opens the movements panel (Stock-Count 14 §6.3). */
-  adjust: [item: ResultItem]
+  /** The menu of the result: the movements of the item and its labels (Stock-Count 20 §9.5). */
+  movements: [item: ResultItem]
+  labels: [item: ResultItem]
   clearFilters: []
 }>()
 
@@ -80,9 +80,9 @@ const columns = computed<TableColumn[]>(() => [
   ...(withValues.value ? [{ key: 'value', label: 'Valor est.', align: 'end' as const, class: 'hidden lg:table-cell' }] : []),
   ...(showCause ? [{ key: 'cause', label: 'Causa' }] : []),
   { key: 'alerts', label: 'Alertas' },
-  // The last column has no header: the menu of the review or "Ajustar estoque" of the result. On tablets the
-  // review keeps the actions in the drawer of the item, so the table fits 768 px (Stock-Count 13)
-  ...((review && !detailInDrawer.value) || (!review && adjustCode) ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' }] : []),
+  // The last column has no header: the menu of the review or of the result. On tablets the review keeps
+  // the actions in the drawer of the item, so the table fits 768 px (Stock-Count 13)
+  ...((review && !detailInDrawer.value) || (!review && itemMenu) ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' }] : []),
 ])
 
 const unitLabel = (unit: string) => UNIT_LABELS[unit as Unit] ?? unit
@@ -122,6 +122,7 @@ function toggle(itemId: string): void {
               <span data-part="item-detail" class="text-xs text-text-muted">{{ row.groups.map((group) => group.name).join(', ') || row.item.category }}</span>
             </span>
             <ResultItemMenu v-if="review" :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+            <ResultItemMenu v-else-if="itemMenu" :item="row" mode="result" @rounds="emit('rounds', row)" @movements="emit('movements', row)" @labels="emit('labels', row)" />
           </div>
           <div class="flex items-baseline justify-between gap-3 rounded-xl bg-surface-muted px-3 py-2">
             <span class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Diferença</span>
@@ -166,7 +167,6 @@ function toggle(itemId: string): void {
             </button>
             <ItemLotsRow v-if="opened.has(row.id)" :execution-id="executionId" :item-id="row.id" :item-name="row.item.name" />
           </template>
-          <AdjustStockButton v-if="!review && adjustCode" :item="row" :code="adjustCode" completed labeled @adjust="emit('adjust', row)" />
         </div>
       </template>
       <template #cell-item="{ row }">
@@ -222,7 +222,7 @@ function toggle(itemId: string): void {
       </template>
       <template #cell-actions="{ row }">
         <ResultItemMenu v-if="review" :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
-        <AdjustStockButton v-else-if="adjustCode" :item="row" :code="adjustCode" completed @adjust="emit('adjust', row)" />
+        <ResultItemMenu v-else-if="itemMenu" :item="row" mode="result" @rounds="emit('rounds', row)" @movements="emit('movements', row)" @labels="emit('labels', row)" />
       </template>
       <template #expanded="{ row }">
         <ItemLotsRow :execution-id="executionId" :item-id="row.id" :item-name="row.item.name" />

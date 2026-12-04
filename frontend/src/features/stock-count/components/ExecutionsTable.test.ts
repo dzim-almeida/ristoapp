@@ -137,3 +137,60 @@ describe('ExecutionsTable on a phone (Stock-Count 13)', () => {
     expect(first('stage').text()).toBe('Iniciada')
   })
 })
+
+describe('ExecutionsTable after Stock-Count 20', () => {
+  const menuOf = async (row: number) => {
+    await rows()[row]!.get('[data-part="row-menu"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    return { texts: items.map((node) => node.textContent?.trim()), click: (text: string) => items.find((node) => node.textContent?.trim() === text)!.click() }
+  }
+
+  it('offers the menu of a completed count to the admin, with "Estornar contagem" only before the reversal', async () => {
+    // Stock-Count 20 · case 13
+    const reversed = { ...EXECUTIONS[5]!, reversed_at: '2026-11-25T12:00:00Z' }
+    const { events } = await mountTable({ executions: [...EXECUTIONS.slice(0, 5), reversed] })
+    expect(rows()[0]!.find('[data-part="row-menu"]').exists()).toBe(false)
+    expect((await menuOf(3)).texts).toEqual(['Ver resultado', 'Estornar contagem'])
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+    await mountTable({ executions: [...EXECUTIONS.slice(0, 5), reversed] })
+    expect(rows()[5]!.get('[data-part="reversed"]').text()).toBe('Estornada')
+    expect((await menuOf(5)).texts).toEqual(['Ver resultado', 'Contagem corretiva'])
+    expect(events).toEqual({})
+  })
+
+  it('asks the view to reverse or to correct, and has no menu for the stockist', async () => {
+    // Stock-Count 20 · case 13 (D4: the reversal opens in the list)
+    signIn('admin')
+    const router = testRouter()
+    await router.push('/contagem')
+    const asked: unknown[][] = []
+    wrapper = mount(
+      {
+        render: () =>
+          h(BaseTooltipProvider, () =>
+            h(ExecutionsTable, {
+              executions: EXECUTIONS,
+              now: NOW,
+              onReverse: (execution: { code: string }) => asked.push(['reverse', execution.code]),
+              onCorrect: (execution: { code: string }) => asked.push(['correct', execution.code]),
+            }),
+          ),
+      },
+      { attachTo: document.body, global: { plugins: [router] } },
+    )
+    await flushPromises()
+    ;(await menuOf(5)).click('Estornar contagem')
+    await flushPromises()
+    ;(await menuOf(5)).click('Contagem corretiva')
+    expect(asked).toEqual([
+      ['reverse', 'CT-0026'],
+      ['correct', 'CT-0026'],
+    ])
+    wrapper.unmount()
+
+    await mountTable({}, 'stockist')
+    expect(wrapper!.find('[data-part="row-menu"]').exists()).toBe(false)
+  })
+})

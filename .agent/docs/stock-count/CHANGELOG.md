@@ -1,5 +1,18 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-04 — Stock-Count 20 Resultado depois da baixa e estorno da contagem (frontend)
+**Módulos afetados:** stock-count (frontend), transactions (frontend: `StockAdjustmentHost` removido)
+### Adicionado
+- "Estornar contagem" (admin, contagem validada) no menu do cabeçalho do resultado e no menu da linha da lista: justificativa e senha (F08), as recusas com a lista e os links "Ver {código}" e "Ver lote" (F09), e o aviso "Contagem estornada. {n} linhas desfeitas.".
+- Contagem estornada: selo "Estornada" na lista e no resultado, a faixa com a justificativa, "Estornada por X em …" no cabeçalho e "Contagem corretiva" como botão; não oferece estornar de novo.
+- Menu do insumo no resultado (admin): "Ver rodadas", "Ver movimentações" e "Ver etiquetas" (semi-preparado, gaveta em leitura).
+- Trilha com "Contagem estornada", "Sobra aceita sem explicação", "Etiqueta devolvida pela contagem", as linhas gravadas na validação e o primeiro envio marcado como "(corte)".
+### Alterado
+- O resultado validado diz "O estoque foi baixado." e usa os cartões e o rodapé da conferência; "Ver relatório" quando a rota existe e a contagem não foi estornada.
+- O aviso depois de "Validar e baixar" virou "Contagem validada. O estoque foi baixado.".
+### Removido
+- "Ajustar estoque" do resultado (`AdjustStockButton`, `useAdjustStock`, `adjustmentRequest`), a ponte `shared/composables/useStockAdjustment.ts` e o `StockAdjustmentHost` do `App.vue`.
+
 ## 2026-12-04 — Stock-Count 19 Medição com etiquetas e conferência com pendências (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

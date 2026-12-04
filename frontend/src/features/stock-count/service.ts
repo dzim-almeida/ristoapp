@@ -9,7 +9,7 @@ import { executionSchema } from './schemas/execution-detail.schema'
 import { countLabelReadSchema, countLabelSchema, executionItemSchema } from './schemas/item.schema'
 import { pendingsSchema } from './schemas/pendings.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
-import type { ExcludeItemBody, RecountBody, ValidateBody } from './schemas/review-actions.schema'
+import type { ExcludeItemBody, RecountBody, ReverseCountBody, ValidateBody } from './schemas/review-actions.schema'
 import { roundSchema } from './schemas/round.schema'
 import { eventSchema } from './schemas/event.schema'
 import type { CorrectionBody } from './schemas/correction-form.schema'
@@ -447,6 +447,12 @@ export const stockCountService = {
 
   async validateExecution(id: string, body: ValidateBody): Promise<Execution> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/validate`, body)
+    return executionEnvelope.parse(data).data
+  },
+
+  /** Reverses a validated count (Stock-Count 17): the admin, with the password. */
+  async reverseExecution(id: string, body: ReverseCountBody): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/reversal`, body)
     return executionEnvelope.parse(data).data
   },
 

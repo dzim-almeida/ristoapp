@@ -44,6 +44,10 @@ export const EXECUTION_ROUTE_NAME = 'contagem-execucao'
 export const MEASURE_ROUTE_NAME = 'contagem-medicao'
 export const REVIEW_ROUTE_NAME = 'contagem-conferencia'
 export const RESULT_ROUTE_NAME = 'contagem-resultado'
+/** The report of a validated count (Stock-Count 21): "Ver relatório" waits for the route. */
+export const REPORT_ROUTE_NAME = 'contagem-relatorio'
+/** The lots of the production feature (F09 "Ver lote", searched by the code). */
+export const LOTS_ROUTE_NAME = 'producao-lotes'
 
 // --- lists --------------------------------------------------------------------------------------
 

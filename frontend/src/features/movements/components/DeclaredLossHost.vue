@@ -8,7 +8,7 @@ import DeclaredLossDialog from './DeclaredLossDialog.vue'
 /**
  * The host of the declared loss bridge (Transactions 20 §6.1): Estoque and Minhas movimentações ask
  * for the dialog through `shared/composables/useDeclaredLoss` and hear "saved" or "cancelled".
- * Mounted once by `App.vue`, as the StockAdjustmentHost. Every role declares (Inventory 29 §4).
+ * Mounted once by `App.vue`. Every role declares (Inventory 29 §4).
  */
 const host = registerDeclaredLossHost()
 onUnmounted(host.unregister)

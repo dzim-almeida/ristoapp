@@ -11,6 +11,8 @@ export const executionSchema = executionListSchema.extend({
   validated_by_name: z.string().nullable(),
   cancelled_by_name: z.string().nullable(),
   cancel_reason: z.string().nullable(),
+  reversed_by_name: z.string().nullable(),
+  reversal_reason: z.string().nullable(),
   last_saved_at: instantSchema.nullable(),
   groups: z.array(
     z.object({ id: z.uuid(), name: z.string(), position: z.number().int(), total: z.number().int(), counted: z.number().int(), excluded: z.number().int() }),

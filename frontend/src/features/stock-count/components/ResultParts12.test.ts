@@ -4,11 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { h, ref } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
-import { registerStockAdjustmentHost } from '@/shared/composables/useStockAdjustment'
 
 import { EVENTS, executionInProgress, NOW, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY } from '../fixtures'
 import { testRouter } from '../test-utils'
-import AdjustStockButton from './AdjustStockButton.vue'
 import CorrectedNotice from './CorrectedNotice.vue'
 import CorrectionDialog from './CorrectionDialog.vue'
 import EventTimeline from './EventTimeline.vue'
@@ -27,56 +25,13 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-async function mountWith(component: object, props: Record<string, unknown>, withMovements = true) {
+async function mountWith(component: object, props: Record<string, unknown>) {
   const router = testRouter()
-  if (withMovements) router.addRoute({ path: '/movimentacoes', name: 'movimentacoes', component: { render: () => null } })
   await router.push('/contagem')
   wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(component, props)) }, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   return router
 }
-
-describe('AdjustStockButton', () => {
-  let host: ReturnType<typeof registerStockAdjustmentHost> | undefined
-  afterEach(() => host?.unregister())
-
-  it('asks for the panel of a shortage and a surplus, and shows nothing for zero or a count not completed', async () => {
-    // Stock-Count 12 · case 09; Stock-Count 14 §6.3: a button, the panel opens on the screen
-    host = registerStockAdjustmentHost()
-    await mountWith(AdjustStockButton, { item: RESULT_ITEMS[0], code: 'CT-0031', completed: true })
-    const button = wrapper!.get('[data-part="adjust-stock"]')
-    expect(button.element.tagName).toBe('BUTTON')
-    expect(button.attributes('aria-label')).toBe('Ajustar estoque de Cerveja Long Neck 355 ml')
-    await button.trigger('click')
-    expect(wrapper!.findComponent(AdjustStockButton).emitted('adjust')).toHaveLength(1)
-    wrapper!.unmount()
-
-    await mountWith(AdjustStockButton, { item: RESULT_ITEMS[3], code: 'CT-0031', completed: true })
-    expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
-    wrapper!.unmount()
-
-    await mountWith(AdjustStockButton, { item: RESULT_ITEMS[0], code: 'CT-0031', completed: false })
-    expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
-  })
-
-  it('draws nothing, without an error, while the movements panel cannot open', async () => {
-    // Stock-Count 12 · case 11: no host of the panel (App.vue mounts it)
-    await mountWith(AdjustStockButton, { item: RESULT_ITEMS[0], code: 'CT-0031', completed: true })
-    expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
-  })
-
-  it('explains the shortcut in its tip', async () => {
-    // Stock-Count 12 · case 12
-    host = registerStockAdjustmentHost()
-    await mountWith(AdjustStockButton, { item: RESULT_ITEMS[0], code: 'CT-0031', completed: true })
-    await wrapper!.get('[data-part="adjust-stock"]').trigger('focus')
-    await new Promise((resolve) => setTimeout(resolve, 800))
-    await flushPromises()
-    expect(document.body.textContent).toContain(
-      'Ajustar estoque: abre a Nova Movimentação aqui mesmo, com o insumo, a direção, a quantidade e o motivo "Contagem CT-0031" preenchidos.',
-    )
-  })
-})
 
 describe('EventTimeline', () => {
   it('lists the five events of the frame, newest first', async () => {
@@ -87,7 +42,8 @@ describe('EventTimeline', () => {
     expect(lines.map((line) => line.get('[data-part="event-title"]').text())).toEqual([
       'Contagem validada',
       'Recontagem pedida',
-      'Contagem enviada',
+      // Stock-Count 20: the oldest sending is the cut of the CMV
+      'Contagem enviada (corte)',
       'Item excluído',
       'Contagem iniciada',
     ])
@@ -195,28 +151,47 @@ describe('ResultHeader', () => {
     validated_at: '2026-11-24T13:02:00Z',
     validated_by_name: 'Carlos André',
   })
+  const reversed = { ...completed, reversed_at: '2026-11-25T12:00:00Z', reversed_by_name: 'Carla Lima', reversal_reason: 'Validada com a compra errada.' }
+  const header = async (props: Record<string, unknown>, withReport = true) => {
+    const router = testRouter()
+    if (withReport) router.addRoute({ path: '/contagem/execucoes/:executionId/relatorio', name: 'contagem-relatorio', component: { render: () => null } })
+    await router.push('/contagem')
+    return mount({ render: () => h(BaseTooltipProvider, () => h(ResultHeader, props as never)) }, { attachTo: document.body, global: { plugins: [router] } })
+  }
+  const buttons = (node: VueWrapper) => node.findAll('button').map((button) => button.text()).filter(Boolean)
 
-  it('writes the message of each case', () => {
-    // Stock-Count 12 · case 18
-    const message = (props: Record<string, unknown>) => mount(ResultHeader, { props: props as never }).get('[data-part="result-message"]').text()
-    expect(message({ execution: completed, isAdmin: true, isResponsible: false })).toBe('Validada por Carlos André em 24/11 às 10:02. Esta contagem não muda mais.')
+  it('writes the message of each case', async () => {
+    // Stock-Count 12 · case 18, Stock-Count 20 · case 5
+    const message = async (props: Record<string, unknown>) => (await header(props)).get('[data-part="result-message"]').text()
+    expect(await message({ execution: completed, isAdmin: true, isResponsible: false })).toBe('Validada por Carlos André em 24/11 às 10:02. O estoque foi baixado.')
+    expect(await message({ execution: reversed, isAdmin: true, isResponsible: false })).toBe('Estornada por Carla Lima em 25/11 às 09:00.')
     const sent = executionInProgress({ status: 'awaiting_validation' })
-    expect(message({ execution: sent, isAdmin: false, isResponsible: true })).toBe(
+    expect(await message({ execution: sent, isAdmin: false, isResponsible: true })).toBe(
       'Você enviou esta contagem. O administrador vai conferir e validar. Aqui você só consulta o resultado.',
     )
-    expect(message({ execution: sent, isAdmin: false, isResponsible: false })).toBe(
+    expect(await message({ execution: sent, isAdmin: false, isResponsible: false })).toBe(
       'Esta contagem foi enviada. O administrador vai conferir e validar. Aqui você só consulta o resultado.',
     )
-    const stockist = mount(ResultHeader, { props: { execution: completed, isAdmin: false, isResponsible: true } })
-    expect(stockist.get('[data-part="result-message"]').text()).toContain('Validada por Carlos André')
-    expect(stockist.get('[data-part="values-notice"]').text()).toBe('Valores em R$ e custos aparecem só para o administrador.')
+    const stockist = await header({ execution: completed, isAdmin: false, isResponsible: true })
+    expect(stockist.get('[data-part="values-notice"]').text()).toBe('Só o administrador confere e valida. Você vê o resultado em modo de leitura.')
   })
 
-  it('offers "Contagem corretiva" to the admin of a completed count not corrected yet', () => {
-    // Stock-Count 12 · case 19
-    const hasButton = (props: Record<string, unknown>) => mount(ResultHeader, { props: props as never }).text().includes('Contagem corretiva')
-    expect(hasButton({ execution: completed, isAdmin: true, isResponsible: false })).toBe(true)
-    expect(hasButton({ execution: { ...completed, corrected_by: { id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'CT-0032' } }, isAdmin: true, isResponsible: false })).toBe(false)
-    expect(hasButton({ execution: completed, isAdmin: false, isResponsible: true })).toBe(false)
+  it('shows the buttons by role and by state', async () => {
+    // Stock-Count 12 · case 19, Stock-Count 20 · case 5
+    const admin = await header({ execution: completed, isAdmin: true, isResponsible: false })
+    expect(buttons(admin)).toEqual(['Ver relatório'])
+    expect(admin.find('[data-part="execution-menu"]').exists()).toBe(true)
+
+    const reversedAdmin = await header({ execution: reversed, isAdmin: true, isResponsible: false })
+    expect(buttons(reversedAdmin)).toEqual(['Contagem corretiva'])
+    expect(reversedAdmin.find('[data-part="execution-menu"]').exists()).toBe(false)
+    expect(reversedAdmin.get('[data-part="reversed"]').text()).toBe('Estornada')
+
+    const stockist = await header({ execution: completed, isAdmin: false, isResponsible: true })
+    expect(buttons(stockist)).toEqual(['Ver relatório'])
+    expect(stockist.find('[data-part="execution-menu"]').exists()).toBe(false)
+
+    // Before the report route (Stock-Count 21) there is no "Ver relatório"
+    expect(buttons(await header({ execution: completed, isAdmin: false, isResponsible: true }, false))).toEqual([])
   })
 })

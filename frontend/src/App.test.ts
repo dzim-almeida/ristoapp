@@ -11,7 +11,6 @@ import { authService } from './features/auth/service'
 import type { AuthResponse } from './features/auth/types'
 import { tabTitle } from './router'
 import { requestLabelReading } from './shared/composables/useLabelReading'
-import { isStockAdjustmentAvailable } from './shared/composables/useStockAdjustment'
 
 const page = (text: string) => ({ template: `<p data-part="page">${text}</p>` })
 
@@ -97,18 +96,6 @@ describe('App', () => {
 
     expect(wrapper.get('[data-part="page"]').text()).toBe('Parear')
     expect(refresh).not.toHaveBeenCalled()
-  })
-
-  it('mounts the movements panel that other screens open in place, only with a session', async () => {
-    // Stock-Count 14 §6.3: the host of the bridge of shared/composables
-    vi.spyOn(authService, 'refresh').mockResolvedValue(authResponse())
-    expect(isStockAdjustmentAvailable()).toBe(false)
-
-    await openApp('/estoque')
-    expect(isStockAdjustmentAvailable()).toBe(true)
-
-    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
-    expect(isStockAdjustmentAvailable()).toBe(false)
   })
 
   it('opens the dialogs of the bridges outside the layout, with their tooltips', async () => {

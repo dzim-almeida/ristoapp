@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
-import { registerStockAdjustmentHost } from '@/shared/composables/useStockAdjustment'
 
 import { ITEM_LOTS, RESULT_ITEMS } from '../fixtures'
 import { stockCountService } from '../service'
@@ -170,21 +169,15 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
     expect(cards()[0]!.get('[data-part="expected"]').text()).toBe('48 un')
   })
 
-  it('puts "Ajustar estoque" as a button with text on the card of a divergent item of a completed count', async () => {
-    // Stock-Count 13 · case 24
-    mockScreenWidth(390)
-    const host = registerStockAdjustmentHost()
-    const adjusted: unknown[] = []
-    await mountWith({ review: false, adjustCode: 'CT-0031', onAdjust: (item: unknown) => adjusted.push(item) })
-
-    const button = cards()[0]!.get('[data-part="adjust-stock"]')
-    expect(button.text()).toBe('Ajustar estoque')
-    expect(button.attributes('aria-label')).toBe('Ajustar estoque de Cerveja Long Neck 355 ml')
-    // Stock-Count 14 §6.3: a button that asks the view for the panel, not a link
-    expect(button.element.tagName).toBe('BUTTON')
-    await button.trigger('click')
-    expect(adjusted).toEqual([RESULT_ITEMS[0]])
-    host.unregister()
+  it('has no "Ajustar estoque": the result shows the cause as text, the seals of the row and the menu of the item', async () => {
+    // Stock-Count 20 · case 4
+    const items = [{ ...RESULT_ITEMS[0]!, cause: 'breakage' as const }, { ...RESULT_ITEMS[1]!, surplus_status: 'accepted' as const }]
+    await mountWith({ items, review: false, itemMenu: true })
+    expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
+    expect(rows()[0]!.get('[data-part="cause"]').text()).toBe('Quebra')
+    expect(rows()[0]!.findComponent(CauseSelect).exists()).toBe(false)
+    expect(rows()[1]!.get('[data-part="item-alerts"]').text()).toContain('Sobra aceita')
+    expect(wrapper!.findAll('[data-part="item-menu"]')).toHaveLength(2)
   })
 
   it('opens the detail of an item of the review in a drawer on a tablet', async () => {

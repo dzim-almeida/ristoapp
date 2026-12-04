@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { reviewReasonSchema, VALIDATION_CAUSES, type ValidateBody } from './review-actions.schema'
+import { reverseCountSchema, reviewReasonSchema, VALIDATION_CAUSES, type ValidateBody } from './review-actions.schema'
 
 describe('review reason', () => {
   it('takes 10 to 500 characters', () => {
@@ -23,5 +23,18 @@ describe('validate body', () => {
     }
     expect('accepted_moved_item_ids' in body).toBe(false)
     expect(VALIDATION_CAUSES).toEqual(['breakage', 'waste', 'unlogged_consumption', 'unidentified'])
+  })
+})
+
+describe('reverse count body', () => {
+  it('takes a trimmed reason of 10 to 500 characters and a password', () => {
+    // Stock-Count 20 · case 2
+    expect(reverseCountSchema.parse({ reason: '  Contagem feita no depósito errado.  ', password: 'senha-ficticia' })).toEqual({
+      reason: 'Contagem feita no depósito errado.',
+      password: 'senha-ficticia',
+    })
+    expect(reverseCountSchema.safeParse({ reason: `  ${'a'.repeat(9)}  `, password: 'x' }).success).toBe(false)
+    expect(reverseCountSchema.safeParse({ reason: 'a'.repeat(501), password: 'x' }).success).toBe(false)
+    expect(reverseCountSchema.safeParse({ reason: 'a'.repeat(10), password: '' }).success).toBe(false)
   })
 })

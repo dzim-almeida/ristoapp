@@ -169,6 +169,7 @@ export function execution(overrides: Partial<ExecutionListEntry> = {}): Executio
     cut_at: null,
     completeness: null,
     missing_items: null,
+    reversed_at: null,
     ...overrides,
   }
 }
@@ -427,6 +428,8 @@ export function executionDetail(overrides: Partial<Execution> = {}): Execution {
     validated_by_name: null,
     cancelled_by_name: null,
     cancel_reason: null,
+    reversed_by_name: null,
+    reversal_reason: null,
     last_saved_at: null,
     groups: [],
     overlaps: [],

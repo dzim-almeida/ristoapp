@@ -86,7 +86,7 @@ describe('review actions', () => {
     expect(await api.validate(ID, BODY)).toBe(true)
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('contagem-resultado')
-    expect(router.options.history.state.notice).toBe('Contagem validada.')
+    expect(router.options.history.state.notice).toBe('Contagem validada. O estoque foi baixado.')
   })
 
   it.each([

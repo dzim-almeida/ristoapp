@@ -5,6 +5,7 @@ import { ApiError } from '@/shared/api/errors'
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './constants'
 import { EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from './fixtures'
 import {
+  timelineEntries,
   cutText,
   enteredExpected,
   expectedWithEntry,
@@ -15,7 +16,6 @@ import {
   labelsText,
   labelTotals,
   accuracyBand,
-  adjustmentRequest,
   eventText,
   executionDate,
   executionDestination,
@@ -249,37 +249,6 @@ describe('salesNoticeNeeded', () => {
   })
 })
 
-describe('adjustmentRequest', () => {
-  const item = (difference: string) => ({ item: { id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', name: 'x', sku: null, category: 'c', kind: 'raw', unit: 'un' }, difference })
-
-  it('asks a decrease of 7 for a shortage of 7 un', () => {
-    // Stock-Count 12 · case 01; Stock-Count 14 §6.3: the panel opens on the screen
-    expect(adjustmentRequest(item('-7.000'), 'CT-0031')).toEqual({
-      itemId: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
-      direction: 'decrease',
-      quantity: '7',
-      reason: 'Contagem CT-0031',
-    })
-  })
-
-  it('asks an increase for a surplus', () => {
-    // Stock-Count 12 · case 02
-    expect(adjustmentRequest(item('0.250'), 'CT-0031')).toMatchObject({ direction: 'increase', quantity: '0.25' })
-    expect(adjustmentRequest(item('3.000'), 'CT-0031')).toMatchObject({ direction: 'increase', quantity: '3' })
-  })
-
-  it('asks nothing without a difference', () => {
-    // Stock-Count 12 · case 03 (the API sends 3 places: under 0.001 is zero)
-    expect(adjustmentRequest(item('0.000'), 'CT-0031')).toBeNull()
-    expect(adjustmentRequest(item('-0.000'), 'CT-0031')).toBeNull()
-  })
-
-  it('drops the trailing zeros', () => {
-    // Stock-Count 12 · case 04
-    expect(adjustmentRequest(item('-7.500'), 'CT-0031')).toMatchObject({ quantity: '7.5' })
-  })
-})
-
 describe('eventText', () => {
   const event = (event_type: string, overrides: Record<string, unknown> = {}) => ({
     id: '1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1a',
@@ -310,6 +279,37 @@ describe('eventText', () => {
       'Contagem avulsa, modalidade aberta. Responsável: Bruna Lima.',
     )
     expect(eventText(event('assigned', { details: { from: 'Bruna Lima', to: 'Davi Santos' } }), '').detail).toBe('De Bruna Lima para Davi Santos.')
+  })
+
+  it('writes the events of the write-off and of the reversal', () => {
+    // Stock-Count 20 · case 12
+    expect(eventText(event('validated', { details: { items: 12, lines: 18, purchases_attested: true } }), '')).toEqual({
+      title: 'Contagem validada',
+      detail: 'Atestado: todas as compras da janela estão lançadas. 18 linhas gravadas.',
+    })
+    expect(eventText(event('reversed', { reason: 'Contagem feita no depósito errado.', details: { items: 12, lines: 1 } }), '')).toEqual({
+      title: 'Contagem estornada',
+      detail: '"Contagem feita no depósito errado.". 1 linha desfeita.',
+    })
+    expect(eventText(event('surplus_accepted', { reason: 'Sobra conferida.', details: { difference: '2', tolerance: '1', unit: 'un' } }), '').title).toBe(
+      'Sobra aceita sem explicação',
+    )
+    expect(eventText(event('surplus_accepted', { reason: 'Sobra conferida.', details: { difference: '2', tolerance: '1', unit: 'un' } }), '').detail).toContain(
+      'Vodka Importada 1 L: "Sobra conferida."',
+    )
+    const returned = eventText(event('label_returned', { reason: null, details: { lot_code: 'L-0231', label: 'L-0231-03', quantity: '500', unit: 'g' } }), '')
+    expect(returned.title).toBe('Etiqueta devolvida pela contagem')
+    expect(returned.detail).toContain('L-0231-03, lote L-0231')
+  })
+
+  it('marks the first sending as the cut', () => {
+    // Stock-Count 20 · case 12 (newest first: the oldest "submitted" is the cut)
+    const entries = timelineEntries(
+      [event('validated'), event('submitted', { id: 'b' }), event('recount_requested', { details: { round: 2 } }), event('submitted', { id: 'a' })],
+      '',
+      NOW,
+    )
+    expect(entries.map((entry) => entry.title)).toEqual(['Contagem validada', 'Contagem enviada', 'Recontagem pedida', 'Contagem enviada (corte)'])
   })
 
   it('writes "Evento registrado" for a type it does not know', () => {

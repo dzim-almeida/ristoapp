@@ -10,6 +10,7 @@ import CancelDayDialog from '../components/CancelDayDialog.vue'
 import ExecutionsFilters from '../components/ExecutionsFilters.vue'
 import ExecutionsTable from '../components/ExecutionsTable.vue'
 import OverviewStatCards from '../components/OverviewStatCards.vue'
+import ReverseCountDialog from '../components/ReverseCountDialog.vue'
 import RoutinesFilters from '../components/RoutinesFilters.vue'
 import RoutinesTable from '../components/RoutinesTable.vue'
 import { useCancelDay } from '../composables/useCancelDay'
@@ -18,13 +19,16 @@ import { useGroupOptions } from '../composables/useGroupOptions'
 import { useOverview } from '../composables/useOverview'
 import { useOverviewFilters } from '../composables/useOverviewFilters'
 import { useResponsibles } from '../composables/useResponsibles'
+import { useReverseExecution } from '../composables/useReverseExecution'
 import { useRoutines } from '../composables/useRoutines'
 import { usePhone } from '../composables/useScreen'
 import { useSetRoutineStatus } from '../composables/useSetRoutineStatus'
 import { useTabTotals } from '../composables/useTabTotals'
-import { AD_HOC_ROUTE_NAME, GROUPS_ROUTE_NAME, PAGE_SIZE, ROUTINE_NEW_ROUTE_NAME } from '../constants'
-import type { ExecutionsQuery, OverviewTab, RoutineListEntry } from '../types'
-import { periodDays } from '../utils'
+import { AD_HOC_ROUTE_NAME, GROUPS_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME, ROUTINE_NEW_ROUTE_NAME } from '../constants'
+import type { ReverseCountBody } from '../schemas/review-actions.schema'
+import { stockCountService } from '../service'
+import type { ExecutionListEntry, ExecutionsQuery, OverviewTab, RoutineListEntry } from '../types'
+import { executionOriginText, periodDays } from '../utils'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -106,6 +110,28 @@ async function cancelDay(reason: string): Promise<void> {
   status.error.value = null
   notice.value = await cancelling.cancel(routine.id, routine.startable_date, reason)
   cancelTarget.value = null
+}
+
+// The menu of a completed count (F13; Stock-Count 20 D4): the reversal here, the correction on its result
+const reverseTarget = ref<ExecutionListEntry | null>(null)
+const reverseOpen = ref(false)
+const reversing = useReverseExecution()
+function openReverse(execution: ExecutionListEntry): void {
+  reversing.reset()
+  reverseTarget.value = execution
+  reverseOpen.value = true
+}
+async function reverse(body: ReverseCountBody): Promise<void> {
+  const execution = reverseTarget.value
+  if (!execution || !(await reversing.reverse(execution.id, body))) return
+  reverseOpen.value = false
+  // F12: the lines undone come with the event of the reversal
+  const events = await stockCountService.listExecutionEvents(execution.id).catch(() => null)
+  const lines = events?.data.find((event) => event.event_type === 'reversed')?.details?.lines
+  notice.value = typeof lines === 'number' ? `Contagem estornada. ${lines} ${lines === 1 ? 'linha desfeita' : 'linhas desfeitas'}.` : 'Contagem estornada.'
+}
+function correct(execution: ExecutionListEntry): void {
+  if (router.hasRoute(RESULT_ROUTE_NAME)) void router.push({ name: RESULT_ROUTE_NAME, params: { executionId: execution.id }, state: { action: 'correct' } })
 }
 </script>
 
@@ -205,6 +231,8 @@ async function cancelDay(reason: string): Promise<void> {
         :has-filters="hasActiveFilters"
         @retry="retry"
         @clear-filters="clear"
+        @correct="correct"
+        @reverse="openReverse"
       />
       <BaseTableFooter
         v-if="list.page && !loadError && list.page.data.length > 0"
@@ -225,6 +253,17 @@ async function cancelDay(reason: string): Promise<void> {
       :overdue="cancelTarget.overdue_date === cancelTarget.startable_date"
       :pending="cancelling.pending.value"
       @confirm="cancelDay"
+    />
+    <ReverseCountDialog
+      v-if="reverseTarget"
+      v-model:open="reverseOpen"
+      :execution="reverseTarget"
+      :name="executionOriginText(reverseTarget)"
+      :pending="reversing.pending.value"
+      :error="reversing.error.value"
+      :password-error="reversing.passwordError.value"
+      :refusal="reversing.refusal.value"
+      @confirm="reverse"
     />
   </section>
 </template>

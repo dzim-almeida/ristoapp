@@ -10,19 +10,21 @@ import { cutMoment, weekdayDay } from '../utils'
 
 const { execution, pendings = null, labels = null } = defineProps<{
   execution: Execution
-  /** Null while it loads: the composition waits for it. */
+  /** The review reads the composition here; a validated count has it in the execution. */
   pendings?: Pendings | null
   /** The labels read in the count; null while the items load. */
   labels?: number | null
 }>()
 
 const cutAt = computed(() => pendings?.cut_at ?? execution.cut_at)
-const complete = computed(() => pendings?.completeness === 'complete')
+const completeness = computed(() => pendings?.completeness ?? execution.completeness)
+const missingItems = computed(() => pendings?.missing_items ?? execution.missing_items ?? 0)
+const complete = computed(() => completeness.value === 'complete')
 const composition = computed(() => {
-  if (!pendings) return null
+  if (!completeness.value) return null
   const items = `${execution.progress.counted} ${execution.progress.counted === 1 ? 'insumo' : 'insumos'}`
   const parts = [items, labels === null ? null : `${labels} ${labels === 1 ? 'etiqueta' : 'etiquetas'}`]
-  if (pendings.completeness === 'partial') parts.push(`${pendings.missing_items} ${pendings.missing_items === 1 ? 'insumo fora' : 'insumos fora'}`)
+  if (completeness.value === 'partial') parts.push(`${missingItems.value} ${missingItems.value === 1 ? 'insumo fora' : 'insumos fora'}`)
   return parts.filter(Boolean).join(' · ')
 })
 const origin = computed(() => {
@@ -57,7 +59,7 @@ const LABEL = 'text-2xs font-semibold tracking-wide text-text-muted uppercase'
       <dd class="flex items-center gap-2">
         <component :is="complete ? Check : CircleDashed" class="size-5 shrink-0 text-text-muted" aria-hidden="true" />
         <span class="flex flex-col">
-          <span data-part="completeness" class="font-semibold text-text">{{ pendings ? (complete ? 'Completa' : 'Parcial') : '—' }}</span>
+          <span data-part="completeness" class="font-semibold text-text">{{ completeness ? (complete ? 'Completa' : 'Parcial') : '—' }}</span>
           <span v-if="composition" data-part="composition" class="text-xs text-text-muted">{{ composition }}</span>
         </span>
       </dd>

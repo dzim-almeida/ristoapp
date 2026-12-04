@@ -1,6 +1,5 @@
 import type { Role } from '@/features/auth/types'
 import { toApiError } from '@/shared/api/errors'
-import type { StockAdjustmentRequest } from '@/shared/composables/useStockAdjustment'
 import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
@@ -339,28 +338,6 @@ export function salesNoticeNeeded(postedUntil: string | null, startedAt: string 
 
 // --- result (Stock-Count 12) ---------------------------------------------------------------------
 
-/** "7.500" → "7.5", "-0.250" → "0.25": the absolute value in fixed point, without trailing zeros. */
-function absoluteText(value: string): string {
-  const magnitude = value.replace(/^-/, '')
-  return magnitude.includes('.') ? magnitude.replace(/0+$/, '').replace(/\.$/, '') : magnitude
-}
-
-/**
- * What "Ajustar estoque" asks of the movements panel (§9.3; Stock-Count 14 §6.3): the stock item, the
- * direction, the absolute difference in the display unit and the reason "Contagem CT-0031". null
- * without a difference.
- */
-export function adjustmentRequest(item: Pick<ResultItem, 'item' | 'difference'>, code: string): StockAdjustmentRequest | null {
-  const quantity = absoluteText(item.difference)
-  if (Number(quantity) === 0) return null
-  return {
-    itemId: item.item.id,
-    direction: item.difference.startsWith('-') ? 'decrease' : 'increase',
-    quantity,
-    reason: `Contagem ${code}`,
-  }
-}
-
 const detailNumber = (details: ExecutionEvent['details'], key: string): number => Number(details?.[key] ?? 0)
 const detailText = (details: ExecutionEvent['details'], key: string): string => String(details?.[key] ?? '')
 const itemName = (event: ExecutionEvent): string => event.item?.name ?? detailText(event.details, 'name')
@@ -387,9 +364,28 @@ export function eventText(event: ExecutionEvent, origin: string): { title: strin
     case 'recount_requested':
       return { title: 'Recontagem pedida', detail: `${itemName(event)}: "${event.reason ?? ''}" Rodada ${detailNumber(details, 'round')}.` }
     case 'validated': {
+      // Before Stock-Count 16 the validation wrote nothing: the old events keep their text
+      if (details && 'lines' in details) {
+        const lines = detailNumber(details, 'lines')
+        return { title: 'Contagem validada', detail: `Atestado: todas as compras da janela estão lançadas. ${lines} ${lines === 1 ? 'linha gravada' : 'linhas gravadas'}.` }
+      }
       const accepted = detailNumber(details, 'accepted_moved')
       return { title: 'Contagem validada', detail: `${accepted} ${accepted === 1 ? 'item movimentado aceito' : 'itens movimentados aceitos'}.` }
     }
+    case 'reversed': {
+      const lines = detailNumber(details, 'lines')
+      return { title: 'Contagem estornada', detail: `"${event.reason ?? ''}". ${lines} ${lines === 1 ? 'linha desfeita' : 'linhas desfeitas'}.` }
+    }
+    case 'surplus_accepted':
+      return {
+        title: 'Sobra aceita sem explicação',
+        detail: `${itemName(event)}: "${event.reason ?? ''}" Sobra de ${quantityText(detailText(details, 'difference'), detailText(details, 'unit') || null)}.`,
+      }
+    case 'label_returned':
+      return {
+        title: 'Etiqueta devolvida pela contagem',
+        detail: `${itemName(event)}: ${detailText(details, 'label')}, lote ${detailText(details, 'lot_code')} (${quantityText(detailText(details, 'quantity') || '0', detailText(details, 'unit') || null)}).`,
+      }
     case 'cancelled':
       return { title: 'Contagem cancelada', detail: event.reason ?? '' }
     case 'day_cancelled':
@@ -399,17 +395,21 @@ export function eventText(event: ExecutionEvent, origin: string): { title: strin
   }
 }
 
+const cutTitle = (text: { title: string; detail: string }, isCut: boolean) => (isCut ? { ...text, title: `${text.title} (corte)` } : text)
+
 /** The lines of the trail: the time of today ("10:02"), with the day otherwise ("23/11 10:02"). */
 export function timelineEntries(events: ExecutionEvent[], origin: string, now: Date): TimelineEntry[] {
   const today = localToday(now)
-  return events.map((event) => {
+  // Newest first: the last "submitted" of the list is the first submission, the cut (Stock-Count 20 §9.4)
+  const cut = events.map((event) => event.event_type).lastIndexOf('submitted')
+  return events.map((event, index) => {
     const instant = new Date(event.created_at)
     const day = localDay(instant)
     const time = timeFormat.format(instant)
     return {
       id: event.id,
       time: day === today ? time : `${day.slice(8, 10)}/${day.slice(5, 7)} ${time}`,
-      ...eventText(event, origin),
+      ...cutTitle(eventText(event, origin), index === cut),
       actor: event.actor_name,
     }
   })

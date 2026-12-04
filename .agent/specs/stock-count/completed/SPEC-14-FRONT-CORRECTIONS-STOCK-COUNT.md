@@ -204,3 +204,5 @@ Referência: [Figma B2](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb?node
 18. Celular: a barra empilha (`flex-col`, `md:flex-row`), a busca na largura toda; a barra de salvamento e a ficha recolhível continuam.
 
 > **Revisão 1 (2026-12-04), [Stock-Count 19](./SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md):** o diálogo "Validar contagem" deixou de existir: "Validar e baixar" mostra SAI, SOBRAS, INSUMOS e CORTE, sem a acuracidade. A acuracidade com cor continua nos cartões do resultado e da conferência.
+
+> **Revisão 2 (2026-12-04), [Stock-Count 20](./SPEC-20-FRONT-RESULT-REVERSAL-STOCK-COUNT.md):** o item 3 (o "Ajustar estoque" que abria a "Nova Movimentação" na própria tela) deixou de valer: o botão, a ponte `shared/composables/useStockAdjustment.ts` e o `StockAdjustmentHost` foram apagados.
