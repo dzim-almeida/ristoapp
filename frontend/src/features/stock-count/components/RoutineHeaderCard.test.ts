@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BaseProgress } from '@/shared/components'
 
-import { execution, executionDetail, routineDetail } from '../fixtures'
+import { ALL_ITEMS_ROUTINE, execution, executionDetail, routineDetail } from '../fixtures'
 import RoutineHeaderCard from './RoutineHeaderCard.vue'
 
 describe('RoutineHeaderCard', () => {
@@ -37,6 +37,17 @@ describe('RoutineHeaderCard', () => {
     // Without an open execution the band shows the date to start
     expect(wrapper.find('[data-part="code"]').exists()).toBe(false)
     expect(wrapper.get('[data-part="occurrence"]').text()).toContain('Programada')
+  })
+
+  it('shows what a routine of all items counts, without the group list', () => {
+    // Stock-Count 26 · case 09
+    const wrapper = mount(RoutineHeaderCard, { props: { routine: ALL_ITEMS_ROUTINE, execution: null } })
+
+    expect(wrapper.text()).toContain('O que conta')
+    expect(wrapper.get('[data-part="groups"]').text()).toBe('Todos os insumos · 148 hoje')
+    expect(wrapper.get('[data-part="all-items-caption"]').text()).toBe('ativos e inativos com saldo')
+    expect(wrapper.find('#routine-group-list').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Ver grupos')
   })
 
   it('hides the band of a paused routine', () => {

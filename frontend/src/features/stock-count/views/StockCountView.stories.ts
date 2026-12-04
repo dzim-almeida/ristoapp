@@ -91,6 +91,11 @@ function screen(options: { role?: Role; tab?: 'routines' | 'executions'; client:
 
 /** Frame 1 · Visão Geral — Rotinas (admin). */
 export const Rotinas = screen({ client: () => filledClient(ROUTINES, EXECUTIONS) })
+
+/** Stock-Count 26 · L03: the first routine counts every item. */
+export const RotinaDeTodos = screen({
+  client: () => filledClient([{ ...ROUTINES[0]!, all_items: true, groups: [], unique_item_count: 148 }, ...ROUTINES.slice(1)], EXECUTIONS),
+})
 /** Frame 2 · Visão Geral — Execuções. */
 export const Execucoes = screen({ tab: 'executions', client: () => filledClient(ROUTINES, EXECUTIONS) })
 /** Frame 9 · no routine yet. */

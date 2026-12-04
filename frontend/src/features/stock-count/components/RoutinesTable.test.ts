@@ -59,7 +59,7 @@ describe('RoutinesTable', () => {
     expect(rows()).toHaveLength(5)
     expect(cell(0, 'name').text()).toBe('Estoque Semanal Geral')
     expect(cell(0, 'items').text()).toBe('18 insumos')
-    expect(cell(0, 'groups').text()).toBe('Insumos Secos, Grãos')
+    expect(cell(0, 'scope').text()).toBe('2 grupos · 18 insumos')
     expect(cell(0, 'frequency').text()).toBe('Semanal')
     expect(cell(0, 'schedule').text()).toBe('Ter · 08:30')
     expect(cell(0, 'responsible').text()).toBe('Marcos Silva')
@@ -69,6 +69,21 @@ describe('RoutinesTable', () => {
     expect(cell(2, 'open-code').text()).toBe('CT-0031')
     expect(cell(3, 'open-code').text()).toBe('CT-0029')
     expect(cell(4, 'occurrence').text()).toBe('—')
+  })
+
+  it('shows "O que conta" with the badge of all items or of the groups', async () => {
+    // Stock-Count 26 · case 08
+    await mountTable({ routines: [ROUTINES[0]!, { ...ROUTINES[1]!, all_items: true, groups: [], unique_item_count: 148 }] })
+
+    expect(wrapper!.findAll('th').map((th) => th.text())).toContain('O que conta')
+    const groups = cell(0, 'scope')
+    expect(groups.text()).toBe('2 grupos · 18 insumos')
+    expect(groups.attributes('title')).toBe('Insumos Secos, Grãos')
+    expect(groups.classes().join(' ')).not.toContain('success')
+    const all = cell(1, 'scope')
+    expect(all.text()).toBe('Todos os insumos · 148')
+    expect(all.attributes('title')).toBeUndefined()
+    expect(all.classes().join(' ')).toContain('success')
   })
 
   it('keeps an overdue routine scheduled and writes the delay in red', async () => {
@@ -143,7 +158,8 @@ describe('RoutinesTable on a phone (Stock-Count 13)', () => {
     expect(cards()).toHaveLength(5)
     expect(inCard(0, 'name').text()).toBe('Estoque Semanal Geral')
     expect(inCard(0, 'name').attributes('href')).toBe(`/contagem/rotinas/${ROUTINES[0]!.id}`)
-    expect(inCard(0, 'items').text()).toBe('18 insumos')
+    // The line of "O que conta" in the place of the items (Stock-Count 26 §6.3)
+    expect(inCard(0, 'scope').text()).toBe('2 grupos · 18 insumos')
     expect(inCard(2, 'open-code').text()).toBe('CT-0031')
     expect(inCard(1, 'overdue').text()).toBe('Atrasada · +2 não realizadas')
     expect(inCard(1, 'overdue').classes()).toContain('text-danger')

@@ -216,6 +216,9 @@ export const accuracyText = (accuracy: string | null): string => (accuracy === n
 
 // --- occurrences ----------------------------------------------------------------------------------
 
+/** SELECTION_EMPTY of a count of every item: nothing active, nor inactive with balance (Stock-Count 26). */
+export const ALL_ITEMS_EMPTY_MESSAGE = 'Não há insumos ativos, nem inativos com saldo, para contar.'
+
 /** The state errors of "Iniciar" and "Cancelar o dia" (§6): the alert at the top; the screen reloads. */
 export function occurrenceError(error: unknown): string {
   const apiError = toApiError(error)
@@ -233,6 +236,11 @@ export function occurrenceError(error: unknown): string {
       return 'Este dia foi cancelado.'
     case 'ROUTINE_NO_ACTIVE_GROUPS':
       return 'A rotina não tem grupo ativo. Revise a rotina.'
+    // The routine of all items (Stock-Count 26 §7)
+    case 'COUNT_TOO_MANY_ITEMS':
+      return 'A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina.'
+    case 'SELECTION_EMPTY':
+      return ALL_ITEMS_EMPTY_MESSAGE
     case 'ROUTINE_NOT_FOUND':
       return 'Rotina não encontrada.'
     default:

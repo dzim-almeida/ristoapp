@@ -9,7 +9,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { toPreviewBody, fromRoutine } from '../composables/useRoutineForm'
 import { OVERVIEW_ROUTE_NAME, ROUTINE_EDIT_ROUTE_NAME, ROUTINE_NEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { GROUP_OPTIONS, RESPONSIBLES, ROUTINE_PREVIEW, routineDetail } from '../fixtures'
+import { ALL_ITEMS_PREVIEW, ALL_ITEMS_ROUTINE, GROUP_OPTIONS, RESPONSIBLES, ROUTINE_PREVIEW, routineDetail } from '../fixtures'
 import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { Routine } from '../types'
 import RoutineFormView from './RoutineFormView.vue'
@@ -22,7 +22,7 @@ function filledClient(edit: Routine | null): QueryClient {
   client.setQueryData(stockCountKeys.responsibles, RESPONSIBLES)
   if (edit) {
     client.setQueryData(stockCountKeys.routine(edit.id), edit)
-    client.setQueryData(stockCountKeys.routinePreview(toPreviewBody(fromRoutine(edit, GROUP_OPTIONS))), ROUTINE_PREVIEW)
+    client.setQueryData(stockCountKeys.routinePreview(toPreviewBody(fromRoutine(edit, GROUP_OPTIONS))), edit.all_items ? ALL_ITEMS_PREVIEW : ROUTINE_PREVIEW)
   }
   return client
 }
@@ -77,6 +77,8 @@ function screen(edit: Routine | null): Story {
 export const Criar = screen(null)
 /** Frame 7 · Rotina — Editar, with the locked modality. */
 export const Editar = screen(LOCKED)
+/** Stock-Count 26 · L01: a routine of all items, with the total of today. */
+export const EditarTodosOsInsumos = screen(ALL_ITEMS_ROUTINE)
 /** Frame 11 · the errors after a submit of the empty form. */
 export const ErrosAoSalvar: Story = {
   ...screen(null),

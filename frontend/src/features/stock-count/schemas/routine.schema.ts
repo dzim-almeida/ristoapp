@@ -22,6 +22,8 @@ export const routineListSchema = z.object({
   scheduled_time: timeSchema,
   timezone: z.string(),
   default_responsible: refSchema,
+  /** The routine counts every item (decision 136): no groups, the composition taken at each start. */
+  all_items: z.boolean(),
   groups: z.array(z.object({ id: z.uuid(), name: z.string(), is_active: z.boolean() })),
   unique_item_count: z.number().int(),
   next_date: daySchema.nullable(),

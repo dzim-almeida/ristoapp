@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Layers, Plus, Trash2 } from '@lucide/vue'
+import { Plus, Trash2 } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseBadge, BaseButton, BaseIconTile } from '@/shared/components'
+import { BaseBadge, BaseButton } from '@/shared/components'
 
 import { NO_GROUP_MESSAGE } from '../schemas/routine-form.schema'
 import type { RoutineFormGroup, RoutinePreview } from '../types'
@@ -34,14 +34,8 @@ const summary = computed(() => {
 </script>
 
 <template>
-  <section aria-labelledby="routine-groups-title" class="flex flex-col gap-4">
-    <div class="flex items-start gap-3">
-      <BaseIconTile :icon="Layers" size="sm" />
-      <div>
-        <h2 id="routine-groups-title" class="text-base font-semibold text-text">Grupos de insumos</h2>
-        <p class="mt-0.5 text-sm text-text-muted">Os grupos que serão contados nesta rotina.</p>
-      </div>
-    </div>
+  <!-- The content of "Grupos" in "O que contar": the title is the section's (Stock-Count 26) -->
+  <div data-part="routine-groups" class="flex flex-col gap-4">
 
     <ul v-if="groups.length > 0" class="flex flex-col gap-2">
       <li
@@ -74,7 +68,7 @@ const summary = computed(() => {
       </li>
     </ul>
     <div v-else data-part="empty" class="rounded-xl border border-dashed border-border px-4 py-6 text-center">
-      <p class="font-medium text-text">Nenhum grupo na rotina</p>
+      <p class="font-medium text-text">Nenhum grupo escolhido</p>
       <p class="mt-1 text-sm text-text-muted">{{ NO_GROUP_MESSAGE }}</p>
     </div>
 
@@ -85,5 +79,5 @@ const summary = computed(() => {
     </p>
 
     <BaseButton variant="dashed" :leading-icon="Plus" class="w-full" :disabled="disabled" @click="emit('add')">Adicionar grupo</BaseButton>
-  </section>
+  </div>
 </template>

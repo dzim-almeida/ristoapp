@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { ApiError } from '@/shared/api/errors'
+
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './constants'
 import { EXECUTIONS, NOW, ROUTINES, execution, routine } from './fixtures'
 import {
@@ -18,6 +20,7 @@ import {
   groupStatus,
   itemBadge,
   localToday,
+  occurrenceError,
   occurrenceText,
   periodDays,
   routineSituation,
@@ -313,5 +316,15 @@ describe('accuracyBand', () => {
     expect(['94.9', '90'].map(accuracyBand)).toEqual(['low', 'low'])
     expect(['89.9', '0'].map(accuracyBand)).toEqual(['critical', 'critical'])
     expect(accuracyBand(null)).toBeNull()
+  })
+})
+
+describe('occurrenceError', () => {
+  it('translates the errors of the start of a routine of every item', () => {
+    // Stock-Count 26 · case 10
+    expect(occurrenceError(new ApiError(422, 'COUNT_TOO_MANY_ITEMS', 'x'))).toBe(
+      'A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina.',
+    )
+    expect(occurrenceError(new ApiError(422, 'SELECTION_EMPTY', 'x'))).toBe('Não há insumos ativos, nem inativos com saldo, para contar.')
   })
 })

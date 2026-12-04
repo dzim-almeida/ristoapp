@@ -15,7 +15,7 @@ export const routineFormGroupSchema = z.object({
   isActive: z.boolean(),
 })
 
-export const NO_GROUP_MESSAGE = 'Adicione ao menos um grupo ativo com insumos para salvar a rotina.'
+export const NO_GROUP_MESSAGE = 'Escolha ao menos 1 grupo, ou conte todos os insumos.'
 
 export const routineFormSchema = z
   .object({
@@ -33,12 +33,9 @@ export const routineFormSchema = z
     monthDay: z.number().int().min(1).max(31).nullable(),
     startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
     scheduledTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Informe o horário previsto.'),
-    groups: z
-      .array(routineFormGroupSchema)
-      .max(ROUTINE_GROUPS_MAX, `A rotina pode ter até ${ROUTINE_GROUPS_MAX} grupos.`)
-      .refine((groups) => new Set(groups.map((group) => group.id)).size === groups.length, 'Há grupos repetidos na rotina.')
-      // The server asks for at least one ACTIVE group (ROUTINE_NO_ACTIVE_GROUPS, D8)
-      .refine((groups) => groups.some((group) => group.isActive), NO_GROUP_MESSAGE),
+    /** "Todos os insumos" (decision 136): the groups are kept in the form but not sent (D2). */
+    allItems: z.boolean(),
+    groups: z.array(routineFormGroupSchema),
   })
   .superRefine((values, ctx) => {
     const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
@@ -48,6 +45,13 @@ export const routineFormSchema = z
     }
     if (values.frequency === 'monthly' && values.monthDay === null) issue('monthDay', 'Escolha o dia do mês.')
     if (values.frequency === 'biweekly' && values.startsOn === null) issue('startsOn', 'Escolha a data de início.')
+    // The groups rules hold only for a routine of groups (Stock-Count 26 §6.1)
+    if (values.allItems) return
+    const groups = values.groups
+    if (groups.length > ROUTINE_GROUPS_MAX) issue('groups', `A rotina pode ter até ${ROUTINE_GROUPS_MAX} grupos.`)
+    else if (new Set(groups.map((group) => group.id)).size !== groups.length) issue('groups', 'Há grupos repetidos na rotina.')
+    // The server asks for at least one ACTIVE group (ROUTINE_NO_ACTIVE_GROUPS, D8)
+    else if (!groups.some((group) => group.isActive)) issue('groups', NO_GROUP_MESSAGE)
   })
 
 export type RoutineFormOutput = z.output<typeof routineFormSchema>
@@ -61,12 +65,14 @@ export interface RoutineBody {
   weekdays: number[] | null
   month_day: number | null
   scheduled_time: string
-  group_ids: string[]
+  all_items: boolean
+  /** Only on a routine of groups: a routine of all items sends none. */
+  group_ids?: string[]
   /** Only the biweekly anchor; the others start today in the routine's time zone. */
   starts_on?: string
 }
 
-/** The body of POST /routines: only the fields of the chosen frequency (§7). */
+/** The body of POST /routines: only the fields of the chosen frequency (§7) and of the chosen scope. */
 export function toRoutineBody(values: RoutineFormOutput): RoutineBody {
   return {
     name: values.name,
@@ -77,7 +83,7 @@ export function toRoutineBody(values: RoutineFormOutput): RoutineBody {
     weekdays: values.frequency === 'weekly' ? [...values.weekdays].sort((a, b) => a - b) : null,
     month_day: values.frequency === 'monthly' ? values.monthDay : null,
     scheduled_time: values.scheduledTime,
-    group_ids: values.groups.map((group) => group.id),
+    ...(values.allItems ? { all_items: true } : { all_items: false, group_ids: values.groups.map((group) => group.id) }),
     ...(values.frequency === 'biweekly' && values.startsOn ? { starts_on: values.startsOn } : {}),
   }
 }

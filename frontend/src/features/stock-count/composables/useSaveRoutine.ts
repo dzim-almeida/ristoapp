@@ -10,6 +10,26 @@ import { stockCountService } from '../service'
 import type { Routine } from '../types'
 import { formatTime } from '../utils'
 
+/** The notice of the detail after a save, with its tone (Stock-Count 26 §7). */
+export interface RoutineNotice {
+  text: string
+  tone: 'success' | 'neutral'
+}
+
+/** The notice carried in the navigation state; a plain text (before Stock-Count 26) is a success. */
+export function readRoutineNotice(value: unknown): RoutineNotice | null {
+  if (typeof value === 'string' && value) return { text: value, tone: 'success' }
+  if (value && typeof value === 'object' && 'text' in value && typeof value.text === 'string') {
+    return { text: value.text, tone: 'tone' in value && value.tone === 'neutral' ? 'neutral' : 'success' }
+  }
+  return null
+}
+
+function savedNotice(allItems: boolean, editing: boolean): RoutineNotice {
+  if (allItems) return { text: 'Rotina salva. Ela conta todos os insumos a partir da próxima contagem.', tone: 'neutral' }
+  return { text: editing ? 'Rotina atualizada.' : 'Rotina criada.', tone: 'success' }
+}
+
 /** Where each API error of a save goes (§6). */
 export interface RoutineSaveErrors {
   name?: string
@@ -29,7 +49,8 @@ function savedBody(routine: Routine): RoutineBody {
     weekdays: routine.weekdays,
     month_day: routine.month_day,
     scheduled_time: formatTime(routine.scheduled_time),
-    group_ids: routine.groups.map((group) => group.id),
+    all_items: routine.all_items,
+    group_ids: routine.all_items ? undefined : routine.groups.map((group) => group.id),
     ...(routine.frequency === 'biweekly' ? { starts_on: routine.starts_on } : {}),
   }
 }
@@ -41,6 +62,8 @@ function changes(body: RoutineBody, original: Routine): Partial<RoutineBody> {
   for (const key of Object.keys(body) as (keyof RoutineBody)[]) {
     if (JSON.stringify(body[key]) !== JSON.stringify(before[key])) patch[key] = body[key]
   }
+  // Back to groups: the server needs the groups with all_items false, even the same ones (§6.1)
+  if (patch.all_items === false) patch.group_ids = body.group_ids
   // A locked modality never changes (Stock-Count 03 D7): it is not sent
   if (original.modality_locked) delete patch.modality
   return patch as Partial<RoutineBody>
@@ -79,11 +102,12 @@ export function useSaveRoutine() {
       await router.push({
         name: ROUTINE_ROUTE_NAME,
         params: { routineId: saved.id },
-        state: { notice: original ? 'Rotina atualizada.' : 'Rotina criada.' },
+        state: { notice: { ...savedNotice(values.allItems, original !== null) } },
       })
       return true
     } catch (error) {
-      switch (toApiError(error).code) {
+      const apiError = toApiError(error)
+      switch (apiError.code) {
         case 'ROUTINE_NAME_TAKEN':
           errors.value = { name: 'Já existe uma rotina com este nome. Escolha outro nome.' }
           break
@@ -92,6 +116,11 @@ export function useSaveRoutine() {
           break
         case 'ROUTINE_NO_ACTIVE_GROUPS':
           errors.value = { groups: NO_GROUP_MESSAGE }
+          break
+        // The scope check of the server (send the groups, or all_items without them)
+        case 'VALIDATION_ERROR':
+          if (apiError.details.some((detail) => detail.field === 'group_ids')) errors.value = { groups: NO_GROUP_MESSAGE }
+          else saveFailed.value = true
           break
         case 'ROUTINE_GROUP_INVALID':
           errors.value = { groups: 'Algum grupo escolhido não existe ou está inativo.' }

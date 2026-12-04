@@ -80,7 +80,8 @@ export interface RoutinePreviewBody {
   weekdays?: number[] | null
   month_day?: number | null
   starts_on?: string | null
-  group_ids: string[]
+  all_items?: boolean
+  group_ids?: string[]
 }
 
 /** POST /executions: the selection and who counts; null fields are the caller's defaults. */

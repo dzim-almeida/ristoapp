@@ -64,6 +64,7 @@ export function routine(overrides: Partial<RoutineListEntry> = {}): RoutineListE
     scheduled_time: '08:30:00',
     timezone: 'America/Sao_Paulo',
     default_responsible: MARCOS,
+    all_items: false,
     groups: [
       { id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos', is_active: true },
       { id: '718293a4-b5c6-4d7e-8f90-a1b2c3d4e5f6', name: 'Grãos', is_active: true },
@@ -394,7 +395,22 @@ export const ROUTINE_PREVIEW: RoutinePreview = {
   group_count: 3,
   unique_item_count: 38,
   shared_item_count: 3,
+  too_large: false,
 }
+
+// --- the routine of all items (Stock-Count 26) -------------------------------------------------------
+
+/** "Contagem completa": every item, 148 today (L02). */
+export const ALL_ITEMS_ROUTINE: Routine = routineDetail({
+  id: '6071a2b3-c4d5-4e6f-8a7b-9c0d1e2f3a99',
+  name: 'Contagem completa',
+  all_items: true,
+  groups: [],
+  unique_item_count: 148,
+})
+
+/** The preview of every item: the total of today, no group. */
+export const ALL_ITEMS_PREVIEW: RoutinePreview = { ...ROUTINE_PREVIEW, group_count: 0, unique_item_count: 148, shared_item_count: 0 }
 
 export function executionDetail(overrides: Partial<Execution> = {}): Execution {
   return {

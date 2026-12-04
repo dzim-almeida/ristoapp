@@ -1,5 +1,14 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-04 — Stock-Count 26 Rotina com "Todos os insumos" (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Seção "O que contar" no formulário da rotina: "Todos os insumos" (padrão da rotina nova) ou "Grupos". Com todos, o total de hoje pela prévia (`all_items`), o aviso acima de 1.000 (salva mesmo assim) e, ao editar uma rotina de grupos, "Os {g} grupos saem desta rotina".
+- Textos de `COUNT_TOO_MANY_ITEMS` e de `SELECTION_EMPTY` (iniciar a ocorrência e a avulsa "todos").
+### Alterado
+- Visão Geral: a coluna "Grupos" virou "O que conta", com selo. Detalhe: o cartão O QUE CONTA mostra "Todos os insumos · {n} hoje".
+- O corpo da rotina manda `all_items` e só manda `group_ids` na rotina de grupos; o aviso do salvar leva o tom (`{ text, tone }`).
+
 ## 2026-12-03 — Stock-Count 28 Potes pesados, faturamento da semana e decisões da validação na trilha (backend)
 **Módulos afetados:** stock-count, sales (leitura `get_sales_period`)
 ### Adicionado

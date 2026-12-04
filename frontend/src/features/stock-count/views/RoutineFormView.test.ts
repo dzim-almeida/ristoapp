@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
-import { BaseChipGroup, BaseInput, BaseSelect, BaseTooltipProvider } from '@/shared/components'
+import { BaseChipGroup, BaseInput, BaseSegmentedControl, BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import {
   GROUP_NEW_ROUTE_NAME,
@@ -14,7 +14,7 @@ import {
   ROUTINE_NEW_ROUTE_NAME,
   ROUTINE_ROUTE_NAME,
 } from '../constants'
-import { GROUP_OPTIONS, RESPONSIBLES, ROUTINE_PREVIEW, routineDetail } from '../fixtures'
+import { ALL_ITEMS_PREVIEW, GROUP_OPTIONS, RESPONSIBLES, ROUTINE_PREVIEW, routineDetail } from '../fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
 import { signIn } from '../test-utils'
@@ -67,6 +67,12 @@ async function mountForm(path: string) {
 }
 
 const nameInput = () => wrapper!.getComponent('[data-field="name"]').getComponent(BaseInput)
+/** "O que contar" (Stock-Count 26): a new routine opens in "Todos os insumos". */
+async function chooseScope(scope: 'all' | 'groups') {
+  wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', scope)
+  await flushPromises()
+}
+const allItemsTotal = () => wrapper!.find('[data-part="all-items-total"]')
 const groupNames = () => wrapper!.findAll('[data-part="routine-group"] p.font-medium').map((node) => node.text())
 
 describe('RoutineFormView', () => {
@@ -75,7 +81,7 @@ describe('RoutineFormView', () => {
     await mountForm('/contagem/rotinas/nova')
     expect(wrapper!.get('h1').text()).toBe('Criar Rotina de Contagem')
     nameInput().vm.$emit('update:modelValue', 'Bebidas do Bar')
-    await flushPromises()
+    await chooseScope('groups')
 
     wrapper!.findAll('button').find((button) => button.text() === 'Adicionar grupo')!.trigger('click')
     await flushPromises()
@@ -89,6 +95,7 @@ describe('RoutineFormView', () => {
     await flushPromises()
 
     expect((nameInput().find('input').element as HTMLInputElement).value).toBe('Bebidas do Bar')
+    // The draft keeps the scope too (D4)
     expect(groupNames()).toEqual(['Carnes e Aves'])
   })
 
@@ -154,18 +161,21 @@ describe('RoutineFormView', () => {
   it('shows the errors of an empty form after the submit, without calling the API', async () => {
     const create = vi.spyOn(stockCountService, 'createRoutine')
     await mountForm('/contagem/rotinas/nova')
+    await chooseScope('groups')
 
     await wrapper!.get('form').trigger('submit')
     await flushPromises()
     expect(create).not.toHaveBeenCalled()
     expect(wrapper!.text()).toContain('Informe o nome da rotina.')
     expect(wrapper!.text()).toContain('Escolha ao menos um dia da semana.')
-    expect(wrapper!.text()).toContain('Nenhum grupo na rotina')
+    expect(wrapper!.text()).toContain('Nenhum grupo escolhido')
+    expect(wrapper!.text()).toContain('Escolha ao menos 1 grupo, ou conte todos os insumos.')
   })
 
   it('sends once the errors of a refused submit are fixed', async () => {
     const create = vi.spyOn(stockCountService, 'createRoutine').mockResolvedValue(ROUTINE)
     await mountForm('/contagem/rotinas/nova')
+    await chooseScope('groups')
     await wrapper!.get('form').trigger('submit')
     await flushPromises()
     expect(create).not.toHaveBeenCalled()
@@ -182,7 +192,83 @@ describe('RoutineFormView', () => {
     await wrapper!.get('form').trigger('submit')
     await flushPromises()
 
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Bebidas do Bar', weekdays: [2], group_ids: [GROUP_OPTIONS[0]!.id] }))
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Bebidas do Bar', weekdays: [2], all_items: false, group_ids: [GROUP_OPTIONS[0]!.id] }),
+    )
     expect(router.currentRoute.value.name).toBe(ROUTINE_ROUTE_NAME)
+  })
+})
+
+describe('RoutineFormView · "Todos os insumos" (Stock-Count 26)', () => {
+  async function fillNew() {
+    nameInput().vm.$emit('update:modelValue', 'Contagem completa')
+    wrapper!.getComponent(BaseChipGroup).vm.$emit('update:modelValue', ['2'])
+    wrapper!.findAllComponents(BaseSelect)[0]!.vm.$emit('update:modelValue', RESPONSIBLES[0]!.id)
+    // The preview waits 400 ms after the last change
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    await flushPromises()
+  }
+
+  it('opens a new routine in all items with the total of today, and saves over 1,000', async () => {
+    // Stock-Count 26 · case 05
+    vi.mocked(stockCountService.previewRoutine).mockResolvedValue(ALL_ITEMS_PREVIEW)
+    const create = vi.spyOn(stockCountService, 'createRoutine').mockResolvedValue(ROUTINE)
+    await mountForm('/contagem/rotinas/nova')
+
+    expect(wrapper!.getComponent(BaseSegmentedControl).props('modelValue')).toBe('all')
+    expect(wrapper!.find('[data-part="routine-groups"]').exists()).toBe(false)
+    expect(allItemsTotal().text()).toBe('Calculando…')
+    await fillNew()
+    expect(stockCountService.previewRoutine).toHaveBeenLastCalledWith({ frequency: 'weekly', weekdays: [2], all_items: true })
+    expect(allItemsTotal().text()).toBe(
+      '148 insumos hoje: os ativos e os inativos que ainda têm saldo. Um insumo novo entra sozinho na próxima contagem.',
+    )
+    expect(wrapper!.get('[data-part="all-items-caption"]').text()).toContain('É a contagem completa')
+
+    vi.mocked(stockCountService.previewRoutine).mockResolvedValue({ ...ALL_ITEMS_PREVIEW, unique_item_count: 1204, too_large: true })
+    wrapper!.getComponent(BaseChipGroup).vm.$emit('update:modelValue', ['2', '4'])
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    await flushPromises()
+    expect(allItemsTotal().text()).toBe('Hoje são 1.204 insumos. Acima de 1.000 a contagem não inicia: use grupos, em mais de uma rotina.')
+
+    // Over 1,000 only the start is refused (D3)
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ all_items: true }))
+    expect(create.mock.calls[0]![0]).not.toHaveProperty('group_ids')
+  })
+
+  it('warns that the groups leave when an edit switches to all items, and keeps them to switch back', async () => {
+    // Stock-Count 26 · case 06
+    const update = vi.spyOn(stockCountService, 'updateRoutine').mockResolvedValue(routineDetail({ all_items: true, groups: [] }))
+    await mountForm(`/contagem/rotinas/${ROUTINE.id}/editar`)
+    expect(wrapper!.getComponent(BaseSegmentedControl).props('modelValue')).toBe('groups')
+    expect(groupNames()).toHaveLength(2)
+
+    await chooseScope('all')
+    expect(wrapper!.get('[data-part="groups-leaving"]').text()).toBe('Os 2 grupos saem desta rotina')
+    await chooseScope('groups')
+    expect(groupNames()).toHaveLength(2)
+    expect(wrapper!.find('[data-part="groups-leaving"]').exists()).toBe(false)
+
+    await chooseScope('all')
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+    expect(update).toHaveBeenCalledWith(ROUTINE.id, { all_items: true })
+  })
+
+  it('goes to the detail with the informative notice after saving all items', async () => {
+    // Stock-Count 26 · case 07
+    vi.spyOn(stockCountService, 'createRoutine').mockResolvedValue(routineDetail({ all_items: true, groups: [] }))
+    await mountForm('/contagem/rotinas/nova')
+    await fillNew()
+
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(ROUTINE_ROUTE_NAME)
+    expect(router.options.history.state.notice).toEqual({
+      text: 'Rotina salva. Ela conta todos os insumos a partir da próxima contagem.',
+      tone: 'neutral',
+    })
   })
 })

@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-04) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Stock-Count 25 (backend: `all_items`, `too_large`, `COUNT_TOO_MANY_ITEMS`) |
 | Bloqueia     | — |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115 e 136; [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) §4 e §5; Figma L01 (`1628:6761`), L02 (`1628:7232`) e L03 (`1629:6860`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "L · Rotina de contagem") |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115 e 136; [Stock-Count 25](./SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) §4 e §5; Figma L01 (`1628:6761`), L02 (`1628:7232`) e L03 (`1629:6860`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "L · Rotina de contagem") |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) a rotina nova abre em "Todos os insumos" (D1); (2) trocar de "Grupos" para "Todos" guarda os grupos escolhidos na memória do formulário até salvar (D2); (3) a prévia acima de 1.000 não impede salvar, só avisa (D3).
+
+> **Revisão 2 (2026-12-04) — implementação:** (1) o `BaseAlert` não tem o tom `info`: o total de hoje usa `tone="neutral"` com o ícone `Info`, e a prévia acima de 1.000 usa `tone="warning"` (âmbar, `TriangleAlert`) para se distinguir dele; o aviso "Rotina salva…" também sai em `neutral` com `Info`. (2) O `BaseSegmentedControl` não desenha ícones: "Todos os insumos" e "Grupos" saem só com o texto (mudar o componente do `shared` fica fora do escopo). (3) O `useSaveRoutine` traduz o `VALIDATION_ERROR` com `field: group_ids` (a checagem do escopo no servidor) para a mensagem de "nenhum grupo"; o PATCH que volta de "Todos" para "Grupos" manda sempre `all_items: false` com os grupos, mesmo iguais aos salvos. (4) O vazio da seção de grupos passa a "Nenhum grupo escolhido" com a mensagem nova. (5) O `RoutineDetailView` lê o aviso `{ text, tone }` (um texto puro antigo continua como sucesso) — arquivo de apoio da feature, fora da tabela do §4. (6) O caso 6 e o 7 também são verificados no `useSaveRoutine.test.ts`; o caso 10 no `utils.test.ts` e no `useCreateExecution.test.ts`.
 
 ---
 
@@ -126,11 +128,11 @@ O aviso do salvar de todos tem tom próprio: o `notice` do estado da navegação
 
 ## 9. Critérios de aceite
 
-- [ ] Criar e editar rotina com "Todos os insumos" e com "Grupos"; o corpo segue o §6.1.
-- [ ] A prévia mostra o total de hoje e o aviso acima de 1.000.
-- [ ] Visão Geral e detalhe mostram "O que conta" com os textos do L02 e do L03.
-- [ ] Os erros novos têm os textos do §7.
-- [ ] Os casos da §10 passam; `npm run test`, `vue-tsc` e `lint` limpos.
+- [x] Criar e editar rotina com "Todos os insumos" e com "Grupos"; o corpo segue o §6.1.
+- [x] A prévia mostra o total de hoje e o aviso acima de 1.000.
+- [x] Visão Geral e detalhe mostram "O que conta" com os textos do L02 e do L03.
+- [x] Os erros novos têm os textos do §7.
+- [x] Os casos da §10 passam; `npm run test`, `vue-tsc` e `lint` limpos.
 
 ## 10. Casos de teste
 

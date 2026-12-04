@@ -8,7 +8,7 @@ import { BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState, BaseSkeleton 
 
 import AddGroupsDialog from '../components/AddGroupsDialog.vue'
 import RoutineFormFields from '../components/RoutineFormFields.vue'
-import RoutineGroupsSection from '../components/RoutineGroupsSection.vue'
+import RoutineScopeSection from '../components/RoutineScopeSection.vue'
 import ScheduleFields from '../components/ScheduleFields.vue'
 import { useGroupOptions } from '../composables/useGroupOptions'
 import { useResponsibles } from '../composables/useResponsibles'
@@ -100,7 +100,7 @@ watch(
   () => (saving.errors.value = { ...saving.errors.value, defaultResponsibleId: undefined }),
 )
 watch(
-  () => values.value.groups,
+  () => [values.value.groups, values.value.allItems],
   () => (saving.errors.value = { ...saving.errors.value, groups: undefined }),
 )
 
@@ -122,6 +122,8 @@ function setFrequency(frequency: Frequency): void {
 
 const preview = useRoutinePreview(computed(() => toPreviewBody(values.value)))
 const previewData = computed(() => (toPreviewBody(values.value) ? (preview.data.value ?? null) : null))
+// The total of all items never shows the previous answer of the groups (keepPreviousData)
+const scopePreview = computed(() => (values.value.allItems && preview.isPlaceholderData.value ? null : previewData.value))
 
 // --- groups ------------------------------------------------------------------------------------------
 const groups = computed<RoutineFormGroup[]>({
@@ -139,6 +141,9 @@ watch(
   },
   { immediate: true },
 )
+
+// Editing a routine of groups: "Todos os insumos" drops its groups on save (Stock-Count 26 §6.2)
+const savedGroupCount = computed(() => (original.value && !original.value.all_items ? original.value.groups.length : 0))
 
 const addOpen = ref(false)
 function addGroups(chosen: GroupOption[]): void {
@@ -288,10 +293,13 @@ const loading = computed(() => editing.value && (detail.isPending.value || (opti
           />
         </div>
         <div class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field sm:p-6">
-          <RoutineGroupsSection
+          <RoutineScopeSection
+            :all-items="values.allItems"
             :groups="groups"
-            :preview="previewData"
+            :preview="scopePreview"
             :error="message('groups')"
+            :saved-group-count="savedGroupCount"
+            @update:all-items="set('allItems', $event)"
             @remove="removeGroup"
             @add="addOpen = true"
           />
