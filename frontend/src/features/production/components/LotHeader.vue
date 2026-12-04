@@ -9,7 +9,8 @@ import {
 } from '@/shared/components'
 
 import { ORDER_ROUTE_NAME } from '../route'
-import type { Lot } from '../types'
+import type { AnyLot } from '../types'
+import { lotHasStock } from '../utils'
 import LotStatusBadge from './LotStatusBadge.vue'
 import { useProductionApi } from '../composables/useProductionApi'
 
@@ -20,7 +21,7 @@ const {
   canPrint,
   printing = false,
 } = defineProps<{
-  lot: Lot
+  lot: AnyLot
   /** "Registrar Saída": admin and stockist (decision 85). */
   canRegisterExit: boolean
   /** Some label can be printed. */
@@ -30,8 +31,8 @@ const {
 
 const emit = defineEmits<{ print: []; discard: []; registerExit: [] }>()
 
-// "Descartar lote" only on an expired lot with balance (decision 69)
-const discardable = () => lot.status === 'expired' && Number(lot.balance) > 0
+// "Descartar lote" only on an expired lot with something in stock (decision 69)
+const discardable = () => lot.status === 'expired' && lotHasStock(lot)
 </script>
 
 <template>

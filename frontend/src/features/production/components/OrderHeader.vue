@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { CalendarDays, FileText } from '@lucide/vue'
+import { CalendarDays, FileText, Info, RefreshCcw } from '@lucide/vue'
+import { computed } from 'vue'
 
-import { BaseBadge, BaseTooltip } from '@/shared/components'
+import { BaseAlert, BaseBadge, BaseTooltip } from '@/shared/components'
+
+import { correctionNotice } from '../composables/useOrderLabelUses'
 
 import type { Order } from '../types'
 import { formatDateTime, openedFor, percentBelow } from '../utils'
@@ -13,6 +16,10 @@ const { order, now = new Date() } = defineProps<{
   /** Clock of "aberta há…" (tests and stories pass a fixed one). */
   now?: Date
 }>()
+
+/** A label read in the order was given back after the completion (count decision 125). */
+const corrected = computed(() => order.lot?.origin_corrected === true)
+const notice = computed(() => (corrected.value ? correctionNotice(order) : null))
 </script>
 
 <template>
@@ -25,6 +32,7 @@ const { order, now = new Date() } = defineProps<{
       <BaseBadge v-if="order.cancel_kind === 'loss'" :tone="LOSS_BADGE.tone" :icon="LOSS_BADGE.icon" shape="pill">
         {{ LOSS_BADGE.label }}
       </BaseBadge>
+      <BaseBadge v-if="corrected" data-part="origin-corrected" tone="info" :icon="RefreshCcw" shape="pill">Origem corrigida</BaseBadge>
       <BaseTooltip v-if="order.low_yield && order.yield_variance_percent" :text="`Rendeu ${percentBelow(order.yield_variance_percent)}% abaixo do previsto`">
         <span tabindex="0" class="inline-flex rounded-full focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none">
           <BaseBadge :tone="LOW_YIELD_BADGE.tone" :icon="LOW_YIELD_BADGE.icon" shape="pill">{{ LOW_YIELD_BADGE.label }}</BaseBadge>
@@ -46,5 +54,6 @@ const { order, now = new Date() } = defineProps<{
       {{ order.status === 'completed' ? 'Concluída' : 'Cancelada' }} em {{ formatDateTime(order.closed_at) }}
       <template v-if="order.closed_by_name">por {{ order.closed_by_name }}</template>
     </p>
+    <BaseAlert v-if="notice" data-part="correction-notice" :icon="Info" title="Origem corrigida" class="mt-4">{{ notice }}</BaseAlert>
   </header>
 </template>

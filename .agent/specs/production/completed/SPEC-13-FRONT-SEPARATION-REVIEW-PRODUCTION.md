@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-11-10) — implementação:** (1) **Código (R16), causa achada:** o prefixo "OP-AAAA-" nasce dentro do `BaseLotCodeInput`; o `SeparateByCode` só recebia o valor depois de uma edição e o botão "Buscar" montava o código com o prefixo vazio ("008"). O Enter funcionava. Correção: o slot `append` do campo entrega o `submit` do próprio campo e o botão usa esse. Com o número vazio, "Buscar" não busca. (2) **Vencido (R17):** `PortionChips` ganhou `blocked`; no lote vencido todas as porções ficam desligadas com "Lote vencido", somem os atalhos e o campo de quantidade, e aparece "Lote vencido não pode ser separado. Descarte o saldo em Lotes e Validade." (3) **Resumo (R18):** uma informação por linha: o que sai e o total, as porções, o que fica guardado. (4) **Sem lote (R19):** a aba usa `unlotted_stored_quantity` e some do modal quando nenhum insumo tem sem lote guardado; o filtro "Sem lote" da lista da página não mudou (ele filtra o que já está separado). (5) O aviso em linha veio da UI 10. `PortioningFields.vue`, `SeparationFilters.vue`, `SeparationTable.vue` e `SeparationView.vue` não mudaram. Fora da lista: `useSeparate.ts`, `schemas/separation.schema.ts`, `service.ts`.
 
+> **Revisão 2 (2026-12-04) — Production 21:** a separação e a revisão dela saíram do frontend (decisão 88). Esta spec fica como histórico.
+
 ## 1. Objetivo
 
 Corrigir a página e o modal de separação nos quatro pontos da revisão: o código correto precisa ser encontrado de primeira (R16), o lote vencido não pode ser escolhido na porção (R17), a descrição da porção deixa de ser texto corrido (R18) e a seção "Sem lote" some quando não há saldo disponível (R19). O tip da página vira `BaseTip` inline (R12).

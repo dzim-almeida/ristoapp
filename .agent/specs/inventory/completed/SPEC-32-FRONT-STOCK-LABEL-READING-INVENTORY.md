@@ -17,6 +17,8 @@
 
 > **Revisão 4 (2026-12-03) — implementação:** (1) a ponte já nasce com o pedido `{ order }` da Revisão 2 (`useLabelInOrder` no serviço); (2) os painéis só emitem a escolha e as gravações ficam no composable, como pede a Revisão 3; (3) `BaseSegmentedControl` não tem ícones: "Ler QR Code"/"Digitar código" e "Tirar"/"Devolver" saem sem eles (no lote inteiro, o ícone da aba fica ao lado do controle); (4) o `BaseDialog` não tem tela cheia: no celular o diálogo ocupa a largura menos 32 px, e mudar o `BaseDialog` é do `shared` (fora desta spec); (5) o rodapé do bloco Lotes perde "Vencido não conta no saldo livre", que falava do livre que saiu (88); (6) QR de lote sem o número da porção vira "QR Code desconhecido": a etiqueta do sistema sempre traz `p` e a rota pede lote e porção; (7) arquivo de apoio novo: `components/LabelLotCard.vue` (cartão do lote dos painéis A04 e A07) e `label-reading.fixtures.ts` (testes e stories); (8) `useItemStatusActions.request` ignora `declare-loss`, que a view trata pela ponte; (9) o descarte recusado no diálogo não marca `changed`.
 
+> **Revisão 5 (2026-12-04) — Production 21:** a Production 21 usa a ponte com `{ order: { id, code } }` na OP, `{ lotId, portionNumber }` no detalhe do lote e no modo QR, e sem pedido na Visão Geral e nos Lotes. Nenhuma mudança na ponte.
+
 ---
 
 ## 1. Objetivo

@@ -18,6 +18,8 @@
 
 > **Revisão 2 (2026-11-06):** verificação final do roteiro (§4, V1 a V12) feita com a skill `verify`, com admin, estoquista, cozinheiro e uma segunda empresa. Câmera e impressora ficam "não verificado" (o painel bloqueia a câmera; `window.print` simulado). As correções que ela pediu estão nas revisões 2 da Production 08 e 09 e da Transactions 14.
 
+> **Revisão 3 (2026-12-04) — Production 21:** a conclusão não confere mais o separado: sai a lista de cobertura e o bloqueio. Depois de "Dados" vem a etapa "Confira as etiquetas lidas" (no app, duas etapas; no aparelho, três, com Responsável e PIN). A validade prevista é limitada pelos lotes das leituras ativas da OP.
+
 ---
 
 ## 1. Objetivo

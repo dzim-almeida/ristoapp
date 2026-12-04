@@ -2,6 +2,19 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Production 21 OP sem reserva, leituras na OP e validade a revisar (frontend)
+**Módulos afetados:** production (frontend), `shared/composables/useLabelReading` (consumidor), inventory (diálogo de devolução da Inventory 32, por referência)
+### Adicionado
+- Detalhe da OP: coluna "Etiquetas lidas" por item, botão "Ler etiquetas" (ponte da leitura com a OP), seção de leituras com "Devolver" (com senha do admin fora do prazo) e conferência das leituras no concluir e no cancelar.
+- Lista: cartões de lotes vencendo e vencidos com link para os Lotes filtrados; faixa e painel "Validade a revisar" (só admin), com "Marcar como visto".
+- Lotes: botão "Ler etiqueta"; no detalhe do lote, "Última leitura" por etiqueta, menu de ações ("Ler esta etiqueta", "Devolver leitura", "Reimprimir") e o modo QR com a porção em destaque e o aviso de que abrir o link não baixa nada.
+- Nova Produção: coluna "Usar primeiro" com os lotes por vencimento e a nota de que abrir não reserva.
+### Alterado
+- Cozinheiro vê porções no lugar de kg e R$ nos lotes; gestor vê o saldo e "3 de 4 porções…" no detalhe.
+- `ProductionAlerts.vue` virou `ExpiryReviewBanner.vue`.
+### Removido
+- Separação inteira (rota, telas, diálogo, componentes e textos), saldo e situação da prévia, da lista e do detalhe. `PortionChips.vue` e `LeftoverLabelDialog.vue` ficaram sem uso (aguardam aprovação para apagar).
+
 ## 2026-12-02 — Production 20 OP sem reserva, leitura da etiqueta na OP e estimativas (backend)
 **Módulos afetados:** production, inventory (`list_lots_to_use`, `list_reference_uses`), operational (schemas do cozinheiro)
 ### Adicionado

@@ -1,9 +1,12 @@
 import type { AxiosInstance } from 'axios'
 
+import { z } from 'zod'
+
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { LOT_MOVEMENTS_PAGE_SIZE, LOTS_PAGE_SIZE, ORDERS_PAGE_SIZE, RECIPE_SEARCH_SIZE, SEPARATIONS_PAGE_SIZE } from './constants'
+import { LOT_LABEL_USES_PAGE_SIZE, LOT_MOVEMENTS_PAGE_SIZE, LOTS_PAGE_SIZE, ORDERS_PAGE_SIZE, RECIPE_SEARCH_SIZE } from './constants'
+import { expiryAlertSchema } from './schemas/expiry-alert.schema'
 import {
   chosenRecipeSchema,
   createdOrderSchema,
@@ -11,30 +14,26 @@ import {
   subRecipeOptionSchema,
 } from './schemas/new-order.schema'
 import {
+  anyLotListItemSchema,
+  anyLotSchema,
   itemCategoryOptionSchema,
   lotInputSchema,
   lotLabelsSchema,
-  lotListItemSchema,
   lotMovementSchema,
-  lotSchema,
   lotsSummarySchema,
 } from './schemas/lot.schema'
 import {
-  returnResultSchema,
-  semiPreparedRowSchema,
-  separationGroupSchema,
-  separationResultSchema,
-  separationsSummarySchema,
-  unlottedItemSchema,
-} from './schemas/separation.schema'
-import {
   categoryOptionSchema,
   closedOrderSchema,
+  labelUseSchema,
+  lotRefSchema,
   orderListItemSchema,
   orderSchema,
   ordersSummarySchema,
 } from './schemas/order.schema'
 import type {
+  AnyLot,
+  AnyLotListItem,
   CancellationPayload,
   CategoryOption,
   ChosenRecipe,
@@ -42,11 +41,12 @@ import type {
   CompletionPayload,
   CreatedOrder,
   DayPeriod,
+  ExpiryAlert,
   ItemCategoryOption,
-  Lot,
+  LabelReturnPayload,
+  LabelUse,
   LotInput,
   LotLabels,
-  LotListItem,
   LotMovement,
   LotsFilters,
   LotsSummary,
@@ -58,15 +58,7 @@ import type {
   OrdersQuery,
   OrdersSummary,
   Paginated,
-  ReturnPayload,
-  ReturnResult,
-  SeparatePayload,
-  SeparationGroup,
-  SeparationResult,
-  SeparationsFilters,
-  SeparationsSummary,
   SubRecipeOption,
-  UnlottedItem,
 } from './types'
 
 const listEnvelope = paginatedEnvelope(orderListItemSchema)
@@ -78,19 +70,16 @@ const createdEnvelope = successEnvelope(createdOrderSchema.array())
 const orderEnvelope = successEnvelope(orderSchema)
 const closedEnvelope = successEnvelope(closedOrderSchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
-const lotListEnvelope = paginatedEnvelope(lotListItemSchema)
-const lotEnvelope = successEnvelope(lotSchema)
+const lotListEnvelope = paginatedEnvelope(anyLotListItemSchema)
+const lotEnvelope = successEnvelope(anyLotSchema)
 const lotsSummaryEnvelope = successEnvelope(lotsSummarySchema)
 const lotLabelsEnvelope = successEnvelope(lotLabelsSchema)
 const lotMovementsEnvelope = paginatedEnvelope(lotMovementSchema)
 const lotInputsEnvelope = successEnvelope(lotInputSchema.array())
 const itemCategoryOptionsEnvelope = successEnvelope(itemCategoryOptionSchema.array())
-const separationListEnvelope = paginatedEnvelope(separationGroupSchema)
-const separationsSummaryEnvelope = successEnvelope(separationsSummarySchema)
-const separationResultEnvelope = successEnvelope(separationResultSchema)
-const returnResultEnvelope = successEnvelope(returnResultSchema)
-const semiPreparedListEnvelope = paginatedEnvelope(semiPreparedRowSchema)
-const unlottedItemEnvelope = successEnvelope(unlottedItemSchema)
+const expiryAlertsEnvelope = successEnvelope(expiryAlertSchema.array())
+const labelReturnEnvelope = successEnvelope(z.object({ use: labelUseSchema, corrected_lot: lotRefSchema.nullable() }))
+const labelUsesEnvelope = paginatedEnvelope(labelUseSchema)
 
 // Routes of the inventory, called here: features do not import each other (Production 08 §6)
 const lotUrl = (lotId: string) => `/inventory/lots/${encodeURIComponent(lotId)}`
@@ -192,7 +181,7 @@ export function createProductionService(client: AxiosInstance) {
 
     // --- lots (Production 08) ------------------------------------------------------------------
 
-    async listLots(filters: LotsFilters): Promise<Paginated<LotListItem>> {
+    async listLots(filters: LotsFilters): Promise<Paginated<AnyLotListItem>> {
       const { data } = await client.get<unknown>('/inventory/lots', { params: toLotsParams(filters) })
       const parsed = lotListEnvelope.parse(data)
       return { data: parsed.data, meta: parsed.meta }
@@ -203,7 +192,7 @@ export function createProductionService(client: AxiosInstance) {
       return lotsSummaryEnvelope.parse(data).data
     },
 
-    async getLot(lotId: string): Promise<Lot> {
+    async getLot(lotId: string): Promise<AnyLot> {
       const { data } = await client.get<unknown>(lotUrl(lotId))
       return lotEnvelope.parse(data).data
     },
@@ -233,67 +222,41 @@ export function createProductionService(client: AxiosInstance) {
     },
 
     /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */
-    async discardLot(lotId: string, operator?: OperatorIdentity): Promise<Lot> {
+    async discardLot(lotId: string, operator?: OperatorIdentity): Promise<AnyLot> {
       // The app posts no body; the device, who confirms with the PIN
       const { data } = await client.post<unknown>(`${lotUrl(lotId)}/discard`, operator)
       return lotEnvelope.parse(data).data
     },
 
-    async getLotByCode(code: string): Promise<Lot> {
+    async getLotByCode(code: string): Promise<AnyLot> {
       const { data } = await client.get<unknown>('/inventory/lots/by-code', { params: { code } })
       return lotEnvelope.parse(data).data
     },
 
-    // --- separation (Production 09) ------------------------------------------------------------
+    // --- readings, returns and the expiry review (Production 21) ------------------------------
 
-    async listSeparations(filters: SeparationsFilters): Promise<Paginated<SeparationGroup>> {
-      const params: Record<string, string | number> = { page: filters.page, page_size: SEPARATIONS_PAGE_SIZE }
-      const search = filters.search.trim()
-      if (search) params.search = search
-      if (filters.status) params.status = filters.status
-      const { data } = await client.get<unknown>('/inventory/separations', { params })
-      const parsed = separationListEnvelope.parse(data)
-      return { data: parsed.data, meta: parsed.meta }
+    /** "Validade a revisar": admin only (count decision 140). */
+    async listExpiryAlerts(): Promise<ExpiryAlert[]> {
+      const { data } = await client.get<unknown>('/production/expiry-alerts')
+      return expiryAlertsEnvelope.parse(data).data
     },
 
-    async getSeparationsSummary(): Promise<SeparationsSummary> {
-      const { data } = await client.get<unknown>('/inventory/separations/summary')
-      return separationsSummaryEnvelope.parse(data).data
+    async markExpiryAlertSeen(useId: string): Promise<void> {
+      await client.post(`/production/expiry-alerts/${encodeURIComponent(useId)}/seen`)
     },
 
-    /** One call per read (V1, D1). */
-    async separate(payload: SeparatePayload, operator?: OperatorIdentity): Promise<SeparationResult> {
-      const { data } = await client.post<unknown>('/inventory/separations', { ...payload, ...operator })
-      return separationResultEnvelope.parse(data).data
+    /** Gives a reading back; the admin past the limit sends the password and a justification (139). */
+    async returnLabelUse(useId: string, payload: LabelReturnPayload): Promise<LabelUse> {
+      const { data } = await client.post<unknown>(`/inventory/label-uses/${encodeURIComponent(useId)}/return`, payload)
+      return labelReturnEnvelope.parse(data).data.use
     },
 
-    async returnSeparated(payload: ReturnPayload, operator?: OperatorIdentity): Promise<ReturnResult> {
-      const { data } = await client.post<unknown>('/inventory/separations/returns', { ...payload, ...operator })
-      return returnResultEnvelope.parse(data).data
-    },
-
-    /** The loss of an expired separated (decision 64). */
-    async registerExpiredLoss(lotId: string, operator?: OperatorIdentity): Promise<Lot> {
-      const { data } = await client.post<unknown>('/inventory/separations/expired-losses', { lot_id: lotId, ...operator })
-      return lotEnvelope.parse(data).data
-    },
-
-    /**
-     * Semi-prepared items for the "Sem lote" tab, with their unlotted balance. The list of items
-     * carries no lot figures: the detail of each item with stock gives them (final verification V11).
-     */
-    async searchUnlottedItems(search: string): Promise<UnlottedItem[]> {
-      const params: Record<string, string | number> = { kind: 'semi_prepared', status: 'active', page: 1, page_size: 50 }
-      if (search.trim()) params.search = search.trim()
-      const { data } = await client.get<unknown>('/inventory/items', { params })
-      const withStock = semiPreparedListEnvelope.parse(data).data.filter((row) => Number(row.stock) > 0)
-      const details = await Promise.all(
-        withStock.map(async (row) => {
-          const { data: detail } = await client.get<unknown>(`/inventory/items/${encodeURIComponent(row.id)}`)
-          return unlottedItemEnvelope.parse(detail).data
-        }),
-      )
-      return details.filter((item) => item.unlotted_stored_quantity !== null && Number(item.unlotted_stored_quantity) > 0)
+    /** The readings of a lot: the newest of each label is its "Última leitura" (D6). */
+    async listLotLabelUses(lotId: string): Promise<LabelUse[]> {
+      const { data } = await client.get<unknown>(`${lotUrl(lotId)}/label-uses`, {
+        params: { page: 1, page_size: LOT_LABEL_USES_PAGE_SIZE },
+      })
+      return labelUsesEnvelope.parse(data).data
     },
 
     /** Inventory categories of the lots filter. */

@@ -118,4 +118,4 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 | Spec | Arquivo | Camada | Situação |
 |------|---------|--------|----------|
 | Production 20 | [`SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md`](./completed/SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) | Backend | Concluída (2026-12-02) |
-| Production 21 | [`SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md`](./SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md) | Frontend | Backlog (escrita em 2026-12-03, aguarda a revisão do usuário) |
+| Production 21 | [`SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md`](./completed/SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md) | Frontend | Concluída (2026-12-04) |

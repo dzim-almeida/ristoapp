@@ -24,6 +24,8 @@ export interface CloseFeedback {
   closeWith: string | null
   /** The order is gone. */
   notFound: boolean
+  /** The order changed under the dialog: reload it (ORDER_HAS_LABEL_USES). */
+  reload?: boolean
   /** A refusal of the PIN on the device (Production 19): the dialog stays on the identification. */
   pin?: ApiError | null
 }
@@ -44,9 +46,9 @@ export function toCloseFeedback(error: ApiError): CloseFeedback {
   switch (error.code) {
     case 'INSUFFICIENT_STOCK':
       return { ...feedback, alert: error.message, details: Object.values(error.fields) }
-    case 'SEPARATED_STOCK_INSUFFICIENT':
-      // Another order took the separated first: the detail reloads and shows what is missing
-      return { ...feedback, alert: error.message, details: error.details.map((detail) => detail.message) }
+    case 'ORDER_HAS_LABEL_USES':
+      // Readings came in after the dialog opened: the list reloads to give them back (C11)
+      return { ...feedback, alert: 'Devolva as etiquetas lidas nesta ordem antes de cancelar.', reload: true }
     case 'RECIPE_WITHOUT_SHELF_LIFE':
       return { ...feedback, alert: error.message, recipeLink: true }
     case 'CONSERVATION_MODE_NOT_ALLOWED':
@@ -75,7 +77,7 @@ export type CloseResult = { notice: string; closed: ClosedOrder | null } | { fee
 
 /**
  * Completes or cancels an order (Production 06 §8). Success or refusal, the production and stock
- * screens reload: the closing, or someone else's, changed balances and reservations.
+ * screens reload: the closing, or someone else's, changed lots and balances.
  */
 export function useCloseOrder() {
   const { api, key } = useProductionApi()
@@ -101,7 +103,7 @@ export function useCloseOrder() {
     } catch (error) {
       const feedback = toCloseFeedback(toApiError(error))
       // The balances or the order changed under the dialog
-      if (feedback.details.length > 0 || feedback.closeWith || feedback.notFound || feedback.recipeLink) reload()
+      if (feedback.details.length > 0 || feedback.closeWith || feedback.notFound || feedback.recipeLink || feedback.reload) reload()
       return { feedback }
     }
   }
@@ -113,7 +115,8 @@ export function useCloseOrder() {
     cancel: (id: string, payload: CancellationPayload, operator?: OperatorIdentity) =>
       run(
         () => cancellation.mutateAsync({ id, payload, operator }),
-        payload.kind === 'loss' ? 'Perda registrada.' : 'Produção cancelada. A reserva foi liberada.',
+        // Nothing was reserved (count decision 88)
+        payload.kind === 'loss' ? 'Perda registrada.' : 'Produção cancelada.',
       ),
     isPending: computed(() => completion.isPending.value || cancellation.isPending.value),
   }

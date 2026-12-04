@@ -5,7 +5,9 @@ import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-rout
 
 import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { isLabelReadingAvailable, requestLabelReading } from '@/shared/composables/useLabelReading'
 
+import AdminReturnDialog from '../components/AdminReturnDialog.vue'
 import CancelOrderDialog from '../components/CancelOrderDialog.vue'
 import CompleteOrderDialog from '../components/CompleteOrderDialog.vue'
 import LabelsPreviewDialog from '../components/LabelsPreviewDialog.vue'
@@ -13,17 +15,18 @@ import OrderCancellationInfo from '../components/OrderCancellationInfo.vue'
 import OrderCostCard from '../components/OrderCostCard.vue'
 import OrderHeader from '../components/OrderHeader.vue'
 import OrderItemsTable from '../components/OrderItemsTable.vue'
+import OrderLabelUses from '../components/OrderLabelUses.vue'
 import OperatorCard from '../components/OperatorCard.vue'
 import OrderLotCard from '../components/OrderLotCard.vue'
 import OrderShelfLifeCard from '../components/OrderShelfLifeCard.vue'
 import OrderRecipeCard from '../components/OrderRecipeCard.vue'
 import OrderYieldCard from '../components/OrderYieldCard.vue'
-import SeparateDialog from '../components/SeparateDialog.vue'
 import { useCloseOrder, type CloseFeedback, type CloseResult } from '../composables/useCloseOrder'
+import { returnFeedback, useLabelReturn } from '../composables/useLabelReturn'
 import { useOrder } from '../composables/useOrder'
 import { MOVEMENTS_ROUTE_NAME, NOTICE_MS } from '../constants'
 import { PRODUCTION_OVERVIEW_ROUTE_NAME } from '../route'
-import type { CancellationPayload, CompletionPayload, OperatorIdentity, SeparatePreset } from '../types'
+import type { CancellationPayload, CompletionPayload, LabelUse, OperatorIdentity } from '../types'
 import { formatQuantity } from '../utils'
 import { useProductionApi } from '../composables/useProductionApi'
 
@@ -54,15 +57,66 @@ function announce(text: string, tone: 'success' | 'neutral'): void {
 }
 
 const pending = computed(() => order.value?.status === 'pending')
-/** The API refuses a completion with an item short (decision 14): the button says it first (D5). */
-const short = computed(() => order.value?.items.some((row) => row.status !== null && row.status !== 'available') ?? false)
+// The reading of the app through the bridge (D1); the device reads with Operational 10 (D2)
+const canRead = computed(() => !device && isLabelReadingAvailable())
+
+async function readLabels(): Promise<void> {
+  const current = order.value
+  if (!current) return
+  const answer = await requestLabelReading({ order: { id: current.id, code: current.code } })
+  if (answer.status === 'closed' && answer.changed) void refetch()
+}
+
+// --- "Devolver" a reading (C05 to C07), the admin past the limit with a password (D06) ------------
+const labelReturn = useLabelReturn()
+const returnBusy = ref(false)
+const returnError = ref<string | null>(null)
+const adminReturn = ref<LabelUse | null>(null)
+const adminOpen = ref(false)
+const adminPasswordError = ref<string | null>(null)
+const adminError = ref<string | null>(null)
+
+async function giveBack(use: LabelUse): Promise<void> {
+  returnError.value = null
+  if (use.needs_password) {
+    adminReturn.value = use
+    adminPasswordError.value = null
+    adminError.value = null
+    adminOpen.value = true
+    return
+  }
+  returnBusy.value = true
+  const result = await labelReturn.returnUse(use)
+  returnBusy.value = false
+  if (!result.ok) returnError.value = result.error.message
+}
+
+async function giveBackAsAdmin(auth: { password: string; justification: string }): Promise<void> {
+  const use = adminReturn.value
+  if (!use) return
+  adminPasswordError.value = null
+  adminError.value = null
+  returnBusy.value = true
+  const result = await labelReturn.returnUse(use, auth)
+  returnBusy.value = false
+  if (result.ok) {
+    adminOpen.value = false
+    announce('Leitura devolvida ao estoque.', 'success')
+    return
+  }
+  const refused = returnFeedback(result.error)
+  adminPasswordError.value = refused.password
+  adminError.value = refused.alert
+}
 
 function openComplete(): void {
   feedback.value = null
+  returnError.value = null
   completeOpen.value = true
 }
 function openCancel(): void {
   feedback.value = null
+  returnError.value = null
   cancelOpen.value = true
 }
 
@@ -116,23 +170,10 @@ async function complete(payload: CompletionPayload, operator?: OperatorIdentity)
       lotId: lot.id,
       // Who completed prints the labels of the lot on the device (decision 50)
       operator: operator ? { operator_id: operator.operator_id } : undefined,
-      message: `Produção concluída. O lote ${lot.code} entrou no estoque com ${formatQuantity(result.closed.actual_quantity ?? lot.balance, order.value.unit)}.`,
+      message: `Produção concluída. O lote ${lot.code} entrou no estoque com ${formatQuantity(result.closed.actual_quantity ?? lot.balance ?? '0', order.value.unit)}.`,
     }
     labelsOpen.value = true
   }
-}
-
-// --- separation from the order (Production 09 reused, D2) ------------------------------------
-const separateOpen = ref(false)
-const separatePreset = ref<SeparatePreset | null>(null)
-function openSeparate(preset: SeparatePreset): void {
-  separatePreset.value = preset
-  separateOpen.value = true
-}
-// The coverage changed: the detail (and the dialog of completion) reloads
-function onSeparated(message: string): void {
-  announce(message, 'success')
-  void refetch()
 }
 
 const labelsOpen = ref(false)
@@ -205,7 +246,9 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
       <OrderCostCard v-if="canSeeValues && !pending && order.cancel_kind !== 'unused'" :order="order" />
       <OrderCancellationInfo v-if="order.status === 'cancelled'" :order="order" />
 
-      <OrderItemsTable :order="order" :show-values="canSeeValues" :movements-link="movementsLink" @separate="openSeparate" />
+      <OrderItemsTable :order="order" :show-values="canSeeValues" :movements-link="movementsLink" :can-read="canRead" @read="readLabels" />
+
+      <OrderLabelUses v-if="order.status !== 'cancelled' || order.label_uses.length > 0" :order="order" :can-return="!device" @return="giveBack" />
 
       <!-- Only on a pending order, as the Figma (480:868): the red outline of "Cancelar" overrides the
            secondary variant -->
@@ -218,10 +261,8 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
         >
           Cancelar produção
         </BaseButton>
-        <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-4">
-          <p v-if="short" data-part="complete-hint" class="text-xs text-danger-text">Há insumos com saldo insuficiente.</p>
-          <BaseButton :leading-icon="Check" :disabled="short" @click="openComplete">Concluir produção</BaseButton>
-        </div>
+        <!-- Never blocked by stock: the order reserves and checks nothing (count decision 88) -->
+        <BaseButton :leading-icon="Check" @click="openComplete">Concluir produção</BaseButton>
       </footer>
 
       <CompleteOrderDialog
@@ -229,12 +270,32 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
         :order="order"
         :busy="closing.isPending.value"
         :feedback="feedback"
+        :can-read="canRead"
+        :return-busy="returnBusy"
+        :return-error="returnError"
         @confirm="complete"
-        @separate="openSeparate"
+        @return="giveBack"
+        @read="readLabels"
       />
-      <SeparateDialog v-model:open="separateOpen" :preset="separatePreset" @separated="onSeparated" />
       <LabelsPreviewDialog v-if="labelsPreview" v-model:open="labelsOpen" :lot-id="labelsPreview.lotId" :message="labelsPreview.message" :operator="labelsPreview.operator" />
-      <CancelOrderDialog v-model:open="cancelOpen" :order="order" :busy="closing.isPending.value" :feedback="feedback" @confirm="cancel" />
+      <CancelOrderDialog
+        v-model:open="cancelOpen"
+        :order="order"
+        :busy="closing.isPending.value"
+        :feedback="feedback"
+        :return-busy="returnBusy"
+        :return-error="returnError"
+        @confirm="cancel"
+        @return="giveBack"
+      />
+      <AdminReturnDialog
+        v-model:open="adminOpen"
+        :use="adminReturn"
+        :busy="returnBusy"
+        :password-error="adminPasswordError"
+        :error="adminError"
+        @confirm="giveBackAsAdmin"
+      />
     </template>
   </section>
 </template>

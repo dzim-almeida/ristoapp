@@ -1,8 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import { CHOSEN_MOLHO, preview, previewItem } from '../fixtures'
-import type { SelectionLine, StockStatus } from '../types'
+import { CHOSEN_MOLHO, lotRef, preview, previewItem } from '../fixtures'
+import type { PreviewItem, SelectionLine } from '../types'
 import OperatorCard from './OperatorCard.vue'
 import OrderPreviewTable from './OrderPreviewTable.vue'
 import SelectedRecipeCard from './SelectedRecipeCard.vue'
@@ -10,27 +10,19 @@ import SelectedRecipeCard from './SelectedRecipeCard.vue'
 const LINE: SelectionLine = { recipe: CHOSEN_MOLHO, quantity: '3', recipeError: null, quantityError: null }
 
 describe('SelectedRecipeCard', () => {
-  it('shows the badge of each preview status, and none before the preview', () => {
-    // Production 05 · case 06
-    const badge = (status: StockStatus | null) => {
-      const wrapper = mount(SelectedRecipeCard, { props: { line: LINE, status } })
-      const text = wrapper.text()
-      wrapper.unmount()
-      return text
-    }
+  it('shows the recipe without any stock badge', () => {
+    // Production 05 · case 06; Production 21 · case 9
+    const wrapper = mount(SelectedRecipeCard, { props: { line: LINE } })
+    const text = wrapper.text()
 
-    expect(badge('available')).toContain('Insumos validados em estoque')
-    expect(badge('partial')).toContain('Saldo parcial')
-    expect(badge('missing')).toContain('Insumos em falta')
-    const none = badge(null)
-    for (const label of ['Insumos validados em estoque', 'Saldo parcial', 'Insumos em falta']) expect(none).not.toContain(label)
-    expect(none).toContain('Rendimento da ficha: 3 L')
-    expect(none).toContain('Sub-receita • Bases, Molhos & Caldos')
+    for (const label of ['Insumos validados em estoque', 'Saldo parcial', 'Insumos em falta']) expect(text).not.toContain(label)
+    expect(text).toContain('Rendimento da ficha: 3 L')
+    expect(text).toContain('Sub-receita • Bases, Molhos & Caldos')
   })
 
   it('explains an invalid volume and the error of the API on the recipe', () => {
     const wrapper = mount(SelectedRecipeCard, {
-      props: { line: { ...LINE, quantity: '0', recipeError: 'Esta ficha técnica está inativa.' }, status: null },
+      props: { line: { ...LINE, quantity: '0', recipeError: 'Esta ficha técnica está inativa.' } },
     })
 
     expect(wrapper.text()).toContain('Informe um volume maior que zero.')
@@ -40,43 +32,40 @@ describe('SelectedRecipeCard', () => {
 })
 
 describe('OrderPreviewTable', () => {
-  it('marks the partial item and asks for attention', () => {
-    // Production 05 · case 07
-    const wrapper = mount(OrderPreviewTable, {
-      props: {
-        preview: preview([
-          previewItem('tomate', { status: 'partial', required_quantity: '60.000', free_quantity: '50.000' }),
-          previewItem('alho', { required_quantity: '1.000', free_quantity: '2.000' }),
-        ]),
-      },
-    })
-    const [tomate, alho] = wrapper.findAll('tbody tr')
+  const semi = (key: 'caldo' | 'tomate', fields: Partial<PreviewItem> = {}) =>
+    previewItem(key, { ...fields, item: { ...previewItem(key).item, kind: 'semi_prepared' } })
 
-    expect(tomate!.get('[data-part="free"]').classes()).toContain('text-danger-text')
-    expect(tomate!.text()).toContain('Parcial')
-    expect(alho!.get('[data-part="free"]').classes()).not.toContain('text-danger-text')
-    const footer = wrapper.get('[data-part="preview-footer"]').text()
-    expect(footer).toContain('Há 1 insumo com saldo livre insuficiente ou parcial para esta produção.')
-    expect(footer).toContain('Atenção necessária')
+  it('shows up to three lots to use first, "Nenhum lote válido" and a dash for the raw item', () => {
+    // Production 21 · case 8
+    const lots = ['77', '78', '79', '80'].map((suffix, index) => lotRef(`OP-2026-0${suffix}`, `2026-11-0${index + 5}T12:00:00Z`, suffix))
+    const wrapper = mount(OrderPreviewTable, {
+      props: { preview: preview([semi('caldo', { use_first: lots }), semi('tomate'), previewItem('alho')]) },
+    })
+    const [caldo, tomate, alho] = wrapper.findAll('tbody tr')
+
+    const first = caldo!.findAll('[data-part="use-first"] li').map((line) => line.text())
+    expect(first).toEqual(['OP-2026-077 vence 05/11', 'OP-2026-078 vence 06/11', 'OP-2026-079 vence 07/11'])
+    expect(tomate!.get('[data-part="use-first"]').text()).toBe('Nenhum lote válido')
+    expect(alho!.get('[data-part="use-first"]').text()).toBe('—')
+    expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual(['Insumo', 'Qtd. necessária', 'Usar primeiro'])
   })
 
-  it('says the stock is fine when every item is available', () => {
-    // Production 05 · case 08
+  it('says nothing about stock: only the note of the opening', () => {
+    // Production 21 · case 9
     const wrapper = mount(OrderPreviewTable, { props: { preview: preview([previewItem('tomate'), previewItem('alho')]) } })
 
-    const footer = wrapper.get('[data-part="preview-footer"]').text()
-    expect(footer).toContain('Todos os insumos têm saldo livre suficiente para esta produção.')
-    expect(footer).toContain('Estoque OK')
+    const text = wrapper.text()
+    for (const label of ['Saldo livre', 'Estoque OK', 'Atenção necessária', 'Status estoque']) expect(text).not.toContain(label)
+    expect(wrapper.get('[data-part="preview-note"]').text()).toBe(
+      'Abrir não reserva nem confere saldo. O semi-preparado sai do estoque quando a etiqueta é lida na OP; o bruto, na contagem.',
+    )
   })
 
   it('marks an inactive and a semi-prepared item', () => {
     // Production 05 · case 09
     const wrapper = mount(OrderPreviewTable, {
       props: {
-        preview: preview([
-          previewItem('alho', { item: { ...previewItem('alho').item, is_active: false } }),
-          previewItem('caldo', { item: { ...previewItem('caldo').item, kind: 'semi_prepared' } }),
-        ]),
+        preview: preview([previewItem('alho', { item: { ...previewItem('alho').item, is_active: false } }), semi('caldo')]),
       },
     })
     const [alho, caldo] = wrapper.findAll('tbody tr')

@@ -21,6 +21,8 @@
 > - **Aba "Sem lote" vazia:** a lista `GET /inventory/items` não traz `unlotted_quantity` (só o detalhe traz), e o parse falhava. `productionService.searchUnlottedItems` agora lista os semi-preparados com estoque e lê o detalhe de cada um (`semiPreparedRowSchema` na lista, `unlottedItemSchema` no detalhe); o filtro saiu do composable. Teste novo: `service.test.ts`.
 > - **Recusa com o cartão velho:** quando outra pessoa separa uma porção com o modal aberto, a recusa recarrega o lote (`SeparateByCode`), mantém o motivo e desmarca o que não está mais guardado; `useSeparate` recarrega estoque e ordens também na recusa. Teste novo em `SeparationView.test.ts`.
 
+> **Revisão 3 (2026-12-04) — Production 21:** a separação saiu inteira do frontend (tela, rota `producao-separacao`, componentes, composables e schema), pela decisão 88 do acordo da contagem. Esta spec fica como histórico.
+
 ---
 
 ## 1. Objetivo

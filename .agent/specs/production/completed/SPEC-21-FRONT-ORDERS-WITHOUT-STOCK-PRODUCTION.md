@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-04) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 20 (backend da OP sem estoque), Inventory 30 e 31 (leitura, devolução e lote do cozinheiro), Inventory 32 (diálogo "Ler etiqueta" e a ponte `useLabelReading`) |
 | Bloqueia     | Operational 10 (a leitura dentro da OP no aparelho reaproveita o detalhe da OP desta spec) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88 a 93, 101, 122, 125, 127 e 139 a 141; [Production 20](./completed/SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) §4 e §5; Figma C, D e M em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "M · Produção") |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88 a 93, 101, 122, 125, 127 e 139 a 141; [Production 20](./SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) §4 e §5; Figma C, D e M em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "M · Produção") |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) a leitura na OP do app usa o diálogo da Inventory 32 com a OP no pedido da ponte (D1); (2) no aparelho, "Ler etiquetas" na OP fica para a Operational 10 (D2); (3) a separação sai inteira do frontend, e os arquivos dela são apagados na implementação, com a confirmação do usuário pedida ao ativar a spec (D3); (4) a "perda por validade" do separado sai, e o lote vencido usa "Descartar lote" (D4); (5) a coluna "Última leitura" das etiquetas do lote junta as leituras pela porção (D6).
 
@@ -14,6 +14,8 @@
 
 
 > **Revisão 3 (2026-12-03) — respostas da revisão do conjunto:** a D3 está aprovada pelo usuário: os arquivos da separação são apagados nesta spec, sem nova confirmação ao ativar.
+
+> **Revisão 4 (2026-12-04) — implementação:** o que ficou diferente do texto acima, pelo contrato real da API: (1) `real_missing_cost` é booleano, não um número; o aviso "Custo incompleto" aparece quando ele é verdadeiro. (2) `LabelUseOut` não tem `corrects_use_id`: a marca "etiqueta certa, ligada à correção" não aparece; o aviso do C09 junta a leitura devolvida com a leitura do mesmo insumo feita depois dela. (3) `OrderLotOut` não traz `labels_in_stock` nem `portion_count`: o cartão do lote mostra "{n} etiquetas" para todos e o kg só com `balance`. (4) `LotListOut` do gestor não traz a contagem de porções: na lista, admin e estoquista seguem com o saldo em kg (o "7 de 10 porções e 1 sobra" do D02 fica só no detalhe, montado das porções do lote). (5) `LotOut` não traz custo: o cartão CUSTO DA FICHA do D05 não foi feito. (6) o aparelho não tem as rotas de devolução nem de leituras do lote: lá não aparecem "Devolver" nem "Última leitura" (Operational 10). (7) "Devolver leitura" sem senha (dentro do prazo) devolve direto pela rota, sem abrir o diálogo da Inventory 32: a ponte não tem um pedido de "painel de devolução". (8) As etiquetas do lote trocam a coluna "Última impressão" pela "Última leitura" e as ações viram um menu ("Ler esta etiqueta", "Devolver leitura", "Reimprimir"). (9) `ProductionAlerts.vue` virou `ExpiryReviewBanner.vue` (`git mv`): os alertas de lotes passaram para os cartões. (10) `useOpenOrders` perde `details` e `reloadPreview` (não há mais `INSUFFICIENT_FREE_STOCK`), e o confirmar da Nova Produção não espera a prévia. (11) `PortionChips.vue` e `LeftoverLabelDialog.vue` ficaram sem uso com a separação; não foram apagados por não estarem na lista aprovada (pendência). (12) O caso 18 é verificado no `OrderDetailView.test.ts`; os casos 29 a 31 no `production-device.test.ts`; os de schema (1 a 4) em `service.test.ts`, `closing-form.schema.test.ts` e `new-order.schema.test.ts`.
 
 ---
 
@@ -272,15 +274,15 @@ Com `order`, o diálogo abre no scan, a descrição vira "As leituras entram na 
 
 ## 14. Critérios de aceite
 
-- [ ] A Visão Geral mostra os quatro cartões, sem a aba Separação; o admin vê a faixa e marca avisos como vistos na gaveta.
-- [ ] A Nova Produção abre sem saldo, com "Usar primeiro" e "Nenhum lote válido".
-- [ ] O detalhe da OP mostra as etiquetas lidas; no app, "Ler etiquetas" lê pela rota da OP e a tela recarrega.
-- [ ] Concluir passa por "Confira as etiquetas lidas"; cancelar sem uso exige devolver as leituras; cancelar com perda oferece as cinco causas.
-- [ ] O cozinheiro e o aparelho não veem saldo em kg nem R$ na OP e nos lotes.
-- [ ] O admin devolve uma leitura antiga com senha e justificativa.
-- [ ] A página do QR destaca a porção e não grava nada ao abrir.
-- [ ] Nenhum arquivo, rota ou texto da separação restante no frontend.
-- [ ] Os casos da §15 passam; `npm run test`, `vue-tsc` e `lint` limpos.
+- [x] A Visão Geral mostra os quatro cartões, sem a aba Separação; o admin vê a faixa e marca avisos como vistos na gaveta.
+- [x] A Nova Produção abre sem saldo, com "Usar primeiro" e "Nenhum lote válido".
+- [x] O detalhe da OP mostra as etiquetas lidas; no app, "Ler etiquetas" lê pela rota da OP e a tela recarrega.
+- [x] Concluir passa por "Confira as etiquetas lidas"; cancelar sem uso exige devolver as leituras; cancelar com perda oferece as cinco causas.
+- [x] O cozinheiro e o aparelho não veem saldo em kg nem R$ na OP e nos lotes.
+- [x] O admin devolve uma leitura antiga com senha e justificativa.
+- [x] A página do QR destaca a porção e não grava nada ao abrir.
+- [ ] Nenhum arquivo, rota ou texto da separação restante no frontend. (Rota, telas e textos saíram; `PortionChips.vue` e `LeftoverLabelDialog.vue` ficaram sem uso, ver a Revisão 4, item 11.)
+- [x] Os casos da §15 passam; `npm run test`, `vue-tsc` e `lint` limpos.
 
 ## 15. Casos de teste
 

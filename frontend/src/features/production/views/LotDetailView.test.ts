@@ -9,14 +9,16 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
+import { registerLabelReadingHost } from '@/shared/composables/useLabelReading'
 
-import { LOT, LOT_ID, LOT_INPUTS, LOT_LABELS, LOT_MOVEMENTS, PRODUCTION_TEST_ROUTES } from '../fixtures'
+import { labelUse, LOT, LOT_FOR_COOK, LOT_ID, LOT_INPUTS, LOT_LABELS, LOT_MOVEMENTS, PRODUCTION_TEST_ROUTES } from '../fixtures'
 import { productionService } from '../service'
 import LotDetailView from './LotDetailView.vue'
 
 let wrapper: VueWrapper | undefined
 let router: Router
 let print: ReturnType<typeof vi.fn>
+let host: ReturnType<typeof registerLabelReadingHost> | undefined
 
 async function mountView(role: Role = 'admin', query = '') {
   useAuthStore().setSession({
@@ -43,6 +45,14 @@ async function mountView(role: Role = 'admin', query = '') {
 const button = (text: string) => wrapper!.findAll('button').find((candidate) => candidate.text() === text)
 const labelRows = () => wrapper!.get('[aria-labelledby="lot-labels-title"]').findAll('tbody tr')
 
+/** Opens the "Ações" menu of a label and gives its items. */
+async function rowMenu(label: string) {
+  await wrapper!.get(`button[aria-label="Ações para ${label}"]`).trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+}
+const menuItem = (items: HTMLElement[], text: string) => items.find((item) => item.textContent?.trim().startsWith(text))
+
 /** The print opens; the browser's dialog closes at once. */
 async function settlePrint() {
   await flushPromises()
@@ -56,6 +66,7 @@ beforeEach(() => {
   vi.spyOn(productionService, 'getLotLabels').mockResolvedValue(LOT_LABELS)
   vi.spyOn(productionService, 'listLotInputs').mockResolvedValue(LOT_INPUTS)
   vi.spyOn(productionService, 'listLotMovements').mockResolvedValue(LOT_MOVEMENTS)
+  vi.spyOn(productionService, 'listLotLabelUses').mockResolvedValue([])
   print = vi.fn()
   vi.stubGlobal('print', print)
 })
@@ -64,6 +75,8 @@ afterEach(() => {
   window.dispatchEvent(new Event('afterprint'))
   wrapper?.unmount()
   wrapper = undefined
+  host?.unregister()
+  host = undefined
   document.body.innerHTML = ''
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -79,8 +92,7 @@ describe('LotDetailView', () => {
     expect(wrapper!.get('[data-part="lot-header"]').text()).toContain('Válido')
     const summary = wrapper!.get('[data-part="lot-summary"]').text()
     expect(summary).toContain('5,5 L')
-    expect(summary).toContain('de 9,5 L produzidos')
-    expect(summary).toContain('Guardado 3,5 L · Separado 2 L')
+    expect(wrapper!.get('[data-part="lot-portions"]').text()).toBe('3 de 4 porções de 2 L e 1 sobra de 1,5 L')
     expect(summary).toContain('Refrigerado')
     expect(summary).toContain('até 4 °C · prazo de 3 dias')
     expect(summary).toContain('4 × 2 L')
@@ -101,16 +113,22 @@ describe('LotDetailView', () => {
     expect(rows[1]!.text()).toContain('Sem lote · 0,5 L')
   })
 
-  it('lists the labels with their status, last print and count', async () => {
+  it('lists the labels with their status and "—" without any reading', async () => {
     // case 8
     await mountView()
 
     const rows = labelRows()
     expect(rows).toHaveLength(5)
+    expect(wrapper!.get('[aria-labelledby="lot-labels-title"]').findAll('thead th').map((cell) => cell.text())).toEqual([
+      'Etiqueta',
+      'Quantidade',
+      'Situação',
+      'Última leitura',
+      'Ações',
+    ])
     expect(rows[0]!.text()).toContain('Usada')
-    expect(rows[2]!.text()).toContain('Junior Ferreira · 2 impressões')
-    expect(rows[3]!.text()).toContain('Separada')
-    expect(rows[4]!.text()).toContain('Nunca impressa')
+    expect(rows[1]!.text()).toContain('Guardada')
+    expect(rows[1]!.get('[data-part="last-use"]').text()).toBe('—')
   })
 
   it('records and prints every printable label, one page each, with the company of the session', async () => {
@@ -135,9 +153,9 @@ describe('LotDetailView', () => {
     // case 10
     await mountView()
 
-    const printUsed = labelRows()[0]!.get('button')
-    expect(printUsed.attributes('aria-label')).toBe('Porção 1 de 4: Esta porção não está mais no estoque.')
-    expect(printUsed.attributes('aria-disabled') ?? printUsed.attributes('disabled')).toBeDefined()
+    const printUsed = menuItem(await rowMenu('Porção 1 de 4'), 'Reimprimir')!
+    expect(printUsed.textContent?.trim()).toBe('Reimprimir: Esta porção não está mais no estoque.')
+    expect(printUsed.getAttribute('aria-disabled') ?? printUsed.getAttribute('data-disabled')).not.toBeNull()
   })
 
   it('shows LOT_EXPIRED and prints nothing', async () => {
@@ -146,7 +164,7 @@ describe('LotDetailView', () => {
     vi.spyOn(productionService, 'registerLabelPrints').mockRejectedValue(new ApiError(409, 'LOT_EXPIRED', message))
     await mountView()
 
-    await labelRows()[1]!.get('button').trigger('click')
+    menuItem(await rowMenu('Porção 2 de 4'), 'Reimprimir')!.click()
     await flushPromises()
 
     expect(wrapper!.get('[data-part="print-error"]').text()).toBe(message)
@@ -225,5 +243,139 @@ describe('LotDetailView', () => {
     await mountView()
 
     expect(wrapper!.get('h1').text()).toBe('Lote não encontrado.')
+  })
+})
+
+describe('LotDetailView without stock (Production 21)', () => {
+  it.each(['admin', 'stockist'] as const)('shows SALDO ATUAL in kg to %s', async (role) => {
+    // case 23
+    await mountView(role)
+
+    expect(wrapper!.get('[data-part="lot-balance"]').text()).toContain('Saldo atual')
+  })
+
+  it('gives the cook portions and validity, never the kg', async () => {
+    // case 23 (D03, D04)
+    vi.mocked(productionService.getLot).mockResolvedValue(LOT_FOR_COOK)
+    await mountView('cook')
+
+    expect(wrapper!.find('[data-part="lot-balance"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="lot-portions"]').text()).toBe('3 de 4 porções de 2 L')
+    expect(wrapper!.find('[data-part="lot-yield"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="lot-summary"]').text()).toContain('Validade')
+  })
+
+  it('shows the newest reading of each label', async () => {
+    // case 24
+    vi.mocked(productionService.listLotLabelUses).mockResolvedValue([
+      labelUse({ lot: { ...labelUse().lot, id: LOT_ID }, actor_name: 'Ana Souza', used_at: '2026-11-03T18:00:00Z' }),
+      labelUse({ id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c02', actor_name: 'Bruno Lima', used_at: '2026-11-03T19:00:00Z' }),
+    ])
+    await mountView()
+
+    expect(labelRows()[1]!.get('[data-part="last-use"]').text()).toBe('Bruno Lima')
+    expect(labelRows()[2]!.get('[data-part="last-use"]').text()).toBe('—')
+  })
+
+  it('reads a label through the bridge with the lot and the portion', async () => {
+    // case 25
+    host = registerLabelReadingHost()
+    await mountView()
+
+    menuItem(await rowMenu('Porção 2 de 4'), 'Ler esta etiqueta')!.click()
+    await flushPromises()
+
+    expect(host.pending.value?.request).toEqual({ lotId: LOT_ID, portionNumber: 2 })
+    host.settle({ status: 'closed', changed: true })
+    await flushPromises()
+    expect(productionService.getLot).toHaveBeenCalledTimes(2)
+  })
+
+  it('has no "Ler esta etiqueta" without a reading host', async () => {
+    await mountView()
+
+    expect(menuItem(await rowMenu('Porção 2 de 4'), 'Ler esta etiqueta')).toBeUndefined()
+  })
+
+  it('gives back an old reading with the password and the justification; a wrong password stays on its field', async () => {
+    // case 26
+    const old = labelUse({ needs_password: true, used_at: '2026-11-01T10:00:00Z' })
+    vi.mocked(productionService.listLotLabelUses).mockResolvedValue([old])
+    const giveBack = vi
+      .spyOn(productionService, 'returnLabelUse')
+      .mockRejectedValueOnce(new ApiError(401, 'INVALID_PASSWORD', 'Senha incorreta.'))
+      .mockResolvedValueOnce({ ...old, remaining_quantity: '0.000', returned_quantity: '0.500' })
+    await mountView()
+
+    menuItem(await rowMenu('Porção 2 de 4'), 'Devolver leitura')!.click()
+    await flushPromises()
+    const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog().textContent).toContain('Devolver leitura')
+    expect(dialog().querySelector('[data-part="late-warning"]')!.textContent).toContain('A porção volta a "Guardada"')
+
+    const area = dialog().querySelector<HTMLTextAreaElement>('textarea[name="justification"]')!
+    area.value = 'A porção voltou para a geladeira'
+    area.dispatchEvent(new Event('input'))
+    const password = dialog().querySelector<HTMLInputElement>('input[name="password"]')!
+    password.value = 'errada-123'
+    password.dispatchEvent(new Event('input'))
+    await flushPromises()
+    const confirm = () => [...dialog().querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Devolver ao estoque')!
+    confirm().click()
+    await flushPromises()
+
+    expect(giveBack).toHaveBeenCalledWith(old.id, { password: 'errada-123', justification: 'A porção voltou para a geladeira' })
+    expect(dialog().textContent).toContain('Senha incorreta.')
+    expect(dialog().querySelector<HTMLInputElement>('input[name="password"]')!.value).toBe('')
+
+    const again = dialog().querySelector<HTMLInputElement>('input[name="password"]')!
+    again.value = 'certa-123'
+    again.dispatchEvent(new Event('input'))
+    await flushPromises()
+    confirm().click()
+    await flushPromises()
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(wrapper!.text()).toContain('Leitura devolvida ao estoque.')
+  })
+
+  it('has no "Devolver leitura" for the stockist', async () => {
+    vi.mocked(productionService.listLotLabelUses).mockResolvedValue([labelUse({ needs_password: true })])
+    await mountView('stockist')
+
+    expect(menuItem(await rowMenu('Porção 2 de 4'), 'Devolver leitura')).toBeUndefined()
+  })
+
+  it('highlights the portion of the QR link and writes nothing when it opens', async () => {
+    // case 27
+    host = registerLabelReadingHost()
+    const written = [
+      vi.spyOn(productionService, 'registerLabelPrints'),
+      vi.spyOn(productionService, 'returnLabelUse'),
+      vi.spyOn(productionService, 'discardLot'),
+    ]
+    await mountView('cook', '?p=3&q=2')
+
+    const card = wrapper!.get('[data-part="qr-portion"]')
+    expect(card.text()).toContain('Porção 3 de 4')
+    expect(card.text()).toContain('Guardada')
+    expect(card.get('[data-part="qr-no-write"]').text()).toBe('Abrir este link não tira nada do estoque.')
+    expect(labelRows()[2]!.find('[data-part="highlighted-label"]').exists()).toBe(true)
+    for (const spy of written) expect(spy).not.toHaveBeenCalled()
+    expect(host.pending.value).toBeNull()
+
+    await card.findAll('button').find((node) => node.text() === 'Ler etiqueta')!.trigger('click')
+    expect(host.pending.value?.request).toEqual({ lotId: LOT_ID, portionNumber: 3 })
+  })
+
+  it('offers "Descartar lote" on an expired lot and no loss by expiry', async () => {
+    // case 28
+    vi.mocked(productionService.getLot).mockResolvedValue({ ...LOT, status: 'expired' })
+    await mountView()
+    await wrapper!.get('button[aria-label="Mais ações do lote"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('Descartar lote')
+    expect(document.body.textContent).not.toContain('Registrar perda por validade')
   })
 })

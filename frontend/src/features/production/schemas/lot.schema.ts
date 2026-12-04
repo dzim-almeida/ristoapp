@@ -1,11 +1,13 @@
 // Lots, labels, history and origin as the inventory API answers them (Inventory 17 to 19 §5;
-// Production 08 §7). Decimals as text, dates as ISO; no values in R$.
+// Production 08 §7; Production 21: the cook's lot without balance). Decimals as text, dates as
+// ISO; no values in R$.
 import { z } from 'zod'
 
 import { decimalTextSchema, lotRefSchema, unitSchema } from './order.schema'
 
 export const lotStatusSchema = z.enum(['valid', 'expiring', 'expired', 'depleted'])
-export const portionStatusSchema = z.enum(['stored', 'separated', 'used', 'replaced', 'label_pending'])
+// No "separated" since the count series (count decision 88)
+export const portionStatusSchema = z.enum(['stored', 'used', 'replaced', 'label_pending'])
 export const portionKindSchema = z.enum(['whole', 'portion', 'remainder', 'leftover'])
 
 const shelfLifeSchema = z.object({ value: z.number().int(), unit: z.enum(['hours', 'days']), hours: z.number().int() })
@@ -40,7 +42,25 @@ export const lotListItemSchema = z.object({
   /** "Menor prazo" (decision 54). */
   limited_by_shorter_expiry: z.boolean(),
   created_by_name: z.string().min(1),
-  separated_quantity: decimalTextSchema,
+})
+
+/** LotCookListOut (Inventory 31): "7 de 10 porções de 0,5 kg", never the kg left (count decision 122). */
+export const lotCookListItemSchema = z.object({
+  id: z.uuid(),
+  code: z.string().min(1),
+  item: lotItemSchema,
+  produced_at: z.string().min(1),
+  expires_at: z.string().min(1),
+  status: lotStatusSchema,
+  conservation_mode: lotModeSchema,
+  portioning: z.enum(['whole', 'portions']),
+  label_count: z.number().int().nonnegative(),
+  /** Stored or waiting for the print. */
+  labels_in_stock: z.number().int().nonnegative(),
+  portion_count: z.number().int().nullable(),
+  portion_quantity: decimalTextSchema.nullable(),
+  limited_by_shorter_expiry: z.boolean(),
+  created_by_name: z.string().min(1),
 })
 
 export const lotPortionSchema = z.object({
@@ -53,7 +73,6 @@ export const lotPortionSchema = z.object({
 })
 
 export const lotSchema = lotListItemSchema.extend({
-  stored_quantity: decimalTextSchema,
   /** The production order. */
   reference_id: z.uuid(),
   portioning: z.enum(['whole', 'portions']),
@@ -62,16 +81,29 @@ export const lotSchema = lotListItemSchema.extend({
   remainder_quantity: decimalTextSchema.nullable(),
   /** "Origem sem lote" (decision 54). */
   origin_unlotted: z.boolean(),
+  /** A label read in its order was returned later (count decision 125). */
+  origin_corrected: z.boolean(),
   limited_by: lotRefSchema.nullable(),
   portions: z.array(lotPortionSchema),
 })
+
+/** LotCookOut (Inventory 31): the portions without the quantity of the pot of a whole lot. */
+export const lotCookSchema = lotCookListItemSchema.extend({
+  reference_id: z.uuid(),
+  origin_unlotted: z.boolean(),
+  origin_corrected: z.boolean(),
+  limited_by: lotRefSchema.nullable(),
+  portions: z.array(lotPortionSchema.extend({ quantity: decimalTextSchema.nullable() })),
+})
+
+/** What GET /lots answers to each role (D5 of the order, as Inventory 31). */
+export const anyLotListItemSchema = z.union([lotListItemSchema, lotCookListItemSchema])
+export const anyLotSchema = z.union([lotSchema, lotCookSchema])
 
 export const lotsSummarySchema = z.object({
   valid_count: z.number().int().nonnegative(),
   expiring_count: z.number().int().nonnegative(),
   expired_with_balance_count: z.number().int().nonnegative(),
-  /** Semi-prepared items with "Sem lote" balance (decision 49). */
-  unlotted_items_count: z.number().int().nonnegative(),
 })
 
 export const lotLabelSchema = z.object({

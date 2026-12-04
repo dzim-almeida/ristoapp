@@ -68,16 +68,11 @@ function clear(): void {
   selection.clear()
 }
 
-/** Status of each card: the order of the same index in the preview (§9.3). */
-const statuses = computed(() => preview.preview.value?.orders.map((order) => order.status) ?? [])
-
 const count = computed(() => {
   const total = selection.lines.value.length
   return total === 1 ? '1 sub-receita selecionada' : `${total} sub-receitas selecionadas`
 })
 
-// The opening would be refused with items short of free stock (D3)
-const short = computed(() => preview.preview.value?.can_open === false)
 // On the device the opening carries the declared responsible, no PIN (decisions 47 and 50)
 const responsibleId = ref<string | null>(null)
 const operators = useOperators(ref(device))
@@ -85,8 +80,6 @@ const operators = useOperators(ref(device))
 const canConfirm = computed(
   () =>
     selection.valid.value &&
-    preview.current.value &&
-    !short.value &&
     !opening.isPending.value &&
     (!device || responsibleId.value !== null),
 )
@@ -99,7 +92,6 @@ async function confirm(): Promise<void> {
   if (!result) return
   feedback.value = result
   selection.setErrors(result.lines)
-  if (result.reloadPreview) void preview.refetch()
 }
 
 const previewError = computed(() => (preview.error.value ? toApiError(preview.error.value).message : null))
@@ -113,7 +105,7 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
       </RouterLink>
       <h1 id="new-production-title" class="mt-4 text-3xl font-bold tracking-tight text-text">Nova Produção</h1>
       <p class="mt-1 text-sm text-text-muted">
-        Escolha as sub-receitas e o volume de cada uma. Os insumos ficam reservados até a produção ser concluída ou cancelada.
+        Escolha as sub-receitas e as quantidades. A abertura mostra o que a ficha pede e quais lotes usar primeiro.
       </p>
     </div>
 
@@ -176,7 +168,6 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
         <li v-for="(line, index) in selection.lines.value" :key="line.recipe.id">
           <SelectedRecipeCard
             :line="line"
-            :status="statuses[index] ?? null"
             :disabled="opening.isPending.value"
             @update:quantity="setQuantity(index, $event)"
             @remove="remove(index)"
@@ -218,9 +209,6 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
 
     <BaseAlert v-if="feedback?.alert" tone="danger" live>
       <p>{{ feedback.alert }}</p>
-      <ul v-if="feedback.details.length > 0" data-part="shortages" class="mt-1 list-disc pl-5">
-        <li v-for="detail in feedback.details" :key="detail">{{ detail }}</li>
-      </ul>
     </BaseAlert>
 
     <footer class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -239,7 +227,6 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
         </button>
       </div>
       <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <p v-if="short" data-part="confirm-hint" class="text-xs text-danger-text">Há insumos sem saldo livre suficiente.</p>
         <p class="text-sm font-semibold text-text">{{ count }}</p>
         <BaseButton :leading-icon="Check" :loading="opening.isPending.value" :disabled="!canConfirm" @click="confirm">
           Confirmar Pedido de Produção

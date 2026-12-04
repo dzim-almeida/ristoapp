@@ -3,20 +3,20 @@ import { Ellipsis, Eye, Lock, Trash2 } from '@lucide/vue'
 import { computed } from 'vue'
 
 import { BaseDropdownMenu, BaseDropdownMenuItem, BaseIconButton } from '@/shared/components'
-import { compareDecimal } from '@/shared/utils/decimal'
 
 import { LOT_ROUTE_NAME } from '../route'
-import type { LotListItem } from '../types'
+import type { AnyLotListItem } from '../types'
+import { lotHasStock } from '../utils'
 import { useProductionApi } from '../composables/useProductionApi'
 
 // On the device the discard shows a padlock: it asks for the PIN (Production 19)
 const { routeName, device } = useProductionApi()
-const { lot } = defineProps<{ lot: Pick<LotListItem, 'id' | 'code' | 'status' | 'balance'> }>()
+const { lot } = defineProps<{ lot: AnyLotListItem }>()
 
 const emit = defineEmits<{ discard: [] }>()
 
-// Only an expired lot with balance is discarded (decision 69): the loss "Validade vencida"
-const discardable = computed(() => lot.status === 'expired' && compareDecimal(lot.balance, '0') > 0)
+// Only an expired lot with something in stock is discarded (decision 69): the loss "Validade vencida"
+const discardable = computed(() => lot.status === 'expired' && lotHasStock(lot))
 </script>
 
 <template>

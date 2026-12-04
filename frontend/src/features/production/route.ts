@@ -10,7 +10,6 @@ export const ORDER_ROUTE_NAME = 'producao-ordem'
 // Lots (Production 08 §5); the stock opens a lot by this name, written as text
 export const LOTS_ROUTE_NAME = 'producao-lotes'
 export const LOT_ROUTE_NAME = 'producao-lote'
-export const SEPARATION_ROUTE_NAME = 'producao-separacao'
 /** The link printed in the QR of a label (decision 79). */
 export const LOT_QR_ROUTE_NAME = 'lote-qr'
 
@@ -41,12 +40,6 @@ export const productionDeviceRoutes: RouteRecordRaw[] = [
         name: deviceRouteName(NEW_PRODUCTION_ROUTE_NAME),
         component: () => import('./views/NewProductionView.vue'),
         meta: { ...device, title: 'Nova Produção' },
-      },
-      {
-        path: 'separacao',
-        name: deviceRouteName(SEPARATION_ROUTE_NAME),
-        component: () => import('./views/SeparationView.vue'),
-        meta: { ...device, title: 'Separação' },
       },
       {
         path: 'lotes',
@@ -91,13 +84,6 @@ export const productionRoutes: RouteRecordRaw[] = [
         name: NEW_PRODUCTION_ROUTE_NAME,
         component: () => import('./views/NewProductionView.vue'),
         meta: { title: 'Nova Produção' },
-      },
-      {
-        // Before ':orderId'; every role separates (Production 09 §5)
-        path: 'separacao',
-        name: SEPARATION_ROUTE_NAME,
-        component: () => import('./views/SeparationView.vue'),
-        meta: { title: 'Separação' },
       },
       {
         // Before ':orderId'. Unnamed parent: the breadcrumb links its path

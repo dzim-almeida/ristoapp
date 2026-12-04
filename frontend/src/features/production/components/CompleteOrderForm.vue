@@ -9,11 +9,10 @@ import { compareDecimal, formatDecimal } from '@/shared/utils/decimal'
 import type { CloseFeedback } from '../composables/useCloseOrder'
 import { RECIPE_ROUTE_NAME, UNIT_LABELS, YIELD_WARNING_PERCENT } from '../constants'
 import { completeFormSchema } from '../schemas/closing-form.schema'
-import type { CompletionPayload, Order, SeparatePreset, Unit } from '../types'
-import { formatQuantity, formatVariance, portioningSummary, predictedExpiry, yieldVariance, type PortioningChoice } from '../utils'
+import type { CompletionPayload, Order, Unit } from '../types'
+import { formatVariance, portioningSummary, predictedExpiry, yieldVariance, type PortioningChoice } from '../utils'
 import CompletionSummary from './CompletionSummary.vue'
 import PortioningFields from './PortioningFields.vue'
-import SeparatedCoverageList from './SeparatedCoverageList.vue'
 import { useProductionApi } from '../composables/useProductionApi'
 
 const { routeName } = useProductionApi()
@@ -33,7 +32,7 @@ const {
 
 // The form of the completion, without the dialog (Production 18): the app dialog and the device
 // dialog (Production 19) mount it. It only asks: the page calls the API (frontend rule §2)
-const emit = defineEmits<{ confirm: [payload: CompletionPayload]; separate: [preset: SeparatePreset] }>()
+const emit = defineEmits<{ confirm: [payload: CompletionPayload] }>()
 
 // Starts empty at each mount; the mode starts on the first one copied (decision 53)
 const actual = ref<string | null>(null)
@@ -89,19 +88,11 @@ const portioningErrors = computed(() => ({
     (summary.value?.error ?? (submitted.value && kind.value === 'portions' && count.value < 1 ? 'Informe o número de porções.' : undefined)),
 }))
 
-// --- semi-prepared items and the foreseen expiry (V3, D1) -------------------------------------
-const semiPrepared = computed(() => order.items.filter((row) => row.item.kind === 'semi_prepared'))
-const shortRows = computed(() => semiPrepared.value.filter((row) => row.missing_quantity !== null && compareDecimal(row.missing_quantity, '0') > 0))
-const blockReason = computed(() => {
-  const [first, ...rest] = shortRows.value
-  if (!first) return null
-  const head = `Separe ${formatQuantity(first.missing_quantity!, first.item.unit)} de ${first.item.name}`
-  return rest.length === 0 ? `${head} para concluir.` : `${head} e mais ${rest.length} para concluir.`
-})
+// --- the foreseen expiry (D1): the lots of the labels read in the order limit it (decision 54) --
 const expiry = computed(() => {
   if (!mode.value) return null
-  const planned = semiPrepared.value.flatMap((row) => row.planned_lots.flatMap((line) => (line.lot ? [line.lot] : [])))
-  return predictedExpiry(now, mode.value.shelf_life.hours, planned)
+  const read = order.label_uses.filter((use) => compareDecimal(use.remaining_quantity, '0') > 0).map((use) => use.lot)
+  return predictedExpiry(now, mode.value.shelf_life.hours, read)
 })
 
 const fieldError = computed(() => {
@@ -113,7 +104,7 @@ const fieldError = computed(() => {
 /** Validates and emits confirm; the footer of whoever mounts the form calls it. */
 function submit(): void {
   submitted.value = true
-  if (!parsed.value.success || busy || blockReason.value) return
+  if (!parsed.value.success || busy) return
   const current = choice.value
   if (!current || summary.value?.error) return
   const payload: CompletionPayload = {
@@ -127,7 +118,7 @@ function submit(): void {
   emit('confirm', payload)
 }
 
-defineExpose({ submit, deviates, blockReason })
+defineExpose({ submit, deviates })
 </script>
 
 <template>
@@ -182,13 +173,11 @@ defineExpose({ submit, deviates, blockReason })
       />
     </div>
 
-    <SeparatedCoverageList v-if="semiPrepared.length > 0" :items="semiPrepared" @separate="emit('separate', $event)" />
-
     <CompletionSummary v-if="summary && !summary.error" :summary="summary" :expiry="expiry" />
 
     <p class="text-xs text-text-muted">
-      Os insumos saem do estoque e {{ order.output_item.name }} entra com o rendimento informado. A ordem não pode ser editada
-      depois.
+      {{ order.output_item.name }} entra no estoque com o rendimento informado. O bruto sai na contagem; o semi-preparado já saiu
+      na leitura da etiqueta. A ordem não pode ser editada depois.
     </p>
   </form>
 </template>

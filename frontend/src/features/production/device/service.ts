@@ -9,15 +9,11 @@ const operatorsEnvelope = successEnvelope(operatorSchema.array())
 
 /**
  * The production of the shared device (Production 19): the same calls as the app, through the
- * device client (the routes of Operational 03 to 05), plus the cooks of the selection.
+ * device client (the routes of Operational 03 to 05), plus the cooks of the selection. The device
+ * has no return of a reading nor the lot's readings: they come with Operational 10.
  */
 export const deviceProductionService: ProductionService & { listOperators(): Promise<Operator[]> } = {
   ...createProductionService(deviceHttp),
-
-  // The device reads no item detail (Operational 03): the "Sem lote" tab does not show there
-  async searchUnlottedItems() {
-    return []
-  },
 
   /** Cooks with a PIN, in the LIFO order of this device (decision 44). */
   async listOperators(): Promise<Operator[]> {
