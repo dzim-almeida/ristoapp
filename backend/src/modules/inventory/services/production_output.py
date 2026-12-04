@@ -17,10 +17,9 @@ from src.modules.inventory.database.model import MovementType, StockMovement
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.count_ledger import lock_items
-from src.modules.inventory.services.contract import InventoryContractError
+from src.modules.inventory.services.contract import InventoryContractError, StockReference
 from src.modules.inventory.services.label_uses import get_reference_label_uses
 from src.modules.inventory.services.lots import CreatedLot, LotAllocationInfo, LotRequest
-from src.modules.inventory.services.reservations import StockReference
 from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items
 from src.modules.inventory.units import factor_to_base, is_exact_in_base, to_display
 from src.modules.inventory.valuation import moving_average_after, round_half_up, unit_cost

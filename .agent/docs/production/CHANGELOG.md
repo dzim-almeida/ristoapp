@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
+**Módulos afetados:** production (testes), inventory
+### Removido
+- O contrato antigo da OP no estoque (`post_production_completion`, `post_production_loss`) e a tabela `stock_reservations`. A OP usa só o `post_production_output` (Inventory 31).
+
 ## 2026-12-04 — Ajustes da verificação no navegador e no Figma (Production 21, Revisão 5)
 **Módulos afetados:** production (frontend)
 ### Corrigido

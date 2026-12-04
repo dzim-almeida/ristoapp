@@ -1,6 +1,6 @@
 # Operational — Resumo da implementação
 
-_Última atualização: 2026-12-02 (Operational 09: etiquetas em lote com PIN no fim, perdas e movimentações; a separação saiu do aparelho)_
+_Última atualização: 2026-12-04 (Stock-Count 22: a separação apagada do backend; Operational 10: telas do aparelho); 2026-12-02 (Operational 09: etiquetas em lote com PIN no fim, perdas e movimentações; a separação saiu do aparelho)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -10,7 +10,7 @@ _Última atualização: 2026-12-02 (Operational 09: etiquetas em lote com PIN no
 | Backend | `GET /device` e `get_operational_device` (token conferido no banco a cada requisição) | 01 |
 | Backend | `PUT /me/pin`, `verify_operator_pin` com contador em sessão própria, bloqueio progressivo e do aparelho | 02 |
 | Backend | `GET /devices/alerts` (bloqueios dos últimos 7 dias) | 02 |
-| Backend | Leituras do aparelho (produção, lotes, separação, insumos, fichas) e `GET /operators` em ordem LIFO | 03 |
+| Backend | Leituras do aparelho (produção, lotes, insumos, fichas; a separação saiu na 09 e foi apagada na Stock-Count 22) e `GET /operators` em ordem LIFO | 03 |
 | Backend | Gravações declaradas: abertura e reimpressão (separação e devolução saíram na 09) | 04 |
 | Backend | Ações com PIN: concluir, cancelar (sem uso e perda), descartar lote | 05 |
 | Backend | Etiquetas em lote com PIN no fim (leitura, devolução e sobra, tudo ou nada), leitura da etiqueta, perda declarada com PIN e movimentações das últimas 12 h; a separação saiu do aparelho | 09 |
@@ -20,6 +20,7 @@ _Última atualização: 2026-12-02 (Operational 09: etiquetas em lote com PIN no
 | Frontend | Pareamento, guarda do aparelho e "Dispositivo desativado" | 08 |
 | Frontend | Produção no aparelho: leituras e gravações por `/api/v1/operational`, nome declarado e diálogos de duas etapas com PIN, cadeado nos menus | Production 18–19 |
 | Frontend | Fichas técnicas em leitura no aparelho | Tech-spec 16 |
+| Frontend | Ler etiqueta (lista com PIN no fim, sobra e lote vencido), declarar perda com PIN e Movimentações das últimas 12 h no aparelho; "Ler etiquetas" dentro da OP | 10 |
 | Outros módulos | `TenantContext` (CORE-02); contrato no `auth.public` (Auth 17); `device_id` no livro-razão (Transactions 15); leituras e gravações do aparelho no `public.py` do `inventory`, `recipes` e `production` (Inventory 22, Tech-spec 15, Production 17) | — |
 
 ## Arquivos principais
@@ -43,8 +44,7 @@ _Última atualização: 2026-12-02 (Operational 09: etiquetas em lote com PIN no
 - O rastro do aparelho: `device_id` nas linhas do livro-razão (descarte, perda de vencidos, conclusão, perda da OP), `opened_device_id`/`closed_device_id` na OP e os eventos `declared_action`/`protected_action`.
 
 ## Pendências conhecidas
-- **Separação:** saiu do aparelho e está desativada no app (Operational 09, revisão 2): as rotas respondem `404`, e os arquivos e as tabelas ficam até a Stock-Count 22. O frontend da produção ainda chama as rotas (`useSeparate`) até as specs de frontend da série.
-- **Telas do aparelho para o lote de etiquetas, perdas e movimentações:** Operational 10 (frontend).
+- **Separação:** saiu do aparelho na Operational 09 e foi apagada na Stock-Count 22 (código, rotas e tabela); as rotas respondem `404` no app e no aparelho.
 - **"Último uso" do aparelho:** é regravado no máximo a cada 5 minutos (decisão 4 da Operational 01), então uso logo após o pareamento não muda o horário. Comportamento esperado.
 - **"Sem lote" no aparelho:** a aba não aparece, porque a Operational 03 não expõe o detalhe do item (`GET /inventory/items/{id}`), de onde vem o saldo sem lote.
 - **Etiquetas do aparelho sem o nome da empresa:** `GET /device` não traz o nome fantasia.

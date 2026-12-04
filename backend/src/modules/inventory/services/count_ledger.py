@@ -34,8 +34,7 @@ from src.modules.inventory.database.model import (
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.categories import constraint_name
-from src.modules.inventory.services.contract import InventoryContractError
-from src.modules.inventory.services.reservations import StockReference, StockShortage
+from src.modules.inventory.services.contract import InventoryContractError, StockReference, StockShortage
 from src.modules.inventory.units import factor_to_base, is_exact_in_base, to_display
 from src.modules.inventory.valuation import replay_average, round_half_up
 

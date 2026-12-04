@@ -6,7 +6,8 @@ import { z } from 'zod'
 import { decimalTextSchema, unitSchema } from './common.schema'
 import { lotSituationSchema } from './lot.schema'
 
-export const portionStatusSchema = z.enum(['label_pending', 'stored', 'separated', 'used', 'replaced'])
+// No "separated" since Stock-Count 22: the separation left with its table
+export const portionStatusSchema = z.enum(['label_pending', 'stored', 'used', 'replaced'])
 
 export const lotRefSchema = z.object({
   id: z.uuid(),

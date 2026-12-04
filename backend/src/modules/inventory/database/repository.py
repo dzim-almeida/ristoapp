@@ -21,7 +21,6 @@ from src.modules.inventory.database.model import (
     StockLot,
     StockLotAllocation,
     StockLotPortion,
-    StockSeparation,
     StockLabelReturn,
     StockLabelUse,
     StockLotLabelPrint,
@@ -30,11 +29,9 @@ from src.modules.inventory.database.model import (
     InventoryItemPackage,
     MovementType,
     PortionStatus,
-    ReservationStatus,
     StockDeclaredLoss,
     StockMovement,
     StockOrigin,
-    StockReservation,
 )
 from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRED_LOSS_REASON, EXPIRING_SOON_HOURS
 from src.modules.inventory.normalization import normalize_name
@@ -1068,102 +1065,6 @@ async def add_audit_log(session: AsyncSession, entry: InventoryAuditLog) -> None
     await session.flush()
 
 
-# --- reservations (Inventory 14) --------------------------------------------------------------
-
-
-async def reserved_by_item(
-    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, Decimal]:
-    """Sum of the active reservations of each item, base unit; items without any are left out."""
-    if not item_ids:
-        return {}
-    stmt = (
-        select(StockReservation.item_id, func.sum(StockReservation.quantity))
-        .where(
-            StockReservation.company_id == company_id,
-            StockReservation.item_id.in_(item_ids),
-            StockReservation.status == ReservationStatus.ACTIVE,
-        )
-        .group_by(StockReservation.item_id)
-    )
-    return dict((await session.execute(stmt)).tuples().all())
-
-
-async def active_reservations(
-    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
-) -> list[StockReservation]:
-    """Active reservations of an item, oldest first."""
-    stmt = (
-        select(StockReservation)
-        .where(
-            StockReservation.company_id == company_id,
-            StockReservation.item_id == item_id,
-            StockReservation.status == ReservationStatus.ACTIVE,
-        )
-        .order_by(StockReservation.created_at, StockReservation.id)
-    )
-    return list(await session.scalars(stmt))
-
-
-async def reservations_of(
-    session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID
-) -> list[StockReservation]:
-    """Active reservations of a document, by item id (Transactions 11)."""
-    stmt = (
-        select(StockReservation)
-        .where(
-            StockReservation.company_id == company_id,
-            StockReservation.reference_id == reference_id,
-            StockReservation.status == ReservationStatus.ACTIVE,
-        )
-        .order_by(StockReservation.item_id)
-    )
-    return list(await session.scalars(stmt))
-
-
-async def add_reservations(session: AsyncSession, reservations: list[StockReservation]) -> None:
-    session.add_all(reservations)
-    await session.flush()
-
-
-async def settle_reservations(
-    session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID, status: ReservationStatus
-) -> int:
-    """Releases or consumes the active reservations of a document; returns how many."""
-    stmt = (
-        update(StockReservation)
-        .where(
-            StockReservation.company_id == company_id,
-            StockReservation.reference_id == reference_id,
-            StockReservation.status == ReservationStatus.ACTIVE,
-        )
-        .values(status=status, settled_at=func.now(), updated_at=func.now())
-        .execution_options(synchronize_session=False)
-    )
-    result = await session.execute(stmt)
-    return result.rowcount
-
-
-async def has_reservations(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> bool:
-    """Any reservation of the item, whatever its status."""
-    stmt = select(
-        exists().where(StockReservation.company_id == company_id, StockReservation.item_id == item_id)
-    )
-    return bool(await session.scalar(stmt))
-
-
-async def reference_has_reservations(
-    session: AsyncSession, *, company_id: uuid.UUID, reference_ids: list[uuid.UUID]
-) -> bool:
-    """Whether any of the documents already reserved stock, in any status."""
-    stmt = select(
-        exists().where(
-            StockReservation.company_id == company_id, StockReservation.reference_id.in_(reference_ids)
-        )
-    )
-    return bool(await session.scalar(stmt))
-
-
 # --- conservation modes (Inventory 16) --------------------------------------------------------
 
 
@@ -1517,121 +1418,6 @@ async def reference_allocations(
     return list((await session.execute(stmt)).tuples())
 
 
-# --- separation (Inventory 18) -----------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class SeparatedFigures:
-    """What is separated of one item (active separations), base unit."""
-
-    total: Decimal
-    valid: Decimal  # unlotted or in a lot not expired
-    expired: Decimal  # in expired lots
-    unlotted: Decimal
-    by_lot: dict[uuid.UUID, Decimal]
-
-
-async def separated_figures(
-    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], now: datetime
-) -> dict[uuid.UUID, SeparatedFigures]:
-    """Items without an active separation are absent (one query)."""
-    if not item_ids:
-        return {}
-    stmt = (
-        select(StockSeparation.item_id, StockSeparation.lot_id, StockLot.expires_at, func.sum(StockSeparation.remaining))
-        .outerjoin(StockLot, StockLot.id == StockSeparation.lot_id)
-        .where(
-            StockSeparation.company_id == company_id,
-            StockSeparation.item_id.in_(item_ids),
-            StockSeparation.status == "active",
-        )
-        .group_by(StockSeparation.item_id, StockSeparation.lot_id, StockLot.expires_at)
-    )
-    raw: dict[uuid.UUID, list[tuple[uuid.UUID | None, datetime | None, Decimal]]] = {}
-    for item_id, lot_id, expires_at, remaining in (await session.execute(stmt)).all():
-        raw.setdefault(item_id, []).append((lot_id, expires_at, Decimal(remaining)))
-    figures = {}
-    for item_id, rows in raw.items():
-        expired = sum((q for lot_id, exp, q in rows if lot_id is not None and exp <= now), Decimal(0))
-        total = sum((q for _, _, q in rows), Decimal(0))
-        figures[item_id] = SeparatedFigures(
-            total=total,
-            valid=total - expired,
-            expired=expired,
-            unlotted=sum((q for lot_id, _, q in rows if lot_id is None), Decimal(0)),
-            by_lot={lot_id: q for lot_id, _, q in rows if lot_id is not None},
-        )
-    return figures
-
-
-async def separated_by_lot(
-    session: AsyncSession, *, company_id: uuid.UUID, lot_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, Decimal]:
-    if not lot_ids:
-        return {}
-    stmt = (
-        select(StockSeparation.lot_id, func.sum(StockSeparation.remaining))
-        .where(
-            StockSeparation.company_id == company_id,
-            StockSeparation.lot_id.in_(lot_ids),
-            StockSeparation.status == "active",
-        )
-        .group_by(StockSeparation.lot_id)
-    )
-    return {lot_id: Decimal(total) for lot_id, total in (await session.execute(stmt)).all()}
-
-
-async def active_separations(
-    session: AsyncSession,
-    *,
-    company_id: uuid.UUID,
-    item_ids: list[uuid.UUID] | None = None,
-    lot_id: uuid.UUID | None = None,
-    unlotted_of: uuid.UUID | None = None,
-    for_update: bool = False,
-) -> list[StockSeparation]:
-    """Active separations, oldest first (then by portion number): the order they are consumed in."""
-    stmt = (
-        select(StockSeparation)
-        .outerjoin(StockLotPortion, StockLotPortion.id == StockSeparation.portion_id)
-        .where(StockSeparation.company_id == company_id, StockSeparation.status == "active")
-        .order_by(StockSeparation.created_at, StockLotPortion.number.nulls_last(), StockSeparation.id)
-    )
-    if item_ids is not None:
-        stmt = stmt.where(StockSeparation.item_id.in_(item_ids))
-    if lot_id is not None:
-        stmt = stmt.where(StockSeparation.lot_id == lot_id)
-    if unlotted_of is not None:
-        stmt = stmt.where(StockSeparation.item_id == unlotted_of, StockSeparation.lot_id.is_(None))
-    if for_update:
-        stmt = stmt.with_for_update(of=StockSeparation).execution_options(populate_existing=True)  # a row read before the lock is refreshed
-    return list(await session.scalars(stmt))
-
-
-async def last_separation_of_portions(
-    session: AsyncSession, *, company_id: uuid.UUID, portion_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, StockSeparation]:
-    """The latest active separation of each portion (who separated it and when)."""
-    if not portion_ids:
-        return {}
-    stmt = (
-        select(StockSeparation)
-        .where(
-            StockSeparation.company_id == company_id,
-            StockSeparation.portion_id.in_(portion_ids),
-            StockSeparation.status == "active",
-        )
-        .order_by(StockSeparation.portion_id, StockSeparation.created_at.desc())
-        .distinct(StockSeparation.portion_id)
-    )
-    return {separation.portion_id: separation for separation in await session.scalars(stmt)}
-
-
-async def add_separations(session: AsyncSession, separations: list[StockSeparation]) -> None:
-    session.add_all(separations)
-    await session.flush()
-
-
 async def portions_for_update(
     session: AsyncSession, *, company_id: uuid.UUID, lot_id: uuid.UUID
 ) -> list[StockLotPortion]:
@@ -1643,61 +1429,6 @@ async def portions_for_update(
         .execution_options(populate_existing=True)  # a row read before the lock is refreshed
     )
     return list(await session.scalars(stmt))
-
-
-async def separation_item_ids(
-    session: AsyncSession, *, company_id: uuid.UUID, search: str | None
-) -> list[tuple[InventoryItem, InventoryCategory]]:
-    """Semi-prepared items with an active separation or an active reservation (the groups of
-    the Separação page), by name. `search` matches the item name or the code of a separated lot."""
-    has_separation = exists().where(
-        StockSeparation.company_id == company_id,
-        StockSeparation.item_id == InventoryItem.id,
-        StockSeparation.status == "active",
-    )
-    has_reservation = exists().where(
-        StockReservation.company_id == company_id,
-        StockReservation.item_id == InventoryItem.id,
-        StockReservation.status == ReservationStatus.ACTIVE,
-    )
-    stmt = (
-        select(InventoryItem, InventoryCategory)
-        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
-        .where(InventoryItem.company_id == company_id, InventoryItem.kind == "semi_prepared", or_(has_separation, has_reservation))
-        .order_by(InventoryItem.normalized_name, InventoryItem.id)
-    )
-    if search:
-        name_pattern = f"%{escape_like(normalize_name(search))}%"
-        code_pattern = f"%{escape_like(search.upper())}%"
-        lot_code = exists().where(
-            StockSeparation.company_id == company_id,
-            StockSeparation.item_id == InventoryItem.id,
-            StockSeparation.status == "active",
-            StockLot.id == StockSeparation.lot_id,
-            StockLot.code.ilike(code_pattern, escape="\\"),
-        )
-        stmt = stmt.where(or_(InventoryItem.normalized_name.ilike(name_pattern, escape="\\"), lot_code))
-    return [(item, category) for item, category in (await session.execute(stmt)).tuples()]
-
-
-async def active_reservations_by_item(
-    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, list[StockReservation]]:
-    if not item_ids:
-        return {}
-    stmt = (
-        select(StockReservation)
-        .where(
-            StockReservation.company_id == company_id,
-            StockReservation.item_id.in_(item_ids),
-            StockReservation.status == ReservationStatus.ACTIVE,
-        )
-        .order_by(StockReservation.created_at, StockReservation.reference_code)
-    )
-    reservations: dict[uuid.UUID, list[StockReservation]] = {}
-    for reservation in await session.scalars(stmt):
-        reservations.setdefault(reservation.item_id, []).append(reservation)
-    return reservations
 
 
 # --- labels and history of a lot (Inventory 19) ----------------------------------------------

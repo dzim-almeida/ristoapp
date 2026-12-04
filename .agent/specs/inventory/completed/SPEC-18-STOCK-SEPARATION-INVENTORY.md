@@ -16,6 +16,8 @@
 
 > **Revisão 2 (2026-11-05) — concorrência provada:** caso 43 falha só com as três travas desligadas (insumo, lote, porções) — qualquer uma sozinha segura; caso 44 falha sem as travas (as duas OPs consomem o mesmo separado) e, sem só a do insumo, as travas secundárias recusam com erro interno. Corridas de devolução e de perda por validade em `test_lots_races.py`.
 
+> **Revisão 4 (2026-12-04) — Stock-Count 22:** a separação foi removida (decisão 101 do acordo da contagem): saem `stock_separations`, as rotas `/inventory/separations`, o estado `separated` das etiquetas (as antigas voltam para `stored`), o `ItemOut.separated_quantity` e `unlotted_stored_quantity`, e o `separated_quantity` e `stored_quantity` do lote.
+
 ## 1. Objetivo
 
 Dividir o saldo de cada lote em **guardado** (na geladeira) e **separado** (lido e pronto para a produção), para o sistema saber qual pote foi para cada OP (decisão 59):

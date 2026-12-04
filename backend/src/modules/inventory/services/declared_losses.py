@@ -26,10 +26,9 @@ from src.modules.inventory.schemas.declared_losses import (
 )
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
 from src.modules.inventory.schemas.movements import MovementReferenceOut
-from src.modules.inventory.services.contract import InventoryContractError
+from src.modules.inventory.services.contract import InventoryContractError, StockReference
 from src.modules.inventory.services.items import lock_item
 from src.modules.inventory.services.lots import now_utc
-from src.modules.inventory.services.reservations import StockReference
 from src.modules.inventory.units import factor_to_base, is_compatible, is_exact_in_base, to_base, to_display
 from src.modules.inventory.valuation import round_half_up
 

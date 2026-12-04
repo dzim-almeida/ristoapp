@@ -133,9 +133,6 @@ export function movementItem(overrides: Partial<MovementItem> = {}): MovementIte
     is_active: true,
     kind: 'raw',
     packages: [BOX, OLD_BUNDLE],
-    reserved_quantity: '0.000',
-    free_quantity: '45.500',
-    reservations: [],
     ...overrides,
   }
 }

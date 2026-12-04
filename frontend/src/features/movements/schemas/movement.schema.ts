@@ -117,12 +117,7 @@ export const movementItemSchema = z.object({
   // A semi-prepared item never receives a purchase (Inventory 13 §6.5)
   kind: z.enum(['raw', 'semi_prepared']),
   packages: z.array(movementPackageSchema),
-  /** Production reservations (Inventory 14): the Saída may take only the free stock. */
-  reserved_quantity: decimalTextSchema,
-  free_quantity: decimalTextSchema,
-  reservations: z.array(z.object({ reference_id: z.uuid(), reference_code: z.string(), quantity: decimalTextSchema })),
-  // Semi-prepared only (Inventory 17 and 18): the free line of the Saída (decisions 62 and 70)
-  separated_quantity: decimalTextSchema.nullish(),
+  // Semi-prepared only (Inventory 17); the reservations and the separation left with Stock-Count 22
   expired_quantity: decimalTextSchema.nullish(),
   /** When a validated count last measured it: an Entrada received before it shows up in the next count (J03). */
   last_counted_at: z.iso.datetime({ offset: true }).nullish(),

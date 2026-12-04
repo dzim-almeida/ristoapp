@@ -118,7 +118,7 @@ async def register_label_prints(
     session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID, payload: LabelPrintRequest
 ) -> LotLabelsOut:
     """Records the request of each label (who and when); a leftover pending its label becomes
-    stored (decision 80). Item, then lot, then portions: the lock order of the separation."""
+    stored (decision 80). Item, then lot, then portions: the lock order of every label write."""
     found = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id)
     if found is None:
         raise errors.lot_not_found()

@@ -40,14 +40,6 @@ from src.modules.inventory.services.lots import (
     get_reference_allocations,
     list_lots_to_use,
 )
-from src.modules.inventory.services.production_ledger import (
-    InsufficientStockError,
-    SeparatedStockInsufficientError,
-    PostedLine,
-    ProductionPosting,
-    post_production_completion,
-    post_production_loss,
-)
 from src.modules.inventory.services.resale import ResaleMark, mark_resale
 # Reads for the stock count module (Inventory 27)
 from src.modules.inventory.services.count_reads import (
@@ -111,23 +103,7 @@ from src.modules.inventory.services.production_output import (
     ProductionOutput,
     post_production_output,
 )
-from src.modules.inventory.services.separations import (
-    SeparationCoverage,
-    SeparationSuggestion,
-    get_separation_coverage,
-    suggest_lots_to_separate,
-)
-from src.modules.inventory.services.reservations import (
-    FreeStock,
-    InsufficientFreeStockError,
-    ReservationLine,
-    ReservationRequest,
-    StockReference,
-    StockShortage,
-    get_free_stock,
-    release_reservations,
-    reserve_stock,
-)
+from src.modules.inventory.services.contract import StockReference, StockShortage
 from src.modules.inventory.services.semi_prepared import (
     InventoryContractError,
     SemiPreparedNameTakenError,
@@ -155,16 +131,6 @@ from src.modules.inventory.schemas.lots import (
     LotsSummaryOut,
 )
 from src.modules.inventory.services.kitchen_movements import list_kitchen_movements
-from src.modules.inventory.schemas.separations import (
-    ExpiredLossRequest,
-    ListSeparationsQuery,
-    ReturnRequest,
-    ReturnResultOut,
-    SeparateRequest,
-    SeparationGroupOut,
-    SeparationResultOut,
-    SeparationsSummaryOut,
-)
 from src.modules.inventory.services.categories import list_category_options
 from src.modules.inventory.services.items import list_items
 from src.modules.inventory.schemas.label_uses import (
@@ -176,10 +142,10 @@ from src.modules.inventory.schemas.label_uses import (
     LabelReturnRequest,
     LabelUseOut,
     LabelUseRequest,
+    PortionNumber,
 )
 from src.modules.inventory.schemas.lots import LotPortionOut
 from src.modules.inventory.schemas.movements import MovementQuantity
-from src.modules.inventory.schemas.separations import PortionNumber
 from src.modules.inventory.services.label_uses import (
     CountLabel,
     ExpiryAlert,
@@ -210,13 +176,6 @@ from src.modules.inventory.services.lots import (
     list_lots,
 )
 from src.modules.inventory.services.lots import get_summary as get_lots_summary
-from src.modules.inventory.services.separations import get_summary as get_separations_summary
-from src.modules.inventory.services.separations import (
-    list_separations,
-    register_expired_loss,
-    return_separated,
-    separate,
-)
 from src.modules.inventory.units import (
     base_unit_of,
     factor_to_base,
@@ -253,21 +212,10 @@ __all__ = [
     "create_semi_prepared",
     "rename_semi_prepared",
     "set_semi_prepared_status",
-    # Reservations of a production order (Inventory 14)
+    # References to another module's document and shortages of a posting
     "StockOrigin",
     "StockReference",
-    "ReservationLine",
-    "ReservationRequest",
-    "FreeStock",
     "StockShortage",
-    "InsufficientFreeStockError",
-    "reserve_stock",
-    "release_reservations",
-    "get_free_stock",
-    # Ledger lines of a production order (Transactions 11)
-    "PostedLine",
-    "ProductionPosting",
-    "InsufficientStockError",
     # Declared losses (Inventory 29)
     "LossCause",
     "DeclaredLossOut",
@@ -285,12 +233,10 @@ __all__ = [
     "list_declared_loss_rows",
     "register_declared_loss",
     "update_declared_loss",
-    "post_production_completion",
     "EstimateLine",
     "EstimatedLine",
     "ProductionOutput",
     "post_production_output",
-    "post_production_loss",
     # Ledger of validated counts (Inventory 28): the stock count module is the only writer
     "CountBalanceNegativeError",
     "CountLabelStateError",
@@ -378,12 +324,6 @@ __all__ = [
     "ReferenceAllocation",
     "get_lots",
     "get_reference_allocations",
-    # Separated stock (Inventory 18): what an order may consume, and what to read first
-    "SeparatedStockInsufficientError",
-    "SeparationCoverage",
-    "SeparationSuggestion",
-    "get_separation_coverage",
-    "suggest_lots_to_separate",
     # Operational mode (Inventory 22)
     "list_lots",
     "get_lots_summary",
@@ -392,15 +332,10 @@ __all__ = [
     "get_lot_labels",
     "list_lot_movements",
     "list_lot_inputs",
-    "list_separations",
-    "get_separations_summary",
     "list_items",
     "list_category_options",
-    "separate",
-    "return_separated",
     "register_label_prints",
     "discard_lot",
-    "register_expired_loss",
     "ListLotsQuery",
     "LotByCodeQuery",
     "LotListOut",
@@ -418,14 +353,6 @@ __all__ = [
     "LotInputOut",
     "LotLabelsOut",
     "LotMovementOut",
-    "ListSeparationsQuery",
-    "SeparationGroupOut",
-    "SeparationsSummaryOut",
-    "SeparateRequest",
-    "SeparationResultOut",
-    "ReturnRequest",
-    "ReturnResultOut",
-    "ExpiredLossRequest",
     "ListItemsQuery",
     "ItemListOut",
     "CategoryOptionOut",

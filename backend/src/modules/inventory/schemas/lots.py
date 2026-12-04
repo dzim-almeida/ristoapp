@@ -94,7 +94,6 @@ class LotListOut(BaseModel):
     label_count: int  # portions, remainder and leftovers not replaced; "Lote inteiro" counts 1
     limited_by_shorter_expiry: bool  # "Menor prazo" (decision 54)
     created_by_name: str  # "Responsável": who completed the order
-    separated_quantity: Decimal  # display unit (Inventory 18)
 
 
 class LotPortionOut(BaseModel):
@@ -107,7 +106,6 @@ class LotPortionOut(BaseModel):
 
 
 class LotOut(LotListOut):
-    stored_quantity: Decimal  # balance − separated, display unit (Inventory 18)
     reference_id: uuid.UUID  # the production order (link)
     portioning: PortioningKind
     portion_quantity: Decimal | None  # display unit

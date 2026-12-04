@@ -29,7 +29,7 @@ pytestmark = pytest.mark.anyio
 
 LOTS_URL = "/api/v1/inventory/lots"
 MINE_URL = "/api/v1/inventory/my-movements"
-STOCK_KEYS = {"balance", "initial_quantity", "stored_quantity", "separated_quantity", "stock", "stock_level", "stock_value", "average_cost", "remainder_quantity"}
+STOCK_KEYS = {"balance", "initial_quantity", "stock", "stock_level", "stock_value", "average_cost", "remainder_quantity"}
 
 
 def _keys(value) -> set[str]:

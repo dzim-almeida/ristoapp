@@ -40,8 +40,6 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     make_conservation_mode,
     make_item,
     make_lot,
-    make_reservation,
-    make_separation,
     usage_checks,
     stockist_a,
     with_cost,
@@ -368,17 +366,3 @@ def read_in(client, as_admin):
         return response.json()["data"]
 
     return read
-
-
-@pytest.fixture
-def separate_for(client, as_admin, separation_routes):
-    """Separate a quantity of a lot (whole) or of "Sem lote" through the route (deactivated in the app
-    since the Operational 09 rev. 2: the dormant router is mounted for the test)."""
-
-    async def separate(*, lot=None, item=None, quantity: str, headers=None):
-        body = {"quantity": quantity} | ({"lot_id": str(lot.id)} if lot else {"item_id": str(item.id)})
-        response = await client.post("/api/v1/inventory/separations", json=body, headers=headers or as_admin)
-        assert response.status_code == 201, response.text
-        return response.json()["data"]
-
-    return separate

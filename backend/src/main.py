@@ -111,8 +111,6 @@ def create_app() -> FastAPI:
     app.include_router(inventory_declared_losses_router)
     app.include_router(inventory_label_uses_router)
     app.include_router(inventory_kitchen_movements_router)
-    # The separation is deactivated (count decision 101; Operational 09 rev. 2): its router stays in
-    # inventory/routers/separations.py, unmounted, until the Stock-Count 22 removes it with its tables
     app.include_router(recipes_categories_router)
     app.include_router(recipes_recipes_router)
     app.include_router(production_orders_router)

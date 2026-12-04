@@ -6,7 +6,6 @@ from urllib.parse import urlencode
 import pytest
 from sqlalchemy import func, select
 
-from src.modules.inventory.database.model import StockReservation
 from src.modules.operational.database.model import OperatorSelection
 from src.modules.production.database.model import ProductionOrder
 from tests.modules.operational.conftest import API, ORDERS_URL, device_cookie, error, selection
@@ -43,13 +42,10 @@ async def test_orders_read_by_the_device_match_a_cook(client, kitchen, open_orde
         assert await _get(client, f"{API}{path}", as_device) == await _get(client, f"/api/v1{path}", as_cook), path
 
 
-async def test_lots_separation_items_and_recipes_read_by_the_device(
-    client, kitchen, make_lot, make_separation, as_cook, as_device
-):
+async def test_lots_items_and_recipes_read_by_the_device(client, kitchen, make_lot, as_cook, as_device):
     """Operational 03 · case 2."""
     molho = kitchen["molho_item"]
     lot = await make_lot(molho, code="OP-2026-301", quantity=4000, portions=(2, "2000"))
-    await make_separation(molho, quantity=2000, lot=lot, number=1)
     paths = [
         "/inventory/lots",
         "/inventory/lots/summary",
@@ -83,7 +79,6 @@ async def test_preview_answers_and_writes_nothing(client, db_session, kitchen, a
     assert response.status_code == 200
     assert response.json() == (await client.post(f"{ORDERS_URL}/preview", json=body, headers=as_cook)).json()
     assert await db_session.scalar(select(func.count()).select_from(ProductionOrder)) == 0
-    assert await db_session.scalar(select(func.count()).select_from(StockReservation)) == 0
 
 
 async def test_app_routes_refuse_the_device_cookie(client, kitchen, open_order, as_device):

@@ -1,6 +1,6 @@
 # Stock-Count — Resumo da implementação
 
-_Última atualização: 2026-11-26 (Stock-Count 14: correções do usuário; blocos anteriores mantidos)_
+_Última atualização: 2026-12-04 (série da baixa pela contagem e pela etiqueta, Stock-Count 15 a 28 com as specs de outros módulos; blocos anteriores mantidos); 2026-11-26 (Stock-Count 14)_
 
 **Backend implementado; frontend pendente** (UI 17, Transactions 19 e Stock-Count 07 a 12, na branch `feat/stock-count-front`). A Contagem observa e informa: nenhuma rota escreve no livro-razão (decisão 1, caso 34 da Stock-Count 06).
 
@@ -86,3 +86,22 @@ _Última atualização: 2026-11-26 (Stock-Count 14: correções do usuário; blo
 - **Verificado no navegador:** 24 de 25 checagens, com `stock_movements` contado antes e depois (só muda ao confirmar no painel, e a tela continua no resultado entre ajustes). Relatório: [`VERIFICACAO-V1-V16.md`](./VERIFICACAO-V1-V16.md), "Correções de 2026-11-26".
 - **Fora do escopo:** do item 8, o "Recolher grupos", as linhas de grupo e a Medição inteira numa tela (decisão do usuário).
 - **A decidir / achado do componente:** a seta do teclado não troca o cartão de opção no navegador (modalidade e tipo da ficha técnica, `BaseOptionCardGroup`).
+
+## Baixa pela contagem e pela etiqueta (Stock-Count 15 a 28)
+
+> Bloco acrescentado em 2026-12-04 ao fim da série, sem reescrever os anteriores. Ele muda a frase do topo: **a validação da contagem agora escreve no livro-razão** (baixa do bruto pela contagem, do semi-preparado pela etiqueta). Decisões: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) e o [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md); andamento e commits: [`PROGRESSO-CONTAGEM-E-ETIQUETA.md`](./PROGRESSO-CONTAGEM-E-ETIQUETA.md).
+
+| Área | Entrega | Spec |
+|------|---------|------|
+| Backend | Etiquetas no marcador da contagem; "Validar e baixar" com as pendências; estorno da validação | 15, 16, 17 |
+| Backend | Relatório com consumo e CMV da semana; CMV por período no dia operacional; rotina "Todos os insumos"; aba "Perdas declaradas"; panelas, faturamento e eventos | 18, 23, 25, 27, 28 |
+| Backend | Fim da reserva e da separação: código, rotas, tabelas (`76c98ea50f7d`) e o estado `separated` das etiquetas | 22 |
+| Frontend | Etiquetas e pendências; resultado e estorno; relatório; CMV por período; rotina "Todos os insumos" | 19, 20, 21, 24, 26 |
+| Outros módulos | Inventory 28 a 35, Production 20 e 21, Sales 20 e 21, Tech-spec 17 a 19, Transactions 20, Operational 09 a 11 | — |
+
+**Pendências da série:**
+- **Não verificado:** o `downgrade -1` da migração `76c98ea50f7d` (Stock-Count 22), que pede a confirmação do usuário; a suíte contra o Neon antes do PR.
+- A Inventory 30 segue com a revisão R7 pendente (§2 do progresso).
+- O documento explicativo e o PDF do cliente são anteriores às Revisões 4 a 6 (§6 do progresso); P17, P23 e P25 com o cliente.
+- As cinco perguntas sobre o `shared` levantadas na implementação do frontend seguem abertas (ícones do `BaseSegmentedControl`, tom `info` do `BaseAlert`, legenda do `BaseStatCard`, rótulo cortado da barra lateral, apagar `PortionChips` e `LeftoverLabelDialog`).
+

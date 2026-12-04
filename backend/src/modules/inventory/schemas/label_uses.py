@@ -19,7 +19,8 @@ from src.modules.inventory.schemas.lots import (
     PortionStatus,
 )
 from src.modules.inventory.schemas.movements import MovementQuantity, MovementReferenceOut
-from src.modules.inventory.schemas.separations import PortionNumber
+
+PortionNumber = Annotated[int, Field(ge=1, le=1000)]
 
 Justification = Annotated[
     str,

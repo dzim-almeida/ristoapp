@@ -8,7 +8,6 @@ from sqlalchemy import select
 
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory.database.model import StockLot, StockLotAllocation, StockMovement
-from src.modules.inventory.public import InsufficientFreeStockError, ReservationLine, ReservationRequest, StockOrigin, StockReference, get_free_stock, reserve_stock
 from tests.modules.inventory.conftest import ADMIN_PASSWORD, ITEMS_URL, assert_lot_invariants, error
 
 pytestmark = pytest.mark.anyio
@@ -92,35 +91,6 @@ def reverse(client, admin_password):
     return post
 
 
-async def test_free_stock_leaves_the_expired_out_and_raw_items_unchanged(
-    db_session, admin_a, company_a, molho, add_unlotted, make_lot, make_item, add_balance
-):
-    """Inventory 17 · case 16 (decision 70)."""
-    ctx = SecurityContext(user_id=admin_a[0].id, company_id=company_a.id, role=CompanyRole.ADMIN, name="Admin A")
-    await add_unlotted(molho, 1000)
-    await make_lot(molho, code="OP-2026-001", quantity=2000, expires_in=-1, produced_ago=80)
-    raw = await make_item(name="Tomate")
-    await add_balance(raw, 3000, Decimal("0.01"))
-
-    free = await get_free_stock(db_session, ctx, [molho.id, raw.id])
-
-    assert (free[molho.id].balance, free[molho.id].expired, free[molho.id].free) == (Decimal(3000), Decimal(2000), Decimal(1000))
-    assert (free[raw.id].expired, free[raw.id].free) == (Decimal(0), Decimal(3000))
-
-
-async def test_a_reservation_never_takes_expired_stock(db_session, admin_a, company_a, molho, add_unlotted, make_lot):
-    """Inventory 17 · case 17."""
-    ctx = SecurityContext(user_id=admin_a[0].id, company_id=company_a.id, role=CompanyRole.ADMIN, name="Admin A")
-    await add_unlotted(molho, 1000)
-    await make_lot(molho, code="OP-2026-001", quantity=2000, expires_in=-1, produced_ago=80)
-    reference = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-050")
-
-    with pytest.raises(InsufficientFreeStockError) as exc_info:
-        await reserve_stock(db_session, ctx, [ReservationRequest(reference=reference, lines=[ReservationLine(item_id=molho.id, quantity=Decimal(1500))])])
-
-    assert exc_info.value.shortages[0].available == Decimal(1000)
-
-
 async def test_item_out_has_unlotted_and_expired_only_for_semi_prepared(
     client, as_admin, molho, add_unlotted, make_lot, make_item
 ):
@@ -133,10 +103,6 @@ async def test_item_out_has_unlotted_and_expired_only_for_semi_prepared(
     semi = (await client.get(f"{ITEMS_URL}/{molho.id}", headers=as_admin)).json()["data"]
     plain = (await client.get(f"{ITEMS_URL}/{raw.id}", headers=as_admin)).json()["data"]
 
-    assert (semi["stock"], semi["unlotted_quantity"], semi["expired_quantity"], semi["free_quantity"]) == (
-        "4.500",
-        "1.500",
-        "2.000",
-        "2.500",
-    )
+    assert (semi["stock"], semi["unlotted_quantity"], semi["expired_quantity"]) == ("4.500", "1.500", "2.000")
+    assert "free_quantity" not in semi  # Stock-Count 22
     assert (plain["unlotted_quantity"], plain["expired_quantity"]) == (None, None)

@@ -1,5 +1,15 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
+**Módulos afetados:** inventory (backend, migração e frontend), movements (frontend), production, operational e sales (testes), stock-count (fecha a série)
+### Removido
+- Reserva de estoque da OP e separação: código, rotas `/inventory/separations`, o contrato antigo da OP (`post_production_completion`, `post_production_loss`) e as tabelas `stock_reservations` e `stock_separations` (migração `76c98ea50f7d`).
+- O estado `separated` das etiquetas: as antigas voltam para `stored` (a separação nunca mexeu no livro-razão).
+- Os campos `reserved_quantity`, `free_quantity`, `reservations`, `separated_quantity` e `unlotted_stored_quantity` do insumo, e `separated_quantity` e `stored_quantity` do lote.
+- No diálogo de movimentação: a linha "Reservado para produção" e o aviso de saldo abaixo do reservado; "Tudo" leva o saldo inteiro em todos os tipos.
+### Alterado
+- `StockReference` e `StockShortage` passam para `services/contract.py`, sem mudar o `public.py`.
+
 ## 2026-12-04 — Stock-Count 24 CMV por período (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

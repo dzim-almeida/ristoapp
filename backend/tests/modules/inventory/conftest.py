@@ -18,16 +18,13 @@ from src.modules.inventory.database.model import (
     StockLot,
     StockLotAllocation,
     StockLotPortion,
-    StockSeparation,
     InventoryCategory,
     InventoryItem,
     InventoryItemPackage,
     StockMovement,
     StockDeclaredLoss,
-    StockReservation,
 )
 from src.modules.inventory.normalization import normalize_name
-from src.modules.inventory.public import StockOrigin, StockReference
 from tests.modules.team.conftest import bearer, create_company, create_member
 
 
@@ -232,40 +229,6 @@ def add_movement(db_session):
 
 
 @pytest.fixture
-def make_reservation(db_session):
-    """Insert a reservation straight into the database (quantity in the base unit), as
-    add_movement does for ledger lines (Inventory 14 §6.9). Extra fields (created_at) go
-    to the row: now() ties inside the test transaction."""
-
-    async def factory(
-        item: InventoryItem,
-        *,
-        quantity: str = "1000",
-        code: str = "OP-2026-001",
-        reference_id: uuid.UUID | None = None,
-        status: str = "active",
-        **fields,
-    ) -> StockReservation:
-        reservation = StockReservation(
-            **fields,
-            company_id=item.company_id,
-            created_by=item.created_by,
-            item_id=item.id,
-            quantity=Decimal(quantity),
-            status=status,
-            origin="production",
-            reference_id=reference_id or uuid.uuid4(),
-            reference_code=code,
-            settled_at=None if status == "active" else func.now(),
-        )
-        db_session.add(reservation)
-        await db_session.flush()
-        return reservation
-
-    return factory
-
-
-@pytest.fixture
 def with_cost(add_movement):
     """Initial balance in the base unit at a cost per base unit."""
 
@@ -281,21 +244,6 @@ def with_cost(add_movement):
         )
 
     return factory
-
-
-@pytest.fixture
-async def production_scenario(make_item, with_cost, make_reservation):
-    """Transactions 11 §10: Tomate 50 kg at 0.008/g, Cebola 8 kg at 0.005/g, Molho Rústico without lines and
-    the reservations of OP-2026-084 (Tomate 45 kg, Cebola 3 kg)."""
-    tomate = await make_item(name="Tomate")
-    cebola = await make_item(name="Cebola")
-    molho = await make_item(name="Molho Rústico", kind="semi_prepared", base_unit="ml", unit="l")
-    await with_cost(tomate, 50000, "0.008")
-    await with_cost(cebola, 8000, "0.005")
-    reference = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-084")
-    await make_reservation(tomate, quantity="45000", code=reference.code, reference_id=reference.id)
-    await make_reservation(cebola, quantity="3000", code=reference.code, reference_id=reference.id)
-    return {"tomate": tomate, "cebola": cebola, "molho": molho, "reference": reference}
 
 
 @pytest.fixture
@@ -403,8 +351,6 @@ async def purge_company(session: AsyncSession, company_id) -> None:
     await session.execute(text("ALTER TABLE inventory_audit_logs DISABLE TRIGGER USER"))
     await session.execute(delete(InventoryAuditLog).where(InventoryAuditLog.company_id == company_id))
     await session.execute(text("ALTER TABLE inventory_audit_logs ENABLE TRIGGER USER"))
-    # Reservations hold their items (RESTRICT, Inventory 14 D3)
-    await session.execute(delete(StockReservation).where(StockReservation.company_id == company_id))
     await session.execute(delete(StockDeclaredLoss).where(StockDeclaredLoss.company_id == company_id))
     # Items cascade to packages and ledger lines (the ledger guard lets the cascade through)
     await session.execute(delete(InventoryItem).where(InventoryItem.company_id == company_id))
@@ -682,37 +628,6 @@ async def assert_lot_invariants(session: AsyncSession, item: InventoryItem) -> N
     assert sum((lot.balance for lot in lots), Decimal(0)) <= balance
 
 
-@pytest.fixture
-def make_separation(db_session):
-    """A separation straight into the database (base unit), as the reading of a portion or a
-    quantity would leave it (Inventory 18 §10). With a portion, the portion becomes Separada."""
-
-    async def factory(item: InventoryItem, *, quantity: str | int, lot: StockLot | None = None, number: int | None = None, remaining=None, name: str = "Ana Souza"):
-        portion = None
-        if lot is not None and number is not None:
-            portion = await db_session.scalar(
-                select(StockLotPortion).where(StockLotPortion.lot_id == lot.id, StockLotPortion.number == number)
-            )
-            portion.status = "separated"
-        quantity = Decimal(str(quantity))
-        separation = StockSeparation(
-            company_id=item.company_id,
-            created_by=item.created_by,
-            item_id=item.id,
-            lot_id=lot.id if lot else None,
-            portion_id=portion.id if portion else None,
-            quantity=quantity,
-            remaining=Decimal(str(remaining)) if remaining is not None else quantity,
-            status="active",
-            created_by_name=name,
-        )
-        db_session.add(separation)
-        await db_session.flush()
-        return separation
-
-    return factory
-
-
 async def seed_committed_lot(
     company_data,
     *,
@@ -720,11 +635,9 @@ async def seed_committed_lot(
     quantity: int = 2000,
     expires_in: float = 48,
     portions: tuple[int, int] | None = None,
-    separated: int | None = None,
 ) -> tuple[InventoryItem, StockLot]:
     """A semi-prepared item (ml shown in L) with one lot, committed in the company of
-    committed_company (concurrency tests). With `separated`, that quantity of the lot is
-    separated (whole lot: on its label; portioned: on portion 1)."""
+    committed_company (concurrency tests)."""
     from datetime import UTC, datetime, timedelta
 
     company, admin_id = company_data["company"], company_data["admin_id"]
@@ -773,28 +686,5 @@ async def seed_committed_lot(
             rows = [StockLotPortion(company_id=company.id, lot_id=lot.id, number=1, kind=LotPortionKind.WHOLE, quantity=Decimal(quantity))]
         session.add_all(rows)
         await session.flush()
-        if separated:
-            rows[0].status = "separated"
-            session.add(
-                StockSeparation(
-                    company_id=company.id, created_by=admin_id, item_id=item.id, lot_id=lot.id, portion_id=rows[0].id,
-                    quantity=Decimal(separated), remaining=Decimal(separated), status="active", created_by_name="Admin C",
-                )
-            )
         await session.commit()
     return item, lot
-
-
-@pytest.fixture
-def separation_routes():
-    """The separation is deactivated in the app (Operational 09 rev. 2): its tests mount the dormant
-    router for themselves and put the routes back afterwards."""
-    from src.main import app
-    from src.modules.inventory.routers.separations import router
-
-    before = list(app.router.routes)
-    app.include_router(router)
-    try:
-        yield
-    finally:
-        app.router.routes[:] = before

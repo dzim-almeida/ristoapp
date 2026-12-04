@@ -8,14 +8,6 @@ from sqlalchemy import insert
 from sqlalchemy.exc import IntegrityError
 
 from src.modules.inventory.database.model import StockLotAllocation, StockLotPortion, StockMovement
-from src.modules.inventory.public import (
-    InventoryContractError,
-    ReservationLine,
-    ReservationRequest,
-    StockOrigin,
-    StockReference,
-    reserve_stock,
-)
 
 pytestmark = pytest.mark.anyio
 
@@ -92,17 +84,6 @@ async def test_what_the_ledger_accepts(db_session, item):
         _line(item, movement_type="reversal", quantity=Decimal(1), reversal_of_id=count["id"], **_origin("stock_count")),
     ):
         await db_session.execute(insert(StockMovement).values(**values))
-
-
-async def test_a_reservation_never_comes_from_a_count(db_session, count_ctx, item):
-    """Case 11."""
-    request = ReservationRequest(
-        reference=StockReference(origin=StockOrigin.STOCK_COUNT, id=uuid.uuid4(), code="CT-0001"),
-        lines=[ReservationLine(item_id=item.id, quantity=Decimal(1))],
-    )
-
-    with pytest.raises(InventoryContractError):
-        await reserve_stock(db_session, count_ctx, [request])
 
 
 async def test_a_label_needs_its_lot(db_session, make_item, make_lot, add_movement):

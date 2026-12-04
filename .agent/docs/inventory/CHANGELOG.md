@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
+**Módulos afetados:** inventory (backend, migração e frontend)
+### Removido
+- Reserva (Inventory 14) e separação (Inventory 18): código, rotas, tabelas `stock_reservations` e `stock_separations` (migração `76c98ea50f7d`) e o estado `separated` das etiquetas (as antigas viram `stored`).
+- Do insumo: `reserved_quantity`, `free_quantity`, `reservations`, `separated_quantity`, `unlotted_stored_quantity`. Do lote: `separated_quantity`, `stored_quantity`. O `portionStatusSchema` do frontend recusa `separated`.
+### Alterado
+- `StockReference` e `StockShortage` em `services/contract.py`.
+
 ## 2026-12-04 — Ajustes da verificação no navegador e no Figma (Inventory 32, Revisão 6)
 **Módulos afetados:** inventory (frontend), `App.vue` (hosts das pontes; conserta também a Transactions 20 e a Stock-Count 14)
 ### Corrigido

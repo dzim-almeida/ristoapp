@@ -147,7 +147,7 @@ async def test_completed_order_answers_the_state_error_without_counting_a_pin_er
 # --- cancellation (cases 5 and 6) --------------------------------------------------------------------------
 
 
-async def test_cancelling_unused_with_the_pin_releases_the_reservations(client, db_session, order, device, as_device, bruno):
+async def test_cancelling_unused_with_the_pin_posts_nothing(client, db_session, order, device, as_device, bruno):
     """Operational 05 · case 5."""
     response = await client.post(f"{API}/production/orders/{order}/cancellation", json=UNUSED | _who(bruno), headers=as_device)
 

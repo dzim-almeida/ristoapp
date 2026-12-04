@@ -77,7 +77,7 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
 1. Specs de frontend (12), com o Inventário do Figma: Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Sales 21, Stock-Count 19, 20, 21, 24, 26 e Operational 10.
    - Implementação (branch `feat/count-and-label`, um commit por spec): Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Stock-Count 26, Sales 21, Stock-Count 19, 20, 21, 24 e Operational 10 concluídas; backend extra Stock-Count 28 e Operational 11 concluído. As 12 specs de frontend estão prontas.
 2. Roteiro de implementação (skill `spec` §2.7) e sessão de frontend com o gate da skill `series`.
-3. Stock-Count 22 (seed, remoção das tabelas de reserva e separação, docs), fechamento da série (skill `series` §9) e um PR para a `develop`.
+3. ✅ Stock-Count 22 (remoção do código e das tabelas de reserva e separação, docs; sem seed novo, D8) concluída em 2026-12-04, com o `downgrade -1` não verificado (pede confirmação). Falta o PR para a `develop`, quando o usuário pedir.
 4. Atualizar o [documento explicativo](./COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e o PDF do cliente, anteriores às Revisões 4 a 6.
 5. Com o cliente: P17 (ritmo das vendas), P23 (valores provisórios) e P25 (mais de 1.000 insumos).
 
@@ -85,6 +85,6 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
 
 1. Leia este arquivo, o `AGENT.md`, o acordo e os links do design.
 2. `git status` e `git log -3` no checkout; confirme o §3.
-3. Backend: as 16 specs do §2 estão prontas; falta a Stock-Count 22 (remove o código e as tabelas da separação, hoje desativada no app). A revisão da Inventory 30 (R7) segue pendente.
+3. Backend: as specs do §2 e a Stock-Count 22 estão prontas. A revisão da Inventory 30 (R7) segue pendente.
 4. Design: fechado (§5). As decisões de tela das rodadas 3 e 4 vão para as specs de frontend (§6).
 5. **Limite de uso:** consulte o uso (`get_usage`) antes de cada spec ou rodada. Com **88%** em qualquer janela, pare, commite só o que estiver verde e atualize este arquivo.

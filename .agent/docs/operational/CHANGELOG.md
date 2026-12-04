@@ -1,5 +1,10 @@
 # CHANGELOG — `operational`
 
+## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
+**Módulos afetados:** operational (testes), inventory
+### Removido
+- A separação, já fora do aparelho desde a Operational 09, foi apagada do backend: as rotas seguem `404` no aparelho e no app.
+
 ## 2026-12-04 — Operational 10 Ler etiqueta, Declarar perda e Movimentações no aparelho (frontend)
 **Módulos afetados:** operational (aparelho), inventory, movements e production (frontend), `shared` (`OperatorStep`, `usePinErrors`, `useOperators`, `useDeviceSound`, `useIdleCountdown`, `operators.ts`, `lot-label.ts`), `router.ts`, `App.vue`
 ### Adicionado

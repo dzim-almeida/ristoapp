@@ -187,8 +187,8 @@ class StockOrigin(StrEnum):
     STOCK_COUNT = "stock_count"  # validated counts (count decision 83)
 
 
-# Reservations and lots are written only by production orders (sales decision 5)
-_RESERVATION_ORIGINS = _members(StockOrigin.PRODUCTION)
+# Lots are written only by production orders (sales decision 5)
+_LOT_ORIGINS = _members(StockOrigin.PRODUCTION)
 
 
 class MovementType(StrEnum):
@@ -317,47 +317,6 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     )
 
 
-class ReservationStatus(StrEnum):
-    ACTIVE = "active"
-    RELEASED = "released"  # cancelled without use
-    CONSUMED = "consumed"  # turned into ledger lines (Transactions 11)
-
-
-class StockReservation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """Stock promised to a document of another module (production decision 4). Not a ledger
-    line: the balance only changes when the reservation is consumed."""
-
-    __tablename__ = "stock_reservations"
-    __table_args__ = (
-        CheckConstraint("quantity > 0", name="quantity_positive"),
-        CheckConstraint(f"status IN ({_values(ReservationStatus)})", name="status_valid"),
-        CheckConstraint(f"origin IN ({_RESERVATION_ORIGINS})", name="origin_valid"),
-        CheckConstraint("(status = 'active') = (settled_at IS NULL)", name="settled_when_not_active"),
-        UniqueConstraint("company_id", "reference_id", "item_id", name="uq_stock_reservations_reference_item"),
-        # Free stock reads only the active ones
-        Index(
-            "ix_stock_reservations_active_item",
-            "company_id",
-            "item_id",
-            postgresql_where=text("status = 'active'"),
-        ),
-        # Release and consumption by document
-        Index("ix_stock_reservations_company_reference", "company_id", "reference_id"),
-    )
-
-    # RESTRICT: an item with reservations is never "newly created" and cannot be deleted (Inventory 14 D3)
-    item_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False
-    )
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
-    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
-    origin: Mapped[str] = mapped_column(String(20), nullable=False)
-    # No FK: the inventory knows nothing of the other module's tables (production decision 1)
-    reference_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    reference_code: Mapped[str] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH), nullable=False)
-    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
-
 class ConservationMode(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
     """Where a preparation is kept (production decision 52). The label prints name and range.
     Periods in hours (Inventory 16 D1)."""
@@ -399,8 +358,7 @@ class LotPortionKind(StrEnum):
 
 
 class PortionStatus(StrEnum):
-    STORED = "stored"  # "Guardada"; the others come with Inventory 18
-    SEPARATED = "separated"
+    STORED = "stored"  # "Guardada"
     USED = "used"
     REPLACED = "replaced"
     LABEL_PENDING = "label_pending"
@@ -418,7 +376,7 @@ class StockLot(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Bas
         CheckConstraint("initial_quantity > 0", name="initial_positive"),
         CheckConstraint("expires_at > produced_at", name="expiry_after_production"),
         CheckConstraint(f"portioning IN ({_values(PortioningKind)})", name="portioning_valid"),
-        CheckConstraint(f"origin IN ({_RESERVATION_ORIGINS})", name="origin_valid"),
+        CheckConstraint(f"origin IN ({_LOT_ORIGINS})", name="origin_valid"),
         # PVPS: the lots with balance of an item by expiry (decision 50, annex A)
         Index("ix_stock_lots_pvps", "company_id", "item_id", "expires_at", postgresql_where=text("balance > 0")),
         Index("ix_stock_lots_company_expires", "company_id", "expires_at"),
@@ -490,41 +448,6 @@ class StockLotAllocation(UUIDPrimaryKeyMixin, TenantMixin, Base):
     portion_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"))
     quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, signed
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
-
-
-# --- separation (Inventory 18) -----------------------------------------------------------------
-
-
-class SeparationStatus(StrEnum):
-    ACTIVE = "active"
-    RETURNED = "returned"
-    CONSUMED = "consumed"  # used by orders
-    LOST = "lost"  # expired loss or discard
-
-
-class StockSeparation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """A quantity of a lot (or of the unlotted balance) taken to production (decision 59).
-    No ledger line: the balance of the item does not change. `remaining` is what is still
-    separated; it is zero once the separation is closed."""
-
-    __tablename__ = "stock_separations"
-    __table_args__ = (
-        CheckConstraint("quantity > 0 AND remaining >= 0 AND remaining <= quantity", name="quantities_valid"),
-        CheckConstraint(f"status IN ({_values(SeparationStatus)})", name="status_valid"),
-        CheckConstraint("(status = 'active') = (closed_at IS NULL)", name="closed_when_not_active"),
-        CheckConstraint("status = 'active' OR remaining = 0", name="closed_without_remaining"),
-        Index("ix_stock_separations_active", "company_id", "item_id", postgresql_where=text("status = 'active'")),
-        Index("ix_stock_separations_lot", "lot_id", postgresql_where=text("status = 'active'")),
-    )
-
-    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
-    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"))  # null = unlotted
-    portion_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"))
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, separated
-    remaining: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, still separated
-    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
-    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
-    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # --- label prints (Inventory 19) ---------------------------------------------------------------

@@ -123,19 +123,26 @@ async def test_the_column(db_session, make_item, add_movement):
             )
 
 
-async def test_an_order_is_one_instant(db_session, count_ctx, production_scenario, make_conservation_mode):
-    """Case 02: the lines of a completion carry the instant of its lot."""
-    from src.modules.inventory.public import LotRequest, PortioningKind, post_production_completion
+async def test_an_order_is_one_instant(db_session, count_ctx, make_item, with_cost, make_conservation_mode):
+    """Case 02: the lines of a completion carry the instant of its lot (Stock-Count 22: the Entrada
+    of Inventory 31, the old closing is gone)."""
+    from src.modules.inventory.public import EstimateLine, LotRequest, PortioningKind, StockOrigin, StockReference, post_production_output
 
-    scenario = production_scenario
+    tomate = await make_item(name="Tomate")
+    await with_cost(tomate, 5000, "0.008")
+    scenario = {
+        "molho": await make_item(name="Molho", kind="semi_prepared", base_unit="ml", unit="l"),
+        "reference": StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-001"),
+    }
     mode = await make_conservation_mode()
     produced_at = datetime.now(UTC) - timedelta(seconds=30)
-    await post_production_completion(
+    await post_production_output(
         db_session,
         count_ctx,
         scenario["reference"],
         output_item_id=scenario["molho"].id,
         output_quantity=Decimal(1000),
+        estimate=[EstimateLine(item_id=tomate.id, quantity=Decimal(2000))],
         reason=None,
         lot=LotRequest(
             conservation_mode_id=mode.id, conservation_mode_name="Refrigerado", temperature_range="até 4 °C",

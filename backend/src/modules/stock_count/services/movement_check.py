@@ -3,7 +3,7 @@
 A round keeps the ledger marker (entry number of the item's last line) of its first save (decision
 108; the one of its opening, for a round without a save); any
 line written since changes it, even when the balance comes back to the same value (T21).
-Separation, reservation and lots do not touch the ledger and do not count.
+Lots and label readings do not touch the ledger and do not count.
 """
 
 import uuid

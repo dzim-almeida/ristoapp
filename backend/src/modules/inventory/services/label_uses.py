@@ -53,8 +53,7 @@ from src.modules.inventory.schemas.label_uses import (
 from src.modules.inventory.schemas.lots import LotItemOut, LotPortionOut, LotRefOut, LotStatus
 from src.modules.inventory.schemas.movements import MovementReferenceOut
 from src.modules.inventory.services import ledger, lots
-from src.modules.inventory.services.contract import InventoryContractError
-from src.modules.inventory.services.reservations import StockReference
+from src.modules.inventory.services.contract import InventoryContractError, StockReference
 from src.modules.inventory.units import factor_to_base, is_exact_in_base, to_base, to_display
 from src.modules.inventory.valuation import round_half_up
 
@@ -106,11 +105,6 @@ async def _lock(session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID) 
     return _Locked(item, lot, portions)
 
 
-async def _separated(session: AsyncSession, ctx: TenantContext, lot: StockLot) -> Decimal:
-    """What the old separation still holds of the lot (until Inventory 31)."""
-    return (await repository.separated_by_lot(session, company_id=ctx.company_id, lot_ids=[lot.id])).get(lot.id, _ZERO)
-
-
 def _used_error(label: str, last: StockLabelUse | None, open_last: bool) -> AppError:
     if last is None or not open_last:
         return errors.label_gone()
@@ -131,8 +125,6 @@ def _use_refusal(
             return errors.portion_replaced()
         case PortionStatus.LABEL_PENDING:
             return errors.portion_label_pending()
-        case PortionStatus.SEPARATED if lot.portioning == PortioningKind.PORTIONS:
-            return errors.portion_already_separated(label, "", "")
     if lot.balance == 0:
         return _used_error(label, last, open_last)
     if lots.lot_status(lot, lots.now_utc()) is LotStatus.EXPIRED:
@@ -248,7 +240,7 @@ async def use_label(
             raise errors.label_quantity_required()
         quantity = _whole_quantity(payload.quantity, locked.item)
         # The refusal never says what is left (decision 122)
-        if quantity > locked.lot.balance - await _separated(session, ctx, locked.lot):
+        if quantity > locked.lot.balance:
             raise errors.label_quantity_exceeds_lot()
     else:
         if payload.quantity is not None:

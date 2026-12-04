@@ -47,7 +47,7 @@ MY_MOVEMENTS_DAYS = 7  # provisional (count decision 126, P23)
 MOVEMENT_HISTORY_SEARCH_MAX_LENGTH = 120
 REVERSAL_REASON_MIN_LENGTH = 10  # justification of a reversal (decision 14)
 
-# Reservations of another module's document (Inventory 14)
+# References to another module's document (Inventory 14)
 REFERENCE_CODE_MAX_LENGTH = 30  # "OP-2026-084"
 
 # Conservation modes (Inventory 16; production decision 52)

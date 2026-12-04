@@ -10,7 +10,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import func, select
 
-from src.modules.inventory.database.model import StockMovement, StockReservation
+from src.modules.inventory.database.model import StockMovement
 from src.modules.production.database.model import ProductionOrder, ProductionOrderItem
 from tests.modules.production.conftest import ORDERS_URL, selection
 
@@ -151,7 +151,6 @@ async def test_completing_needs_no_stock(db_session, client, as_cook, kitchen, o
     stored = await _stored(db_session, order)
     assert (stored.real_cost, stored.real_missing_cost) == (Decimal("397.50"), True)
     assert await db_session.scalar(select(func.count()).select_from(StockMovement)) == before + 1
-    assert await db_session.scalar(select(func.count()).select_from(StockReservation)) == 0
 
 
 async def test_an_inactive_recipe_and_item_still_complete(db_session, client, as_cook, kitchen, order):

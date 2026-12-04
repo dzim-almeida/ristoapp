@@ -115,7 +115,7 @@ Justification = Annotated[
 
 
 class UnusedCancellationRequest(BaseModel):
-    """Cancelled before the items left the pantry: the reservation is released (decision 15)."""
+    """Cancelled before the items left the pantry: nothing leaves the stock (decision 15)."""
 
     model_config = ConfigDict(extra="forbid")
 

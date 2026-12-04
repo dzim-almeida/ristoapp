@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import func, select
 
-from src.modules.inventory.database.model import InventoryItem, StockReservation
+from src.modules.inventory.database.model import InventoryItem
 from src.modules.production.database.model import ProductionOrder, ProductionOrderCounter, ProductionOrderItem
 from src.modules.recipes.database.model import RecipeType
 from tests.modules.production.conftest import ORDERS_URL, selection
@@ -68,7 +68,6 @@ async def test_opening_copies_the_recipe_and_reserves_nothing(db_session, client
         (kitchen["alho"].id, Decimal(750)),
         (kitchen["sal"].id, Decimal(35)),
     ]
-    assert await _count(db_session, StockReservation) == 0  # count decision 88
 
 
 async def test_codes_follow_each_other_in_the_order_sent(client, as_cook, kitchen):
@@ -128,7 +127,7 @@ async def test_the_opening_refuses_an_invalid_selection(db_session, client, as_c
         assert response.json()["error"]["code"] == code_
         if field:
             assert response.json()["error"]["field"] == field
-    for model in (ProductionOrder, StockReservation, ProductionOrderCounter):
+    for model in (ProductionOrder, ProductionOrderCounter):
         assert await _count(db_session, model) == 0, model
 
 
@@ -148,7 +147,6 @@ async def test_each_company_has_its_own_codes_and_stock(
 
     assert (a.status_code, b.status_code) == (201, 201), b.text
     assert a.json()["data"][0]["code"] == b.json()["data"][0]["code"] == code(1)
-    assert await _count(db_session, StockReservation) == 0
 
 
 async def test_the_response_lists_the_created_orders(client, as_cook, kitchen):
@@ -176,4 +174,3 @@ async def test_opening_needs_no_stock(db_session, client, as_cook, kitchen):
     response = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "20")), headers=as_cook)
 
     assert response.status_code == 201, response.text
-    assert await _count(db_session, StockReservation) == 0

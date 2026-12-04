@@ -385,29 +385,15 @@ def lot_depleted(field: str | None = None) -> AppError:
     return ConflictError(code="LOT_DEPLETED", message="Este lote não tem saldo.", field=field)
 
 
-# --- separation (Inventory 18) ----------------------------------------------------------------
+# --- lots and labels (Inventory 17 and 19) --------------------------------------------------------
 
 
-def lot_expired(message: str = "Lote vencido: não pode ser separado.", field: str | None = None) -> AppError:
+def lot_expired(message: str = "Lote vencido.", field: str | None = None) -> AppError:
     return ConflictError(code="LOT_EXPIRED", message=message, field=field)
 
 
 def portion_not_found() -> AppError:
     return NotFoundError(code="PORTION_NOT_FOUND", message="Porção não encontrada neste lote.")
-
-
-def portion_already_separated(label: str, by: str, at_iso: str) -> AppError:
-    """The date goes in `details` (ISO, UTC): the screen shows it in the device time zone
-    (decision 41), as the message cannot."""
-    return ConflictError(
-        code="PORTION_ALREADY_SEPARATED",
-        message=f"{label} já separada por {by}.",
-        details=[ErrorDetail(field="separated_at", message=at_iso), ErrorDetail(field="separated_by", message=by)],
-    )
-
-
-def portion_used() -> AppError:
-    return ConflictError(code="PORTION_USED", message="Esta porção já foi usada.")
 
 
 def portion_replaced() -> AppError:
@@ -416,44 +402,6 @@ def portion_replaced() -> AppError:
 
 def portion_label_pending() -> AppError:
     return ConflictError(code="PORTION_LABEL_PENDING", message="Imprima a etiqueta antes de usar.")
-
-
-def portions_required() -> AppError:
-    # A portioned lot is separated by its labels (decision 60): the screen reads or picks them
-    return _unprocessable("PORTIONS_REQUIRED", "Leia ou escolha as porções deste lote.", "portion_numbers")
-
-
-def insufficient_stored_stock(available: Decimal, unit: Unit, *, in_lot: bool = True, field: str = "quantity") -> AppError:
-    where = "guardados neste lote" if in_lot else "guardados sem lote"
-    return ConflictError(
-        code="INSUFFICIENT_STORED_STOCK", message=f"Só {format_quantity(available, unit)} {where}.", field=field
-    )
-
-
-def item_not_semi_prepared() -> AppError:
-    return _unprocessable("ITEM_NOT_SEMI_PREPARED", "Só insumo semi-preparado é separado.", "item_id")
-
-
-def return_total_mismatch(returned: Decimal, separated: Decimal, unit: Unit) -> AppError:
-    return _unprocessable(
-        "RETURN_TOTAL_MISMATCH",
-        f"A devolução soma {format_quantity(returned, unit)}, mas há {format_quantity(separated, unit)} separados deste lote.",
-        "portions",
-    )
-
-
-def separated_expired_not_returnable() -> AppError:
-    return ConflictError(
-        code="SEPARATED_EXPIRED_NOT_RETURNABLE", message="Separado vencido não volta ao estoque: registre a perda."
-    )
-
-
-def separated_not_expired() -> AppError:
-    return ConflictError(code="SEPARATED_NOT_EXPIRED", message="Este separado ainda está na validade.")
-
-
-def nothing_separated() -> AppError:
-    return ConflictError(code="NOTHING_SEPARATED", message="Não há nada separado deste lote.")
 
 
 # --- lot in the movements (Transactions 13) ---------------------------------------------------

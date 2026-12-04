@@ -32,8 +32,6 @@ from src.modules.inventory.database.model import (
     StockLotAllocation,
     StockLotPortion,
     StockMovement,
-    StockSeparation,
-    SeparationStatus,
 )
 from src.modules.inventory.schemas.conservation_modes import shelf_life_out
 from src.modules.inventory.schemas.items import ItemKind, Unit
@@ -85,14 +83,12 @@ class AllocationOrder(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class LotAllocationInfo:
-    """What one ledger line took from (or put into) one lot; lot_id None = "Sem lote". Also
-    an entry of the separated stock of an item (Inventory 18), then with its portions."""
+    """What one ledger line took from (or put into) one lot; lot_id None = "Sem lote"."""
 
     lot_id: uuid.UUID | None
     code: str | None
     expires_at: datetime | None
     quantity: Decimal  # base unit, positive
-    portions_label: str | None = None  # "Porções 1 e 2 de 4" for a separated entry
 
 
 Part = tuple[StockLot | None, Decimal]  # (lot or "Sem lote", signed quantity in the base unit)
@@ -115,13 +111,6 @@ async def _unlotted(session: AsyncSession, ctx: TenantContext, balance: Decimal,
     return unlotted
 
 
-@dataclass(frozen=True, slots=True)
-class _Source:
-    lot: StockLot | None
-    available: Decimal
-    separated: bool  # taken from the separated part (Inventory 18)
-
-
 async def _outgoing_parts(
     session: AsyncSession,
     ctx: SecurityContext,
@@ -131,41 +120,22 @@ async def _outgoing_parts(
     balance_before: Decimal,
     order: AllocationOrder,
     now: datetime,
-    use_separated: bool,
-) -> list[tuple[StockLot | None, Decimal, bool]]:
-    """Manual lines take only the stored part (decision 62). An order's Saída takes only the
-    separated part, by PVPS (decision 59); an order's loss takes the separated part first,
-    expired included, then the stored part in the loss order (decision 73)."""
+) -> list[Part]:
+    """The lots in order: the expired ones first in a loss (decision 73), then "Sem lote", then
+    the valid ones by PVPS."""
     lots = await repository.lots_with_balance(session, company_id=ctx.company_id, item_id=item.id, for_update=True)
     unlotted = await _unlotted(session, ctx, balance_before, lots)
-    figures = (
-        await repository.separated_figures(session, company_id=ctx.company_id, item_ids=[item.id], now=now)
-    ).get(item.id)
-    by_lot = figures.by_lot if figures else {}
-    unlotted_separated = figures.unlotted if figures else Decimal(0)
-
-    def separated(lot: StockLot | None) -> Decimal:
-        return unlotted_separated if lot is None else by_lot.get(lot.id, Decimal(0))
-
-    def stored(lot: StockLot | None) -> Decimal:
-        return (unlotted if lot is None else lot.balance) - separated(lot)
-
     expired = [lot for lot in lots if lot.expires_at <= now]
     valid = [lot for lot in lots if lot.expires_at > now]
     ordered: list[StockLot | None] = [*(expired if order is AllocationOrder.LOSS else []), None, *valid]
-    sources: list[_Source] = []
-    if use_separated:
-        sources += [_Source(lot, separated(lot), True) for lot in ordered]
-    if not use_separated or order is AllocationOrder.LOSS:
-        sources += [_Source(lot, stored(lot), False) for lot in ordered]
 
-    parts: list[tuple[StockLot | None, Decimal, bool]] = []
-    for source in sources:
+    parts: list[Part] = []
+    for lot in ordered:
         if need == 0:
             break
-        take = min(need, source.available)
+        take = min(need, unlotted if lot is None else lot.balance)
         if take > 0:
-            parts.append((source.lot, -take, source.separated))
+            parts.append((lot, -take))
             need -= take
     if need > 0:
         raise InventoryContractError("the lots do not cover the outgoing quantity")
@@ -207,63 +177,15 @@ async def write_parts(
 
 
 def check_portioned_lot(lot: StockLot, portions: list[StockLotPortion]) -> None:
-    """Count decision 121: the balance of a portioned lot is the sum of its labels in stock (stored,
-    waiting for their print or, until Inventory 31, separated). Called before every write that
-    touches labels ends; a mismatch undoes the caller's transaction."""
+    """Count decision 121: the balance of a portioned lot is the sum of its labels in stock (stored
+    or waiting for their print). Called before every write that touches labels ends; a mismatch
+    undoes the caller's transaction."""
     if lot.portioning != PortioningKind.PORTIONS:
         return
-    in_stock = (PortionStatus.STORED, PortionStatus.LABEL_PENDING, PortionStatus.SEPARATED)
+    in_stock = (PortionStatus.STORED, PortionStatus.LABEL_PENDING)
     total = sum((p.quantity for p in portions if p.lot_id == lot.id and p.status in in_stock), Decimal(0))
     if lot.balance != total:
         raise InventoryContractError("the balance of the lot is not the sum of its labels")
-
-
-async def consume_separated(
-    session: AsyncSession,
-    ctx: SecurityContext,
-    item: InventoryItem,
-    taken: list[tuple[StockLot | None, Decimal]],
-    *,
-    status: SeparationStatus,
-) -> None:
-    """Lower the separations by what left their lot (oldest first) and close the emptied ones.
-    When the separated part of a lot is gone, its separated portions become "Usada" (decision 61)."""
-    for lot, quantity in taken:
-        separations = await repository.active_separations(
-            session,
-            company_id=ctx.company_id,
-            lot_id=lot.id if lot else None,
-            unlotted_of=item.id if lot is None else None,
-            for_update=True,
-        )
-        left = quantity
-        for separation in separations:
-            if left == 0:
-                break
-            take = min(left, separation.remaining)
-            separation.remaining -= take
-            left -= take
-            if separation.remaining == 0:
-                close_separation(separation, status)
-        if left > 0:
-            raise InventoryContractError("the separations do not cover what left the lot")
-        if lot is not None and all(s.status != SeparationStatus.ACTIVE for s in separations):
-            await mark_separated_portions(session, ctx, lot, PortionStatus.USED)
-    await session.flush()
-
-
-def close_separation(separation: StockSeparation, status: SeparationStatus) -> None:
-    separation.remaining = Decimal(0)
-    separation.status = status
-    separation.closed_at = now_utc()
-
-
-async def mark_separated_portions(
-    session: AsyncSession, ctx: SecurityContext, lot: StockLot, status: PortionStatus
-) -> None:
-    for portion in await repository.portions_for_update(session, company_id=ctx.company_id, lot_id=lot.id):
-        if portion.status == PortionStatus.SEPARATED:
-            portion.status = status
 
 
 async def allocate(
@@ -275,11 +197,9 @@ async def allocate(
     order: AllocationOrder,
     lot: StockLot | None = None,
     now: datetime | None = None,
-    use_separated: bool = False,
 ) -> list[LotAllocationInfo]:
     """Allocate a line just appended. Raw items get nothing (D4). With `lot`, the whole line goes
-    to it (the lot is checked and locked by the caller). `use_separated` is for the lines of a
-    production order (Inventory 18 §6.8): the separations taken are consumed."""
+    to it (the lot is checked and locked by the caller)."""
     if item.kind != ItemKind.SEMI_PREPARED:
         return []
     quantity = movement.quantity
@@ -288,7 +208,7 @@ async def allocate(
     elif quantity > 0:
         parts = [(None, quantity)]
     else:
-        triples = await _outgoing_parts(
+        parts = await _outgoing_parts(
             session,
             ctx,
             item,
@@ -296,21 +216,16 @@ async def allocate(
             balance_before=movement.balance_after - quantity,
             order=order,
             now=now or now_utc(),
-            use_separated=use_separated,
         )
-        taken = [(source, -part) for source, part, from_separated in triples if from_separated]
-        if taken:
-            await consume_separated(session, ctx, item, taken, status=SeparationStatus.CONSUMED)
-        parts = [(source, part) for source, part, _ in triples]
     return await write_parts(session, ctx, movement, parts)
 
 
 async def plan_reversal(
     session: AsyncSession, ctx: SecurityContext, item: InventoryItem, original: StockMovement, balance: Decimal
 ) -> list[Part] | None:
-    """The opposite of the original allocations, in the same lots and always to their stored part
-    (decision 71). None when a lot (or the "Sem lote") does not hold what would leave it. A line
-    from before the lots has no allocation: it was all "Sem lote" (decision 48)."""
+    """The opposite of the original allocations, in the same lots (decision 71). None when a lot
+    (or the "Sem lote") does not hold what would leave it. A line from before the lots has no
+    allocation: it was all "Sem lote" (decision 48)."""
     if item.kind != ItemKind.SEMI_PREPARED:
         return []
     allocations = (
@@ -323,15 +238,8 @@ async def plan_reversal(
 
     lots = await repository.lots_with_balance(session, company_id=ctx.company_id, item_id=item.id, for_update=True)
     unlotted = await _unlotted(session, ctx, balance, lots)
-    figures = (
-        await repository.separated_figures(session, company_id=ctx.company_id, item_ids=[item.id], now=now_utc())
-    ).get(item.id)
     for lot, quantity in parts:
-        # Only the stored part may leave (decision 62)
-        if lot is None:
-            available = unlotted - (figures.unlotted if figures else Decimal(0))
-        else:
-            available = lot.balance - (figures.by_lot.get(lot.id, Decimal(0)) if figures else Decimal(0))
+        available = unlotted if lot is None else lot.balance
         if quantity < 0 and available + quantity < 0:
             return None
     return parts
@@ -487,7 +395,7 @@ async def _limited_refs(
     }
 
 
-def _list_out(row: repository.LotRow, portions: list[StockLotPortion], now: datetime, separated: Decimal) -> dict:
+def _list_out(row: repository.LotRow, portions: list[StockLotPortion], now: datetime) -> dict:
     lot, item = row.lot, row.item
     unit = Unit(item.unit)
     return {
@@ -507,7 +415,6 @@ def _list_out(row: repository.LotRow, portions: list[StockLotPortion], now: date
         "label_count": label_count(portions),
         "limited_by_shorter_expiry": lot.limited_by_lot_id is not None,
         "created_by_name": lot.created_by_name,
-        "separated_quantity": to_display(separated, unit),
     }
 
 
@@ -516,8 +423,8 @@ _IN_STOCK = (PortionStatus.STORED, PortionStatus.LABEL_PENDING)
 
 def _cook_list_fields(row: repository.LotRow, portions: list[StockLotPortion], now: datetime) -> dict:
     """"7 de 10 porções de 0,5 kg" and nothing of the kg left (count decision 122)."""
-    fields = _list_out(row, portions, now, Decimal(0))
-    for name in ("initial_quantity", "balance", "separated_quantity"):
+    fields = _list_out(row, portions, now)
+    for name in ("initial_quantity", "balance"):
         fields.pop(name)
     lot, unit = row.lot, Unit(row.item.unit)
     portioned = lot.portioning == PortioningKind.PORTIONS
@@ -545,21 +452,18 @@ def _cook_lot_out(out: LotOut, row: repository.LotRow, portions: list[StockLotPo
 
 
 async def build_lot_outs(
-    session: AsyncSession, ctx: TenantContext, rows: list[repository.LotRow], now: datetime, *, for_cook: bool | None = None
+    session: AsyncSession, ctx: TenantContext, rows: list[repository.LotRow], now: datetime
 ) -> list[LotOut] | list[LotCookOut]:
     portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=[row.lot.id for row in rows])
     limited = await _limited_refs(session, ctx, [row.lot for row in rows])
-    separated = await repository.separated_by_lot(session, company_id=ctx.company_id, lot_ids=[row.lot.id for row in rows])
     outs = []
     for row in rows:
         lot, unit = row.lot, Unit(row.item.unit)
         own = portions.get(lot.id, [])
         labels = portion_labels(lot, own)
-        held = separated.get(lot.id, Decimal(0))
         outs.append(
             LotOut(
-                **_list_out(row, own, now, held),
-                stored_quantity=to_display(lot.balance - held, unit),
+                **_list_out(row, own, now),
                 reference_id=lot.reference_id,
                 portioning=PortioningKind(lot.portioning),
                 portion_quantity=to_display(lot.portion_quantity, unit) if lot.portion_quantity is not None else None,
@@ -583,7 +487,7 @@ async def build_lot_outs(
                 ],
             )
         )
-    if (ctx.role == CompanyRole.COOK) if for_cook is None else for_cook:
+    if ctx.role == CompanyRole.COOK:
         return [_cook_lot_out(out, row, portions.get(row.lot.id, []), now) for out, row in zip(outs, rows, strict=True)]
     return outs
 
@@ -606,21 +510,16 @@ async def list_lots(
     portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=lot_ids)
     if ctx.role == CompanyRole.COOK:
         return [LotCookListOut(**_cook_list_fields(row, portions.get(row.lot.id, []), now)) for row in rows], total
-    separated = await repository.separated_by_lot(session, company_id=ctx.company_id, lot_ids=lot_ids)
-    return [
-        LotListOut(**_list_out(row, portions.get(row.lot.id, []), now, separated.get(row.lot.id, Decimal(0))))
-        for row in rows
-    ], total
+    return [LotListOut(**_list_out(row, portions.get(row.lot.id, []), now)) for row in rows], total
 
 
 async def get_lot_out(
-    session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID, *, for_cook: bool | None = None
+    session: AsyncSession, ctx: TenantContext, lot_id: uuid.UUID
 ) -> LotOut | LotCookOut:
-    """`for_cook=False`: the separation, which leaves with Operational 09, keeps its answer."""
     rows = await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=[lot_id])
     if not rows:
         raise errors.lot_not_found()
-    [out] = await build_lot_outs(session, ctx, rows, now_utc(), for_cook=for_cook)
+    [out] = await build_lot_outs(session, ctx, rows, now_utc())
     return out
 
 
@@ -683,12 +582,7 @@ async def discard_lot(
     )
     await ledger.append(session, ctx, movement, device_id=device_id)
     await allocate(session, ctx, item, movement, order=AllocationOrder.LOSS, lot=lot)
-    # Stored and separated go together (Inventory 18 §6.7): the separations are lost and every
-    # label still in the stock is spent
-    for separation in await repository.active_separations(
-        session, company_id=ctx.company_id, lot_id=lot.id, for_update=True
-    ):
-        close_separation(separation, SeparationStatus.LOST)
+    # Every label still in the stock is spent
     for portion in await repository.portions_for_update(session, company_id=ctx.company_id, lot_id=lot.id):
         if portion.status not in (PortionStatus.USED, PortionStatus.REPLACED):
             portion.status = PortionStatus.USED

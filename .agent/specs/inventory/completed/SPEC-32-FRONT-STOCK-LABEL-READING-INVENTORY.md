@@ -23,6 +23,8 @@
 
 > **Revisão 7 (2026-12-04) — Operational 10:** os painéis `LabelCodeLookup`, `LabelWholeLotPanel`, `LabelReturnPanel`, `LabelLeftoverPanel` e `LabelDiscardPanel` ganharam a prop `device` (textos "Incluir" do aparelho; o painel de devolução oferece "Etiquetar sobra"); `label-reading.ts` ganhou `RefusalContext.device` com os textos do aparelho. O diálogo do aparelho fica em `features/inventory/device/`.
 
+> **Revisão 8 (2026-12-04) — Stock-Count 22:** a D10 se cumpre: os campos de reserva e de separação saíram do backend, e o `portionStatusSchema` não aceita mais `separated`.
+
 ---
 
 ## 1. Objetivo

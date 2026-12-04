@@ -21,4 +21,10 @@ describe('label schemas (Inventory 32 · cases 13 and 14)', () => {
     })
     expect(lotByCodeSchema.parse(cook).portions[0]?.quantity).toBeNull()
   })
+
+  it('refuses a separated portion', () => {
+    // Stock-Count 22 · case 8
+    expect(labelInfoSchema.safeParse(labelInfo({ status: 'separated' } as never)).success).toBe(false)
+    expect(labelInfoSchema.safeParse(labelInfo({ status: 'stored' })).success).toBe(true)
+  })
 })

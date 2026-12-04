@@ -1,14 +1,11 @@
 """History and origin of a lot (Inventory 19 · cases 15 to 22; decision 72)."""
 
-import uuid
-from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
 
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory.database.model import StockLot
-from src.modules.inventory.public import LotRequest, PortioningKind, StockOrigin, StockReference, post_production_completion
 from src.modules.inventory.services import lots
 
 pytestmark = pytest.mark.anyio
@@ -22,44 +19,46 @@ def ctx(admin_a, company_a) -> SecurityContext:
 
 
 @pytest.fixture
-async def scene(db_session, ctx, make_item, make_lot, add_unlotted, with_cost, make_reservation, make_conservation_mode):
-    """Caldo (semi) with 0.4 L without lot and OP-2026-070 (3 L). OP-2026-090 makes Molho from
-    Tomate (2 kg) and Caldo (1 L: 0.4 L without lot + 0.6 L of OP-070). Then OP-2026-091 uses
-    1 L of OP-070 (Consumo em OP)."""
+def legacy_use(add_movement, db_session, ctx):
+    """A Saída of an order as the closing wrote it before Stock-Count 22 (production_use with the
+    reference), with its lot parts: (lot or None, quantity in the base unit)."""
+
+    async def factory(item, lot, parts: list[tuple[StockLot | None, int]]) -> None:
+        total = sum(quantity for _, quantity in parts)
+        line = await add_movement(
+            item,
+            movement_type="production_use",
+            quantity=str(-total),
+            input_unit=item.base_unit,
+            origin="production",
+            reference_id=lot.reference_id,
+            reference_code=lot.code,
+        )
+        if item.kind != "semi_prepared":
+            return  # a raw item has no lot parts
+        loaded = [(await db_session.get(StockLot, source.id) if source else None, Decimal(-quantity)) for source, quantity in parts]
+        await lots.write_parts(db_session, ctx, line, loaded)
+
+    return factory
+
+
+@pytest.fixture
+async def scene(make_item, make_lot, add_unlotted, with_cost, legacy_use):
+    """Caldo (semi) with 0.4 L without lot and OP-2026-070 (3 L). OP-2026-090 made Molho from
+    Tomate (2 kg) and Caldo (1 L: 0.4 L without lot + 0.6 L of OP-070). Then OP-2026-091 used
+    1 L of OP-070 (Consumo em OP). The Saídas are legacy lines (Stock-Count 22 D7)."""
     tomate = await make_item(name="Tomate")
     await with_cost(tomate, 10000, "0.008")
     caldo = await make_item(name="Caldo", kind="semi_prepared", base_unit="ml", unit="l")
     molho = await make_item(name="Molho", kind="semi_prepared", base_unit="ml", unit="l")
     await add_unlotted(caldo, 400)
     source = await make_lot(caldo, code="OP-2026-070", quantity=3000, expires_in=100)
-    mode = await make_conservation_mode(name="Refrigerado Histórico")
-    reference = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-090")
-    await make_reservation(tomate, quantity="2000", code=reference.code, reference_id=reference.id)
-    await make_reservation(caldo, quantity="1000", code=reference.code, reference_id=reference.id)
-    posting = await post_production_completion(
-        db_session,
-        ctx,
-        reference,
-        output_item_id=molho.id,
-        output_quantity=Decimal(3000),
-        reason=None,
-        lot=LotRequest(
-            conservation_mode_id=mode.id,
-            conservation_mode_name=mode.name,
-            temperature_range=mode.temperature_range,
-            shelf_life_hours=72,
-            portioning=PortioningKind.WHOLE,
-            portion_quantity=None,
-            portion_count=None,
-            produced_at=datetime.now(UTC),
-        ),
-    )
-    other = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-091")
-    await make_reservation(caldo, quantity="1000", code=other.code, reference_id=other.id)
-    await post_production_completion(
-        db_session, ctx, other, output_item_id=(await make_item(name="Arroz", kind="semi_prepared")).id, output_quantity=Decimal(1000), reason=None
-    )
-    return {"tomate": tomate, "caldo": caldo, "molho": molho, "source": source, "made": posting.lot}
+    made = await make_lot(molho, code="OP-2026-090", quantity=3000)
+    await legacy_use(tomate, made, [(None, 2000)])
+    await legacy_use(caldo, made, [(None, 400), (source, 600)])
+    arroz = await make_item(name="Arroz", kind="semi_prepared")
+    await legacy_use(caldo, await make_lot(arroz, code="OP-2026-091", quantity=1000), [(source, 1000)])
+    return {"tomate": tomate, "caldo": caldo, "molho": molho, "source": source, "made": made}
 
 
 @pytest.fixture
@@ -137,31 +136,12 @@ async def test_origin_raw_without_lots_and_semi_with_its_lots(client, as_admin, 
     ]
 
 
-async def test_origin_with_raw_items_only(db_session, ctx, client, as_admin, scene, make_item, make_reservation, make_conservation_mode):
+async def test_origin_with_raw_items_only(client, as_admin, scene, make_item, make_lot, legacy_use):
     """Inventory 19 · case 20: a lot made only from raw items lists them without lots."""
-    mode = await make_conservation_mode(name="Quente Histórico", default_hours=4, max_hours=6)
-    reference = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-092")
-    await make_reservation(scene["tomate"], quantity="1000", code=reference.code, reference_id=reference.id)
-    posting = await post_production_completion(
-        db_session,
-        ctx,
-        reference,
-        output_item_id=(await make_item(name="Purê", kind="semi_prepared")).id,
-        output_quantity=Decimal(800),
-        reason=None,
-        lot=LotRequest(
-            conservation_mode_id=mode.id,
-            conservation_mode_name=mode.name,
-            temperature_range=mode.temperature_range,
-            shelf_life_hours=4,
-            portioning=PortioningKind.WHOLE,
-            portion_quantity=None,
-            portion_count=None,
-            produced_at=datetime.now(UTC),
-        ),
-    )
+    made = await make_lot(await make_item(name="Purê", kind="semi_prepared"), code="OP-2026-092", quantity=800)
+    await legacy_use(scene["tomate"], made, [(None, 1000)])
 
-    data = (await client.get(f"{URL}/{posting.lot.id}/inputs", headers=as_admin)).json()["data"]
+    data = (await client.get(f"{URL}/{made.id}/inputs", headers=as_admin)).json()["data"]
 
     assert [(row["item"]["name"], row["kind"], row["quantity"], row["lots"]) for row in data] == [("Tomate", "raw", "1.000", [])]
 

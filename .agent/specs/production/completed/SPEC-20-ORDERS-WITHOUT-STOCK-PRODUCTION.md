@@ -14,6 +14,8 @@
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) as cinco causas da 105 no cancelamento com perda, pela Revisão 6 do acordo (confirmada pelo usuário em 2026-12-02); as quatro antigas ficam só no histórico. (2) Feita depois da Inventory 29, que traz a perda declarada. (3) `OrderLotCookOut` e `OrderLotOut` ganham `origin_corrected`. (4) Saíram `stock_status`, `StockStatus` e os erros de saldo e de separado da OP. (5) Os testes de separação na OP saíram; os de concorrência passaram a ser leitura contra fechamento. Provas por mutação: 18; as 4 que sobreviveram na primeira rodada (trava da leitura, lote devolvido inteiro, fim da janela e OP cancelada na estimativa) ganharam testes e morreram; a do schema do lote do cozinheiro é redundante, porque o campo tipado já corta o saldo. `downgrade -1` não verificado.
 
+> **Revisão 3 (2026-12-04) — Stock-Count 22:** o contrato antigo da OP (`post_production_completion` e `post_production_loss`, que baixavam pela reserva) foi apagado com a tabela `stock_reservations`; a OP usa só o `post_production_output` da Inventory 31.
+
 > **Nota (2026-12-02) — Operational 09:** `read_label` ganha `commit` (padrão `True`); o lote do aparelho lê na OP sem commit.
 
 ## 1. Objetivo

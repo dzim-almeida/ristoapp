@@ -18,6 +18,8 @@
 
 > **Revisão 4 (2026-11-05) — Inventory 18:** o livre da Saída manual de semi-preparado (e o `ItemOut.free_quantity`) passa a ser o da decisão 62: guardado válido − max(reservas − separado válido, 0). `get_free_stock` (abertura da OP) não desconta o separado.
 
+> **Revisão 6 (2026-12-04) — Stock-Count 22:** a reserva foi removida (decisão 88 do acordo da contagem): saem `stock_reservations`, o contrato `reserve_stock`/`release_reservations`, o `ItemOut.reserved_quantity`, `free_quantity` e `reservations`. `StockReference` e `StockShortage` ficam, em `services/contract.py`.
+
 ---
 
 ## 1. Objetivo

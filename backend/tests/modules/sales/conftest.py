@@ -44,8 +44,6 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     make_conservation_mode,
     make_item,
     make_lot,
-    make_reservation,
-    make_separation,
     stockist_a,
     usage_checks,
     with_cost,

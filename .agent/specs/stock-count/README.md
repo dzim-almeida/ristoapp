@@ -68,6 +68,7 @@ flowchart LR
 | [Stock-Count 20 — Resultado e estorno da contagem (telas)](./completed/SPEC-20-FRONT-RESULT-REVERSAL-STOCK-COUNT.md) | Frontend | Concluída (2026-12-04) | 114, 129; da baixa, 56 a 58 |
 | [Stock-Count 21 — Relatório da contagem e CMV da semana (tela)](./completed/SPEC-21-FRONT-REPORT-STOCK-COUNT.md) | Frontend | Concluída (2026-12-04) | 116 a 119, 128; da baixa, 59 a 62, 72, 73, 75 |
 | [Stock-Count 24 — CMV por período (tela)](./completed/SPEC-24-FRONT-PERIOD-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-04) | 131 a 135 |
+| [Stock-Count 22 — Fim da reserva e da separação (código, tabelas e docs)](./completed/SPEC-22-REMOVE-RESERVATION-SEPARATION-STOCK-COUNT.md) | Backend + migração (ajuste no frontend) | Concluída (2026-12-04) | 88, 101 |
 
 **Onde cada caso da simulação (§3.2 do acordo) vira teste:**
 
