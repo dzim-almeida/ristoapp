@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ChefHat, Plus, ScanLine } from '@lucide/vue'
+import { ChefHat, Plus, ScanLine, TriangleAlert } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
+import { isDeclaredLossAvailable, requestDeclaredLoss } from '@/shared/composables/useDeclaredLoss'
 import { isLabelReadingAvailable, requestLabelReading } from '@/shared/composables/useLabelReading'
 
 import ExpiryReviewBanner from '../components/ExpiryReviewBanner.vue'
@@ -89,8 +90,13 @@ const shown = computed(() => {
   return { from, to: from + current.data.length - 1, total: current.meta.total_items }
 })
 
-// "Ler etiqueta" through the bridge of Inventory 32: the app with the host (D2)
-const canRead = computed(() => !device && isLabelReadingAvailable())
+// "Ler etiqueta" through the bridge of Inventory 32: the app's host, or the device's (Operational 10)
+const canRead = computed(() => isLabelReadingAvailable())
+// "Declarar perda" of the device header (A01); the app declares in Estoque and Minhas movimentações
+const canDeclareLoss = computed(() => device && isDeclaredLossAvailable())
+function declareLoss(): void {
+  void requestDeclaredLoss({ mode: 'declare' })
+}
 async function readLabel(): Promise<void> {
   const answer = await requestLabelReading()
   if (answer.status === 'closed' && answer.changed) {
@@ -139,12 +145,25 @@ watch(
       <!-- Every role opens orders (decision 17). BaseButton is always a <button>: RouterLink custom
            gives it the navigation -->
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <BaseButton v-if="canRead" variant="secondary" :leading-icon="ScanLine" class="w-full shrink-0 sm:w-auto" @click="readLabel">
+        <BaseButton
+          v-if="canDeclareLoss"
+          variant="secondary"
+          :leading-icon="TriangleAlert"
+          class="w-full shrink-0 sm:w-auto"
+          @click="declareLoss"
+        >
+          Declarar perda
+        </BaseButton>
+        <BaseButton v-if="canRead && !device" variant="secondary" :leading-icon="ScanLine" class="w-full shrink-0 sm:w-auto" @click="readLabel">
           Ler etiqueta
         </BaseButton>
         <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
-          <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
+          <BaseButton :variant="device && canRead ? 'secondary' : 'primary'" :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">
+            Nova Produção
+          </BaseButton>
         </RouterLink>
+        <!-- The device: the reading is the main action of the kitchen (A01) -->
+        <BaseButton v-if="canRead && device" :leading-icon="ScanLine" class="w-full shrink-0 sm:w-auto" @click="readLabel">Ler etiqueta</BaseButton>
       </div>
     </header>
 

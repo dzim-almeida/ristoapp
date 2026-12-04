@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A used label (A06) and its return, and the return of a completed order's reading (A13;
 // Inventory 32 §11.11).
-import { CircleCheck, Undo2 } from '@lucide/vue'
+import { CircleCheck, Tag, Undo2 } from '@lucide/vue'
 import { computed } from 'vue'
 
 import { BaseAlert, BaseButton } from '@/shared/components'
@@ -18,16 +18,22 @@ const props = withDefaults(
     /** Set after a return that moved a completed order's reading (A13). */
     correctedLot?: LotRef | null
     disabled?: boolean
+    /** The shared device (Operational 10 §11.4): "Incluir a devolução", and the leftover of the reading. */
+    device?: boolean
   }>(),
-  { info: null, correctedLot: null, disabled: false },
+  { info: null, correctedLot: null, disabled: false, device: false },
 )
 
-const emit = defineEmits<{ giveBack: [use: LabelUse]; back: []; correct: [] }>()
+const emit = defineEmits<{ giveBack: [use: LabelUse]; back: []; correct: []; leftover: [use: LabelUse] }>()
 
 const refusal = computed(() =>
   props.use.can_return
     ? null
-    : refusalText(props.use.return_refusal ?? 'LABEL_RETURN_NOT_ALLOWED', { returns: props.use.returns, lotStatus: props.info?.lot_status }),
+    : refusalText(props.use.return_refusal ?? 'LABEL_RETURN_NOT_ALLOWED', {
+        returns: props.use.returns,
+        lotStatus: props.info?.lot_status,
+        device: props.device,
+      }),
 )
 const itemName = computed(() => props.info?.item.name ?? props.use.lot.item_name)
 </script>
@@ -72,7 +78,12 @@ const itemName = computed(() => props.info?.item.name ?? props.use.lot.item_name
       </div>
       <div class="flex flex-wrap justify-end gap-3">
         <BaseButton variant="secondary" :disabled="disabled" @click="emit('back')">Não devolver</BaseButton>
-        <BaseButton :leading-icon="Undo2" :disabled="disabled" @click="emit('giveBack', use)">Devolver ao estoque</BaseButton>
+        <BaseButton v-if="device && use.can_label_leftover" variant="secondary" :leading-icon="Tag" :disabled="disabled" @click="emit('leftover', use)">
+          Etiquetar sobra
+        </BaseButton>
+        <BaseButton :leading-icon="Undo2" :disabled="disabled" @click="emit('giveBack', use)">
+          {{ device ? 'Incluir a devolução' : 'Devolver ao estoque' }}
+        </BaseButton>
       </div>
     </template>
   </div>

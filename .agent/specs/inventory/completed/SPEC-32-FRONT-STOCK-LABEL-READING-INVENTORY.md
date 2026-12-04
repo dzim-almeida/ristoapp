@@ -21,6 +21,8 @@
 
 > **Revisão 6 (2026-12-04) — verificação no navegador e no Figma:** (1) **os diálogos das pontes não abriam no app:** os hosts do `App.vue` ficam fora do `TooltipProvider` do `MainLayout`, e o botão de fechar do `BaseDialog` tem dica; o setup quebrava e só o fundo escuro aparecia. Os hosts (`StockAdjustmentHost`, `DeclaredLossHost`, `LabelReadingHost`) passam a ficar dentro de um `BaseTooltipProvider` no próprio `App.vue`, o que também conserta "Declarar perda" (Transactions 20) e o painel de movimentação (Stock-Count 14). (2) "contado há…" e "ainda não contado" podem quebrar linha (no máximo duas, `min-w-14` na tabela): sem quebra, a tabela do I01 passava 48 px de 960 e o ⋮ ficava fora da vista. (3) A faixa da última contagem usa o ícone `Clock` com a data, como no I01 ("Nenhuma contagem completa ainda" segue com o ícone do tom). (4) "Ler QR Code" / "Digitar código" usam `tone="brand"`, como no D09. (5) Depois de cada gravação, o lote digitado é buscado de novo (só o porcionado: o lote inteiro lê a própria etiqueta quando chega), e a grade mostra a porção como "usada" e limpa a escolha. (6) No I02, "contado há…" segue abaixo do cartão, como diz o §11.4; dentro do cartão, como no Figma, pediria um slot no `BaseStatCard` (`shared`).
 
+> **Revisão 7 (2026-12-04) — Operational 10:** os painéis `LabelCodeLookup`, `LabelWholeLotPanel`, `LabelReturnPanel`, `LabelLeftoverPanel` e `LabelDiscardPanel` ganharam a prop `device` (textos "Incluir" do aparelho; o painel de devolução oferece "Etiquetar sobra"); `label-reading.ts` ganhou `RefusalContext.device` com os textos do aparelho. O diálogo do aparelho fica em `features/inventory/device/`.
+
 ---
 
 ## 1. Objetivo

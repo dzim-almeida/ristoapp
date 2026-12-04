@@ -5,7 +5,16 @@ import { BaseAlert, BaseButton } from '@/shared/components'
 import type { LabelInfo } from '../types'
 import { formatDateTime } from '../utils'
 
-const { info, disabled = false } = defineProps<{ info: LabelInfo; disabled?: boolean }>()
+const {
+  info,
+  disabled = false,
+  device = false,
+} = defineProps<{
+  info: LabelInfo
+  disabled?: boolean
+  /** The shared device (Operational 10 §11.4): the discard asks for the PIN next, apart from the list. */
+  device?: boolean
+}>()
 
 const emit = defineEmits<{ discard: []; back: [] }>()
 </script>
@@ -24,7 +33,10 @@ const emit = defineEmits<{ discard: []; back: [] }>()
       <dt class="text-text-muted">Venceu em</dt>
       <dd class="text-danger">{{ formatDateTime(info.lot.expires_at) }}</dd>
     </dl>
-    <BaseAlert tone="warning">Esta ação não pode ser desfeita. Quem confirmar fica registrado como autor do descarte.</BaseAlert>
+    <BaseAlert tone="warning">
+      <template v-if="device">Esta ação não pode ser desfeita e não entra na lista: o PIN de quem descarta é pedido agora.</template>
+      <template v-else>Esta ação não pode ser desfeita. Quem confirmar fica registrado como autor do descarte.</template>
+    </BaseAlert>
     <div class="flex flex-wrap justify-end gap-3">
       <BaseButton variant="secondary" :disabled="disabled" @click="emit('back')">Voltar à leitura</BaseButton>
       <BaseButton :disabled="disabled" @click="emit('discard')">Descartar lote</BaseButton>

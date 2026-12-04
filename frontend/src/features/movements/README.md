@@ -4,15 +4,16 @@
 
 ## Propósito
 
-Frontend do motor de movimentações (`transactions`), cujo backend vive no módulo `inventory`. Lançar a Entrada (só ela é manual, com a data do recebimento; Inventory 29), ver as linhas da contagem, da etiqueta e da produção, estornar a Entrada com senha do admin, e declarar, corrigir e cancelar perdas na aba "Perdas declaradas" (Transactions 20). O cozinheiro tem a tela própria "Minhas movimentações" (`/minhas-movimentacoes`): o que registrou nos últimos 7 dias, por dia, com "Ler etiqueta", "Devolver" e as perdas (Inventory 34).
+Frontend do motor de movimentações (`transactions`), cujo backend vive no módulo `inventory`. Lançar a Entrada (só ela é manual, com a data do recebimento; Inventory 29), ver as linhas da contagem, da etiqueta e da produção, estornar a Entrada com senha do admin, e declarar, corrigir e cancelar perdas na aba "Perdas declaradas" (Transactions 20). O cozinheiro tem a tela própria "Minhas movimentações" (`/minhas-movimentacoes`): o que registrou nos últimos 7 dias, por dia, com "Ler etiqueta", "Devolver" e as perdas (Inventory 34). No aparelho compartilhado (Operational 10), a Movimentações mostra as últimas 12 horas de todos os cozinheiros, e a perda pede o PIN de quem declara, corrige ou cancela.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `movementsRoutes` (Movimentações para admin e estoquista; Minhas movimentações para o cozinheiro) |
+| `route.ts` | `movementsRoutes` (Movimentações para admin e estoquista; Minhas movimentações para o cozinheiro) e `movementsDeviceRoutes` (Movimentações do aparelho) |
+| `device/` | O aparelho (Operational 10): `service.ts` (`deviceMovementsService`: `kitchen-movements`, itens e perdas com PIN), `DeviceDeclaredLossDialog`, `DeviceDeclaredLossHost` e `DeviceMovementsView` |
 | `views/` | `MovementsView` e `MyMovementsView` |
-| `components/` | Aba Movimentações: tabela, filtros, cartões, gaveta "Nova Entrada" e de detalhe, campos de quantidade e custo, selo de tipo, menu e estorno. Aba Perdas declaradas: `DeclaredLossesTab`, `DeclaredLossesTable`, `DeclaredLossesSummaryCards`, `DeclaredLossesFilters`, `DeclaredLossActionsMenu`, `DeclaredLossDrawer`, `DeclaredLossDialog` (declarar e corrigir) e `CancelLossDialog`. Minhas movimentações: `MyMovementsTable` (grupos por dia), `MyMovementBadge` e `MyMovementActionsMenu`. Host da ponte de `shared/composables`, montado no `App.vue`: `DeclaredLossHost`. |
+| `components/` | Aba Movimentações: tabela, filtros, cartões, gaveta "Nova Entrada" e de detalhe, campos de quantidade e custo, selo de tipo, menu e estorno. Aba Perdas declaradas: `DeclaredLossesTab`, `DeclaredLossesTable`, `DeclaredLossesSummaryCards`, `DeclaredLossesFilters`, `DeclaredLossActionsMenu`, `DeclaredLossDrawer`, `DeclaredLossDialog` (declarar e corrigir), `DeclaredLossFields` (os campos, também do diálogo do aparelho) e `CancelLossDialog`. Minhas movimentações: `MyMovementsTable` (grupos por dia; no aparelho, coluna "Quem" e sem grupos), `MyMovementBadge` e `MyMovementActionsMenu`. Host da ponte de `shared/composables`, montado no `App.vue`: `DeclaredLossHost`. |
 | `composables/` | `useMovements`, `useMovementsSummary`, `useMovementsFilters`, `useCreateMovement`, `useMovementForm`, `useReverseMovement`, `useItemSearch`, `useMovementPreset` (recusa os atalhos antigos `?novo=saida` e `?novo=ajuste`), `useDeclaredLosses`, `useDeclaredLossesFilters`, `useLossItemSearch`, `useMyMovements`... |
 | `service.ts` | `movementsService` (`/inventory/movements`) e `declaredLossesService` (`/stock-count/declared-losses` e `/inventory/declared-losses`); `listMyMovements` (`/inventory/my-movements`) |
 | `schemas/` | Schemas zod de movimentação, filtros, formulário da Entrada e estorno; perda declarada, filtros e formulário da perda; linha de Minhas movimentações (`my-movement.schema.ts`) |
@@ -26,7 +27,7 @@ Frontend do motor de movimentações (`transactions`), cujo backend vive no mód
 - Camadas, em uma direção só: `views → components/composables → store/service → schemas/types → shared/api` ([regras do frontend](../../../../.agent/rules/frontend-architecture.md)).
 - Usa `shared/` (componentes `Base*`, cliente HTTP, utilitários).
 - Da feature `auth`, só `store.ts` e `types.ts` (a sessão), como a regra 3 permite.
-- Nenhuma outra feature importa esta. O `App.vue` (composição) monta o `DeclaredLossHost`; outras telas pedem o diálogo de perda pela ponte `shared/composables/useDeclaredLoss.ts`, sem import entre features. Minhas movimentações abre a leitura de etiqueta pela ponte `shared/composables/useLabelReading.ts` e leva aos lotes pelo nome da rota (`producao-lotes`).
+- Nenhuma outra feature importa esta. O `App.vue` (composição) monta o `DeclaredLossHost`; outras telas pedem o diálogo de perda pela ponte `shared/composables/useDeclaredLoss.ts`, sem import entre features. Minhas movimentações abre a leitura de etiqueta pela ponte `shared/composables/useLabelReading.ts` e leva aos lotes pelo nome da rota (`producao-lotes`; no aparelho, `dispositivo-producao-lotes`).
 
 ## Testes
 

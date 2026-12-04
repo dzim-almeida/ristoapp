@@ -13,6 +13,8 @@
 
 > **Revisão 2 (2026-12-04) — implementação:** (1) **divergência com o §9.5, a confirmar com o usuário:** o G03 aprovado mostra "Rateado" nos dias de uma semana Exata, e o §3 lista os selos "Rateado", "Parte conhecida" e "Estimado"; a tabela segue o Figma: "Estimado" no dia estimado, "Parte conhecida" com parte conhecida e resto, "Rateado" só com resto, e sem selo quando o dia é todo conhecido (`cmvDaySeal`); (2) o gráfico é feito em HTML e CSS, não em SVG, pelo mesmo motivo da D3 (sem biblioteca) e porque a dica do `BaseTooltip` pede um gatilho HTML; continua com `role="img"` e a tabela como alternativa; (3) o aviso de "Rateado" usa o tom neutro do `BaseAlert` (não há tom informativo; pergunta em aberto do `shared`); (4) "Ver CMV por período" do relatório abre em "Datas livres" com os dias operacionais da semana do relatório; (5) o texto do "CMV por dia" muda com o modo e o selo ("O total da semana é exato.", "da quinzena tem dias rateados nas pontas", "do mês é estimado depois da última contagem completa"); (6) "Datas livres" também recusa o início depois do fim ("A data inicial vem antes da final."); `CMV_PERIOD_INVALID` da API mostra "Período inválido" com o texto dela e o erro no campo; (7) no celular, "CMV por período" entra no menu do cabeçalho da Visão Geral; (8) arquivos de apoio: `OPERATIONAL_DAY_START_HOUR` e `CMV_PERIOD_MAX_DAYS` em `constants.ts` (o `NEW_SALES_ROUTE_NAME` já existia), `CountReportView.test.ts`, `schemas/cmv.schema.test.ts` e `components/CmvParts24.test.ts`.
 
+> **Revisão 3 (2026-12-04):** o usuário confirmou a divergência (1) da Revisão 2: a tabela segue o Figma (G03) nos selos dos dias.
+
 ---
 
 ## 1. Objetivo

@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-03) — implementação:** (1) **guard do `auth`** (código fora dos arquivos afetados, aprovado pelo usuário): o guard juntava os `roles` de todas as rotas do caminho, então pôr admin e estoquista na mãe `estoque` abriria "Categorias" (só admin) ao estoquista; agora cada rota do caminho com `roles` precisa aceitar o papel (`features/auth/route.ts` e o teste); (2) o cabeçalho não tem sobretítulo: só o título e o subtítulo; (3) as quantidades usam o rótulo da unidade (`lossQuantityText`: "2 L"), como a aba de perdas; (4) `toKitchenLossDraft` usa a causa `other` quando a linha vem sem causa, e o id da perda (`loss_id`, ou o id da linha); (5) "Devolver" e "Ler etiqueta" só aparecem com o host da leitura montado (`isLabelReadingAvailable()`), como o resto da ponte; (6) §6.1: os testes do cozinheiro em `InventoryView.test.ts` e `ItemDetailView.test.ts` já montam a view direto (fora do guard) e ficam, como defesa em profundidade do modo só leitura que segue na view; (7) arquivos de apoio: `fixtures.ts` (`myMovement()`), `views/MyMovementsView.stories.ts` e o teste de `src/router.test.ts` por papel.
 
+> **Revisão 4 (2026-12-04) — Operational 10:** `MyMovementsTable` ganhou as props `showActor` (coluna "Quem"), `dayGroups`, `pinChecksAuthor`, `emptyTitle` e `emptyText`, e o contêiner da tabela ganhou `relative` (o "Ações" só para leitor de tela estourava a página em 390 px); `MyMovementActionsMenu` ganhou `pinChecksAuthor`.
+
 ---
 
 ## 1. Objetivo

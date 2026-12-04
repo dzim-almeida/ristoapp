@@ -27,7 +27,6 @@ import type {
   subRecipeOptionSchema,
 } from './schemas/new-order.schema'
 import type { expiryAlertSchema } from './schemas/expiry-alert.schema'
-import type { operatorSchema } from './schemas/operator.schema'
 
 import type {
   anyLotListItemSchema,
@@ -188,11 +187,5 @@ export interface CompletionPayload {
 
 // --- shared device (Production 19) ---------------------------------------------------------------
 
-/** A cook of the device selection, in the LIFO order of the device (GET /operators). */
-export type Operator = z.infer<typeof operatorSchema>
-
-/** Who does a write on the device: the declared cook, plus the PIN on a protected action. */
-export interface OperatorIdentity {
-  operator_id: string
-  pin?: string
-}
+// The cook and the identity of a device write live in shared/ since Operational 10 (D2)
+export type { Operator, OperatorIdentity } from '@/shared/api/operators'

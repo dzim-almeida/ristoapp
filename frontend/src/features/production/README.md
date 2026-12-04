@@ -10,17 +10,16 @@ Abre a ordem com a prévia do que a ficha pede e dos lotes a usar primeiro (sem 
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `productionRoutes` e os nomes das rotas (ordens, nova ordem, ordem, lotes, lote, QR do lote) |
+| `route.ts` | `productionRoutes` e os nomes das rotas (ordens, nova ordem, ordem, lotes, lote, QR do lote); `productionDeviceRoutes` (Produções e, como item próprio do menu do aparelho, Lotes e Validade) |
 | `views/` | `ProductionView`, `NewProductionView`, `OrderDetailView`, `LotsView` e `LotDetailView` (com o modo QR, `?p=`) |
-| `components/` | Ordens (tabela, filtros, cartões, cabeçalho, itens, rendimento, custo, diálogos de conclusão e cancelamento), leituras da OP (`OrderLabelUses`, `OrderLabelCheck`, `AdminReturnDialog`), validade a revisar (`ExpiryReviewBanner`, `ExpiryReviewDrawer`), lotes (tabelas, QR, etiquetas, descarte) e passos do aparelho (operador e PIN), mais `lot-presentation.ts` e `order-status-presentation.ts` |
-| `composables/` | `useOrders`, `useOrder`, `useCloseOrder`, `useLots`, `useLot`, `useLotLabels`, `useLabelReturn`, `useLotLabelUses`, `useOrderLabelUses`, `useExpiryAlerts`, `useOperators`, `usePinErrors`... |
+| `components/` | Ordens (tabela, filtros, cartões, cabeçalho, itens, rendimento, custo, diálogos de conclusão e cancelamento), leituras da OP (`OrderLabelUses`, `OrderLabelCheck`, `AdminReturnDialog`), validade a revisar (`ExpiryReviewBanner`, `ExpiryReviewDrawer`), lotes (tabelas, QR, etiquetas, descarte) e passos do aparelho (`DeviceActionDialog`, `DeclaredOperatorDialog`; o `OperatorStep` está em `shared/components`), mais `lot-presentation.ts` e `order-status-presentation.ts` |
+| `composables/` | `useOrders`, `useOrder`, `useCloseOrder`, `useLots`, `useLot`, `useLotLabels`, `useLabelReturn`, `useLotLabelUses`, `useOrderLabelUses`, `useExpiryAlerts`, `useProductionApi`... (`useOperators` e `usePinErrors` estão em `shared/composables`) |
 | `service.ts` | `productionService` e `createProductionService`: chamadas de `/production`, reaproveitadas pelo aparelho |
 | `device/` | `service.ts`: o serviço pelo cliente do aparelho compartilhado |
-| `schemas/` | Schemas zod de ordem (com as leituras), nova ordem, fechamento, lote (do gestor e do cozinheiro), aviso de validade, operador e filtros |
+| `schemas/` | Schemas zod de ordem (com as leituras), nova ordem, fechamento, lote (do gestor e do cozinheiro), aviso de validade e filtros |
 | `types.ts` | `OrderStatus`, `CancelKind`, `ControlUnit`, `OrderListItem`, `OrdersFilters`... |
 | `constants.ts` | Tamanhos de página, debounce e chaves de cache de ordens, lotes, leituras e avisos de validade |
 | `fixtures.ts` | Ordens fictícias para testes e stories |
-| `labels.ts` | Lote para etiquetas da impressão do navegador: funções puras (`lotLabels`, `labelQrValue`) |
 | `utils.ts` | Quantidade, período, tempo aberto e variação de rendimento |
 
 ## Dependências

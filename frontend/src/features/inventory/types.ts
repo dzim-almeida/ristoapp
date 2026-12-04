@@ -34,6 +34,7 @@ import type {
   lotRefSchema,
   portionStatusSchema,
 } from './schemas/label.schema'
+import type { labelBatchResultSchema, labelBatchSchema, lotPortionSchema, printLabelsSchema } from './schemas/label-batch.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
@@ -215,4 +216,24 @@ export interface LabelUsePayload {
   quantity?: string
   /** "Ler a etiqueta certa" (count decision 125). */
   corrects_use_id?: string
+}
+
+// --- the device label reading (Operational 10) ---------------------------------------------------
+
+export type LotPortion = z.infer<typeof lotPortionSchema>
+export type LabelBatchResult = z.infer<typeof labelBatchResultSchema>
+export type LabelBatch = z.infer<typeof labelBatchSchema>
+export type PrintLabels = z.infer<typeof printLabelsSchema>
+
+/** One operation of POST /operational/labels/batch (Operational 09 §4, Operational 11). */
+export type LabelOperation =
+  | { kind: 'use'; lot_id: string; portion_number: number; quantity?: string; corrects_use_id?: string }
+  | { kind: 'return'; use_id: string; quantity?: string }
+  | { kind: 'leftover'; use_id?: string; use_index?: number; quantity: string }
+
+export interface LabelBatchPayload {
+  operator_id: string
+  pin: string
+  order_id?: string
+  operations: LabelOperation[]
 }

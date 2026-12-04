@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { toApiError, type ApiError } from '@/shared/api/errors'
 
 import { productionKeys } from '../constants'
-import { isPinError } from './usePinErrors'
+import { isPinError } from '@/shared/composables/usePinErrors'
 import type { CancellationPayload, ClosedOrder, CompletionPayload, OperatorIdentity } from '../types'
 import { useProductionApi } from './useProductionApi'
 

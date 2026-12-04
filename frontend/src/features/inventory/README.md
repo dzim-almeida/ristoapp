@@ -4,18 +4,19 @@
 
 ## Propósito
 
-Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalagens, lotes e histórico do insumo, e o aviso da última contagem completa. Hospeda o diálogo "Ler etiqueta" do app, que outras features abrem pela ponte `shared/composables/useLabelReading`. As telas do Estoque são do admin e do estoquista: o cozinheiro não as vê no menu e recebe "Acesso negado" pela URL (Inventory 34). As movimentações do estoque vivem na feature `movements`.
+Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalagens, lotes e histórico do insumo, e o aviso da última contagem completa. Hospeda o diálogo "Ler etiqueta" do app e o do aparelho compartilhado (Operational 10: lista sem gravar, PIN no fim, tudo ou nada), que outras features abrem pela ponte `shared/composables/useLabelReading`. As telas do Estoque são do admin e do estoquista: o cozinheiro não as vê no menu e recebe "Acesso negado" pela URL (Inventory 34). As movimentações do estoque vivem na feature `movements`.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, detalhe, troca de unidade base) |
+| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, detalhe, troca de unidade base); `inventoryDeviceRoutes` ("Ler etiqueta" do menu do aparelho) |
+| `device/` | A leitura da etiqueta no aparelho (Operational 10): `service.ts` (`deviceInventoryService`), `label-batch.ts` (lista → operações do lote, resumo, recusa), `useDeviceLabelReading`, `DeviceLabelReadingHost`, `DeviceLabelReadingDialog`, `DeviceReadList`, `DeviceLabelResult` e `DeviceLabelReadingView` |
 | `views/` | `InventoryView`, `CategoriesView`, `AddItemView`, `ItemDetailView` e `BaseUnitChangeView` |
 | `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, histórico), selos de nível e de lote, `CountedAgo`, `LastCountBanner`, diálogos de categoria e embalagem, e o diálogo "Ler etiqueta" (`LabelReadingHost`, `LabelReadingDialog` e os painéis `Label*`) |
 | `composables/` | Leitura e filtros (`useInventoryItems`, `useItem`, `useItemHistory`, `useItemLots`, `useCountOverview`...), ações (`useCreateItem`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`...) e o estado do diálogo de leitura (`useLabelReading`) |
 | `service.ts` | `inventoryService`: chamadas de `/inventory` (inclusive a leitura da etiqueta), montagem dos parâmetros de listagem e `GET /stock-count/overview` (aviso da última contagem completa, Inventory 32) |
-| `schemas/` | Schemas zod de insumo, categoria, embalagem, lote, etiqueta (`label.schema.ts`), resumo da contagem, filtros e troca de unidade base |
+| `schemas/` | Schemas zod de insumo, categoria, embalagem, lote, etiqueta (`label.schema.ts`), lote de leituras do aparelho (`label-batch.schema.ts`), resumo da contagem, filtros e troca de unidade base |
 | `types.ts` | `Unit`, `BaseUnit`, `StockLevel`, `ItemKind`, `ItemListEntry`... |
 | `constants.ts` | Tamanho de página, limites, chaves de cache e nomes de rota |
 | `history.ts` | Textos do histórico do insumo: funções puras (`describeHistoryEntry`) |
@@ -28,7 +29,7 @@ Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalage
 - Camadas, em uma direção só: `views → components/composables → store/service → schemas/types → shared/api` ([regras do frontend](../../../../.agent/rules/frontend-architecture.md)).
 - Usa `shared/` (componentes `Base*`, cliente HTTP, utilitários).
 - Da feature `auth`, só `store.ts` e `types.ts` (a sessão), como a regra 3 permite.
-- Nenhuma outra feature importa esta: o diálogo de leitura é aberto pela ponte de `shared/composables` e o `App.vue` monta o `LabelReadingHost`.
+- Nenhuma outra feature importa esta: o diálogo de leitura é aberto pela ponte de `shared/composables` e o `App.vue` monta o `LabelReadingHost` (app) ou o `DeviceLabelReadingHost` (aparelho).
 - Abre o diálogo da perda declarada (feature `movements`) pela ponte `shared/composables/useDeclaredLoss`.
 
 ## Testes

@@ -1,23 +1,11 @@
 <script setup lang="ts">
-import { CalendarDays, Info, Pencil, TriangleAlert } from '@lucide/vue'
+import { Info, Pencil, TriangleAlert } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
-import {
-  BaseAlert,
-  BaseButton,
-  BaseChipGroup,
-  BaseCombobox,
-  BaseDecimalInput,
-  BaseDialog,
-  BaseField,
-  BaseInput,
-  type ChipOption,
-  type ComboboxOption,
-} from '@/shared/components'
+import { BaseAlert, BaseButton, BaseDialog, type ComboboxOption } from '@/shared/components'
 import type { DeclaredLossRequest } from '@/shared/composables/useDeclaredLoss'
 
-import { LOSS_CAUSE_LABELS, UNIT_LABELS } from '../constants'
 import { useLossItemSearch } from '../composables/useLossItemSearch'
 import { useSaveLoss, type LossFeedback } from '../composables/useDeclaredLosses'
 import {
@@ -31,6 +19,7 @@ import {
 import { localDateTime } from '../schemas/movement-form.schema'
 import type { LossCause, SavedLoss, Unit } from '../types'
 import { shortDateTime } from '../utils'
+import DeclaredLossFields from './DeclaredLossFields.vue'
 
 /**
  * Declare (B07) and correct (H03) a loss: the same fields, so the same dialog (Transactions 20 D2).
@@ -73,29 +62,6 @@ function chooseItem(option: ComboboxOption | null): void {
 }
 
 // --- fields -------------------------------------------------------------------------------------
-const causeOptions: ChipOption[] = (Object.entries(LOSS_CAUSE_LABELS) as [LossCause, string][]).map(([value, label]) => ({
-  value,
-  label,
-}))
-// One cause: the chip group is multiple, the last one checked wins
-const causeModel = computed<string[]>({
-  get: () => (values.value.cause ? [values.value.cause] : []),
-  set: (checked) => {
-    const next = checked.find((value) => value !== values.value.cause) ?? (checked.length > 0 ? values.value.cause : null)
-    values.value = { ...values.value, cause: (next as LossCause | null) ?? null }
-  },
-})
-// "03/12/2026 14:20": one field, as the frame
-const when = computed<string>({
-  get: () => `${values.value.date} ${values.value.time}`.trim(),
-  set: (text) => {
-    const [date = '', time = ''] = (text ?? '').split(' ')
-    values.value = { ...values.value, date, time }
-  },
-})
-const places = computed(() => (values.value.unit === 'g' || values.value.unit === 'ml' ? 0 : 3))
-const unitSuffix = computed(() => (values.value.unit ? UNIT_LABELS[values.value.unit] : undefined))
-
 const serverFields = ref<LossFeedback['fields']>({})
 
 /** The server's error first; the client's once a submit was tried. */
@@ -103,6 +69,13 @@ function show(field: keyof LossFormErrors): string | undefined {
   const server = field === 'cause' ? undefined : serverFields.value[field]
   return server ?? (submitted.value ? errors.value[field] : undefined)
 }
+const fieldErrors = computed(() => ({
+  itemId: show('itemId'),
+  quantity: show('quantity'),
+  unit: show('unit'),
+  when: show('when'),
+  cause: show('cause'),
+}))
 
 watch(values, (current) => {
   errors.value = validateLossForm(current)
@@ -187,47 +160,18 @@ async function confirm(): Promise<void> {
         </p>
       </div>
 
-      <BaseField label="Insumo" :error="show('itemId')" required>
-        <BaseInput v-if="editing" :model-value="itemName" name="item" readonly />
-        <BaseCombobox
-          v-else
-          :model-value="selected"
-          :options="suggestions.options.value"
-          :search="search"
-          :loading="suggestions.loading.value"
-          placeholder="Buscar insumo"
-          hint="Digite ao menos 2 letras."
-          empty-text="Nenhum insumo bruto ativo encontrado."
-          @update:model-value="chooseItem"
-          @update:search="search = $event"
-        />
-      </BaseField>
-
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <BaseField label="Quantidade perdida" :error="show('quantity') ?? show('unit')" required>
-          <BaseDecimalInput
-            :model-value="values.quantity"
-            :places="places"
-            :suffix="unitSuffix"
-            :disabled="!values.itemId"
-            @update:model-value="(value) => (values = { ...values, quantity: value })"
-          />
-        </BaseField>
-        <BaseField label="Quando" :error="show('when')" required>
-          <BaseInput
-            v-model="when"
-            name="when"
-            :leading-icon="CalendarDays"
-            mask="##/##/#### ##:##"
-            inputmode="numeric"
-            placeholder="DD/MM/AAAA HH:MM"
-          />
-        </BaseField>
-      </div>
-
-      <BaseField label="Causa" :error="show('cause')" required>
-        <BaseChipGroup v-model="causeModel" :options="causeOptions" legend="Causa" :invalid="Boolean(show('cause'))" />
-      </BaseField>
+      <DeclaredLossFields
+        v-model:search="search"
+        :values="values"
+        :locked="Boolean(editing)"
+        :item-name="itemName"
+        :selected="selected"
+        :options="suggestions.options.value"
+        :loading="suggestions.loading.value"
+        :errors="fieldErrors"
+        @choose="chooseItem"
+        @patch="(patch) => (values = { ...values, ...patch })"
+      />
 
       <div
         v-if="!editing"

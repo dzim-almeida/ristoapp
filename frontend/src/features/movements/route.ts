@@ -3,6 +3,18 @@ import { ArrowLeftRight } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
 export const MY_MOVEMENTS_ROUTE_NAME = 'minhas-movimentacoes'
+export const DEVICE_MOVEMENTS_ROUTE_NAME = 'dispositivo-movimentacoes'
+
+/** The movements of the kitchen on the shared device, child of /dispositivo (Operational 10 §5). */
+export const movementsDeviceRoutes: RouteRecordRaw[] = [
+  {
+    path: 'movimentacoes', // relative: child of /dispositivo
+    name: DEVICE_MOVEMENTS_ROUTE_NAME,
+    component: () => import('./device/DeviceMovementsView.vue'),
+    // After Lotes e Validade (15), before Fichas Técnicas (30), as the A01
+    meta: { device: true, public: true, title: 'Movimentações', nav: { icon: ArrowLeftRight, order: 20 } },
+  },
+]
 
 export const movementsRoutes: RouteRecordRaw[] = [
   {

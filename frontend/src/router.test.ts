@@ -263,6 +263,21 @@ describe('device area', () => {
   it('keeps the device routes out of the signed-in area', () => {
     expect(shellChildren().some((route) => route.meta?.device)).toBe(false)
   })
+
+  it('orders the device menu as the A01: Ler etiqueta, Produções, Lotes e Validade, Movimentações, Fichas Técnicas', async () => {
+    // Operational 10 · case 29
+    const menu = router
+      .getRoutes()
+      .filter((record) => record.meta.device && record.meta.nav && typeof record.name === 'string')
+      .sort((a, b) => a.meta.nav!.order - b.meta.nav!.order)
+      .map((record) => record.meta.title)
+    expect(menu).toEqual(['Ler etiqueta', 'Produções', 'Lotes e Validade', 'Movimentações', 'Fichas Técnicas'])
+
+    // Lotes moved out of Produções; the names did not change (D5)
+    withoutSession()
+    await router.push('/dispositivo/lotes')
+    expect(current().name).toBe('dispositivo-producao-lotes')
+  })
 })
 
 describe('missing page file after a deploy', () => {

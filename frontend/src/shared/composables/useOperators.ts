@@ -1,13 +1,11 @@
 import { ref, watch, type Ref } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
-
-import { deviceProductionService } from '../device/service'
-import type { Operator } from '../types'
+import { operatorsService, type Operator } from '@/shared/api/operators'
 
 /**
- * The cooks of the device selection, read at each opening of a dialog and frozen while it stays
- * open: the LIFO order never moves under the finger (decision 44). Device only.
+ * The cooks of a dialog, read at each opening and frozen while it stays open: the LIFO order never
+ * moves under the finger (operational decision 44). Device only.
  */
 export function useOperators(open: Ref<boolean>) {
   const operators = ref<Operator[] | null>(null)
@@ -19,7 +17,7 @@ export function useOperators(open: Ref<boolean>) {
     operators.value = null
     error.value = null
     try {
-      const list = await deviceProductionService.listOperators()
+      const list = await operatorsService.listOperators()
       if (current === request) operators.value = list
     } catch (failure) {
       if (current === request) error.value = toApiError(failure).message

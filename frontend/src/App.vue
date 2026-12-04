@@ -5,8 +5,10 @@ import { useRoute, useRouter } from 'vue-router'
 import SessionOfflineNotice from '@/features/auth/components/SessionOfflineNotice.vue'
 import SessionSplash from '@/features/auth/components/SessionSplash.vue'
 import { useAuthStore } from '@/features/auth/store'
-import DeclaredLossHost from '@/features/movements/components/DeclaredLossHost.vue'
 import LabelReadingHost from '@/features/inventory/components/LabelReadingHost.vue'
+import DeviceLabelReadingHost from '@/features/inventory/device/DeviceLabelReadingHost.vue'
+import DeclaredLossHost from '@/features/movements/components/DeclaredLossHost.vue'
+import DeviceDeclaredLossHost from '@/features/movements/device/DeviceDeclaredLossHost.vue'
 import { BaseTooltipProvider } from '@/shared/components'
 
 const auth = useAuthStore()
@@ -57,6 +59,11 @@ async function retry(): Promise<void> {
     <DeclaredLossHost />
     <!-- The label reading dialog, asked by Produções and Minhas movimentações (Inventory 32 §12.1) -->
     <LabelReadingHost />
+  </BaseTooltipProvider>
+  <!-- The same bridges on the shared device, with the PIN at the end (Operational 10 §11.1, §11.6) -->
+  <BaseTooltipProvider v-if="deviceArea">
+    <DeviceDeclaredLossHost />
+    <DeviceLabelReadingHost />
   </BaseTooltipProvider>
 
   <p class="sr-only" aria-live="polite">{{ announcement }}</p>

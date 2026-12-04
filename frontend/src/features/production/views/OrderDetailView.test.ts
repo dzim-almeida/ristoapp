@@ -118,7 +118,7 @@ describe('OrderDetailView', () => {
     const before = get.mock.calls.length
 
     await button('Ler etiquetas')!.trigger('click')
-    expect(host.pending.value?.request).toEqual({ order: { id: PENDING.id, code: PENDING.code } })
+    expect(host.pending.value?.request).toEqual({ order: { id: PENDING.id, code: PENDING.code, responsibleName: PENDING.responsible_name } })
     host.settle({ status: 'closed', changed: true })
     await flushPromises()
 

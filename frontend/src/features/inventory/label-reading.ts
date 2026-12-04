@@ -18,6 +18,8 @@ export interface RefusalContext {
   /** What the label is worth, display unit. */
   labelQuantity?: string | null
   unit?: Unit
+  /** The shared device (Operational 10 §9): the admin returns in the app, not in a lot page. */
+  device?: boolean
 }
 
 const quantityOf = (value: string | null | undefined, unit: Unit | undefined) =>
@@ -46,7 +48,9 @@ export function refusalText(code: string, ctx: RefusalContext = {}, fallback = '
     case 'LABEL_RETURN_EXPIRED':
       return {
         title: 'Passaram 12 horas da leitura.',
-        text: 'Só o administrador pode devolver, com senha, no detalhe do lote.',
+        text: ctx.device
+          ? 'Só o administrador pode devolver, com senha, no app.'
+          : 'Só o administrador pode devolver, com senha, no detalhe do lote.',
       }
     case 'LABEL_RETURN_COUNTED':
       return {
@@ -64,7 +68,7 @@ export function refusalText(code: string, ctx: RefusalContext = {}, fallback = '
     case 'LABEL_LEFTOVER_INVALID':
       return { title: null, text: leftoverLimitText(ctx.labelQuantity ?? '', ctx.unit) }
     case 'NETWORK_ERROR':
-      return { title: 'Sem conexão.', text: 'A leitura não foi gravada. Tente de novo.' }
+      return { title: 'Sem conexão.', text: ctx.device ? 'Nada foi gravado. Tente de novo.' : 'A leitura não foi gravada. Tente de novo.' }
     default:
       return { title: null, text: fallback }
   }

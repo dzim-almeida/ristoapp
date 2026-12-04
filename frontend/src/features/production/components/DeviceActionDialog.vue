@@ -3,11 +3,10 @@ import { ArrowLeft, ArrowRight } from '@lucide/vue'
 import { computed, ref, shallowRef, watch, type Component } from 'vue'
 
 import type { ApiError } from '@/shared/api/errors'
-import { BaseButton, BaseDialog, type IconTileTone } from '@/shared/components'
+import type { OperatorIdentity } from '@/shared/api/operators'
+import { BaseButton, BaseDialog, OperatorStep, type IconTileTone } from '@/shared/components'
+import { useOperators } from '@/shared/composables/useOperators'
 
-import { useOperators } from '../composables/useOperators'
-import type { OperatorIdentity } from '../types'
-import OperatorStep from './OperatorStep.vue'
 import StepBars from './StepBars.vue'
 
 const {

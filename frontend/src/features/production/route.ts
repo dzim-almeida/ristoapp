@@ -1,5 +1,5 @@
 // Routes of the production module, children of the MainLayout (Production 04 §5)
-import { CookingPot } from '@lucide/vue'
+import { CookingPot, Tag } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
 export const PRODUCTION_ROUTE_NAME = 'producao'
@@ -19,6 +19,9 @@ export const LOT_QR_ROUTE_NAME = 'lote-qr'
 export const deviceRouteName = (name: string) => `dispositivo-${name}`
 /** The home of the device (router.ts redirects /dispositivo here). */
 export const DEVICE_PRODUCTION_HOME_ROUTE_NAME = deviceRouteName(PRODUCTION_OVERVIEW_ROUTE_NAME)
+
+/** The menu item "Lotes e Validade" of the device (Operational 10 D5). */
+export const DEVICE_LOTS_NAV_ROUTE_NAME = 'dispositivo-lotes-e-validade'
 
 const device = { device: true, public: true }
 
@@ -42,25 +45,29 @@ export const productionDeviceRoutes: RouteRecordRaw[] = [
         meta: { ...device, title: 'Nova Produção' },
       },
       {
-        path: 'lotes',
-        meta: { ...device, title: 'Lotes e Validade' },
-        children: [
-          { path: '', name: deviceRouteName(LOTS_ROUTE_NAME), component: () => import('./views/LotsView.vue'), meta: device },
-          {
-            path: ':lotId',
-            name: deviceRouteName(LOT_ROUTE_NAME),
-            component: () => import('./views/LotDetailView.vue'),
-            props: true,
-            meta: { ...device, title: 'Lote' },
-          },
-        ],
-      },
-      {
         path: ':orderId',
         name: deviceRouteName(ORDER_ROUTE_NAME),
         component: () => import('./views/OrderDetailView.vue'),
         props: true,
         meta: { ...device, title: 'Ordem de Produção' },
+      },
+    ],
+  },
+  {
+    // Its own item of the device menu since Operational 10 (D5): /dispositivo/lotes, same names
+    path: 'lotes',
+    // Named parent with the menu item, as Produções: it stays active in the lot page
+    name: DEVICE_LOTS_NAV_ROUTE_NAME,
+    redirect: { name: deviceRouteName(LOTS_ROUTE_NAME) },
+    meta: { ...device, title: 'Lotes e Validade', nav: { icon: Tag, order: 15 } },
+    children: [
+      { path: '', name: deviceRouteName(LOTS_ROUTE_NAME), component: () => import('./views/LotsView.vue'), meta: device },
+      {
+        path: ':lotId',
+        name: deviceRouteName(LOT_ROUTE_NAME),
+        component: () => import('./views/LotDetailView.vue'),
+        props: true,
+        meta: { ...device, title: 'Lote' },
       },
     ],
   },

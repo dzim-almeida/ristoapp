@@ -7,7 +7,9 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { ApiError } from '@/shared/api/errors'
+import { operatorsService } from '@/shared/api/operators'
 import { BaseCombobox, BaseTooltipProvider } from '@/shared/components'
+import { registerDeclaredLossHost } from '@/shared/composables/useDeclaredLoss'
 import { registerLabelReadingHost } from '@/shared/composables/useLabelReading'
 
 import OrderActionsMenu from '../components/OrderActionsMenu.vue'
@@ -68,6 +70,7 @@ const ROUTES = [
 let wrapper: VueWrapper | undefined
 let router: Router
 let host: ReturnType<typeof registerLabelReadingHost> | undefined
+let lossHost: ReturnType<typeof registerDeclaredLossHost> | undefined
 
 async function mountAt(path: string, view: Component, props: Record<string, unknown> = {}) {
   router = createRouter({ history: createMemoryHistory(), routes: ROUTES })
@@ -121,7 +124,7 @@ async function toCompletionPin(order: Order = orderDetail({ shelf_lives: [REFRIG
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.stubGlobal('print', vi.fn())
-  vi.spyOn(deviceProductionService, 'listOperators').mockResolvedValue(OPERATORS)
+  vi.spyOn(operatorsService, 'listOperators').mockResolvedValue(OPERATORS)
   // The app never answers on the device
   for (const name of ['listOrders', 'getOrder', 'completeOrder', 'openOrders', 'getLot', 'returnLabelUse'] as const) vi.spyOn(productionService, name)
 })
@@ -132,6 +135,8 @@ afterEach(() => {
   wrapper = undefined
   host?.unregister()
   host = undefined
+  lossHost?.unregister()
+  lossHost = undefined
   document.body.innerHTML = ''
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -202,12 +207,15 @@ describe('production on the device', () => {
     expect(dialog().textContent).toContain('Quem está concluindo?')
   })
 
-  it('offers no reading on the device, even with a reading host (D2)', async () => {
-    // Production 21 · case 29
+  it('reads labels on the device with its host: the overview header and the pending order (Operational 10)', async () => {
+    // Operational 10 · case 30 (Production 21 · case 29 revised: the D2 of Production 21 no longer holds)
     host = registerLabelReadingHost()
+    lossHost = registerDeclaredLossHost()
     vi.spyOn(deviceProductionService, 'getOrder').mockResolvedValue(orderDetail())
     await mountAt(`/dispositivo/producao/${PENDING.id}`, OrderDetailView, { orderId: PENDING.id })
-    expect(button('Ler etiquetas')).toBeUndefined()
+    await click(button('Ler etiquetas')!, 'Ler etiquetas')
+    expect(host.pending.value?.request).toEqual({ order: { id: PENDING.id, code: PENDING.code, responsibleName: PENDING.responsible_name } })
+    host.settle({ status: 'closed', changed: false })
     wrapper!.unmount()
 
     vi.spyOn(deviceProductionService, 'listOrders').mockResolvedValue(page([PENDING]))
@@ -215,7 +223,10 @@ describe('production on the device', () => {
     vi.spyOn(deviceProductionService, 'listCategoryOptions').mockResolvedValue([])
     vi.spyOn(deviceProductionService, 'getLotsSummary').mockResolvedValue({ valid_count: 0, expiring_count: 0, expired_with_balance_count: 0 })
     await mountAt('/dispositivo/producao', ProductionView)
-    expect(button('Ler etiqueta')).toBeUndefined()
+    const header = document.querySelector('header')!
+    expect(buttons(header).map((node) => node.textContent?.trim())).toEqual(['Declarar perda', 'Nova Produção', 'Ler etiqueta'])
+    await click(button('Declarar perda')!, 'Declarar perda')
+    expect(lossHost.pending.value).toEqual({ mode: 'declare' })
     expect(document.querySelector('[data-part="expiry-review"]')).toBeNull()
   })
 
@@ -309,7 +320,7 @@ describe('production on the device', () => {
 
   it('tells how to set a PIN when no cook has one', async () => {
     // Production 19 · case 8
-    vi.mocked(deviceProductionService.listOperators).mockResolvedValue([])
+    vi.mocked(operatorsService.listOperators).mockResolvedValue([])
     await toCompletionPin()
 
     expect(dialog().querySelector('[data-part="no-operators"]')!.textContent).toContain(
@@ -360,6 +371,6 @@ describe('production on the device', () => {
 
     expect(wrapper!.findComponent({ name: 'OperatorStep' }).exists()).toBe(false)
     expect(document.querySelector('[data-part="pin-lock"]')).toBeNull()
-    expect(deviceProductionService.listOperators).not.toHaveBeenCalled()
+    expect(operatorsService.listOperators).not.toHaveBeenCalled()
   })
 })

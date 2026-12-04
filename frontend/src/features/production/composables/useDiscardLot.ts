@@ -7,7 +7,7 @@ import { toApiError, type ApiError } from '@/shared/api/errors'
 
 import { lotKeys, productionKeys } from '../constants'
 import type { AnyLot, OperatorIdentity } from '../types'
-import { isPinError } from './usePinErrors'
+import { isPinError } from '@/shared/composables/usePinErrors'
 import { useProductionApi } from './useProductionApi'
 
 export function useDiscardLot() {

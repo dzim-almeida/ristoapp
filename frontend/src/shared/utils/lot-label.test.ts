@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { lotLabels } from './labels'
-import type { LotLabels } from './types'
+import { lotLabels, type LabelPortion, type LabelSource } from './lot-label'
 
 const LOT_ID = '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e5f'
 
-const SOURCE: LotLabels = {
+const SOURCE: LabelSource & { labels: LabelPortion[] } = {
   lot_id: LOT_ID,
   code: 'OP-2026-084',
   item_name: 'Molho de Tomate Base',
@@ -22,24 +21,12 @@ const SOURCE: LotLabels = {
       portion_number: 2,
       label: 'Porção 2 de 4',
       quantity: '2.000',
-      status: 'stored',
-      printable: true,
-      not_printable_reason: null,
-      last_printed_at: null,
-      last_printed_by_name: null,
-      print_count: 0,
     },
     {
       portion_id: '22222222-2222-4222-8222-222222222222',
       portion_number: 5,
       label: 'Restante',
       quantity: '1.500',
-      status: 'stored',
-      printable: true,
-      not_printable_reason: null,
-      last_printed_at: null,
-      last_printed_by_name: null,
-      print_count: 0,
     },
   ],
 }

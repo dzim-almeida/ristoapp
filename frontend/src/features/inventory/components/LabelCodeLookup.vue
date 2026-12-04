@@ -9,10 +9,17 @@ import type { LotByCode } from '../types'
 import { formatQuantity } from '../utils'
 import LabelLotCard from './LabelLotCard.vue'
 
-const { lot, error = null, disabled = false } = defineProps<{
+const {
+  lot,
+  error = null,
+  disabled = false,
+  device = false,
+} = defineProps<{
   lot: LotByCode | null
   error?: string | null
   disabled?: boolean
+  /** The shared device (Operational 10 §11.4): the portion goes into the list, nothing is written. */
+  device?: boolean
 }>()
 
 const emit = defineEmits<{ find: [code: string]; read: [lotId: string, portionNumber: number] }>()
@@ -48,7 +55,8 @@ const show = (quantity: string | null) => (quantity && lot ? formatQuantity(quan
 const action = computed(() => {
   const portion = selected.value
   if (!portion) return null
-  return portion.status === 'used' ? `Ver a porção ${portion.number}` : `Usar a porção ${portion.number} · ${show(portion.quantity)}`
+  if (portion.status === 'used') return `Ver a porção ${portion.number}`
+  return `${device ? 'Incluir' : 'Usar'} a porção ${portion.number} · ${show(portion.quantity)}`
 })
 
 function find(code: string): void {

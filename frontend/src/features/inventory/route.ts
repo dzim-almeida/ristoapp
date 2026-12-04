@@ -1,5 +1,5 @@
 // Routes of the inventory module, children of the MainLayout (NAV-01 §10.1)
-import { Box } from '@lucide/vue'
+import { Box, ScanLine } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
 export const INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'
@@ -7,6 +7,20 @@ export const CATEGORIES_ROUTE_NAME = 'estoque-categorias'
 export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
 export const ITEM_DETAIL_ROUTE_NAME = 'estoque-insumo'
 export const BASE_UNIT_CHANGE_ROUTE_NAME = 'estoque-insumo-unidade-base'
+
+/** "Ler etiqueta" of the device menu (Operational 10 D4): a page that opens the dialog. */
+export const DEVICE_LABEL_READING_ROUTE_NAME = 'dispositivo-ler-etiqueta'
+
+/** The label reading on the shared device, child of /dispositivo (Operational 10 §5). */
+export const inventoryDeviceRoutes: RouteRecordRaw[] = [
+  {
+    path: 'ler-etiqueta', // relative: child of /dispositivo
+    name: DEVICE_LABEL_READING_ROUTE_NAME,
+    component: () => import('./device/DeviceLabelReadingView.vue'),
+    // First of the device menu, before Produções (10), as the A01
+    meta: { device: true, public: true, title: 'Ler etiqueta', nav: { icon: ScanLine, order: 5 } },
+  },
+]
 
 export const inventoryRoutes: RouteRecordRaw[] = [
   {

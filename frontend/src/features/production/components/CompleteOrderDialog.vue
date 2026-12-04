@@ -28,7 +28,7 @@ const {
   feedback?: CloseFeedback | null
   /** Clock of the foreseen expiry (tests pass a fixed one). */
   now?: Date
-  /** "Ler etiqueta" of a semi-prepared item without reading (the app with the host, D2). */
+  /** "Ler etiqueta" of a semi-prepared item without reading (the app or the device with its host, Operational 10). */
   canRead?: boolean
   returnBusy?: boolean
   /** The refusal of the last "Devolver". */

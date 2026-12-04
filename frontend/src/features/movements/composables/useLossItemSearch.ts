@@ -8,13 +8,21 @@ import { ITEM_SEARCH_MIN, SEARCH_DEBOUNCE_MS, movementsKeys } from '../constants
 import { declaredLossesService } from '../service'
 import type { LossItemOption } from '../types'
 
+export interface LossItemSource {
+  search: (term: string) => Promise<LossItemOption[]>
+  /** The device keeps its answers apart from the app's (Operational 10). */
+  device?: boolean
+}
+
+const APP_SOURCE: LossItemSource = { search: (term) => declaredLossesService.searchItems(term) }
+
 /** Raw items for the loss dialog, after a pause, from 2 letters on; the options keep the unit. */
-export function useLossItemSearch(term: Ref<string>) {
+export function useLossItemSearch(term: Ref<string>, source: LossItemSource = APP_SOURCE) {
   const debounced = refDebounced(computed(() => term.value.trim()), SEARCH_DEBOUNCE_MS)
   const enabled = computed(() => debounced.value.length >= ITEM_SEARCH_MIN)
   const query = useQuery({
-    queryKey: computed(() => movementsKeys.lossItemSearch(debounced.value)),
-    queryFn: () => declaredLossesService.searchItems(debounced.value),
+    queryKey: computed(() => (source.device ? ['device', ...movementsKeys.lossItemSearch(debounced.value)] : movementsKeys.lossItemSearch(debounced.value))),
+    queryFn: () => source.search(debounced.value),
     enabled,
     placeholderData: keepPreviousData,
   })

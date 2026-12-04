@@ -15,7 +15,8 @@ import { computed, readonly, ref, shallowRef, type ComputedRef, type Ref } from 
 export type LabelReadingRequest =
   | { lotId: string; portionNumber: number }
   | { lotCode: string; portionLabel: string }
-  | { order: { id: string; code: string } }
+  /** responsibleName: who opened the order, marked first in the PIN step of the device (Operational 10 §11.2). */
+  | { order: { id: string; code: string; responsibleName?: string } }
 
 /** closed: the dialog closed; changed says whether anything was written. unavailable: no host. */
 export type LabelReadingResult = { status: 'closed'; changed: boolean } | { status: 'unavailable' }

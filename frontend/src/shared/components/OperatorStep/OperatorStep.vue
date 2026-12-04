@@ -3,20 +3,18 @@ import { Lock, UserX } from '@lucide/vue'
 import { computed, nextTick, ref, watch } from 'vue'
 
 import type { ApiError } from '@/shared/api/errors'
-import {
-  BaseAlert,
-  BaseButton,
-  BaseEmptyState,
-  BaseSkeleton,
-  OperatorGrid,
-  OperatorStrip,
-  PinInput,
-  PinPad,
-  type OperatorOption,
-} from '@/shared/components'
+import type { Operator, OperatorIdentity } from '@/shared/api/operators'
+import { usePinErrors } from '@/shared/composables/usePinErrors'
 
-import { usePinErrors } from '../composables/usePinErrors'
-import type { Operator, OperatorIdentity } from '../types'
+import BaseAlert from '../BaseAlert/BaseAlert.vue'
+import BaseButton from '../BaseButton/BaseButton.vue'
+import BaseEmptyState from '../BaseEmptyState/BaseEmptyState.vue'
+import BaseSkeleton from '../BaseSkeleton/BaseSkeleton.vue'
+import OperatorGrid from '../OperatorGrid/OperatorGrid.vue'
+import OperatorStrip from '../OperatorStrip/OperatorStrip.vue'
+import type { OperatorOption } from '../OperatorStrip/types'
+import PinInput from '../PinInput/PinInput.vue'
+import PinPad from '../PinPad/PinPad.vue'
 
 const {
   operators,
@@ -26,6 +24,8 @@ const {
   hint,
   busy = false,
   pinError = null,
+  closeLabel = 'Voltar à produção',
+  blockedNote = 'A consulta de produções continua disponível.',
 } = defineProps<{
   /** The cooks frozen at the opening of the dialog (LIFO); null while they load. */
   operators: Operator[] | null
@@ -39,6 +39,10 @@ const {
   busy?: boolean
   /** The refusal of the last attempt (INVALID_PIN, OPERATOR_BLOCKED, DEVICE_BLOCKED...). */
   pinError?: ApiError | null
+  /** The way out of the blocked device (screen 14): each screen names where it goes back to. */
+  closeLabel?: string
+  /** The line under the blocked device alert. */
+  blockedNote?: string
 }>()
 
 /** The chosen cook: kept by the dialog while it is open (decision 50). */
@@ -135,8 +139,8 @@ defineExpose({
       <BaseAlert data-part="device-blocked" tone="danger" :icon="Lock" live>
         As confirmações ficam indisponíveis por {{ errors.deviceCountdown.value }}. O administrador foi avisado.
       </BaseAlert>
-      <p class="text-sm text-text-muted">A consulta de produções continua disponível.</p>
-      <BaseButton variant="secondary" class="self-start" @click="emit('close')">Voltar à produção</BaseButton>
+      <p class="text-sm text-text-muted">{{ blockedNote }}</p>
+      <BaseButton variant="secondary" class="self-start" @click="emit('close')">{{ closeLabel }}</BaseButton>
     </template>
 
     <BaseAlert v-else-if="loadError" tone="danger" live>

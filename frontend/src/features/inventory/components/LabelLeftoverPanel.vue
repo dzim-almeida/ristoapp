@@ -6,11 +6,26 @@ import { ref } from 'vue'
 import { BaseAlert, BaseButton, BaseDecimalInput, BaseField } from '@/shared/components'
 
 import type { ReadEntry } from '../composables/useLabelReading'
+import type { LabelUse } from '../types'
 import { UNIT_LABELS } from '../constants'
 import { dayAndTime, quantityPlaces } from '../label-reading'
 import { formatQuantity } from '../utils'
 
-const { entry, error = null, disabled = false } = defineProps<{ entry: ReadEntry; error?: string | null; disabled?: boolean }>()
+/** What the panel shows of the reading: a saved one, or one still in the list of the device. */
+type LeftoverSource = Pick<ReadEntry, 'itemName'> & { use: Pick<LabelUse, 'unit' | 'quantity' | 'portion_label' | 'lot'> }
+
+const {
+  entry,
+  error = null,
+  disabled = false,
+  device = false,
+} = defineProps<{
+  entry: LeftoverSource
+  error?: string | null
+  disabled?: boolean
+  /** The shared device (Operational 10 §11.4): "Incluir a sobra" puts it in the list. */
+  device?: boolean
+}>()
 
 const emit = defineEmits<{ save: [quantity: string | null]; back: [] }>()
 
@@ -39,7 +54,8 @@ const show = (value: string) => formatQuantity(value, entry.use.unit)
     <div class="flex flex-wrap justify-end gap-3">
       <BaseButton variant="secondary" :disabled="disabled" @click="emit('back')">Voltar à leitura</BaseButton>
       <BaseButton :disabled="disabled" @click="emit('save', quantity)">
-        {{ quantity ? `Etiquetar sobra de ${show(quantity)}` : 'Etiquetar sobra' }}
+        <template v-if="device">{{ quantity ? `Incluir a sobra de ${show(quantity)}` : 'Incluir a sobra' }}</template>
+        <template v-else>{{ quantity ? `Etiquetar sobra de ${show(quantity)}` : 'Etiquetar sobra' }}</template>
       </BaseButton>
     </div>
   </div>

@@ -1,23 +1,10 @@
 import { deviceHttp } from '@/shared/api/device'
-import { successEnvelope } from '@/shared/api/envelope'
 
-import { operatorSchema } from '../schemas/operator.schema'
 import { createProductionService, type ProductionService } from '../service'
-import type { Operator } from '../types'
-
-const operatorsEnvelope = successEnvelope(operatorSchema.array())
 
 /**
  * The production of the shared device (Production 19): the same calls as the app, through the
- * device client (the routes of Operational 03 to 05), plus the cooks of the selection. The device
- * has no return of a reading nor the lot's readings: they come with Operational 10.
+ * device client (the routes of Operational 03 to 05). The cooks of the selection moved to
+ * `shared/api/operators.ts` (Operational 10 D2).
  */
-export const deviceProductionService: ProductionService & { listOperators(): Promise<Operator[]> } = {
-  ...createProductionService(deviceHttp),
-
-  /** Cooks with a PIN, in the LIFO order of this device (decision 44). */
-  async listOperators(): Promise<Operator[]> {
-    const { data } = await deviceHttp.get<unknown>('/operators')
-    return operatorsEnvelope.parse(data).data
-  },
-}
+export const deviceProductionService: ProductionService = createProductionService(deviceHttp)

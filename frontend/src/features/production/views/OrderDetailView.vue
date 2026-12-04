@@ -57,13 +57,13 @@ function announce(text: string, tone: 'success' | 'neutral'): void {
 }
 
 const pending = computed(() => order.value?.status === 'pending')
-// The reading of the app through the bridge (D1); the device reads with Operational 10 (D2)
-const canRead = computed(() => !device && isLabelReadingAvailable())
+// The reading through the bridge (D1): the app's host, or the device's since Operational 10
+const canRead = computed(() => isLabelReadingAvailable())
 
 async function readLabels(): Promise<void> {
   const current = order.value
   if (!current) return
-  const answer = await requestLabelReading({ order: { id: current.id, code: current.code } })
+  const answer = await requestLabelReading({ order: { id: current.id, code: current.code, responsibleName: current.responsible_name } })
   if (answer.status === 'closed' && answer.changed) void refetch()
 }
 

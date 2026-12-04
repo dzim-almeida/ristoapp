@@ -11,11 +11,18 @@ import { UNIT_LABELS } from '../constants'
 import { formatQuantity } from '../utils'
 import LabelLotCard from './LabelLotCard.vue'
 
-const { info, error = null, disabled = false } = defineProps<{
+const {
+  info,
+  error = null,
+  disabled = false,
+  device = false,
+} = defineProps<{
   info: LabelInfo
   /** The message under the quantity field. */
   error?: string | null
   disabled?: boolean
+  /** The shared device (Operational 10 §11.4): "Incluir" puts it in the list, nothing is written. */
+  device?: boolean
 }>()
 
 const tab = defineModel<'take' | 'return'>('tab', { required: true })
@@ -35,8 +42,16 @@ const options = computed(() => [
 ])
 const unit = computed(() => UNIT_LABELS[info.item.unit])
 const show = (value: string) => formatQuantity(value, info.item.unit)
+const takeLabel = computed(() => {
+  if (device) return quantity.value ? `Incluir ${show(quantity.value)}` : 'Incluir'
+  return quantity.value ? `Tirar ${show(quantity.value)}` : 'Tirar'
+})
+const returnLabel = computed(() => {
+  if (device) return 'Incluir a devolução'
+  return quantity.value ? `Devolver ${show(quantity.value)}` : 'Devolver'
+})
 const refusal = (use: LabelUse) => {
-  const text = refusalText(use.return_refusal ?? '', { returns: use.returns, lotStatus: info.lot_status }, 'Esta leitura não pode ser devolvida.')
+  const text = refusalText(use.return_refusal ?? '', { returns: use.returns, lotStatus: info.lot_status, device }, 'Esta leitura não pode ser devolvida.')
   return text.title ? `${text.title} ${text.text}` : text.text
 }
 </script>
@@ -56,7 +71,7 @@ const refusal = (use: LabelUse) => {
         <BaseDecimalInput v-model="quantity" :places="quantityPlaces(info.item.unit)" :suffix="unit" :invalid="!!error" :disabled="disabled" />
       </BaseField>
       <p class="text-xs text-text-muted">A etiqueta continua guardada até o pote acabar. Não existe etiqueta de sobra no lote inteiro.</p>
-      <BaseButton :disabled="disabled" @click="emit('take', quantity)">{{ quantity ? `Tirar ${show(quantity)}` : 'Tirar' }}</BaseButton>
+      <BaseButton :disabled="disabled" @click="emit('take', quantity)">{{ takeLabel }}</BaseButton>
     </template>
 
     <template v-else>
@@ -79,7 +94,7 @@ const refusal = (use: LabelUse) => {
         <BaseDecimalInput v-model="quantity" :places="quantityPlaces(info.item.unit)" :suffix="unit" :invalid="!!error" :disabled="disabled" />
       </BaseField>
       <BaseButton :disabled="disabled || !chosen?.can_return" @click="chosen && emit('giveBack', chosen, quantity)">
-        {{ quantity ? `Devolver ${show(quantity)}` : 'Devolver' }}
+        {{ returnLabel }}
       </BaseButton>
     </template>
 

@@ -224,6 +224,11 @@ export const LOSS_BANNER = 'A perda declarada só explica a diferença da contag
 export const LOSS_FUTURE = 'A data da perda não pode estar no futuro.'
 export const LOSS_NOT_YOURS = 'Só quem declarou pode corrigir antes da contagem ser validada.'
 export const LOSS_CLOSED = 'A contagem já foi validada. Só o administrador pode corrigir.'
+/** The device knows the author only by the PIN (Operational 10 §9). */
+export const DEVICE_LOSS_NOT_YOURS = 'Só quem declarou pode corrigir ou cancelar esta perda.'
+export const DEVICE_LOSS_COUNTED = 'Esta perda já entrou numa contagem validada e não pode mais mudar.'
+/** The device's own lots page, written as text: features do not import each other. */
+export const DEVICE_LOTS_ROUTE_NAME = 'dispositivo-producao-lotes'
 
 /** The badge of each line of "Minhas movimentações" (Inventory 34 §11.3; D5 for the two not in B11). */
 export const MY_MOVEMENT_KINDS: Record<MyMovementKind, { label: string; tone: BadgeTone }> = {

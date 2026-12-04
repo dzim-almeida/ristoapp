@@ -37,6 +37,8 @@ export const inventoryKeys = {
 /** The lots page and the lot detail of Produções, written as text (Inventory 20 §5). */
 export const LOTS_ROUTE_NAME = 'producao-lotes'
 export const LOT_ROUTE_NAME = 'producao-lote'
+/** The device home (production overview), written as text: features do not import each other. */
+export const DEVICE_PRODUCTION_HOME_ROUTE_NAME = 'dispositivo-producao-visao-geral'
 
 export const ITEM_GONE_NOTICE = 'Este insumo não existe mais. A lista foi atualizada.'
 

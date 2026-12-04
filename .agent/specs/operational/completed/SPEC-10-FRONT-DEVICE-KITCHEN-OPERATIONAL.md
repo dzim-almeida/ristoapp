@@ -2,17 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-04) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Operational 09 (backend: `POST /operational/labels/batch`, perdas com PIN e `kitchen-movements`), Operational 11 (sobra pelo `use_index`), Inventory 32 (diálogo e painéis da leitura no app, ponte `useLabelReading`), Inventory 34 (`MyMovementsTable`, `MyMovementBadge`, `toKitchenLossDraft`), Transactions 20 (`DeclaredLossDialog`, ponte `useDeclaredLoss`), Production 21 (detalhe da OP e conclusão com "Etiquetas lidas") |
 | Bloqueia     | — |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) revisão 6 (1), decisões 94 a 100, 105, 120, 123 a 125 e 127; [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 12, 43, 44, 47 e 50; [Operational 09](./completed/SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) §4 a §6; Figma A01 a A14 e B01 a B10 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) revisão 6 (1), decisões 94 a 100, 105, 120, 123 a 125 e 127; [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 12, 43, 44, 47 e 50; [Operational 09](./SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) §4 a §6; Figma A01 a A14 e B01 a B10 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) o código fica nas features donas das telas do app (`inventory`, `movements`, `production`), com serviços do aparelho, como a Production 19 (D1); (2) `OperatorStep`, `usePinErrors` e a lista de cozinheiros vão para `shared/`, porque três features passam a usá-los (D2); (3) a sobra de uma leitura da mesma lista vai numa segunda chamada logo depois do lote, com o mesmo PIN, porque o lote não referencia uma leitura que ainda não existe (D3); (4) "Ler etiqueta" do menu é uma rota que abre o diálogo e volta para Produções ao fechar (D4); (5) "Lotes e Validade" vira item próprio do menu do aparelho (D5); (6) a etiqueta da sobra é impressa no próprio diálogo (A12), com a montagem da etiqueta movida para `shared/utils` (D6); (7) os sons são gerados pelo Web Audio, sem arquivo (D7).
 
 
 > **Revisão 2 (2026-12-03) — respostas da revisão do conjunto:** o usuário escolheu manter o tudo ou nada também na sobra: a D3 passa a usar a Operational 11 (`use_index`), e a segunda chamada sai. As outras decisões da Revisão 1 continuam a confirmar na revisão do conjunto.
 
+
+> **Revisão 3 (2026-12-04) — implementação:** o usuário confirmou as decisões D1 a D9 na revisão do conjunto. Diferenças da spec, todas registradas aqui: (1) o pedido da ponte `useLabelReading` com `order` ganhou `responsibleName` opcional, para marcar primeiro quem abriu a OP (decisão 47 do `operational`); (2) o backend recusa a perda já contada com `DECLARED_LOSS_CLOSED`, não `DECLARED_LOSS_COUNTED`: o diálogo mapeia esse código para o texto do §9; (3) "Ver lote" da Movimentações leva à lista de lotes do aparelho com `?busca=` e o código, porque a linha só traz o código do lote; (4) o teste do menu (caso 29) ficou em `router.test.ts`, não em `DeviceLayout.test.ts`; (5) o `OperatorStep` ganhou as props `closeLabel` e `blockedNote`, para cada diálogo dizer o que continua disponível no bloqueio; (6) o `useLossItemSearch` ganhou um parâmetro `source` (`search`, `device`), para o aparelho buscar pelas rotas dele; (7) "Lotes e Validade" é uma rota pai com nome próprio (`dispositivo-lotes-e-validade`) que redireciona para a lista, mantendo os nomes das filhas; (8) a sobra de uma leitura antiga (devolução de uma porção usada) é oferecida no painel de devolução, com "Etiquetar sobra"; (9) uma recusa que não é do PIN remonta o passo do PIN (`stepKey`), limpando os dígitos e mantendo o cozinheiro escolhido; (10) na verificação no navegador, a tabela das movimentações estourava a página em 390 px (o "Ações" só para leitor de tela escapava do contêiner rolável): o contêiner do `MyMovementsTable` ganhou `relative`, e a barra de etapas da leitura mostra só a etapa atual no celular.
 ---
 
 ## 1. Objetivo
@@ -309,16 +311,16 @@ Conta de 60 em 60 s a partir da abertura; qualquer `pointerdown`, `keydown` ou l
 
 ## 15. Critérios de aceite
 
-- [ ] Menu do aparelho com os cinco itens na ordem do A01; "Declarar perda" e "Ler etiqueta" no cabeçalho da Visão Geral de Produção e da Movimentações.
-- [ ] Ler etiqueta no aparelho: a lista não grava nada até o PIN; o lote grava tudo ou nada; a recusa marca a linha certa e volta à etapa 1.
-- [ ] Lote inteiro, devolução, sobra e descarte funcionam no aparelho; a sobra imprime a etiqueta nova (A12).
-- [ ] 60 s sem uso fecham o diálogo e descartam a lista; um som para leitura e outro para recusa.
-- [ ] Leitura dentro da OP no aparelho grava como `production_use` da OP.
-- [ ] Declarar, corrigir e cancelar perda com PIN; perda de outro cozinheiro recusada com o texto do §9.
-- [ ] Movimentações do aparelho: 12 h, filtro por cozinheiro, menu da linha.
-- [ ] O PIN nunca fica em estado reativo nem em armazenamento.
-- [ ] Verificação no navegador (skill `verify`) em 390 × 844, 768 × 1024, 1280 × 800 e 1440 × 900, sem rolagem horizontal.
-- [ ] Suíte do frontend, `vue-tsc`, lint e `check_harness.py` verdes.
+- [x] Menu do aparelho com os cinco itens na ordem do A01; "Declarar perda" e "Ler etiqueta" no cabeçalho da Visão Geral de Produção e da Movimentações.
+- [x] Ler etiqueta no aparelho: a lista não grava nada até o PIN; o lote grava tudo ou nada; a recusa marca a linha certa e volta à etapa 1.
+- [x] Lote inteiro, devolução, sobra e descarte funcionam no aparelho; a sobra imprime a etiqueta nova (A12).
+- [x] 60 s sem uso fecham o diálogo e descartam a lista; um som para leitura e outro para recusa.
+- [x] Leitura dentro da OP no aparelho grava como `production_use` da OP.
+- [x] Declarar, corrigir e cancelar perda com PIN; perda de outro cozinheiro recusada com o texto do §9.
+- [x] Movimentações do aparelho: 12 h, filtro por cozinheiro, menu da linha.
+- [x] O PIN nunca fica em estado reativo nem em armazenamento.
+- [x] Verificação no navegador (skill `verify`) em 390 × 844, 768 × 1024, 1280 × 800 e 1440 × 900, sem rolagem horizontal.
+- [x] Suíte do frontend, `vue-tsc`, lint e `check_harness.py` verdes.
 
 ## 16. Casos de teste
 

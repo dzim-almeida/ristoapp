@@ -11,7 +11,16 @@ import type { MyMovement } from '../types'
 
 export type MyMovementAction = 'lot' | 'return' | 'edit' | 'cancel'
 
-const { row, disabled = false } = defineProps<{ row: MyMovement; disabled?: boolean }>()
+const {
+  row,
+  disabled = false,
+  pinChecksAuthor = false,
+} = defineProps<{
+  row: MyMovement
+  disabled?: boolean
+  /** The device: the PIN tells the author of a loss, so it is offered unless refused (Operational 10). */
+  pinChecksAuthor?: boolean
+}>()
 
 const emit = defineEmits<{ request: [action: MyMovementAction, row: MyMovement] }>()
 
@@ -20,7 +29,8 @@ const lotCode = computed(() => (row.kind === 'production' ? row.reference_code :
 const isLoss = computed(() => row.kind === 'declared_loss')
 // "Devolver" always on a reading: the dialog refuses with the right text (D6)
 const canReturn = computed(() => row.kind === 'label_use' && Boolean(row.lot_code && row.label) && isLabelReadingAvailable())
-const hasItems = computed(() => (isLoss.value ? row.can_edit === true : Boolean(lotCode.value) || canReturn.value))
+const canEdit = computed(() => (pinChecksAuthor ? row.can_edit !== false : row.can_edit === true))
+const hasItems = computed(() => (isLoss.value ? canEdit.value : Boolean(lotCode.value) || canReturn.value))
 </script>
 
 <template>
