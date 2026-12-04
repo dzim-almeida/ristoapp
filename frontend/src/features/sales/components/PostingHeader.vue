@@ -1,20 +1,16 @@
 <script setup lang="ts">
-import { ChevronDown, Undo2 } from '@lucide/vue'
+import { CircleX } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseButton, BaseDropdownMenu, BaseDropdownMenuItem } from '@/shared/components'
+import { BaseButton } from '@/shared/components'
 
 import type { PostingDetail } from '../types'
 import { formatDateAt, formatPeriod } from '../utils'
 import PostingStatusBadge from './PostingStatusBadge.vue'
 
-const { posting, canReverse = false } = defineProps<{
-  posting: PostingDetail
-  /** The reversal dialog arrives with Sales 15: until then the button is not drawn (D7). */
-  canReverse?: boolean
-}>()
+const { posting } = defineProps<{ posting: PostingDetail }>()
 
-const emit = defineEmits<{ reverse: [] }>()
+const emit = defineEmits<{ cancel: [] }>()
 
 const confirmed = computed(() => posting.status === 'confirmed')
 const subtitle = computed(() => {
@@ -35,13 +31,9 @@ const subtitle = computed(() => {
       </div>
       <p data-part="subtitle" class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
     </div>
-    <!-- One "Ações" menu, as the item detail of the stock (user review 2026-11-20); the shortfalls have
-         their own notice in the page (user review 2026-11-23) -->
-    <BaseDropdownMenu v-if="confirmed && canReverse" align="end" width="md">
-      <template #trigger>
-        <BaseButton variant="secondary" :trailing-icon="ChevronDown" data-part="actions">Ações</BaseButton>
-      </template>
-      <BaseDropdownMenuItem v-if="canReverse" :icon="Undo2" @select="emit('reverse')">Estornar lançamento</BaseDropdownMenuItem>
-    </BaseDropdownMenu>
+    <!-- The frame K03: the only action, in sight (Sales 21 D2) -->
+    <BaseButton v-if="confirmed" variant="secondary" :leading-icon="CircleX" class="self-start" data-part="cancel" @click="emit('cancel')">
+      Cancelar lançamento
+    </BaseButton>
   </div>
 </template>

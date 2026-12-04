@@ -1,5 +1,16 @@
 # Sales — Histórico de alterações
 
+## 2026-12-04 — Sales 21 Vendas sem baixa nem divergência (telas)
+**Módulos afetados:** sales (frontend)
+### Alterado
+- Histórico (K01): subtítulo "Elas não baixam o estoque", três cartões (Lançamentos no mês, Consumo esperado, Cobertura da receita), cobertura "{x}% unidades" sem a contagem de divergência, selo "Cancelado" e "Cancelar lançamento" no menu da linha; lembrete e notas de rodapé com os textos novos.
+- Conferência (K02) e resultado (K03): consumo esperado por insumo (Insumo, Esperado, Custo médio só na conferência, Valor), com busca e filtro "Todos os tipos" no cliente; cartões Fichas inativas e Produtos do caixa; aviso neutro "Este lançamento não baixou nada do estoque".
+- Cancelar (K04) pede só a justificativa (10 a 400 caracteres); "Lançamento {código} cancelado. O estoque não mudou."; "Este lançamento já foi cancelado." fica no diálogo.
+- Pareamento e Nova venda: "Ignorado" sem "não baixa", "não entra na comparação", "cancelado em".
+- Filtro de situação na URL: `?situacao=cancelado` (aceita `estornado`).
+### Removido
+- Tela, rota, schemas, composables e componentes de divergência; tabela de abaixo do mínimo; senha do estorno. `/vendas/divergencias` redireciona para o histórico com "As divergências não existem mais: as vendas só comparam com a contagem."
+
 ## 2026-12-01 — Sales 20 Vendas só para análise
 **Módulos afetados:** sales, inventory (contrato de vendas removido)
 ### Adicionado

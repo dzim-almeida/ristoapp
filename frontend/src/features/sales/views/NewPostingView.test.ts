@@ -212,7 +212,8 @@ describe('NewPostingView', () => {
     )
     // Only the posted days: no explanation under them (user review 2026-11-22)
     expect(wrapper!.get('[data-part="overlap"]').text()).not.toContain('O sistema só avisa')
-    expect(wrapper!.get('[data-part="reversed-notice"]').text()).toBe('Este arquivo já foi lançado em 15/11 e estornado em 16/11 (VD-2026-004).')
+    // Sales 21 · case 20
+    expect(wrapper!.get('[data-part="reversed-notice"]').text()).toBe('Este arquivo já foi lançado em 15/11 e cancelado em 16/11 (VD-2026-004).')
     expect(button('Continuar para o pareamento').attributes('disabled')).toBeUndefined()
   })
 

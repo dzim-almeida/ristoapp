@@ -52,7 +52,7 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Spec | Camada | Situação | O que entrega |
 |------|--------|----------|---------------|
 | [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) | Backend | Concluída (2026-12-01) | Vendas sem escrita no livro nem divergência; leitura do esperado e do faturamento |
-| [Sales 21](./SPEC-21-FRONT-ANALYTIC-SALES-SALES.md) | Frontend | Backlog (escrita em 2026-12-03, aguarda a revisão do usuário) | Telas sem baixa nem divergência; "Cancelado" e cancelamento só com justificativa |
+| [Sales 21](./completed/SPEC-21-FRONT-ANALYTIC-SALES-SALES.md) | Frontend | Concluída (2026-12-04) | Telas sem baixa nem divergência; "Cancelado" e cancelamento só com justificativa |
 
 ## 2. Dependências
 

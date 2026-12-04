@@ -2,13 +2,22 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-04) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Sales 20 (backend: lançamento sem escrita no livro, sem divergência, cancelamento sem senha) |
 | Bloqueia     | — (vai no mesmo PR da Sales 20: sem esta spec, Conferência, Resultado e Histórico falham no zod) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; [acordo da baixa](../../docs/stock-count/ACORDO-BAIXA.md) decisões 59 a 62; [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) §4 e §5.1; Figma K01 a K05 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "K · Vendas") |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 59 a 62; [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) §4 e §5.1; Figma K01 a K05 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "K · Vendas") |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) "Cancelar lançamento" fica no cabeçalho do resultado e também no menu da linha (D2); (2) a URL antiga `/vendas/divergencias` vira um redirecionamento para Vendas com o aviso do K05 (D3); (3) o filtro de situação passa a `?situacao=cancelado` e aceita `estornado` dos links antigos (D4).
+
+> **Revisão 2 (2026-12-04) — implementação:** feita na branch `feat/count-and-label`, conferida com os frames K01 a K04 do Figma. Ajustes e decisões de código:
+> - **Revenda na conferência:** o `PreviewItemOut` não traz `is_resale`. A tela marca como revenda o insumo que o rascunho mandou para um item de revenda (vínculo do pareamento ou linha manual, `resaleItemIds`); o resultado usa o `is_resale` do `PostingItemOut`.
+> - **Arquivos de apoio novos:** `composables/useExpectedItems.ts` (busca, tipo e página no cliente, D5) e `components/ExpectedItemsFilters.vue` (a barra "Buscar insumo..." e "Todos os tipos"), usados pela conferência e pelo resultado; testes novos `ReviewSummaryCards.test.ts` e `ReviewNotices.test.ts`.
+> - **Diálogo K04:** recebe só `{ id, code, period_start, period_end, items_count }`, para abrir também pela linha do histórico (D2). `POSTING_ALREADY_REVERSED` fica no diálogo e recarrega as vendas; `POSTING_NOT_FOUND` fecha e avisa na página. O cancelamento recarrega `['sales']` e `['stock-count']` (as contagens deixam de comparar com o lançamento) e não mais `['inventory']`.
+> - **Selo "Cancelado":** tom neutro com ícone de "x", como o K01; "Confirmado" ganha o ícone de "check". O aviso "Cancelado em ..." do resultado fica neutro, no lugar do âmbar do estorno.
+> - **Aviso "info":** o `BaseAlert` não tem `tone="info"`; o "info" do §7 sai como `tone="neutral"` com o ícone `Info`, como nas outras telas da série.
+> - **Sobreposição:** o `OverlapNotice` ganha a prop `consequence`, que só a conferência liga (frase do K02); a Nova venda segue só com os dias.
+> - **Fixtures:** os nomes de marca dos frames ("Chopp Brahma") viram nomes fictícios nos dados de conferência e resultado.
 
 ---
 
@@ -143,11 +152,11 @@ Sales 20 §4 e §5.1: a conferência, o resultado, o histórico e os cartões se
 
 ## 11. Critérios de aceite
 
-- [ ] Conferência, Resultado e Histórico abrem com as respostas da Sales 20, sem saldo, mínimo nem divergência.
-- [ ] Cancelar pede só a justificativa e mostra "Cancelado".
-- [ ] Nenhuma tela, rota, schema ou texto de divergência; `/vendas/divergencias` leva a Vendas com o aviso.
-- [ ] Os textos do §3.1 trocados.
-- [ ] Os casos da §12 passam; `npm run test`, `vue-tsc` e `lint` limpos.
+- [x] Conferência, Resultado e Histórico abrem com as respostas da Sales 20, sem saldo, mínimo nem divergência.
+- [x] Cancelar pede só a justificativa e mostra "Cancelado".
+- [x] Nenhuma tela, rota, schema ou texto de divergência; `/vendas/divergencias` leva a Vendas com o aviso.
+- [x] Os textos do §3.1 trocados.
+- [x] Os casos da §12 passam; `npm run test`, `vue-tsc` e `lint` limpos.
 
 ## 12. Casos de teste
 

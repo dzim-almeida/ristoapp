@@ -310,11 +310,10 @@ const selectionText = computed(() =>
               </span>
               <span v-else data-part="target" class="inline-flex items-center gap-2 rounded-lg bg-surface-subtle px-2.5 py-1.5">
                 <Ban class="size-3.5 shrink-0 text-text-body" aria-hidden="true" />
-                <span class="text-sm font-medium text-text">Ignorado</span> <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">não baixa estoque</span>
+                <span class="text-sm font-medium text-text">Ignorado</span>
               </span>
-              <BaseTooltip v-if="row.link?.warning" text="A venda ainda baixa o estoque por esta ficha.">
-                <BaseBadge tone="amber" size="sm" tabindex="0">{{ WARNINGS[row.link.warning] }}</BaseBadge>
-              </BaseTooltip>
+              <!-- The sales only compare (Sales 21): no tooltip about the stock -->
+              <BaseBadge v-if="row.link?.warning" tone="amber" size="sm">{{ WARNINGS[row.link.warning] }}</BaseBadge>
             </div>
             <p v-if="rowErrors[row.key]" data-part="row-error" role="alert" class="text-xs text-danger">{{ rowErrors[row.key] }}</p>
           </div>
