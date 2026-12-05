@@ -1,6 +1,6 @@
 # Acordo — dashboard
 
-_Última atualização: 2026-12-05 (período da contagem e alinhamento aos frames, decisões 64 a 74) · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos), revisto em 2026-12-04 contra a `feat/count-and-label` (decisões 54 a 58) e com o gráfico do CMV redesenhado e aprovado (decisões 59 a 62) e o período da contagem decidido (63 a 67) e os textos alinhados aos frames (68), o "Estoque no fim" só em período que termina em contagem (69) o estado da primeira contagem (70), a comparação do período em andamento (71) a aba de perdas (72) e a faixa de avisos com os selos de tempo, aprovados no frame GI3 (73 e 74); as 30 specs da §5 aguardam a validação do usuário (P10 aceita em 2026-12-05); frontend aguarda os frames da P9_
+_Última atualização: 2026-12-05 (período da contagem e alinhamento aos frames, decisões 64 a 75) · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos), revisto em 2026-12-04 contra a `feat/count-and-label` (decisões 54 a 58) e com o gráfico do CMV redesenhado e aprovado (decisões 59 a 62) e o período da contagem decidido (63 a 67) e os textos alinhados aos frames (68), o "Estoque no fim" só em período que termina em contagem (69) o estado da primeira contagem (70), a comparação do período em andamento (71) a aba de perdas (72) e a faixa de avisos com os selos de tempo, aprovados no frame GI3 (73 e 74), e a faixa fica só com os cinco avisos do desenho (75); as 30 specs da §5 foram aceitas pelo usuário em 2026-12-05; frontend aguarda os frames da P9_
 
 ## 1. Contexto
 
@@ -160,6 +160,7 @@ Aprovado pelo usuário nas telas GH1 `1764:1521` e GH2 `1764:2137` (`figma/LINKS
 
 73. **Faixa "Pede ação hoje"** entre o cabeçalho e os quatro cards do topo, em uma linha, com um atalho por aviso: insumos zerados, lotes vencidos, contagens a validar, contagens atrasadas e vendas atrasadas (o usuário aprovou o frame GI3 em 2026-12-05). Sem aviso, a faixa não aparece. Os cards mais abaixo não mudam de lugar. Motivo: os avisos importantes ficavam no meio e no fim da página.
 74. **Selo de tempo no card que não segue o seletor**, ao lado do título: "Hoje" (valor em estoque, abaixo do mínimo, riscos de vencimento, CMV unitário e pendências) e "Contagem de {dd/mm}" (confiabilidade) (GI3). A evolução já diz isso no cabeçalho da seção. A ordem aprovada no GH1 fica: números principais primeiro. A divisão da página em blocos por tempo (frames GI1 e GI2) foi **recusada** por tirar essa prioridade.
+75. **A faixa fica só com os cinco avisos da 73** (o usuário decidiu em 2026-12-05; resolve a P16). "Validade a revisar" (57) e os lotes que vencem em 24 horas não entram: continuam nos cards "Pendências" e "Riscos de vencimento".
 
 ## 3. Consequências
 
@@ -214,7 +215,7 @@ Período sem contagem completa, sem venda ou sem dado **não é erro**: a seçã
 
 ## 5. Mapeamento das specs
 
-Proposta, a confirmar. Os números dos outros módulos seguem a ponta de `origin/feat/count-and-label` (Inventory 36, Stock-Count 28, Sales 21, Production 21, Transactions 20, Tech-spec 19, NAV 02, UI 17) e **podem mudar no merge** (P8). A coluna "Base" diz o que cada spec consome.
+Aceita pelo usuário em 2026-12-05. Os números dos outros módulos seguem a ponta de `origin/feat/count-and-label` (Inventory 36, Stock-Count 28, Sales 21, Production 21, Transactions 20, Tech-spec 19, NAV 02, UI 17) e **podem mudar no merge** (P8). A coluna "Base" diz o que cada spec consome.
 
 | Ordem | Spec | Módulo | Camada | Conteúdo | Depende de |
 |-------|------|--------|--------|----------|------------|
@@ -270,7 +271,7 @@ Proposta, a confirmar. Os números dos outros módulos seguem a ponta de `origin
 - ~~P13. O admin pode trocar o dia declarado?~~ Fechado na decisão 66: pode, ao validar.
 - ~~P14. Hora que decide o dia já preenchido.~~ Fechado na decisão 67: não há preenchimento.
 - ~~P15. Aba de perdas com conferências parciais.~~ Fechado na decisão 72.
-- **P16. Outros avisos na faixa (73):** "validade a revisar" (57) e lotes que vencem em 24 horas também pedem ação e não estavam no desenho. Proposta: os dois entram, e a faixa passa a poder ocupar duas linhas.
+- ~~P16. Outros avisos na faixa.~~ Fechado na decisão 75: não entram.
 
 ## 7. Fora do escopo (registrado)
 

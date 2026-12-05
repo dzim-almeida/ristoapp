@@ -1,6 +1,6 @@
 # `dashboard` — painel inicial do administrador
 
-Tela inicial que responde a três perguntas do restaurante: quanto custou o consumo no último período medido, quanto há em estoque hoje e quais insumos ou lotes pedem atenção. Situação: **specs escritas e em validação** (gráfico do CMV redesenhado e aprovado em 2026-12-04), nada implementado (`frontend/src/features/dashboard` é um placeholder).
+Tela inicial que responde a três perguntas do restaurante: quanto custou o consumo no último período medido, quanto há em estoque hoje e quais insumos ou lotes pedem atenção. Situação: **specs aceitas** em 2026-12-05 (design de referência: frame GI3), nada implementado (`frontend/src/features/dashboard` é um placeholder).
 
 | Documento | O que tem |
 |-----------|-----------|

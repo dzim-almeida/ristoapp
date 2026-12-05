@@ -6,7 +6,7 @@
 | Camada       | Frontend |
 | Dependências | Dashboard 07 (base), 09 (`useStock` e `DESTINATIONS.stock`) e 12 (`purchasesPendingSchema` e `DESTINATIONS.purchasesPending`) |
 | Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 28, 42 e 73; Figma GI3 `1802:1761` (`figma/LINKS.md`) |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 28, 42, 73 e 75; Figma GI3 `1802:1761` (`figma/LINKS.md`) |
 
 ---
 
@@ -21,7 +21,7 @@ Mostrar, entre o cabeçalho e os quatro cards do topo, uma faixa de uma linha co
 
 **Fora do escopo**
 - Rota nova no backend: a faixa usa `GET /dashboard/stock` e `GET /dashboard/purchases-pending`.
-- Valores em R$, detalhes ou outros avisos além dos da §5 (acordo, P16).
+- Valores em R$, detalhes ou outros avisos além dos da §5. "Validade a revisar" e lotes que vencem em 24 horas não entram (acordo, decisão 75).
 - Dispensar ou silenciar um aviso.
 
 ## 3. Arquivos afetados
