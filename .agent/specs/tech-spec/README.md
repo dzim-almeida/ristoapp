@@ -35,7 +35,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 |------|---------|--------|----------|---------------|
 | Tech-spec 15 | [`SPEC-15-TENANT-READS-TECH-SPEC.md`](./completed/SPEC-15-TENANT-READS-TECH-SPEC.md) | Backend | Concluída | Leituras de fichas por `TenantContext` e exportação no `public.py` |
 | Tech-spec 16 | [`SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md`](./completed/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) | Frontend | Concluída | Fichas em leitura no aparelho |
-| Tech-spec 20 | [`SPEC-20-DASHBOARD-CONTRACT-TECH-SPEC.md`](./SPEC-20-DASHBOARD-CONTRACT-TECH-SPEC.md) | Backend | Backlog (série do dashboard) | Contrato do CMV unitário das fichas finais ativas para o painel |
+| Tech-spec 20 | [`SPEC-20-DASHBOARD-CONTRACT-TECH-SPEC.md`](./completed/SPEC-20-DASHBOARD-CONTRACT-TECH-SPEC.md) | Backend | Concluída (2026-12-05) | Contrato do CMV unitário das fichas finais ativas para o painel |
 
 ### Série da baixa por contagem (planejada)
 

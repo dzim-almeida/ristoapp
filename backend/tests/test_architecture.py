@@ -348,6 +348,12 @@ RECIPES_PUBLIC_API = {
     "get_recipe_out",
     "list_recipe_category_options",
     "list_recipes",
+    # Tech-spec 20 · case 13: the unit CMV of the menu for the dashboard
+    "DishRef",
+    "MenuCosts",
+    "MenuDish",
+    "get_active_dishes",
+    "get_menu_costs",
 }
 
 

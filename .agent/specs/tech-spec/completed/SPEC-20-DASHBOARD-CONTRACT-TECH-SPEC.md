@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Tech-spec 02 e 04 (custeio e painel de fichas) e Tech-spec 17 (uso do insumo), na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38) |
 | Bloqueia     | Dashboard 04 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13 a 15, 18 a 20 e 37; fatos F4, F5 e F21; Figma P1 `1677:1513` (CMV unitário do cardápio) |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 13 a 15, 18 a 20 e 37; fatos F4, F5 e F21; Figma P1 `1677:1513` (CMV unitário do cardápio) |
 
 > **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
+> **Revisão 2 (2026-12-05) — implementação:** (1) o caso 2 compara o lucro com o detalhe (`GET /recipes/{id}`, `financials.profit`), porque a lista não traz o lucro. (2) `Health` não entra no contrato: `MenuDish.health` é um `StrEnum`, e o painel lê o valor. (3) Fora da lista: `.agent/rules/backend-architecture.md` §4 (contrato do `recipes`).
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03); `recipes/public.py` é igual lá e aqui nos pontos que esta spec toca.
 
@@ -130,12 +132,12 @@ As fichas finais ativas (e da categoria), por `name` sem acento e `recipe_id`. S
 
 ## 9. Critérios de aceite
 
-- [ ] `get_menu_costs` lista só fichas finais ativas, do maior CMV% para o menor, com custo, preço, lucro, CMV% e classificação iguais aos de `GET /recipes`.
-- [ ] `total_dishes` e `missing_cost_count` contam todas as fichas ativas do filtro, mesmo com `limit`.
-- [ ] Sub-receita e ficha inativa não aparecem.
-- [ ] `get_active_dishes` devolve as mesmas fichas, sem custo.
-- [ ] Nada de outra empresa entra.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] `get_menu_costs` lista só fichas finais ativas, do maior CMV% para o menor, com custo, preço, lucro, CMV% e classificação iguais aos de `GET /recipes`.
+- [x] `total_dishes` e `missing_cost_count` contam todas as fichas ativas do filtro, mesmo com `limit`.
+- [x] Sub-receita e ficha inativa não aparecem.
+- [x] `get_active_dishes` devolve as mesmas fichas, sem custo.
+- [x] Nada de outra empresa entra.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

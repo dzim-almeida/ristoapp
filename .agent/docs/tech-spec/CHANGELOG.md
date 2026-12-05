@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Tech-spec 20 Contrato de fichas para o painel
+**Módulos afetados:** recipes (contrato), dashboard (consumidor)
+### Adicionado
+- `get_menu_costs` (`MenuCosts`, `MenuDish`): fichas finais ativas pelo CMV% decrescente, com custo por porção, preço, lucro líquido unitário, CMV%, classificação e `missing_cost`; `missing_cost_count` ("N fichas com custo incompleto", decisão 53) e `total_dishes` contam todas, mesmo com `limit`.
+- `get_active_dishes` (`DishRef`): as fichas finais ativas, sem custo, para contar "fichas ativas sem venda". Implementação em `services/menu_costs.py`.
+
 ## 2026-12-04 — Subtítulo das Fichas para quem não vê custos (F15)
 **Módulos afetados:** tech-spec (frontend em `features/recipes`)
 ### Alterado
