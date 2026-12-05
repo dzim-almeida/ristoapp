@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Ler etiquetas" (E07b, E08b, E10b; Stock-Count 19 §9.4): one reading for the whole count, in any
 // order. Every reading is already written, so closing only closes.
-import { Check, CircleX, ScanLine, TriangleAlert } from '@lucide/vue'
+import { Check, CircleX, Keyboard, ScanLine, TriangleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
@@ -26,8 +26,8 @@ const { rows, notice, weightRequest, busy, readCount, itemCount } = reading
 
 const mode = ref<'qr' | 'code'>('qr')
 const MODES = [
-  { value: 'qr', label: 'Ler QR Code' },
-  { value: 'code', label: 'Digitar código' },
+  { value: 'qr', label: 'Ler QR Code', icon: ScanLine },
+  { value: 'code', label: 'Digitar código', icon: Keyboard },
 ]
 const prefix = ref(`OP-${new Date().getFullYear()}-`)
 const number = ref('')

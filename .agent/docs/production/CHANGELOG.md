@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Componentes da separação apagados
+**Módulos afetados:** production (frontend)
+### Removido
+- `PortionChips.vue` e `LeftoverLabelDialog.vue`, sem uso desde a Production 21.
+
 ## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
 **Módulos afetados:** production (testes), inventory
 ### Removido

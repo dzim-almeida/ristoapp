@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Ler etiqueta" of the app (D08, D09; Inventory 32 §11.7): each reading writes at once (D2), so
 // "Fechar" and "Concluir" only close.
-import { Check, ScanLine } from '@lucide/vue'
+import { Check, Keyboard, ScanLine } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -31,8 +31,8 @@ const { panel, feedback, entries, fieldError, lookup, busy, correction, order } 
 
 const mode = ref<'qr' | 'code'>('qr')
 const MODES = [
-  { value: 'qr', label: 'Ler QR Code' },
-  { value: 'code', label: 'Digitar código' },
+  { value: 'qr', label: 'Ler QR Code', icon: ScanLine },
+  { value: 'code', label: 'Digitar código', icon: Keyboard },
 ]
 
 // A new request: the session starts over; a label in the request is read at once, without the camera

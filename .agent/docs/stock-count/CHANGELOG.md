@@ -1,5 +1,14 @@
 # Stock-Count — Histórico de alterações
 
+## 2026-12-04 — Ajustes das perguntas do `shared` e `downgrade` da Stock-Count 22
+**Módulos afetados:** stock-count (frontend; migração verificada)
+### Alterado
+- Avisos informativos em azul (`BaseAlert` tom `info`): "Rateado" no CMV por período, o total de "Todos os insumos" e "Rotina salva…".
+- "Todos os insumos" e "Grupos" com os ícones do L01; a leitura de etiqueta da contagem com os ícones do controle.
+- Stock-Count 24: o §9.5 descreve os selos do "Dia a dia" como no G03 (escolha da Revisão 3; o código não mudou).
+### Verificado
+- `downgrade -1` da migração `76c98ea50f7d` (Stock-Count 22): schema igual ao da revisão anterior e conversão de `separated` para `stored` com dados.
+
 ## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
 **Módulos afetados:** inventory (backend, migração e frontend), movements (frontend), production, operational e sales (testes), stock-count (fecha a série)
 ### Removido

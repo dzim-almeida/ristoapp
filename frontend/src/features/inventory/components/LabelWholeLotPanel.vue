@@ -37,8 +37,8 @@ const chosen = computed(() => info.uses.find((use) => use.id === chosenId.value)
 watch(tab, () => (quantity.value = null))
 
 const options = computed(() => [
-  { value: 'take', label: 'Tirar' },
-  { value: 'return', label: 'Devolver' },
+  { value: 'take', label: 'Tirar', icon: PackageOpen },
+  { value: 'return', label: 'Devolver', icon: Undo2 },
 ])
 const unit = computed(() => UNIT_LABELS[info.item.unit])
 const show = (value: string) => formatQuantity(value, info.item.unit)
@@ -60,11 +60,7 @@ const refusal = (use: LabelUse) => {
   <div data-part="whole-lot-panel" class="flex flex-col gap-4">
     <LabelLotCard :item-name="info.item.name" :code="info.lot.code" :status="info.lot_status" :expires-at="info.lot.expires_at" />
 
-    <div class="flex items-center gap-2">
-      <PackageOpen v-if="tab === 'take'" class="size-4 text-text-muted" aria-hidden="true" />
-      <Undo2 v-else class="size-4 text-text-muted" aria-hidden="true" />
-      <BaseSegmentedControl v-model="tab" :options="options" legend="Tirar ou devolver" :disabled="disabled || returnable.length === 0" block class="flex-1" />
-    </div>
+    <BaseSegmentedControl v-model="tab" :options="options" legend="Tirar ou devolver" :disabled="disabled || returnable.length === 0" block />
 
     <template v-if="tab === 'take'">
       <BaseField label="Quanto você está tirando?" :error="error ?? undefined">

@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-12-04) — Operational 10:** `MyMovementsTable` ganhou as props `showActor` (coluna "Quem"), `dayGroups`, `pinChecksAuthor`, `emptyTitle` e `emptyText`, e o contêiner da tabela ganhou `relative` (o "Ações" só para leitor de tela estourava a página em 390 px); `MyMovementActionsMenu` ganhou `pinChecksAuthor`.
 
+> **Revisão 5 (2026-12-04) — rótulo do menu (pergunta do `shared` fechada pelo usuário):** "Minhas movimentações" não cabia na barra lateral de 256 px (161 px de texto ativo para 143 px livres, medido com a Inter) e saía "Minhas movimen…". O `meta.nav` ganhou `label` opcional: o menu do cozinheiro mostra "Movimentações", e o título da página e a trilha seguem "Minhas movimentações". Diverge do texto do N01, com o aceite do usuário. O cozinheiro não tem o outro item "Movimentações", então não há ambiguidade.
+
 ---
 
 ## 1. Objetivo

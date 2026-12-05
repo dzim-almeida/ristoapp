@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Ler etiqueta" of the shared device (A02 to A14, B01, B02; Operational 10 §11.2): step 1 builds
 // the list without writing; step 2 asks who confirms with the PIN and writes the whole list.
-import { ArrowLeft, ArrowRight, ScanLine, Timer } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Keyboard, ScanLine, Timer } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 import {
@@ -46,8 +46,8 @@ const operatorId = ref<string | null>(null)
 
 const mode = ref<'qr' | 'code'>('qr')
 const MODES = [
-  { value: 'qr', label: 'Ler QR Code' },
-  { value: 'code', label: 'Digitar código' },
+  { value: 'qr', label: 'Ler QR Code', icon: ScanLine },
+  { value: 'code', label: 'Digitar código', icon: Keyboard },
 ]
 
 watch(
