@@ -22,6 +22,52 @@ Página nova: `Painel • Preview (03-12-2026)` (`1677:1512`). O frame parte de 
 | [E4 · Período estimado](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1712-2912) | `1712:2912` | 1024 × 955 | **Aprovado** em 2026-12-03 |
 | [P4 · Alternativas — Cards sem dados](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1720-1390) | `1720:1390` | 1218 | Referência: A escolhida |
 
+## Gráfico por intervalo entre contagens (opção A; 2026-12-04)
+
+Primeira rodada. Vale o que a seção "Histórico separado do filtro" não substitui: os estados G2 a G5 (dica, intervalo sem vendas, quem nunca lançou venda e celular).
+
+Substitui o gráfico por dia da P1 e da P2 (acordo, decisão 55 e P11). Frame [GA · estados](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1758-1390) (`1758:1390`, 1364 de largura), criado com cópias dos cards; a P1 e a P2 não foram alteradas.
+
+| Estado | `node-id` | O que mostra |
+|--------|-----------|--------------|
+| G1 · padrão | `1758:1397` | Últimos 8 intervalos, o do período escolhido em destaque, a diferença embaixo de cada um |
+| G2 · mouse ou teclado | `1758:1551` | Dica com Teórico, Real e Diferença do intervalo apontado |
+| G3 · intervalo sem vendas | `1758:1720` | Só o Real; "sem vendas" embaixo e o motivo na dica |
+| G4 · quem nunca lançou venda | `1758:1884` | "CMV REAL", só as barras do Real |
+| G5 · celular | `1758:1997` | 4 intervalos; o toque mostra os valores abaixo do gráfico, com "Ver relatório" |
+
+### Telas completas (2026-12-04, substituídas por GH1 e GH2)
+
+Cópias da P1 com o gráfico novo; os demais blocos são os da P1, e na GF2 os números que seguem o período foram trocados (fictícios).
+
+| Tela | `node-id` | O que mostra |
+|------|-----------|--------------|
+| [GF1 · Último intervalo (23/11 a 29/11)](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1760-1397) | `1760:1397` | Painel inteiro com o gráfico por intervalo |
+| [GF2 · Período estimado (30/11 a 02/12)](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1760-2042) | `1760:2042` | Cabeçalho, cards e visão financeira da E4; no gráfico, 7 intervalos fechados e a coluna em aberto com o Real estimado |
+
+Real estimado no gráfico (proposta): barra tracejada e clara depois de uma linha que separa o que já foi contado, com "3 dias" em cima e "estimado" embaixo; sem barra de Teórico enquanto faltarem vendas no trecho.
+
+### Histórico separado do filtro (**aprovado** em 2026-12-04)
+
+O usuário apontou que o gráfico não condiz com o filtro e pediu o Real na cor da marca. Estas telas **substituem GF1 e GF2** e o destaque de intervalo dos estados G1 a G5.
+
+| Tela | `node-id` |
+|------|-----------|
+| [GH1 · Último intervalo (23/11 a 29/11)](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1764-1521) | `1764:1521` |
+| [GH2 · Período estimado (30/11 a 02/12)](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1764-2137) | `1764:2137` |
+
+- **Visão financeira (segue o filtro):** um card com Teórico, Real e Diferença, no lugar do gráfico e do card "Diferença entre CMVs"; ao lado, as perdas por causa.
+- **"Evolução por contagem" (não segue o filtro):** seção própria, largura inteira, últimos 8 intervalos, sem destaque, com o trecho em aberto como Real estimado.
+- **Cor (2026-12-04, GH1 e GH2):** valem as cores anteriores (verde no Teórico e nas barras, mostarda, azul e cinza nas categorias). O que muda é o vermelho **dos gráficos**, um tom só (`#B91C1C`): Real, Real estimado, "Estragou", "Proteínas" e "Rendimento baixo". Links, botões e alertas seguem como antes. O usuário descartou a paleta de preto e cinza; o frame de três tons (`1765:1641`) também não vale.
+
+Interação aprovada (acordo, decisão 61): passar o mouse (ou focar pelo teclado) não muda os valores do topo, que são do período escolhido; clicar numa coluna abre o relatório da contagem que fecha o intervalo. O alternador "%" e "R$" sai do gráfico por ora.
+
+## Faixa de avisos e selos de tempo (**aprovado** em 2026-12-05)
+
+Frame [GI3 · Painel](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1802-1761) (`1802:1761`): é o GH1, na mesma ordem, com a faixa "Pede ação hoje" abaixo do cabeçalho e o selo de tempo nos cards que não seguem o seletor (acordo, decisões 73 e 74). **Substitui o GH1** como referência da página; o GH2 recebe os mesmos acréscimos (não redesenhado).
+
+GI1 `1792:1641` e GI2 `1794:1701` (página dividida em blocos por tempo) foram **recusados** e não valem.
+
 ## Mudanças no acordo (atualizar antes das specs)
 
 | Decisão | O que muda | Detalhe |

@@ -13,6 +13,8 @@ Rodadas de preview no Figma com o usuário. Vários desenhos foram refeitos pelo
 - Números lado a lado precisam somar de forma evidente; um destaque fora da soma foi lido como contraditório.
 - Âmbar com moderação (um por card); dado ausente usa o padrão de estado vazio do app, nunca texto cinza grande.
 - Vendas não são essenciais: sem elas, o bloco sai em vez de ficar vazio.
+- O que não segue o seletor de período fica em seção própria, com a referência escrita; dentro do bloco filtrado parece erro.
+- Cores (2026-12-04): um só tom de vermelho nos gráficos; vários tons confundem, e preto e cinza no lugar das cores foi recusado.
 
 ## Como aplicar
 Ao especificar ou ajustar tela do painel, confira estes pontos antes de mostrar. Quando houver dúvida de layout, ofereça três alternativas no Figma. Os frames aprovados estão em `../figma/LINKS.md`.

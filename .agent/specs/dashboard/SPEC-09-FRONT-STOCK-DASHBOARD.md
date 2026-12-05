@@ -4,9 +4,13 @@
 |--------------|-------|
 | Status       | Backlog (escrita em 2026-12-03; vazios e tablet/celular sem frame, ver P9) |
 | Camada       | Frontend |
-| Dependências | Dashboard 03 (`GET /dashboard/stock`) e Dashboard 07 (base); Inventory 41 (filtros novos de Estoque) e Production 23 (filtro "2 a 3 dias" de Lotes) |
+| Dependências | Dashboard 03 (`GET /dashboard/stock`), Dashboard 07 (base) e 08 (tokens de cor dos gráficos); Inventory 41 (filtros novos de Estoque) e Production 23 (filtro "2 a 3 dias" de Lotes) |
 | Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 10 a 12, 44, 45, 49 e 50; Figma P1 `1677:1513`, P2 `1702:1293`, E2 a E4 |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 10 a 12, 44, 45, 49, 50 e 62; Figma P1 `1677:1513`, P2 `1702:1293`, E2 a E4, GH1 `1764:1521` (cores) |
+
+> **Revisão 1 (2026-12-04) — decisão 62 do acordo:** a rosca usa os tokens de cor dos gráficos (Dashboard 08 §7.7).
+
+> **Revisão 2 (2026-12-05) — decisão 74 do acordo (frame GI3):** os três cards ("Valor em estoque", "Estoque abaixo do mínimo" e "Riscos de vencimento") levam o `TimeBasisChip` "Hoje" ao lado do título, também no estado vazio.
 
 ---
 
@@ -51,10 +55,10 @@ Conferido no código (2026-12-03):
 
 ## 5. Componentes e textos
 
-### 5.1. Valor do estoque (rosca)
+### 5.1. Valor em estoque (rosca)
 
-- Título "Valor do estoque" com a data e a hora da posição ("Posição de 03/12/2026, 14:32") e "Última contagem completa em 29/11/2026" quando existe (decisão 10).
-- **Rosca à esquerda**, valor registrado atual (`total_value`) no centro; **legenda** à direita com categoria, valor e `share_percent`. Até 6 fatias por cor da paleta da feature; o que passar vira "Outras" (soma, cinza, sem clique) (proposta, sem frame). A categoria abre o Estoque com `?categoria={id}`.
+- Título "Valor em estoque" (o do frame; acordo, decisão 68) com a data e a hora da posição ("Posição de 03/12/2026, 14:32") e "Última contagem completa em 29/11/2026" quando existe (decisão 10).
+- **Rosca à esquerda**, valor registrado atual (`total_value`) no centro; **legenda** à direita com categoria, valor e `share_percent`. Até 6 fatias; a maior usa `--rs-chart-real` (o vermelho único dos gráficos, "Proteínas" no frame) e as seguintes `--rs-chart-theoretical`, `--rs-chart-mustard`, `--rs-chart-blue` e `--rs-chart-grey`, como no GH1; o que passar vira "Outras" (soma, cinza, sem clique) (proposta, sem frame). A categoria abre o Estoque com `?categoria={id}`.
 - Cobertura: `items_without_cost > 0` mostra "{n} insumos com saldo sem custo" e o link "Ver insumos" para o Estoque com `?custo=sem` (Inventory 41); o valor mostrado é a parte conhecida (decisão 10).
 - Vazio (`categories` vazio): padrão A, "Nenhum insumo com saldo".
 - Acessível: `role="img"` com resumo ("Valor total R$ x em n categorias") e a legenda como lista; as fatias não dependem só de cor (rótulo e valor na legenda).
@@ -120,3 +124,4 @@ Linha com a rosca e, ao lado, os dois cards de alerta empilhados (P1). Cada card
 | 14 | `StockSection.test.ts` | Mudar o período não muda os dados mostrados (a seção ignora o seletor) |
 | 15 | `constants.test.ts` | `DESTINATIONS.stock`: nomes de rota existem; `nivel` e `situacao` são aceitos pelas telas |
 | 16 | `StockSection.stories.ts` | P1, vazio, tudo zerado |
+| 17 | `StockSection.test.ts` | Os três cards com o selo "Hoje" |

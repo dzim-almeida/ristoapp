@@ -6,13 +6,13 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Dashboard 01 (período e instantes); Production 22 (`get_yield_summary`); Stock-Count 29 (`get_recent_counts`, `get_count_report`) |
 | Bloqueia     | Dashboard 11 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 42, 46, 47 e 49; mapa dos campos: "Desvio de rendimento" e "Confiabilidade do estoque"; Figma P1 `1677:1513`, P2 `1702:1293`, R3 `1704:1349` |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 42, 46, 47, 49 e 65; mapa dos campos: "Desvio de rendimento" e "Confiabilidade do estoque"; Figma P1 `1677:1513`, P2 `1702:1293`, R3 `1704:1349` |
 
 ---
 
 ## 1. Objetivo
 
-A seção "Produção e contagem" tem dois cards com tempos diferentes. **"Desvio de rendimento"** segue o seletor: "N de M ordens renderam menos que o planejado", com a barra de três faixas (decisão 46). **"Confiabilidade do estoque"** usa a **última contagem validada**, fora do seletor (decisão 22): o "não explicado" em R$, as "sobras encontradas", a cobertura ("N de M insumos com comparação") e os 3 insumos de maior valor (decisões 21 e 47). A rota junta as duas leituras e as regras de soma que o painel define.
+A seção "Produção e contagem" tem dois cards com tempos diferentes. **"Desvio de rendimento"** segue o seletor: "N de M ordens renderam menos que o planejado", com a barra de três faixas (decisão 46). **"Confiabilidade do estoque"** usa a **última contagem completa validada**, fora do seletor (decisão 22; sem nenhuma completa, a última validada): o "não explicado" em R$, as "sobras encontradas", a cobertura ("N de M insumos com comparação") e os 3 insumos de maior valor (decisões 21 e 47). A rota junta as duas leituras e as regras de soma que o painel define.
 
 ## 2. Escopo
 
@@ -39,7 +39,7 @@ A seção "Produção e contagem" tem dois cards com tempos diferentes. **"Desvi
 
 Conferido no código (2026-12-03):
 - `ReportItemOut` (Stock-Count 18) traz `unexplained_value` (R$, **positivo** quando saiu mais do que o explicado e **negativo** quando saiu menos: `real − (estimado + perdas + vendido)`), `unexplained_percent`, `band`, `judged` (falso: uso direto sem vendas para comparar, decisão 118 da contagem), `use` (`direct`, `sub_recipe_only` ou `None`) e `cost_missing` (custo zero, valor zero). O relatório só traz os insumos contados com janela (`marked_at` e `ledger_marker_end`).
-- `CountRef` (Stock-Count 29) traz `execution_id`, `code`, `cut_at`, `completeness` (`complete` ou `partial`) e `missing_items`; `get_recent_counts(limit=1)` com `complete_only=False` é "a última contagem validada, não estornada".
+- `CountRef` (Stock-Count 29) traz `execution_id`, `code`, `cut_at`, `completeness` (`complete` ou `partial`) e `missing_items`; `get_recent_counts(limit=1)` dá a última contagem validada não estornada; com `complete_only=True`, a última completa.
 - `get_count_report` recusa contagem estornada (`COUNT_REVERSED`) e não concluída; a contagem de `get_recent_counts` não é nenhuma das duas.
 - `get_yield_summary(start, end)` (Production 22) conta as ordens **concluídas** com `closed_at` em `[start, end)`.
 
@@ -108,7 +108,7 @@ class ProductionCountOut(BaseModel):
 
 ### 6.2. Confiabilidade
 
-1. `counts = get_recent_counts(session, ctx, limit=1, complete_only=False)`. Vazio: `state = no_count`, zeros e `top = []`.
+1. `counts = get_recent_counts(session, ctx, limit=1, complete_only=True)`. Vazio: a mesma leitura com `complete_only=False` (empresa que ainda não fez uma contagem completa). Vazio de novo: `state = no_count`, zeros e `top = []`.
 2. Senão, `report = get_count_report(session, ctx, counts[0].execution_id)`.
 3. Sobre `report.items`:
    - `compared_items`: itens com `judged` verdadeiro **e** `unexplained_value` não nulo.
@@ -120,7 +120,9 @@ class ProductionCountOut(BaseModel):
    - `top`: os 3 itens comparados de maior `unexplained_value` **positivo**, por valor decrescente, depois nome sem acento e id; menos de 3 quando não há tantos.
 4. `count` traz `execution_id`, `code`, `cut_at`, `completeness` e `missing_items` da `CountRef` (a marca "completa" ou "parcial: faltam N insumos", decisão 22).
 
-Contagem estornada **sai** do cálculo porque `get_recent_counts` já a exclui, e o card volta para a validada anterior (decisão 22). Se a contagem for estornada **entre** as duas leituras, `get_count_report` levanta `COUNT_REVERSED` (`409`) e a seção falha sozinha; o frontend refaz a leitura (D4).
+O relatório de uma contagem completa compara desde a completa anterior, somando as conferências parciais do meio (Stock-Count 31 §6.6): o card mostra esse trecho inteiro sem conta própria.
+
+Contagem estornada **sai** do cálculo porque `get_recent_counts` já a exclui, e o card volta para a anterior pela mesma regra (decisão 22). Se a contagem for estornada **entre** as duas leituras, `get_count_report` levanta `COUNT_REVERSED` (`409`) e a seção falha sozinha; o frontend refaz a leitura (D4).
 
 Valores em R$ com 2 casas, meio para cima (o relatório já os entrega arredondados; as somas não re-arredondam além disso).
 
@@ -128,8 +130,8 @@ Valores em R$ com 2 casas, meio para cima (o relatório já os entrega arredonda
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | "Não explicado" soma só os positivos e "Sobras" só os negativos, sem compensar | O relatório dá o `unexplained_value` com sinal; somar tudo esconderia uma falta com uma sobra do mesmo tamanho. A decisão 23 pede o "não explicado" e as "sobras" como números separados. **Definição proposta pelo agente, a validar** |
-| D2 | A contagem usada é a última validada, **parcial ou completa** | Decisão 22: o card usa a última validada, com a marca "completa" ou "parcial: faltam N insumos" |
+| D1 | "Não explicado" soma só os positivos e "Sobras" só os negativos, sem compensar | O relatório dá o `unexplained_value` com sinal; somar tudo esconderia uma falta com uma sobra do mesmo tamanho. A decisão 23 pede o "não explicado" e as "sobras" como números separados. Confirmado pelo usuário em 2026-12-04 (acordo, decisão 54) |
+| D2 | A contagem usada é a última **completa**; a parcial só quando não há completa | Decisões 22 e 65: uma conferência de alguns insumos tomaria o card com a cobertura de poucos |
 | D3 | `compared_items` conta `judged` com valor | É a cobertura "N de M insumos com comparação" (decisão 21); o uso direto sem vendas fica em `direct_without_sales` |
 | D4 | `COUNT_REVERSED` entre as duas leituras falha a seção | A janela de corrida é de milissegundos, estornar é raro e o frontend já refaz a leitura; tratar dentro da rota complicaria sem ganho |
 | D5 | O bloco de rendimento devolve `closed_from` e `closed_to` | O atalho precisa dos mesmos instantes do contador; o frontend não deve recalcular o dia operacional (Dashboard 01 D2) |
@@ -138,13 +140,14 @@ Valores em R$ com 2 casas, meio para cima (o relatório já os entrega arredonda
 ## 8. Ajustes em outras specs
 
 - Nenhuma nota de revisão em spec concluída.
-- Acordo: decisão 47 passa a dizer como "não explicado" e "sobras" são somados (D1).
+- Acordo: a decisão 54 diz como "não explicado" e "sobras" são somados (D1).
+- O relatório da contagem passa à mesma regra (Stock-Count 30), para o "Ver relatório" abrir o mesmo número.
 
 ## 9. Critérios de aceite
 
 - [ ] O contador "N de M" e as três faixas somam `total`, e a lista de Produções dos atalhos abre com a mesma população.
-- [ ] "Não explicado" e "sobras" saem do relatório da última contagem validada, separados, e a cobertura mostra "N de M".
-- [ ] Contagem parcial vem com `completeness == "partial"` e `missing_items`; contagem estornada some e a anterior assume.
+- [ ] "Não explicado" e "sobras" saem do relatório da última contagem completa validada, separados, e a cobertura mostra "N de M".
+- [ ] Uma parcial mais nova que a última completa não muda o card; sem completa, a parcial vem com `completeness == "partial"` e `missing_items`; contagem estornada some e a anterior assume.
 - [ ] Sem contagem validada, `state == no_count`; sem ordem concluída, `state == no_orders`.
 - [ ] O uso direto sem vendas aparece em `direct_without_sales` e fora das somas.
 - [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
@@ -163,8 +166,8 @@ Valores em R$ com 2 casas, meio para cima (o relatório já os entrega arredonda
 7. Ordem fechada às 03:59 locais do dia seguinte ao fim do período conta no período; às 04:00, não (virada do dia operacional).
 8. Sem contagem validada: `reliability.state == no_count`, zeros, `top == []`, `count` nulo.
 9. Última contagem completa: `count.completeness == "complete"`, `missing_items == 0`.
-10. Última contagem parcial: `completeness == "partial"` e `missing_items` do relatório.
-11. Contagem estornada some e o card passa à validada anterior; estornar a única leva a `no_count`.
+10. Completa seguida de uma parcial mais nova: o card segue na completa. Só parciais: a mais nova, com `completeness == "partial"` e `missing_items` do relatório.
+11. Contagem completa estornada some e o card passa à completa anterior (sem outra completa, à última validada); estornar a única leva a `no_count`.
 12. Contagem em andamento ou só enviada (não validada) não é usada.
 13. `unexplained_value` soma só os positivos dos itens comparados; `surplus_value` soma o absoluto dos negativos; um item que sobrou não reduz o não explicado.
 14. Item de uso direto sem vendas (`judged` falso): conta em `direct_without_sales`, fora de `compared_items` e das somas.

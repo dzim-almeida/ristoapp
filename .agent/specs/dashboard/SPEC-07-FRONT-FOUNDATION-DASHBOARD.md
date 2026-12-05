@@ -5,10 +5,14 @@
 | Status       | Backlog (escrita em 2026-12-03; **depende dos frames da P9 para fechar o desenho de carregando, erro, acesso negado, seletor em Dia/Semana/Quinzena/Mês e tablet/celular**) |
 | Camada       | Frontend (Vue 3 + TanStack Query) |
 | Dependências | Dashboard 01 (`/dashboard/context`), NAV-03 (Painel só do admin), UI-01 a UI-16 (componentes base) |
-| Bloqueia     | Dashboard 08 a 12 |
+| Bloqueia     | Dashboard 08 a 12 e 14 |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 6, 31, 40, 48, 49 e 51; Figma P1 `1677:1513`, P1-B (cabeçalho), P2-A `1702:1951`, E1 a E4 (`figma/LINKS.md`) |
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03). Esta spec **substitui** o placeholder `DashboardView.vue`. As specs 08 a 12 trocam os blocos de cada seção.
+
+> **Revisão 1 (2026-12-04) — decisão 61 do acordo:** há uma seção a mais, "Evolução por contagem", logo abaixo da visão financeira (Dashboard 14). Ela usa o `DashboardSection`, mas tem consulta própria **sem o período** e não muda com o seletor: o que esta spec diz sobre o período valer para todas as seções e consultas não a inclui.
+
+> **Revisão 2 (2026-12-05) — decisões 73 e 74 do acordo (frame GI3):** esta spec cria o `TimeBasisChip`, o selo de tempo que as specs 09 a 12 põem ao lado do título dos cards que não seguem o seletor; a faixa de avisos (Dashboard 15) entra entre o cabeçalho e os cards do topo; e a chave de cache de `stock` deixa de levar o período.
 
 ---
 
@@ -44,6 +48,7 @@ Criar a base da feature `dashboard`: o cliente do `GET /dashboard/context`, o pe
 | `features/dashboard/composables/useDashboardContext.ts` | criar | Query do contexto |
 | `features/dashboard/composables/useDashboardSection.ts` | criar | Query genérica de seção (§6) |
 | `features/dashboard/components/DashboardHeader.vue`, `PeriodSelector.vue`, `PeriodNotices.vue`, `DashboardSection.vue` | criar | §7 |
+| `features/dashboard/components/TimeBasisChip.vue` (+ `.test.ts`) | criar | Selo neutro com o texto recebido ("Hoje", "Contagem de {dd/mm}"), sobre o `BaseBadge` |
 | `features/dashboard/fixtures.ts` | criar | Contexto de teste (intervalo exato, rateado, estimado, primeira contagem, recuo) |
 | `features/dashboard/views/DashboardView.stories.ts` | criar | Os estados da §8 |
 | `features/dashboard/README.md` | alterar | Arquivos novos (§5 do AGENT.md) |
@@ -78,25 +83,28 @@ dashboardService.getContext(query: PeriodApiQuery): Promise<Context>
 dashboardService.getSection<T>(name: SectionName, query: PeriodApiQuery & { category?: string }, schema: ZodType<T>): Promise<T>
 ```
 
-`useDashboardSection(name, schema)` roda `useQuery` com `queryKey = dashboardKeys.section(name, apiQuery)`, `staleTime` de 60 s, `refetchOnWindowFocus`, **sem** `placeholderData` (trocar de período mostra o esqueleto, para nunca exibir número do período errado) e sem polling. As cinco seções e o contexto começam **em paralelo**; nenhuma espera o contexto (D1). `stock` e a parte "hoje" de `purchases-pending` ignoram o período no backend, mas a chave de cache leva o período, para simplicidade (D4).
+`useDashboardSection(name, schema)` roda `useQuery` com `queryKey = dashboardKeys.section(name, apiQuery)`, `staleTime` de 60 s, `refetchOnWindowFocus`, **sem** `placeholderData` (trocar de período mostra o esqueleto, para nunca exibir número do período errado) e sem polling. As cinco seções e o contexto começam **em paralelo**; nenhuma espera o contexto (D1). `stock` ignora o período no backend e a chave dele **não leva o período** (D4); `purchases-pending` leva, por causa das maiores compras.
 
 ## 7. Telas e componentes
 
 ### 7.1. Cabeçalho (`DashboardHeader`, layout B)
 
-- Título "Painel" e subtítulo "Custos, estoque, produção e vendas do restaurante." à esquerda.
+- Título "Visão Geral da Empresa" (o do frame; o item do menu continua "Painel", acordo, decisão 68) e subtítulo "Custos, estoque, produção e vendas do restaurante." à esquerda.
 - À direita: `PeriodSelector` (lista de período e, em `personalizado`, o `BaseDateRangePicker`); abaixo, "Comparado com {dd/mm a dd/mm}" quando há `comparison` (texto do Figma "vs. 16 a 22/11" nas barras de cada card).
 - Rótulos da lista: "Último intervalo entre contagens" (padrão), "Dia", "Semana", "Quinzena", "Mês", "Personalizado" (decisão 31, 48).
 - Mostra o período como "23/11 a 29/11/2026" (`formatPeriod`); um dia só é "03/12/2026".
 - O selo aparece **só em `prorated` e `estimated`** (decisão 40), como `BaseBadge` ao lado do período: "Rateado" (âmbar claro) e "Estimado" (âmbar claro). Período exato não tem selo.
+- Com `awaiting_day` (frame E2; acordo, decisão 70): no lugar das datas, "Aguardando contagem"; no lugar do "Comparado com", "Primeira contagem completa em {dd/mm/aaaa}". Sem selo. A lista segue em "Último intervalo entre contagens".
 - Carregando o contexto: esqueleto do período e do "Comparado com".
 
 ### 7.2. Avisos (`PeriodNotices`, `BaseAlert` informativo, no máximo um por vez)
 
 | Situação (do contexto) | Texto | Ação |
 |------------------------|-------|------|
-| `count_state == single` | "Primeira contagem completa em {data do corte}. O CMV começa na próxima." | "Ver contagens" (rota da Visão Geral da contagem) |
+| `count_state == single` sem `awaiting_day` (a pessoa escolheu outro período) | "Primeira contagem completa em {data do corte}. O CMV começa na próxima." | "Ver contagens" (rota da Visão Geral da contagem) |
 | `fell_back` (e `count_state != single`) | "Ainda não há um intervalo fechado entre duas contagens: mostrando a semana atual." | Nenhuma |
+
+Com `awaiting_day`, **nenhum** aviso: o cabeçalho já diz (frame E2). As seções fora do topo e da visão financeira mostram a semana atual.
 | `is_partial` no período | "{Semana|Quinzena|Mês} em andamento: os números vão até hoje." | Nenhuma |
 
 Prioridade: primeira contagem, depois recuo, depois parcial. Os textos acima são a **proposta** do agente; o Figma não os traz (P9).
@@ -137,7 +145,7 @@ Se a API devolver `403 FORBIDDEN_ROLE` (a guarda do NAV-03 já deveria ter barra
 | D1 | As seções não esperam o contexto | Cada rota resolve o período por conta própria (Dashboard 01 D8); esperar o contexto atrasaria todas |
 | D2 | Sem `placeholderData` ao trocar de período | Mostrar o valor do período anterior sob o título do novo seria número errado, mesmo por um instante |
 | D3 | ‹ › somam e subtraem um dia das datas do backend | O calendário (semana de segunda a domingo, quinzena, mês) é do backend (Dashboard 01 D2); o frontend não o duplica |
-| D4 | O período entra na chave de cache de todas as seções | Simples e correto; o custo é uma leitura a mais de `stock` ao mudar o período, aceito |
+| D4 | O período fica fora da chave de `stock` e dentro das outras | `stock` não muda com o seletor; sem o período na chave, a seção e a faixa de avisos não recarregam à toa |
 | D5 | Rótulos dos avisos propostos pelo agente | O Figma não tem esses textos (P9); ficam como proposta e entram na checagem de design |
 | D6 | Sem `store` Pinia | Todo o estado é URL e cache de query; um store duplicaria |
 
@@ -149,7 +157,7 @@ Se a API devolver `403 FORBIDDEN_ROLE` (a guarda do NAV-03 já deveria ter barra
 ## 11. Critérios de aceite
 
 - [ ] O Painel abre no último intervalo entre contagens e escreve só o que a URL pede.
-- [ ] Trocar o modo e navegar com ‹ › muda as seis consultas juntas e nunca mostra número do período anterior.
+- [ ] Trocar o modo e navegar com ‹ › muda juntas as consultas que seguem o período (contexto e quatro seções; `stock` não) e nunca mostra número do período anterior.
 - [ ] O selo só aparece em período rateado ou estimado; o aviso de primeira contagem e o de recuo aparecem nos casos certos.
 - [ ] Uma seção com erro mostra o erro e "Tentar novamente" sem afetar as outras.
 - [ ] `personalizado` inválido não faz requisição e mostra a mensagem.
@@ -169,16 +177,17 @@ Se a API devolver `403 FORBIDDEN_ROLE` (a guarda do NAV-03 já deveria ter barra
 | 7 | `usePeriod.test.ts` | Trocar o modo limpa `data`; navegar grava `data`; sempre `router.replace` |
 | 8 | `usePeriod.test.ts` | ‹ › usam o `start` e o `end` do contexto; "próximo" desabilitado em período parcial |
 | 9 | `usePeriod.test.ts` | `personalizado` inválido não habilita a consulta |
-| 10 | `useDashboardSection.test.ts` | A chave leva o período; trocar de período não reaproveita o dado antigo (sem placeholder) |
+| 10 | `useDashboardSection.test.ts` | A chave leva o período, menos a de `stock`; trocar de período não reaproveita o dado antigo (sem placeholder) |
 | 11 | `useDashboardSection.test.ts` | As seções disparam em paralelo, sem esperar o contexto |
 | 12 | `service.test.ts` | `getContext` e `getSection` montam a query da API e validam a resposta com zod |
 | 13 | `context.schema.test.ts` | Aceita o `ContextOut` completo; recusa `mode` desconhecido |
 | 14 | `DashboardHeader.test.ts` | Título, subtítulo, lista de período com os seis rótulos e "Comparado com" |
 | 15 | `DashboardHeader.test.ts` | Selo só em rateado e estimado |
 | 16 | `PeriodSelector.test.ts` | `personalizado` mostra o seletor de datas; os outros modos mostram ‹ › e o período |
-| 17 | `PeriodNotices.test.ts` | Primeira contagem, recuo e em andamento, com a prioridade da §7.2 |
+| 17 | `PeriodNotices.test.ts` | Primeira contagem em outro período, recuo e em andamento, com a prioridade da §7.2; com `awaiting_day`, nenhum aviso e o cabeçalho de espera |
 | 18 | `DashboardSection.test.ts` | Esqueleto com `aria-busy`, erro com "Tentar novamente" que chama `refetch`, conteúdo no slot |
 | 19 | `DashboardView.test.ts` | Contexto com `403 FORBIDDEN_ROLE` vai para `forbidden` |
 | 20 | `DashboardView.test.ts` | Erro numa seção não derruba as outras; `DASHBOARD_PERIOD_INVALID` mostra a mensagem sob o seletor |
 | 21 | `route.test.ts` | O Painel declara `roles: ['admin']` (NAV-03) e a view nova carrega sob demanda |
 | 22 | `DashboardView.stories.ts` | Exato, rateado, estimado, primeira contagem, recuo, erro de seção |
+| 23 | `TimeBasisChip.test.ts` | Mostra o texto recebido |

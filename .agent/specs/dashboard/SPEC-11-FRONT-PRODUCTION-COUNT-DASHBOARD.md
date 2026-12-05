@@ -4,15 +4,19 @@
 |--------------|-------|
 | Status       | Backlog (escrita em 2026-12-03; vazios e tablet/celular sem frame, ver P9) |
 | Camada       | Frontend |
-| Dependências | Dashboard 05 (`GET /dashboard/production-count`) e Dashboard 07 (base); Production 23 (filtros de Produções) |
+| Dependências | Dashboard 05 (`GET /dashboard/production-count`), Dashboard 07 (base) e 08 (tokens de cor dos gráficos); Production 23 (filtros de Produções); Stock-Count 30 (o relatório com a mesma regra) |
 | Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 42, 46, 47 e 49; Figma P1 `1677:1513`, P2 `1702:1293`, P3 `1704:1349` (R3 e C1) |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 42, 46, 47, 49 e 62; Figma P1 `1677:1513`, P2 `1702:1293`, P3 `1704:1349` (R3 e C1), GH1 `1764:1521` (cores) |
+
+> **Revisão 1 (2026-12-04) — decisão 62 do acordo:** a barra do rendimento usa os tokens de cor dos gráficos (Dashboard 08 §7.7), e "No planejado ou acima" é verde, como no frame aprovado.
+
+> **Revisão 2 (2026-12-05) — decisão 74 do acordo (frame GI3):** a "Confiabilidade do estoque" leva o `TimeBasisChip` "Contagem de {dd/mm}", com a mesma data da referência do card; no estado sem contagem não há selo. O rendimento não leva selo.
 
 ---
 
 ## 1. Objetivo
 
-Montar a seção "Produção e contagem" com dois cards: **"Desvio de rendimento"** (segue o seletor: "N de M ordens renderam menos que o planejado" e a barra de três faixas, decisão 46) e **"Confiabilidade do estoque"** (última contagem validada, fora do seletor: "Não explicado" e "Sobras encontradas" lado a lado e os 3 maiores abaixo, decisões 21 a 23 e 47).
+Montar a seção "Produção e contagem" com dois cards: **"Desvio de rendimento"** (segue o seletor: "N de M ordens renderam menos que o planejado" e a barra de três faixas, decisão 46) e **"Confiabilidade do estoque"** (a contagem que a Dashboard 05 escolhe, a última completa, fora do seletor: "Não explicado" e "Sobras encontradas" lado a lado e os 3 maiores abaixo, decisões 21 a 23 e 47).
 
 ## 2. Escopo
 
@@ -53,13 +57,13 @@ Conferido no código (2026-12-03):
 
 - Título "Desvio de rendimento" e a referência "Ordens concluídas no período".
 - Destaque: **"{below_planned} de {total} ordens renderam menos que o planejado"** (R3). Sem percentual de desvio (o "−4,8%" do R3 original confundia) e sem lista de receitas.
-- `YieldBar`: barra contínua, **sem espaço entre as faixas**, com larguras proporcionais a `low`, `slightly_below` e `on_target` (somam `total`): **"Rendimento baixo"** (mais de 20% a menos, vermelho claro), **"Um pouco abaixo"** (até 20% a menos, âmbar claro) e **"No planejado ou acima"** (neutro, ou verde de sucesso, a confirmar no frame). Faixa com zero some da barra, mas a legenda mantém o 0. A barra e a legenda levam o número de ordens; `role="img"` com resumo textual.
+- `YieldBar`: barra contínua, **sem espaço entre as faixas**, com larguras proporcionais a `low`, `slightly_below` e `on_target` (somam `total`): **"Rendimento baixo"** (mais de 20% a menos, `--rs-chart-real`), **"Um pouco abaixo"** (até 20% a menos, `--rs-chart-mustard`) e **"No planejado ou acima"** (`--rs-chart-theoretical`, o verde do frame). Faixa com zero some da barra, mas a legenda mantém o 0. A barra e a legenda levam o número de ordens; `role="img"` com resumo textual.
 - Atalho **"Ver na tabela de produções"**: abre `producao` com as ordens **concluídas no período** e `rendimento=abaixo-do-planejado`; clicar na faixa "Rendimento baixo" usa `rendimento=baixo` (Production 23).
 - `state == no_orders`: padrão A, "Nenhuma ordem concluída".
 
 ### 5.2. Confiabilidade do estoque
 
-- Título "Confiabilidade do estoque", a referência "Última contagem validada: {code}, {dd/mm/aaaa}" e a marca **"completa"** ou **"parcial: faltam {n} insumos"** (decisão 22), com link "Ver relatório" (→ `contagem-relatorio`).
+- Título "Confiabilidade do estoque", a referência "Última contagem validada: {code}, {dd/mm/aaaa}" e a marca **"completa"** ou **"parcial: faltam {n} insumos"** (esta só enquanto não houver contagem completa; decisões 22 e 65), com link "Ver relatório" (→ `contagem-relatorio`).
 - C1: **"Não explicado"** (R$) e **"Sobras encontradas"** (R$) lado a lado; abaixo, "{compared_items} de {total_items} insumos com comparação" e a lista dos **3 maiores** (nome, R$, faixa de cor da `band`: verde, âmbar, vermelho claro; o nome e o valor não dependem só da cor).
 - Avisos (informativos, só quando maiores que zero): "{n} insumos de uso direto sem vendas para comparar" (decisões 23 e 47; sem vendas, o insumo **não entra** no valor) e "{n} insumos sem custo" (valem zero).
 - `top` vazio com `unexplained_value == 0`: "Nada sem explicação" (texto de estado, proposta).
@@ -86,7 +90,7 @@ Os nomes e os valores de query são os da Production 23 §6 e de Stock-Count 21;
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | A barra mostra só contagens, sem percentual de desvio | Decisão 46 e P3: o percentual confundia; o destaque é "N de M" |
-| D2 | A cor "no planejado" fica a confirmar no frame | O frame trata de rendimento baixo e um pouco abaixo; a terceira faixa pode ser neutra ou verde (decisão 50: dado ausente neutro) |
+| D2 | "No planejado ou acima" em verde | É o que o frame aprovado mostra (GH1); as três faixas ficam em vermelho, mostarda e verde dos gráficos |
 | D3 | Os três maiores ocultam valor zero | `top` só traz positivos; o card não mostra "R$ 0,00" como se fosse um problema |
 | D4 | Os links de "Ver na tabela" levam o período como instantes | O dia operacional vira às 4 h; a lista só bate com o contador se receber os mesmos instantes (Dashboard 05 D5) |
 
@@ -97,6 +101,7 @@ Os nomes e os valores de query são os da Production 23 §6 e de Stock-Count 21;
 - [ ] "Não explicado" e "Sobras" aparecem lado a lado, com os 3 maiores, a cobertura "N de M" e a marca completa ou parcial.
 - [ ] Os avisos de uso direto sem vendas e de insumo sem custo só aparecem quando há.
 - [ ] A confiabilidade não muda com o período; o rendimento muda.
+- [ ] O "Não explicado" do card é o mesmo do relatório aberto por "Ver relatório" (acordo, decisão 54).
 - [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; a tela confere com P1, P2 e P3 (skill `verify`).
 
 ## 9. Casos de teste
@@ -119,3 +124,4 @@ Os nomes e os valores de query são os da Production 23 §6 e de Stock-Count 21;
 | 14 | `ProductionCountSection.test.ts` | Carregando, erro com "Tentar novamente" |
 | 15 | `constants.test.ts` | Nomes de rota e valores de `rendimento` existem nas telas de destino |
 | 16 | `ProductionCountSection.stories.ts` | P1, P2, completa, parcial, sem contagem, sem ordens |
+| 17 | `ReliabilityCard.test.ts` | Selo "Contagem de {dd/mm}"; `no_count` sem selo |

@@ -4,9 +4,11 @@
 |--------------|-------|
 | Status       | Backlog (escrita em 2026-12-03) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Stock-Count 18 (relatório), 23 (CMV por período) e 28, concluídas na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38) |
+| Dependências | Stock-Count 18 (relatório), 23 (CMV por período) e 28, concluídas na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38); Stock-Count 31 (dia que a contagem fecha) |
 | Bloqueia     | Dashboard 01, 02, 05 e 06 |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 5, 6, 21, 22, 28, 35 e 37; fatos F15 a F17 e F22 |
+
+> **Revisão 1 (2026-12-04) — decisão 63 do acordo:** o `CountRef` traz `closing_day` (o dia efetivo, `closing_day_of` da Stock-Count 31), e o contrato exporta `keep_last_cut_per_day`.
 
 > Esta spec muda o `stock_count/public.py`, que hoje está **vazio** ("nenhum módulo o consome"). Os arquivos foram conferidos em `origin/feat/count-and-label` (2026-12-03).
 
@@ -60,6 +62,7 @@ class CountRef:
     execution_id: uuid.UUID
     code: str                  # "CT-0042"
     cut_at: datetime           # coalesce(cut_at, submitted_at)
+    closing_day: date          # declared day the count closes, or the operational day of the cut (Stock-Count 31)
     completeness: str          # "complete" | "partial"
     missing_items: int         # 0 when complete
 
@@ -70,7 +73,7 @@ class CountPendings:
     last_complete_count_at: datetime | None
 ```
 
-Exportados também, **sem mudar**: as constantes `OPERATIONAL_DAY_START_HOUR` (4), `DEFAULT_TIMEZONE` (`"America/Sao_Paulo"`) e `CMV_PERIOD_MAX_DAYS` (366), a função `operational_day(moment) -> date` (de `services/cmv.py`), e os schemas `CmvQuery`, `CmvPeriodOut`, `CmvDayOut`, `CmvWindowOut`, `CmvSeal`, `CmvDayStatus`, `CmvSpread`, `CountReportOut`, `ReportItemOut`, `WeekCmvOut`, `ReportBand`.
+Exportados também, **sem mudar**: as constantes `OPERATIONAL_DAY_START_HOUR` (4), `DEFAULT_TIMEZONE` (`"America/Sao_Paulo"`) e `CMV_PERIOD_MAX_DAYS` (366), a função `operational_day(moment) -> date` (de `services/cmv.py`), a função `keep_last_cut_per_day` (Stock-Count 31), e os schemas `CmvQuery`, `CmvPeriodOut`, `CmvDayOut`, `CmvWindowOut`, `CmvSeal`, `CmvDayStatus`, `CmvSpread`, `CountReportOut`, `ReportItemOut`, `WeekCmvOut`, `ReportBand`.
 
 ## 6. Especificação técnica
 
@@ -106,7 +109,7 @@ STOCK_COUNT_PUBLIC_API = {
     "CmvQuery", "CmvPeriodOut", "CmvDayOut", "CmvWindowOut", "CmvSeal", "CmvDayStatus", "CmvSpread",
     "CountReportOut", "ReportItemOut", "WeekCmvOut", "ReportBand",
     "CountRef", "CountPendings",
-    "OPERATIONAL_DAY_START_HOUR", "DEFAULT_TIMEZONE", "CMV_PERIOD_MAX_DAYS", "operational_day",
+    "OPERATIONAL_DAY_START_HOUR", "DEFAULT_TIMEZONE", "CMV_PERIOD_MAX_DAYS", "operational_day", "keep_last_cut_per_day",
     "get_period_cmv", "get_count_report", "get_recent_counts", "get_count_pendings",
 }
 
@@ -122,7 +125,7 @@ def test_stock_count_public_contract_exposes_the_readings_and_no_model():
 |---|---------|--------|
 | D1 | Reexportar os schemas Pydantic do CMV e do relatório em vez de criar dataclasses próprias | Evita uma cópia que divergiria; os schemas são de saída e não têm lógica |
 | D2 | `get_count_pendings` devolve três números, não o `OverviewOut` | O painel não deve depender de campos da Visão Geral que ele não usa (`scheduled_today`, `in_progress`...) |
-| D3 | `get_recent_counts` traz contagens parciais e completas, e o chamador escolhe | O painel precisa das duas: "última contagem validada" (qualquer completude, decisão 22) e "último intervalo entre completas" (decisão 2) |
+| D3 | `get_recent_counts` traz contagens parciais e completas, e o chamador escolhe | O painel precisa das duas: a confiabilidade usa a última completa e, sem ela, a última validada (decisões 22 e 65); o intervalo é entre completas (decisão 2) |
 | D4 | O contrato não checa papel | Quem chama é um módulo que já decidiu o acesso; o `inventory` e o `sales` fazem igual |
 | D5 | O limite máximo é 50 | O painel só precisa das 3 últimas; evita ler o histórico inteiro por engano |
 | D6 | A virada do dia (4 h), o fuso, o limite de 366 dias e `operational_day` saem pelo `public.py` | O painel resolve períodos em dias operacionais e precisa ser idêntico ao CMV; copiar as constantes no `dashboard` deixaria duas fontes da mesma regra |
@@ -155,6 +158,7 @@ def test_stock_count_public_contract_exposes_the_readings_and_no_model():
 8. `get_period_cmv` lido pelo contrato é igual ao corpo de `GET /stock-count/cmv` para o mesmo período.
 9. `get_count_report` é igual ao de `GET /stock-count/executions/{id}/report`; contagem estornada levanta `COUNT_REVERSED`.
 10. Empresa B com contagens não aparece em nenhuma leitura da empresa A.
+10a. `CountRef.closing_day` é o dia declarado e, sem declaração, o dia operacional do corte.
 
 **`tests/test_architecture.py`** (alterar)
 

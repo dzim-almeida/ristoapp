@@ -5,8 +5,10 @@
 | Status       | Backlog (escrita em 2026-12-03) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 20 (`get_sales_period`, janela por lançamento inteiro), concluída na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38) |
-| Bloqueia     | Dashboard 01, 02, 04 e 06 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13, 15 a 18, 28, 37, 42 e 43; fatos F3 e F19; Figma P1 `1677:1513` e P2 `1702:1293` |
+| Bloqueia     | Dashboard 01, 02, 04, 06 e 13 |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13, 15 a 18, 28, 37, 42, 43, 60 e 61; fatos F3 e F19; Figma P1 `1677:1513` e P2 `1702:1293` |
+
+> **Revisão 1 (2026-12-04) — decisões 60 e 61 do acordo do dashboard:** o campo `SalesPeriod.expected_value` deu lugar à leitura `get_sales_totals` (§6.3), que lê várias janelas de uma vez e traz o Teórico parcial.
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03), onde o `sales/public.py` já expõe `get_expected_consumption` e `get_sales_period`.
 
@@ -14,18 +16,18 @@
 
 ## 1. Objetivo
 
-O painel precisa de três respostas do módulo de vendas que o `public.py` ainda não dá: se o restaurante **já lançou venda** (decisão 42: define se os blocos de venda aparecem), se as vendas estão **atrasadas** pelo ritmo configurado (decisão 28) e o **ranking dos pratos** vendidos num período, agrupado pela ficha ou pelo insumo de revenda pareado (decisões 15 a 18). A regra de janela é a de sempre: um lançamento só conta quando o período inteiro dele cabe no período do painel (F3).
+O painel precisa de quatro respostas do módulo de vendas que o `public.py` ainda não dá (além do Teórico por janela, §6.3): se o restaurante **já lançou venda** (decisão 42: define se os blocos de venda aparecem), se as vendas estão **atrasadas** pelo ritmo configurado (decisão 28) e o **ranking dos pratos** vendidos num período, agrupado pela ficha ou pelo insumo de revenda pareado (decisões 15 a 18). A regra de janela é a de sempre: um lançamento só conta quando o período inteiro dele cabe no período do painel (F3).
 
 ## 2. Escopo
 
 **Dentro do escopo**
 - Reexportar `get_status` como `get_sales_status` (e o schema `SalesStatusOut`): dele saem "já lançou venda" e "vendas atrasadas" (D1).
 - Função nova `get_menu_ranking` e os tipos dela (§5 e §6).
-- Campo novo `expected_value` em `SalesPeriod`: o **CMV Teórico em R$ da janela inteira** (D7). Hoje o R$ só existe por dia, e só nos dias de lançamento de um dia (`SalesDay.items`).
+- Função nova `get_sales_totals`: o **CMV Teórico em R$**, o faturamento e a cobertura de uma ou várias janelas (D7). Hoje o R$ só existe por dia, e só nos dias de lançamento de um dia (`SalesDay.items`).
 - Atualizar o teste de arquitetura do contrato do `sales`.
 
 **Fora do escopo**
-- Faturamento, cobertura e esperado por dia: já existem em `get_sales_period`.
+- Esperado por dia: já existe em `get_sales_period`, que não muda.
 - Qualquer mudança em lançar, conferir, estornar ou parear vendas.
 - Categoria da ficha: o `sales` não a conhece; o painel passa os ids das fichas da categoria (D3).
 - Rota HTTP nova.
@@ -36,11 +38,11 @@ O painel precisa de três respostas do módulo de vendas que o `public.py` ainda
 |---------|------|-------|
 | `backend/src/modules/sales/services/ranking.py` | criar | `MenuGroup`, `MenuRanking`, `get_menu_ranking` (§6) |
 | `backend/src/modules/sales/database/repository.py` | alterar | `products_of_postings` (§6.2) |
-| `backend/src/modules/sales/services/expected.py` | alterar | `SalesPeriod.expected_value` e o cálculo dele em `get_sales_period` (§6.3) |
-| `backend/src/modules/sales/public.py` | alterar | Exportar `get_sales_status`, `SalesStatusOut`, `Rhythm`, `MenuKind`, `MenuGroup`, `MenuRanking`, `get_menu_ranking` |
+| `backend/src/modules/sales/services/expected.py` | alterar | `SalesTotal` e `get_sales_totals` (§6.3) |
+| `backend/src/modules/sales/public.py` | alterar | Exportar `get_sales_status`, `SalesStatusOut`, `Rhythm`, `MenuKind`, `MenuGroup`, `MenuRanking`, `get_menu_ranking`, `SalesTotal`, `get_sales_totals` |
 | `backend/tests/test_architecture.py` | alterar | `SALES_PUBLIC_API` ganha as novas entradas |
 | `backend/tests/modules/sales/test_sales_ranking.py` | criar | §10 |
-| `backend/tests/modules/sales/test_sales_period.py` | alterar | Casos 19 a 23 (§10) |
+| `backend/tests/modules/sales/test_sales_totals.py` | criar | Casos 19 a 25 (§10) |
 | `backend/src/modules/sales/README.md` | alterar | Linha de `services/ranking.py` |
 
 Conferido no código (2026-12-03):
@@ -106,20 +108,29 @@ async def get_menu_ranking(
 
 `products_of_postings(session, *, company_id, posting_ids)` → `SalePostingProduct` de todos os lançamentos dados, com `target_kind != 'ignore'`, ordenados por `posting_id`, `position`. Lista vazia devolve `[]` sem consulta.
 
-### 6.3. `SalesPeriod.expected_value`
+### 6.3. `get_sales_totals`
 
 ```python
 @dataclass(frozen=True, slots=True)
-class SalesPeriod:
-    ...
-    revenue: Decimal | None
-    expected_value: Decimal | None = None  # R$, 2 places; None with a gap
+class SalesTotal:
+    expected_value: Decimal | None   # R$, 2 places, of the postings whole inside the window; None without any
+    revenue: Decimal | None          # 2 places; None with a gap or a posting without values
+    covered_days: int                # days some whole posting covers
+    days: int
+    gaps: tuple[SalesGap, ...]
+    missing_days: tuple[date, ...]
+
+async def get_sales_totals(
+    session: AsyncSession, ctx: TenantContext, windows: Sequence[SalesWindow]
+) -> dict[SalesWindow, SalesTotal]: ...
 ```
 
-- Soma de `total_value` das linhas (`SalePostingLine`) dos lançamentos **inteiros** na janela, ao custo médio do momento do lançamento (F2). Lançamentos sobrepostos somam (como a receita).
-- `None` quando há qualquer lacuna (`gaps` não vazio): a mesma regra de `revenue`. Janela sem lançamento algum tem lacuna (`MISSING_DAYS`), então também é `None`.
-- Uma consulta a mais, com `lines_of_postings` sem filtro de insumo, dos lançamentos inteiros (a que já existe para os dias de um dia só passa a ler todos os lançamentos inteiros e reparte entre o dia e o total; no máximo uma leitura de linhas por chamada).
-- O campo entra com valor padrão `None`, então `stock_count` (que só lê `days`, `gaps` e `revenue`) segue igual.
+- Cada janela é julgada sozinha com o mesmo `_read` de `get_sales_period` (lançamento inteiro dentro dela, F3), com as mesmas lacunas.
+- `expected_value` é a soma de `total_value` das linhas (`SalePostingLine`) dos lançamentos inteiros, ao custo médio do momento do lançamento (F2). Lançamentos sobrepostos somam, como a receita. **Vem mesmo com lacuna**: é o Teórico parcial da decisão 60; quem precisa do total olha `gaps`.
+- `revenue` segue a regra de `get_sales_period`: `None` com qualquer lacuna.
+- Duas consultas para todas as janelas, como em `get_expected_consumption`: `postings_in_window` (do menor início ao maior fim) e `lines_of_postings` (de todos os lançamentos inteiros, sem filtro de insumo). Sem janela, `{}` sem consulta.
+- Janela fora de ordem ou maior que `SALES_PERIOD_MAX_DAYS` levanta `ValueError`.
+- `get_sales_period` e o `stock_count`, que o lê, não mudam.
 
 ### 6.4. Quem lê o quê (resumo para o painel)
 
@@ -127,7 +138,7 @@ class SalesPeriod:
 |--------------------|---------|-------|
 | Já lançou venda? | `get_sales_status(...).posted_until is not None` | Lançamento válido (confirmado, não estornado), qualquer data (decisão 42) |
 | Vendas atrasadas? | `get_sales_status(...).overdue` e `posted_until` | Pelo ritmo (decisão 28): "lançadas até DD/MM" |
-| Faturamento e cobertura do período | `get_sales_period(...)` (já existe) | `revenue` `None` com lacuna |
+| Teórico, faturamento e cobertura de um período ou de cada intervalo entre contagens | `get_sales_totals(...)` | Teórico parcial com lacuna; `revenue` `None` com lacuna |
 | Ranking e `N fichas sem venda` | `get_menu_ranking(...)` | O painel conta fichas ativas menos os `recipe` com venda |
 
 ## 7. Decisões desta spec
@@ -140,7 +151,7 @@ class SalesPeriod:
 | D4 | O nome do grupo é o da cópia mais recente | A ficha pode ter sido renomeada; o ranking mostra o nome que o restaurante vê no último lançamento |
 | D5 | Produto sem valor (`revenue` `None`) faz o grupo ter `revenue` `None` | Não fingir faturamento; o painel mostra o ranking por quantidade |
 | D6 | Sem limite de linhas no contrato | O cardápio tem poucas centenas de pratos; o painel corta o top N |
-| D7 | `SalesPeriod` ganha `expected_value` (CMV Teórico em R$ da janela) | O painel mostra o CMV Teórico e a diferença entre CMVs (decisões 5 e 7) também quando as vendas são lançadas por semana, e só o total da janela tem R$ nesse caso; o R$ por dia só existe em lançamento de um dia (`single_day`). Campo opcional, sem quebrar quem já lê o `SalesPeriod` |
+| D7 | `get_sales_totals` é uma leitura própria, com várias janelas | O painel mostra o Teórico também parcial (decisão 60) e por intervalo entre contagens (decisão 61); o total só existe por janela quando as vendas são semanais. Uma leitura por janela seria até 8 idas ao banco; pôr o campo no `SalesPeriod` mudaria um contrato que o `stock_count` já lê |
 
 ## 8. Ajustes em outras specs
 
@@ -154,6 +165,7 @@ class SalesPeriod:
 - [ ] Os grupos saem por quantidade decrescente e só com venda maior que zero.
 - [ ] O filtro por categoria (`recipe_ids`) e por revenda (`include_resale`) recorta o ranking como a tela pede.
 - [ ] `get_sales_status` é lido pelo contrato e dá "nunca lançou venda" com `posted_until is None`, inclusive depois de estornar o único lançamento.
+- [ ] `get_sales_totals` devolve o Teórico (também parcial), o faturamento e a cobertura de cada janela, em duas consultas.
 - [ ] Nada de outra empresa entra.
 - [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
@@ -179,14 +191,16 @@ class SalesPeriod:
 16. `get_sales_status`: sem lançamento, `posted_until` é `None`; com um lançamento confirmado, é o `period_end`; depois de estornar o único, volta a `None`.
 17. `overdue` segue a regra do ritmo (semanal: 9 dias não atrasa, 10 atrasa), lida pelo contrato.
 
-**`tests/modules/sales/test_sales_period.py`** (alterar)
+**`tests/modules/sales/test_sales_totals.py`**
 
-19. Uma janela com dois lançamentos inteiros: `expected_value` é a soma de `total_value` das linhas dos dois.
-20. Lançamento semanal inteiro na janela: `expected_value` tem o R$ mesmo sem `single_day` em nenhum dia.
-21. Janela com lacuna (dia sem lançamento ou lançamento que cruza a borda): `expected_value` é `None`, como `revenue`.
-22. Lançamento estornado não soma; lançamento de outra empresa não soma.
-23. Lançamentos sobrepostos somam o R$; sem lançamento, `None`; o `stock_count` segue recebendo `days`, `gaps` e `revenue` sem mudança (regressão da Stock-Count 23).
+19. Uma janela com dois lançamentos inteiros: `expected_value` é a soma de `total_value` das linhas dos dois, e `gaps` vazio.
+20. Lançamento semanal inteiro na janela: `expected_value` tem o R$ mesmo sem nenhum dia de um dia só.
+21. Janela com lacuna (dia sem lançamento): `expected_value` soma o lançado, `revenue` é `None`, `covered_days < days` e `missing_days` lista os dias; lançamento que cruza a borda fica fora da soma.
+22. Janela sem lançamento inteiro: `expected_value` é `None` e `covered_days == 0`.
+23. Lançamento estornado e de outra empresa não somam; lançamentos sobrepostos somam.
+24. Oito janelas em uma chamada: cada uma com o seu resultado, em duas consultas; lista vazia devolve `{}` sem consulta.
+25. Janela fora de ordem ou de 367 dias levanta `ValueError`.
 
 **`tests/test_architecture.py`** (alterar)
 
-18. `SALES_PUBLIC_API` inclui `get_sales_status`, `SalesStatusOut`, `Rhythm`, `MenuKind`, `MenuGroup`, `MenuRanking` e `get_menu_ranking`, e o teste continua sem nenhum model exportado.
+18. `SALES_PUBLIC_API` inclui `get_sales_status`, `SalesStatusOut`, `Rhythm`, `MenuKind`, `MenuGroup`, `MenuRanking`, `get_menu_ranking`, `SalesTotal` e `get_sales_totals`, e o teste continua sem nenhum model exportado.

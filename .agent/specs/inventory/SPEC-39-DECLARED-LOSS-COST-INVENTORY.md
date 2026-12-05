@@ -75,7 +75,7 @@ class DeclaredLossTotals:
 ### 6.1. Migração e modelo
 
 - `stock_declared_losses.unit_cost NUMERIC(20, 8) NULL`: custo médio por **unidade base** do insumo no momento da declaração (a mesma precisão de `average_cost_after`). `CHECK (unit_cost IS NULL OR unit_cost >= 0)`.
-- **Preenchimento (D3):** as linhas que já existem recebem o `average_cost_after` da última linha do livro do insumo (`ORDER BY entry_number DESC LIMIT 1`), que é o valor que a tela mostrava até aqui. Insumo sem linha ou sem custo fica `NULL`. A série ainda não foi para produção, então não há dado real a reescrever.
+- **Preenchimento (D3):** cada linha que já existe recebe o custo **do momento em que foi gravada**: o `average_cost_after` da última linha do livro do insumo com `created_at <= created_at` da perda (`ORDER BY entry_number DESC LIMIT 1`). Insumo sem linha até ali, ou sem custo nela, fica `NULL` (sem valor).
 - `downgrade`: `DROP COLUMN unit_cost`. Não perde mais do que o próprio custo gravado.
 
 ### 6.2. Gravar o custo (decisão 36)
@@ -112,7 +112,7 @@ async def get_declared_loss_totals(
 |---|---------|--------|
 | D1 | O custo gravado é o do momento da declaração, mesmo em declaração retroativa | Decisão 36 do acordo; é o custo que quem declarou conhecia |
 | D2 | Corrigir não recalcula o custo | Decisão 36: "recalcula o total com o mesmo custo". Custo errado: cancelar e declarar de novo |
-| D3 | O preenchimento das linhas antigas usa o custo médio atual | Não perde o valor que a tela já mostrava; a série não tem dado em produção |
+| D3 | O preenchimento das linhas antigas usa o custo do momento em que cada perda foi gravada, tirado do livro | Decisão 36, confirmada pelo usuário em 2026-12-05: o custo é o da hora da gravação, também para o que já existe |
 | D4 | O nome `estimated_value` fica | Renomear campo publicado quebra o contrato (`api-contract` §7); a diferença é só de origem |
 | D5 | O total conta perdas pela data do fato (`occurred_at`) e não pela data da declaração | É o filtro da aba e da decisão 32; uma perda declarada hoje de ontem entra no dia de ontem |
 | D6 | Causas sem perda no período ficam fora de `by_cause` | O gráfico por causa mostra só o que aconteceu; o total vem em `total_value` |
@@ -128,6 +128,7 @@ async def get_declared_loss_totals(
 
 - [ ] Declarar uma perda grava `unit_cost` com o custo médio do momento; sem custo, grava `NULL`.
 - [ ] Mudar o custo do insumo depois não muda o valor de uma perda já declarada.
+- [ ] As perdas que já existiam recebem o custo do momento em que foram gravadas, não o de hoje.
 - [ ] Corrigir a quantidade ou a unidade recalcula o valor com o mesmo custo.
 - [ ] Perda criada ao cancelar OP com perda também grava o custo.
 - [ ] `get_declared_loss_totals` soma só perdas não canceladas do período, separa por causa e conta as sem valor.
@@ -150,7 +151,7 @@ async def get_declared_loss_totals(
 9. `list_declared_loss_rows` e a rota entregam o mesmo valor, e não consultam o custo de agora (contagem de statements da página não passa de antes menos uma).
 10. `declare_losses` (cancelar OP com perda) grava o custo de cada insumo em uma só leitura de marcadores.
 11. O estoquista e o cozinheiro continuam sem `estimated_value`.
-12. A linha preenchida pela migração (teste de migração: insere linha, sobe, confere o custo médio) e a descida remove a coluna.
+12. Migração: uma perda gravada entre duas compras de custos diferentes recebe o custo da primeira; uma gravada antes de qualquer linha com custo fica `NULL`; a descida remove a coluna.
 
 **`test_declared_loss_totals.py`**
 

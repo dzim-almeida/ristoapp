@@ -6,7 +6,9 @@
 | Camada       | Frontend |
 | Dependências | Inventory 40 (período da API pela data do fato), Inventory 39 (perdas declaradas com custo) e Transactions 20 (aba "Perdas declaradas") |
 | Bloqueia     | Dashboard 08 e 12 (atalhos "Compras recebidas", "Perdas declaradas" e "Maiores compras") |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 11, 30, 32 e 36; F12; [Inventory 40](../inventory/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 11, 30, 32, 36 e 58; F12 e F25; [Inventory 40](../inventory/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) |
+
+> **Revisão 1 (2026-12-04) — conferência com a `feat/count-and-label`:** o atalho de compras passa a pedir os estornos, os cards do topo passam a dizer o período e os períodos citados na §3 foram corrigidos (`todos` não existe em Movimentações).
 
 ---
 
@@ -23,6 +25,8 @@ Duas coisas, para o clique do Painel bater com o número do card:
 - Chip "Período do painel" com as datas e o botão "Limpar".
 - Coluna e detalhe mostram a data do fato; rótulos do filtro dizem "data do fato".
 - O `causa=` da aba de perdas (já existe) combina com o novo período, para o atalho por causa.
+- No modo `painel`, a lista pede os estornos junto do tipo (`include_reversals`).
+- Os cards do topo de Movimentações dizem o período escolhido, no lugar do "no mês" fixo.
 
 **Fora do escopo**
 - Mudar o backend (Inventory 40) ou o filtro de perdas (já filtra por `occurred_at`, Inventory 35).
@@ -39,17 +43,21 @@ Duas coisas, para o clique do Painel bater com o número do card:
 | `frontend/src/features/movements/utils.ts` | alterar | `periodRange` aceita o modo `painel` e devolve os instantes dados |
 | `frontend/src/features/movements/components/MovementsFilters.vue`, `DeclaredLossesFilters.vue` | alterar | Chip "Período do painel" (§5) e rótulo "data do fato" |
 | `frontend/src/features/movements/components/MovementsTable.vue`, `MovementDetailsDrawer.vue` | alterar | Coluna "Data do fato" e a data do lançamento (§5) |
+| `frontend/src/features/movements/service.ts` | alterar | `toListParams` envia `include_reversals` no modo `painel` com tipo |
+| `frontend/src/features/movements/components/MovementsSummaryCards.vue`, `views/MovementsView.vue` | alterar | Os cards recebem o período e montam os rótulos (§5) |
 | `frontend/src/features/movements/constants.ts`, `fixtures.ts`, `README.md` | alterar | Rótulos; fixtures; nota |
 | Testes do §8 | alterar/criar | — |
 
 Conferido no código (2026-12-03):
-- `readMovementsQuery` aceita `periodo` em `todos|hoje|7-dias|mes|personalizado` e `de`/`ate` como `YYYY-MM-DD`; `periodRange` devolve `{ createdFrom, createdTo }` em ISO (meia-noite local, fim exclusivo); `personalizado` sem as duas datas volta para o padrão `mes`.
+- `readMovementsQuery` aceita `periodo` em `hoje|7-dias|mes|personalizado` (padrão `mes`) e `de`/`ate` como `YYYY-MM-DD`; `periodRange` devolve `{ createdFrom, createdTo }` em ISO (meia-noite local, fim exclusivo); `personalizado` sem as duas datas volta para o padrão `mes`.
 - A aba de perdas tem chaves próprias (`LOSSES_QUERY_KEYS`: `perda-busca`, `pessoa`, `causa`, `perda-periodo`, `perda-pagina`) e períodos `mes|7-dias|hoje|tudo`; a aba é `?aba=perdas`.
 - `MovementOut` traz `effective_at` desde a Inventory 29 (e `created_at`).
+- `TYPE_FILTERS.entrada` envia só `movement_type=purchase`.
+- `MovementsSummaryCards.vue` tem os rótulos fixos "Entradas no mês", "Saídas no mês", "Descartes no mês" e a legenda "no mês" em "Estornos".
 
 ## 4. Contrato consumido
 
-`GET /inventory/movements?created_from&created_to` e `GET /inventory/movements/summary` (período pela data do fato, Inventory 40); `GET /inventory/declared-losses?occurred_from&occurred_to&cause` (`[from, to)`). Nenhum parâmetro novo.
+`GET /inventory/movements?created_from&created_to` e `GET /inventory/movements/summary` (período pela data do fato, Inventory 40); `GET /inventory/declared-losses?occurred_from&occurred_to&cause` (`[from, to)`). Parâmetro novo na lista: `include_reversals=true` (Inventory 40).
 
 ## 5. Especificação
 
@@ -61,7 +69,16 @@ Conferido no código (2026-12-03):
 
 **Data do fato.** A coluna de data da tabela e do detalhe é a **data do fato** (`effective_at`), e o rótulo do filtro de período fica "Período (data do fato)". Quando `created_at` difere de `effective_at` em mais de 1 minuto (compra com recebimento retroativo, linha de contagem), o detalhe mostra também "Lançada em {data}" (proposta, sem frame). A ordem da lista não muda (Inventory 40 D2).
 
-**Compras recebidas.** `?tipo=entrada&periodo=painel&de=…&ate=…` lista as compras do período e o total dos cards `Entradas` é o do Painel (Inventory 40 critério de aceite).
+**Compras recebidas.** `?tipo=entrada&periodo=painel&de=…&ate=…` lista as compras do período **e os estornos delas**: no modo `painel`, com um tipo escolhido, a lista envia `include_reversals=true`. O card "Entradas" é o valor do Painel. Fora do modo `painel`, o filtro por tipo segue como hoje.
+
+**Rótulos dos cards** (propostas, sem frame). "Entradas", "Saídas" e "Descartes" ganham o sufixo do período, e a legenda de "Estornos" é o mesmo sufixo:
+
+| Período | Sufixo |
+|---------|--------|
+| `mes` | "no mês" |
+| `hoje` | "hoje" |
+| `7-dias` | "em 7 dias" |
+| `personalizado` e `painel` | "no período" |
 
 ## 6. Decisões desta spec
 
@@ -71,11 +88,15 @@ Conferido no código (2026-12-03):
 | D2 | O modo só aparece quando a URL o traz | O painel é a única origem; o usuário não escolhe esse período à mão |
 | D3 | Sem mudar os períodos fixos | Fora do escopo; "Hoje" e "Este mês" seguem a meia-noite local |
 | D4 | A coluna mostra a data do fato | O período filtra por ela; mostrar a do lançamento faria uma linha aparecer num período que não a contém |
+| D5 | Os estornos só são pedidos no modo `painel` | É onde a lista precisa conferir com um número; o filtro "Entrada" usado à mão não muda |
+| D6 | O sufixo do rótulo segue o período escolhido | "no mês" com o período do painel diria uma coisa que o número não é |
 
 ## 7. Critérios de aceite
 
 - [ ] `?periodo=painel&de&ate` lista as movimentações com a data do fato no intervalo exato; um recebimento às 03:59 do dia seguinte entra e às 04:00 não.
 - [ ] O total das entradas e o das perdas do atalho são os do card do Painel.
+- [ ] Com uma compra estornada no período, o atalho lista a compra e o estorno.
+- [ ] Os cards do topo dizem o período escolhido.
 - [ ] O chip aparece só no modo `painel` e "Limpar" volta ao padrão; `periodo=painel` inválido cai no padrão.
 - [ ] A tabela mostra a data do fato; o detalhe mostra "Lançada em" quando difere.
 - [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes.
@@ -94,3 +115,6 @@ Conferido no código (2026-12-03):
 | 8 | `MovementDetailsDrawer.test.ts` | "Lançada em" só quando `created_at` e `effective_at` diferem em mais de 1 minuto |
 | 9 | `MovementsFilters.test.ts` | O rótulo do filtro diz "Período (data do fato)" |
 | 10 | `MovementsView.test.ts` | Trocar de aba mantém as chaves de cada uma (regressão do caso 07 da Transactions 20) |
+| 11 | `service.test.ts` | `include_reversals=true` só no modo `painel` com tipo; fora dele, nada |
+| 12 | `MovementsSummaryCards.test.ts` | Cada período gera o sufixo da tabela da §5 |
+| 13 | `MovementsView.test.ts` | Abrir o atalho de compras mostra a compra e o estorno dela |

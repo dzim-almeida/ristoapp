@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13 a 20, 42, 43, 49, 51 e 53; Figma P1 `1677:1513`, P2 `1702:1293`, P2-A `1702:1951`, E1 `1712:1317` |
 
+> **Revisão 1 (2026-12-05) — decisão 74 do acordo (frame GI3):** o "CMV unitário do cardápio" leva o `TimeBasisChip` "Hoje" ao lado do título; o "Desempenho de vendas" não leva selo. A referência do card é o selo "Ficha atual" do frame (decisão 68), no lugar de "Ficha de hoje".
+
 ---
 
 ## 1. Objetivo
@@ -60,7 +62,7 @@ Conferido no código (2026-12-03):
 
 ### 5.2. CMV unitário do cardápio (`menu_costs`)
 
-- Título "CMV unitário do cardápio" com a referência "Ficha de hoje" (decisão 13) e, discreto, **"{n} fichas com custo incompleto"** quando `missing_cost_count > 0` (decisão 53); a dica explica "um insumo sem custo conta como zero e o CMV% pode estar menor que o real".
+- Título "CMV unitário do cardápio" com o selo "Ficha atual" (decisões 13 e 68) e, discreto, **"{n} fichas com custo incompleto"** quando `missing_cost_count > 0` (decisão 53); a dica explica "um insumo sem custo conta como zero e o CMV% pode estar menor que o real".
 - Tabela `BaseTable` de até 5 linhas: **Prato · Custo · Preço · Lucro · CMV%** (por porção). O CMV% leva a classificação da ficha (`BaseBadge`: Lucrativo, Equilibrado, Alerta CMV, mesmas cores da ficha); linha com `missing_cost` leva um ícone de aviso com `aria-label="Custo incompleto"`. Legenda "até 28% · 28–35% · acima de 35%".
 - Lucro é o "Lucro líquido unitário", **sem nota explicativa** (decisão 20).
 - Clique na linha abre a ficha (`ficha-tecnica`); "Ver fichas técnicas" abre `fichas-tecnicas`.
@@ -117,3 +119,4 @@ Quem usa vendas: os dois cards lado a lado (P1), seção "Vendas e cardápio". Q
 | 15 | `SalesMenuSection.test.ts` | Carregando, erro com "Tentar novamente" |
 | 16 | `constants.test.ts` | Os nomes de rota existem no router |
 | 17 | `SalesMenuSection.stories.ts` | P1, P2, P2-A, E1 |
+| 18 | `MenuCostsCard.test.ts` | Selo "Hoje" junto do título e "Ficha atual" |

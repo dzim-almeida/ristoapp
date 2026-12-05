@@ -115,7 +115,7 @@ As fichas finais ativas (e da categoria), por `name` sem acento e `recipe_id`. S
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | O contador "N fichas sem preço" (decisão 19) vira **`missing_cost_count`**, "N fichas com custo incompleto" | Toda ficha final tem preço (constraint do banco), então "sem preço" seria sempre zero. O dado que pode estar errado numa linha do CMV% é o custo (insumo sem custo conta zero e **subestima** o CMV%). **Divergência do acordo, registrada para a sua validação** (Dashboard 04 usa o texto novo, e o acordo ganha a nota no P10) |
+| D1 | O contador "N fichas sem preço" (decisão 19) vira **`missing_cost_count`**, "N fichas com custo incompleto" | Toda ficha final tem preço (constraint do banco), então "sem preço" seria sempre zero. O dado que pode estar errado numa linha do CMV% é o custo (insumo sem custo conta zero e **subestima** o CMV%). **Divergência do acordo, aceita pelo usuário em 2026-12-05** (decisão 53; a Dashboard 04 usa o texto novo) |
 | D2 | `profit` é o "Lucro líquido unitário" da ficha (`FinalDishFinancials.profit`) | Decisão 20; é o número que a tela de fichas já mostra |
 | D3 | A classificação vem do `health_of` da ficha, sem refazer | Decisões 14 e F4: mesmos rótulos e cores |
 | D4 | O contrato devolve valores sem checar papel | O `recipes` já faz assim em `get_theoretical_costs`; o painel é só admin |

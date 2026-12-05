@@ -1,6 +1,6 @@
 # Acordo — dashboard
 
-_Última atualização: 2026-12-03 · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos); as 24 specs da §5 foram escritas em 2026-12-03 e aguardam a validação do usuário (divergências na P10); frontend aguarda os frames da P9_
+_Última atualização: 2026-12-05 (período da contagem e alinhamento aos frames, decisões 64 a 74) · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos), revisto em 2026-12-04 contra a `feat/count-and-label` (decisões 54 a 58) e com o gráfico do CMV redesenhado e aprovado (decisões 59 a 62) e o período da contagem decidido (63 a 67) e os textos alinhados aos frames (68), o "Estoque no fim" só em período que termina em contagem (69) o estado da primeira contagem (70), a comparação do período em andamento (71) a aba de perdas (72) e a faixa de avisos com os selos de tempo, aprovados no frame GI3 (73 e 74); as 30 specs da §5 aguardam a validação do usuário (P10 aceita em 2026-12-05); frontend aguarda os frames da P9_
 
 ## 1. Contexto
 
@@ -38,18 +38,24 @@ _Última atualização: 2026-12-03 · Status: fechado para o backend (decisões 
 | F20 | `production/public.py` expõe `get_completed_order_costs` e `get_item_estimates`. Não há leitura do rendimento por período, e a lista de Produções filtra o período pela abertura e não filtra rendimento baixo (`OrdersQuery`) | Production 20 (`feat/count-and-label`) |
 | F21 | `recipes/public.py` expõe custos teóricos, categorias e uso do insumo, **não** o CMV% e o lucro por ficha (`final_dish_financials` e `health_of` ficam em `recipes/costing.py`) | `recipes/public.py`, `recipes/costing.py` |
 | F22 | Cada módulo só lê o outro pelo `public.py`, e o `tests/test_architecture.py` falha na violação | `rules/backend-architecture.md` §4 |
+| F23 | As vendas serão provavelmente lançadas uma vez por semana. O CMV Teórico só existe por dia em lançamento de um dia | Informado pelo usuário em 2026-12-04; `sales/services/expected.py` (`get_sales_period`) |
+| F24 | O relatório da contagem soma o "Não explicado" **com sinal**: a sobra abate a falta | `features/stock-count/components/ReportSummaryCards.vue` (`feat/count-and-label`, `f3d3cdf`) |
+| F25 | O filtro por tipo de `GET /inventory/movements` olha o tipo da própria linha: o estorno de uma compra é do tipo `reversal` e fica fora de `movement_type=purchase`. Os cards do topo de Movimentações dizem "no mês" com qualquer período | `inventory/database/repository.py` (`list_ledger`), `features/movements/components/MovementsSummaryCards.vue` (`feat/count-and-label`) |
+| F28 | O corte da contagem é o instante do **primeiro envio** (`cut_at`); a recontagem não o move. O envio não pede nada. O dia do corte vira às 4 h no CMV por período, e à meia-noite na janela de vendas do relatório da contagem | `stock_count/services/measurements.py`, `cmv.py`, `report.py` (`feat/count-and-label`) |
+| F27 | `get_period_cmv` devolve, em `windows[]`, o CMV inteiro de cada intervalo fechado que toca o período (mesmo o que começa antes dele) e, em `days[]`, os dias estimados depois do último corte | `stock_count/services/cmv.py` (`feat/count-and-label`) |
+| F26 | Há uma fila "Validade a revisar", só do admin: leituras de etiqueta cujo aviso de validade ainda não foi visto | `inventory/public.py` (`list_expiry_alerts`), `production/routers/orders.py` (`/expiry-alerts`), `features/production/views/ProductionView.vue` (`feat/count-and-label`) |
 
 ## 2. Decisões
 
 ### A. Abertura, período e visão financeira
 
 1. O painel responde: custo do consumo no último período medido, estoque de hoje e insumos ou lotes que pedem atenção. Funciona sem vendas lançadas.
-2. O painel abre no último intervalo exato entre duas contagens completas validadas. O seletor atua nos indicadores de período e no gráfico; estoque e alertas mostram a posição atual, com data própria.
+2. O painel abre no último intervalo exato entre duas contagens completas validadas. O seletor atua nos indicadores de período e no gráfico; estoque e alertas mostram a posição atual, com data própria. _(a evolução do CMV por contagem fica fora do seletor, 61)_
 3. Quatro cards: CMV do período (R$, datas e selo de precisão; % só com faturamento positivo e comparável), valor do estoque no fim do período (posição histórica no corte; sem ela, informar), compras recebidas (data de recebimento, considerando estornos) e perdas declaradas (declarações válidas com custo; avisar quando parte não tem valor). _(selo e cor revistos pelas 40 e 41)_
 4. Variação só contra o intervalo anterior equivalente. Verde e vermelho só quando a leitura é favorável ou desfavorável com justificativa. Base anterior zero: diferença em R$. Histórico ausente, incompleto ou estimado: sem comparação. _(revista pela 41)_
-5. Gráfico "CMV apurado × CMV ideal pelas vendas". Apurado pelas movimentações na data do fato; ideal pelo vendido, com o custo daquelas vendas. Abre em R$; % exige receita positiva e cobertura compatível. _(nomes revistos pela 39)_
+5. Gráfico "CMV apurado × CMV ideal pelas vendas". Apurado pelas movimentações na data do fato; ideal pelo vendido, com o custo daquelas vendas. Abre em R$; % exige receita positiva e cobertura compatível. _(nomes revistos pela 39; gráfico substituído pelas 59 e 61)_
 6. Precisão: **Exato** entre cortes validados, **Rateado** na parte de um intervalo fechado, **Estimado** depois do último corte (com base fechada suficiente). Só com a primeira contagem completa: mostrar a data do corte e esperar a próxima. _(selo só em rateado ou estimado, 40)_
-7. Card "Diferença entre CMVs" = apurado − ideal (em % do mesmo faturamento, em pontos percentuais). Vendas parciais ou ausentes: sem diferença global, com o motivo. _(nomes pela 39; quem nunca lançou venda não vê o card, 42)_
+7. Card "Diferença entre CMVs" = apurado − ideal (em % do mesmo faturamento, em pontos percentuais). Vendas parciais ou ausentes: sem diferença global, com o motivo. _(nomes pela 39; quem nunca lançou venda não vê o card, 42; o card virou parte do card do período, 59 e 60)_
 8. A faixa amarela de cobrança de vendas sai. Entra um card informativo sobre o benefício de importar vendas, com a ação "Consultar vendas" (texto e posição fecham no design). _(revista pela 43)_
 9. Card "Perdas declaradas por causa", mesma base do card do topo, causas do acordo da contagem, atalho para a aba "Perdas declaradas" no mesmo período (decisão 32). Descarte de lote de semi-preparado fica fora.
 
@@ -73,7 +79,7 @@ _Última atualização: 2026-12-03 · Status: fechado para o backend (decisões 
 ### D. Produção e contagens (2026-12-03)
 
 21. "Confiabilidade do estoque" destaca o **não explicado** em R$ (consumo medido que produções, vendas e perdas declaradas não explicam), com a cobertura ("N de M insumos com comparação") e os 3 insumos de maior valor. Substitui a acuracidade do desenho. Depende do relatório por contagem (P2).
-22. O card usa a última contagem validada, fora do seletor, com a data e a marca "completa" ou "parcial: faltam N insumos". Contagem estornada sai do cálculo e o card volta para a validada anterior.
+22. O card usa a **última contagem completa** validada, fora do seletor, com a data. Enquanto não houver nenhuma completa, usa a última validada, marcada "parcial: faltam N insumos". Contagem estornada sai do cálculo e o card volta para a anterior. **(corrigido em 2026-12-05, decisão 65)** Antes era a última validada, parcial ou completa.
 23. "Faltas estimadas" sai do painel; "Sobras encontradas" em R$ fica como número secundário. Sem vendas, o insumo de uso direto aparece como "sem vendas para comparar" e não entra no valor.
 24. "Desvio de rendimento": o contador usa o selo atual de rendimento baixo (abaixo de −20%), como "N de M ordens com rendimento baixo". A lista mostra as 4 receitas com pior desvio médio, mesmo acima de −20%. _(revista pela 46: sem lista de receitas)_
 25. O rendimento segue o seletor e considera só ordens concluídas (a perda das canceladas já está em "Perdas declaradas"). Desvio por receita ponderado pelo volume: (total obtido − total planejado) ÷ total planejado. Só percentual, sem R$, com atalho para Produções. _(revista pela 46: sem desvio médio por receita)_
@@ -94,7 +100,7 @@ _Última atualização: 2026-12-03 · Status: fechado para o backend (decisões 
 34. Estoque ganha o filtro "saldo sem custo".
 35. Os cliques no CMV apurado abrem o relatório da contagem.
 
-36. A perda declarada **grava o custo por unidade no momento da declaração** **(corrigido)**. Corrigir a quantidade ou a unidade recalcula o total com o mesmo custo; insumo sem custo na hora fica sem valor, e o card avisa quantas estão assim. O card, a divisão por causa e a aba "Perdas declaradas" leem o mesmo valor, no lugar da estimativa pelo custo de agora (revê a Inventory 29). Aceito: um custo errado na hora fica gravado; o caminho é cancelar e declarar de novo.
+36. A perda declarada **grava o custo por unidade no momento da declaração** **(corrigido)**. Corrigir a quantidade ou a unidade recalcula o total com o mesmo custo; insumo sem custo na hora fica sem valor, e o card avisa quantas estão assim. O card, a divisão por causa e a aba "Perdas declaradas" leem o mesmo valor, no lugar da estimativa pelo custo de agora (revê a Inventory 29). Aceito: um custo errado na hora fica gravado; o caminho é cancelar e declarar de novo. As perdas já gravadas recebem o custo do momento em que foram gravadas, tirado do livro (confirmado pelo usuário em 2026-12-05).
 
 ### G. Arquitetura, dependência e revisões do design (2026-12-03)
 
@@ -114,9 +120,46 @@ Decisões 37 e 38 foram escolhidas pelo usuário entre três opções (recomenda
 48. **Cabeçalho**: layout B, com o título à esquerda e a lista de período e o campo de datas à direita, "Comparado com …" abaixo. Subtítulo "Custos, estoque, produção e vendas do restaurante.". "Datas livres" vira **"Personalizado"**.
 49. **Cards sem dados**: padrão A do sistema (`BaseEmptyState` e `BaseIconTile` de marca, título escuro, motivo abaixo), com os textos do mapa. No card do topo, o ícone ocupa o lugar do ícone da métrica.
 50. **Cores de aviso**: urgente (Zerados, Vencidos) em vermelho claro; atenção (abaixo do mínimo com saldo, Em 24 horas) em âmbar claro, um âmbar por card; informação (2 a 3 dias e selos de total) neutro. Dado ausente fica neutro. **(leve)** Bloco com contagem zero fica neutro.
-51. **Tokens** (leve): na implementação valem os da UI-01 (títulos em Plus Jakarta Sans, `primary` `#DC2626`), não os do preview. A tabela do cardápio usa os rótulos e cores da ficha (`Lucrativo`, `Equilibrado`, `Alerta CMV`). Gráficos em SVG na própria feature, sem biblioteca (como a Stock-Count 24, D3).
-52. **Período padrão e comparação** (leve): sem dois cortes completos, o seletor abre na semana atual (como a Stock-Count 24, D2). O "intervalo anterior equivalente" é a janela fechada anterior no "Último intervalo entre contagens" e, nos demais modos, o período de mesmo tamanho imediatamente antes. O estoquista abre no Estoque e o cozinheiro em Produções (29), por spec de navegação.
-53. **CMV unitário do cardápio: contador de custo incompleto** (revê 19; vem da Tech-spec 20 D1). Toda ficha final tem preço (constraint do banco), então "N fichas sem preço" seria sempre zero. O contador vira **"N fichas com custo incompleto"** (insumo sem custo médio, que entra com custo zero no CMV% da linha). **A confirmar com o usuário.**
+51. **Tokens** (leve): na implementação valem os da UI-01 (títulos em Plus Jakarta Sans, `primary` `#DC2626`), não os do preview. A tabela do cardápio usa os rótulos e cores da ficha (`Lucrativo`, `Equilibrado`, `Alerta CMV`). Gráficos em SVG na própria feature, sem biblioteca (como a Stock-Count 24, D3). _(cores dos gráficos na 62)_
+52. **Período padrão e comparação** (leve): sem dois cortes completos, o seletor abre na semana atual (revista pela 70 quando há só um e pela 71 no período em andamento) (como a Stock-Count 24, D2). O "intervalo anterior equivalente" é a janela fechada anterior no "Último intervalo entre contagens" e, nos demais modos, o período de mesmo tamanho imediatamente antes. O estoquista abre no Estoque e o cozinheiro em Produções (29), por spec de navegação.
+53. **CMV unitário do cardápio: contador de custo incompleto** (revê 19; vem da Tech-spec 20 D1). Toda ficha final tem preço (constraint do banco), então "N fichas sem preço" seria sempre zero. O contador vira **"N fichas com custo incompleto"** (insumo sem custo médio, que entra com custo zero no CMV% da linha). Confirmado pelo usuário em 2026-12-05.
+
+### H. Revisão contra a `feat/count-and-label` (2026-12-04)
+
+Conferido no commit `f3d3cdf` e nas correções ainda sem commit dele. A `feat/count-and-label` não muda: o que o painel precisar ajustar na contagem entra pela série do painel, depois da `develop` (decisão 38, pedido do usuário).
+
+54. **"Não explicado" conta só as faltas, no painel e no relatório da contagem** (confirma 21, 23 e 47; usuário aceitou a recomendação). A sobra não abate a falta e aparece à parte. O relatório, que hoje soma com sinal (F24), é ajustado pela Stock-Count 30.
+55. **O gráfico por dia perde a função e será redesenhado** **(corrigido)** (revê 5, 39 e 51 no que dizem do gráfico por dia; F23). Os nomes CMV Real e CMV Teórico e a diferença entre eles continuam. O desenho novo é o das decisões 59 a 62.
+56. **O período é calculado no backend** (confirma a Dashboard 01 D2 a D5). A tela "CMV por período" da contagem não muda nesta série.
+57. **"Validade a revisar" entra em "Pendências"** (revê 28; F26): conta os avisos que o admin ainda não viu, e o atalho abre a fila em Produções.
+58. **Atalho de compras e rótulos de Movimentações** (correção das specs, sustenta 11 e 27; F25): a lista ganha `include_reversals`, para o atalho trazer a compra e o estorno dela, e os cards do topo passam a dizer o período escolhido.
+
+### I. Gráfico do CMV redesenhado (2026-12-04)
+
+Aprovado pelo usuário nas telas GH1 `1764:1521` e GH2 `1764:2137` (`figma/LINKS.md`).
+
+59. **O período num card só** (revê 5, 7 e 39). Na visão financeira, que segue o seletor, o card "CMV REAL × TEÓRICO" mostra Teórico, Real e Diferença lado a lado e substitui o gráfico por dia e o card "Diferença entre CMVs"; ao lado ficam as perdas por causa. O Real diz quando é rateado ou estimado (40). Quem nunca lançou venda vê só o Real, no card "CMV REAL" (42).
+60. **Teórico parcial** (revê 7). Com vendas incompletas, o card mostra o Teórico do que foi lançado, marcado "parcial", com quantos dias têm venda. A diferença continua sem aparecer, com o motivo e o atalho "Consultar vendas".
+61. **"Evolução por contagem"** (revê 2, que punha o seletor sobre os gráficos, e 5). Seção própria, fora do seletor: os últimos 8 intervalos entre contagens completas, com Teórico e Real de cada um e a diferença embaixo; o trecho depois do último corte, até ontem, entra como **Real estimado**. Intervalo sem vendas completas mostra só o Real. Mouse ou foco abre a dica; clicar abre o relatório da contagem que fecha o intervalo; no celular, 4 intervalos e toque. Quem nunca lançou venda vê só o Real. Rota própria (37). O alternador "%" e "R$" sai.
+62. **Um vermelho só nos gráficos** (revê 51 no que diz das cores dos gráficos): `#B91C1C` no Real, no Real estimado, em "Estragou", "Proteínas" e "Rendimento baixo". Verde, mostarda, azul e cinza como antes. Links, botões, alertas e o token `primary` não mudam. O usuário recusou a paleta de preto e cinza.
+
+### J. O período da contagem (2026-12-04 e 2026-12-05)
+
+63. **Quem envia a contagem declara o dia que ela fecha** (resolve a P12; o usuário confirmou). No primeiro envio, a pessoa marca o último dia que a contagem representa, entre o dia do corte (hoje) e o anterior. **(corrigido em 2026-12-05, decisão 67)** Antes vinha preenchido pela hora do envio, primeiro como duas opções ("contei depois de fechar" e "contei antes de abrir") e depois como um campo de data. O dia declarado vale no CMV por período, no relatório da contagem e no painel: o intervalo vai do dia seguinte ao declarado numa contagem até o declarado na próxima. As movimentações continuam divididas pelo **instante** do corte; o que muda é a que dias, e a que vendas, cada intervalo corresponde. A recontagem não pergunta de novo, como não move o corte. Contagem enviada antes disso vale o dia operacional do corte.
+64. **O envio mostra o período da contagem** (pedido do usuário; ajusta a 63). Na contagem de todos os insumos: "De {dia} até {dia}". O início vem preenchido e **não se edita**: é o dia seguinte ao fechado pela última contagem completa (confirmado pelo usuário em 2026-12-05). A pessoa marca o fim (67). Na primeira contagem completa não há início. Na contagem de parte dos insumos, não há um início único: cada insumo conta desde a própria última contagem, e o envio pede só o "até". Não existe um tipo "diária" ou "semanal", nem data de fim em branco: o que separa as contagens é a completude, que o sistema já calcula.
+65. **Contagem parcial é conferência de alguns insumos** (o usuário confirmou: há contagens para verificar insumos, sem serem completas). Ela não substitui nem apaga a completa. A baixa continua em cada contagem, parcial ou completa. A contagem **completa** compara **desde a completa anterior**: a semana do relatório ("CMV da semana") e o "não explicado" de cada insumo somam os trechos das parciais do meio. Insumo que não estava na completa anterior compara desde a própria última contagem. A parcial segue comparando desde a última contagem de cada insumo. A Confiabilidade do painel usa a completa (22).
+66. **O admin pode trocar o dia ao validar** (resolve a P13; o usuário confirmou em 2026-12-05). O diálogo de validar traz as mesmas duas opções, com o dia declarado marcado, e aceita o dia do corte ou o anterior (contados a partir do corte, não de hoje). A troca fica na trilha da contagem, com o dia antigo e o novo. Depois de validada, o dia não muda: só estornando a contagem.
+67. **Sem inferência do dia** (pedido do usuário; resolve a P14). No envio, **nenhum dia vem marcado**: a pessoa marca hoje ou o dia anterior, vendo as duas datas, e o envio só sai com um marcado. O sistema só diz quais são os dois dias (o dia vira às 4 h, F28). Na validação vem marcado o que quem enviou declarou, que não é uma sugestão.
+68. **Nos textos das telas valem os frames aprovados** (o usuário confirmou em 2026-12-05). Título "Visão Geral da Empresa" (o menu continua "Painel"); rosca "Valor em estoque"; card sem variação diz "Sem comparação", com o motivo quando há (": estimado", " · {n} sem valor"); card do CMV com vendas parciais diz "vendas parciais". Para os textos baterem, o CMV de um período estimado e as perdas com declaração sem valor deixam de ter variação (decisão 4).
+69. **"Estoque no fim" só quando o período termina numa contagem** (o usuário confirmou em 2026-12-05; precisa a decisão 3). É a posição no corte da contagem completa que fecha o último dia do período, já com a baixa dela. Nos demais períodos, inclusive os em andamento, o card diz "Sem posição no corte · O período não termina em contagem". A rosca do estoque continua mostrando hoje (10).
+70. **Com só a primeira contagem completa, vale a tela E2** (o usuário confirmou em 2026-12-05; revê a 52 nesse caso). No período padrão: "Aguardando contagem", CMV "Aguardando", estoque na posição daquela contagem, compras e perdas "Sem intervalo" e a visão financeira como aviso. **(leve)** As outras seções seguem a semana atual, como o frame mostra só o topo e a visão financeira. Sem nenhuma contagem, ou quando a pessoa escolhe outro período, nada muda.
+71. **Período em andamento compara com os mesmos primeiros dias do período anterior** (o usuário confirmou em 2026-12-05; revê a 52): segunda e terça contra segunda e terça da semana passada, e o mesmo na quinzena e no mês. Período fechado segue comparando com o mesmo tamanho imediatamente antes.
+72. **A "semana em aberto" da aba de perdas começa na última contagem completa** (o usuário confirmou em 2026-12-05; resolve a P15). Uma parcial não a reinicia. Entra na Stock-Count 31 e 32.
+
+### K. Seletor e avisos (2026-12-05)
+
+73. **Faixa "Pede ação hoje"** entre o cabeçalho e os quatro cards do topo, em uma linha, com um atalho por aviso: insumos zerados, lotes vencidos, contagens a validar, contagens atrasadas e vendas atrasadas (o usuário aprovou o frame GI3 em 2026-12-05). Sem aviso, a faixa não aparece. Os cards mais abaixo não mudam de lugar. Motivo: os avisos importantes ficavam no meio e no fim da página.
+74. **Selo de tempo no card que não segue o seletor**, ao lado do título: "Hoje" (valor em estoque, abaixo do mínimo, riscos de vencimento, CMV unitário e pendências) e "Contagem de {dd/mm}" (confiabilidade) (GI3). A evolução já diz isso no cabeçalho da seção. A ordem aprovada no GH1 fica: números principais primeiro. A divisão da página em blocos por tempo (frames GI1 e GI2) foi **recusada** por tirar essa prioridade.
 
 ## 3. Consequências
 
@@ -130,16 +173,17 @@ Decisões 37 e 38 foram escolhidas pelo usuário entre três opções (recomenda
 | Valor do estoque no fim | Posição histórica do livro | Período (corte final) | "Sem posição no corte" | Estoque |
 | Compras recebidas | Entradas e estornos, pela data do fato | Período | R$ 0,00 | Movimentações |
 | Perdas declaradas e causas | Declarações não canceladas, com o custo gravado (36) | Período | R$ 0,00; avisar as sem valor | Aba "Perdas declaradas" |
-| Gráfico e diferença entre CMVs | Livro e consumo esperado das vendas | Período | Sem ideal ou sem diferença, com o motivo | Relatório da contagem; Vendas |
+| CMV Real × Teórico do período (59 e 60) | Livro e consumo esperado das vendas | Período | Teórico parcial ou sem diferença, com o motivo | Vendas |
+| Evolução por contagem (61) | CMV e vendas de cada intervalo entre contagens | Últimos 8 intervalos | Intervalo sem vendas: só o Real | Relatório da contagem do intervalo |
 | Rosca do estoque | Saldo × custo médio, por categoria | Hoje | Cobertura dos itens sem custo | Estoque por categoria |
 | Abaixo do mínimo e zerados | Níveis `below_minimum` e `out_of_stock` | Hoje | 0 | Estoque filtrado |
 | Riscos de vencimento | Lotes com saldo | Hoje | 0 | Lotes filtrado |
 | Desempenho de vendas | Vendas lançadas | Período | Mensagem curta | Vendas |
 | CMV unitário | Ficha atual | Hoje | "Nenhuma ficha com preço" | Fichas técnicas |
 | Desvio de rendimento | Ordens concluídas | Período | "Nenhuma ordem concluída" | Produções |
-| Confiabilidade do estoque | Relatório da contagem | Última validada | "Nenhuma contagem validada" | Relatório da contagem |
+| Confiabilidade do estoque | Relatório da contagem | Última completa validada (22) | "Nenhuma contagem validada" | Relatório da contagem |
 | Maiores compras | Mesma base de "Compras recebidas" | Período | "Nenhuma compra no período" | Movimentações |
-| Pendências | Contagem, Vendas, Estoque | Hoje | "Nenhuma pendência" | Tela de cada pendência |
+| Pendências | Contagem, Vendas, Estoque, avisos de validade (57) | Hoje | "Nenhuma pendência" | Tela de cada pendência |
 
 **Revisões do mapa (decisões 39 a 46):** CMV Real e CMV Teórico no lugar de apurado e ideal; selo só em rateado ou estimado; "Desempenho de vendas", "Diferença entre CMVs" e "Vendas atrasadas" não existem para quem nunca lançou venda; "Riscos de vencimento" com Vencidos, Em 24 horas e 2 a 3 dias; "Desvio de rendimento" com a contagem "N de M ordens" e as três faixas, sem lista; "Confiabilidade" com os dois números lado a lado.
 
@@ -150,11 +194,12 @@ Prefixo `/api/v1/dashboard`, todas `GET`, só admin, sem cache (decisão 37). Qu
 | Rota | Seção | Devolve | Spec |
 |------|-------|---------|------|
 | `/dashboard/context` | Cabeçalho | Período resolvido (início, fim, rótulo), período de comparação, selo (`exact`, `prorated`, `estimated`, `none`), `last_complete_count_at`, `uses_sales` (decisão 42) e se há intervalo entre contagens | Dashboard 01 |
-| `/dashboard/financial` | Visão financeira | Quatro cards (CMV, estoque no fim, compras recebidas, perdas declaradas), gráfico por dia (Real e Teórico), diferença entre CMVs e perdas por causa | Dashboard 02 |
+| `/dashboard/financial` | Visão financeira | Quatro cards (CMV, estoque no fim, compras recebidas, perdas declaradas), Teórico e diferença do período e perdas por causa | Dashboard 02 |
+| `/dashboard/count-history` | Evolução por contagem (sem a query do período) | Até 8 intervalos: Real, Teórico, diferença e a contagem que fecha cada um | Dashboard 13 |
 | `/dashboard/stock` | Estoque (hoje) | Rosca por categoria e cobertura de custo, abaixo do mínimo (zerados e com saldo) e riscos de vencimento | Dashboard 03 |
 | `/dashboard/sales-menu` | Vendas e cardápio | Desempenho de vendas (ranking, `category_id`, cobertura) e CMV unitário (5 maiores, "N fichas sem preço") | Dashboard 04 |
 | `/dashboard/production-count` | Produção e contagem | Rendimento (N de M e três faixas) e confiabilidade (não explicado, sobras, 3 maiores, completa ou parcial) | Dashboard 05 |
-| `/dashboard/purchases-pending` | Compras e pendências | Maiores compras e pendências (contagem aguardando validação, atrasada, vendas atrasadas, saldo sem custo) | Dashboard 06 |
+| `/dashboard/purchases-pending` | Compras e pendências | Maiores compras e pendências (contagem aguardando validação, atrasada, vendas atrasadas, saldo sem custo, validade a revisar) | Dashboard 06 |
 
 Contratos de leitura que o módulo consome (spec no módulo dono): `stock_count` (CMV por período, último relatório, pendências), `inventory` (posição, riscos, compras, perdas declaradas com custo), `sales` (já lançou venda, ranking, vendas atrasadas), `recipes` (CMV unitário) e `production` (rendimento).
 
@@ -176,29 +221,35 @@ Proposta, a confirmar. Os números dos outros módulos seguem a ponta de `origin
 | 1 | Inventory 37 | `inventory` | Backend | Leituras de hoje: valor por categoria com cobertura de custo, abaixo do mínimo com saldo, lotes por faixa (Vencidos, Em 24 horas, 2 a 3 dias), insumos com saldo sem custo, semi com saldo sem lote; filtros novos de Estoque e Lotes (decisões 10 a 12, 34, 44 e 45) | `feat/count-and-label` na `develop` |
 | 2 | Inventory 38 | `inventory` | Backend | Posição valorizada em uma data (valor do estoque no fim do período; decisões 3 e 10; P5). Compras recebidas e maiores compras **não** pedem contrato novo: saem do `get_period_ledger_totals` (Stock-Count 18), somadas no `dashboard` (Dashboard 02 e 06) | Inventory 37 |
 | 3 | Inventory 39 | `inventory` | Backend | Custo por unidade gravado na perda declarada (migração), correção que recalcula com o mesmo custo, total e divisão por causa no período, contagem das sem valor (decisões 9 e 36; revê a Inventory 29) | Inventory 38 |
-| 4 | Inventory 40 | `inventory` | Backend | Período de `GET /inventory/movements` e do resumo pela data do fato (decisão 30) | Inventory 39 |
-| 5 | Stock-Count 29 | `stock_count` | Backend | `public.py` com o CMV por período, o último relatório validado (não explicado, sobras, 3 maiores, completa ou parcial), as janelas entre cortes e as pendências de contagem (decisões 2, 6, 21, 22 e 28) | Stock-Count 23 e 18 |
-| 6 | Sales 22 | `sales` | Backend | Contrato: já lançou venda (42), desempenho e ranking pela regra de janela (F3, decisões 13 e 15 a 18), esperado em R$ por dia, vendas atrasadas (28) | Sales 20 |
+| 4 | Inventory 40 | `inventory` | Backend | Período de `GET /inventory/movements` e do resumo pela data do fato; `include_reversals` no filtro por tipo (decisões 30 e 58) | Inventory 39 |
+| 4b | Stock-Count 31 | `stock_count` | Backend | O período da contagem: dia que fecha, envio, CMV por período e relatório; a completa compara desde a completa anterior (decisões 63 a 67; migração); a semana em aberto das perdas começa na última completa (72) | `feat/count-and-label` na `develop` |
+| 5 | Stock-Count 29 | `stock_count` | Backend | `public.py` com o CMV por período, o último relatório validado (não explicado, sobras, 3 maiores, completa ou parcial), as janelas entre cortes e as pendências de contagem (decisões 2, 6, 21, 22 e 28) | Stock-Count 23, 18 e 31 |
+| 6 | Sales 22 | `sales` | Backend | Contrato: já lançou venda (42), desempenho e ranking pela regra de janela (F3, decisões 13 e 15 a 18), totais de venda por janela com o Teórico em R$ (60 e 61), vendas atrasadas (28) | Sales 20 |
 | 7 | Tech-spec 20 | `recipes` | Backend | Contrato: CMV unitário das fichas finais ativas (CMV%, custo, preço, lucro líquido), contagem de fichas com custo incompleto (decisão 53), categorias (decisões 14 e 18 a 20) | Tech-spec 17 |
 | 8 | Production 22 | `production` | Backend | Contrato: rendimento por período das ordens concluídas (N de M e faixas); filtros de Produções por conclusão e rendimento (decisões 24, 25 e 46) | Production 20 |
 | 9 | Dashboard 01 | `dashboard` | Backend | Módulo, papel admin, período, comparação, `GET /dashboard/context` e `DASHBOARD_PERIOD_INVALID` (decisões 2, 4, 6, 31, 37, 40 e 52) | 5, 6 |
-| 10 | Dashboard 02 | `dashboard` | Backend | `GET /dashboard/financial` (decisões 3, 5, 7, 9, 39 a 43) | 3, 5, 9 |
+| 10 | Dashboard 02 | `dashboard` | Backend | `GET /dashboard/financial` (decisões 3, 7, 9, 39 a 43, 59 e 60) | 3, 5, 6, 9 |
+| 10b | Dashboard 13 | `dashboard` | Backend | `GET /dashboard/count-history` (decisão 61) | 5, 6, 10 |
 | 11 | Dashboard 03 | `dashboard` | Backend | `GET /dashboard/stock` (10 a 12, 44 e 45) | 1, 9 |
 | 12 | Dashboard 04 | `dashboard` | Backend | `GET /dashboard/sales-menu` (13 a 20, 42) | 6, 7, 9 |
 | 13 | Dashboard 05 | `dashboard` | Backend | `GET /dashboard/production-count` (21 a 25, 46 e 47) | 5, 8, 9 |
-| 14 | Dashboard 06 | `dashboard` | Backend | `GET /dashboard/purchases-pending` (26 a 28) | 1, 2, 5, 6, 9 |
+| 14 | Dashboard 06 | `dashboard` | Backend | `GET /dashboard/purchases-pending` (26 a 28 e 57) | 1, 2, 5, 6, 9 |
 | 15 | NAV 03 | `nav` | Frontend | Painel só do admin; estoquista começa no Estoque e o cozinheiro em Produções (decisão 29), com guarda que redireciona para a página inicial do papel | `feat/count-and-label` |
-| 16 | Dashboard 07 | `dashboard` | Frontend | Feature, rota, cabeçalho B, seletor, `store`/`service`, estados de carregamento, erro e vazio (48 e 49; sem frame para carregando, erro e acesso negado) | 9, 15 |
-| 17 | Dashboard 08 | `dashboard` | Frontend | Visão financeira: cards, gráfico CMV Real × Teórico, diferença e perdas por causa (P1, E1 a E4) | 10, 16 |
+| 16 | Dashboard 07 | `dashboard` | Frontend | Selo de tempo (74); Feature, rota, cabeçalho B, seletor, `store`/`service`, estados de carregamento, erro e vazio (48 e 49; sem frame para carregando, erro e acesso negado) | 9, 15 |
+| 17 | Dashboard 08 | `dashboard` | Frontend | Visão financeira: cards, card CMV Real × Teórico do período, perdas por causa e cores dos gráficos (GH1, GH2, E1 a E4; decisões 59, 60 e 62) | 10, 16 |
+| 17b | Dashboard 14 | `dashboard` | Frontend | Evolução por contagem (GH1, GH2 e os estados GA; decisão 61) | 10b, 16, 17 |
 | 18 | Dashboard 09 | `dashboard` | Frontend | Estoque: rosca, abaixo do mínimo e riscos de vencimento | 11, 16 |
 | 19 | Dashboard 10 | `dashboard` | Frontend | Vendas e cardápio, e o card informativo de quem nunca lançou venda (P2, P2-A) | 12, 16 |
 | 20 | Dashboard 11 | `dashboard` | Frontend | Produção e contagem: rendimento e confiabilidade | 13, 16 |
 | 21 | Dashboard 12 | `dashboard` | Frontend | Compras e pendências | 14, 16 |
+| 21b | Dashboard 15 | `dashboard` | Frontend | Faixa "Pede ação hoje" entre o cabeçalho e os cards do topo (decisão 73) | 16, 18, 21 |
 | 22 | Inventory 41 | `inventory` | Frontend | Estoque: filtros novos na URL ("com saldo, abaixo do mínimo", "saldo sem custo"). O filtro "2 a 3 dias" de Lotes mora na Production 23, porque Lotes é da feature `production` | 1, 18 |
-| 23 | Transactions 21 | `transactions` | Frontend | Movimentações: período pela data do fato e o atalho da aba "Perdas declaradas" no mesmo período (decisões 30 e 32) | 4 |
-| 24 | Production 23 | `production` | Frontend | Produções: filtro de período pela conclusão e de rendimento (atalho da decisão 46); Lotes: filtro "2 a 3 dias" (decisão 44) | 8 |
+| 23 | Transactions 21 | `transactions` | Frontend | Movimentações: período pela data do fato, o atalho da aba "Perdas declaradas" no mesmo período, os estornos no atalho de compras e os cards com o período (decisões 30, 32 e 58) | 4 |
+| 24 | Production 23 | `production` | Frontend | Produções: filtro de período pela conclusão e de rendimento (atalho da decisão 46); Lotes: filtro "2 a 3 dias" (decisão 44); atalho que abre "Validade a revisar" (57) | 8 |
+| 25 | Stock-Count 30 | `stock_count` | Frontend | Relatório da contagem: "Não explicado" só com as faltas, sobras à parte (decisão 54) | `feat/count-and-label` na `develop` |
+| 25b | Stock-Count 32 | `stock_count` | Frontend | Envio e validação da contagem com o período e a escolha do dia; o período na conferência e no relatório (decisões 63, 64, 66 e 67); legenda do card de perdas (72) | 4b |
 
-**Verificação final ponta a ponta** (skill `verify`): intervalo exato com vendas, vendas parciais, sem vendas, primeira contagem, período rateado e estimado, e cada atalho abrindo a mesma população do contador. Vai no roteiro, depois do design completo.
+**Verificação final ponta a ponta** (skill `verify`): intervalo exato com vendas, vendas parciais, sem vendas, primeira contagem, período rateado e estimado, a evolução por contagem (com intervalo sem vendas e trecho estimado), uma contagem feita antes de abrir com vendas semanais, uma conferência parcial entre duas completas e cada atalho abrindo a mesma população do contador. Vai no roteiro, depois do design completo.
 
 ## 6. Pontos pendentes
 
@@ -210,19 +261,16 @@ Proposta, a confirmar. Os números dos outros módulos seguem a ponta de `origin
 - **P6. Dependências de outras entregas:** a `feat/count-and-label` na `develop` (decisão 38). Do que falta mesmo depois dela: filtros novos em Lotes e Estoque (F14), data do fato no filtro de Movimentações (decisão 30) e custo gravado na perda declarada, com migração (decisão 36), todos no mapa da §5.
 - ~~P7. Preview no Figma.~~ Aprovado em 2026-12-03 (`figma/LINKS.md`).
 - **P8. Numeração das specs dos outros módulos:** conferir os números no merge da `feat/count-and-label`, para não colidir com a série dela.
-- **P9. Sem frame (pedir à sessão de design antes das specs de frontend):** carregando, erro e acesso negado; gráfico em %; "Menos vendidos"; filtro de categoria aberto; seletor em Dia, Semana, Quinzena e Mês; telas de destino dos atalhos; tablet e celular.
+- **P9. Sem frame (pedir à sessão de design antes das specs de frontend):** carregando, erro e acesso negado; gráfico em %; "Menos vendidos"; filtro de categoria aberto; seletor em Dia, Semana, Quinzena e Mês; telas de destino dos atalhos; tablet e celular; o período e a escolha do dia no envio e na validação da contagem (Stock-Count 32); a faixa de avisos carregando, com erro e no celular, e a faixa e os selos nos estados E1 a E4 e GH2 (73 e 74).
 
-- **P10. Divergências das specs escritas, a validar (2026-12-03):**
-  - **Consulta do período.** A API recebe `mode`, `anchor`, `start` e `end` (e o backend resolve semana, quinzena e mês pelo calendário), em vez de datas prontas e do rótulo do período que a §4 supunha (Dashboard 01 D2 a D5). Evita repetir a regra de calendário no frontend.
-  - **Comparação** de cada modo e a regra do intervalo anterior: Dashboard 01 D4.
-  - **Tom da "Diferença entre CMVs"** neutro (Dashboard 02 D4) e o conteúdo do `ReportRef` (D7).
-  - **"Não explicado" e "Sobras encontradas"**: não explicado = soma das diferenças positivas (falta) e sobras = soma do módulo das negativas, só nos itens comparados (Dashboard 05 D1).
-  - **"Menos vendidos"** já pronto no backend (Dashboard 04 D1); falta só o frame (P9).
-  - **Decisão 53** (contador "custo incompleto"): Tech-spec 20 D1.
-  - **Inventory 37 D7**, **Inventory 39** (retroalimentação das perdas já gravadas) e **Inventory 40** (nomes dos parâmetros `created_from`/`created_to` mantidos).
-  - **Filtro de Lotes "2 a 3 dias"** movido da Inventory 41 para a Production 23 (feature `production`).
-  - **NAV 03**: guarda de rota no `features/auth/route.ts` e menu do cozinheiro sem "Painel" (muda testes do `router.test.ts`).
-  - **Propostas sem frame (P9)** marcadas como "proposta" nas specs de tela: estados de carregando, erro e acesso negado, categoria aberta, seletor nos modos Dia a Mês, destinos e tablet/celular.
+- ~~P10. Escolhas do agente nas specs.~~ Aceitas pelo usuário em 2026-12-05: comparação do período em andamento mudada (decisão 71), contador de custo incompleto (53), "2 a 3 dias" a partir de 24 h (Inventory 37 D7) e custo das perdas já gravadas pelo momento da gravação (36).
+
+- ~~P11. Gráfico do CMV (decisão 55).~~ Fechado em 2026-12-04 nas decisões 59 a 62.
+- ~~P12. Dia da contagem × semana das vendas.~~ Fechado na decisão 63.
+- ~~P13. O admin pode trocar o dia declarado?~~ Fechado na decisão 66: pode, ao validar.
+- ~~P14. Hora que decide o dia já preenchido.~~ Fechado na decisão 67: não há preenchimento.
+- ~~P15. Aba de perdas com conferências parciais.~~ Fechado na decisão 72.
+- **P16. Outros avisos na faixa (73):** "validade a revisar" (57) e lotes que vencem em 24 horas também pedem ação e não estavam no desenho. Proposta: os dois entram, e a faixa passa a poder ocupar duas linhas.
 
 ## 7. Fora do escopo (registrado)
 
