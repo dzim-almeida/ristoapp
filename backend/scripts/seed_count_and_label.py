@@ -12,6 +12,7 @@ Usage (from the repository root, backend running on localhost:8000):
 Environment:
     SEED_PASSWORD  required. Password of the three accounts (at least 8 chars, letters, digits and a symbol)
     SEED_ADMIN_EMAIL  default admin.contagem@example.com (registered when it does not exist)
+    SEED_CNPJ         default 04.252.011/0001-10 (a valid test CNPJ; use another when it is already registered)
     SEED_API          default http://localhost:8000/api/v1
 
 Accounts (all with SEED_PASSWORD): admin.contagem@, estoque.contagem@ (stockist), cozinha.contagem@ (cook),
@@ -127,10 +128,23 @@ def admin_token(secret: str) -> str:
         "phone": "11999990000",
         "password": secret,
         "trade_name": "Restaurante Contagem Teste",
-        "cnpj": "04.252.011/0001-10",
+        "cnpj": os.environ.get("SEED_CNPJ", "04.252.011/0001-10"),
         "accept_terms": True,
     }
     status, payload = call("POST", "/auth/register", body=body)
+    if (
+        status == 409
+        and payload.get("error", {}).get("code") == "CNPJ_ALREADY_REGISTERED"
+    ):
+        others = [
+            c
+            for c in ("12.345.678/0001-95", "11.223.344/0001-86", "55.667.788/0001-86")
+            if c != body["cnpj"]
+        ]
+        sys.exit(
+            f"O CNPJ {body['cnpj']} já está cadastrado neste banco. "
+            f"Rode de novo com outro CNPJ válido em SEED_CNPJ, por exemplo {others[0]} (ou {others[1]})."
+        )
     must("cadastro do restaurante e do admin", status, payload)
     return payload["data"]["access_token"]
 
@@ -1117,6 +1131,11 @@ def main() -> None:
     responsibles = {
         row["role"]: row["id"] for row in options(admin, "/stock-count/responsibles")
     }
+    if not {"admin", "stockist"} <= responsibles.keys():
+        sys.exit(
+            "A estoquista e o cozinheiro de teste pertencem a outra empresa deste banco "
+            f"({STOCKIST_EMAIL}). Use o admin original (SEED_ADMIN_EMAIL) ou um banco limpo."
+        )
     groups = create_groups(admin, items)
     create_routines(admin, groups, responsibles)
     summary = run_counts(admin, stockist, items, groups, responsibles, lots)
