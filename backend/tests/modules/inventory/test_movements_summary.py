@@ -13,13 +13,14 @@ URL = "/api/v1/inventory/movements/summary"
 YESTERDAY = datetime(2026, 10, 12, 15, 0, tzinfo=UTC)
 TODAY = datetime(2026, 10, 13, 15, 0, tzinfo=UTC)
 PERIOD_TODAY = {"created_from": "2026-10-13T00:00:00+00:00", "created_to": "2026-10-14T00:00:00+00:00"}
+PERIOD_YESTERDAY = {"created_from": "2026-10-12T00:00:00+00:00", "created_to": "2026-10-13T00:00:00+00:00"}
 EMPTY = {"purchases_value": "0.00", "production_use_value": "0.00", "waste_value": "0.00", "reversals_count": 0}
 
 
 @pytest.fixture
 async def filet(make_item, add_movement):
     item = await make_item(name="Filé mignon")
-    await add_movement(item, quantity="45500", total_value=Decimal("4090.45"), created_at=YESTERDAY)
+    await add_movement(item, quantity="45500", total_value=Decimal("4090.45"), created_at=YESTERDAY, effective_at=YESTERDAY)
     return item
 
 
@@ -28,12 +29,15 @@ def line(add_movement, filet):
     """A line of the filet today (or at `created_at`), with its total value."""
 
     async def add(movement_type: str, quantity: str, total: str, **fields):
+        created_at = fields.pop("created_at", TODAY)
         return await add_movement(
             filet,
             movement_type=movement_type,
             quantity=quantity,
             total_value=Decimal(total),
-            created_at=fields.pop("created_at", TODAY),
+            created_at=created_at,
+            # Lines before Inventory 28 got effective_at = created_at (Inventory 40 · case 06)
+            effective_at=fields.pop("effective_at", created_at),
             **fields,
         )
 
@@ -73,14 +77,16 @@ async def test_a_reversal_nets_its_card(client, as_admin, line):
     assert data["purchases_value"] == "1500.00"
 
 
-async def test_a_reversal_counts_on_its_own_date(client, as_admin, line):
-    """Transactions 03 · case 19: purchase yesterday, reversal today, period today."""
+async def test_a_reversal_counts_on_the_date_of_the_original(client, as_admin, line):
+    """Transactions 03 · case 19, revised by Inventory 40 · case 08 (D3): purchase yesterday,
+    reversal written today with the date of the fact of the purchase."""
     purchase = await line("purchase", "15000", "1500.00", created_at=YESTERDAY)
-    await line("reversal", "-15000", "-1500.00", reversal_of_id=purchase.id)
+    await line("reversal", "-15000", "-1500.00", reversal_of_id=purchase.id, effective_at=YESTERDAY)
 
-    data = await _summary(client, as_admin)
+    yesterday = await _summary(client, as_admin, PERIOD_YESTERDAY)
 
-    assert (data["purchases_value"], data["reversals_count"]) == ("-1500.00", 1)
+    assert (yesterday["purchases_value"], yesterday["reversals_count"]) == ("0.00", 1)
+    assert await _summary(client, as_admin) == EMPTY
 
 
 async def test_adjustments_stay_out_of_the_cards(client, as_admin, line):
@@ -115,3 +121,47 @@ async def test_cook_is_refused_and_companies_are_apart(client, as_cook, as_admin
 
     assert (cook.status_code, error(cook)["code"]) == (403, "FORBIDDEN_ROLE")
     assert await _summary(client, as_admin_b) == EMPTY
+
+
+# --- by the date of the fact (Inventory 40) ----------------------------------------------------
+
+
+async def test_purchase_received_before_counts_on_its_receipt(client, as_admin, line):
+    """Inventory 40 · case 07: posted today, received yesterday."""
+    await line("purchase", "15000", "1500.00", effective_at=YESTERDAY)
+
+    assert (await _summary(client, as_admin, PERIOD_YESTERDAY))["purchases_value"] == "1500.00"
+    assert (await _summary(client, as_admin))["purchases_value"] == "0.00"
+
+
+async def test_cards_equal_the_purchase_list_with_reversals(client, as_admin, line):
+    """Inventory 40 · case 09 (decision 58)."""
+    kept = await line("purchase", "15000", "1500.00")
+    gone = await line("purchase", "1000", "100.00", effective_at=TODAY)
+    await line("reversal", "-1000", "-100.00", reversal_of_id=gone.id, created_at=datetime.now(UTC), effective_at=TODAY)
+    await line("purchase", "2000", "200.00", effective_at=YESTERDAY)
+
+    rows = await client.get(
+        "/api/v1/inventory/movements",
+        params=PERIOD_TODAY | {"movement_type": "purchase", "include_reversals": "true", "page_size": 100},
+        headers=as_admin,
+    )
+    listed = sum(Decimal(row["total_value"]) for row in rows.json()["data"])
+
+    assert str(listed) == (await _summary(client, as_admin))["purchases_value"] == "1500.00"
+    assert kept.id  # the purchase kept is the only one left in the period
+
+
+async def test_initial_balance_and_its_reversal_stay_out(client, as_admin, line):
+    """Inventory 40 · case 10."""
+    initial = await line("initial_balance", "1000", "100.00")
+    await line("reversal", "-1000", "-100.00", reversal_of_id=initial.id)
+
+    assert await _summary(client, as_admin) == EMPTY
+
+
+async def test_another_company_is_left_out_by_the_fact_date(client, as_admin_b, line):
+    """Inventory 40 · case 11."""
+    await line("purchase", "15000", "1500.00", effective_at=YESTERDAY)
+
+    assert await _summary(client, as_admin_b, PERIOD_YESTERDAY) == EMPTY

@@ -22,6 +22,8 @@
 
 > **Revisão 6 (2026-10-29) — Reservas (Inventory 14):** Saída acima do saldo livre recusada com `409 INSUFFICIENT_FREE_STOCK`; Perda, Ajuste e Entrada não conferem a reserva (acordo do `production`, decisão 5).
 
+
+> **Revisão 9 (2026-12-05) — Inventory 40:** o período (`created_from`, `created_to`) de `GET /inventory/movements` e de `GET /inventory/movements/summary` filtra pela data do fato (`effective_at`), não pela do lançamento. Os nomes dos parâmetros não mudam. A lista ganha `include_reversals` (com `movement_type`, traz também os estornos de linhas daquele tipo).
 ---
 
 > **Revisão 7 (2026-11-05) — Transactions 13:** Saída e Ajuste positivo de insumo semi-preparado aceitam `lot_id` opcional; `MovementOut.lots` traz os lotes tocados.

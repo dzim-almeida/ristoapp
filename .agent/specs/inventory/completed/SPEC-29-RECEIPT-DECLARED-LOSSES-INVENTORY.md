@@ -54,7 +54,7 @@ Conferido no código (2026-12-01): o corpo é discriminado por `movement_type`; 
 |------|--------|---------|
 | `POST /inventory/movements` | admin, estoquista | Só `purchase`. Outro tipo: `422 MANUAL_MOVEMENT_NOT_ALLOWED`. Novo `received_at` (com fuso, padrão agora). No futuro: `422 RECEIVED_AT_IN_FUTURE` (campo `received_at`) |
 | `POST /inventory/movements/{id}/reversal` | admin | Só Entrada; o resto, inclusive as linhas antigas: `409 MOVEMENT_NOT_REVERSIBLE`, como hoje |
-| `GET /inventory/movements` | admin, estoquista | `MovementOut` ganha `effective_at`. O período filtra por lançamento, como hoje |
+| `GET /inventory/movements` | admin, estoquista | `MovementOut` ganha `effective_at`. O período filtra por lançamento, como hoje (deixou de valer: desde a [Inventory 40](./SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md), pela data do fato) |
 | `POST /inventory/declared-losses` | todos | `201` |
 | `GET /inventory/declared-losses?item_id&actor_id&occurred_from&occurred_to&page` | admin, estoquista | Sem as canceladas; mais nova primeiro. `estimated_value` só para o admin, em schema próprio |
 | `PATCH /inventory/declared-losses/{id}` | quem declarou, ou admin | Quantidade, unidade, causa, data e observação |

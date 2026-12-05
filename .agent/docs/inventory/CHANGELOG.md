@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Inventory 40 Movimentações pela data do fato e estornos no filtro por tipo
+**Módulos afetados:** inventory (backend), transactions (contrato de Movimentações; frontend na Transactions 21), dashboard (atalho de "Compras recebidas")
+### Alterado
+- `GET /inventory/movements` e `GET /inventory/movements/summary`: o período `[created_from, created_to)` filtra pela data do fato (`effective_at`), não pelo lançamento; os nomes dos parâmetros ficam. O estorno cai no período da original, e os cards se anulam nele.
+### Adicionado
+- `include_reversals` em `GET /inventory/movements`: com `movement_type`, traz também os estornos de linhas daquele tipo, para a lista bater com o card (decisão 58).
+
 ## 2026-12-05 — Inventory 39 Custo gravado na perda declarada e total por causa
 **Módulos afetados:** inventory (backend, migração `7ae5f156f43e`, contrato), stock-count (aba de perdas herda o valor), dashboard (próximo consumidor: Dashboard 02)
 ### Adicionado

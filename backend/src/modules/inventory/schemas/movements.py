@@ -146,7 +146,8 @@ class MovementOut(BaseModel):
 
 
 class MovementPeriod(BaseModel):
-    """created_from inclusive, created_to exclusive, both with a time zone (decision 26)."""
+    """created_from inclusive, created_to exclusive, both with a time zone (decision 26). The names
+    stay, but the period is the date of the fact (effective_at) since Inventory 40 (D1)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -173,6 +174,8 @@ class ListMovementsQuery(PaginationParams, MovementPeriod):
     category_id: uuid.UUID | None = None
     item_id: uuid.UUID | None = None
     item_kind: ItemKind | None = None  # Inventory 36
+    # With movement_type: also the reversals of lines of that type (Inventory 40, dashboard decision 58)
+    include_reversals: bool = False
 
     @field_validator("search")
     @classmethod
@@ -186,7 +189,8 @@ class MovementsSummaryQuery(MovementPeriod):
 
 
 class MovementsSummaryOut(BaseModel):
-    """Cards of the period, net of reversals (decision 27). A card may be negative (D5)."""
+    """Cards of the period of the date of the fact (Inventory 40), net of reversals (decision 27).
+    A card may be negative (D5)."""
 
     purchases_value: Decimal
     production_use_value: Decimal
