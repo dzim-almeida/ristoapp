@@ -77,7 +77,7 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
 1. Specs de frontend (12), com o Inventário do Figma: Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Sales 21, Stock-Count 19, 20, 21, 24, 26 e Operational 10.
    - Implementação (branch `feat/count-and-label`, um commit por spec): Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Stock-Count 26, Sales 21, Stock-Count 19, 20, 21, 24 e Operational 10 concluídas; backend extra Stock-Count 28 e Operational 11 concluído. As 12 specs de frontend estão prontas.
 2. Roteiro de implementação (skill `spec` §2.7) e sessão de frontend com o gate da skill `series`.
-3. ✅ Stock-Count 22 (remoção do código e das tabelas de reserva e separação, docs; sem seed novo, D8) concluída em 2026-12-04, com o `downgrade -1` não verificado (pede confirmação). Falta o PR para a `develop`, quando o usuário pedir.
+3. ✅ Stock-Count 22 (remoção do código e das tabelas de reserva e separação, docs; sem seed novo, D8) concluída em 2026-12-04, com o `downgrade -1` verificado em 2026-12-05 no banco do Docker: desceu para `b3d81f0c6a27` recriando as duas tabelas vazias, subiu de novo ao head `76c98ea50f7d`, o `alembic check` saiu sem operações e as porções (2 substituídas, 16 guardadas, 42 usadas) e as 382 linhas do livro ficaram iguais. Falta o PR para a `develop`, quando o usuário pedir.
 4. Atualizar o [documento explicativo](./COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e o PDF do cliente, anteriores às Revisões 4 a 6.
 5. Com o cliente: P17 (ritmo das vendas), P23 (valores provisórios) e P25 (mais de 1.000 insumos).
 

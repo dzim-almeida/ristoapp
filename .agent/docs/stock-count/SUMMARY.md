@@ -100,7 +100,7 @@ _Última atualização: 2026-12-04 (série da baixa pela contagem e pela etiquet
 | Outros módulos | Inventory 28 a 35, Production 20 e 21, Sales 20 e 21, Tech-spec 17 a 19, Transactions 20, Operational 09 a 11 | — |
 
 **Pendências da série:**
-- **Não verificado:** o `downgrade -1` da migração `76c98ea50f7d` (Stock-Count 22), que pede a confirmação do usuário; a suíte contra o Neon antes do PR.
+- **Não verificado:** ~~o `downgrade -1` da migração `76c98ea50f7d` (Stock-Count 22)~~ (verificado em 2026-12-05 no banco do Docker: desceu para `b3d81f0c6a27` recriando as duas tabelas vazias, subiu de novo ao head `76c98ea50f7d`, o `alembic check` saiu sem operações e as porções (2 substituídas, 16 guardadas, 42 usadas) e as 382 linhas do livro ficaram iguais) e a suíte contra o Neon antes do PR.
 - A Inventory 30 segue com a revisão R7 pendente (§2 do progresso).
 - O documento explicativo e o PDF do cliente são anteriores às Revisões 4 a 6 (§6 do progresso); P17, P23 e P25 com o cliente.
 - As cinco perguntas sobre o `shared` levantadas na implementação do frontend seguem abertas (ícones do `BaseSegmentedControl`, tom `info` do `BaseAlert`, legenda do `BaseStatCard`, rótulo cortado da barra lateral, apagar `PortionChips` e `LeftoverLabelDialog`).
