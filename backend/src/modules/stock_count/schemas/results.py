@@ -5,7 +5,7 @@ omits the values, as the blind count omits the balance.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal, Self
 
@@ -77,6 +77,7 @@ class ValidateRequest(BaseModel):
     causes: Annotated[list[CauseIn], Field(max_length=EXECUTION_ITEMS_MAX)] = []
     accepted_surpluses: Annotated[list[SurplusAcceptanceIn], Field(max_length=EXECUTION_ITEMS_MAX)] = []
     found_labels: Annotated[list[FoundLabelIn], Field(max_length=FOUND_LABELS_MAX)] = []
+    closing_day: date | None = None  # None keeps the declared day (Stock-Count 31 §6.8)
 
 
 class PendingLabelOut(BaseModel):

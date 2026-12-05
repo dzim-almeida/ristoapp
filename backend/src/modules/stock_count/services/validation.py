@@ -39,6 +39,7 @@ from src.modules.stock_count.database.model import (
 from src.modules.stock_count.schemas.executions import CreateExecutionRequest, ExecutionOut
 from src.modules.stock_count.schemas.results import CorrectionRequest, PendingsOut, ValidateRequest
 from src.modules.stock_count.services import movement_check, write_off
+from src.modules.stock_count.services.closing_day import closing_day_choices, closing_day_of
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import create_ad_hoc, execution_out, get_or_404
 
@@ -102,6 +103,10 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
     accepted, found = _resolutions(body, counted_ids, read)
     if not body.purchases_attested:
         raise errors.purchases_not_attested()
+    # The admin may change the declared day, between the two days of the cut (Stock-Count 31 §6.8)
+    declared = closing_day_of(execution)
+    if body.closing_day is not None and body.closing_day not in closing_day_choices(execution.cut):
+        raise errors.closing_day_invalid()  # nothing written
     counted, rounds, plan = await _plan(session, ctx, execution, lock=True)
     unresolved = []
     for item_plan in plan.items:
@@ -177,6 +182,11 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
     for item in counted:
         rounds[item.id].ledger_marker_end = checks[rounds[item.id].id].marker_now
     execution.completeness, execution.missing_items = plan.completeness.value, plan.missing_items
+    changed_day = {}
+    if body.closing_day is not None and body.closing_day != declared:
+        execution.cut_at = execution.cut  # a count from before the series: the same instant
+        execution.closing_day = body.closing_day
+        changed_day = {"closing_day": body.closing_day.isoformat(), "previous_closing_day": declared.isoformat()}
     execution.status = ExecutionStatus.COMPLETED.value
     execution.validated_at, execution.validated_by, execution.validated_by_name = datetime.now(UTC), ctx.user_id, ctx.name
     for event_type, count_item_id, reason, details in decisions:
@@ -188,7 +198,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         session, ctx, execution_id=execution.id, event_type=EventType.VALIDATED,
         details={
             "items": len(counted), "lines": len(posting.lines), "purchases_attested": True,
-            "completeness": plan.completeness.value, **totals,
+            "completeness": plan.completeness.value, **totals, **changed_day,
         },
     )  # fmt: skip
     await session.commit()

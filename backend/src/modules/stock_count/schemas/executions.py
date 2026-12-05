@@ -158,7 +158,27 @@ class OverlapOut(BaseModel):
     item_count: int
 
 
+class SubmitRequest(BaseModel):
+    """The first submission declares the day the count closes (Stock-Count 31)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    closing_day: date | None = None
+
+
+class ClosingDayChoices(BaseModel):
+    """The two days a count may close, none of them marked (dashboard decision 67)."""
+
+    previous: date  # counted before opening
+    same: date  # counted after closing
+
+
 class ExecutionOut(ExecutionListOut):
+    closing_day: date | None  # effective day once submitted; None before the first submission
+    # In progress before the first submission (from now), or awaiting validation (from the cut)
+    closing_day_choices: ClosingDayChoices | None
+    covers_all_items: bool  # the execution has every countable item
+    period_start: date | None  # covering every item, the day after the previous complete count closes
     timezone: str
     instructions: str | None
     created_by_name: str

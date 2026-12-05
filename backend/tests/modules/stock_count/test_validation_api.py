@@ -17,6 +17,7 @@ from tests.modules.stock_count.conftest import (
     unit,
 )
 from tests.modules.team.conftest import create_member
+from tests.modules.stock_count.conftest import submit_body
 
 pytestmark = pytest.mark.anyio
 
@@ -157,7 +158,7 @@ async def test_recounts_that_are_not_allowed(client, as_admin, pantry):
 
     not_submitted = await recount(client, as_admin, execution, items[0])
     await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
     excluded = await recount(client, as_admin, execution, items[1])
 
     for response in (not_submitted, excluded):
@@ -213,7 +214,7 @@ async def moved(client, as_admin, pantry, add_movement):
     for row, quantity in zip(items, ("9.5", "5"), strict=True):
         await save_parts(client, as_admin, execution, row, unit(quantity, "kg"))
     await add_movement(pantry["meat"], movement_type="stock_adjustment", reason="Perda", quantity="-500", input_unit="g")
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
     return {"execution": execution, "items": items}
 
 
@@ -259,7 +260,7 @@ async def test_causes(client, as_admin, submitted, pantry, db_session):
     execution, items = await start_count(client, as_admin, [pantry["meat"], pantry["rice"]])
     await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
     await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
 
     on_excluded = await validate(client, as_admin, execution, causes=[{"item_id": items[1]["id"], "cause": "waste"}])
     from_another = await validate(client, as_admin, execution, causes=[{"item_id": submitted["items"][0]["id"], "cause": "waste"}])
@@ -324,7 +325,7 @@ async def test_validate_without_countable_or_with_pending(client, as_admin, pant
     """Case 55."""
     execution, items = await start_count(client, as_admin, [pantry["meat"]])
     await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
     stored = await db_session.get(StockCountItem, uuid.UUID(items[0]["id"]))
     stored.status = "pending"
     await db_session.flush()
@@ -367,7 +368,7 @@ async def test_a_completed_count_is_immutable(client, as_admin, admin_a, submitt
         await client.patch(item_url(execution, item), json={"version": 2, "measurements": [unit("1", "kg")]}, headers=as_admin),
         await client.post(f"{item_url(execution, item)}/exclude", json={"version": 2, "reason": "Fora do estoque hoje"}, headers=as_admin),
         await recount(client, as_admin, execution, item),
-        await client.post(f"{url}/submit", headers=as_admin),
+        await client.post(f"{url}/submit", json=submit_body(), headers=as_admin),
         await client.post(f"{url}/assign", json={"responsible_id": str(admin_a[0].id)}, headers=as_admin),
         await client.post(f"{url}/cancel", json={"reason": "Contagem errada"}, headers=as_admin),
     ]
@@ -467,7 +468,7 @@ async def test_the_summary_of_fifteen_items(client, as_admin, make_item, with_co
     for row, quantity in zip(rows[:14], quantities, strict=True):
         await save_parts(client, as_admin, execution, row, unit(quantity, "g"))
     await client.post(f"{item_url(execution, rows[14])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
 
     data = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/result/summary", headers=as_admin)).json()["data"]
 
@@ -482,7 +483,7 @@ async def test_the_result_lists_counted_items_only(client, as_admin, make_item):
     for row in rows[:14]:
         await save_parts(client, as_admin, execution, row, unit("1", "kg"))
     await client.post(f"{item_url(execution, rows[14])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
 
     response = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/result", headers=as_admin)).json()
     excluded = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", params={"status": "excluded"}, headers=as_admin)).json()
@@ -512,10 +513,10 @@ async def test_the_trail(client, as_admin, pantry):
     execution, items = await start_count(client, as_admin, [pantry["meat"], pantry["rice"]])
     await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
     await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
     item = (await recount(client, as_admin, execution, items[0])).json()["data"]
     await save_parts(client, as_admin, execution, item, unit("8", "kg"))
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
     await validate(client, as_admin, execution)
 
     data = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/events", headers=as_admin)).json()["data"]
@@ -524,7 +525,7 @@ async def test_the_trail(client, as_admin, pantry):
         "validated", "submitted", "recount_requested", "submitted", "item_excluded", "started",
     ]  # fmt: skip
     assert data[-1]["details"] == {"scope": "items", "modality": "blind", "items": 2, "responsible": "Admin A"}
-    assert data[3]["details"] == {"items": 1, "excluded": 1}
+    assert data[3]["details"] == {"items": 1, "excluded": 1, "closing_day": submit_body()["closing_day"]}
     assert data[2]["item"] == {"id": items[0]["id"], "name": "Carne"}
 
 

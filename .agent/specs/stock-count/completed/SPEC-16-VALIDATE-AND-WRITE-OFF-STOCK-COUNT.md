@@ -14,6 +14,8 @@
 
 > **Revisão 2 (2026-12-02):** a [Stock-Count 17](./SPEC-17-REVERSE-STOCK-COUNT.md) faz `previous_marked_at` ignorar as contagens estornadas: a janela do aviso de consumo começa na última contagem validada **e não estornada**.
 
+> **Revisão 4 (2026-12-05) — Stock-Count 31:** `POST /executions/{id}/submit` ganha o corpo `SubmitRequest` (`closing_day`, obrigatório no primeiro envio: o dia operacional do envio ou o anterior) e `ValidateRequest` ganha `closing_day` opcional (troca entre os dois dias do corte, `422 COUNT_CLOSING_DAY_INVALID` fora deles). A baixa e o corte não mudam.
+
 ## 1. Objetivo
 
 A validação passa a **baixar**: grava no livro-razão, tudo ou nada, a diferença de cada insumo contado (bruto contra a referência da 109; semi por "Sem lote", potes e etiquetas). Antes de gravar, o admin resolve as **pendências** obrigatórias e lê os **avisos**, numa rota própria. A contagem passa a ter o **corte** (primeiro envio, 119) e diz se foi **completa** (115).

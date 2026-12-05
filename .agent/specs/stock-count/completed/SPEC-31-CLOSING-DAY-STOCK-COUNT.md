@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-04) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Stock-Count 18 (relatório) e 23 (CMV por período), concluídas na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38) |
 | Bloqueia     | Stock-Count 29 e 32; Dashboard 01, 02 e 13 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 63 a 67 e 72; fatos F3, F23 e F28 |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 63 a 67 e 72; fatos F3, F23 e F28 |
+
+> **Revisão 1 (2026-12-05) — implementação:** (1) decisão 76: código conferido na `feat/dashboard`; as notas da §8 entraram agora nas Stock-Count 16, 18, 19, 23 e 27. (2) A rota do envio está em `routers/items.py` (não em `routers/executions.py`); o corpo é opcional (o reenvio sem corpo mantém o dia). (3) `operational_day` saiu de `services/cmv.py` para `services/closing_day.py` (o `cmv` o importa de lá). (4) O "excede" da aba usa `report.item_windows` para toda contagem que explica uma perda: a mesma função dá a rodada anterior ao relatório e à aba (§6.9). (5) `repository.last_completed_execution` virou `last_complete_execution` (só completas), e `previous_rounds` devolve `PreviousRound` (com o corte e o dia da contagem anterior). (6) Testes antigos ajustados à regra nova: os envios mandam `closing_day` (`submit_body`), os que movem o corte limpam `closing_day`, o caso 08 do relatório (Stock-Count 18) move também o corte da contagem anterior, e os casos 10 e 12 da aba (Stock-Count 27) marcam a contagem como completa. (7) A implementação veio antes de parte dos testes; os casos principais foram provados por mutação (janela desde a completa anterior; dias declarados no CMV). (8) Migração `7bc732d4d19a`: `upgrade head` e `alembic check` limpos no Postgres local; **`downgrade -1` não verificado** (sem autorização). (9) Fora da lista: os testes dos outros arquivos de `tests/modules/stock_count/` citados acima e as notas de revisão das specs concluídas.
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (`f3d3cdf`, 2026-12-04). Por mudar a contagem, esta spec entra na série do painel, depois da `develop` (decisões 38 e 54).
 
@@ -183,15 +185,15 @@ A contagem parcial não muda: cada insumo desde a última contagem dele, a seman
 
 ## 9. Critérios de aceite
 
-- [ ] O primeiro envio exige o dia e grava; a recontagem não o muda.
-- [ ] O admin troca o dia ao validar, dentro dos dois dias do corte, e a trilha guarda o antigo e o novo.
-- [ ] Com contagens em duas segundas de manhã declaradas como domingo, o intervalo é de segunda a domingo e o lançamento semanal de vendas entra inteiro no CMV por período e no relatório.
-- [ ] Contagens antigas, sem dia, dão os mesmos números de antes no CMV por período.
-- [ ] Com uma parcial entre duas completas, o relatório da segunda compara desde a primeira, com a semana fechada e o consumo dos dois trechos somado.
-- [ ] O envio devolve o início do período só para a contagem de todos os insumos com uma completa anterior.
-- [ ] A migração sobe no banco de testes e o `alembic check` não acusa diferença.
-- [ ] Uma contagem parcial não reinicia a semana em aberto da aba de perdas.
-- [ ] Nada de outra empresa entra; suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] O primeiro envio exige o dia e grava; a recontagem não o muda.
+- [x] O admin troca o dia ao validar, dentro dos dois dias do corte, e a trilha guarda o antigo e o novo.
+- [x] Com contagens em duas segundas de manhã declaradas como domingo, o intervalo é de segunda a domingo e o lançamento semanal de vendas entra inteiro no CMV por período e no relatório.
+- [x] Contagens antigas, sem dia, dão os mesmos números de antes no CMV por período.
+- [x] Com uma parcial entre duas completas, o relatório da segunda compara desde a primeira, com a semana fechada e o consumo dos dois trechos somado.
+- [x] O envio devolve o início do período só para a contagem de todos os insumos com uma completa anterior.
+- [x] A migração sobe no banco de testes e o `alembic check` não acusa diferença.
+- [x] Uma contagem parcial não reinicia a semana em aberto da aba de perdas.
+- [x] Nada de outra empresa entra; suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

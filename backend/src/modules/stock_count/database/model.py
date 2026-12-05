@@ -313,6 +313,8 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
         CheckConstraint(f"completeness IS NULL OR completeness IN ({_values(Completeness)})", name="completeness_valid"),
         CheckConstraint("(completeness IS NULL) = (missing_items IS NULL) AND missing_items >= 0", name="missing_items_consistent"),
         CheckConstraint(_REVERSAL_COLUMNS, name="reversal_consistent"),
+        # The day a count closes is declared on its first submission (dashboard decision 63)
+        CheckConstraint("closing_day IS NULL OR cut_at IS NOT NULL", name="closing_day_after_cut"),
         # Decision 10: one execution per routine and expected date, so a resend never duplicates
         Index(
             EXECUTION_ROUTINE_DATE_INDEX,
@@ -367,6 +369,9 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the last submission
     # The cut: the first submission, never moved by a recount (count decision 119). Read through cut()
     cut_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The last day the count stands for: the operational day of the cut or the one before, declared
+    # on the first submission and changeable on validation (Stock-Count 31). Read through closing_day_of
+    closing_day: Mapped[date | None] = mapped_column(Date)
     completeness: Mapped[str | None] = mapped_column(String(10))  # written by the validation
     missing_items: Mapped[int | None] = mapped_column(Integer)
     validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -37,7 +37,7 @@ from src.modules.stock_count.database.model import (
     StockCountRound,
 )
 from src.modules.stock_count.schemas.common import RefOut
-from src.modules.stock_count.schemas.executions import ExecutionOut
+from src.modules.stock_count.schemas.executions import ExecutionOut, SubmitRequest
 from src.modules.stock_count.schemas.items import (
     ExcludedOut,
     ExcludeItemRequest,
@@ -51,6 +51,7 @@ from src.modules.stock_count.schemas.items import (
     SaveMeasurementsRequest,
 )
 from src.modules.stock_count.services import access, markers, movement_check
+from src.modules.stock_count.services.closing_day import closing_day_choices, closing_day_of
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import execution_out, get_or_404
 
@@ -308,9 +309,12 @@ async def exclude_item(
     return (await item_outs(session, ctx, execution, [item]))[0]
 
 
-async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> ExecutionOut:
+async def submit(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: SubmitRequest
+) -> ExecutionOut:
     """Close the open rounds with the marker of now and send the count to validation. A movement
-    marks the item but never blocks (decision 6, D8)."""
+    marks the item but never blocks (decision 6, D8). The first submission declares the day the
+    count closes; a resubmission after a recount keeps it (Stock-Count 31 §6.3)."""
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status == ExecutionStatus.AWAITING_VALIDATION.value:
         return await execution_out(session, ctx, execution)
@@ -324,13 +328,16 @@ async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid
     pending = [item.item_name for item in countable if item.status == ItemStatus.PENDING.value]
     if pending:
         raise errors.items_pending(pending)
+    now = datetime.now(UTC)
+    first = execution.cut_at is None
+    if first and (body.closing_day is None or body.closing_day not in closing_day_choices(now)):
+        raise errors.closing_day_invalid()  # before any round is closed (case 3)
     rounds = await repository.live_rounds(
         session, company_id=ctx.company_id, count_item_ids=[item.id for item in countable], for_update=True
     )
     by_item = {item.id: item for item in countable}
     opened = [(round_, by_item[round_.count_item_id].item_id) for round_ in rounds.values() if round_.status == RoundStatus.OPEN.value]
     checks = await movement_check.check(session, ctx, opened)
-    now = datetime.now(UTC)
     # All or nothing: a failure leaves every round open and the execution in progress (case 46)
     async with session.begin_nested():
         for round_, _ in opened:
@@ -339,9 +346,14 @@ async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid
             round_.status, round_.submitted_at = RoundStatus.SUBMITTED.value, now
         execution.status, execution.submitted_at = ExecutionStatus.AWAITING_VALIDATION.value, now
         execution.cut_at = execution.cut_at or now  # a recount never moves the cut (count decision 119)
+        if first:
+            execution.closing_day = body.closing_day
         await record_event(
             session, ctx, execution_id=execution.id, event_type=EventType.SUBMITTED,
-            details={"items": len(countable), "excluded": len(items) - len(countable)},
+            details={
+                "items": len(countable), "excluded": len(items) - len(countable),
+                "closing_day": closing_day_of(execution).isoformat(),
+            },
         )  # fmt: skip
     await session.commit()
     _log("stock_count_execution_submitted", ctx, execution_id=str(execution.id), items=len(countable))

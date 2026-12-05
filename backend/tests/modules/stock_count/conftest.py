@@ -130,6 +130,16 @@ async def purge_stock_count(session, company_id) -> None:
     await session.execute(delete(StockCountCounter).where(StockCountCounter.company_id == company_id))
 
 
+
+def submit_body() -> dict:
+    """Stock-Count 31: the first submission declares the day the count closes; the operational day of
+    now is one of the two choices. A resubmission ignores it."""
+    from datetime import UTC, datetime
+
+    from src.modules.stock_count.services.closing_day import operational_day
+
+    return {"closing_day": operational_day(datetime.now(UTC)).isoformat()}
+
 @pytest.fixture
 async def committed_stock_count_company(committed_company):
     """The inventory's committed_company, with the stock count data removed before its own
@@ -283,6 +293,6 @@ async def counted(client, headers, plan, **body) -> tuple[dict, list[dict]]:
     execution, items = await start_count(client, headers, [item for item, _ in plan], **body)
     for row, (_, parts) in zip(items, plan, strict=True):
         await save_parts(client, headers, execution, row, *parts)
-    submitted = await client.post(f"{STOCK_COUNT_URL}/executions/{execution['id']}/submit", headers=headers)
+    submitted = await client.post(f"{STOCK_COUNT_URL}/executions/{execution['id']}/submit", json=submit_body(), headers=headers)
     assert submitted.status_code == 200, submitted.text
     return execution, items

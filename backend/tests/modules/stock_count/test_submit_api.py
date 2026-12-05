@@ -13,6 +13,7 @@ from src.modules.stock_count.database.model import (
     StockCountRound,
 )
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, cancelled, completed, error, start_count, unit
+from tests.modules.stock_count.conftest import submit_body
 
 pytestmark = pytest.mark.anyio
 
@@ -36,7 +37,7 @@ async def exclude(client, headers, execution, item, *, version: int | None = Non
 
 
 async def submit(client, headers, execution):
-    return await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=headers)
+    return await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=headers)
 
 
 async def events(db_session, execution, event_type: str) -> list[StockCountEvent]:
@@ -313,7 +314,7 @@ async def test_the_submitted_event(client, as_admin, make_item, db_session):
     await submit(client, as_admin, execution)
 
     [event] = await events(db_session, execution, "submitted")
-    assert event.details == {"items": 14, "excluded": 1}
+    assert event.details == {"items": 14, "excluded": 1, "closing_day": submit_body()["closing_day"]}
 
 
 async def test_groups_of_the_item(client, as_admin, pantry, make_group):

@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Stock-Count 31 O período da contagem
+**Módulos afetados:** stock-count (backend, migração `7bc732d4d19a`); frontend na Stock-Count 32; dashboard (Stock-Count 29, Dashboard 01, 02 e 13)
+### Adicionado
+- `stock_count_executions.closing_day`: o dia que a contagem fecha, declarado no primeiro envio (`POST .../submit` com `closing_day`, o dia operacional do envio ou o anterior, sem sugestão; `422 COUNT_CLOSING_DAY_INVALID`) e trocável pelo admin ao validar, entre os dois dias do corte, com a troca na trilha.
+- `ExecutionOut`: `closing_day`, `closing_day_choices`, `covers_all_items` e `period_start`. Relatório: `closing_day`, `period_start` e `week.previous_closing_day`.
+- `services/closing_day.py`: `operational_day`, `closing_day_of`, `closing_day_choices` e `keep_last_cut_per_day`.
+### Alterado
+- CMV por período: dias das janelas pelo dia declarado; as linhas seguem divididas pelo instante do corte.
+- Relatório: a janela de venda segue os dias declarados; a contagem completa compara desde a completa anterior (semana e itens, com as parciais do meio somadas).
+- Aba de perdas: a semana em aberto começa na última completa; o "excede" usa a janela do relatório.
+
 ## 2026-12-05 — Stock-Count 30 "Não explicado" só com as faltas
 **Módulos afetados:** stock-count (frontend)
 ### Alterado

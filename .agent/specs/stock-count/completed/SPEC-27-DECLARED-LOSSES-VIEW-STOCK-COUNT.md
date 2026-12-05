@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-03) — implementação:** (1) `reference` e `count` reusam o `CodeRefOut(id, code)` de `schemas/common.py` no lugar de um `LossCountRefOut` novo: é o mesmo par. (2) `search` reusa o `SearchText` do módulo (120 caracteres). (3) Em `report.py`, além de `consumption_and_losses`, saem `_ledger_and_losses` (as duas leituras por janela), `_consumed` e `_lost`: `_items` usa as mesmas leituras e as mesmas somas, sem consulta a mais, e calcula `real_value` junto. (4) O repositório ganha a dataclass `CountedRound`. (5) O caso 08 ganhou um teste para `reference` (OP cancelada com perda, pelo `declare_losses` do contrato); os casos 03, 11, 12 e 15 foram reforçados para matar mutações (janela que começa na contagem anterior, no livro e nas perdas; desempate; janela do resumo com contagem anterior; `open_value` vazio em `"0.00"`). Provas por mutação: 14, 13 mortas; sobrevive só `occurred_at > since` trocado por verdadeiro, equivalente fora do instante exato do corte, porque a leitura já filtra por `occurred_from` inclusivo.
 
+> **Revisão 2 (2026-12-05) — Stock-Count 31:** a semana em aberto começa na última contagem **completa** (uma parcial não a reinicia; sem completa, `since` e `last_count` nulos); o "excede" usa a janela do relatório (`report.item_windows`): numa completa, desde a completa anterior.
+
 ## 1. Objetivo
 
 Servir a aba "Perdas declaradas" de Movimentações: a lista com a **situação** de cada perda na contagem (Em aberto, Na contagem CT-0041, Maior que a saída, Cancelada) e os quatro cartões do topo. A situação e o alerta da decisão 107 são fatos da contagem, por isso as rotas ficam neste módulo, lendo o `inventory` pelo contrato da Inventory 35.

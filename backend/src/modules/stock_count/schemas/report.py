@@ -1,7 +1,7 @@
 """The report of a validated count and its week CMV (Stock-Count 18 §5). Admin only: it has money."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Literal
@@ -59,9 +59,10 @@ class ReportItemOut(BaseModel):
 class WeekCmvOut(BaseModel):
     """From the previous cut to this one, in R$ (count decisions 85, 117 and 119)."""
 
-    previous: CodeRefOut
+    previous: CodeRefOut  # a complete count starts at the previous complete one (Stock-Count 31)
     start: datetime
     end: datetime
+    previous_closing_day: date  # the day the previous count closes; the sales start the day after
     closed: bool  # both ends are complete counts
     raw_counted: Decimal
     semi_produced: Decimal
@@ -84,6 +85,8 @@ class ReturnNotFoundOut(BaseModel):
 class CountReportOut(BaseModel):
     execution: CodeRefOut
     cut_at: datetime
+    closing_day: date  # the day this count closes (Stock-Count 31)
+    period_start: date | None  # complete count with a previous complete one: the day after it closes
     completeness: str
     missing_items: int
     week: WeekCmvOut | None  # None: no valid count before this one

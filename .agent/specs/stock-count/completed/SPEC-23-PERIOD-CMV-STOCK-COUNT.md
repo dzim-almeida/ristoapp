@@ -10,6 +10,8 @@
 | Bloqueia     | Stock-Count 21 (frontend do relatório e do CMV) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 9, 85, 117, 119 e 130 a 135; casos C27 a C31 |
 
+> **Revisão 2 (2026-12-05) — Stock-Count 31:** os dias das janelas saem do dia declarado de cada contagem completa (`closing_day_of`); dois cortes que fecham o mesmo dia, ou um mais tarde que fecha um dia anterior, ficam com o mais tarde (`keep_last_cut_per_day`, no lugar do `_cuts_by_day`). As linhas seguem divididas pelos instantes.
+
 ## 1. Objetivo
 
 O admin escolhe um período de dias (dia, semana, quinzena, mês ou datas livres de até 366 dias) e vê o **CMV** dele, dia a dia, com um **selo**: exato, rateado ou estimado. O CMV é a soma das linhas do livro pela data do fato (85, 130). Entre dois cortes de contagens completas, o que tem dia conhecido fica no dia; o resto da janela é rateado pelos dias. Depois do último corte, o dia é estimado. Quando as vendas cobrem todos os dias, o CMV vem também em % do faturamento.

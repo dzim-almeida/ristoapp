@@ -26,6 +26,8 @@
 
 > **Revisão 5 (2026-12-04) — verificação ponta a ponta, F16 e F19:** depois de uma leitura boa (ou do pedido de peso), "Digitar código" esvazia o número do lote e o da porção, para a próxima não ser digitada em cima. O status do insumo conta só as leituras deste diálogo e diz isso: "Contado · {n} etiqueta(s) lida(s) agora".
 
+> **Revisão 6 (2026-12-05) — Stock-Count 31:** o envio e a validação passam a levar o dia que a contagem fecha (`closing_day`); a tela muda na Stock-Count 32.
+
 ---
 
 ## 1. Objetivo
