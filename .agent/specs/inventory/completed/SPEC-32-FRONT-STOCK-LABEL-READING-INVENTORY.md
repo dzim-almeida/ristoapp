@@ -25,6 +25,8 @@
 
 > **Revisão 8 (2026-12-04) — Stock-Count 22:** a D10 se cumpre: os campos de reserva e de separação saíram do backend, e o `portionStatusSchema` não aceita mais `separated`.
 
+> **Revisão 9 (2026-12-04) — perguntas do `shared` fechadas pelo usuário:** (1) o `BaseSegmentedControl` ganhou ícone opcional por opção: "Ler QR Code"/"Digitar código" (`ScanLine`, `Keyboard`) e "Tirar"/"Devolver" (`PackageOpen`, `Undo2`) ficam dentro do controle, como no A04, e sai o ícone ao lado do controle do lote inteiro (Revisão 4, item 3). Os diálogos de leitura do aparelho e da contagem usam os mesmos ícones. (2) "contado há…" entra no cartão "Saldo atual" pelo espaço `caption` do `BaseStatCard`, como no I02 (Revisão 6, item 6; substitui o §11.4 nesse ponto).
+
 ---
 
 ## 1. Objetivo

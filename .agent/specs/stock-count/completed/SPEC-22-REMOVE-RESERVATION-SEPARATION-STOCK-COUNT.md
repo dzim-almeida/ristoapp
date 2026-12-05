@@ -12,9 +12,11 @@
 
 
 > **Revisão 2 (2026-12-04) — implementação:** (1) **`test_lot_history.py`** (D7): as Saídas antigas da OP são gravadas pela fixture `legacy_use`, e as partes de lote só para o semi-preparado, porque o contrato antigo não gravava alocação de matéria-prima (a origem do lote lê "Tomate" sem lotes); o lote feito vem do `make_lot`, cujo `reference_id` liga as Saídas. (2) **`test_effective_at.py` caso 02:** os itens do cenário são montados no próprio teste, sem a fixture `production_scenario` removida. (3) **`test_inventory_device_contract.py` caso 8:** fica só o descarte sem aparelho, porque a perda do separado vencido saiu. (4) **`test_architecture.py`:** saem também `post_production_loss`, `ProductionPosting`, `PostedLine` e `InsufficientStockError`, que eram do `production_ledger.py`. (5) **Comentários e textos internos** citando reserva e separação foram atualizados em `main.py`, `stock_count/services/movement_check.py`, `production/schemas/orders.py` e `operational/database/model.py`, sem mudar comportamento. (6) **Migração:** o autogenerate não vê a troca do `CHECK`, então a migração foi escrita à mão. `upgrade head` e `alembic check` sem operações no Postgres local; o **`downgrade -1` não foi verificado**, porque pede a confirmação do usuário (AGENT.md §6.2). (7) **Verificação:** backend `TEST_DB=local uv run pytest` com 2602 testes passando; frontend `npm run test` com 2516, `vue-tsc` e lint limpos.
+
+> **Revisão 3 (2026-12-04) — `downgrade` verificado:** com a autorização do usuário, no Postgres 16 local da sessão na nuvem (banco `ristoapp_dev`, só para o Alembic): `upgrade head` até `76c98ea50f7d`, `downgrade -1` até `b3d81f0c6a27`, `upgrade head` de novo e `alembic check` sem operações. **Schema:** o `pg_dump --schema-only` depois do `downgrade` é igual, linha por linha (1.725 linhas, fora o token aleatório do `\restrict`), ao de um banco novo que subiu só até `b3d81f0c6a27`: as duas tabelas voltam com as mesmas colunas, na mesma ordem, `CHECK`s, chaves e índices. **Dados:** nesse banco de referência, três porções (`separated`, `used`, `stored`) gravadas com as chaves estrangeiras desligadas na sessão; depois do `upgrade`, a `separated` virou `stored`, as outras não mudaram, e o `CHECK` novo recusa uma porção `separated`.
 ---
 
-> **Revisão 3 (2026-12-05) — `downgrade -1` verificado, com a confirmação do usuário:** verificado em 2026-12-05 no banco do Docker: desceu para `b3d81f0c6a27` recriando as duas tabelas vazias, subiu de novo ao head `76c98ea50f7d`, o `alembic check` saiu sem operações e as porções (2 substituídas, 16 guardadas, 42 usadas) e as 382 linhas do livro ficaram iguais.
+> **Revisão 4 (2026-12-05) — `downgrade -1` verificado de novo, com a confirmação do usuário:** verificado em 2026-12-05 no banco do Docker: desceu para `b3d81f0c6a27` recriando as duas tabelas vazias, subiu de novo ao head `76c98ea50f7d`, o `alembic check` saiu sem operações e as porções (2 substituídas, 16 guardadas, 42 usadas) e as 382 linhas do livro ficaram iguais.
 
 ## 1. Objetivo
 
@@ -182,7 +184,7 @@ O `downgrade` recria as duas tabelas vazias, com as colunas, `CHECK`s, chaves e 
 ## 9. Critérios de aceite
 
 - [x] Nenhuma referência a `StockReservation`, `StockSeparation`, `ReservationStatus`, `SeparationStatus`, `PortionStatus.SEPARATED`, `reserve_stock`, `post_production_completion` ou `separations` no `backend/src` (busca vazia).
-- [x] A migração sobe no banco local e o `alembic check` sai sem operações. O `downgrade -1` foi verificado em 2026-12-05 no banco do Docker: desceu para `b3d81f0c6a27` recriando as duas tabelas vazias, subiu de novo ao head `76c98ea50f7d`, o `alembic check` saiu sem operações e as porções (2 substituídas, 16 guardadas, 42 usadas) e as 382 linhas do livro ficaram iguais (Revisão 3).
+- [x] A migração sobe no banco local e o `alembic check` sai sem operações. O `downgrade -1` foi verificado com a autorização do usuário em 2026-12-04, com schema e dados (Revisão 3), e em 2026-12-05 no banco do Docker (Revisão 4).
 - [x] O insumo e o lote saem sem os campos do §4; uma etiqueta `separated` antiga vira `stored` (pelo `UPDATE` da migração; o banco local não tinha nenhuma para exercitar).
 - [x] As rotas da separação seguem `404` no app e no aparelho.
 - [x] O diálogo de Entrada do `movements` abre com o insumo sem os campos de reserva.

@@ -100,8 +100,9 @@ _Última atualização: 2026-12-04 (série da baixa pela contagem e pela etiquet
 | Outros módulos | Inventory 28 a 35, Production 20 e 21, Sales 20 e 21, Tech-spec 17 a 19, Transactions 20, Operational 09 a 11 | — |
 
 **Pendências da série:**
-- **Não verificado:** ~~o `downgrade -1` da migração `76c98ea50f7d` (Stock-Count 22)~~ (verificado em 2026-12-05 no banco do Docker: desceu para `b3d81f0c6a27` recriando as duas tabelas vazias, subiu de novo ao head `76c98ea50f7d`, o `alembic check` saiu sem operações e as porções (2 substituídas, 16 guardadas, 42 usadas) e as 382 linhas do livro ficaram iguais) e a suíte contra o Neon antes do PR.
-- A Inventory 30 segue com a revisão R7 pendente (§2 do progresso).
+- **Não verificado:** a suíte contra o Neon antes do PR (o usuário dispensou por ora em 2026-12-04). ~~O `downgrade -1` da migração `76c98ea50f7d`~~: verificado em 2026-12-04, com schema e dados (Revisão 3 da Stock-Count 22), e em 2026-12-05 no banco do Docker, com os dados de desenvolvimento (Revisão 4).
+- ~~A Inventory 30 segue com a revisão R7 pendente~~: fechada em 2026-12-04 (Revisão 4 da Inventory 30; o código já cumpria a R7).
 - O documento explicativo e o PDF do cliente são anteriores às Revisões 4 a 6 (§6 do progresso); P17, P23 e P25 com o cliente.
-- As cinco perguntas sobre o `shared` levantadas na implementação do frontend seguem abertas (ícones do `BaseSegmentedControl`, tom `info` do `BaseAlert`, legenda do `BaseStatCard`, rótulo cortado da barra lateral, apagar `PortionChips` e `LeftoverLabelDialog`).
+- ~~As cinco perguntas sobre o `shared`~~: fechadas pelo usuário e implementadas em 2026-12-04 (ícones no `BaseSegmentedControl`, tom `info` no `BaseAlert`, espaço `caption` no `BaseStatCard`, rótulo curto "Movimentações" no menu do cozinheiro, `PortionChips` e `LeftoverLabelDialog` apagados). O §9.5 da Stock-Count 24 passou a descrever os selos do G03 (escolha já registrada na Revisão 3).
+- **Conferência com o Figma:** no navegador, para Inventory 32, Production 21 e Stock-Count 26 (L01, L03), e no responsivo para a Operational 10. A série inteira teve uma auditoria lendo o código contra os frames ([verificação](./VERIFICACAO-CONTAGEM-E-ETIQUETA.md), [anexo](./anexos/AUDITORIA-FIGMA-CONTAGEM-E-ETIQUETA.md)): das 2 altas, a G-1 foi corrigida e a I-1 ficou como está (decisão do usuário); as 17 médias e as 26 baixas seguem abertas; cerca de 45 frames secundários, os responsivos e os estados de erro e vazios não foram conferidos.
 

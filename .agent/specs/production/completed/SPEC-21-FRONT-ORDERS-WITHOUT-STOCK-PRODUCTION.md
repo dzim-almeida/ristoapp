@@ -21,6 +21,8 @@
 
 > **Revisão 6 (2026-12-04) — Operational 10:** a D2 deixou de valer: o aparelho ganhou "Ler etiquetas" no detalhe da OP pendente e "Ler etiqueta" (com "Declarar perda") no cabeçalho da Visão Geral. O pedido da ponte com `order` leva também `responsibleName`, para o aparelho marcar primeiro quem abriu a OP.
 
+> **Revisão 7 (2026-12-04) — `PortionChips` e `LeftoverLabelDialog` apagados:** com a autorização do usuário, os dois componentes sem uso da Revisão 4, item 11, saíram. Nenhum arquivo os importava (sem testes nem stories). O critério "Nenhum arquivo, rota ou texto da separação restante no frontend" fica cumprido.
+
 ---
 
 ## 1. Objetivo
@@ -285,7 +287,7 @@ Com `order`, o diálogo abre no scan, a descrição vira "As leituras entram na 
 - [x] O cozinheiro e o aparelho não veem saldo em kg nem R$ na OP e nos lotes.
 - [x] O admin devolve uma leitura antiga com senha e justificativa.
 - [x] A página do QR destaca a porção e não grava nada ao abrir.
-- [ ] Nenhum arquivo, rota ou texto da separação restante no frontend. (Rota, telas e textos saíram; `PortionChips.vue` e `LeftoverLabelDialog.vue` ficaram sem uso, ver a Revisão 4, item 11.)
+- [x] Nenhum arquivo, rota ou texto da separação restante no frontend. (Rota, telas e textos saíram; `PortionChips.vue` e `LeftoverLabelDialog.vue` foram apagados em 2026-12-04, Revisão 7.)
 - [x] Os casos da §15 passam; `npm run test`, `vue-tsc` e `lint` limpos.
 
 ## 15. Casos de teste

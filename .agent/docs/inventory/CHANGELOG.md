@@ -24,6 +24,13 @@
 ### Alterado
 - O nível em SQL sai de `list_items` para `_severity_case`, usado também pelos contadores do painel.
 
+## 2026-12-04 — Ajustes das perguntas do `shared`
+**Módulos afetados:** inventory (frontend), movements (frontend)
+### Alterado
+- Leitura da etiqueta: "Ler QR Code"/"Digitar código" e "Tirar"/"Devolver" com os ícones dentro do controle (A04), também no aparelho.
+- Detalhe do insumo: "contado há…" dentro do cartão "Saldo atual" (I02).
+- Menu do cozinheiro: "Movimentações" no lugar de "Minhas movimentações", que saía cortado; o título da página não muda.
+
 ## 2026-12-04 — Correções da verificação ponta a ponta (F12, F7)
 **Módulos afetados:** inventory (backend e frontend), operational (aparelho). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
 ### Corrigido

@@ -103,6 +103,23 @@ describe('useNavigation', () => {
     expect(result.items.value[1]).toMatchObject({ name: 'estoque', icon: Box, to: { name: 'estoque' } })
   })
 
+  it('uses the short menu label of a route, the title staying in the breadcrumb', async () => {
+    // Shared questions of the count series (2026-12-04): "Minhas movimentações" did not fit the sidebar
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/painel', name: 'painel', component: empty, meta: { title: 'Painel', nav: { icon: Box, order: 10 } } },
+        { path: '/minhas', name: 'minhas', component: empty, meta: { title: 'Minhas movimentações', nav: { icon: Box, order: 20, label: 'Movimentações' } } },
+      ],
+    })
+    await router.push('/minhas')
+    let result!: ReturnType<typeof useNavigation>
+    mounted = mount(defineComponent({ setup: () => ((result = useNavigation()), () => null) }), { global: { plugins: [router] } })
+
+    expect(result.items.value.map((item) => item.label)).toEqual(['Painel', 'Movimentações'])
+    expect(result.breadcrumb.value.at(-1)).toEqual({ label: 'Minhas movimentações' })
+  })
+
   it('keeps the module active in its child routes', async () => {
     // UI-03 case 13
     const { result } = await withRouter('/estoque/itens/42', useNavigation)

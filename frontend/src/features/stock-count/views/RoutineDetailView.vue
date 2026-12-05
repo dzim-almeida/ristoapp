@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, CalendarX, EllipsisVertical, Info, Pause, Pencil, Play, RefreshCw, SearchX, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CalendarX, EllipsisVertical, Pause, Pencil, Play, RefreshCw, SearchX, TriangleAlert } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
@@ -215,16 +215,8 @@ const page = computed(() => history.data.value)
         </div>
       </header>
 
-      <!-- The informative notice (Stock-Count 26, L03): the blue box of the routine previews; BaseAlert has no info tone -->
-      <p
-        v-if="notice?.tone === 'info'"
-        data-part="notice"
-        role="status"
-        class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info"
-      >
-        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ notice.text }}
-      </p>
-      <BaseAlert v-else-if="notice" data-part="notice" tone="success" live>{{ notice.text }}</BaseAlert>
+      <!-- The informative notice (Stock-Count 26, L03) or the success one -->
+      <BaseAlert v-if="notice" data-part="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
       <BaseAlert v-if="status.error.value" tone="danger" live>{{ status.error.value }}</BaseAlert>
       <BaseAlert v-if="paused" data-part="paused-notice" tone="warning" :icon="Pause">

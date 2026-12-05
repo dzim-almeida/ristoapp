@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-04) — verificação no navegador e no Figma (L01, L03):** substitui o item 1 da Revisão 2. (1) O total de hoje sai na caixa azul de informação do `ScheduleFields` (`border-info-border bg-info-soft text-info`, ícone `Package`), como no L01; com a frequência incompleta ela diz "Preencha a frequência para ver quantos insumos entram hoje." em vez de "Calculando…" sem fim. (2) A prévia acima de 1.000 sai em `BaseAlert` `neutral` com `Info`, não em `warning`: a rotina ainda salva, só o início é recusado. (3) O aviso "Rotina salva. Ela conta todos os insumos a partir da próxima contagem." sai na mesma caixa azul (`tone: 'info'` no `RoutineNotice`); "Rotina criada." e "Rotina atualizada." seguem como sucesso. (4) O controle "Todos os insumos" / "Grupos" usa `tone="brand"` e a largura do conteúdo (`w-fit`), como no L01. Os ícones do controle seguem pendentes (item 2 da Revisão 2).
 
+> **Revisão 4 (2026-12-04) — perguntas do `shared` fechadas pelo usuário:** (1) o `BaseAlert` ganhou o tom `info` (azul, ícone `Info` por padrão): o total de "Todos os insumos" (ícone `Package`) e o aviso "Rotina salva…" do detalhe usam `BaseAlert tone="info"` no lugar das caixas azuis feitas à mão (Revisão 3). O aviso acima de 1.000 insumos segue neutro. (2) "Todos os insumos" e "Grupos" têm os ícones `Package` e `LayoutGrid` do L01 dentro do controle (Revisão 2, item 2).
+
 ---
 
 ## 1. Objetivo
