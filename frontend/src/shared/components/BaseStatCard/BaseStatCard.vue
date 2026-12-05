@@ -27,6 +27,11 @@ const {
   caption?: string
 }>()
 
+defineSlots<{
+  /** In place of the caption text, for a caption with its own color and icon ("contado há…", I02). */
+  caption?(): unknown
+}>()
+
 const NUMBER = new Intl.NumberFormat('pt-BR')
 
 const display = computed(() => (typeof value === 'number' ? NUMBER.format(value) : value))
@@ -52,6 +57,7 @@ const display = computed(() => (typeof value === 'number' ? NUMBER.format(value)
       <BaseIconTile :icon="icon" :tone="tone" size="sm" look="soft" />
     </div>
     <!-- The caption of the sales cards (Sales 10): 12 px under the row, as the Figma 640:2 -->
-    <p v-if="caption" data-part="caption" class="max-w-full truncate text-xs text-text-muted">{{ caption }}</p>
+    <div v-if="$slots.caption" data-part="caption" class="max-w-full text-xs"><slot name="caption" /></div>
+    <p v-else-if="caption" data-part="caption" class="max-w-full truncate text-xs text-text-muted">{{ caption }}</p>
   </div>
 </template>

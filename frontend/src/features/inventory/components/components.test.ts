@@ -509,6 +509,8 @@ describe('counted ago (Inventory 32)', () => {
     // case 36
     const admin = mountSummary()
     expect(admin.get('li [data-part="counted-ago"]').text()).toBe('contado há 2 dias')
+    // Inside the balance card, as the I02 (shared questions of the count series, 2026-12-04)
+    expect(admin.find('li [data-part="caption"] [data-part="counted-ago"]').exists()).toBe(true)
     expect(admin.text()).toContain('média das entradas')
     expect(admin.text()).toContain('saldo × custo médio')
     const cook = mountSummary(false)

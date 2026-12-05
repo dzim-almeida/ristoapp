@@ -26,12 +26,12 @@ const averageCost = computed(() => (item.average_cost === null ? null : displayU
     <!-- Three numbers in one look (Inventory 08 revision 3): the level is a status and sits by
          the name in the header. A cook sees the stock only, in the same third of the row -->
     <ul data-part="item-summary" class="grid grid-cols-1 items-start gap-4 @xl:grid-cols-3">
-      <!-- "contado há X dias" sits under the card inside the cell, with the color of its tone
-           (Inventory 32 §11.4): the card caption is grey only. The grid aligns the cells at the
-           top, so the other cards keep the card's height instead of the cell's -->
-      <li class="flex flex-col gap-2">
-        <BaseStatCard label="Saldo atual" :value="formatQuantity(item.stock, item.unit)" :icon="Package" />
-        <CountedAgo :at="item.last_counted_at" class="px-1" />
+      <!-- "contado há X dias" is the caption of the card, with the color of its tone, as the I02
+           (caption slot of the BaseStatCard since 2026-12-04; Inventory 32 revision 9) -->
+      <li>
+        <BaseStatCard label="Saldo atual" :value="formatQuantity(item.stock, item.unit)" :icon="Package">
+          <template #caption><CountedAgo :at="item.last_counted_at" /></template>
+        </BaseStatCard>
       </li>
       <template v-if="showCosts">
         <li>

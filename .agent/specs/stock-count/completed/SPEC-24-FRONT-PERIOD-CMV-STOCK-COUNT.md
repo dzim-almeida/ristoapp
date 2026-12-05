@@ -17,6 +17,8 @@
 
 > **Revisão 4 (2026-12-04) — verificação ponta a ponta, F17 e F8:** um período que termina depois de hoje é pedido até hoje (o backend recusa o futuro com `CMV_PERIOD_INVALID`), e o rótulo segue mostrando o período escolhido. O vazio diz "O CMV começa na primeira contagem completa. Outra, num dia seguinte, fecha a primeira semana." (também na cascata da semana).
 
+> **Revisão 5 (2026-12-04) — texto dos selos e tom do aviso:** (1) a escolha da Revisão 3 (selos pelo G03), repetida pelo usuário nesta data, entra no texto: o selo sai dos valores do dia, não do `status`, e o §9.5 foi reescrito assim. (2) O aviso "Rateado" usa o tom `info` novo do `BaseAlert` (Revisão 2, item 3). "O CMV começa em…" segue neutro: a spec não dá tom a ele.
+
 ---
 
 ## 1. Objetivo
@@ -137,7 +139,7 @@ SVG responsivo (D3): uma barra por dia, empilhada em `known` (vermelho escuro, "
 
 ### 9.5. `CmvDaysTable`
 
-Os dias com valor, do primeiro ao último: DIA, DIA CONHECIDO, RATEADO OU ESTIMADO (`value − known`), CMV DO DIA, SELO ("Rateado" no `prorated` sem `known`, "Parte conhecida" com `known` > 0 e status não exato, "Estimado" no `estimated`; o `exact` fica sem selo).
+Os dias com valor, do primeiro ao último: DIA, DIA CONHECIDO, RATEADO OU ESTIMADO (`value − known`), CMV DO DIA, SELO pelos valores do dia, como no G03 (Revisão 5): "Estimado" no `estimated`; "Parte conhecida" com parte conhecida (`known` > 0) e resto (`value − known` > 0); "Rateado" só com resto; sem selo quando o dia é todo conhecido. Um dia de semana Exata com resto rateado mostra "Rateado".
 
 ## 10. Decisões desta spec
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Info, Layers, Package } from '@lucide/vue'
+import { Info, LayoutGrid, Layers, Package } from '@lucide/vue'
 import { computed } from 'vue'
 
 import { BaseAlert, BaseIconTile, BaseSegmentedControl } from '@/shared/components'
@@ -30,8 +30,8 @@ const allItems = defineModel<boolean>('allItems', { required: true })
 const emit = defineEmits<{ remove: [id: string]; add: [] }>()
 
 const SCOPES = [
-  { value: 'all', label: 'Todos os insumos' },
-  { value: 'groups', label: 'Grupos' },
+  { value: 'all', label: 'Todos os insumos', icon: Package },
+  { value: 'groups', label: 'Grupos', icon: LayoutGrid },
 ]
 const scope = computed({
   get: () => (allItems.value ? 'all' : 'groups'),
@@ -62,21 +62,15 @@ const groupsLeaving = computed(() =>
       <BaseAlert v-if="preview?.too_large" data-part="all-items-total" tone="neutral" :icon="Info">
         Hoje são {{ count(preview.unique_item_count) }} insumos. Acima de 1.000 a contagem não inicia: use grupos, em mais de uma rotina.
       </BaseAlert>
-      <!-- The informative box of the schedule preview (ScheduleFields): BaseAlert has no info tone -->
-      <p
-        v-else
-        data-part="all-items-total"
-        class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info"
-        aria-live="polite"
-      >
-        <Package class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <!-- The informative box, as the schedule preview (ScheduleFields) -->
+      <BaseAlert v-else data-part="all-items-total" tone="info" :icon="Package" live>
         <span v-if="preview">
           {{ count(preview.unique_item_count) }} insumos hoje: os ativos e os inativos que ainda têm saldo. Um insumo novo entra sozinho na
           próxima contagem.
         </span>
         <span v-else-if="scheduleIncomplete">Preencha a frequência para ver quantos insumos entram hoje.</span>
         <span v-else>Calculando…</span>
-      </p>
+      </BaseAlert>
       <p data-part="all-items-caption" class="text-sm text-text-muted">
         É a contagem completa: com ela nas duas pontas da semana, o CMV fecha. A composição é calculada ao iniciar cada contagem.
       </p>
