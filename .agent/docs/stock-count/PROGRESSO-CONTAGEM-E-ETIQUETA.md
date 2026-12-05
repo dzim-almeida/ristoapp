@@ -23,7 +23,7 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | 2 | Sales 20 | ✅ `17149ae` |
 | 3 | Tech-spec 17 | ✅ `c255a23` |
 | 4 | Inventory 28 | ✅ `8730dc2` |
-| 5 | Inventory 30 | ✅ `8c1dfc2`, **precisa de revisão** (R1, R2, R3, R7) |
+| 5 | Inventory 30 | ✅ `8c1dfc2`; revisão fechada em 2026-12-04 (R1 a R3 na nota da Operational 09; R7 na Revisão 4, já cumprida no código) |
 | 6 | Stock-Count 15 | ✅ `18a795c`; revista em `626bfe2` (Revisão 2, leitura única, R17) |
 | 7 | Stock-Count 25 | ✅ `51c38b9` |
 | 8 | Inventory 31 | ✅ `e2cea82` |
@@ -50,7 +50,7 @@ Ao retomar no `C:/dev/ristoapp`, rode `git status` e `git log -3` e confira que 
 
 ## 4. Decisões do usuário da sessão de design
 
-Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. **Já estão no acordo como Revisão 6** (2026-12-02). Nas specs concluídas, já têm nota de revisão a Stock-Count 15 (R17) e a Production 20 (R6); a Inventory 30 tem a nota da Operational 09 (R1 a R3) e falta a R7:
+Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. **Já estão no acordo como Revisão 6** (2026-12-02). Nas specs concluídas, já têm nota de revisão a Stock-Count 15 (R17) e a Production 20 (R6); a Inventory 30 tem a nota da Operational 09 (R1 a R3) e a Revisão 4 (R7, 2026-12-04):
 
 1. **PIN no fim, no aparelho** (revê a 96; 94, 97, 123 e 127 no aparelho): leituras, devoluções e sobras formam uma lista gravada de uma vez, com um nome e um PIN; nada é gravado antes; **tudo ou nada**, e a resposta diz qual etiqueta foi recusada; "Desfazer" vira "Remover". No app nada muda. Pede rota em lote no dispositivo (R1 a R3).
 2. **Código digitado** = código do lote + número da porção (R7).
@@ -77,7 +77,7 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
 1. Specs de frontend (12), com o Inventário do Figma: Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Sales 21, Stock-Count 19, 20, 21, 24, 26 e Operational 10.
    - Implementação (branch `feat/count-and-label`, um commit por spec): Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Stock-Count 26, Sales 21, Stock-Count 19, 20, 21, 24 e Operational 10 concluídas; backend extra Stock-Count 28 e Operational 11 concluído. As 12 specs de frontend estão prontas.
 2. Roteiro de implementação (skill `spec` §2.7) e sessão de frontend com o gate da skill `series`.
-3. ✅ Stock-Count 22 (remoção do código e das tabelas de reserva e separação, docs; sem seed novo, D8) concluída em 2026-12-04, com o `downgrade -1` não verificado (pede confirmação). Falta o PR para a `develop`, quando o usuário pedir.
+3. ✅ Stock-Count 22 (remoção do código e das tabelas de reserva e separação, docs; sem seed novo, D8) concluída em 2026-12-04; o `downgrade -1` foi verificado no mesmo dia, com a autorização do usuário, comparando schema e dados (Revisão 3 da spec), e de novo em 2026-12-05 no banco do Docker: desceu para `b3d81f0c6a27` recriando as duas tabelas vazias, subiu de novo ao head `76c98ea50f7d`, o `alembic check` saiu sem operações e as porções (2 substituídas, 16 guardadas, 42 usadas) e as 382 linhas do livro ficaram iguais (Revisão 4). Falta o PR para a `develop`, quando o usuário pedir.
 4. Atualizar o [documento explicativo](./COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e o PDF do cliente, anteriores às Revisões 4 a 6.
 5. Com o cliente: P17 (ritmo das vendas), P23 (valores provisórios) e P25 (mais de 1.000 insumos).
 
@@ -85,6 +85,6 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
 
 1. Leia este arquivo, o `AGENT.md`, o acordo e os links do design.
 2. `git status` e `git log -3` no checkout; confirme o §3.
-3. Backend: as specs do §2 e a Stock-Count 22 estão prontas. A revisão da Inventory 30 (R7) segue pendente.
+3. Backend: as specs do §2 e a Stock-Count 22 estão prontas. A revisão da Inventory 30 (R7) foi fechada em 2026-12-04.
 4. Design: fechado (§5). As decisões de tela das rodadas 3 e 4 vão para as specs de frontend (§6).
 5. **Limite de uso:** consulte o uso (`get_usage`) antes de cada spec ou rodada. Com **88%** em qualquer janela, pare, commite só o que estiver verde e atualize este arquivo.

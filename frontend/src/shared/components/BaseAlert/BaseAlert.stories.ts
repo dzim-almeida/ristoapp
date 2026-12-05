@@ -44,3 +44,6 @@ export const NeutralWithBadge: Story = {
       </BaseAlert>`,
   }),
 }
+
+/** A notice to read, not a problem (the count series: "Rateado", the all-items total). */
+export const InfoTone = withText('Hoje são 312 insumos: os ativos e os inativos que ainda têm saldo.', { tone: 'info' })

@@ -2,6 +2,35 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Inventory 39 Custo gravado na perda declarada e total por causa
+**Módulos afetados:** inventory (backend, migração `7ae5f156f43e`, contrato), stock-count (aba de perdas herda o valor), dashboard (próximo consumidor: Dashboard 02)
+### Adicionado
+- `stock_declared_losses.unit_cost` (custo médio por unidade base no momento da declaração), gravado por `register_declared_loss` e `declare_losses` (uma leitura para todas as linhas); as perdas existentes recebem o custo do momento em que foram gravadas, tirado do livro.
+- `get_declared_loss_totals`, `DeclaredLossTotals` e `CauseTotal` no `public.py`: total, divisão por causa e perdas sem valor no período `[start, end)` pela data do fato.
+### Alterado
+- `estimated_value` (rota do admin e linhas da aba) lê o custo gravado no lugar do custo médio de agora; corrigir a perda mantém o custo. Uma consulta a menos por página.
+
+## 2026-12-05 — Inventory 38 Posição valorizada do estoque numa data
+**Módulos afetados:** inventory (backend, contrato), dashboard (próximo consumidor: Dashboard 02)
+### Adicionado
+- `get_stock_position_at` e `PositionAt` no `public.py`: o valor do estoque num instante, pela data do fato (soma das quantidades até o instante e o custo médio da última linha por `effective_at`), com a cobertura de custo; uma consulta (`repository.position_at_rows`).
+
+## 2026-12-05 — Inventory 37 Leituras de hoje para o painel e filtros novos
+**Módulos afetados:** inventory (backend, contrato), dashboard (próximo consumidor: Dashboard 03 e 06)
+### Adicionado
+- `get_stock_position`, `get_level_counts` e `get_expiry_risks` no `public.py` (`services/position_reads.py`): valor do estoque por categoria com a cobertura de custo, abaixo do mínimo dividido em zerados (com mínimo, decisão 77) e com saldo, e lotes Vencidos, Em 24 horas e 2 a 3 dias pelo dia local, com os semi-preparados sem lote.
+- `GET /inventory/items`: `stock_level=below_minimum_out_of_stock` e `below_minimum_with_balance` (somam o `below_minimum`) e `without_cost=true` (saldo sem custo; cozinheiro recebe `403 COST_FILTER_NOT_ALLOWED`).
+- `GET /inventory/lots`: `status=in_2_to_3_days` (só filtro; a saída continua `valid`). `LOCAL_TIMEZONE` e `EXPIRY_BAND_LAST_DAY_OFFSET` nas constantes.
+### Alterado
+- O nível em SQL sai de `list_items` para `_severity_case`, usado também pelos contadores do painel.
+
+## 2026-12-04 — Ajustes das perguntas do `shared`
+**Módulos afetados:** inventory (frontend), movements (frontend)
+### Alterado
+- Leitura da etiqueta: "Ler QR Code"/"Digitar código" e "Tirar"/"Devolver" com os ícones dentro do controle (A04), também no aparelho.
+- Detalhe do insumo: "contado há…" dentro do cartão "Saldo atual" (I02).
+- Menu do cozinheiro: "Movimentações" no lugar de "Minhas movimentações", que saía cortado; o título da página não muda.
+
 ## 2026-12-04 — Correções da verificação ponta a ponta (F12, F7)
 **Módulos afetados:** inventory (backend e frontend), operational (aparelho). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
 ### Corrigido

@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Perguntas do `shared` da série da contagem e da etiqueta
+**Módulos afetados:** components (`shared/components`, `shared/layout`), consumidores: `inventory`, `stock-count`, `movements`
+### Adicionado
+- `BaseSegmentedControl`: ícone opcional em cada opção (`icon`), antes do rótulo; o rótulo longo continua terminando em reticências.
+- `BaseAlert`: tom `info` (azul dos tokens `info`, ícone `Info` por padrão), para aviso informativo.
+- `BaseStatCard`: espaço `caption`, no lugar da legenda em texto, para uma legenda com cor e ícone próprios.
+- `meta.nav.label`: rótulo mais curto na barra lateral quando o título não cabe; o título segue na trilha.
+
 ## 2026-11-26 — Ponte do painel de ajuste de estoque (Stock-Count 14)
 **Módulos afetados:** components (`shared/composables`), consumidores: `stock-count` (pede) e `movements` (host)
 ### Adicionado

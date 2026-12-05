@@ -18,6 +18,8 @@
 
 > **Revisão 4 (2026-12-04) — F13 da verificação ponta a ponta, aprovada pelo usuário:** `GET /inventory/movements` ordena pela data do fato (`effective_at` decrescente) e desempata pela ordem do livro (`entry_number`). Saldo e custo médio seguem a gravação (decisão 130), e o período segue filtrando por lançamento. O caso 03 passa a esperar, na lista, a Entrada de hoje, o saldo inicial de hoje e, por último, a recebida há 30 dias.
 
+> **Revisão 5 (2026-12-05) — Inventory 39:** o valor das perdas passa a ser o custo gravado na declaração ([Inventory 39](./SPEC-39-DECLARED-LOSS-COST-INVENTORY.md)), no lugar da estimativa pelo custo médio de agora.
+
 ## 1. Objetivo
 
 À mão, só entra compra, com a data em que chegou. A perda do bruto passa a ser **declarada**: explica o consumo e não baixa.

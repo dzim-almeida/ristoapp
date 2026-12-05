@@ -70,14 +70,15 @@ def _date(occurred_at: datetime | None) -> datetime:
 # --- reading -----------------------------------------------------------------------------------
 
 
-async def _averages(session: AsyncSession, ctx: TenantContext, items: list[InventoryItem]) -> dict[uuid.UUID, Decimal | None]:
-    """The average cost of now of each item: the estimate of a loss (decision 138)."""
-    markers = await repository.get_latest_markers(session, company_id=ctx.company_id, item_ids=list({item.id for item in items}))
+async def _costs_of_now(session: AsyncSession, ctx: TenantContext, item_ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal | None]:
+    """The average cost of now of each item, recorded on the declaration (dashboard decision 36)."""
+    markers = await repository.get_latest_markers(session, company_id=ctx.company_id, item_ids=list(set(item_ids)))
     return {item_id: cost for item_id, (_, _, cost) in markers.items()}
 
 
-def _estimated(loss: StockDeclaredLoss, cost: Decimal | None) -> Decimal | None:
-    return round_half_up(loss.quantity * cost, MONEY_PLACES) if cost is not None else None
+def _estimated(loss: StockDeclaredLoss) -> Decimal | None:
+    """The value of a loss at the cost recorded when declared (Inventory 39); None without one."""
+    return round_half_up(loss.quantity * loss.unit_cost, MONEY_PLACES) if loss.unit_cost is not None else None
 
 
 def _can_edit(ctx: TenantContext, loss: StockDeclaredLoss, item: InventoryItem) -> bool:
@@ -90,7 +91,6 @@ def _can_edit(ctx: TenantContext, loss: StockDeclaredLoss, item: InventoryItem) 
 async def _outs(
     session: AsyncSession, ctx: TenantContext, rows: list[tuple[StockDeclaredLoss, InventoryItem]], *, costs: bool
 ) -> list[DeclaredLossOut]:
-    averages = await _averages(session, ctx, [item for _, item in rows]) if costs else {}
     outs: list[DeclaredLossOut] = []
     for loss, item in rows:
         fields = {
@@ -110,7 +110,7 @@ async def _outs(
             "can_edit": _can_edit(ctx, loss, item),
         }
         if costs:
-            outs.append(DeclaredLossAdminOut(**fields, estimated_value=_estimated(loss, averages.get(item.id))))
+            outs.append(DeclaredLossAdminOut(**fields, estimated_value=_estimated(loss)))
         else:
             outs.append(DeclaredLossOut(**fields))
     return outs
@@ -138,6 +138,8 @@ async def register_declared_loss(
     quantity = _base_quantity(item, payload.quantity, payload.unit)
     occurred_at = _date(payload.occurred_at)
     _refuse_closed(ctx, item, occurred_at)
+    # The cost of the moment it is declared, also for a past date (Inventory 39 D1)
+    unit_cost = (await _costs_of_now(session, ctx, [item.id])).get(item.id)
     loss = await repository.add_declared_loss(
         session,
         StockDeclaredLoss(
@@ -147,6 +149,7 @@ async def register_declared_loss(
             quantity=quantity,
             input_quantity=payload.quantity,
             input_unit=payload.unit,
+            unit_cost=unit_cost,
             cause=payload.cause,
             occurred_at=occurred_at,
             notes=payload.notes,
@@ -242,7 +245,7 @@ class DeclaredLossRow:
     cancelled_at: datetime | None
     cancelled_by_name: str | None
     can_edit: bool  # for who asks, now (decision 106); False once cancelled
-    estimated_value: Decimal | None  # at the average cost of now, 2 places; the caller decides who sees it
+    estimated_value: Decimal | None  # at the cost recorded when declared, 2 places; the caller decides who sees it
 
 
 async def list_declared_loss_rows(
@@ -268,7 +271,6 @@ async def list_declared_loss_rows(
         offset=offset,
         limit=limit,
     )
-    averages = await _averages(session, ctx, [item for _, item, _ in found]) if found else {}
     return [
         DeclaredLossRow(
             loss_id=loss.id,
@@ -291,7 +293,7 @@ async def list_declared_loss_rows(
             cancelled_at=loss.cancelled_at,
             cancelled_by_name=loss.cancelled_by_name,
             can_edit=_can_edit(ctx, loss, item),
-            estimated_value=_estimated(loss, averages.get(item.id)),
+            estimated_value=_estimated(loss),
         )
         for loss, item, category in found
     ], total
@@ -352,6 +354,9 @@ async def declare_losses(
         item = items.get(line.item_id)
         if item is None or item.kind == ItemKind.SEMI_PREPARED or line.quantity <= 0:
             raise InventoryContractError("a declared loss needs a raw item and a quantity above zero")
+    costs = await _costs_of_now(session, ctx, list(items))  # one read for every line (Inventory 39)
+    for line in lines:
+        item = items[line.item_id]
         unit = Unit(item.unit)
         await repository.add_declared_loss(
             session,
@@ -362,6 +367,7 @@ async def declare_losses(
                 quantity=line.quantity,
                 input_quantity=to_display(line.quantity, unit),
                 input_unit=unit,
+                unit_cost=costs.get(item.id),
                 cause=cause,
                 occurred_at=occurred_at,
                 notes=notes,
@@ -400,3 +406,48 @@ async def get_declared_losses(
             )
         )
     return result
+
+
+# --- totals of a period, for the dashboard (Inventory 39 §6.5) --------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class CauseTotal:
+    cause: LossCause
+    value: Decimal  # R$, 2 places: only the declarations with a cost
+    count: int  # every valid declaration of the cause
+    without_value_count: int  # of those, the ones with no recorded cost
+
+
+@dataclass(frozen=True, slots=True)
+class DeclaredLossTotals:
+    total_value: Decimal  # R$, 2 places
+    count: int
+    without_value_count: int
+    by_cause: list[CauseTotal]  # causes with count > 0, highest value first, then the enum order
+
+
+async def get_declared_loss_totals(
+    session: AsyncSession, ctx: TenantContext, *, start: datetime, end: datetime
+) -> DeclaredLossTotals:
+    """Valid losses with occurred_at in [start, end), the interval of the losses tab (decision 32),
+    by cause, each valued at its recorded cost and rounded per loss as the list does. Dates
+    without a timezone raise ValueError; start >= end gives zeros. Contract: no role check, no commit."""
+    if any(moment.tzinfo is None or moment.utcoffset() is None for moment in (start, end)):
+        raise ValueError("start and end must carry a timezone")
+    if start >= end:
+        return DeclaredLossTotals(total_value=Decimal("0.00"), count=0, without_value_count=0, by_cause=[])
+    order = list(LossCause)
+    by_cause = sorted(
+        (
+            CauseTotal(cause=LossCause(row.cause), value=row.value, count=row.count, without_value_count=row.without_value)
+            for row in await repository.declared_loss_totals(session, company_id=ctx.company_id, start=start, end=end)
+        ),
+        key=lambda total: (-total.value, order.index(total.cause)),
+    )
+    return DeclaredLossTotals(
+        total_value=sum((total.value for total in by_cause), Decimal("0.00")),
+        count=sum(total.count for total in by_cause),
+        without_value_count=sum(total.without_value_count for total in by_cause),
+        by_cause=by_cause,
+    )

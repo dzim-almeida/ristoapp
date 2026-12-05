@@ -91,4 +91,4 @@ class DeclaredLossOut(BaseModel):
 class DeclaredLossAdminOut(DeclaredLossOut):
     """Only the admin sees R$ (decision 138): the stockist's schema has no such field."""
 
-    estimated_value: Decimal | None  # at the average cost of now, 2 places; None without a cost
+    estimated_value: Decimal | None  # at the cost recorded when declared (Inventory 39), 2 places; None without one

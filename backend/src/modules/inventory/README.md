@@ -13,7 +13,7 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 | `public.py` | Contrato público: unidades, leitura e criação de insumos e lançamentos de documentos de outros módulos |
 | `routers/` | Rotas por assunto: `categories`, `conservation_modes`, `declared_losses`, `items`, `kitchen_movements`, `label_uses`, `lots`, `movements` e `packages` (a separação saiu na Stock-Count 22) |
 | `schemas/` | Corpos de entrada e saída, um arquivo por assunto (inclui `history` e `labels`) |
-| `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `count_ledger.py` e `count_reads.py` (contagens), `declared_losses.py` (perda declarada), `kitchen_movements.py` (movimentações da cozinha), `label_uses.py` (leitura, devolução e sobra), `production_output.py` (conclusão da OP), `resale.py` e `semi_prepared.py` sustentam o `public.py` |
+| `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `count_ledger.py` e `count_reads.py` (contagens), `declared_losses.py` (perda declarada), `kitchen_movements.py` (movimentações da cozinha), `label_uses.py` (leitura, devolução e sobra), `position_reads.py` (leituras de hoje do painel), `production_output.py` (conclusão da OP), `resale.py` e `semi_prepared.py` sustentam o `public.py` |
 | `database/` | Models (categorias, insumos, embalagens, movimentações, modos de conservação, lotes, porções, alocações, impressões e leituras de etiqueta e perdas declaradas) e o repository |
 | `dependencies.py` | `InventoryWriterContext`: quem cadastra e edita (admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |
@@ -27,7 +27,7 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
 - Depende só de `auth` (via `auth.public`).
-- Quem usa, por `public.py`: `recipes`, `production`, `operational` e `sales`.
+- Quem usa, por `public.py`: `recipes`, `production`, `operational`, `sales`, `stock_count` e `dashboard`.
 - Outros módulos só entram por `public.py` (verificado por `backend/tests/test_architecture.py`).
 
 ## Testes

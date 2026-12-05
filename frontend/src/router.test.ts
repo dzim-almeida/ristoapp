@@ -102,6 +102,8 @@ describe('routes', () => {
     expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras'])
     expect(menu('stockist').map((route) => route.meta!.title)).not.toContain('Painel')
     expect(menu('stockist').map((route) => route.meta!.title)).not.toContain('Minhas movimentações')
+    // The sidebar shows the shorter label (2026-12-04): the title did not fit the 256 px sidebar
+    expect(menu('cook').map((route) => route.meta!.nav!.label ?? route.meta!.title)).toContain('Movimentações')
   })
 
   it('loads every page and the layout on demand', () => {

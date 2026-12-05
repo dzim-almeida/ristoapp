@@ -296,6 +296,21 @@ INVENTORY_PUBLIC_API = {
     "ListItemsQuery",
     "ItemListOut",
     "CategoryOptionOut",
+    # Inventory 37 · case 31: reads of today for the dashboard
+    "CategoryPosition",
+    "ExpiryRisks",
+    "LevelCounts",
+    "StockPosition",
+    "get_expiry_risks",
+    "get_level_counts",
+    "get_stock_position",
+    # Inventory 38 · case 15: the value at an instant
+    "PositionAt",
+    "get_stock_position_at",
+    # Inventory 39 · case 23: declared losses of a period
+    "CauseTotal",
+    "DeclaredLossTotals",
+    "get_declared_loss_totals",
 }
 
 

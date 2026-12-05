@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { CircleAlert, CircleCheck, TriangleAlert } from '@lucide/vue'
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@lucide/vue'
 import { computed, type Component } from 'vue'
 
 import BaseIconTile from '../BaseIconTile/BaseIconTile.vue'
 
-export type AlertTone = 'neutral' | 'danger' | 'success' | 'warning'
+export type AlertTone = 'neutral' | 'info' | 'danger' | 'success' | 'warning'
 
 const props = withDefaults(
   defineProps<{
     tone?: AlertTone
     title?: string
-    /** Defaults per tone: neutral has none, danger CircleAlert, success CircleCheck. */
+    /** Defaults per tone: neutral has none, info Info, danger CircleAlert, success CircleCheck. */
     icon?: Component
     /** Announces the content when it appears (form errors). */
     live?: boolean
@@ -28,6 +28,7 @@ defineSlots<{
 
 const defaultIcons: Record<AlertTone, Component | undefined> = {
   neutral: undefined,
+  info: Info,
   danger: CircleAlert,
   success: CircleCheck,
   warning: TriangleAlert,
@@ -35,6 +36,8 @@ const defaultIcons: Record<AlertTone, Component | undefined> = {
 
 const tones: Record<AlertTone, string> = {
   neutral: 'rounded-2xl border-border bg-surface-muted text-text-body',
+  // A notice to read, not a problem: the count series (CMV, all-items routine), same colors as the info badge
+  info: 'rounded-xl border-info-border bg-info-soft text-info',
   danger: 'rounded-xl border-danger-border bg-danger-soft text-danger-text',
   success: 'rounded-xl border-success-border bg-success-soft text-success-text',
   // Attention without an error: the balance without lot (production review R14)

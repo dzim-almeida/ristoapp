@@ -6,9 +6,9 @@
 
 | Ordem | Spec | Módulo | Camada | Situação |
 |-------|------|--------|--------|----------|
-| 1 | [Inventory 37](../inventory/SPEC-37-DASHBOARD-READS-INVENTORY.md) | `inventory` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 2 | [Inventory 38](../inventory/SPEC-38-POSITION-AT-DATE-INVENTORY.md) | `inventory` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 3 | [Inventory 39](../inventory/SPEC-39-DECLARED-LOSS-COST-INVENTORY.md) | `inventory` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
+| 1 | [Inventory 37](../inventory/completed/SPEC-37-DASHBOARD-READS-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05) |
+| 2 | [Inventory 38](../inventory/completed/SPEC-38-POSITION-AT-DATE-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05) |
+| 3 | [Inventory 39](../inventory/completed/SPEC-39-DECLARED-LOSS-COST-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05) |
 | 4 | [Inventory 40](../inventory/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) | `inventory` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 4b | [Stock-Count 31](../stock-count/SPEC-31-CLOSING-DAY-STOCK-COUNT.md) | `stock_count` | Backend | Backlog (escrita em 2026-12-04, aceita em 2026-12-05) |
 | 5 | [Stock-Count 29](../stock-count/SPEC-29-DASHBOARD-CONTRACT-STOCK-COUNT.md) | `stock_count` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |

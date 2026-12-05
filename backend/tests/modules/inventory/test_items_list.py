@@ -326,3 +326,95 @@ async def test_kind_filter_refuses_an_unknown_kind(client, as_admin):
     response = await client.get(URL, params={"kind": "other"}, headers=as_admin)
 
     assert response.status_code == 422
+
+
+# --- filters of the dashboard (Inventory 37) --------------------------------------------------
+
+
+async def _ids(client, headers, **params) -> set[str]:
+    response = await client.get(URL, params=params | {"page_size": 100}, headers=headers)
+    assert response.status_code == 200, response.text
+    return {item["id"] for item in response.json()["data"]}
+
+
+async def test_below_minimum_with_balance_has_critical_and_low_only(client, as_admin, level_scenario):
+    """Inventory 37 · case 22."""
+    response = await client.get(URL, params={"stock_level": "below_minimum_with_balance"}, headers=as_admin)
+
+    assert _names(response) == ["Batata", "Cebola", "Damasco"]
+    assert {item["stock_level"] for item in response.json()["data"]} == {"critical", "low"}
+
+
+async def test_below_minimum_is_the_union_of_its_two_parts(client, as_admin, level_scenario, make_item):
+    """Inventory 37 · case 23 (Revision 2: below_minimum_out_of_stock)."""
+    await make_item(name="Hortelã", min_stock=Decimal(0))  # zeroed without a minimum: in none
+
+    zeroed = await _ids(client, as_admin, stock_level="below_minimum_out_of_stock")
+    with_balance = await _ids(client, as_admin, stock_level="below_minimum_with_balance")
+    below = await _ids(client, as_admin, stock_level="below_minimum")
+
+    assert zeroed | with_balance == below
+    assert not zeroed & with_balance
+    assert zeroed == {str(level_scenario["Açúcar"].id)}
+
+
+async def test_below_minimum_out_of_stock_leaves_out_the_item_without_a_minimum(client, as_admin, make_item):
+    """Inventory 37 · case 24b (Revision 2)."""
+    await make_item(name="Açúcar")
+    await make_item(name="Hortelã", min_stock=Decimal(0))
+
+    zeroed = await client.get(URL, params={"stock_level": "below_minimum_out_of_stock"}, headers=as_admin)
+    out_of_stock = await client.get(URL, params={"stock_level": "out_of_stock"}, headers=as_admin)
+
+    assert _names(zeroed) == ["Açúcar"]
+    assert _names(out_of_stock) == ["Açúcar", "Hortelã"]
+
+
+@pytest.fixture
+async def costs_scenario(make_item, add_balance, add_movement):
+    """With cost, without cost, without cost at zero, and an inactive one without cost."""
+    await add_balance(await make_item(name="Arroz"), 1000)
+    await add_movement(await make_item(name="Feijão"), quantity="500")
+    emptied = await make_item(name="Milho")
+    await add_movement(emptied, quantity="500")
+    await add_movement(emptied, movement_type="waste", quantity="-500")
+    await add_movement(await make_item(name="Soja", is_active=False), quantity="300")
+
+
+async def test_without_cost_lists_items_with_balance_and_no_cost(client, as_admin, costs_scenario):
+    """Inventory 37 · case 24."""
+    response = await client.get(URL, params={"without_cost": "true"}, headers=as_admin)
+
+    assert _names(response) == ["Feijão"]
+
+
+@pytest.mark.parametrize(("status", "expected"), [("all", ["Feijão", "Soja"]), ("active", ["Feijão"])])
+async def test_without_cost_follows_the_status(client, as_admin, costs_scenario, status, expected):
+    """Inventory 37 · case 25."""
+    response = await client.get(URL, params={"without_cost": "true", "status": status}, headers=as_admin)
+
+    assert _names(response) == expected
+
+
+@pytest.mark.parametrize(("role", "status"), [("cook", 403), ("stockist", 200), ("admin", 200)])
+async def test_without_cost_is_refused_to_the_cook(client, headers_of, costs_scenario, role, status):
+    """Inventory 37 · case 26."""
+    response = await client.get(URL, params={"without_cost": "true"}, headers=headers_of[role])
+
+    assert response.status_code == status
+    if status == 403:
+        assert error(response)["code"] == "COST_FILTER_NOT_ALLOWED"
+
+
+async def test_without_cost_false_does_not_filter(client, as_admin, costs_scenario):
+    """Inventory 37 · case 27."""
+    response = await client.get(URL, params={"without_cost": "false"}, headers=as_admin)
+
+    assert _names(response) == ["Arroz", "Feijão", "Milho"]
+
+
+async def test_the_cook_filters_by_the_new_levels(client, as_cook, level_scenario):
+    """Inventory 37 D6: the level filters reveal no value."""
+    for level in ("below_minimum_with_balance", "below_minimum_out_of_stock"):
+        response = await client.get(URL, params={"stock_level": level}, headers=as_cook)
+        assert response.status_code == 200

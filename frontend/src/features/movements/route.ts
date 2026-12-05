@@ -29,6 +29,7 @@ export const movementsRoutes: RouteRecordRaw[] = [
     name: MY_MOVEMENTS_ROUTE_NAME,
     component: () => import('./views/MyMovementsView.vue'),
     // The cook's place of Movimentações (count decision 126); the others get "Acesso negado" (D3)
-    meta: { title: 'Minhas movimentações', nav: { icon: ArrowLeftRight, order: 30 }, roles: ['cook'] },
+    // The cook has no other movements item: "Movimentações" in the menu, where the title is cut (161 px for 143)
+    meta: { title: 'Minhas movimentações', nav: { icon: ArrowLeftRight, order: 30, label: 'Movimentações' }, roles: ['cook'] },
   },
 ]

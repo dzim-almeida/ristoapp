@@ -37,7 +37,7 @@ const overview = computed(() => (router.hasRoute(OVERVIEW_ROUTE_NAME) ? { name: 
   <BaseAlert
     v-if="prorated.length > 0"
     data-part="notice-prorated"
-    tone="neutral"
+    tone="info"
     :icon="Scale"
     :title="`Rateado: ${plural(prorated.length)} ${prorated.length === 1 ? 'não é exato' : 'não são exatos'} (${total(prorated)})`"
   >
