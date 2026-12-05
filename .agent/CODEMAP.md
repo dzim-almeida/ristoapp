@@ -18,7 +18,7 @@ Os caminhos aqui são conferidos por `python3 .agent/tools/check_harness.py --ch
 | `operational` | `backend/src/modules/operational/` | `frontend/src/features/operational/` | `.agent/docs/operational/` | `.agent/specs/operational/` |
 | `sales` | `backend/src/modules/sales/` | `frontend/src/features/sales/` | `.agent/docs/sales/` | `.agent/specs/sales/` |
 | `stock-count` | `backend/src/modules/stock_count/` | `frontend/src/features/stock-count/` | `.agent/docs/stock-count/` | `.agent/specs/stock-count/` |
-| `dashboard` (série em implementação) | — (a criar na Dashboard 01) | `frontend/src/features/dashboard/` (provisório até a Dashboard 07) | `.agent/docs/dashboard/` | `.agent/specs/dashboard/` |
+| `dashboard` (série em implementação) | `backend/src/modules/dashboard/` (Dashboard 01; só leitura, sem tabela) | `frontend/src/features/dashboard/` (provisório até a Dashboard 07) | `.agent/docs/dashboard/` | `.agent/specs/dashboard/` |
 
 Notas:
 
@@ -65,5 +65,6 @@ Só por `public.py` do outro módulo (testado em `backend/tests/test_architectur
 | `operational` | `auth`, `inventory`, `production`, `recipes` |
 | `sales` | `auth`, `inventory`, `recipes` |
 | `stock-count` | `auth`, `inventory` |
+| `dashboard` | `auth`, `stock_count`, `sales` (Dashboard 01; as seções seguintes somam `inventory`, `recipes` e `production`), só leitura |
 
 No frontend, as features só leem a sessão de `auth` (`store.ts` e `types.ts`). `settings` não importa as páginas que agrupa: o `router.ts` as junta.

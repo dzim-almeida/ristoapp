@@ -9,6 +9,7 @@ from src.core.health import router as health_router
 from src.core.logging import setup_logging
 from src.core.schemas import ErrorResponse
 from src.modules.auth.router import router as auth_router
+from src.modules.dashboard.router import router as dashboard_router
 from src.modules.inventory.routers.categories import router as inventory_categories_router
 from src.modules.inventory.routers.conservation_modes import router as inventory_conservation_modes_router
 from src.modules.inventory.routers.items import router as inventory_items_router
@@ -51,6 +52,7 @@ NO_STORE_PREFIXES = (
     "/api/v1/operational",
     "/api/v1/sales",
     "/api/v1/stock-count",
+    "/api/v1/dashboard",
 )
 
 
@@ -89,7 +91,8 @@ def create_app() -> FastAPI:
     # Auth responses carry tokens, team responses carry personal data and temporary
     # passwords, inventory responses carry the restaurant costs and employee names in the
     # history, recipes responses carry costs and prices, and production responses carry the
-    # real cost of the orders, and operational responses carry pairing codes and the device cookie:
+    # real cost of the orders, operational responses carry pairing codes and the device cookie, and the
+    # dashboard carries the restaurant costs and sales (Dashboard 01):
     # never cache them, errors included (Spec 08 §6, Team 01 §6.4, Inventory 01 §6.9, Tech-spec 01,
     # Production 01, Operational 01)
     @app.middleware("http")
@@ -125,6 +128,7 @@ def create_app() -> FastAPI:
     app.include_router(stock_count_executions_router)
     app.include_router(stock_count_items_router)
     app.include_router(stock_count_declared_losses_router)
+    app.include_router(dashboard_router)
 
     return app
 

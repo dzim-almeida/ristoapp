@@ -270,7 +270,7 @@ Aceita pelo usuário em 2026-12-05. Os números dos outros módulos seguem a pon
 - ~~P8. Numeração das specs dos outros módulos.~~ Fechado em 2026-12-05: conferido no merge `fb44024`, nenhum número repetido em nenhum módulo.
 - ~~P9. Sem frame.~~ Fechado na decisão 78 (padrões do sistema). Lista original: carregando, erro e acesso negado; gráfico em %; "Menos vendidos"; filtro de categoria aberto; seletor em Dia, Semana, Quinzena e Mês; telas de destino dos atalhos; tablet e celular; o período e a escolha do dia no envio e na validação da contagem (Stock-Count 32); a faixa de avisos carregando, com erro e no celular, e a faixa e os selos nos estados E1 a E4 e GH2 (73 e 74).
 
-- ~~P10. Escolhas do agente nas specs.~~ Aceitas pelo usuário em 2026-12-05: comparação do período em andamento mudada (decisão 71), contador de custo incompleto (53), "2 a 3 dias" a partir de 24 h (Inventory 37 D7) e custo das perdas já gravadas pelo momento da gravação (36).
+- ~~P10. Escolhas do agente nas specs.~~ Aceitas pelo usuário em 2026-12-05: comparação do período em andamento mudada (decisão 71), contador de custo incompleto (53), "2 a 3 dias" a partir de 24 h (Inventory 37 D7) e custo das perdas já gravadas pelo momento da gravação (36). Também: a query do período usa `mode`, `anchor`, `start` e `end`, com o calendário calculado no backend, e a rota não devolve rótulo (Dashboard 01 D2 e D3; revê a §4).
 
 - ~~P11. Gráfico do CMV (decisão 55).~~ Fechado em 2026-12-04 nas decisões 59 a 62.
 - ~~P12. Dia da contagem × semana das vendas.~~ Fechado na decisão 63.
