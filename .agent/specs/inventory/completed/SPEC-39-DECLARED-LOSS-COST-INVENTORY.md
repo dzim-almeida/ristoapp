@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) com migração |
 | Dependências | Inventory 29 e 35 (perda declarada e leitura da aba), na `feat/count-and-label` que entra na `develop` (acordo do dashboard, decisão 38) |
 | Bloqueia     | Dashboard 02 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 3, 9, 32 e 36; fato F11; [Inventory 29](./README.md) revista por esta spec (§8) |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 3, 9, 32 e 36; fato F11; [Inventory 29](../README.md) revista por esta spec (§8) |
+
+> **Revisão 1 (2026-12-05) — implementação:** (1) decisão 76: a série roda sobre a `feat/dashboard`; a nota da §8 na Inventory 29 entrou agora (Revisão 5 dela) e o F11 do acordo foi atualizado. (2) Migração `7ae5f156f43e` (parte do head `76c98ea50f7d`): `upgrade head` e `alembic check` limpos no Postgres local; **`downgrade -1` não verificado** (precisa da confirmação do usuário). O caso 12 roda o `BACKFILL` da migração no banco de testes; a descida fica fora do teste. (3) `declare_losses` passa a validar todas as linhas antes de gravar a primeira (a leitura única dos custos pede isso); o resultado para quem chama é o mesmo. (4) A soma por causa arredonda cada perda no SQL (`ROUND`, meio para cima em valor positivo, como `round_half_up`). Fora da lista: `.agent/rules/backend-architecture.md` §4 (contrato) e `.agent/docs/dashboard/ACORDO.md` (F11), docs; a Inventory 29 (nota de revisão), pedida pela §8.
 
 > A Inventory 29 e a 35 vivem em `origin/feat/count-and-label` e ainda não estão nesta branch. Os caminhos de código abaixo foram conferidos lá (2026-12-03).
 
@@ -126,15 +128,15 @@ async def get_declared_loss_totals(
 
 ## 9. Critérios de aceite
 
-- [ ] Declarar uma perda grava `unit_cost` com o custo médio do momento; sem custo, grava `NULL`.
-- [ ] Mudar o custo do insumo depois não muda o valor de uma perda já declarada.
-- [ ] As perdas que já existiam recebem o custo do momento em que foram gravadas, não o de hoje.
-- [ ] Corrigir a quantidade ou a unidade recalcula o valor com o mesmo custo.
-- [ ] Perda criada ao cancelar OP com perda também grava o custo.
-- [ ] `get_declared_loss_totals` soma só perdas não canceladas do período, separa por causa e conta as sem valor.
-- [ ] A lista, o `open_value` da aba e o total do card dão o mesmo valor para o mesmo período.
-- [ ] `alembic upgrade head`, `alembic check` e o `downgrade -1` (só com a sua confirmação) passam no banco local.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] Declarar uma perda grava `unit_cost` com o custo médio do momento; sem custo, grava `NULL`.
+- [x] Mudar o custo do insumo depois não muda o valor de uma perda já declarada.
+- [x] As perdas que já existiam recebem o custo do momento em que foram gravadas, não o de hoje.
+- [x] Corrigir a quantidade ou a unidade recalcula o valor com o mesmo custo.
+- [x] Perda criada ao cancelar OP com perda também grava o custo.
+- [x] `get_declared_loss_totals` soma só perdas não canceladas do período, separa por causa e conta as sem valor.
+- [x] A lista, o `open_value` da aba e o total do card dão o mesmo valor para o mesmo período.
+- [x] `alembic upgrade head` e `alembic check` passam no banco local; o `downgrade -1` (só com a sua confirmação) ficou **não verificado**.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

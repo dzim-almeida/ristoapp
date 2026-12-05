@@ -1936,6 +1936,41 @@ async def declared_loss_rows(
     return [(loss, item, category) for loss, item, category in (await session.execute(stmt)).all()], total
 
 
+@dataclass(frozen=True, slots=True)
+class LossCauseRow:
+    cause: str
+    value: Decimal  # R$, each loss rounded to cents before the sum
+    count: int
+    without_value: int
+
+
+async def declared_loss_totals(
+    session: AsyncSession, *, company_id: uuid.UUID, start: datetime, end: datetime
+) -> list[LossCauseRow]:
+    """Valid losses with occurred_at in [start, end) by cause, at the recorded cost (Inventory 39).
+    ROUND on a positive numeric rounds half up, as valuation.round_half_up."""
+    value = func.round(StockDeclaredLoss.quantity * StockDeclaredLoss.unit_cost, 2)
+    stmt = (
+        select(
+            StockDeclaredLoss.cause,
+            func.coalesce(func.sum(value), 0),
+            func.count(),
+            func.count().filter(StockDeclaredLoss.unit_cost.is_(None)),
+        )
+        .where(
+            StockDeclaredLoss.company_id == company_id,
+            StockDeclaredLoss.cancelled_at.is_(None),
+            StockDeclaredLoss.occurred_at >= start,
+            StockDeclaredLoss.occurred_at < end,
+        )
+        .group_by(StockDeclaredLoss.cause)
+    )
+    return [
+        LossCauseRow(cause=cause, value=Decimal(total).quantize(Decimal("0.01")), count=count, without_value=without)
+        for cause, total, count, without in (await session.execute(stmt)).tuples().all()
+    ]
+
+
 async def declared_loss_actors(session: AsyncSession, *, company_id: uuid.UUID) -> list[tuple[uuid.UUID, str]]:
     """Who declared a loss, with the name of the most recent one, by name (Inventory 35)."""
     latest = (

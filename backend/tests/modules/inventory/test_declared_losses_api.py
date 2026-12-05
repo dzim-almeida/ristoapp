@@ -327,3 +327,186 @@ async def test_correcting_while_the_count_is_validated(committed_company, item_p
         response = await asyncio.wait_for(task, timeout=15)
 
     assert (response.status_code, error(response)["code"]) == (409, "DECLARED_LOSS_CLOSED")
+
+
+# --- the cost recorded on the declaration (Inventory 39) --------------------------------------
+
+
+async def _values(client, headers) -> list[str | None]:
+    response = await client.get(URL, headers=headers)
+    assert response.status_code == 200, response.text
+    return [row["estimated_value"] for row in response.json()["data"]]
+
+
+async def _new_cost(add_movement, item, cost: str) -> None:
+    """A purchase that moves the average cost of the item to `cost` per base unit."""
+    await add_movement(
+        item, movement_type="purchase", quantity="1000", total_value=Decimal("1000") * Decimal(cost),
+        unit_cost=Decimal(cost), average_cost_after=Decimal(cost),
+    )  # fmt: skip
+
+
+async def _unit_cost(db_session, loss_id: str) -> Decimal | None:
+    return await db_session.scalar(select(StockDeclaredLoss.unit_cost).where(StockDeclaredLoss.id == uuid.UUID(loss_id)))
+
+
+async def test_the_declaration_records_the_cost_of_now(client, as_admin, as_cook, db_session, tomato):
+    """Inventory 39 · case 01."""
+    loss = await declared(client, as_cook, tomato, quantity="2")
+
+    assert await _unit_cost(db_session, loss["id"]) == Decimal("0.008")
+    assert await _values(client, as_admin) == ["16.00"]
+
+
+async def test_item_without_cost_records_none(client, as_admin, as_cook, db_session, make_item):
+    """Inventory 39 · case 02."""
+    loss = await declared(client, as_cook, await make_item(name="Sem custo"))
+
+    assert await _unit_cost(db_session, loss["id"]) is None
+    assert await _values(client, as_admin) == [None]
+
+
+async def test_a_new_cost_does_not_change_an_old_loss(client, as_admin, as_cook, tomato, add_movement):
+    """Inventory 39 · case 03."""
+    await declared(client, as_cook, tomato, quantity="2")
+    await _new_cost(add_movement, tomato, "0.02")
+
+    assert await _values(client, as_admin) == ["16.00"]
+
+
+@pytest.mark.parametrize(("quantity", "unit", "value"), [("3", "kg", "24.00"), ("500", "g", "4.00")])
+async def test_correcting_the_quantity_keeps_the_cost(client, as_admin, tomato, add_movement, quantity, unit, value):
+    """Inventory 39 · cases 04 and 05."""
+    loss = await declared(client, as_admin, tomato, quantity="2")
+    await _new_cost(add_movement, tomato, "0.02")
+
+    response = await client.patch(f"{URL}/{loss['id']}", json={"quantity": quantity, "unit": unit}, headers=as_admin)
+
+    assert response.status_code == 200, response.text
+    assert await _values(client, as_admin) == [value]
+
+
+async def test_correcting_the_cause_and_the_date_keep_the_cost(client, as_admin, db_session, tomato, add_movement):
+    """Inventory 39 · case 06."""
+    loss = await declared(client, as_admin, tomato, quantity="2")
+    await _new_cost(add_movement, tomato, "0.02")
+
+    body = {"cause": "other", "occurred_at": ago(days=1).isoformat()}
+    assert (await client.patch(f"{URL}/{loss['id']}", json=body, headers=as_admin)).status_code == 200
+
+    assert await _unit_cost(db_session, loss["id"]) == Decimal("0.008")
+
+
+async def test_without_cost_stays_without_value(client, as_admin, as_cook, make_item, add_movement):
+    """Inventory 39 · case 07."""
+    never = await make_item(name="Sem custo")
+    loss = await declared(client, as_cook, never)
+    await _new_cost(add_movement, never, "0.02")
+    await client.patch(f"{URL}/{loss['id']}", json={"quantity": "1", "unit": "kg"}, headers=as_admin)
+
+    assert await _values(client, as_admin) == [None]
+
+
+async def test_a_retroactive_declaration_records_the_cost_of_today(client, as_admin, db_session, make_item, add_movement):
+    """Inventory 39 · case 08 (D1): the cost three days ago was another one."""
+    rice = await make_item(name="Arroz")
+    await add_movement(rice, quantity="1000", unit_cost=Decimal("0.004"), average_cost_after=Decimal("0.004"), effective_at=ago(days=5))
+    await _new_cost(add_movement, rice, "0.006")
+
+    loss = await declared(client, as_admin, rice, quantity="1", occurred_at=ago(days=3).isoformat())
+
+    assert await _unit_cost(db_session, loss["id"]) == Decimal("0.006")
+
+
+async def test_reads_never_ask_the_cost_of_now(client, as_admin, as_cook, db_session, count_ctx, tomato, monkeypatch):
+    """Inventory 39 · case 09: the rows and the route give the same value without the markers."""
+    from src.modules.inventory.database import repository
+    from src.modules.inventory.public import LossRowFilters, list_declared_loss_rows
+
+    await declared(client, as_cook, tomato, quantity="2")
+
+    async def refuse(*args, **kwargs):
+        raise AssertionError("the cost of now must not be read")
+
+    monkeypatch.setattr(repository, "get_latest_markers", refuse)
+    [row], _ = await list_declared_loss_rows(db_session, count_ctx, LossRowFilters())
+
+    assert [str(row.estimated_value)] == await _values(client, as_admin) == ["16.00"]
+
+
+async def test_cancelling_an_order_records_each_cost_in_one_read(db_session, count_ctx, tomato, make_item, with_cost, monkeypatch):
+    """Inventory 39 · case 10."""
+    from src.modules.inventory.database import repository
+
+    onion = await make_item(name="Cebola")
+    await with_cost(onion, 5000, "0.004")
+    calls = []
+    original = repository.get_latest_markers
+
+    async def spy(*args, **kwargs):
+        calls.append(1)
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(repository, "get_latest_markers", spy)
+    reference = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-401")
+    await declare_losses(
+        db_session, count_ctx, reference, [LossLine(tomato.id, Decimal(1000)), LossLine(onion.id, Decimal(500))],
+        cause=LossCause.PREP_ERROR, occurred_at=ago(hours=1), notes=None,
+    )  # fmt: skip
+
+    costs = dict((await db_session.execute(select(StockDeclaredLoss.item_id, StockDeclaredLoss.unit_cost))).tuples().all())
+    assert costs == {tomato.id: Decimal("0.008"), onion.id: Decimal("0.004")}
+    assert len(calls) == 1
+
+
+async def test_stockist_and_cook_still_see_no_value(client, as_stockist, as_cook, tomato):
+    """Inventory 39 · case 11."""
+    await declared(client, as_cook, tomato)
+
+    stockist = (await client.get(URL, headers=as_stockist)).json()["data"]
+
+    assert all("estimated_value" not in row for row in stockist)
+    assert (await client.get(URL, headers=as_cook)).status_code == 403
+
+
+def _migration():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[3] / "alembic" / "versions" / "7ae5f156f43e_inventory_add_declared_loss_unit_cost.py"
+    spec = importlib.util.spec_from_file_location("inventory_declared_loss_unit_cost", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+async def test_the_backfill_takes_the_cost_of_the_moment_recorded(db_session, make_item, add_movement, admin_a, company_a):
+    """Inventory 39 · case 12 (D3). The downgrade is checked by hand (it needs the user's yes)."""
+    from sqlalchemy import text
+
+    rice = await make_item(name="Arroz")
+    early = await make_item(name="Feijão")
+    day = datetime(2026, 11, 10, 12, tzinfo=UTC)
+    await add_movement(rice, quantity="1000", unit_cost=Decimal("0.004"), average_cost_after=Decimal("0.004"), created_at=day)
+    await add_movement(
+        rice, movement_type="purchase", quantity="1000", unit_cost=Decimal("0.008"), average_cost_after=Decimal("0.006"),
+        created_at=day + timedelta(days=2),
+    )  # fmt: skip
+    await add_movement(early, quantity="1000", unit_cost=Decimal("0.01"), average_cost_after=Decimal("0.01"), created_at=day + timedelta(days=2))
+
+    def loss(item, when):
+        return StockDeclaredLoss(
+            company_id=company_a.id, created_by=admin_a[0].id, item_id=item.id, quantity=Decimal(100),
+            input_quantity=Decimal(100), input_unit="g", cause="spoiled", occurred_at=when, actor_name="Admin A",
+            created_at=when,
+        )  # fmt: skip
+
+    between, before = loss(rice, day + timedelta(days=1)), loss(early, day + timedelta(days=1))
+    db_session.add_all([between, before])
+    await db_session.flush()
+
+    await db_session.execute(text(_migration().BACKFILL))
+
+    await db_session.refresh(between)
+    await db_session.refresh(before)
+    assert (between.unit_cost, before.unit_cost) == (Decimal("0.004"), None)

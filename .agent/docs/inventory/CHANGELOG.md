@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Inventory 39 Custo gravado na perda declarada e total por causa
+**Módulos afetados:** inventory (backend, migração `7ae5f156f43e`, contrato), stock-count (aba de perdas herda o valor), dashboard (próximo consumidor: Dashboard 02)
+### Adicionado
+- `stock_declared_losses.unit_cost` (custo médio por unidade base no momento da declaração), gravado por `register_declared_loss` e `declare_losses` (uma leitura para todas as linhas); as perdas existentes recebem o custo do momento em que foram gravadas, tirado do livro.
+- `get_declared_loss_totals`, `DeclaredLossTotals` e `CauseTotal` no `public.py`: total, divisão por causa e perdas sem valor no período `[start, end)` pela data do fato.
+### Alterado
+- `estimated_value` (rota do admin e linhas da aba) lê o custo gravado no lugar do custo médio de agora; corrigir a perda mantém o custo. Uma consulta a menos por página.
+
 ## 2026-12-05 — Inventory 38 Posição valorizada do estoque numa data
 **Módulos afetados:** inventory (backend, contrato), dashboard (próximo consumidor: Dashboard 02)
 ### Adicionado

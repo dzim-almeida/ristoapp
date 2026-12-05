@@ -580,12 +580,16 @@ class StockDeclaredLoss(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
         ),
         Index("ix_stock_declared_losses_company_occurred", "company_id", "occurred_at"),
         Index("ix_stock_declared_losses_company_item_occurred", "company_id", "item_id", "occurred_at"),
+        CheckConstraint("unit_cost IS NULL OR unit_cost >= 0", name="unit_cost_not_negative"),
     )
 
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False)
     quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
     input_quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
     input_unit: Mapped[str] = mapped_column(String(2), nullable=False)
+    # Average cost per base unit when declared, kept on corrections; None = no cost then
+    # (dashboard decision 36, Inventory 39)
+    unit_cost: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
     cause: Mapped[str] = mapped_column(String(20), nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     notes: Mapped[str | None] = mapped_column(String(DECLARED_LOSS_NOTES_MAX_LENGTH))

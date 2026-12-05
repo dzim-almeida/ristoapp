@@ -96,13 +96,16 @@ from src.modules.inventory.schemas.declared_losses import (
     UpdateLossRequest,
 )
 from src.modules.inventory.services.declared_losses import (
+    CauseTotal,
     DeclaredLossInfo,
+    DeclaredLossTotals,
     DeclaredLossRow,
     LossLine,
     LossRowFilters,
     LossWindow,
     cancel_declared_loss,
     declare_losses,
+    get_declared_loss_totals,
     get_declared_losses,
     list_declared_loss_actors,
     list_declared_loss_rows,
@@ -387,4 +390,8 @@ __all__ = [
     # The value at an instant, for the stock at the end of a period (Inventory 38)
     "PositionAt",
     "get_stock_position_at",
+    # Declared losses of a period at the recorded cost (Inventory 39)
+    "CauseTotal",
+    "DeclaredLossTotals",
+    "get_declared_loss_totals",
 ]
