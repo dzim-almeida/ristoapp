@@ -8,7 +8,7 @@ overlap add up, with a warning.
 
 import uuid
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -151,13 +151,18 @@ def _revenue(postings: list[SalePosting] | tuple[SalePosting, ...]) -> Decimal |
     return sum((posting.total_revenue for posting in postings if posting.total_revenue is not None), Decimal("0.00"))
 
 
-async def get_sales_period(session: AsyncSession, ctx: TenantContext, window: SalesWindow) -> SalesPeriod:
-    """Coverage, revenue and, where postings are of a single day, each day (count decisions 133 and 135).
-    A window out of order or longer than SALES_PERIOD_MAX_DAYS is the caller's mistake."""
+def check_window(window: SalesWindow) -> None:
+    """A window out of order or longer than SALES_PERIOD_MAX_DAYS is the caller's mistake."""
     if window.start > window.end:
         raise ValueError("the window must be in order")
     if (window.end - window.start).days + 1 > SALES_PERIOD_MAX_DAYS:
         raise ValueError(f"the window may have up to {SALES_PERIOD_MAX_DAYS} days")
+
+
+async def get_sales_period(session: AsyncSession, ctx: TenantContext, window: SalesWindow) -> SalesPeriod:
+    """Coverage, revenue and, where postings are of a single day, each day (count decisions 133 and 135).
+    A window out of order or longer than SALES_PERIOD_MAX_DAYS is the caller's mistake."""
+    check_window(window)
     postings = await repository.postings_in_window(
         session, company_id=ctx.company_id, start=window.start, end=window.end
     )
@@ -204,3 +209,45 @@ async def get_sales_period(session: AsyncSession, ctx: TenantContext, window: Sa
         overlapping=reading.overlapping,
         revenue=None if reading.gaps else _revenue(reading.whole),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class SalesTotal:
+    expected_value: Decimal | None  # R$, 2 places, of the postings whole inside the window; None without any
+    revenue: Decimal | None  # 2 places; None with a gap or a posting without values
+    covered_days: int  # days some whole posting covers
+    days: int
+    gaps: tuple[SalesGap, ...]
+    missing_days: tuple[date, ...]
+
+
+async def get_sales_totals(
+    session: AsyncSession, ctx: TenantContext, windows: Sequence[SalesWindow]
+) -> dict[SalesWindow, SalesTotal]:
+    """The Theoretical CMV in R$, the revenue and the coverage of each window, judged alone (Sales 22
+    §6.3; dashboard decisions 60 and 61). The Theoretical comes even with a gap: the partial one.
+    Two queries, whatever the windows."""
+    for window in windows:
+        check_window(window)
+    if not windows:
+        return {}
+    postings = await repository.postings_in_window(
+        session, company_id=ctx.company_id, start=min(w.start for w in windows), end=max(w.end for w in windows)
+    )
+    readings = {window: _read(window, postings) for window in set(windows)}
+    wanted = {posting.id for reading in readings.values() for posting in reading.whole}
+    values: dict[uuid.UUID, Decimal] = defaultdict(lambda: Decimal("0.00"))
+    for posting_id, _, _, value in await repository.lines_of_postings(session, company_id=ctx.company_id, posting_ids=list(wanted)):
+        values[posting_id] += value
+    result = {}
+    for window, reading in readings.items():
+        covered = {day for posting in reading.whole for day in _days(SalesWindow(posting.period_start, posting.period_end))}
+        result[window] = SalesTotal(
+            expected_value=sum((values[p.id] for p in reading.whole), Decimal("0.00")) if reading.whole else None,
+            revenue=None if reading.gaps else _revenue(reading.whole),
+            covered_days=len(covered & set(reading.days)),
+            days=len(reading.days),
+            gaps=reading.gaps,
+            missing_days=reading.missing_days,
+        )
+    return result

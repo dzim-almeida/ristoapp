@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 20 (`get_sales_period`, janela por lançamento inteiro), concluída na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38) |
 | Bloqueia     | Dashboard 01, 02, 04, 06 e 13 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13, 15 a 18, 28, 37, 42, 43, 60 e 61; fatos F3 e F19; Figma P1 `1677:1513` e P2 `1702:1293` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 13, 15 a 18, 28, 37, 42, 43, 60 e 61; fatos F3 e F19; Figma P1 `1677:1513` e P2 `1702:1293` |
 
 > **Revisão 1 (2026-12-04) — decisões 60 e 61 do acordo do dashboard:** o campo `SalesPeriod.expected_value` deu lugar à leitura `get_sales_totals` (§6.3), que lê várias janelas de uma vez e traz o Teórico parcial.
 
 > **Revisão 2 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
+> **Revisão 3 (2026-12-05) — implementação:** (1) a validação da janela virou `check_window` em `services/expected.py`, usada por `get_sales_period`, `get_menu_ranking` e `get_sales_totals`; o ranking usa o mesmo `_read`. (2) O caso 7 não monta produto de quantidade zero: o banco o recusa (`quantity_positive`); o teste confere que só há grupos acima de zero. (3) O nome do grupo de ficha usa a cópia `recipe_name` do produto (ou o nome do arquivo, sem ela); o de revenda, o nome do produto. (4) Fora da lista: `.agent/rules/backend-architecture.md` §4 (contrato do `sales`).
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03), onde o `sales/public.py` já expõe `get_expected_consumption` e `get_sales_period`.
 
@@ -162,14 +164,14 @@ async def get_sales_totals(
 
 ## 9. Critérios de aceite
 
-- [ ] `get_menu_ranking` soma só lançamentos inteiros na janela e conta os que cruzam a borda em `left_out_postings`.
-- [ ] Produto ignorado no pareamento não aparece; revenda aparece com `kind="resale_item"`.
-- [ ] Os grupos saem por quantidade decrescente e só com venda maior que zero.
-- [ ] O filtro por categoria (`recipe_ids`) e por revenda (`include_resale`) recorta o ranking como a tela pede.
-- [ ] `get_sales_status` é lido pelo contrato e dá "nunca lançou venda" com `posted_until is None`, inclusive depois de estornar o único lançamento.
-- [ ] `get_sales_totals` devolve o Teórico (também parcial), o faturamento e a cobertura de cada janela, em duas consultas.
-- [ ] Nada de outra empresa entra.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] `get_menu_ranking` soma só lançamentos inteiros na janela e conta os que cruzam a borda em `left_out_postings`.
+- [x] Produto ignorado no pareamento não aparece; revenda aparece com `kind="resale_item"`.
+- [x] Os grupos saem por quantidade decrescente e só com venda maior que zero.
+- [x] O filtro por categoria (`recipe_ids`) e por revenda (`include_resale`) recorta o ranking como a tela pede.
+- [x] `get_sales_status` é lido pelo contrato e dá "nunca lançou venda" com `posted_until is None`, inclusive depois de estornar o único lançamento.
+- [x] `get_sales_totals` devolve o Teórico (também parcial), o faturamento e a cobertura de cada janela, em duas consultas.
+- [x] Nada de outra empresa entra.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

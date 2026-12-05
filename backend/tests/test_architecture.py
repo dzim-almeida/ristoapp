@@ -421,6 +421,16 @@ SALES_PUBLIC_API = {
     "SalesWindow",
     "get_expected_consumption",
     "get_sales_period",
+    # Sales 22 · case 18: what the dashboard reads
+    "MenuGroup",
+    "MenuKind",
+    "MenuRanking",
+    "Rhythm",
+    "SalesStatusOut",
+    "SalesTotal",
+    "get_menu_ranking",
+    "get_sales_status",
+    "get_sales_totals",
 }
 
 
