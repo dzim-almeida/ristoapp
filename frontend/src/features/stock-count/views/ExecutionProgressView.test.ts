@@ -98,9 +98,12 @@ describe('ExecutionProgressView', () => {
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     // F11 (2026-12-04): before the first send, the cut is the moment of the send
     expect(dialog.textContent).toContain('Corte: ao enviar, hoje (24/11/2026)')
+    // Stock-Count 32: the day the count closes is marked before sending
+    ;[...dialog.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.includes('Seg, 23/11'))!.click()
+    await flushPromises()
     ;[...dialog.querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === 'Enviar contagem')!.click()
     await flushPromises()
-    expect(submit).toHaveBeenCalledWith(MINE.id)
+    expect(submit).toHaveBeenCalledWith(MINE.id, '2026-11-23')
     expect(wrapper!.text()).toContain('Contagem enviada.')
   })
 

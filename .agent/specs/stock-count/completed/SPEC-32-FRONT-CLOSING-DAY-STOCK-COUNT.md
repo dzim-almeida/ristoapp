@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-04; **o período no envio e na validação não tem frame**) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Frontend (Vue 3 + TanStack Query) |
 | Dependências | Stock-Count 31 (`SubmitRequest`, `ValidateRequest.closing_day`, `closing_day`, `closing_day_choices`, `period_start`, `covers_all_items`) |
 | Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 63 a 67 e 72; Figma do envio E03 (Stock-Count 19, `feat/count-and-label`) |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 63 a 67 e 72; Figma do envio E03 (Stock-Count 19, `feat/count-and-label`) |
 
 > Os arquivos foram conferidos em `origin/feat/count-and-label` (`f3d3cdf`, 2026-12-04). Os textos novos são **propostas** do agente e entram na checagem de design antes de fechar.
+
+> **Revisão 1 (2026-12-05) — implementação:** (1) O bloco do período é um componente da feature, `components/ClosingDayChoice.vue`, usado pelos dois diálogos (fora da lista). A pergunta fica visível acima dos cartões e nomeia o grupo por `aria-labelledby`, porque a `legend` do `BaseOptionCardGroup` só vira `aria-label`. (2) Também fora da lista, na feature: `components/ReviewHeaderCards.vue` (o período da conferência fica no card "Corte", abaixo de "primeiro envio"), `utils.ts` (`dayMonth`, `weekdayDayMonth`, `periodStartOf`, `closingPeriodText`, `countPeriodText`), o tipo `ClosingDayChoices` em `types.ts` e as stories `SubmitDialog.stories.ts` e `ValidateDialog.stories.ts`. (3) O envio com um dia recusado (`COUNT_CLOSING_DAY_INVALID`) deixa o diálogo aberto com a mensagem do servidor, e a página não repete o erro. (4) As opções mostram "{dia abreviado}, {dd/mm}" ("Sex, 04/12"). (5) Testes antigos ajustados ao contrato novo: o envio de `ExecutionProgressView.test.ts` marca um dia, e a validação de `ReviewView.test.ts` leva `closing_day`. (6) Verificação no navegador (stack local na nuvem): envio sem marcação, marcação por teclado, 375 px, envio com o dia anterior, conferência "Até 04/12", troca para o dia do corte na validação e relatório "Até 05/12". O `409` de `GET .../pendings` logo depois de validar vem da invalidação da validação, que já existia, e não desta spec.
 
 ---
 
@@ -100,12 +102,12 @@ Stock-Count 31 §4, §5 e §6.8. Erro `COUNT_CLOSING_DAY_INVALID`: a mensagem ap
 
 ## 9. Critérios de aceite
 
-- [ ] O primeiro envio mostra o período e os dois dias sem nenhum marcado, só envia com um marcado e manda o escolhido.
-- [ ] O reenvio mostra o período gravado, sem opções.
-- [ ] A conferência e o relatório mostram o período.
-- [ ] O admin corrige o dia no diálogo de validar, e o relatório mostra o dia novo.
-- [ ] A escolha funciona por teclado e em 375 px de largura.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; fluxo conferido no navegador (skill `verify`).
+- [x] O primeiro envio mostra o período e os dois dias sem nenhum marcado, só envia com um marcado e manda o escolhido.
+- [x] O reenvio mostra o período gravado, sem opções.
+- [x] A conferência e o relatório mostram o período.
+- [x] O admin corrige o dia no diálogo de validar, e o relatório mostra o dia novo.
+- [x] A escolha funciona por teclado e em 375 px de largura.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; fluxo conferido no navegador (skill `verify`).
 
 ## 10. Casos de teste
 

@@ -59,6 +59,24 @@ describe('execution actions', () => {
     expect(submit).toHaveBeenCalledTimes(3)
   })
 
+  it('sends the closing day, and says a refused day and reads the execution again', async () => {
+    // Stock-Count 32 · case 4
+    const submit = vi
+      .spyOn(stockCountService, 'submitExecution')
+      .mockResolvedValueOnce(executionInProgress({ status: 'awaiting_validation', closing_day: '2026-11-23' }))
+      .mockRejectedValueOnce(new ApiError(422, 'COUNT_CLOSING_DAY_INVALID', 'Escolha o dia que esta contagem fecha.'))
+    const { api, invalidate } = await setup(useSubmitExecution)
+
+    expect(await api.submit(ID, '2026-11-23')).toBe('Contagem enviada.')
+    expect(submit).toHaveBeenLastCalledWith(ID, '2026-11-23')
+
+    invalidate.mockClear()
+    expect(await api.submit(ID, '2026-11-20')).toBeNull()
+    expect(api.error.value).toBe('Escolha o dia que esta contagem fecha.')
+    expect(api.code.value).toBe('COUNT_CLOSING_DAY_INVALID')
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
+  })
+
   it('assigns, and tells an inactive responsible', async () => {
     // Stock-Count 10 · case 30
     const assign = vi

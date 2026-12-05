@@ -48,6 +48,8 @@ export type ExecutionListEntry = z.infer<typeof executionListSchema>
 export type Routine = z.infer<typeof routineSchema>
 export type RoutinePreview = z.infer<typeof routinePreviewSchema>
 export type Execution = z.infer<typeof executionSchema>
+/** The two days a count may close (Stock-Count 31), none of them marked. */
+export type ClosingDayChoices = NonNullable<Execution['closing_day_choices']>
 export type SelectionPreview = z.infer<typeof selectionPreviewSchema>
 export type RoutineFormGroup = z.infer<typeof routineFormGroupSchema>
 export type RoutineFormValues = z.input<typeof routineFormSchema>

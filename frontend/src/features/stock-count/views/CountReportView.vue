@@ -16,7 +16,7 @@ import WeekCmvCascade from '../components/WeekCmvCascade.vue'
 import { useExecution } from '../composables/useExecution'
 import { useReport } from '../composables/useReport'
 import { CMV_ROUTE_NAME, RESULT_ROUTE_NAME } from '../constants'
-import { executionOriginText, operationalDay } from '../utils'
+import { countPeriodText, executionOriginText, operationalDay } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -69,6 +69,7 @@ const costMissing = computed(() => data.value?.items.some((item) => item.cost_mi
         </span>
         <h1 id="report-title" class="text-2xl font-bold tracking-tight text-text">Relatório da contagem</h1>
         <p data-part="report-subtitle" class="text-sm text-text-muted">{{ subtitle }}</p>
+        <p v-if="data" data-part="report-period" class="text-sm font-semibold text-text-body">{{ countPeriodText(data.period_start, data.closing_day) }}</p>
       </div>
       <BaseButton v-if="cmvRoute" data-part="period-cmv" variant="secondary" :leading-icon="CalendarRange" @click="router.push(cmvRoute)">Ver CMV por período</BaseButton>
     </header>

@@ -2,7 +2,7 @@
 // Quantities in the display unit and values in R$ come as text; admin only.
 import { z } from 'zod'
 
-import { codeRefSchema, instantSchema, refSchema } from './common.schema'
+import { codeRefSchema, daySchema, instantSchema, refSchema } from './common.schema'
 
 const decimalTextSchema = z.string().regex(/^-?\d+(\.\d+)?$/)
 
@@ -70,6 +70,9 @@ export const returnNotFoundSchema = z.object({
 export const countReportSchema = z.object({
   execution: codeRefSchema,
   cut_at: instantSchema,
+  /** The day this count closes and, for a complete count after another, the day after it (Stock-Count 31). */
+  closing_day: daySchema,
+  period_start: daySchema.nullable(),
   completeness: z.enum(['complete', 'partial']),
   missing_items: z.number().int(),
   /** Null: no valid count before this one. */

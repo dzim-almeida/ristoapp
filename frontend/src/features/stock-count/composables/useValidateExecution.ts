@@ -69,7 +69,9 @@ export function useValidateExecution() {
       case 'COUNT_BALANCE_NEGATIVE':
         refusedNames.value = failure.details.map((detail) => detail.message)
         break
-      // Both name what went wrong in the message of the server
+      // All three name what went wrong in the message of the server; a refused day reads the
+      // execution again (onSettled), with the new choices (Stock-Count 32)
+      case 'COUNT_CLOSING_DAY_INVALID':
       case 'PENDING_ITEM_INVALID':
       case 'ALREADY_CORRECTED':
         action.error.value = failure.message

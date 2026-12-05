@@ -24,10 +24,10 @@ async function open(props: Record<string, unknown> = {}) {
         h(BaseTooltipProvider, () =>
           h(ValidateDialog, {
             open: true,
-            execution: executionInProgress({ status: 'awaiting_validation' }),
+            execution: executionInProgress({ status: 'awaiting_validation', closing_day: '2026-11-24', covers_all_items: true, period_start: '2026-11-17' }),
             summary: RESULT_SUMMARY,
             cutAt: PENDINGS.cut_at,
-            onConfirm: (attested: boolean) => events.push(['confirm', attested]),
+            onConfirm: (attested: boolean, day: string | null) => events.push(['confirm', attested, day]),
             onPendings: () => events.push(['pendings']),
             ...props,
           }),
@@ -57,7 +57,7 @@ describe('ValidateDialog', () => {
     await flushPromises()
     expect(button('Validar e baixar').disabled).toBe(false)
     button('Validar e baixar').click()
-    expect(events).toEqual([['confirm', true]])
+    expect(events).toEqual([['confirm', true, '2026-11-24']])
   })
 
   it('shows the error of the purchases and the names the API refused', async () => {
@@ -76,5 +76,41 @@ describe('ValidateDialog', () => {
     expect(button('Validar e baixar')).toBeUndefined()
     button('Ver pendências').click()
     expect(events).toEqual([['pendings']])
+  })
+
+  it('marks the declared day; changing it and confirming sends the new one; F06 has no period', async () => {
+    // Stock-Count 32 · case 6
+    await open()
+    const block = () => dialog().querySelector('[data-part="closing-period"]')
+    const radios = () => [...dialog().querySelectorAll<HTMLElement>('[data-part="closing-period"] [role="radio"]')]
+    expect(block()!.textContent).toContain('Período desta contagem')
+    expect(dialog().querySelector('[data-part="period-start"]')!.textContent?.trim()).toBe('De 17/11')
+    expect(radios().map((radio) => radio.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Seg, 23/11Dia anterior', 'Ter, 24/11Dia do corte'])
+    expect(radios()[1]!.getAttribute('aria-checked')).toBe('true')
+    expect(block()!.textContent).toContain('As vendas até o dia marcado entram nesta contagem. Depois de validada, o dia não muda.')
+
+    radios()[0]!.click()
+    await flushPromises()
+    dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+    await flushPromises()
+    button('Validar e baixar').click()
+    expect(events).toEqual([['confirm', true, '2026-11-23']])
+    wrapper!.unmount()
+
+    await open({ newPendings: [{ kind: 'recount', name: 'Batata Inglesa' }] })
+    expect(dialog().querySelector('[data-part="closing-period"]')).toBeNull()
+  })
+
+  it('drops a marked day that is not among the new choices', async () => {
+    // Stock-Count 32 §6.1: after a COUNT_CLOSING_DAY_INVALID the execution is read again
+    await open()
+    await wrapper!.setProps({})
+    wrapper!.unmount()
+    await open({ execution: executionInProgress({ status: 'awaiting_validation', closing_day: '2026-11-22', closing_day_choices: { previous: '2026-11-23', same: '2026-11-24' } }) })
+    const radios = [...dialog().querySelectorAll<HTMLElement>('[data-part="closing-period"] [role="radio"]')]
+    expect(radios.every((radio) => radio.getAttribute('aria-checked') === 'false')).toBe(true)
+    dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+    await flushPromises()
+    expect(button('Validar e baixar').disabled).toBe(true)
   })
 })

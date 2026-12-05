@@ -68,7 +68,7 @@ const dash = '—'
         <BaseStatCard
           label="Maiores que a saída"
           :value="ready ? ready.exceeding_count : dash"
-          caption="na última contagem"
+          caption="na última contagem completa"
           :icon="TriangleAlert"
           tone="amber"
           :loading="loading"

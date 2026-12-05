@@ -18,7 +18,7 @@ import { LATER_ROUTES, signIn } from '../test-utils'
 import type { Execution, Pending, Pendings } from '../types'
 import ReviewView from './ReviewView.vue'
 
-const SENT = executionInProgress({ status: 'awaiting_validation', submitted_at: '2026-11-24T12:15:00Z', progress: { total: 15, counted: 14, pending: 0, excluded: 1 } })
+const SENT = executionInProgress({ status: 'awaiting_validation', submitted_at: '2026-11-24T12:15:00Z', progress: { total: 15, counted: 14, pending: 0, excluded: 1 }, closing_day: '2026-11-24' })
 const [RECOUNT, SURPLUS, LABEL] = PENDINGS.required as [Pending, Pending, Pending]
 /** No pending and no warning: the review of the old cases. */
 const CLEAR: Pendings = { ...PENDINGS, required: [], warnings: [] }
@@ -156,6 +156,8 @@ describe('ReviewView', () => {
 
     expect(wrapper!.get('[data-part="cut"]').text()).toBe('Ter 24/11 · 11:10')
     expect(wrapper!.get('[data-part="completeness"]').text()).toBe('Completa')
+    // Stock-Count 32 · case 5: no start yet
+    expect(wrapper!.get('[data-part="period"]').text()).toBe('Até 24/11')
     expect(wrapper!.get('[data-part="composition"]').text()).toBe('14 insumos · 2 etiquetas')
     expect(wrapper!.get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
     expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências para resolver')
@@ -384,6 +386,8 @@ describe('ReviewView', () => {
       ],
       accepted_surpluses: [{ item_id: SURPLUS.item.id, reason: 'Sobra conferida na câmara fria.' }],
       found_labels: [{ portion_id: LABEL.label!.portion_id, action: 'return' }],
+      // Stock-Count 32: the declared day goes with the resolutions
+      closing_day: '2026-11-24',
     })
     expect(router.currentRoute.value.name).toBe(RESULT_ROUTE_NAME)
   })

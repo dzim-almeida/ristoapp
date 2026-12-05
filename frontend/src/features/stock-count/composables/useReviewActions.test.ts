@@ -109,6 +109,19 @@ describe('review actions', () => {
     }
   })
 
+  it('sends the closing day, and says a refused day and reads the execution again', async () => {
+    // Stock-Count 32 · case 7
+    const validate = vi
+      .spyOn(stockCountService, 'validateExecution')
+      .mockRejectedValueOnce(new ApiError(422, 'COUNT_CLOSING_DAY_INVALID', 'Escolha o dia que esta contagem fecha.'))
+    const { api, invalidate } = await setup(useValidateExecution)
+
+    expect(await api.validate(ID, { ...BODY, closing_day: '2026-11-23' })).toBe(false)
+    expect(validate).toHaveBeenCalledWith(ID, expect.objectContaining({ closing_day: '2026-11-23' }))
+    expect(api.error.value).toBe('Escolha o dia que esta contagem fecha.')
+    expect(invalidate).toHaveBeenCalled()
+  })
+
   it('turns a new pending into F06 and the purchases into the error of the box', async () => {
     // Stock-Count 19 · case 16
     vi.spyOn(stockCountService, 'validateExecution')

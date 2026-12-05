@@ -61,6 +61,8 @@ describe('CountReportView', () => {
     expect(getReport).toHaveBeenCalledWith(ID)
     expect(wrapper!.get('h1').text()).toBe('Relatório da contagem')
     expect(wrapper!.get('[data-part="report-subtitle"]').text()).toBe('Bebidas e Bar · CT-0031 · consumo de cada insumo entre a medição anterior e a atual.')
+    // Stock-Count 32 · case 5
+    expect(wrapper!.get('[data-part="report-period"]').text()).toBe('Período: 23/11 a 29/11')
     expect(wrapper!.get('[data-part="week-seal"]').text()).toBe('Exato')
     expect(wrapper!.find('[data-part="report-cards"]').exists()).toBe(true)
     expect(wrapper!.findAll('[data-part="report-raw"] tbody tr')).toHaveLength(4)

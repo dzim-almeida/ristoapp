@@ -434,6 +434,10 @@ export function executionDetail(overrides: Partial<Execution> = {}): Execution {
     last_saved_at: null,
     groups: [],
     overlaps: [],
+    closing_day: null,
+    closing_day_choices: null,
+    covers_all_items: false,
+    period_start: null,
     ...overrides,
   }
 }
@@ -537,6 +541,8 @@ export function executionInProgress(overrides: Partial<Execution> = {}): Executi
       { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Descartáveis', position: 3, total: 4, counted: 0, excluded: 0 },
     ],
     overlaps: [{ execution: { id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'CT-0030' }, item_count: 2 }],
+    // The two days of NOW (Tue 24/11), none marked (Stock-Count 31)
+    closing_day_choices: { previous: '2026-11-23', same: '2026-11-24' },
     ...overrides,
   })
 }
@@ -888,6 +894,8 @@ export function reportItem(overrides: Partial<ReportItem> = {}): ReportItem {
 export const REPORT: CountReport = {
   execution: { id: 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e', code: 'CT-0031' },
   cut_at: '2026-11-29T13:48:00Z',
+  closing_day: '2026-11-29',
+  period_start: '2026-11-23',
   completeness: 'complete',
   missing_items: 0,
   week: {
@@ -982,6 +990,7 @@ export const REPORT: CountReport = {
 /** G02: a partial count; the week does not close. */
 export const PARTIAL_REPORT: CountReport = {
   ...REPORT,
+  period_start: null,
   completeness: 'partial',
   missing_items: 4,
   week: { ...REPORT.week!, closed: false, revenue: null, cmv_percent: null },

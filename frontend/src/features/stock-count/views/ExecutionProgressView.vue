@@ -108,7 +108,7 @@ function openGroup(groupId: string, pendingOnly = false): void {
 const assignOpen = ref(false)
 // The errors of the dialogs stay in them while they are open
 const alert = computed(
-  () => starting.error.value ?? submitting.error.value ?? cancelling.error.value ?? (assignOpen.value ? null : assigning.error.value) ?? null,
+  () => starting.error.value ?? (submitting.code.value === 'COUNT_CLOSING_DAY_INVALID' ? null : submitting.error.value) ?? cancelling.error.value ?? (assignOpen.value ? null : assigning.error.value) ?? null,
 )
 
 async function start(): Promise<void> {
@@ -130,10 +130,12 @@ function submit(): void {
   }
   submitOpen.value = true
 }
-async function confirmSubmit(): Promise<void> {
-  notice.value = await submitting.submit(executionId.value)
-  submitOpen.value = false
+async function confirmSubmit(closingDay: string | null): Promise<void> {
+  notice.value = await submitting.submit(executionId.value, closingDay)
+  // A refused day stays in the dialog, with the choices read again (Stock-Count 32 §4)
+  if (submitting.code.value !== 'COUNT_CLOSING_DAY_INVALID') submitOpen.value = false
 }
+const submitError = computed(() => (submitting.code.value === 'COUNT_CLOSING_DAY_INVALID' ? submitting.error.value : null))
 function viewPending(): void {
   submitting.pendingDialog.value = false
   const first = groups.value.find((group) => groupStatus(group) !== 'complete') ?? groups.value[0]
@@ -297,6 +299,11 @@ async function cancel(reason: string): Promise<void> {
         :labels="labels?.total"
         :cut-at="execution.cut_at"
         :now="now"
+        :choices="execution.closing_day_choices"
+        :closing-day="execution.closing_day"
+        :period-start="execution.period_start"
+        :covers-all-items="execution.covers_all_items"
+        :error="submitError"
         :pending="submitting.pending.value"
         @confirm="confirmSubmit"
       />

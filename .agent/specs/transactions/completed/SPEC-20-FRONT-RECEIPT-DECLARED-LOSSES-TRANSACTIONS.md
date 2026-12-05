@@ -21,6 +21,8 @@
 
 > **Revisão 5 (2026-12-04) — verificação ponta a ponta:** as abas "Movimentações | Perdas declaradas" passam a ser o `BaseSegmentedControl` do Figma (tom da marca), no lugar do `tablist`, e o subtítulo da aba Perdas é "Acompanhe as entradas do estoque e as perdas declaradas.". A linha sem ordem nem lançamento que tocou lotes (leitura de etiqueta) mostra "Lote {código}" na coluna Motivo (F13). A lista passa a seguir a data mostrada (Inventory 29, Revisão 4), e o card "Estornos" conta o estorno de uma contagem uma vez (Transactions 03, Revisão 4). No aparelho, cancelar uma perda também atualiza a lista (`DeviceDeclaredLossHost`).
 
+> **Revisão 6 (2026-12-05) — Stock-Count 32:** a legenda do card "Maiores que a saída" da aba de perdas vira "na última contagem completa": a semana em aberto começa na última contagem completa (acordo do dashboard, decisão 72). Ver [Stock-Count 32](../../stock-count/completed/SPEC-32-FRONT-CLOSING-DAY-STOCK-COUNT.md).
+
 ## 1. Objetivo
 
 Levar a tela de Movimentações ao contrato novo: à mão só entra compra, com a data do recebimento; o livro ganha os tipos da contagem e da etiqueta; e uma segunda aba mostra as perdas declaradas com a situação de cada uma na contagem, para declarar, corrigir e cancelar.

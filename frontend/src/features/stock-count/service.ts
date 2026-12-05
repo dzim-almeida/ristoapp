@@ -374,8 +374,9 @@ export const stockCountService = {
     return executionEnvelope.parse(data).data
   },
 
-  async submitExecution(id: string): Promise<Execution> {
-    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/submit`)
+  /** The first submission declares the day the count closes; a new one sends none (Stock-Count 31). */
+  async submitExecution(id: string, closingDay: string | null = null): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/submit`, closingDay ? { closing_day: closingDay } : {})
     return executionEnvelope.parse(data).data
   },
 

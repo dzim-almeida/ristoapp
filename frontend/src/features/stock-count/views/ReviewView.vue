@@ -198,7 +198,7 @@ function openValidate(): void {
   validateAction.reset()
   validateOpen.value = true
 }
-async function validate(purchasesAttested: boolean): Promise<void> {
+async function validate(purchasesAttested: boolean, closingDay: string | null): Promise<void> {
   // D4: every divergent item goes with a cause, the ones of the other pages too
   let divergent: ResultItem[]
   try {
@@ -211,7 +211,8 @@ async function validate(purchasesAttested: boolean): Promise<void> {
     validateAction.error.value = 'Não foi possível validar agora. Tente novamente.'
     return
   }
-  await validateAction.validate(executionId.value, state.body(purchasesAttested, divergent))
+  // The day the admin kept or changed goes with the resolutions (Stock-Count 32 §6.1)
+  await validateAction.validate(executionId.value, { ...state.body(purchasesAttested, divergent), closing_day: closingDay })
 }
 /** F06: "Ver pendências" closes the dialog and opens the drawer, with the pendings read again. */
 function showPendings(): void {

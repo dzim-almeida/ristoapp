@@ -9,6 +9,7 @@ import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog } from '@/shared/compon
 import type { NewPending } from '../composables/useValidateExecution'
 import type { Execution, ResultSummary } from '../types'
 import { adjustmentTone, cutMoment, formatSigned, instantTime, localDay, NEW_PENDING_TEXTS, weekdayDay } from '../utils'
+import ClosingDayChoice from './ClosingDayChoice.vue'
 
 const {
   execution,
@@ -33,12 +34,26 @@ const {
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ confirm: [purchasesAttested: boolean]; pendings: [] }>()
+const emit = defineEmits<{ confirm: [purchasesAttested: boolean, closingDay: string | null]; pendings: [] }>()
 
 const attested = ref(false)
+// The day declared by who submitted comes marked; it is not a suggestion (decisions 66 and 67)
+const choices = computed(() => execution.closing_day_choices)
+const declared = () => {
+  const offered = choices.value ? [choices.value.previous, choices.value.same] : []
+  return execution.closing_day !== null && offered.includes(execution.closing_day) ? execution.closing_day : null
+}
+const day = ref<string | null>(declared())
 watch(open, (isOpen) => {
-  if (isOpen) attested.value = false
+  if (!isOpen) return
+  attested.value = false
+  day.value = declared()
 })
+// A COUNT_CLOSING_DAY_INVALID reads the execution again: a day that is no longer offered goes away
+watch(choices, (next) => {
+  if (day.value !== null && (!next || (day.value !== next.previous && day.value !== next.same))) day.value = null
+})
+const ready = computed(() => attested.value && (choices.value === null || day.value !== null))
 
 const colors = { danger: 'text-danger-text', success: 'text-success-text', neutral: 'text-text' }
 const cards = computed(() => [
@@ -83,6 +98,14 @@ const description = computed(() =>
           <dd :class="['text-lg font-bold', 'time' in card ? '' : 'whitespace-nowrap', colors[card.tone]]">{{ card.value }}<template v-if="'time' in card && card.time">{{ ' ' }}<span data-part="validate-cut-time" class="whitespace-nowrap">{{ card.time }}</span></template></dd>
         </div>
       </dl>
+      <ClosingDayChoice
+        v-if="choices"
+        v-model="day"
+        :choices="choices"
+        :period-start="execution.period_start"
+        :covers-all-items="execution.covers_all_items"
+        mode="validate"
+      />
       <div class="flex flex-col gap-1">
         <BaseCheckbox v-model="attested" data-part="purchases" :error="purchasesError ?? undefined">Todas as compras da janela estão lançadas</BaseCheckbox>
         <p data-part="window" class="text-xs text-text-muted">
@@ -98,7 +121,7 @@ const description = computed(() =>
           <li v-for="name in refusedNames" :key="name">{{ name }}</li>
         </ul>
         <template v-if="refusedNames.length === 0" #actions>
-          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" :disabled="!attested" @click="emit('confirm', attested)">Tentar novamente</BaseButton>
+          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" :disabled="!ready" @click="emit('confirm', attested, day)">Tentar novamente</BaseButton>
         </template>
       </BaseAlert>
     </div>
@@ -109,7 +132,7 @@ const description = computed(() =>
       </template>
       <template v-else>
         <BaseButton variant="secondary" :disabled="pending" @click="open = false">Voltar</BaseButton>
-        <BaseButton :loading="pending" :disabled="!attested" @click="emit('confirm', attested)">Validar e baixar</BaseButton>
+        <BaseButton :loading="pending" :disabled="!ready" @click="emit('confirm', attested, day)">Validar e baixar</BaseButton>
       </template>
     </template>
   </BaseDialog>

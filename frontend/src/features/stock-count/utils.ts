@@ -40,6 +40,33 @@ export function weekdayDay(day: string): string {
   return `${WEEKDAY_SHORT[calendar(day).getUTCDay()]} ${date}/${month}`
 }
 
+/** "2026-11-24" → "24/11": a day of the period of a count, never calculated here (Stock-Count 32). */
+export function dayMonth(day: string): string {
+  const [, month, date] = day.split('-')
+  return `${date}/${month}`
+}
+
+/** "Ter, 24/11": an option of the closing day (Stock-Count 32 §5). */
+export function weekdayDayMonth(day: string): string {
+  return `${WEEKDAY_SHORT[calendar(day).getUTCDay()]}, ${dayMonth(day)}`
+}
+
+/** The start only when it is not after the end (ISO days compare as text). */
+export const periodStartOf = (start: string | null, end: string | null): string | null =>
+  start !== null && end !== null && start <= end ? start : null
+
+/** "De 17/11 até 23/11" or "Até 23/11": the period written on a new submission. */
+export function closingPeriodText(start: string | null, end: string): string {
+  const from = periodStartOf(start, end)
+  return from ? `De ${dayMonth(from)} até ${dayMonth(end)}` : `Até ${dayMonth(end)}`
+}
+
+/** "Período: 23/11 a 29/11" or "Até 29/11": the review and the report (Stock-Count 32 §5). */
+export function countPeriodText(start: string | null, end: string): string {
+  const from = periodStartOf(start, end)
+  return from ? `Período: ${dayMonth(from)} a ${dayMonth(end)}` : `Até ${dayMonth(end)}`
+}
+
 /** An instant as "12/11/2026", the day in São Paulo. */
 export function formatDate(instant: string): string {
   const [year, month, day] = localDay(new Date(instant)).split('-')

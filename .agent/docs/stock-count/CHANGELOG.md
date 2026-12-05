@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Stock-Count 32 O período da contagem na tela
+**Módulos afetados:** stock-count (frontend), transactions (legenda da aba de perdas)
+### Adicionado
+- "Período desta contagem" no envio: o início fixo ("De dd/mm"), a primeira contagem completa ou a de parte dos insumos e os dois dias ("Dia anterior" e "Hoje"), sem nenhum marcado; "Enviar contagem" só com um marcado, e o dia vai em `closing_day`. No reenvio, só o período gravado (`ClosingDayChoice`).
+- O mesmo bloco no diálogo de validar, com o dia declarado marcado; o admin troca e valida com o dia novo ("Dia do corte").
+- O período na conferência (card "Corte") e no relatório: "Período: dd/mm a dd/mm" ou "Até dd/mm".
+- `COUNT_CLOSING_DAY_INVALID` aparece no diálogo, e a execução é relida com as opções novas.
+### Alterado
+- Aba de perdas: o card "Maiores que a saída" diz "na última contagem completa".
+
 ## 2026-12-05 — Stock-Count 31 O período da contagem
 **Módulos afetados:** stock-count (backend, migração `7bc732d4d19a`); frontend na Stock-Count 32; dashboard (Stock-Count 29, Dashboard 01, 02 e 13)
 ### Adicionado

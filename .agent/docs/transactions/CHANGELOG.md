@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Stock-Count 32 Legenda da aba de perdas
+**Módulos afetados:** transactions (feature `movements`)
+### Alterado
+- O card "Maiores que a saída" da aba "Perdas declaradas" diz "na última contagem completa" (acordo do dashboard, decisão 72; Transactions 20, Revisão 6).
+
 ## 2026-12-05 — Transactions 21 Período pela data do fato e "Período do painel"
 **Módulos afetados:** transactions (feature `movements`), dashboard (próximo consumidor: Dashboard 08 e 12)
 ### Adicionado

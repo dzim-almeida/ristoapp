@@ -28,6 +28,8 @@
 
 > **Revisão 6 (2026-12-05) — Stock-Count 31:** o envio e a validação passam a levar o dia que a contagem fecha (`closing_day`); a tela muda na Stock-Count 32.
 
+> **Revisão 7 (2026-12-05) — Stock-Count 32:** o diálogo de envio (§9.2) ganha o bloco "Período desta contagem" com os dois dias, nenhum marcado, e só envia com um marcado; no reenvio, só o período gravado. O diálogo de validar (§9.7) traz o mesmo bloco com o dia declarado marcado, que o admin pode trocar; o dia vai em `closing_day`. Ver [Stock-Count 32](./SPEC-32-FRONT-CLOSING-DAY-STOCK-COUNT.md).
+
 ---
 
 ## 1. Objetivo

@@ -32,6 +32,8 @@ export interface ValidateBody {
   causes: { item_id: string; cause: ValidationCause }[]
   accepted_surpluses: { item_id: string; reason: string }[]
   found_labels: { portion_id: string; action: 'return' | 'justify'; reason?: string }[]
+  /** The day the count closes, changed or kept by the admin (Stock-Count 32 §6.1). */
+  closing_day?: string | null
 }
 
 /** The reversal of a validated count (Stock-Count 20 §8): the justification and the password, as typed. */
