@@ -18,7 +18,8 @@ from src.modules.production.database.model import (
     ProductionOrderItem,
     ProductionOrderShelfLife,
 )
-from src.modules.production.schemas.orders import OrdersQuery
+from src.modules.production.constants import LOW_YIELD_PERCENT
+from src.modules.production.schemas.orders import OrdersQuery, YieldFilter
 
 
 async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID, year: int) -> int:
@@ -85,6 +86,31 @@ def _code_text():
     return func.concat("OP-", cast(ProductionOrder.code_year, Text), "-", padded)
 
 
+def yield_condition(band: YieldFilter):
+    """The yield of a completed order, shared by the list filter and the dashboard counts (Production 22).
+    Low is strictly below LOW_YIELD_PERCENT: -20.00 is not low (decision 14)."""
+    variance = ProductionOrder.yield_variance_percent
+    return variance < LOW_YIELD_PERCENT if band is YieldFilter.LOW else variance < 0
+
+
+async def yield_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, start: datetime, end: datetime
+) -> tuple[int, int, int]:
+    """(completed, below planned, low) among the orders completed in [start, end), in one query."""
+    stmt = select(
+        func.count(),
+        func.count().filter(yield_condition(YieldFilter.BELOW_PLANNED)),
+        func.count().filter(yield_condition(YieldFilter.LOW)),
+    ).where(
+        ProductionOrder.company_id == company_id,
+        ProductionOrder.status == OrderStatus.COMPLETED,
+        ProductionOrder.closed_at >= start,
+        ProductionOrder.closed_at < end,
+    )
+    total, below, low = (await session.execute(stmt)).one()
+    return total, below, low
+
+
 async def list_orders(
     session: AsyncSession,
     *,
@@ -112,6 +138,12 @@ async def list_orders(
         )
     if query.status is not None:
         stmt = stmt.where(ProductionOrder.status == query.status)
+    if query.closed_from is not None:
+        stmt = stmt.where(ProductionOrder.closed_at >= query.closed_from)
+    if query.closed_to is not None:
+        stmt = stmt.where(ProductionOrder.closed_at < query.closed_to)
+    if query.yield_filter is not None:
+        stmt = stmt.where(ProductionOrder.status == OrderStatus.COMPLETED, yield_condition(query.yield_filter))
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     page = (
         stmt.order_by(

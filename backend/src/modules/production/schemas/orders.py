@@ -4,6 +4,7 @@ user (422 error.details), hence PT-BR."""
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -244,16 +245,29 @@ def _period_error(title: str, field: str) -> ValidationError:
     return ValidationError.from_exception_data(title, [error])
 
 
+class YieldFilter(StrEnum):
+    """Yield of the completed orders (Production 22): the dashboard bar and the "Rendimento baixo" badge."""
+
+    BELOW_PLANNED = "below_planned"  # completed, variance < 0
+    LOW = "low"  # completed, variance < -20.00
+
+
 class OrdersQuery(PaginationParams):
     """Filters of GET /orders. FastAPI takes a single query model, so it carries the page too.
-    The period is of the opening (created_at): created_from inclusive, created_to exclusive, both
-    with a time zone, either one optional."""
+    The period of the opening (created_at) and of the closing (closed_at, Production 22): *_from
+    inclusive, *_to exclusive, both with a time zone, any one optional."""
+
+    model_config = ConfigDict(populate_by_name=True)
 
     search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=SEARCH_MAX_LENGTH)] = None
     status: OrderStatus | None = None
     category_id: uuid.UUID | None = None  # recipe category, the current one of the recipe
     created_from: AwareDatetime | None = None
     created_to: AwareDatetime | None = None
+    closed_from: AwareDatetime | None = None
+    closed_to: AwareDatetime | None = None
+    # `yield` is a Python keyword: the field takes another name and the query string keeps `yield`
+    yield_filter: YieldFilter | None = Field(default=None, alias="yield")
 
     @field_validator("search")
     @classmethod
@@ -264,6 +278,8 @@ class OrdersQuery(PaginationParams):
     def ordered(self) -> Self:
         if self.created_from and self.created_to and self.created_to <= self.created_from:
             raise _period_error(type(self).__name__, "created_to")
+        if self.closed_from and self.closed_to and self.closed_to <= self.closed_from:
+            raise _period_error(type(self).__name__, "closed_to")
         return self
 
 

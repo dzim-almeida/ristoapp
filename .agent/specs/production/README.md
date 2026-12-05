@@ -33,7 +33,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | Production 17 | [`SPEC-17-DEVICE-CONTRACT-PRODUCTION.md`](./completed/SPEC-17-DEVICE-CONTRACT-PRODUCTION.md) | Backend | Concluída | Leituras por `TenantContext`, `opened_device_id`, `closed_device_id`, `responsible_name`, exportação no `public.py` |
 | Production 18 | [`SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md`](./completed/SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md) | Frontend | Concluída | "Responsável" no app e formulários de ação reutilizáveis |
 | Production 19 | [`SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md`](./completed/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) | Frontend | Concluída | Produção no aparelho: telas, identificação e diálogos de duas etapas |
-| Production 22 | [`SPEC-22-DASHBOARD-YIELD-PRODUCTION.md`](./SPEC-22-DASHBOARD-YIELD-PRODUCTION.md) | Backend | Backlog (série do dashboard) | `get_yield_summary` no `public.py` (N de M ordens abaixo do planejado, faixas) e filtros da lista de ordens por conclusão e rendimento |
+| Production 22 | [`SPEC-22-DASHBOARD-YIELD-PRODUCTION.md`](./completed/SPEC-22-DASHBOARD-YIELD-PRODUCTION.md) | Backend | Concluída (2026-12-05) | `get_yield_summary` no `public.py` (N de M ordens abaixo do planejado, faixas) e filtros da lista de ordens por conclusão e rendimento |
 | Production 23 | [`SPEC-23-FRONT-DASHBOARD-FILTERS-PRODUCTION.md`](./SPEC-23-FRONT-DASHBOARD-FILTERS-PRODUCTION.md) | Frontend | Backlog (série do dashboard) | Produções por conclusão e rendimento, e o filtro "2 a 3 dias" de Lotes, na URL (destino dos atalhos do painel) |
 
 ## 2. Dependências

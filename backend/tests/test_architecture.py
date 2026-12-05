@@ -401,6 +401,10 @@ PRODUCTION_PUBLIC_API = {
     "OrderRefInfo",
     "get_cancelled_loss_orders",
     "get_completed_order_costs",
+    # Production 22 · case 21: the yield of a period, for the dashboard
+    "YieldFilter",
+    "YieldSummary",
+    "get_yield_summary",
     "get_count_orders",
     "get_item_estimates",
 }

@@ -1,11 +1,13 @@
 """GET /api/v1/production/orders (Production 03 §10, cases 01 to 10)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from src.modules.production import public as production
 from tests.modules.production.conftest import ORDERS_URL
+from tests.modules.production.test_yield_summary import END, START, order_with  # noqa: F401
 
 pytestmark = pytest.mark.anyio
 
@@ -180,3 +182,61 @@ async def test_a_category_of_another_company_or_unknown_lists_nothing(
     for category_id in (other.id, uuid.uuid4()):
         body = await _list(client, as_cook, category_id=str(category_id))
         assert (body["data"], body["meta"]["total_items"]) == ([], 0)
+
+
+# --- closing period and yield filters (Production 22) ------------------------------------------
+
+PERIOD = {"closed_from": START.isoformat(), "closed_to": END.isoformat()}
+
+
+@pytest.fixture
+async def yields(order_with) -> dict:
+    """Completed −30, −20, −10 and +5 in the period, one −30 before it, one pending and one cancelled."""
+    orders = {variance: await order_with(variance) for variance in ("-30", "-20", "-10", "5")}
+    orders["before"] = await order_with("-30", closed_at=START - timedelta(days=1))
+    orders["pending"] = await order_with(status="pending")
+    orders["cancelled"] = await order_with(status="cancelled")
+    return orders
+
+
+def _ids(body) -> set[str]:
+    return {row["id"] for row in body["data"]}
+
+
+async def test_the_closing_period(client, as_admin, yields):
+    """Production 22 · case 13."""
+    body = await _list(client, as_admin, **PERIOD)
+
+    assert _ids(body) == {yields[key]["id"] for key in ("-30", "-20", "-10", "5", "cancelled")}
+    assert yields["pending"]["id"] not in _ids(await _list(client, as_admin, closed_from=START.isoformat()))
+
+
+async def test_an_inverted_closing_period(client, as_admin):
+    """Production 22 · case 14."""
+    response = await client.get(ORDERS_URL, params={"closed_from": END.isoformat(), "closed_to": START.isoformat()}, headers=as_admin)
+
+    assert (response.status_code, response.json()["error"]["code"]) == (422, "VALIDATION_ERROR")
+
+
+async def test_the_yield_filters(client, as_admin, yields):
+    """Production 22 · cases 15 to 17."""
+    below = _ids(await _list(client, as_admin, **PERIOD, **{"yield": "below_planned"}))
+    low = _ids(await _list(client, as_admin, **PERIOD, **{"yield": "low"}))
+
+    assert below == {yields[key]["id"] for key in ("-30", "-20", "-10")}
+    assert low == {yields["-30"]["id"]} and low <= below
+    assert yields["cancelled"]["id"] not in below | _ids(await _list(client, as_admin, **{"yield": "below_planned"}))
+
+
+async def test_the_list_matches_the_summary(client, as_admin, db_session, ctx, yields):
+    """Production 22 · case 18."""
+    body = await _list(client, as_admin, **PERIOD, status="completed", **{"yield": "below_planned"})
+
+    assert body["meta"]["total_items"] == (await production.get_yield_summary(db_session, ctx, start=START, end=END)).below_planned
+
+
+async def test_an_unknown_yield(client, as_admin):
+    """Production 22 · case 19."""
+    response = await client.get(ORDERS_URL, params={"yield": "great"}, headers=as_admin)
+
+    assert (response.status_code, response.json()["error"]["code"]) == (422, "VALIDATION_ERROR")

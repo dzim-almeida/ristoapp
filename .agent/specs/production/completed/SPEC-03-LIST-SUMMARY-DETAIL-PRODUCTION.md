@@ -14,6 +14,8 @@
 
 > **Revisão 2 (2026-10-30) — filtros de período e categoria (pedido do usuário):** `GET /orders` aceita `category_id` (categoria **atual** da ficha, por `recipes/public.py:get_recipe_ids_in_category`; desconhecida ou de outra empresa lista vazio) e `created_from`/`created_to` (abertura, início inclusivo e fim exclusivo, com fuso, cada um opcional; fim antes ou igual ao início → 422 em `created_to`). O erro de período do `OrdersSummaryQuery` passou a usar o mesmo `_period_error`. Testes em `test_orders_list.py`.
 
+> **Revisão 4 (2026-12-05) — Production 22:** `OrdersQuery` ganha `closed_from`, `closed_to` (período pela conclusão) e `yield` (`below_planned`, `low`; só concluídas).
+
 ---
 
 ## 1. Objetivo

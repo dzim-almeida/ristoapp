@@ -14,7 +14,7 @@
 | 5 | [Stock-Count 29](../stock-count/completed/SPEC-29-DASHBOARD-CONTRACT-STOCK-COUNT.md) | `stock_count` | Backend | Concluída (2026-12-05) |
 | 6 | [Sales 22](../sales/completed/SPEC-22-DASHBOARD-CONTRACT-SALES.md) | `sales` | Backend | Concluída (2026-12-05) |
 | 7 | [Tech-spec 20](../tech-spec/completed/SPEC-20-DASHBOARD-CONTRACT-TECH-SPEC.md) | `recipes` | Backend | Concluída (2026-12-05) |
-| 8 | [Production 22](../production/SPEC-22-DASHBOARD-YIELD-PRODUCTION.md) | `production` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
+| 8 | [Production 22](../production/completed/SPEC-22-DASHBOARD-YIELD-PRODUCTION.md) | `production` | Backend | Concluída (2026-12-05) |
 | 9 | [Dashboard 01](SPEC-01-MODULE-PERIOD-CONTEXT-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 10 | [Dashboard 02](SPEC-02-FINANCIAL-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 10b | [Dashboard 13](SPEC-13-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-04, aceita em 2026-12-05) |
