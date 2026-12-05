@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-04) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Frontend |
 | Dependências | Stock-Count 21 (relatório), na `feat/count-and-label` que entra na `develop` (acordo do dashboard, decisão 38) |
 | Bloqueia     | Dashboard 11 (o "Ver relatório" precisa abrir o mesmo número) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisão 54; fato F24; [Dashboard 05](../dashboard/SPEC-05-PRODUCTION-COUNT-DASHBOARD.md) D1 |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisão 54; fato F24; [Dashboard 05](../../dashboard/SPEC-05-PRODUCTION-COUNT-DASHBOARD.md) D1 |
+
+> **Revisão 1 (2026-12-05) — implementação:** (1) a nota da §8 entrou como Revisão 6 da Stock-Count 21. (2) Os casos 2 e 4 já valiam antes da mudança (só faltas; item não julgado fora) e ficam como guarda; os casos 1 e 3 falharam por asserção. (3) Verificação visual do card no frame G01 (`1539:4959`) em 1280, 768 e 390 px: a legenda cabe numa linha no card de 228 px.
 
 ---
 
@@ -70,10 +72,10 @@ A soma é em texto decimal, como hoje; nenhum valor vira `number`.
 
 ## 9. Critérios de aceite
 
-- [ ] Uma sobra não reduz o "Não explicado".
-- [ ] A legenda mostra as sobras só quando existem.
-- [ ] O valor do card é igual ao "Não explicado" do Painel para a mesma contagem.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes.
+- [x] Uma sobra não reduz o "Não explicado".
+- [x] A legenda mostra as sobras só quando existem.
+- [x] O valor do card é igual ao "Não explicado" do Painel para a mesma contagem.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

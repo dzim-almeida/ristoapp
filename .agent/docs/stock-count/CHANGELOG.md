@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Stock-Count 30 "Não explicado" só com as faltas
+**Módulos afetados:** stock-count (frontend)
+### Alterado
+- O card "Não explicado" do relatório soma só as faltas: uma sobra não abate a falta de outro insumo. A contagem cita os insumos com falta, e a legenda mostra "sobras de R$ {valor}" quando há sobras. O valor bate com o "Não explicado" do Painel (acordo do dashboard, decisão 54). Stock-Count 21, Revisão 6.
+
 ## 2026-12-04 — Correções da verificação ponta a ponta (fase 2)
 **Módulos afetados:** stock-count (frontend). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](./VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
 ### Corrigido

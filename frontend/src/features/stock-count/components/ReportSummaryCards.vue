@@ -12,11 +12,18 @@ const { items } = defineProps<{ items: ReportItem[] }>()
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 const nonZero = (value: string | null) => value !== null && compareDecimal(value, '0') !== 0
 
+// Only the shortages add up: a surplus does not offset another item's shortage, and shows apart
+// in the caption, as on the dashboard (Stock-Count 30; dashboard decision 54)
 const unexplained = computed(() => {
   const judged = items.filter((item) => item.judged && item.unexplained_value !== null)
+  const sign = (value: string) => compareDecimal(value, '0')
+  const shortages = sumMoney(judged.map((item) => item.unexplained_value!).filter((value) => sign(value) > 0))
+  // Decimal text: the absolute value of a negative one is the text without its sign
+  const surpluses = sumMoney(judged.map((item) => item.unexplained_value!).filter((value) => sign(value) < 0).map((value) => value.slice(1)))
+  const caption = plural(judged.filter((item) => item.unexplained !== null && sign(item.unexplained) > 0).length, 'insumo', 'insumos')
   return {
-    value: formatMoney(sumMoney(judged.map((item) => item.unexplained_value!))),
-    caption: plural(judged.filter((item) => nonZero(item.unexplained)).length, 'insumo', 'insumos'),
+    value: formatMoney(shortages),
+    caption: sign(surpluses) > 0 ? `${caption} · sobras de ${formatMoney(surpluses)}` : caption,
   }
 })
 const losses = computed(() => ({

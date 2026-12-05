@@ -34,7 +34,7 @@
 | 22 | [Inventory 41](../inventory/SPEC-41-FRONT-DASHBOARD-FILTERS-INVENTORY.md) | `inventory` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 23 | [Transactions 21](../transactions/SPEC-21-FRONT-DASHBOARD-PERIOD-TRANSACTIONS.md) | `transactions` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 24 | [Production 23](../production/SPEC-23-FRONT-DASHBOARD-FILTERS-PRODUCTION.md) | `production` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 25 | [Stock-Count 30](../stock-count/SPEC-30-FRONT-UNEXPLAINED-SHORTAGES-STOCK-COUNT.md) | `stock_count` | Frontend | Backlog (escrita em 2026-12-04, aceita em 2026-12-05) |
+| 25 | [Stock-Count 30](../stock-count/completed/SPEC-30-FRONT-UNEXPLAINED-SHORTAGES-STOCK-COUNT.md) | `stock_count` | Frontend | Concluída (2026-12-05) |
 | 25b | [Stock-Count 32](../stock-count/SPEC-32-FRONT-CLOSING-DAY-STOCK-COUNT.md) | `stock_count` | Frontend | Backlog (escrita em 2026-12-04, aceita em 2026-12-05) |
 
 O que cada spec contém e de quem depende está na §5 do acordo. Para ler: backend na ordem 1 a 14 (contratos dos outros módulos antes das rotas, 10b logo depois da 10), depois NAV 03, as telas 16 a 21 (17b depois da 17 e 21b depois da 21), as telas de destino 22 a 24 e o ajuste do relatório da contagem (25), que entra antes da Dashboard 11.

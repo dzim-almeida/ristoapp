@@ -75,18 +75,52 @@ describe('WeekCmvCascade', () => {
 })
 
 describe('ReportSummaryCards', () => {
-  it('adds up the unexplained of the judged items, the losses, the semi without reading and the items not compared', async () => {
-    // Stock-Count 21 · case 4
+  it('adds up the shortages of the judged items, the losses, the semi without reading and the items not compared', async () => {
+    // Stock-Count 21 · case 4; Stock-Count 30 · case 1
     await mountWith(ReportSummaryCards, { items: REPORT.items })
-    // 150,00 + 3,20 − 12,00 + 6,40 (the not judged one stays out)
-    expect(wrapper!.get('[data-part="card-unexplained"]').text()).toBe('R$ 147,60')
-    expect(wrapper!.get('[data-part="card-unexplained-caption"]').text()).toBe('4 insumos')
+    // 150,00 + 3,20 + 6,40: the surplus of 12,00 does not offset them (the not judged one stays out)
+    expect(wrapper!.get('[data-part="card-unexplained"]').text()).toBe('R$ 159,60')
+    expect(wrapper!.get('[data-part="card-unexplained-caption"]').text()).toBe('3 insumos · sobras de R$ 12,00')
     expect(wrapper!.get('[data-part="card-losses"]').text()).toBe('R$ 54,50')
     expect(wrapper!.get('[data-part="card-losses-caption"]').text()).toBe('3 insumos')
     expect(wrapper!.get('[data-part="card-without-reading"]').text()).toBe('1 semi-preparado')
     expect(wrapper!.get('[data-part="card-not-compared"]').text()).toBe('1 insumo')
     expect(wrapper!.get('[data-part="card-not-compared-caption"]').text()).toBe('faltam vendas de alguns dias')
     expect(salesGapText('new_code')).toBe('sem vendas para comparar')
+  })
+
+  it('does not mention surpluses when there are only shortages', async () => {
+    // Stock-Count 30 · case 2
+    await mountWith(ReportSummaryCards, {
+      items: [reportItem({ unexplained: '2.5', unexplained_value: '150.00' }), reportItem({ unexplained: '0.4', unexplained_value: '3.20' })],
+    })
+
+    expect(wrapper!.get('[data-part="card-unexplained"]').text()).toBe('R$ 153,20')
+    expect(wrapper!.get('[data-part="card-unexplained-caption"]').text()).toBe('2 insumos')
+  })
+
+  it('shows zero and the surpluses when there are only surpluses', async () => {
+    // Stock-Count 30 · case 3
+    await mountWith(ReportSummaryCards, {
+      items: [reportItem({ unexplained: '-0.3', unexplained_value: '-12.00' }), reportItem({ unexplained: '-1', unexplained_value: '-8.50' })],
+    })
+
+    expect(wrapper!.get('[data-part="card-unexplained"]').text()).toBe('R$ 0,00')
+    expect(wrapper!.get('[data-part="card-unexplained-caption"]').text()).toBe('0 insumos · sobras de R$ 20,50')
+  })
+
+  it('leaves a not judged item out of the value, the count and the surpluses', async () => {
+    // Stock-Count 30 · case 4
+    await mountWith(ReportSummaryCards, {
+      items: [
+        reportItem({ unexplained: '1', unexplained_value: '10.00' }),
+        reportItem({ judged: false, unexplained: '2', unexplained_value: '40.00' }),
+        reportItem({ judged: false, unexplained: '-2', unexplained_value: '-30.00' }),
+      ],
+    })
+
+    expect(wrapper!.get('[data-part="card-unexplained"]').text()).toBe('R$ 10,00')
+    expect(wrapper!.get('[data-part="card-unexplained-caption"]').text()).toBe('1 insumo')
   })
 })
 
