@@ -41,6 +41,9 @@ describe('WeekCmvCascade', () => {
     expect(wrapper!.findAll('[data-part="cascade-line"]').map((line) => line.attributes('data-line'))).toEqual(['raw_counted', 'semi_produced', 'semi_out', 'discards', 'surpluses'])
     expect(texts('[data-part="cascade-value"]')).toEqual(['+ R$ 755,50', '− R$ 76,80', '+ R$ 81,80', '+ R$ 3,20', '+ R$ 0,00'])
     expect(wrapper!.get('[data-line="raw_counted"]').text()).toContain('4 insumos')
+    // G-1 (2026-12-04): "molho e base" was the example of the frame, not a fact of every week
+    expect(wrapper!.get('[data-line="semi_produced"]').text()).toContain('produção da semana')
+    expect(wrapper!.text()).not.toContain('molho e base')
     expect(wrapper!.get('[data-part="week-total"]').text()).toBe('R$ 763,70')
     expect(wrapper!.get('[data-part="week-revenue"]').text()).toBe('31,1% do faturamento')
     expect(wrapper!.get('[data-part="cascade-check"]').text()).toBe('Confere: 840,50 − 76,80 = R$ 763,70')
@@ -147,7 +150,10 @@ describe('ReportSemiTable', () => {
   it('shows what was read, without reading, discarded, estimated, expected and the unexplained', async () => {
     // Stock-Count 21 · case 7
     await mountWith(ReportSemiTable, { items: REPORT.items.filter((item) => item.kind === 'semi_prepared') })
-    expect(wrapper!.findAll('thead th').map((th) => th.text())).toEqual(['Semi-preparado', 'Lido', 'Sem leitura', 'Descartado', 'Estimado OPs', 'Esperado vendas', 'Não explicado', 'Ações'])
+    // F4 (2026-12-04): "Saiu" shows everything that left, the reads inside an OP too, so the unexplained adds up
+    expect(wrapper!.findAll('thead th').map((th) => th.text())).toEqual(['Semi-preparado', 'Saiu', 'Lido', 'Sem leitura', 'Descartado', 'Estimado OPs', 'Esperado vendas', 'Não explicado', 'Ações'])
+    expect(texts('[data-part="real"]')).toEqual(['4 kg'])
+    expect(texts('[data-part="real-value"]')).toEqual(['R$ 51,20'])
     expect(texts('[data-part="read"]')).toEqual(['3,5 kg'])
     expect(texts('[data-part="without-reading"]')).toEqual(['0,5 kg'])
     expect(texts('[data-part="discarded"]')).toEqual(['0'])

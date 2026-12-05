@@ -353,13 +353,17 @@ describe('MovementsView tabs (Transactions 20 · case 07)', () => {
     vi.spyOn(declaredLossesService, 'getSummary').mockResolvedValue(LOSSES_SUMMARY)
   })
 
-  const tab = (name: string) => wrapper!.findAll('[role="tab"]').find((node) => node.text() === name)!
+  // H01: the tabs are the segmented control of the inventory (brand tone), not underlined tabs
+  const tab = (name: string) => wrapper!.findAll('[role="radio"]').find((node) => node.text() === name)!
 
   it('opens the losses tab from the URL', async () => {
     await mountMovementsView('/movimentacoes?aba=perdas')
 
-    expect(tab('Perdas declaradas').attributes('aria-selected')).toBe('true')
+    expect(tab('Perdas declaradas').attributes('aria-checked')).toBe('true')
+    expect(wrapper!.find('[role="tab"]').exists()).toBe(false)
     expect(wrapper!.find('[data-part="losses-banner"]').exists()).toBe(true)
+    // J-2 (H01): the subtitle follows the tab
+    expect(wrapper!.get('header p.text-text-muted').text()).toBe('Acompanhe as entradas do estoque e as perdas declaradas.')
     expect(wrapper!.find('[aria-label="Histórico de movimentações"]').exists()).toBe(false)
   })
 

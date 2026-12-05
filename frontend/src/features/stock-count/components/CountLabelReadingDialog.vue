@@ -50,10 +50,18 @@ function onDecode(text: string): void {
   void reading.read({ lot_id: qr.lotId, portion_number: qr.portionNumber })
 }
 
-/** The lot code, and the portion when there is one: "OP-2026-084-3" (a whole lot has none). */
-function readCode(code: string): void {
+/**
+ * The lot code, and the portion when there is one: "OP-2026-084-3" (a whole lot has none). A good
+ * reading, or a pot that asks for its weight, empties the code: the next one is not typed after
+ * it (F16, 2026-12-04).
+ */
+async function readCode(code: string): Promise<void> {
   const digits = portion.value.replace(/\D/g, '')
-  void reading.read({ code: digits ? `${code}-${Number(digits)}` : code })
+  const done = await reading.read({ code: digits ? `${code}-${Number(digits)}` : code })
+  if (done || weightRequest.value) {
+    number.value = ''
+    portion.value = ''
+  }
 }
 
 const countText = computed(() => `Lidas · ${readCount.value} em ${itemCount.value} ${itemCount.value === 1 ? 'insumo' : 'insumos'}`)
@@ -70,7 +78,8 @@ function statusText(row: ReadingRow): string {
   if (row.status === 'used') return 'Já usada. Fica como pendência para o administrador.'
   if (row.label?.portioning === 'whole') return 'Contado'
   const count = reading.labelsOf(row.itemId!)
-  return `Contado · ${count} ${count === 1 ? 'etiqueta' : 'etiquetas'} neste insumo`
+  // The dialog knows only its own readings (F19): the card of the item has the total
+  return `Contado · ${count} ${count === 1 ? 'etiqueta lida' : 'etiquetas lidas'} agora`
 }
 
 const ROW_TONES = {

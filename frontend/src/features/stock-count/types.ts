@@ -22,7 +22,6 @@ import type { adHocFormSchema } from './schemas/ad-hoc-form.schema'
 import type { causeCodeSchema, itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { roundSchema } from './schemas/round.schema'
 import type { eventSchema } from './schemas/event.schema'
-import type { salesStatusSchema } from './schemas/sales-status.schema'
 import type {
   baseUnitSchema,
   countLabelReadSchema,
@@ -181,7 +180,6 @@ export type ResultItem = z.infer<typeof resultItemSchema>
 export type ResultSummary = z.infer<typeof resultSummarySchema>
 export type ItemLot = z.infer<typeof itemLotSchema>
 export type Round = z.infer<typeof roundSchema>
-export type SalesStatus = z.infer<typeof salesStatusSchema>
 export type Pending = z.infer<typeof pendingSchema>
 export type CountWarning = z.infer<typeof warningSchema>
 export type Pendings = z.infer<typeof pendingsSchema>

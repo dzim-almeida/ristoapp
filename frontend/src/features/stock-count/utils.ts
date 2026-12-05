@@ -275,7 +275,9 @@ export function groupStatus(group: Pick<GroupProgress, 'total' | 'counted' | 'ex
 /** The badge of an item: excluded, pending, zero (total 0) or counted. */
 export function itemBadge(item: Pick<ExecutionItem, 'status' | 'total'>): ItemBadge {
   if (item.status === 'excluded') return 'excluded'
-  if (item.status === 'pending' || item.total === null) return 'pending'
+  if (item.status === 'pending') return 'pending'
+  // A semi-prepared item counted by its labels (or "Não há etiquetas") has no total of parts (F1)
+  if (item.total === null) return 'counted'
   return Number(item.total) === 0 ? 'zero' : 'counted'
 }
 
@@ -324,16 +326,6 @@ export function formatSigned(value: string, kind: 'quantity' | 'percent' | 'mone
     case 'money':
       return `${prefix}${formatMoney(magnitude)}`
   }
-}
-
-/**
- * The late sales notice (D5): no sale posted, or sales only up to before the day before the start
- * of the count (in São Paulo). A count started on 24/11 warns with 22/11, not with 23/11.
- */
-export function salesNoticeNeeded(postedUntil: string | null, startedAt: string | null): boolean {
-  if (postedUntil === null) return true
-  if (!startedAt) return false
-  return postedUntil < addDays(localDay(new Date(startedAt)), -1)
 }
 
 // --- result (Stock-Count 12) ---------------------------------------------------------------------
@@ -453,7 +445,8 @@ export function labelsText({ labels, pots }: LabelTotals): string {
 
 /** The cut of the submission (E03): the first one is now; a new submission keeps the one written. */
 export function cutText(cutAt: string | null, now: Date): string {
-  if (cutAt === null) return `hoje, ${formatDate(now.toISOString())} às ${instantTime(now.toISOString())}`
+  // F11: the first submission writes the cut when it arrives, not when the dialog opened
+  if (cutAt === null) return `ao enviar, hoje (${formatDate(now.toISOString())})`
   return `${formatDate(cutAt)} às ${instantTime(cutAt)}`
 }
 

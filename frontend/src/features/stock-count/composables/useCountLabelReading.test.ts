@@ -1,3 +1,4 @@
+import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/shared/api/errors'
@@ -10,6 +11,14 @@ const ID = 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e'
 const USED = { label: countLabel({ portion_id: 'c2d3e4f5-a6b7-4c8d-9e9f-0a1b2c3d4e5f', label: 'Porção 3', already_used: true }), item: COUNT_LABEL_READ.item }
 
 afterEach(() => vi.restoreAllMocks())
+
+/** What the http client really throws: an AxiosError with the API envelope, not an ApiError. */
+function httpError(status: number, code: string, message: string): AxiosError {
+  const config = { headers: new AxiosHeaders() }
+  const data = { success: false, error: { code, message, field: null, details: [] } }
+  const response = { status, data, statusText: '', headers: {}, config } as AxiosResponse
+  return new AxiosError('Request failed', 'ERR_BAD_REQUEST', config, {}, response)
+}
 
 describe('useCountLabelReading', () => {
   it('lists ok, used and refused readings, the newest first, and a repeated one only once', async () => {
@@ -71,6 +80,42 @@ describe('useCountLabelReading', () => {
     reading.skipWeight()
     expect(reading.weightRequest.value).toBeNull()
     expect(reading.rows.value).toHaveLength(1)
+  })
+
+  it('reads the code of the error the http client throws: the pot asks its weight, a refusal shows its message', async () => {
+    // Verification 2026-12-04, F3: the service rethrows the raw AxiosError
+    vi.spyOn(stockCountService, 'readCountLabel')
+      .mockRejectedValueOnce(httpError(422, 'LABEL_WEIGHT_REQUIRED', 'Pese o pote e informe o peso.'))
+      .mockRejectedValueOnce(httpError(422, 'LABEL_ITEM_NOT_IN_COUNT', 'Esta etiqueta é de Fundo de Peixe, que não está nesta contagem.'))
+      .mockRejectedValueOnce(httpError(404, 'PORTION_NOT_FOUND', 'Porção não encontrada.'))
+      .mockRejectedValueOnce(new AxiosError('Network Error', 'ERR_NETWORK'))
+    const reading = useCountLabelReading(ID)
+
+    await reading.read({ code: 'OP-2026-002' })
+    expect(reading.weightRequest.value).toEqual({ body: { code: 'OP-2026-002' }, title: 'OP-2026-002' })
+    expect(reading.notice.value).toBeNull()
+
+    reading.skipWeight()
+    await reading.read({ code: 'OP-2026-077-1' })
+    expect(reading.rows.value[0]).toMatchObject({ status: 'refused', message: 'Esta etiqueta é de Fundo de Peixe, que não está nesta contagem.' })
+
+    await reading.read({ code: 'OP-2026-001-11' })
+    expect(reading.notice.value).toEqual({ tone: 'danger', title: 'Etiqueta não encontrada.', text: undefined })
+
+    await reading.read({ code: 'OP-2026-001-1' })
+    expect(reading.notice.value).toEqual({ tone: 'danger', title: 'Não foi possível ler a etiqueta. Tente novamente.' })
+  })
+
+  it('drops a removed reading the API no longer has, from the error the http client throws', async () => {
+    vi.spyOn(stockCountService, 'readCountLabel').mockResolvedValue(COUNT_LABEL_READ)
+    vi.spyOn(stockCountService, 'removeItemLabel').mockRejectedValue(httpError(409, 'LABEL_NOT_READ', 'Etiqueta não lida.'))
+    const reading = useCountLabelReading(ID)
+    await reading.read({ code: 'L-0231-1' })
+
+    await reading.remove(reading.rows.value[0]!)
+
+    expect(reading.rows.value).toEqual([])
+    expect(reading.notice.value).toEqual({ tone: 'danger', title: 'Esta etiqueta não foi lida nesta contagem.' })
   })
 
   it('removes a reading with the DELETE of its item', async () => {

@@ -8,7 +8,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { OVERVIEW_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { executionInProgress, executionItem, page, PENDINGS, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS, SEMI_ITEM } from '../fixtures'
+import { executionInProgress, executionItem, page, PENDINGS, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../fixtures'
 import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { Pendings, ResultSummary } from '../types'
 import ReviewView from './ReviewView.vue'
@@ -39,7 +39,6 @@ function filledClient(summary: ResultSummary, pendings: Pendings): QueryClient {
   client.setQueryData(stockCountKeys.resultItems(SENT.id, 'all'), RESULT_ITEMS)
   client.setQueryData(stockCountKeys.pendings(SENT.id), pendings)
   client.setQueryData(stockCountKeys.allItems(SENT.id), [executionItem(), SEMI_ITEM])
-  client.setQueryData(stockCountKeys.salesStatus, { ...SALES_STATUS, posted_until: new Date(now.getTime() - 3 * 86400 * 1000).toISOString().slice(0, 10) })
   client.setQueryData(stockCountKeys.responsibles, RESPONSIBLES)
   return client
 }

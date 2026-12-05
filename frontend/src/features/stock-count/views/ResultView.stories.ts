@@ -9,7 +9,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, stockCountKeys } from '../constants'
-import { EVENTS, executionInProgress, executionItem, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
+import { EVENTS, executionInProgress, executionItem, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY } from '../fixtures'
 import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
 import type { Execution, ResultItem } from '../types'
 import ResultView from './ResultView.vue'
@@ -53,7 +53,6 @@ function filledClient(execution: Execution, role: Role): QueryClient {
   const trail = [...(execution.reversed_at ? [REVERSED_EVENT] : []), ...(execution.validated_at ? [VALIDATED_EVENT] : []), ...EVENTS.slice(1)]
   client.setQueryData(stockCountKeys.events(execution.id), page(trail.map((event, index) => ({ ...event, created_at: ago(5 + index * 30) }))))
   client.setQueryData(stockCountKeys.allItems(execution.id), [])
-  client.setQueryData(stockCountKeys.salesStatus, { ...SALES_STATUS, posted_until: now.toISOString().slice(0, 10) })
   client.setQueryData(stockCountKeys.responsibles, RESPONSIBLES)
   client.setQueryData(stockCountKeys.resultItems(execution.id, 'all'), RESULT_ITEMS)
   return client

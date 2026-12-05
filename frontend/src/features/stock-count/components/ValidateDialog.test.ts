@@ -46,6 +46,9 @@ describe('ValidateDialog', () => {
     await open()
     expect(dialog().textContent).toContain('Validar e baixar o estoque?')
     expect(dialog().querySelector('[data-part="validate-summary"]')!.textContent?.replace(/\s+/g, ' ')).toBe('Sai−R$ 214,40Sobras+R$ 38,00Insumos14CorteTer 24/11 · 11:10')
+    // F11 (2026-12-04): the cut breaks into day and time, so the narrow card does not cut it
+    expect(dialog().querySelector('[data-part="validate-cut"] [data-part="validate-cut-time"]')!.textContent).toBe('· 11:10')
+    expect(dialog().querySelector('[data-part="validate-cut"] dd')!.className).not.toContain('whitespace-nowrap')
     expect(dialog().querySelector('[data-part="window"]')!.textContent?.trim()).toBe('Janela: até Ter 24/11 · 11:10. Fica na trilha com seu nome e a hora.')
     expect(button('Validar e baixar').disabled).toBe(true)
 

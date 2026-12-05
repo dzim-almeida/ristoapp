@@ -104,6 +104,30 @@ describe('MeasureItemCard', () => {
     expect(wrapper.find('[data-part="moved"]').exists()).toBe(false)
   })
 
+  it('shows a semi-prepared item counted by its labels as counted, with the labels as its total', async () => {
+    // Verification 2026-12-04, F1: the API counts it by the labels, with no total of parts
+    vi.spyOn(stockCountService, 'listItemLabels').mockResolvedValue([])
+    const card = (item: ExecutionItem) => mountWithQuery(item)
+    const read = card({ ...SEMI_ITEM, labels_read: 4, pots_weighed: 1 })
+    await flushPromises()
+    expect(read.get('[data-part="item-badge"]').text()).toBe('Contado')
+    expect(read.get('[data-part="total"]').text()).toBe('4 etiquetas · 1 pote')
+
+    const none = card({ ...SEMI_ITEM, labels_read: 0 })
+    await flushPromises()
+    expect(none.get('[data-part="item-badge"]').text()).toBe('Contado')
+    expect(none.get('[data-part="total"]').text()).toBe('Sem etiquetas')
+
+    const one = card({ ...SEMI_ITEM, labels_read: 1 })
+    await flushPromises()
+    expect(one.get('[data-part="total"]').text()).toBe('1 etiqueta')
+
+    const pending = card({ ...SEMI_ITEM, status: 'pending', labels_read: 0 })
+    await flushPromises()
+    expect(pending.get('[data-part="item-badge"]').text()).toBe('Pendente')
+    expect(pending.get('[data-part="total"]').text()).toBe('—')
+  })
+
   it('shows no balance of a semi-prepared item in the open count', async () => {
     // Stock-Count 19 · case 18
     const wrapper = mountWithQuery({ ...SEMI_ITEM, labels_read: 0, expected: '2.000' } as ExecutionItem)

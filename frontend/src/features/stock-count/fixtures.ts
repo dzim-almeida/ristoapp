@@ -10,7 +10,6 @@ import type {
   ResultItem,
   ResultSummary,
   Round,
-  SalesStatus,
   Execution,
   ExecutionListEntry,
   Routine,
@@ -665,15 +664,6 @@ export const ROUNDS: Round[] = [
     measurements: executionItem().measurements,
   },
 ]
-
-export const SALES_STATUS: SalesStatus = {
-  posted_until: '2026-11-22',
-  last_confirmed_at: '2026-11-23T12:00:00Z',
-  rhythm: 'daily',
-  today: TODAY,
-  days_behind: 2,
-  overdue: true,
-}
 
 // --- result (Stock-Count 12) ---------------------------------------------------------------------
 

@@ -18,6 +18,8 @@
 
 > **Revisão 2 (2026-12-01) — correção:** a nota "nenhum teste monta `ItemOut` à mão" estava errada: `test_items_list.py` e `test_items_create.py` comparam o conjunto exato de chaves e quebraram com `last_counted_at`; corrigidos junto da Inventory 30.
 
+> **Revisão 5 (2026-12-04) — F18 da verificação ponta a ponta, aprovada pelo usuário:** o estorno de uma contagem conta **uma vez** no card "Estornos" (`reversals_count`), quantas linhas desfizer. O caso 54 passa a esperar `reversals_count` 1 depois do estorno.
+
 ---
 
 ## 1. Objetivo

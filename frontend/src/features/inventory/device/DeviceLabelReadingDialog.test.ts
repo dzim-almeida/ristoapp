@@ -7,7 +7,7 @@ import { operatorsService } from '@/shared/api/operators'
 import { BaseTooltipProvider } from '@/shared/components'
 import type { LabelReadingRequest } from '@/shared/composables/useLabelReading'
 
-import { LOT_ID, ORDER_ID, labelInfo, labelUse } from '../label-reading.fixtures'
+import { LOT_ID, ORDER_ID, labelInfo, labelUse, lotByCode } from '../label-reading.fixtures'
 import type { LabelBatch, PrintLabels } from '../types'
 import DeviceLabelReadingDialog from './DeviceLabelReadingDialog.vue'
 import { deviceInventoryService } from './service'
@@ -219,4 +219,33 @@ describe('DeviceLabelReadingDialog (Operational 10 §11.2)', () => {
     expect(batch).not.toHaveBeenCalled()
     expect(part('reading-feedback')!.textContent).toContain('Lote OP-2026-084 descartado.')
   })
+
+  it('marks the portion read now, says what to do in the typed mode and keeps the mode (F7)', async () => {
+    vi.spyOn(deviceInventoryService, 'getLotByCode').mockResolvedValue(lotByCode())
+    vi.spyOn(deviceInventoryService, 'getLabel').mockResolvedValue(labelInfo({ portion_number: 2, portion_label: 'Porção 2 de 4', label_code: 'OP-2026-084-2' }))
+    const open = await mountDialog()
+    await click([...dialog().querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.includes('Digitar código')))
+    // F7 (2026-12-04): the empty list speaks of the typed code, not of the camera
+    expect(part('device-read-empty')!.textContent?.trim()).toBe('Digite o código da primeira etiqueta.')
+
+    const lot = dialog().querySelector<HTMLInputElement>('input[placeholder="084"]')!
+    lot.value = '084'
+    lot.dispatchEvent(new Event('input'))
+    await flushPromises()
+    await click(button('Buscar'))
+    await click([...dialog().querySelectorAll<HTMLElement>('[data-part="portion"]')].find((node) => node.textContent?.startsWith('2')))
+    await click(buttons().find((node) => node.textContent?.trim().startsWith('Incluir a porção 2')))
+    // The portion in the list is marked in the grid, and no longer chosen
+    const second = [...dialog().querySelectorAll<HTMLElement>('[data-part="portion"]')].find((node) => node.textContent?.startsWith('2'))!
+    expect(second.textContent).toContain('lida agora')
+    expect(second.getAttribute('aria-checked')).toBe('false')
+
+    open.value = false
+    await flushPromises()
+    open.value = true
+    await flushPromises()
+    // The dialog opens again in the last mode used
+    expect(dialog().querySelector('input[placeholder="084"]')).not.toBeNull()
+  })
 })
+

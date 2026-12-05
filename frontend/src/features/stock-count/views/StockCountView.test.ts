@@ -203,7 +203,6 @@ describe('StockCountView on a phone (Stock-Count 13)', () => {
     expect(wrapper!.find('[data-part="header-actions"]').exists()).toBe(false)
     const trigger = wrapper!.get('[data-part="header-menu"]')
     expect(trigger.attributes('aria-label')).toBe('Ações da contagem')
-    await trigger.trigger('pointerdown', { button: 0, pointerType: 'mouse' })
     await trigger.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())

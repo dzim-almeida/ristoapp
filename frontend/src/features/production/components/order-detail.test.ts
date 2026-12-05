@@ -121,7 +121,7 @@ describe('OrderLabelUses', () => {
       returned_quantity: '0.500',
       remaining_quantity: '0.000',
       can_return: false,
-      returns: [{ kind: 'return', quantity: '0.500', actor_name: 'Bruno Lima', justification: null, created_at: '2026-10-29T17:45:00Z' }],
+      returns: [{ kind: 'return', quantity: '0.500', actor_name: 'Bruno Lima', justification: null, created_at: '2026-10-29T17:45:00' }], // local time: the screen shows the hour of the browser
     })
     const order = orderDetail({ label_uses: [back, labelUse({ id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c02', portion_number: 3, portion_label: 'Porção 3' })] })
     await mountUses({ order, canReturn: true })
@@ -154,7 +154,7 @@ describe('origin corrected and missing cost', () => {
     const back = labelUse({
       remaining_quantity: '0.000',
       returned_quantity: '0.500',
-      returns: [{ kind: 'return', quantity: '0.500', actor_name: 'Bruno Lima', justification: null, created_at: '2026-10-29T18:10:00Z' }],
+      returns: [{ kind: 'return', quantity: '0.500', actor_name: 'Bruno Lima', justification: null, created_at: '2026-10-29T18:10:00' }], // local time, as above
     })
     const right = labelUse({ id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c02', portion_number: 3, portion_label: 'Porção 3', used_at: '2026-10-29T18:12:00Z' })
     const order: Order = { ...COMPLETED_DETAIL, label_uses: [back, right], real_missing_cost: true, lot: { ...ORDER_LOT, origin_corrected: true } }

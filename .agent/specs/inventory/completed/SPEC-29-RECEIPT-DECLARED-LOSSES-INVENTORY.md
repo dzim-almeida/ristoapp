@@ -16,6 +16,8 @@
 
 > **Revisão 1 (2026-12-01) — implementação:** (1) feita **antes** da Production 20, que depende da perda declarada para cancelar com perda; a ordem recebida punha depois. (2) `DECLARED_LOSS_QUANTITY_INVALID` no lugar de `QUANTITY_NOT_EXACT`. (3) `POST /movements` confere o papel antes do corpo. (4) `test_lots_concurrency.py` foi apagado e os testes das três ações manuais saíram: só exercitavam rotas que não existem mais; a ordem de alocação segue coberta pela OP até a Production 20. (5) Erros que só elas usavam saíram de `errors.py`. Provas por mutação: 16, todas mortas. `downgrade -1` não verificado. O frontend ainda mostra as ações antigas até a Transactions 20.
 
+> **Revisão 4 (2026-12-04) — F13 da verificação ponta a ponta, aprovada pelo usuário:** `GET /inventory/movements` ordena pela data do fato (`effective_at` decrescente) e desempata pela ordem do livro (`entry_number`). Saldo e custo médio seguem a gravação (decisão 130), e o período segue filtrando por lançamento. O caso 03 passa a esperar, na lista, a Entrada de hoje, o saldo inicial de hoje e, por último, a recebida há 30 dias.
+
 ## 1. Objetivo
 
 À mão, só entra compra, com a data em que chegou. A perda do bruto passa a ser **declarada**: explica o consumo e não baixa.

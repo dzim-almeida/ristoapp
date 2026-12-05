@@ -15,6 +15,8 @@
 
 > **Revisão 3 (2026-12-04):** o usuário confirmou a divergência (1) da Revisão 2: a tabela segue o Figma (G03) nos selos dos dias.
 
+> **Revisão 4 (2026-12-04) — verificação ponta a ponta, F17 e F8:** um período que termina depois de hoje é pedido até hoje (o backend recusa o futuro com `CMV_PERIOD_INVALID`), e o rótulo segue mostrando o período escolhido. O vazio diz "O CMV começa na primeira contagem completa. Outra, num dia seguinte, fecha a primeira semana." (também na cascata da semana).
+
 ---
 
 ## 1. Objetivo

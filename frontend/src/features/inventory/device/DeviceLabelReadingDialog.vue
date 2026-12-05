@@ -1,3 +1,10 @@
+<script lang="ts">
+import { ref as moduleRef } from 'vue'
+
+/** The last way of reading on this device (F7): kept while the app is open. */
+const lastReadingMode = moduleRef<'qr' | 'code'>('qr')
+</script>
+
 <script setup lang="ts">
 // "Ler etiqueta" of the shared device (A02 to A14, B01, B02; Operational 10 §11.2): step 1 builds
 // the list without writing; step 2 asks who confirms with the PIN and writes the whole list.
@@ -44,7 +51,14 @@ const { stage, panel, feedback, entries, fieldError, lookup, busy, saving, corre
 const { operators, error: operatorsError, reload: reloadOperators } = useOperators(open)
 const operatorId = ref<string | null>(null)
 
-const mode = ref<'qr' | 'code'>('qr')
+// F7 (2026-12-04): the mode outlives the dialog, so it opens again in the one the cook chose
+const mode = lastReadingMode
+// The portions of the lot on screen already in the list (F7): the grid marks them "lida agora"
+const includedPortions = computed(() => {
+  const lotId = lookup.value.lot?.id
+  if (!lotId) return []
+  return entries.value.flatMap((entry) => (entry.kind !== 'refused' && entry.info.lot.id === lotId ? [entry.info.portion_number] : []))
+})
 const MODES = [
   { value: 'qr', label: 'Ler QR Code' },
   { value: 'code', label: 'Digitar código' },
@@ -58,7 +72,6 @@ watch(
       return
     }
     reading.reset(request)
-    mode.value = 'qr'
     operatorId.value = null
     if (!request) return
     if ('lotId' in request) void reading.read(request.lotId, request.portionNumber)
@@ -175,6 +188,7 @@ function backFromDiscard(): void {
             v-else
             device
             :lot="lookup.lot"
+            :included="includedPortions"
             :error="lookup.error"
             :disabled="busy"
             @find="reading.findLot"
@@ -221,7 +235,7 @@ function backFromDiscard(): void {
           </template>
         </BaseAlert>
 
-        <DeviceReadList :entries="entries" :disabled="busy" @leftover="reading.openLeftover" @remove="reading.remove" />
+        <DeviceReadList :entries="entries" :mode="mode" :disabled="busy" @leftover="reading.openLeftover" @remove="reading.remove" />
       </template>
 
       <!-- Step 2: who confirms (A10, A11), or who discards (A14) -->

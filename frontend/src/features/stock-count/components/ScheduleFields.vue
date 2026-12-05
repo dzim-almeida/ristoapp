@@ -32,6 +32,11 @@ const emit = defineEmits<{
   blur: [field: 'weekdays' | 'monthDay' | 'startsOn' | 'scheduledTime']
 }>()
 
+// F15: the time comes filled (08:00); on focus it is selected, so what is typed replaces it
+function selectAll(event: FocusEvent): void {
+  ;(event.target as HTMLInputElement).select()
+}
+
 // "A partir de" is typed as dd/mm/aaaa (BaseInput has no date type) and handed back as YYYY-MM-DD
 const toText = (day: string | null) => (day ? day.split('-').reverse().join('/') : '')
 const startsOnText = ref(toText(startsOn))
@@ -86,6 +91,7 @@ const nextDates = computed(() =>
           placeholder="08:30"
           :invalid="Boolean(scheduledTimeError)"
           @update:model-value="emit('update:scheduledTime', $event ?? '')"
+          @focus="selectAll"
           @blur="emit('blur', 'scheduledTime')"
         />
       </BaseField>

@@ -71,13 +71,17 @@ describe('CountLabelReadingDialog', () => {
 
     await typeCode('231', '1')
     expect(read).toHaveBeenLastCalledWith(ID, { code: `OP-${year}-231-1` })
+    // F16 (2026-12-04): a good reading empties the code, so the next one is not typed after it
+    expect(input('input[placeholder="084"]').value).toBe('')
+    expect(input('input[aria-label="Número da porção"]').value).toBe('')
     await typeCode('231', '2')
     await typeCode('231', '3')
     await typeCode('240', '')
     expect(read).toHaveBeenLastCalledWith(ID, { code: `OP-${year}-240` })
 
     expect(dialog().querySelector('[data-part="read-count"]')!.textContent).toBe('Lidas · 4 em 2 insumos')
-    expect(text()).toContain('Contado · 3 etiquetas neste insumo')
+    // F19 (2026-12-04): the dialog counts only its own readings, and says so
+    expect(text()).toContain('Contado · 3 etiquetas lidas agora')
     expect(text()).toContain('Lote inteiro · 1,25')
     expect(text()).toContain('Já usada. Fica como pendência para o administrador.')
     expect(dialog().querySelectorAll('[data-status="used"]')).toHaveLength(1)

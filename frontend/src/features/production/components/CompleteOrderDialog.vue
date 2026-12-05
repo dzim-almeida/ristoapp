@@ -77,6 +77,8 @@ function toLabels(data: CompletionPayload): void {
 }
 
 const STEPS = ['Dados', 'Etiquetas lidas']
+// F6 (2026-12-04): the device has no "Devolver" per row; a reading goes back by reading its label again
+const DEVICE_CHECK_TEXT = 'São as que entraram nesta produção? Para devolver uma, leia a etiqueta dela de novo em "Ler etiqueta".'
 </script>
 
 <template>
@@ -86,7 +88,7 @@ const STEPS = ['Dados', 'Etiquetas lidas']
     ref="deviceDialog"
     v-model:open="open"
     :title="stage === 1 ? 'Concluir produção' : 'Confira as etiquetas lidas'"
-    :description="stage === 1 ? `${order.recipe.name} · ${order.code}` : 'São as que entraram nesta produção? Devolva as que não foram usadas.'"
+    :description="stage === 1 ? `${order.recipe.name} · ${order.code}` : DEVICE_CHECK_TEXT"
     :icon="CircleCheck"
     icon-tone="success"
     size="lg"
@@ -111,6 +113,7 @@ const STEPS = ['Dados', 'Etiquetas lidas']
         :uses="readings.active"
         :unread="readings.unread"
         :can-read="canRead"
+        read-to-return
         :busy="busy || returnBusy"
         :error="returnError"
         @return="emit('return', $event)"

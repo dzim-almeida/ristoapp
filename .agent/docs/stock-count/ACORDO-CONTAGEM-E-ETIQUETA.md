@@ -287,7 +287,7 @@ As specs 14, 14a, 15, 17 a 20 e 19a têm tela nova e pedem **sessão de Figma an
 
 | # | Ponto | Recomendação |
 |---|-------|--------------|
-| P17 | Ritmo de importação das vendas | Semanal, junto da contagem. Confirmar com o cliente; não bloqueia |
+| P17 | Ritmo de importação das vendas | Semanal, junto da contagem. **Confirmado pelo usuário em 2026-12-04** |
 | ~~P18~~ | Conferir todas as etiquetas na contagem | **Sim, toda semana** (usuário, 2026-11-30) |
 | ~~P19~~ | Bruto só com Entrada nas Movimentações (102) | Aceito (2026-11-30) |
 | ~~P20~~ | Bloquear a leitura de etiqueta vencida (97) | Aceito (2026-11-30) |
