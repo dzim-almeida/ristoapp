@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 28, 42, 73 e 75; Figma GI3 `1802:1761` (`figma/LINKS.md`) |
 
+> **Revisão 1 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** o aviso "Zerados" usa o mesmo número e o mesmo atalho do card "Estoque abaixo do mínimo": só insumos sem estoque com mínimo, e o atalho abre `estoque` com `?nivel=below_minimum_out_of_stock&status=active` (Dashboard 09, Revisão 3).
+
 ---
 
 ## 1. Objetivo

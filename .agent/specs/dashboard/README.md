@@ -1,6 +1,6 @@
 # `dashboard` — Painel inicial do administrador
 
-Índice das specs do módulo. O planejamento está no [acordo](../../docs/dashboard/ACORDO.md) (decisões 1 a 75) e a visão geral no [README do módulo](../../docs/dashboard/README.md). 24 specs foram escritas em 2026-12-03 cinco em 2026-12-04 (revisão contra a `feat/count-and-label`, redesenho do gráfico do CMV e o dia que a contagem fecha, decisões 59 a 63) e uma em 2026-12-05 (faixa de avisos, decisão 73); todas foram aceitas pelo usuário em 2026-12-05. A implementação só começa depois que a `feat/count-and-label` entrar na `develop` (decisão 38), e as telas dependem dos frames pendentes da P9.
+Índice das specs do módulo. O planejamento está no [acordo](../../docs/dashboard/ACORDO.md) (decisões 1 a 75) e a visão geral no [README do módulo](../../docs/dashboard/README.md). 24 specs foram escritas em 2026-12-03 cinco em 2026-12-04 (revisão contra a `feat/count-and-label`, redesenho do gráfico do CMV e o dia que a contagem fecha, decisões 59 a 63) e uma em 2026-12-05 (faixa de avisos, decisão 73); todas foram aceitas pelo usuário em 2026-12-05. A `feat/dashboard` recebeu a `feat/count-and-label` em 2026-12-05 e a série é implementada sobre ela (decisão 76, que substitui a 38), na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
 ## Mapa
 

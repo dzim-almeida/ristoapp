@@ -8,6 +8,8 @@
 | Bloqueia     | Dashboard 02 a 06, Dashboard 07 |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 4, 6, 29, 31, 37, 40, 42, 48 e 52; §4 (rotas e erros) |
 
+> **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
 > Os arquivos de outros módulos foram conferidos em `origin/feat/count-and-label` (2026-12-03). O módulo `dashboard` **não existe** ainda e **não tem tabela**: só lê.
 
 ---

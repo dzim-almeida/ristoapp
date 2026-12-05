@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-04) — decisão 63 do acordo:** o `CountRef` traz `closing_day` (o dia efetivo, `closing_day_of` da Stock-Count 31), e o contrato exporta `keep_last_cut_per_day`.
 
+> **Revisão 2 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
 > Esta spec muda o `stock_count/public.py`, que hoje está **vazio** ("nenhum módulo o consome"). Os arquivos foram conferidos em `origin/feat/count-and-label` (2026-12-03).
 
 ---

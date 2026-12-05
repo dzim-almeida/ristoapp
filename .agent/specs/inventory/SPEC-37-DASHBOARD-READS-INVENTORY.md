@@ -8,6 +8,10 @@
 | Bloqueia     | Inventory 38, Dashboard 03, Dashboard 06, Inventory 41 (frontend dos filtros) |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 10 a 12, 28, 34, 37, 44, 45 e 50; fatos F14 e F22; Figma P1 `1677:1513` (estoque, riscos de vencimento) em [`LINKS.md`](../../docs/dashboard/figma/LINKS.md) |
 
+> **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
+> **Revisão 2 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** insumo sem mínimo (`min_stock = 0`) nunca está abaixo do mínimo, mesmo zerado (`valuation.is_below_minimum`; o filtro `below_minimum` da lista já pede `min_stock > 0`). Por isso: (1) `StockLevelFilter` ganha também `BELOW_MINIMUM_OUT_OF_STOCK = "below_minimum_out_of_stock"` (sem estoque **e** `min_stock > 0`), e `BELOW_MINIMUM_WITH_BALANCE` também exige `min_stock > 0`; (2) `LevelCounts.out_of_stock` conta só os zerados com mínimo, e a invariante passa a ser: `out_of_stock` = total de `GET /items?stock_level=below_minimum_out_of_stock`, `below_minimum_with_balance` = total de `?stock_level=below_minimum_with_balance`, e os dois somam o `below_minimum` do resumo; o filtro `out_of_stock` da lista não muda (continua o nível "Sem estoque", com ou sem mínimo); (3) o caso 10 ganha um insumo zerado com mínimo 0, que não entra em nenhum contador; os casos 13 e 23 usam `below_minimum_out_of_stock` no lugar de `out_of_stock`; caso novo 24b: `stock_level=below_minimum_out_of_stock` não traz o zerado com mínimo 0, e `stock_level=out_of_stock` traz. O `below_minimum_out_of_stock` é aceito para o cozinheiro, como o `below_minimum_with_balance` (D6).
+
 > **Numeração:** os arquivos citados abaixo foram conferidos em `origin/feat/count-and-label`. Se o merge dela renumerar as specs do `inventory`, esta muda de número e os links se corrigem na mesma hora (acordo do dashboard, P8).
 
 ---

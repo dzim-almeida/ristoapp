@@ -8,6 +8,8 @@
 | Bloqueia     | Dashboard 05, Production 23 (frontend dos filtros) |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 24, 25, 37 e 46; fatos F9 e F20; Figma P1 `1677:1513` (Desvio de rendimento) e P3 `1704:1349` (R3) |
 
+> **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03).
 
 ---

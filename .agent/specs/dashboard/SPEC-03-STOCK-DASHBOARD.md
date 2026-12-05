@@ -8,6 +8,8 @@
 | Bloqueia     | Dashboard 09 |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 10 a 12, 44, 45, 49 e 50; mapa dos campos (§3): "Rosca do estoque", "Abaixo do mínimo e zerados", "Riscos de vencimento" |
 
+> **Revisão 1 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** `below_minimum.out_of_stock` ("Zerados") conta só os insumos sem estoque **com mínimo** (Inventory 37, Revisão 2). Na igualdade com as listas (§6 e caso 14), ele bate com `GET /inventory/items?stock_level=below_minimum_out_of_stock`, não com `?stock_level=out_of_stock`. O caso 7 ganha um zerado com mínimo 0, que fica fora de `out_of_stock` e do `total`.
+
 ---
 
 ## 1. Objetivo

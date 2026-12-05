@@ -8,6 +8,8 @@
 | Bloqueia     | Dashboard 09 e 12 (os atalhos "Com saldo, abaixo do mínimo" e "Insumos com saldo sem custo") |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 11, 34 e 45; F14 |
 
+> **Revisão 1 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** o `nivel` da URL aceita também `below_minimum_out_of_stock` (zerados com mínimo, Inventory 37, Revisão 2), com o rótulo "Zerados, abaixo do mínimo" no filtro de nível; `out_of_stock` continua "Sem estoque". Critério novo: `?nivel=below_minimum_out_of_stock` lista só zerados com mínimo, e o total é o do contador "Zerados" do Painel.
+
 > **Ajuste de escopo do acordo:** o mapa da §5 do acordo punha aqui também o filtro "2 a 3 dias" de **Lotes**. A tela de Lotes é da feature `production` (`features/production`, rota `producao-lotes`), então esse filtro foi para a **Production 23**.
 
 ---

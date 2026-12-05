@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-05) — decisão 74 do acordo (frame GI3):** os três cards ("Valor em estoque", "Estoque abaixo do mínimo" e "Riscos de vencimento") levam o `TimeBasisChip` "Hoje" ao lado do título, também no estado vazio.
 
+> **Revisão 3 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** o link "Zerados" abre `?nivel=below_minimum_out_of_stock&status=active` (no lugar de `?nivel=out_of_stock`), para abrir a mesma população do contador (Inventory 37, Revisão 2; Inventory 41, Revisão 1). O caso 9 confere esse `nivel`.
+
 ---
 
 ## 1. Objetivo

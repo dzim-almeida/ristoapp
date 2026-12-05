@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-04) — decisões 60 e 61 do acordo do dashboard:** o campo `SalesPeriod.expected_value` deu lugar à leitura `get_sales_totals` (§6.3), que lê várias janelas de uma vez e traz o Teórico parcial.
 
+> **Revisão 2 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03), onde o `sales/public.py` já expõe `get_expected_consumption` e `get_sales_period`.
 
 ---
