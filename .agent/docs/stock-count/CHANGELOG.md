@@ -12,6 +12,11 @@
 ### Alterado
 - Aba de perdas: o card "Maiores que a saída" diz "na última contagem completa".
 
+## 2026-12-05 — Stock-Count 29 Contrato público da contagem para o painel
+**Módulos afetados:** stock-count (contrato), dashboard (consumidor)
+### Adicionado
+- `public.py` deixa de ser vazio: `get_period_cmv`, `get_count_report`, os schemas do CMV e do relatório, `get_recent_counts` (`CountRef`, concluídas e não estornadas, a mais nova primeiro, `complete_only`), `get_count_pendings` (`CountPendings`) e as regras de calendário (`operational_day`, `keep_last_cut_per_day`, `OPERATIONAL_DAY_START_HOUR`, `DEFAULT_TIMEZONE`, `CMV_PERIOD_MAX_DAYS`). Implementação em `services/contract.py`.
+
 ## 2026-12-05 — Stock-Count 31 O período da contagem
 **Módulos afetados:** stock-count (backend, migração `7bc732d4d19a`); frontend na Stock-Count 32; dashboard (Stock-Count 29, Dashboard 01, 02 e 13)
 ### Adicionado

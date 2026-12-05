@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Stock-Count 18 (relatório), 23 (CMV por período) e 28, concluídas na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38); Stock-Count 31 (dia que a contagem fecha) |
 | Bloqueia     | Dashboard 01, 02, 05 e 06 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 5, 6, 21, 22, 28, 35 e 37; fatos F15 a F17 e F22 |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 2, 5, 6, 21, 22, 28, 35 e 37; fatos F15 a F17 e F22 |
 
 > **Revisão 1 (2026-12-04) — decisão 63 do acordo:** o `CountRef` traz `closing_day` (o dia efetivo, `closing_day_of` da Stock-Count 31), e o contrato exporta `keep_last_cut_per_day`.
 
 > **Revisão 2 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
+> **Revisão 3 (2026-12-05) — implementação:** (1) `operational_day` vem de `services/closing_day.py` (para onde a Stock-Count 31 o moveu), não de `services/cmv.py`. (2) `RECENT_COUNTS_MAX = 50` em `constants.py`. (3) O caso 17 da Stock-Count 01 (`test_the_public_contract_is_empty`) passa a conferir só que o contrato não expõe model: a lista fica no `tests/test_architecture.py`. (4) Fora da lista: `constants.py`, `tests/modules/stock_count/test_stock_count_foundation.py`, `.agent/rules/backend-architecture.md` §4 e o F17 do acordo (docs).
 
 > Esta spec muda o `stock_count/public.py`, que hoje está **vazio** ("nenhum módulo o consome"). Os arquivos foram conferidos em `origin/feat/count-and-label` (2026-12-03).
 
@@ -139,12 +141,12 @@ def test_stock_count_public_contract_exposes_the_readings_and_no_model():
 
 ## 9. Critérios de aceite
 
-- [ ] Um módulo de fora lê o CMV, o relatório, as últimas contagens e as pendências só pelo `public.py`, e o teste de arquitetura passa.
-- [ ] `get_recent_counts` devolve só contagens concluídas e não estornadas, da mais nova para a mais antiga, e filtra as completas.
-- [ ] `get_count_pendings` devolve os mesmos números da Visão Geral (`GET /stock-count/overview`).
-- [ ] O CMV e o relatório lidos pelo contrato são idênticos aos das rotas.
-- [ ] Nada de outra empresa entra.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] Um módulo de fora lê o CMV, o relatório, as últimas contagens e as pendências só pelo `public.py`, e o teste de arquitetura passa.
+- [x] `get_recent_counts` devolve só contagens concluídas e não estornadas, da mais nova para a mais antiga, e filtra as completas.
+- [x] `get_count_pendings` devolve os mesmos números da Visão Geral (`GET /stock-count/overview`).
+- [x] O CMV e o relatório lidos pelo contrato são idênticos aos das rotas.
+- [x] Nada de outra empresa entra.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

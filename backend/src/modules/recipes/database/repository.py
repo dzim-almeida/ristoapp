@@ -5,7 +5,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Collection
 
-from sqlalchemy import bindparam, case, delete, func, or_, select, text
+from sqlalchemy import and_, bindparam, case, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -414,6 +414,25 @@ async def active_final_dish_ids(session: AsyncSession, *, company_id: uuid.UUID)
         Recipe.recipe_type == RecipeType.FINAL_DISH,
     )
     return list(await session.scalars(stmt))
+
+
+async def active_final_dishes(
+    session: AsyncSession, *, company_id: uuid.UUID, category_id: uuid.UUID | None
+) -> list[tuple[Recipe, RecipeCategory]]:
+    """The active final dishes with their category, by normalized name and id (Tech-spec 20)."""
+    stmt = (
+        select(Recipe, RecipeCategory)
+        .join(RecipeCategory, and_(RecipeCategory.id == Recipe.category_id, RecipeCategory.company_id == company_id))
+        .where(
+            Recipe.company_id == company_id,
+            Recipe.is_active.is_(True),
+            Recipe.recipe_type == RecipeType.FINAL_DISH,
+        )
+        .order_by(Recipe.normalized_name, Recipe.id)
+    )
+    if category_id is not None:
+        stmt = stmt.where(Recipe.category_id == category_id)
+    return list((await session.execute(stmt)).tuples().all())
 
 
 async def recipe_ids_in_category(

@@ -348,6 +348,12 @@ RECIPES_PUBLIC_API = {
     "get_recipe_out",
     "list_recipe_category_options",
     "list_recipes",
+    # Tech-spec 20 · case 13: the unit CMV of the menu for the dashboard
+    "DishRef",
+    "MenuCosts",
+    "MenuDish",
+    "get_active_dishes",
+    "get_menu_costs",
 }
 
 
@@ -395,6 +401,10 @@ PRODUCTION_PUBLIC_API = {
     "OrderRefInfo",
     "get_cancelled_loss_orders",
     "get_completed_order_costs",
+    # Production 22 · case 21: the yield of a period, for the dashboard
+    "YieldFilter",
+    "YieldSummary",
+    "get_yield_summary",
     "get_count_orders",
     "get_item_estimates",
 }
@@ -421,7 +431,38 @@ SALES_PUBLIC_API = {
     "SalesWindow",
     "get_expected_consumption",
     "get_sales_period",
+    # Sales 22 · case 18: what the dashboard reads
+    "MenuGroup",
+    "MenuKind",
+    "MenuRanking",
+    "Rhythm",
+    "SalesStatusOut",
+    "SalesTotal",
+    "get_menu_ranking",
+    "get_sales_status",
+    "get_sales_totals",
 }
+
+
+# Stock-Count 29 §6.4: what the dashboard reads of the stock count
+STOCK_COUNT_PUBLIC_API = {
+    "CmvQuery", "CmvPeriodOut", "CmvDayOut", "CmvWindowOut", "CmvSeal", "CmvDayStatus", "CmvSpread",
+    "CountReportOut", "ReportItemOut", "WeekCmvOut", "ReportBand",
+    "CountRef", "CountPendings",
+    "OPERATIONAL_DAY_START_HOUR", "DEFAULT_TIMEZONE", "CMV_PERIOD_MAX_DAYS", "operational_day", "keep_last_cut_per_day",
+    "get_period_cmv", "get_count_report", "get_recent_counts", "get_count_pendings",
+}  # fmt: skip
+
+
+def test_stock_count_public_contract_exposes_the_readings_and_no_model():
+    """Stock-Count 29 · case 11."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.stock_count.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == STOCK_COUNT_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
 
 
 def test_sales_public_contract_exposes_the_readings_and_no_model():

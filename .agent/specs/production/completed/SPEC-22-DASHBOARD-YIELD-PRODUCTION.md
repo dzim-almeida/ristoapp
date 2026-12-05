@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Production 03 (lista e resumo) e Production 20, na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38) |
 | Bloqueia     | Dashboard 05, Production 23 (frontend dos filtros) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 24, 25, 37 e 46; fatos F9 e F20; Figma P1 `1677:1513` (Desvio de rendimento) e P3 `1704:1349` (R3) |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 24, 25, 37 e 46; fatos F9 e F20; Figma P1 `1677:1513` (Desvio de rendimento) e P3 `1704:1349` (R3) |
 
 > **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
+> **Revisão 2 (2026-12-05) — implementação:** (1) `yield_condition` (pública no repositório) alimenta o filtro e `yield_counts`. (2) O caso 20 é coberto pelos testes de Production 03 e 17 que seguem verdes. (3) Os testes montam as ordens pela rota e acertam `yield_variance_percent` e `closed_at` direto no banco. (4) Fora da lista: `.agent/rules/backend-architecture.md` §4 e a nota da Production 03 (§8).
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03).
 
@@ -138,13 +140,13 @@ if query.yield_filter is not None:
 
 ## 9. Critérios de aceite
 
-- [ ] `get_yield_summary` conta as ordens concluídas do período por faixa e as invariantes valem.
-- [ ] −20,00 cai em "um pouco abaixo"; −20,01 em "baixo"; 0,00 em "no planejado".
-- [ ] Ordens canceladas e pendentes não entram.
-- [ ] `GET /production/orders?closed_from&closed_to&status=completed&yield=below_planned` devolve exatamente a população de `below_planned` do resumo.
-- [ ] A lista e o `public.list_orders` do aparelho continuam respondendo igual sem os filtros novos.
-- [ ] Nada de outra empresa entra.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] `get_yield_summary` conta as ordens concluídas do período por faixa e as invariantes valem.
+- [x] −20,00 cai em "um pouco abaixo"; −20,01 em "baixo"; 0,00 em "no planejado".
+- [x] Ordens canceladas e pendentes não entram.
+- [x] `GET /production/orders?closed_from&closed_to&status=completed&yield=below_planned` devolve exatamente a população de `below_planned` do resumo.
+- [x] A lista e o `public.list_orders` do aparelho continuam respondendo igual sem os filtros novos.
+- [x] Nada de outra empresa entra.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

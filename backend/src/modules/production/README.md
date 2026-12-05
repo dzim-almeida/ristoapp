@@ -13,7 +13,7 @@ Registra, etiqueta e estima: a ordem não reserva, não exige saldo e não baixa
 | `public.py` | Contrato público, lido por `operational` (aparelho) e `stock_count` (estimativas) |
 | `routers/` | Rotas de `orders` (ordens, leitura na ordem e avisos de validade) |
 | `schemas/` | Corpos de entrada e saída das ordens |
-| `services/` | Casos de uso: `opening` (prévia e abertura), `reading`, `closing` (conclusão e cancelamento), `label_reading` (etiqueta lida na ordem), `estimates` (o que a contagem lê), `expiry_alerts`, `lots` (o lote da ordem) e `shelf_lives` |
+| `services/` | Casos de uso: `opening` (prévia e abertura), `reading`, `closing` (conclusão e cancelamento), `label_reading` (etiqueta lida na ordem), `estimates` (o que a contagem lê), `expiry_alerts`, `lots` (o lote da ordem), `shelf_lives` e `yield_summary` (rendimento do período, para o painel) |
 | `database/` | Models (ordens, itens, contador de código e validades) e o repository |
 | `quantities.py` | Quantidades de uma ordem (`required_base`) |
 | `errors.py` | Fábricas dos erros do módulo |

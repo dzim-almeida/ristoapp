@@ -179,6 +179,24 @@ async def products_of(session: AsyncSession, *, company_id: uuid.UUID, posting_i
     return list(await session.scalars(stmt))
 
 
+async def products_of_postings(
+    session: AsyncSession, *, company_id: uuid.UUID, posting_ids: list[uuid.UUID]
+) -> list[SalePostingProduct]:
+    """The products of the postings with a target (ignored ones out), by posting and position (Sales 22)."""
+    if not posting_ids:
+        return []
+    stmt = (
+        select(SalePostingProduct)
+        .where(
+            SalePostingProduct.company_id == company_id,
+            SalePostingProduct.posting_id.in_(posting_ids),
+            SalePostingProduct.target_kind != "ignore",
+        )
+        .order_by(SalePostingProduct.posting_id, SalePostingProduct.position)
+    )
+    return list(await session.scalars(stmt))
+
+
 async def lines_of(session: AsyncSession, *, company_id: uuid.UUID, posting_id: uuid.UUID) -> list[SalePostingLine]:
     stmt = (
         select(SalePostingLine)

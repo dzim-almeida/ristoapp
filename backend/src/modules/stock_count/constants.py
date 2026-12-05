@@ -45,3 +45,5 @@ UNEXPLAINED_AMBER_PERCENT = 15
 # Period CMV (Stock-Count 23), provisional values to calibrate with the client (count decision 131)
 OPERATIONAL_DAY_START_HOUR = 4  # the closing after midnight counts on the right day
 CMV_PERIOD_MAX_DAYS = 366
+
+RECENT_COUNTS_MAX = 50  # get_recent_counts of the public contract (Stock-Count 29 D5)

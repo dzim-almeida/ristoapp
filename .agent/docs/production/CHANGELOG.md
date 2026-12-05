@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Production 22 Rendimento por período e filtros da lista de Produções
+**Módulos afetados:** production (backend, contrato), dashboard (consumidor); frontend na Production 23
+### Adicionado
+- `get_yield_summary` (`YieldSummary`, `services/yield_summary.py`): ordens concluídas num período por faixa (baixo, um pouco abaixo, no planejado ou acima), em uma consulta.
+- `GET /production/orders`: `closed_from` e `closed_to` (pela conclusão) e `yield` (`below_planned`, `low`; só concluídas), com a mesma condição do resumo (`repository.yield_condition`).
+
 ## 2026-12-04 — Componentes da separação apagados
 **Módulos afetados:** production (frontend)
 ### Removido

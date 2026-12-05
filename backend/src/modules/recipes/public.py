@@ -9,6 +9,9 @@ Other modules import from here and nowhere else in `recipes`. Rules for this fil
 
 # Stock count (Tech-spec 17)
 from src.modules.recipes.services.item_use import ItemRecipeUse, get_item_recipe_use
+
+# Dashboard (Tech-spec 20)
+from src.modules.recipes.services.menu_costs import DishRef, MenuCosts, MenuDish, get_active_dishes, get_menu_costs
 from src.modules.recipes.services.production_recipes import (
     ProductionRecipe,
     ProductionRecipeLine,
@@ -53,4 +56,10 @@ __all__ = [
     "get_recipe_out",
     "list_recipe_category_options",
     "list_recipes",
+    # The unit CMV of the menu and the active dishes, for the dashboard (Tech-spec 20)
+    "DishRef",
+    "MenuCosts",
+    "MenuDish",
+    "get_active_dishes",
+    "get_menu_costs",
 ]

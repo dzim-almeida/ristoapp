@@ -42,7 +42,7 @@ As specs de outros módulos ficam na pasta do módulo dono e são listadas aqui 
 | [Sales 19](./completed/SPEC-19-FRONT-PAIRING-V2-SALES.md) | Frontend | Concluída | Pareamento v2: ações com hierarquia, sugestão explicada, receita em coluna, desfazer em lote |
 | [UI-14](../components/completed/SPEC-14-STALE-BALANCE-NOTICE-UI.md) | Frontend | Concluída | Aviso de saldo desatualizado em `shared/components` |
 | [Inventory 26](../inventory/completed/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Concluída | Aviso na Visão Geral e no detalhe do insumo |
-| [Sales 22](./SPEC-22-DASHBOARD-CONTRACT-SALES.md) | Backend | Backlog (série do dashboard) | Contrato de vendas do painel: já lançou venda, desempenho e ranking, esperado em R$, vendas atrasadas |
+| [Sales 22](./completed/SPEC-22-DASHBOARD-CONTRACT-SALES.md) | Backend | Concluída (2026-12-05) | Contrato de vendas do painel: já lançou venda, desempenho e ranking, esperado em R$, vendas atrasadas |
 
 Ordem de implementação, pontos de atenção e verificação final: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

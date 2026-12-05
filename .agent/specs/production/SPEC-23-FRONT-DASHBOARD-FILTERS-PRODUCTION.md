@@ -6,7 +6,7 @@
 | Camada       | Frontend |
 | Dependências | Production 22 (`closed_from`, `closed_to` e `yield` na API), Inventory 37 (`status=in_2_to_3_days` em Lotes), Production 04 (lista de ordens) e 08 (Lotes) |
 | Bloqueia     | Dashboard 09, 11 e 12 (atalhos "2 a 3 dias", "Ver na tabela de produções", a faixa "Rendimento baixo" e "Validade a revisar") |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 11, 44, 46 e 57; F14, F20 e F26; [Production 22](./SPEC-22-DASHBOARD-YIELD-PRODUCTION.md) |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 11, 44, 46 e 57; F14, F20 e F26; [Production 22](./completed/SPEC-22-DASHBOARD-YIELD-PRODUCTION.md) |
 
 > **Revisão 1 (2026-12-04) — decisão 57 do acordo:** entra o parâmetro que abre a fila "Validade a revisar".
 

@@ -13,7 +13,7 @@ Módulo das fichas técnicas (`tech-spec`). O custo não é gravado: é calculad
 | `public.py` | Contrato público, lido por `production`, `sales`, `operational` e `stock_count` |
 | `routers/` | Rotas de `categories` e `recipes` |
 | `schemas/` | Corpos de entrada e saída de categorias e fichas |
-| `services/` | Casos de uso: `recipes`, `categories`, `composition`, `tree` (ciclo e profundidade), `costing`, `listing`, `shelf_lives`, `production_recipes` e `item_use` (uso direto ou só em sub-receita) |
+| `services/` | Casos de uso: `recipes`, `categories`, `composition`, `tree` (ciclo e profundidade), `costing`, `listing`, `shelf_lives`, `production_recipes`, `item_use` (uso direto ou só em sub-receita) e `menu_costs` (CMV unitário do cardápio e fichas ativas, para o painel) |
 | `database/` | Models (categorias, fichas, itens, passos, contador de código e validades) e o repository |
 | `costing.py` | Aritmética de custeio e margem: funções puras, sem banco e sem `float` |
 | `dependencies.py` | `RecipeWriterContext`: quem cadastra e edita (admin e estoquista; o cozinheiro só lê) |

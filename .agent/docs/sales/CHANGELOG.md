@@ -1,5 +1,12 @@
 # Sales — Histórico de alterações
 
+## 2026-12-05 — Sales 22 Contrato de vendas para o painel
+**Módulos afetados:** sales (contrato), dashboard (consumidor)
+### Adicionado
+- `get_menu_ranking` (`services/ranking.py`): pratos vendidos num período, agrupados pela ficha ou pelo insumo de revenda, só com lançamentos inteiros na janela (os que cruzam a borda contados à parte), filtro por fichas e por revenda.
+- `get_sales_totals` (`services/expected.py`): Teórico em R$ (também parcial), faturamento e cobertura de várias janelas em duas consultas.
+- `get_sales_status` (o `get_status` de hoje), `SalesStatusOut` e `Rhythm` no `public.py`.
+
 ## 2026-12-04 — Sales 21 Vendas sem baixa nem divergência (telas)
 **Módulos afetados:** sales (frontend)
 ### Alterado
