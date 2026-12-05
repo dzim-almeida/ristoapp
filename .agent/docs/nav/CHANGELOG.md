@@ -1,5 +1,16 @@
 # Navegação — Histórico de alterações
 
+## 2026-12-05 — NAV-03 Painel só do admin e o início de cada papel
+**Módulos afetados:** nav (`router.ts`, testes), auth (guarda), dashboard (rota), components (`shared/layout/MainLayout/navigation.ts`)
+### Adicionado
+- `STOCK_HOME_ROUTE_NAME`, `PRODUCTION_HOME_ROUTE_NAME` e `homeRouteNameFor(role)` em `shared/layout/MainLayout/navigation.ts`, com `navigation.test.ts`.
+- Testes de rota, guarda e menu (casos 1 a 12).
+### Alterado
+- A rota do Painel ganha `roles: ['admin']`: o item some do menu do estoquista e do cozinheiro.
+- A guarda (`installAuthGuard`) leva quem não é admin da rota `painel` ao início do papel, com `replace` e sem "Acesso negado": estoquista no Estoque, cozinheiro em Produções. Vale para a raiz, o login, a troca de senha, o "Início" do breadcrumb e o "Voltar ao início".
+### Decisões
+- Revisões aplicadas: NAV-01 Revisão 8 e Auth 12 Revisão 5 (a spec pedia a "revisão 4" da NAV-01, que já ia na 7).
+
 ## 2026-11-13 — NAV-02 Área do dispositivo: cliente HTTP e rota-mãe
 **Módulos afetados:** nav (`router.ts`), components (`shared/api/device.ts`), production, recipes e operational (listas de rotas)
 ### Adicionado

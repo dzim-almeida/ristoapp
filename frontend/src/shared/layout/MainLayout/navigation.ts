@@ -22,8 +22,24 @@ declare module 'vue-router' {
   }
 }
 
-/** Dashboard route. "Início" in the breadcrumb leads to it (confirmed by NAV-01). */
+/**
+ * Dashboard route: the admin's home. "Início" in the breadcrumb leads to it (NAV-01), and the
+ * auth guard sends the other roles on to their own home (NAV-03).
+ */
 export const HOME_ROUTE_NAME = 'painel'
+
+/** The stockist's home (NAV-03): the parent route redirects to the stock overview. */
+export const STOCK_HOME_ROUTE_NAME = 'estoque'
+
+/** The cook's home (NAV-03): the parent route redirects to the production overview. */
+export const PRODUCTION_HOME_ROUTE_NAME = 'producao'
+
+/** Home of each role (NAV-03). Unknown or no role falls back to the dashboard, which decides. */
+export function homeRouteNameFor(role: string | null): string {
+  if (role === 'stockist') return STOCK_HOME_ROUTE_NAME
+  if (role === 'cook') return PRODUCTION_HOME_ROUTE_NAME
+  return HOME_ROUTE_NAME
+}
 
 /**
  * Logout route, defined by the auth feature (UI-03 revision 3). The name lives here

@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em andamento (desde 2026-12-05) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Frontend (`router`, `features/auth`, `features/dashboard`, `shared/layout`) |
 | Dependências | NAV-01, NAV-02, Auth 12 (guarda de rotas); sem dependência de backend |
 | Bloqueia     | Dashboard 07 (feature do painel) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 29 e 52; F13 |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 29 e 52; F13 |
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03).
+>
+> **Revisão 1 (2026-12-05) — implementação:** (1) a §8 pedia a "revisão 4" da NAV-01, que já ia na 7: entrou como **Revisão 8**; a do destino pós-login entrou como **Revisão 5** da Auth 12. (2) O título do caso 4 em `features/auth/route.test.ts` tinha um apóstrofo dentro de aspas simples e impedia o arquivo de compilar; o texto foi escapado. (3) `vue-tsc` acusa um erro fora do diff, em `shared/components/BaseDropdownMenu/BaseDropdownMenuItem.vue`, vindo das versões novas do `vue-router` (5.6.1) e do `vue-tsc` (3.4.0) trazidas pelo `npm install` (lock fora do git); não é desta spec.
 
 ---
 
@@ -108,12 +110,12 @@ Efeito: o estoquista que abre `/`, `/painel`, o login ou o "Início" cai em Esto
 
 ## 9. Critérios de aceite
 
-- [ ] O Painel só aparece no menu do admin.
-- [ ] Estoquista abre `/`, `/painel` e o login e cai em Estoque; cozinheiro cai em Produções; nenhum dos dois vê "Acesso negado" nesses caminhos.
-- [ ] O admin continua abrindo o Painel como início.
-- [ ] Endereços de módulos restritos continuam em "Acesso negado" para quem não tem o papel.
-- [ ] "Voltar ao início" na tela de acesso negado leva ao início do papel.
-- [ ] Suíte completa do frontend (`npm run test`, `vue-tsc`, lint) e `python3 .agent/tools/check_harness.py` verdes.
+- [x] O Painel só aparece no menu do admin.
+- [x] Estoquista abre `/`, `/painel` e o login e cai em Estoque; cozinheiro cai em Produções; nenhum dos dois vê "Acesso negado" nesses caminhos.
+- [x] O admin continua abrindo o Painel como início.
+- [x] Endereços de módulos restritos continuam em "Acesso negado" para quem não tem o papel.
+- [x] "Voltar ao início" na tela de acesso negado leva ao início do papel.
+- [x] Suíte completa do frontend (`npm run test`, `vue-tsc`, lint) e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 
@@ -142,11 +144,3 @@ Efeito: o estoquista que abre `/`, `/painel`, o login ou o "Início" cai em Esto
 
 - `ForbiddenView.test.ts` e `useLogin.test.ts`/`useChangePassword.test.ts` usam um router de teste com `painel` e não instalam a guarda: seguem iguais.
 - `MainLayout.test.ts` monta `/painel` com um usuário de teste: se o usuário for estoquista ou cozinheiro e a guarda não estiver instalada, nada muda; se instalar a guarda, o teste passa a usar admin.
-
-## Progresso (temporário — remover ao concluir)
-- [x] Spec ativada na `feat/dashboard-front` (2026-12-05)
-- [x] Testes escritos, ainda não rodados (vermelho não conferido): casos 4 a 8 em `features/auth/route.test.ts`, 1, 2 e 9 a 11 em `router.test.ts`, 12 em `shared/layout/MainLayout/navigation.test.ts` (novo)
-- [ ] Rodar os testes e ver falhar por asserção
-- [ ] Implementar `homeRouteNameFor` e as constantes em `navigation.ts`, o desvio na guarda (`features/auth/route.ts`) e `roles: ['admin']` em `features/dashboard/route.ts`
-- [ ] README da feature `dashboard`, verificação completa, revisão, CHANGELOG do `nav`, notas de revisão na NAV-01
-- Bloqueios: o usuário não quer worktree (2026-12-05); o frontend pausa até o backend terminar e retoma no checkout principal

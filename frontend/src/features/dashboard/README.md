@@ -10,7 +10,7 @@ A tela mostra `ModuleUnderConstruction` até existir a spec do módulo, que troc
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `dashboardRoutes`. Rotas filhas do `MainLayout` (NAV-01). |
+| `route.ts` | `dashboardRoutes`. Rota filha do `MainLayout` (NAV-01), só admin (NAV-03): os outros papéis vão ao início deles pela guarda. |
 | `views/` | `DashboardView.vue`: placeholder |
 
 ## Dependências
@@ -25,4 +25,4 @@ Sem testes próprios por enquanto. `frontend/src/router.test.ts` testa o roteado
 ## Docs e specs
 
 - [`nav/SUMMARY.md`](../../../../.agent/docs/nav/SUMMARY.md): rotas da área autenticada
-- [`specs/nav/`](../../../../.agent/specs/nav/README.md): NAV-01
+- [`specs/nav/`](../../../../.agent/specs/nav/README.md): NAV-01 e NAV-03

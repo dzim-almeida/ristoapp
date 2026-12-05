@@ -3,7 +3,7 @@
 import { watch } from 'vue'
 import type { RouteLocationNormalized, RouteRecordRaw, Router } from 'vue-router'
 
-import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME, homeRouteNameFor } from '@/shared/layout/MainLayout/navigation'
 
 import { parseRedirect } from './schemas/redirect.schema'
 import { useAuthStore } from './store'
@@ -108,6 +108,12 @@ export function installAuthGuard(router: Router): void {
     }
 
     if (!isPublic(to) && !auth.isAuthenticated) return loginFor(to)
+
+    // The dashboard is the admin's only: the other roles go to their own home instead of
+    // "access denied", since every "home" link (root, login, breadcrumb) points here (NAV-03)
+    if (to.name === HOME_ROUTE_NAME && auth.isAuthenticated && auth.role !== null && auth.role !== 'admin') {
+      return { name: homeRouteNameFor(auth.role), replace: true }
+    }
 
     if (!hasRequiredRoles(to, (roles) => auth.hasRole(...roles))) {
       return { name: 'forbidden', replace: true }

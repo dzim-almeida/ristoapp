@@ -9,6 +9,6 @@ export const dashboardRoutes: RouteRecordRaw[] = [
     path: 'painel', // relative: child of the MainLayout
     name: HOME_ROUTE_NAME, // 'painel'
     component: () => import('./views/DashboardView.vue'),
-    meta: { title: 'Painel', nav: { icon: LayoutGrid, order: 10 } },
+    meta: { title: 'Painel', nav: { icon: LayoutGrid, order: 10 }, roles: ['admin'] }, // admin only (NAV-03)
   },
 ]

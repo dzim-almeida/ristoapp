@@ -331,7 +331,7 @@ describe('installAuthGuard', () => {
     expect(current().name).toBe('stock')
   })
 
-  it('lets the admin into the dashboard, which is the admin's only', async () => {
+  it('lets the admin into the dashboard, which is the admin\'s only', async () => {
     // NAV-03 · case 4
     withSession('admin')
 
