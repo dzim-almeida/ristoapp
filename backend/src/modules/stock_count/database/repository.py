@@ -1430,6 +1430,25 @@ async def counted_rounds_of_items(
     return [CountedRound(*row) for row in (await session.execute(stmt)).all()]
 
 
+async def recent_validated_executions(
+    session: AsyncSession, *, company_id: uuid.UUID, limit: int, complete_only: bool
+) -> list[StockCountExecution]:
+    """Completed counts not reversed, the newest cut first, then the highest code (Stock-Count 29)."""
+    stmt = (
+        select(StockCountExecution)
+        .where(
+            StockCountExecution.company_id == company_id,
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),
+        )
+        .order_by(_cut().desc(), StockCountExecution.code_number.desc())
+        .limit(limit)
+    )
+    if complete_only:
+        stmt = stmt.where(StockCountExecution.completeness == "complete")
+    return list(await session.scalars(stmt))
+
+
 async def last_complete_execution(session: AsyncSession, *, company_id: uuid.UUID) -> StockCountExecution | None:
     """The complete count, completed and not reversed, with the latest cut: where the open week of
     the losses tab starts (Stock-Count 27 D3, revised by Stock-Count 31 §6.9)."""

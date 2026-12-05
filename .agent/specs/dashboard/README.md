@@ -11,7 +11,7 @@
 | 3 | [Inventory 39](../inventory/completed/SPEC-39-DECLARED-LOSS-COST-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05) |
 | 4 | [Inventory 40](../inventory/completed/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05) |
 | 4b | [Stock-Count 31](../stock-count/completed/SPEC-31-CLOSING-DAY-STOCK-COUNT.md) | `stock_count` | Backend | Concluída (2026-12-05) |
-| 5 | [Stock-Count 29](../stock-count/SPEC-29-DASHBOARD-CONTRACT-STOCK-COUNT.md) | `stock_count` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
+| 5 | [Stock-Count 29](../stock-count/completed/SPEC-29-DASHBOARD-CONTRACT-STOCK-COUNT.md) | `stock_count` | Backend | Concluída (2026-12-05) |
 | 6 | [Sales 22](../sales/SPEC-22-DASHBOARD-CONTRACT-SALES.md) | `sales` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 7 | [Tech-spec 20](../tech-spec/SPEC-20-DASHBOARD-CONTRACT-TECH-SPEC.md) | `recipes` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 8 | [Production 22](../production/SPEC-22-DASHBOARD-YIELD-PRODUCTION.md) | `production` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |

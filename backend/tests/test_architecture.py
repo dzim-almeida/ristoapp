@@ -424,6 +424,27 @@ SALES_PUBLIC_API = {
 }
 
 
+# Stock-Count 29 §6.4: what the dashboard reads of the stock count
+STOCK_COUNT_PUBLIC_API = {
+    "CmvQuery", "CmvPeriodOut", "CmvDayOut", "CmvWindowOut", "CmvSeal", "CmvDayStatus", "CmvSpread",
+    "CountReportOut", "ReportItemOut", "WeekCmvOut", "ReportBand",
+    "CountRef", "CountPendings",
+    "OPERATIONAL_DAY_START_HOUR", "DEFAULT_TIMEZONE", "CMV_PERIOD_MAX_DAYS", "operational_day", "keep_last_cut_per_day",
+    "get_period_cmv", "get_count_report", "get_recent_counts", "get_count_pendings",
+}  # fmt: skip
+
+
+def test_stock_count_public_contract_exposes_the_readings_and_no_model():
+    """Stock-Count 29 · case 11."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.stock_count.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == STOCK_COUNT_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
 def test_sales_public_contract_exposes_the_readings_and_no_model():
     """Sales 20 · §5.2."""
     from src.core.database.base import Base
