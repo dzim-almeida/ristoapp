@@ -92,8 +92,13 @@ const deactivateOpen = computed({
           Módulo culinário
         </p>
         <h1 id="recipes-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Fichas Técnicas</h1>
+        <!-- F15 (2026-12-04): the cook sees no costs, so the subtitle does not promise them -->
         <p class="mt-1 text-sm text-text-muted">
-          Padronização de receitas, controle de custos (CMV), rendimento e engenharia de cardápio da cozinha.
+          {{
+            canViewCosts
+              ? 'Padronização de receitas, controle de custos (CMV), rendimento e engenharia de cardápio da cozinha.'
+              : 'Padronização de receitas e rendimento da cozinha.'
+          }}
         </p>
       </div>
       <!-- "Categorias" (admin, Tech-spec 05) and "Ficha técnica" (admin and stockist, Tech-spec 07), Figma 420:2 -->

@@ -8,7 +8,7 @@ import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog } from '@/shared/compon
 
 import type { NewPending } from '../composables/useValidateExecution'
 import type { Execution, ResultSummary } from '../types'
-import { adjustmentTone, cutMoment, formatSigned, NEW_PENDING_TEXTS } from '../utils'
+import { adjustmentTone, cutMoment, formatSigned, instantTime, localDay, NEW_PENDING_TEXTS, weekdayDay } from '../utils'
 
 const {
   execution,
@@ -45,7 +45,8 @@ const cards = computed(() => [
   { key: 'shortage', label: 'Sai', value: summary.shortage_value === undefined ? '—' : formatSigned(summary.shortage_value, 'money'), tone: adjustmentTone(summary.shortage_value) },
   { key: 'surplus', label: 'Sobras', value: summary.surplus_value === undefined ? '—' : formatSigned(summary.surplus_value, 'money'), tone: adjustmentTone(summary.surplus_value) },
   { key: 'items', label: 'Insumos', value: String(summary.items_counted), tone: 'neutral' as const },
-  { key: 'cut', label: 'Corte', value: cutAt ? cutMoment(cutAt) : '—', tone: 'neutral' as const },
+  // F11: day and time apart, so the narrow card breaks the line instead of cutting the time
+  { key: 'cut', label: 'Corte', value: cutAt ? weekdayDay(localDay(new Date(cutAt))) : '—', time: cutAt ? `· ${instantTime(cutAt)}` : null, tone: 'neutral' as const },
 ])
 const newTexts = computed(() =>
   (newPendings ?? []).map((entry) => {
@@ -78,7 +79,8 @@ const description = computed(() =>
       <dl data-part="validate-summary" class="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-muted/40 p-4 sm:grid-cols-4">
         <div v-for="card in cards" :key="card.key" :data-part="`validate-${card.key}`">
           <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ card.label }}</dt>
-          <dd :class="['text-lg font-bold whitespace-nowrap', colors[card.tone]]">{{ card.value }}</dd>
+          <!-- prettier-ignore -->
+          <dd :class="['text-lg font-bold', 'time' in card ? '' : 'whitespace-nowrap', colors[card.tone]]">{{ card.value }}<template v-if="'time' in card && card.time">{{ ' ' }}<span data-part="validate-cut-time" class="whitespace-nowrap">{{ card.time }}</span></template></dd>
         </div>
       </dl>
       <div class="flex flex-col gap-1">

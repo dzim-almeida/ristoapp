@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Correções da verificação ponta a ponta
+**Módulos afetados:** transactions (feature `movements`). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+### Alterado
+- As abas "Movimentações | Perdas declaradas" viram o `BaseSegmentedControl` do Figma; a aba Perdas tem subtítulo próprio (Transactions 20, Revisão 5).
+- **F13:** a linha de leitura de etiqueta mostra "Lote {código}" na coluna Motivo, e a lista (`GET /inventory/movements`) segue a data mostrada, desempatada pela ordem do livro. Saldo e custo médio não mudam (Inventory 29, Revisão 4).
+- **F18:** o card "Estornos" conta estornos, não linhas: o estorno de uma contagem ou de um lançamento conta uma vez (Transactions 03, Revisão 4).
+### Corrigido
+- `DeviceDeclaredLossHost` trata o `cancelled` do diálogo (o `vue-tsc` acusava TS2322) e atualiza a lista também ao cancelar uma perda.
+
 ## 2026-12-04 — O atalho "Ajustar estoque" sai do resultado da contagem (Stock-Count 20)
 **Módulos afetados:** transactions (feature `movements`), `shared/composables`
 ### Removido

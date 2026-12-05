@@ -56,7 +56,7 @@ async def test_a_count_line_is_not_reversed_by_hand(client, admin_password, db_s
 
 
 async def test_the_cards(client, as_admin, db_session, count_ctx, rice, make_item, with_cost):
-    """Case 54."""
+    """Case 54. Revised by F18 (2026-12-04): the reversed count counts once in "Estornos", not per line."""
     beans = await make_item(name="Feijão")
     await with_cost(beans, 1000, "0.02")
     ref = reference()
@@ -67,7 +67,8 @@ async def test_the_cards(client, as_admin, db_session, count_ctx, rice, make_ite
     reversed_ = await _summary(client, as_admin)
 
     assert counted["production_use_value"] == "50.00"
-    assert (reversed_["production_use_value"], reversed_["reversals_count"]) == ("0.00", 0)
+    assert counted["reversals_count"] == 0
+    assert (reversed_["production_use_value"], reversed_["reversals_count"]) == ("0.00", 1)
 
 
 async def test_the_history_of_a_lot(client, as_admin, db_session, make_item, make_lot, add_movement):

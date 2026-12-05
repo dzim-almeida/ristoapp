@@ -10,10 +10,11 @@ import { portionUnits } from '../utils'
 const { unit, errors = {} } = defineProps<{
   /** Unit of the order: the portion takes it or a smaller one of the same dimension. */
   unit: Unit
-  errors?: Partial<Record<'quantity' | 'unit' | 'count', string>>
+  errors?: Partial<Record<'kind' | 'quantity' | 'unit' | 'count', string>>
 }>()
 
-const kind = defineModel<'whole' | 'portions'>('kind', { required: true })
+/** '' = nothing chosen yet (F5): the completion has no default. */
+const kind = defineModel<'whole' | 'portions' | ''>('kind', { required: true })
 const quantity = defineModel<string | null>('quantity', { required: true })
 const portionUnit = defineModel<Unit>('portionUnit', { required: true })
 const count = defineModel<string>('count', { required: true })
@@ -35,6 +36,7 @@ const units = computed<SelectOption[]>(() => portionUnits(unit).map((value) => (
       </div>
       <BaseSegmentedControl v-model="kind" :options="KINDS" legend="Porcionamento" />
     </div>
+    <p v-if="errors.kind" data-part="portioning-error" class="text-sm text-danger-text" role="alert">{{ errors.kind }}</p>
     <div v-if="kind === 'portions'" class="grid gap-4 sm:grid-cols-3">
       <BaseField label="Quantidade por porção" :error="errors.quantity">
         <BaseDecimalInput v-model="quantity" :places="3" name="portionQuantity" />

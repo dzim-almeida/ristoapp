@@ -52,11 +52,19 @@ const editing = computed(() => state.value === 'dirty' || state.value === 'savin
 
 // While editing, the total of the client for an answer at once; then the one of the server (D7)
 const total = computed(() => (editing.value ? toDisplayTotal(rows.value, info.value) : props.item.total))
-const badge = computed(() =>
-  ITEM_STATUS_BADGES[itemBadge(editing.value ? { status: total.value === null ? props.item.status : 'counted', total: total.value } : props.item)],
-)
+// Editing with every part empty: a raw item goes back to pending; a semi-prepared one keeps its labels
+const editingStatus = computed(() => (total.value !== null ? 'counted' : semi.value ? props.item.status : 'pending'))
+const badge = computed(() => ITEM_STATUS_BADGES[itemBadge(editing.value ? { status: editingStatus.value, total: total.value } : props.item)])
 const unit = computed(() => UNIT_LABELS[info.value.unit])
 const withUnit = (value: string | null) => (value === null ? '—' : `${formatDecimal(value)} ${unit.value}`)
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+/** A semi-prepared item with no unlotted part: its total is the labels read (F1). */
+const totalText = computed(() => {
+  if (!semi.value || total.value !== null || props.item.status === 'pending') return withUnit(total.value)
+  if (props.item.labels_read === 0) return 'Sem etiquetas'
+  const pots = props.item.pots_weighed
+  return [plural(props.item.labels_read, 'etiqueta', 'etiquetas'), pots > 0 && plural(pots, 'pote', 'potes')].filter(Boolean).join(' · ')
+})
 
 function update(index: number, row: MeasurementRowValues): void {
   autosave.edit(rows.value.map((current, position) => (position === index ? row : current)))
@@ -133,7 +141,7 @@ function add(): void {
       <div class="flex flex-row items-center justify-between gap-2 md:flex-col md:items-end md:justify-start md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1">
         <div class="flex flex-col md:items-end">
           <span class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Total</span>
-          <span data-part="total" class="text-lg font-bold text-text">{{ withUnit(total) }}</span>
+          <span data-part="total" class="text-lg font-bold text-text">{{ totalText }}</span>
         </div>
         <div class="flex flex-col items-end gap-1">
           <BaseBadge data-part="item-badge" :tone="badge.tone" shape="pill" size="sm" uppercase dot>{{ badge.label }}</BaseBadge>

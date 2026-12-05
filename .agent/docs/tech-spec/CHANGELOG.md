@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Subtítulo das Fichas para quem não vê custos (F15)
+**Módulos afetados:** tech-spec (frontend em `features/recipes`)
+### Alterado
+- O cozinheiro e o aparelho leem "Padronização de receitas e rendimento da cozinha." (Tech-spec 19, Revisão 3).
+
 ## 2026-12-03 — Tech-spec 19 Ficha sem nível de estoque para o cozinheiro (tela)
 **Módulos afetados:** tech-spec (frontend em `features/recipes`), operational (aparelho, mesma tela)
 ### Alterado

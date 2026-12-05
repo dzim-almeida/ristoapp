@@ -58,8 +58,8 @@ from src.modules.inventory.services import audit, ledger, lots
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
 from src.modules.inventory.valuation import (
-    BELOW_MINIMUM_LEVELS,
     entry_total,
+    is_below_minimum,
     moving_average_after,
     round_half_up,
     stock_level,
@@ -465,7 +465,7 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: ItemsS
     below_minimum = sum(
         1
         for state in active
-        if stock_level(snapshots[state.id].balance, state.min_stock, state.max_stock) in BELOW_MINIMUM_LEVELS
+        if is_below_minimum(snapshots[state.id].balance, state.min_stock, state.max_stock)
     )
     total_value: Decimal | None = None
     if can_view_costs(ctx):

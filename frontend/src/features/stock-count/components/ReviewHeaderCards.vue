@@ -27,6 +27,11 @@ const composition = computed(() => {
   if (completeness.value === 'partial') parts.push(`${missingItems.value} ${missingItems.value === 1 ? 'insumo fora' : 'insumos fora'}`)
   return parts.filter(Boolean).join(' · ')
 })
+// F10: only the validation writes the composition; before it, the stockist (no pendings) is told so
+const completenessText = computed(() => {
+  if (completeness.value) return complete.value ? 'Completa' : 'Parcial'
+  return execution.status === 'awaiting_validation' ? 'Definida na validação' : '—'
+})
 const origin = computed(() => {
   if (execution.origin === 'correction') return { title: 'Contagem corretiva', detail: execution.corrects ? `Corrige ${execution.corrects.code}` : '' }
   if (execution.origin === 'ad_hoc') return { title: 'Contagem avulsa', detail: '' }
@@ -59,7 +64,7 @@ const LABEL = 'text-2xs font-semibold tracking-wide text-text-muted uppercase'
       <dd class="flex items-center gap-2">
         <component :is="complete ? Check : CircleDashed" class="size-5 shrink-0 text-text-muted" aria-hidden="true" />
         <span class="flex flex-col">
-          <span data-part="completeness" class="font-semibold text-text">{{ completeness ? (complete ? 'Completa' : 'Parcial') : '—' }}</span>
+          <span data-part="completeness" class="font-semibold text-text">{{ completenessText }}</span>
           <span v-if="composition" data-part="composition" class="text-xs text-text-muted">{{ composition }}</span>
         </span>
       </dd>

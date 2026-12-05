@@ -89,6 +89,9 @@ describe('OrderDetailView', () => {
     input.value = '15'
     input.dispatchEvent(new Event('input'))
     await flushPromises()
+    // No portioning comes chosen (F5)
+    ;[...dialog()!.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((node) => node.textContent?.trim() === 'Lote inteiro')!.click()
+    await flushPromises()
     const before = get.mock.calls.length
 
     ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Continuar')!.click()

@@ -5,7 +5,7 @@ import type { AdHocFormValues } from '../types'
 
 /** The admin counts by default; the stockist sends no responsible (the server uses the caller, D4). */
 export const adHocFormDefaults = (responsibleId: string | null): AdHocFormValues => ({
-  scope: 'groups',
+  scope: 'all', // F15: the whole stock, as a routine of all items; a group is a choice
   categoryIds: [],
   groupIds: [],
   itemIds: [],

@@ -1,5 +1,33 @@
 # Stock-Count — Histórico de alterações
 
+> Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+
+## 2026-12-04 — Correções da verificação ponta a ponta (fase 2)
+**Módulos afetados:** stock-count (frontend). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](./VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+### Corrigido
+- **F3:** "Ler etiquetas" da contagem lê o código do erro com `toApiError`. O pote de lote inteiro volta a pedir o peso, e as recusas mostram a mensagem certa, no lugar de "Tente novamente" (Stock-Count 19, Revisão 4).
+- **F1:** o semi-preparado contado pelas etiquetas, ou por "Não há etiquetas", aparece como "Contado" na medição. O TOTAL mostra "{n} etiquetas · {m} potes" ou "Sem etiquetas" (Stock-Count 19, Revisão 4).
+- **G-1:** a legenda de "Semi produzido" no CMV da semana deixa de ser o fixo "molho e base" e passa a "produção da semana" (Stock-Count 21, Revisão 5).
+- **F17:** o CMV por período com fim depois de hoje pede até hoje, no lugar do erro `CMV_PERIOD_INVALID` (Stock-Count 24, Revisão 4).
+- **F16:** "Digitar código" esvazia os campos depois de uma leitura boa (Stock-Count 19, Revisão 5).
+- **F15:** a medição de uma contagem estornada diz "Contagem estornada", não "Contagem concluída" (Stock-Count 10, Revisão 5).
+- Teste do menu "+" (`StockCountView.test.ts`) sem o `pointerdown`, que o jsdom recusa, e o do envio (`ExecutionProgressView.test.ts`) com o texto novo do corte.
+### Alterado
+- **F2:** Conferência e Resultado não mostram mais o aviso "Nenhuma venda foi lançada ainda… Lance as vendas antes de ajustar o estoque", porque as vendas são só análise (decisão 118). Ver as Revisões 7 da Stock-Count 11 e 4 da 12.
+- **F4:** a tabela "Semi-preparado" do relatório ganha a coluna SAIU, com quantidade e R$, para que o não explicado feche com o que saiu (Stock-Count 21, Revisão 5).
+- **F8:** o vazio do CMV por período e da cascata da semana explica quando o CMV começa (Stock-Count 24, Revisão 4).
+- **F19:** o status do insumo em "Ler etiquetas" diz "lida(s) agora", porque conta só as leituras do diálogo (Stock-Count 19, Revisão 5).
+- **F10 e F11:** "Composição" diz "Definida na validação" antes da validação; o corte do diálogo de validar mostra dia e hora sem quebrar; antes do envio, "Corte: ao enviar, hoje (data)"; o aviso do estorno não repete "Contagem estornada" (Stock-Count 11, Revisão 8; 10, Revisão 5; 20, Revisão 5).
+- **F15:** a "Nova contagem" abre em "Todos os insumos" e o horário da rotina seleciona tudo ao focar (Stock-Count 09, Revisão 4).
+### Removido
+- Com o OK do usuário, o código do aviso de vendas que ficou sem uso depois do F2: `SalesStatusNotice.vue`, `useSalesStatus` e `schemas/sales-status.schema.ts` da contagem, mais `getSalesStatus`, `salesNoticeNeeded`, `SALES_STATUS_STALE_MS`, a chave `salesStatus`, o tipo `SalesStatus`, a fixture e os testes deles. O `useSalesStatus` de `sales` segue.
+### Decidido (usuário, 2026-12-04)
+- **I-1:** o estoquista vê os valores em R$ no Estoque. Fica como está; o frame J03 do Figma é que está desatualizado.
+- **E-1:** a tela diz "Grupos". Fica como está.
+- **F9:** o insumo sem ficha nenhuma é julgado no relatório. Fica como está (Stock-Count 18 §151).
+- **P17:** as vendas são lançadas toda semana.
+- **F13 e F18:** a lista de Movimentações segue a data mostrada, e o estorno de uma contagem conta uma vez no card "Estornos" (ver o CHANGELOG de transactions).
+
 ## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
 **Módulos afetados:** inventory (backend, migração e frontend), movements (frontend), production, operational e sales (testes), stock-count (fecha a série)
 ### Removido
@@ -83,101 +111,4 @@
 - `GET /stock-count/declared-losses/summary`: os cartões da aba (semana aberta desde o corte da última contagem validada, completa ou parcial; valor só para o admin; causa mais comum no mês; insumos com perda maior que a saída na última contagem) e as pessoas do filtro.
 ### Alterado
 - O relatório (Stock-Count 18) passa a ler o consumo real e a perda declarada por `consumption_and_losses`, a mesma regra da aba; a resposta não muda.
-
-## 2026-12-02 — Stock-Count 23 CMV por período (backend)
-**Módulos afetados:** stock-count, inventory (leitura `get_daily_ledger_totals`), production (`get_completed_order_costs`) e sales (`get_sales_period`), só leituras
-### Adicionado
-- `GET /stock-count/cmv?start=&end=` (admin): o CMV de até 366 dias operacionais (das 4 h às 4 h), dia a dia, com selo exato, rateado ou estimado, os dias não exatos e o valor deles, e o % do faturamento quando lançamentos inteiros cobrem todos os dias.
-- Entre dois cortes de contagens completas, o que tem dia conhecido fica no dia e o resto da janela é rateado pelo esperado das vendas (todos os dias com lançamento de um dia) ou em partes iguais; o último dia recebe os centavos. Depois do último corte, o dia é estimado pela média do resto da última janela. Contagem estornada junta as janelas vizinhas.
-
-> Entradas anteriores a 2026-11-26: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
-
-## 2026-12-02 — Stock-Count 18 Relatório da contagem e CMV da semana (backend)
-**Módulos afetados:** stock-count, inventory (leituras `get_item_ledger_totals` e `get_period_ledger_totals`), production, sales e recipes (leituras)
-### Adicionado
-- `GET .../executions/{id}/report` (admin): por insumo, de marco a marco (pelo lançamento do livro), o consumo real contra o estimado das OPs, o esperado pelas vendas e as perdas declaradas, com o não explicado, o percentual e a faixa (verde até 5%, âmbar até 15%, vermelho acima). Insumo de uso direto sem vendas em todos os dias da janela não é julgado. Semi com a quebra lida, sem leitura, descartada e sobra.
-- CMV da semana, de corte a corte, por parte (bruto contado, semi produzido, saída do semi, descartes, sobras e outros), com `closed` quando as duas contagens são completas. As devolvidas e não encontradas, por pessoa e insumo (128).
-- Visão Geral com `last_complete_count_at` (R19).
-### Alterado
-- Contagem estornada não vale como anterior e o relatório dela responde `409 COUNT_REVERSED`.
-
-## 2026-12-02 — Stock-Count 17 Estorno da contagem (backend)
-**Módulos afetados:** stock-count, inventory (gravação `reverse_stock_count`)
-### Adicionado
-- `POST .../executions/{id}/reversal` (admin, senha e motivo): desfaz no livro tudo o que a validação gravou, com a data do corte; etiquetas baixadas voltam a Guardada e as devolvidas a Usada. A contagem fica Concluída, com `reversed_at`, `reversed_by_name`, `reversal_reason` e o evento `reversed`. Migração `37914b890e16`.
-- Recusas: `COUNT_ALREADY_REVERSED`, `COUNT_SUPERSEDED` (contagem posterior do insumo, com ou sem diferença), `COUNT_REVERSAL_BALANCE`, `COUNT_REVERSAL_LABELS` e `INVALID_PASSWORD`.
-### Alterado
-- `last_counted_at` e a janela do aviso de consumo ignoram as contagens estornadas.
-
-## 2026-12-02 — Stock-Count 16 Pendências e "Validar e baixar" (backend)
-**Módulos afetados:** stock-count, inventory (gravação `post_stock_count`, leituras de etiquetas e linhas), production (leituras `get_count_orders` e `get_item_estimates`)
-### Adicionado
-- A validação **grava no livro-razão**, tudo ou nada, a diferença de cada insumo contado: bruto contra o marco mais as compras recebidas antes dele (109); semi pelo "Sem lote", pelos potes (120) e pelas etiquetas que faltaram (111, com "devolvida por" da 128). Data do fato = corte. Migração `a6c2d9e47b15`.
-- `GET .../executions/{id}/pendings` (admin): pendências obrigatórias (recontagem, sobra acima da tolerância, etiqueta usada achada) e avisos (OP aberta no corte ou concluída durante a medição, recontagem depois do corte, consumo abaixo de 85% do estimado, compra depois do marco), com "completa" ou "parcial".
-- Corte da contagem (`cut_at`) no primeiro envio (119). Tolerância da sobra (1%, piso de 5 g/ml, zero em `un`) e aceite com motivo; atestado de compras obrigatório. A contagem guarda o que gravou (`written_*`, `outcome*` das etiquetas, `completeness`, `missing_items`).
-- Resumo com `labels_missing` ("sem leitura") e `items_without_difference`; resultado com `written_quantity`, `written_value` e `surplus_status`.
-### Alterado
-- Corpo de `POST .../validate`: `purchases_attested`, `causes`, `accepted_surpluses` e `found_labels`. Sai `accepted_moved_item_ids` e o erro `MOVED_ITEMS_NOT_ACKNOWLEDGED`; as causas perdem `unlogged_entry` e `count_error` (decisão 53 da baixa). Erros novos: `PURCHASES_NOT_ATTESTED`, `VALIDATION_PENDINGS`, `SURPLUS_WITHOUT_COST`, `COUNT_BALANCE_NEGATIVE` e `PENDING_ITEM_INVALID`.
-
-## 2026-12-02 — Stock-Count 15, revisão 2: leitura única das etiquetas (backend)
-### Alterado
-- A etiqueta é lida na contagem inteira (`POST .../executions/{id}/labels`): vai para o insumo dela e o deixa contado. Insumo fora da contagem: `LABEL_ITEM_NOT_IN_COUNT`. Sai a leitura por insumo.
-
-## 2026-12-01 — Stock-Count 25 Rotina com "Todos os insumos" (backend)
-**Módulos afetados:** stock-count, inventory (leitura `list_countable_item_ids`)
-### Adicionado
-- `all_items` na rotina, no lugar dos grupos: composição calculada ao iniciar (ativos, e inativos com saldo), com `COUNT_TOO_MANY_ITEMS` acima de 1.000. Prévia com `too_large`. Migração `c8e4713b5a90`.
-### Alterado
-- A contagem avulsa "todos" também leva os inativos com saldo: "contagem completa" tem um critério só.
-
-## 2026-12-01 — Stock-Count 15 Marco por insumo, etiquetas e peso do pote (backend)
-**Módulos afetados:** stock-count, inventory (leitura `get_unlotted_balances`)
-### Adicionado
-- Marco por insumo no primeiro salvamento (saldo, custo, marcador, hora e, no semi-preparado, o "Sem lote" e as etiquetas em estoque). Movimento entre dois salvamentos recusa com `ITEM_MOVED_WHILE_MEASURING`; `restart` mede de novo.
-- Etiquetas lidas na contagem, por QR ou código, e o peso do pote de lote inteiro: `GET`, `POST` e `DELETE .../items/{item_id}/labels`. Migração `b5d82a6f3e17`.
-### Alterado
-- Resultado, resumo e acurácia comparam com o marco; o semi-preparado, por etiquetas, potes e sem lote. A contagem ainda não grava no livro (Stock-Count 16).
-- O semi-preparado aceita medição sem parcelas ("não há nada sem lote").
-
-## 2026-12-01 — Planejamento da baixa pela contagem e pela etiqueta (só documentos, nada implementado)
-**Módulos afetados:** stock-count, inventory, production, sales, operational, tech-spec, transactions (planejamento)
-### Adicionado
-- [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) (aceita) e [acordo da contagem e da etiqueta](./ACORDO-CONTAGEM-E-ETIQUETA.md) (fechado, decisões 81 a 141, 29 specs propostas, 31 casos simulados).
-- [Planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md), [documento explicativo](./COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e [PDF do cliente](./anexos/Como_Funciona_Producao_e_Contagem.pdf). Os dois últimos são anteriores às Revisões 4 e 5 (CMV por período e lacunas das telas).
-### Alterado
-- ADR-001, acordo da baixa (38 a 80) e planejamento anterior: substituídos, guardados como registro.
-- Notas de revisão nos acordos de `production` (dois), `operational`, `sales` e Contagem, na ADR-001 de `sales`, no `AGENT.md`, na regra do backend e nos índices das specs.
-### Decisões
-- Bruto sai só pela contagem; semi-preparado pela etiqueta; OP registra e estima; CMV por período pela data do fato. Pendentes com o cliente: P17, P23 e P25. A Inventory 28 está suspensa até ser reescrita.
-
-## 2026-11-26 — Stock-Count 14 Correções do usuário (frontend e backend do módulo)
-**Módulos afetados:** stock-count (backend e frontend), transactions (feature `movements`: `StockAdjustmentHost`), components (`shared/composables/useStockAdjustment`), composição (`App.vue`)
-### Adicionado
-- Trilha "Histórico da contagem" também no progresso e na conferência; "Responsável alterado" diz "De X para Y." com a hora e quem trocou, e "Contagem iniciada" diz o responsável inicial (`started` grava `details.responsible`).
-- Acuracidade com cor por faixa (≥ 98% verde, ≥ 95% âmbar, ≥ 90% vermelho, abaixo vermelho escuro), com o nome da faixa para leitor de tela: cartões do resultado e da conferência, diálogo "Validar contagem" e histórico da rotina (`AccuracyValue`).
-- Modalidade em dois cartões de opção ("Contagem cega", "Contagem aberta"), como o tipo da ficha técnica, na rotina, na avulsa e na corretiva (`ModalityCards`).
-### Alterado
-- "Ajustar estoque" abre a "Nova Movimentação" **na própria tela do resultado**, preenchida, pela ponte `shared/composables/useStockAdjustment.ts`; ao confirmar, a tela diz "Ajuste de X registrado." e continua no resultado. A gravação é o `POST /inventory/movements` de sempre. Revisão das decisões 3 e 14.
-- "Execução/Execuções" vira "Contagem/Contagens" em todo texto de tela; a aba Contagens vem antes de Rotinas e é a padrão (`aba=rotinas` para a outra). Revisão da decisão 32.
-- "Adicionar insumos" do formulário do grupo passa a botão secundário.
-- Medição: as abas "Todos (N) | Pendentes (N) | Contados (N)" e a busca ficam juntas no topo do cartão dos itens, com a busca ocupando o resto da linha (opção B2 do Figma, só a barra de filtros).
-### Corrigido
-- A faixa de lotes do semi-preparado (conferência e resultado) não lista mais lotes esgotados (`GET .../lots` sem `depleted`).
-
-## 2026-11-26 — Stock-Count 13 Responsivo das telas de contagem (frontend)
-**Módulos afetados:** stock-count (frontend), components (`BaseTable` em cartões, opt-in)
-### Adicionado
-- Celular (< 640 px): cartões por item na Visão Geral (rotinas e execuções), nos Grupos, no histórico da rotina, na Conferência e no Resultado (o do estoquista sem valores); busca com o botão "Filtros" e o painel em tela cheia (Visão Geral, Grupos, Conferência e Resultado); o "+" com o menu dos botões do cabeçalho na Visão Geral; a busca dos Grupos fixa no topo; a barra do total fixa no topo do Progresso; o indicador de salvamento fixo no topo da Medição; "Ajustar estoque" como botão com texto no cartão.
-- Tablet (640 a 1023 px): o resumo da avulsa antes de "O que contar"; frequência e horário lado a lado na rotina; a ficha da Medição recolhida com "Mostrar detalhes" (também no celular) e as medições abaixo do nome; na Conferência, o nome do item abre a gaveta com os números, a causa e as ações.
-### Alterado
-- Formulário do grupo no celular: sem alça e sem arrastar (só as setas). Abas de escopo da avulsa: 2×2 no celular e largura natural no tablet, sem rótulo cortado.
-- Tabelas que cortavam a coluna de ações: rotinas em 1280 px com nomes longos, conferência em 1280 px com item movimentado, histórico da rotina e conferência no tablet.
-### Decisões
-- Diálogos sem tela cheia no celular (padrão do `BaseDialog`); indicadores um por linha no celular (Stock-Count 07). Detalhes na §8 da spec e no relatório da verificação ("Responsivo fechado em 2026-11-26").
-
-## 2026-11-26 — Verificação ponta a ponta V1–V16 (correções da conferência)
-**Módulos afetados:** stock-count (frontend)
-### Corrigido
-- Conferência: pedir recontagem ou cancelar a contagem não relê mais o resultado da contagem que saiu da conferência (eram três `409 RESULT_NOT_AVAILABLE` no console). Revisão 3 da Stock-Count 11.
-- Gaveta "Ver rodadas anteriores": a parcela mostra a unidade como o resto da tela ("12 L", não "12 l"). Revisão 4 da Stock-Count 11.
 

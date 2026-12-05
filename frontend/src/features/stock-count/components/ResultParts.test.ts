@@ -5,15 +5,14 @@ import { h } from 'vue'
 
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { executionItem, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
-import { signIn, testRouter } from '../test-utils'
+import { executionInProgress, executionItem, RESULT_ITEMS, RESULT_SUMMARY } from '../fixtures'
 import CauseSelect from './CauseSelect.vue'
 import ExcludedItemsBlock from './ExcludedItemsBlock.vue'
 import ItemAlerts from './ItemAlerts.vue'
 import ResultFilters from './ResultFilters.vue'
 import ResultItemMenu from './ResultItemMenu.vue'
 import ResultSummaryCards from './ResultSummaryCards.vue'
-import SalesStatusNotice from './SalesStatusNotice.vue'
+import ReviewHeaderCards from './ReviewHeaderCards.vue'
 import SignedValue from './SignedValue.vue'
 
 let wrapper: VueWrapper | undefined
@@ -27,16 +26,6 @@ afterEach(() => {
   wrapper = undefined
   document.body.innerHTML = ''
 })
-
-async function withRouter(component: object, props: Record<string, unknown>, extraRoutes: { path: string; name: string }[] = []) {
-  signIn('admin')
-  const router = testRouter()
-  for (const route of extraRoutes) router.addRoute({ ...route, component: { render: () => null } })
-  await router.push('/contagem')
-  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(component, props)) }, { attachTo: document.body, global: { plugins: [router] } })
-  await flushPromises()
-  return { router, wrapper }
-}
 
 describe('SignedValue', () => {
   it('writes shortage, surplus, zero and no cost, without an arrow', () => {
@@ -123,31 +112,6 @@ describe('ResultItemMenu', () => {
   })
 })
 
-describe('SalesStatusNotice', () => {
-  const started = '2026-11-24T13:32:00Z'
-
-  it('warns about late sales with the button, and not when in day', async () => {
-    // Stock-Count 11 · case 17
-    await withRouter(SalesStatusNotice, { status: SALES_STATUS, startedAt: started, canPost: true }, [{ path: '/vendas/novo', name: 'vendas-novo' }])
-    expect(wrapper!.get('[data-part="sales-notice"]').text()).toContain('As vendas estão lançadas só até 22/11')
-    expect(wrapper!.text()).toContain('Lançar vendas')
-
-    expect(mount(SalesStatusNotice, { props: { status: { ...SALES_STATUS, posted_until: null }, startedAt: started }, global: { plugins: [testRouter()] } }).text()).toContain(
-      'Nenhuma venda foi lançada ainda',
-    )
-    expect(mount(SalesStatusNotice, { props: { status: { ...SALES_STATUS, posted_until: '2026-11-23' }, startedAt: started }, global: { plugins: [testRouter()] } }).text()).toBe('')
-    // A failed reading arrives as null: nothing is shown
-    expect(mount(SalesStatusNotice, { props: { status: null, startedAt: started }, global: { plugins: [testRouter()] } }).text()).toBe('')
-  })
-
-  it('has no button without the sales route', async () => {
-    // Stock-Count 11 · case 39
-    await withRouter(SalesStatusNotice, { status: SALES_STATUS, startedAt: started, canPost: true })
-    expect(wrapper!.text()).toContain('As vendas estão lançadas só até 22/11')
-    expect(wrapper!.text()).not.toContain('Lançar vendas')
-  })
-})
-
 describe('ResultFilters', () => {
   it('offers "Sem custo" to the admin only', async () => {
     // Stock-Count 11 · case 41
@@ -179,5 +143,16 @@ describe('ExcludedItemsBlock', () => {
     expect(block.text()).toContain('Itens excluídos (1)')
     expect(block.text()).toContain('· ficam fora dos totais e do envio')
     expect(block.get('[data-part="excluded-item"]').text()).toBe('Água com Gás 500 mlExcluído por Carlos André: "Garrafa quebrada, item descontinuado."Excluído')
+  })
+})
+
+describe('ReviewHeaderCards', () => {
+  it('tells the stockist that the composition comes with the validation', () => {
+    // F10 (2026-12-04): the stockist has no pendings; before the validation there is no composition
+    const cards = mount(ReviewHeaderCards, { props: { execution: executionInProgress({ status: 'awaiting_validation', completeness: null }) } })
+    expect(cards.get('[data-part="completeness"]').text()).toBe('Definida na validação')
+
+    const validated = mount(ReviewHeaderCards, { props: { execution: executionInProgress({ status: 'completed', completeness: 'complete' }), labels: 4 } })
+    expect(validated.get('[data-part="completeness"]').text()).toBe('Completa')
   })
 })

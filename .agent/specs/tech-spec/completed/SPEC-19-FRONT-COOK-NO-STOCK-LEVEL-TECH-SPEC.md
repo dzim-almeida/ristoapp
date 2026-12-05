@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-03) — implementação:** sem desvios. (1) O caso 3 confere o texto "Estoque baixo" (o selo põe em maiúsculas pelo CSS, por isso a spec dizia "BAIXO"); (2) arquivos de apoio: `recipe-form.schema.test.ts` (casos 1 e 2, com o `recipeLineSchema`), `components.test.ts`, `RecipeFormView.test.ts`, `recipes-device.test.ts` e as stories `Cook` e `SubRecipeCook` sem `stock_level`.
 
+> **Revisão 3 (2026-12-04) — verificação ponta a ponta, F15:** quem não vê custos (o cozinheiro e o aparelho) lê o subtítulo "Padronização de receitas e rendimento da cozinha.", sem falar de custo.
+
 ---
 
 ## 1. Objetivo

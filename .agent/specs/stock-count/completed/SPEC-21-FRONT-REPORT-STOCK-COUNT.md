@@ -198,3 +198,5 @@ Os itens `semi_prepared`: LIDO (`semi.read`), SEM LEITURA (`semi.without_reading
 12. `ResultHeader` e `ExecutionsTable`: "Ver relatório" leva à rota nova.
 
 > **Revisão 4 (2026-12-04), [Stock-Count 24](./SPEC-24-FRONT-PERIOD-CMV-STOCK-COUNT.md):** "Ver CMV por período" aparece com a rota nova e abre o CMV em "Datas livres" na semana do relatório.
+
+> **Revisão 5 (2026-12-04), [verificação de 2026-12-04](../../../docs/stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md):** (1) F4: a tabela "Semi-preparado" ganha a coluna SAIU (`real` e `real_value`, como a do bruto), antes de LIDO. LIDO não inclui as leituras dentro de uma OP, e sem SAIU a conta Lido − Estimado não batia com o não explicado. Desvio do G01, aprovado pelo usuário. (2) G-1: a legenda de "Semi produzido" na cascata era o exemplo do frame ("molho e base") fixo no código; passa a "produção da semana" (a API não traz os semis produzidos).

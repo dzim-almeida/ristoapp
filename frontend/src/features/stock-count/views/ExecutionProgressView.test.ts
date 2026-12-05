@@ -96,7 +96,8 @@ describe('ExecutionProgressView', () => {
     expect(submit).not.toHaveBeenCalled()
     // Stock-Count 19: the confirmation says the cut first
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
-    expect(dialog.textContent).toContain('Corte: hoje, 24/11/2026 às 10:00')
+    // F11 (2026-12-04): before the first send, the cut is the moment of the send
+    expect(dialog.textContent).toContain('Corte: ao enviar, hoje (24/11/2026)')
     ;[...dialog.querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === 'Enviar contagem')!.click()
     await flushPromises()
     expect(submit).toHaveBeenCalledWith(MINE.id)

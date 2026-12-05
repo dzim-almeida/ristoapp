@@ -35,6 +35,7 @@ async def ledger(client, as_admin, make_item, make_category, add_balance, add_mo
     async def old(item, movement_type, grams, **fields):
         line = await add_movement(
             item, movement_type=movement_type, quantity=str(-grams), input_unit="g", created_at=func.clock_timestamp(),
+            effective_at=datetime.now(UTC),  # the route dates the purchase by this clock
             **({"reason": "Antes"} | fields),
         )  # fmt: skip
         return {"id": str(line.id), "code": "MV-" + line.id.hex[:8].upper()}
@@ -268,3 +269,15 @@ async def test_a_page_costs_a_fixed_number_of_queries(client, as_admin, make_ite
 
     assert small > 0
     assert small == large
+
+
+async def test_lines_follow_the_date_shown(client, as_admin, make_item, add_movement):
+    """F13 (2026-12-04): a line written later with an earlier date of the fact goes below the others."""
+    item = await make_item()
+    today = await add_movement(item, effective_at=datetime(2026, 12, 4, 15, 34, tzinfo=UTC))
+    received_before = await add_movement(item, effective_at=datetime(2026, 12, 4, 15, 30, tzinfo=UTC))
+    received_after = await add_movement(item, effective_at=datetime(2026, 12, 4, 15, 35, tzinfo=UTC))
+
+    body = await _list(client, as_admin)
+
+    assert _ids(body) == [str(received_after.id), str(today.id), str(received_before.id)]

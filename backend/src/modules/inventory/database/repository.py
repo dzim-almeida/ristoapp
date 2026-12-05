@@ -512,7 +512,9 @@ CODE_TERM = re.compile(r"^(?:mv-)?([0-9a-f]{4,8})$", re.IGNORECASE)
 async def list_ledger(
     session: AsyncSession, *, company_id: uuid.UUID, query: ListMovementsQuery
 ) -> tuple[list[LedgerRow], int]:
-    """Lines of the company with item and category, newest first (entry_number)."""
+    """Lines of the company with item and category, newest first by the date shown (effective_at),
+    then by the ledger order (F13, 2026-12-04). Balance and average still follow the ledger order
+    (decision 130), and the period still filters by posting (Inventory 29)."""
     stmt = (
         select(StockMovement, InventoryItem, InventoryCategory)
         .join(InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id))
@@ -548,7 +550,11 @@ async def list_ledger(
         stmt = stmt.where(StockMovement.created_at < query.created_to)
 
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    page = stmt.order_by(StockMovement.entry_number.desc()).limit(query.page_size).offset(query.offset)
+    page = (
+        stmt.order_by(StockMovement.effective_at.desc(), StockMovement.entry_number.desc())
+        .limit(query.page_size)
+        .offset(query.offset)
+    )
     return [LedgerRow(*row) for row in (await session.execute(page)).tuples().all()], total
 
 
@@ -568,7 +574,8 @@ async def summary_totals(
     session: AsyncSession, *, company_id: uuid.UUID, created_from: datetime, created_to: datetime
 ) -> tuple[dict[str, Decimal], int]:
     """({type: sum of total_value}, reversals count) in the period. A reversal counts on its own
-    date, in the type of the original (decision 27); base unit change reversals are not counted."""
+    date, in the type of the original (decision 27); base unit change reversals are not counted.
+    A document reversal (a count, a posting) writes one line per line it undoes: it counts once (F18)."""
     original = aliased(StockMovement)
     effective_type = func.coalesce(original.movement_type, StockMovement.movement_type)
     in_period = and_(
@@ -582,17 +589,22 @@ async def summary_totals(
         .where(in_period, effective_type.in_(_CARD_TYPES))
         .group_by(effective_type)
     )
-    reversals = (
-        select(func.count())
-        .select_from(StockMovement)
+    reversal_lines = (
+        select(StockMovement.id, StockMovement.origin, StockMovement.reference_id)
         .join(original, original.id == StockMovement.reversal_of_id)
         .where(
             in_period,
             StockMovement.movement_type == MovementType.REVERSAL,
             original.movement_type != MovementType.INITIAL_BALANCE,
-            StockMovement.origin.is_(None),  # a posting reversal writes many lines: not a user reversal
         )
+        .subquery()
     )
+    # A line reversed by hand is its own reversal; the lines of a document share its reference
+    reversal_key = case(
+        (reversal_lines.c.origin.is_(None), cast(reversal_lines.c.id, Text)),
+        else_=reversal_lines.c.origin + ":" + cast(reversal_lines.c.reference_id, Text),
+    )
+    reversals = select(func.count(func.distinct(reversal_key))).select_from(reversal_lines)
     totals = dict((await session.execute(sums)).tuples().all())
     return totals, await session.scalar(reversals) or 0
 
@@ -1017,7 +1029,8 @@ async def list_items(
     elif query.status is ItemStatusFilter.INACTIVE:
         stmt = stmt.where(InventoryItem.is_active.is_(False))
     if query.stock_level is StockLevelFilter.BELOW_MINIMUM:
-        stmt = stmt.where(severity <= _BELOW_MINIMUM_MAX_SEVERITY)
+        # valuation.is_below_minimum: an item without a minimum is never below it (F12)
+        stmt = stmt.where(severity <= _BELOW_MINIMUM_MAX_SEVERITY, InventoryItem.min_stock > 0)
     elif query.stock_level is not None:
         stmt = stmt.where(severity == _LEVEL_SEVERITY_FILTER[query.stock_level])
 

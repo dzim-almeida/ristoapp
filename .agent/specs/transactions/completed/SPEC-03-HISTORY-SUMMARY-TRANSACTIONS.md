@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-29) — Produção (Transactions 11):** `MovementOut` ganha `origin` e `reference`; filtro `origin` e busca pelo código da OP no histórico; Entrada de produção (`production_output`) fora dos cards.
 
+> **Revisão 4 (2026-12-04) — F18 da verificação ponta a ponta, aprovada pelo usuário:** `reversals_count` conta **estornos, não linhas**. O estorno feito à mão conta 1 por linha; o estorno de um documento (contagem, lançamento de vendas), que grava uma linha por linha desfeita, conta 1 por documento (`origin` + `reference_id`). A troca de unidade base segue fora (D4).
+
 ---
 
 ## 1. Objetivo

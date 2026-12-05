@@ -25,7 +25,6 @@ import ReviewBanners from '../components/ReviewBanners.vue'
 import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
 import ReviewTableInsights from '../components/ReviewTableInsights.vue'
 import RoundsDrawer from '../components/RoundsDrawer.vue'
-import SalesStatusNotice from '../components/SalesStatusNotice.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import ValidateDialog from '../components/ValidateDialog.vue'
 import WarningsDrawer from '../components/WarningsDrawer.vue'
@@ -41,7 +40,6 @@ import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
 import { useReviewState, type LabelAction } from '../composables/useReviewState'
-import { useSalesStatus } from '../composables/useSalesStatus'
 import { useValidateExecution } from '../composables/useValidateExecution'
 import { EXECUTION_ROUTE_NAME, MOVEMENTS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
@@ -96,7 +94,6 @@ const countItems = useQuery({
   queryFn: () => stockCountService.listAllExecutionItems(executionId.value),
   enabled: reading,
 })
-const sales = useSalesStatus(reading)
 const responsibles = useResponsibles(ref(true))
 const state = useReviewState()
 
@@ -352,7 +349,6 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
       <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
       <ReviewHeaderCards :execution="execution" :pendings="pendings.data.value ?? null" :labels="labels" />
-      <SalesStatusNotice :status="sales.isError.value ? null : (sales.data.value ?? null)" :started-at="execution.started_at" can-post />
       <BaseAlert v-if="pendings.isError.value" data-part="pendings-error" tone="danger" live>
         Não foi possível carregar as pendências. Sem elas, a contagem não pode ser validada.
         <template #actions>
