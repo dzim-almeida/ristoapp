@@ -111,14 +111,14 @@ describe('itemsSummarySchema', () => {
 describe('inventory filters in the URL', () => {
   it('reads the defaults from an empty query', () => {
     // case 05
-    expect(readInventoryQuery({})).toEqual({ search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
+    expect(readInventoryQuery({})).toEqual({ search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, withoutCost: false, page: 1 })
   })
 
   it('reads every filter, the search trimmed', () => {
     // case 06
     expect(
       readInventoryQuery({ busca: ' tomate ', categoria: UUID, status: 'all', nivel: 'below_minimum', pagina: '3' }),
-    ).toEqual({ search: 'tomate', categoryId: UUID, status: 'all', level: 'below_minimum', kind: null, resale: null, page: 3 })
+    ).toEqual({ search: 'tomate', categoryId: UUID, status: 'all', level: 'below_minimum', kind: null, resale: null, withoutCost: false, page: 3 })
   })
 
   it('falls back field by field and cuts the search at 120', () => {
@@ -131,7 +131,7 @@ describe('inventory filters in the URL', () => {
       busca: 'x'.repeat(130),
     })
 
-    expect(filters).toEqual({ search: 'x'.repeat(120), categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
+    expect(filters).toEqual({ search: 'x'.repeat(120), categoryId: null, status: 'all', level: null, kind: null, resale: null, withoutCost: false, page: 1 })
   })
 
   it('takes the first value of a repeated parameter', () => {
@@ -156,6 +156,24 @@ describe('inventory filters in the URL', () => {
     expect(toListParams({ ...readInventoryQuery({}), resale: 'sim' })).toMatchObject({ is_resale: true })
     expect(toListParams({ ...readInventoryQuery({}), resale: 'nao' })).toMatchObject({ is_resale: false })
     expect(toListParams(readInventoryQuery({}))).not.toHaveProperty('is_resale')
+  })
+
+  it('reads the dashboard levels and custo=sem, an unknown custo as off', () => {
+    // Inventory 41 · case 1 (and revision 1: the out of stock items with a minimum)
+    expect(readInventoryQuery({ nivel: 'below_minimum_with_balance' }).level).toBe('below_minimum_with_balance')
+    expect(readInventoryQuery({ nivel: 'below_minimum_out_of_stock' }).level).toBe('below_minimum_out_of_stock')
+    expect(readInventoryQuery({ nivel: 'below_minimum_x' }).level).toBeNull()
+    expect(readInventoryQuery({ custo: 'sem' }).withoutCost).toBe(true)
+    expect(readInventoryQuery({ custo: 'x' }).withoutCost).toBe(false)
+    expect(readInventoryQuery({}).withoutCost).toBe(false)
+  })
+
+  it('writes custo=sem only when on, and the new level', () => {
+    // Inventory 41 · case 2
+    const defaults = readInventoryQuery({})
+    expect(toInventoryQuery({ ...defaults, withoutCost: true })).toEqual({ custo: 'sem' })
+    expect(toInventoryQuery({ ...defaults, level: 'below_minimum_with_balance' })).toEqual({ nivel: 'below_minimum_with_balance' })
+    expect(toInventoryQuery(defaults)).toEqual({})
   })
 
   it('leaves the defaults out of the URL', () => {

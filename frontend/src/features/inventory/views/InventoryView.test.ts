@@ -257,6 +257,24 @@ describe('InventoryView with the lots (Inventory 20)', () => {
 })
 
 describe('InventoryView resale filter (Inventory 25)', () => {
+  it('asks the API for the dashboard filters of the URL and shows the list', async () => {
+    // Inventory 41 · case 6
+    const list = vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1, { stock_level: 'low', stock: '2.000' })]))
+    await mountView('/estoque?nivel=below_minimum_with_balance&status=active&custo=sem')
+
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ level: 'below_minimum_with_balance', status: 'active', withoutCost: true, page: 1 }))
+    expect(toListParams(list.mock.lastCall![0])).toMatchObject({ stock_level: 'below_minimum_with_balance', without_cost: true })
+    expect(wrapper!.text()).toContain('Insumo 1')
+  })
+
+  it('says no item has a balance without cost when that filter finds nothing', async () => {
+    // Inventory 41 · case 7
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([]))
+    await mountView('/estoque?custo=sem')
+
+    expect(wrapper!.text()).toContain('Nenhum insumo com saldo sem custo')
+  })
+
   it('asks only the resale items, writes the URL and hides the filter on the semi-prepared view', async () => {
     // Inventory 25 · case 10
     const list = vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))

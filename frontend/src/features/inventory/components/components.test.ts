@@ -311,6 +311,23 @@ describe('InventoryFilters', () => {
     wrapper.unmount()
   })
 
+  it('offers the dashboard levels and the "Saldo sem custo" switch, and emits them', async () => {
+    // Inventory 41 · case 5 (and revision 1)
+    const wrapper = mountFilters()
+    const level = wrapper.findAllComponents({ name: 'BaseSelect' })[1]!
+    const labels = level.props('options').map((option: { label: string }) => option.label)
+
+    expect(labels.slice(0, 4)).toEqual(['Todos os níveis', 'Abaixo do mínimo', 'Zerados, abaixo do mínimo', 'Com saldo, abaixo do mínimo'])
+    level.vm.$emit('update:modelValue', 'below_minimum_with_balance')
+    expect(wrapper.emitted('update:level')).toEqual([['below_minimum_with_balance']])
+
+    const toggle = wrapper.get('[data-part="without-cost"] input[type="checkbox"]')
+    expect(wrapper.get('[data-part="without-cost"]').text()).toContain('Saldo sem custo')
+    await toggle.setValue(true)
+    expect(wrapper.emitted('update:withoutCost')).toEqual([[true]])
+    wrapper.unmount()
+  })
+
   it('offers the select options, without the count', () => {
     // case 35 (UI 15 D5: "Exibindo N insumos" moved to the footer of the table)
     const one = mountFilters()
@@ -337,6 +354,8 @@ describe('InventoryFilters', () => {
     expect(selects[1]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todos os níveis',
       'Abaixo do mínimo',
+      'Zerados, abaixo do mínimo',
+      'Com saldo, abaixo do mínimo',
       'Sem estoque',
       'Crítico',
       'Baixo',

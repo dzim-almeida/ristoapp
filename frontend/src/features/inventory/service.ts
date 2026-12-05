@@ -79,6 +79,7 @@ export function toListParams(filters: InventoryFilters): Record<string, string |
   }
   if (filters.kind) params.kind = filters.kind
   if (filters.resale) params.is_resale = filters.resale === 'sim'
+  if (filters.withoutCost) params.without_cost = true
   return params
 }
 

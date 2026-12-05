@@ -31,7 +31,7 @@
 | 20 | [Dashboard 11](SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 21 | [Dashboard 12](SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 21b | [Dashboard 15](SPEC-15-FRONT-ALERT-STRIP-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-05, aceita em 2026-12-05) |
-| 22 | [Inventory 41](../inventory/SPEC-41-FRONT-DASHBOARD-FILTERS-INVENTORY.md) | `inventory` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
+| 22 | [Inventory 41](../inventory/completed/SPEC-41-FRONT-DASHBOARD-FILTERS-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-05) |
 | 23 | [Transactions 21](../transactions/SPEC-21-FRONT-DASHBOARD-PERIOD-TRANSACTIONS.md) | `transactions` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 24 | [Production 23](../production/SPEC-23-FRONT-DASHBOARD-FILTERS-PRODUCTION.md) | `production` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 25 | [Stock-Count 30](../stock-count/completed/SPEC-30-FRONT-UNEXPLAINED-SHORTAGES-STOCK-COUNT.md) | `stock_count` | Frontend | Concluída (2026-12-05) |

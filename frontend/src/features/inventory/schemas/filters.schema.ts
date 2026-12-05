@@ -21,6 +21,8 @@ export const inventoryQuerySchema = z.object({
   tipo: z.enum(['bruto', 'semi-preparado']).nullable().catch(null).default(null),
   // Absent = resale and the others (Inventory 25 D2)
   revenda: z.enum(['sim', 'nao']).nullable().catch(null).default(null),
+  // Absent = every item; "sem" = a balance and no average cost (Inventory 41 D2)
+  custo: z.literal('sem').nullable().catch(null).default(null),
   pagina: z.coerce.number().int().min(1).catch(1).default(1),
 })
 
@@ -37,6 +39,7 @@ export function readInventoryQuery(query: Record<string, unknown>): InventoryFil
     nivel: first(query.nivel),
     tipo: first(query.tipo),
     revenda: first(query.revenda),
+    custo: first(query.custo),
     pagina: first(query.pagina),
   })
   return {
@@ -46,6 +49,7 @@ export function readInventoryQuery(query: Record<string, unknown>): InventoryFil
     level: parsed.nivel,
     kind: parsed.tipo ? KIND_FROM_URL[parsed.tipo] : null,
     resale: parsed.revenda,
+    withoutCost: parsed.custo === 'sem',
     page: parsed.pagina,
   }
 }
@@ -59,6 +63,7 @@ export function toInventoryQuery(filters: InventoryFilters): Record<string, stri
   if (filters.level) query.nivel = filters.level
   if (filters.kind) query.tipo = KIND_TO_URL[filters.kind]
   if (filters.resale) query.revenda = filters.resale
+  if (filters.withoutCost) query.custo = 'sem'
   if (filters.page > 1) query.pagina = String(filters.page)
   return query
 }

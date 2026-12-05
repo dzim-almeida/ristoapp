@@ -122,6 +122,19 @@ describe('useInventoryFilters', () => {
     expect(api.hasActiveFilters.value).toBe(false)
   })
 
+  it('writes "Saldo sem custo" on page 1, counts it as a filter and clears it', async () => {
+    // Inventory 41 · case 4
+    const { api, replace } = await setup('/estoque?pagina=3')
+
+    await api.setWithoutCost(true)
+    expect(replace).toHaveBeenLastCalledWith({ query: { custo: 'sem' } })
+    expect(api.hasActiveFilters.value).toBe(true)
+
+    await api.clear()
+    expect(replace).toHaveBeenLastCalledWith({ query: {} })
+    expect(api.hasActiveFilters.value).toBe(false)
+  })
+
   it('clears every filter', async () => {
     // case 18
     const { api, replace } = await setup(`/estoque?busca=a&categoria=${UUID}&status=all&nivel=low&pagina=2`)
@@ -150,7 +163,7 @@ describe('inventoryService.listItems', () => {
     mock.restore()
   })
 
-  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 }
+  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, withoutCost: false, page: 1 }
 
   it('sorts by severity only with a level', async () => {
     // case 19
@@ -160,6 +173,22 @@ describe('inventoryService.listItems', () => {
     // "all" is sent: absent, the API lists the active items only
     expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 20, status: 'all', stock_level: 'below_minimum', sort: 'stock_level' })
     expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20, status: 'all' })
+  })
+
+  it('sends the dashboard level and without_cost only when chosen', async () => {
+    // Inventory 41 · case 3
+    await inventoryService.listItems({ ...DEFAULTS, level: 'below_minimum_with_balance', withoutCost: true })
+    await inventoryService.listItems(DEFAULTS)
+
+    expect(mock.history.get[0]!.params).toEqual({
+      page: 1,
+      page_size: 20,
+      status: 'all',
+      stock_level: 'below_minimum_with_balance',
+      sort: 'stock_level',
+      without_cost: true,
+    })
+    expect(mock.history.get[1]!.params).not.toHaveProperty('without_cost')
   })
 
   it('sends the kind only when chosen', async () => {

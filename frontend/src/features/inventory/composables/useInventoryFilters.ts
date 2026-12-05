@@ -7,7 +7,7 @@ import { readInventoryQuery, toInventoryQuery } from '../schemas/filters.schema'
 import type { InventoryFilters, ItemKind, ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
 
 // Every status by default (revision 3): "Ativos" and "Inativos" are the filters
-const DEFAULTS: Omit<InventoryFilters, 'kind'> = { search: '', categoryId: null, status: 'all', level: null, resale: null, page: 1 }
+const DEFAULTS: Omit<InventoryFilters, 'kind'> = { search: '', categoryId: null, status: 'all', level: null, resale: null, withoutCost: false, page: 1 }
 
 /**
  * Filters of the item list, kept in the URL (Inventory 05 §8.3, as useTeamFilters). Always
@@ -47,8 +47,8 @@ export function useInventoryFilters() {
     filters,
     searchText,
     hasActiveFilters: computed(() => {
-      const { search, categoryId, status, level, resale } = filters.value
-      return Boolean(search || categoryId || level || resale || status !== 'all')
+      const { search, categoryId, status, level, resale, withoutCost } = filters.value
+      return Boolean(search || categoryId || level || resale || withoutCost || status !== 'all')
     }),
     setSearch: (text: string) => {
       searchText.value = text
@@ -58,6 +58,7 @@ export function useInventoryFilters() {
     setStatus: (status: ItemStatusFilter) => write({ ...filters.value, status, page: 1 }),
     setLevel: (level: StockLevelFilter | null) => write({ ...filters.value, level, page: 1 }),
     setResale: (resale: ResaleFilter | null) => write({ ...filters.value, resale, page: 1 }),
+    setWithoutCost: (withoutCost: boolean) => write({ ...filters.value, withoutCost, page: 1 }),
     // The categories change with the kind (review R2): the chosen one does not follow. A
     // semi-prepared item is never resale: the filter goes away there (Inventory 25)
     setKind: (kind: ItemKind | null) =>

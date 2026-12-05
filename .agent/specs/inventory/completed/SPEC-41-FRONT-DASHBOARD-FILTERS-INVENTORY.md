@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Frontend |
 | Dependências | Inventory 37 (`stock_level=below_minimum_with_balance` e `without_cost` na API), Inventory 05 (filtros do Estoque na URL) |
 | Bloqueia     | Dashboard 09 e 12 (os atalhos "Com saldo, abaixo do mínimo" e "Insumos com saldo sem custo") |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 11, 34 e 45; F14 |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 11, 34 e 45; F14 |
 
 > **Revisão 1 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** o `nivel` da URL aceita também `below_minimum_out_of_stock` (zerados com mínimo, Inventory 37, Revisão 2), com o rótulo "Zerados, abaixo do mínimo" no filtro de nível; `out_of_stock` continua "Sem estoque". Critério novo: `?nivel=below_minimum_out_of_stock` lista só zerados com mínimo, e o total é o do contador "Zerados" do Painel.
 
 > **Ajuste de escopo do acordo:** o mapa da §5 do acordo punha aqui também o filtro "2 a 3 dias" de **Lotes**. A tela de Lotes é da feature `production` (`features/production`, rota `producao-lotes`), então esse filtro foi para a **Production 23**.
+
+> **Revisão 2 (2026-12-05) — implementação:** (1) Os casos da §8 entraram nos arquivos de teste que já existiam: os casos 1 e 2 em `schemas/schemas.test.ts`, o 3 no bloco do service de `composables/useInventoryFilters.test.ts`, o 5 em `components/components.test.ts`; `filters.schema.test.ts` e `InventoryFilters.test.ts` não existem. (2) Os rótulos dos níveis ficam em `components/stock-level-presentation.ts` (onde está `LEVEL_OPTIONS`), não em `constants.ts`, nesta ordem: "Abaixo do mínimo", "Zerados, abaixo do mínimo", "Com saldo, abaixo do mínimo". (3) Fora da lista, na própria feature: `components/InventoryItemsTable.vue` (prop `withoutCost`, para o vazio da §5), `views/InventoryView.vue` (liga o filtro) e `views/InventoryView.stories.ts` (chave do cache com `withoutCost`). `fixtures.ts` e o `README.md` da feature não precisaram mudar. (4) O controle é uma `BaseCheckbox` "Saldo sem custo" no fim da barra; em 1280 px ela quebra para uma segunda linha (sem frame, decisão 78). (5) O teste antigo das opções de nível passou a listar as duas novas.
 
 ---
 
@@ -73,10 +75,10 @@ Conferido no código (2026-12-03):
 
 ## 7. Critérios de aceite
 
-- [ ] `?nivel=below_minimum_with_balance` lista só insumos críticos ou baixos, sem os zerados, e o total é o do contador do Painel.
-- [ ] `?custo=sem` lista os insumos com saldo e sem custo, e o total é o do contador do Painel.
-- [ ] Os filtros novos persistem na URL, entram em "Limpar filtros" e voltam para a página 1.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes.
+- [x] `?nivel=below_minimum_with_balance` lista só insumos críticos ou baixos, sem os zerados, e o total é o do contador do Painel.
+- [x] `?custo=sem` lista os insumos com saldo e sem custo, e o total é o do contador do Painel.
+- [x] Os filtros novos persistem na URL, entram em "Limpar filtros" e voltam para a página 1.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 8. Casos de teste
 

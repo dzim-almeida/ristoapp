@@ -58,6 +58,8 @@ export interface InventoryFilters {
   kind: ItemKind | null
   /** null = resale and the others (Inventory 25 D2) */
   resale: ResaleFilter | null
+  /** Only items with a balance and no average cost (Inventory 41) */
+  withoutCost: boolean
   page: number
 }
 

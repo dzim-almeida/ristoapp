@@ -23,6 +23,7 @@ const {
   actionsDisabled = false,
   error = null,
   hasFilters = false,
+  withoutCost = false,
   semiPreparedView = false,
 } = defineProps<{
   items: ItemListEntry[]
@@ -39,6 +40,8 @@ const {
   /** Message of the failed load. */
   error?: string | null
   hasFilters?: boolean
+  /** "Saldo sem custo" is on: the empty list names it (Inventory 41 §5). */
+  withoutCost?: boolean
   /** The kind selector shows the semi-prepared items: they come from recipes only (decision 38). */
   semiPreparedView?: boolean
 }>()
@@ -155,7 +158,12 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
             <BaseButton variant="secondary" @click="emit('retry')">Tentar novamente</BaseButton>
           </template>
         </BaseEmptyState>
-        <BaseEmptyState v-else-if="hasFilters" title="Nenhum insumo encontrado" description="Ajuste a busca ou os filtros." as="h3">
+        <BaseEmptyState
+          v-else-if="hasFilters"
+          :title="withoutCost ? 'Nenhum insumo com saldo sem custo' : 'Nenhum insumo encontrado'"
+          description="Ajuste a busca ou os filtros."
+          as="h3"
+        >
           <template #actions>
             <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
           </template>

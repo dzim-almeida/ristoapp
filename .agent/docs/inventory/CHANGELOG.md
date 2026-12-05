@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Inventory 41 Filtros do Painel no Estoque
+**Módulos afetados:** inventory (frontend), dashboard (próximo consumidor: Dashboard 09 e 12)
+### Adicionado
+- Nível na URL e na lista: `?nivel=below_minimum_out_of_stock` ("Zerados, abaixo do mínimo") e `?nivel=below_minimum_with_balance` ("Com saldo, abaixo do mínimo"), as duas partes de "Abaixo do mínimo".
+- Filtro "Saldo sem custo" (`?custo=sem`, `without_cost=true` na API): uma caixa na barra de filtros, que conta em "Limpar filtros" e volta para a página 1. A lista vazia diz "Nenhum insumo com saldo sem custo".
+
 ## 2026-12-05 — Inventory 39 Custo gravado na perda declarada e total por causa
 **Módulos afetados:** inventory (backend, migração `7ae5f156f43e`, contrato), stock-count (aba de perdas herda o valor), dashboard (próximo consumidor: Dashboard 02)
 ### Adicionado

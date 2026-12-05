@@ -40,7 +40,7 @@ function filledClient(role: Role, lastCount: string | null | undefined = undefin
   const isCook = role === 'cook'
   const items = ITEMS.map((item) => (isCook ? { ...item, average_cost: null, stock_value: null } : item))
   const page: Paginated<ItemListEntry> = { data: items, meta: { page: 1, page_size: 20, total_items: 124, total_pages: 7 } }
-  client.setQueryData(inventoryKeys.items({ search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 }), page)
+  client.setQueryData(inventoryKeys.items({ search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, withoutCost: false, page: 1 }), page)
   client.setQueryData(inventoryKeys.summary(null), { ...SUMMARY, total_stock_value: isCook ? null : SUMMARY.total_stock_value })
   client.setQueryData(inventoryKeys.categoryOptions, [CARNES, HORTI, SECOS].map(({ id, name }) => ({ id, name })))
   // Without an answer the banner stays out (it never shows an error, Inventory 32 D3)

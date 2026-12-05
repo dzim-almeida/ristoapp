@@ -20,6 +20,9 @@ export const STOCK_LEVELS: StockLevel[] = ['out_of_stock', 'critical', 'low', 'i
 export const LEVEL_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os níveis' },
   { value: 'below_minimum', label: 'Abaixo do mínimo' },
+  // The two parts of "Abaixo do mínimo", as the dashboard counters (Inventory 41 and revision 1)
+  { value: 'below_minimum_out_of_stock', label: 'Zerados, abaixo do mínimo' },
+  { value: 'below_minimum_with_balance', label: 'Com saldo, abaixo do mínimo' },
   ...STOCK_LEVELS.map((level) => ({ value: level, label: STOCK_LEVEL_LABELS[level] })),
 ]
 

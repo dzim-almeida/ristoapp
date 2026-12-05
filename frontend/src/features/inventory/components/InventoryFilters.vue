@@ -2,13 +2,13 @@
 import { Search } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseCheckbox, BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { RESALE_OPTIONS, SEARCH_MAX, SEMI_PREPARED_CATEGORY_NAME } from '../constants'
 import type { CategoryOption, ItemKind, ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
 import { LEVEL_OPTIONS, STATUS_OPTIONS } from './stock-level-presentation'
 
-const { categoryId, status, level, resale = null, kind = null, categories } = defineProps<{
+const { categoryId, status, level, resale = null, kind = null, withoutCost = false, categories } = defineProps<{
   categoryId: string | null
   status: ItemStatusFilter
   level: StockLevelFilter | null
@@ -16,6 +16,8 @@ const { categoryId, status, level, resale = null, kind = null, categories } = de
   resale?: ResaleFilter | null
   /** The view of the page: the semi-prepared items live in one category (review R2). */
   kind?: ItemKind | null
+  /** "Saldo sem custo": only items with a balance and no average cost (Inventory 41). */
+  withoutCost?: boolean
   /** Active categories by name (GET /categories/options). */
   categories: CategoryOption[]
 }>()
@@ -28,6 +30,7 @@ const emit = defineEmits<{
   'update:status': [status: ItemStatusFilter]
   'update:level': [level: StockLevelFilter | null]
   'update:resale': [resale: ResaleFilter | null]
+  'update:withoutCost': [withoutCost: boolean]
 }>()
 
 const categoryOptions = computed<SelectOption[]>(() => [
@@ -91,5 +94,14 @@ const categoryOptions = computed<SelectOption[]>(() => [
       class="md:w-44"
       @update:model-value="emit('update:status', ($event ?? 'all') as ItemStatusFilter)"
     />
+    <!-- A boolean independent of the level (Inventory 41 D2 and D3): a switch, not a select -->
+    <BaseCheckbox
+      data-part="without-cost"
+      class="shrink-0"
+      :model-value="withoutCost"
+      @update:model-value="emit('update:withoutCost', $event)"
+    >
+      Saldo sem custo
+    </BaseCheckbox>
   </BaseFilterBar>
 </template>

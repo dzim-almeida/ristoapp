@@ -39,6 +39,7 @@ const {
   setStatus,
   setLevel,
   setResale,
+  setWithoutCost,
   setKind,
   setPage,
   clear,
@@ -161,6 +162,7 @@ const confirmOpen = computed({
         :level="filters.level"
         :resale="filters.resale"
         :kind="filters.kind"
+        :without-cost="filters.withoutCost"
         :categories="categoryOptions.data.value ?? []"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
@@ -168,6 +170,7 @@ const confirmOpen = computed({
         @update:status="setStatus"
         @update:level="setLevel"
         @update:resale="setResale"
+        @update:without-cost="setWithoutCost"
       />
       <InventoryItemsTable
         :items="loadError ? [] : (page?.data ?? [])"
@@ -178,6 +181,7 @@ const confirmOpen = computed({
         :actions-disabled="actions.busy.value"
         :error="loadError"
         :has-filters="hasActiveFilters"
+        :without-cost="filters.withoutCost"
         :semi-prepared-view="filters.kind === 'semi_prepared'"
         @request="onRequest"
         @clear-filters="clear"
