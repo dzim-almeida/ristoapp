@@ -1,11 +1,23 @@
 <script setup lang="ts">
-import { BaseAvatar, BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
+import {
+  BaseAvatar,
+  BaseBadge,
+  BaseButton,
+  BaseEmptyState,
+  BaseTable,
+  type TableColumn,
+} from "@/shared/components";
 
-import type { Movement } from '../types'
-import { formatAbsoluteMoney, formatDateTime, formatSignedQuantity, formatUnitCost } from '../utils'
-import MovementActionsMenu from './MovementActionsMenu.vue'
-import MovementReference from './MovementReference.vue'
-import MovementTypeBadge from './MovementTypeBadge.vue'
+import type { Movement } from "../types";
+import {
+  formatAbsoluteMoney,
+  formatDateTime,
+  formatSignedQuantity,
+  formatUnitCost,
+} from "../utils";
+import MovementActionsMenu from "./MovementActionsMenu.vue";
+import MovementReference from "./MovementReference.vue";
+import MovementTypeBadge from "./MovementTypeBadge.vue";
 
 const {
   movements,
@@ -14,35 +26,43 @@ const {
   error = null,
   hasFilters = false,
 } = defineProps<{
-  movements: Movement[]
+  movements: Movement[];
   /** First load: skeleton rows. */
-  loading?: boolean
+  loading?: boolean;
   /** A new page or filter is loading: the current rows stay, busy. */
-  busy?: boolean
+  busy?: boolean;
   /** Message of the failed load. */
-  error?: string | null
-  hasFilters?: boolean
-}>()
+  error?: string | null;
+  hasFilters?: boolean;
+}>();
 
 const emit = defineEmits<{
-  details: [movement: Movement]
-  reverse: [movement: Movement]
-  clearFilters: []
-  retry: []
-}>()
+  details: [movement: Movement];
+  reverse: [movement: Movement];
+  clearFilters: [];
+  retry: [];
+}>();
 
 const columns: TableColumn[] = [
-  { key: 'code', label: 'Código / Data' },
-  { key: 'item', label: 'Insumo / Categoria' },
-  { key: 'type', label: 'Tipo' },
-  { key: 'quantity', label: 'Quantidade', align: 'end' },
-  { key: 'value', label: 'Valor', align: 'end' },
-  { key: 'actor', label: 'Usuário' },
-  { key: 'reason', label: 'Motivo' },
-  { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
-]
+  { key: "code", label: "Código / Data" },
+  { key: "item", label: "Insumo / Categoria" },
+  { key: "type", label: "Tipo" },
+  { key: "quantity", label: "Quantidade", align: "end" },
+  { key: "value", label: "Valor", align: "end" },
+  { key: "actor", label: "Usuário" },
+  { key: "reason", label: "Motivo" },
+  { key: "actions", label: "Ações", hideLabel: true, align: "end" },
+];
 
-const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
+const isOutgoing = (movement: Movement) => movement.quantity.startsWith("-");
+// A label line has no order nor posting: its lots say where it came from (F13, 2026-12-04)
+const lotText = (movement: Movement): string | null => {
+  if (movement.reference && movement.origin) return null;
+  const codes = (movement.lots ?? []).flatMap((line) =>
+    line.lot ? [line.lot.code] : [],
+  );
+  return codes.length > 0 ? `Lote ${codes.join(", ")}` : null;
+};
 </script>
 
 <template>
@@ -57,20 +77,38 @@ const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
     >
       <template #cell-code="{ row }">
         <span class="flex flex-col gap-0.5">
-          <span data-part="code" class="font-mono text-sm font-semibold whitespace-nowrap text-primary">{{ row.code }}</span>
-          <span class="text-xs whitespace-nowrap text-text-muted">{{ formatDateTime(row.effective_at) }}</span>
+          <span
+            data-part="code"
+            class="font-mono text-sm font-semibold whitespace-nowrap text-primary"
+            >{{ row.code }}</span
+          >
+          <span class="text-xs whitespace-nowrap text-text-muted">{{
+            formatDateTime(row.effective_at)
+          }}</span>
         </span>
       </template>
       <template #cell-item="{ row }">
         <span class="flex max-w-44 min-w-0 flex-col gap-0.5">
-          <span class="truncate font-semibold text-text" :title="row.item.name">{{ row.item.name }}</span>
-          <span class="truncate text-xs text-text-muted">{{ row.item.category_name }}</span>
+          <span
+            class="truncate font-semibold text-text"
+            :title="row.item.name"
+            >{{ row.item.name }}</span
+          >
+          <span class="truncate text-xs text-text-muted">{{
+            row.item.category_name
+          }}</span>
         </span>
       </template>
       <template #cell-type="{ row }">
         <span class="flex flex-wrap items-center gap-1.5">
-          <MovementTypeBadge :type="row.movement_type" :origin="row.origin" :kind="row.item.kind" />
-          <BaseBadge v-if="row.reversed_by" size="sm" data-part="reversed">Estornado</BaseBadge>
+          <MovementTypeBadge
+            :type="row.movement_type"
+            :origin="row.origin"
+            :kind="row.item.kind"
+          />
+          <BaseBadge v-if="row.reversed_by" size="sm" data-part="reversed"
+            >Estornado</BaseBadge
+          >
         </span>
       </template>
       <template #cell-quantity="{ row }">
@@ -84,10 +122,17 @@ const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
       </template>
       <template #cell-value="{ row }">
         <span class="flex flex-col items-end gap-0.5">
-          <span data-part="value" class="font-semibold whitespace-nowrap text-text tabular-nums">
+          <span
+            data-part="value"
+            class="font-semibold whitespace-nowrap text-text tabular-nums"
+          >
             {{ formatAbsoluteMoney(row.total_value) }}
           </span>
-          <span v-if="row.unit_cost !== null" data-part="unit-cost" class="text-xs whitespace-nowrap text-text-muted">
+          <span
+            v-if="row.unit_cost !== null"
+            data-part="unit-cost"
+            class="text-xs whitespace-nowrap text-text-muted"
+          >
             {{ formatUnitCost(row.unit_cost, row.quantity_unit) }}
           </span>
         </span>
@@ -95,7 +140,11 @@ const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
       <template #cell-actor="{ row }">
         <span class="flex items-center gap-2">
           <BaseAvatar :name="row.actor_name" size="sm" />
-          <span class="max-w-32 truncate text-sm text-text-body" :title="row.actor_name">{{ row.actor_name }}</span>
+          <span
+            class="max-w-32 truncate text-sm text-text-body"
+            :title="row.actor_name"
+            >{{ row.actor_name }}</span
+          >
         </span>
       </template>
       <template #cell-reason="{ row }">
@@ -106,28 +155,60 @@ const isOutgoing = (movement: Movement) => movement.quantity.startsWith('-')
           :origin="row.origin"
           class="text-xs font-bold"
         />
+        <span
+          v-else-if="lotText(row)"
+          data-part="lot"
+          class="block font-mono text-xs font-bold text-text"
+          >{{ lotText(row) }}</span
+        >
         <!-- One line; the whole text in the title (decision 30) -->
-        <span data-part="reason" class="block max-w-48 truncate text-sm text-text-body" :title="row.reason ?? undefined">
-          {{ row.reason ?? '—' }}
+        <span
+          v-if="row.reason || !lotText(row)"
+          data-part="reason"
+          class="block max-w-48 truncate text-sm text-text-body"
+          :title="row.reason ?? undefined"
+        >
+          {{ row.reason ?? "—" }}
         </span>
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end">
-          <MovementActionsMenu :movement="row" @details="emit('details', $event)" @reverse="emit('reverse', $event)" />
+          <MovementActionsMenu
+            :movement="row"
+            @details="emit('details', $event)"
+            @reverse="emit('reverse', $event)"
+          />
         </div>
       </template>
       <template #empty>
-        <BaseEmptyState v-if="error" title="Não foi possível carregar as movimentações." :description="error" as="h3">
+        <BaseEmptyState
+          v-if="error"
+          title="Não foi possível carregar as movimentações."
+          :description="error"
+          as="h3"
+        >
           <template #actions>
-            <BaseButton variant="secondary" @click="emit('retry')">Tentar novamente</BaseButton>
+            <BaseButton variant="secondary" @click="emit('retry')"
+              >Tentar novamente</BaseButton
+            >
           </template>
         </BaseEmptyState>
-        <BaseEmptyState v-else-if="hasFilters" title="Nenhuma movimentação encontrada com esses filtros." as="h3">
+        <BaseEmptyState
+          v-else-if="hasFilters"
+          title="Nenhuma movimentação encontrada com esses filtros."
+          as="h3"
+        >
           <template #actions>
-            <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
+            <BaseButton variant="secondary" @click="emit('clearFilters')"
+              >Limpar filtros</BaseButton
+            >
           </template>
         </BaseEmptyState>
-        <BaseEmptyState v-else title="Nenhuma movimentação neste período." as="h3" />
+        <BaseEmptyState
+          v-else
+          title="Nenhuma movimentação neste período."
+          as="h3"
+        />
       </template>
     </BaseTable>
   </div>

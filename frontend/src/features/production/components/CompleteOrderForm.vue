@@ -37,7 +37,9 @@ const emit = defineEmits<{ confirm: [payload: CompletionPayload] }>()
 // Starts empty at each mount; the mode starts on the first one copied (decision 53)
 const actual = ref<string | null>(null)
 const modeId = ref<string | null>(order.shelf_lives[0]?.conservation_mode_id ?? null)
-const kind = ref<'whole' | 'portions'>('whole')
+// No default (F5, 2026-12-04): the cook chooses "Lote inteiro" or "Porcionar"; '' is nothing chosen.
+// The portion never comes from the recipe (decision 46)
+const kind = ref<'whole' | 'portions' | ''>('')
 const portionQuantity = ref<string | null>(null)
 const portionUnit = ref<Unit>(order.unit)
 const portionCount = ref('')
@@ -69,6 +71,7 @@ const period = computed(() => {
 // --- portioning -------------------------------------------------------------------------------
 const count = computed(() => Number(portionCount.value || '0'))
 const choice = computed<PortioningChoice | null>(() => {
+  if (kind.value === '') return null
   if (kind.value === 'whole') return { kind: 'whole' }
   if (!portionQuantity.value || compareDecimal(portionQuantity.value, '0') <= 0 || count.value < 1) return null
   return { kind: 'portions', quantity: portionQuantity.value, unit: portionUnit.value, count: count.value }
@@ -79,6 +82,7 @@ const summary = computed(() => {
   return portioningSummary(parsed.value.success ? parsed.value.data.actualQuantity : order.planned_quantity, order.unit, current)
 })
 const portioningErrors = computed(() => ({
+  kind: submitted.value && kind.value === '' ? 'Escolha "Lote inteiro" ou "Porcionar".' : undefined,
   quantity:
     feedback?.fields.portionQuantity ??
     (submitted.value && kind.value === 'portions' && !portionQuantity.value ? 'Informe a quantidade da porção.' : undefined),

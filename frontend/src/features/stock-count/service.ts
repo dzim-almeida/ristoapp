@@ -15,7 +15,6 @@ import type { ExcludeItemBody, RecountBody, ReverseCountBody, ValidateBody } fro
 import { roundSchema } from './schemas/round.schema'
 import { eventSchema } from './schemas/event.schema'
 import type { CorrectionBody } from './schemas/correction-form.schema'
-import { salesStatusSchema } from './schemas/sales-status.schema'
 import type { MeasurementsBody } from './schemas/measurement-form.schema'
 import { selectionPreviewSchema } from './schemas/preview.schema'
 import { routinePreviewSchema, routineSchema } from './schemas/routine-detail.schema'
@@ -54,7 +53,6 @@ import type {
   RoutineListEntry,
   RoutinePreview,
   RoutinesFilters,
-  SalesStatus,
   SelectionPreview,
 } from './types'
 
@@ -79,7 +77,6 @@ const resultEnvelope = paginatedEnvelope(resultItemSchema)
 const resultSummaryEnvelope = successEnvelope(resultSummarySchema)
 const lotsEnvelope = successEnvelope(itemLotSchema.array())
 const roundsEnvelope = successEnvelope(roundSchema.array())
-const salesStatusEnvelope = successEnvelope(salesStatusSchema)
 const eventsEnvelope = paginatedEnvelope(eventSchema)
 const countLabelReadEnvelope = successEnvelope(countLabelReadSchema)
 const countLabelsEnvelope = successEnvelope(countLabelSchema.array())
@@ -470,11 +467,6 @@ export const stockCountService = {
   async reverseExecution(id: string, body: ReverseCountBody): Promise<Execution> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/reversal`, body)
     return executionEnvelope.parse(data).data
-  },
-
-  async getSalesStatus(): Promise<SalesStatus> {
-    const { data } = await http.get<unknown>('/sales/status')
-    return salesStatusEnvelope.parse(data).data
   },
 
   // --- result (Stock-Count 12) ---------------------------------------------------------------

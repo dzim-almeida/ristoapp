@@ -78,7 +78,7 @@ const chartText = computed(() => {
     </div>
 
     <div v-else-if="empty" data-part="cmv-empty" class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field">
-      <BaseEmptyState title="Ainda não há CMV" description="O CMV começa na primeira contagem completa. A segunda fecha a primeira semana." :icon="ChartColumn" as="h2">
+      <BaseEmptyState title="Ainda não há CMV" description="O CMV começa na primeira contagem completa. Outra, num dia seguinte, fecha a primeira semana." :icon="ChartColumn" as="h2">
         <template #actions>
           <BaseButton variant="secondary" @click="router.push({ name: OVERVIEW_ROUTE_NAME })">Ver contagens</BaseButton>
         </template>

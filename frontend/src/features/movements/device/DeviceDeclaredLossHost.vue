@@ -28,6 +28,11 @@ watch(
   { immediate: true },
 )
 
+/** A cancelled loss also changed the data: the caller refreshes as after a save. */
+function onSaved(): void {
+  saved = true
+}
+
 watch(open, (isOpen) => {
   if (isOpen || !host.pending.value) return
   host.settle({ status: saved ? 'saved' : 'cancelled' })
@@ -35,5 +40,5 @@ watch(open, (isOpen) => {
 </script>
 
 <template>
-  <DeviceDeclaredLossDialog v-model:open="open" :request="request" @saved="saved = true" @cancelled="saved = true" />
+  <DeviceDeclaredLossDialog v-model:open="open" :request="request" @saved="onSaved" @cancelled="onSaved" />
 </template>

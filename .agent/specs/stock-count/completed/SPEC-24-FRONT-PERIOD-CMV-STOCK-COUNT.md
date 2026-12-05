@@ -15,7 +15,9 @@
 
 > **Revisão 3 (2026-12-04):** o usuário confirmou a divergência (1) da Revisão 2: a tabela segue o Figma (G03) nos selos dos dias.
 
-> **Revisão 4 (2026-12-04) — texto dos selos e tom do aviso:** (1) a escolha da Revisão 3 (selos pelo G03), repetida pelo usuário nesta data, entra no texto: o selo sai dos valores do dia, não do `status`, e o §9.5 foi reescrito assim. (2) O aviso "Rateado" usa o tom `info` novo do `BaseAlert` (Revisão 2, item 3). "O CMV começa em…" segue neutro: a spec não dá tom a ele.
+> **Revisão 4 (2026-12-04) — verificação ponta a ponta, F17 e F8:** um período que termina depois de hoje é pedido até hoje (o backend recusa o futuro com `CMV_PERIOD_INVALID`), e o rótulo segue mostrando o período escolhido. O vazio diz "O CMV começa na primeira contagem completa. Outra, num dia seguinte, fecha a primeira semana." (também na cascata da semana).
+
+> **Revisão 5 (2026-12-04) — texto dos selos e tom do aviso:** (1) a escolha da Revisão 3 (selos pelo G03), repetida pelo usuário nesta data, entra no texto: o selo sai dos valores do dia, não do `status`, e o §9.5 foi reescrito assim. (2) O aviso "Rateado" usa o tom `info` novo do `BaseAlert` (Revisão 2, item 3). "O CMV começa em…" segue neutro: a spec não dá tom a ele.
 
 ---
 
@@ -137,7 +139,7 @@ SVG responsivo (D3): uma barra por dia, empilhada em `known` (vermelho escuro, "
 
 ### 9.5. `CmvDaysTable`
 
-Os dias com valor, do primeiro ao último: DIA, DIA CONHECIDO, RATEADO OU ESTIMADO (`value − known`), CMV DO DIA, SELO pelos valores do dia, como no G03 (Revisão 4): "Estimado" no `estimated`; "Parte conhecida" com parte conhecida (`known` > 0) e resto (`value − known` > 0); "Rateado" só com resto; sem selo quando o dia é todo conhecido. Um dia de semana Exata com resto rateado mostra "Rateado".
+Os dias com valor, do primeiro ao último: DIA, DIA CONHECIDO, RATEADO OU ESTIMADO (`value − known`), CMV DO DIA, SELO pelos valores do dia, como no G03 (Revisão 5): "Estimado" no `estimated`; "Parte conhecida" com parte conhecida (`known` > 0) e resto (`value − known` > 0); "Rateado" só com resto; sem selo quando o dia é todo conhecido. Um dia de semana Exata com resto rateado mostra "Rateado".
 
 ## 10. Decisões desta spec
 

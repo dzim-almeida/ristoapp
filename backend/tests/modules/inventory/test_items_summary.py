@@ -135,3 +135,19 @@ async def test_summary_without_kind_counts_every_item(client, as_admin, make_ite
         "below_minimum": 1,
         "active_categories": 1,
     }
+
+
+async def test_item_without_minimum_is_never_below_it(client, as_admin, make_item, add_balance):
+    """F12 (2026-12-04): an item with minimum 0 and nothing in stock is out of stock, not below the minimum."""
+    await make_item(name="Sal grosso", min_stock=Decimal(0), max_stock=Decimal(1000))
+    await add_balance(await make_item(name="Tomate"), 0)
+
+    summary = (await client.get(URL, headers=as_admin)).json()["data"]
+    listed = (
+        await client.get(
+            "/api/v1/inventory/items", params={"stock_level": "below_minimum"}, headers=as_admin
+        )
+    ).json()
+
+    assert summary["below_minimum"] == 1
+    assert [row["name"] for row in listed["data"]] == ["Tomate"]

@@ -2,7 +2,7 @@
 // label goes to its own item, which becomes counted. Nothing leaves the stock here.
 import { computed, ref } from 'vue'
 
-import { ApiError } from '@/shared/api/errors'
+import { toApiError } from '@/shared/api/errors'
 
 import { type CountLabelBody, stockCountService } from '../service'
 import type { CountLabel } from '../types'
@@ -37,6 +37,8 @@ const REFUSED: Record<string, ReadingNotice> = {
   PORTION_NOT_FOUND: { tone: 'danger', title: NOT_FOUND },
 }
 const TRY_AGAIN = 'Não foi possível ler a etiqueta. Tente novamente.'
+/** No answer of the API (network, unexpected body): the person just tries again. */
+const NO_API_CODE = new Set(['NETWORK_ERROR', 'UNKNOWN', 'INVALID_RESPONSE'])
 const REMOVE_FAILED = 'Não foi possível remover a etiqueta. Tente novamente.'
 
 /** What the person read: the typed code, or the portion of the QR. */
@@ -54,7 +56,7 @@ export function useCountLabelReading(executionId: string, options: { onChanged?:
   const readRows = computed(() => rows.value.filter((row) => row.status !== 'refused'))
   const readCount = computed(() => readRows.value.length)
   const itemCount = computed(() => new Set(readRows.value.map((row) => row.itemId)).size)
-  /** The labels of an item read in this session ("{n} etiquetas neste insumo"). */
+  /** The labels of an item read in this session ("{n} etiquetas lidas agora"). */
   const labelsOf = (itemId: string) => readRows.value.filter((row) => row.itemId === itemId).length
 
   async function read(body: CountLabelBody): Promise<boolean> {
@@ -80,8 +82,10 @@ export function useCountLabelReading(executionId: string, options: { onChanged?:
       }
       options.onChanged?.()
       return true
-    } catch (error) {
-      if (!(error instanceof ApiError)) {
+    } catch (thrown) {
+      // The service rethrows the raw AxiosError: only toApiError reads the code (F3, 2026-12-04)
+      const error = toApiError(thrown)
+      if (NO_API_CODE.has(error.code)) {
         notice.value = { tone: 'danger', title: TRY_AGAIN }
       } else if (error.code === 'LABEL_WEIGHT_REQUIRED') {
         weightRequest.value = { body, title: titleOf(body) }
@@ -118,7 +122,7 @@ export function useCountLabelReading(executionId: string, options: { onChanged?:
       rows.value = rows.value.filter((entry) => entry.key !== row.key)
       options.onChanged?.()
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'LABEL_NOT_READ') {
+      if (toApiError(error).code === 'LABEL_NOT_READ') {
         rows.value = rows.value.filter((entry) => entry.key !== row.key)
         notice.value = { tone: 'danger', title: 'Esta etiqueta não foi lida nesta contagem.' }
         options.onChanged?.()

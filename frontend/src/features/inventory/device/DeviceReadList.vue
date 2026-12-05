@@ -9,7 +9,7 @@ import { dayAndTime, shortDay } from '../label-reading'
 import { formatQuantity } from '../utils'
 import { entryLabel, type DraftEntry } from './label-batch'
 
-const { entries, disabled = false } = defineProps<{ entries: DraftEntry[]; disabled?: boolean }>()
+const { entries, mode = 'qr', disabled = false } = defineProps<{ entries: DraftEntry[]; mode?: 'qr' | 'code'; disabled?: boolean }>()
 
 const emit = defineEmits<{ leftover: [key: string]; remove: [key: string] }>()
 
@@ -83,7 +83,7 @@ const canLeftover = (entry: DraftEntry) => entry.kind === 'use' && entry.info.po
       </li>
     </ul>
     <p v-else data-part="device-read-empty" class="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-text-muted">
-      Aponte a câmera para a primeira etiqueta.
+      {{ mode === 'code' ? 'Digite o código da primeira etiqueta.' : 'Aponte a câmera para a primeira etiqueta.' }}
     </p>
   </section>
 </template>

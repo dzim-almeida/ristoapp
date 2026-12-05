@@ -11,9 +11,11 @@ export function usePeriodCmv(today: Ref<string>) {
   const route = useRoute()
   const router = useRouter()
   const filters = computed<CmvFilters>(() => parseCmvQuery(route.query, today.value))
+  // F17: the current week or month still runs; the API takes it only up to today (Stock-Count 23 §5)
+  const end = computed(() => (filters.value.end > today.value ? today.value : filters.value.end))
   const cmv = useQuery({
-    queryKey: computed(() => stockCountKeys.periodCmv(filters.value.start, filters.value.end)),
-    queryFn: () => stockCountService.getPeriodCmv(filters.value.start, filters.value.end),
+    queryKey: computed(() => stockCountKeys.periodCmv(filters.value.start, end.value)),
+    queryFn: () => stockCountService.getPeriodCmv(filters.value.start, end.value),
     retry: false,
   })
   function setFilters(next: CmvFilters): void {

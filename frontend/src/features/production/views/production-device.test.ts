@@ -22,6 +22,7 @@ import {
   LOT_ID,
   LOT_LABELS,
   LOT_MOVEMENTS,
+  labelUse,
   orderDetail,
   page,
   PENDING,
@@ -117,9 +118,18 @@ async function toCompletionPin(order: Order = orderDetail({ shelf_lives: [REFRIG
   await mountAt(`/dispositivo/producao/${PENDING.id}`, OrderDetailView, { orderId: PENDING.id })
   await click(wrapper!.findAll('button').find((node) => node.text() === 'Concluir produção')?.element as HTMLButtonElement)
   await typeDecimal('actualQuantity', '9,5')
+  await chooseWholeLot()
   await click(button('Continuar', dialog()), 'Continuar')
   await click(button('Conferi, continuar', dialog()), 'Conferi, continuar')
 }
+
+/** No portioning comes chosen (F5): the tests that complete a whole lot choose it. */
+async function chooseWholeLot() {
+  const radio = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [role="radio"]')].find((node) => node.textContent?.trim() === 'Lote inteiro')!
+  radio.click()
+  await flushPromises()
+}
+
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -198,13 +208,30 @@ describe('production on the device', () => {
     expect(steps()).toContain('Etiquetas lidas')
     expect(steps()).toContain('Responsável e PIN')
     await typeDecimal('actualQuantity', '9,5')
+    await chooseWholeLot()
     await click(button('Continuar', dialog()), 'Continuar')
     expect(steps()).toContain('Etapa 2 de 3')
     expect(dialog().textContent).toContain('Confira as etiquetas lidas')
     expect(button('Devolver', dialog())).toBeUndefined()
+    // F6 (2026-12-04): no button per row on the device, so the text says how to give one back
+    expect(dialog().textContent).toContain('Para devolver uma, leia a etiqueta dela de novo em "Ler etiqueta".')
+    expect(dialog().textContent).not.toContain('Devolva as que não foram usadas.')
     await click(button('Conferi, continuar', dialog()), 'Conferi, continuar')
     expect(steps()).toContain('Etapa 3 de 3')
     expect(dialog().textContent).toContain('Quem está concluindo?')
+  })
+
+  it('gives a reading back on the device by reading the label again (F6)', async () => {
+    host = registerLabelReadingHost()
+    vi.spyOn(deviceProductionService, 'getOrder').mockResolvedValue(orderDetail({ shelf_lives: [REFRIGERADO], planned_quantity: '10.000', label_uses: [labelUse()] }))
+    await mountAt(`/dispositivo/producao/${PENDING.id}`, OrderDetailView, { orderId: PENDING.id })
+    await click(wrapper!.findAll('button').find((node) => node.text() === 'Concluir produção')?.element as HTMLButtonElement)
+    await typeDecimal('actualQuantity', '9,5')
+    await chooseWholeLot()
+    await click(button('Continuar', dialog()), 'Continuar')
+
+    await click(button('Ler etiqueta para devolver', dialog())!, 'Ler etiqueta para devolver')
+    expect(host.pending.value?.request).toEqual({ order: { id: PENDING.id, code: PENDING.code, responsibleName: PENDING.responsible_name } })
   })
 
   it('reads labels on the device with its host: the overview header and the pending order (Operational 10)', async () => {

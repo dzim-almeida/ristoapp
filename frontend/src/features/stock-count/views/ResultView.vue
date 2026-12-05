@@ -23,7 +23,6 @@ import ReverseCountDialog from '../components/ReverseCountDialog.vue'
 import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
 import ReviewTableInsights from '../components/ReviewTableInsights.vue'
 import RoundsDrawer from '../components/RoundsDrawer.vue'
-import SalesStatusNotice from '../components/SalesStatusNotice.vue'
 import { useCreateCorrection } from '../composables/useCreateCorrection'
 import { useExcludedItems } from '../composables/useExcludedItems'
 import { useExecution } from '../composables/useExecution'
@@ -32,7 +31,6 @@ import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
 import { useReverseExecution } from '../composables/useReverseExecution'
-import { useSalesStatus } from '../composables/useSalesStatus'
 import { EXECUTION_ROUTE_NAME, MOVEMENTS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
@@ -73,7 +71,6 @@ const result = useResult(executionId, filters, available)
 const summary = useResultSummary(executionId, available)
 const excluded = useExcludedItems(executionId, available)
 const events = useExecutionEvents(executionId, available)
-const sales = useSalesStatus(computed(() => available.value && isAdmin.value))
 
 // The notice of the screen that sent here ("Contagem validada. O estoque foi baixado.") and the action the
 // list asked ("Contagem corretiva", F13), read once
@@ -135,7 +132,8 @@ async function reverse(body: ReverseCountBody): Promise<void> {
 const reversedNotice = computed(() => {
   if (!justReversed.value) return null
   const lines = eventsOf('reversed')?.details?.lines
-  return typeof lines === 'number' ? `Contagem estornada. ${lines} ${lines === 1 ? 'linha desfeita' : 'linhas desfeitas'}.` : 'Contagem estornada.'
+  // F11: the red band below already says "Contagem estornada"; this one tells only the lines
+  return typeof lines === 'number' ? `${lines} ${lines === 1 ? 'linha do estoque desfeita' : 'linhas do estoque desfeitas'}.` : null
 })
 
 // --- the menu of an item (F13): rounds, movements and labels ----------------------------------------
@@ -213,12 +211,6 @@ function openMovements(item: ResultItem): void {
       <ReversedNotice v-if="reversed" :reason="execution.reversal_reason" />
       <ReviewHeaderCards :execution="execution" :labels="labels" />
       <CorrectedNotice v-if="execution.corrected_by" :corrected-by="execution.corrected_by" />
-      <SalesStatusNotice
-        v-if="isAdmin"
-        :status="sales.isError.value ? null : (sales.data.value ?? null)"
-        :started-at="execution.started_at"
-        can-post
-      />
 
       <ResultSummaryCards v-if="isAdmin" :summary="summary.data.value ?? null" :loading="summary.isPending.value" />
       <ReadOnlySummaryCards v-else :summary="summary.data.value ?? null" :loading="summary.isPending.value" />

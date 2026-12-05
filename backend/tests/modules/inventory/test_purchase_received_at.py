@@ -67,7 +67,8 @@ async def test_a_receipt_before_the_marker(client, as_admin, db_session, count_c
 
 
 async def test_the_order_of_the_ledger_does_not_change(client, as_admin, db_session, tomato):
-    """Case 03 (decision 130): balance and average follow the recording."""
+    """Case 03 (decision 130): balance and average follow the recording. Revised by F13 (2026-12-04):
+    the list follows the date shown, so the purchase received 30 days ago goes below."""
     await buy(client, as_admin, tomato, "10", "8.00")
     await buy(client, as_admin, tomato, "20", "14.00", received_at=(datetime.now(UTC) - timedelta(days=30)).isoformat())
 
@@ -76,7 +77,8 @@ async def test_the_order_of_the_ledger_does_not_change(client, as_admin, db_sess
     assert [line.balance_after for line in written] == [Decimal(20000), Decimal(40000)]
     assert [line.average_cost_after for line in written] == [Decimal("0.008"), Decimal("0.011")]
     listed = (await client.get(URL, headers=as_admin)).json()["data"]
-    assert [row["balance_after"] for row in listed][:2] == ["40.000", "20.000"]
+    # The purchase of today, the initial balance of today, then the one received 30 days ago
+    assert [row["balance_after"] for row in listed] == ["20.000", "10.000", "40.000"]
 
 
 async def test_the_reversal_of_a_dated_purchase(client, db_session, admin_password, tomato):

@@ -95,3 +95,9 @@ STOCK_LEVEL_SEVERITY: dict[StockLevel, int] = {
     StockLevel.EXCESS: 4,
 }
 BELOW_MINIMUM_LEVELS = frozenset({StockLevel.OUT_OF_STOCK, StockLevel.CRITICAL, StockLevel.LOW})
+
+
+def is_below_minimum(balance: Decimal, minimum: Decimal, maximum: Decimal) -> bool:
+    """The "below minimum" card and filter: an item without a minimum is never below it,
+    even when it is out of stock (F12, 2026-12-04)."""
+    return minimum > 0 and stock_level(balance, minimum, maximum) in BELOW_MINIMUM_LEVELS

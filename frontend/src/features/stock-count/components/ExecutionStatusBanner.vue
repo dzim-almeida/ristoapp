@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, CircleCheck, Hourglass, UserRound } from '@lucide/vue'
+import { Ban, CircleCheck, Hourglass, Undo2, UserRound } from '@lucide/vue'
 import { computed } from 'vue'
 
 import { BaseAlert, BaseButton } from '@/shared/components'
@@ -24,6 +24,14 @@ const banner = computed(() => {
         text: 'Contagem enviada. Aguardando validação do administrador. As medições não podem mais ser alteradas.',
       }
     case 'completed':
+      // F15: a reversed count is still completed, but its write-off was undone
+      if (execution.reversed_at) {
+        return {
+          tone: 'danger' as const,
+          icon: Undo2,
+          text: 'Contagem estornada. O estoque voltou ao que era antes da validação. As medições não podem mais ser alteradas.',
+        }
+      }
       return { tone: 'success' as const, icon: CircleCheck, text: 'Contagem concluída. As medições não podem mais ser alteradas.' }
     case 'cancelled': {
       const at = execution.cancelled_at

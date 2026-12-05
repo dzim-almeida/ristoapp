@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { EVENTS, executionInProgress, executionItem, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS, SEMI_ITEM } from '../fixtures'
+import { EVENTS, executionInProgress, executionItem, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-screen'
 import { LATER_ROUTES, signIn } from '../test-utils'
@@ -46,7 +46,6 @@ beforeEach(() => {
   vi.setSystemTime(NOW)
   vi.spyOn(stockCountService, 'listExcludedItems').mockResolvedValue([EXCLUDED])
   vi.spyOn(stockCountService, 'listExecutionEvents').mockResolvedValue(page(EVENTS))
-  vi.spyOn(stockCountService, 'getSalesStatus').mockResolvedValue({ ...SALES_STATUS, posted_until: '2026-11-23' })
   vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
   vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue([executionItem(), SEMI_ITEM])
 })
@@ -122,6 +121,8 @@ describe('ResultView', () => {
     expect(headers()).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
     expect(wrapper!.findAll('[data-part="cause"]')[0]!.text()).toBe('Não identificada')
     expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
+    // F2 (2026-12-04): no "Nenhuma venda foi lançada ainda" notice, even without sales
+    expect(wrapper!.find('[data-part="sales-notice"]').exists()).toBe(false)
     expect(wrapper!.findAll('[data-part="item-menu"]')).toHaveLength(RESULT_ITEMS.length)
     expect(wrapper!.get('[data-part="labels-missing"]').text()).toContain('3 etiquetas sem leitura')
     expect(wrapper!.get('[data-part="excluded-item"]').text()).toContain('Água com Gás 500 ml')
@@ -252,7 +253,9 @@ describe('ResultView', () => {
     dialogButton('Estornar contagem').click()
     await flushPromises()
     expect(reverse).toHaveBeenCalledWith(COMPLETED.id, { reason: 'Validada com a compra errada.', password: 'segredo 1' })
-    expect(wrapper!.get('[data-part="reversed-success"]').text()).toBe('Contagem estornada. 18 linhas desfeitas.')
+    // F11 (2026-12-04): the red band already says "Contagem estornada"; the success tells only the lines
+    expect(wrapper!.get('[data-part="reversed-success"]').text()).toBe('18 linhas do estoque desfeitas.')
+    expect(wrapper!.get('[data-part="reversed-success"]').text()).not.toContain('Contagem estornada')
   })
 
   it('shows "Senha incorreta." in the field and the refusals of F09', async () => {

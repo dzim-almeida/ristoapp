@@ -11,6 +11,7 @@ const {
   unread = [],
   canReturn = false,
   canRead = false,
+  readToReturn = false,
   busy = false,
   error = null,
 } = defineProps<{
@@ -22,6 +23,8 @@ const {
   canReturn?: boolean
   /** "Ler etiqueta" of an item without reading: the app with the reading host (D2). */
   canRead?: boolean
+  /** The device gives a reading back by reading its label again (F6): one button under the list. */
+  readToReturn?: boolean
   busy?: boolean
   /** The refusal of the last return. */
   error?: string | null
@@ -50,7 +53,19 @@ const emit = defineEmits<{ return: [use: LabelUse]; read: [] }>()
         </BaseButton>
       </li>
     </ul>
-    <p v-else-if="unread.length === 0" data-part="no-uses" class="text-sm text-text-muted">Nenhuma etiqueta lida nesta ordem.</p>
+    <BaseButton
+      v-if="readToReturn && canRead && uses.length > 0"
+      data-part="read-to-return"
+      variant="secondary"
+      size="sm"
+      class="self-start"
+      :leading-icon="Undo2"
+      :disabled="busy"
+      @click="emit('read')"
+    >
+      Ler etiqueta para devolver
+    </BaseButton>
+    <p v-else-if="uses.length === 0 && unread.length === 0" data-part="no-uses" class="text-sm text-text-muted">Nenhuma etiqueta lida nesta ordem.</p>
 
     <div
       v-for="row in unread"

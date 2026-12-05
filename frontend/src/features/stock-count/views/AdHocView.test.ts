@@ -72,7 +72,10 @@ describe('AdHocView', () => {
     }
     await mountView()
     expect(wrapper!.get('h1').text()).toBe('Nova Contagem Avulsa')
+    // F15 (2026-12-04): it opens on "Todos os insumos", not on an empty "Grupos"
+    expect(wrapper!.getComponent(BaseSegmentedControl).props('modelValue')).toBe('all')
 
+    await scope('groups')
     await check(0)
     expect(await sent()).toMatchObject({ scope: 'groups', group_ids: [GROUP_OPTIONS[0]!.id], responsible_id: SELF_ID, modality: 'blind', start: true })
 
@@ -98,6 +101,7 @@ describe('AdHocView', () => {
   it('saves a draft, and asks for a choice before sending an empty one', async () => {
     const create = vi.spyOn(stockCountService, 'createExecution').mockResolvedValue(executionDetail())
     await mountView('stockist')
+    await scope('groups')
 
     await button('Salvar rascunho').trigger('click')
     await flushPromises()
@@ -127,6 +131,7 @@ describe('AdHocView', () => {
   it('turns "Iniciar contagem" off for a selection over the limit', async () => {
     vi.mocked(stockCountService.previewSelection).mockResolvedValue({ item_count: 1240, skipped_inactive: 0, groups: [], too_large: true })
     await mountView()
+    await scope('groups')
     await check(0)
     await new Promise((resolve) => setTimeout(resolve, 450))
     await flushPromises()

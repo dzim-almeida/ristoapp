@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// "Semi-preparado" (G01; Stock-Count 21 §9.4): what was read, what left without reading and what was
-// expected, with the band of the unexplained.
+// "Semi-preparado" (G01; Stock-Count 21 §9.4): what left, what was read, what left without reading and
+// what was expected, with the band of the unexplained. "Saiu" (F4, 2026-12-04) holds the reads inside an
+// OP too, which "Lido" leaves out: without it the unexplained did not add up.
 import { computed } from 'vue'
 
 import { BaseTable, type TableColumn } from '@/shared/components'
@@ -16,6 +17,7 @@ const { items } = defineProps<{ items: ReportItem[] }>()
 const rows = computed(() => [...items].sort((a, b) => a.item.name.localeCompare(b.item.name, 'pt-BR')))
 const columns: TableColumn[] = [
   { key: 'item', label: 'Semi-preparado', sticky: true },
+  { key: 'real', label: 'Saiu', align: 'end' },
   { key: 'read', label: 'Lido', align: 'end' },
   { key: 'without_reading', label: 'Sem leitura', align: 'end' },
   { key: 'discarded', label: 'Descartado', align: 'end' },
@@ -39,6 +41,12 @@ const amount = (value: string, unit: string) => quantityText(value, compareDecim
         <span class="flex flex-col">
           <span data-part="item-name" class="font-semibold text-text">{{ row.item.name }}</span>
           <span class="text-xs text-text-muted">{{ row.use ? REPORT_USE_LABELS[row.use] : '—' }}</span>
+        </span>
+      </template>
+      <template #cell-real="{ row }">
+        <span class="flex flex-col items-end">
+          <span data-part="real" class="font-medium text-text tabular-nums">{{ quantityText(row.real, row.unit) }}</span>
+          <span data-part="real-value" class="text-2xs text-text-muted tabular-nums">{{ row.cost_missing ? 'sem custo' : formatMoney(row.real_value) }}</span>
         </span>
       </template>
       <template #cell-read="{ row }"><span data-part="read" class="tabular-nums">{{ amount(row.semi?.read ?? '0', row.unit) }}</span></template>

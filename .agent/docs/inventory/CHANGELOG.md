@@ -9,6 +9,12 @@
 - Detalhe do insumo: "contado há…" dentro do cartão "Saldo atual" (I02).
 - Menu do cozinheiro: "Movimentações" no lugar de "Minhas movimentações", que saía cortado; o título da página não muda.
 
+## 2026-12-04 — Correções da verificação ponta a ponta (F12, F7)
+**Módulos afetados:** inventory (backend e frontend), operational (aparelho). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+### Corrigido
+- **F12:** o insumo com mínimo 0 deixa de contar como "abaixo do mínimo" quando está sem estoque, no card do resumo e no filtro da lista (`valuation.is_below_minimum`). O nível segue "Sem estoque" (Inventory 03, Revisão 5).
+- **F7:** "Ler etiqueta" do aparelho abre no último modo usado; pelo código, a grade marca "lida agora" e a escolha se limpa depois de incluir (`LabelCodeLookup` ganha `included`; Operational 10, Revisão 4).
+
 ## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
 **Módulos afetados:** inventory (backend, migração e frontend)
 ### Removido

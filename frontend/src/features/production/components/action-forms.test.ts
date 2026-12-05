@@ -68,6 +68,7 @@ describe('CompleteOrderForm', () => {
     input.element.value = '14'
     await input.trigger('input')
     await input.trigger('change')
+    await wrapper.findAll('[role="radio"]')[0]!.trigger('click')
 
     ;(wrapper.vm as unknown as { submit: () => void }).submit()
     await nextTick()
@@ -75,6 +76,28 @@ describe('CompleteOrderForm', () => {
     const [[payload]] = wrapper.emitted('confirm') as [[Record<string, unknown>]]
     expect(payload).toMatchObject({ actual_quantity: '14.000', portioning: { kind: 'whole' } })
     if (order.shelf_lives[0]) expect(payload.conservation_mode_id).toBe(order.shelf_lives[0].conservation_mode_id)
+  })
+
+  it('starts with no portioning chosen and emits nothing until the cook chooses it', async () => {
+    // Verification 2026-12-04, F5: no default, so a distracted click does not make an unportioned lot
+    wrapper = mount(CompleteOrderForm, { props: { order: orderDetail() }, attachTo: document.body })
+    const input = wrapper.get<HTMLInputElement>('input[name="actualQuantity"]')
+    input.element.value = '14'
+    await input.trigger('input')
+    await input.trigger('change')
+    const radios = () => wrapper!.findAll('[role="radio"]')
+    expect(radios().map((radio) => radio.attributes('aria-checked'))).toEqual(['false', 'false'])
+
+    ;(wrapper.vm as unknown as { submit: () => void }).submit()
+    await nextTick()
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    expect(wrapper.get('[data-part="portioning-error"]').text()).toBe('Escolha "Lote inteiro" ou "Porcionar".')
+
+    await radios()[0]!.trigger('click')
+    ;(wrapper.vm as unknown as { submit: () => void }).submit()
+    await nextTick()
+    expect(wrapper.find('[data-part="portioning-error"]').exists()).toBe(false)
+    expect(wrapper.emitted('confirm')).toEqual([[expect.objectContaining({ portioning: { kind: 'whole' } })]])
   })
 
   it('emits nothing without the yield', async () => {

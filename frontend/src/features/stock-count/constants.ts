@@ -115,8 +115,6 @@ export const stockCountKeys = {
   rounds: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'rounds', itemId] as const,
   itemLabels: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'labels', itemId] as const,
   pendings: (id: string) => ['stock-count', 'executions', 'detail', id, 'pendings'] as const,
-  /** Its own key: the inventory reads the same route with another schema. */
-  salesStatus: ['stock-count', 'sales-status'] as const,
   events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
   report: (id: string) => ['stock-count', 'executions', 'detail', id, 'report'] as const,
   periodCmv: (start: string, end: string) => ['stock-count', 'cmv', start, end] as const,
@@ -276,8 +274,6 @@ export const DIVERGENCE_OPTIONS: { value: Divergence; label: string; adminOnly?:
   { value: 'no_cost', label: 'Sem custo', adminOnly: true },
 ]
 
-/** Sales of the day before are usually posted the next day: one day late is no notice (D5). */
-export const SALES_STATUS_STALE_MS = 5 * 60_000
 /** Routes of other features, written as text (no import between features, rule 3). */
 export const NEW_SALES_ROUTE_NAME = 'vendas-novo'
 export const MOVEMENTS_ROUTE_NAME = 'movimentacoes'

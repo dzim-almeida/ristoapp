@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseSegmentedControl, BaseTableFooter } from '@/shared/components'
 import type { DeclaredLossRequest } from '@/shared/composables/useDeclaredLoss'
 
 import DeclaredLossDialog from '../components/DeclaredLossDialog.vue'
@@ -114,6 +114,12 @@ const tabs: { value: Tab; label: string }[] = [
   { value: 'movimentacoes', label: 'Movimentações' },
   { value: 'perdas', label: 'Perdas declaradas' },
 ]
+// J-2 (H01): the losses tab tells only what it lists
+const subtitle = computed(() =>
+  tab.value === 'perdas'
+    ? 'Acompanhe as entradas do estoque e as perdas declaradas.'
+    : 'Acompanhe as entradas do estoque e o que a contagem, as etiquetas e a produção registraram.',
+)
 
 // Each tab keeps its own filters in the URL: only `aba` changes (case 07)
 function selectTab(next: Tab): void {
@@ -175,9 +181,7 @@ function onGone(text: string): void {
           Módulo de suprimentos
         </p>
         <h1 id="movements-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Movimentações</h1>
-        <p class="mt-1 text-sm text-text-muted">
-          Acompanhe as entradas do estoque e o que a contagem, as etiquetas e a produção registraram.
-        </p>
+        <p class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
       </div>
       <div v-if="canMove" data-part="header-actions" class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <BaseButton variant="secondary" :leading-icon="TriangleAlert" @click="declareLoss">Declarar perda</BaseButton>
@@ -187,36 +191,22 @@ function onGone(text: string): void {
 
     <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
 
-    <div role="tablist" aria-label="Movimentações e perdas declaradas" data-part="tabs" class="flex gap-1 border-b border-divider">
-      <button
-        v-for="option in tabs"
-        :id="`tab-${option.value}`"
-        :key="option.value"
-        type="button"
-        role="tab"
-        :data-tab="option.value"
-        :aria-selected="tab === option.value"
-        :aria-controls="`panel-${option.value}`"
-        :tabindex="tab === option.value ? 0 : -1"
-        class="-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
-        :class="tab === option.value ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:text-text'"
-        @click="selectTab(option.value)"
-        @keydown.right.prevent="selectTab('perdas')"
-        @keydown.left.prevent="selectTab('movimentacoes')"
-      >
-        {{ option.label }}
-      </button>
-    </div>
+    <BaseSegmentedControl
+      :model-value="tab"
+      :options="tabs"
+      legend="Movimentações e perdas declaradas"
+      tone="brand"
+      data-part="tabs"
+      class="self-start"
+      @update:model-value="(next) => selectTab(next as Tab)"
+    />
 
     <DeclaredLossesTab
       v-if="tab === 'perdas'"
-      id="panel-perdas"
-      role="tabpanel"
-      aria-labelledby="tab-perdas"
       @edit="editLoss"
       @notice="onLossNotice"
     />
-    <div v-else id="panel-movimentacoes" role="tabpanel" aria-labelledby="tab-movimentacoes" class="flex flex-col gap-6">
+    <div v-else class="flex flex-col gap-6">
 
     <MovementsSummaryCards
       :summary="summary.data.value ?? null"

@@ -33,7 +33,6 @@ import {
   occurrenceText,
   periodDays,
   routineSituation,
-  salesNoticeNeeded,
   scheduleText,
   toDisplayTotal,
   cmvDayLabel,
@@ -218,6 +217,8 @@ describe('groupStatus and itemBadge', () => {
     expect(itemBadge({ status: 'counted', total: '0.000' })).toBe('zero')
     expect(itemBadge({ status: 'pending', total: null })).toBe('pending')
     expect(itemBadge({ status: 'excluded', total: null })).toBe('excluded')
+    // F1 (2026-12-04): a semi-prepared item counted by its labels has no total of parts
+    expect(itemBadge({ status: 'counted', total: null })).toBe('counted')
   })
 })
 
@@ -240,18 +241,6 @@ describe('formatSigned and adjustmentTone', () => {
     expect(adjustmentTone('3.000')).toBe('success')
     expect(adjustmentTone('0.000')).toBe('neutral')
     expect(adjustmentTone(null)).toBe('neutral')
-  })
-})
-
-describe('salesNoticeNeeded', () => {
-  it('warns without sales, and with sales only up to before the day before the start', () => {
-    // Stock-Count 11 · case 04 (10:32 in São Paulo, 24/11)
-    const started = '2026-11-24T13:32:00Z'
-    expect(salesNoticeNeeded(null, started)).toBe(true)
-    expect(salesNoticeNeeded('2026-11-22', started)).toBe(true)
-    expect(salesNoticeNeeded('2026-11-23', started)).toBe(false)
-    // 01:00 UTC of the 25th is still the 24th in São Paulo
-    expect(salesNoticeNeeded('2026-11-23', '2026-11-25T01:00:00Z')).toBe(false)
   })
 })
 
@@ -365,7 +354,7 @@ describe('labels in the count (Stock-Count 19)', () => {
 
   it('says the cut: now on the first submission, the one written on a new one', () => {
     // Stock-Count 19 · case 11
-    expect(cutText(null, NOW)).toBe('hoje, 24/11/2026 às 10:00')
+    expect(cutText(null, NOW)).toBe('ao enviar, hoje (24/11/2026)')
     expect(cutText('2026-11-23T17:10:00Z', NOW)).toBe('23/11/2026 às 14:10')
   })
 })

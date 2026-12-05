@@ -91,6 +91,14 @@ async function openCompletion(order: Order) {
   await mountDetail(order)
   await pageButton('Concluir produção')!.trigger('click')
   await flushPromises()
+  await chooseWholeLot()
+}
+
+/** No portioning comes chosen (F5): the tests that complete a whole lot choose it. */
+async function chooseWholeLot() {
+  const radio = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [role="radio"]')].find((node) => node.textContent?.trim() === 'Lote inteiro')!
+  radio.click()
+  await flushPromises()
 }
 
 /** "Continuar" on the data, then "Conferi, concluir" on the labels read (Production 21). */

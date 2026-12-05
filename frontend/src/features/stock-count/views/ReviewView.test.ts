@@ -11,7 +11,7 @@ import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import CauseSelect from '../components/CauseSelect.vue'
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, PENDINGS, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS, SEMI_ITEM } from '../fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, PENDINGS, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
 import { LATER_ROUTES, signIn } from '../test-utils'
@@ -47,7 +47,6 @@ beforeEach(() => {
   )
   vi.spyOn(stockCountService, 'getPendings').mockResolvedValue(CLEAR)
   vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue([executionItem(), SEMI_ITEM])
-  vi.spyOn(stockCountService, 'getSalesStatus').mockResolvedValue(SALES_STATUS)
   vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
   vi.spyOn(stockCountService, 'listExecutionEvents').mockResolvedValue(page([]))
 })
@@ -143,7 +142,8 @@ describe('ReviewView', () => {
     expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar · CT-0031')
     expect(wrapper!.text()).toContain('Aguardando validação')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
-    expect(wrapper!.get('[data-part="sales-notice"]').text()).toContain('As vendas estão lançadas só até 22/11')
+    // F2 (2026-12-04): sales are only analysis (decision 118): no notice to post them before validating
+    expect(wrapper!.find('[data-part="sales-notice"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="summary-net"]').text()).toContain('−R$ 176,40')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
     expect(wrapper!.get('[data-part="excluded-item"]').text()).toContain('Água com Gás 500 ml')

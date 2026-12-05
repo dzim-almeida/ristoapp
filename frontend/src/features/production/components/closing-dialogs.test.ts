@@ -62,6 +62,14 @@ async function typeYield(value: string) {
   input.dispatchEvent(new Event('input'))
   input.dispatchEvent(new Event('change'))
   await flushPromises()
+  await chooseWholeLot()
+}
+
+/** No portioning comes chosen (F5): the tests that complete a whole lot choose it. */
+async function chooseWholeLot() {
+  const radio = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [role="radio"]')].find((node) => node.textContent?.trim() === 'Lote inteiro')!
+  radio.click()
+  await flushPromises()
 }
 
 describe('CompleteOrderDialog', () => {

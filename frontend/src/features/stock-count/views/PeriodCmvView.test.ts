@@ -57,7 +57,9 @@ describe('PeriodCmvView', () => {
   it('opens on the current week, and a new mode changes the URL and the call', async () => {
     // Stock-Count 24 · case 10
     const getCmv = await mountView(CMV_EXACT)
-    expect(getCmv).toHaveBeenCalledWith('2026-11-30', '2026-12-06')
+    // F17 (2026-12-04): the current week is asked only up to today, which the API accepts
+    expect(getCmv).toHaveBeenCalledWith('2026-11-30', '2026-12-04')
+    expect(wrapper!.get('[data-part="period-label"]').text()).toContain('30/11 a 06/12/2026')
     expect(wrapper!.get('h1').text()).toBe('CMV por período')
     expect(wrapper!.get('[data-part="cmv-total"]').text()).toBe('R$ 763,70')
     expect(wrapper!.get('[data-part="cmv-chart-text"]').text()).toContain('O total da semana é exato.')
@@ -66,7 +68,7 @@ describe('PeriodCmvView', () => {
     wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'mes')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ modo: 'mes', de: '2026-12-01' })
-    expect(getCmv).toHaveBeenLastCalledWith('2026-12-01', '2026-12-31')
+    expect(getCmv).toHaveBeenLastCalledWith('2026-12-01', '2026-12-04')
   })
 
   it('reads the period of the URL', async () => {
@@ -84,6 +86,8 @@ describe('PeriodCmvView', () => {
     await flushPromises()
     expect(wrapper!.get('[data-part="cmv-empty"]').text()).toContain('Ainda não há CMV')
     expect(wrapper!.get('[data-part="cmv-empty"]').text()).toContain('O CMV começa na primeira contagem completa.')
+    // F8 (2026-12-04): two complete counts on the same day are one cut (D2)
+    expect(wrapper!.get('[data-part="cmv-empty"]').text()).toContain('Outra, num dia seguinte, fecha a primeira semana.')
   })
 
   it('sends the stockist back to the overview, where only the admin has "CMV por período"', async () => {

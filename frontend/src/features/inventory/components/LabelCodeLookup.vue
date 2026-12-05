@@ -14,15 +14,24 @@ const {
   error = null,
   disabled = false,
   device = false,
+  included = [],
 } = defineProps<{
   lot: LotByCode | null
   error?: string | null
   disabled?: boolean
   /** The shared device (Operational 10 §11.4): the portion goes into the list, nothing is written. */
   device?: boolean
+  /** Device: the portions of this lot already in the list, marked "lida agora" (F7). */
+  included?: number[]
 }>()
 
 const emit = defineEmits<{ find: [code: string]; read: [lotId: string, portionNumber: number] }>()
+
+// On the device the portion goes into the list: the choice clears, the grid marks it (F7)
+function readChosen(lotId: string, portionNumber: number): void {
+  emit('read', lotId, portionNumber)
+  if (device) chosen.value = null
+}
 
 const prefix = ref(`OP-${new Date().getFullYear()}-`)
 const number = ref('')
@@ -106,13 +115,13 @@ function find(code: string): void {
             @click="chosen = portion.number"
           >
             <span class="font-semibold">{{ portion.number }}</span>
-            <span class="text-2xs">{{ portion.status === 'used' ? 'usada' : show(portion.quantity) }}</span>
+            <span class="text-2xs">{{ included.includes(portion.number) ? 'lida agora' : portion.status === 'used' ? 'usada' : show(portion.quantity) }}</span>
           </button>
         </div>
         <p class="text-xs text-text-muted">O número da porção está impresso na etiqueta, acima do QR. Tocar numa porção usada oferece devolver.</p>
       </fieldset>
 
-      <BaseButton v-if="selected && action" :disabled="disabled" @click="emit('read', lot.id, selected.number)">{{ action }}</BaseButton>
+      <BaseButton v-if="selected && action" :disabled="disabled" @click="readChosen(lot.id, selected.number)">{{ action }}</BaseButton>
     </template>
   </div>
 </template>

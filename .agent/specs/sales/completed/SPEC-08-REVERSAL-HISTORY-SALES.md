@@ -14,6 +14,8 @@
 
 > **Revisão 2 (2026-11-19) — revisão de código:** a busca do histórico escapa `%` e `_` (`escape_like`, como os outros módulos): buscar "%" não traz mais tudo. Teste novo em `test_sales_history_api.py`.
 
+> **Revisão 4 (2026-12-04) — F18 da verificação ponta a ponta, aprovada pelo usuário:** no caso 29, o estorno do lançamento passa a contar uma vez em `reversals_count` (Transactions 03, Revisão 4).
+
 ---
 
 ## 1. Objetivo

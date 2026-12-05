@@ -25,7 +25,7 @@ const lines = computed<CascadeLine[]>(() => {
   if (!week) return []
   const all: CascadeLine[] = [
     { key: 'raw_counted', label: 'Bruto contado', caption: `${rawItems} ${rawItems === 1 ? 'insumo' : 'insumos'}`, value: week.raw_counted },
-    { key: 'semi_produced', label: 'Semi produzido', caption: 'molho e base', value: negate(week.semi_produced) },
+    { key: 'semi_produced', label: 'Semi produzido', caption: 'produção da semana', value: negate(week.semi_produced) },
     { key: 'semi_out', label: 'Semi que saiu', caption: 'lido e sem leitura', value: week.semi_out },
     { key: 'discards', label: 'Descartes', caption: 'descartes da semana', value: week.discards },
     { key: 'surpluses', label: 'Sobras', caption: 'sobras da contagem', value: negate(week.surpluses) },
@@ -79,7 +79,7 @@ const period = computed(() => (week ? `De ${dayTime(week.start)} a ${dayTime(wee
       v-if="!week"
       data-part="week-empty"
       title="Ainda não há CMV"
-      description="O CMV começa na primeira contagem completa. A segunda fecha a primeira semana."
+      description="O CMV começa na primeira contagem completa. Outra, num dia seguinte, fecha a primeira semana."
       :icon="ChartColumn"
       as="h3"
     />
