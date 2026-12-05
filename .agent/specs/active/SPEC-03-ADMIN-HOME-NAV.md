@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Em andamento (desde 2026-12-05) |
 | Camada       | Frontend (`router`, `features/auth`, `features/dashboard`, `shared/layout`) |
 | Dependências | NAV-01, NAV-02, Auth 12 (guarda de rotas); sem dependência de backend |
 | Bloqueia     | Dashboard 07 (feature do painel) |
@@ -142,3 +142,11 @@ Efeito: o estoquista que abre `/`, `/painel`, o login ou o "Início" cai em Esto
 
 - `ForbiddenView.test.ts` e `useLogin.test.ts`/`useChangePassword.test.ts` usam um router de teste com `painel` e não instalam a guarda: seguem iguais.
 - `MainLayout.test.ts` monta `/painel` com um usuário de teste: se o usuário for estoquista ou cozinheiro e a guarda não estiver instalada, nada muda; se instalar a guarda, o teste passa a usar admin.
+
+## Progresso (temporário — remover ao concluir)
+- [x] Spec ativada na `feat/dashboard-front` (2026-12-05)
+- [x] Testes escritos, ainda não rodados (vermelho não conferido): casos 4 a 8 em `features/auth/route.test.ts`, 1, 2 e 9 a 11 em `router.test.ts`, 12 em `shared/layout/MainLayout/navigation.test.ts` (novo)
+- [ ] Rodar os testes e ver falhar por asserção
+- [ ] Implementar `homeRouteNameFor` e as constantes em `navigation.ts`, o desvio na guarda (`features/auth/route.ts`) e `roles: ['admin']` em `features/dashboard/route.ts`
+- [ ] README da feature `dashboard`, verificação completa, revisão, CHANGELOG do `nav`, notas de revisão na NAV-01
+- Bloqueios: o usuário não quer worktree (2026-12-05); o frontend pausa até o backend terminar e retoma no checkout principal

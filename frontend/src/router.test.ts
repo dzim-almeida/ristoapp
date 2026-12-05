@@ -98,7 +98,9 @@ describe('routes', () => {
 
   it('gives the cook "Minhas movimentações" and neither Estoque nor Movimentações', () => {
     // Inventory 34 · cases 2 and 3 (N01)
-    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras'])
+    // NAV-03 · case 2: the dashboard is the admin's only
+    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras'])
+    expect(menu('stockist').map((route) => route.meta!.title)).not.toContain('Painel')
     expect(menu('stockist').map((route) => route.meta!.title)).not.toContain('Minhas movimentações')
   })
 
@@ -110,11 +112,12 @@ describe('routes', () => {
     for (const route of lazy) expect(typeof route.component).toBe('function')
   })
 
-  it('has the dashboard as HOME_ROUTE_NAME, with a sidebar item', () => {
-    // NAV-01 case 04
+  it('has the dashboard as HOME_ROUTE_NAME, with a sidebar item, for the admin only', () => {
+    // NAV-01 case 04; NAV-03 · case 1
     const home = moduleRoutes().find((route) => route.name === HOME_ROUTE_NAME)
 
     expect(home?.meta?.nav).toBeTruthy()
+    expect(home?.meta?.roles).toEqual(['admin'])
   })
 })
 
@@ -186,6 +189,51 @@ describe('router', () => {
     await router.push('/login')
 
     expect(current().name).toBe(HOME_ROUTE_NAME)
+  })
+
+  it.each([
+    ['admin', HOME_ROUTE_NAME],
+    ['stockist', 'estoque-visao-geral'],
+    ['cook', 'producao-visao-geral'],
+  ] as const)('opens "/" on the home of the %s (%s)', async (role, expected) => {
+    // NAV-03 · case 9
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role } })
+
+    await router.push('/')
+
+    expect(current().name).toBe(expected)
+  })
+
+  it.each([
+    ['stockist', 'estoque-visao-geral'],
+    ['cook', 'producao-visao-geral'],
+  ] as const)('takes the %s from /painel to the home of the role, without "access denied"', async (role, expected) => {
+    // NAV-03 · case 10
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role } })
+    await router.push('/compras') // the first navigation is always a replace
+    const visited: string[] = []
+    router.afterEach((to) => visited.push(String(to.name)))
+    const replace = vi.spyOn(router.options.history, 'replace')
+
+    await router.push('/painel')
+
+    expect(current().name).toBe(expected)
+    expect(visited).not.toContain('forbidden')
+    expect(visited).not.toContain(HOME_ROUTE_NAME)
+    expect(replace).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['admin', HOME_ROUTE_NAME],
+    ['stockist', 'estoque-visao-geral'],
+    ['cook', 'producao-visao-geral'],
+  ] as const)('takes a signed-in %s from the login to the home of the role', async (role, expected) => {
+    // NAV-03 · case 11
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role } })
+
+    await router.push('/login')
+
+    expect(current().name).toBe(expected)
   })
 
   it('shows the not found page inside the layout for an unknown address', async () => {

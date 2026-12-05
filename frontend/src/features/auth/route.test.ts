@@ -4,7 +4,11 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router'
 
-import { LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+import {
+  LOGOUT_ROUTE_NAME,
+  PRODUCTION_HOME_ROUTE_NAME,
+  STOCK_HOME_ROUTE_NAME,
+} from '@/shared/layout/MainLayout/navigation'
 
 import { authRoutes, installAuthGuard } from './route'
 import { authService } from './service'
@@ -17,7 +21,11 @@ function makeRouter(): Router {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'painel', component: stub },
+      // The dashboard is the admin's only (NAV-03)
+      { path: '/', name: 'painel', component: stub, meta: { roles: ['admin'] } },
+      // The homes of the other roles (NAV-03 §6.1)
+      { path: '/inicio-estoque', name: STOCK_HOME_ROUTE_NAME, component: stub },
+      { path: '/producao', name: PRODUCTION_HOME_ROUTE_NAME, component: stub },
       { path: '/login', name: 'login', component: stub, meta: { guestOnly: true, title: 'Entrar' } },
       { path: '/cadastro', name: 'register', component: stub, meta: { guestOnly: true } },
       { path: '/acesso-negado', name: 'forbidden', component: stub },
@@ -321,6 +329,46 @@ describe('installAuthGuard', () => {
 
     expect(refresh).toHaveBeenCalledOnce()
     expect(current().name).toBe('stock')
+  })
+
+  it('lets the admin into the dashboard, which is the admin's only', async () => {
+    // NAV-03 · case 4
+    withSession('admin')
+
+    await router.push('/')
+
+    expect(current().name).toBe('painel')
+  })
+
+  it.each([
+    ['stockist', STOCK_HOME_ROUTE_NAME],
+    ['cook', PRODUCTION_HOME_ROUTE_NAME],
+  ] as const)('sends the %s from the dashboard to the home of the role', async (role, expected) => {
+    // NAV-03 · cases 5 and 6: no "access denied" on the way
+    withSession(role)
+
+    await router.push('/')
+
+    expect(current().name).toBe(expected)
+    expect(current().redirectedFrom?.name).toBe('painel')
+  })
+
+  it('keeps "access denied" for another restricted route', async () => {
+    // NAV-03 · case 7
+    withSession('stockist')
+
+    await router.push('/admin')
+
+    expect(current().name).toBe('forbidden')
+  })
+
+  it('does not take a session without a role away from the dashboard', async () => {
+    // NAV-03 · case 8: the route decides (forbidden)
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...authResponse(), company: null } as unknown as AuthResponse)
+
+    await router.push('/')
+
+    expect(current().name).toBe('forbidden')
   })
 
   it('never uses the next() callback', async () => {

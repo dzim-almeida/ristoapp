@@ -23,7 +23,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | NAV-02 | [`SPEC-02-DEVICE-AREA-NAV.md`](./completed/SPEC-02-DEVICE-AREA-NAV.md) | Frontend | Concluída | Cliente HTTP do aparelho em `shared/api` e rota-mãe `/dispositivo` |
-| NAV-03 | [`SPEC-03-ADMIN-HOME-NAV.md`](./SPEC-03-ADMIN-HOME-NAV.md) | Frontend | Backlog (série do dashboard) | Painel só do admin; estoquista abre no Estoque e cozinheiro em Produções; guarda que redireciona para a página inicial do papel |
+| NAV-03 | [`SPEC-03-ADMIN-HOME-NAV.md`](../active/SPEC-03-ADMIN-HOME-NAV.md) | Frontend | Em andamento (série do dashboard) | Painel só do admin; estoquista abre no Estoque e cozinheiro em Produções; guarda que redireciona para a página inicial do papel |
 
 ## 2. Dependências
 

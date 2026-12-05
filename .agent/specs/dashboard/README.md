@@ -22,7 +22,7 @@
 | 12 | [Dashboard 04](SPEC-04-SALES-MENU-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 13 | [Dashboard 05](SPEC-05-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 14 | [Dashboard 06](SPEC-06-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 15 | [NAV 03](../nav/SPEC-03-ADMIN-HOME-NAV.md) | `nav` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
+| 15 | [NAV 03](../active/SPEC-03-ADMIN-HOME-NAV.md) | `nav` | Frontend | Em andamento (desde 2026-12-05) |
 | 16 | [Dashboard 07](SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 17 | [Dashboard 08](SPEC-08-FRONT-FINANCIAL-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
 | 17b | [Dashboard 14](SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-04, aceita em 2026-12-05) |
