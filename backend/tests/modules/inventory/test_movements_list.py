@@ -1,7 +1,7 @@
 """GET /api/v1/inventory/movements (Transactions 03 §4.1)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -114,8 +114,10 @@ async def test_filters_by_category_and_item(client, as_admin, ledger):
 async def test_period_includes_the_start_and_excludes_the_end(client, as_admin, make_item, add_movement):
     """Transactions 03 · case 07."""
     item = await make_item()
-    late = await add_movement(item, created_at=datetime(2026, 10, 12, 23, 59, 59, tzinfo=UTC))
-    await add_movement(item, created_at=datetime(2026, 10, 13, 0, 0, 0, tzinfo=UTC))
+    # Lines before Inventory 28 got effective_at = created_at (Inventory 40 · case 06)
+    late_at, edge_at = datetime(2026, 10, 12, 23, 59, 59, tzinfo=UTC), datetime(2026, 10, 13, 0, 0, 0, tzinfo=UTC)
+    late = await add_movement(item, created_at=late_at, effective_at=late_at)
+    await add_movement(item, created_at=edge_at, effective_at=edge_at)
 
     body = await _list(
         client, as_admin, created_from="2026-10-12T00:00:00+00:00", created_to="2026-10-13T00:00:00+00:00"
@@ -281,3 +283,132 @@ async def test_lines_follow_the_date_shown(client, as_admin, make_item, add_move
     body = await _list(client, as_admin)
 
     assert _ids(body) == [str(received_after.id), str(today.id), str(received_before.id)]
+
+
+# --- period by the date of the fact and reversals by type (Inventory 40) -----------------------
+
+NOV_20 = {"created_from": "2026-11-20T00:00:00+00:00", "created_to": "2026-11-21T00:00:00+00:00"}
+
+
+def _today_period() -> dict:
+    today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    return {"created_from": today.isoformat(), "created_to": (today + timedelta(days=1)).isoformat()}
+
+
+@pytest.fixture
+async def received_late(client, as_admin, make_item, with_cost) -> dict:
+    """Arroz with a balance and a purchase posted today, received on 20/11."""
+    rice = await make_item(name="Arroz")
+    await with_cost(rice, 1000, "0.005")
+    response = await client.post(
+        URL,
+        json={
+            "movement_type": "purchase", "item_id": str(rice.id), "quantity": "2", "unit": "kg",
+            "cost": {"unit_price": "6.00"}, "received_at": "2026-11-20T12:00:00+00:00",
+        },
+        headers=as_admin,
+    )  # fmt: skip
+    assert response.status_code == 201, response.text
+    return {"rice": rice, "purchase": response.json()["data"]}
+
+
+async def test_period_filters_by_the_date_of_the_fact(client, as_admin, received_late):
+    """Inventory 40 · case 01."""
+    purchase = received_late["purchase"]["id"]
+
+    assert _ids(await _list(client, as_admin, **NOV_20)) == [purchase]
+    assert purchase not in _ids(await _list(client, as_admin, **_today_period()))
+
+
+async def test_fact_period_includes_the_start_and_excludes_the_end(client, as_admin, make_item, add_movement):
+    """Inventory 40 · case 02: posted now, dated on the edges."""
+    item = await make_item()
+    start = await add_movement(item, effective_at=datetime(2026, 11, 20, 0, 0, tzinfo=UTC))
+    await add_movement(item, effective_at=datetime(2026, 11, 21, 0, 0, tzinfo=UTC))
+
+    assert _ids(await _list(client, as_admin, **NOV_20)) == [str(start.id)]
+
+
+async def test_the_reversal_of_today_shows_on_the_date_of_the_original(client, as_admin, received_late, add_movement):
+    """Inventory 40 · case 03: the reversal copies the date of the fact."""
+    purchase = received_late["purchase"]
+    reversal = await add_movement(
+        received_late["rice"], movement_type="reversal", reversal_of_id=uuid.UUID(purchase["id"]), quantity="-2000",
+        input_unit="g", total_value=Decimal("-12.00"), effective_at=datetime.fromisoformat(purchase["effective_at"]),
+    )  # fmt: skip
+
+    assert str(reversal.id) in _ids(await _list(client, as_admin, **NOV_20))
+    assert str(reversal.id) not in _ids(await _list(client, as_admin, **_today_period()))
+
+
+async def test_order_with_the_fact_period(client, as_admin, make_item, add_movement):
+    """Inventory 40 · case 04 (Revision 2: the order is the one of F13, date shown then ledger order)."""
+    item = await make_item()
+    first = await add_movement(item, effective_at=datetime(2026, 11, 20, 10, tzinfo=UTC))
+    second = await add_movement(item, effective_at=datetime(2026, 11, 20, 10, tzinfo=UTC))
+    earlier = await add_movement(item, effective_at=datetime(2026, 11, 20, 8, tzinfo=UTC))
+
+    assert _ids(await _list(client, as_admin, **NOV_20)) == [str(second.id), str(first.id), str(earlier.id)]
+
+
+@pytest.fixture
+async def reversed_purchase(client, as_admin, make_item, with_cost, add_movement) -> dict:
+    """A purchase of Arroz reversed (same date of the fact), and a reversed waste of Feijão."""
+    rice = await make_item(name="Arroz")
+    beans = await make_item(name="Feijão")
+    await with_cost(rice, 1000, "0.005")
+    await with_cost(beans, 1000, "0.005")
+    purchase = await add_movement(
+        rice, movement_type="purchase", quantity="2000", input_unit="g", total_value=Decimal("12.00"),
+        unit_cost=Decimal("0.006"), average_cost_after=Decimal("0.0057"),
+    )  # fmt: skip
+    reversal = await add_movement(
+        rice, movement_type="reversal", reversal_of_id=purchase.id, quantity="-2000", input_unit="g",
+        total_value=Decimal("-12.00"), effective_at=purchase.effective_at,
+    )  # fmt: skip
+    waste = await add_movement(beans, movement_type="waste", quantity="-100", input_unit="g", total_value=Decimal("-0.50"))
+    waste_reversal = await add_movement(
+        beans, movement_type="reversal", reversal_of_id=waste.id, quantity="100", input_unit="g", total_value=Decimal("0.50"),
+    )  # fmt: skip
+    return {"rice": rice, "purchase": purchase, "reversal": reversal, "waste_reversal": waste_reversal}
+
+
+async def test_include_reversals_brings_the_reversal_of_the_type(client, as_admin, reversed_purchase):
+    """Inventory 40 · case 12."""
+    ids = (str(reversed_purchase["purchase"].id), str(reversed_purchase["reversal"].id))
+
+    plain = await _list(client, as_admin, movement_type="purchase")
+    both = await _list(client, as_admin, movement_type="purchase", include_reversals="true")
+
+    assert _ids(plain) == [ids[0]] and plain["meta"]["total_items"] == 1
+    assert set(_ids(both)) == set(ids) and both["meta"]["total_items"] == 2
+
+
+async def test_include_reversals_leaves_out_reversals_of_other_types(client, as_admin, reversed_purchase):
+    """Inventory 40 · case 13."""
+    body = await _list(client, as_admin, movement_type="purchase", include_reversals="true")
+
+    assert str(reversed_purchase["waste_reversal"].id) not in _ids(body)
+
+
+async def test_include_reversals_without_a_type_changes_nothing(client, as_admin, reversed_purchase):
+    """Inventory 40 · case 14."""
+    assert _ids(await _list(client, as_admin, include_reversals="true")) == _ids(await _list(client, as_admin))
+
+
+async def test_include_reversals_with_an_item_and_another_company(
+    client, as_admin, as_admin_b, reversed_purchase, company_b, make_category, make_item, add_movement
+):
+    """Inventory 40 · case 15."""
+    category_b = await make_category(company_b, name="Secos")
+    rice_b = await make_item(company_b, category_b, name="Arroz")
+    purchase_b = await add_movement(rice_b, movement_type="purchase", quantity="1000", input_unit="g", total_value=Decimal("5.00"))
+    await add_movement(rice_b, movement_type="reversal", reversal_of_id=purchase_b.id, quantity="-1000", input_unit="g")
+    other = await make_item(name="Milho")
+    await add_movement(other, movement_type="purchase", quantity="1000", input_unit="g", total_value=Decimal("5.00"))
+
+    body = await _list(
+        client, as_admin, movement_type="purchase", include_reversals="true", item_id=str(reversed_purchase["rice"].id)
+    )
+
+    assert set(_ids(body)) == {str(reversed_purchase["purchase"].id), str(reversed_purchase["reversal"].id)}

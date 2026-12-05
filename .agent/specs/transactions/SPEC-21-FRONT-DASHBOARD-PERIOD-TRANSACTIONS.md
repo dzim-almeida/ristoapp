@@ -6,7 +6,7 @@
 | Camada       | Frontend |
 | Dependências | Inventory 40 (período da API pela data do fato), Inventory 39 (perdas declaradas com custo) e Transactions 20 (aba "Perdas declaradas") |
 | Bloqueia     | Dashboard 08 e 12 (atalhos "Compras recebidas", "Perdas declaradas" e "Maiores compras") |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 11, 30, 32, 36 e 58; F12 e F25; [Inventory 40](../inventory/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 11, 30, 32, 36 e 58; F12 e F25; [Inventory 40](../inventory/completed/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) |
 
 > **Revisão 1 (2026-12-04) — conferência com a `feat/count-and-label`:** o atalho de compras passa a pedir os estornos, os cards do topo passam a dizer o período e os períodos citados na §3 foram corrigidos (`todos` não existe em Movimentações).
 

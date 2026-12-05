@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-12-04) — F18 da verificação ponta a ponta, aprovada pelo usuário:** `reversals_count` conta **estornos, não linhas**. O estorno feito à mão conta 1 por linha; o estorno de um documento (contagem, lançamento de vendas), que grava uma linha por linha desfeita, conta 1 por documento (`origin` + `reference_id`). A troca de unidade base segue fora (D4).
 
+
+> **Revisão 5 (2026-12-05) — Inventory 40:** o período (`created_from`, `created_to`) de `GET /inventory/movements` e de `GET /inventory/movements/summary` filtra pela data do fato (`effective_at`), não pela do lançamento. Os nomes dos parâmetros não mudam. A lista ganha `include_reversals` (com `movement_type`, traz também os estornos de linhas daquele tipo). O caso 19 passa a contar o estorno na data do fato da original (D3 da Inventory 40).
 ---
 
 ## 1. Objetivo

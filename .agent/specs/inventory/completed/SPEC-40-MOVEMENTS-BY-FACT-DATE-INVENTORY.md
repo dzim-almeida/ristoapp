@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 29 (`effective_at` em `MovementOut`), na `feat/count-and-label` que entra na `develop` (acordo do dashboard, decisão 38) |
 | Bloqueia     | Transactions 21 (frontend), Dashboard 02 (atalho "Compras recebidas") |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 3, 27, 30 e 58; fatos F12, F18 e F25 |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 3, 27, 30 e 58; fatos F12, F18 e F25 |
 
 > **Revisão 1 (2026-12-04) — estornos no atalho de compras (conferência com a `feat/count-and-label`):** o filtro `movement_type=purchase` deixa as linhas de estorno de fora, então a lista não conferia com o card. Entra o parâmetro `include_reversals`.
+
+> **Revisão 2 (2026-12-05) — implementação:** (1) A ordem da lista é a da F13 (2026-12-04, Inventory 29 Revisão 4): data do fato decrescente e depois `entry_number`, como o roteiro diz ("a Inventory 40 muda o filtro do período, não a ordem"); a D2 e o caso 4 valem com essa ordem. (2) O caso 19 da Transactions 03 foi reescrito: o estorno conta na data do fato da original (D3). (3) Os testes antigos que gravam linhas com `created_at` fixo passam a gravar `effective_at` igual (caso 6, como a migração da Inventory 28 fez). (4) O caso 5 (`created_from >= created_to`) já era coberto pelo `test_invalid_period_or_parameter`. (5) A F18 (um estorno por documento no card) segue verde. Fora da lista: as notas de revisão da Transactions 02 e 03 e da Inventory 29, pedidas pela §8.
 
 ---
 
@@ -116,13 +118,13 @@ Linhas anteriores à Inventory 28 foram preenchidas com `effective_at = created_
 
 ## 9. Critérios de aceite
 
-- [ ] Uma compra lançada hoje com recebimento em 20/11 aparece no período de 20/11 e não no de hoje.
-- [ ] Os três cards de valor e `reversals_count` seguem o mesmo critério da lista.
-- [ ] Original e estorno com a mesma data do fato se anulam nos cards do período.
-- [ ] Com `movement_type=purchase&include_reversals=true`, a soma de `total_value` das linhas do período é igual ao `purchases_value` do resumo.
-- [ ] Sem `include_reversals`, o filtro por tipo responde como antes.
-- [ ] O histórico anterior à Inventory 28 responde como antes.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] Uma compra lançada hoje com recebimento em 20/11 aparece no período de 20/11 e não no de hoje.
+- [x] Os três cards de valor e `reversals_count` seguem o mesmo critério da lista.
+- [x] Original e estorno com a mesma data do fato se anulam nos cards do período.
+- [x] Com `movement_type=purchase&include_reversals=true`, a soma de `total_value` das linhas do período é igual ao `purchases_value` do resumo.
+- [x] Sem `include_reversals`, o filtro por tipo responde como antes.
+- [x] O histórico anterior à Inventory 28 responde como antes.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

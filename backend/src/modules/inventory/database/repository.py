@@ -521,7 +521,7 @@ async def list_ledger(
 ) -> tuple[list[LedgerRow], int]:
     """Lines of the company with item and category, newest first by the date shown (effective_at),
     then by the ledger order (F13, 2026-12-04). Balance and average still follow the ledger order
-    (decision 130), and the period still filters by posting (Inventory 29)."""
+    (decision 130); the period filters by the date of the fact (Inventory 40, dashboard decision 30)."""
     stmt = (
         select(StockMovement, InventoryItem, InventoryCategory)
         .join(InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id))
@@ -542,7 +542,13 @@ async def list_ledger(
             conditions.append(func.substr(cast(StockMovement.id, Text), 1, 8).like(f"{prefix}%"))
         stmt = stmt.where(or_(*conditions))
     if query.movement_type is not None:
-        stmt = stmt.where(StockMovement.movement_type == query.movement_type)
+        of_type = StockMovement.movement_type == query.movement_type
+        if query.include_reversals:
+            # The reversals of lines of the type too, for the list to match the cards (decision 58)
+            reversed_line = aliased(StockMovement)
+            stmt = stmt.outerjoin(reversed_line, reversed_line.id == StockMovement.reversal_of_id)
+            of_type = or_(of_type, reversed_line.movement_type == query.movement_type)
+        stmt = stmt.where(of_type)
     if query.origin is not None:
         stmt = stmt.where(StockMovement.origin == query.origin)
     if query.category_id is not None:
@@ -552,9 +558,9 @@ async def list_ledger(
     if query.item_kind is not None:
         stmt = stmt.where(InventoryItem.kind == query.item_kind)
     if query.created_from is not None:
-        stmt = stmt.where(StockMovement.created_at >= query.created_from)
+        stmt = stmt.where(StockMovement.effective_at >= query.created_from)
     if query.created_to is not None:
-        stmt = stmt.where(StockMovement.created_at < query.created_to)
+        stmt = stmt.where(StockMovement.effective_at < query.created_to)
 
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     page = (
@@ -580,15 +586,16 @@ _CARD_TYPES = (
 async def summary_totals(
     session: AsyncSession, *, company_id: uuid.UUID, created_from: datetime, created_to: datetime
 ) -> tuple[dict[str, Decimal], int]:
-    """({type: sum of total_value}, reversals count) in the period. A reversal counts on its own
-    date, in the type of the original (decision 27); base unit change reversals are not counted.
+    """({type: sum of total_value}, reversals count) in the period of the date of the fact
+    (Inventory 40). A reversal copies the date of the original, so both fall in the same period,
+    in the type of the original (decision 27); base unit change reversals are not counted.
     A document reversal (a count, a posting) writes one line per line it undoes: it counts once (F18)."""
     original = aliased(StockMovement)
     effective_type = func.coalesce(original.movement_type, StockMovement.movement_type)
     in_period = and_(
         StockMovement.company_id == company_id,
-        StockMovement.created_at >= created_from,
-        StockMovement.created_at < created_to,
+        StockMovement.effective_at >= created_from,
+        StockMovement.effective_at < created_to,
     )
     sums = (
         select(effective_type, func.coalesce(func.sum(StockMovement.total_value), 0))

@@ -55,7 +55,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Inventory 37 | [`SPEC-37-DASHBOARD-READS-INVENTORY.md`](./completed/SPEC-37-DASHBOARD-READS-INVENTORY.md) | Backend | Concluída (2026-12-05) | Leituras de hoje para o painel (valor por categoria, abaixo do mínimo, riscos de vencimento) e filtros novos de Estoque e Lotes. Escrita sobre o código da `feat/count-and-label`: as Inventory 27 a 36 entram no índice quando ela chegar à `develop` |
 | Inventory 38 | [`SPEC-38-POSITION-AT-DATE-INVENTORY.md`](./completed/SPEC-38-POSITION-AT-DATE-INVENTORY.md) | Backend | Concluída (2026-12-05) | Posição valorizada do estoque em uma data (valor no fim do período) para o painel |
 | Inventory 39 | [`SPEC-39-DECLARED-LOSS-COST-INVENTORY.md`](./completed/SPEC-39-DECLARED-LOSS-COST-INVENTORY.md) | Backend | Concluída (2026-12-05) | Custo por unidade gravado na perda declarada (migração e recálculo na correção), total e divisão por causa no período |
-| Inventory 40 | [`SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md`](./SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) | Backend | Backlog (série do dashboard) | Período de `GET /inventory/movements` e do resumo pela data do fato |
+| Inventory 40 | [`SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md`](./completed/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) | Backend | Concluída (2026-12-05) | Período de `GET /inventory/movements` e do resumo pela data do fato |
 | Inventory 41 | [`SPEC-41-FRONT-DASHBOARD-FILTERS-INVENTORY.md`](./completed/SPEC-41-FRONT-DASHBOARD-FILTERS-INVENTORY.md) | Frontend | Concluída (2026-12-05) | Filtros novos de Estoque na URL (abaixo do mínimo com saldo, saldo sem custo), destino dos atalhos do painel |
 
 ### Série do `stock-count` (planejada)

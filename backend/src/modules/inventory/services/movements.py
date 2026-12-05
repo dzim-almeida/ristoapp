@@ -261,7 +261,8 @@ _OUTGOING_CARD = (
 
 
 async def get_summary(session: AsyncSession, ctx: SecurityContext, query: MovementsSummaryQuery) -> MovementsSummaryOut:
-    """Only the period applies: the other filters of the history do not exist here (decision 27)."""
+    """Only the period applies, by the date of the fact (Inventory 40): the other filters of the
+    history do not exist here (decision 27)."""
     totals, reversals = await repository.summary_totals(
         session, company_id=ctx.company_id, created_from=query.created_from, created_to=query.created_to
     )

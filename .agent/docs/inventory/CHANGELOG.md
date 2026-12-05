@@ -8,6 +8,13 @@
 - Nível na URL e na lista: `?nivel=below_minimum_out_of_stock` ("Zerados, abaixo do mínimo") e `?nivel=below_minimum_with_balance` ("Com saldo, abaixo do mínimo"), as duas partes de "Abaixo do mínimo".
 - Filtro "Saldo sem custo" (`?custo=sem`, `without_cost=true` na API): uma caixa na barra de filtros, que conta em "Limpar filtros" e volta para a página 1. A lista vazia diz "Nenhum insumo com saldo sem custo".
 
+## 2026-12-05 — Inventory 40 Movimentações pela data do fato e estornos no filtro por tipo
+**Módulos afetados:** inventory (backend), transactions (contrato de Movimentações; frontend na Transactions 21), dashboard (atalho de "Compras recebidas")
+### Alterado
+- `GET /inventory/movements` e `GET /inventory/movements/summary`: o período `[created_from, created_to)` filtra pela data do fato (`effective_at`), não pelo lançamento; os nomes dos parâmetros ficam. O estorno cai no período da original, e os cards se anulam nele.
+### Adicionado
+- `include_reversals` em `GET /inventory/movements`: com `movement_type`, traz também os estornos de linhas daquele tipo, para a lista bater com o card (decisão 58).
+
 ## 2026-12-05 — Inventory 39 Custo gravado na perda declarada e total por causa
 **Módulos afetados:** inventory (backend, migração `7ae5f156f43e`, contrato), stock-count (aba de perdas herda o valor), dashboard (próximo consumidor: Dashboard 02)
 ### Adicionado

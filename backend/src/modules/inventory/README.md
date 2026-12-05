@@ -11,7 +11,7 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público: unidades, leitura e criação de insumos e lançamentos de documentos de outros módulos |
-| `routers/` | Rotas por assunto: `categories`, `conservation_modes`, `declared_losses`, `items`, `kitchen_movements`, `label_uses`, `lots`, `movements` e `packages` (a separação saiu na Stock-Count 22) |
+| `routers/` | Rotas por assunto: `categories`, `conservation_modes`, `declared_losses`, `items`, `kitchen_movements`, `label_uses`, `lots`, `movements` (período pela data do fato desde a Inventory 40) e `packages` (a separação saiu na Stock-Count 22) |
 | `schemas/` | Corpos de entrada e saída, um arquivo por assunto (inclui `history` e `labels`) |
 | `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `count_ledger.py` e `count_reads.py` (contagens), `declared_losses.py` (perda declarada), `kitchen_movements.py` (movimentações da cozinha), `label_uses.py` (leitura, devolução e sobra), `position_reads.py` (leituras de hoje do painel), `production_output.py` (conclusão da OP), `resale.py` e `semi_prepared.py` sustentam o `public.py` |
 | `database/` | Models (categorias, insumos, embalagens, movimentações, modos de conservação, lotes, porções, alocações, impressões e leituras de etiqueta e perdas declaradas) e o repository |
