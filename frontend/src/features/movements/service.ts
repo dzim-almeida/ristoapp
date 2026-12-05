@@ -47,8 +47,8 @@ const myMovementsEnvelope = paginatedEnvelope(myMovementSchema)
 const periodParams = (period: Period) => ({ created_from: period.createdFrom, created_to: period.createdTo })
 
 /** Only the filled filters go to the API (Transactions 03 §4.1). */
-export function toListParams(query: MovementsQuery): Record<string, string | number> {
-  const params: Record<string, string | number> = {
+export function toListParams(query: MovementsQuery): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = {
     page: query.page,
     page_size: MOVEMENTS_PAGE_SIZE,
     ...periodParams(query.period),
@@ -56,6 +56,8 @@ export function toListParams(query: MovementsQuery): Record<string, string | num
   const search = query.search.trim()
   if (search) params.search = search
   if (query.type) params.movement_type = query.type
+  // Only with a type: the reversals of lines of that type (Inventory 40, Transactions 21 D5)
+  if (query.type && query.includeReversals) params.include_reversals = true
   if (query.itemKind) params.item_kind = query.itemKind
   if (query.origin) params.origin = query.origin
   if (query.categoryId) params.category_id = query.categoryId

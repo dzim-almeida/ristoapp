@@ -54,6 +54,8 @@ const query = computed<MovementsQuery>(() => {
     origin: typeFilter?.origin ?? filters.value.origin,
     categoryId: filters.value.categoryId,
     period: period.value,
+    // The dashboard shortcut lists a type with its reversals, to match the card (Transactions 21 D5)
+    includeReversals: filters.value.period === 'painel' && typeFilter !== null,
     page: filters.value.page,
   }
 })
@@ -210,6 +212,7 @@ function onGone(text: string): void {
 
     <MovementsSummaryCards
       :summary="summary.data.value ?? null"
+      :period="filters.period"
       :loading="summary.isPending.value"
       :error="summary.isError.value"
     />

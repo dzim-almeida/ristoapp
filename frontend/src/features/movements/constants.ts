@@ -134,6 +134,18 @@ export const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [
   { value: 'personalizado', label: 'Personalizado' },
 ]
 
+/** Offered only while the URL holds it: the dashboard is its one source (Transactions 21 D2). */
+export const PANEL_PERIOD_OPTION = { value: 'painel', label: 'Período do painel' } as const
+
+/** What the period cards say after their name (Transactions 21 §5, D6). */
+export const PERIOD_SUFFIXES: Record<PeriodPreset, string> = {
+  mes: 'no mês',
+  hoje: 'hoje',
+  '7-dias': 'em 7 dias',
+  personalizado: 'no período',
+  painel: 'no período',
+}
+
 /** Labels of the units the API sends in item.unit (quantity_unit already comes labeled). */
 export const UNIT_LABELS: Record<string, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
 

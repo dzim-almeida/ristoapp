@@ -57,6 +57,19 @@ describe('MovementDetailsDrawer', () => {
     expect(panel.textContent).toContain('Filé mignon · PROD-0012')
   })
 
+  it('shows "Lançada em" only when the posting is more than a minute away from the fact', async () => {
+    // Transactions 21 · case 8
+    let panel = await openDrawer(movement({ created_at: '2026-10-20T15:00:00Z', effective_at: '2026-10-13T15:00:00Z' }))
+    expect(panel.querySelector('[data-part="posted-at"]')?.textContent).toMatch(/^20\/10\/2026 \d{2}:\d{2}$/)
+    expect(panel.textContent).toContain('Lançada em')
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+
+    panel = await openDrawer(movement({ created_at: '2026-10-13T15:00:50Z', effective_at: '2026-10-13T15:00:00Z' }))
+    expect(panel.querySelector('[data-part="posted-at"]')).toBeNull()
+    expect(panel.textContent).not.toContain('Lançada em')
+  })
+
   it('shows "—" when there is no balance after', async () => {
     // Transactions 05 · case 13
     const panel = await openDrawer(movement({ balance_after: null }))

@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { DEFAULT_PERIOD, ORIGIN_QUERY, SEARCH_MAX, TYPE_FILTERS } from '../constants'
 import type { MovementsFilters } from '../types'
+import { isInstantRange } from '../utils'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -26,15 +27,19 @@ export const movementsQuerySchema = z.object({
   // Lines of production orders (Transactions 12), sale postings (Transactions 17) or counts only
   origem: z.enum(['producao', 'vendas', 'contagem']).nullable().catch(null).default(null),
   categoria: z.uuid().nullable().catch(null).default(null),
-  periodo: z.enum(['hoje', '7-dias', 'mes', 'personalizado']).catch(DEFAULT_PERIOD).default(DEFAULT_PERIOD),
-  de: z.string().regex(DAY).nullable().catch(null).default(null),
-  ate: z.string().regex(DAY).nullable().catch(null).default(null),
+  periodo: z.enum(['hoje', '7-dias', 'mes', 'personalizado', 'painel']).catch(DEFAULT_PERIOD).default(DEFAULT_PERIOD),
+  // Days of "personalizado" or instants of "painel": the period decides which (readMovementsQuery)
+  de: z.string().nullable().catch(null).default(null),
+  ate: z.string().nullable().catch(null).default(null),
   pagina: z.coerce.number().int().min(1).catch(1).default(1),
 })
 
 const ORIGINS = { producao: 'production', vendas: 'sales', contagem: 'stock_count' } as const
 
-/** route.query → filters. "personalizado" without both days (or with them reversed) is the default period. */
+/**
+ * route.query → filters. "personalizado" without both days (or with them reversed) is the default
+ * period, and so is "painel" without two instants with a time zone, the start first (Transactions 21).
+ */
 export function readMovementsQuery(query: Record<string, unknown>): MovementsFilters {
   const first = (value: unknown) => (Array.isArray(value) ? value[0] : value) ?? undefined
   const parsed = movementsQuerySchema.parse({
@@ -47,15 +52,19 @@ export function readMovementsQuery(query: Record<string, unknown>): MovementsFil
     ate: first(query.ate),
     pagina: first(query.pagina),
   })
-  const custom = parsed.periodo === 'personalizado' && parsed.de && parsed.ate && parsed.de <= parsed.ate
+  const { de, ate } = parsed
+  const days = !!de && !!ate && DAY.test(de) && DAY.test(ate) && de <= ate
+  const custom = parsed.periodo === 'personalizado' && days
+  const panel = parsed.periodo === 'painel' && isInstantRange(de, ate)
+  const ranged = custom || panel
   return {
     search: parsed.busca,
     type: parsed.tipo,
     origin: parsed.origem ? ORIGINS[parsed.origem] : null,
     categoryId: parsed.categoria,
-    period: custom ? 'personalizado' : parsed.periodo === 'personalizado' ? DEFAULT_PERIOD : parsed.periodo,
-    from: custom ? parsed.de : null,
-    to: custom ? parsed.ate : null,
+    period: ranged || (parsed.periodo !== 'personalizado' && parsed.periodo !== 'painel') ? parsed.periodo : DEFAULT_PERIOD,
+    from: ranged ? de : null,
+    to: ranged ? ate : null,
     page: parsed.pagina,
   }
 }
@@ -68,7 +77,7 @@ export function toMovementsQuery(filters: MovementsFilters): Record<string, stri
   if (filters.origin) query.origem = ORIGIN_QUERY[filters.origin]
   if (filters.categoryId) query.categoria = filters.categoryId
   if (filters.period !== DEFAULT_PERIOD) query.periodo = filters.period
-  if (filters.period === 'personalizado' && filters.from && filters.to) {
+  if ((filters.period === 'personalizado' || filters.period === 'painel') && filters.from && filters.to) {
     query.de = filters.from
     query.ate = filters.to
   }

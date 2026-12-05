@@ -36,6 +36,16 @@ import {
 const local = (year: number, month: number, day: number) => new Date(year, month - 1, day).toISOString()
 const NOW = new Date(2026, 9, 13, 15, 0)
 
+describe('periodRange of the dashboard', () => {
+  it('gives back the two instants as they came, without going to midnight', () => {
+    // Transactions 21 · case 2
+    expect(periodRange('painel', new Date(2026, 11, 3, 14), { from: '2026-11-23T07:00:00.000Z', to: '2026-11-30T07:00:00.000Z' })).toEqual({
+      createdFrom: '2026-11-23T07:00:00.000Z',
+      createdTo: '2026-11-30T07:00:00.000Z',
+    })
+  })
+})
+
 describe('periodRange', () => {
   it('takes today from 00:00 to 00:00 of tomorrow, in the browser time zone', () => {
     // Transactions 05 · case 02

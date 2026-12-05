@@ -28,6 +28,22 @@ describe('MovementsSummaryCards', () => {
     expect(reversals).toContain('12 estornos')
   })
 
+  it.each([
+    ['mes', 'no mês'],
+    ['hoje', 'hoje'],
+    ['7-dias', 'em 7 dias'],
+    ['personalizado', 'no período'],
+    ['painel', 'no período'],
+  ] as const)('says the chosen period %s in the labels ("%s")', (period, suffix) => {
+    // Transactions 21 · case 12
+    const [purchases, outgoing, waste, reversals] = cards({ period })
+
+    expect(purchases).toContain(`Entradas ${suffix}`)
+    expect(outgoing).toContain(`Saídas ${suffix}`)
+    expect(waste).toContain(`Descartes ${suffix}`)
+    expect(reversals.endsWith(suffix)).toBe(true)
+  })
+
   it('agrees one reversal and keeps the sign of a negative card', () => {
     // Transactions 05 · case 08
     const [purchases, , , reversals] = cards({ summary: { ...SUMMARY, purchases_value: '-1500.00', reversals_count: 1 } })

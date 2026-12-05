@@ -34,7 +34,7 @@ const query = computed<LossesQuery>(() => ({
   search: filters.value.search,
   actorId: filters.value.actorId,
   cause: filters.value.cause,
-  ...lossPeriodRange(filters.value.period, new Date()),
+  ...lossPeriodRange(filters.value, new Date()),
   page: filters.value.page,
 }))
 
@@ -89,6 +89,8 @@ function openCancel(loss: DeclaredLoss): void {
         :actor-id="filters.actorId"
         :cause="filters.cause"
         :period="filters.period"
+        :from="filters.from"
+        :to="filters.to"
         :actors="summary.data.value?.actors ?? []"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"

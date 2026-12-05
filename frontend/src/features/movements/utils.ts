@@ -31,7 +31,33 @@ export function periodRange(
     from = localDay(custom.from)
     to = addDays(localDay(custom.to), 1)
   }
+  // The dashboard day turns at 4 am: its instants go as they came (Transactions 21 D1)
+  else if (preset === 'painel' && custom.from && custom.to) return { createdFrom: custom.from, createdTo: custom.to }
   return { createdFrom: from.toISOString(), createdTo: to.toISOString() }
+}
+
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/
+
+/** The two ends of the dashboard period: instants with a time zone, the start before the end. */
+export function isInstantRange(from: string | null, to: string | null): boolean {
+  if (!from || !to || !INSTANT.test(from) || !INSTANT.test(to)) return false
+  const start = Date.parse(from)
+  const end = Date.parse(to)
+  return !Number.isNaN(start) && !Number.isNaN(end) && start < end
+}
+
+// The restaurant's time zone, as the dashboard (Transactions 21 §5)
+const PANEL_INSTANT = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'America/Sao_Paulo',
+})
+
+/** "23/11, 04:00 a 30/11, 04:00": the dashboard period of the chip. */
+export function panelPeriodText(from: string, to: string): string {
+  return `${PANEL_INSTANT.format(new Date(from))} a ${PANEL_INSTANT.format(new Date(to))}`
 }
 
 /** Today as "YYYY-MM-DD" in the browser's time zone (the last day of the calendar). */

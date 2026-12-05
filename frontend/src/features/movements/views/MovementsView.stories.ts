@@ -61,7 +61,7 @@ function filledClient(movements = MOVEMENTS): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   const period = periodRange(DEFAULT_PERIOD, new Date())
   client.setQueryData(
-    movementsKeys.list({ search: '', type: null, itemKind: null, origin: null, categoryId: null, period, page: 1 }),
+    movementsKeys.list({ search: '', type: null, itemKind: null, origin: null, categoryId: null, period, includeReversals: false, page: 1 }),
     page(movements, { total_items: 124, total_pages: 7 }),
   )
   client.setQueryData(movementsKeys.summary(period), SUMMARY)
@@ -131,3 +131,38 @@ export const Stockist = screen('stockist')
 export const ComVenda = screen('admin', [movement(), PRODUCTION_OUTPUT, SALE_CONSUMPTION])
 /** The lines of the count and of production (J03): "Consumo da contagem", "Entrada de produção". */
 export const ComContagem = screen('admin', [movement(), COUNT_CONSUMPTION, PRODUCTION_OUTPUT])
+
+// --- "Período do painel" (Transactions 21): a dashboard shortcut to the purchases of an interval ---
+const PANEL_PERIOD = { createdFrom: '2026-11-23T07:00:00.000Z', createdTo: '2026-11-30T07:00:00.000Z' }
+
+function panelClient(): QueryClient {
+  const client = filledClient()
+  client.setQueryData(
+    movementsKeys.list({ search: '', type: 'purchase', itemKind: null, origin: null, categoryId: null, period: PANEL_PERIOD, includeReversals: true, page: 1 }),
+    page([movement(), movement({ id: '4f2a9c1b-0d4e-4a5f-8b6c-7d8e9f0a1b2c', code: 'MV-4F2A9C1B', movement_type: 'reversal', quantity: '-15.000', total_value: '-1500.00', reversal_of: { id: '3f2a9c1b-0d4e-4a5f-8b6c-7d8e9f0a1b2c', code: 'MV-3F2A9C1B' }, is_reversible: false })]),
+  )
+  client.setQueryData(movementsKeys.summary(PANEL_PERIOD), SUMMARY)
+  return client
+}
+
+/** The purchases and their reversals in the exact instants of the dashboard, with the chip. */
+export const PeriodoDoPainel: Story = {
+  decorators: [
+    () => {
+      withSession('admin')
+      return {
+        components: { BaseTooltipProvider },
+        setup() {
+          useMovementsRoute()
+          void useRouter().replace({
+            name: 'movimentacoes',
+            query: { tipo: 'entrada', periodo: 'painel', de: PANEL_PERIOD.createdFrom, ate: PANEL_PERIOD.createdTo },
+          })
+        },
+        provide: { [VUE_QUERY_CLIENT]: panelClient() },
+        template:
+          '<BaseTooltipProvider><div class="mx-auto max-w-[1280px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',
+      }
+    },
+  ],
+}

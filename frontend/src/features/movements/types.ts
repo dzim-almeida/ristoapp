@@ -50,9 +50,13 @@ export type MovementTypeFilter =
   | 'estorno'
 /** Who wrote a line through a contract: production (Transactions 11), sales (Transactions 17) or a stock count. */
 export type MovementOrigin = z.infer<typeof movementOriginSchema>
-export type PeriodPreset = 'hoje' | '7-dias' | 'mes' | 'personalizado'
+/** "painel": the exact instants a dashboard shortcut sends (Transactions 21); never chosen by hand. */
+export type PeriodPreset = 'hoje' | '7-dias' | 'mes' | 'personalizado' | 'painel'
 
-/** Filters of the page as kept in the URL. from/to only with "personalizado" (YYYY-MM-DD). */
+/**
+ * Filters of the page as kept in the URL. from/to only with "personalizado" (YYYY-MM-DD) or
+ * "painel" (ISO 8601 instants with a time zone, Transactions 21).
+ */
 export interface MovementsFilters {
   search: string
   type: MovementTypeFilter | null
@@ -79,6 +83,8 @@ export interface MovementsQuery {
   origin: MovementOrigin | null
   categoryId: string | null
   period: Period
+  /** With a type: the reversals of lines of that type too (the dashboard shortcut, Transactions 21 D5). */
+  includeReversals?: boolean
   page: number
 }
 
@@ -119,7 +125,7 @@ export type SavedLoss = z.infer<typeof savedLossSchema>
 export type LossItemOption = z.infer<typeof lossItemOptionSchema>
 
 /** "Este mês" first, as H01; "tudo" has no period. */
-export type LossPeriod = 'mes' | '7-dias' | 'hoje' | 'tudo'
+export type LossPeriod = 'mes' | '7-dias' | 'hoje' | 'tudo' | 'painel'
 
 /** Filters of the losses tab as kept in the URL (their own keys: the tabs keep theirs). */
 export interface LossesFilters {
@@ -127,6 +133,9 @@ export interface LossesFilters {
   actorId: string | null
   cause: LossCause | null
   period: LossPeriod
+  /** Instants of the dashboard period (ISO 8601), only with "painel" (Transactions 21). */
+  from: string | null
+  to: string | null
   page: number
 }
 

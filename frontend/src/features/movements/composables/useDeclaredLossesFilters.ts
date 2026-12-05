@@ -48,7 +48,11 @@ export function useDeclaredLossesFilters() {
     applySearch,
     setActor: (actorId: string | null) => write({ ...filters.value, actorId, page: 1 }),
     setCause: (cause: LossCause | null) => write({ ...filters.value, cause, page: 1 }),
-    setPeriod: (period: LossPeriod) => write({ ...filters.value, period, page: 1 }),
+    // The dashboard period only comes by link (Transactions 21 D2); another one drops its instants
+    setPeriod: async (period: LossPeriod) => {
+      if (period === 'painel') return
+      await write({ ...filters.value, period, from: null, to: null, page: 1 })
+    },
     setPage: (page: number) => write({ ...filters.value, page }),
     clear: async () => {
       searchText.value = ''

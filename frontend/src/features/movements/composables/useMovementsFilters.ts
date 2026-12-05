@@ -59,6 +59,8 @@ export function useMovementsFilters() {
   )
 
   async function setPeriod(period: PeriodPreset): Promise<void> {
+    // The dashboard period only comes by link (Transactions 21 D2)
+    if (period === 'painel') return
     if (period === 'personalizado') {
       if (filters.value.period !== 'personalizado') pendingCustom.value = true
       return

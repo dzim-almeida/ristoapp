@@ -4,16 +4,20 @@ import { computed } from 'vue'
 
 import { BaseStatCard } from '@/shared/components'
 
-import type { MovementsSummary } from '../types'
+import { DEFAULT_PERIOD, PERIOD_SUFFIXES } from '../constants'
+import type { MovementsSummary, PeriodPreset } from '../types'
 import { formatSignedMoney, reversalsText } from '../utils'
 
-const { summary, loading, error } = defineProps<{
+const { summary, loading, error, period = DEFAULT_PERIOD } = defineProps<{
   summary: MovementsSummary | null
+  /** The chosen period names the cards, never a fixed "no mês" (Transactions 21 D6). */
+  period?: PeriodPreset
   loading: boolean
   /** A failed load shows "—": the list keeps working (§10). */
   error: boolean
 }>()
 
+const suffix = computed(() => PERIOD_SUFFIXES[period])
 const unavailable = computed(() => error || !summary)
 // A negative card keeps its sign ("-R$ 1.500,00"): net of reversals on their own date (D5 of Transactions 03)
 const value = (read: (data: MovementsSummary) => string): string =>
@@ -27,7 +31,7 @@ const value = (read: (data: MovementsSummary) => string): string =>
     <ul data-part="summary" class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-4">
       <li>
         <BaseStatCard
-          label="Entradas no mês"
+          :label="`Entradas ${suffix}`"
           caption="compras recebidas"
           :value="value((data) => formatSignedMoney(data.purchases_value))"
           :icon="ArrowDownLeft"
@@ -37,7 +41,7 @@ const value = (read: (data: MovementsSummary) => string): string =>
       </li>
       <li>
         <BaseStatCard
-          label="Saídas no mês"
+          :label="`Saídas ${suffix}`"
           caption="contagem, etiqueta e OP"
           :value="value((data) => formatSignedMoney(data.production_use_value))"
           :icon="ArrowUpRight"
@@ -47,7 +51,7 @@ const value = (read: (data: MovementsSummary) => string): string =>
       </li>
       <li>
         <BaseStatCard
-          label="Descartes no mês"
+          :label="`Descartes ${suffix}`"
           caption="lotes descartados"
           :value="value((data) => formatSignedMoney(data.waste_value))"
           :icon="TrendingDown"
@@ -58,7 +62,7 @@ const value = (read: (data: MovementsSummary) => string): string =>
       <li>
         <BaseStatCard
           label="Estornos"
-          caption="no mês"
+          :caption="suffix"
           :value="value((data) => reversalsText(data.reversals_count))"
           :icon="RefreshCcw"
           tone="neutral"

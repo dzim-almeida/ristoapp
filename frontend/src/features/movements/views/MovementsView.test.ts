@@ -113,6 +113,30 @@ describe('MovementsView', () => {
     expect(new Date(query.period.createdFrom).getDate()).toBe(1)
   })
 
+  it('asks the API the exact instants of the dashboard period, with the reversals of the type', async () => {
+    // Transactions 21 · cases 5 and 13
+    const reversal = movement({
+      id: '4f2a9c1b-0d4e-4a5f-8b6c-7d8e9f0a1b2c',
+      code: 'MV-4F2A9C1B',
+      movement_type: 'reversal',
+      quantity: '-15.000',
+      total_value: '-1500.00',
+      reversal_of: { id: '3f2a9c1b-0d4e-4a5f-8b6c-7d8e9f0a1b2c', code: 'MV-3F2A9C1B' },
+      is_reversible: false,
+    })
+    const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([movement(), reversal]))
+
+    await mountMovementsView('/movimentacoes?tipo=entrada&periodo=painel&de=2026-11-23T07:00:00.000Z&ate=2026-11-30T07:00:00.000Z')
+
+    const query = list.mock.calls[0]![0]
+    expect(query).toMatchObject({ type: 'purchase', includeReversals: true, period: { createdFrom: '2026-11-23T07:00:00.000Z', createdTo: '2026-11-30T07:00:00.000Z' } })
+    expect(movementsService.getSummary).toHaveBeenCalledWith({ createdFrom: '2026-11-23T07:00:00.000Z', createdTo: '2026-11-30T07:00:00.000Z' })
+    expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
+    expect(wrapper!.text()).toContain('MV-4F2A9C1B')
+    expect(wrapper!.get('[data-part="panel-period"]').text()).toContain('Período do painel')
+    expect(wrapper!.get('[data-part="summary"]').text()).toContain('Entradas no período')
+  })
+
   it('asks "Saída sem leitura" as the count consumption of a semi-prepared item', async () => {
     // Transactions 20 · case 06
     const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
@@ -365,6 +389,31 @@ describe('MovementsView tabs (Transactions 20 · case 07)', () => {
     // J-2 (H01): the subtitle follows the tab
     expect(wrapper!.get('header p.text-text-muted').text()).toBe('Acompanhe as entradas do estoque e as perdas declaradas.')
     expect(wrapper!.find('[aria-label="Histórico de movimentações"]').exists()).toBe(false)
+  })
+
+  it('asks the losses of the dashboard period and cause', async () => {
+    // Transactions 21 · case 6
+    await mountMovementsView('/movimentacoes?aba=perdas&perda-periodo=painel&perda-de=2026-11-23T07:00:00.000Z&perda-ate=2026-11-30T07:00:00.000Z&causa=spoiled')
+
+    expect(declaredLossesService.listLosses).toHaveBeenLastCalledWith(
+      expect.objectContaining({ occurredFrom: '2026-11-23T07:00:00.000Z', occurredTo: '2026-11-30T07:00:00.000Z', cause: 'spoiled' }),
+    )
+    expect(wrapper!.get('[data-part="panel-period"]').text()).toContain('Período do painel: 23/11, 04:00 a 30/11, 04:00')
+  })
+
+  it('keeps the dashboard period of each tab when switching', async () => {
+    // Transactions 21 · case 10 (regression of Transactions 20 · case 07)
+    const movementsKeys = { periodo: 'painel', de: '2026-11-23T07:00:00.000Z', ate: '2026-11-30T07:00:00.000Z' }
+    const lossesKeys = { 'perda-periodo': 'painel', 'perda-de': '2026-11-23T07:00:00.000Z', 'perda-ate': '2026-11-30T07:00:00.000Z' }
+    await mountMovementsView(`/movimentacoes?${new URLSearchParams({ ...movementsKeys, ...lossesKeys })}`)
+
+    await tab('Perdas declaradas').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ ...movementsKeys, ...lossesKeys, aba: 'perdas' })
+
+    await tab('Movimentações').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ ...movementsKeys, ...lossesKeys })
   })
 
   it('switches tabs keeping the filters of each one', async () => {

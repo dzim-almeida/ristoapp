@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Frontend |
 | Dependências | Inventory 40 (período da API pela data do fato), Inventory 39 (perdas declaradas com custo) e Transactions 20 (aba "Perdas declaradas") |
 | Bloqueia     | Dashboard 08 e 12 (atalhos "Compras recebidas", "Perdas declaradas" e "Maiores compras") |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 11, 30, 32, 36 e 58; F12 e F25; [Inventory 40](../inventory/completed/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 11, 30, 32, 36 e 58; F12 e F25; [Inventory 40](../../inventory/completed/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) |
 
 > **Revisão 1 (2026-12-04) — conferência com a `feat/count-and-label`:** o atalho de compras passa a pedir os estornos, os cards do topo passam a dizer o período e os períodos citados na §3 foram corrigidos (`todos` não existe em Movimentações).
+
+> **Revisão 2 (2026-12-05) — implementação:** (1) A aba de perdas lê `GET /stock-count/declared-losses` (Stock-Count 27), não `/inventory/declared-losses` como a §4 diz; os parâmetros `occurred_from`, `occurred_to` e `cause` são os mesmos, e o caminho não mudou. (2) `lossPeriodRange` passa a receber os filtros (período e instantes), e `LossesFilters` ganha `from` e `to`. (3) Fora da lista, na própria feature: `components/PanelPeriodNotice.vue`, o selo das duas abas (`BaseBadge` tom `info` com "Período do painel: …", "O dia do painel vira às 4 h." e "Limpar"), com quebra de linha liberada porque no celular as datas eram cortadas; `components/DeclaredLossesTab.vue` (liga os instantes); `composables/useMovementsFilters.ts` e `useDeclaredLossesFilters.ts` (escolher "painel" à mão não faz nada e outro período apaga os instantes); `views/MovementsView.stories.ts` (chave do cache com `includeReversals` e a story `PeriodoDoPainel`). (4) A coluna da tabela virou "Código / Data do fato"; ela já mostrava o `effective_at`, e o caso 7 confirma. (5) Testes: os casos 1 e 11 ficaram em `schemas/filters.schema.test.ts` (o `toListParams` é testado lá; não há `service.test.ts` em `movements`), e `components/MovementsFilters.test.ts` foi criado (casos 4 e 9).
 
 ---
 
@@ -93,13 +95,13 @@ Conferido no código (2026-12-03):
 
 ## 7. Critérios de aceite
 
-- [ ] `?periodo=painel&de&ate` lista as movimentações com a data do fato no intervalo exato; um recebimento às 03:59 do dia seguinte entra e às 04:00 não.
-- [ ] O total das entradas e o das perdas do atalho são os do card do Painel.
-- [ ] Com uma compra estornada no período, o atalho lista a compra e o estorno.
-- [ ] Os cards do topo dizem o período escolhido.
-- [ ] O chip aparece só no modo `painel` e "Limpar" volta ao padrão; `periodo=painel` inválido cai no padrão.
-- [ ] A tabela mostra a data do fato; o detalhe mostra "Lançada em" quando difere.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes.
+- [x] `?periodo=painel&de&ate` lista as movimentações com a data do fato no intervalo exato; um recebimento às 03:59 do dia seguinte entra e às 04:00 não.
+- [x] O total das entradas e o das perdas do atalho são os do card do Painel.
+- [x] Com uma compra estornada no período, o atalho lista a compra e o estorno.
+- [x] Os cards do topo dizem o período escolhido.
+- [x] O chip aparece só no modo `painel` e "Limpar" volta ao padrão; `periodo=painel` inválido cai no padrão.
+- [x] A tabela mostra a data do fato; o detalhe mostra "Lançada em" quando difere.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 8. Casos de teste
 
