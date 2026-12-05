@@ -46,10 +46,12 @@ from src.modules.inventory.services.position_reads import (
     CategoryPosition,
     ExpiryRisks,
     LevelCounts,
+    PositionAt,
     StockPosition,
     get_expiry_risks,
     get_level_counts,
     get_stock_position,
+    get_stock_position_at,
 )
 # Reads for the stock count module (Inventory 27)
 from src.modules.inventory.services.count_reads import (
@@ -382,4 +384,7 @@ __all__ = [
     "get_expiry_risks",
     "get_level_counts",
     "get_stock_position",
+    # The value at an instant, for the stock at the end of a period (Inventory 38)
+    "PositionAt",
+    "get_stock_position_at",
 ]

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37 e a `feat/count-and-label` na `develop` (Inventory 28: `effective_at` em toda linha do livro) |
 | Bloqueia     | Dashboard 02 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 3, 4, 10, 37 e 40; ponto pendente P5; fato F18 |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 3, 4, 10, 37 e 40; ponto pendente P5; fato F18 |
+
+> **Revisão 1 (2026-12-05) — implementação:** a decisão 76 do acordo vale aqui como na Inventory 37 (código conferido na `feat/dashboard`). Fora da lista: `.agent/rules/backend-architecture.md` §4 (contrato do `inventory`), documentação do contrato.
 
 ---
 
@@ -92,13 +94,13 @@ async def get_stock_position_at(session: AsyncSession, ctx: TenantContext, *, at
 
 ## 9. Critérios de aceite
 
-- [ ] `get_stock_position_at` com `at` agora devolve o mesmo `total_value` de `get_stock_position` (Inventory 37).
-- [ ] Numa data anterior a uma compra, a compra não entra; numa data posterior, entra.
-- [ ] Compra com recebimento retroativo entra na posição das datas depois do recebimento, mesmo gravada depois.
-- [ ] Par original + estorno com a mesma data do fato não deixa saldo nem valor.
-- [ ] Insumo com saldo e sem custo na data vale `0.00` e conta em `items_without_cost`.
-- [ ] Nada de outra empresa entra.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] `get_stock_position_at` com `at` agora devolve o mesmo `total_value` de `get_stock_position` (Inventory 37).
+- [x] Numa data anterior a uma compra, a compra não entra; numa data posterior, entra.
+- [x] Compra com recebimento retroativo entra na posição das datas depois do recebimento, mesmo gravada depois.
+- [x] Par original + estorno com a mesma data do fato não deixa saldo nem valor.
+- [x] Insumo com saldo e sem custo na data vale `0.00` e conta em `items_without_cost`.
+- [x] Nada de outra empresa entra.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

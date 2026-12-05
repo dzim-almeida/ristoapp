@@ -1098,6 +1098,38 @@ async def position_rows(session: AsyncSession, *, company_id: uuid.UUID) -> list
     return [PositionRow(*row) for row in (await session.execute(stmt)).tuples().all()]
 
 
+@dataclass(frozen=True, slots=True)
+class PositionAtRow:
+    item_id: uuid.UUID
+    balance: Decimal  # base unit, above zero
+    average_cost: Decimal | None
+
+
+async def position_at_rows(session: AsyncSession, *, company_id: uuid.UUID, at: datetime) -> list[PositionAtRow]:
+    """Items with a positive balance at `at` by the date of the fact, in one statement: the sum of
+    the quantities up to `at` (Inventory 38 D1) and the average after the last line up to `at` in
+    (effective_at, entry_number) order (D2). Uses ix_stock_movements_company_effective."""
+    until = and_(StockMovement.company_id == company_id, StockMovement.effective_at <= at)
+    balances = (
+        select(StockMovement.item_id, func.sum(StockMovement.quantity).label("balance"))
+        .where(until)
+        .group_by(StockMovement.item_id)
+        .having(func.sum(StockMovement.quantity) > 0)
+        .subquery()
+    )
+    costs = (
+        select(StockMovement.item_id, StockMovement.average_cost_after)
+        .where(until)
+        .distinct(StockMovement.item_id)
+        .order_by(StockMovement.item_id, StockMovement.effective_at.desc(), StockMovement.entry_number.desc())
+        .subquery()
+    )
+    stmt = select(balances.c.item_id, balances.c.balance, costs.c.average_cost_after).join(
+        costs, costs.c.item_id == balances.c.item_id
+    )
+    return [PositionAtRow(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
 async def level_counts(session: AsyncSession, *, company_id: uuid.UUID) -> tuple[int, int]:
     """(out of stock, critical or low) among the active items with a minimum: the same
     populations as the list filters below_minimum_out_of_stock and below_minimum_with_balance."""

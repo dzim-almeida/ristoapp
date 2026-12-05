@@ -312,3 +312,192 @@ async def test_unknown_timezone_raises(db_session, count_ctx):
     """Inventory 37 · case 21."""
     with pytest.raises(ZoneInfoNotFoundError):
         await inventory.get_expiry_risks(db_session, count_ctx, timezone="Mars/Olympus")
+
+
+# --- get_stock_position_at (Inventory 38) -----------------------------------------------------
+
+
+def _nov(day: int, hour: int = 12) -> datetime:
+    return datetime(2026, 11, day, hour, tzinfo=UTC)
+
+
+@pytest.fixture
+def purchase(add_movement):
+    """A purchase line in grams at a cost per gram, dated by the fact (effective_at)."""
+
+    async def factory(item, grams: int, cost: str, *, on: datetime, average: str | None = None):
+        quantity, unit_cost = Decimal(grams), Decimal(cost)
+        return await add_movement(
+            item,
+            movement_type="purchase",
+            quantity=str(quantity),
+            total_value=(quantity * unit_cost).quantize(Decimal("0.01")),
+            unit_cost=unit_cost,
+            average_cost_after=Decimal(average or cost),
+            effective_at=on,
+        )
+
+    return factory
+
+
+async def _position_at(db_session, ctx, at: datetime):
+    return await inventory.get_stock_position_at(db_session, ctx, at=at)
+
+
+async def test_position_at_now_equals_today(db_session, count_ctx, level_scenario):
+    """Inventory 38 · case 01."""
+    at_now = await _position_at(db_session, count_ctx, datetime.now(UTC))
+    today = await inventory.get_stock_position(db_session, count_ctx)
+
+    assert at_now.total_value == today.total_value == (await _summary(db_session, count_ctx)).total_stock_value
+    assert at_now.items_with_balance == today.items_with_balance
+
+
+async def test_position_at_a_date_before_and_after_a_purchase(db_session, count_ctx, make_item, purchase):
+    """Inventory 38 · case 02."""
+    await purchase(await make_item(name="Arroz"), 10000, "0.01", on=_nov(20))
+
+    values = [(await _position_at(db_session, count_ctx, _nov(day))).total_value for day in (19, 20, 25)]
+
+    assert values == [Decimal("0.00"), Decimal("100.00"), Decimal("100.00")]
+
+
+async def test_position_cost_is_the_last_average_by_the_date_of_the_fact(db_session, count_ctx, make_item, purchase):
+    """Inventory 38 · case 03."""
+    rice = await make_item(name="Arroz")
+    await purchase(rice, 1000, "0.01", on=_nov(10))
+    await purchase(rice, 1000, "0.03", on=_nov(20), average="0.02")
+
+    between = await _position_at(db_session, count_ctx, _nov(15))
+    after = await _position_at(db_session, count_ctx, _nov(25))
+
+    assert (between.total_value, after.total_value) == (Decimal("10.00"), Decimal("40.00"))
+
+
+async def test_purchase_recorded_today_with_an_old_receipt_counts_from_the_receipt(
+    db_session, count_ctx, make_item, purchase, add_balance
+):
+    """Inventory 38 · case 04: the line is written after the later one, but dated 20/11 (D1, D3)."""
+    rice = await make_item(name="Arroz")
+    await purchase(rice, 1000, "0.01", on=_nov(24))
+    await purchase(rice, 2000, "0.01", on=_nov(20))  # recorded last, received first
+
+    assert (await _position_at(db_session, count_ctx, _nov(22))).total_value == Decimal("20.00")
+    assert (await _position_at(db_session, count_ctx, _nov(25))).total_value == Decimal("30.00")
+
+
+async def test_an_output_reduces_the_position_from_its_date(db_session, count_ctx, make_item, purchase, add_movement):
+    """Inventory 38 · case 05."""
+    rice = await make_item(name="Arroz")
+    await purchase(rice, 1000, "0.01", on=_nov(10))
+    await add_movement(rice, movement_type="waste", quantity="-400", average_cost_after=Decimal("0.01"), effective_at=_nov(22))
+
+    values = [(await _position_at(db_session, count_ctx, _nov(day))).total_value for day in (21, 22, 30)]
+
+    assert values == [Decimal("10.00"), Decimal("6.00"), Decimal("6.00")]
+
+
+async def test_a_purchase_and_its_reversal_leave_nothing(db_session, count_ctx, make_item, purchase, add_movement):
+    """Inventory 38 · case 06."""
+    rice = await make_item(name="Arroz")
+    await purchase(rice, 1000, "0.01", on=_nov(10))
+    before = await _position_at(db_session, count_ctx, _nov(15))
+    original = await purchase(rice, 500, "0.02", on=_nov(18), average="0.0133")
+    await add_movement(
+        rice, movement_type="reversal", quantity="-500", average_cost_after=Decimal("0.01"),
+        reversal_of_id=original.id, effective_at=_nov(18),
+    )
+
+    after = await _position_at(db_session, count_ctx, _nov(25))
+
+    assert (after.total_value, after.items_with_balance) == (before.total_value, before.items_with_balance)
+
+
+async def test_item_at_zero_on_the_date_is_left_out(db_session, count_ctx, make_item, purchase, add_movement):
+    """Inventory 38 · case 07."""
+    rice = await make_item(name="Arroz")
+    await purchase(rice, 1000, "0.01", on=_nov(10))
+    await add_movement(rice, movement_type="waste", quantity="-1000", average_cost_after=Decimal("0.01"), effective_at=_nov(12))
+
+    position = await _position_at(db_session, count_ctx, _nov(20))
+
+    assert (position.total_value, position.items_with_balance) == (Decimal("0.00"), 0)
+
+
+async def test_item_without_cost_on_the_date(db_session, count_ctx, make_item, purchase, add_movement):
+    """Inventory 38 · case 08."""
+    await purchase(await make_item(name="Arroz"), 1000, "0.01", on=_nov(10))
+    await add_movement(await make_item(name="Feijão"), quantity="500", effective_at=_nov(10))
+
+    position = await _position_at(db_session, count_ctx, _nov(20))
+
+    assert (position.total_value, position.items_with_balance, position.items_without_cost) == (Decimal("10.00"), 2, 1)
+
+
+async def test_inactive_and_semi_prepared_items_count(db_session, count_ctx, make_item, purchase):
+    """Inventory 38 · case 09 (D4)."""
+    await purchase(await make_item(name="Gengibre", is_active=False), 1000, "0.01", on=_nov(10))
+    await purchase(await make_item(name="Molho", kind="semi_prepared"), 1000, "0.02", on=_nov(10))
+
+    position = await _position_at(db_session, count_ctx, _nov(20))
+
+    assert (position.total_value, position.items_with_balance) == (Decimal("30.00"), 2)
+
+
+async def test_a_balance_negative_on_the_date_neither_counts_nor_subtracts(
+    db_session, count_ctx, make_item, purchase, add_movement
+):
+    """Inventory 38 · case 10: an output dated before the purchase that fed it."""
+    rice = await make_item(name="Arroz")
+    await purchase(rice, 1000, "0.01", on=_nov(25))
+    await add_movement(rice, movement_type="waste", quantity="-500", average_cost_after=Decimal("0.01"), effective_at=_nov(20))
+    await purchase(await make_item(name="Feijão"), 1000, "0.02", on=_nov(10))
+
+    position = await _position_at(db_session, count_ctx, _nov(22))
+
+    assert (position.total_value, position.items_with_balance) == (Decimal("20.00"), 1)
+
+
+async def test_at_without_timezone_raises(db_session, count_ctx):
+    """Inventory 38 · case 11."""
+    with pytest.raises(ValueError):
+        await _position_at(db_session, count_ctx, datetime(2026, 11, 20, 12))
+
+
+async def test_at_in_the_future_is_the_current_position(db_session, count_ctx, level_scenario):
+    """Inventory 38 · case 12."""
+    future = await _position_at(db_session, count_ctx, datetime.now(UTC) + timedelta(days=30))
+
+    assert future.total_value == (await inventory.get_stock_position(db_session, count_ctx)).total_value
+    assert future.at > datetime.now(UTC)
+
+
+async def test_position_at_ignores_another_company(db_session, count_ctx, company_b, make_category, make_item, purchase):
+    """Inventory 38 · case 13."""
+    category_b = await make_category(company_b, name="Secos")
+    await purchase(await make_item(company_b, category_b, name="Arroz"), 1000, "0.01", on=_nov(10))
+
+    position = await _position_at(db_session, count_ctx, _nov(20))
+
+    assert (position.total_value, position.items_with_balance) == (Decimal("0.00"), 0)
+
+
+async def test_position_at_runs_one_statement(db_session, db_engine, count_ctx, make_item, purchase):
+    """Inventory 38 · case 14."""
+    from sqlalchemy import event
+
+    for number in range(5):
+        await purchase(await make_item(name=f"Item {number}"), 1000, "0.01", on=_nov(10))
+    statements = []
+
+    def count(*args):
+        statements.append(1)
+
+    event.listen(db_engine.sync_engine, "before_cursor_execute", count)
+    try:
+        position = await _position_at(db_session, count_ctx, _nov(20))
+    finally:
+        event.remove(db_engine.sync_engine, "before_cursor_execute", count)
+
+    assert len(statements) == 1
+    assert position.items_with_balance == 5

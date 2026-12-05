@@ -304,6 +304,9 @@ INVENTORY_PUBLIC_API = {
     "get_expiry_risks",
     "get_level_counts",
     "get_stock_position",
+    # Inventory 38 · case 15: the value at an instant
+    "PositionAt",
+    "get_stock_position_at",
 }
 
 

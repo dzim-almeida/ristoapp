@@ -34,6 +34,14 @@ class StockPosition:
 
 
 @dataclass(frozen=True, slots=True)
+class PositionAt:
+    at: datetime  # the instant asked, as given
+    total_value: Decimal  # R$, 2 places
+    items_with_balance: int  # items whose balance at `at` is above zero
+    items_without_cost: int  # of those, the ones with no average cost at `at`
+
+
+@dataclass(frozen=True, slots=True)
 class LevelCounts:
     out_of_stock: int  # balance zero, with a minimum (decision 77)
     below_minimum_with_balance: int  # critical + low
@@ -72,6 +80,22 @@ def _category_position(rows: list[repository.PositionRow]) -> CategoryPosition:
         category_id=rows[0].category_id,
         name=rows[0].category_name,
         value=sum((stock_value(row.balance, row.average_cost) for row in rows), Decimal("0.00")),
+        items_with_balance=len(rows),
+        items_without_cost=sum(1 for row in rows if row.average_cost is None),
+    )
+
+
+async def get_stock_position_at(session: AsyncSession, ctx: TenantContext, *, at: datetime) -> PositionAt:
+    """The stock value at an instant, as known today (Inventory 38): the balance sums the lines by
+    the date of the fact, never balance_after (D1), and the cost is the average after the last
+    line by the date of the fact (D2). Active, inactive and semi-prepared items (D4). `at` without a
+    timezone raises ValueError; `at` in the future gives every line already written."""
+    if at.tzinfo is None or at.utcoffset() is None:
+        raise ValueError("`at` must carry a timezone")
+    rows = await repository.position_at_rows(session, company_id=ctx.company_id, at=at)
+    return PositionAt(
+        at=at,
+        total_value=sum((stock_value(row.balance, row.average_cost) for row in rows), Decimal("0.00")),
         items_with_balance=len(rows),
         items_without_cost=sum(1 for row in rows if row.average_cost is None),
     )

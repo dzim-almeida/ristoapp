@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Inventory 38 Posição valorizada do estoque numa data
+**Módulos afetados:** inventory (backend, contrato), dashboard (próximo consumidor: Dashboard 02)
+### Adicionado
+- `get_stock_position_at` e `PositionAt` no `public.py`: o valor do estoque num instante, pela data do fato (soma das quantidades até o instante e o custo médio da última linha por `effective_at`), com a cobertura de custo; uma consulta (`repository.position_at_rows`).
+
 ## 2026-12-05 — Inventory 37 Leituras de hoje para o painel e filtros novos
 **Módulos afetados:** inventory (backend, contrato), dashboard (próximo consumidor: Dashboard 03 e 06)
 ### Adicionado
