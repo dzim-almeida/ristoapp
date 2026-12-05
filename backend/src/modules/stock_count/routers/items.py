@@ -11,7 +11,7 @@ from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import AdminContext
 from src.modules.stock_count.dependencies import StockCountMemberContext, member_dependency
-from src.modules.stock_count.schemas.executions import ExecutionOut
+from src.modules.stock_count.schemas.executions import ExecutionOut, SubmitRequest
 from src.modules.stock_count.schemas.items import (
     CountLabelOut,
     CountLabelReadOut,
@@ -45,9 +45,13 @@ async def list_items(
 
 @router.post("/{execution_id}/submit", response_model=SuccessResponse[ExecutionOut])
 async def submit_execution(
-    execution_id: uuid.UUID, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
+    execution_id: uuid.UUID,
+    ctx: StockCountMemberContext,
+    body: SubmitRequest | None = None,
+    session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[ExecutionOut]:
-    return SuccessResponse(data=await measurements.submit(session, ctx, execution_id))
+    # The body may be missing on a resubmission after a recount: the day is kept (Stock-Count 31)
+    return SuccessResponse(data=await measurements.submit(session, ctx, execution_id, body or SubmitRequest()))
 
 
 @router.get("/{execution_id}/items/{item_id}", response_model=SuccessResponse[AnyItemOut])

@@ -65,7 +65,7 @@ def cuts(client, as_admin, db_session, salt):
             await db_session.execute(
                 update(StockCountExecution)
                 .where(StockCountExecution.id == execution_id)
-                .values(cut_at=moment, completeness="complete", missing_items=0)
+                .values(cut_at=moment, closing_day=None, completeness="complete", missing_items=0)
             )
         return ids
 

@@ -14,6 +14,8 @@
 | Bloqueia     | Stock-Count 23, Stock-Count 21 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 115 a 119, 128 e a revisão R19 do design; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 59 a 62, 72, 73 e 75 (mantidas pela 118); casos C1 a C9, C12, C14, C20 e C26 |
 
+> **Revisão 4 (2026-12-05) — Stock-Count 31:** a janela de venda dos itens e da semana vai do dia seguinte ao fechado pela contagem anterior até o fechado por esta (dia declarado, não a data de calendário do marcador). Numa contagem completa, a contagem anterior é a completa anterior (semana e itens; insumo sem rodada nela usa a última de qualquer contagem). O relatório ganha `closing_day` e `period_start`, e a semana `previous_closing_day`.
+
 ## 1. Objetivo
 
 Cada contagem validada ganha um **relatório**, só para o admin e calculado na leitura. Por insumo, entre a medição anterior e a atual, ele mostra o consumo real, o estimado das OPs, o esperado das vendas, a perda declarada e o **não explicado**, em quantidade e em R$; para o semi, também o que saiu lido, sem leitura e descartado. Traz o **CMV da semana**, de um corte ao outro, por partes, e as etiquetas devolvidas e não encontradas, por pessoa. A Visão Geral passa a dizer quando foi a última contagem completa.

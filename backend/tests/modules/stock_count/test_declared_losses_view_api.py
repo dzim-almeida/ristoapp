@@ -7,9 +7,11 @@ import uuid
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import update
 
 from src.modules.inventory.public import LossCause, LossLine, StockOrigin, StockReference, declare_losses
 from src.modules.stock_count.constants import DEFAULT_TIMEZONE
+from src.modules.stock_count.database.model import StockCountExecution
 from src.modules.stock_count.services import declared_losses as view
 from tests.modules.inventory.conftest import admin_password  # noqa: F401
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error
@@ -192,11 +194,19 @@ async def test_the_summary_before_any_count(client, as_admin, as_cook, tomato):
     assert (data["last_count"], data["exceeding_count"]) == (None, 0)
 
 
-async def test_the_summary_after_a_count(client, as_admin, as_stockist, as_cook, tomato, make_item):
-    """Case 10."""
+async def make_complete(db_session, execution: dict) -> None:
+    """Stock-Count 31 §6.9: the open week starts at the last complete count."""
+    await db_session.execute(
+        update(StockCountExecution).where(StockCountExecution.id == uuid.UUID(execution["id"])).values(completeness="complete", missing_items=0)
+    )
+
+
+async def test_the_summary_after_a_count(client, as_admin, as_stockist, as_cook, db_session, tomato, make_item):
+    """Case 10 (the count made complete by Stock-Count 31)."""
     onion = await make_item(name="Cebola")
     await declare(client, as_cook, tomato, "1", occurred_at=ago(hours=1).isoformat())  # before the cut
     execution, _ = await counted(client, as_admin, tomato, "8")
+    await make_complete(db_session, execution)
     await declare(client, as_cook, tomato, "1")
     await declare(client, as_cook, onion, "1")
     gone = await declare(client, as_cook, onion, "1")
@@ -225,15 +235,17 @@ async def test_the_most_common_cause(client, as_admin, as_cook, tomato):
     assert data["month"] == datetime.now(ZoneInfo(DEFAULT_TIMEZONE)).strftime("%Y-%m")
 
 
-async def test_items_larger_than_what_left(client, as_admin, as_cook, tomato, make_item, with_cost):
-    """Case 12: the tomato, counted twice, lost 2 kg and only 1 kg left; the onion lost less than what left."""
+async def test_items_larger_than_what_left(client, as_admin, as_cook, db_session, tomato, make_item, with_cost):
+    """Case 12: the tomato, counted twice, lost 2 kg and only 1 kg left; the onion lost less than what left.
+    The last count is made complete (Stock-Count 31 §6.9)."""
     onion = await make_item(name="Cebola")
     await with_cost(onion, 10000, "0.01")
     await counted(client, as_admin, tomato, "10")
     await declare(client, as_cook, tomato, "2")
     await declare(client, as_cook, onion, "1", occurred_at=ago(hours=1).isoformat())
     await counted(client, as_admin, onion, "5")
-    await counted(client, as_admin, tomato, "9")
+    last, _ = await counted(client, as_admin, tomato, "9")
+    await make_complete(db_session, last)
 
     data = await summary(client, as_admin)
 

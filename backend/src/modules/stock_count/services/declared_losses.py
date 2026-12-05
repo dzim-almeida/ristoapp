@@ -4,7 +4,8 @@ inventory routes (Inventory 29).
 
 A loss is explained by the first validated count of its item marked at or after it. It is larger
 than what left (decision 107) when the losses of that item in that count window add up to more than
-the real consumption of the window: the same rule as the report (`consumption_and_losses`).
+the real consumption of the window: the same windows and rule as the report (`item_windows`,
+`consumption_and_losses`).
 """
 
 import uuid
@@ -42,10 +43,9 @@ from src.modules.stock_count.schemas.declared_losses import (
 )
 from src.modules.stock_count.services import access
 from src.modules.stock_count.services.divergence import CENTS
-from src.modules.stock_count.services.report import ItemWindow, consumption_and_losses
+from src.modules.stock_count.services.report import consumption_and_losses, item_windows
 
 _ZERO = Decimal(0)
-type _Windows = dict[uuid.UUID, dict[uuid.UUID, ItemWindow]]  # execution id -> item id -> window
 
 
 def _by_item(rounds: Iterable[CountedRound]) -> dict[uuid.UUID, list[CountedRound]]:
@@ -56,21 +56,19 @@ def _by_item(rounds: Iterable[CountedRound]) -> dict[uuid.UUID, list[CountedRoun
     return found
 
 
-def _window(rounds: list[CountedRound], index: int) -> ItemWindow:
-    """From the previous counted round of the item (or since ever) to this one."""
-    previous = rounds[index - 1] if index else None
-    return ItemWindow(
-        start=previous.marked_at if previous else None, end=rounds[index].marked_at,
-        ledger_after=previous.ledger_marker_end if previous else 0, ledger_until=rounds[index].ledger_marker_end,
-    )  # fmt: skip
+type _Ends = dict[uuid.UUID, dict[uuid.UUID, tuple[datetime, int]]]  # execution id -> item id -> round end
 
 
-async def _exceeding(session: AsyncSession, ctx: SecurityContext, windows: _Windows) -> set[tuple[uuid.UUID, uuid.UUID]]:
-    """(execution id, item id) whose declared losses are larger than what left. One call per
-    execution (§6.1 item 3)."""
+async def _exceeding(session: AsyncSession, ctx: SecurityContext, ends: _Ends) -> set[tuple[uuid.UUID, uuid.UUID]]:
+    """(execution id, item id) whose declared losses are larger than what left. The window of each
+    item is the one of the report (`item_windows`, Stock-Count 31 §6.9). One call per execution
+    (§6.1 item 3)."""
     found = set()
-    for execution_id, items in windows.items():
-        for item_id, (real, lost) in (await consumption_and_losses(session, ctx, items)).items():
+    for execution_id, items in ends.items():
+        execution = await repository.get_execution(session, company_id=ctx.company_id, execution_id=execution_id)
+        assert execution is not None  # read from a counted round of the company
+        windows = await item_windows(session, ctx, execution, items)
+        for item_id, (real, lost) in (await consumption_and_losses(session, ctx, windows)).items():
             if lost > _ZERO and lost > real:
                 found.add((execution_id, item_id))
     return found
@@ -107,14 +105,14 @@ async def list_losses(
         await repository.counted_rounds_of_items(session, company_id=ctx.company_id, item_ids={row.item_id for row in live})
     )
     explained: dict[uuid.UUID, CountedRound] = {}
-    windows: _Windows = defaultdict(dict)
+    ends: _Ends = defaultdict(dict)
     for row in live:
         item_rounds = rounds.get(row.item_id, [])
         index = bisect_left([round_.marked_at for round_ in item_rounds], row.occurred_at)  # first marker >= the loss
         if index < len(item_rounds):
             explained[row.loss_id] = round_ = item_rounds[index]
-            windows[round_.execution_id][row.item_id] = _window(item_rounds, index)
-    exceeding = await _exceeding(session, ctx, windows)
+            ends[round_.execution_id][row.item_id] = (round_.marked_at, round_.ledger_marker_end)
+    exceeding = await _exceeding(session, ctx, ends)
     admin = access.is_admin(ctx)
     outs = []
     for row in rows:
@@ -148,17 +146,15 @@ def _top_cause(rows: Iterable[DeclaredLossRow]) -> LossCause | None:
 async def _exceeding_count(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> int:
     items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
     counted = {item.item_id for item in items if item.status == ItemStatus.COUNTED.value}
-    rounds = _by_item(await repository.counted_rounds_of_items(session, company_id=ctx.company_id, item_ids=counted))
-    windows: dict[uuid.UUID, ItemWindow] = {}
-    for item_id, item_rounds in rounds.items():
-        index = next((i for i, round_ in enumerate(item_rounds) if round_.execution_id == execution.id), None)
-        if index is not None:  # a round of a count validated before the markers has no window
-            windows[item_id] = _window(item_rounds, index)
-    return len(await _exceeding(session, ctx, {execution.id: windows}))
+    rounds = await repository.counted_rounds_of_items(session, company_id=ctx.company_id, item_ids=counted)
+    # A round of a count validated before the markers has no window: counted_rounds_of_items leaves it out
+    ends = {r.item_id: (r.marked_at, r.ledger_marker_end) for r in rounds if r.execution_id == execution.id}
+    return len(await _exceeding(session, ctx, {execution.id: ends}))
 
 
 async def get_summary(session: AsyncSession, ctx: SecurityContext) -> LossesSummaryOut:
-    last = await repository.last_completed_execution(session, company_id=ctx.company_id)
+    # The open week starts at the last complete count: a partial one does not restart it (decision 72)
+    last = await repository.last_complete_execution(session, company_id=ctx.company_id)
     since = last.cut if last is not None else None
     rows, _ = await list_declared_loss_rows(session, ctx, LossRowFilters(occurred_from=since))
     opened = [row for row in rows if since is None or row.occurred_at > since]  # occurred_from is inclusive

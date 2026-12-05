@@ -1248,19 +1248,42 @@ async def label_names(
 # --- report and week CMV (Stock-Count 18) -----------------------------------------------------
 
 
+@dataclass(frozen=True, slots=True)
+class PreviousRound:
+    """The live round of an item in an earlier count, with the cut and the declared day of that count."""
+
+    marked_at: datetime
+    ledger_marker_end: int | None
+    execution_id: uuid.UUID
+    cut: datetime | None
+    closing_day: date | None  # declared; None = the operational day of the cut (closing_day_of)
+
+
 async def previous_rounds(
-    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, markers: dict[uuid.UUID, datetime]
-) -> dict[uuid.UUID, tuple[datetime, int | None]]:
-    """For each stock item, (marked_at, ledger_marker_end) of the live round of the last other
-    completed count, not reversed, marked before the given marker. Items never counted before are
-    absent."""
-    if not markers:
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    execution_id: uuid.UUID,
+    markers: dict[uuid.UUID, datetime],
+    execution_ids: Collection[uuid.UUID] | None = None,
+) -> dict[uuid.UUID, PreviousRound]:
+    """For each stock item, the live round of the last other completed count, not reversed, marked
+    before the given marker; only among `execution_ids` when given (Stock-Count 31 §6.6). Items
+    never counted before are absent."""
+    if not markers or (execution_ids is not None and not execution_ids):
         return {}
     before = or_(
         *(and_(StockCountItem.item_id == item_id, StockCountRound.marked_at < marked_at) for item_id, marked_at in markers.items())
     )
     stmt = (
-        select(StockCountItem.item_id, StockCountRound.marked_at, StockCountRound.ledger_marker_end)
+        select(
+            StockCountItem.item_id,
+            StockCountRound.marked_at,
+            StockCountRound.ledger_marker_end,
+            StockCountExecution.id,
+            _cut(),
+            StockCountExecution.closing_day,
+        )
         .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
         .join(StockCountExecution, StockCountExecution.id == StockCountItem.execution_id)
         .where(
@@ -1275,7 +1298,9 @@ async def previous_rounds(
         .order_by(StockCountItem.item_id, StockCountRound.marked_at.desc())
         .distinct(StockCountItem.item_id)
     )
-    return {item_id: (marked_at, end) for item_id, marked_at, end in (await session.execute(stmt)).all()}
+    if execution_ids is not None:
+        stmt = stmt.where(StockCountExecution.id.in_(list(execution_ids)))
+    return {item_id: PreviousRound(*rest) for item_id, *rest in (await session.execute(stmt)).all()}
 
 
 def _cut():
@@ -1283,10 +1308,11 @@ def _cut():
 
 
 async def previous_execution(
-    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, cut: datetime
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, cut: datetime, complete_only: bool = False
 ) -> StockCountExecution | None:
     """The last other completed count, not reversed, with its cut before the given one: where the
-    week of this one starts (count decision 117)."""
+    week of this one starts (count decision 117); only a complete one with `complete_only`
+    (Stock-Count 31 §6.6)."""
     stmt = (
         select(StockCountExecution)
         .where(
@@ -1299,6 +1325,8 @@ async def previous_execution(
         .order_by(_cut().desc(), StockCountExecution.code_number.desc())
         .limit(1)
     )
+    if complete_only:
+        stmt = stmt.where(StockCountExecution.completeness == "complete")
     return await session.scalar(stmt)
 
 
@@ -1342,11 +1370,11 @@ async def last_complete_cut(session: AsyncSession, *, company_id: uuid.UUID) -> 
     return await session.scalar(stmt)
 
 
-async def complete_cuts(session: AsyncSession, *, company_id: uuid.UUID) -> list[datetime]:
-    """The cuts of the complete counts, not reversed, in order: the edges of the closed CMV windows
-    (count decisions 132 and 135)."""
+async def complete_cuts(session: AsyncSession, *, company_id: uuid.UUID) -> list[tuple[datetime, date | None]]:
+    """(cut, declared closing day) of the complete counts, not reversed, in order of cut: the edges
+    of the closed CMV windows (count decisions 132 and 135; Stock-Count 31)."""
     stmt = (
-        select(_cut())
+        select(_cut(), StockCountExecution.closing_day)
         .where(
             StockCountExecution.company_id == company_id,
             StockCountExecution.status == "completed",
@@ -1355,7 +1383,7 @@ async def complete_cuts(session: AsyncSession, *, company_id: uuid.UUID) -> list
         )
         .order_by(_cut())
     )
-    return [cut for cut in (await session.scalars(stmt)).all() if cut is not None]
+    return [(cut, day) for cut, day in (await session.execute(stmt)).tuples().all() if cut is not None]
 
 
 # --- declared losses seen by the count (Stock-Count 27) -------------------------------------
@@ -1402,14 +1430,15 @@ async def counted_rounds_of_items(
     return [CountedRound(*row) for row in (await session.execute(stmt)).all()]
 
 
-async def last_completed_execution(session: AsyncSession, *, company_id: uuid.UUID) -> StockCountExecution | None:
-    """The completed count, not reversed, with the latest cut, of any completeness: where the open
-    week of the losses tab starts (Stock-Count 27 D3)."""
+async def last_complete_execution(session: AsyncSession, *, company_id: uuid.UUID) -> StockCountExecution | None:
+    """The complete count, completed and not reversed, with the latest cut: where the open week of
+    the losses tab starts (Stock-Count 27 D3, revised by Stock-Count 31 §6.9)."""
     stmt = (
         select(StockCountExecution)
         .where(
             StockCountExecution.company_id == company_id,
             StockCountExecution.status == "completed",
+            StockCountExecution.completeness == "complete",
             StockCountExecution.reversed_at.is_(None),
         )
         .order_by(_cut().desc(), StockCountExecution.code_number.desc())

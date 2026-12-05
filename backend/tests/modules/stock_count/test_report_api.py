@@ -3,13 +3,13 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import update
 
 from src.modules.sales.database.model import SalePostingLine
 from src.modules.stock_count.database.model import StockCountExecution
+from src.modules.stock_count.services.closing_day import operational_day
 from tests.modules.inventory.conftest import admin_password  # noqa: F401
 from tests.modules.inventory.test_label_return_api import expire, give_back, used
 from tests.modules.production.conftest import ORDERS_URL, kitchen, open_order  # noqa: F401
@@ -120,11 +120,17 @@ async def test_direct_use_without_sales(client, as_admin, kitchen):  # noqa: F81
 async def test_direct_use_with_sales(client, as_admin, db_session, kitchen, make_posting):  # noqa: F811
     """Case 08: every day of the window has sales; 10 kg left against 8 kg expected."""
     tomato = kitchen["tomate"]
-    _, first_row = await counted(client, as_admin, tomato, "50")
+    first, first_row = await counted(client, as_admin, tomato, "50")
     first_round = await live(db_session, first_row)
     first_round.marked_at -= timedelta(days=2)  # the previous count two days ago
+    # Stock-Count 31 D6: the sales window follows the days the counts close, not the markers
+    await db_session.execute(
+        update(StockCountExecution)
+        .where(StockCountExecution.id == uuid.UUID(first["id"]))
+        .values(cut_at=first_round.marked_at, closing_day=None)
+    )
     await db_session.flush()
-    today = datetime.now(UTC).date()
+    today = operational_day(datetime.now(UTC))
     posting = await make_posting(period_start=today - timedelta(days=1), period_end=today)
     db_session.add(
         SalePostingLine(
@@ -278,13 +284,13 @@ async def _week_with_sales(client, as_admin, db_session, tomato, make_posting, *
     await db_session.execute(
         update(StockCountExecution)
         .where(StockCountExecution.id == uuid.UUID(first["id"]))
-        .values(cut_at=datetime.now(UTC) - timedelta(days=days_back))
+        .values(cut_at=datetime.now(UTC) - timedelta(days=days_back), closing_day=None)
     )
     second, _ = await counted(client, as_admin, tomato, "7")
     execution = await db_session.get(StockCountExecution, uuid.UUID(second["id"]))
-    zone = ZoneInfo(execution.timezone)
-    start = (datetime.now(UTC) - timedelta(days=days_back)).astimezone(zone).date() + timedelta(days=1)
-    return second, start, execution.cut.astimezone(zone).date()
+    # Stock-Count 31: the window follows the days the counts close (the first one has none declared)
+    start = operational_day(datetime.now(UTC) - timedelta(days=days_back)) + timedelta(days=1)
+    return second, start, execution.closing_day
 
 
 def _revenue(value: str) -> dict:

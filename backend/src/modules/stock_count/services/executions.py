@@ -14,9 +14,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import CompanyRole, SecurityContext, get_active_member_by_user
-from src.modules.inventory.public import get_stock_markers, normalize_name, search_item_ids
+from src.modules.inventory.public import get_stock_markers, list_countable_item_ids, normalize_name, search_item_ids
 from src.modules.stock_count import errors
-from src.modules.stock_count.constants import DEFAULT_TIMEZONE, SCHEDULE_WINDOW_FUTURE_DAYS, format_code
+from src.modules.stock_count.constants import DEFAULT_TIMEZONE, EXECUTION_ITEMS_MAX, SCHEDULE_WINDOW_FUTURE_DAYS, format_code
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import (
     EXECUTION_OPEN_PER_ROUTINE_INDEX,
@@ -24,6 +24,7 @@ from src.modules.stock_count.database.model import (
     EventType,
     ExecutionScope,
     ExecutionStatus,
+    ItemStatus,
     Modality,
     RoundKind,
     RoundStatus,
@@ -38,6 +39,7 @@ from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.schemas.executions import (
     AssignRequest,
     CancelRequest,
+    ClosingDayChoices,
     CreateExecutionRequest,
     ExecutionListOut,
     ExecutionOrigin,
@@ -53,6 +55,7 @@ from src.modules.stock_count.schemas.executions import (
     SelectionBody,
 )
 from src.modules.stock_count.services import access
+from src.modules.stock_count.services.closing_day import closing_day_choices, closing_day_of
 from src.modules.stock_count.services.divergence import accuracy
 from src.modules.stock_count.services.composition import Composition, check_size, compose, compose_routine
 from src.modules.stock_count.services.events import record_event
@@ -169,9 +172,38 @@ async def list_executions(
     return [ExecutionListOut(**fields[execution.id]) for execution in executions], total
 
 
+async def _closing_day_fields(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> dict:
+    """The day the count closes, the two days it may close and the start of its period (Stock-Count 31
+    §6.7 and §6.8). The backend says which days; the screen never computes them (D9)."""
+    now = datetime.now(UTC)
+    choices = None
+    if execution.status == ExecutionStatus.IN_PROGRESS.value and execution.cut is None:
+        choices = closing_day_choices(now)
+    elif execution.status == ExecutionStatus.AWAITING_VALIDATION.value:
+        choices = closing_day_choices(execution.cut)
+    items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
+    present = {item.item_id for item in items if item.status != ItemStatus.EXCLUDED.value}
+    # The same list as the completeness of the validation (write_off._completeness)
+    covers = set(await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)) <= present
+    period_start = None
+    if covers:
+        prior = await repository.previous_execution(
+            session, company_id=ctx.company_id, execution_id=execution.id, cut=execution.cut or now, complete_only=True
+        )
+        if prior is not None:
+            period_start = closing_day_of(prior) + timedelta(days=1)
+    return {
+        "closing_day": closing_day_of(execution) if execution.cut is not None else None,
+        "closing_day_choices": ClosingDayChoices(previous=choices.previous, same=choices.same) if choices else None,
+        "covers_all_items": covers,
+        "period_start": period_start,
+    }
+
+
 async def execution_out(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> ExecutionOut:
     await session.refresh(execution)  # server-side timestamps after a write
     fields = (await _list_fields(session, ctx, [execution]))[execution.id]
+    fields |= await _closing_day_fields(session, ctx, execution)
     groups = await repository.groups_progress(session, company_id=ctx.company_id, execution_id=execution.id)
     overlaps = await repository.overlaps(session, company_id=ctx.company_id, execution_id=execution.id)
     return ExecutionOut(

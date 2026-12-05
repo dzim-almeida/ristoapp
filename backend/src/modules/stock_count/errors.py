@@ -398,3 +398,13 @@ def cmv_period_invalid() -> AppError:
     return _unprocessable(
         "CMV_PERIOD_INVALID", "Escolha um período de até 366 dias, que não termine depois de hoje.", "start"
     )
+
+
+def closing_day_invalid() -> AppError:
+    """Stock-Count 31: a first submission without the day, or a day outside the two choices."""
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="COUNT_CLOSING_DAY_INVALID",
+        message="Escolha o dia que esta contagem fecha.",
+        field="closing_day",
+    )

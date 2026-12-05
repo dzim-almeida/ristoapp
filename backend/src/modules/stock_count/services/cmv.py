@@ -32,18 +32,13 @@ from src.modules.stock_count.schemas.cmv import (
     CmvSpread,
     CmvWindowOut,
 )
+from src.modules.stock_count.services.closing_day import Cut, keep_last_cut_per_day, operational_day
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 
 _ZERO = Decimal(0)
 _ZONE = ZoneInfo(DEFAULT_TIMEZONE)  # decision 9
-_SHIFT = timedelta(hours=OPERATIONAL_DAY_START_HOUR)
 # Lines written by a count: what is left of a window after the parts with a known day (133)
 _COUNT_TYPES = {MovementType.COUNT_CONSUMPTION, MovementType.COUNT_SURPLUS}
-
-
-def operational_day(moment: datetime) -> date:
-    """The day from 4 a.m. to 4 a.m., local (count decision 131)."""
-    return (moment.astimezone(_ZONE) - _SHIFT).date()
 
 
 def _day_start(day: date) -> datetime:
@@ -120,22 +115,19 @@ def _validate(query: CmvQuery) -> None:
         raise errors.cmv_period_invalid()
 
 
-def _cuts_by_day(cuts: list[datetime]) -> list[datetime]:
-    """D2: two cuts on the same day, the last one counts."""
-    last: dict[date, datetime] = {}
-    for cut in cuts:
-        last[operational_day(cut)] = max(cut, last.get(operational_day(cut), cut))
-    return sorted(last.values())
-
-
 async def get_period_cmv(session: AsyncSession, ctx: SecurityContext, query: CmvQuery) -> CmvPeriodOut:
     _validate(query)
-    cuts = _cuts_by_day(await repository.complete_cuts(session, company_id=ctx.company_id))
+    # The days come from the declared closing day; the lines are still split by the instants (Stock-Count 31)
+    kept = keep_last_cut_per_day(
+        Cut(cut_at=cut_at, closing_day=day or operational_day(cut_at))  # closing_day_of
+        for cut_at, day in await repository.complete_cuts(session, company_id=ctx.company_id)
+    )
+    cuts = [cut.cut_at for cut in kept]
     windows = [
-        _Window(start=cuts[i], end=cuts[i + 1], first_day=operational_day(cuts[i]) + timedelta(days=1), last_day=operational_day(cuts[i + 1]))
-        for i in range(len(cuts) - 1)
+        _Window(start=kept[i].cut_at, end=kept[i + 1].cut_at, first_day=kept[i].closing_day + timedelta(days=1), last_day=kept[i + 1].closing_day)
+        for i in range(len(kept) - 1)
     ]  # fmt: skip
-    after = _Window(start=cuts[-1], end=None, first_day=operational_day(cuts[-1]) + timedelta(days=1), last_day=None) if cuts else None
+    after = _Window(start=kept[-1].cut_at, end=None, first_day=kept[-1].closing_day + timedelta(days=1), last_day=None) if kept else None
     estimating = after is not None and bool(windows) and query.end >= after.first_day
     needed = [i for i, w in enumerate(windows) if w.first_day <= query.end and w.last_day is not None and w.last_day >= query.start]
     if estimating:
