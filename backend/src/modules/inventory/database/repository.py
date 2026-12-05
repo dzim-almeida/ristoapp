@@ -6,8 +6,9 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
+from sqlalchemy import Date, Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -33,7 +34,13 @@ from src.modules.inventory.database.model import (
     StockMovement,
     StockOrigin,
 )
-from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRED_LOSS_REASON, EXPIRING_SOON_HOURS
+from src.modules.inventory.constants import (
+    CRITICAL_RATIO,
+    EXPIRED_LOSS_REASON,
+    EXPIRING_SOON_HOURS,
+    EXPIRY_BAND_LAST_DAY_OFFSET,
+    LOCAL_TIMEZONE,
+)
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.declared_losses import ListLossesQuery
 from src.modules.inventory.schemas.items import (
@@ -969,16 +976,33 @@ async def find_similar_items(
     return [(item, exact) for item, exact in (await session.execute(stmt)).tuples().all()]
 
 
-# Severity of each stock level in SQL, in the same order as valuation.stock_level
+# Severities of each stock level filter in SQL, in the same order as valuation.stock_level
 # (decision 11); test_items_list case 22 keeps both in agreement.
 _LEVEL_SEVERITY_FILTER = {
-    StockLevelFilter.OUT_OF_STOCK: 0,
-    StockLevelFilter.CRITICAL: 1,
-    StockLevelFilter.LOW: 2,
-    StockLevelFilter.IDEAL: 3,
-    StockLevelFilter.EXCESS: 4,
+    StockLevelFilter.OUT_OF_STOCK: (0,),
+    StockLevelFilter.CRITICAL: (1,),
+    StockLevelFilter.LOW: (2,),
+    StockLevelFilter.IDEAL: (3,),
+    StockLevelFilter.EXCESS: (4,),
 }
-_BELOW_MINIMUM_MAX_SEVERITY = 2
+# valuation.is_below_minimum: an item without a minimum is never below it (F12), even at zero
+_BELOW_MINIMUM_SEVERITIES = {
+    StockLevelFilter.BELOW_MINIMUM: (0, 1, 2),
+    StockLevelFilter.BELOW_MINIMUM_OUT_OF_STOCK: (0,),
+    StockLevelFilter.BELOW_MINIMUM_WITH_BALANCE: (1, 2),
+}
+
+
+def _severity_case(balance):
+    """The stock level of valuation.stock_level as a severity (0 = out of stock ... 4 = excess);
+    shared by the list and the dashboard counts so both read the same population (Inventory 37)."""
+    return case(
+        (balance <= 0, 0),
+        (balance <= InventoryItem.min_stock * CRITICAL_RATIO, 1),
+        (balance < InventoryItem.min_stock, 2),
+        (balance > InventoryItem.max_stock, 4),
+        else_=3,
+    )
 
 
 async def list_items(
@@ -987,13 +1011,7 @@ async def list_items(
     """Filter, order and paginate in the database, so the level filter pages correctly."""
     latest = _latest_of_each_item(company_id)
     balance = func.coalesce(latest.c.balance_after, 0)
-    severity = case(
-        (balance <= 0, 0),
-        (balance <= InventoryItem.min_stock * CRITICAL_RATIO, 1),
-        (balance < InventoryItem.min_stock, 2),
-        (balance > InventoryItem.max_stock, 4),
-        else_=3,
-    )
+    severity = _severity_case(balance)
 
     stmt = (
         select(InventoryItem, InventoryCategory, balance)
@@ -1028,11 +1046,12 @@ async def list_items(
         stmt = stmt.where(InventoryItem.is_active.is_(True))
     elif query.status is ItemStatusFilter.INACTIVE:
         stmt = stmt.where(InventoryItem.is_active.is_(False))
-    if query.stock_level is StockLevelFilter.BELOW_MINIMUM:
-        # valuation.is_below_minimum: an item without a minimum is never below it (F12)
-        stmt = stmt.where(severity <= _BELOW_MINIMUM_MAX_SEVERITY, InventoryItem.min_stock > 0)
+    if query.stock_level in _BELOW_MINIMUM_SEVERITIES:
+        stmt = stmt.where(severity.in_(_BELOW_MINIMUM_SEVERITIES[query.stock_level]), InventoryItem.min_stock > 0)
     elif query.stock_level is not None:
-        stmt = stmt.where(severity == _LEVEL_SEVERITY_FILTER[query.stock_level])
+        stmt = stmt.where(severity.in_(_LEVEL_SEVERITY_FILTER[query.stock_level]))
+    if query.without_cost:
+        stmt = stmt.where(balance > 0, latest.c.average_cost_after.is_(None))
 
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     if query.sort is ItemSort.STOCK_LEVEL:
@@ -1044,6 +1063,61 @@ async def list_items(
     page = stmt.order_by(*order).limit(query.page_size).offset(query.offset)
     rows = (await session.execute(page)).tuples().all()
     return [ItemRow(item=item, category=category, balance=Decimal(value)) for item, category, value in rows], total
+
+
+@dataclass(frozen=True, slots=True)
+class PositionRow:
+    """An item with a positive balance, with its category (base unit)."""
+
+    category_id: uuid.UUID
+    category_name: str
+    category_normalized_name: str
+    balance: Decimal
+    average_cost: Decimal | None
+
+
+async def position_rows(session: AsyncSession, *, company_id: uuid.UUID) -> list[PositionRow]:
+    """Every item with a positive balance, active or not, of any kind (Inventory 37 D1)."""
+    latest = _latest_of_each_item(company_id)
+    stmt = (
+        select(
+            InventoryCategory.id,
+            InventoryCategory.name,
+            InventoryCategory.normalized_name,
+            latest.c.balance_after,
+            latest.c.average_cost_after,
+        )
+        .select_from(InventoryItem)
+        .join(latest, true())
+        .join(
+            InventoryCategory,
+            and_(InventoryCategory.id == InventoryItem.category_id, InventoryCategory.company_id == company_id),
+        )
+        .where(InventoryItem.company_id == company_id, latest.c.balance_after > 0)
+    )
+    return [PositionRow(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
+async def level_counts(session: AsyncSession, *, company_id: uuid.UUID) -> tuple[int, int]:
+    """(out of stock, critical or low) among the active items with a minimum: the same
+    populations as the list filters below_minimum_out_of_stock and below_minimum_with_balance."""
+    latest = _latest_of_each_item(company_id)
+    severity = _severity_case(func.coalesce(latest.c.balance_after, 0))
+    stmt = (
+        select(
+            func.count().filter(severity.in_(_BELOW_MINIMUM_SEVERITIES[StockLevelFilter.BELOW_MINIMUM_OUT_OF_STOCK])),
+            func.count().filter(severity.in_(_BELOW_MINIMUM_SEVERITIES[StockLevelFilter.BELOW_MINIMUM_WITH_BALANCE])),
+        )
+        .select_from(InventoryItem)
+        .outerjoin(latest, true())
+        .where(
+            InventoryItem.company_id == company_id,
+            InventoryItem.is_active.is_(True),
+            InventoryItem.min_stock > 0,
+        )
+    )
+    out_of_stock, with_balance = (await session.execute(stmt)).one()
+    return out_of_stock, with_balance
 
 
 async def list_item_states(
@@ -1280,14 +1354,19 @@ async def lot_figures_by_item(
     }
 
 
-def lot_status_filter(status: str, now: datetime):
-    """SQL of a lot status, with the same clock as the Python one (Inventory 17 §6.4)."""
+def lot_status_filter(status: str, now: datetime, timezone: str = LOCAL_TIMEZONE):
+    """SQL of a lot status, with the same clock as the Python one (Inventory 17 §6.4), and of
+    the dashboard band "2 a 3 dias" (Inventory 37 §6.5): from 24 h on, until the end of
+    today + 2 in the local day of `timezone`. An unknown timezone raises ZoneInfoNotFoundError."""
     soon = now + timedelta(hours=EXPIRING_SOON_HOURS)
+    last_day = now.astimezone(ZoneInfo(timezone)).date() + timedelta(days=EXPIRY_BAND_LAST_DAY_OFFSET)
+    local_day = cast(func.timezone(timezone, StockLot.expires_at), Date)
     return {
         "depleted": StockLot.balance == 0,
         "expired": and_(StockLot.balance > 0, StockLot.expires_at <= now),
         "expiring": and_(StockLot.balance > 0, StockLot.expires_at > now, StockLot.expires_at < soon),
         "valid": and_(StockLot.balance > 0, StockLot.expires_at >= soon),
+        "in_2_to_3_days": and_(StockLot.balance > 0, StockLot.expires_at >= soon, local_day <= last_day),
     }[status]
 
 
@@ -1301,6 +1380,7 @@ async def list_lots(
     item_id: uuid.UUID | None,
     now: datetime,
     params: PaginationParams,
+    timezone: str = LOCAL_TIMEZONE,
 ) -> tuple[list[LotRow], int]:
     stmt = (
         select(StockLot, InventoryItem, InventoryCategory)
@@ -1318,7 +1398,7 @@ async def list_lots(
             )
         )
     if status is not None:
-        stmt = stmt.where(lot_status_filter(status, now))
+        stmt = stmt.where(lot_status_filter(status, now, timezone))
     if category_id is not None:
         stmt = stmt.where(InventoryItem.category_id == category_id)
     if item_id is not None:
@@ -1339,6 +1419,16 @@ async def count_lots_by_status(session: AsyncSession, *, company_id: uuid.UUID, 
     ).where(StockLot.company_id == company_id, StockLot.balance > 0)
     valid, expiring, expired = (await session.execute(stmt)).one()
     return {"valid": valid, "expiring": expiring, "expired": expired}
+
+
+async def count_lots_by_band(
+    session: AsyncSession, *, company_id: uuid.UUID, now: datetime, timezone: str
+) -> tuple[int, int, int]:
+    """(expired, within 24 h, 2 to 3 days) lots with balance, by the filters of the lot list."""
+    bands = [lot_status_filter(status, now, timezone) for status in ("expired", "expiring", "in_2_to_3_days")]
+    stmt = select(*(func.count().filter(band) for band in bands)).where(StockLot.company_id == company_id)
+    expired, within_24h, in_2_to_3_days = (await session.execute(stmt)).one()
+    return expired, within_24h, in_2_to_3_days
 
 
 async def unlotted_items_count(session: AsyncSession, *, company_id: uuid.UUID) -> int:

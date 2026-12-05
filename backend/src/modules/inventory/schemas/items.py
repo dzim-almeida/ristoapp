@@ -308,7 +308,10 @@ class StockLevelFilter(StrEnum):
     LOW = "low"
     IDEAL = "ideal"
     EXCESS = "excess"
-    BELOW_MINIMUM = "below_minimum"  # out_of_stock + critical + low
+    BELOW_MINIMUM = "below_minimum"  # out_of_stock + critical + low, with a minimum
+    # The dashboard splits the card in two populations that add up to below_minimum (Inventory 37)
+    BELOW_MINIMUM_OUT_OF_STOCK = "below_minimum_out_of_stock"  # out_of_stock with a minimum
+    BELOW_MINIMUM_WITH_BALANCE = "below_minimum_with_balance"  # critical + low
 
 
 class ItemSort(StrEnum):
@@ -330,6 +333,7 @@ class ListItemsQuery(PaginationParams):
     kind: ItemKind | None = None
     is_resale: bool | None = None  # sales decision 28
     base_unit: BaseUnit | None = None  # the sales module lists only resale items in `un` (Inventory 24 rev. 2)
+    without_cost: bool | None = None  # True: balance above zero and no average cost; else no filter (Inventory 37)
     sort: ItemSort = ItemSort.NAME
 
     @field_validator("search")

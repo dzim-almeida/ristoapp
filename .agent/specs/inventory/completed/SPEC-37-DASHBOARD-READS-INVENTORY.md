@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | A `feat/count-and-label` na `develop` (acordo, decisão 38). Código lido na ponta `6c705a1` dela: Inventory 03, 17, 27 e 36 |
 | Bloqueia     | Inventory 38, Dashboard 03, Dashboard 06, Inventory 41 (frontend dos filtros) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 10 a 12, 28, 34, 37, 44, 45 e 50; fatos F14 e F22; Figma P1 `1677:1513` (estoque, riscos de vencimento) em [`LINKS.md`](../../docs/dashboard/figma/LINKS.md) |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 10 a 12, 28, 34, 37, 44, 45 e 50; fatos F14 e F22; Figma P1 `1677:1513` (estoque, riscos de vencimento) em [`LINKS.md`](../../../docs/dashboard/figma/LINKS.md) |
 
 > **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
 
 > **Revisão 2 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** insumo sem mínimo (`min_stock = 0`) nunca está abaixo do mínimo, mesmo zerado (`valuation.is_below_minimum`; o filtro `below_minimum` da lista já pede `min_stock > 0`). Por isso: (1) `StockLevelFilter` ganha também `BELOW_MINIMUM_OUT_OF_STOCK = "below_minimum_out_of_stock"` (sem estoque **e** `min_stock > 0`), e `BELOW_MINIMUM_WITH_BALANCE` também exige `min_stock > 0`; (2) `LevelCounts.out_of_stock` conta só os zerados com mínimo, e a invariante passa a ser: `out_of_stock` = total de `GET /items?stock_level=below_minimum_out_of_stock`, `below_minimum_with_balance` = total de `?stock_level=below_minimum_with_balance`, e os dois somam o `below_minimum` do resumo; o filtro `out_of_stock` da lista não muda (continua o nível "Sem estoque", com ou sem mínimo); (3) o caso 10 ganha um insumo zerado com mínimo 0, que não entra em nenhum contador; os casos 13 e 23 usam `below_minimum_out_of_stock` no lugar de `out_of_stock`; caso novo 24b: `stock_level=below_minimum_out_of_stock` não traz o zerado com mínimo 0, e `stock_level=out_of_stock` traz. O `below_minimum_out_of_stock` é aceito para o cozinheiro, como o `below_minimum_with_balance` (D6).
+
+> **Revisão 3 (2026-12-05) — implementação:** (1) "hoje" do filtro "2 a 3 dias" sai do mesmo `now` passado a `lot_status_filter` (`now.astimezone(ZoneInfo(timezone)).date()`), não de um segundo `datetime.now`: o contador e a lista usam um só relógio, e o teste congela `lots.now_utc`. (2) O último desempate da rosca (por `category_id`) existe, mas não tem teste: o nome normalizado da categoria é único por empresa, então dois nomes iguais não se constroem (caso 3). (3) O caso 6 cobre só o saldo zero: o livro recusa saldo negativo (`balance_after_not_negative`). (4) Fora da lista: `.agent/rules/backend-architecture.md` §4 (contrato do `inventory`), documentação do contrato.
 
 > **Numeração:** os arquivos citados abaixo foram conferidos em `origin/feat/count-and-label`. Se o merge dela renumerar as specs do `inventory`, esta muda de número e os links se corrigem na mesma hora (acordo do dashboard, P8).
 
@@ -218,15 +220,15 @@ local_day = cast(func.timezone(timezone, StockLot.expires_at), Date)
 
 ## 9. Critérios de aceite
 
-- [ ] `get_stock_position` devolve o valor por categoria, e `total_value` é igual ao `total_stock_value` de `get_summary`.
-- [ ] Insumo com saldo e sem custo vale R$ 0,00 e aparece em `items_without_cost` da categoria e do total.
-- [ ] `get_level_counts` separa zerados dos críticos e baixos, e `total` é igual ao `below_minimum` do resumo.
-- [ ] `GET /items?stock_level=below_minimum_with_balance` e `?stock_level=out_of_stock` devolvem exatamente as populações de `get_level_counts`.
-- [ ] `get_expiry_risks` conta Vencidos, Em 24 horas e 2 a 3 dias sem sobreposição nem buraco, pelo dia local do fuso dado.
-- [ ] `GET /lots?status=in_2_to_3_days` devolve exatamente os lotes que `get_expiry_risks.in_2_to_3_days` conta, e o `status` de saída deles segue `valid`.
-- [ ] `without_cost=true` lista só insumos com saldo positivo e sem custo; o cozinheiro recebe `403 COST_FILTER_NOT_ALLOWED`.
-- [ ] Nada de outra empresa entra em nenhuma leitura.
-- [ ] Suíte completa do backend (`TEST_DB=local uv run pytest`) e `python3 .agent/tools/check_harness.py` verdes.
+- [x] `get_stock_position` devolve o valor por categoria, e `total_value` é igual ao `total_stock_value` de `get_summary`.
+- [x] Insumo com saldo e sem custo vale R$ 0,00 e aparece em `items_without_cost` da categoria e do total.
+- [x] `get_level_counts` separa zerados dos críticos e baixos, e `total` é igual ao `below_minimum` do resumo.
+- [x] `GET /items?stock_level=below_minimum_with_balance` e `?stock_level=out_of_stock` devolvem exatamente as populações de `get_level_counts`.
+- [x] `get_expiry_risks` conta Vencidos, Em 24 horas e 2 a 3 dias sem sobreposição nem buraco, pelo dia local do fuso dado.
+- [x] `GET /lots?status=in_2_to_3_days` devolve exatamente os lotes que `get_expiry_risks.in_2_to_3_days` conta, e o `status` de saída deles segue `valid`.
+- [x] `without_cost=true` lista só insumos com saldo positivo e sem custo; o cozinheiro recebe `403 COST_FILTER_NOT_ALLOWED`.
+- [x] Nada de outra empresa entra em nenhuma leitura.
+- [x] Suíte completa do backend (`TEST_DB=local uv run pytest`) e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

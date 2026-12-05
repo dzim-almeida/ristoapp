@@ -234,3 +234,45 @@ async def test_unknown_lot_is_not_found(client, as_admin):
     response = await client.get(f"{URL}/{uuid.uuid4()}", headers=as_admin)
 
     assert response.status_code == 404
+
+
+# --- band "2 a 3 dias" of the dashboard (Inventory 37) ----------------------------------------
+
+
+@pytest.fixture
+async def bands(molho, make_lot):
+    """Lots at 12 h, 30 h, 40 h and 10 days, and one expired: the clock is the real one, and
+    40 h is at most the local day today + 2 whatever the hour."""
+    await make_lot(molho, code="OP-2026-101", quantity=1000, expires_in=12)
+    await make_lot(molho, code="OP-2026-102", quantity=1000, expires_in=30)
+    await make_lot(molho, code="OP-2026-103", quantity=1000, expires_in=40)
+    await make_lot(molho, code="OP-2026-104", quantity=1000, expires_in=240)
+    await make_lot(molho, code="OP-2026-105", quantity=1000, expires_in=-2, produced_ago=80)
+
+
+async def test_in_2_to_3_days_matches_the_dashboard_count(client, as_admin, bands, db_session, count_ctx):
+    """Inventory 37 · case 28."""
+    from src.modules.inventory import public as inventory
+
+    response = await client.get(URL, params={"status": "in_2_to_3_days"}, headers=as_admin)
+    risks = await inventory.get_expiry_risks(db_session, count_ctx)
+
+    assert [row["code"] for row in response.json()["data"]] == ["OP-2026-102", "OP-2026-103"]
+    assert response.json()["meta"]["total_items"] == risks.in_2_to_3_days
+
+
+async def test_lots_of_the_band_keep_the_valid_status(client, as_admin, bands):
+    """Inventory 37 · case 29."""
+    response = await client.get(URL, params={"status": "in_2_to_3_days"}, headers=as_admin)
+
+    assert {row["status"] for row in response.json()["data"]} == {"valid"}
+
+
+async def test_old_statuses_unchanged_and_unknown_refused(client, as_admin, bands):
+    """Inventory 37 · case 30."""
+    assert await _codes(client, as_admin, status="valid") == ["OP-2026-102", "OP-2026-103", "OP-2026-104"]
+    assert await _codes(client, as_admin, status="expiring") == ["OP-2026-101"]
+    assert await _codes(client, as_admin, status="expired") == ["OP-2026-105"]
+    assert await _codes(client, as_admin, status="depleted") == []
+    response = await client.get(URL, params={"status": "soon"}, headers=as_admin)
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")

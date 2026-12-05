@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.context import TenantContext
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import errors
-from src.modules.inventory.constants import EXPIRED_LOSS_REASON, EXPIRING_SOON_HOURS, MONEY_PLACES
+from src.modules.inventory.constants import EXPIRED_LOSS_REASON, EXPIRING_SOON_HOURS, LOCAL_TIMEZONE, MONEY_PLACES
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import (
     InventoryItem,
@@ -505,6 +505,7 @@ async def list_lots(
         item_id=query.item_id,
         now=now,
         params=query,
+        timezone=LOCAL_TIMEZONE,
     )
     lot_ids = [row.lot.id for row in rows]
     portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=lot_ids)

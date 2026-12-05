@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-05 — Inventory 37 Leituras de hoje para o painel e filtros novos
+**Módulos afetados:** inventory (backend, contrato), dashboard (próximo consumidor: Dashboard 03 e 06)
+### Adicionado
+- `get_stock_position`, `get_level_counts` e `get_expiry_risks` no `public.py` (`services/position_reads.py`): valor do estoque por categoria com a cobertura de custo, abaixo do mínimo dividido em zerados (com mínimo, decisão 77) e com saldo, e lotes Vencidos, Em 24 horas e 2 a 3 dias pelo dia local, com os semi-preparados sem lote.
+- `GET /inventory/items`: `stock_level=below_minimum_out_of_stock` e `below_minimum_with_balance` (somam o `below_minimum`) e `without_cost=true` (saldo sem custo; cozinheiro recebe `403 COST_FILTER_NOT_ALLOWED`).
+- `GET /inventory/lots`: `status=in_2_to_3_days` (só filtro; a saída continua `valid`). `LOCAL_TIMEZONE` e `EXPIRY_BAND_LAST_DAY_OFFSET` nas constantes.
+### Alterado
+- O nível em SQL sai de `list_items` para `_severity_case`, usado também pelos contadores do painel.
+
 ## 2026-12-04 — Correções da verificação ponta a ponta (F12, F7)
 **Módulos afetados:** inventory (backend e frontend), operational (aparelho). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
 ### Corrigido

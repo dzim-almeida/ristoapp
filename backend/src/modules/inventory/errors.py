@@ -124,6 +124,13 @@ def item_inactive() -> AppError:
     )
 
 
+def cost_filter_not_allowed() -> AppError:
+    """The cook never sees costs (decision 16), not even through a filter (Inventory 37 D6)."""
+    return ForbiddenError(
+        code="COST_FILTER_NOT_ALLOWED", message="Só administradores e estoquistas filtram por custo."
+    )
+
+
 def package_not_found() -> AppError:
     # Also for a package of another item or company
     return NotFoundError(code="PACKAGE_NOT_FOUND", message="Embalagem não encontrada.")

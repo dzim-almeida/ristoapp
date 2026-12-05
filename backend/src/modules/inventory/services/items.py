@@ -441,6 +441,8 @@ def _cook_out(item: InventoryItem, category) -> ItemCookOut:
 async def list_items(
     session: AsyncSession, ctx: TenantContext, query: ListItemsQuery
 ) -> tuple[list[ItemListOut] | list[ItemCookOut], int]:
+    if query.without_cost and not can_view_costs(ctx):
+        raise errors.cost_filter_not_allowed()
     rows, total = await repository.list_items(session, company_id=ctx.company_id, query=query)
     if is_cook(ctx):
         return [_cook_out(row.item, row.category) for row in rows], total

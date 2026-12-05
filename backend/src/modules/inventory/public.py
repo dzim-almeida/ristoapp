@@ -6,8 +6,8 @@ Other modules import from here and nowhere else in `inventory`. Rules for this f
 - functions exposed here never commit: the caller's use case owns the transaction;
 - the inventory never imports another business module (tech-spec decision 5).
 
-Used by the recipes module (Inventory 12 and 16), the production module (Inventory 14) and the
-sales module (Inventory 24).
+Used by the recipes module (Inventory 12 and 16), the production module (Inventory 14), the
+sales module (Inventory 24) and the dashboard module (Inventory 37).
 """
 
 from src.modules.inventory.database.model import MovementType, StockOrigin
@@ -41,6 +41,16 @@ from src.modules.inventory.services.lots import (
     list_lots_to_use,
 )
 from src.modules.inventory.services.resale import ResaleMark, mark_resale
+# Reads of today for the dashboard (Inventory 37)
+from src.modules.inventory.services.position_reads import (
+    CategoryPosition,
+    ExpiryRisks,
+    LevelCounts,
+    StockPosition,
+    get_expiry_risks,
+    get_level_counts,
+    get_stock_position,
+)
 # Reads for the stock count module (Inventory 27)
 from src.modules.inventory.services.count_reads import (
     DailyLedgerTotal,
@@ -364,4 +374,12 @@ __all__ = [
     "get_item_packages",
     "list_active_item_ids",
     "list_countable_item_ids",
+    # Reads of today for the dashboard (Inventory 37)
+    "CategoryPosition",
+    "ExpiryRisks",
+    "LevelCounts",
+    "StockPosition",
+    "get_expiry_risks",
+    "get_level_counts",
+    "get_stock_position",
 ]

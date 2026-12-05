@@ -66,6 +66,9 @@ SUGGESTED_CONSERVATION_MODES: tuple[tuple[str, str, int, int | None], ...] = (
 
 # Lots, portions and allocations (Inventory 17; production decisions 43 to 51, 58)
 EXPIRING_SOON_HOURS = 24  # "Vence em breve" (decision 58)
+# Restaurant day of the dashboard's expiry bands (Inventory 37 D4): no timezone per company yet
+LOCAL_TIMEZONE = "America/Sao_Paulo"
+EXPIRY_BAND_LAST_DAY_OFFSET = 2  # "2 a 3 dias": until the end of today + 2 local days (today is day 1)
 LOT_SEARCH_MAX_LENGTH = 120
 # Label readings (Inventory 30; count decisions 123 and 124, provisional values)
 LABEL_RETURN_HOURS = 12

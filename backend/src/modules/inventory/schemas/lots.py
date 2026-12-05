@@ -39,13 +39,24 @@ class LotStatus(StrEnum):
     DEPLETED = "depleted"  # balance zero; wins over the others
 
 
+class LotStatusFilter(StrEnum):
+    """The statuses of LotStatus plus a band of the dashboard (Inventory 37 D5): a lot of that
+    band keeps the output status `valid`."""
+
+    VALID = "valid"
+    EXPIRING = "expiring"
+    EXPIRED = "expired"
+    DEPLETED = "depleted"
+    IN_2_TO_3_DAYS = "in_2_to_3_days"  # filter only: never an output status
+
+
 class ListLotsQuery(PaginationParams):
     """Filters of GET /lots. Order: expiry, then production, then code (PVPS)."""
 
     model_config = ConfigDict(extra="forbid")
 
     search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=LOT_SEARCH_MAX_LENGTH)] = None
-    status: LotStatus | None = None
+    status: LotStatusFilter | None = None
     category_id: uuid.UUID | None = None
     item_id: uuid.UUID | None = None
 
