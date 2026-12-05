@@ -319,6 +319,16 @@ describe('RecipeCompositionRow', () => {
     wrapper.unmount()
   })
 
+  it('shows no stock level when the line has none, as for cooks (Tech-spec 19 · case 3)', () => {
+    const hidden = mountRow(compositionLine({ stockLevel: null }))
+    expect(hidden.find('[data-part="stock-level"]').exists()).toBe(false)
+    hidden.unmount()
+
+    const shown = mountRow(compositionLine({ stockLevel: 'low' }))
+    expect(shown.get('[data-part="stock-level"]').text()).toBe('Estoque baixo')
+    shown.unmount()
+  })
+
   it('shows the cost of the line and warns about a missing one', () => {
     const wrapper = mountRow(compositionLine(), { cost: '1.48', missingCost: true })
 

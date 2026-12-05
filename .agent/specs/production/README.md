@@ -112,3 +112,12 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 | 8 | Production 13 | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
 | 9 | Production 14 | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
 | 10 | Production 15 | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) | Frontend | Concluída (2026-11-10) |
+
+### Série da baixa pela contagem e pela etiqueta
+
+[Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md), decisões 88 a 93.
+
+| Spec | Arquivo | Camada | Situação |
+|------|---------|--------|----------|
+| Production 20 | [`SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md`](./completed/SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) | Backend | Concluída (2026-12-02) |
+| Production 21 | [`SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md`](./completed/SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md) | Frontend | Concluída (2026-12-04) |

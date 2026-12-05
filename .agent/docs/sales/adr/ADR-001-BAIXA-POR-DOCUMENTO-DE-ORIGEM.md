@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | **Aceita** (2026-11-19, pelo usuário; a ADR-001 com a senha do admin no estorno) |
+| Status | **Aceita** (2026-11-19, pelo usuário; a ADR-001 com a senha do admin no estorno). **Substituída em parte** (2026-11-30) pela [ADR-002 da Contagem](../../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md): o lançamento de vendas deixa de gravar no livro-razão. Vale até a Sales 20 |
 | Módulos | `sales`, `inventory` (livro-razão e `public.py`), `transactions` |
 | Decisores | Jardel Batista |
 | Substitui | Nada. Estende a decisão 25 do [acordo da produção](../../production/ACORDO.md) e a decisão 11 do acordo das Movimentações |

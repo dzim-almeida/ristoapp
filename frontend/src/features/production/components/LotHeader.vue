@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUpRight, EllipsisVertical, FileText, Printer, Tag, Trash2 } from '@lucide/vue'
+import { EllipsisVertical, FileText, Printer, ScanLine, Tag, Trash2 } from '@lucide/vue'
 
 import {
   BaseButton,
@@ -9,29 +9,30 @@ import {
 } from '@/shared/components'
 
 import { ORDER_ROUTE_NAME } from '../route'
-import type { Lot } from '../types'
+import type { AnyLot } from '../types'
+import { lotHasStock } from '../utils'
 import LotStatusBadge from './LotStatusBadge.vue'
 import { useProductionApi } from '../composables/useProductionApi'
 
 const { routeName } = useProductionApi()
 const {
   lot,
-  canRegisterExit,
+  canRead = false,
   canPrint,
   printing = false,
 } = defineProps<{
-  lot: Lot
-  /** "Registrar Saída": admin and stockist (decision 85). */
-  canRegisterExit: boolean
+  lot: AnyLot
+  /** "Ler etiqueta" (D05): the app with the reading host. The manual Saída is gone (Transactions 20). */
+  canRead?: boolean
   /** Some label can be printed. */
   canPrint: boolean
   printing?: boolean
 }>()
 
-const emit = defineEmits<{ print: []; discard: []; registerExit: [] }>()
+const emit = defineEmits<{ print: []; discard: []; read: [] }>()
 
-// "Descartar lote" only on an expired lot with balance (decision 69)
-const discardable = () => lot.status === 'expired' && Number(lot.balance) > 0
+// "Descartar lote" only on an expired lot with something in stock (decision 69)
+const discardable = () => lot.status === 'expired' && lotHasStock(lot)
 </script>
 
 <template>
@@ -65,9 +66,7 @@ const discardable = () => lot.status === 'expired' && Number(lot.balance) > 0
       <BaseButton variant="secondary" :leading-icon="Printer" :disabled="!canPrint" :loading="printing" class="flex-1 sm:flex-none" @click="emit('print')">
         Imprimir Etiquetas
       </BaseButton>
-      <BaseButton v-if="canRegisterExit" :leading-icon="ArrowUpRight" class="flex-1 sm:flex-none" @click="emit('registerExit')">
-        Registrar Saída
-      </BaseButton>
+      <BaseButton v-if="canRead" :leading-icon="ScanLine" class="flex-1 sm:flex-none" @click="emit('read')">Ler etiqueta</BaseButton>
     </div>
   </header>
 </template>

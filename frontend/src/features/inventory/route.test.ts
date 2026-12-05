@@ -86,13 +86,23 @@ describe('inventory route', () => {
     expect(document.title).toBe('Estoque · RistoApp')
   })
 
-  it('opens for a cook', async () => {
-    // case 14
+  it.each(['/estoque', '/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b'])('denies %s to a cook', async (path) => {
+    // case 14, changed by Inventory 34 · case 1: the cook sees no stock quantity (count decision 122)
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
 
-    await router.push('/estoque')
+    await router.push(path)
 
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it('opens the overview and the item detail for a stockist', async () => {
+    // Inventory 34 · case 1
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
+
+    await router.push('/estoque')
     expect(router.currentRoute.value.name).toBe(INVENTORY_OVERVIEW_ROUTE_NAME)
+    await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b')
+    expect(router.currentRoute.value.name).toBe(ITEM_DETAIL_ROUTE_NAME)
   })
 
   it('opens the categories for an admin, inside Estoque', async () => {
@@ -117,12 +127,12 @@ describe('inventory route', () => {
     expect(router.currentRoute.value.name).toBe('forbidden')
   })
 
-  it('opens the item detail for a cook, as "Insumo" in the breadcrumb', async () => {
+  it('opens the item detail for an admin, as "Insumo" in the breadcrumb', async () => {
     // Inventory 08 §5
-    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
     await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b')
 
-    const { breadcrumb } = navigation('cook')
+    const { breadcrumb } = navigation('admin')
 
     expect(router.currentRoute.value.name).toBe(ITEM_DETAIL_ROUTE_NAME)
     expect(router.currentRoute.value.params.itemId).toBe('65fe7946-bb26-4a36-9c59-322acdeb072b')

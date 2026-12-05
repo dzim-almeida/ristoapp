@@ -8,6 +8,8 @@
 | Bloqueia     | Operational 03, Operational 04, Operational 05 |
 | Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 28, 29, 30, 42, 50, 53; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
 
+> **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 33](./SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md) faz o aparelho responder com os schemas do cozinheiro e tira dele o histórico do lote.
+
 > **Revisão 1 (2026-11-13):** implementação, com decisão do usuário.
 > - **`device_id` só onde há linha no livro-razão** (decisão do usuário, 2026-11-13). `separate`, `return_separated` e `register_label_prints` não gravam linha no livro-razão nem na auditoria, e `stock_separations` e `stock_lot_label_prints` não têm coluna de dispositivo. Essas três funções não ganham `device_id`: o rastro do aparelho delas é o evento `declared_action` em `operational_device_events` (Operational 04). Os casos 3 e 4 passam a conferir que a separação e a devolução gravam o cozinheiro do contexto como autor, sem linha no livro-razão.
 > - **Descarte e perda de vencidos** não gravam auditoria hoje (só a linha de Perda). O `device_id` vai na linha do livro-razão; nenhuma auditoria nova foi criada.

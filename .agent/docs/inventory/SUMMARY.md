@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
+_Última atualização: 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -31,7 +31,7 @@ _Última atualização: 2026-11-06 (Inventory 16 a 20, série da parte 3 do `pro
 | Frontend | Seletor de tipo na Visão Geral (parâmetro `tipo`), selo "Semi-preparado", campo FC no cadastro e no detalhe, insumo semi-preparado travado com o custo teórico da ficha e o link "Ver ficha técnica", Entrada indisponível no modal | 13 |
 | Backend | Modos de conservação (`conservation_modes`, sugeridos, teto do prazo) | 16 |
 | Backend | Lotes, porções e alocações dos semi-preparados (`stock_lots`, `stock_lot_portions`, `stock_lot_allocations`); saldo "Sem lote"; PVPS nas saídas | 17 |
-| Backend | Separação e devolução (`stock_separations`), perda do separado vencido, sobra com "Etiqueta pendente"; livre = guardado válido − reserva não coberta | 18 |
+| Backend | Separação e devolução (`stock_separations`), perda do separado vencido, sobra com "Etiqueta pendente"; livre = guardado válido − reserva não coberta. **Removida na Stock-Count 22** (código, rotas, `stock_separations` e o estado `separated` das etiquetas), depois de desativada na Operational 09 | 18 |
 | Backend | Etiquetas, impressões (`stock_lot_label_prints`), histórico e origem do lote; concorrência dos lotes travada | 19 |
 | Frontend | Bloco "Lotes" no detalhe do semi-preparado (com "Sem lote" e esgotados) e "Ver lotes" na Visão Geral filtrada por semi-preparado | 20 |
 
@@ -72,4 +72,4 @@ _Última atualização: 2026-11-06 (Inventory 16 a 20, série da parte 3 do `pro
 - Histórico: a unidade base "da época" só considera a página na tela (Inventory 08, Revisão 1). Mesmo `created_at` numa transação desempata por `id` (aleatório) no backend.
 - Duplicações pequenas a unificar quando aparecer a terceira: `lostTheRole` (`useCreateItem` e `useItemCache`), as conversões fixas (`ItemPackagesSection` e `ItemPackagesList`) e o watcher de unidade (`AddItemView` e `BaseUnitChangeView`).
 - Sem índice GIN para a similaridade (volume por empresa pequeno, Inventory 02 §6.7.4) ; o saldo saiu do `SUM` para o `balance_after` da última linha (Transactions 01).
-- A lista `GET /items` não traz os números dos lotes (`unlotted_quantity`, `separated_quantity`, `expired_quantity`): só o detalhe. A aba "Sem lote" da separação lê o detalhe de cada semi-preparado com estoque (Production 09, revisão 2); se a lista crescer, levar `unlotted_quantity` para a lista.
+- A lista `GET /items` não traz os números dos lotes (`unlotted_quantity`, `expired_quantity`): só o detalhe. Se uma tela da lista precisar deles, levar `unlotted_quantity` para a lista.

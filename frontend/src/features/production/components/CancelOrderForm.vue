@@ -1,23 +1,18 @@
 <script setup lang="ts">
-import { Flame, PackageOpen } from '@lucide/vue'
+import { Flame, Info, PackageOpen } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
-import {
-  BaseAlert,
-  BaseField,
-  BaseOptionCard,
-  BaseOptionCardGroup,
-  BaseSelect,
-  BaseTextarea,
-  type SelectOption,
-} from '@/shared/components'
+import { BaseAlert, BaseField, BaseOptionCard, BaseOptionCardGroup, BaseSegmentedControl, BaseTextarea, type SegmentedOption } from '@/shared/components'
 
 import type { CloseFeedback } from '../composables/useCloseOrder'
-import { LOSS_CATEGORY_LABELS } from '../constants'
+import { orderLabelUses } from '../composables/useOrderLabelUses'
+import { LOSS_CATEGORY_LABELS, LOSS_CAUSES } from '../constants'
 import { cancelFormSchema, JUSTIFICATION_MAX } from '../schemas/closing-form.schema'
-import type { CancellationPayload, CancelKind, LossCategory } from '../types'
+import type { CancellationPayload, CancelKind, LossCause, Order } from '../types'
+import { formatQuantity, joinLabels } from '../utils'
 
-const { busy = false, feedback = null } = defineProps<{
+const { order, busy = false, feedback = null } = defineProps<{
+  order: Order
   busy?: boolean
   feedback?: CloseFeedback | null
 }>()
@@ -29,13 +24,18 @@ const emit = defineEmits<{ confirm: [payload: CancellationPayload] }>()
 // Nothing chosen at first: the system cannot know whether the items left the pantry (D1).
 // Starts empty at each mount
 const kind = ref<CancelKind | null>(null)
-const category = ref<LossCategory | null>(null)
+const category = ref<LossCause | null>(null)
 const justification = ref('')
 const submitted = ref(false)
 
-const CATEGORY_OPTIONS: SelectOption[] = (Object.entries(LOSS_CATEGORY_LABELS) as [LossCategory, string][]).map(
-  ([value, label]) => ({ value, label }),
+// The five causes of a declared loss (C08); the two of before only in the history
+const CAUSE_OPTIONS: SegmentedOption[] = LOSS_CAUSES.map((value) => ({ value, label: LOSS_CATEGORY_LABELS[value] }))
+
+/** "O bruto da ficha vira perda declarada": the raw items with the order's quantities (C08). */
+const rawText = computed(() =>
+  joinLabels(order.items.filter((row) => row.item.kind === 'raw').map((row) => `${formatQuantity(row.required_quantity, row.item.unit)} de ${row.item.name}`)),
 )
+const readCount = computed(() => orderLabelUses(order).active.length)
 
 const parsed = computed(() =>
   cancelFormSchema.safeParse({ kind: kind.value, category: kind.value === 'loss' ? category.value : null, justification: justification.value }),
@@ -73,27 +73,39 @@ defineExpose({ submit, kind })
       <BaseOptionCard
         value="unused"
         title="Insumos não usados"
-        description="Os insumos não saíram da despensa. A reserva é liberada e nada é lançado no estoque."
+        description="Os insumos não saíram da despensa. Nada é lançado no estoque."
         :icon="PackageOpen"
         tone="success"
       />
       <BaseOptionCard
         value="loss"
         title="Houve perda"
-        description="Os insumos foram usados e perdidos. Eles saem do estoque como perda e não voltam para a despensa."
+        description="Os insumos foram usados e perdidos. Nada volta."
         :icon="Flame"
         tone="brand"
       />
     </BaseOptionCardGroup>
 
-    <BaseField v-if="kind === 'loss'" label="Motivo da perda" :error="errorOf('category')" required>
-      <BaseSelect
-        :model-value="category"
-        :options="CATEGORY_OPTIONS"
-        placeholder="Escolha o motivo"
-        @update:model-value="category = $event as LossCategory | null"
+    <BaseField v-if="kind === 'loss'" label="Causa da perda" :error="errorOf('category')" required>
+      <BaseSegmentedControl
+        :model-value="category ?? ''"
+        :options="CAUSE_OPTIONS"
+        legend="Causa da perda"
+        block
+        wrap
+        @update:model-value="category = $event as LossCause"
       />
     </BaseField>
+
+    <BaseAlert v-if="kind === 'loss' && (rawText || readCount > 0)" data-part="loss-notice" :icon="Info">
+      <p class="font-semibold">O bruto da ficha vira perda declarada</p>
+      <p>
+        <template v-if="rawText">{{ rawText }}.</template>
+        <template v-if="readCount > 0">
+          {{ readCount === 1 ? 'A etiqueta já lida conta' : `As ${readCount} etiquetas já lidas contam` }} como perda no relatório.
+        </template>
+      </p>
+    </BaseAlert>
 
     <BaseField label="Justificativa" hint="Mínimo de 10 caracteres." :error="errorOf('justification')" required>
       <BaseTextarea

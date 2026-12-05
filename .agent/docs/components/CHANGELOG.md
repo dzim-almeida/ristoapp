@@ -2,6 +2,25 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-11-26 — Ponte do painel de ajuste de estoque (Stock-Count 14)
+**Módulos afetados:** components (`shared/composables`), consumidores: `stock-count` (pede) e `movements` (host)
+### Adicionado
+- `shared/composables/useStockAdjustment.ts`: `useStockAdjustment` (`available`, `request`), `requestStockAdjustment` e `registerStockAdjustmentHost`. Só o contrato, sem regra de negócio, como a ponte de sessão; nenhum import de `features/`.
+
+## 2026-11-26 — `BaseTable` em cartões (Stock-Count 13)
+**Módulos afetados:** components (consumidor: `stock-count`)
+### Adicionado
+- `BaseTable` com `stacked` e o slot `card`: as linhas viram cartões, com os mesmos estados de carregando e vazio; opt-in, nenhuma tela que não passe a prop muda. Story `Cartoes`. Revisão 7 da UI-04.
+
+## 2026-11-25 — UI 17 Componentes base das telas de contagem
+**Módulos afetados:** components (consumidores na série `stock-count`: Stock-Count 09 e 10)
+### Adicionado
+- `BaseProgress`: barra de progresso com `role="progressbar"`, rótulo obrigatório, tons `brand`, `success`, `amber` e `danger` e tamanhos `md` (8 px) e `sm` (4 px); preenchimento e `aria-valuenow` limitados a 0–`max`, barra vazia com `max <= 0`.
+- `BaseChipGroup`: chips de seleção múltipla sobre o `ToggleGroup` da Reka (setas, Espaço e Enter), valor na ordem das opções, zero marcados aceito, `invalid` com contorno vermelho e `aria-invalid`, quebra em duas linhas no celular.
+- `BaseButton` `variant="dashed"`: contorno tracejado neutro, a cor da marca só no hover; story `Tracejado`.
+### Decisões
+- Na aparência, a spec foi seguida onde o frame diverge (chips, trilho da barra, raio do tracejado): lista na Revisão 1 da UI 17, para rever na verificação das telas.
+
 ## 2026-11-22 — UI 16 Linha expansível no `BaseTable`
 **Módulos afetados:** components, sales
 ### Adicionado

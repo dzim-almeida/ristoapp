@@ -58,6 +58,14 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Inventory 40 | [`SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md`](./SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) | Backend | Backlog (série do dashboard) | Período de `GET /inventory/movements` e do resumo pela data do fato |
 | Inventory 41 | [`SPEC-41-FRONT-DASHBOARD-FILTERS-INVENTORY.md`](./SPEC-41-FRONT-DASHBOARD-FILTERS-INVENTORY.md) | Frontend | Backlog (série do dashboard) | Filtros novos de Estoque na URL (abaixo do mínimo com saldo, saldo sem custo), destino dos atalhos do painel |
 
+### Série do `stock-count` (planejada)
+
+Spec deste módulo na série de Contagens de estoque ([acordo](../../docs/stock-count/ACORDO.md), [índice](../stock-count/README.md)). Escrita em 2026-11-24, em backlog.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 27 | [`SPEC-27-STOCK-COUNT-READS-INVENTORY.md`](./completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | Backend | Concluída | Leituras para contagens no `public.py`: marcador do livro-razão com saldo e custo, embalagens por insumo, ids dos insumos ativos e `sku` no `StockItemInfo` |
+
 ## 2. Dependências
 
 ```mermaid
@@ -120,3 +128,19 @@ Prefixo `/api/v1/inventory`, todos com `Cache-Control: no-store`. Papéis pela d
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Inventory 21 | [`SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md`](./completed/SPEC-21-FRONT-SEMI-PREPARED-INVENTORY.md) | Frontend | Concluída (2026-11-10) | Filtros de semi-preparados, custo com 2 casas e por kg, detalhe por tipo de insumo (R1 a R4 do [acordo da revisão](../../docs/production/ACORDO-REVISAO.md)) |
+
+## 6. Série da baixa por contagem (planejada)
+
+Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md), fechado em 2026-11-30. Ordem da série na §5 dele. A Inventory 28 foi reescrita em 2026-12-01 e aguarda a aprovação do usuário; as Inventory 32 e 34 foram escritas em 2026-12-03 e aguardam a revisão do usuário.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 28 | [`SPEC-28-COUNT-LEDGER-INVENTORY.md`](./completed/SPEC-28-COUNT-LEDGER-INVENTORY.md) | Backend | Concluída (2026-12-01) | Data do fato em toda linha, tipos e origem da contagem, gravar e estornar (bruto, pote e etiquetas), leituras da validação, `last_counted_at` |
+| Inventory 29 | [`SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md`](./completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) | Backend | Concluída (2026-12-01) | Data do recebimento na Entrada, Movimentações só com Entrada e perda declarada |
+| Inventory 30 | [`SPEC-30-LABEL-USE-INVENTORY.md`](./completed/SPEC-30-LABEL-USE-INVENTORY.md) | Backend | Concluída (2026-12-01) | Leitura da etiqueta, devolução, sobra etiquetada e consulta por código |
+| Inventory 33 | [`SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md`](./completed/SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md) | Backend | Concluída (2026-12-02) | Cozinheiro sem quantidade de estoque e "Minhas movimentações" |
+| Inventory 35 | [`SPEC-35-DECLARED-LOSS-ROWS-INVENTORY.md`](./completed/SPEC-35-DECLARED-LOSS-ROWS-INVENTORY.md) | Backend | Concluída (2026-12-03) | Leitura das perdas declaradas no contrato, com canceladas, causa, busca e origem, para a aba de Movimentações |
+| Inventory 32 | [`SPEC-32-FRONT-STOCK-LABEL-READING-INVENTORY.md`](./completed/SPEC-32-FRONT-STOCK-LABEL-READING-INVENTORY.md) | Frontend | Concluída (2026-12-03) | Estoque sem reserva e separado, "contado há X dias", faixa da última contagem completa, "Declarar perda" no bruto e o diálogo Ler etiqueta do app com a ponte `useLabelReading` |
+| Inventory 34 | [`SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md`](./completed/SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md) | Frontend | Concluída (2026-12-03) | Cozinheiro sem Estoque e a tela "Minhas movimentações" |
+| Inventory 36 | [`SPEC-36-MOVEMENT-ITEM-KIND-INVENTORY.md`](./completed/SPEC-36-MOVEMENT-ITEM-KIND-INVENTORY.md) | Backend | Concluída (2026-12-03) | Tipo do insumo nas movimentações (`item.kind` e filtro `item_kind`), para o selo "Saída sem leitura" |
+| [31 — Contrato da OP: Entrada pelo custo da ficha](./completed/SPEC-31-PRODUCTION-OUTPUT-INVENTORY.md) | Backend | 30 | Concluída (2026-12-01) |

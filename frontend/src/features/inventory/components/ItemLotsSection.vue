@@ -27,7 +27,6 @@ const hasUnlotted = computed(() => compareDecimal(unlotted.value, '0') > 0)
 const inLots = computed(() => lots.value.reduce((sum, lot) => addDecimal(sum, lot.balance, 3), '0'))
 
 const show = (value: string) => formatQuantity(value, item.unit)
-const stored = (lot: ItemLot) => addDecimal(lot.balance, `-${lot.separated_quantity}`, 3)
 const hasBalance = (lot: ItemLot) => compareDecimal(lot.balance, '0') > 0
 
 // --- discard of an expired lot (decision 69) ---------------------------------------------------
@@ -63,7 +62,7 @@ async function confirmDiscard(): Promise<void> {
   <!-- Preview "Detalhe do Insumo - Lotes": only on a semi-prepared item -->
   <BaseCard as="section" data-part="item-lots" aria-labelledby="item-lots-title">
     <div class="flex flex-col gap-4">
-      <BaseSectionHeader id="item-lots-title" title="Lotes" description="Saldo de cada produção. Saídas tiram primeiro do sem lote e do que vence antes." :icon="Layers">
+      <BaseSectionHeader id="item-lots-title" title="Lotes" description="Saldo de cada produção. A leitura da etiqueta tira do lote a porção lida." :icon="Layers">
         <template #aside>
           <BaseLink data-part="lots-link" :to="{ name: LOTS_ROUTE_NAME, query: { busca: item.name } }" size="sm">Ver em Lotes e Validade</BaseLink>
         </template>
@@ -78,8 +77,7 @@ async function confirmDiscard(): Promise<void> {
             <tr class="bg-surface-muted text-2xs font-semibold tracking-wider whitespace-nowrap text-text-muted uppercase">
               <th scope="col" class="px-4 py-3 text-left">Lote / Fabricação</th>
               <th scope="col" class="px-4 py-3 text-left">Validade / Conservação</th>
-              <th scope="col" class="px-4 py-3 text-right">Guardado</th>
-              <th scope="col" class="px-4 py-3 text-right">Separado</th>
+              <th scope="col" class="px-4 py-3 text-right">Saldo</th>
               <th scope="col" class="px-4 py-3 text-left">Situação</th>
               <th scope="col" class="px-4 py-3 text-right"><span class="sr-only">Ações</span></th>
             </tr>
@@ -93,7 +91,6 @@ async function confirmDiscard(): Promise<void> {
               </td>
               <td class="px-4 py-3 text-text-muted">Validade desconhecida</td>
               <td class="px-4 py-3 text-right whitespace-nowrap text-text tabular-nums">{{ show(unlotted) }}</td>
-              <td class="px-4 py-3 text-right text-text-muted">—</td>
               <td class="px-4 py-3"><BaseBadge shape="pill">Regularizar</BaseBadge></td>
               <td class="px-4 py-3" />
             </tr>
@@ -118,8 +115,7 @@ async function confirmDiscard(): Promise<void> {
                   <Snowflake class="size-3" aria-hidden="true" />{{ lot.conservation_mode.name }} · {{ lot.conservation_mode.temperature_range }}
                 </p>
               </td>
-              <td class="px-4 py-3 text-right whitespace-nowrap text-text tabular-nums">{{ show(stored(lot)) }}</td>
-              <td class="px-4 py-3 text-right whitespace-nowrap text-text-body tabular-nums">{{ show(lot.separated_quantity) }}</td>
+              <td class="px-4 py-3 text-right whitespace-nowrap text-text tabular-nums">{{ show(lot.balance) }}</td>
               <td class="px-4 py-3"><LotSituationBadge :status="lot.status" /></td>
               <td class="px-4 py-3 text-right">
                 <!-- The labels are printed in the lot page (D1) -->
@@ -143,7 +139,7 @@ async function confirmDiscard(): Promise<void> {
               </td>
             </tr>
             <tr v-if="!hasUnlotted && shown.length === 0" class="border-t border-divider">
-              <td colspan="6" class="px-4 py-6 text-center text-sm text-text-muted">
+              <td colspan="5" class="px-4 py-6 text-center text-sm text-text-muted">
                 {{ lotsQuery.isPending.value ? 'Carregando os lotes…' : 'Nenhum lote com saldo.' }}
               </td>
             </tr>
@@ -155,12 +151,9 @@ async function confirmDiscard(): Promise<void> {
         <p data-part="lots-total" class="text-text-body">
           Saldo do insumo <strong class="text-text">{{ show(item.stock) }}</strong> = {{ show(unlotted) }} sem lote + {{ show(inLots) }} em lotes
         </p>
-        <div class="flex items-center gap-3">
-          <BaseButton v-if="depleted.length > 0" variant="ghost" size="sm" :aria-pressed="showDepleted" @click="showDepleted = !showDepleted">
-            {{ showDepleted ? 'Ocultar esgotados' : `Mostrar esgotados (${depleted.length})` }}
-          </BaseButton>
-          <span class="text-text-muted">Vencido não conta no saldo livre</span>
-        </div>
+        <BaseButton v-if="depleted.length > 0" variant="ghost" size="sm" :aria-pressed="showDepleted" @click="showDepleted = !showDepleted">
+          {{ showDepleted ? 'Ocultar esgotados' : `Mostrar esgotados (${depleted.length})` }}
+        </BaseButton>
       </div>
     </div>
 

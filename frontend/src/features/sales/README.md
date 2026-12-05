@@ -1,24 +1,24 @@
-# `frontend/src/features/sales/` — Vendas e baixa de estoque
+# `frontend/src/features/sales/` — Vendas e consumo esperado
 
-> Histórico de lançamentos de vendas, ritmo de lançamento e, nas specs seguintes, envio, pareamento, conferência, divergências e estorno.
+> Histórico de lançamentos de vendas, ritmo, envio, pareamento, conferência, resultado e cancelamento. Desde a Sales 21 as vendas não baixam o estoque: gravam o consumo esperado pelas fichas, que a contagem compara com o real.
 
 ## Propósito
 
-Telas do módulo `sales` (só admin, decisão 33): o administrador lança as vendas do caixa e o sistema baixa os insumos pelas fichas técnicas. Cada spec de tela acrescenta a própria rota como filha de `/vendas`.
+Telas do módulo `sales` (só admin, decisão 33): o administrador lança as vendas do caixa e o sistema grava o consumo esperado dos insumos pelas fichas técnicas, sem mexer no estoque (Sales 20 e 21). Cada spec de tela acrescenta a própria rota como filha de `/vendas`.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `route.ts` | `salesRoutes` (`/vendas`) |
-| `views/` | `SalesView` (histórico), `NewPostingView` (envio e período) e `PairingView` (pareamento) |
-| `components/` | Histórico (cartões, aviso de divergências, filtros, tabela, selo, lembrete, orientação, ritmo) , envio (etapas, arquivo, colunas, período, sobreposição, linhas ignoradas) e pareamento (cobertura, tabela, seletor, sugestão) |
-| `composables/` | Histórico (`usePostings`, `usePostingsFilters`, `useSalesStatus`, `useSalesSettings`...) , envio (`useImportFile`, `usePeriodCheck`, `usePostingDraftGuard`) e pareamento (`usePairing`, `useProductOptions`) |
+| `views/` | `SalesView` (histórico), `NewPostingView` (envio e período), `PairingView` (pareamento), `ReviewView` (conferência) e `PostingDetailView` (resultado) |
+| `components/` | Histórico (cartões, filtros, tabela, selo, lembrete, orientação, ritmo), envio (etapas, arquivo, colunas, período, sobreposição, linhas ignoradas), pareamento (cobertura, tabela, seletor, sugestão), conferência e resultado (cartões, avisos, consumo esperado por insumo com busca e tipo) e o diálogo de cancelar |
+| `composables/` | Histórico (`usePostings`, `usePostingsFilters`, `useSalesStatus`, `useSalesSettings`...) , envio (`useImportFile`, `usePeriodCheck`, `usePostingDraftGuard`) pareamento (`usePairing`, `useProductOptions`), conferência e resultado (`usePostingPreview`, `useConfirmPosting`, `usePosting`, `useExpectedItems`) e cancelamento (`useReversePosting`) |
 | `store.ts` | `usePostingDraftStore`: o lançamento em curso (arquivo, colunas, período), só na memória |
 | `service.ts` | `salesService`: chamadas de `/sales` e os parâmetros da lista |
 | `schemas/` | Schemas zod das respostas e dos filtros na URL |
 | `types.ts` | `PostingListEntry`, `PostingsSummary`, `SalesStatus`, `Rhythm`, filtros... |
-| `constants.ts` | Nomes das rotas da série, chaves de cache, opções dos filtros e do ritmo |
+| `constants.ts` | Nomes das rotas da série (`vendas-divergencias` só redireciona), chaves de cache, opções dos filtros e do ritmo |
 | `fixtures.ts` | Respostas de exemplo da API, para testes e stories |
 | `utils.ts` | Períodos, datas, percentuais e textos da linha |
 

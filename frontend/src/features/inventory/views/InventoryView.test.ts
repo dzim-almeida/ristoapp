@@ -8,9 +8,10 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
+import { registerDeclaredLossHost } from '@/shared/composables/useDeclaredLoss'
 
 import { inventoryService, toListParams } from '../service'
-import type { Item, ItemListEntry, Paginated, SalesStatus } from '../types'
+import type { Item, ItemListEntry, Paginated } from '../types'
 import InventoryView from './InventoryView.vue'
 
 const CATEGORY_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
@@ -31,6 +32,7 @@ function item(index: number, overrides: Partial<ItemListEntry> = {}): ItemListEn
     kind: 'raw',
     correction_factor: '1.00',
     is_resale: false,
+    last_counted_at: null,
     ...overrides,
   }
 }
@@ -42,7 +44,7 @@ function page(items: ItemListEntry[], meta: Partial<Paginated<ItemListEntry>['me
 let router: Router
 let wrapper: VueWrapper | undefined
 
-async function mountView(path = '/estoque', role: Role = 'admin', { sales = false } = {}) {
+async function mountView(path = '/estoque', role: Role = 'admin') {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
@@ -58,7 +60,7 @@ async function mountView(path = '/estoque', role: Role = 'admin', { sales = fals
       { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
       { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
-      ...(sales ? [{ path: '/vendas/novo', name: 'vendas-novo', component: { render: () => null } }] : []),
+      { path: '/contagem', name: 'contagem-visao-geral', component: { render: () => null } },
     ],
   })
   await router.push(path)
@@ -81,6 +83,7 @@ beforeEach(() => {
     active_categories: 1,
   })
   vi.spyOn(inventoryService, 'listCategoryOptions').mockResolvedValue([{ id: CATEGORY_ID, name: 'Secos' }])
+  vi.spyOn(inventoryService, 'getCountOverview').mockResolvedValue({ last_complete_count_at: new Date().toISOString() })
 })
 
 afterEach(() => {
@@ -274,67 +277,98 @@ describe('InventoryView resale filter (Inventory 25)', () => {
   })
 })
 
-describe('stale balance notice (Inventory 26)', () => {
-  const status = (overrides: Partial<SalesStatus> = {}): SalesStatus => ({
-    posted_until: '2026-11-09',
-    last_confirmed_at: '2026-11-10T09:12:00-03:00',
-    rhythm: 'weekly',
-    today: '2026-11-18',
-    days_behind: 9,
-    overdue: true,
-    ...overrides,
-  })
-  const reminder = () => wrapper!.find('[data-part="stale-reminder"]')
-  const marker = () => wrapper!.find('th [data-part="stale-marker"]')
+describe('last complete count (Inventory 32)', () => {
+  const daysAgo = (days: number) => {
+    const at = new Date()
+    at.setDate(at.getDate() - days)
+    return at.toISOString()
+  }
+  const banner = () => wrapper!.find('[data-part="last-count-banner"]')
 
   beforeEach(() => {
     vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
-    vi.spyOn(inventoryService, 'getSalesStatus').mockResolvedValue(status())
   })
 
-  it('reminds the admin, with "Lançar vendas", and marks the balance', async () => {
-    // Inventory 26 · case 11
-    await mountView('/estoque', 'admin', { sales: true })
-    expect(reminder().get('[data-part="title"]').text()).toBe('Última venda lançada há 9 dias')
-    expect(reminder().text()).toContain('As vendas estão lançadas até 09/11/2026. Até lá, o saldo do estoque pode estar desatualizado.')
-    expect(reminder().get('[data-part="actions"]').text()).toBe('Lançar vendas')
-    expect(marker().attributes('aria-label')).toBe('Vendas lançadas até 09/11 · há 9 dias')
-
-    await reminder().get('[data-part="actions"] button').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.name).toBe('vendas-novo')
-  })
-
-  it('marks the balance for the stockist, without the reminder', async () => {
-    // Inventory 26 · case 12
-    await mountView('/estoque', 'stockist', { sales: true })
-    expect(marker().exists()).toBe(true)
-    expect(reminder().exists()).toBe(false)
-  })
-
-  it('has no reminder in time, and reminds the lack of any posting', async () => {
-    // Inventory 26 · case 13
-    vi.mocked(inventoryService.getSalesStatus).mockResolvedValue(status({ posted_until: '2026-11-17', days_behind: 1, overdue: false }))
-    await mountView('/estoque', 'admin', { sales: true })
-    expect(reminder().exists()).toBe(false)
-    expect(marker().classes()).toContain('text-text-muted')
+  it('shows the banner in amber past a week, in red past two, and with no count', async () => {
+    // case 31
+    vi.mocked(inventoryService.getCountOverview).mockResolvedValue({ last_complete_count_at: daysAgo(8) })
+    await mountView()
+    expect(banner().attributes('data-tone')).toBe('warning')
+    expect(banner().get('[data-part="title"]').text()).toBe('Última contagem completa há 8 dias')
+    expect(banner().text()).toContain('O bruto só baixa na contagem: até a próxima, o saldo dele é o da última contagem mais as compras.')
     wrapper!.unmount()
 
-    vi.mocked(inventoryService.getSalesStatus).mockResolvedValue(status({ posted_until: null, last_confirmed_at: null, days_behind: null, overdue: false }))
-    await mountView('/estoque', 'admin', { sales: true })
-    expect(reminder().get('[data-part="title"]').text()).toBe('Nenhuma venda lançada ainda')
+    vi.mocked(inventoryService.getCountOverview).mockResolvedValue({ last_complete_count_at: daysAgo(15) })
+    await mountView()
+    expect(banner().attributes('data-tone')).toBe('danger')
+    wrapper!.unmount()
+
+    vi.mocked(inventoryService.getCountOverview).mockResolvedValue({ last_complete_count_at: null })
+    await mountView()
+    expect(banner().get('[data-part="title"]').text()).toBe('Nenhuma contagem completa ainda')
   })
 
-  it('shows the cook nothing and never asks; without the sales route there is no button', async () => {
-    // Inventory 26 · case 14
+  it('has no banner within a week, on an error, nor for the cook', async () => {
+    // case 31
+    vi.mocked(inventoryService.getCountOverview).mockResolvedValue({ last_complete_count_at: daysAgo(3) })
+    await mountView()
+    expect(banner().exists()).toBe(false)
+    wrapper!.unmount()
+
+    vi.mocked(inventoryService.getCountOverview).mockRejectedValue(new Error('Falha'))
+    await mountView()
+    expect(banner().exists()).toBe(false)
+    wrapper!.unmount()
+
+    vi.mocked(inventoryService.getCountOverview).mockClear()
     await mountView('/estoque', 'cook')
-    expect(inventoryService.getSalesStatus).not.toHaveBeenCalled()
-    expect(reminder().exists()).toBe(false)
-    expect(marker().exists()).toBe(false)
-    wrapper!.unmount()
+    expect(inventoryService.getCountOverview).not.toHaveBeenCalled()
+    expect(banner().exists()).toBe(false)
+  })
 
-    await mountView('/estoque', 'admin')
-    expect(reminder().exists()).toBe(true)
-    expect(reminder().find('[data-part="actions"]').exists()).toBe(false)
+  it('goes to the counts with "Ver contagens"', async () => {
+    // case 32
+    vi.mocked(inventoryService.getCountOverview).mockResolvedValue({ last_complete_count_at: null })
+    await mountView()
+    await banner().get('[data-part="actions"] button').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('contagem-visao-geral')
+  })
+
+  it('no longer shows the sales reminder', async () => {
+    // case 33
+    await mountView()
+    expect(wrapper!.find('[data-part="stale-reminder"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="stale-marker"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="counted-ago"]').text()).toBe('ainda não contado')
+  })
+})
+
+describe('"Declarar perda" (Inventory 32)', () => {
+  it('asks the bridge for the raw item, not for the semi-prepared one, and says the loss was declared', async () => {
+    // case 34
+    const host = registerDeclaredLossHost()
+    const semi = item(2, { kind: 'semi_prepared', name: 'Molho' })
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1), semi]))
+    await mountView()
+
+    const openMenu = async (name: string) => {
+      await wrapper!.get(`button[aria-label="Ações para ${name}"]`).trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    }
+    expect((await openMenu('Molho')).map((node) => node.textContent?.trim())).not.toContain('Declarar perda')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+
+    const entries = await openMenu('Insumo 1')
+    entries.find((node) => node.textContent?.trim() === 'Declarar perda')!.click()
+    await flushPromises()
+    expect(host.pending.value).toEqual({ mode: 'declare', item: { id: item(1).id, name: 'Insumo 1', unit: 'kg' } })
+
+    host.settle({ status: 'saved' })
+    await flushPromises()
+    expect(wrapper!.text()).toContain('Perda de Insumo 1 declarada.')
+    host.unregister()
   })
 })

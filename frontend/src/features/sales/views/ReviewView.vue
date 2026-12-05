@@ -14,7 +14,7 @@ import { usePostingDraftGuard } from '../composables/usePostingDraftGuard'
 import { usePostingPreview, type PostingError } from '../composables/usePostingPreview'
 import { MODE_QUERY, NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, POSTING_ROUTE_NAME } from '../constants'
 import { usePostingDraftStore } from '../store'
-import { buildPostingRequest, lowCount, problemCount } from '../utils'
+import { buildPostingRequest, resaleItemIds } from '../utils'
 
 const FILE_STEPS = ['Envio', 'Pareamento', 'Conferência', 'Confirmação']
 const MANUAL_STEPS = ['Registro', 'Conferência', 'Confirmação']
@@ -59,12 +59,8 @@ function retryPreview(): void {
 
 // --- footer -------------------------------------------------------------------------------------------
 const preview = computed(() => review.preview.value)
-const shortfalls = computed(() => (preview.value ? problemCount(preview.value.items) - lowCount(preview.value.items) : 0))
-const shortfallsNote = computed(() =>
-  shortfalls.value === 1
-    ? '1 divergência será registrada e pode ser resolvida depois.'
-    : `${shortfalls.value} divergências serão registradas e podem ser resolvidas depois.`,
-)
+// The review item has no resale flag: what the pairing or the manual entry sent to an item is resale
+const resaleIds = computed(() => resaleItemIds(draft))
 // The same file posted in another tab: nothing more to confirm (§10)
 const alreadyPosted = computed(
   () => review.error.value?.code === 'FILE_ALREADY_POSTED' || confirmation.error.value?.code === 'FILE_ALREADY_POSTED',
@@ -83,7 +79,7 @@ function confirm(): void {
         <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">{{ backLabel }}</BaseButton>
       </RouterLink>
       <h1 id="review-title" class="mt-6 text-3xl font-bold tracking-tight text-text">Conferência do Lançamento</h1>
-      <p class="mt-1 text-sm text-text-muted">Veja o efeito no estoque antes de confirmar. Nada é baixado até você confirmar.</p>
+      <p class="mt-1 text-sm text-text-muted">Confira o consumo esperado pelas fichas antes de confirmar. Confirmar não muda o estoque.</p>
     </div>
     <PostingStepper :steps="manual ? MANUAL_STEPS : FILE_STEPS" :current="manual ? 2 : 3" />
 
@@ -109,7 +105,7 @@ function confirm(): void {
     <template v-if="preview">
       <ReviewSummaryCards :preview="preview" />
       <ReviewNotices :preview="preview" />
-      <ReviewItemsTable :items="preview.items" />
+      <ReviewItemsTable :items="preview.items" :resale-ids="resaleIds" />
     </template>
 
     <BaseAlert v-if="confirmError" tone="danger" live data-part="confirm-error">
@@ -128,7 +124,7 @@ function confirm(): void {
         <BaseButton variant="secondary" size="sm" class="self-start" @click="navigate">Voltar</BaseButton>
       </RouterLink>
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <p v-if="shortfalls > 0" data-part="shortfalls-note" class="text-xs text-text-muted">{{ shortfallsNote }}</p>
+        <p data-part="confirm-note" class="text-xs text-text-muted">Confirmar grava o consumo esperado. Nada muda no estoque.</p>
         <BaseButton :leading-icon="Check" :disabled="!canConfirm" :loading="confirmation.confirming.value" @click="confirm">
           Confirmar lançamento
         </BaseButton>

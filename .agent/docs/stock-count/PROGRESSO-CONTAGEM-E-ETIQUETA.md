@@ -1,0 +1,90 @@
+# Progresso — série da baixa pela contagem e pela etiqueta
+
+_Registro de continuidade. Atualizado em 2026-12-03, com o backend da série na `feat/count-and-label`. Comece por aqui ao retomar a série em outra sessão ou conta._
+
+Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141; §5 com as 29 specs e as dependências), [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) e os links do design em [`figma/LINKS-CONTAGEM-E-ETIQUETA.md`](./figma/LINKS-CONTAGEM-E-ETIQUETA.md) (revisões R1 a R20). Processo: skill `series` (fases 5 e 6) e `AGENT.md`.
+
+## 1. Onde está o trabalho
+
+| Item | Valor |
+|------|-------|
+| Branch da série | `feat/count-and-label`, saída da `chore/count-write-off-analysis` com merge da `develop` (a Contagem ainda não está na `develop`). As Stock-Count 16, 17, 18 e 23 e a Operational 09 foram feitas numa sessão na nuvem e trazidas por merge em 2026-12-03 |
+| Último commit do backend | Operational 09, revisão 2 (separação desativada no app), enviado ao `origin` |
+| Checkout | `C:/dev/ristoapp`; o trabalho que estava sem commit foi commitado (§3) |
+| Banco de testes da série | `TEST_DB=local` e `TEST_DATABASE_URL=postgresql+psycopg://ristoapp:ristoapp_dev_password@localhost:5432/ristoapp_test_count` |
+| Figma | Arquivo `uQ1EIUdvEy6pG1Uu570cXb`, página nova "RistoApp - Contagem e Etiqueta" (`1504:1190`). As páginas originais não mudam |
+| Autorização | O usuário liberou commit e push na `feat/count-and-label`, um commit por spec, sem parar a cada lote; só decisões importantes. Nunca `main`, `develop`, force push, `--no-verify` nem PR |
+
+## 2. Specs de backend (18)
+
+| # | Spec | Situação |
+|---|------|----------|
+| 1 | Tech-spec 18 | ✅ `5b520f4` |
+| 2 | Sales 20 | ✅ `17149ae` |
+| 3 | Tech-spec 17 | ✅ `c255a23` |
+| 4 | Inventory 28 | ✅ `8730dc2` |
+| 5 | Inventory 30 | ✅ `8c1dfc2`, **precisa de revisão** (R1, R2, R3, R7) |
+| 6 | Stock-Count 15 | ✅ `18a795c`; revista em `626bfe2` (Revisão 2, leitura única, R17) |
+| 7 | Stock-Count 25 | ✅ `51c38b9` |
+| 8 | Inventory 31 | ✅ `e2cea82` |
+| 9 | Inventory 29 | ✅ `7d4a6d0` |
+| 10 | Production 20 | ✅ `67da7c8`, com a R6 (causas da 105 no cancelamento com perda) |
+| 11 | Inventory 33 | ✅ `9ce7e66` |
+| 12 | Stock-Count 16 | ✅ `75afafa` (pendências e "Validar e baixar"; R14 e R18 incluídas) |
+| 13 | Stock-Count 17 | ✅ `3071a46` (estorno) |
+| 14 | Stock-Count 18 | ✅ `4306a2e` (relatório e CMV da semana; R19 incluída) |
+| 15 | Stock-Count 23 | ✅ `6cd4a71` (CMV por período) |
+| 16 | Operational 09 | ✅ `6984190` (lote de etiquetas com PIN no fim, R1 a R3; perdas e movimentações). Revisão 2 em `24f6318`: separação desativada também no app, sem apagar arquivos |
+| 17 | Inventory 35 | ✅ `17e4251` (leitura das perdas para a aba, pedida pela Transactions 20) |
+| 18 | Stock-Count 27 | ✅ (aba "Perdas declaradas": lista com a situação e resumo; mesma regra do relatório) |
+
+**Verificação (2026-12-03, depois do merge `d631c20`):** suíte completa do backend com 2.654 testes passando; `downgrade` verificado, uma migração por vez, do head `37914b890e16` até o `6eefddedecbd` (Stock-Count 01, Sales 20, Inventory 28, 30 e 29, Stock-Count 15, 25, 16 e 17 e Production 20), com `upgrade head` e `alembic check` limpos, em banco vazio (nota de revisão em cada spec). Antes: as provas por mutação foram feitas depois (Revisão 2 da spec), e a suíte completa no `8c1dfc2` passou: 2.501 testes. As Inventory 29 e 33 e a Production 20 registram a suíte completa e o `check_harness.py` verdes. Suíte completa do backend na revisão 2 da Operational 09: 2654 passaram (2026-12-02).
+
+## 3. Trabalho não commitado (2026-12-03)
+
+Nenhum na `feat/count-and-label` do `origin`. O que estava fora de commit em 2026-12-02 entrou nos commits:
+- a Inventory 29, que estava no índice, em `7d4a6d0`;
+- a Production 20, que estava fora do índice, em `67da7c8`.
+
+Ao retomar no `C:/dev/ristoapp`, rode `git status` e `git log -3` e confira que o checkout está igual ao `origin` antes de seguir. Não use `git restore`, `checkout --` nem `reset`.
+
+## 4. Decisões do usuário da sessão de design
+
+Tomadas na sessão de design em 2026-12-01 e aprovadas pelo usuário. **Já estão no acordo como Revisão 6** (2026-12-02). Nas specs concluídas, já têm nota de revisão a Stock-Count 15 (R17) e a Production 20 (R6); a Inventory 30 tem a nota da Operational 09 (R1 a R3) e falta a R7:
+
+1. **PIN no fim, no aparelho** (revê a 96; 94, 97, 123 e 127 no aparelho): leituras, devoluções e sobras formam uma lista gravada de uma vez, com um nome e um PIN; nada é gravado antes; **tudo ou nada**, e a resposta diz qual etiqueta foi recusada; "Desfazer" vira "Remover". No app nada muda. Pede rota em lote no dispositivo (R1 a R3).
+2. **Código digitado** = código do lote + número da porção (R7).
+3. **Cancelar OP com perda** usa as cinco causas da 105 (R6).
+4. **Leitura única na contagem:** uma rota por execução, sem `item_id`; a etiqueta entra no insumo dela e o deixa contado; insumo fora da contagem é recusado (R17, revê a Stock-Count 15 §6.3).
+5. **Conferência e Resultado mantêm** os cartões e as colunas atuais e somam "sem leitura" e "sem diferença" (R14). Excluir um insumo tira o "completa" (R18). A Visão Geral mostra Completa ou Parcial, "Estornada" e a idade da última contagem completa (R19).
+6. Telas: R4, R5, R8 a R13, R15, R16 e R20 vão para as specs de frontend.
+
+## 5. Design
+
+**Fechado em 2026-12-03:** as quatro rodadas estão aprovadas pelo usuário. Os links, o registro R1 a R20 e as decisões de tela das rodadas 3 e 4 estão em [`figma/LINKS-CONTAGEM-E-ETIQUETA.md`](./figma/LINKS-CONTAGEM-E-ETIQUETA.md), recriado a partir do Figma.
+
+| Rodada | Situação |
+|--------|----------|
+| 1 · Cozinha (A a D) | ✅ Aprovada (47 frames) |
+| 2 · Contagem (E e F) | ✅ Aprovada (36 frames; valem a F01b e as cópias "b" da leitura única) |
+| 3 · Gerência: Relatório, CMV por período e Perdas declaradas (G e H) | ✅ Aprovada em 2026-12-03 (17 frames; o bloco "CMV da semana" segue a G01f) |
+| 4 · Ajustes: Estoque e Movimentações (I e J), Vendas (K), Rotina de contagem (L), Produção (M) e menus por papel (N) | ✅ Aprovada em 2026-12-03 (19 frames) |
+
+Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo original de links. Os frames aprovados são a fonte para as specs de frontend (§3 dos links).
+
+## 6. Depois do backend e do design
+
+1. Specs de frontend (12), com o Inventário do Figma: Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Sales 21, Stock-Count 19, 20, 21, 24, 26 e Operational 10.
+   - Implementação (branch `feat/count-and-label`, um commit por spec): Transactions 20, Inventory 32, 34, Tech-spec 19, Production 21, Stock-Count 26, Sales 21, Stock-Count 19, 20, 21, 24 e Operational 10 concluídas; backend extra Stock-Count 28 e Operational 11 concluído. As 12 specs de frontend estão prontas.
+2. Roteiro de implementação (skill `spec` §2.7) e sessão de frontend com o gate da skill `series`.
+3. ✅ Stock-Count 22 (remoção do código e das tabelas de reserva e separação, docs; sem seed novo, D8) concluída em 2026-12-04, com o `downgrade -1` não verificado (pede confirmação). Falta o PR para a `develop`, quando o usuário pedir.
+4. Atualizar o [documento explicativo](./COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e o PDF do cliente, anteriores às Revisões 4 a 6.
+5. Com o cliente: P17 (ritmo das vendas), P23 (valores provisórios) e P25 (mais de 1.000 insumos).
+
+## 7. Como retomar
+
+1. Leia este arquivo, o `AGENT.md`, o acordo e os links do design.
+2. `git status` e `git log -3` no checkout; confirme o §3.
+3. Backend: as specs do §2 e a Stock-Count 22 estão prontas. A revisão da Inventory 30 (R7) segue pendente.
+4. Design: fechado (§5). As decisões de tela das rodadas 3 e 4 vão para as specs de frontend (§6).
+5. **Limite de uso:** consulte o uso (`get_usage`) antes de cada spec ou rodada. Com **88%** em qualquer janela, pare, commite só o que estiver verde e atualize este arquivo.

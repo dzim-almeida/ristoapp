@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-03 — Guard: papéis de cada rota do caminho (Inventory 34)
+**Módulos afetados:** auth (frontend), inventory e movements (rotas)
+### Corrigido
+- O guard juntava os `roles` de todas as rotas do caminho: com a mãe `estoque` para admin e estoquista, a filha "Categorias" (só admin) abriria ao estoquista. Agora cada rota do caminho que declara `roles` precisa aceitar o papel do usuário (`hasRequiredRoles` em `features/auth/route.ts`), com casos por papel em `route.test.ts`.
+
 ## 2026-11-17 — Guard sem sessão nas rotas do aparelho
 **Módulos afetados:** auth (frontend), `App.vue`, operational (consumidor)
 ### Corrigido

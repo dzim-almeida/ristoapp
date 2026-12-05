@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Box, Save, TrendingUp } from '@lucide/vue'
+import { ArrowLeft, Box, Info, Save, TrendingUp } from '@lucide/vue'
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -15,13 +15,13 @@ import {
   BaseSectionHeader,
   BaseSkeleton,
 } from '@/shared/components'
+import { requestDeclaredLoss } from '@/shared/composables/useDeclaredLoss'
 
 import ItemActionsButton from '../components/ItemActionsButton.vue'
 import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemHistoryList from '../components/ItemHistoryList.vue'
 import ItemLotsSection from '../components/ItemLotsSection.vue'
 import ItemPackagesList from '../components/ItemPackagesList.vue'
-import ItemReservations from '../components/ItemReservations.vue'
 import ItemSummaryCards from '../components/ItemSummaryCards.vue'
 import PackageFormDialog from '../components/PackageFormDialog.vue'
 import StockLevelBadge from '../components/StockLevelBadge.vue'
@@ -35,7 +35,6 @@ import { useRecipeByItem } from '../composables/useRecipeByItem'
 import { usePackageActions, type PackageOutcome } from '../composables/usePackageActions'
 import { useSimilarItems } from '../composables/useSimilarItems'
 import { useUpdateItem } from '../composables/useUpdateItem'
-import { useSalesStatus } from '../composables/useSalesStatus'
 import {
   ITEM_FORM_FIELD_ORDER,
   NOTICE_MS,
@@ -56,8 +55,6 @@ const auth = useAuthStore()
 const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
 const isAdmin = computed(() => auth.hasRole('admin'))
 const showCosts = computed(() => !auth.hasRole('cook'))
-// The stale balance caption (Inventory 26): admin and stockist only, silent on a failure
-const salesStatus = useSalesStatus()
 
 const id = computed(() => itemId)
 const { query, item, notFound, loadError } = useItem(id)
@@ -207,9 +204,15 @@ async function handleOutcome(outcome: LifecycleOutcome): Promise<void> {
   say(outcome.notice, outcome.tone)
 }
 
-async function onAction(action: 'deactivate' | 'reactivate' | 'delete'): Promise<void> {
+async function onAction(action: 'declare-loss' | 'deactivate' | 'reactivate' | 'delete'): Promise<void> {
   const current = item.value
   if (!current) return
+  if (action === 'declare-loss') {
+    // The dialog of Transactions 20; the loss does not change the balance (Inventory 32 §11.3)
+    const result = await requestDeclaredLoss({ mode: 'declare', item: { id: current.id, name: current.name, unit: current.unit } })
+    if (result.status === 'saved') say(`Perda de ${current.name} declarada.`)
+    return
+  }
   if (action === 'reactivate') await handleOutcome(await lifecycle.reactivate(current))
   else lifecycle.request(action, current)
 }
@@ -339,9 +342,12 @@ const supportLine = computed(() => {
 
       <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
 
-      <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" :stale-balance="salesStatus.showMarker.value ? salesStatus.state.value : null" />
-      <!-- Every role: quantities only (Inventory 15) -->
-      <ItemReservations :item="item" />
+      <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" />
+      <!-- The raw item only goes down in a count (Inventory 32, I02) -->
+      <BaseAlert v-if="item.kind === 'raw'" data-part="raw-balance-note" :icon="Info">
+        O saldo do bruto é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima
+        contagem.
+      </BaseAlert>
       <!-- Inventory 20: the lots of a semi-prepared item, every role -->
       <ItemLotsSection v-if="isSemiPrepared" :item="item" />
 

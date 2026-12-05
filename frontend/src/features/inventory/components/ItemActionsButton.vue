@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, ChevronDown, PackageCheck, PackageX, Trash2 } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, PackageCheck, PackageX, Trash2, TriangleAlert } from '@lucide/vue'
 
 import {
   BaseButton,
@@ -8,6 +8,7 @@ import {
   BaseDropdownMenuLabel,
   BaseDropdownMenuSeparator,
 } from '@/shared/components'
+import { isDeclaredLossAvailable } from '@/shared/composables/useDeclaredLoss'
 
 import { MOVEMENTS_ONLY_DEACTIVATE } from '../constants'
 import { BASE_UNIT_CHANGE_ROUTE_NAME } from '../route'
@@ -20,7 +21,7 @@ const { item, disabled = false } = defineProps<{
 }>()
 
 // The menu only asks: the page confirms and calls the API (frontend rule §2)
-const emit = defineEmits<{ request: [action: 'deactivate' | 'reactivate' | 'delete'] }>()
+const emit = defineEmits<{ request: [action: 'declare-loss' | 'deactivate' | 'reactivate' | 'delete'] }>()
 </script>
 
 <template>
@@ -29,6 +30,11 @@ const emit = defineEmits<{ request: [action: 'deactivate' | 'reactivate' | 'dele
       <BaseButton variant="secondary" :trailing-icon="ChevronDown" :disabled="disabled">Ações</BaseButton>
     </template>
 
+    <!-- First, with a separator, on a raw item (Inventory 32 §11.3) -->
+    <template v-if="item.kind === 'raw' && isDeclaredLossAvailable()">
+      <BaseDropdownMenuItem :icon="TriangleAlert" @select="emit('request', 'declare-loss')">Declarar perda</BaseDropdownMenuItem>
+      <BaseDropdownMenuSeparator />
+    </template>
     <BaseDropdownMenuItem v-if="item.is_active" :icon="PackageX" @select="emit('request', 'deactivate')">
       Inativar insumo
     </BaseDropdownMenuItem>

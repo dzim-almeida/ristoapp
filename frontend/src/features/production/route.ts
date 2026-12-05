@@ -1,5 +1,5 @@
 // Routes of the production module, children of the MainLayout (Production 04 §5)
-import { CookingPot } from '@lucide/vue'
+import { CookingPot, Tag } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
 export const PRODUCTION_ROUTE_NAME = 'producao'
@@ -10,7 +10,6 @@ export const ORDER_ROUTE_NAME = 'producao-ordem'
 // Lots (Production 08 §5); the stock opens a lot by this name, written as text
 export const LOTS_ROUTE_NAME = 'producao-lotes'
 export const LOT_ROUTE_NAME = 'producao-lote'
-export const SEPARATION_ROUTE_NAME = 'producao-separacao'
 /** The link printed in the QR of a label (decision 79). */
 export const LOT_QR_ROUTE_NAME = 'lote-qr'
 
@@ -20,6 +19,9 @@ export const LOT_QR_ROUTE_NAME = 'lote-qr'
 export const deviceRouteName = (name: string) => `dispositivo-${name}`
 /** The home of the device (router.ts redirects /dispositivo here). */
 export const DEVICE_PRODUCTION_HOME_ROUTE_NAME = deviceRouteName(PRODUCTION_OVERVIEW_ROUTE_NAME)
+
+/** The menu item "Lotes e Validade" of the device (Operational 10 D5). */
+export const DEVICE_LOTS_NAV_ROUTE_NAME = 'dispositivo-lotes-e-validade'
 
 const device = { device: true, public: true }
 
@@ -43,31 +45,29 @@ export const productionDeviceRoutes: RouteRecordRaw[] = [
         meta: { ...device, title: 'Nova Produção' },
       },
       {
-        path: 'separacao',
-        name: deviceRouteName(SEPARATION_ROUTE_NAME),
-        component: () => import('./views/SeparationView.vue'),
-        meta: { ...device, title: 'Separação' },
-      },
-      {
-        path: 'lotes',
-        meta: { ...device, title: 'Lotes e Validade' },
-        children: [
-          { path: '', name: deviceRouteName(LOTS_ROUTE_NAME), component: () => import('./views/LotsView.vue'), meta: device },
-          {
-            path: ':lotId',
-            name: deviceRouteName(LOT_ROUTE_NAME),
-            component: () => import('./views/LotDetailView.vue'),
-            props: true,
-            meta: { ...device, title: 'Lote' },
-          },
-        ],
-      },
-      {
         path: ':orderId',
         name: deviceRouteName(ORDER_ROUTE_NAME),
         component: () => import('./views/OrderDetailView.vue'),
         props: true,
         meta: { ...device, title: 'Ordem de Produção' },
+      },
+    ],
+  },
+  {
+    // Its own item of the device menu since Operational 10 (D5): /dispositivo/lotes, same names
+    path: 'lotes',
+    // Named parent with the menu item, as Produções: it stays active in the lot page
+    name: DEVICE_LOTS_NAV_ROUTE_NAME,
+    redirect: { name: deviceRouteName(LOTS_ROUTE_NAME) },
+    meta: { ...device, title: 'Lotes e Validade', nav: { icon: Tag, order: 15 } },
+    children: [
+      { path: '', name: deviceRouteName(LOTS_ROUTE_NAME), component: () => import('./views/LotsView.vue'), meta: device },
+      {
+        path: ':lotId',
+        name: deviceRouteName(LOT_ROUTE_NAME),
+        component: () => import('./views/LotDetailView.vue'),
+        props: true,
+        meta: { ...device, title: 'Lote' },
       },
     ],
   },
@@ -91,13 +91,6 @@ export const productionRoutes: RouteRecordRaw[] = [
         name: NEW_PRODUCTION_ROUTE_NAME,
         component: () => import('./views/NewProductionView.vue'),
         meta: { title: 'Nova Produção' },
-      },
-      {
-        // Before ':orderId'; every role separates (Production 09 §5)
-        path: 'separacao',
-        name: SEPARATION_ROUTE_NAME,
-        component: () => import('./views/SeparationView.vue'),
-        meta: { title: 'Separação' },
       },
       {
         // Before ':orderId'. Unnamed parent: the breadcrumb links its path

@@ -1,6 +1,6 @@
 # Sales — Resumo da implementação
 
-_Última atualização: 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
+_Última atualização: 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -21,12 +21,13 @@ _Última atualização: 2026-11-23 (aviso de divergências; desempenho e crescim
 | Frontend | Pareamento: seleção, "Ignorar selecionados" e "Ignorar restantes", botão "Ignorar" por linha, grupo "Com sugestão" no topo, etiquetas e coluna de ações, sugestão de volta ao desfazer | Sales 17 |
 | Backend | `POST /links/undo`: desfazer vários vínculos, tudo ou nada, com as sugestões de volta | Sales 18 |
 | Frontend | Pareamento v2: colunas com título (Qtd., Receita, Sugestão do sistema, Ações), sugestão com motivo e ajuda, ações em três posições com "Aceitar" primário, "Escolher" em faixa sob a linha, seleção e "Desfazer selecionados" nas três abas | Sales 19, UI 16 |
+| Backend | Vendas só para análise: confirmar grava o consumo esperado, sem escrita no livro-razão nem divergência; cancelar só com justificativa | Sales 20 |
+| Frontend | Telas sem baixa nem divergência: consumo esperado na conferência e no resultado, "Cancelado" e cancelamento só com justificativa, `/vendas/divergencias` redireciona | Sales 21 |
 | Frontend | Correções do relatório: cores de risco no ritmo, duração como campo, busca do registro manual na barra de filtros, conferência abrindo em "Todos", menu "Ações" no resultado | Revisões das Sales 10, 11, 13 e 14 |
 
 ## Arquivos principais
-- `backend/src/modules/sales/` — `router.py`, `services/` (importação, pareamento, conferência, confirmação, divergências, estorno, estado), `schemas/`, `database/`
-- `backend/src/modules/inventory/services/sales_ledger.py` — baixa por documento de origem (ADR-001)
-- `frontend/src/features/sales/` — views `SalesView`, `NewPostingView`, `PairingView`, `ReviewView`, `PostingDetailView`, `ShortfallsView`; `store.ts` com o rascunho do lançamento (só memória, ADR-002)
+- `backend/src/modules/sales/` — `router.py`, `services/` (importação, pareamento, conferência, confirmação, cancelamento, estado), `schemas/`, `database/`
+- `frontend/src/features/sales/` — views `SalesView`, `NewPostingView`, `PairingView`, `ReviewView`, `PostingDetailView`; `store.ts` com o rascunho do lançamento (só memória, ADR-002)
 - `frontend/src/shared/components/StaleBalance/` — marcador, legenda e lembrete
 
 ## Como usar / integrar
@@ -80,7 +81,7 @@ Ordem de grandeza: ~35 MB/ano por restaurante no ritmo diário (linhas e índice
 - Suíte do backend com as Sales 16 e 18 rodada só com `TEST_DB=local` (2120 testes); a do Neon fica para antes do PR.
 - O aparelho da cozinha não foi aberto na verificação (não há aparelho pareado no ambiente da nuvem); o código não o toca e os testes cobrem a regra sem papel.
 - O lembrete de atraso do admin com vendas lançadas e atrasadas (ritmo vencido) foi visto nas stories e nos testes; no navegador, o admin estava em dia e o lembrete apareceu na empresa sem lançamento.
-- Frame `654:419` diz "/ 500" no contador da justificativa: a tela segue o backend, "/ 400" (decisão do usuário).
-- `ShortfallOut` não traz categoria nem tipo: a tela de divergências mostra só o nome do insumo.
 - `formatDateTime` e o rótulo de unidade repetidos entre features (unificar em `shared/`).
 - Suíte do backend contra o Neon (sem `TEST_DB`) não rodada nesta série de frontend.
+- Sales 21 verificada por testes e conferida com os frames K01 a K04; a passada no navegador fica para a verificação do fim da série da contagem e da etiqueta.
+- O `PreviewItemOut` não traz `is_resale`: a conferência deduz a revenda pelo rascunho (pareamento e registro manual).

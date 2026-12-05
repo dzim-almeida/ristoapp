@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { CompositionLineValues, Recipe, RecipeFormValues } from '../types'
+import { recipeLineSchema } from './recipe.schema'
 import {
   prepMinutes,
   recipeFormDefaults,
@@ -175,6 +176,22 @@ describe('toRecipePatch', () => {
     const values = recipeFormValues(RECIPE)
     expect(toRecipePatch(RECIPE, values)).toEqual({})
     expect(toRecipePatch(RECIPE, { ...values, menuPrice: '45.00' })).toEqual({ menu_price: '45.00' })
+  })
+
+  it('reads a line with and without the stock level (Tech-spec 19 · case 1)', () => {
+    const withLevel = RECIPE.items[0]!
+    const { stock_level: _level, ...withoutLevel } = withLevel.inventory_item
+
+    expect(recipeLineSchema.parse(withLevel).inventory_item.stock_level).toBe('critical')
+    expect(recipeLineSchema.parse({ ...withLevel, inventory_item: withoutLevel }).inventory_item.stock_level).toBeUndefined()
+  })
+
+  it('maps a line without the stock level to a null level (Tech-spec 19 · case 2)', () => {
+    const { stock_level: _level, ...item } = RECIPE.items[0]!.inventory_item
+    const values = recipeFormValues({ ...RECIPE, items: [{ ...RECIPE.items[0]!, inventory_item: item }] })
+
+    expect(values.items[0]!.stockLevel).toBeNull()
+    expect(recipeFormValues(RECIPE).items[0]!.stockLevel).toBe('critical')
   })
 
   it('sends the whole composition when a line changed', () => {

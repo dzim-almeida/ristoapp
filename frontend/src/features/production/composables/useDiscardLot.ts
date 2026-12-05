@@ -6,8 +6,8 @@ import { computed } from 'vue'
 import { toApiError, type ApiError } from '@/shared/api/errors'
 
 import { lotKeys, productionKeys } from '../constants'
-import type { Lot, OperatorIdentity } from '../types'
-import { isPinError } from './usePinErrors'
+import type { AnyLot, OperatorIdentity } from '../types'
+import { isPinError } from '@/shared/composables/usePinErrors'
 import { useProductionApi } from './useProductionApi'
 
 export function useDiscardLot() {
@@ -21,7 +21,7 @@ export function useDiscardLot() {
   })
 
   /** The lot after the discard, or the refusal (LOT_NOT_EXPIRED, LOT_DEPLETED; `pin` on the device). */
-  async function discard(lotId: string, operator?: OperatorIdentity): Promise<{ lot: Lot } | { error: string; pin?: ApiError }> {
+  async function discard(lotId: string, operator?: OperatorIdentity): Promise<{ lot: AnyLot } | { error: string; pin?: ApiError }> {
     try {
       const lot = await mutation.mutateAsync({ lotId, operator })
       queryClient.setQueryData(key(lotKeys.lot(lotId)), lot)

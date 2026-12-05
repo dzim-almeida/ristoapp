@@ -21,6 +21,8 @@ export const itemListSchema = z.object({
   correction_factor: decimalTextSchema, // 2 places (Inventory 11)
   /** Sold as it comes; raw items only (sales decision 28). */
   is_resale: z.boolean(),
+  /** The last validated count of the item (Inventory 28); null when never counted. */
+  last_counted_at: z.iso.datetime({ offset: true }).nullable(),
 })
 
 export const itemsSummarySchema = z.object({
@@ -39,15 +41,6 @@ export const packageSchema = z.object({
   factor_display: decimalTextSchema, // display unit, 3 places
   is_active: z.boolean(),
   in_use: z.boolean(),
-})
-
-/** An active reservation of a production order (Inventory 14 §5): quantity in the display unit. */
-export const itemReservationSchema = z.object({
-  origin: z.literal('production'),
-  reference_id: z.uuid(),
-  reference_code: z.string(),
-  quantity: decimalTextSchema,
-  created_at: z.iso.datetime({ offset: true }),
 })
 
 /** ItemOut of Inventory 02 §4.3. */
@@ -77,18 +70,11 @@ export const itemSchema = z.object({
   /** Sold as it comes; raw items only (sales decision 28). */
   is_resale: z.boolean(),
   packages: z.array(packageSchema),
-  /** Production reservations (Inventory 15): sum of the active ones, and the stock left for manual outgoings. */
-  reserved_quantity: decimalTextSchema,
-  /** Never below zero: a loss may take the balance under the reservations. */
-  free_quantity: decimalTextSchema,
-  /** Active ones, oldest first. */
-  reservations: z.array(itemReservationSchema),
-  // Semi-prepared only, null on a raw item (Inventory 17 and 18)
-  /** "Sem lote": stock − the lots (production decision 45). */
+  // No reservation nor separation since the count series (count decisions 88 and 101, D10)
+  /** Semi-prepared only, null on a raw item: "Sem lote", stock − the lots (production decision 45). */
   unlotted_quantity: decimalTextSchema.nullish(),
-  /** In expired lots: out of the free stock (decision 70). */
-  expired_quantity: decimalTextSchema.nullish(),
-  separated_quantity: decimalTextSchema.nullish(),
+  /** The last validated count of the item (Inventory 28); null when never counted. */
+  last_counted_at: z.iso.datetime({ offset: true }).nullable(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
 })

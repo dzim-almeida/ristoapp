@@ -40,8 +40,6 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     make_conservation_mode,
     make_item,
     make_lot,
-    make_reservation,
-    make_separation,
     usage_checks,
     stockist_a,
     with_cost,
@@ -292,7 +290,7 @@ async def five_orders(db_session, client, as_admin, as_cook, kitchen, open_order
         assert response.status_code == 200, response.text
     for key, body in (
         ("D", {"kind": "unused", "justification": "Ajuste de quantidade no planejamento"}),
-        ("E", {"kind": "loss", "category": "burn", "justification": "Massa queimou no forno"}),
+        ("E", {"kind": "loss", "category": "prep_error", "justification": "Massa queimou no forno"}),
     ):
         response = await client.post(f"{ORDERS_URL}/{orders[key]['id']}/cancellation", json=body, headers=as_admin)
         assert response.status_code == 200, response.text
@@ -358,13 +356,13 @@ async def risoto(db_session, kitchen_semi):
 
 
 @pytest.fixture
-def separate_for(client, as_admin):
-    """Separate a quantity of a lot (whole) or of "Sem lote" through the route."""
+def read_in(client, as_admin):
+    """Read a label of a lot inside an order through the route (Production 20)."""
 
-    async def separate(*, lot=None, item=None, quantity: str, headers=None):
-        body = {"quantity": quantity} | ({"lot_id": str(lot.id)} if lot else {"item_id": str(item.id)})
-        response = await client.post("/api/v1/inventory/separations", json=body, headers=headers or as_admin)
+    async def read(order: dict, lot, number: int = 1, *, headers=None, **body):
+        payload = {"lot_id": str(lot.id), "portion_number": number} | body
+        response = await client.post(f"{ORDERS_URL}/{order['id']}/label-uses", json=payload, headers=headers or as_admin)
         assert response.status_code == 201, response.text
         return response.json()["data"]
 
-    return separate
+    return read

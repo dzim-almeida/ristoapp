@@ -4,7 +4,6 @@ user (422 error.details), hence PT-BR."""
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -26,12 +25,11 @@ from src.modules.inventory.constants import (
     MOVEMENT_HISTORY_SEARCH_MAX_LENGTH,
     MOVEMENT_NOTES_MAX_LENGTH,
     MOVEMENT_REASON_MAX_LENGTH,
-    MOVEMENT_REASON_MIN_LENGTH,
     MOVEMENT_REASON_TYPED_MAX_LENGTH,
     REVERSAL_REASON_MIN_LENGTH,
 )
 from src.modules.inventory.database.model import MovementType, StockOrigin
-from src.modules.inventory.schemas.items import InitialCostRequest, Unit, UnitPrice, blank_to_none, field_error
+from src.modules.inventory.schemas.items import InitialCostRequest, ItemKind, Unit, blank_to_none, field_error
 
 # g and ml are base units: whole numbers keep every balance exact in kg and L (decision 22).
 # Here, not in constants.py: Unit comes from schemas/items.py, which imports constants.py
@@ -43,17 +41,7 @@ def strip_text(value: object) -> object:
     return value.strip() if isinstance(value, str) else value
 
 
-class AdjustmentDirection(StrEnum):
-    INCREASE = "increase"
-    DECREASE = "decrease"
-
-
 MovementQuantity = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("999999.999"), decimal_places=3)]
-RequiredReason = Annotated[
-    str,
-    BeforeValidator(strip_text),
-    StringConstraints(min_length=MOVEMENT_REASON_MIN_LENGTH, max_length=MOVEMENT_REASON_TYPED_MAX_LENGTH),
-]
 # The constraints sit on the str branch only: an explicit null must reach the union as None
 OptionalReason = Annotated[
     Annotated[str, StringConstraints(max_length=MOVEMENT_REASON_TYPED_MAX_LENGTH)] | None,
@@ -70,33 +58,21 @@ def _whole_base_quantity(title: str, quantity: Decimal, unit: Unit) -> None:
         raise field_error(title, ("quantity",), "Em g e ml, informe a quantidade sem casas decimais.", str(quantity))
 
 
-class _MovementRequest(BaseModel):
-    # No company_id, created_by nor cost of an outgoing movement: they come from the token
-    # and from the ledger
+class PurchaseRequest(BaseModel):
+    """The only movement made by hand (count decision 102)."""
+
+    # No company_id nor created_by: they come from the token
     model_config = ConfigDict(extra="forbid")
 
+    movement_type: Literal["purchase"]
     item_id: uuid.UUID
     quantity: MovementQuantity
     notes: NotesText = None
-
-
-class _UnitMovementRequest(_MovementRequest):
-    """Saída, Perda and Ajuste: always in a unit (decision 41 keeps packages out of them)."""
-
-    unit: Unit
-
-    @model_validator(mode="after")
-    def whole_quantity_in_base_units(self) -> Self:
-        _whole_base_quantity(type(self).__name__, self.quantity, self.unit)
-        return self
-
-
-class PurchaseRequest(_MovementRequest):
-    movement_type: Literal["purchase"]
     unit: Unit | None = None
     package_id: uuid.UUID | None = None  # a package in place of the unit (decision 41)
     cost: InitialCostRequest  # unit_price per typed unit or per package (decisions 20 and 41)
     reason: OptionalReason = None
+    received_at: AwareDatetime | None = None  # when it arrived; default now (count decision 104)
 
     @model_validator(mode="after")
     def unit_or_package(self) -> Self:
@@ -116,50 +92,13 @@ class PurchaseRequest(_MovementRequest):
         return self
 
 
-class ProductionUseRequest(_UnitMovementRequest):
-    movement_type: Literal["production_use"]
-    reason: RequiredReason
-    lot_id: uuid.UUID | None = None  # the pot in hand: the Saída takes only from it (decision 68)
-
-
-class WasteRequest(_UnitMovementRequest):
-    movement_type: Literal["waste"]
-    reason: RequiredReason
-
-
-class StockAdjustmentRequest(_UnitMovementRequest):
-    movement_type: Literal["stock_adjustment"]
-    direction: AdjustmentDirection
-    unit_price: UnitPrice | None = None  # per typed unit; the screen fills in the average (decision 21)
-    reason: RequiredReason
-    lot_id: uuid.UUID | None = None  # increase only: where the difference was found (decision 49)
-
-    @model_validator(mode="after")
-    def price_follows_direction(self) -> Self:
-        title = type(self).__name__
-        if self.direction is AdjustmentDirection.DECREASE and self.lot_id is not None:
-            raise field_error(title, ("lot_id",), "A retirada segue a ordem automática: não informe o lote.", None)
-        if self.direction is AdjustmentDirection.INCREASE and self.unit_price is None:
-            raise field_error(title, ("unit_price",), "Informe o preço por unidade.", None)
-        if self.direction is AdjustmentDirection.DECREASE and self.unit_price is not None:
-            raise field_error(
-                title, ("unit_price",), "A retirada sai pelo custo médio: não informe o preço.", None
-            )
-        return self
-
-
-CreateMovementRequest = Annotated[
-    PurchaseRequest | ProductionUseRequest | WasteRequest | StockAdjustmentRequest,
-    Field(discriminator="movement_type"),
-]
-
-
 class MovementItemOut(BaseModel):
     id: uuid.UUID
     name: str
     sku: str | None
     category_name: str
     unit: Unit  # the item's display unit
+    kind: ItemKind  # splits the count consumption: raw vs. "Saída sem leitura" (Inventory 36)
 
 
 class MovementRefOut(BaseModel):
@@ -183,6 +122,7 @@ class MovementOut(BaseModel):
     id: uuid.UUID
     code: str  # "MV-" + first 8 hex chars of the id, upper case (decision 29)
     created_at: datetime
+    effective_at: datetime  # when the fact happened: the receipt of an Entrada (count decision 130)
     movement_type: MovementType  # the six ledger types
     item: MovementItemOut
     quantity: Decimal  # as typed, signed, 3 places
@@ -232,6 +172,7 @@ class ListMovementsQuery(PaginationParams, MovementPeriod):
     origin: StockOrigin | None = None  # production decision 27; "production" or "sales"
     category_id: uuid.UUID | None = None
     item_id: uuid.UUID | None = None
+    item_kind: ItemKind | None = None  # Inventory 36
 
     @field_validator("search")
     @classmethod

@@ -31,6 +31,15 @@ function makeRouter(): Router {
         meta: { roles: ['admin'] },
         children: [{ path: 'cmv', name: 'reports-cmv', component: stub }],
       },
+      // A child narrower than its parent (Inventory 34: Estoque for admin and stockist, Categorias admin only)
+      {
+        path: '/insumos',
+        meta: { roles: ['admin', 'stockist'] },
+        children: [
+          { path: '', name: 'items', component: stub },
+          { path: 'categorias', name: 'items-categories', component: stub, meta: { roles: ['admin'] } },
+        ],
+      },
       // The shared device (operational decision 34): no user session there
       {
         path: '/dispositivo',
@@ -212,6 +221,20 @@ describe('installAuthGuard', () => {
     await router.push('/relatorios/cmv')
 
     expect(current().name).toBe('forbidden')
+  })
+
+  // Inventory 34: the roles were joined, so the parent's widened the child's
+  it.each([
+    ['stockist', '/insumos', 'items'],
+    ['stockist', '/insumos/categorias', 'forbidden'],
+    ['cook', '/insumos', 'forbidden'],
+    ['admin', '/insumos/categorias', 'items-categories'],
+  ] as const)('asks every route of the path: %s in %s ends in %s', async (role, path, expected) => {
+    withSession(role)
+
+    await router.push(path)
+
+    expect(current().name).toBe(expected)
   })
 
   it('protects a route without meta', async () => {

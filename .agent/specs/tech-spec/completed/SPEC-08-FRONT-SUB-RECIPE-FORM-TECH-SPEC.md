@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-26) — teste manual do usuário:** (1) A medida de cada dose ("Cada porção: 0,25 L", rendimento ÷ doses na unidade de controle) aparece também na sub-receita (ver Tech-spec 07, Revisão 2). (2) O cartão "Custo total por …" perde o selo "Consolidado". (3) "Mão de obra do lote" e "Perdas" com o "R$" à direita (sem "(R$)" no rótulo) e "(opcional)" no rótulo, assim como "Descrição do insumo semi-preparado / observações" e "Estoque inicial".
 
+> **Revisão 3 (2026-12-03) — Tech-spec 19:** "Ver insumo no estoque" do aviso da sub-receita só aparece para quem edita (`showLink` = `canEdit`); o texto e a unidade de controle ficam para todos. Ver [Tech-spec 19](./SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md).
+
 ---
 
 ## 1. Objetivo

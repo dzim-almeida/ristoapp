@@ -35,12 +35,11 @@ async def test_detail_hides_costs_only_from_the_cook(client, headers_of, make_it
 
     assert response.status_code == 200
     data = response.json()["data"]
+    if not sees_costs:  # Inventory 33
+        assert set(data) & {"stock", "average_cost", "last_purchase_cost", "stock_value", "stock_level"} == set()
+        return
     assert (data["stock"], data["is_newly_created"]) == ("20.000", True)
-    costs = (data["average_cost"], data["last_purchase_cost"], data["stock_value"])
-    if sees_costs:
-        assert costs == ("45.0000", "45.0000", "900.00")
-    else:
-        assert costs == (None, None, None)
+    assert (data["average_cost"], data["last_purchase_cost"], data["stock_value"]) == ("45.0000", "45.0000", "900.00")
 
 
 async def test_detail_of_another_company_or_unknown_returns_404(client, as_admin, make_item, make_category, company_b):
@@ -232,4 +231,4 @@ async def test_cook_reads_the_kind_and_the_correction_factor(client, as_cook, ma
 
     data = response.json()["data"]
     assert (data["kind"], data["correction_factor"]) == ("raw", "1.15")
-    assert data["average_cost"] is None
+    assert "average_cost" not in data

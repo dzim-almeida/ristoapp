@@ -1,0 +1,239 @@
+"""Pendencies, validate and write off, and the correction of a count (Stock-Count 06 §6.4 and §6.5;
+Stock-Count 16 §6.7).
+
+Validating writes the ledger, all or nothing (write-off decision 52), and completes the count, which
+becomes immutable (decision 7).
+"""
+
+import logging
+import uuid
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.auth.public import SecurityContext
+from src.modules.inventory.public import (
+    CountBalanceNegativeError,
+    CountSurplusWithoutCostError,
+    StockOrigin,
+    StockReference,
+    Unit,
+    lock_stock_items,
+    post_stock_count,
+    to_display,
+)
+from src.modules.stock_count import errors
+from src.modules.stock_count.constants import format_code
+from src.modules.stock_count.database import repository
+from src.modules.stock_count.database.model import (
+    EXECUTION_CORRECTION_INDEX,
+    EventType,
+    ExecutionStatus,
+    ItemStatus,
+    LabelOutcome,
+    StockCountExecution,
+    SurplusStatus,
+)
+from src.modules.stock_count.schemas.executions import CreateExecutionRequest, ExecutionOut
+from src.modules.stock_count.schemas.results import CorrectionRequest, PendingsOut, ValidateRequest
+from src.modules.stock_count.services import movement_check, write_off
+from src.modules.stock_count.services.events import record_event
+from src.modules.stock_count.services.executions import create_ad_hoc, execution_out, get_or_404
+
+logger = logging.getLogger(__name__)
+
+
+def _log(event: str, ctx: SecurityContext, **extra: object) -> None:
+    logger.info(event, extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), **extra})
+
+
+async def _plan(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution, *, lock: bool):
+    items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
+    counted = [item for item in items if item.status != ItemStatus.EXCLUDED.value]
+    if not counted:
+        raise errors.all_items_excluded()
+    pending = [item.item_name for item in counted if item.status == ItemStatus.PENDING.value]
+    if pending:
+        raise errors.items_pending(pending)
+    rounds = await repository.live_rounds(
+        session, company_id=ctx.company_id, count_item_ids=[item.id for item in counted], for_update=lock
+    )
+    if lock:  # the situation read below holds until the commit (write-off decision 52)
+        await lock_stock_items(session, ctx, [item.item_id for item in counted])
+    return counted, rounds, await write_off.plan(session, ctx, execution, items, counted, rounds)
+
+
+async def get_pendings(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> PendingsOut:
+    """What stops the validation now, and what the admin should read before it (decision 113)."""
+    execution = await get_or_404(session, ctx, execution_id)
+    if execution.status != ExecutionStatus.AWAITING_VALIDATION.value:
+        raise errors.execution_status_invalid(execution.status)
+    _, _, plan = await _plan(session, ctx, execution, lock=False)
+    return PendingsOut(
+        cut_at=execution.cut, required=plan.pendings(), warnings=plan.warnings,
+        completeness=plan.completeness.value, missing_items=plan.missing_items,
+    )  # fmt: skip
+
+
+def _resolutions(body: ValidateRequest, counted_ids: set[uuid.UUID], read_portions: set[uuid.UUID]):
+    """Every id of the body must be of this count (D4); a pendency that went away is ignored later."""
+    if any(cause.item_id not in counted_ids for cause in body.causes):
+        raise errors.cause_item_invalid()
+    if any(accepted.item_id not in counted_ids for accepted in body.accepted_surpluses):
+        raise errors.pending_item_invalid("accepted_surpluses")
+    if any(found.portion_id not in read_portions for found in body.found_labels):
+        raise errors.pending_item_invalid("found_labels")
+    accepted = {accepted.item_id: accepted.reason for accepted in body.accepted_surpluses}
+    found = {found.portion_id: found for found in body.found_labels}
+    return accepted, found
+
+
+async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: ValidateRequest) -> ExecutionOut:
+    execution = await get_or_404(session, ctx, execution_id, for_update=True)
+    if execution.status == ExecutionStatus.COMPLETED.value:
+        return await execution_out(session, ctx, execution)  # a lost answer (T15)
+    if execution.status != ExecutionStatus.AWAITING_VALIDATION.value:
+        raise errors.execution_status_invalid(execution.status)
+    items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
+    counted_ids = {item.id for item in items if item.status == ItemStatus.COUNTED.value}
+    read = await repository.read_portions(session, company_id=ctx.company_id, execution_id=execution.id)
+    accepted, found = _resolutions(body, counted_ids, read)
+    if not body.purchases_attested:
+        raise errors.purchases_not_attested()
+    counted, rounds, plan = await _plan(session, ctx, execution, lock=True)
+    unresolved = []
+    for item_plan in plan.items:
+        name = item_plan.item.item_name
+        if item_plan.recount is not None:
+            unresolved.append(("recount", name))
+        elif item_plan.surplus_above_tolerance and item_plan.item.id not in accepted:
+            unresolved.append(("surplus_above_tolerance", name))
+        unresolved.extend(
+            ("used_label_found", f"{name}: {f.row.label_code}") for f in item_plan.found if f.row.portion_id not in found
+        )
+    if unresolved:
+        raise errors.validation_pendings(unresolved)  # nothing written
+    returned = {portion_id for portion_id, resolution in found.items() if resolution.action == "return"}
+    code = format_code(execution.code_number)
+    try:
+        posting = await post_stock_count(
+            session, ctx, StockReference(origin=StockOrigin.STOCK_COUNT, id=execution.id, code=code),
+            [item_plan.line(returned) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=execution.cut,
+        )  # fmt: skip
+    except CountSurplusWithoutCostError as exc:
+        raise errors.surplus_without_cost(_names(plan, exc.item_ids)) from None
+    except CountBalanceNegativeError as exc:
+        raise errors.count_balance_negative(_names(plan, {shortage.item_id for shortage in exc.shortages})) from None
+    written = write_off.written_by_item(posting.lines)
+    causes = {cause.item_id: cause.cause.value for cause in body.causes}
+    totals = {"found_returned": 0, "found_justified": 0, "accepted_surpluses": 0}
+    decisions: list[tuple[EventType, uuid.UUID, str | None, dict]] = []  # recorded before "validated" (Stock-Count 28)
+    for item_plan in plan.items:
+        item = item_plan.item
+        item.written_quantity, item.written_value = written.get(item.item_id, (Decimal(0), Decimal("0.00")))
+        item.tolerance = item_plan.tolerance
+        if item_plan.difference > item_plan.tolerance:
+            item.surplus_status, item.surplus_reason = SurplusStatus.ACCEPTED.value, accepted[item.id]
+            totals["accepted_surpluses"] += 1
+            unit = Unit(item.unit)
+            decisions.append(
+                (
+                    EventType.SURPLUS_ACCEPTED, item.id, accepted[item.id],
+                    {
+                        "difference": str(to_display(item_plan.difference, unit)),
+                        "tolerance": str(to_display(item_plan.tolerance, unit)), "unit": unit.value,
+                    },
+                )  # fmt: skip
+            )
+        elif item_plan.difference > 0:
+            item.surplus_status = SurplusStatus.WITHIN_TOLERANCE.value
+        if item.id in causes:
+            item.cause = causes[item.id]
+        for label in item_plan.labels:
+            label.row.outcome, label.row.outcome_quantity = label.outcome.value, label.quantity
+            label.row.returned_by_name = label.returned_by_name
+        for found_label in item_plan.found:
+            resolution = found[found_label.row.portion_id]
+            if resolution.action == "return":
+                found_label.row.outcome, found_label.row.outcome_quantity = LabelOutcome.FOUND_RETURNED.value, found_label.quantity
+                totals["found_returned"] += 1
+                unit = Unit(item.unit)
+                decisions.append(
+                    (
+                        EventType.LABEL_RETURNED, item.id, None,
+                        {
+                            "lot_code": found_label.row.lot_code, "label": found_label.row.label,
+                            "quantity": str(to_display(found_label.quantity, unit)), "unit": unit.value,
+                        },
+                    )  # fmt: skip
+                )
+            else:
+                found_label.row.outcome, found_label.row.outcome_quantity = LabelOutcome.FOUND_JUSTIFIED.value, 0
+                found_label.row.outcome_reason = resolution.reason
+                totals["found_justified"] += 1
+    checks = await movement_check.check(session, ctx, [(rounds[item.id], item.item_id) for item in counted])
+    for item in counted:
+        rounds[item.id].ledger_marker_end = checks[rounds[item.id].id].marker_now
+    execution.completeness, execution.missing_items = plan.completeness.value, plan.missing_items
+    execution.status = ExecutionStatus.COMPLETED.value
+    execution.validated_at, execution.validated_by, execution.validated_by_name = datetime.now(UTC), ctx.user_id, ctx.name
+    for event_type, count_item_id, reason, details in decisions:
+        await record_event(
+            session, ctx, execution_id=execution.id, event_type=event_type, count_item_id=count_item_id,
+            reason=reason, details=details,
+        )  # fmt: skip
+    await record_event(
+        session, ctx, execution_id=execution.id, event_type=EventType.VALIDATED,
+        details={
+            "items": len(counted), "lines": len(posting.lines), "purchases_attested": True,
+            "completeness": plan.completeness.value, **totals,
+        },
+    )  # fmt: skip
+    await session.commit()
+    _log("stock_count_execution_validated", ctx, execution_id=str(execution.id), lines=len(posting.lines))
+    return await execution_out(session, ctx, execution)
+
+
+def _names(plan: write_off.WriteOffPlan, stock_item_ids) -> list[str]:
+    ids = set(stock_item_ids)
+    return [item_plan.item.item_name for item_plan in plan.items if item_plan.item.item_id in ids]
+
+
+async def create_correction(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: CorrectionRequest
+) -> ExecutionOut:
+    """A new ad hoc count linked to the original (decision 31), with its items preselected. The
+    original never changes; it shows `corrected_by`."""
+    original = await get_or_404(session, ctx, execution_id, for_update=True)  # one correction at a time
+    if original.status != ExecutionStatus.COMPLETED.value:
+        raise errors.correction_not_allowed()
+    active = await repository.get_correction_of(session, company_id=ctx.company_id, execution_id=original.id)
+    if active is not None:
+        raise errors.already_corrected(format_code(active.code_number))
+    items = [
+        item
+        for item in await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=original.id)
+        if item.status != ItemStatus.EXCLUDED.value
+    ]
+    by_id = {item.id: item for item in items}
+    if body.item_ids is not None:
+        if any(item_id not in by_id for item_id in body.item_ids):
+            raise errors.selection_invalid("item_ids")
+        items = [by_id[item_id] for item_id in dict.fromkeys(body.item_ids)]
+    request = CreateExecutionRequest(
+        scope="items",
+        item_ids=[item.item_id for item in items],
+        responsible_id=body.responsible_id,
+        modality=body.modality,
+        instructions=body.instructions,
+        start=body.start,
+    )
+    try:
+        return await create_ad_hoc(session, ctx, request, corrects=original)
+    except IntegrityError as exc:
+        if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) == EXECUTION_CORRECTION_INDEX:
+            active = await repository.get_correction_of(session, company_id=ctx.company_id, execution_id=original.id)
+            raise errors.already_corrected(format_code(active.code_number)) from None
+        raise

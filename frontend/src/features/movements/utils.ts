@@ -1,7 +1,9 @@
-import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
+import type { BadgeTone } from '@/shared/components'
+import type { DeclaredLossDraft } from '@/shared/composables/useDeclaredLoss'
+import { addDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { TYPE_LABELS } from './constants'
-import type { BaseUnit, Movement, MovementItem, MovementLot, MovementOrigin, MovementPackage, MovementType, Period, PeriodPreset, Unit } from './types'
+import { LOSS_CAUSE_LABELS, LOSS_SITUATION_TONES, TYPE_BADGES, UNIT_LABELS, type TypeBadge } from './constants'
+import type { BaseUnit, DeclaredLoss, ItemKind, LossesSummary, Movement, MovementItem, MovementOrigin, MovementPackage, MovementType, MyMovement, Period, PeriodPreset, SavedLoss, Unit } from './types'
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
@@ -151,42 +153,164 @@ export function priceDeviation(price: string, lastPurchase: string): number {
   return Math.round((Number(price) / Number(lastPurchase) - 1) * 100)
 }
 
-const CREATED_LABELS: Partial<Record<Movement['movement_type'], [string, string]>> = {
-  purchase: ['Entrada', 'registrada'],
-  production_use: ['Saída', 'registrada'],
-  waste: ['Perda', 'registrada'],
-  stock_adjustment: ['Ajuste', 'registrado'],
+/** "03/12 às 14:20" (H03, H04). */
+export function shortDateTime(iso: string): string {
+  const [date = '', time = ''] = formatDateTime(iso).split(' ')
+  return `${date.slice(0, 5)} às ${time}`
 }
 
-/** "Entrada de 15 kg de Filé mignon registrada."; the adjustment keeps its sign (§10). */
-export function createdNotice(movement: Movement): string {
-  const [label, done] = CREATED_LABELS[movement.movement_type] ?? ['Lançamento', 'registrado']
-  const quantity =
-    movement.movement_type === 'stock_adjustment'
-      ? formatSignedQuantity(movement.quantity, movement.quantity_unit)
-      : formatQuantity(movement.quantity.replace(/^-/, ''), movement.quantity_unit)
-  return `${label} de ${quantity} de ${movement.item.name} ${done}.`
+/** DD/MM of an instant, in the browser's day. */
+function dayMonth(iso: string): string {
+  const day = new Date(iso)
+  return `${String(day.getDate()).padStart(2, '0')}/${String(day.getMonth() + 1).padStart(2, '0')}`
 }
-
-// --- lots (Transactions 14) -----------------------------------------------------------------
 
 /**
- * A stored valid lot of the same item that expires before the chosen one (decision 68): the
- * warning of the field. It never blocks (Transactions 13 D3).
+ * The notice of a new Entrada (J02): received up to the last validated count of its item, it
+ * only shows in the next one (count decision 104).
  */
-export function earlierExpiring(chosen: MovementLot, lots: MovementLot[]): MovementLot | null {
-  const usable = lots.filter(
-    (lot) =>
-      lot.id !== chosen.id &&
-      (lot.status === 'valid' || lot.status === 'expiring') &&
-      compareDecimal(addDecimal(lot.balance, `-${lot.separated_quantity}`, 3), '0') > 0 &&
-      lot.expires_at < chosen.expires_at,
-  )
-  return usable.sort((a, b) => a.expires_at.localeCompare(b.expires_at))[0] ?? null
+export function createdNotice(movement: Pick<Movement, 'effective_at'>, lastCountedAt: string | null): string {
+  if (lastCountedAt && new Date(movement.effective_at).getTime() <= new Date(lastCountedAt).getTime()) {
+    return `Entrada registrada. Ela foi recebida antes do corte de ${dayMonth(lastCountedAt)}, que já foi validado: a diferença aparece na contagem seguinte.`
+  }
+  return 'Entrada registrada.'
 }
 
 /** The label of a type; a Saída of a production order is "Consumo em OP" (decision 72). */
-export function typeLabel(type: MovementType, origin: MovementOrigin | null): string {
-  return type === 'production_use' && origin === 'production' ? 'Consumo em OP' : TYPE_LABELS[type]
+/** Label and tone of a line (J03): the origin and the kind of the item split some types. */
+export function typeBadge(type: MovementType, origin: MovementOrigin | null, kind: ItemKind = 'raw'): TypeBadge {
+  switch (type) {
+    case 'purchase':
+      return TYPE_BADGES.purchase
+    case 'count_consumption':
+      return kind === 'semi_prepared' ? TYPE_BADGES.withoutReading : TYPE_BADGES.countConsumption
+    case 'count_surplus':
+      return TYPE_BADGES.countSurplus
+    case 'label_use':
+      return TYPE_BADGES.labelUse
+    case 'label_return':
+      return TYPE_BADGES.labelReturn
+    case 'production_use':
+      return origin === 'production' ? TYPE_BADGES.productionUse : TYPE_BADGES.exit
+    case 'production_output':
+      return TYPE_BADGES.productionOutput
+    case 'waste':
+      return origin === 'production' ? TYPE_BADGES.discard : TYPE_BADGES.loss
+    case 'reversal':
+      return TYPE_BADGES.reversal
+    case 'stock_adjustment':
+      return TYPE_BADGES.adjustment
+    case 'sale_consumption':
+      return TYPE_BADGES.saleConsumption
+    case 'initial_balance':
+      return TYPE_BADGES.initialBalance
+  }
 }
 
+// --- declared losses (Transactions 20) ---------------------------------------------------------
+
+/** "0,5 kg": the quantity as typed, in its unit. */
+export function lossQuantityText(loss: Pick<DeclaredLoss, 'quantity' | 'unit'>): string {
+  return formatQuantity(loss.quantity, UNIT_LABELS[loss.unit] ?? loss.unit)
+}
+
+/** "Em aberto", "Na contagem · CT-0041 validada"... and the tone of the badge (H01). */
+export function lossSituation(loss: Pick<DeclaredLoss, 'situation' | 'count'>): { label: string; tone: BadgeTone } {
+  const tone = LOSS_SITUATION_TONES[loss.situation]
+  const counted = loss.count ? ` · ${loss.count.code} validada` : ''
+  switch (loss.situation) {
+    case 'open':
+      return { label: 'Em aberto', tone }
+    case 'counted':
+      return { label: `Na contagem${counted}`, tone }
+    case 'exceeds':
+      return { label: `Maior que a saída${counted}`, tone }
+    case 'cancelled':
+      return { label: 'Cancelada', tone }
+  }
+}
+
+/** "Aparelho" or "App": where the loss was declared; the device name is not read yet (Inventory 35 §2). */
+export function lossPlace(loss: Pick<DeclaredLoss, 'from_device'>): string {
+  return loss.from_device ? 'Aparelho' : 'App'
+}
+
+/** "desde o corte de 29/11", or "desde sempre" before any validated count (H01). */
+export function lossesSinceText(summary: Pick<LossesSummary, 'since'>): string {
+  return summary.since ? `desde o corte de ${dayMonth(summary.since)}` : 'desde sempre'
+}
+
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+/** "2026-11" → "em novembro". */
+export function monthText(month: string): string {
+  const index = Number(month.split('-')[1]) - 1
+  return MONTHS[index] ? `em ${MONTHS[index]}` : ''
+}
+
+/** "perda" / "perdas", for the table footer. */
+export function lossesNoun(count: number): string {
+  return count === 1 ? 'perda' : 'perdas'
+}
+
+/** "2 kg de Tomate": the quantity and the item of a saved loss, for the notices (§5.5). */
+export function savedLossText(loss: SavedLoss): string {
+  return `${lossQuantityText(loss)} de ${loss.item.name}`
+}
+
+/** A row of the tab as the dialog takes it; the count code only once a count explained it. */
+export function toLossDraft(loss: DeclaredLoss): DeclaredLossDraft {
+  return {
+    id: loss.id,
+    item: { id: loss.item.id, name: loss.item.name, unit: loss.item.unit },
+    quantity: loss.quantity,
+    unit: loss.unit,
+    cause: loss.cause,
+    occurredAt: loss.occurred_at,
+    actorName: loss.actor_name,
+    createdAt: loss.created_at,
+    countCode: loss.situation === 'counted' || loss.situation === 'exceeds' ? (loss.count?.code ?? null) : null,
+  }
+}
+
+// --- Minhas movimentações (Inventory 34) --------------------------------------------------------
+
+/** The local day of an instant, as a key: "2026-12-03". */
+export function localDayKey(iso: string): string {
+  const day = new Date(iso)
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+}
+
+/** "Hoje, 03/12", "Ontem, 02/12" or "01/12" (B11), in the browser's day. */
+export function dayHeading(iso: string, now: Date = new Date()): string {
+  const day = startOfDay(new Date(iso)).getTime()
+  if (day === startOfDay(now).getTime()) return `Hoje, ${dayMonth(iso)}`
+  if (day === addDays(now, -1).getTime()) return `Ontem, ${dayMonth(iso)}`
+  return dayMonth(iso)
+}
+
+/** The two lines of the item: "{item} · {porção}" and the lot, the order or the cause (§11.3). */
+export function myMovementItemText(row: MyMovement): { title: string; detail: string | null } {
+  const title = row.label ? `${row.item.name} · ${row.label}` : row.item.name
+  if (row.kind === 'production') return { title, detail: row.reference_code }
+  if (row.kind === 'declared_loss') return { title, detail: row.cause ? LOSS_CAUSE_LABELS[row.cause] : null }
+  return { title, detail: row.lot_code }
+}
+
+/**
+ * A declared loss of the cook's list as the dialog takes it (§11.6): the row has no created_at,
+ * so the description says the day of the loss (D2); editable means no count explained it (106).
+ */
+export function toKitchenLossDraft(row: MyMovement): DeclaredLossDraft {
+  return {
+    id: row.loss_id ?? row.id,
+    item: { id: row.item.id, name: row.item.name, unit: row.item.unit },
+    quantity: row.quantity,
+    unit: row.item.unit,
+    cause: row.cause ?? 'other',
+    occurredAt: row.occurred_at,
+    actorName: row.actor_name,
+    createdAt: row.occurred_at,
+    countCode: null,
+  }
+}

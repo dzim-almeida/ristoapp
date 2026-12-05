@@ -1,4 +1,5 @@
-// Responses of the production orders (Production 03 §5).
+// Responses of the production orders (Production 03 §5; Production 20 and 21: no reservation, no
+// stock figure for the cook, the readings of the order).
 import { z } from 'zod'
 
 // A lot as other records point to it; lot.schema.ts reuses it
@@ -37,8 +38,7 @@ export const orderListItemSchema = z.object({
   author_name: z.string().min(1),
   /** Who closed a closed order, who opened a pending one (operational decision 48). */
   responsible_name: z.string().min(1),
-  /** Pending with semi-prepared items: "Falta separar" or "Separado" (V6). */
-  separation_status: z.enum(['separated', 'missing']).nullable(),
+  // No separation status: the order reserves nothing (count decisions 88 and 89)
   /** The lot of a completion (Production 07). */
   lot: lotRefSchema.nullable(),
 })
@@ -51,7 +51,10 @@ export const ordersSummarySchema = z.object({
 
 // --- detail and closing (Production 06) -------------------------------------------------------
 
-export const lossCategorySchema = z.enum(['burn', 'contamination', 'weighing_error', 'other'])
+/** The five causes of a declared loss, and burn and weighing_error of before, kept for the history
+ * (Production 20 D1). The form offers the five only. */
+export const lossCategorySchema = z.enum(['spoiled', 'dropped', 'contamination', 'prep_error', 'other', 'burn', 'weighing_error'])
+export const lossCauseSchema = z.enum(['spoiled', 'dropped', 'contamination', 'prep_error', 'other'])
 
 const orderItemRefSchema = z.object({
   id: z.uuid(),
@@ -61,12 +64,42 @@ const orderItemRefSchema = z.object({
   is_active: z.boolean(),
 })
 
-/** A lot (null = "Sem lote") an item comes from: planned or consumed (V3). */
+/** A lot (null = "Sem lote") an item came from, net of what came back (V3). */
 export const consumedLotSchema = z.object({
   lot: lotRefSchema.nullable(),
   quantity: decimalTextSchema,
-  /** Planned: "Porção 1 de 6" from the separation; consumed: null. */
-  portions_label: z.string().nullable(),
+})
+
+/** A return or a leftover of a reading (Inventory 30). */
+export const labelReturnEntrySchema = z.object({
+  kind: z.enum(['return', 'leftover']),
+  quantity: decimalTextSchema,
+  actor_name: z.string().min(1),
+  justification: z.string().nullable(),
+  created_at: z.string().min(1),
+})
+
+/** LabelUseOut of Inventory 30: a reading of a label, here inside an order or of a lot. Own copy:
+ * features do not import each other. */
+export const labelUseSchema = z.object({
+  id: z.uuid(),
+  lot: lotRefSchema,
+  portion_number: z.number().int().positive(),
+  portion_label: z.string().min(1),
+  unit: unitSchema,
+  quantity: decimalTextSchema,
+  returned_quantity: decimalTextSchema,
+  remaining_quantity: decimalTextSchema,
+  actor_name: z.string().min(1),
+  used_at: z.string().min(1),
+  /** The order it was read in. */
+  reference: z.object({ id: z.uuid(), code: z.string() }).nullable(),
+  returns: z.array(labelReturnEntrySchema),
+  can_return: z.boolean(),
+  /** Admin, past the time limit: password and justification (count decision 139). */
+  needs_password: z.boolean(),
+  return_refusal: z.string().nullable(),
+  can_label_leftover: z.boolean(),
 })
 
 const shelfLifeSchema = z.object({ value: z.number().int(), unit: z.enum(['hours', 'days']), hours: z.number().int() })
@@ -87,28 +120,27 @@ export const orderLotSchema = z.object({
   status: z.enum(['valid', 'expiring', 'expired', 'depleted']),
   conservation_mode: z.object({ name: z.string().min(1), temperature_range: z.string(), shelf_life: shelfLifeSchema }),
   label_count: z.number().int().nonnegative(),
-  balance: decimalTextSchema,
+  /** Admin and stockist only: the cook and the device never see what is left (count decision 122). */
+  balance: decimalTextSchema.optional(),
   limited_by: lotRefSchema.nullable(),
+  /** "Origem não informada": a semi-prepared item without any reading (count decision 91). */
   origin_unlotted: z.boolean(),
+  /** A label read in the order was given back after it (count decision 125). */
+  origin_corrected: z.boolean(),
 })
 
+/** OrderItemOut and OrderItemCookOut in one schema: the R$ fields only come to admin and stockist (D5). */
 export const orderItemSchema = z.object({
   item: orderItemRefSchema,
   required_quantity: decimalTextSchema,
-  // Only while pending: the physical balance now and its status
-  balance_quantity: decimalTextSchema.nullable(),
-  status: z.enum(['available', 'partial', 'missing']).nullable(),
-  // R$ posted at the closing; null for cooks and before it
-  posted_total_value: decimalTextSchema.nullable(),
-  posted_unit_cost: decimalTextSchema.nullable(),
-  // Semi-prepared items (Production 07, V3): coverage while pending, lots consumed when completed
-  separated_quantity: decimalTextSchema.nullable(),
-  missing_quantity: decimalTextSchema.nullable(),
-  /** "Leia primeiro" (decision 60); pending only. */
-  suggested_lot: lotRefSchema.nullable(),
-  /** What the PVPS would consume from the separated now. */
-  planned_lots: z.array(consumedLotSchema),
+  /** Read in the order and not given back; semi-prepared only. */
+  read_quantity: decimalTextSchema.nullable(),
+  /** Pending and semi-prepared: the lots that expire first (count decision 89). */
+  use_first: z.array(lotRefSchema),
   consumed_lots: z.array(consumedLotSchema),
+  // R$ posted at the closing: absent for cooks and the device, null before it
+  posted_total_value: decimalTextSchema.nullable().optional(),
+  posted_unit_cost: decimalTextSchema.nullable().optional(),
 })
 
 /** OrderOut of Production 03 §5: the list item plus the detail. */
@@ -120,13 +152,17 @@ export const orderSchema = orderListItemSchema.extend({
   loss_category: lossCategorySchema.nullable(),
   justification: z.string().nullable(),
   items: z.array(orderItemSchema),
-  // Values in R$ (decision 26): null for cooks
-  real_cost: decimalTextSchema.nullable(),
-  real_unit_cost: decimalTextSchema.nullable(),
-  theoretical_cost: decimalTextSchema.nullable(),
-  theoretical_unit_cost: decimalTextSchema.nullable(),
-  theoretical_missing_cost: z.boolean().nullable(),
-  loss_cost: decimalTextSchema.nullable(),
+  /** Read inside the order, in the order made, given back ones included. */
+  label_uses: z.array(labelUseSchema),
+  // Values in R$ (decision 26): absent for cooks and the device (D5)
+  real_cost: decimalTextSchema.nullable().optional(),
+  real_unit_cost: decimalTextSchema.nullable().optional(),
+  /** "Custo incompleto": some item without any cost counted as zero. */
+  real_missing_cost: z.boolean().nullable().optional(),
+  theoretical_cost: decimalTextSchema.nullable().optional(),
+  theoretical_unit_cost: decimalTextSchema.nullable().optional(),
+  theoretical_missing_cost: z.boolean().nullable().optional(),
+  loss_cost: decimalTextSchema.nullable().optional(),
   /** Copied at the opening; empty on an order from before the lots. */
   shelf_lives: z.array(orderShelfLifeSchema),
   /** The full lot of a completion (Production 07). */

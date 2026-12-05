@@ -6,13 +6,13 @@ import type { ApiError } from '@/shared/api/errors'
 import { BaseButton, BaseConfirmDialog } from '@/shared/components'
 
 import { useProductionApi } from '../composables/useProductionApi'
-import type { LotListItem, OperatorIdentity } from '../types'
+import type { AnyLot, AnyLotListItem, OperatorIdentity } from '../types'
 import DeviceActionDialog from './DeviceActionDialog.vue'
 import LotDiscardReview from './LotDiscardReview.vue'
 
 const { lot, busy = false, error = null, pinError = null } = defineProps<{
-  /** A row of the list is enough (Production 14): the code, the balance and the unit. */
-  lot: Pick<LotListItem, 'code' | 'balance' | 'item'>
+  /** A row of the list is enough (Production 14). */
+  lot: AnyLot | AnyLotListItem
   busy?: boolean
   /** LOT_NOT_EXPIRED, LOT_DEPLETED: the message of the server (§10). */
   error?: string | null

@@ -3,13 +3,14 @@ import { Tag } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, StaleBalanceMarker, type StaleBalanceState, type TableColumn } from '@/shared/components'
+import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import { AVERAGE_COST_LABEL } from '../constants'
 import { ITEM_DETAIL_ROUTE_NAME } from '../route'
 import type { ItemAction, ItemListEntry } from '../types'
 import { formatQuantity, formatUnitCost } from '../utils'
+import CountedAgo from './CountedAgo.vue'
 import ItemActionsMenu from './ItemActionsMenu.vue'
 import StockLevelBadge from './StockLevelBadge.vue'
 
@@ -23,7 +24,6 @@ const {
   error = null,
   hasFilters = false,
   semiPreparedView = false,
-  staleBalance = null,
 } = defineProps<{
   items: ItemListEntry[]
   /** Value column: hidden from cooks (decision 16). */
@@ -39,8 +39,6 @@ const {
   /** Message of the failed load. */
   error?: string | null
   hasFilters?: boolean
-  /** When the sales were last posted: the marker beside "Saldo" (Inventory 26; never for the cook). */
-  staleBalance?: StaleBalanceState | null
   /** The kind selector shows the semi-prepared items: they come from recipes only (decision 38). */
   semiPreparedView?: boolean
 }>()
@@ -116,15 +114,13 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
           <span class="truncate" :title="row.category.is_active ? row.category.name : undefined">{{ row.category.name }}</span>
         </span>
       </template>
-      <template v-if="staleBalance" #header-stock="{ column }">
-        <span class="inline-flex items-center gap-1.5">
-          <StaleBalanceMarker :state="staleBalance" />
-          {{ column.label }}
-        </span>
-      </template>
       <template #cell-stock="{ row }">
-        <span data-part="stock" class="font-semibold whitespace-nowrap tabular-nums" :class="isAlarming(row) ? 'text-danger' : strongText(row)">
-          {{ formatQuantity(row.stock, row.unit) }}
+        <!-- "contado há X dias" under the balance (Inventory 32 §11.1, I01) -->
+        <span class="flex flex-col items-end gap-0.5">
+          <span data-part="stock" class="font-semibold whitespace-nowrap tabular-nums" :class="isAlarming(row) ? 'text-danger' : strongText(row)">
+            {{ formatQuantity(row.stock, row.unit) }}
+          </span>
+          <CountedAgo :at="row.last_counted_at" class="min-w-14" />
         </span>
       </template>
       <template #cell-minStock="{ row }">

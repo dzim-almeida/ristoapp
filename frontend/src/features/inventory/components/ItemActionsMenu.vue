@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { EllipsisVertical, Eye, PackageCheck, PackageX } from '@lucide/vue'
+import { EllipsisVertical, Eye, PackageCheck, PackageX, TriangleAlert } from '@lucide/vue'
 
 import { BaseDropdownMenu, BaseDropdownMenuItem, BaseIconButton } from '@/shared/components'
+import { isDeclaredLossAvailable } from '@/shared/composables/useDeclaredLoss'
 
 import { ITEM_DETAIL_ROUTE_NAME } from '../route'
 import type { ItemAction, ItemListEntry } from '../types'
@@ -26,6 +27,14 @@ const emit = defineEmits<{ request: [action: ItemAction, item: ItemListEntry] }>
 
     <BaseDropdownMenuItem :icon="Eye" :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: item.id } }">
       Ver detalhes
+    </BaseDropdownMenuItem>
+    <!-- A raw item, active or not, while the loss dialog is mounted (Inventory 32 §11.3) -->
+    <BaseDropdownMenuItem
+      v-if="item.kind === 'raw' && isDeclaredLossAvailable()"
+      :icon="TriangleAlert"
+      @select="emit('request', { kind: 'declare-loss' }, item)"
+    >
+      Declarar perda
     </BaseDropdownMenuItem>
     <!-- A semi-prepared item follows its recipe (Inventory 13 D4) -->
     <template v-if="canEdit && item.kind !== 'semi_prepared'">

@@ -8,6 +8,8 @@
 | Bloqueia     | Production 04, Production 05, Production 06 |
 | Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 14, 16, 17, 18, 26, 30, 31, 32 e 34; Figma `Visão Geral de Produção` (`480-538`) e `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINKS.md`](../../../docs/production/figma/LINKS.md) |
 
+> **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Production 20](./SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) tira saldo e situação do detalhe e dá ao cozinheiro um schema sem R$.
+
 > **Revisão 1 (2026-10-29) — implementação:** (1) O erro de período invertido do `OrdersSummaryQuery` sai com `field` `day_to`, montado como o `field_error` do estoque (que não está no contrato). (2) Fora da lista: `tests/modules/production/conftest.py` ganhou `five_orders` (OPs A a E do §10, com mais 50 kg de Tomate pelo mesmo custo médio, porque A, B e D somam 90 kg e a cozinha tem 50; `created_at` um minuto à parte, porque `now()` empata na transação do teste).
 
 > **Revisão 2 (2026-10-30) — filtros de período e categoria (pedido do usuário):** `GET /orders` aceita `category_id` (categoria **atual** da ficha, por `recipes/public.py:get_recipe_ids_in_category`; desconhecida ou de outra empresa lista vazio) e `created_from`/`created_to` (abertura, início inclusivo e fim exclusivo, com fuso, cada um opcional; fim antes ou igual ao início → 422 em `created_to`). O erro de período do `OrdersSummaryQuery` passou a usar o mesmo `_period_error`. Testes em `test_orders_list.py`.

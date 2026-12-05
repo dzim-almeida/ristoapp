@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import select
 
 from src.modules.auth.public import CompanyRole, SecurityContext
-from src.modules.inventory.database.model import StockMovement
+from src.modules.inventory.database.model import StockDeclaredLoss, StockMovement
 from src.modules.production import public
 from src.modules.production.database.model import ProductionOrder
 from tests.modules.production.conftest import ORDERS_URL, selection
@@ -96,15 +96,16 @@ async def test_cancel_with_device_writes_the_closed_device(db_session, kitchen, 
     [created] = await public.open_orders(db_session, cook, _selection(kitchen["molho"]))
     body = {"kind": kind, "justification": "Molho queimou no fundo da panela"}
     if kind == "loss":
-        body["category"] = "burn"
+        body["category"] = "prep_error"
     await public.cancel_order(
         db_session, cook, created.id, TypeAdapter(public.CancellationRequest).validate_python(body), device_id=DEVICE_ID
     )
 
     order = await _order(db_session, created.id)
-    lines = await _lines(db_session, created.id)
+    losses = await db_session.scalars(select(StockDeclaredLoss.device_id).where(StockDeclaredLoss.reference_id == created.id))
     assert order.closed_device_id == DEVICE_ID
-    assert {line.device_id for line in lines} == ({str(DEVICE_ID)} if kind == "loss" else set())
+    assert await _lines(db_session, created.id) == []  # nothing leaves the stock (Production 20)
+    assert set(losses) == ({str(DEVICE_ID)} if kind == "loss" else set())
 
 
 async def test_responsible_is_who_opened_while_pending_and_who_closed_after(client, db_session, kitchen, company_a, cook_a, as_admin, as_cook):

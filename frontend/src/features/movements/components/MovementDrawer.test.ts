@@ -11,6 +11,7 @@ import { BaseDecimalInput, BaseTooltipProvider } from '@/shared/components'
 import { BOX, ITEM_ID, movement, movementItem } from '../fixtures'
 import { movementsService } from '../service'
 import { toMovementFeedback } from '../composables/useCreateMovement'
+import { localDateTime, RECEIVED_AT_IN_FUTURE } from '../schemas/movement-form.schema'
 import MovementDrawer from './MovementDrawer.vue'
 
 let wrapper: VueWrapper | undefined
@@ -45,11 +46,42 @@ async function openDrawer(onCreated: (value: unknown) => void = () => {}) {
 }
 
 const confirmButton = () =>
-  [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) =>
-    button.textContent?.trim().startsWith('Confirmar'),
+  [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+    (button) => button.textContent?.trim() === 'Registrar entrada',
   )!
 
+async function chooseFilet(panel: HTMLElement, item = movementItem()) {
+  vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
+    { id: ITEM_ID, name: item.name, sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
+  ])
+  vi.spyOn(movementsService, 'getItem').mockResolvedValue(item)
+  const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
+  search.value = 'fil'
+  search.dispatchEvent(new Event('input'))
+  await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
+  ;(document.querySelector('[role="option"]') as HTMLElement).click()
+  await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
+}
+
+const fieldValue = (panel: HTMLElement, name: string) => panel.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value
+
 describe('MovementDrawer', () => {
+  it('is the Entrada only: no type, no lot, and the receipt starts at now', async () => {
+    // Transactions 20 · case 01
+    const now = localDateTime(new Date())
+    const panel = await openDrawer()
+
+    expect(panel.textContent).toContain('Nova Entrada')
+    expect(panel.textContent).toContain('Compra ou recebimento de insumo bruto.')
+    // The only radios are the cost mode (price per unit or total)
+    expect([...panel.querySelectorAll('[role="radio"]')].map((node) => node.textContent?.trim())).not.toContain('Saída')
+    expect(panel.textContent).not.toContain('Tipo de movimentação')
+    expect(panel.textContent).not.toContain('Lote')
+    expect(fieldValue(panel, 'received-date')).toBe(now.date)
+    expect(fieldValue(panel, 'received-time')).toBe(now.time)
+    expect(panel.textContent).toContain('Saída, Perda e Ajuste')
+  })
+
   it('keeps quantity, cost, reason and the confirm button off until an item is chosen', async () => {
     // Transactions 06 · case 15
     const panel = await openDrawer()
@@ -57,41 +89,16 @@ describe('MovementDrawer', () => {
     expect(panel.querySelector<HTMLInputElement>('input[name="quantity"]')!.disabled).toBe(true)
     expect(panel.querySelector<HTMLInputElement>('input[name="cost"]')!.disabled).toBe(true)
     expect(panel.querySelector<HTMLInputElement>('input[name="reason"]')!.disabled).toBe(true)
-    expect(confirmButton().textContent?.trim()).toBe('Confirmar entrada')
     expect(confirmButton().disabled).toBe(true)
     expect(panel.textContent).toContain('Rafael Souza')
     expect(panel.textContent).toContain('Estoquista')
   })
 
-  it('switches to an outgoing movement: no price field, reason required, new button', async () => {
-    // Transactions 06 · case 16
-    const panel = await openDrawer()
-
-    const outgoing = [...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Saída'))!
-    outgoing.click()
-    await flushPromises()
-
-    expect(panel.querySelector('input[name="cost"]')).toBeNull()
-    expect(panel.textContent).toContain('Baixa pelo custo médio')
-    expect(panel.textContent).not.toContain('Origem / motivo (opcional)')
-    expect(confirmButton().textContent?.trim()).toBe('Confirmar saída')
-  })
-
-  it('chooses the item, fills the form and sends the purchase', async () => {
-    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
-      { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
-    ])
-    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+  it('chooses the item, fills the form and sends the purchase with the receipt', async () => {
     const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement())
     const created = vi.fn()
     const panel = await openDrawer(created)
-
-    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
-    search.value = 'fil'
-    search.dispatchEvent(new Event('input'))
-    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
-    ;(document.querySelector('[role="option"]') as HTMLElement).click()
-    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
+    await chooseFilet(panel, movementItem({ last_counted_at: '2026-11-29T23:00:00-03:00' }))
 
     const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
     quantity!.vm.$emit('update:modelValue', '15')
@@ -102,7 +109,8 @@ describe('MovementDrawer', () => {
     confirmButton().click()
     await flushPromises()
 
-    expect(create).toHaveBeenCalledWith({
+    const body = create.mock.calls[0]![0]
+    expect(body).toMatchObject({
       movement_type: 'purchase',
       item_id: ITEM_ID,
       // BaseDecimalInput hands its places over: 3 in the quantity, 4 in the unit price
@@ -110,62 +118,35 @@ describe('MovementDrawer', () => {
       unit: 'kg',
       cost: { unit_price: '100.0000' },
     })
-    expect(created).toHaveBeenCalledWith(movement())
+    // The minute typed in the field, in the browser's offset
+    const now = localDateTime(new Date())
+    expect('received_at' in body && localDateTime(new Date(body.received_at))).toEqual(now)
+    // The item's last count goes with the movement: the page words the notice (case 03)
+    expect(created).toHaveBeenCalledWith(movement(), '2026-11-29T23:00:00-03:00')
   })
 
-  it('shows the field errors after a submit without the reason', async () => {
-    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
-      { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
-    ])
-    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
+  it('refuses a receipt in the future in the field, without a call', async () => {
+    // Transactions 20 · case 02
     const create = vi.spyOn(movementsService, 'createMovement')
     const panel = await openDrawer()
-    ;[...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Perda'))!.click()
-    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
-    search.value = 'fil'
-    search.dispatchEvent(new Event('input'))
-    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
-    ;(document.querySelector('[role="option"]') as HTMLElement).click()
-    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
-    wrapper!.findAllComponents(BaseDecimalInput)[0]!.vm.$emit('update:modelValue', '2')
+    await chooseFilet(panel)
+    const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
+    quantity!.vm.$emit('update:modelValue', '15')
+    cost!.vm.$emit('update:modelValue', '100.00')
+    const nextYear = new Date().getFullYear() + 1
+    const date = panel.querySelector<HTMLInputElement>('input[name="received-date"]')!
+    date.value = `01/01/${nextYear}`
+    date.dispatchEvent(new Event('input'))
     await flushPromises()
 
     confirmButton().click()
     await flushPromises()
 
     expect(create).not.toHaveBeenCalled()
-    expect(panel.textContent).toContain('Informe o motivo (mínimo de 3 caracteres).')
+    expect(panel.textContent).toContain(RECEIVED_AT_IN_FUTURE)
   })
 
-  async function chooseFilet(panel: HTMLElement) {
-    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
-      { id: ITEM_ID, name: 'Filé mignon', sku: 'PROD-0012', category: { name: 'Carnes' }, unit: 'kg', stock: '45.500' },
-    ])
-    vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem())
-    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
-    search.value = 'fil'
-    search.dispatchEvent(new Event('input'))
-    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
-    ;(document.querySelector('[role="option"]') as HTMLElement).click()
-    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
-  }
   const unitSelect = () => wrapper!.findComponent({ name: 'MovementQuantityField' }).findComponent({ name: 'BaseSelect' })
-
-  it('goes back to the stock unit when an entry by package becomes an outgoing movement', async () => {
-    // Transactions 09 · case 11
-    const panel = await openDrawer()
-    await chooseFilet(panel)
-    unitSelect().vm.$emit('update:modelValue', `package:${BOX.id}`)
-    await flushPromises()
-    expect(panel.textContent).toContain('Quantidade de embalagens')
-
-    ;[...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Saída'))!.click()
-    await flushPromises()
-
-    expect(unitSelect().props('modelValue')).toBe('kg')
-    expect(panel.querySelector<HTMLInputElement>('input[name="quantity"]')!.value).toBe('')
-    expect(panel.textContent).not.toContain('Tipo de embalagem / unidade')
-  })
 
   it('sends an entry by package with package_id and no unit', async () => {
     // Transactions 09 · acceptance criterion 1
@@ -182,13 +163,14 @@ describe('MovementDrawer', () => {
     confirmButton().click()
     await flushPromises()
 
-    expect(create).toHaveBeenCalledWith({
+    expect(create.mock.calls[0]![0]).toMatchObject({
       movement_type: 'purchase',
       item_id: ITEM_ID,
       quantity: '2',
       package_id: BOX.id,
       cost: { unit_price: '1080.0000' },
     })
+    expect(create.mock.calls[0]![0]).not.toHaveProperty('unit')
   })
 
   it('keeps the inactive package message on the select after going back to the stock unit', async () => {
@@ -217,12 +199,7 @@ describe('MovementDrawer', () => {
 describe('MovementDrawer in the Figma order (Transactions 10)', () => {
   it('puts the responsible before the notes, drops the section titles and shows the amber notice', async () => {
     // Transactions 10 · case 10
-    wrapper = mount(
-      { render: () => h(BaseTooltipProvider, () => h(MovementDrawer, { open: true })) },
-      { attachTo: document.body, global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
-    )
-    await flushPromises()
-    const panel = document.querySelector<HTMLElement>('[role="dialog"]')!
+    const panel = await openDrawer()
 
     const text = panel.textContent ?? ''
     expect(text.indexOf('Responsável')).toBeLessThan(text.indexOf('Observações adicionais'))
@@ -233,33 +210,18 @@ describe('MovementDrawer in the Figma order (Transactions 10)', () => {
   })
 })
 
-describe('MovementDrawer with a semi-prepared item (Inventory 13)', () => {
-  it('moves an entry to "Saída" when a semi-prepared item is chosen', async () => {
-    // Inventory 13 · case 20
-    vi.spyOn(movementsService, 'searchItems').mockResolvedValue([
-      { id: ITEM_ID, name: 'Molho Pomodoro', sku: null, category: { name: 'Semi-preparados' }, unit: 'kg', stock: '3.000' },
-    ])
-    vi.spyOn(movementsService, 'getItem').mockResolvedValue(
-      movementItem({ name: 'Molho Pomodoro', kind: 'semi_prepared', packages: [] }),
-    )
+describe('MovementDrawer with a semi-prepared item (Inventory 13, Transactions 20)', () => {
+  it('blocks the Entrada of a semi-prepared item and says where it comes from', async () => {
     const panel = await openDrawer()
-    expect(confirmButton().textContent?.trim()).toBe('Confirmar entrada')
+    await chooseFilet(panel, movementItem({ name: 'Molho Pomodoro', kind: 'semi_prepared', packages: [] }))
 
-    const search = panel.querySelector<HTMLInputElement>('input[role="combobox"]')!
-    search.value = 'mol'
-    search.dispatchEvent(new Event('input'))
-    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull(), { timeout: 2000 })
-    ;(document.querySelector('[role="option"]') as HTMLElement).click()
-    await vi.waitFor(() => expect(panel.textContent).toContain('Saldo em estoque'))
-
-    expect(confirmButton().textContent?.trim()).toBe('Confirmar saída')
-    const entry = [...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Entrada'))!
-    expect(entry.getAttribute('aria-disabled')).toBe('true')
+    expect(panel.querySelector('[data-part="semi-prepared-note"]')).not.toBeNull()
+    expect(confirmButton().disabled).toBe(true)
   })
 
-  it('shows the API message when an entry of a semi-prepared item is refused', () => {
-    // Inventory 13 §6.4
-    const message = 'Insumos semi-preparados não recebem entrada por compra.'
-    expect(toMovementFeedback(new ApiError(409, 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED', message)).alert).toBe(message)
+  it('drops the item when the API refuses an Entrada of a semi-prepared item', () => {
+    const feedback = toMovementFeedback(new ApiError(422, 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED', 'x'))
+    expect(feedback.alert).toBe('Semi-preparado entra pela produção. Escolha um insumo bruto ou de revenda.')
+    expect(feedback.dropItem).toBe(true)
   })
 })

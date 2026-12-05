@@ -1,11 +1,11 @@
 # Production — Resumo da implementação
 
-_Última atualização: 2026-11-10 (revisão de estoque, fichas e produções: Production 11 a 15); 2026-11-06 (parte 3: lotes, validade e etiquetas; verificação final V1 a V12 feita); 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
+_Última atualização: 2026-12-04 (Stock-Count 22: o contrato antigo da OP, a reserva e a separação removidos); 2026-11-10 (revisão de estoque, fichas e produções: Production 11 a 15); 2026-11-06 (parte 3: lotes, validade e etiquetas; verificação final V1 a V12 feita); 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
 |------|---------|------|
-| Backend | Reservas de saldo e saldo livre no estoque; Saída manual barrada pela reserva | Inventory 14 |
+| Backend | Reservas de saldo e saldo livre no estoque (removidas na Production 20 e na Stock-Count 22) | Inventory 14 |
 | Backend | Tipo `production_output`, origem e referência da OP no livro-razão, estorno recusado, filtro de origem | Transactions 11 |
 | Backend | `recipes/public.py` com a ficha para a OP e o custo teórico dos insumos | Tech-spec 09 |
 | Backend | Módulo `production`: prévia e abertura em lote (`OP-AAAA-NNN`), concluir com custo real, cancelar sem uso, registrar perda, lista, cards e detalhe | Production 01–03 |
@@ -19,7 +19,7 @@ _Última atualização: 2026-11-10 (revisão de estoque, fichas e produções: P
 
 ## Arquivos principais
 - `backend/src/modules/production/` — `services/opening.py`, `services/closing.py`, `services/reading.py`, `database/`, `routers/orders.py`
-- `backend/src/modules/inventory/services/reservations.py` e `production_ledger.py` — contrato usado pelo `production`
+- `backend/src/modules/inventory/services/production_output.py` — contrato usado pelo `production` (Entrada do lote, Inventory 31); o contrato antigo (`reservations.py`, `production_ledger.py`) saiu na Stock-Count 22
 - `frontend/src/features/production/` — views, componentes, composables (`useOrderSelection`, `useOrderPreview`, `useOpenOrders`, `useOrder`, `useCloseOrder`)
 
 ## Como usar / integrar

@@ -8,6 +8,8 @@
 | Bloqueia     | Transactions 14 |
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 49, 62, 66, 68, 72; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 5; preview `Saída com Lote (Light).svg` |
 
+> **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) tira o lote informado na Saída e no Ajuste.
+
 ---
 
 > **Revisão 1 (2026-11-05) — implementação:** (1) `LOT_NOT_FOUND` no corpo vem com `field: lot_id`. (2) As conferências do lote rodam depois das do total (físico, guardado, vencido, livre), com o insumo e o lote travados. (3) `MovementOut.lots` sai com o "Sem lote" primeiro e depois os lotes pela validade: as alocações de um lançamento empatam em `created_at`. (4) Ajuste negativo com `lot_id` é recusado no validador do corpo (`422 VALIDATION_ERROR` no campo `lot_id`); Perda e Entrada recusam o campo como desconhecido.

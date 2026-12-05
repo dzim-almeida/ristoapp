@@ -7,7 +7,7 @@ import { BaseAlert, BaseBadge, BaseButton, BaseDialog, BaseLabel } from '@/share
 
 import { useLotLabels, useLotLabelsQuery } from '../composables/useLotLabels'
 import { useProductionApi } from '../composables/useProductionApi'
-import { lotLabels, shortDateTime } from '../labels'
+import { lotLabels, shortDateTime } from '@/shared/utils/lot-label'
 import type { OperatorIdentity } from '../types'
 
 const { lotId, leftoverIds, summary, operator } = defineProps<{

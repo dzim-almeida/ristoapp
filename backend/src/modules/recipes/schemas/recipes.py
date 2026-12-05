@@ -306,26 +306,36 @@ class RecipeItemRefOut(BaseModel):
     is_active: bool
 
 
-class RecipeLineItemOut(BaseModel):
+class RecipeLineItemCookOut(BaseModel):
+    """An ingredient as the cook sees it: no stock information (count decision 137). A field
+    about the stock goes to RecipeLineItemOut, never here."""
+
     id: uuid.UUID
     name: str
     kind: ItemKind
     unit: Unit
     is_active: bool
-    stock_level: StockLevel
     sub_recipe_id: uuid.UUID | None
 
 
-class RecipeLineOut(BaseModel):
+class RecipeLineItemOut(RecipeLineItemCookOut):
+    stock_level: StockLevel
+
+
+class RecipeLineCookOut(BaseModel):
     id: uuid.UUID
     position: int
-    inventory_item: RecipeLineItemOut
+    inventory_item: RecipeLineItemCookOut
     unit: Unit
     gross_quantity: Decimal
     net_quantity: Decimal
     correction_factor: Decimal
     cost: Decimal | None  # null for cooks (decision 31)
     missing_cost: bool
+
+
+class RecipeLineOut(RecipeLineCookOut):
+    inventory_item: RecipeLineItemOut
 
 
 class RecipeStepOut(BaseModel):
@@ -373,7 +383,9 @@ class ShelfLifeLineOut(BaseModel):
     max_shelf_life: ShelfLifeOut | None  # ceiling of the mode now ("Teto do modo")
 
 
-class RecipeOut(BaseModel):
+class RecipeCookOut(BaseModel):
+    """The recipe a cook and the operational device read (count decisions 122 and 137)."""
+
     id: uuid.UUID
     code: str
     recipe_type: RecipeType
@@ -387,13 +399,17 @@ class RecipeOut(BaseModel):
     portions: int
     prep_time_minutes: int | None
     inventory_item: RecipeItemRefOut | None
-    items: list[RecipeLineOut]
+    items: list[RecipeLineCookOut]
     steps: list[RecipeStepOut]
     shelf_lives: list[ShelfLifeLineOut]  # by position; empty on a final dish and on an old sub-recipe
     missing_cost: bool
     financials: FinalDishFinancialsOut | SubRecipeFinancialsOut | None  # null for cooks
     created_at: datetime
     updated_at: datetime
+
+
+class RecipeOut(RecipeCookOut):
+    items: list[RecipeLineOut]
 
 
 class CostingLineOut(BaseModel):

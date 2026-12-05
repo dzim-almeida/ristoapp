@@ -8,6 +8,8 @@
 | Bloqueia     | Operational 03, Operational 04, Operational 05 |
 | Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 28, 29, 30, 47, 48, 52; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
 
+> **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** a [Production 20](./SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) faz o aparelho receber os schemas do cozinheiro.
+
 > Numeração: a Production 16 está reservada pelo redesenho da devolução, na branch `feat/production-return-redesign`.
 
 > **Revisão 1 (2026-11-13):** implementação, com decisão do usuário.

@@ -1,6 +1,6 @@
 import { formatDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { UNIT_LABELS, UNIT_TO_BASE } from './constants'
+import { COUNTED_AGO_DANGER_DAYS, COUNTED_AGO_WARNING_DAYS, UNIT_LABELS, UNIT_TO_BASE } from './constants'
 import type { BaseUnit, SuggestedCategories, Unit } from './types'
 
 /** "45.500" + kg → "45,5 kg" (no trailing zeros). */
@@ -92,4 +92,29 @@ export function convertDisplayQuantity(value: string, from: Unit, to: Unit): str
   const target = UNIT_TO_BASE[to].factor
   const ratio = source === target ? '1' : source === '1000' ? '1000' : '0.001'
   return multiplyDecimal(value, ratio, 3)
+}
+
+export type CountedAgoTone = 'muted' | 'warning' | 'danger'
+
+/** Calendar days between the local date of `iso` and the one of `now`. */
+export function localDaysSince(iso: string, now: Date = new Date()): number {
+  const at = new Date(iso)
+  const from = Date.UTC(at.getFullYear(), at.getMonth(), at.getDate())
+  const to = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((to - from) / 86_400_000)
+}
+
+/** The tone of a count of `days` ago (count decision 55, provisional: P23). */
+export function countedAgoTone(days: number): CountedAgoTone {
+  if (days > COUNTED_AGO_DANGER_DAYS) return 'danger'
+  return days > COUNTED_AGO_WARNING_DAYS ? 'warning' : 'muted'
+}
+
+/** "contado há 9 dias" under a balance (Inventory 32 §12.8), in the browser's time zone. */
+export function countedAgo(iso: string | null, now: Date = new Date()): { text: string; tone: CountedAgoTone } {
+  if (iso === null) return { text: 'ainda não contado', tone: 'muted' }
+  const days = Math.max(0, localDaysSince(iso, now))
+  if (days === 0) return { text: 'contado hoje', tone: 'muted' }
+  if (days === 1) return { text: 'contado ontem', tone: 'muted' }
+  return { text: `contado há ${days} dias`, tone: countedAgoTone(days) }
 }

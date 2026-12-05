@@ -125,21 +125,66 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
 # Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
 # what the production module reserves
 INVENTORY_PUBLIC_API = {
+    # Reads for the stock count module (Inventory 27 §6.4)
+    "StockMarker",
+    "ItemPackageInfo",
+    "get_stock_markers",
+    "get_unlotted_balances",
+    "get_item_packages",
+    "list_active_item_ids",
+    "list_countable_item_ids",
+    # Ledger of validated counts (Inventory 28 §6.10)
+    "CountBalanceNegativeError",
+    "CountLabelStateError",
+    "CountLine",
+    "CountLotLine",
+    "CountPosting",
+    "CountReversal",
+    "CountReversalBalanceError",
+    "CountReversalConflictError",
+    "CountReversalLabelError",
+    "CountSupersededError",
+    "CountSurplusWithoutCostError",
+    "LedgerLineInfo",
+    "MovementType",
+    "PostedCountLine",
+    "ReversedCountLine",
+    "get_lines_since",
+    "lock_stock_items",
+    "post_stock_count",
+    "reverse_stock_count",
+    # Labels (Inventory 30 §6.9)
+    "CountLabel",
+    "ExpiryAlert",
+    "LabelInfoOut",
+    "LabelLeftoverOut",
+    "LabelLeftoverRequest",
+    "LabelQuery",
+    "LabelReturnOut",
+    "LabelReturnRequest",
+    "LabelUseInfo",
+    "LabelUseOut",
+    "LabelUseRequest",
+    "LotPortionOut",
+    "MovementQuantity",
+    "PortionNumber",
+    "PortionStatus",
+    "acknowledge_expiry_alert",
+    "get_count_labels",
+    "get_label",
+    "get_reference_label_uses",
+    "list_lots_to_use",
+    "list_reference_uses",
+    "label_leftover",
+    "list_expiry_alerts",
+    "list_lot_uses",
+    "register_label_use",
+    "resolve_label",
+    "return_label",
+    "use_label",
     # Resale items (Inventory 24 · case 18)
     "ResaleMark",
     "mark_resale",
-    # Ledger lines of a sale posting (Inventory 23 · case 21)
-    "SaleShortfallReason",
-    "SaleConsumptionRequest",
-    "SaleConsumptionLine",
-    "SaleConsumption",
-    "preview_sale_consumption",
-    "post_sale_consumption",
-    # The whole sale posting is reversed (Transactions 18 · case 18)
-    "ReversedSaleLine",
-    "SaleReversal",
-    "SaleReversalConflictError",
-    "reverse_sale_posting",
     "BaseUnit",
     "ItemKind",
     "StockLevel",
@@ -159,25 +204,42 @@ INVENTORY_PUBLIC_API = {
     "factor_to_base",
     "format_quantity",  # Production 01 §6.9
     "is_compatible",
+    "round_to_base",  # Sales 20
     "to_base",
     "to_display",
-    # Inventory 14 §6.5: reservations of a production order
+    # Stock-Count 22 D3: the reference of a write and the shortage of a check
     "StockOrigin",
     "StockReference",
-    "ReservationLine",
-    "ReservationRequest",
-    "FreeStock",
     "StockShortage",
-    "InsufficientFreeStockError",
-    "reserve_stock",
-    "release_reservations",
-    "get_free_stock",
-    # Transactions 11 §6.5: ledger lines of a production order
-    "PostedLine",
-    "ProductionPosting",
-    "InsufficientStockError",
-    "post_production_completion",
-    "post_production_loss",
+    # Transactions 11 §6.5 and Stock-Count 17: declared losses
+    "LossCause",
+    "DeclaredLossOut",
+    "DeclareLossRequest",
+    "UpdateLossRequest",
+    "DeclaredLossInfo",
+    "DeclaredLossRow",
+    "LossLine",
+    "LossRowFilters",
+    "LossWindow",
+    "cancel_declared_loss",
+    "declare_losses",
+    "get_declared_losses",
+    "list_declared_loss_actors",
+    "list_declared_loss_rows",
+    # Stock-Count 18 §6.1: ledger totals for the count report and the week CMV
+    "EntryWindow",
+    "LedgerTotal",
+    "get_item_ledger_totals",
+    "get_period_ledger_totals",
+    # Stock-Count 23 §6.1: by operational day, for the period CMV
+    "DailyLedgerTotal",
+    "get_daily_ledger_totals",
+    "register_declared_loss",
+    "update_declared_loss",
+    "EstimateLine",
+    "EstimatedLine",
+    "ProductionOutput",
+    "post_production_output",
     # Inventory 16 §6.6: conservation modes and shelf lives
     "ConservationModeInfo",
     "ConservationModeUsage",
@@ -203,12 +265,6 @@ INVENTORY_PUBLIC_API = {
     "ReferenceAllocation",
     "get_lots",
     "get_reference_allocations",
-    # Inventory 18 §6.8: separated stock for the production orders
-    "SeparatedStockInsufficientError",
-    "SeparationCoverage",
-    "SeparationSuggestion",
-    "get_separation_coverage",
-    "suggest_lots_to_separate",
     # Inventory 22: what the operational device reads and writes
     "list_lots",
     "get_lots_summary",
@@ -217,17 +273,19 @@ INVENTORY_PUBLIC_API = {
     "get_lot_labels",
     "list_lot_movements",
     "list_lot_inputs",
-    "list_separations",
-    "get_separations_summary",
     "list_items",
     "list_category_options",
-    "separate",
-    "return_separated",
     "register_label_prints",
     "discard_lot",
-    "register_expired_loss",
     "ListLotsQuery",
     "LotByCodeQuery",
+    "AnyLotListOut",
+    "AnyLotOut",
+    "LotCookListOut",
+    "LotCookOut",
+    "ItemCookOut",
+    "KitchenMovementOut",
+    "list_kitchen_movements",
     "LotListOut",
     "LotOut",
     "LotsSummaryOut",
@@ -235,14 +293,6 @@ INVENTORY_PUBLIC_API = {
     "LotInputOut",
     "LotLabelsOut",
     "LotMovementOut",
-    "ListSeparationsQuery",
-    "SeparationGroupOut",
-    "SeparationsSummaryOut",
-    "SeparateRequest",
-    "SeparationResultOut",
-    "ReturnRequest",
-    "ReturnResultOut",
-    "ExpiredLossRequest",
     "ListItemsQuery",
     "ItemListOut",
     "CategoryOptionOut",
@@ -271,10 +321,13 @@ RECIPES_PUBLIC_API = {
     "get_production_recipes",
     "get_recipe_ids_in_category",
     "get_theoretical_costs",
+    "ItemRecipeUse",  # Tech-spec 17
+    "get_item_recipe_use",
     "conservation_mode_usage",  # Tech-spec 10 §6.5
     # Tech-spec 15: the recipe reads of the operational device
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",
+    "RecipeCookOut",  # Tech-spec 18
     "RecipeListOut",
     "RecipeOut",
     "get_recipe_out",
@@ -315,6 +368,20 @@ PRODUCTION_PUBLIC_API = {
     "OrdersQuery",
     "OrdersSummaryOut",
     "OrdersSummaryQuery",
+    # Production 20: the reading inside an order, the cook's schemas and what the stock count reads
+    "read_label",
+    "AnyClosedOrderOut",
+    "AnyOrderOut",
+    "ClosedOrderCookOut",
+    "OrderCookOut",
+    "CompletedOrderCosts",
+    "CountOrders",
+    "EstimateWindow",
+    "OrderRefInfo",
+    "get_cancelled_loss_orders",
+    "get_completed_order_costs",
+    "get_count_orders",
+    "get_item_estimates",
 }
 
 
@@ -326,4 +393,28 @@ def test_production_public_contract_exposes_the_operational_api_and_no_model():
     exported = [getattr(public, name) for name in public.__all__]
 
     assert set(public.__all__) == PRODUCTION_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+# Sales 20: what the stock count reads of the sales (write-off decision 76)
+SALES_PUBLIC_API = {
+    "DayItem",
+    "ExpectedConsumption",
+    "SalesDay",
+    "SalesGap",
+    "SalesPeriod",
+    "SalesWindow",
+    "get_expected_consumption",
+    "get_sales_period",
+}
+
+
+def test_sales_public_contract_exposes_the_readings_and_no_model():
+    """Sales 20 · §5.2."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.sales.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == SALES_PUBLIC_API
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]

@@ -2,21 +2,20 @@
 import { Package, Receipt, Wallet } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseStatCard, StaleBalanceCaption, type StaleBalanceState } from '@/shared/components'
+import { BaseStatCard } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import { AVERAGE_COST_LABEL, LAST_PURCHASE_LABEL } from '../constants'
 import type { Item, RecipeByItem } from '../types'
 import { displayUnitCost, formatQuantity, formatUnitCost } from '../utils'
+import CountedAgo from './CountedAgo.vue'
 
-const { item, showCosts, recipe = null, staleBalance = null } = defineProps<{
+const { item, showCosts, recipe = null } = defineProps<{
   item: Item
   /** Cost and value: hidden from cooks (decision 16). */
   showCosts: boolean
   /** Recipe of a semi-prepared item: its theoretical cost goes under the average (decision 10). */
   recipe?: RecipeByItem | null
-  /** When the sales were last posted: the caption under the balance (Inventory 26). */
-  staleBalance?: StaleBalanceState | null
 }>()
 
 const averageCost = computed(() => (item.average_cost === null ? null : displayUnitCost(item.average_cost, item.unit)))
@@ -27,11 +26,12 @@ const averageCost = computed(() => (item.average_cost === null ? null : displayU
     <!-- Three numbers in one look (Inventory 08 revision 3): the level is a status and sits by
          the name in the header. A cook sees the stock only, in the same third of the row -->
     <ul data-part="item-summary" class="grid grid-cols-1 items-start gap-4 @xl:grid-cols-3">
-      <!-- The caption sits under the card inside the cell (Inventory 26 §9.3); the grid aligns the
-           cells at the top, so the other cards keep the card's height instead of the cell's -->
+      <!-- "contado há X dias" sits under the card inside the cell, with the color of its tone
+           (Inventory 32 §11.4): the card caption is grey only. The grid aligns the cells at the
+           top, so the other cards keep the card's height instead of the cell's -->
       <li class="flex flex-col gap-2">
         <BaseStatCard label="Saldo atual" :value="formatQuantity(item.stock, item.unit)" :icon="Package" />
-        <StaleBalanceCaption v-if="staleBalance" :state="staleBalance" />
+        <CountedAgo :at="item.last_counted_at" class="px-1" />
       </li>
       <template v-if="showCosts">
         <li>
@@ -41,10 +41,17 @@ const averageCost = computed(() => (item.average_cost === null ? null : displayU
             :value="averageCost?.amount ?? '—'"
             :suffix="averageCost ? `/ ${averageCost.unit}` : undefined"
             :icon="Receipt"
+            caption="média das entradas"
           />
         </li>
         <li>
-          <BaseStatCard label="Valor em estoque" :value="formatMoney(item.stock_value)" :icon="Wallet" tone="brand" />
+          <BaseStatCard
+            label="Valor em estoque"
+            :value="formatMoney(item.stock_value)"
+            :icon="Wallet"
+            tone="brand"
+            caption="saldo × custo médio"
+          />
         </li>
       </template>
     </ul>

@@ -99,7 +99,7 @@ describe('MovementsTable', () => {
     })
     const row = wrapper.get('tbody tr')
 
-    expect(row.get('[data-type="sale_consumption"]').text()).toBe('Consumo por venda')
+    expect(row.get('[data-type="sale_consumption"]').text()).toBe('Consumo de vendas')
     expect(row.get('[data-part="posting-code"]').text()).toBe('VD-2026-001')
     await row.get('button[aria-label^="Ações"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()

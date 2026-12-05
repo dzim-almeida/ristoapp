@@ -1,12 +1,12 @@
 // Pure helpers of the sales screens: dates, percentages and the texts of a line (Sales 10 §9.2).
-import { addDecimal, compareDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
+import { addDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { manualQuantitySchema } from './schemas/manual.schema'
 import type {
   Coverage,
   ImportResult,
+  ItemKindFilter,
   ItemOption,
-  ItemSituation,
   ManualKind,
   ManualLine,
   ManualLineInput,
@@ -14,15 +14,11 @@ import type {
   PairingProduct,
   PeriodPreset,
   PostingListEntry,
-  PostingItem,
   PostingPeriod,
   PostingRequest,
   PreviewItem,
-  PreviewLot,
   ProductRowInput,
   RecipeOption,
-  Shortfall,
-  ShortfallShare,
   StockUnit,
 } from './types'
 
@@ -78,11 +74,6 @@ export function originLabel(entry: PostingListEntry): string {
   if (entry.source === 'manual') return `Manual · ${plural(entry.products_count, 'item', 'itens')}`
   const format = entry.file_format === 'xlsx' ? 'Excel' : entry.file_format === 'csv' ? 'CSV' : 'Arquivo'
   return `${format} · ${plural(entry.products_count, 'produto', 'produtos')}`
-}
-
-/** "3 com divergência" or "sem divergência". */
-export function shortfallLabel(count: number): string {
-  return count > 0 ? `${count} com divergência` : 'sem divergência'
 }
 
 /** "há 1 dia", "há 9 dias". */
@@ -332,59 +323,47 @@ export function formatQuantity(value: string, unit: StockUnit): string {
   return `${text.replace('-', '−')} ${UNIT_LABELS[unit]}`
 }
 
-/** A quantity going out: "−8,7 kg" ("0 L" when nothing goes). */
-export function formatOutflow(value: string, unit: StockUnit): string {
-  return compareDecimal(value, '0') === 0 ? formatQuantity(value, unit) : formatQuantity(`-${value}`, unit)
+/** The kind of an item for the type filter: a raw item marked as resale counts as resale (§9). */
+export function itemKindOf(item: Pick<PreviewItem, 'kind'>, isResale: boolean): ItemKindFilter {
+  if (item.kind === 'semi_prepared') return 'semi_prepared'
+  return isResale ? 'resale' : 'raw'
 }
 
-/** The balance before the write-off: what is left plus what goes (§3 (e)). */
-export function balanceBefore(item: Pick<PreviewItem, 'balance_after' | 'posted'>): string {
-  return addDecimal(item.balance_after, item.posted, 3)
+/** "Proteínas · bruto", "Bebidas · revenda" or "Semi-preparado" (K02, K03). */
+export function itemSubtitle(item: Pick<PreviewItem, 'kind' | 'category'>, isResale: boolean): string {
+  const kind = itemKindOf(item, isResale)
+  if (kind === 'semi_prepared') return 'Semi-preparado'
+  return `${item.category} · ${kind === 'resale' ? 'revenda' : 'bruto'}`
 }
 
-const hasShortfall = (item: { shortfall: string }) => compareDecimal(item.shortfall, '0') > 0
-
-export function itemSituation(item: PreviewItem | PostingItem): ItemSituation {
-  if (hasShortfall(item)) return item.reason === 'ONLY_EXPIRED' ? 'only_expired' : 'shortfall'
-  const below = 'below_minimum_after' in item ? item.below_minimum_after : item.below_minimum
-  return below ? 'below_minimum' : 'posted'
+/** By name (no accents, no case) and by kind, in the client (D5). */
+export function filterExpectedItems<T extends Pick<PreviewItem, 'name' | 'kind'>>(
+  items: T[],
+  filters: { search: string; kind: ItemKindFilter | null },
+  isResale: (item: T) => boolean,
+): T[] {
+  const term = normalize(filters.search.trim())
+  return items.filter(
+    (item) =>
+      (!term || normalize(item.name).includes(term)) && (filters.kind === null || itemKindOf(item, isResale(item)) === filters.kind),
+  )
 }
 
-/** Items with a shortfall or below the minimum. */
-export function problemCount(items: PreviewItem[]): number {
-  return items.filter((item) => itemSituation(item) !== 'posted').length
+const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+/** "R$ 25,00/kg"; "—" without a cost. */
+export function formatUnitCost(cost: string | null, unit: StockUnit): string {
+  return cost === null ? '—' : `${formatMoney(cost)}/${UNIT_LABELS[unit]}`
 }
 
-/** "Baixos": problems without a shortfall. */
-export function lowCount(items: PreviewItem[]): number {
-  return items.filter((item) => itemSituation(item) === 'below_minimum').length
-}
-
-/** "faltam 2,3 kg" (review), "faltaram 2,3 kg" (result) or "só havia lote vencido". */
-export function shortfallText(item: Pick<PreviewItem, 'shortfall' | 'reason' | 'unit'>, when: 'review' | 'result' = 'review'): string {
-  if (when === 'review' && item.reason === 'ONLY_EXPIRED') return 'só havia lote vencido'
-  return `${when === 'review' ? 'faltam' : 'faltaram'} ${formatQuantity(item.shortfall, item.unit)}`
-}
-
-/** The result: what is still open after the resolutions ("faltam 0,8 kg ainda", "resolvida"). */
-export function postingShortfallText(item: PostingItem): string {
-  if (compareDecimal(item.resolved, '0') === 0) return shortfallText(item, 'result')
-  const pending = addDecimal(item.shortfall, `-${item.resolved}`, 3)
-  return compareDecimal(pending, '0') > 0 ? `faltam ${formatQuantity(pending, item.unit)} ainda` : 'resolvida'
-}
-
-/** "lote OP-2026-084 (vence 20/11)", "lote OP-2026-071 vencido" or "Sem lote"; several joined. */
-export function lotLabel(lots: PreviewLot[], now: Date = new Date()): string {
-  if (lots.length === 0) return 'Sem lote'
-  return lots
-    .map((lot) => {
-      if (!lot.code) return 'Sem lote'
-      if (!lot.expires_at) return `lote ${lot.code}`
-      const expires = new Date(lot.expires_at)
-      if (expires.getTime() <= now.getTime()) return `lote ${lot.code} vencido`
-      return `lote ${lot.code} (vence ${pad(expires.getDate())}/${pad(expires.getMonth() + 1)})`
-    })
-    .join(', ')
+/** The items the review sells as resale: what the pairing or the manual entry sent to an item. */
+export function resaleItemIds(draft: { pairing: PairingProduct[] | null; manualLines: ManualLine[] }): Set<string> {
+  const ids = new Set<string>()
+  for (const product of draft.pairing ?? []) {
+    if (product.link?.target_kind === 'resale_item' && product.link.item) ids.add(product.link.item.id)
+  }
+  for (const line of draft.manualLines) if (line.kind === 'resale_item') ids.add(line.id)
+  return ids
 }
 
 /** "Pizza A", "Pizza A e Pizza B", "A, B e C". */
@@ -402,40 +381,4 @@ export function formatDateAt(iso: string): string {
 /** "8 insumos", "1 insumo". */
 export function itemsLabel(count: number): string {
   return plural(count, 'insumo', 'insumos')
-}
-
-// --- shortfalls (Sales 15) ---------------------------------------------------------------------------
-
-const minDecimal = (a: string, b: string) => (compareDecimal(a, b) <= 0 ? a : b)
-const ZERO = '0.000'
-
-/**
- * What a resolution would write off from each posting, oldest first (§9.1, D1): each takes
- * min(pending, left) and the share stops at the first posting not fully covered, as the backend.
- */
-export function distribute(shortfall: Pick<Shortfall, 'coverable' | 'postings'>): ShortfallShare[] {
-  let left = shortfall.coverable
-  let stopped = false
-  return shortfall.postings.map((posting) => {
-    const writeOff = stopped ? ZERO : addDecimal(minDecimal(posting.pending, left), '0', 3)
-    left = addDecimal(left, `-${writeOff}`, 3)
-    const remains = addDecimal(posting.pending, `-${writeOff}`, 3)
-    if (compareDecimal(remains, '0') > 0) stopped = true
-    return { posting, writeOff, remains }
-  })
-}
-
-/** The balance after the resolution. */
-export function afterBalance(shortfall: Pick<Shortfall, 'balance' | 'coverable'>): string {
-  return addDecimal(shortfall.balance, `-${shortfall.coverable}`, 3)
-}
-
-/** Only a part is covered: "Cobre 1,5 kg dos 2,3 kg"; null when it covers all or nothing. */
-export function coverageNote(shortfall: Pick<Shortfall, 'coverable' | 'pending' | 'unit'>): string | null {
-  if (compareDecimal(shortfall.coverable, '0') <= 0 || compareDecimal(shortfall.coverable, shortfall.pending) >= 0) return null
-  return `Cobre ${formatQuantity(shortfall.coverable, shortfall.unit)} dos ${formatQuantity(shortfall.pending, shortfall.unit)}`
-}
-
-export function reasonLabel(reason: Shortfall['reason']): string {
-  return { NO_STOCK: 'SEM SALDO', ONLY_EXPIRED: 'SÓ LOTE VENCIDO', MIXED: 'VÁRIOS MOTIVOS' }[reason]
 }

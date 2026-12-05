@@ -37,15 +37,17 @@ ITEM_SEARCH_MAX_LENGTH = 120
 MOVEMENT_REASON_MAX_LENGTH = 500  # reason, or the justification of a reversal
 MOVEMENT_NOTES_MAX_LENGTH = 1000
 ACTOR_NAME_MAX_LENGTH = 150
-MOVEMENT_REASON_MIN_LENGTH = 3  # typed reason of a movement (decision 17)
 MOVEMENT_REASON_TYPED_MAX_LENGTH = 200
 MOVEMENT_CODE_LENGTH = 8  # "MV-" + the first 8 hex chars of the id (decision 29)
 # Lines a reversal may undo, once and in full (decision 11); values of MovementType
-REVERSIBLE_TYPES = frozenset({"purchase", "production_use", "waste", "stock_adjustment"})
+# Only the Entrada is made, and undone, by hand (count decision 102)
+REVERSIBLE_TYPES = frozenset({"purchase"})
+DECLARED_LOSS_NOTES_MAX_LENGTH = 500
+MY_MOVEMENTS_DAYS = 7  # provisional (count decision 126, P23)
 MOVEMENT_HISTORY_SEARCH_MAX_LENGTH = 120
 REVERSAL_REASON_MIN_LENGTH = 10  # justification of a reversal (decision 14)
 
-# Reservations of another module's document (Inventory 14)
+# References to another module's document (Inventory 14)
 REFERENCE_CODE_MAX_LENGTH = 30  # "OP-2026-084"
 
 # Conservation modes (Inventory 16; production decision 52)
@@ -65,4 +67,8 @@ SUGGESTED_CONSERVATION_MODES: tuple[tuple[str, str, int, int | None], ...] = (
 # Lots, portions and allocations (Inventory 17; production decisions 43 to 51, 58)
 EXPIRING_SOON_HOURS = 24  # "Vence em breve" (decision 58)
 LOT_SEARCH_MAX_LENGTH = 120
+# Label readings (Inventory 30; count decisions 123 and 124, provisional values)
+LABEL_RETURN_HOURS = 12
+LABEL_USES_SHOWN = 20  # readings a label shows with something left to return
+
 EXPIRED_LOSS_REASON = "Validade vencida"  # fixed reason of "Descartar lote" (decision 69)

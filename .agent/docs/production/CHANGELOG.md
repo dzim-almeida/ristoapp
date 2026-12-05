@@ -2,6 +2,46 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
+**Módulos afetados:** production (testes), inventory
+### Removido
+- O contrato antigo da OP no estoque (`post_production_completion`, `post_production_loss`) e a tabela `stock_reservations`. A OP usa só o `post_production_output` (Inventory 31).
+
+## 2026-12-04 — Ajustes da verificação no navegador e no Figma (Production 21, Revisão 5)
+**Módulos afetados:** production (frontend)
+### Corrigido
+- Detalhe do lote: "Registrar Saída" levava a um atalho que não existe mais; no lugar, "Ler etiqueta" abre a leitura.
+- "Insumos da receita" do lote vem dos itens da OP: o insumo bruto não aparecia na tabela. Sai a chamada a `lots/{id}/inputs`.
+- O cozinheiro e o aparelho não pedem mais o histórico do lote (a API respondia `403`); a seção "Movimentações do Lote" some para eles.
+### Alterado
+- OP: "Etiquetas lidas" em âmbar ("Nenhuma ainda") ou verde, "Quem leu" com avatar e as ações da leitura num menu ⋮ ("Ver lote", "Devolver").
+- Visão geral: os quatro cartões numa linha.
+- Lotes do cozinheiro e do aparelho: coluna "Porções" com barra e sem "Responsável".
+
+## 2026-12-04 — Production 21 OP sem reserva, leituras na OP e validade a revisar (frontend)
+**Módulos afetados:** production (frontend), `shared/composables/useLabelReading` (consumidor), inventory (diálogo de devolução da Inventory 32, por referência)
+### Adicionado
+- Detalhe da OP: coluna "Etiquetas lidas" por item, botão "Ler etiquetas" (ponte da leitura com a OP), seção de leituras com "Devolver" (com senha do admin fora do prazo) e conferência das leituras no concluir e no cancelar.
+- Lista: cartões de lotes vencendo e vencidos com link para os Lotes filtrados; faixa e painel "Validade a revisar" (só admin), com "Marcar como visto".
+- Lotes: botão "Ler etiqueta"; no detalhe do lote, "Última leitura" por etiqueta, menu de ações ("Ler esta etiqueta", "Devolver leitura", "Reimprimir") e o modo QR com a porção em destaque e o aviso de que abrir o link não baixa nada.
+- Nova Produção: coluna "Usar primeiro" com os lotes por vencimento e a nota de que abrir não reserva.
+### Alterado
+- Cozinheiro vê porções no lugar de kg e R$ nos lotes; gestor vê o saldo e "3 de 4 porções…" no detalhe.
+- `ProductionAlerts.vue` virou `ExpiryReviewBanner.vue`.
+### Removido
+- Separação inteira (rota, telas, diálogo, componentes e textos), saldo e situação da prévia, da lista e do detalhe. `PortionChips.vue` e `LeftoverLabelDialog.vue` ficaram sem uso (aguardam aprovação para apagar).
+
+## 2026-12-02 — Production 20 OP sem reserva, leitura da etiqueta na OP e estimativas (backend)
+**Módulos afetados:** production, inventory (`list_lots_to_use`, `list_reference_uses`), operational (schemas do cozinheiro)
+### Adicionado
+- `POST /production/orders/{id}/label-uses`: a etiqueta lida dentro da OP baixa na hora, com a referência dela.
+- Avisos de validade (`/production/expiry-alerts`), só admin. Leituras para a contagem no `public.py`.
+- Detalhe e conclusão com schema próprio do cozinheiro, sem R$ nem saldo do lote.
+### Alterado
+- Abrir não reserva; concluir não exige saldo e grava a Entrada pelo custo da ficha (`real_missing_cost`); cancelar sem uso pede as etiquetas devolvidas (`ORDER_HAS_LABEL_USES`); cancelar com perda declara o bruto como perda e usa as cinco causas da perda declarada. Migração `e7b31c9d4f02` (libera as reservas ativas).
+### Removido
+- Saldo, situação e separado da prévia, da lista e do detalhe.
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** production (frontend), components
 ### Alterado

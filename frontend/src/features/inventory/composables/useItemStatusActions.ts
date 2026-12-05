@@ -89,6 +89,8 @@ export function useItemStatusActions() {
       pending.value = item
       return
     }
+    // "Declarar perda" is the screen's: it opens the dialog of another feature (Inventory 32 §11.3)
+    if (action.kind !== 'reactivate') return
     // Reactivating loses nothing and is undone with one click: no confirmation (D6)
     void (async () => {
       const result = await run(() => inventoryService.setItemStatus(item.id, true))

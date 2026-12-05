@@ -2,6 +2,50 @@
 
 > Entradas anteriores a 2026-10-14: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — O atalho "Ajustar estoque" sai do resultado da contagem (Stock-Count 20)
+**Módulos afetados:** transactions (feature `movements`), `shared/composables`
+### Removido
+- `StockAdjustmentHost` (e o teste) e a ponte `shared/composables/useStockAdjustment.ts` (e o teste): o resultado da contagem não abre mais a "Nova Movimentação"; o `App.vue` deixa de montar o host. O atalho por URL `?novo=ajuste` segue como a Transactions 20 deixou.
+
+## 2026-12-03 — Limpeza do que a Transactions 20 deixou sem uso
+**Módulos afetados:** transactions (feature `movements`)
+### Removido
+- `MovementTypeCards` (e o teste), `MovementLotField`, `QrScanDialog`, `composables/useItemLots.ts` e `earlierExpiring` (com os casos dele em `utils.test.ts`): eram da Saída manual, que saiu do app.
+- O que só eles usavam: `listItemLots`, `getLotByCode` e `getLot` do `movementsService`, `movementLotSchema` e o tipo `MovementLot`.
+
+## 2026-12-03 — Transactions 20 Só Entrada, tipos novos e aba "Perdas declaradas"
+**Módulos afetados:** transactions (feature `movements`), composição (`App.vue`), `shared/composables`; consome Inventory 29, 35 e 36 e Stock-Count 27
+### Adicionado
+- Abas "Movimentações | Perdas declaradas" na mesma página (`?aba=perdas`), cada uma com os filtros dela na URL.
+- Aba "Perdas declaradas": faixa explicativa e cartões. O admin vê o valor; o estoquista vê "Insumos com perda". A aba tem filtros por busca, pessoa, causa e período, e a tabela mostra a situação de cada perda na contagem ("Em aberto", "Na contagem · CT-NNNN validada", "Maior que a saída", "Cancelada"). Inclui gaveta de detalhe, menu por papel e `can_edit`, e os estados vazio, sem resultado e erro.
+- `DeclaredLossDialog`, que declara e corrige no mesmo diálogo, com o aviso da contagem já validada, e `CancelLossDialog`. Os avisos dizem "Perda declarada: X de Y.", "Perda corrigida: …" e "Perda cancelada.".
+- Ponte `shared/composables/useDeclaredLoss.ts` e `DeclaredLossHost`, montado no `App.vue`, para Estoque e Minhas movimentações abrirem o mesmo diálogo.
+- Selos e filtros dos tipos da contagem e da etiqueta: "Consumo da contagem", "Saída sem leitura" (`item_kind=semi_prepared`), "Sobra da contagem", "Leitura de etiqueta", "Devolução de etiqueta", "Consumo em produção" e "Descarte". Origem "Contagem", com link para o resultado.
+### Alterado
+- O painel virou "Nova Entrada", só para compra, com "Recebida em" e "Hora" (padrão agora; no futuro, erro no campo). O aviso cita o corte quando a compra foi recebida antes da última contagem validada do insumo.
+- Saída, Perda, Ajuste, Consumo de vendas e Saldo inicial ficam só no histórico, com selo neutro (o Saldo inicial em brand). Os `tipo` antigos da URL caem em "Todos os tipos".
+- O período padrão passou a "Este mês". Os cartões seguem o J01, e a data da linha é o `effective_at`.
+- `?novo=saida`, `?novo=ajuste` e a ponte de ajuste não abrem o painel: mostram que Saída, Perda e Ajuste saíram.
+- O schema do formulário e o corpo do `POST` passaram a ser só da Entrada.
+### Corrigido
+- As linhas com origem `stock_count` quebravam a lista ("resposta fora do contrato").
+### Pendente
+- Apagar `MovementTypeCards`, `MovementLotField`, `QrScanDialog` e `useItemLots`, que ficaram sem uso; a remoção foi barrada pela permissão e aguarda o usuário.
+- Verificação no navegador (skill `verify`).
+
+## 2026-11-26 — `StockAdjustmentHost` (Stock-Count 14)
+**Módulos afetados:** transactions (feature `movements`), stock-count (consumidor), composição (`App.vue`)
+### Adicionado
+- `components/StockAdjustmentHost.vue`: monta o `MovementDrawer` de sempre com o preset de Ajuste que outra tela pede pela ponte `shared/composables/useStockAdjustment.ts` e responde `created` ou `cancelled` ao fechar; o cozinheiro não abre. O `App.vue` monta o host uma vez. O atalho `?novo=ajuste` continua. Revisão 2 da Transactions 19.
+
+## 2026-11-25 — Transactions 19 Atalho "Ajustar estoque"
+**Módulos afetados:** transactions (feature `movements`), stock-count (consumidor na Stock-Count 12)
+### Adicionado
+- `?novo=ajuste&insumo&sentido=aumento|reducao&quantidade&motivo` abre "Nova Movimentação" em Ajuste, com o insumo, o sentido, a quantidade (na unidade de exibição do insumo) e o motivo preenchidos; nada vai à API sem confirmar. Story `AjustePreenchido`.
+- `useMovementPreset` e a função pura `parseMovementPreset`: leem os dois atalhos (`?novo=saida` da Transactions 14 e o novo), recusam em silêncio parâmetro ausente, inválido ou de cozinheiro e limpam a URL, mantendo busca e página.
+### Alterado
+- O `watch` do atalho de saída saiu da `MovementsView` para o composable; o `preset` do `MovementDrawer` virou a união `MovementPreset`. `novo=saida` passa a exigir `insumo` em UUID.
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** transactions (frontend), components
 ### Alterado

@@ -10,7 +10,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { DRAFT_LOST_NOTICE } from '../composables/usePostingDraftGuard'
 import { NEW_POSTING_ROUTE_NAME, PAIRING_ROUTE_NAME, POSTING_ROUTE_NAME, REVIEW_ROUTE_NAME, SALES_ROUTE_NAME } from '../constants'
-import { importResult, manualLine, OVERLAP, postingDetail, preview, previewItems } from '../fixtures'
+import { importResult, manualLine, OVERLAP, postingDetail, preview, previewItems, RESALE_ITEM_ID } from '../fixtures'
 import { salesService } from '../service'
 import { usePostingDraftStore } from '../store'
 import ReviewView from './ReviewView.vue'
@@ -74,7 +74,7 @@ describe('ReviewView', () => {
   })
 
   it('computes the review once and shows the cards, the table and the footer note', async () => {
-    // Sales 14 · case 14
+    // Sales 14 · case 14; Sales 21 · case 17
     fileDraft()
     await mountView()
 
@@ -86,12 +86,14 @@ describe('ReviewView', () => {
     expect(cards).toContain('92%')
     expect(cards).toContain('88% das unidades')
     expect(cards).toContain('R$ 18.432,50')
-    expect(cards).toContain('8 insumos serão baixados')
-    expect(cards).toContain('6 insumos')
-    expect(cards).toContain('3 divergências · 3 baixos')
+    expect(cards).toContain('Consumo esperado')
+    expect(cards).toContain('8 insumos')
+    expect(cards).not.toContain('Fichas inativas')
+    expect(wrapper!.text()).toContain('Confira o consumo esperado pelas fichas antes de confirmar. Confirmar não muda o estoque.')
     expect(wrapper!.text()).toContain('Etapa 3 de 4')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(6)
-    expect(wrapper!.get('[data-part="shortfalls-note"]').text()).toBe('3 divergências serão registradas e podem ser resolvidas depois.')
+    expect(wrapper!.get('[data-part="confirm-note"]').text()).toBe('Confirmar grava o consumo esperado. Nada muda no estoque.')
+    expect(wrapper!.text()).not.toMatch(/divergência|Saldo/)
   })
 
   it('warns about the overlap, the reversed file and the inactive recipes', async () => {
@@ -112,17 +114,18 @@ describe('ReviewView', () => {
     await mountView()
 
     expect(wrapper!.get('[data-part="overlap"]').text()).toContain('08/11 e 09/11 já estão no lançamento')
-    // Only the posted days: no explanation under them (user review 2026-11-22)
-    expect(wrapper!.get('[data-part="overlap"]').text()).not.toContain('O sistema só avisa')
-    expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Este arquivo já foi lançado em 15/11 e estornado em 16/11.')
+    // The frame K02 says what a repeat does to the count (Sales 21)
+    expect(wrapper!.get('[data-part="overlap"]').text()).toContain('O sistema só avisa: você decide.')
+    expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Este arquivo já foi lançado em 15/11 e cancelado em 16/11.')
     expect(wrapper!.get('[data-part="inactive"]').text()).toContain(
-      '2 pratos usam ficha inativa e baixam mesmo assim: Pizza Quatro Queijos G e Executivo de Tilápia. Inativar a ficha não desfaz uma venda que já aconteceu.',
+      '2 pratos usam ficha inativa e contam mesmo assim (Pizza Quatro Queijos G e Executivo de Tilápia).',
     )
+    expect(wrapper!.get('[data-part="review-cards"]').text()).toContain('contam mesmo assim')
   })
 
   it('confirms once even with two clicks, reads the stock again and replaces the review by the result', async () => {
     // Sales 14 · case 16
-    const { reversal: _reversal, resolutions: _resolutions, ...created } = postingDetail()
+    const { reversal: _reversal, ...created } = postingDetail()
     let resolve!: (value: typeof created) => void
     vi.spyOn(salesService, 'confirmPosting').mockReturnValue(new Promise((done) => (resolve = done)))
     const draft = fileDraft()
@@ -195,21 +198,21 @@ describe('ReviewView', () => {
     expect(button('Tentar novamente').exists()).toBe(true)
   })
 
-  it('opens on all the items when nothing is wrong, for a manual entry', async () => {
+  it('opens on all the items for a manual entry, the resale lines marked as resale', async () => {
     // Sales 14 · case 20
-    vi.mocked(salesService.previewPosting).mockResolvedValue(preview({ items: [previewItems()[6]!, previewItems()[7]!] }))
+    vi.mocked(salesService.previewPosting).mockResolvedValue(preview({ items: [previewItems()[5]!, previewItems()[6]!] }))
     const draft = usePostingDraftStore()
     draft.setSource('manual')
     draft.addLine(manualLine())
+    draft.addLine(manualLine({ kind: 'resale_item', id: RESALE_ITEM_ID, name: 'Chopp claro 350 ml', subtitle: 'Bebidas' }))
     draft.setPeriod(PERIOD)
     await mountView()
 
     expect(vi.mocked(salesService.previewPosting).mock.calls[0]![0]).toMatchObject({ source: 'manual' })
     expect(wrapper!.text()).toContain('Etapa 2 de 3')
     expect(wrapper!.text()).toContain('Voltar para o registro')
-    expect(wrapper!.findAll('[role="radio"]')[0]!.attributes('aria-checked')).toBe('true')
-    expect(wrapper!.find('[data-part="shortfalls-note"]').exists()).toBe(false)
-    expect(wrapper!.get('[data-part="review-cards"]').text()).toContain('Nenhum insumo com problema')
+    expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
+    expect(wrapper!.findAll('[data-part="subtitle"]').map((node) => node.text())).toEqual(['Bebidas · revenda', 'Secos · bruto'])
   })
 
   it('asks for the period instead of a blank page', async () => {

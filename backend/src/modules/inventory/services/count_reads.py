@@ -1,0 +1,265 @@
+"""Reads and locks for the stock count module (Inventory 27 §6.2; Inventory 28 §6.7). Exposed by
+public.py. No commit and no ledger write: what a count writes is in count_ledger.py.
+"""
+
+import uuid
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from decimal import Decimal
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.core.context import TenantContext
+from src.modules.auth.public import SecurityContext
+from src.modules.inventory.database import repository
+from src.modules.inventory.database.model import MovementType, StockOrigin
+from src.modules.inventory.services.count_ledger import lock_items
+
+
+@dataclass(frozen=True, slots=True)
+class StockMarker:
+    """The last ledger line of an item: its entry number with the balance and average cost
+    written on that same line (base unit; cost per base unit, 8 places)."""
+
+    item_id: uuid.UUID
+    entry_number: int  # 0 without lines
+    balance: Decimal
+    average_cost: Decimal | None
+
+
+@dataclass(frozen=True, slots=True)
+class ItemPackageInfo:
+    id: uuid.UUID
+    item_id: uuid.UUID
+    name: str
+    factor: Decimal  # base units per package, 4 places
+    is_active: bool
+
+
+async def get_stock_markers(
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, StockMarker]:
+    """The ledger marker of each item with its balance and average cost, from the same line. Reads
+    only (no lock, no commit). A reader that needs consistency compares markers: a changed
+    `entry_number` means a line was written, even if the balance came back to the same value."""
+    if not item_ids:
+        return {}
+    # One statement decides who is absent and reads the three values together (D2)
+    rows = await repository.get_latest_markers(session, company_id=ctx.company_id, item_ids=list(set(item_ids)))
+    return {
+        item_id: StockMarker(item_id=item_id, entry_number=entry, balance=balance, average_cost=cost)
+        for item_id, (entry, balance, cost) in rows.items()
+    }
+
+
+async def get_unlotted_balances(
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, Decimal]:
+    """"Sem lote" of each item: balance − sum of its lots (base unit). Two reads: a caller that needs
+    them of one moment locks the items first. Ids of other companies are absent."""
+    markers = await get_stock_markers(session, ctx, item_ids)
+    figures = await repository.lot_figures_by_item(
+        session, company_id=ctx.company_id, item_ids=list(markers), now=datetime.now(UTC)
+    )
+    return {
+        item_id: marker.balance - (figures[item_id].lotted if item_id in figures else Decimal(0))
+        for item_id, marker in markers.items()
+    }
+
+
+async def get_item_packages(
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[ItemPackageInfo]]:
+    """Packages of each item, active or not, by name. Items of the company without packages map to [];
+    ids of other companies are absent."""
+    if not item_ids:
+        return {}
+    items = await repository.get_items_by_ids(session, company_id=ctx.company_id, item_ids=list(set(item_ids)))
+    result: dict[uuid.UUID, list[ItemPackageInfo]] = {item.id: [] for item in items}
+    if not result:
+        return result
+    packages = await repository.get_packages_of_items(session, company_id=ctx.company_id, item_ids=list(result))
+    for package in packages:
+        result[package.item_id].append(
+            ItemPackageInfo(
+                id=package.id,
+                item_id=package.item_id,
+                name=package.name,
+                factor=package.factor,
+                is_active=package.is_active,
+            )
+        )
+    return result
+
+
+async def list_active_item_ids(
+    session: AsyncSession,
+    ctx: TenantContext,
+    *,
+    category_ids: Collection[uuid.UUID] | None = None,
+    limit: int = 1000,
+) -> list[uuid.UUID]:
+    """Ids of the company's active items (any kind), optionally in the given categories, by category
+    name then item name. `limit` bounds the answer: a caller that must refuse an oversized selection
+    asks for its maximum plus one."""
+    return await repository.list_active_item_ids(
+        session,
+        company_id=ctx.company_id,
+        category_ids=list(category_ids) if category_ids is not None else None,
+        limit=limit,
+    )
+
+
+async def list_countable_item_ids(session: AsyncSession, ctx: TenantContext, *, limit: int) -> list[uuid.UUID]:
+    """What a complete count holds (count decision 115): the active items and the inactive ones with a
+    balance, by category name then item name."""
+    return await repository.list_countable_item_ids(session, company_id=ctx.company_id, limit=limit)
+
+
+# --- what the validation of a count reads (Inventory 28) ------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerLineInfo:
+    """A ledger line written after the marker of an item (count decision 109)."""
+
+    movement_id: uuid.UUID
+    item_id: uuid.UUID
+    entry_number: int
+    movement_type: MovementType
+    origin: StockOrigin | None
+    reference_id: uuid.UUID | None
+    reference_code: str | None
+    reversal_of_id: uuid.UUID | None
+    reversed: bool
+    quantity: Decimal  # base unit, signed
+    actor_name: str
+    reason: str | None
+    effective_at: datetime  # the receipt, for an Entrada (decision 130)
+    created_at: datetime
+
+
+async def lock_stock_items(session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> None:
+    """Locks the items one at a time in id order, as every writer does. Unknown ids raise
+    InventoryContractError. The caller reads the markers again after this (write-off decision 52)."""
+    await lock_items(session, ctx, item_ids)
+
+
+async def get_lines_since(
+    session: AsyncSession, ctx: TenantContext, markers: Mapping[uuid.UUID, int]
+) -> dict[uuid.UUID, list[LedgerLineInfo]]:
+    """Ledger lines of each item written after its marker, in ledger order, with the date of the fact:
+    the reference of decision 109 needs both. Items of the company without new lines map to [];
+    ids of other companies are absent."""
+    if not markers:
+        return {}
+    known = await repository.get_latest_markers(session, company_id=ctx.company_id, item_ids=list(markers))
+    result: dict[uuid.UUID, list[LedgerLineInfo]] = {item_id: [] for item_id in known}
+    rows = await repository.lines_after(
+        session, company_id=ctx.company_id, markers={item_id: markers[item_id] for item_id in known}
+    )
+    for movement, is_reversed in rows:
+        result[movement.item_id].append(
+            LedgerLineInfo(
+                movement_id=movement.id,
+                item_id=movement.item_id,
+                entry_number=movement.entry_number,
+                movement_type=MovementType(movement.movement_type),
+                origin=StockOrigin(movement.origin) if movement.origin else None,
+                reference_id=movement.reference_id,
+                reference_code=movement.reference_code,
+                reversal_of_id=movement.reversal_of_id,
+                reversed=is_reversed,
+                quantity=movement.quantity,
+                actor_name=movement.actor_name,
+                reason=movement.reason,
+                effective_at=movement.effective_at,
+                created_at=movement.created_at,
+            )
+        )
+    return result
+
+
+# --- totals for the count report and the CMV (Stock-Count 18) --------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class EntryWindow:
+    after: int  # exclusive entry number; 0 = since ever
+    until: int  # inclusive
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerTotal:
+    """The lines of an item of one type, summed. A reversal comes apart, with the type of its
+    original and its own sign (Stock-Count 18 §6.1)."""
+
+    item_id: uuid.UUID
+    movement_type: MovementType
+    reversal: bool
+    quantity: Decimal  # base unit, signed
+    value: Decimal  # R$, signed
+
+
+def _totals(rows) -> list[LedgerTotal]:
+    return [
+        LedgerTotal(item_id=item_id, movement_type=MovementType(kind), reversal=is_reversal, quantity=quantity, value=value)
+        for item_id, kind, is_reversal, quantity, value in rows
+    ]
+
+
+async def get_item_ledger_totals(
+    session: AsyncSession, ctx: TenantContext, windows: Mapping[uuid.UUID, EntryWindow]
+) -> dict[uuid.UUID, list[LedgerTotal]]:
+    """The lines of each item inside its entry window, by type. Items without lines in it, and
+    ids of other companies, are absent. One query."""
+    rows = await repository.ledger_totals(
+        session, company_id=ctx.company_id, entries={item_id: (w.after, w.until) for item_id, w in windows.items()}
+    )
+    result: dict[uuid.UUID, list[LedgerTotal]] = {}
+    for total in _totals(rows):
+        result.setdefault(total.item_id, []).append(total)
+    return result
+
+
+async def get_period_ledger_totals(
+    session: AsyncSession, ctx: TenantContext, *, start: datetime | None, end: datetime
+) -> list[LedgerTotal]:
+    """Every line of the company with its date of the fact in (start, end], by item and type
+    (count decision 130). `start` None = since ever. One query."""
+    return _totals(await repository.ledger_totals(session, company_id=ctx.company_id, start=start, end=end))
+
+
+@dataclass(frozen=True, slots=True)
+class DailyLedgerTotal:
+    """The lines of one operational day and type, summed in R$ (signed), inside one segment
+    between breaks (Stock-Count 23 §6.1). Purchases and initial balances are never here."""
+
+    segment: int  # how many breaks come before the lines
+    day: date
+    movement_type: MovementType  # a reversal carries the type of its original
+    value: Decimal
+
+
+async def get_daily_ledger_totals(
+    session: AsyncSession,
+    ctx: TenantContext,
+    *,
+    start: datetime | None,
+    end: datetime,
+    timezone: str,
+    day_start_hour: int,
+    breaks: Collection[datetime] = (),
+) -> list[DailyLedgerTotal]:
+    """Lines of the company with the date of the fact in (start, end], by operational day (local
+    date of the moment minus day_start_hour), type and segment (count decisions 130 and 131).
+    A line at a break belongs to the segment the break closes. One query."""
+    rows = await repository.daily_ledger_totals(
+        session, company_id=ctx.company_id, start=start, end=end, timezone=timezone,
+        day_start_hour=day_start_hour, breaks=sorted(breaks),
+    )  # fmt: skip
+    return [
+        DailyLedgerTotal(segment=segment, day=day, movement_type=MovementType(kind), value=value)
+        for segment, day, kind, value in rows
+    ]

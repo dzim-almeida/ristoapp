@@ -9,13 +9,15 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
+import { registerLabelReadingHost } from '@/shared/composables/useLabelReading'
 
-import { COMPLETED_DETAIL, COMPLETED_FOR_COOK, orderDetail, orderItem, PENDING, PRODUCTION_TEST_ROUTES } from '../fixtures'
+import { CALDO_ITEM, COMPLETED_DETAIL, COMPLETED_FOR_COOK, labelUse, orderDetail, orderItem, PENDING, PRODUCTION_TEST_ROUTES } from '../fixtures'
 import { productionService } from '../service'
 import OrderDetailView from './OrderDetailView.vue'
 
 let wrapper: VueWrapper | undefined
 let router: Router
+let host: ReturnType<typeof registerLabelReadingHost> | undefined
 
 async function mountView(role: Role = 'admin', query = '') {
   useAuthStore().setSession({
@@ -51,6 +53,8 @@ beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  host?.unregister()
+  host = undefined
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
@@ -87,7 +91,9 @@ describe('OrderDetailView', () => {
     await flushPromises()
     const before = get.mock.calls.length
 
-    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Concluir produção')!.click()
+    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Continuar')!.click()
+    await flushPromises()
+    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Conferi, concluir')!.click()
     await flushPromises()
 
     expect(dialog()).toBeNull()
@@ -95,15 +101,72 @@ describe('OrderDetailView', () => {
     expect(get.mock.calls.length).toBeGreaterThan(before)
   })
 
-  it('keeps "Concluir produção" off with an item short of stock', async () => {
+  it('never keeps "Concluir produção" off for stock (Production 21)', async () => {
     // Production 06 · case 17
-    vi.spyOn(productionService, 'getOrder').mockResolvedValue(
-      orderDetail({ items: [orderItem('tomate', { balance_quantity: '40.000', status: 'partial' }), orderItem('alho')] }),
-    )
+    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
     await mountView()
 
-    expect(button('Concluir produção')!.attributes()).toHaveProperty('disabled')
-    expect(wrapper!.get('[data-part="complete-hint"]').text()).toBe('Há insumos com saldo insuficiente.')
+    expect(button('Concluir produção')!.attributes()).not.toHaveProperty('disabled')
+    expect(wrapper!.find('[data-part="complete-hint"]').exists()).toBe(false)
+  })
+
+  it('reads labels in the order through the bridge and reloads it when something changed', async () => {
+    // Production 21 · case 11
+    host = registerLabelReadingHost()
+    const get = vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
+    await mountView('cook')
+    const before = get.mock.calls.length
+
+    await button('Ler etiquetas')!.trigger('click')
+    expect(host.pending.value?.request).toEqual({ order: { id: PENDING.id, code: PENDING.code, responsibleName: PENDING.responsible_name } })
+    host.settle({ status: 'closed', changed: true })
+    await flushPromises()
+
+    expect(get.mock.calls.length).toBeGreaterThan(before)
+  })
+
+  it('has no "Ler etiquetas" without a reading host', async () => {
+    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
+    await mountView()
+
+    expect(button('Ler etiquetas')).toBeUndefined()
+  })
+
+  it('gives a reading back from the section of the order', async () => {
+    const use = labelUse()
+    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail({ items: [{ ...orderItem('tomate'), item: CALDO_ITEM }], label_uses: [use] }))
+    const giveBack = vi.spyOn(productionService, 'returnLabelUse').mockResolvedValue({ ...use, remaining_quantity: '0.000' })
+    await mountView('cook')
+
+    // The three dots of the reading (C02), then "Devolver"
+    await wrapper!.get('[data-part="order-label-uses"] button[aria-label^="Ações para"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Devolver')!.click()
+    await flushPromises()
+
+    expect(giveBack).toHaveBeenCalledWith(use.id, {})
+  })
+
+  it('reloads with the message when the cancellation finds readings', async () => {
+    // Production 21 · case 18
+    const get = vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
+    vi.spyOn(productionService, 'cancelOrder').mockRejectedValue(
+      new ApiError(409, 'ORDER_HAS_LABEL_USES', 'A ordem tem etiquetas lidas.'),
+    )
+    await mountView('admin', '?acao=cancelar')
+    ;[...dialog()!.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.includes('Insumos não usados'))!.click()
+    await flushPromises()
+    const area = dialog()!.querySelector<HTMLTextAreaElement>('textarea[name="justification"]')!
+    area.value = 'Ajuste de quantidade no planejamento'
+    area.dispatchEvent(new Event('input'))
+    await flushPromises()
+    const before = get.mock.calls.length
+
+    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Cancelar produção')!.click()
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('Devolva as etiquetas lidas nesta ordem antes de cancelar.')
+    expect(get.mock.calls.length).toBeGreaterThan(before)
   })
 
   it('links the movements of the closing day for the admin, never for the cook', async () => {

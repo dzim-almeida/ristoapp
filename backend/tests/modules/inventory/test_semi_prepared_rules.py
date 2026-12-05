@@ -107,20 +107,23 @@ MOVEMENTS = [
 ]
 
 
-async def test_semi_prepared_receives_no_purchase(client, as_admin, semi_prepared, add_balance):
-    """Inventory 12 · case 15: Saída, Perda and Ajuste follow the current rules (decision 9)."""
-    await add_balance(semi_prepared, 10000)
+@pytest.mark.parametrize("fixture", ["semi_prepared", "raw"])
+async def test_manual_movements(client, as_admin, semi_prepared, raw, add_balance, fixture):
+    """Inventory 12 · case 15 and Inventory 29 · case 05: the semi-prepared item has no manual action,
+    the raw one only the Entrada (decisions 102 and 121)."""
+    item = semi_prepared if fixture == "semi_prepared" else raw
+    await add_balance(item, 10000)
     statuses = {}
     for movement_type, fields in MOVEMENTS:
-        body = _movement(semi_prepared, movement_type, **fields)
-        response = await client.post(MOVEMENTS_URL, json=body, headers=as_admin)
+        response = await client.post(MOVEMENTS_URL, json=_movement(item, movement_type, **fields), headers=as_admin)
         statuses[movement_type] = (response.status_code, response.json().get("error", {}).get("code"))
 
+    refused = (422, "MANUAL_MOVEMENT_NOT_ALLOWED")
     assert statuses == {
-        "purchase": (409, "SEMI_PREPARED_PURCHASE_NOT_ALLOWED"),
-        "production_use": (201, None),
-        "waste": (201, None),
-        "stock_adjustment": (201, None),
+        "purchase": (409, "SEMI_PREPARED_PURCHASE_NOT_ALLOWED") if fixture == "semi_prepared" else (201, None),
+        "production_use": refused,
+        "waste": refused,
+        "stock_adjustment": refused,
     }
 
 

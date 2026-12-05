@@ -30,16 +30,12 @@ const SEMI: Item = {
   stock_value: null,
   is_active: true,
   is_newly_created: false,
-  reserved_quantity: '0.000',
-  free_quantity: '9.000',
-  reservations: [],
+  last_counted_at: null,
   kind: 'semi_prepared',
   correction_factor: '1.00',
   is_resale: false,
   packages: [],
   unlotted_quantity: '2.000',
-  expired_quantity: '2.500',
-  separated_quantity: '6.000',
   created_at: '2026-10-08T17:00:37Z',
   updated_at: '2026-10-08T17:00:37Z',
 }
@@ -53,15 +49,14 @@ function lot(code: string, fields: Partial<ItemLot>): ItemLot {
     status: 'valid',
     conservation_mode: { name: 'Refrigerado', temperature_range: 'até 4 °C' },
     balance: '5.000',
-    separated_quantity: '2.000',
     ...fields,
   }
 }
 
 const EXPIRING = lot('OP-2026-079', { status: 'expiring' })
-const VALID = lot('OP-2026-084', { expires_at: '2026-11-06T17:32:00Z', balance: '7.500', separated_quantity: '4.000' })
-const EXPIRED = lot('OP-2026-071', { status: 'expired', expires_at: '2026-10-31T13:00:00Z', balance: '2.500', separated_quantity: '0.000' })
-const DEPLETED = lot('OP-2026-070', { status: 'depleted', balance: '0.000', separated_quantity: '0.000' })
+const VALID = lot('OP-2026-084', { expires_at: '2026-11-06T17:32:00Z', balance: '7.500' })
+const EXPIRED = lot('OP-2026-071', { status: 'expired', expires_at: '2026-10-31T13:00:00Z', balance: '2.500' })
+const DEPLETED = lot('OP-2026-070', { status: 'depleted', balance: '0.000' })
 
 let wrapper: VueWrapper | undefined
 let router: Router
@@ -114,12 +109,16 @@ describe('ItemLotsSection', () => {
     expect(wrapper!.find('[data-part="unlotted-row"]').exists()).toBe(false)
   })
 
-  it('lists the lots by expiry with stored, separated and status', async () => {
-    // case 3
+  it('lists the lots by expiry with the balance and status, without "Separado"', async () => {
+    // case 3, changed by Inventory 32 · case 39
     await mountSection()
     expect(rows().map((row) => row.text().slice(0, 11))).toEqual(['OP-2026-079', 'OP-2026-084', 'OP-2026-071'])
-    expect(rows()[1]!.text()).toContain('3,5 L')
-    expect(rows()[1]!.text()).toContain('4 L')
+    expect(rows()[1]!.text()).toContain('7,5 L')
+    const headers = wrapper!.findAll('th').map((cell) => cell.text())
+    expect(headers).toContain('Saldo')
+    expect(headers).not.toContain('Separado')
+    expect(headers).not.toContain('Guardado')
+    expect(wrapper!.text()).toContain('Saldo de cada produção. A leitura da etiqueta tira do lote a porção lida.')
     expect(rows()[0]!.text()).toContain('Vence em breve')
     expect(rows()[2]!.text()).toContain('Vencido')
   })
@@ -162,7 +161,7 @@ describe('ItemLotsSection', () => {
     // case 7
     await mountSection()
     expect(wrapper!.get('[data-part="lots-total"]').text()).toBe('Saldo do insumo 17 L = 2 L sem lote + 15 L em lotes')
-    expect(wrapper!.text()).toContain('Vencido não conta no saldo livre')
+    expect(wrapper!.text()).not.toContain('saldo livre')
   })
 
   it('links the lots page with the search of the item', async () => {

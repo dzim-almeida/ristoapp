@@ -2,51 +2,49 @@
 import { Box } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseBadge, BaseIconTile, BaseTable, type TableColumn } from '@/shared/components'
+import { BaseIconTile, BaseTable, type TableColumn } from '@/shared/components'
 
 import { LOT_ROUTE_NAME } from '../route'
-import type { LotInput } from '../types'
+import type { OrderItem } from '../types'
 import { formatDateTime, formatQuantity } from '../utils'
 import { useProductionApi } from '../composables/useProductionApi'
 
 const { routeName } = useProductionApi()
-const { inputs, loading = false } = defineProps<{ inputs: LotInput[]; loading?: boolean }>()
+const { items, loading = false } = defineProps<{
+  /** The items of the order that made the lot (Production 21, D05): what the recipe asked for. */
+  items: OrderItem[]
+  loading?: boolean
+}>()
 
 const columns: TableColumn[] = [
   { key: 'item', label: 'Insumo' },
-  { key: 'kind', label: 'Tipo' },
   { key: 'origin', label: 'Lote de origem' },
-  { key: 'quantity', label: 'Quantidade', align: 'end' },
+  { key: 'quantity', label: 'Quantidade da receita', align: 'end' },
 ]
 
-const dateOnly = (iso: string) => formatDateTime(iso).split(' ')[0]
+const semi = (row: OrderItem) => row.item.kind === 'semi_prepared'
 </script>
 
 <template>
+  <!-- "Insumos da receita" (D05): the raw items have no lot, they leave by the counts; a
+       semi-prepared one shows the lots read in the order -->
   <section aria-labelledby="lot-inputs-title" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
     <header class="flex items-start gap-3 p-6 pb-4">
       <BaseIconTile :icon="Box" tone="brand" size="sm" />
       <div>
-        <h2 id="lot-inputs-title" class="text-base font-semibold text-text">Insumos Utilizados</h2>
-        <p class="text-xs text-text-muted">De onde veio este lote. Semi-preparados mostram o lote consumido.</p>
+        <h2 id="lot-inputs-title" class="text-base font-semibold text-text">Insumos da receita</h2>
+        <p class="text-xs text-text-muted">De onde veio este lote. Semi-preparados mostram o lote lido na produção.</p>
       </div>
     </header>
     <div class="border-t border-divider [&>div]:rounded-none [&>div]:border-0">
-      <BaseTable :columns="columns" :rows="inputs" :row-key="(row: LotInput) => row.item.id" caption="Insumos utilizados" :loading="loading">
+      <BaseTable :columns="columns" :rows="items" :row-key="(row: OrderItem) => row.item.id" caption="Insumos da receita" :loading="loading">
         <template #cell-item="{ row }">
           <p class="font-medium text-text">{{ row.item.name }}</p>
-          <p class="text-xs text-text-muted">{{ row.item.category_name }}</p>
-        </template>
-        <template #cell-kind="{ row }">
-          <BaseBadge :tone="row.kind === 'semi_prepared' ? 'violet' : 'neutral'" shape="pill" class="whitespace-nowrap">
-            {{ row.kind === 'semi_prepared' ? 'Semi-preparado' : 'Insumo' }}
-          </BaseBadge>
+          <p data-part="input-kind" class="text-xs text-text-muted">{{ semi(row) ? 'Semi-preparado' : 'Insumo' }}</p>
         </template>
         <template #cell-origin="{ row }">
-          <!-- A raw item has no lot; a semi-prepared one shows each lot it came from (Inventory 19 D4) -->
-          <span v-if="row.lots.length === 0" class="text-sm text-text-muted">Sem lote</span>
-          <ul v-else class="flex flex-col gap-1.5">
-            <li v-for="(source, index) in row.lots" :key="source.lot?.id ?? `none-${index}`" data-part="origin-lot">
+          <ul v-if="semi(row) && row.consumed_lots.length > 0" class="flex flex-col gap-1.5">
+            <li v-for="(source, index) in row.consumed_lots" :key="source.lot?.id ?? `none-${index}`" data-part="origin-lot">
               <template v-if="source.lot">
                 <RouterLink
                   :to="{ name: routeName(LOT_ROUTE_NAME), params: { lotId: source.lot.id } }"
@@ -54,14 +52,17 @@ const dateOnly = (iso: string) => formatDateTime(iso).split(' ')[0]
                 >
                   {{ source.lot.code }}
                 </RouterLink>
-                <p class="text-xs text-text-muted">vence {{ dateOnly(source.lot.expires_at) }} · {{ formatQuantity(source.quantity, row.item.unit) }}</p>
+                <p class="text-xs text-text-muted">vence {{ formatDateTime(source.lot.expires_at) }}</p>
               </template>
-              <p v-else class="text-sm text-text-muted">Sem lote · {{ formatQuantity(source.quantity, row.item.unit) }}</p>
+              <p v-else class="text-sm text-text-muted">Sem lote</p>
             </li>
           </ul>
+          <!-- A semi-prepared item without any reading closed with "Origem não informada" (C09) -->
+          <span v-else-if="semi(row)" data-part="origin-lot" class="text-xs font-semibold text-amber">Origem não informada</span>
+          <span v-else data-part="origin-lot" class="text-sm text-text-muted">Sem lote</span>
         </template>
         <template #cell-quantity="{ row }">
-          <span class="font-semibold whitespace-nowrap text-text tabular-nums">{{ formatQuantity(row.quantity, row.item.unit) }}</span>
+          <span class="font-semibold whitespace-nowrap text-text tabular-nums">{{ formatQuantity(row.required_quantity, row.item.unit) }}</span>
         </template>
       </BaseTable>
     </div>

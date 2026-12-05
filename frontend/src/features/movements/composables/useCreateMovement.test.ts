@@ -5,6 +5,7 @@ import { defineComponent } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
+import { MANUAL_MOVEMENT_GONE } from '../constants'
 import { ITEM_ID, movement } from '../fixtures'
 import { movementsService } from '../service'
 import type { CreateMovementPayload } from '../types'
@@ -16,6 +17,7 @@ const PAYLOAD: CreateMovementPayload = {
   quantity: '15',
   unit: 'kg',
   cost: { unit_price: '100.00' },
+  received_at: '2026-12-03T13:00:00.000Z',
 }
 
 function setup() {
@@ -54,30 +56,24 @@ describe('useCreateMovement', () => {
   it('turns the refusals into the feedback of the panel', async () => {
     // Transactions 06 · case 18
     vi.spyOn(movementsService, 'createMovement').mockRejectedValue(
-      new ApiError(409, 'INSUFFICIENT_STOCK', 'Saldo insuficiente. Disponível: 45,5 kg.', {
-        quantity: 'Saldo insuficiente. Disponível: 45,5 kg.',
+      new ApiError(422, 'RECEIVED_AT_IN_FUTURE', 'A data do recebimento não pode ser no futuro.', {
+        received_at: 'A data do recebimento não pode ser no futuro.',
       }),
     )
     const { api } = setup()
 
+    // Transactions 20 · case 02: the receipt in the future lands on its field
     expect(await api.submit(PAYLOAD)).toEqual({
       feedback: {
         alert: null,
-        fields: { quantity: 'Saldo insuficiente. Disponível: 45,5 kg.' },
+        fields: { receivedDate: 'A data do recebimento não pode estar no futuro.' },
         dropItem: false,
         dropPackage: false,
-        reloadItem: true,
+        reloadItem: false,
       },
     })
-    // Transactions 12 · case 11
-    const free = 'Saldo livre insuficiente. Livre: 5 kg (45 kg reservados por OP-2026-084).'
-    expect(toMovementFeedback(new ApiError(409, 'INSUFFICIENT_FREE_STOCK', free, { quantity: free }))).toEqual({
-      alert: null,
-      fields: { quantity: free },
-      dropItem: false,
-      dropPackage: false,
-      reloadItem: true,
-    })
+    // Transactions 20 D4: an old screen that still sends a Saída hears why
+    expect(toMovementFeedback(new ApiError(422, 'MANUAL_MOVEMENT_NOT_ALLOWED', 'x')).alert).toBe(MANUAL_MOVEMENT_GONE)
     expect(toMovementFeedback(new ApiError(409, 'ITEM_INACTIVE', 'x'))).toEqual({
       alert: 'Este insumo está inativo. Reative-o antes de continuar.',
       fields: {},

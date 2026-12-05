@@ -9,6 +9,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
+import { registerDeclaredLossHost } from '@/shared/composables/useDeclaredLoss'
 
 import { MOVEMENTS_ONLY_DEACTIVATE } from '../constants'
 import { inventoryService } from '../service'
@@ -48,9 +49,7 @@ const ITEM: Item = {
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
-  reserved_quantity: '0.000',
-  free_quantity: '0.000',
-  reservations: [],
+  last_counted_at: null,
   kind: 'raw',
   correction_factor: '1.00',
   is_resale: false,
@@ -216,27 +215,14 @@ describe('ItemDetailView', () => {
     expect(wrapper!.text()).toContain('Histórico de alterações')
   })
 
-  it('shows the cook the production reservations', async () => {
-    // Inventory 15 · case 06
-    vi.mocked(inventoryService.getItem).mockResolvedValue({
-      ...ITEM,
-      average_cost: null,
-      stock_value: null,
-      reserved_quantity: '3.000',
-      free_quantity: '9.000',
-      reservations: [
-        {
-          origin: 'production',
-          reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c01',
-          reference_code: 'OP-2026-084',
-          quantity: '3.000',
-          created_at: '2026-10-29T16:00:00Z',
-        },
-      ],
-    })
+  it('shows no reservations, even with reserved_quantity in the answer', async () => {
+    // Inventory 32 · case 35
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, reserved_quantity: '3.000', reservations: [] } as Item)
     await mountView('cook')
 
-    expect(wrapper!.get('[data-part="reservations"]').text()).toContain('OP-2026-084')
+    expect(wrapper!.find('[data-part="reservations"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('Reservado')
+    expect(wrapper!.text()).not.toContain('Livre')
   })
 
   it('shows the average cost and the stock limits section, with no rule to choose', async () => {
@@ -600,9 +586,7 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     is_resale: false,
     packages: [],
     is_newly_created: false,
-    reserved_quantity: '0.000',
-    free_quantity: '0.000',
-    reservations: [],
+    last_counted_at: null,
   }
   const RECIPE_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
   const BY_ITEM = {
@@ -721,30 +705,35 @@ describe('ItemDetailView delete of an item in use (Inventory 13)', () => {
   })
 })
 
-describe('stale balance caption (Inventory 26)', () => {
-  beforeEach(() => {
-    vi.spyOn(inventoryService, 'getSalesStatus').mockResolvedValue({
-      posted_until: '2026-11-09',
-      last_confirmed_at: '2026-11-10T09:12:00-03:00',
-      rhythm: 'weekly',
-      today: '2026-11-18',
-      days_behind: 9,
-      overdue: true,
-    })
+describe('ItemDetailView after the count series (Inventory 32)', () => {
+  it('writes the raw balance note on a raw item only', async () => {
+    // case 37
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="raw-balance-note"]').text()).toBe(
+      'O saldo do bruto é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima contagem.',
+    )
+    wrapper!.unmount()
+
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, kind: 'semi_prepared', is_newly_created: false })
+    vi.spyOn(inventoryService, 'getRecipeByItem').mockResolvedValue(null as never)
+    vi.spyOn(inventoryService, 'listItemLots').mockResolvedValue([])
+    await mountView('admin')
+    expect(wrapper!.find('[data-part="raw-balance-note"]').exists()).toBe(false)
   })
 
-  it.each(['admin', 'stockist'] as const)('writes the caption under "Saldo atual" for the %s', async (role) => {
-    // Inventory 26 · case 15
-    await mountView(role)
-    const card = wrapper!.get('[data-part="item-summary"] li')
-    expect(card.text()).toContain('Saldo atual')
-    expect(card.get('[data-part="stale-caption"]').text()).toBe('Vendas lançadas até 09/11 · há 9 dias')
-  })
+  it('offers "Declarar perda" first in "Ações" of a raw item, and says it was declared', async () => {
+    // case 38
+    const host = registerDeclaredLossHost()
+    await mountView('admin')
 
-  it('writes nothing for the cook and never asks', async () => {
-    // Inventory 26 · case 16
-    await mountView('cook')
-    expect(wrapper!.find('[data-part="stale-caption"]').exists()).toBe(false)
-    expect(inventoryService.getSalesStatus).not.toHaveBeenCalled()
+    expect((await openMenu())[0]).toBe('Declarar perda')
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.includes('Declarar perda'))!.click()
+    await flushPromises()
+    expect(host.pending.value).toEqual({ mode: 'declare', item: { id: ITEM.id, name: ITEM.name, unit: 'kg' } })
+
+    host.settle({ status: 'saved' })
+    await flushPromises()
+    expect(wrapper!.text()).toContain(`Perda de ${ITEM.name} declarada.`)
+    host.unregister()
   })
 })

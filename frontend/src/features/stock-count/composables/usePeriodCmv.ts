@@ -1,0 +1,23 @@
+import { useQuery } from '@tanstack/vue-query'
+import { computed, type Ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { stockCountKeys } from '../constants'
+import { cmvQuery, parseCmvQuery, type CmvFilters } from '../schemas/cmv-filters.schema'
+import { stockCountService } from '../service'
+
+/** The period CMV (Stock-Count 24): the period lives in the URL (D4); `today` is the operational day. */
+export function usePeriodCmv(today: Ref<string>) {
+  const route = useRoute()
+  const router = useRouter()
+  const filters = computed<CmvFilters>(() => parseCmvQuery(route.query, today.value))
+  const cmv = useQuery({
+    queryKey: computed(() => stockCountKeys.periodCmv(filters.value.start, filters.value.end)),
+    queryFn: () => stockCountService.getPeriodCmv(filters.value.start, filters.value.end),
+    retry: false,
+  })
+  function setFilters(next: CmvFilters): void {
+    void router.replace({ query: cmvQuery(next) })
+  }
+  return { filters, cmv, setFilters }
+}

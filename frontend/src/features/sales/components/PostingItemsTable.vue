@@ -1,80 +1,56 @@
 <script setup lang="ts">
-import { Package } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { toRef } from 'vue'
 
-import { BasePagination, BaseTable, type TableColumn } from '@/shared/components'
-import { compareDecimal, formatMoney } from '@/shared/utils/decimal'
+import { BaseEmptyState, BaseTable, BaseTableFooter, type TableColumn } from '@/shared/components'
+import { formatMoney } from '@/shared/utils/decimal'
 
+import { useExpectedItems } from '../composables/useExpectedItems'
 import { POSTING_ITEMS_PAGE_SIZE } from '../constants'
 import type { PostingItem } from '../types'
-import { formatOutflow, formatQuantity, postingShortfallText } from '../utils'
-import ItemSituationBadge from './ItemSituationBadge.vue'
+import { formatQuantity, itemSubtitle } from '../utils'
+import ExpectedItemsFilters from './ExpectedItemsFilters.vue'
 
-// Problems first, as the backend orders them (Sales 06 §5)
-const { items } = defineProps<{ items: PostingItem[] }>()
+// The frame K03: what the recipes expected, at the cost of the confirmation (no unit cost)
+const props = defineProps<{ items: PostingItem[] }>()
 
 const COLUMNS: TableColumn[] = [
   { key: 'item', label: 'Insumo' },
-  { key: 'consumption', label: 'Consumo', align: 'end' },
-  { key: 'cost', label: 'Custo', align: 'end' },
-  { key: 'after', label: 'Saldo após', align: 'end' },
-  { key: 'situation', label: 'Situação' },
+  { key: 'expected', label: 'Esperado', align: 'end' },
+  { key: 'value', label: 'Valor', align: 'end' },
 ]
 
-const page = ref(1)
-const pageRows = computed(() => items.slice((page.value - 1) * POSTING_ITEMS_PAGE_SIZE, page.value * POSTING_ITEMS_PAGE_SIZE))
-
-// The written posting keeps no lot (D6)
-function subtitle(item: PostingItem): string {
-  if (item.kind === 'semi_prepared') return 'Semi-preparado'
-  return item.is_resale ? `Revenda · ${item.category}` : item.category
-}
-const hasShortfall = (item: PostingItem) => compareDecimal(item.shortfall, '0') > 0
+const isResale = (item: PostingItem) => item.is_resale
+const { search, kind, page, visible, pageRows, filtered } = useExpectedItems(toRef(props, 'items'), isResale, POSTING_ITEMS_PAGE_SIZE)
 </script>
 
 <template>
-  <section aria-labelledby="posting-items-title" class="overflow-hidden rounded-2xl border border-border bg-surface shadow-field">
-    <div class="flex items-center justify-between gap-3 p-5">
-      <h2 id="posting-items-title" class="flex items-center gap-2 text-base font-bold text-text">
-        <Package class="size-4.5 text-primary" aria-hidden="true" />
-        Consumo e custo por insumo
-      </h2>
-      <p class="text-xs text-text-muted">
-        Exibindo <strong class="font-bold text-text">{{ items.length }}</strong> {{ items.length === 1 ? 'insumo' : 'insumos' }}
-      </p>
-    </div>
-    <div class="border-t border-divider [&>div]:rounded-none [&>div]:border-0">
-      <BaseTable :columns="COLUMNS" :rows="pageRows" :row-key="(item: PostingItem) => item.item_id" caption="Consumo e custo por insumo">
+  <section aria-label="Consumo esperado por insumo" class="overflow-hidden rounded-2xl border border-border bg-surface shadow-field">
+    <ExpectedItemsFilters v-model:search="search" v-model:kind="kind" class="border-b border-divider bg-surface-muted/40 p-5" />
+    <div class="[&>div]:rounded-none [&>div]:border-0">
+      <BaseTable :columns="COLUMNS" :rows="pageRows" :row-key="(item: PostingItem) => item.item_id" caption="Consumo esperado por insumo">
         <template #cell-item="{ row }">
           <div class="flex min-w-0 flex-col gap-0.5">
-            <span class="font-semibold text-text">{{ row.name }}</span>
-            <span data-part="subtitle" class="text-2xs text-text-muted">{{ subtitle(row) }}</span>
+            <span data-part="name" class="font-semibold text-text">{{ row.name }}</span>
+            <span data-part="subtitle" class="text-2xs text-text-muted">{{ itemSubtitle(row, row.is_resale) }}</span>
           </div>
         </template>
-        <template #cell-consumption="{ row }">
-          <span class="font-semibold whitespace-nowrap text-danger">{{ formatOutflow(row.posted, row.unit) }}</span>
+        <template #cell-expected="{ row }">
+          <span data-part="expected" class="font-semibold whitespace-nowrap text-text">{{ formatQuantity(row.requested, row.unit) }}</span>
         </template>
-        <template #cell-cost="{ row }">
-          <span class="whitespace-nowrap text-text-body">{{ formatMoney(row.total_value) }}</span>
+        <template #cell-value="{ row }">
+          <span data-part="value" class="font-semibold whitespace-nowrap text-text">{{ formatMoney(row.total_value) }}</span>
         </template>
-        <template #cell-after="{ row }">
-          <span class="whitespace-nowrap text-text-body">{{ formatQuantity(row.balance_after, row.unit) }}</span>
-        </template>
-        <template #cell-situation="{ row }">
-          <ItemSituationBadge
-            :situation="hasShortfall(row) ? 'shortfall' : 'posted'"
-            :detail="hasShortfall(row) ? postingShortfallText(row) : null"
-            posted-tone="success"
-          />
+        <template #empty>
+          <BaseEmptyState :title="filtered ? 'Nenhum insumo encontrado.' : 'Nenhum insumo no consumo esperado.'" as="h3" />
         </template>
       </BaseTable>
     </div>
-    <BasePagination
-      v-if="items.length > POSTING_ITEMS_PAGE_SIZE"
+    <BaseTableFooter
       v-model:page="page"
       :page-size="POSTING_ITEMS_PAGE_SIZE"
-      :total="items.length"
-      class="border-t border-divider px-5 py-3"
+      :count="pageRows.length"
+      :total="visible.length"
+      :noun="(n: number) => (n === 1 ? 'insumo' : 'insumos')"
     />
   </section>
 </template>

@@ -25,6 +25,9 @@ Specs do módulo `operational`:
 | Operational 06 | [`SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md`](./completed/SPEC-06-FRONT-DEVICE-ADMIN-OPERATIONAL.md) | Frontend | Concluída | 01, 02 |
 | Operational 07 | [`SPEC-07-FRONT-MY-PIN-OPERATIONAL.md`](./completed/SPEC-07-FRONT-MY-PIN-OPERATIONAL.md) | Frontend | Concluída | 02, UI 11 |
 | Operational 08 | [`SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md`](./completed/SPEC-08-FRONT-DEVICE-PAIRING-OPERATIONAL.md) | Frontend | Concluída | 01, 03, NAV-02 |
+| Operational 09 | [`SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md`](./completed/SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) | Backend | Concluída (2026-12-02) | 05, Inventory 29, 30 e 33, Production 20 (série da contagem e da etiqueta) |
+| Operational 11 | [`SPEC-11-BATCH-LEFTOVER-INDEX-OPERATIONAL.md`](./completed/SPEC-11-BATCH-LEFTOVER-INDEX-OPERATIONAL.md) | Backend | Concluída (2026-12-03) | 09 |
+| Operational 10 | [`SPEC-10-FRONT-DEVICE-KITCHEN-OPERATIONAL.md`](./completed/SPEC-10-FRONT-DEVICE-KITCHEN-OPERATIONAL.md) | Frontend | Concluída (2026-12-04) | 09, 11, Inventory 32 e 34, Transactions 20, Production 21 |
 
 Specs da série em outros módulos (cada uma no índice do seu módulo):
 
@@ -64,3 +67,5 @@ Ordem e dependências da série inteira: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 | Cliente HTTP do aparelho, rota `/dispositivo` | NAV-02 |
 | Telas de produção e diálogos no aparelho | Production 18, Production 19 |
 | Fichas no aparelho | Tech-spec 16 |
+| Sobra de uma leitura do mesmo lote (`use_index`) | Operational 11 |
+| Ler etiqueta, Declarar perda e Movimentações no aparelho (telas) | Operational 10 |

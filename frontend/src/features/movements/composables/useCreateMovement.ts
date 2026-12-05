@@ -3,7 +3,8 @@ import { computed } from 'vue'
 
 import { toApiError, type ApiError } from '@/shared/api/errors'
 
-import type { MovementFormValues } from '../schemas/movement-form.schema'
+import { MANUAL_MOVEMENT_GONE } from '../constants'
+import { RECEIVED_AT_IN_FUTURE, type MovementFormValues } from '../schemas/movement-form.schema'
 import { movementsService } from '../service'
 import type { CreateMovementPayload, Movement } from '../types'
 
@@ -31,29 +32,14 @@ const FIELDS: Record<string, keyof MovementFormValues> = {
   'cost.total_value': 'cost',
   'cost.unit_price': 'cost',
   unit_price: 'cost',
-  direction: 'direction',
   reason: 'reason',
   notes: 'notes',
-  lot_id: 'lotId',
+  received_at: 'receivedDate',
 }
 
 export function toMovementFeedback(error: ApiError): MovementFeedback {
   const feedback: MovementFeedback = { alert: null, fields: {}, dropItem: false, dropPackage: false, reloadItem: false }
   switch (error.code) {
-    case 'INSUFFICIENT_STOCK':
-    // The free stock changed under a reservation (Inventory 14): same treatment
-    case 'INSUFFICIENT_FREE_STOCK':
-      return { ...feedback, fields: { quantity: error.message }, reloadItem: true }
-    // The separated and the expired stock do not leave here (decisions 62 and 66)
-    case 'SEPARATED_STOCK_LOCKED':
-    case 'EXPIRED_STOCK_ONLY':
-    case 'INSUFFICIENT_STORED_STOCK':
-      return { ...feedback, fields: { quantity: error.message }, reloadItem: true }
-    case 'LOT_NOT_FOUND':
-    case 'LOT_ITEM_MISMATCH':
-    case 'LOT_EXPIRED':
-    case 'LOT_DEPLETED':
-      return { ...feedback, fields: { lotId: error.message }, reloadItem: true }
     case 'ITEM_INACTIVE':
       return { ...feedback, alert: 'Este insumo está inativo. Reative-o antes de continuar.', dropItem: true }
     case 'ITEM_NOT_FOUND':
@@ -65,8 +51,12 @@ export function toMovementFeedback(error: ApiError): MovementFeedback {
     case 'FORBIDDEN_ROLE':
       return { ...feedback, alert: 'Seu acesso mudou. Recarregue a página.' }
     case 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED':
-      // The card is already disabled: only a stale screen gets here (Inventory 13 §6.4)
-      return { ...feedback, alert: error.message }
+      // The search offers raw items only: only a stale screen gets here (J03)
+      return { ...feedback, alert: 'Semi-preparado entra pela produção. Escolha um insumo bruto ou de revenda.', dropItem: true }
+    case 'RECEIVED_AT_IN_FUTURE':
+      return { ...feedback, fields: { receivedDate: RECEIVED_AT_IN_FUTURE } }
+    case 'MANUAL_MOVEMENT_NOT_ALLOWED':
+      return { ...feedback, alert: MANUAL_MOVEMENT_GONE }
     case 'UNIT_NOT_ALLOWED':
     case 'PACKAGE_QUANTITY_NOT_EXACT':
     case 'VALIDATION_ERROR': {

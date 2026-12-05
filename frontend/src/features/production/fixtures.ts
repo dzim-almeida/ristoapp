@@ -1,7 +1,10 @@
 // Fictitious orders for the tests and the stories (Production 04 §4).
 import type {
+  ExpiryAlert,
+  LabelUse,
   Lot,
-  LotInput,
+  LotCook,
+  LotCookListItem,
   LotLabel,
   LotLabels,
   LotListItem,
@@ -14,8 +17,6 @@ import type {
   OrdersSummary,
   Paginated,
   PreviewItem,
-  SeparationGroup,
-  SeparationsSummary,
 } from './types'
 
 export const MOLHO = {
@@ -47,7 +48,6 @@ export function order(fields: Partial<OrderListItem> = {}): OrderListItem {
     yield_variance_percent: null,
     author_name: 'Rafael Souza',
     responsible_name: 'Rafael Souza',
-    separation_status: null,
     lot: null,
     ...fields,
   }
@@ -107,7 +107,6 @@ export function page<T = OrderListItem>(items: T[], total = items.length): Pagin
 export const PRODUCTION_TEST_ROUTES = [
   ['/producao', 'producao-visao-geral'],
   ['/producao/nova', 'producao-nova'],
-  ['/producao/separacao', 'producao-separacao'],
   ['/producao/lotes', 'producao-lotes'],
   ['/producao/lotes/:lotId', 'producao-lote'],
   ['/movimentacoes', 'movimentacoes'],
@@ -158,9 +157,7 @@ export function previewItem(
       is_active: true,
     },
     required_quantity: '1.000',
-    free_quantity: '10.000',
-    status: 'available',
-    separated_quantity: null,
+    use_first: [],
     ...rest,
   }
 }
@@ -174,15 +171,9 @@ export function preview(items: PreviewItem[], fields: Partial<OrderPreview> = {}
         quantity: '3.000',
         recipe_yield_quantity: '3.000',
         items,
-        status: items.some((item) => item.status === 'missing')
-          ? 'missing'
-          : items.some((item) => item.status === 'partial')
-            ? 'partial'
-            : 'available',
       },
     ],
     items,
-    can_open: items.every((item) => item.status === 'available'),
     ...fields,
   }
 }
@@ -201,15 +192,11 @@ export function orderItem(key: 'tomate' | 'alho', fields: Partial<OrderItem> = {
   return {
     item: previewItem(key).item,
     required_quantity: key === 'tomate' ? '45.000' : '0.750',
-    balance_quantity: key === 'tomate' ? '50.000' : '2.000',
-    status: 'available',
+    read_quantity: null,
+    use_first: [],
+    consumed_lots: [],
     posted_total_value: null,
     posted_unit_cost: null,
-    separated_quantity: null,
-    missing_quantity: null,
-    suggested_lot: null,
-    planned_lots: [],
-    consumed_lots: [],
     ...fields,
   }
 }
@@ -225,7 +212,9 @@ export function orderDetail(fields: Partial<Order> = {}): Order {
     loss_category: null,
     justification: null,
     items: [orderItem('tomate'), orderItem('alho')],
+    label_uses: [],
     real_cost: null,
+    real_missing_cost: null,
     real_unit_cost: null,
     theoretical_cost: null,
     theoretical_unit_cost: null,
@@ -238,7 +227,7 @@ export function orderDetail(fields: Partial<Order> = {}): Order {
 }
 
 const posted = (key: 'tomate' | 'alho', value: string, cost: string) =>
-  orderItem(key, { balance_quantity: null, status: null, posted_total_value: value, posted_unit_cost: cost })
+  orderItem(key, { posted_total_value: value, posted_unit_cost: cost })
 
 /** Completed with 10,5 of 15 L (−30%), as the admin sees it. */
 export const COMPLETED_DETAIL = orderDetail({
@@ -251,21 +240,26 @@ export const COMPLETED_DETAIL = orderDetail({
   items: [posted('tomate', '360.00', '8.0000'), posted('alho', '22.50', '30.0000')],
   real_cost: '382.50',
   real_unit_cost: '36.4286',
+  real_missing_cost: false,
   theoretical_cost: '397.55',
   theoretical_unit_cost: '26.5033',
   theoretical_missing_cost: false,
 })
 
-/** The same order as the cook gets it: every R$ null (decision 26). */
-export const COMPLETED_FOR_COOK = orderDetail({
-  ...COMPLETED_DETAIL,
-  items: COMPLETED_DETAIL.items.map((row) => ({ ...row, posted_total_value: null, posted_unit_cost: null })),
-  real_cost: null,
-  real_unit_cost: null,
-  theoretical_cost: null,
-  theoretical_unit_cost: null,
-  theoretical_missing_cost: null,
-})
+/** The same order as the cook gets it: no R$ at all (decision 26, Production 21 D5). */
+export const COMPLETED_FOR_COOK: Order = (() => {
+  const {
+    real_cost: _real,
+    real_unit_cost: _realUnit,
+    real_missing_cost: _realMissing,
+    theoretical_cost: _theoretical,
+    theoretical_unit_cost: _theoreticalUnit,
+    theoretical_missing_cost: _theoreticalMissing,
+    loss_cost: _loss,
+    ...rest
+  } = COMPLETED_DETAIL
+  return { ...rest, items: COMPLETED_DETAIL.items.map(({ posted_total_value: _value, posted_unit_cost: _cost, ...row }) => row) }
+})()
 
 export const LOST_DETAIL = orderDetail({
   status: 'cancelled',
@@ -284,7 +278,7 @@ export const UNUSED_DETAIL = orderDetail({
   justification: 'Ajuste de quantidade no planejamento',
   closed_at: '2026-10-29T19:30:00Z',
   closed_by_name: 'Rafael Souza',
-  items: [orderItem('tomate', { balance_quantity: null, status: null }), orderItem('alho', { balance_quantity: null, status: null })],
+  items: [orderItem('tomate'), orderItem('alho')],
 })
 
 // --- lots (Production 08) ----------------------------------------------------------------------
@@ -306,7 +300,6 @@ export function lotItem(fields: Partial<LotListItem> = {}): LotListItem {
     label_count: 5,
     limited_by_shorter_expiry: false,
     created_by_name: 'Ana Souza',
-    separated_quantity: '2.000',
     ...fields,
   }
 }
@@ -332,7 +325,7 @@ export const LOTS: LotListItem[] = [
   lotItem({ limited_by_shorter_expiry: true }),
 ]
 
-export const LOTS_SUMMARY: LotsSummary = { valid_count: 7, expiring_count: 2, expired_with_balance_count: 2, unlotted_items_count: 0 }
+export const LOTS_SUMMARY: LotsSummary = { valid_count: 7, expiring_count: 2, expired_with_balance_count: 2 }
 
 const portion = (number: number, fields: Partial<Lot['portions'][number]> = {}) => ({
   id: `3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e0${number}`,
@@ -346,15 +339,15 @@ const portion = (number: number, fields: Partial<Lot['portions'][number]> = {}) 
 
 export const LOT: Lot = {
   ...lotItem(),
-  stored_quantity: '3.500',
   reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c84',
   portioning: 'portions',
   portion_quantity: '2.000',
   portion_count: 4,
   remainder_quantity: '1.500',
   origin_unlotted: false,
+  origin_corrected: false,
   limited_by: null,
-  portions: [1, 2, 3, 4, 5].map((number) => portion(number)),
+  portions: [1, 2, 3, 4, 5].map((number) => portion(number, number === 1 ? { status: 'used' } : {})),
 }
 
 function label(number: number, fields: Partial<LotLabel> = {}): LotLabel {
@@ -388,31 +381,27 @@ export const LOT_LABELS: LotLabels = {
     label(1, { status: 'used', printable: false, not_printable_reason: 'Esta porção não está mais no estoque.' }),
     label(2),
     label(3, { print_count: 2, last_printed_by_name: 'Junior Ferreira' }),
-    label(4, { status: 'separated' }),
+    label(4),
     label(5, { last_printed_at: null, last_printed_by_name: null, print_count: 0 }),
   ],
 }
 
-export const LOT_INPUTS: LotInput[] = [
-  {
-    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c01', name: 'Tomate Pelado', category_name: 'Enlatados', unit: 'kg' },
-    kind: 'raw',
-    quantity: '6.000',
-    lots: [],
-  },
-  {
-    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', name: 'Fundo de Legumes', category_name: 'Bases', unit: 'l' },
-    kind: 'semi_prepared',
-    quantity: '2.000',
-    lots: [
-      {
-        lot: { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e82', code: 'OP-2026-082', item_name: 'Fundo de Legumes', expires_at: '2026-11-30T12:00:00Z' },
-        quantity: '1.500',
-      },
-      { lot: null, quantity: '0.500' },
-    ],
-  },
-]
+/** The order that made LOT (D05 "Insumos da receita"): Tomate (raw) and Caldo Base read from OP-2026-077. */
+export const LOT_ORDER: Order = orderDetail({
+  status: 'completed',
+  id: LOT.reference_id,
+  items: [
+    orderItem('tomate'),
+    orderItem('alho', {
+      item: { id: ITEM_IDS.caldo, name: 'Caldo Base', unit: 'l', kind: 'semi_prepared', is_active: true },
+      required_quantity: '2.000',
+      consumed_lots: [
+        { lot: lotRef('OP-2026-077', '2026-11-05T12:00:00Z', '77'), quantity: '1.500' },
+        { lot: null, quantity: '0.500' },
+      ],
+    }),
+  ],
+})
 
 export const LOT_MOVEMENTS: Paginated<LotMovement> = {
   data: [
@@ -442,99 +431,70 @@ export const LOT_MOVEMENTS: Paginated<LotMovement> = {
   meta: { page: 1, page_size: 20, total_items: 2, total_pages: 1 },
 }
 
-// --- separation (Production 09) ----------------------------------------------------------------
+// --- readings and lots without stock (Production 21) ------------------------------------------
 
-const lotRef = (code: string, name: string, expiresAt: string, suffix: string) => ({
-  id: `7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e${suffix}`,
-  code,
-  item_name: name,
-  expires_at: expiresAt,
-})
+export const CALDO_ITEM = {
+  id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04',
+  name: 'Caldo Base',
+  unit: 'l' as const,
+  kind: 'semi_prepared' as const,
+  is_active: true,
+}
 
-/** The groups of the preview "Separação" (V2), at 04/11/2026 12:00 UTC. */
-export const SEPARATIONS: SeparationGroup[] = [
-  {
-    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', name: 'Fundo de Legumes', category_name: 'Bases', unit: 'l' },
-    separated_valid: '2.000',
-    requested: '4.000',
-    requested_by: ['OP-2026-091', 'OP-2026-093'],
-    missing: '2.000',
-    entries: [
-      {
-        lot: lotRef('OP-2026-087', 'Fundo de Legumes', '2026-11-04T21:00:00Z', '87'),
-        portions_label: 'Porção 1 de 6',
-        quantity: '2.000',
-        status: 'expiring',
-        use_first: true,
-        separated_at: '2026-11-04T11:25:00Z',
-        created_by_name: 'Junior Ferreira',
-      },
-    ],
-  },
-  {
-    item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', name: 'Molho de Tomate Base', category_name: 'Molhos', unit: 'l' },
-    separated_valid: '6.000',
-    requested: '4.000',
-    requested_by: ['OP-2026-092'],
-    missing: '0.000',
-    entries: [
-      {
-        lot: lotRef('OP-2026-079', 'Molho de Tomate Base', '2026-11-04T20:00:00Z', '79'),
-        portions_label: 'Porção 3 de 5',
-        quantity: '2.000',
-        status: 'expiring',
-        use_first: true,
-        separated_at: '2026-11-04T10:50:00Z',
-        created_by_name: 'Ana Souza',
-      },
-      {
-        lot: lotRef('OP-2026-084', 'Molho de Tomate Base', '2026-11-06T17:32:00Z', '5f'),
-        portions_label: 'Porções 1 e 2 de 4',
-        quantity: '4.000',
-        status: 'valid',
-        use_first: false,
-        separated_at: '2026-11-04T11:40:00Z',
-        created_by_name: 'Ana Souza',
-      },
-    ],
-  },
-  {
-    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c03', name: 'Creme de Confeiteiro', category_name: 'Sobremesa', unit: 'kg' },
-    separated_valid: '0.000',
-    requested: '0.000',
-    requested_by: [],
-    missing: '0.000',
-    entries: [
-      {
-        lot: lotRef('OP-2026-085', 'Creme de Confeiteiro', '2026-11-04T09:50:00Z', '85'),
-        portions_label: 'Porção 4 de 4',
-        quantity: '1.000',
-        status: 'expired',
-        use_first: false,
-        separated_at: '2026-11-04T07:00:00Z',
-        created_by_name: 'Rafaela Torres',
-      },
-    ],
-  },
-  {
-    item: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', name: 'Caldo de Frango', category_name: 'Bases', unit: 'l' },
-    separated_valid: '3.000',
-    requested: '3.000',
-    requested_by: ['OP-2026-094'],
-    missing: '0.000',
-    entries: [
-      {
-        lot: null,
-        portions_label: null,
-        quantity: '3.000',
-        status: null,
-        use_first: true,
-        separated_at: '2026-11-04T10:00:00Z',
-        created_by_name: 'Ayo Gonçalves',
-      },
-    ],
-  },
-]
+/** A lot to use first: "OP-2026-077 vence 05/11". */
+export function lotRef(code: string, expiresAt: string, suffix: string, name = 'Caldo Base') {
+  return { id: `7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e${suffix}`, code, item_name: name, expires_at: expiresAt }
+}
 
-export const SEPARATIONS_SUMMARY: SeparationsSummary = { items_count: 4, short_items_count: 1, expired_count: 1 }
+/** Porção 2 of the Caldo Base read by Ana at 14:30 (UTC 17:30) in OP-2026-084, still out. */
+export function labelUse(fields: Partial<LabelUse> = {}): LabelUse {
+  return {
+    id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c01',
+    lot: lotRef('OP-2026-077', '2026-11-05T12:00:00Z', '77'),
+    portion_number: 2,
+    portion_label: 'Porção 2',
+    unit: 'l',
+    quantity: '0.500',
+    returned_quantity: '0.000',
+    remaining_quantity: '0.500',
+    actor_name: 'Ana Souza',
+    used_at: '2026-10-29T17:30:00Z',
+    reference: { id: PENDING.id, code: PENDING.code },
+    returns: [],
+    can_return: true,
+    needs_password: false,
+    return_refusal: null,
+    can_label_leftover: false,
+    ...fields,
+  }
+}
 
+/** A cook's row of the lots list (Inventory 31): portions, never the kg. */
+export function lotCookItem(fields: Partial<LotCookListItem> = {}): LotCookListItem {
+  const { balance: _balance, initial_quantity: _initial, ...base } = lotItem()
+  return { ...base, portioning: 'portions', labels_in_stock: 3, portion_count: 4, portion_quantity: '2.000', ...fields }
+}
+
+/** LOT as the cook and the device get it (D03, D04). */
+export const LOT_FOR_COOK: LotCook = {
+  ...lotCookItem(),
+  reference_id: LOT.reference_id,
+  origin_unlotted: false,
+  origin_corrected: false,
+  limited_by: null,
+  portions: LOT.portions,
+}
+
+/** "Validade a revisar" (M04): the label of the correction expires before the new lot. */
+export function expiryAlert(fields: Partial<ExpiryAlert> = {}): ExpiryAlert {
+  return {
+    use_id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c09',
+    label_item_name: 'Caldo Base',
+    label_lot_code: 'OP-2026-070',
+    label_expires_at: '2026-11-04T12:00:00Z',
+    lot: lotRef('OP-2026-084', '2026-11-06T17:32:00Z', '5f', 'Molho de Tomate Base'),
+    actor_name: 'Rafael Souza',
+    created_at: '2026-11-03T18:00:00Z',
+    ...fields,
+  }
+}

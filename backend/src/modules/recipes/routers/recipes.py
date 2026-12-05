@@ -14,6 +14,7 @@ from src.modules.recipes.schemas.recipes import (
     CreateRecipeRequest,
     ListRecipesQuery,
     RecipeByItemOut,
+    RecipeCookOut,
     RecipeCostingOut,
     RecipeCostingRequest,
     RecipeListOut,
@@ -99,10 +100,10 @@ async def list_serving_containers(
     return SuccessResponse(data=await recipes.list_serving_containers(session, ctx))
 
 
-@router.get("/recipes/{recipe_id}", response_model=SuccessResponse[RecipeOut])
+@router.get("/recipes/{recipe_id}", response_model=SuccessResponse[RecipeOut | RecipeCookOut])
 async def get_recipe(
     recipe_id: uuid.UUID, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[RecipeOut]:
+) -> SuccessResponse[RecipeOut | RecipeCookOut]:
     return SuccessResponse(data=await recipes.get_recipe_out(session, ctx, recipe_id))
 
 

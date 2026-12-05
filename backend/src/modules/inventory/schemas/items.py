@@ -31,7 +31,6 @@ from src.modules.inventory.constants import (
     SKU_MAX_LENGTH,
     SKU_PATTERN,
 )
-from src.modules.inventory.database.model import StockOrigin
 from src.modules.inventory.normalization import clean_name, normalize_name
 
 Quantity = Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("999999.999"), decimal_places=3)]
@@ -249,16 +248,6 @@ class PackageOut(BaseModel):
     in_use: bool
 
 
-class ReservationOut(BaseModel):
-    """An active reservation of the item (production decision 35)."""
-
-    origin: StockOrigin  # "production"
-    reference_id: uuid.UUID  # the production order: the screen links to it
-    reference_code: str  # "OP-2026-084"
-    quantity: Decimal  # display unit, 3 places
-    created_at: datetime
-
-
 class ItemOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -280,15 +269,10 @@ class ItemOut(BaseModel):
     correction_factor: Decimal  # 2 places
     is_resale: bool  # sold as it comes; raw items only (sales decision 28)
     packages: list[PackageOut]
-    reserved_quantity: Decimal  # display unit, 3 places; sum of the active reservations
-    free_quantity: Decimal  # free for a Saída (decision 62): stored valid − max(reserved − separated valid, 0)
-    reservations: list[ReservationOut]  # active ones, oldest first
     # Semi-prepared only, display unit; null on a raw item (Inventory 17)
     unlotted_quantity: Decimal | None  # "Sem lote": stock − sum of the lots (decision 45)
-    # The part of it still stored, free to be separated: − what is separated "Sem lote" (Production 12)
-    unlotted_stored_quantity: Decimal | None
-    expired_quantity: Decimal | None  # in expired lots, out of the free stock (decision 70)
-    separated_quantity: Decimal | None  # read and taken to production (Inventory 18, decision 59)
+    expired_quantity: Decimal | None  # in expired lots (decision 70)
+    last_counted_at: datetime | None  # when a validated count last measured it (write-off decision 55)
     created_at: datetime
     updated_at: datetime
 
@@ -369,6 +353,7 @@ class ItemListOut(BaseModel):
     kind: ItemKind
     correction_factor: Decimal  # the recipe form pre-fills a line with it
     is_resale: bool  # sold as it comes; raw items only (sales decision 28)
+    last_counted_at: datetime | None  # when a validated count last measured it (write-off decision 55)
 
 
 class ItemsSummaryQuery(BaseModel):
@@ -384,3 +369,16 @@ class ItemsSummaryOut(BaseModel):
     active_items: int
     below_minimum: int
     active_categories: int
+
+
+class ItemCookOut(BaseModel):
+    """What a cook sees of an item: no stock, level nor R$ (count decision 122)."""
+
+    id: uuid.UUID
+    name: str
+    unit: Unit
+    kind: ItemKind
+    category: CategoryRefOut
+    is_active: bool
+    is_resale: bool  # the device filters the sales by it
+    correction_factor: Decimal  # 2 places; not a stock figure (Inventory 11)

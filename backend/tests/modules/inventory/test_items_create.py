@@ -72,13 +72,9 @@ async def test_create_returns_the_item_with_the_initial_balance(client, as_admin
         "kind": "raw",  # Inventory 11
         "correction_factor": "1.00",
         "is_resale": False,  # Inventory 24
-        "reserved_quantity": "0.000",  # Inventory 14
-        "free_quantity": "12.000",
-        "reservations": [],
         "unlotted_quantity": None,  # Inventory 17: semi-prepared only
-        "unlotted_stored_quantity": None,  # Production 12
         "expired_quantity": None,
-        "separated_quantity": None,  # Inventory 18
+        "last_counted_at": None,  # Inventory 28
     }
     assert [{k: v for k, v in p.items() if k != "id"} for p in packages] == [
         {"name": "Caixa", "factor": "14400.0000", "factor_display": "14.400", "is_active": True, "in_use": False},

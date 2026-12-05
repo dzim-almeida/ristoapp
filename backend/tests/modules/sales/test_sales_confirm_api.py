@@ -1,13 +1,14 @@
-"""POST /api/v1/sales/postings (Sales 06 §10, cases 01 to 22)."""
+"""POST /api/v1/sales/postings (Sales 06 §10; Sales 20 §10, cases 01 to 08): nothing enters the stock."""
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
-from src.modules.inventory.database.model import StockLot, StockMovement
+from src.modules.inventory.database.model import StockMovement
+from src.modules.recipes.database.model import RecipeItem
 from src.modules.sales.database.model import SalePosting, SalePostingCounter, SalePostingLine, SalePostingProduct
 from src.modules.sales.services import confirming, planning
 from tests.modules.sales.conftest import SALES_URL, file_body, manual_body, recipe_line, resale_line, sold
@@ -32,20 +33,12 @@ def by_name(data: dict) -> dict[str, dict]:
     return {item["name"]: item for item in data["items"]}
 
 
-async def ledger_of(db_session, item) -> list[StockMovement]:
-    return list(
-        await db_session.scalars(
-            select(StockMovement).where(StockMovement.item_id == item.id, StockMovement.movement_type == "sale_consumption")
-        )
-    )
-
-
 async def counts(db_session) -> list:
     return [
         await db_session.scalar(select(func.count()).select_from(model))
         for model in (SalePosting, SalePostingProduct, SalePostingLine)
     ] + [
-        await db_session.scalar(select(func.count()).select_from(StockMovement).where(StockMovement.movement_type == "sale_consumption")),
+        await db_session.scalar(select(func.count()).select_from(StockMovement)),
         await db_session.scalar(select(func.coalesce(func.sum(SalePostingCounter.last_number), 0))),
     ]
 
@@ -57,18 +50,18 @@ async def pizza_linked(kitchen, link_recipe):
 
 
 async def test_confirm_ten_pizzas(client, as_admin, db_session, pizza_linked):
-    """Case 01."""
-    kitchen = pizza_linked
-    data = await confirm(client, as_admin, file_body(sold("001577", "PIZZA GRANDE", "10", "400.00"), **PERIOD))
+    """Sales 20 · case 01: an item with balance, one without and one with an expired lot."""
+    before = await db_session.scalar(select(func.count()).select_from(StockMovement))
+
+    data = await confirm(client, as_admin, file_body(sold("001577", "PIZZA GRANDE", "30", "400.00"), **PERIOD))
 
     year = datetime.now(UTC).year
-    assert (data["code"], data["status"], data["shortfalls_pending"]) == (f"VD-{year}-001", "confirmed", 0)
-    expected = {"farinha": Decimal(-3000), "queijo": Decimal(-2000), "molho": Decimal(-800)}
-    for key, quantity in expected.items():
-        [line] = await ledger_of(db_session, kitchen[key])
-        assert (line.quantity, line.origin, str(line.reference_id), line.reference_code) == (quantity, "sales", data["id"], data["code"])
-        assert line.reason == "Vendas de 10/11/2026 a 16/11/2026"
+    assert (data["code"], data["status"]) == (f"VD-{year}-001", "confirmed")
+    assert {name: item["requested"] for name, item in by_name(data).items()} == {
+        "Farinha": "9.000", "Queijo": "6.000", "Molho Base": "2.400",
+    }  # fmt: skip
     assert Decimal(data["consumption_value"]) == sum(Decimal(item["total_value"]) for item in data["items"])
+    assert await db_session.scalar(select(func.count()).select_from(StockMovement)) == before
 
 
 async def test_products_and_lines_are_stored(client, as_admin, db_session, pizza_linked):
@@ -79,9 +72,12 @@ async def test_products_and_lines_are_stored(client, as_admin, db_session, pizza
     assert (product.product_code, product.product_key, product.recipe_code, product.recipe_name) == (
         "001577", "1577", data["products"][0]["recipe_code"], "Pizza Grande",
     )  # fmt: skip
-    lines = list(await db_session.scalars(select(SalePostingLine)))
-    assert len(lines) == 3
-    assert all(line.requested == line.posted and line.shortfall == 0 and line.resolved_quantity == 0 for line in lines)
+    lines = {line.item_name: (line.requested, line.total_value) for line in await db_session.scalars(select(SalePostingLine))}
+    assert lines == {
+        "Farinha": (Decimal(3000), Decimal("30.00")),
+        "Queijo": (Decimal(2000), Decimal("60.00")),
+        "Molho Base": (Decimal(800), Decimal("8.00")),
+    }
 
 
 async def test_file_and_instrumentation(client, as_admin, db_session, pizza_linked, admin_a):
@@ -98,48 +94,79 @@ async def test_file_and_instrumentation(client, as_admin, db_session, pizza_link
     assert posting.created_by_name == admin_a[0].name
 
 
-async def test_a_shortfall_is_confirmed(client, as_admin, db_session, pizza_linked):
-    """Case 04."""
-    data = await confirm(client, as_admin, file_body(sold("001577", "PIZZA GRANDE", "24")))
+async def test_the_recipe_of_the_confirmation_day_holds(client, as_admin, db_session, pizza_linked):
+    """Sales 20 · case 03 (write-off decision 60)."""
+    data = await confirm(client, as_admin, file_body(sold("001577", "PIZZA GRANDE", "10")))
+    await db_session.execute(
+        update(RecipeItem)
+        .where(RecipeItem.recipe_id == pizza_linked["pizza"].id, RecipeItem.inventory_item_id == pizza_linked["farinha"].id)
+        .values(gross_base=Decimal(900))
+    )
 
-    [ledger] = await ledger_of(db_session, pizza_linked["farinha"])
-    farinha = by_name(data)["Farinha"]
-    assert ledger.quantity == Decimal(-6000)
-    assert (farinha["requested"], farinha["posted"], farinha["shortfall"], farinha["reason"]) == ("7.200", "6.000", "1.200", "NO_STOCK")
-    assert (data["shortfalls_pending"], farinha["balance_now"], farinha["balance_after"]) == (1, "0.000", "0.000")
+    again = (await client.get(f"{URL}/{data['id']}", headers=as_admin)).json()["data"]
+
+    assert by_name(again)["Farinha"]["requested"] == "3.000"
 
 
-async def test_an_item_without_ledger_lines(client, as_admin, db_session, kitchen, make_item, make_recipe):
-    """Case 05."""
+async def test_an_item_without_cost(client, as_admin, make_item, make_recipe):
+    """Sales 20 · case 05."""
     sal = await make_item(name="Sal")
     dish = await make_recipe("Prato", lines=[(sal, 300)])
+    body = manual_body(recipe_line(dish, "1"))
+
+    preview = (await client.post(f"{URL}/preview", json=body, headers=as_admin)).json()["data"]
+    data = await confirm(client, as_admin, body)
+
+    assert (preview["items"][0]["unit_cost"], preview["items"][0]["total_value"]) == (None, "0.00")
+    assert (by_name(data)["Sal"]["requested"], by_name(data)["Sal"]["total_value"]) == ("0.300", "0.00")
+
+
+async def test_an_item_that_rounds_to_zero_has_no_line(client, as_admin, db_session, kitchen, make_recipe, make_item):
+    """Sales 20 · case 06."""
+    spice = await make_item(name="Açafrão")
+    dish = await make_recipe("Prato", lines=[(spice, "0.4"), (kitchen["farinha"], 100)])
 
     data = await confirm(client, as_admin, manual_body(recipe_line(dish, "1")))
 
-    assert await ledger_of(db_session, sal) == []
-    [line] = list(await db_session.scalars(select(SalePostingLine)))
-    assert (line.posted, line.shortfall, line.shortfall_reason) == (Decimal(0), Decimal(300), "NO_STOCK")
-    assert data["shortfalls_pending"] == 1
-
-
-async def test_an_expired_lot_is_never_taken(client, as_admin, db_session, kitchen):
-    """Case 06."""
-    data = await confirm(client, as_admin, manual_body(recipe_line(kitchen["half"], "87.5")))  # 3500 ml
-
-    molho = by_name(data)["Molho Base"]
-    assert (molho["posted"], molho["shortfall"], molho["reason"]) == ("3.000", "0.500", "ONLY_EXPIRED")
-    expired = await db_session.scalar(select(StockLot.balance).where(StockLot.id == kitchen["expired"].id).execution_options(populate_existing=True))
-    assert expired == Decimal(2000)
+    assert [item["name"] for item in data["items"]] == ["Farinha"]
 
 
 async def test_the_manual_entry(client, as_admin, db_session, kitchen):
-    """Case 07."""
-    data = await confirm(client, as_admin, manual_body(recipe_line(kitchen["pizza"], "1"), resale_line(kitchen["coca"], "30")))
+    """Case 07; Sales 20 · case 04."""
+    data = await confirm(client, as_admin, manual_body(recipe_line(kitchen["pizza"], "1"), resale_line(kitchen["coca"], "3")))
 
     assert (data["source"], data["file"], [p["code"] for p in data["products"]]) == ("manual", None, [None, None])
-    [coca] = await ledger_of(db_session, kitchen["coca"])
-    assert coca.quantity == Decimal(-30)
-    assert by_name(data)["Coca Lata"]["is_resale"] is True
+    coca = by_name(data)["Coca Lata"]
+    assert (coca["requested"], coca["is_resale"], coca["total_value"]) == ("3.000", True, "12.00")
+
+
+STOCK_KEYS = {
+    "posted", "shortfall", "resolved", "min_stock", "balance_after", "reason", "balance_now", "level_now", "below_minimum",
+    "shortfalls_pending", "items_with_shortfall", "items_below_minimum", "below_minimum_after", "level_after", "lots",
+    "open_shortfall_items", "open_shortfall_postings", "resolutions",
+}  # fmt: skip
+
+
+def _keys(value) -> set[str]:
+    if isinstance(value, dict):
+        return set(value) | {key for child in value.values() for key in _keys(child)}
+    if isinstance(value, list):
+        return {key for child in value for key in _keys(child)}
+    return set()
+
+
+async def test_no_answer_speaks_of_the_stock(client, as_admin, pizza_linked):
+    """Sales 20 · case 07."""
+    body = file_body(sold("001577", "PIZZA GRANDE", "30"))
+    answers = [await client.post(f"{URL}/preview", json=body, headers=as_admin), await client.post(URL, json=body, headers=as_admin)]
+    posting_id = answers[1].json()["data"]["id"]
+    for path in ("", "/summary", f"/{posting_id}"):
+        answers.append(await client.get(f"{URL}{path}", headers=as_admin))
+
+    for response in answers:
+        assert response.is_success, response.text
+        # "reason" belongs to the cancellation of the detail, absent here
+        assert _keys(response.json()) & STOCK_KEYS == set()
 
 
 async def test_the_counter_per_company(client, as_admin, as_admin_b, pizza_linked, make_recipe, make_item, make_category, company_b):
@@ -215,22 +242,7 @@ async def test_refusals_write_nothing(client, as_admin, db_session, pizza_linked
     assert await counts(db_session) == before
 
 
-async def test_a_failure_in_the_write_off_undoes_everything(client, as_admin, db_session, pizza_linked, monkeypatch):
-    """Case 14."""
-
-    async def failing(*args, **kwargs):
-        raise RuntimeError("forced")
-
-    monkeypatch.setattr(confirming, "post_sale_consumption", failing)
-    before = await counts(db_session)
-
-    with pytest.raises(RuntimeError):
-        await client.post(URL, json=file_body(sold("001577", "PIZZA", "1")), headers=as_admin)
-
-    assert await counts(db_session) == before
-
-
-async def test_a_failure_after_the_write_off_undoes_the_ledger(client, as_admin, db_session, pizza_linked, monkeypatch):
+async def test_a_failure_in_the_lines_undoes_everything(client, as_admin, db_session, pizza_linked, monkeypatch):
     """Case 15."""
     from src.modules.sales.database import repository
 
@@ -253,8 +265,9 @@ async def test_the_preview_numbers_are_written(client, as_admin, pizza_linked):
 
     data = await confirm(client, as_admin, body)
 
-    fields = ("requested", "posted", "shortfall", "total_value", "reason")
+    fields = ("requested", "total_value")
     assert {i["name"]: [i[f] for f in fields] for i in preview["items"]} == {i["name"]: [i[f] for f in fields] for i in data["items"]}
+    assert preview["summary"]["consumption_value"] == data["consumption_value"]
 
 
 async def test_the_same_plan_for_preview_and_confirmation(client, as_admin, pizza_linked, monkeypatch):
@@ -275,25 +288,14 @@ async def test_the_same_plan_for_preview_and_confirmation(client, as_admin, pizz
     assert len(plans) == 2 and plans[0] == plans[1]
 
 
-async def test_the_confirmation_recalculates(client, as_admin, db_session, pizza_linked, add_movement):
-    """Case 18."""
-    body = file_body(sold("001577", "PIZZA GRANDE", "24"))
-    await client.post(f"{URL}/preview", json=body, headers=as_admin)
-    await add_movement(pizza_linked["farinha"], movement_type="purchase", quantity="2000", input_unit="g", total_value=Decimal("20.00"), unit_cost=Decimal("0.01"), average_cost_after=Decimal("0.01"))
-
-    data = await confirm(client, as_admin, body)
-
-    assert (by_name(data)["Farinha"]["posted"], by_name(data)["Farinha"]["shortfall"]) == ("7.200", "0.000")
-
-
-async def test_an_inactive_recipe_writes_off(client, as_admin, db_session, pizza_linked):
+async def test_an_inactive_recipe_counts(client, as_admin, db_session, pizza_linked):
     """Case 19."""
     pizza_linked["pizza"].is_active = False
     await db_session.flush()
 
     data = await confirm(client, as_admin, file_body(sold("001577", "PIZZA", "1")))
 
-    assert by_name(data)["Farinha"]["posted"] == "0.300"
+    assert by_name(data)["Farinha"]["requested"] == "0.300"
 
 
 async def test_one_rounding_per_item(client, as_admin, db_session, kitchen, make_recipe):
@@ -301,24 +303,22 @@ async def test_one_rounding_per_item(client, as_admin, db_session, kitchen, make
     a = await make_recipe("Prato A", lines=[(kitchen["farinha"], "33.3333")])
     b = await make_recipe("Prato B", lines=[(kitchen["farinha"], "0.4")])
 
-    await confirm(client, as_admin, manual_body(recipe_line(a, "3"), recipe_line(b, "1")))
+    data = await confirm(client, as_admin, manual_body(recipe_line(a, "3"), recipe_line(b, "1")))
 
-    [line] = await ledger_of(db_session, kitchen["farinha"])
-    assert line.quantity == Decimal(-100)
+    assert by_name(data)["Farinha"]["requested"] == "0.100"
 
 
-async def test_the_movement_routes(client, as_admin, pizza_linked):
-    """Case 21."""
-    data = await confirm(client, as_admin, file_body(sold("001577", "PIZZA", "10")))
+async def test_the_movements_do_not_show_the_sale(client, as_admin, pizza_linked):
+    """Case 21, as of Sales 20."""
+    await confirm(client, as_admin, file_body(sold("001577", "PIZZA", "10")))
     now = datetime.now(UTC)
     period = {"created_from": (now - timedelta(days=1)).isoformat(), "created_to": (now + timedelta(days=1)).isoformat()}
 
     rows = (await client.get("/api/v1/inventory/movements", params={"page_size": 100, "origin": "sales"}, headers=as_admin)).json()["data"]
     summary = (await client.get("/api/v1/inventory/movements/summary", params=period, headers=as_admin)).json()["data"]
 
-    assert len(rows) == 3
-    assert all(row["reference"]["code"] == data["code"] and row["is_reversible"] is False for row in rows)
-    assert Decimal(summary["production_use_value"]) == Decimal(data["consumption_value"])
+    assert rows == []
+    assert summary["production_use_value"] == "0.00"
 
 
 async def test_roles_and_tenant(client, as_stockist, as_cook, as_admin_b, kitchen):

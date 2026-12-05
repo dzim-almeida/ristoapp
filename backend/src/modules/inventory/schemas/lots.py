@@ -94,7 +94,6 @@ class LotListOut(BaseModel):
     label_count: int  # portions, remainder and leftovers not replaced; "Lote inteiro" counts 1
     limited_by_shorter_expiry: bool  # "Menor prazo" (decision 54)
     created_by_name: str  # "Responsável": who completed the order
-    separated_quantity: Decimal  # display unit (Inventory 18)
 
 
 class LotPortionOut(BaseModel):
@@ -107,13 +106,13 @@ class LotPortionOut(BaseModel):
 
 
 class LotOut(LotListOut):
-    stored_quantity: Decimal  # balance − separated, display unit (Inventory 18)
     reference_id: uuid.UUID  # the production order (link)
     portioning: PortioningKind
     portion_quantity: Decimal | None  # display unit
     portion_count: int | None
     remainder_quantity: Decimal | None  # display unit
     origin_unlotted: bool  # "Origem sem lote" (decision 54)
+    origin_corrected: bool  # a label read in its order was returned later (count decision 125)
     limited_by: LotRefOut | None  # the consumed lot that set the expiry
     portions: list[LotPortionOut]  # by number
 
@@ -123,3 +122,43 @@ class LotsSummaryOut(BaseModel):
     expiring_count: int  # with balance, expires in less than 24 h
     expired_with_balance_count: int
     unlotted_items_count: int  # semi-prepared items with "Sem lote" > 0 (decision 49)
+
+
+class LotCookListOut(BaseModel):
+    """A lot as a cook sees it (count decision 122): "7 de 10 porções de 0,5 kg", never the kg left."""
+
+    id: uuid.UUID
+    code: str
+    item: LotItemOut
+    produced_at: datetime
+    expires_at: datetime
+    status: LotStatus
+    conservation_mode: LotModeOut
+    portioning: PortioningKind
+    label_count: int
+    labels_in_stock: int  # stored or waiting for the print
+    portion_count: int | None  # portioned lots only
+    portion_quantity: Decimal | None  # display unit; portioned lots only
+    limited_by_shorter_expiry: bool
+    created_by_name: str
+
+
+class LotPortionCookOut(BaseModel):
+    id: uuid.UUID
+    number: int
+    kind: LotPortionKind
+    label: str
+    quantity: Decimal | None  # display unit; None on the pot of a whole lot
+    status: PortionStatus
+
+
+class LotCookOut(LotCookListOut):
+    reference_id: uuid.UUID
+    origin_unlotted: bool
+    origin_corrected: bool
+    limited_by: LotRefOut | None
+    portions: list[LotPortionCookOut]
+
+
+AnyLotListOut = LotListOut | LotCookListOut
+AnyLotOut = LotOut | LotCookOut

@@ -9,17 +9,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import CurrentContext
-from src.modules.inventory.schemas.lots import ListLotsQuery, LotByCodeQuery, LotListOut, LotOut, LotsSummaryOut
+from src.modules.inventory.dependencies import InventoryWriterContext
+from src.modules.inventory.schemas.lots import AnyLotListOut, AnyLotOut, ListLotsQuery, LotByCodeQuery, LotsSummaryOut
 from src.modules.inventory.schemas.labels import LabelPrintRequest, LotInputOut, LotLabelsOut, LotMovementOut
 from src.modules.inventory.services import labels, lots
 
 router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
 
 
-@router.get("/lots", response_model=PaginatedResponse[LotListOut])
+@router.get("/lots", response_model=PaginatedResponse[AnyLotListOut])
 async def list_lots(
     ctx: CurrentContext, query: Annotated[ListLotsQuery, Query()], session: AsyncSession = Depends(get_db)
-) -> PaginatedResponse[LotListOut]:
+) -> PaginatedResponse[AnyLotListOut]:
     items, total = await lots.list_lots(session, ctx, query)
     return PaginatedResponse.build(items, total, query)
 
@@ -30,22 +31,22 @@ async def lots_summary(ctx: CurrentContext, session: AsyncSession = Depends(get_
     return SuccessResponse(data=await lots.get_summary(session, ctx))
 
 
-@router.get("/lots/by-code", response_model=SuccessResponse[LotOut])
+@router.get("/lots/by-code", response_model=SuccessResponse[AnyLotOut])
 async def lot_by_code(
     ctx: CurrentContext, query: Annotated[LotByCodeQuery, Query()], session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[LotOut]:
+) -> SuccessResponse[AnyLotOut]:
     return SuccessResponse(data=await lots.get_lot_by_code_out(session, ctx, query.code))
 
 
-@router.get("/lots/{lot_id}", response_model=SuccessResponse[LotOut])
-async def get_lot(lot_id: uuid.UUID, ctx: CurrentContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[LotOut]:
+@router.get("/lots/{lot_id}", response_model=SuccessResponse[AnyLotOut])
+async def get_lot(lot_id: uuid.UUID, ctx: CurrentContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[AnyLotOut]:
     return SuccessResponse(data=await lots.get_lot_out(session, ctx, lot_id))
 
 
-@router.post("/lots/{lot_id}/discard", response_model=SuccessResponse[LotOut])
+@router.post("/lots/{lot_id}/discard", response_model=SuccessResponse[AnyLotOut])
 async def discard_lot(
     lot_id: uuid.UUID, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[LotOut]:
+) -> SuccessResponse[AnyLotOut]:
     return SuccessResponse(data=await lots.discard_lot(session, ctx, lot_id))
 
 
@@ -67,7 +68,7 @@ async def register_label_prints(
 @router.get("/lots/{lot_id}/movements", response_model=PaginatedResponse[LotMovementOut])
 async def lot_movements(
     lot_id: uuid.UUID,
-    ctx: CurrentContext,
+    ctx: InventoryWriterContext,  # the balance after each line (Inventory 33 D1)
     query: Annotated[PaginationParams, Query()],
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[LotMovementOut]:

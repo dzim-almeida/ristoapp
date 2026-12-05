@@ -5,14 +5,14 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from src.modules.inventory.database.model import StockMovement
+from src.modules.inventory.database.model import StockDeclaredLoss, StockMovement
 from src.modules.operational.database.model import OperationalDeviceEvent, OperatorLockout, OperatorSelection
 from src.modules.production.database.model import ProductionOrder
 from tests.modules.operational.conftest import API, ORDERS_URL, PIN, device_cookie, error
 
 pytestmark = pytest.mark.anyio
 
-LOSS = {"kind": "loss", "category": "burn", "justification": "Molho queimou no fundo da panela"}
+LOSS = {"kind": "loss", "category": "prep_error", "justification": "Molho queimou no fundo da panela"}
 UNUSED = {"kind": "unused", "justification": "Ajuste de quantidade no planejamento"}
 
 
@@ -147,7 +147,7 @@ async def test_completed_order_answers_the_state_error_without_counting_a_pin_er
 # --- cancellation (cases 5 and 6) --------------------------------------------------------------------------
 
 
-async def test_cancelling_unused_with_the_pin_releases_the_reservations(client, db_session, order, device, as_device, bruno):
+async def test_cancelling_unused_with_the_pin_posts_nothing(client, db_session, order, device, as_device, bruno):
     """Operational 05 · case 5."""
     response = await client.post(f"{API}/production/orders/{order}/cancellation", json=UNUSED | _who(bruno), headers=as_device)
 
@@ -162,8 +162,9 @@ async def test_cancelling_with_a_loss_posts_it_with_the_device(client, db_sessio
     response = await client.post(f"{API}/production/orders/{order}/cancellation", json=LOSS | _who(bruno), headers=as_device)
 
     assert response.status_code == 200, response.text
-    lines = await _lines(db_session, order)
-    assert lines and {(line.movement_type, line.device_id) for line in lines} == {("waste", str(device[0].id))}
+    losses = await db_session.scalars(select(StockDeclaredLoss).where(StockDeclaredLoss.reference_id == order))
+    assert await _lines(db_session, order) == []  # nothing leaves the stock (Production 20)
+    assert {(loss.device_id, loss.created_by) for loss in losses} == {(str(device[0].id), bruno.id)}
     [event] = await _events(db_session, device[0].id)
     assert event.details == {"action": "cancel_order", "order_id": str(order), "kind": "loss"}
 
@@ -203,20 +204,6 @@ async def test_discarding_with_the_pin_writes_the_author_and_the_device(client, 
         select(StockMovement).where(StockMovement.item_id == kitchen["molho_item"].id, StockMovement.movement_type == "waste")
     )
     assert (line.created_by, line.actor_name, line.device_id) == (bruno.id, "Bruno", str(device[0].id))
-
-
-async def test_expired_loss_with_the_pin_writes_the_loss_of_the_lot(client, db_session, kitchen, make_lot, make_separation, device, as_device, bruno):
-    """Operational 05 · case 9."""
-    lot = await make_lot(kitchen["molho_item"], code="OP-2026-502", quantity=2000, expires_in=-1)
-    await make_separation(kitchen["molho_item"], quantity=800, lot=lot)
-
-    response = await client.post(f"{API}/inventory/separations/expired-losses", json={"lot_id": str(lot.id)} | _who(bruno), headers=as_device)
-
-    assert response.status_code == 201, response.text
-    waste = list(await db_session.scalars(select(StockMovement).where(StockMovement.item_id == kitchen["molho_item"].id, StockMovement.movement_type == "waste")))
-    assert [(line.quantity, line.created_by, line.device_id) for line in waste] == [(-800, bruno.id, str(device[0].id))]
-    [event] = await _events(db_session, device[0].id)
-    assert event.details == {"action": "expired_loss", "lot_id": str(lot.id)}
 
 
 # --- deactivated between the PIN and the write (§9) ------------------------------------------------------

@@ -1,18 +1,22 @@
 <script setup lang="ts">
-import { ChefHat, Plus } from '@lucide/vue'
+import { ChefHat, Plus, ScanLine, TriangleAlert } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
+import { isDeclaredLossAvailable, requestDeclaredLoss } from '@/shared/composables/useDeclaredLoss'
+import { isLabelReadingAvailable, requestLabelReading } from '@/shared/composables/useLabelReading'
 
+import ExpiryReviewBanner from '../components/ExpiryReviewBanner.vue'
+import ExpiryReviewDrawer from '../components/ExpiryReviewDrawer.vue'
 import OrdersFilters from '../components/OrdersFilters.vue'
 import OrdersSummaryCards from '../components/OrdersSummaryCards.vue'
 import OrdersTable from '../components/OrdersTable.vue'
-import ProductionAlerts from '../components/ProductionAlerts.vue'
 import ProductionTabs from '../components/ProductionTabs.vue'
-import SeparateButton from '../components/SeparateButton.vue'
 import { useLotsSummary } from '../composables/useLots'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
+import { useExpiryAlerts } from '../composables/useExpiryAlerts'
 import { useOrders } from '../composables/useOrders'
 import { useOrdersFilters } from '../composables/useOrdersFilters'
 import { useOrdersSummary } from '../composables/useOrdersSummary'
@@ -49,7 +53,7 @@ const query = computed<OrdersQuery>(() => ({
 const orders = useOrders(query)
 const summary = useOrdersSummary()
 const categoryOptions = useCategoryOptions()
-// The alerts of the lots (Production 08 §9.4): hidden when zero
+// The two cards of expiry (D7): the summary of the lots, for every role
 const lotsSummary = useLotsSummary()
 const range = computed(() => ({ start: filters.value.from, end: filters.value.to }))
 const today = todayText(new Date())
@@ -86,14 +90,41 @@ const shown = computed(() => {
   return { from, to: from + current.data.length - 1, total: current.meta.total_items }
 })
 
-// "Separar insumo" in the header (Production 09 §1): its notice stays a moment
-const separatedNotice = ref<string | null>(null)
-let separatedTimer: ReturnType<typeof setTimeout> | undefined
-function announceSeparated(message: string): void {
-  clearTimeout(separatedTimer)
-  separatedNotice.value = message
-  separatedTimer = setTimeout(() => (separatedNotice.value = null), NOTICE_MS)
+// "Ler etiqueta" through the bridge of Inventory 32: the app's host, or the device's (Operational 10)
+const canRead = computed(() => isLabelReadingAvailable())
+// "Declarar perda" of the device header (A01); the app declares in Estoque and Minhas movimentações
+const canDeclareLoss = computed(() => device && isDeclaredLossAvailable())
+function declareLoss(): void {
+  void requestDeclaredLoss({ mode: 'declare' })
 }
+async function readLabel(): Promise<void> {
+  const answer = await requestLabelReading()
+  if (answer.status === 'closed' && answer.changed) {
+    retry()
+    void lotsSummary.refetch()
+  }
+}
+
+// "Validade a revisar": the admin of the app only (count decision 140)
+const auth = useAuthStore()
+const isAdmin = computed(() => !device && auth.hasRole('admin'))
+const expiry = useExpiryAlerts(isAdmin)
+const reviewOpen = ref(false)
+const reviewError = ref<string | null>(null)
+function openReview(): void {
+  reviewError.value = null
+  reviewOpen.value = true
+}
+async function markSeen(useId: string): Promise<void> {
+  reviewError.value = await expiry.markSeen(useId)
+}
+// The last card marked closes the drawer
+watch(
+  () => expiry.alerts.value.length,
+  (count) => {
+    if (count === 0) reviewOpen.value = false
+  },
+)
 </script>
 
 <template>
@@ -114,22 +145,40 @@ function announceSeparated(message: string): void {
       <!-- Every role opens orders (decision 17). BaseButton is always a <button>: RouterLink custom
            gives it the navigation -->
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <SeparateButton @separated="announceSeparated" />
+        <BaseButton
+          v-if="canDeclareLoss"
+          variant="secondary"
+          :leading-icon="TriangleAlert"
+          class="w-full shrink-0 sm:w-auto"
+          @click="declareLoss"
+        >
+          Declarar perda
+        </BaseButton>
+        <BaseButton v-if="canRead && !device" variant="secondary" :leading-icon="ScanLine" class="w-full shrink-0 sm:w-auto" @click="readLabel">
+          Ler etiqueta
+        </BaseButton>
         <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
-          <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
+          <BaseButton :variant="device && canRead ? 'secondary' : 'primary'" :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">
+            Nova Produção
+          </BaseButton>
         </RouterLink>
+        <!-- The device: the reading is the main action of the kitchen (A01) -->
+        <BaseButton v-if="canRead && device" :leading-icon="ScanLine" class="w-full shrink-0 sm:w-auto" @click="readLabel">Ler etiqueta</BaseButton>
       </div>
     </header>
 
     <ProductionTabs />
 
-    <BaseAlert v-if="separatedNotice" tone="success" live>{{ separatedNotice }}</BaseAlert>
-
     <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
 
-    <OrdersSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
+    <ExpiryReviewBanner v-if="expiry.alerts.value.length > 0" :count="expiry.alerts.value.length" @open="openReview" />
 
-    <ProductionAlerts :summary="lotsSummary.data.value ?? null" />
+    <OrdersSummaryCards
+      :summary="summary.data.value ?? null"
+      :lots="lotsSummary.data.value ?? null"
+      :loading="summary.isPending.value"
+      :error="summary.isError.value"
+    />
 
     <BaseAlert v-if="orders.isError.value" tone="danger" live>
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -188,5 +237,14 @@ function announceSeparated(message: string): void {
         />
       </footer>
     </div>
+
+    <ExpiryReviewDrawer
+      v-if="isAdmin"
+      v-model:open="reviewOpen"
+      :alerts="expiry.alerts.value"
+      :busy="expiry.pending.value"
+      :error="reviewError"
+      @seen="markSeen"
+    />
   </section>
 </template>

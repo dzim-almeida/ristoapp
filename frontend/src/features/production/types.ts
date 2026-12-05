@@ -5,7 +5,9 @@ import type {
   categoryOptionSchema,
   closedOrderSchema,
   controlUnitSchema,
+  labelUseSchema,
   lossCategorySchema,
+  lossCauseSchema,
   consumedLotSchema,
   orderItemSchema,
   orderLotSchema,
@@ -22,14 +24,16 @@ import type {
   orderPreviewSchema,
   previewItemSchema,
   previewOrderSchema,
-  stockStatusSchema,
   subRecipeOptionSchema,
 } from './schemas/new-order.schema'
-import type { operatorSchema } from './schemas/operator.schema'
+import type { expiryAlertSchema } from './schemas/expiry-alert.schema'
 
 import type {
+  anyLotListItemSchema,
+  anyLotSchema,
   itemCategoryOptionSchema,
-  lotInputSchema,
+  lotCookListItemSchema,
+  lotCookSchema,
   lotLabelSchema,
   lotLabelsSchema,
   lotListItemSchema,
@@ -41,15 +45,6 @@ import type {
   lotStatusSchema,
   portionStatusSchema,
 } from './schemas/lot.schema'
-
-import type {
-  returnResultSchema,
-  separationEntrySchema,
-  separationGroupSchema,
-  separationResultSchema,
-  separationsSummarySchema,
-  unlottedItemSchema,
-} from './schemas/separation.schema'
 
 export type OrderStatus = z.infer<typeof orderStatusSchema>
 export type CancelKind = z.infer<typeof cancelKindSchema>
@@ -104,7 +99,6 @@ export interface DayPeriod {
 
 export type SubRecipeOption = z.infer<typeof subRecipeOptionSchema>
 export type ChosenRecipe = z.infer<typeof chosenRecipeSchema>
-export type StockStatus = z.infer<typeof stockStatusSchema>
 export type PreviewItem = z.infer<typeof previewItemSchema>
 export type PreviewOrder = z.infer<typeof previewOrderSchema>
 export type OrderPreview = z.infer<typeof orderPreviewSchema>
@@ -129,6 +123,9 @@ export interface SelectionLine {
 // --- detail and closing (Production 06) -------------------------------------------------------
 
 export type LossCategory = z.infer<typeof lossCategorySchema>
+/** The five causes the cancellation form offers (Production 20). */
+export type LossCause = z.infer<typeof lossCauseSchema>
+export type LabelUse = z.infer<typeof labelUseSchema>
 export type OrderItem = z.infer<typeof orderItemSchema>
 export type Order = z.infer<typeof orderSchema>
 export type ClosedOrder = z.infer<typeof closedOrderSchema>
@@ -136,7 +133,7 @@ export type ClosedOrder = z.infer<typeof closedOrderSchema>
 /** Body of POST /orders/{id}/cancellation (Production 02 §5). */
 export type CancellationPayload =
   | { kind: 'unused'; justification: string }
-  | { kind: 'loss'; category: LossCategory; justification: string }
+  | { kind: 'loss'; category: LossCause; justification: string }
 
 // --- lots (Production 08) ----------------------------------------------------------------------
 
@@ -144,13 +141,17 @@ export type LotStatus = z.infer<typeof lotStatusSchema>
 export type PortionStatus = z.infer<typeof portionStatusSchema>
 export type LotListItem = z.infer<typeof lotListItemSchema>
 export type Lot = z.infer<typeof lotSchema>
+/** The cook's and the device's lot: portions, never the kg left (Inventory 31). */
+export type LotCookListItem = z.infer<typeof lotCookListItemSchema>
+export type LotCook = z.infer<typeof lotCookSchema>
+export type AnyLotListItem = z.infer<typeof anyLotListItemSchema>
+export type AnyLot = z.infer<typeof anyLotSchema>
 export type LotRef = z.infer<typeof lotRefSchema>
 export type LotPortion = z.infer<typeof lotPortionSchema>
 export type LotsSummary = z.infer<typeof lotsSummarySchema>
 export type LotLabels = z.infer<typeof lotLabelsSchema>
 export type LotLabel = z.infer<typeof lotLabelSchema>
 export type LotMovement = z.infer<typeof lotMovementSchema>
-export type LotInput = z.infer<typeof lotInputSchema>
 export type ItemCategoryOption = z.infer<typeof itemCategoryOptionSchema>
 
 /** Filters of the lots page as kept in the URL (Production 08 §5). */
@@ -161,42 +162,15 @@ export interface LotsFilters {
   page: number
 }
 
-// --- separation (Production 09) ----------------------------------------------------------------
+// --- expiry review and returns (Production 21) ---------------------------------------------------
 
-export type SeparationGroup = z.infer<typeof separationGroupSchema>
-export type SeparationEntry = z.infer<typeof separationEntrySchema>
-export type SeparationsSummary = z.infer<typeof separationsSummarySchema>
-export type SeparationResult = z.infer<typeof separationResultSchema>
-export type ReturnResult = z.infer<typeof returnResultSchema>
-export type UnlottedItem = z.infer<typeof unlottedItemSchema>
+export type ExpiryAlert = z.infer<typeof expiryAlertSchema>
 
-/** "Sem lote" is a status of the list only (Inventory 18). */
-export type SeparationStatus = 'valid' | 'expiring' | 'expired' | 'unlotted'
-
-export interface SeparationsFilters {
-  search: string
-  status: SeparationStatus | null
-  page: number
-}
-
-/** Exactly one way (Inventory 18 §5): portions of a lot, a quantity of a lot, or "Sem lote". */
-export type SeparatePayload =
-  | { lot_id: string; portion_numbers: number[] }
-  | { lot_id: string; quantity: string }
-  | { item_id: string; quantity: string }
-
-export interface PortionReturnPayload {
-  portion_id: string
-  outcome: 'intact' | 'partial' | 'used'
+/** Body of POST /inventory/label-uses/{id}/return: the admin past the limit sends both (139). */
+export interface LabelReturnPayload {
   quantity?: string
-}
-
-export type ReturnPayload = { lot_id: string; portions: PortionReturnPayload[] } | { item_id: string; quantity: string }
-
-/** What opens the dialog already on a lot (Production 10: "Leia primeiro"). */
-export interface SeparatePreset {
-  itemId: string
-  suggestedLotCode: string | null
+  password?: string
+  justification?: string
 }
 
 // --- completion (Production 10) ----------------------------------------------------------------
@@ -213,11 +187,5 @@ export interface CompletionPayload {
 
 // --- shared device (Production 19) ---------------------------------------------------------------
 
-/** A cook of the device selection, in the LIFO order of the device (GET /operators). */
-export type Operator = z.infer<typeof operatorSchema>
-
-/** Who does a write on the device: the declared cook, plus the PIN on a protected action. */
-export interface OperatorIdentity {
-  operator_id: string
-  pin?: string
-}
+// The cook and the identity of a device write live in shared/ since Operational 10 (D2)
+export type { Operator, OperatorIdentity } from '@/shared/api/operators'

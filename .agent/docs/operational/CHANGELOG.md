@@ -1,5 +1,39 @@
 # CHANGELOG — `operational`
 
+## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
+**Módulos afetados:** operational (testes), inventory
+### Removido
+- A separação, já fora do aparelho desde a Operational 09, foi apagada do backend: as rotas seguem `404` no aparelho e no app.
+
+## 2026-12-04 — Operational 10 Ler etiqueta, Declarar perda e Movimentações no aparelho (frontend)
+**Módulos afetados:** operational (aparelho), inventory, movements e production (frontend), `shared` (`OperatorStep`, `usePinErrors`, `useOperators`, `useDeviceSound`, `useIdleCountdown`, `operators.ts`, `lot-label.ts`), `router.ts`, `App.vue`
+### Adicionado
+- Menu do aparelho com Ler etiqueta, Produções, Lotes e Validade, Movimentações e Fichas Técnicas. "Ler etiqueta" (`/dispositivo/ler-etiqueta`) abre o diálogo e volta para Produções ao fechar.
+- Ler etiqueta no aparelho: a lista (tirar, lote inteiro, devolver, sobra) não grava nada até o PIN; o nome e o PIN vêm no fim e `POST /operational/labels/batch` grava tudo ou nada. A recusa marca a linha e volta à etapa 1. Até 50 etiquetas, um som para leitura e outro para recusa, e 60 s sem uso fecham o diálogo e descartam a lista.
+- A sobra sai no mesmo lote (`use_index`) e a etiqueta dela é impressa no resultado, em nome do cozinheiro do PIN. Devolução de OP concluída oferece "Ler a etiqueta certa". O lote vencido é descartado com o próprio PIN, fora da lista.
+- Dentro da OP no aparelho: "Ler etiquetas" no detalhe, com quem abriu a OP marcado primeiro.
+- Declarar, corrigir e cancelar a perda com PIN; a perda de outro cozinheiro e a já contada são recusadas com o texto do aparelho.
+- `/dispositivo/movimentacoes`: o que a cozinha fez nas últimas 12 h, com a coluna "Quem", filtro por cozinheiro na URL (`?quem=`), menu da linha e atualização a cada minuto.
+### Alterado
+- Visão Geral de Produção no aparelho com "Declarar perda", "Nova Produção" e "Ler etiqueta" no cabeçalho.
+- "Lotes e Validade" virou item próprio do menu, em `/dispositivo/lotes`, com os mesmos nomes de rota.
+- O passo "Responsável e PIN", o mapa das recusas do PIN, a lista de cozinheiros e a montagem da etiqueta saíram da `production` para `shared/`.
+
+## 2026-12-03 — Operational 11 Sobra de uma leitura do mesmo lote (backend)
+**Módulos afetados:** operational
+### Alterado
+- `POST /operational/labels/batch`: a operação `leftover` aceita `use_index` (o índice de uma operação `use` anterior do mesmo lote) no lugar de `use_id`, com exatamente um dos dois. Leitura e sobra são gravadas juntas, tudo ou nada; a recusa da sobra desfaz também a leitura.
+- Índice que não aponta para uma leitura anterior, ou duas sobras da mesma leitura, recusam o lote com `422 VALIDATION_ERROR` e `details[].field = "operations.<i>.use_index"`, antes de qualquer gravação.
+
+## 2026-12-02 — Operational 09 Etiquetas, perdas e movimentações no aparelho (backend)
+**Módulos afetados:** operational, inventory (`commit` nas gravações de etiqueta, movimentações com o contexto do aparelho, tipos exportados), production (`commit` na leitura da OP)
+### Adicionado
+- `POST /operational/labels/batch`: leituras (na OP ou fora), devoluções e sobras numa lista, com um nome e um PIN no fim, tudo ou nada; a recusa traz o erro da operação e `details[0].field = "operations.<i>"`. Até 50 operações.
+- `GET /operational/inventory/labels` (o que a etiqueta é agora) e `GET /operational/inventory/kitchen-movements` (últimas 12 h, todos os cozinheiros, filtro `actor_name`, sem PIN).
+- Perda declarada no aparelho com PIN: `POST /operational/inventory/declared-losses`, `PATCH .../{id}` (só o autor) e `POST .../{id}/cancellation`.
+### Removido
+- Separação no aparelho (decisão 101 da contagem): `GET /inventory/separations`, `.../summary`, `POST /inventory/separations`, `.../returns` e `.../expired-losses`. O descarte do lote vencido continua, com PIN.
+
 ## 2026-11-19 — Inventory 24 `is_resale` na lista de insumos do aparelho
 **Módulos afetados:** operational (leitura), inventory
 ### Alterado

@@ -1,25 +1,27 @@
 <script setup lang="ts">
 import { Box, Info, Layers, Plus, Tags } from '@lucide/vue'
 import { computed, nextTick, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BaseTableFooter, StaleBalanceReminder } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseTableFooter } from '@/shared/components'
+import { requestDeclaredLoss } from '@/shared/composables/useDeclaredLoss'
 
 import InventoryFilters from '../components/InventoryFilters.vue'
 import InventoryItemsTable from '../components/InventoryItemsTable.vue'
 import InventoryKindSelector from '../components/InventoryKindSelector.vue'
 import InventorySummaryCards from '../components/InventorySummaryCards.vue'
+import LastCountBanner from '../components/LastCountBanner.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useInventoryFilters } from '../composables/useInventoryFilters'
 import { useInventoryItems } from '../composables/useInventoryItems'
 import { useInventorySummary } from '../composables/useInventorySummary'
 import { useItemStatusActions } from '../composables/useItemStatusActions'
-import { useSalesStatus } from '../composables/useSalesStatus'
-import { INVENTORY_PAGE_SIZE, LOTS_ROUTE_NAME, NEW_POSTING_ROUTE_NAME } from '../constants'
+import { INVENTORY_PAGE_SIZE, LOTS_ROUTE_NAME } from '../constants'
 import { ADD_ITEM_ROUTE_NAME, CATEGORIES_ROUTE_NAME } from '../route'
 import { readInventoryNotice } from '../schemas/item-form.schema'
+import type { ItemAction, ItemListEntry } from '../types'
 import { itemsNoun } from '../utils'
 
 const auth = useAuthStore()
@@ -27,11 +29,6 @@ const auth = useAuthStore()
 const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
 const isAdmin = computed(() => auth.hasRole('admin'))
 const canViewCosts = computed(() => !auth.hasRole('cook'))
-
-// Stale balance notice (Inventory 26): the marker for admin and stockist, the reminder for the admin
-const salesStatus = useSalesStatus()
-const router = useRouter()
-const canPostSales = computed(() => router.hasRoute(NEW_POSTING_ROUTE_NAME))
 
 const {
   filters,
@@ -89,6 +86,17 @@ watch(actions.removals, async () => {
   document.getElementById('inventory-items-title')?.focus()
 })
 
+// "Declarar perda" of a raw item opens the dialog of Transactions 20; the loss does not change the
+// balance, so only the notice (Inventory 32 §11.3)
+async function onRequest(action: ItemAction, item: ItemListEntry): Promise<void> {
+  if (action.kind !== 'declare-loss') {
+    actions.request(action, item)
+    return
+  }
+  const result = await requestDeclaredLoss({ mode: 'declare', item: { id: item.id, name: item.name, unit: item.unit } })
+  if (result.status === 'saved') actions.announce(`Perda de ${item.name} declarada.`)
+}
+
 const confirmOpen = computed({
   get: () => actions.confirmOpen.value,
   set: (value) => {
@@ -126,13 +134,7 @@ const confirmOpen = computed({
 
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
-    <StaleBalanceReminder v-if="salesStatus.showReminder.value && salesStatus.state.value" :state="salesStatus.state.value">
-      <template v-if="canPostSales" #actions>
-        <RouterLink v-slot="{ navigate }" :to="{ name: NEW_POSTING_ROUTE_NAME }" custom>
-          <BaseButton variant="secondary" size="sm" @click="navigate">Lançar vendas</BaseButton>
-        </RouterLink>
-      </template>
-    </StaleBalanceReminder>
+    <LastCountBanner />
 
     <!-- Above the cards: the kind is the view of the cards and of the table (D1) -->
     <InventoryKindSelector class="self-start" :model-value="filters.kind" @update:model-value="setKind" />
@@ -146,8 +148,8 @@ const confirmOpen = computed({
 
     <!-- The list does not change (V7): the lots live in Produções -->
     <BaseAlert v-if="filters.kind === 'semi_prepared'" data-part="lots-note" :icon="Info">
-      Semi-preparados têm lote e validade. O saldo da lista é a soma dos lotes e do sem lote; veja cada lote, o separado e a
-      validade em "Ver lotes".
+      Semi-preparados têm lote e validade. O saldo da lista é a soma dos lotes e do sem lote; veja cada lote e a validade em
+      "Ver lotes".
     </BaseAlert>
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
@@ -170,7 +172,6 @@ const confirmOpen = computed({
       <InventoryItemsTable
         :items="loadError ? [] : (page?.data ?? [])"
         :show-values="canViewCosts"
-        :stale-balance="salesStatus.showMarker.value ? salesStatus.state.value : null"
         :can-edit="canEdit"
         :loading="items.isPending.value"
         :busy="items.isPlaceholderData.value"
@@ -178,7 +179,7 @@ const confirmOpen = computed({
         :error="loadError"
         :has-filters="hasActiveFilters"
         :semi-prepared-view="filters.kind === 'semi_prepared'"
-        @request="actions.request"
+        @request="onRequest"
         @clear-filters="clear"
         @retry="retry"
       >

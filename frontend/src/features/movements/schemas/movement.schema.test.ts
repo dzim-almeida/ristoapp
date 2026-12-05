@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { movement, PRODUCTION_OUTPUT, SALE_CONSUMPTION } from '../fixtures'
-import { movementSchema, movementsSummarySchema } from './movement.schema'
+import { movement, movementItem, PRODUCTION_OUTPUT, SALE_CONSUMPTION } from '../fixtures'
+import { movementItemSchema, movementSchema, movementsSummarySchema } from './movement.schema'
 
 describe('movementSchema', () => {
   it('accepts the movement of Transactions 02 and a reversal without balance', () => {
@@ -49,5 +49,17 @@ describe('movementSchema', () => {
         reversals_count: 1,
       }).success,
     ).toBe(true)
+  })
+})
+
+describe('movementItemSchema', () => {
+  it('reads an item without the reservation fields', () => {
+    // Stock-Count 22 · case 6
+    const parsed = movementItemSchema.parse({ ...movementItem(), reserved_quantity: '1.000', free_quantity: '2.000', reservations: [] })
+
+    expect(parsed.stock).toBe('45.500')
+    expect(parsed).not.toHaveProperty('reserved_quantity')
+    expect(parsed).not.toHaveProperty('free_quantity')
+    expect(parsed).not.toHaveProperty('reservations')
   })
 })

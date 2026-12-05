@@ -1,13 +1,9 @@
 # Error codes of the production module. Codes are stable (the frontend relies on them);
 # messages are shown to the end user, hence PT-BR.
-import uuid
-from collections.abc import Mapping
-
 from fastapi import status
 
 from src.core.errors import AppError, ConflictError, NotFoundError
 from src.core.schemas import ErrorDetail
-from src.modules.inventory.public import StockItemInfo, StockShortage, format_quantity, to_display
 
 
 def _line_field(index: int) -> str:
@@ -41,28 +37,6 @@ def recipe_inactive(index: int) -> AppError:
     return _unprocessable("RECIPE_INACTIVE", "Esta ficha técnica está inativa.", _line_field(index))
 
 
-def _shortage_details(
-    shortages: list[StockShortage], items: Mapping[uuid.UUID, StockItemInfo], available_label: str
-) -> list[ErrorDetail]:
-    """One detail per item, by name: "Tomate Italiano: necessário 45 kg, livre 40 kg."."""
-    details = []
-    for shortage in sorted(shortages, key=lambda s: items[s.item_id].name):
-        item = items[shortage.item_id]
-        required = format_quantity(to_display(shortage.required, item.unit), item.unit)
-        available = format_quantity(to_display(max(shortage.available, 0), item.unit), item.unit)
-        message = f"{item.name}: necessário {required}, {available_label} {available}."
-        details.append(ErrorDetail(field=str(item.id), message=message))
-    return details
-
-
-def insufficient_free_stock(shortages: list[StockShortage], items: Mapping[uuid.UUID, StockItemInfo]) -> AppError:
-    return ConflictError(
-        code="INSUFFICIENT_FREE_STOCK",
-        message="Saldo livre insuficiente para abrir a produção.",
-        details=_shortage_details(shortages, items, "livre"),
-    )
-
-
 # --- closing (Production 02) ------------------------------------------------------------------
 
 
@@ -75,24 +49,20 @@ def order_not_pending() -> AppError:
     return ConflictError(code="ORDER_NOT_PENDING", message="Esta ordem de produção já foi concluída ou cancelada.")
 
 
-_INSUFFICIENT_STOCK_MESSAGES = {
-    "completion": "Saldo insuficiente para concluir a produção.",
-    "loss": "Saldo insuficiente para registrar a perda.",
-}
-
-
-def insufficient_stock(
-    shortages: list[StockShortage], items: Mapping[uuid.UUID, StockItemInfo], *, action: str
-) -> AppError:
-    """Same code as the inventory's, with the same meaning: the physical balance is short."""
+def order_has_label_uses(labels: list[str]) -> AppError:
+    """One detail per label read and not given back: "OP-2026-084 · Porção 3 de 10" (count decision 92)."""
     return ConflictError(
-        code="INSUFFICIENT_STOCK",
-        message=_INSUFFICIENT_STOCK_MESSAGES[action],
-        details=_shortage_details(shortages, items, "saldo"),
+        code="ORDER_HAS_LABEL_USES",
+        message="Devolva as etiquetas lidas nesta ordem antes de cancelar.",
+        details=[ErrorDetail(field="label_uses", message=label) for label in labels],
     )
 
 
-# --- shelf life, lot and separation (Production 07) -------------------------------------------
+def expiry_alert_not_found() -> AppError:
+    return NotFoundError(code="EXPIRY_ALERT_NOT_FOUND", message="Aviso não encontrado.")
+
+
+# --- shelf life and lot (Production 07) -------------------------------------------
 
 
 def recipe_without_shelf_life(index: int) -> AppError:
@@ -135,18 +105,4 @@ def portioning_exceeds_yield(count: int, portion: str, actual: str) -> AppError:
 def label_limit_exceeded(limit: int) -> AppError:
     return _unprocessable(
         "LABEL_LIMIT_EXCEEDED", f"No máximo {limit} etiquetas por produção.", "portioning.portion_count"
-    )
-
-
-def separated_stock_insufficient(
-    shortages: list[StockShortage], items: Mapping[uuid.UUID, StockItemInfo]
-) -> AppError:
-    """One detail per semi-prepared item: "Caldo de Frango: faltam 1 L separados" (decision 59)."""
-    details = []
-    for shortage in sorted(shortages, key=lambda s: items[s.item_id].name):
-        item = items[shortage.item_id]
-        lack = format_quantity(to_display(shortage.required - max(shortage.available, 0), item.unit), item.unit)
-        details.append(ErrorDetail(field=str(item.id), message=f"{item.name}: faltam {lack} separados"))
-    return ConflictError(
-        code="SEPARATED_STOCK_INSUFFICIENT", message="Separe os semi-preparados antes de concluir.", details=details
     )

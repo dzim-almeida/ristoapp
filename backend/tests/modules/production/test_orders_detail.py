@@ -22,28 +22,19 @@ def _items(data: dict) -> dict[str, dict]:
     return {row["item"]["name"]: row for row in data["items"]}
 
 
-async def test_a_pending_order_shows_the_live_balance(client, as_admin, kitchen, five_orders):
-    """Case 15: C, Massa 2 kg."""
+async def test_a_pending_order(client, as_admin, kitchen, five_orders):
+    """Case 15: C, Massa 2 kg; no stock figure (Production 20)."""
     data = await _detail(client, as_admin, five_orders["C"])
 
     assert [row["item"]["name"] for row in data["items"]] == ["Ovo", "Sal Refinado"]  # recipe position
     ovo = _items(data)["Ovo"]
-    assert (ovo["required_quantity"], ovo["balance_quantity"], ovo["status"]) == ("10.000", "25.000", "available")
-    assert _items(data)["Sal Refinado"]["status"] == "available"
+    assert (ovo["required_quantity"], ovo["read_quantity"], ovo["use_first"], ovo["consumed_lots"]) == ("10.000", None, [], [])
+    assert set(ovo) == {"item", "required_quantity", "read_quantity", "use_first", "consumed_lots", "posted_total_value", "posted_unit_cost"}
+    assert data["label_uses"] == []
     assert all(row["posted_total_value"] is None and row["posted_unit_cost"] is None for row in data["items"])
     assert all(data[field] is None for field in COSTS)
     assert (data["output_item"]["name"], data["output_item"]["kind"]) == ("Massa Fresca", "semi_prepared")
     assert (data["recipe_yield_quantity"], data["closed_at"], data["closed_by_name"]) == ("1.000", None, None)
-
-
-@pytest.mark.parametrize(("left", "expected"), [(6, "partial"), (4, "missing")])
-async def test_the_status_follows_the_physical_balance(client, as_admin, kitchen, five_orders, add_movement, left, expected):
-    """Cases 16 and 17: a manual loss leaves the Ovo with 6, then 4, of the 10 needed."""
-    await add_movement(kitchen["ovo"], movement_type="waste", quantity=str(left - 25), input_unit="un")
-
-    ovo = _items(await _detail(client, as_admin, five_orders["C"]))["Ovo"]
-
-    assert (ovo["balance_quantity"], ovo["status"]) == (f"{left}.000", expected)
 
 
 async def test_a_completed_order_shows_posted_values_and_costs(client, as_admin, five_orders):
@@ -51,8 +42,8 @@ async def test_a_completed_order_shows_posted_values_and_costs(client, as_admin,
     data = await _detail(client, as_admin, five_orders["A"])
 
     tomate = _items(data)["Tomate Italiano"]
-    assert (tomate["balance_quantity"], tomate["status"]) == (None, None)
     assert (tomate["posted_total_value"], tomate["posted_unit_cost"]) == ("360.00", "8.0000")
+    assert data["real_missing_cost"] is False
     assert (data["real_cost"], data["real_unit_cost"]) == ("397.57", "26.5047")
     assert (data["theoretical_cost"], data["theoretical_unit_cost"], data["theoretical_missing_cost"]) == (
         "397.55",
@@ -64,11 +55,12 @@ async def test_a_completed_order_shows_posted_values_and_costs(client, as_admin,
 
 
 async def test_a_cook_sees_no_values(client, as_cook, five_orders):
-    """Case 19 (decision 26)."""
+    """Case 19 (decision 26; count decision 122): the fields do not exist."""
     data = await _detail(client, as_cook, five_orders["A"])
 
-    assert all(data[field] is None for field in COSTS)
-    assert all(row["posted_total_value"] is None and row["posted_unit_cost"] is None for row in data["items"])
+    assert set(data) & {*COSTS, "real_missing_cost"} == set()
+    assert all(set(row) & {"posted_total_value", "posted_unit_cost"} == set() for row in data["items"])
+    assert "balance" not in data["lot"]
     assert data["actual_quantity"] == "15.000"
 
 
@@ -78,7 +70,7 @@ async def test_an_order_cancelled_with_a_loss(client, as_stockist, five_orders):
 
     assert (data["cancel_kind"], data["loss_category"], data["justification"]) == (
         "loss",
-        "burn",
+        "prep_error",
         "Massa queimou no forno",
     )
     assert data["loss_cost"] is not None
