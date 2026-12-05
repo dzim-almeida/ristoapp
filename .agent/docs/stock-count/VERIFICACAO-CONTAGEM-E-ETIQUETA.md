@@ -156,7 +156,7 @@ Feita lendo o código e capturando os frames, sem rodar o app. Relatório comple
 - **Retorno visual depois do PIN no aparelho:** sem confirmação clara na tela; não deu para separar o comportamento do atraso do painel.
 - **Figma:** cerca de 45 frames secundários, os frames responsivos (E09b, E10b, D07, D08) e os estados de erro e vazios (detalhes no anexo).
 - **Responsivo:** só uma amostra (medição a 375 px, sem rolagem horizontal).
-- **`downgrade -1` da Stock-Count 22:** segue pendente, pede confirmação (registro de progresso, §6).
+- ~~**`downgrade -1` da Stock-Count 22**~~: verificado em 2026-12-05 no banco do Docker: desceu para `b3d81f0c6a27` recriando as duas tabelas vazias, subiu de novo ao head `76c98ea50f7d`, o `alembic check` saiu sem operações e as porções (2 substituídas, 16 guardadas, 42 usadas) e as 382 linhas do livro ficaram iguais.
 
 ## Pendências com o cliente
 
