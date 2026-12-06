@@ -119,3 +119,12 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 |------|---------|--------|----------|
 | Production 20 | [`SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md`](./completed/SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) | Backend | Concluída (2026-12-02) |
 | Production 21 | [`SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md`](./completed/SPEC-21-FRONT-ORDERS-WITHOUT-STOCK-PRODUCTION.md) | Frontend | Concluída (2026-12-04) |
+
+### Série dos ciclos de fechamento
+
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), decisões 156 a 163. Ordem da série inteira no [índice do `stock-count`](../stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-planejada).
+
+| Spec | Arquivo | Camada | Situação |
+|------|---------|--------|----------|
+| Production 22 | [`SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md`](./SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | Backend | Backlog |
+| Production 23 | [`SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md`](./SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md) | Frontend | Backlog (aguarda o design) |

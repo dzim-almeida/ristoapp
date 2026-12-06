@@ -1,5 +1,7 @@
 # Stock-Count 21 — Relatório da contagem e CMV da semana (tela)
 
+> **Revisão 6 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 32](../SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (backlog) troca o "CMV da semana" por "CMV do ciclo", esconde as colunas de vendas e soma "Perda por validade" no semi (decisões 146, 147 e 154). O status continua "Concluída" porque a tela implementada ainda é a desta spec.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-04) |

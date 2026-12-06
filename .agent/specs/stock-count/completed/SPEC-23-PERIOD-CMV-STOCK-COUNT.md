@@ -1,5 +1,7 @@
 # Stock-Count 23 — CMV por período
 
+> **Revisão 2 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 30](../SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) (backlog) troca as janelas, o rateio, a estimativa, o selo e o CMV % pelo CMV por ciclo fechado (decisões 142 a 148; ADR-003 §2.2 e §2.9). O status continua "Concluída" porque o código implementado ainda é o desta spec, até a Stock-Count 30 ser concluída.
+
 > **Revisão 1 (2026-12-02) — implementação:** (1) Os testes da API criam as contagens pela rota e movem o corte e a completude no banco; o estorno do caso 09 é gravado direto, porque a rota recusaria estornar a contagem do meio (`COUNT_SUPERSEDED`). (2) O caso 12 confirma que a produção entra no estoque pelo bruto da ficha: com a OP sem semi, a parte conhecida do dia fica em R$ 0,00. (3) `total` e `inexact_value` saem sempre com duas casas.
 
 | Campo        | Valor |

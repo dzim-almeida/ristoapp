@@ -1,0 +1,180 @@
+# Production 23 — OP com check "etiqueta lida", perda pelo lote, descarte com justificativa e estorno da leitura (telas)
+
+| Campo        | Valor |
+|--------------|-------|
+| Status       | Backlog (aguarda a rodada de design da série ADR-003) |
+| Camada       | Frontend (Vue 3 + TypeScript) |
+| Dependências | Production 22, Inventory 38, Inventory 39, Operational 12 |
+| Bloqueia     | Transactions 21, Operational 13 |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 151, 152, 156 a 163 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.4 a §2.6; frames C01 a C11 e D01 a D11 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Production 19 e 21 (concluídas) |
+
+## 1. Objetivo
+
+Telas da produção e dos lotes, no app e no aparelho (o modo aparelho é o da Production 19):
+
+1. **Concluir a OP** mostra o check "Li as etiquetas dos semi-preparados usados" quando a ficha tem semi (157). A leitura dentro da OP, a lista "Confira as etiquetas lidas" e o alerta de validade saem.
+2. **Cancelar com perda** avisa o que o livro não tinha (158), só com os nomes.
+3. **Lotes e Validade:** "Registrar perda" na linha do lote (162) e "Descartar vencido" com justificativa e confirmação (163); no aparelho, os dois com PIN no fim.
+4. **Detalhe do lote (admin):** "Estornar leitura" com senha e motivo (152), no lugar de "Devolver" (D06).
+5. **Cozinheiro no app só consulta** (159): sem "Nova produção", "Concluir", "Cancelar", "Registrar perda" e "Descartar".
+
+## 2. Escopo
+
+**Dentro do escopo**
+- Detalhe da OP, conclusão e cancelamento (app e aparelho).
+- Lista e detalhe de lotes (app e aparelho): perda pelo lote, descarte, estorno da leitura.
+- Ações escondidas para o cozinheiro no app; rota `producao/nova` só para admin e estoquista no app.
+
+**Fora do escopo**
+- Tela "Insumos" do aparelho e o menu: Operational 13.
+- Leitura de etiqueta fora da OP: Inventory 41 (app) e Operational 13 (aparelho).
+
+## 3. Arquivos afetados
+
+| Arquivo | Ação | O quê |
+|---------|------|-------|
+| `frontend/src/features/production/route.ts` | alterar | Papéis de §6 (o comentário "every role opens, completes and cancels" muda) |
+| `frontend/src/features/production/components/CompleteOrderForm.vue`, `CompleteOrderDialog.vue`, `CompletionSummary.vue` | alterar | Check (§10.1) |
+| `frontend/src/features/production/components/OrderLabelUses.vue`, `OrderLabelCheck.vue`, `AdminReturnDialog.vue`, `ExpiryReviewBanner.vue`, `ExpiryReviewDrawer.vue` | remover | Leitura na OP, conferência das leituras, devolução pelo admin e alerta de validade |
+| `frontend/src/features/production/composables/useOrderLabelUses.ts`, `useLabelReturn.ts`, `useExpiryAlerts.ts`, `schemas/expiry-alert.schema.ts` | remover | Idem |
+| `frontend/src/features/production/components/CancelOrderForm.vue`, `CancelOrderDialog.vue`, `OrderCancellationInfo.vue` | alterar | Sem a checagem de leituras; aviso de `loss_short` (§10.2) |
+| `frontend/src/features/production/components/OrderActionsMenu.vue`, `views/OrderDetailView.vue`, `views/ProductionView.vue` | alterar | Sem "Ler etiqueta"; ações escondidas para o cozinheiro no app; sem o banner de validade; sai o "Declarar perda" do aparelho em Produções (hoje pela ponte `useDeclaredLoss`, linhas 8 e 96 a 98): a perda pelo insumo passa à tela Insumos (159, P7A; Operational 13) |
+| `frontend/src/features/production/components/LotActionsMenu.vue`, `LotsTable.vue` | alterar | "Registrar perda" e "Descartar vencido" (§10.3) |
+| `frontend/src/features/production/components/LotLossDialog.vue` | criar | §10.3 |
+| `frontend/src/features/production/components/LotDiscardDialog.vue`, `LotDiscardReview.vue`, `composables/useDiscardLot.ts` | alterar | Justificativa e confirmação (§10.4) |
+| `frontend/src/features/production/components/ReverseReadingDialog.vue` | criar | §10.5 |
+| `frontend/src/features/production/views/LotDetailView.vue`, `components/LotLabelsTable.vue`, `composables/useLotLabelUses.ts` | alterar | "Estornar leitura" (admin) no lugar de "Devolver" |
+| `frontend/src/features/production/schemas/closing-form.schema.ts` | alterar | `labels_read` |
+| `frontend/src/features/production/service.ts`, `device/service.ts`, `types.ts` | alterar | Corpos e respostas das Production 22, Inventory 38 e 39 e Operational 12 |
+| `frontend/src/features/production/README.md` | alterar | Tabela de arquivos |
+| Testes (`closing-dialogs.test.ts`, `order-detail.test.ts`, `completion.test.ts`, `production-device.test.ts`, `LotDetailView.test.ts`, `LotsView.test.ts`) | alterar | §16 |
+
+## 4. Inventário do Figma
+
+**Pendente.** A rodada de design deve trazer: C04 com o check (e sem C05 e C06), C07 sem "etiquetas lidas", C08 com o aviso do que faltou, C01 e C02 sem "Ler etiqueta", D01 e D02 com "Registrar perda" e "Descartar vencido" na linha, um diálogo novo de perda pelo lote (porções ou pote inteiro, causa, justificativa, confirmação; PIN no aparelho), e D05 e D06 com "Estornar leitura". Até lá, referência nos frames citados. Textos abaixo são **propostos**.
+
+## 5. Estrutura de arquivos
+
+```
+frontend/src/features/production/
+├── route.ts                                        alterar: papéis
+├── components/CompleteOrderForm.vue, CompleteOrderDialog.vue, CompletionSummary.vue   alterar
+├── components/CancelOrderForm.vue, CancelOrderDialog.vue, OrderCancellationInfo.vue   alterar
+├── components/OrderActionsMenu.vue, LotActionsMenu.vue, LotsTable.vue                 alterar
+├── components/LotDiscardDialog.vue, LotDiscardReview.vue, LotLabelsTable.vue           alterar
+├── components/LotLossDialog.vue                    criar
+├── components/ReverseReadingDialog.vue             criar
+├── components/OrderLabelUses.vue, OrderLabelCheck.vue, AdminReturnDialog.vue,
+│   ExpiryReviewBanner.vue, ExpiryReviewDrawer.vue  remover
+├── composables/useOrderLabelUses.ts, useLabelReturn.ts, useExpiryAlerts.ts            remover
+├── composables/useDiscardLot.ts, useLotLabelUses.ts                                   alterar
+├── schemas/closing-form.schema.ts                  alterar; schemas/expiry-alert.schema.ts remover
+├── views/OrderDetailView.vue, ProductionView.vue, LotDetailView.vue                   alterar
+└── service.ts, device/service.ts, types.ts         alterar
+```
+
+## 6. Rota e navegação
+
+- App: `producao/nova` com `roles: ['admin', 'stockist']`; o cozinheiro entra em `producao`, `producao/:orderId` e `producao/lotes` só para consultar.
+- Aparelho: rotas de hoje.
+
+## 7. Contrato consumido
+
+| Endpoint | Uso |
+|----------|-----|
+| `POST /production/orders/{id}/completion` (app) e `/operational/production/orders/{id}/completion` (aparelho) | `labels_read` |
+| `POST .../cancellation` | Resposta com `loss_short` |
+| `GET /production/orders/{id}` | `labels_read_confirmed`, `loss_short`; sem `label_uses` |
+| `POST /inventory/lots/{id}/losses` (app) e `/operational/inventory/lots/{id}/losses` (aparelho, com PIN) | Perda pelo lote |
+| `POST /inventory/lots/{id}/discard` e o do aparelho | Com `justification` |
+| `POST /inventory/label-uses/{id}/reversal` | Estorno da leitura (admin) |
+
+## 8. Schemas
+
+`completionFormSchema` com `labels_read: boolean` (obrigatório `true` quando a ficha tem semi). `lotLossFormSchema`: `cause` (cinco causas da 105), `justification` (10 a 500), `portion_numbers` (ao menos uma no lote porcionado). `discardFormSchema`: `justification`. `reverseReadingSchema`: `password`, `reason` (10 a 500).
+
+## 9. Dados
+
+- `productionService.complete(id, body)` com `labels_read`; `productionService.cancel(id, body)` devolve `loss_short`. Depois de concluir ou cancelar, invalida as chaves da OP, da lista e do resumo, como hoje.
+- `productionService.registerLotLoss(lotId, body)` (`POST /inventory/lots/{id}/losses`) e `deviceProductionService.registerLotLoss(lotId, body)` (rota do aparelho, com `operator_id` e `pin`); depois de gravar, invalida lotes, detalhe do lote e etiquetas do lote.
+- `discard` (app e aparelho) com `justification`.
+- `productionService.reverseReading(useId, body)` (`POST /inventory/label-uses/{id}/reversal`); depois de gravar, invalida as leituras e as etiquetas do lote.
+- Saem as consultas de leituras da OP e dos alertas de validade, e as chaves delas.
+
+## 10. Componentes
+
+### 10.1. Concluir a OP
+
+Ficha com semi: check "Li as etiquetas dos semi-preparados usados nesta produção." O botão "Concluir" fica desabilitado sem ele. Ficha sem semi: sem o check. Sai a etapa "Confira as etiquetas lidas" (127).
+
+### 10.2. Cancelar com perda
+
+Depois de cancelar, com `loss_short`: "A perda foi registrada até o estoque que havia. Não havia estoque registrado de: {nomes}. A diferença aparece na próxima contagem."
+
+### 10.3. Registrar perda pelo lote
+
+Na linha do lote (não vencido): "Registrar perda". Diálogo: no lote porcionado, lista das etiquetas em estoque para marcar; no lote inteiro, "O pote inteiro sai do estoque." Depois causa, justificativa e a confirmação "Confirmar perda". No aparelho, o PIN é a última etapa (`OperatorStep`).
+
+### 10.4. Descartar vencido
+
+Na linha do lote vencido: "Descartar vencido". Diálogo com a justificativa e a confirmação "O lote inteiro sai do estoque como perda por validade." No aparelho, PIN no fim.
+
+### 10.5. Estornar leitura (admin, app)
+
+No detalhe do lote, cada leitura com `can_reverse` tem "Estornar leitura". Diálogo com motivo e senha: "A etiqueta volta ao estoque e a baixa é desfeita." Leitura estornada mostra o selo "Estornada".
+
+## 11. Ações e erros
+
+| Código | Mensagem na tela |
+|--------|------------------|
+| `LABELS_READ_REQUIRED` | No check: a mensagem do servidor |
+| `LOT_EXPIRED_USE_DISCARD` | A do servidor, com o botão "Descartar vencido" |
+| `LOT_LOSS_PORTIONS_INVALID` | "Alguma etiqueta escolhida não está mais em estoque. Atualize a lista." (proposto) |
+| `LABEL_REVERSAL_NOT_ALLOWED`, `LABEL_USE_ALREADY_REVERSED` | As do servidor, no diálogo |
+| `INVALID_PASSWORD` | No campo de senha |
+| Erros de PIN (aparelho) | Os do `OperatorStep` (UI 11 e 12), como hoje |
+
+## 12. Especificação técnica
+
+- **Check da conclusão:** `hasSemi` vem dos itens da OP com `kind === 'semi_prepared'`; sem semi, o campo não vai no formulário nem no corpo.
+- **Cozinheiro no app:** com o papel `cook` fora do aparelho, a tela não monta "Nova produção", "Concluir", "Cancelar", "Registrar perda" nem "Descartar".
+- **Aparelho:** perda pelo lote e descarte usam o `DeviceActionDialog` com o `OperatorStep` no fim (PIN), como os diálogos da Production 19.
+- **Perda pelo lote:** a lista de etiquetas vem das etiquetas do lote em estoque (guardadas ou sem impressão confirmada); no lote inteiro não há lista.
+
+## 13. Decisões desta spec
+
+| # | Decisão | Motivo |
+|---|---------|--------|
+| D1 | Perda pelo lote só em lote não vencido; o vencido tem "Descartar vencido" | Inventory 39 D4 e 163 |
+| D2 | O aviso de `loss_short` só com nomes | 122 e Production 22 D3 |
+
+## 14. Ajustes em outras specs
+
+- **Production 21** (concluída): nota de revisão "sem leitura na OP, check 'etiqueta lida', aviso do que faltou no cancelamento, perda pelo lote, descarte com justificativa e estorno da leitura no lugar da devolução (Production 23; decisões 151, 152, 156 a 163)".
+- **Production 19** (concluída): nota de revisão "diálogos do aparelho para perda pelo lote e descarte com justificativa (Production 23)".
+
+## 15. Critérios de aceite
+
+- [ ] Concluir pede o check só com semi na ficha; não há leitura dentro da OP.
+- [ ] Cancelar com perda mostra o que faltou, só com nomes.
+- [ ] Perda pelo lote e descarte com justificativa e confirmação, no app (admin e estoquista) e no aparelho (PIN).
+- [ ] O admin estorna uma leitura no detalhe do lote; "Devolver" não existe.
+- [ ] O cozinheiro no app não vê nenhuma ação de gravação.
+- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes; verificação no navegador com a skill `verify` ao fim da série.
+
+## 16. Casos de teste
+
+| # | Arquivo | Caso | Esperado |
+|---|---------|------|----------|
+| 01 | `closing-dialogs.test.ts` | Ficha com semi, sem o check | "Concluir" desabilitado |
+| 02 | `closing-dialogs.test.ts` | Com o check | Corpo com `labels_read: true` |
+| 03 | `closing-dialogs.test.ts` | Ficha sem semi | Sem o check; corpo sem exigir |
+| 04 | `closing-dialogs.test.ts` | Cancelar com perda com `loss_short` | Aviso com os nomes, sem quantidades |
+| 05 | `order-detail.test.ts` | Detalhe da OP | Sem "Ler etiqueta" e sem a lista de leituras |
+| 06 | `LotsView.test.ts` | Lote porcionado: perda de duas etiquetas | Corpo com `portion_numbers`, causa e justificativa |
+| 07 | `LotsView.test.ts` | Lote inteiro: perda | Corpo sem `portion_numbers` |
+| 08 | `LotsView.test.ts` | Lote vencido | Só "Descartar vencido"; corpo com `justification` |
+| 09 | `production-device.test.ts` | Perda pelo lote no aparelho | PIN na última etapa; rota do aparelho |
+| 10 | `LotDetailView.test.ts` | Admin estorna uma leitura | Diálogo com motivo e senha; selo "Estornada" |
+| 11 | `LotDetailView.test.ts` | Estoquista | Sem "Estornar leitura" |
+| 12 | `order-detail.test.ts` e `route.test.ts` | Cozinheiro no app | Sem ações; `producao/nova` bloqueada |

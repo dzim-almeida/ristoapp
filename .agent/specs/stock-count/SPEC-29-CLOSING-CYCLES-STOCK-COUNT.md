@@ -1,0 +1,237 @@
+# Stock-Count 29 — Fechamento de ciclo e contagem tardia
+
+| Campo        | Valor |
+|--------------|-------|
+| Status       | Backlog |
+| Camada       | Backend (FastAPI) + migração |
+| Dependências | Inventory 37; Stock-Count 16, 17 e 25 (concluídas) |
+| Bloqueia     | Stock-Count 30, Stock-Count 31, Stock-Count 32 |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 136, 142 a 145, 150 e D7 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §4 e §8 (3 e 4); [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §12.2, §13 e §9 (T7, T10, T11) |
+
+## 1. Objetivo
+
+Dar ao sistema a noção de **fechamento**: a contagem de todos os insumos ativos que separa um ciclo do seguinte (142). O corte é o primeiro envio (144, já no código). A contagem **parcial** atualiza o estoque com a data dela e não fecha ciclo (143, D7). O insumo que ficou sem medição no fechamento deixa o ciclo **incompleto**, aparece como pendência sem bloquear a validação, e uma **contagem tardia**, gravada com a data do fechamento, completa o ciclo (145).
+
+Esta spec grava a estrutura do fechamento (quais insumos ele exige e quem mediu cada um), que é o snapshot proposto na ADR-003 §8 (4). Os valores do ciclo são lidos do livro na Stock-Count 30.
+
+## 2. Escopo
+
+**Dentro do escopo**
+- Tipo da contagem: `closing` (fechamento), `regular` (parcial ou corretiva) e `late` (tardia, ligada a um fechamento).
+- Insumos exigidos por fechamento e quem mediu cada um (tabela nova).
+- Rota da contagem tardia; validação dela com a data do corte do fechamento.
+- Pendência não bloqueante "sem medição no fechamento".
+- Efeito do estorno (Stock-Count 17) de um fechamento e de uma tardia.
+- Um fechamento aberto por vez na empresa.
+
+**Fora do escopo**
+- CMV por ciclo, relatório e "revisado em": Stock-Count 30.
+- Etiqueta não lida, pote irregular e etiqueta usada achada: Stock-Count 31.
+- Telas: Stock-Count 32.
+- Exigir a segunda-feira: a rotina "Todos os insumos" semanal na segunda é configuração do cliente (D1).
+
+## 3. Arquivos afetados
+
+| Arquivo | Ação | O quê |
+|---------|------|-------|
+| `backend/src/modules/stock_count/database/model.py` | alterar | `ExecutionKind`; colunas `kind` e `closing_execution_id`; índices; `StockCountClosingItem` (§6.1) |
+| `backend/alembic/versions/<rev>_stock_count_closing_cycles.py` | criar | Migração nova com preenchimento dos dados existentes (§6.1), `down_revision` = `76c98ea50f7d` |
+| `backend/src/modules/stock_count/database/repository.py` | alterar | Leituras e gravações de §6.3 a §6.7 |
+| `backend/src/modules/stock_count/services/executions.py` | alterar | Tipo na criação (§6.2) e na saída (§6.8) |
+| `backend/src/modules/stock_count/services/closings.py` | criar | Fechamento, tardia e estorno (§6.4 a §6.7) |
+| `backend/src/modules/stock_count/services/validation.py` | alterar | Chama `closings` e passa o corte do fechamento na tardia (§6.6) |
+| `backend/src/modules/stock_count/services/reversal.py` | alterar | Chama `closings.on_reversal` (§6.7) |
+| `backend/src/modules/stock_count/services/write_off.py` | alterar | `missing_at_closing` no plano (§6.4) |
+| `backend/src/modules/stock_count/schemas/executions.py` | alterar | `kind`, `closing`, `closing_missing_items`; filtro `kind` em `ListExecutionsQuery` |
+| `backend/src/modules/stock_count/schemas/results.py` | alterar | `LateCountRequest` (ao lado de `CorrectionRequest`); `PendingsOut.missing_at_closing` e `PendingsOut.closing` |
+| `backend/src/modules/stock_count/routers/executions.py` | alterar | `POST /executions/{id}/late-counts` |
+| `backend/src/modules/stock_count/errors.py` | alterar | Erros de §4 |
+| `backend/src/modules/stock_count/README.md` | alterar | `services/closings` na linha de `services/` |
+| `backend/tests/modules/stock_count/test_closings_api.py` | criar | §10, casos 01 a 20 |
+| `backend/tests/modules/stock_count/test_closings_migration.py` | criar | §10, casos 21 e 22 |
+
+**Testes existentes conferidos:** nenhum quebra. `ExecutionOut` só ganha campos; o corte e a completude seguem como estão (D7).
+
+## 4. Contrato da API
+
+Prefixo `/api/v1/stock-count`, sem cache. Papéis como hoje (admin e estoquista entram; o cozinheiro recebe `403 FORBIDDEN_ROLE`).
+
+| Rota | Papéis | O que muda |
+|------|--------|------------|
+| `POST /executions` (avulsa) | admin, estoquista | `scope=all` cria um fechamento (D1). Iniciar com outro fechamento aberto: `409 CLOSING_ALREADY_OPEN` |
+| `POST /routines/{id}/occurrences` | admin, estoquista | Rotina com `all_items` inicia um fechamento. Mesmo erro |
+| `GET /executions` | admin, estoquista | Filtro opcional `kind` (`closing`, `regular`, `late`) |
+| `GET /executions/{id}` e listas | admin, estoquista | `kind`, `closing` e `closing_missing_items` (§5) |
+| `POST /executions/{id}/late-counts` | admin | **Nova.** Cria a contagem tardia de um fechamento (§6.5). `201` com `ExecutionOut` |
+| `GET /executions/{id}/pendings` | admin | `missing_at_closing` e `closing` (§5) |
+| `POST /executions/{id}/validate` | admin | Na tardia, as linhas levam a data do corte do fechamento (§6.6) |
+| `POST /executions/{id}/reversal` | admin | Sem mudança no corpo; efeito no fechamento (§6.7) |
+
+**Erros novos**
+
+| Código | Status | Mensagem (tela) | Quando |
+|--------|--------|-----------------|--------|
+| `CLOSING_ALREADY_OPEN` | 409 | "Já há um fechamento em andamento ({code}). Termine ou cancele antes de iniciar outro." | Iniciar fechamento com outro em andamento ou aguardando validação |
+| `LATE_COUNT_NOT_ALLOWED` | 409 | "Só um fechamento concluído, sem outro fechamento iniciado depois, aceita contagem tardia." | A contagem não é fechamento, não está concluída ou já há fechamento iniciado depois do corte dela |
+| `LATE_COUNT_ALREADY_OPEN` | 409 | "Já há uma contagem tardia aberta para este fechamento ({code})." | Outra tardia do mesmo fechamento em rascunho, andamento ou aguardando validação |
+| `LATE_ITEM_COUNTED_AFTER` | 409 | "Estes insumos já foram contados depois do fechamento. A contagem tardia não vale para eles." | Na criação ou na validação, um insumo tem contagem validada e não estornada com marco depois do corte do fechamento. `details` com os nomes |
+| `SELECTION_INVALID` (existente) | 422 | Como hoje | `item_ids` com insumo que não falta no fechamento |
+
+## 5. Schemas
+
+```python
+class ExecutionKind(StrEnum):
+    CLOSING = "closing"  # every item, closes a cycle (count decisions 142 and 144)
+    REGULAR = "regular"  # partial or corrective: updates the stock, never closes a cycle (143)
+    LATE = "late"  # an item missed by a closing, dated at its cut (145)
+
+
+class LateCountRequest(BaseModel):
+    """Same fields as CorrectionRequest (schemas/results.py), next to it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Count items of the closing that miss a measurement; default: every one of them
+    item_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=EXECUTION_ITEMS_MAX)] | None = None
+    responsible_id: uuid.UUID | None = None
+    modality: Modality | None = None
+    instructions: Instructions = None
+    start: bool = False
+```
+
+`ExecutionListOut` ganha:
+
+```python
+    kind: ExecutionKind
+    closing: CodeRefOut | None  # the closing a late count completes
+    closing_missing_items: int | None  # closings only, after the validation: items still unmeasured
+```
+
+`PendingsOut` ganha:
+
+```python
+    missing_at_closing: list[RefOut]  # closing only: excluded items, never blocking (145)
+    closing: CodeRefOut | None  # late count only: the closing it completes
+```
+
+## 6. Especificação técnica
+
+### 6.1. Model e migração
+
+- `stock_count_executions.kind` `String(10)` NOT NULL, `server_default 'regular'`, `CHECK kind IN (...)`.
+- `stock_count_executions.closing_execution_id` FK para a própria tabela, `RESTRICT`, nulo. `CHECK (kind = 'late') = (closing_execution_id IS NOT NULL)` e `closing_execution_id <> id`.
+- Índice único parcial `uq_stock_count_executions_open_closing` em `company_id` onde `kind = 'closing' AND status IN ('in_progress', 'awaiting_validation')` (D4).
+- Índice único parcial `uq_stock_count_executions_open_late` em `closing_execution_id` onde `closing_execution_id IS NOT NULL AND status IN ('draft', 'in_progress', 'awaiting_validation')`.
+- Tabela `stock_count_closing_items` (`UUIDPrimaryKeyMixin`, `TenantMixin`): `closing_execution_id` (FK, `RESTRICT`), `count_item_id` (FK do item da contagem de fechamento, `RESTRICT`), `item_id` (FK `inventory_items`, `RESTRICT`), `measured_by_execution_id` (FK, nulo), `UniqueConstraint(closing_execution_id, item_id)`, índice `(company_id, item_id)`.
+- **Preenchimento:** `kind = 'closing'` para `scope = 'all'` e para ocorrências de rotina com `all_items`; o resto `regular`. Para cada fechamento concluído, uma linha por item da composição: contado e não estornado → `measured_by_execution_id` = a própria contagem; excluído ou estornado → nulo. O `downgrade` apaga a tabela, os índices e as colunas.
+
+### 6.2. Tipo na criação (D1)
+
+- Avulsa: `scope == "all"` → `closing`; qualquer outro escopo, e a corretiva (`create_correction`), → `regular`.
+- Ocorrência de rotina: `routine.all_items` → `closing`; rotina por grupos → `regular`.
+- A tardia nasce só pela rota de §6.5, com `kind = 'late'` e `scope = 'items'`.
+- A composição do fechamento já atende à 150 sem mudança: `_of_all` usa `list_countable_item_ids`, que traz os ativos e os inativos com saldo (`or_(is_active, balance > 0)`). Acima de 1.000 insumos, o início continua recusado com `COUNT_TOO_MANY_ITEMS` (136; P25 com o cliente).
+
+### 6.3. Um fechamento aberto por vez (D4)
+
+Antes de iniciar (avulsa com `start` ou ocorrência), procurar fechamento da empresa em `in_progress` ou `awaiting_validation`; havendo, `CLOSING_ALREADY_OPEN` com o código dele. O índice de §6.1 cobre a corrida: o `IntegrityError` dele vira o mesmo erro.
+
+### 6.4. Validação do fechamento
+
+Em `validation.validate`, depois de `post_stock_count` e antes do commit, `closings.record_closing` grava uma linha por item da composição (D2): contado → `measured_by_execution_id` = o fechamento; excluído → nulo. `write_off.plan` devolve `missing_at_closing` (os excluídos) e `get_pendings` mostra a lista, que nunca bloqueia.
+
+### 6.5. Criar a contagem tardia
+
+`closings.create_late_count(session, ctx, closing_id, body)`, só admin:
+
+1. Trava o fechamento (`for_update`). Não é `closing`, não está `completed`, ou existe outro `closing` com `started_at` depois do corte dele, fora de `cancelled`: `LATE_COUNT_NOT_ALLOWED`.
+2. Itens: os da composição do fechamento sem medição (`measured_by_execution_id` nulo). `item_ids` com item fora dessa lista: `SELECTION_INVALID` (`field = "item_ids"`).
+3. Insumo com contagem validada, não estornada, com marco depois do corte do fechamento: `LATE_ITEM_COUNTED_AFTER` (D3).
+4. Cria pela `create_ad_hoc` com `scope = "items"`, `kind = 'late'` e `closing_execution_id`. Tardia aberta para o mesmo fechamento: `LATE_COUNT_ALREADY_OPEN` (pelo índice de §6.1).
+
+### 6.6. Validar a tardia
+
+Mesmo fluxo da Stock-Count 16, com três diferenças:
+
+```python
+cut_at = closing.cut if execution.kind == ExecutionKind.LATE else execution.cut
+```
+
+- `post_stock_count(..., cut_at=cut_at)`: as linhas entram na data do corte do fechamento (145). O marco de cada item continua o da tardia, e `last_counted_at` recebe esse marco (Inventory 28).
+- Antes de gravar, refaz as checagens 1 e 3 de §6.5 (outro fechamento iniciado; insumo contado depois), com o fechamento travado. Falhou: nada é gravado.
+- Depois de gravar, `closings.record_late` põe `measured_by_execution_id` = a tardia nos itens contados dela.
+
+### 6.7. Estorno (Stock-Count 17)
+
+`closings.on_reversal(execution)`: fechamento estornado → zera `measured_by_execution_id` das linhas que ele mediu; tardia estornada → zera as linhas que ela mediu. O fechamento continua sendo a fronteira do ciclo, agora incompleto, até uma tardia medir de novo (D5; T5). Uma tardia já validada **não** impede estornar o fechamento: ela mediu itens que o fechamento excluiu, e `later_counts` (`repository.py:1199`) só olha os itens que a contagem estornada contou. As linhas da tardia ficam, e os itens dela continuam medidos.
+
+### 6.8. Saída
+
+`closing_missing_items` = linhas do fechamento sem medição, numa consulta por página (agrupada). `closing` da tardia: código e id do fechamento.
+
+### 6.9. Parcial datada na própria contagem (D7)
+
+Já é o comportamento: `post_stock_count` recebe o corte da própria contagem. Esta spec só acrescenta o teste (caso 13).
+
+## 7. Decisões desta spec
+
+| # | Decisão | Motivo |
+|---|---------|--------|
+| D1 | Fechamento = contagem com "Todos os insumos" (avulsa `all` ou rotina `all_items`). O sistema não exige a segunda-feira | A 142 exige todos os insumos ativos, e a composição "Todos os insumos" já é essa (136, F36). A segunda-feira é a rotina do cliente; travar o dia impediria fechar num feriado. **Pergunta aberta** no índice |
+| D2 | Os insumos exigidos são os da composição do fechamento, congelada ao iniciar; excluído = sem medição | A 136 calcula a composição ao iniciar. O insumo criado depois entra no fechamento seguinte, com o saldo do livro |
+| D3 | A tardia só vale antes de outro fechamento começar e para insumo não contado depois do corte | Depois disso a medição já não reconstrói o saldo do fechamento |
+| D4 | Um fechamento aberto por empresa; uma tardia aberta por fechamento | Dois fechamentos em paralelo criariam um ciclo de minutos |
+| D5 | Fechamento estornado continua fronteira, com os insumos sem medição | O ciclo fica incompleto e some do relatório até a tardia; o "revisado em" vem na Stock-Count 30 |
+| D6 | A migração classifica as contagens que já existem | Sem isso o histórico ficaria sem fechamento |
+| D7 | `completeness` e `missing_items` da execução ficam como estão | A Visão Geral (R19) e a Inventory 32 usam; o CMV passa a usar só os fechamentos |
+
+## 8. Ajustes em outras specs
+
+- **Stock-Count 16** (concluída): nota de revisão "na contagem tardia, a validação grava com o corte do fechamento (Stock-Count 29 §6.6)".
+- **Stock-Count 17** (concluída): nota de revisão "o estorno de fechamento e de tardia mexe em `stock_count_closing_items` (Stock-Count 29 §6.7)".
+- **Stock-Count 25** (concluída): nota de revisão "a rotina 'Todos os insumos' inicia fechamentos (Stock-Count 29 D1)".
+
+## 9. Critérios de aceite
+
+- [ ] Avulsa "Todos os insumos" e rotina `all_items` criam fechamentos; os demais escopos e a corretiva, `regular`.
+- [ ] Segundo fechamento aberto é recusado, inclusive na corrida.
+- [ ] A validação do fechamento grava os insumos exigidos e quem mediu; os excluídos aparecem como pendência que não bloqueia.
+- [ ] A tardia só nasce para itens sem medição, antes de outro fechamento, e grava com a data do corte do fechamento.
+- [ ] Estorno de fechamento ou de tardia volta os insumos a "sem medição".
+- [ ] Parcial grava com a data do próprio corte.
+- [ ] Migração sobe e desce (`downgrade -1` com confirmação do usuário, `AGENT.md` §6.2) e classifica os dados existentes.
+- [ ] Nada de outra empresa entra; suíte completa e `check_harness.py` verdes.
+
+## 10. Casos de teste
+
+**`tests/modules/stock_count/test_closings_api.py`**
+
+| # | Caso | Esperado |
+|---|------|----------|
+| 01 | Avulsa `scope=all` iniciada | `kind = closing` |
+| 02 | Avulsa por grupos, categorias e itens; corretiva | `kind = regular` |
+| 03 | Ocorrência de rotina `all_items` e de rotina por grupos | `closing` e `regular` |
+| 04 | Iniciar fechamento com outro em andamento | `409 CLOSING_ALREADY_OPEN` com o código do aberto |
+| 05 | Dois inícios de fechamento em paralelo | Um `201`, um `409 CLOSING_ALREADY_OPEN` |
+| 06 | Fechamento com 3 insumos, 1 excluído, validado | 3 linhas em `stock_count_closing_items`, 1 sem medição; `closing_missing_items = 1` |
+| 07 | Pendências do fechamento do caso 06 | `missing_at_closing` com o excluído; validar não pede nada para ele |
+| 08 | Tardia sem `item_ids` | `201`, `kind = late`, `closing` = o fechamento, itens = os sem medição |
+| 09 | Tardia com item já medido no fechamento | `422 SELECTION_INVALID` |
+| 10 | Tardia de contagem `regular`; de fechamento ainda aguardando validação | `409 LATE_COUNT_NOT_ALLOWED` |
+| 11 | Tardia depois de outro fechamento iniciado | `409 LATE_COUNT_NOT_ALLOWED` |
+| 12 | Segunda tardia aberta do mesmo fechamento | `409 LATE_COUNT_ALREADY_OPEN` |
+| 13 | Parcial validada no dia 5 (D7) | Linhas com `effective_at` = corte da parcial |
+| 14 | Exemplo do planejamento §12.2: queijo excluído no fechamento do dia 8, tardia no dia 9 com 50 kg | Linha de −8 kg com `effective_at` = corte do dia 8; `closing_missing_items = 0` |
+| 15 | Insumo contado numa parcial validada depois do corte do fechamento, e a tardia dele | `409 LATE_ITEM_COUNTED_AFTER`, na criação e na validação |
+| 16 | Tardia aberta e outro fechamento iniciado antes de validar a tardia | Validar a tardia: `409 LATE_COUNT_NOT_ALLOWED`, nada gravado |
+| 17 | Estorno do fechamento validado (sem tardia) | Linhas dele sem medição; `closing_missing_items` = todos |
+| 18 | Estorno da tardia | O item volta a "sem medição"; o fechamento continua |
+| 19 | Estorno do fechamento com tardia validada depois | `200`; os itens do fechamento ficam sem medição; o item da tardia continua medido, com as linhas dela |
+| 20 | Estoquista cria tardia; dados de outra empresa | `403`; `404 EXECUTION_NOT_FOUND` |
+
+**`tests/modules/stock_count/test_closings_migration.py`**
+
+| # | Caso | Esperado |
+|---|------|----------|
+| 21 | Banco com avulsa `all` concluída, uma estornada e uma por grupos; `upgrade` | `closing` com as linhas de medição (a estornada sem medição); a por grupos `regular` |
+| 22 | `downgrade -1` | Tabela, índices e colunas removidos; dados das execuções intactos |

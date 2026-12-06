@@ -82,3 +82,123 @@ flowchart LR
 | Stock-Count 17 | C24, C25 |
 | Stock-Count 18 | C1 a C9, C12, C14, C20, C26 |
 | Stock-Count 23 | C27 a C31 |
+
+## Série dos ciclos de fechamento (ADR-003, planejada)
+
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), aceita em 2026-12-06, e as decisões 142 a 167 do [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (Revisão 7). Base de cálculo: [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §3 a §16. **15 specs escritas em 2026-12-06, todas em backlog; nada implementado.** Branch: `feat/count-and-label` (166), um commit por spec, junção com a `develop` no fim.
+
+### Ordem de execução
+
+As de backend primeiro. As de frontend esperam a **rodada de design** da série (skill `series` §2, fase 3): elas já trazem o contrato e o comportamento, e o Inventário do Figma fica pendente até os frames novos.
+
+| Ordem | Spec | Módulo | Camada | Situação | Decisões | Depende de |
+|-------|------|--------|--------|----------|----------|------------|
+| 1 | [Inventory 37 — Data do estorno em ciclo fechado e leituras por ciclo](../inventory/SPEC-37-CYCLE-DATES-READS-INVENTORY.md) | `inventory` | Backend | Backlog | 145, 148, 149 | — |
+| 2 | [Stock-Count 29 — Fechamento de ciclo e contagem tardia](./SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) | `stock-count` | Backend + migração | Backlog | 142 a 145, 150, D7 | 1 |
+| 3 | [Inventory 39 — Perda no livro e o app do cozinheiro só consulta](../inventory/SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md) | `inventory` | Backend + migração | Backlog | 149, 158 a 163 | 1 |
+| 4 | [Stock-Count 30 — CMV por ciclo fechado e relatório sem vendas](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) | `stock-count` | Backend | Backlog | 146 a 148, 164, 167 | 1, 2, 3 |
+| 5 | [Inventory 38 — Leitura como baixa total e estorno da leitura](../inventory/SPEC-38-LABEL-READING-TOTAL-INVENTORY.md) | `inventory` | Backend | Backlog | 151 a 153, 159 | 1, 3 |
+| 6 | [Stock-Count 31 — Etiqueta não lida, pote irregular e etiqueta usada achada](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) | `stock-count` | Backend + migração | Backlog | 153 a 155 | 2, 5 |
+| 7 | [Production 22 — Check "etiqueta lida", sem leitura na OP, perda no livro](../production/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | `production` | Backend + migração | Backlog | 156 a 159 | 3, 5 |
+| 8 | [Inventory 40 — Saída, Perda e Ajuste manuais de volta](../inventory/SPEC-40-MANUAL-MOVEMENTS-BACK-INVENTORY.md) | `inventory` | Backend | Backlog | 149, 152, 164 | 1, 3 |
+| 9 | [Operational 12 — Perda pelo lote no aparelho e PIN em toda gravação](../operational/SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md) | `operational` | Backend | Backlog | 159 a 163 | 3, 5, 7 |
+| — | **Rodada de design** (sessão separada, skill `series`) | — | Figma | A abrir | 142 a 165 | 1 a 9 |
+| 10 | [Inventory 41 — Estoque do cozinheiro e leitura no app (tela)](../inventory/SPEC-41-FRONT-COOK-STOCK-READING-INVENTORY.md) | `inventory` | Frontend | Backlog (aguarda o design) | 151, 152, 159 | 3, 5 |
+| 11 | [Inventory 42 — Leitor só QR, código digitado só para o admin (tela)](../inventory/SPEC-42-FRONT-QR-ONLY-TYPED-ADMIN-INVENTORY.md) | `inventory` | Frontend | Backlog (aguarda o design) | 165 | 10 |
+| 12 | [Production 23 — OP, perda pelo lote, descarte e estorno da leitura (telas)](../production/SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md) | `production` | Frontend | Backlog (aguarda o design) | 151, 152, 156 a 163 | 3, 5, 7, 9 |
+| 13 | [Transactions 21 — Movimentações do admin de volta (tela)](../transactions/SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) | `transactions` | Frontend | Backlog (aguarda o design) | 149, 159, 164 | 3, 4, 8, 10, 12 |
+| 14 | [Operational 13 — Aparelho: Insumos, perda pela linha e menu (telas)](../operational/SPEC-13-FRONT-DEVICE-ITEMS-LOSS-OPERATIONAL.md) | `operational` | Frontend | Backlog (aguarda o design) | 151, 159 a 161 | 9, 11, 12, 13 |
+| 15 | [Stock-Count 32 — Fechamento, conferência e CMV por ciclo (telas)](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog (aguarda o design) | 142 a 148, 153 a 155 | 2, 4, 6, 11 |
+
+As decisões 166 (branch) e 167 (`hypothesis` só nos testes, entra na Stock-Count 30) são de processo.
+
+```mermaid
+flowchart LR
+    I37[Inventory 37] --> SC29[SC 29 Fechamento]
+    I37 --> I39[Inventory 39 Perdas]
+    SC29 --> SC30[SC 30 CMV por ciclo]
+    I39 --> SC30
+    I37 --> I38[Inventory 38 Leitura total]
+    I39 --> I38
+    SC29 --> SC31[SC 31 Etiquetas e potes]
+    I38 --> SC31
+    I38 --> P22[Production 22]
+    I39 --> P22
+    I39 --> I40[Inventory 40 Movimentações]
+    P22 --> O12[Operational 12]
+    I38 --> O12
+    O12 --> D{{Rodada de design}}
+    SC30 --> D
+    SC31 --> D
+    I40 --> D
+    D --> I41[Inventory 41] --> I42[Inventory 42]
+    D --> P23[Production 23]
+    I41 --> T21[Transactions 21]
+    P23 --> T21
+    I42 --> O13[Operational 13]
+    P23 --> O13
+    T21 --> O13
+    I42 --> SC32[SC 32]
+    D --> SC32
+```
+
+### Endpoints da série
+
+Prefixo `/api/v1`. Passos e verificação final no [roteiro](./ROTEIRO-IMPLEMENTACAO.md#7-série-dos-ciclos-de-fechamento-adr-003).
+
+| Método e rota | Papéis | Spec (seção) |
+|---------------|--------|--------------|
+| `POST /stock-count/executions/{id}/late-counts` (nova) | admin | Stock-Count 29 §4 e §6.5 |
+| `POST /stock-count/executions` e `POST /stock-count/routines/{id}/occurrences` (fechamento, `CLOSING_ALREADY_OPEN`) | admin, estoquista | Stock-Count 29 §4 e §6.3 |
+| `GET /stock-count/executions/{id}/pendings` (campos novos) | admin | Stock-Count 29 §5; Stock-Count 31 §5 |
+| `POST /stock-count/executions/{id}/validate` (tardia no corte do fechamento; não lidas e potes) | admin | Stock-Count 29 §6.6; Stock-Count 31 §6.5 |
+| `GET /stock-count/executions/{id}/report` (`cycle`, sem vendas) | admin | Stock-Count 30 §6.7; Stock-Count 31 §6.6 |
+| `GET /stock-count/cmv` (saída nova) | admin | Stock-Count 30 §4 e §6.4 |
+| `GET /stock-count/cmv/cycles/{execution_id}` (nova) | admin | Stock-Count 30 §4 e §6.5 |
+| `GET /stock-count/declared-losses` e `/summary` | removidas | Stock-Count 30 §6.8 |
+| `POST /inventory/label-uses` (sem quantidade) | admin, estoquista | Inventory 38 §4, §6.1 e §6.2 |
+| `POST /inventory/label-uses/{id}/reversal` (nova) | admin | Inventory 38 §4 e §6.3 |
+| `POST /inventory/label-uses/{id}/return` e `/leftover` | removidas | Inventory 38 §4 |
+| `POST /inventory/lots/{id}/losses` (nova) | admin, estoquista | Inventory 39 §4 e §6.3 |
+| `POST /inventory/lots/{id}/discard` (com justificativa) e `/label-prints` | admin, estoquista | Inventory 39 §4, §6.4 e §6.7 |
+| `POST`, `GET`, `PATCH`, `DELETE /inventory/declared-losses`; `GET /inventory/my-movements` | removidas | Inventory 39 §4 |
+| `POST /inventory/movements` (Saída, Perda e Ajuste de volta) | admin, estoquista | Inventory 40 §4 e §6 |
+| `POST /inventory/movements/{id}/reversal` (data da 148; novos tipos) | admin | Inventory 37 §6.1; Inventory 39 §6.5; Inventory 40 §6.4 |
+| `POST /production/orders`, `/{id}/completion` (`labels_read`), `/{id}/cancellation` (perda no livro) | admin, estoquista | Production 22 §4 e §6 |
+| `POST /production/orders/{id}/label-uses`; `GET /production/expiry-alerts`, `POST .../{use_id}/seen` | removidas | Production 22 §4 |
+| `POST /operational/inventory/lots/{id}/losses` (nova) | aparelho, com PIN | Operational 12 §4 e §6.1 |
+| `POST /operational/labels/batch` (só leituras, sem `order_id`) | aparelho, com PIN | Inventory 38 §3; Production 22 §6.2 |
+| `POST /operational/inventory/lots/{id}/discard` (com justificativa) | aparelho, com PIN | Inventory 39 §3 |
+| `GET /operational/inventory/kitchen-movements`; `PATCH /operational/inventory/declared-losses/{id}` e `POST .../cancellation` | removidas | Inventory 39 §3 |
+
+### Regra das remoções entre módulos
+
+Quando uma spec remove ou muda uma função pública, ela atualiza no mesmo commit os chamadores de outros módulos, listados em "Arquivos afetados" como "alterar (chamador)" ou "alterar (limpeza)". Assim a suíte fica verde a cada spec. O frontend do aparelho e da aba de perdas fica desatualizado entre o backend e a spec de tela dele, como na série anterior; o PR único só sai com tudo pronto.
+
+### Onde cada caso vira teste
+
+| Caso | Spec |
+|------|------|
+| Planejamento §12.1 (carne, parcial no meio) | Inventory 37 (caso 12) e Stock-Count 30 (caso 09) |
+| Planejamento §12.2 (queijo, contagem tardia) | Stock-Count 29 (caso 14) e Stock-Count 30 (casos 10 e 11) |
+| Planejamento §12.3 (dois itens) | Stock-Count 30 (caso 12) |
+| **Custo médio da ADR-003 §3 (R$ 85,00 com parcial, R$ 91,00 sem)** | Stock-Count 30 (caso 13) |
+| T1 a T4, T6 a T8 (propriedades, `hypothesis`) | Stock-Count 30 (casos 01 a 07) |
+| T5, T9 a T12 | Stock-Count 30 (casos 14 a 17) e Stock-Count 29 (casos 13, 14, 17) |
+| Estorno datado hoje (148) | Inventory 37 (casos 02 e 06), Inventory 38 (17), Inventory 39 (08), Inventory 40 (17) |
+| Sem PIN não grava (161) | Operational 12 (casos 07 a 09) |
+
+### Perguntas abertas (antes de aprovar as specs)
+
+| # | Pergunta | Spec | Recomendação |
+|---|----------|------|--------------|
+| Q1 | Fechamento = toda contagem "Todos os insumos" (avulsa ou rotina), sem o sistema exigir a segunda-feira? | Stock-Count 29 D1 | Sim: a 142 pede todos os insumos; a segunda-feira fica na rotina, e um feriado não trava o fechamento |
+| Q2 | O snapshot do fechamento guarda a estrutura (quem foi exigido e quem mediu) e os valores são lidos do livro? | Stock-Count 30 D1 | Sim: a Entrada retroativa (149) deixaria um snapshot de valores velho sem o `stock_count` saber; a 135 pede totais gravados só se a medição mostrar necessidade |
+| Q3 | Limite do período do CMV: 135 dias (ADR-003 §8, 2) ou 366 (código, mensagem do erro e decisão 131)? | Stock-Count 30 D6 | Manter 366: "mantido" foi lido como "sem mudança"; o 135 parece vir do número da decisão 135 |
+| Q4 | Etiqueta não lida sem classificação do validador sai com a sugerida (vencido → perda por validade; senão saída sem leitura)? | Stock-Count 31 D1 | Sim: a 154 não bloqueia e o planejamento §15.4 diz que ela sai do livro; a alternativa (não baixar) deixaria saldo fantasma |
+| Q5 | "Devolver pela contagem" fica só para etiqueta que saiu por contagem ou descarte; leitura e perda pelo lote se corrigem pelo estorno? | Stock-Count 31 D4 | Sim: é a 155 onde há linha a estornar; sem ela, a etiqueta achada não teria como voltar |
+| Q6 | A leitura de etiqueta dentro da OP sai (planejamento §15.3), com a OP só com o check da 157? | Production 22 D1 | Sim: com a 156 e a 157, a leitura na OP perdeu função; a ADR-003 não repete o §15.3 com número |
+| Q7 | A Saída manual volta junto com Perda e Ajuste, na mesma rota de antes (a ADR-003 §5.3 falava em "rota própria, a verificar")? | Inventory 40 D1 e D2 | Sim: a 164 diz "versão anterior" e o planejamento §8.1, "todas as funções anteriores" |
+| Q8 | O estoquista também lê etiquetas só pela câmera, inclusive na contagem? | Inventory 42 D1 | Sim, pela letra da 165; confirmar, porque o estoquista conta etiquetas e a decisão fala do cozinheiro e do admin |
+| Q9 | Aprovar as mudanças de contrato da API: rotas removidas (devolução e sobra da etiqueta, leitura na OP, alertas de validade, perdas declaradas do app, "Minhas movimentações", movimentações do aparelho, aba "Perdas declaradas" do `stock_count`), rotas novas (tardia, ciclo, estorno da leitura, perda pelo lote) e a saída nova de `GET /stock-count/cmv` | Todas de backend | Sim: todas decorrem das decisões 142 a 165; nenhum cliente externo consome a API |
+| Q10 | Aprovar as alterações em outros módulos feitas por cada spec ("Regra das remoções entre módulos"): Inventory 38 e 39 no `operational`, Production 22 no `inventory` e no `operational`, Stock-Count 30 no `inventory` e no `production` | Inventory 38, 39; Production 22; Stock-Count 30 | Sim: são chamadores e leituras que ficam sem uso; cada arquivo está listado |

@@ -138,4 +138,17 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Inventory 32 | [`SPEC-32-FRONT-STOCK-LABEL-READING-INVENTORY.md`](./completed/SPEC-32-FRONT-STOCK-LABEL-READING-INVENTORY.md) | Frontend | Concluída (2026-12-03) | Estoque sem reserva e separado, "contado há X dias", faixa da última contagem completa, "Declarar perda" no bruto e o diálogo Ler etiqueta do app com a ponte `useLabelReading` |
 | Inventory 34 | [`SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md`](./completed/SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md) | Frontend | Concluída (2026-12-03) | Cozinheiro sem Estoque e a tela "Minhas movimentações" |
 | Inventory 36 | [`SPEC-36-MOVEMENT-ITEM-KIND-INVENTORY.md`](./completed/SPEC-36-MOVEMENT-ITEM-KIND-INVENTORY.md) | Backend | Concluída (2026-12-03) | Tipo do insumo nas movimentações (`item.kind` e filtro `item_kind`), para o selo "Saída sem leitura" |
+
+## 7. Série dos ciclos de fechamento (planejada)
+
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) e decisões 142 a 167 do [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). Escritas em 2026-12-06. Ordem da série inteira no [índice do `stock-count`](../stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-planejada).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Inventory 37 | [`SPEC-37-CYCLE-DATES-READS-INVENTORY.md`](./SPEC-37-CYCLE-DATES-READS-INVENTORY.md) | Backend | Backlog | Estorno com a data de hoje em ciclo fechado (148); leituras do livro por ciclo e dos estornos datados |
+| Inventory 38 | [`SPEC-38-LABEL-READING-TOTAL-INVENTORY.md`](./SPEC-38-LABEL-READING-TOTAL-INVENTORY.md) | Backend | Backlog | Leitura como baixa total, sem devolução e sobra; estorno da leitura pelo admin; nova etiqueta do pote na contagem; última saída da etiqueta |
+| Inventory 39 | [`SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md`](./SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md) | Backend + migração | Backlog | Perda no livro (insumo, lote, vencido com justificativa), estorno da perda, perda da OP até o saldo; o app do cozinheiro só consulta |
+| Inventory 40 | [`SPEC-40-MANUAL-MOVEMENTS-BACK-INVENTORY.md`](./SPEC-40-MANUAL-MOVEMENTS-BACK-INVENTORY.md) | Backend | Backlog | Saída, Perda e Ajuste manuais de volta para admin e estoquista; semi só no "Sem lote" |
+| Inventory 41 | [`SPEC-41-FRONT-COOK-STOCK-READING-INVENTORY.md`](./SPEC-41-FRONT-COOK-STOCK-READING-INVENTORY.md) | Frontend | Backlog (aguarda o design) | Estoque do cozinheiro com nome e unidade; leitura no app sem quantidade nem devolução |
+| Inventory 42 | [`SPEC-42-FRONT-QR-ONLY-TYPED-ADMIN-INVENTORY.md`](./SPEC-42-FRONT-QR-ONLY-TYPED-ADMIN-INVENTORY.md) | Frontend | Backlog (aguarda o design) | Leitor só QR; código digitado só para o admin |
 | [31 — Contrato da OP: Entrada pelo custo da ficha](./completed/SPEC-31-PRODUCTION-OUTPUT-INVENTORY.md) | Backend | 30 | Concluída (2026-12-01) |

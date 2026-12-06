@@ -1,0 +1,147 @@
+# Transactions 21 — Movimentações do admin de volta: Saída, Perda e Ajuste, sem a aba de perdas (tela)
+
+| Campo        | Valor |
+|--------------|-------|
+| Status       | Backlog (aguarda a rodada de design da série ADR-003) |
+| Camada       | Frontend (Vue 3 + TypeScript) |
+| Dependências | Inventory 40, Inventory 39, Stock-Count 30 (aba removida no backend); Inventory 41 e Production 23 (tiram do app os botões que abriam o diálogo de perda) |
+| Bloqueia     | — |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 149, 152, 159, 160 e 164 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §2.7; frames originais da Transactions em [`figma/LINKS.md`](../../docs/transactions/figma/LINKS.md) (`317-1186`, `317-585`, `317-2`) e J01 a J03 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); tela anterior: commit `5df7336^` (`features/movements`) |
+
+## 1. Objetivo
+
+A tela de Movimentações do admin e do estoquista **volta à versão anterior à Transactions 20** (164): "Nova movimentação" com Entrada, **Saída**, **Perda** e **Ajuste**, e estorno dos quatro pelo admin. Ficam da Transactions 20 a data do recebimento na Entrada e os selos dos tipos novos (contagem, leitura, produção). Saem a aba **"Perdas declaradas"** (164) e a tela **"Minhas movimentações"** do cozinheiro (159).
+
+## 2. Escopo
+
+**Dentro do escopo**
+- Gaveta "Nova movimentação" com os quatro tipos (§10.1); Saída, Perda e Ajuste sem campo de data (149).
+- Menu da linha com "Estornar" para Entrada, Saída, Perda e Ajuste sem origem (admin).
+- Aviso do semi-preparado com lote (`SEMI_LOT_MANUAL_NOT_ALLOWED`).
+- Saem: aba "Perdas declaradas" e seus componentes; `MyMovementsView` e a rota `/minhas-movimentacoes`; o `DeclaredLossHost` do `App.vue` (o diálogo de perda do app). Ficam `DeclaredLossFields`, `useLossItemSearch` e `toLossFeedback`, que o diálogo do aparelho usa.
+
+**Fora do escopo**
+- Perda do cozinheiro no aparelho: Operational 13. Movimentações do aparelho: saem na Operational 13.
+- Atalhos antigos `?novo=saida` e `?novo=ajuste` (Transactions 19): continuam recusados (D3).
+
+## 3. Arquivos afetados
+
+| Arquivo | Ação | O quê |
+|---------|------|-------|
+| `frontend/src/features/movements/components/MovementDrawer.vue` | alterar | Quatro tipos (§10.1) |
+| `frontend/src/features/movements/composables/useMovementForm.ts`, `useCreateMovement.ts` | alterar | Corpo por tipo (§7) |
+| `frontend/src/features/movements/schemas/` (formulário e movimentação) | alterar | Schemas zod dos quatro tipos |
+| `frontend/src/features/movements/components/MovementActionsMenu.vue` | alterar | "Estornar" para os quatro tipos sem origem |
+| `frontend/src/features/movements/views/MovementsView.vue` | alterar | Sem abas |
+| `frontend/src/features/movements/components/DeclaredLossesTab.vue`, `DeclaredLossesTable.vue`, `DeclaredLossesSummaryCards.vue`, `DeclaredLossesFilters.vue`, `DeclaredLossActionsMenu.vue`, `DeclaredLossDrawer.vue`, `DeclaredLossDialog.vue`, `DeclaredLossHost.vue`, `CancelLossDialog.vue` | remover | Aba de perdas e o diálogo de perda do app |
+| `frontend/src/features/movements/views/MyMovementsView.vue` (e stories e testes) | remover | "Minhas movimentações" (159). `MyMovementsTable`, `MyMovementBadge` e `MyMovementActionsMenu` ficam: a Movimentações do aparelho os usa até a Operational 13, que os apaga (D4) |
+| `frontend/src/features/movements/composables/useDeclaredLossesFilters.ts`, `useMyMovements.ts` | remover | Só a aba e "Minhas movimentações" usavam |
+| `frontend/src/features/movements/composables/useDeclaredLosses.ts` | alterar | Fica só `toLossFeedback`, usado pelo diálogo do aparelho |
+| `frontend/src/features/movements/route.ts` | alterar | Sai `MY_MOVEMENTS_ROUTE_NAME` |
+| `frontend/src/features/movements/service.ts`, `types.ts`, `constants.ts`, `utils.ts`, `fixtures.ts` | alterar | Saem a lista e o resumo das perdas e `listMyMovements`; entram os corpos dos quatro tipos |
+| `frontend/src/App.vue` | alterar | Sai o `DeclaredLossHost` do app. A ponte `shared/composables/useDeclaredLoss.ts` fica: o aparelho a usa (Operational 13) |
+| `frontend/src/features/movements/README.md` | alterar | Tabela de arquivos |
+| Testes `*.test.ts` dos arquivos acima | alterar ou remover | §16 |
+
+## 4. Inventário do Figma
+
+**Pendente.** A rodada de design da série ADR-003 deve trazer: a gaveta com os quatro tipos sobre o J02 (Entrada com recebimento) e o `317-2` (Saída), e o J01 sem a aba "Perdas declaradas". Até lá, a referência é a tela do commit `5df7336^` com o J01 a J03. Os textos de tela abaixo são **propostos**, a confirmar na rodada.
+
+## 5. Estrutura de arquivos
+
+```
+frontend/src/features/movements/
+├── components/MovementDrawer.vue          alterar: Entrada, Saída, Perda e Ajuste
+├── components/MovementActionsMenu.vue     alterar: "Estornar" nos quatro tipos
+├── composables/useMovementForm.ts         alterar: corpo por tipo
+├── composables/useCreateMovement.ts       alterar
+├── composables/useDeclaredLosses.ts       alterar: fica só toLossFeedback
+├── views/MovementsView.vue                alterar: sem abas
+├── views/MyMovementsView.vue              remover
+├── components/DeclaredLosses*, DeclaredLossActionsMenu, DeclaredLossDrawer,
+│   DeclaredLossDialog, DeclaredLossHost, CancelLossDialog   remover
+└── route.ts, service.ts, types.ts, constants.ts, utils.ts, fixtures.ts   alterar
+frontend/src/App.vue                       alterar: sai o DeclaredLossHost
+```
+
+## 6. Rota e navegação
+
+- `/movimentacoes` (admin, estoquista): sem as abas; só a lista.
+- `/minhas-movimentacoes`: removida; o item "Movimentações" some do menu do cozinheiro (159). Link antigo cai no 404 do app.
+
+## 7. Contrato consumido
+
+| Endpoint | Uso |
+|----------|-----|
+| `POST /inventory/movements` | `movement_type` = `purchase` (como hoje), `production_use`, `waste` ou `stock_adjustment` (Inventory 40) |
+| `POST /inventory/movements/{id}/reversal` | Estorno (admin), como hoje |
+| `GET /inventory/movements`, `/summary` | Como hoje |
+
+## 8. Schemas
+
+Um schema zod por tipo, espelhando os corpos da Inventory 40: Saída e Perda com `item_id`, `quantity`, `unit`, `reason` (3 a 200), `notes`; Ajuste com `direction` e `unit_price` só no aumento; Entrada como hoje.
+
+## 9. Dados
+
+- `movementsService.create(body)`: o mesmo `POST /inventory/movements`, com o corpo de cada tipo. Depois de gravar, invalida as chaves da lista e do resumo de movimentações (as de `constants.ts`), como a Entrada faz hoje.
+- `movementsService.reverse(id, body)`: sem mudança.
+- Saem `declaredLossesService.list`, `declaredLossesService.summary` e `listMyMovements`, e as chaves de cache delas.
+
+## 10. Componentes
+
+### 10.1. Gaveta "Nova movimentação"
+
+Seletor de tipo (Entrada, Saída, Perda, Ajuste), como no `5df7336^`. Entrada mantém "Recebido em". Saída, Perda e Ajuste mostram o aviso "Lançado com a data de hoje." (proposto). Para insumo semi-preparado, a gaveta avisa "Semi-preparado: este lançamento mexe só no 'Sem lote'." (proposto).
+
+### 10.2. Lista
+
+Sem abas. Os selos dos tipos da Transactions 20 continuam; "Perda" cobre perda do cozinheiro, perda pelo lote, descarte e perda manual.
+
+## 11. Ações e erros
+
+| Código | Mensagem na tela (proposta) |
+|--------|------------------------------|
+| `SEMI_LOT_MANUAL_NOT_ALLOWED` | A do servidor, no topo da gaveta, com o link "Ver lotes" para a tela de Lotes e Validade |
+| Saldo insuficiente | A do servidor, no campo de quantidade |
+| `MOVEMENT_NOT_REVERSIBLE` (descarte de vencido) | "Este lançamento não pode ser estornado." |
+
+## 12. Especificação técnica
+
+- **Quem vê o quê:** o seletor de tipo aparece para admin e estoquista; "Estornar" só para o admin, e só quando a linha vem com `is_reversible`.
+- **Semi-preparado:** o aviso do "Sem lote" usa o `kind` do insumo escolhido na busca (`MovementItemOut.kind`, Inventory 36).
+- **Data:** a gaveta só manda `received_at` na Entrada; nos outros tipos o campo não existe no formulário nem no corpo.
+- **Remoção:** o `App.vue` deixa de montar o `DeclaredLossHost`; a ponte `useDeclaredLoss` continua até a Operational 13.
+
+## 13. Decisões desta spec
+
+| # | Decisão | Motivo |
+|---|---------|--------|
+| D1 | A Saída volta com Perda e Ajuste | Inventory 40 D1 (pergunta aberta no índice) |
+| D2 | Sem data em Saída, Perda e Ajuste | 149 |
+| D3 | Os atalhos antigos continuam recusados | A contagem já grava a diferença; "Ajustar estoque" depois de validar gravaria duas vezes |
+| D4 | O que só a Movimentações do aparelho usa sai na Operational 13 | Cada spec apaga o que é dela; o aparelho continua funcionando entre as duas |
+
+## 14. Ajustes em outras specs
+
+- **Transactions 20** (concluída): nota de revisão "gaveta só de Entrada e aba 'Perdas declaradas' substituídas pela Transactions 21 (decisões 159 e 164)".
+- **Inventory 34** (concluída): nota de revisão "'Minhas movimentações' sai (159; Transactions 21)".
+- **Transactions 19** (concluída): nota de revisão "os atalhos `?novo=saida` e `?novo=ajuste` continuam recusados (Transactions 21 D3)".
+
+## 15. Critérios de aceite
+
+- [ ] Admin e estoquista lançam os quatro tipos; o admin estorna os quatro sem origem.
+- [ ] A aba "Perdas declaradas" e "Minhas movimentações" não existem; o menu do cozinheiro não tem Movimentações.
+- [ ] Recusa do semi com lote aparece com o link para os lotes.
+- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes; verificação no navegador com a skill `verify` ao fim da série.
+
+## 16. Casos de teste
+
+| # | Arquivo | Caso | Esperado |
+|---|---------|------|----------|
+| 01 | `MovementDrawer.test.ts` | Trocar o tipo para Saída, Perda e Ajuste | Campos de cada tipo; sem "Recebido em" |
+| 02 | `MovementDrawer.test.ts` | Ajuste para cima sem preço | Erro no campo, sem chamada |
+| 03 | `useCreateMovement` (teste) | Enviar cada tipo | Corpo igual ao da Inventory 40 |
+| 04 | `MovementDrawer.test.ts` | `SEMI_LOT_MANUAL_NOT_ALLOWED` | Aviso com "Ver lotes" |
+| 05 | `MovementActionsMenu.test.ts` | Linha de Perda sem origem, admin; estoquista | "Estornar" visível; escondido |
+| 06 | `MovementsView.test.ts` | Abrir a página | Sem abas |
+| 07 | `route.test.ts` | `/minhas-movimentacoes` | Não existe; o cozinheiro não tem o item no menu |

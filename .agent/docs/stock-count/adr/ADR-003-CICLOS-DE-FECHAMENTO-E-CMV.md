@@ -182,7 +182,11 @@ Aceitas as recomendações do usuário:
 - [ADR-002](./ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md): status atualizado com a revisão desta ADR.
 - [Planejamento do CMV](../PLANEJAMENTO-CMV.md): §14 (rotina definida) e §15.1 (perda de semi revista pela 162).
 
+**Aplicadas em 2026-12-06 (sessão das specs):**
+- 15 specs escritas, em backlog: Inventory 37 a 42, Stock-Count 29 a 32, Production 22 e 23, Operational 12 e 13 e Transactions 21. Ordem, dependências e as perguntas Q1 a Q10 no [índice do `stock-count`](../../../specs/stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-planejada).
+- §5.3 conferida no código: os caminhos valem, com duas correções. `stock_count/services/cmv.py:104` a `:110` é o fatiamento das vendas; as janelas e o rateio estão nas linhas 87 a 99 e 134 a 137, e a estimativa em 164 a 169. `CMV_PERIOD_MAX_DAYS` vale **366** no código (e na decisão 131), não 135 como diz o §8 (2): pergunta Q3 do índice. Também conferidos: o cancelamento da OP com perda só declara, sem gravar no livro (`production/services/closing.py`, `declare_losses`), e o descarte existe no app e no aparelho, sem justificativa (`inventory/services/lots.py:546`; `operational/routers/protected.py`, `_NoFields`).
+
 **Pendentes:**
 - Revisão do `AGENT.md` §1 e de `rules/backend-architecture.md` §4, se a ADR for aceita, conforme a regra da ADR-002 §9.
-- Specs de `stock_count`, `production` e `inventory` a partir da lista em [acordo, Revisão 7](../ACORDO-CONTAGEM-E-ETIQUETA.md). Só depois das questões de §8.
-- Sessão de validação para revisar esta ADR contra o código antes das specs.
+- Respostas às perguntas Q1 a Q10 do índice e aprovação das specs.
+- Rodada de design para as seis specs de frontend.

@@ -1,5 +1,7 @@
 # Stock-Count 24 — CMV por período (tela)
 
+> **Revisão 6 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 32](../SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (backlog) troca esta tela pela lista de ciclos fechados, sem selo, sem dia a dia e sem faturamento (decisões 146 e 147). O status continua "Concluída" porque a tela implementada ainda é a desta spec.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-04) |
