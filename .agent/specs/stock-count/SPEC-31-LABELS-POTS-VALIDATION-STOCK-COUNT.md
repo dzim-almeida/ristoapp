@@ -6,15 +6,24 @@
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | Inventory 38 (`reissue_label`, `get_label_exits`), Stock-Count 29 |
 | Bloqueia     | Stock-Count 32 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 49, 50, 110 a 113, 120, 152 a 155 (Revisão 7; revisam a 111 e a 112); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.4 e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D3), §8.1, §15.2 e §15.4; respostas do usuário de 2026-12-06: Q4C (provisória), Q5A e Q8A (aplicadas), Q9A (aplicada) |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 49, 50, 110 a 113, 120, 152 a 155 (Revisão 7; revisam a 111 e a 112); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.4 e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D3), §8.1, §15.2 e §15.4; respostas do usuário de 2026-12-06: Q4C (provisória), Q5A e Q8A (aplicadas), Q9A (aplicada); [Revisão 8 do acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md#revisão-8--conferência-validação-e-estorno-da-leitura-2026-12-06) D1 a D5 (2026-12-06; Revisão 1) |
+
+> **Revisão 1 (2026-12-06) — Revisão 8 do acordo (D1 a D5), antes da implementação:**
+> 1. **Textos (D1, D2).** "Etiqueta não lida" vira **"etiqueta não encontrada"** e "sobra" vira **"diferença"** nas mensagens de tela e nos docs. Os nomes internos de §5 e §6 (`unread_labels`, `UnreadLabelOut`, `UnreadLabelIn`, `LabelOutcome.MISSING`) ficam; o título da spec fica, para não mudar o arquivo.
+> 2. **Classificação (D4; revisa a 154, o §1 item 1, o §6.1, o §6.5 e a D1 a D3 desta spec).** A etiqueta não encontrada é **"Descartada"** (qualquer lote, vencido ou no prazo; linha `waste`; motivo da lista unificada: Estragou, Queda ou quebra, Contaminação, Erro de preparo, Outro e Vencida; justificativa de 10 caracteres ou mais; **sem PIN**) ou **"Saída sem leitura"** (`count_consumption`, como hoje). Sai a "perda por validade": a validade só sugere (lote vencido → "Descartada" com o motivo Vencida). A classificação continua **obrigatória antes de validar** (Q4C, bloqueia), e a baixa automática como `MISSING` continua fora.
+> 3. **Estorno da leitura (D5; revisa o §2 "Fora do escopo", o §6.4 e o caso 20).** O admin registra o estorno da leitura de uma etiqueta usada achada num modal com senha, na conferência; nada é gravado nesse momento. O estorno e a conferência da senha saem **na validação**, na mesma transação da baixa. Se a página recarregar antes de validar, o registro se perde (risco aceito pelo usuário). A correção da perda pelo lote (Inventory 39) não foi revista pela D5 e continua fora da validação.
+> 4. **Contrato da API: pendente de aprovação do usuário (como a Q9A).** A proposta põe em `ValidateRequest` `discards` (`portion_id`, `cause`, `reason`), `read_reversals` (`portion_id`) e `password`. A Q9A aprovou o contrato anterior desta spec (`unread_labels` com `expired_loss` ou `left_without_reading`), que a D4 muda. Até a aprovação, §4 e §5 marcam o que muda e não trocam os campos.
+> 5. **Pendentes de decisão do usuário, ligados ao contrato:** (a) como o corpo informa a "Saída sem leitura": a Q4C pede classificação explícita para cada etiqueta, e a proposta só lista as descartadas; (b) nome do valor de `LabelOutcome` que troca o `EXPIRED` (§6.7) e onde ficam a causa e a justificativa da descartada na etiqueta da contagem; (c) nome do campo do relatório que troca `SemiReportOut.expired` (§6.6); (d) qual spec implementa no backend a "Manter o estoque atual" da D3 (a pendência de diferença é da Stock-Count 16, concluída, e nenhuma spec do backlog a assume; esta spec só muda a sobra do semi, §6.3).
+> 6. **Divergência registrada (código de outro módulo):** a linha `waste` da "Descartada" sai pela validação da contagem, mas `post_stock_count` (`inventory/services/count_ledger.py:337`) só grava `count_consumption` e `count_surplus`. Gravar `waste` com a referência da contagem, para o estorno da contagem (Stock-Count 17) desfazê-la, muda o contrato público do `inventory`, fora de "Arquivos afetados". Pendente de decisão do usuário antes da implementação (`AGENT.md` §7, "Escopo").
+> 7. **Conflito registrado, sem decisão:** o F04n (grupo 3 da rodada 5, resposta 3A) tira "Devolver pela contagem" para todas as etiquetas usadas achadas, e a decisão 155 (Q5A), a D4 desta spec e os casos 22 e 23 a mantêm para a etiqueta que saiu por contagem ou descarte.
 
 ## 1. Objetivo
 
 Três mudanças na conferência e na validação do semi-preparado:
 
-1. **Etiqueta não lida** (porção, ou pote que não apareceu) **não é mais baixada sozinha como `MISSING`** (154). Vira uma pendência que **bloqueia até o validador classificar cada uma** como **perda por validade** ou **saída sem leitura** (resposta Q4C, **provisória**, que revisa a 154). A tela mostra a classificação sugerida como dica, sem escolher pelo validador. Na validação a etiqueta sai do livro com a classificação escolhida (planejamento §15.4). A troca para a sugestão aplicada sozinha (Q4A) está prevista numa spec própria, depois desta série.
+1. **Etiqueta não encontrada** (porção, ou pote que não apareceu) **não é mais baixada sozinha como `MISSING`** (154). Vira uma pendência que **bloqueia até o validador classificar cada uma** como **"Descartada"** (linha `waste`, motivo da lista unificada e justificativa de 10 caracteres ou mais, sem PIN) ou **"Saída sem leitura"** (resposta Q4C, **provisória**, que revisa a 154; classificações da D4 da Revisão 8 do acordo, Revisão 1 desta spec). A tela mostra a classificação sugerida pela validade como dica, sem escolher pelo validador. Na validação a etiqueta sai do livro com a classificação escolhida (planejamento §15.4). A troca para a sugestão aplicada sozinha (Q4A) está prevista numa spec própria, depois desta série.
 2. **Pote pesado acima do saldo** com mais de 5% de diferença é **pesagem irregular** (153): pendência que o admin resolve aceitando o peso, com **nova etiqueta** sugerida e opção de imprimir, ou pedindo recontagem.
-3. **Etiqueta "usada" achada na contagem** continua pendência, e a correção é o **estorno** (155): se ela saiu por leitura ou por perda pelo lote, o admin estorna a linha (Inventory 38 e 39) e a pendência some; "devolver pela contagem" só vale quando não há linha a estornar (saída por contagem ou descarte).
+3. **Etiqueta "usada" achada na contagem** continua pendência, e a correção é o **estorno** (155): se ela saiu por leitura, o admin registra o estorno na conferência e ele é lançado **na validação** (D5 da Revisão 8; contrato pendente de aprovação); se saiu por perda pelo lote, o admin estorna a linha fora da validação (Inventory 39) e a pendência some; "devolver pela contagem" só vale quando não há linha a estornar (saída por contagem ou descarte; conflito com o F04n registrado na Revisão 1, item 7).
 
 ## 2. Escopo
 
@@ -26,7 +35,7 @@ Três mudanças na conferência e na validação do semi-preparado:
 - Relatório: `SemiReportOut.expired`.
 
 **Fora do escopo**
-- Estornar a leitura ou a perda: rotas da Inventory 38 e 39, usadas pelo admin fora da validação.
+- Estornar a perda pelo lote: rota da Inventory 39, usada pelo admin fora da validação. O estorno da **leitura** registrado na conferência entra no escopo e sai na validação (D5; Revisão 1, item 3); a rota da Inventory 38 continua para o estorno fora da contagem.
 - Telas: Stock-Count 32.
 - Insumo sem medição no fechamento: Stock-Count 29.
 - Sugestão aplicada sem o validador escolher (Q4A): spec própria, prevista no índice, depois desta série.
@@ -62,6 +71,8 @@ Prefixo `/api/v1/stock-count`, só admin, como hoje.
 
 > **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
 
+> **Mudança de contrato pendente de aprovação do usuário (como a Q9A; Revisão 1):** `POST /executions/{id}/validate` ganharia `discards` (`portion_id`, `cause`, `reason`), `read_reversals` (`portion_id`) e `password` (D4 e D5 da Revisão 8). Com ela, a senha errada na validação responderia `422 INVALID_PASSWORD`, como o estorno de hoje, e nada seria gravado. Ficam pendentes de decisão: como a "Saída sem leitura" é informada no corpo, e o que acontece com `unread_labels` (Revisão 1, item 5). Não aprovada: a tabela acima e o §5 valem até a resposta do usuário.
+
 **Erros novos**
 
 | Código | Status | Mensagem (tela) | Quando |
@@ -74,7 +85,9 @@ Prefixo `/api/v1/stock-count`, só admin, como hoje.
 
 ```python
 class UnreadClassification(StrEnum):
-    EXPIRED_LOSS = "expired_loss"  # "Perda por validade"
+    # Revision 1 (D4): "Perda por validade" becomes "Descartada" (any lot, `waste` line, cause and reason).
+    # The value and the body that carries cause and reason wait for the contract approval.
+    EXPIRED_LOSS = "expired_loss"  # "Descartada" (was "Perda por validade")
     LEFT_WITHOUT_READING = "left_without_reading"  # "Saída sem leitura"
 
 
@@ -86,7 +99,7 @@ class UnreadLabelOut(BaseModel):
     portioning: Literal["portions", "whole"]
     quantity: Decimal  # display unit: the portion, or what is left of the pot
     lot_expired: bool
-    suggested: UnreadClassification  # a hint only, never applied (Q4C): expired lot → expired_loss
+    suggested: UnreadClassification  # a hint only, never applied (Q4C): expired lot → discarded, cause "Vencida"
 
 
 class UnreadLabelIn(BaseModel):
@@ -113,9 +126,9 @@ class IrregularPotIn(BaseModel):
 
 ## 6. Especificação técnica
 
-### 6.1. Etiqueta e pote não lidos (154)
+### 6.1. Etiqueta e pote não encontrados (154; D4 da Revisão 8)
 
-Em `_semi`, a porção esperada, não lida e ainda em estoque, e o pote esperado e não lido, viram `UnreadLabel(row, quantity, lot_expired)` no plano, no lugar da `LabelPlan(MISSING)` automática e do `POT` com o saldo do lote. Continuam fazendo parte da diferença que a validação grava: porção por `missing_portions`, pote por `lots` com `−saldo do lote agora`.
+Em `_semi`, a porção esperada, não lida e ainda em estoque, e o pote esperado e não lido, viram `UnreadLabel(row, quantity, lot_expired)` no plano, no lugar da `LabelPlan(MISSING)` automática e do `POT` com o saldo do lote. Continuam fazendo parte da diferença que a validação grava: porção por `missing_portions`, pote por `lots` com `−saldo do lote agora`. Na "Descartada", a mesma quantidade sai como linha `waste` no lugar de `count_consumption` (Revisão 1, itens 2 e 6; divergência pendente).
 
 ### 6.2. Pote irregular (153)
 
@@ -127,19 +140,21 @@ Para o pote lido e pesado: `delta = weight − pot_reference`. Com `delta > pot_
 
 ### 6.4. Etiqueta usada achada (155)
 
-`_found_status` passa a ler também `get_label_exits` (Inventory 38 §6.6) e guarda `exit` e `use_id` na `FoundLabel`. Se o admin estornar a leitura ou a perda antes de validar, a etiqueta volta a `STORED` e a pendência some (o plano já relê o estado na validação).
+`_found_status` passa a ler também `get_label_exits` (Inventory 38 §6.6) e guarda `exit` e `use_id` na `FoundLabel`. Se o admin estornar a perda pelo lote antes de validar (Inventory 39), a etiqueta volta a `STORED` e a pendência some (o plano já relê o estado na validação).
+
+**Estorno da leitura (D5; Revisão 1, item 3; contrato pendente de aprovação):** a etiqueta com `exit = reading` cuja `portion_id` vem em `read_reversals` tem a pendência resolvida. A validação confere a `password` uma vez e estorna cada leitura com `reverse_label_use` (Inventory 38 §6.3) na mesma transação da baixa, sem `commit` próprio; qualquer recusa do estorno não grava nada. Pendente de decisão, com o contrato: se o plano da baixa é feito depois dos estornos (a etiqueta já `STORED`) e o que a etiqueta da contagem grava como `outcome` nesse caso.
 
 ### 6.5. Validar
 
 1. Valida os ids de `unread_labels` e `irregular_pots` contra o plano (`PENDING_ITEM_INVALID`).
-2. Pote irregular sem resolução e sem recontagem pedida, e etiqueta não lida sem classificação no corpo (Q4C): entram em `VALIDATION_PENDINGS` com o nome do insumo e o código da etiqueta (`("pot_irregular", ...)` e `("unread_label", ...)`); nada é gravado.
+2. Pote irregular sem resolução e sem recontagem pedida, e etiqueta não encontrada sem classificação no corpo (Q4C): entram em `VALIDATION_PENDINGS` com o nome do insumo e o código da etiqueta (`("pot_irregular", ...)` e `("unread_label", ...)`); nada é gravado. "Descartada" com justificativa de menos de 10 caracteres ou sem motivo da lista: `422 VALIDATION_ERROR` (D4). Nenhuma classificação pede PIN.
 3. `found_labels` com `return` e `exit` em `reading` ou `loss`: `FOUND_LABEL_REVERSAL_REQUIRED`.
-4. Linha da contagem: as não lidas saem com a classificação do corpo; o pote irregular aceito entra com `CountLotLine(..., reissue_label=...)`.
-5. Grava em `stock_count_labels`: não lida → `outcome = 'missing'` (saída sem leitura) ou `'expired'` (perda por validade), com `outcome_quantity`; pote aceito → `outcome = 'pot'`, `outcome_reason` = o motivo, `label_reissued`; evento `pot_accepted` com etiqueta, peso, saldo e se pediu nova etiqueta.
+4. Linha da contagem: as não encontradas saem com a classificação do corpo ("Saída sem leitura" → `count_consumption`; "Descartada" → `waste`, divergência pendente); o pote irregular aceito entra com `CountLotLine(..., reissue_label=...)`.
+5. Grava em `stock_count_labels`: não encontrada → `outcome = 'missing'` (saída sem leitura) ou o valor da "Descartada" (pendente; hoje `'expired'`, §6.7), com `outcome_quantity`, o motivo e a justificativa; pote aceito → `outcome = 'pot'`, `outcome_reason` = o motivo, `label_reissued`; evento `pot_accepted` com etiqueta, peso, saldo e se pediu nova etiqueta.
 
 ### 6.6. Relatório
 
-`SemiReportOut.expired` = soma de `outcome_quantity` das etiquetas `expired` desta contagem para o insumo; `without_reading` passa a ser o resto da baixa da contagem.
+`SemiReportOut.expired` = soma de `outcome_quantity` das etiquetas `expired` desta contagem para o insumo; `without_reading` passa a ser o resto da baixa da contagem. Com a D4, `expired` passa a somar as **descartadas** (qualquer lote); o nome do campo fica pendente com o contrato (Revisão 1, item 5).
 
 ### 6.7. Model e migração
 
@@ -153,9 +168,9 @@ Para o pote lido e pesado: `delta = weight − pot_reference`. Com `delta > pot_
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | A validação espera o validador classificar cada etiqueta não lida; depois, ela sai do livro com a classificação escolhida | Resposta Q4C do usuário (2026-12-06), **provisória**, que revisa a 154 (registrada no acordo e na ADR-003 §2.4, item 13). A migração para a sugestão aplicada sozinha (Q4A) fica para uma spec própria |
-| D2 | Sugestão, só como dica: lote vencido → perda por validade; senão, saída sem leitura | A 154 liga a perda por validade ao vencimento (planejamento §8.1); com a Q4C, a dica ajuda e não decide |
-| D3 | As duas classificações gravam `count_consumption`; a diferença fica na etiqueta da contagem | O estorno da contagem (Stock-Count 17) desfaz tudo por referência; o CMV não muda com a classificação, só a explicação |
+| D1 | A validação espera o validador classificar cada etiqueta não encontrada ("Descartada" ou "Saída sem leitura"); depois, ela sai do livro com a classificação escolhida | Resposta Q4C do usuário (2026-12-06), **provisória**, que revisa a 154 (registrada no acordo e na ADR-003 §2.4, item 13); classificações da D4 da Revisão 8. A migração para a sugestão aplicada sozinha (Q4A) fica para uma spec própria |
+| D2 | Sugestão, só como dica: lote vencido → "Descartada" com o motivo Vencida; senão, "Saída sem leitura" | D4 da Revisão 8: a validade só sugere, e a "Descartada" vale para qualquer lote; com a Q4C, a dica ajuda e não decide |
+| ~~D3~~ | ~~As duas classificações gravam `count_consumption`~~ **Revista pela D4 da Revisão 8:** a "Descartada" grava linha `waste`, com motivo e justificativa; a "Saída sem leitura" continua `count_consumption`. Como a `waste` sai com a referência da contagem é divergência pendente (Revisão 1, item 6) | O estorno da contagem (Stock-Count 17) precisa continuar desfazendo tudo por referência |
 | D4 | "Devolver pela contagem" fica só para a etiqueta que saiu por contagem ou descarte | Resposta Q5A do usuário (2026-12-06), registrada na 155: leitura e perda se corrigem pelo estorno |
 | D5 | Tolerância de 5% do saldo do pote, só para cima | 153 (P5A) |
 | D6 | Nova etiqueta sugerida (`reissue_label=True`) e opcional | 153 e D3 do planejamento: "sugere, com opção de imprimir" |
@@ -165,14 +180,18 @@ Para o pote lido e pesado: `delta = weight − pot_reference`. Com `delta > pot_
 
 - **Stock-Count 16** (concluída): nota de revisão "etiqueta não lida classificada pelo validador, pote irregular e devolução só sem linha a estornar (Stock-Count 31; decisões 153 a 155)".
 - **Stock-Count 15** (concluída): nota de revisão "o pote não lido deixa de sair sozinho (154)".
+- **Stock-Count 16** (concluída): a Revisão 4 dela (2026-12-06) já registra a D1 a D7 da Revisão 8; ao concluir esta spec, a nota acima cita também a "Descartada", o estorno da leitura na validação e o contrato aprovado.
+- **Inventory 38** (backlog), se o contrato da Revisão 1 for aprovado: `reverse_label_use` chamado pela validação da contagem, na transação dela, sem `commit` e com a senha conferida pela validação. Não aplicado aqui; depende da aprovação.
 
 ## 9. Critérios de aceite
 
-- [ ] Etiqueta e pote não lidos aparecem em `unread_labels` com a sugestão como dica; validar sem classificar todos é recusado; com a classificação, grava a baixa com ela.
+- [ ] Etiqueta e pote não encontrados aparecem em `unread_labels` com a sugestão como dica; validar sem classificar todos é recusado; com a classificação, grava a baixa com ela.
+- [ ] **Pendente de decisão (contrato e divergência da Revisão 1):** "Descartada" grava linha `waste` com motivo da lista unificada e justificativa de 10 caracteres ou mais, sem PIN; "Saída sem leitura" grava `count_consumption`.
 - [ ] Pote acima do saldo em mais de 5% é pendência obrigatória; aceito, grava a sobra e, se pedido, deixa a etiqueta aguardando impressão.
 - [ ] Sobra do semi olha só o "Sem lote".
-- [ ] Etiqueta usada achada informa a última saída; "devolver" é recusado para leitura e perda; estornada antes, a pendência some.
-- [ ] Relatório separa a perda por validade da saída sem leitura.
+- [ ] Etiqueta usada achada informa a última saída; "devolver" é recusado para leitura e perda; perda estornada antes, a pendência some.
+- [ ] **Pendente de aprovação do contrato (D5):** o estorno da leitura registrado na conferência sai na validação, com a senha conferida ali, tudo ou nada.
+- [ ] Relatório separa as descartadas da saída sem leitura (nome do campo pendente).
 - [ ] Migração sobe e desce (`downgrade -1` com confirmação do usuário); nada de outra empresa entra; suíte completa e `check_harness.py` verdes.
 
 ## 10. Casos de teste
@@ -182,14 +201,15 @@ Para o pote lido e pesado: `delta = weight − pot_reference`. Com `delta > pot_
 | # | Caso | Esperado |
 |---|------|----------|
 | 01 | Porção guardada no marco, não lida, em estoque; lote dentro da validade | `unread_labels` com `suggested = left_without_reading` |
-| 02 | O mesmo com lote vencido | `suggested = expired_loss` |
+| 02 | O mesmo com lote vencido | `suggested` = "Descartada" (hoje `expired_loss`; valor pendente) |
 | 03 | Validar sem `unread_labels`, ou classificando só uma de duas | `409 VALIDATION_PENDINGS` com a etiqueta sem classificação; nada gravado (Q4C) |
-| 04 | Validar classificando as duas, uma diferente da sugestão | `outcome` da escolha (`missing` ou `expired`); linha do livro igual nas duas classificações |
+| 04 | Validar classificando as duas, uma diferente da sugestão | `outcome` da escolha; "Saída sem leitura" grava `count_consumption` e "Descartada" grava `waste` com motivo e justificativa (Revisão 1; pendente de decisão) |
+| 04a | "Descartada" de lote no prazo; com justificativa de 9 caracteres; sem motivo; sem PIN no corpo | Aceita; `422 VALIDATION_ERROR`; `422 VALIDATION_ERROR`; aceita (D4: sem PIN) |
 | 05 | Pote esperado e não lido, com 2 kg no lote | `unread_labels` com `portioning = whole` e 2 kg; validado com a classificação, sai o saldo do lote |
 | 06 | Porção não lida que foi lida depois do marco, antes da validação | Fora da lista (já saiu) |
 | 07 | `unread_labels` com etiqueta que não está na lista | `422 PENDING_ITEM_INVALID` |
 | 08 | Etiqueta devolvida por alguém e não achada (128, histórico) | Continua em `returns_not_found` do relatório |
-| 09 | Relatório com uma `expired` e uma `missing` | `expired` e `without_reading` separados |
+| 09 | Relatório com uma descartada e uma `missing` | Descartadas (hoje `expired`) e `without_reading` separados |
 
 **`tests/modules/stock_count/test_irregular_pots.py`**
 
@@ -210,7 +230,8 @@ Para o pote lido e pesado: `delta = weight − pot_reference`. Com `delta > pot_
 |---|------|----------|
 | 18 | Etiqueta lida e achada na contagem | `used_label_found` com `exit = reading` e `use_id` |
 | 19 | Validar com `return` nela | `422 FOUND_LABEL_REVERSAL_REQUIRED` |
-| 20 | Admin estorna a leitura antes de validar | A pendência some; validar sem ela |
+| 20 | Admin registra o estorno da leitura (`read_reversals`) e valida com a senha certa; com a senha errada | `reversal` da leitura e baixa na mesma transação; `422 INVALID_PASSWORD` e nada gravado (D5; **pendente de aprovação do contrato**) |
+| 20a | Admin estorna a leitura pela rota da Inventory 38 antes de validar | A pendência some; validar sem ela |
 | 21 | Etiqueta que saiu por perda pelo lote | `exit = loss`; `return` recusado |
 | 22 | Etiqueta baixada por contagem anterior | `exit = count`; `return` grava `count_surplus` como hoje |
 | 23 | Etiqueta descartada | `exit = discard`; `return` aceito |

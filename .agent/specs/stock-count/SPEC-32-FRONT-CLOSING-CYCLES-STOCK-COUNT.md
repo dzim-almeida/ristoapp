@@ -6,14 +6,28 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Stock-Count 29, 30 e 31; Inventory 42 (leitor da contagem) |
 | Bloqueia     | — |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 142 a 148, 153 a 155 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §2.2, §2.4, §3 e §8; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §10 e §13; frames E01, F01b, F04, F05, F07, F14 a F16, G01f, G02, G03 a G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Stock-Count 19, 20, 21 e 24 (concluídas); respostas do usuário de 2026-12-06: Q1A, Q2A e Q4C (aplicadas) |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 142 a 148, 153 a 155 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §2.2, §2.4, §3 e §8; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §10 e §13; frames E01, F01b, F04, F05, F07, F14 a F16, G01f, G02, G03 a G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Stock-Count 19, 20, 21 e 24 (concluídas); respostas do usuário de 2026-12-06: Q1A, Q2A e Q4C (aplicadas); [Revisão 8 do acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md#revisão-8--conferência-validação-e-estorno-da-leitura-2026-12-06) D1 a D8 e grupo 3 da rodada 5 do design (1A, 2A e 3A), em 2026-12-06 (Revisão 1) |
+
+> **Revisão 1 (2026-12-06) — Revisão 8 do acordo (D1 a D8) e grupo 3 da rodada 5 do design, antes da implementação.** Os frames da rodada 5 (seção `1823:7192`, blocos 1, 2 e 5) são propostas que aguardam aprovação; os textos abaixo vêm das respostas do usuário registradas em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) §4, "Rodada 5".
+> 1. **Textos (D1, D2):** "etiqueta não lida" vira **"etiqueta não encontrada"**; "sobra" vira **"diferença"** na resolução das pendências. Correções do E04 e do E11 (E04n, E11n): saem "saída sem leitura" e "devolver ou justificar" onde contradizem a 154, a D4 e a Q5A.
+> 2. **Diferença (D3):** só a diferença positiva vira pendência, resolvida no card (F14n-A2): "Entrada na sobra" (custo médio, decisão 87) ou "Manter o estoque atual" (sem motivo). A diferença negativa não vira pendência (o F14n-A3 é obsoleto).
+> 3. **Etiqueta não encontrada (D4):** a classificação é "Descartada" (motivo da lista unificada e justificativa de 10 caracteres ou mais, sem PIN) ou "Saída sem leitura"; sai a "Perda por validade" (§1, §10.2, §10.7). A validade só sugere.
+> 4. **Estorno da leitura (D5):** modal com senha (D06c-3b) que registra a decisão na pendência; o lançamento sai na validação. Revisa a D1 desta spec (o estorno não leva mais ao detalhe do lote). Recarregar a página antes de validar perde o registro (risco aceito).
+> 5. **Sem modal de movimentações (D6):** nenhuma pendência abre Movimentações; "Lançar a compra que faltou" sai.
+> 6. **Sem Causa (D7):** a coluna Causa sai da Conferência (F01n-3, F02n) e do Resultado (F07n); `CauseSelect` deixa de ser montado; `causes` vai vazio no corpo.
+> 7. **"Estoque atual" (D8):** no lugar de "Esperado" nas telas da rodada 5. Nas telas aprovadas das rodadas 1 a 4 que esta spec toca e a rodada 5 não refaz, a troca fica para o usuário confirmar.
+> 8. **Grupo 3:** Visão Geral (1A), Progresso e Medição (2A) e leitor com a etiqueta usada achada (3A), em §10.1, §10.8 e §10.9.
+> 9. **Pendente de aprovação do usuário (como a Q9A):** o corpo da validação com `discards`, `read_reversals` e `password` (Stock-Count 31, Revisão 1) e o campo novo `closes_cycle` (bool) em `ExecutionListOut` (`backend/src/modules/stock_count/schemas/executions.py`) para o chip "Fecha o ciclo".
+> 10. **Pendente de decisão do usuário:** (a) a checagem de papel no backend para o código digitado (só o admin digita, Q8A e 165); (b) a definição de "ativos" no chip "Fecha o ciclo" e no fechamento, diante da regra 150 (fato conferido: `list_countable_item_ids` traz os ativos e os inativos com saldo, e é ela que decide `complete` na Stock-Count 16 §6.6 e o `covers_all` da Stock-Count 29 §6.2; falta o usuário confirmar que é essa a definição do chip); (c) se o registro do estorno precisa sobreviver a recarregar a página (hoje não: risco aceito); (d) campo de justificativa no F04n; (e) "Corte" fora da coluna Data da Visão Geral; (f) conteúdo da aba "Digitar código" do admin (segue o A04, R7); (g) "Nova Entrada" e "Ver entradas →" dos avisos (F16), que a D6 não cita.
+> 11. **Conflitos registrados, sem decisão:** (a) "Devolver pela contagem": a 155 (Q5A) e a Stock-Count 31 D4 a mantêm para saída por contagem ou descarte, e o F04n a tira de todas; (b) `SURPLUS_WITHOUT_COST` manda lançar a Entrada antes de validar, contra a D6; (c) o chip "Fecha o ciclo" pode vir de `kind = closing` (Stock-Count 29, contrato aprovado na Q9A) ou do `closes_cycle` proposto, e os dois não dizem a mesma coisa antes da validação; (d) o texto do QR danificado: "QR danificado ou ilegível? Chame o administrador para ler a etiqueta." (3A) contra "Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código." (Inventory 42 §11).
 
 ## 1. Objetivo
 
-1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece como **Fechamento**; a parcial como **Parcial**; a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).
-2. **Conferência:** "Sem medição no fechamento" (não bloqueia), **"Etiquetas não lidas"** com a classificação sugerida e trocável (154), **"Pote com peso irregular"** com aceitar e "Emitir nova etiqueta" (153), e a **etiqueta usada achada** dizendo como saiu e levando ao estorno (155).
-3. **Relatório da contagem:** o "CMV da semana" vira **"CMV do ciclo"**; as colunas de vendas somem (147); o semi ganha "Perda por validade".
+1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; Revisão 1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).
+2. **Conferência:** "Sem medição no fechamento" (não bloqueia), **"Etiquetas não encontradas"** com a classificação "Descartada" ou "Saída sem leitura" e a sugestão como dica (154, D4), **"Pote com peso irregular"** com aceitar e "Emitir nova etiqueta" (153), a **diferença positiva** resolvida no card (D3), e a **etiqueta usada achada** dizendo como saiu, com o estorno da leitura registrado no modal e lançado na validação (155, D5). Sem coluna Causa (D7) e com "Estoque atual" (D8).
+3. **Relatório da contagem:** o "CMV da semana" vira **"CMV do ciclo"**; as colunas de vendas somem (147); o semi ganha "Descartadas" (D4; Revisão 1).
 4. **CMV:** a página de período vira a lista de **ciclos fechados**, com "CMV fechado", as partes, "Revisado em" e a nota do custo médio quando houve parcial; os ciclos incompletos aparecem só como aviso, sem valor (146). Cada ciclo abre o detalhe por insumo.
+5. **Contagem (grupo 3):** Visão Geral com "Fecha o ciclo" e o aviso do ciclo (1A); Progresso e Medição simplificados (2A); leitor só com câmera para o estoquista e F04n só com justificativa (3A).
 
 ## 2. Escopo
 
@@ -23,9 +37,10 @@
 - Conferência, diálogo de validar, gaveta de pendências e resultado.
 - Relatório da contagem.
 - Página de CMV e a rota nova do ciclo.
+- Visão Geral (1A), Progresso e Medição (2A), textos do leitor da contagem e etiqueta usada achada (3A), envio com pendentes (E04n) e estados (E11n) (Revisão 1).
 
 **Fora do escopo**
-- Código digitado na leitura da contagem: Inventory 42.
+- Código digitado na leitura da contagem (quais papéis veem a aba): Inventory 42. A checagem de papel no backend é pendente de decisão do usuário (Revisão 1, item 10a).
 - Comparação com vendas: escondida até o módulo voltar (147).
 - Exigir a segunda-feira: a rotina é configuração (Stock-Count 29 D1).
 
@@ -44,12 +59,19 @@
 | `frontend/src/features/stock-count/views/PeriodCmvView.vue`, `components/CmvSummaryCards.vue`, `CmvPeriodPicker.vue` | alterar | §10.5 |
 | `frontend/src/features/stock-count/components/CmvDayChart.vue`, `CmvDaysTable.vue`, `CmvSealNotice.vue` (e `CmvParts24.test.ts`) | remover | Dia a dia, selo e rateio (146) |
 | `frontend/src/features/stock-count/components/CyclesTable.vue`, `IncompleteCyclesNotice.vue`, `CycleItemsTable.vue`, `views/CycleDetailView.vue` | criar | §10.5 e §10.6 |
+| `frontend/src/features/stock-count/views/StockCountView.vue`, `components/OverviewStatCards.vue` | alterar | Visão Geral: aviso do ciclo e coluna Data (§10.1; Revisão 1) |
+| `frontend/src/features/stock-count/views/ExecutionProgressView.vue`, `components/ProgressSummary.vue`, `GroupProgressCard.vue` | alterar | Progresso (§10.8; Revisão 1) |
+| `frontend/src/features/stock-count/views/MeasureView.vue`, `components/MeasureItemCard.vue`, `ItemLabelsBlock.vue`, `MeasurementRow.vue`, `SaveIndicator.vue` | alterar | Medição (§10.8; Revisão 1) |
+| `frontend/src/features/stock-count/components/CountLabelReadingDialog.vue`, `SubmitPendingDialog.vue` | alterar | Textos do leitor (§10.9) e do E04n (Revisão 1) |
+| `frontend/src/features/stock-count/components/ResolveSurplusDialog.vue`, `ResultTable.vue`, `CauseSelect.vue` | alterar | Diferença no card sem Movimentações (D3, D6); sem Causa (D7); "Estoque atual" (D8) (Revisão 1). Se `ResolveSurplusDialog` e `CauseSelect` ficarem sem uso, apagar é pergunta ao usuário |
 | `frontend/src/features/stock-count/README.md` | alterar | Tabela de arquivos |
 | Testes das telas e componentes acima | criar ou alterar | §16 |
 
 ## 4. Inventário do Figma
 
 **Pendente.** A rodada de design deve trazer: E01 com o selo do tipo; F01b e F14 com os três blocos novos (sem medição, não lidas, pote irregular); F04 com a saída da etiqueta e "Estornar a leitura"; F05 com o resumo das classificações; F07 com o estado do fechamento e "Contar os que faltaram"; G01f com "CMV do ciclo" e sem vendas; G03 refeito como lista de ciclos (sem selo Exato, Rateado ou Estimado, sem dia a dia); um frame do detalhe do ciclo por insumo; e os estados (G06). Textos abaixo são **propostos**.
+
+**Rodada 5 (Revisão 1, 2026-12-06):** os frames estão na seção `1823:7192` e aguardam aprovação. Conferência e validação: F01n-3 (faixa de resumo, escolhida), F02n, F14n-A2 (resolução no card), F15n, D06c-3b (estorno da leitura na conferência), F05n-a, F05n-b e F05n-c, F07n (resultado sem Causa). Contagem (bloco 5): E01n (1A), E02n (2A), E03n e E04n (só texto), E05n, E06n e E09n com os cartões em duas faixas do M-A (2A), E07n e E10n (estoquista, só câmera) e E07n-admin (3A), F04n (só justificar) e E11n (dois textos). O relatório e o CMV (bloco 4, grupo 2) não fazem parte desta revisão.
 
 ## 5. Estrutura de arquivos
 
@@ -74,12 +96,13 @@ frontend/src/features/stock-count/
 
 | Endpoint | Uso |
 |----------|-----|
-| `GET /stock-count/executions`, `GET .../{id}` | `kind`, `closing`, `closing_missing_items`; filtro `kind` |
+| `GET /stock-count/executions`, `GET .../{id}` | `kind`, `closing`, `closing_missing_items`; filtro `kind`. **Pendente de aprovação do usuário (como a Q9A):** `closes_cycle` (bool) em `ExecutionListOut`, para o chip "Fecha o ciclo" (Revisão 1) |
+| `GET /stock-count/overview` (`OverviewOut`, `stock_count/schemas/schedule.py:43`) | `last_complete_count_at` para "a última contagem completa foi há {n} dias", sem campo novo (Revisão 1) |
 | `POST /stock-count/executions/preview` | `closing` (a seleção será um fechamento, Q1A) |
 | `POST /stock-count/executions` (avulsa) | `409 CLOSING_ALREADY_OPEN` |
 | `POST /stock-count/executions/{id}/late-counts` | "Contar os que faltaram" |
 | `GET .../pendings` | `missing_at_closing`, `unread_labels`, `pot_irregular`, `exit` e `use_id` |
-| `POST .../validate` | `unread_labels`, `irregular_pots`, `found_labels` |
+| `POST .../validate` | `unread_labels`, `irregular_pots`, `found_labels`. **Pendente de aprovação do usuário:** `discards`, `read_reversals` e `password` (Stock-Count 31, Revisão 1) |
 | `GET .../report` | `cycle`, `cycle_status`, `semi.expired`; vendas nulas |
 | `GET /stock-count/cmv?start=&end=` | `CmvCyclesOut` |
 | `GET /stock-count/cmv/cycles/{executionId}` | `CycleDetailOut` |
@@ -99,21 +122,33 @@ Zod espelhando §5 das Stock-Count 29 a 31: `executionKindSchema`, `lateCountReq
 
 ### 10.1. Tipo da contagem
 
-Selo "Fechamento", "Parcial" ou "Tardia de CT-NNNN" na lista, no cabeçalho e no filtro. Na avulsa, quando a prévia vem com `closing = true` ("Todos os insumos" ou uma seleção que cobre todos os insumos, Q1A), o resumo mostra "Esta contagem é um fechamento: ela fecha o ciclo do CMV."
+Chip **"Fecha o ciclo"**, **"Parcial · não fecha"** ou "Tardia de CT-NNNN" na lista, no cabeçalho e no filtro (1A; Revisão 1; os chips "Completa" e "Parcial" saem). A fonte do chip "Fecha o ciclo" é pendente: `kind = closing` (Stock-Count 29) ou o `closes_cycle` proposto, pendente de aprovação; e a definição de "ativos" diante da regra 150 é pendente de decisão do usuário (Revisão 1, itens 9, 10b e 11c).
+
+**Visão Geral (E01n, 1A):** os 4 cartões e a tabela ficam. O aviso passa a "O ciclo da semana ainda não fechou: a última contagem completa foi há {n} dias" (sem "CMV estimado"; `last_complete_count_at`). A coluna Data mostra uma data só por linha, com o rótulo da situação embaixo (Enviada, Iniciada, Validada, Cancelada); "Corte" sai da coluna (pendente de decisão: voltar como segunda linha, Revisão 1, item 10e).
+
+Na avulsa, quando a prévia vem com `closing = true` ("Todos os insumos" ou uma seleção que cobre todos os insumos, Q1A), o resumo mostra "Esta contagem é um fechamento: ela fecha o ciclo do CMV."
 
 ### 10.2. Conferência
 
 - **Sem medição no fechamento** (`ClosingMissingBlock`): "Estes insumos ficaram sem medição. O ciclo fica incompleto até uma contagem tardia, depois de validar." Não bloqueia.
-- **Etiquetas não lidas** (`UnreadLabelsBlock`): por etiqueta, insumo, código, quantidade e a escolha "Saída sem leitura" ou "Perda por validade". A escolha começa **vazia**, com a dica "Sugestão: {classificação}" ao lado (Q4C, provisória). **Bloqueia** até todas terem classificação.
+- **Etiquetas não encontradas** (`UnreadLabelsBlock`; D1, D4): por etiqueta, insumo, código, quantidade e a escolha **"Descartada"** ou **"Saída sem leitura"**, no próprio card (F14n-A2). "Descartada" abre o motivo da lista unificada (Estragou, Queda ou quebra, Contaminação, Erro de preparo, Outro, Vencida) e a justificativa (mínimo de 10 caracteres), sem PIN. A escolha começa **vazia**, com a dica "Sugestão: {classificação}" ao lado (lote vencido: "Descartada" com Vencida; Q4C, provisória). **Bloqueia** até todas terem classificação.
+- **Diferença** (D2, D3): só a diferença positiva vira pendência, com "Entrada na sobra" ou "Manter o estoque atual" no próprio card, sem justificativa no "Manter". Nenhuma pendência abre Movimentações (D6); sai "Lançar a compra que faltou".
+- **Tabela** (D7, D8): sem a coluna Causa (F01n-3, F02n; `causes` vai vazio); "Estoque atual" no lugar de "Esperado".
 - **Pote com peso irregular** (`IrregularPotDialog`): "O pote pesou {peso}, acima do saldo de {saldo} em mais de 5%." Ações: "Aceitar o peso" (motivo e "Emitir nova etiqueta", marcado) ou "Pedir recontagem".
 
 ### 10.3. Etiqueta usada achada
 
-`FoundLabelDialog` diz como ela saiu: "Lida por {nome} em {data}", "Perdida pelo lote", "Descartada" ou "Baixada numa contagem". Lida ou perdida: "Estornar a leitura" (ou "Estornar a perda") leva ao detalhe do lote (Production 23) e a pendência some quando o estorno volta; "Justificar" continua. Descartada ou baixada por contagem: "Devolver pela contagem" e "Justificar".
+`FoundLabelDialog` diz como ela saiu: "Lida por {nome} em {data}", "Perdida pelo lote", "Descartada" ou "Baixada numa contagem". ~~Lida ou perdida: "Estornar a leitura" (ou "Estornar a perda") leva ao detalhe do lote (Production 23) e a pendência some quando o estorno volta; "Justificar" continua. Descartada ou baixada por contagem: "Devolver pela contagem" e "Justificar".~~
+
+**Revisão 1 (D5 e 3A):**
+- **Lida:** "Estornar leitura" abre o modal D06c-3b na própria conferência, com a senha; o modal só registra a decisão na pendência, que fica resolvida com "Desfazer". O estorno e a senha vão no corpo da validação (`read_reversals`, `password`; pendente de aprovação). Recarregar a página antes de validar perde o registro (risco aceito).
+- **Perdida pelo lote:** "Estornar a perda" leva ao detalhe do lote (Production 23), como antes; a D5 não fala da perda.
+- **Justificar (F04n):** diálogo curto, "A porção continua usada. Nada é gravado." Se tem campo de justificativa (mínimo de 10) é pendente de decisão do usuário (Revisão 1, item 10d).
+- **"Devolver pela contagem":** o F04n a tira; a 155 (Q5A) e a Stock-Count 31 D4 a mantêm para saída por contagem ou descarte. Conflito registrado (Revisão 1, item 11a), sem decisão: até a resposta, nenhum teste fixa a presença ou a ausência dela.
 
 ### 10.4. Resultado do fechamento
 
-"Fechamento completo" ou "Faltam {n} insumos sem medição" com "Contar os que faltaram" (`LateCountDialog`: insumos, responsável, modalidade, iniciar agora). Pote aceito com nova etiqueta: "Imprima a nova etiqueta do lote {código}" com o link para as etiquetas do lote.
+"Fechamento completo" ou "Faltam {n} insumos sem medição" com "Contar os que faltaram" (`LateCountDialog`: insumos, responsável, modalidade, iniciar agora). Pote aceito com nova etiqueta: "Imprima a nova etiqueta do lote {código}" com o link para as etiquetas do lote. Tabela do resultado sem a coluna Causa e com "Estoque atual" (F07n; D7, D8). Alinhar o restante do F07n com a Conferência ("Líquido", percentuais, chips "sem leitura" e "Sobra aceita", evento "Etiqueta devolvida pela contagem") ficou para depois, por decisão do usuário.
 
 ### 10.5. CMV
 
@@ -129,7 +164,17 @@ Tabela por insumo: saldo inicial, entradas, saldo final e CMV, com o alerta "Sob
 
 ### 10.7. Relatório da contagem
 
-O bloco da cascata mostra o ciclo (`cycle`) com o título "CMV do ciclo"; `cycle_status` diferente de `closed` mostra: "Contagem parcial: não fecha ciclo.", "Primeiro fechamento: o CMV começa no próximo." ou "Ciclo incompleto: faltam insumos sem medição." Colunas de vendas escondidas. Semi com a coluna "Perda por validade".
+O bloco da cascata mostra o ciclo (`cycle`) com o título "CMV do ciclo"; `cycle_status` diferente de `closed` mostra: "Contagem parcial: não fecha ciclo.", "Primeiro fechamento: o CMV começa no próximo." ou "Ciclo incompleto: faltam insumos sem medição." Colunas de vendas escondidas. Semi com a coluna "Descartadas" (D4; era "Perda por validade"). O grupo 2 da rodada 5 (bloco 4, relatório) não entra nesta revisão.
+
+### 10.8. Progresso e Medição (2A; Revisão 1)
+
+- **Progresso (E02n):** botão principal "Continuar em {categoria}" (a próxima categoria pendente). Só dois contadores, "{n} de {m} insumos contados" e "{k} pendentes" (`ProgressOut`: `counted`, `total`, `pending`); "Excluídos" só aparece quando `excluded > 0`; saem "Etiquetas lidas" e "Potes pesados". "Ler etiquetas da contagem" no cabeçalho, com o menu de três pontos. Cartão de categoria sem botão: o cartão inteiro é o alvo, com uma seta, e o chip é "CONTADA" ou "FALTAM {n}". A instrução diz que a etiqueta não encontrada é classificada pelo administrador na validação. "Enviar contagem" num rodapé no fim da tela, com "Faltam {n} insumos para enviar a contagem."
+- **Medição (E05n, E06n, E09n; M-A):** cartão em duas faixas. Em cima: nome, situação e total (na aberta, "Estoque atual: {q}" sob o nome, D8). Embaixo, seções rotuladas: ETIQUETAS (resumo "{n} etiquetas lidas" ou "{n} de {m} etiquetas lidas · faltam {k}"; só a "já usada" continua como chip), SEM ETIQUETA (ou PESO DO CONTEÚDO, no pote, que vira uma linha de peso como as outras) e MEDIÇÃO. Metadados numa linha, com "Mostrar detalhes". "Sem lote (só se houver)" vira "Quantidade sem etiqueta". Sai o "Salvo às {hh:mm}" de cada linha. No celular (E09n), o rótulo de cada seção fica acima do conteúdo.
+
+### 10.9. Leitor da contagem e textos do envio (3A; Revisão 1)
+
+- **Leitor (E07n, E10n, E07n-admin):** estoquista só com a câmera e o texto "QR danificado ou ilegível? Chame o administrador para ler a etiqueta."; admin com "Ler QR Code" e "Digitar código". Quem vê a aba é da Inventory 42; o texto conflita com o da Inventory 42 §11 (Revisão 1, item 11d). O conteúdo da aba do admin segue o A04 (R7), sem redesenho (pendente, item 10f).
+- **Envio com pendentes (E04n) e estados (E11n):** só os textos que mudam pela D1, pela D4 e pela Q5A ("etiqueta não encontrada"; saem "saída sem leitura" e "devolver ou justificar"), exatos como nos frames.
 
 ## 11. Ações e erros
 
@@ -139,20 +184,23 @@ O bloco da cascata mostra o ciclo (`cycle`) com o título "CMV do ciclo"; `cycle
 | `LATE_COUNT_NOT_ALLOWED`, `LATE_COUNT_ALREADY_OPEN`, `LATE_ITEM_COUNTED_AFTER` | As do servidor, no diálogo da tardia; a última com a lista de nomes |
 | `FOUND_LABEL_REVERSAL_REQUIRED` | Não acontece: "Devolver" só aparece para saída por contagem ou descarte |
 | `VALIDATION_PENDINGS` com pote irregular | A gaveta de pendências abre no pote |
+| `INVALID_PASSWORD` na validação, com estorno da leitura registrado | "Senha incorreta." no diálogo de validar; nada gravado. **Pendente de aprovação do contrato** (Revisão 1) |
+| `SURPLUS_WITHOUT_COST` com "Entrada na sobra" | A do servidor; conflita com a D6 (Revisão 1, item 11b), sem decisão |
 | `CYCLE_NOT_CLOSED` | "Este ciclo ficou incompleto. Conte os insumos que faltaram no fechamento." com o link para o fechamento |
 
 ## 12. Especificação técnica
 
-- **Corpo da validação:** `unread_labels` leva a classificação escolhida pelo validador para cada etiqueta não lida (a tela não preenche nenhuma sozinha, Q4C); `irregular_pots` leva os potes aceitos com motivo e `reissue_label`.
-- **"Validar":** desabilitado enquanto houver pendência obrigatória sem resolução, agora incluindo `pot_irregular` e etiqueta não lida sem classificação (Q4C); os sem medição no fechamento nunca bloqueiam.
-- **Etiqueta usada achada:** o botão de estorno navega pelo nome da rota do detalhe do lote (feature `production`), sem importar código de outra feature.
+- **Corpo da validação:** `unread_labels` leva a classificação escolhida pelo validador para cada etiqueta não encontrada (a tela não preenche nenhuma sozinha, Q4C); `irregular_pots` leva os potes aceitos com motivo e `reissue_label`. **Pendente de aprovação (Revisão 1):** `discards` (motivo e justificativa das descartadas), `read_reversals` (estornos registrados) e `password`; e, pendente de decisão, como vai a "Manter o estoque atual" (D3).
+- **"Validar":** desabilitado enquanto houver pendência obrigatória sem resolução, agora incluindo `pot_irregular` e etiqueta não encontrada sem classificação (Q4C); os sem medição no fechamento nunca bloqueiam.
+- **Estorno registrado (D5):** guardado só no estado da tela, como as outras resoluções (Stock-Count 19 D3); não sobrevive a recarregar a página (risco aceito; pendente de decisão do usuário se isso muda, Revisão 1, item 10c). A senha digitada no modal não é guardada fora do diálogo de validar.
+- **Estorno da perda:** o botão navega pelo nome da rota do detalhe do lote (feature `production`), sem importar código de outra feature.
 - **Período do CMV:** os atalhos calculam as datas no frontend, como hoje; o fim nunca passa de hoje.
 
 ## 13. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | O estorno da etiqueta achada abre o detalhe do lote, não um diálogo na conferência | Uma feature não importa a outra; o estorno já tem tela na Production 23 |
+| D1 | ~~O estorno da etiqueta achada abre o detalhe do lote, não um diálogo na conferência~~ **Revista pela D5 da Revisão 8 (Revisão 1):** o estorno da **leitura** é um modal na conferência (D06c-3b) que registra a decisão, lançada na validação. O da **perda** continua no detalhe do lote | Uma feature não importa a outra: o modal chama só a validação do `stock-count`, e a perda segue na tela da Production 23 |
 | D2 | Ciclo incompleto como aviso, sem número | 146 |
 | D3 | A nota do custo médio só aparece em ciclo com parcial | ADR-003 §8 (1): explicar onde o efeito pode acontecer |
 
@@ -161,12 +209,16 @@ O bloco da cascata mostra o ciclo (`cycle`) com o título "CMV do ciclo"; `cycle
 Notas de planejamento já aplicadas em 2026-12-06 nas specs concluídas citadas abaixo, que dizem "substituição planejada". Ao concluir esta spec, cada uma recebe a nota de revisão final (skill `doc`).
 
 - **Stock-Count 19, 20, 21 e 24** (concluídas): nota de revisão "conferência com etiquetas não lidas classificadas, pote irregular e etiqueta achada pelo estorno; resultado do fechamento com a tardia; relatório com 'CMV do ciclo' e sem vendas; CMV por ciclo no lugar do CMV por período (Stock-Count 32; decisões 142 a 148 e 153 a 155)".
+- **Stock-Count 19 e 20** (concluídas): as Revisões 6 delas (2026-12-06) já registram a Revisão 8 do acordo e o grupo 3; ao concluir esta spec, a nota final cita também o que for decidido nas pendências da Revisão 1.
 
 ## 15. Critérios de aceite
 
-- [ ] Tipo da contagem visível e filtrável; fechamento já aberto é avisado.
-- [ ] A conferência mostra os três blocos novos; pote irregular e etiqueta não lida sem classificação bloqueiam; os sem medição não.
-- [ ] A etiqueta usada achada diz como saiu e oferece só a correção que vale para ela.
+- [ ] Tipo da contagem visível e filtrável, com "Fecha o ciclo" e "Parcial · não fecha"; fechamento já aberto é avisado. **A fonte do chip é pendente de decisão e de aprovação de contrato** (Revisão 1, itens 9, 10b e 11c).
+- [ ] A Visão Geral mostra o aviso "a última contagem completa foi há {n} dias" e a coluna Data com uma data só e o rótulo da situação.
+- [ ] A conferência mostra os três blocos novos; pote irregular e etiqueta não encontrada sem classificação bloqueiam; os sem medição não. "Descartada" exige motivo e justificativa de 10 caracteres, sem PIN.
+- [ ] Só a diferença positiva aparece como pendência, com "Entrada na sobra" e "Manter o estoque atual" no card; nenhuma pendência abre Movimentações; sem coluna Causa na Conferência e no Resultado; "Estoque atual" nas telas da rodada 5.
+- [ ] A etiqueta usada achada diz como saiu; o estorno da leitura fica registrado na pendência e vai na validação. **Pendente de aprovação do contrato** (D5), e "Devolver pela contagem" **pendente de decisão** (conflito da Revisão 1, item 11a).
+- [ ] Progresso e Medição seguem o 2A; o estoquista lê só pela câmera, com o texto do QR danificado (texto final pendente, item 11d).
 - [ ] O resultado do fechamento incompleto cria a tardia.
 - [ ] A página de CMV lista só ciclos fechados, com "Revisado em" e a nota do custo médio; não há dia a dia, selo nem vendas.
 - [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes; verificação no navegador com a skill `verify` ao fim da série (fluxos da §12.1 a §12.3 do planejamento do CMV).
@@ -175,13 +227,20 @@ Notas de planejamento já aplicadas em 2026-12-06 nas specs concluídas citadas 
 
 | # | Arquivo | Caso | Esperado |
 |---|---------|------|----------|
-| 01 | `ExecutionsTable.test.ts` | Linhas de fechamento, parcial e tardia | Selos certos; tardia com o código do fechamento |
+| 01 | `ExecutionsTable.test.ts` | Linhas de fechamento, parcial e tardia | "Fecha o ciclo", "Parcial · não fecha" e "Tardia de CT-NNNN"; data única com o rótulo da situação |
 | 02 | `AdHocView.test.ts` | "Todos os insumos"; seleção por grupos com prévia `closing = true`; `CLOSING_ALREADY_OPEN` | Aviso do fechamento nos dois; erro com link |
-| 03 | `ReviewView.test.ts` | Pendências com os três blocos | Blocos visíveis; escolhas das não lidas vazias, com a dica; "Validar" desabilitado até classificar todas |
-| 04 | `ValidateDialog.test.ts` | Classificar as não lidas (uma diferente da dica) e aceitar um pote | Corpo com `unread_labels` (todas) e `irregular_pots` |
+| 03 | `ReviewView.test.ts` | Pendências com os três blocos | Blocos visíveis; escolhas das não encontradas vazias, com a dica; "Validar" desabilitado até classificar todas |
+| 04 | `ValidateDialog.test.ts` | Classificar as não encontradas (uma "Descartada" diferente da dica) e aceitar um pote | Corpo com `unread_labels` (todas) e `irregular_pots`; os campos da "Descartada" (`discards`) **pendentes de aprovação** |
+| 04a | `ReviewPendings.test.ts` | "Descartada" sem motivo; com justificativa de 9 caracteres | Não resolve; sem pedido de PIN |
+| 04b | `ReviewPendings.test.ts` | Diferença positiva: "Entrada na sobra"; "Manter o estoque atual"; diferença negativa | Resolvida no card, sem abrir Movimentações; "Manter" sem justificativa; a negativa não aparece |
 | 05 | `ReviewView.test.ts` | Pote irregular sem resolver | "Validar" desabilitado |
-| 06 | `ReviewDialogs.test.ts` | Etiqueta lida achada | "Estornar a leitura" leva ao lote; sem "Devolver" |
-| 07 | `ReviewDialogs.test.ts` | Etiqueta descartada achada | "Devolver pela contagem" e "Justificar" |
+| 06 | `ReviewDialogs.test.ts` | Etiqueta lida achada; registrar o estorno; recarregar | Modal D06c-3b com senha; pendência resolvida com "Desfazer"; `read_reversals` e `password` no corpo (**pendente de aprovação**); depois de recarregar, a pendência volta (risco aceito) |
+| 07 | `ReviewDialogs.test.ts` | Etiqueta descartada achada | **Pendente de decisão** (conflito da Revisão 1, item 11a): "Devolver pela contagem" e "Justificar" pela 155, ou só "Justificar" pelo F04n |
+| 07a | `ReviewView.test.ts`, `ResultView.test.ts` | Tabelas da conferência e do resultado | Sem coluna Causa; "Estoque atual" |
+| 07b | `StockCountView.test.ts` | `last_complete_count_at` de 8 dias atrás | "O ciclo da semana ainda não fechou: a última contagem completa foi há 8 dias" |
+| 07c | `ExecutionProgressView.test.ts` | Progresso com 0 e com 2 excluídos; categoria pendente | Dois contadores, "Excluídos" só com 2; "Continuar em {categoria}" leva à próxima pendente; cartão sem botão, com "FALTAM {n}" |
+| 07d | `MeasureItemCard.test.ts` | Semi com 6 de 8 etiquetas lidas, uma já usada; pote | Resumo "6 de 8 etiquetas lidas · faltam 2"; só a já usada como chip; pote como linha de peso; sem "Salvo às" |
+| 07e | `CountLabelReadingDialog.test.ts` | Estoquista | O texto do QR danificado (texto final pendente, Revisão 1, item 11d). Os modos por papel são o caso 03 da Inventory 42 |
 | 08 | `ResultView.test.ts` | Fechamento com 2 sem medição | "Faltam 2 insumos"; diálogo cria a tardia |
 | 09 | `PeriodCmvView.test.ts` | Dois ciclos fechados, um com parcial e um revisado | Soma no cartão; nota do custo médio no primeiro; "Revisado em" no segundo |
 | 10 | `PeriodCmvView.test.ts` | Um ciclo incompleto | Aviso sem valor |
