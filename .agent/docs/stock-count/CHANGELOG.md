@@ -23,8 +23,8 @@
 - Migração `9e0dff833a45`: o `CHECK count_origin_types` aceita `waste`. O `downgrade` recusa enquanto houver linha `waste` de contagem (o livro não perde linhas).
 ### Verificado
 - Backend: suíte completa de 2668 passando; `upgrade head` e `alembic check` sem diferença no banco local.
+- `downgrade -1` da `9e0dff833a45` (liberado pelo usuário depois): o `CHECK` volta a recusar `waste` com origem `stock_count` e o `upgrade head` o restaura.
 ### Pendente
-- `downgrade -1` da `9e0dff833a45`: recusado pelo classificador da sessão (tentativa única); não verificado.
 - Ligar o `stock_count`: `discards` em `ValidateRequest`, sair a baixa automática como `MISSING`, classificação obrigatória antes de validar. Hoje a validação segue baixando a etiqueta não encontrada como `count_consumption`.
 - `read_reversals` e `password` (D5): dependem da Inventory 38.
 
