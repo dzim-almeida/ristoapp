@@ -279,3 +279,73 @@ O período 10 a 15 aparece como **Estimado** com cobertura zero, embora o livro 
 **Dependências que precisam de confirmação do cliente**
 - Tamanho do ciclo e dia de fechamento (passo 2).
 - Quais insumos são "ativos" para o fechamento. Um insumo desativado sai da exigência, sem apagar o histórico.
+
+## 15. Lista consolidada de decisões (2026-12-06)
+
+Fechamento da análise de impacto e das 22 perguntas em lotes. Cada item foi respondido pelo usuário; as recomendações da análise só entram quando foram aceitas.
+
+### 15.1 Perda e descarte
+- Perda do cozinheiro **grava no livro**, com causa, justificativa e confirmação. Lançada pela linha do insumo, sem saldo visível.
+- Perda de lote porcionado: porção inteira pela **etiqueta**; pote ou resto pela **quantidade**.
+- Descarte de lote vencido: botão explícito em Lotes e Validade, com confirmação, justificativa e PIN.
+- Correção ou cancelamento de perda: **só admin**, por estorno. Revisa a decisão 106.
+- Cancelar OP com perda grava o bruto da ficha no livro.
+
+### 15.2 Leitura, pote e semi
+- Leitura de etiqueta é **baixa total**: sem quantidade, sem sobra e sem devolução pela leitura.
+- Correção de leitura feita por engano: **estorno da linha**, pelo admin.
+- Pote inteiro: a baixa acontece **só quando o pote acaba**. A contagem pesa o resto.
+- Pesagem irregular: tolerância de **5% do saldo**, nos dois sentidos. Irregular sugere etiqueta nova, com opção de imprimir.
+- Semi **sem lote** aceita ajuste manual. Semi **com lote** só por etiqueta e estorno.
+
+### 15.3 OP
+- Baixa do semi pela leitura do QR, feita **em separado**, fora da OP.
+- Concluir a OP exige o check "etiqueta lida". O check é declaração: a OP não depende da leitura em si.
+- **Validade herdada da leitura: ignorada.** O lote novo segue a validade da ficha. Risco aceito.
+
+### 15.4 Etiqueta não lida e vencida
+- Não lida: **não bloqueia** a validação. Sai do livro, conta no CMV e pode ser corrigida por ajuste manual de quem tem permissão, sem tela dedicada.
+- Vencida sem baixa: o **validador classifica** como perda por validade ou saída sem leitura.
+- Etiqueta "Usada" achada na contagem: pendência, corrigida pelo **estorno**.
+
+### 15.5 Contagem e CMV
+- CMV por **ciclos de fechamento comum**. O relatório mostra só ciclos fechados, com "CMV fechado". Sem CMV estimado, sem cobertura e sem visão diária.
+- Corte na **validação**, com congelamento: entre envio e validação, não há OP concluída nem leitura dos itens contados.
+- Lançamento retroativo: **só entrada**. Perda e ajuste entram com a data de hoje.
+- Contagem parcial atualiza o estoque, mas **não fecha ciclo**.
+- Período sem janela fechada **não aparece**.
+- Insumo inativo só é desativado com **saldo zero**. Se tiver saldo, o sistema pede que ele seja zerado antes.
+
+### 15.6 Cozinheiro
+- Não vê Movimentações nem "Minhas movimentações".
+- Vê o Estoque só com **nome e unidade**, sem saldo. Lança perda a partir da linha do insumo.
+- Todo lançamento que grava no livro fica **no aparelho**, com PIN. No app, só consulta.
+- Cozinheiro sem PIN: admin cadastra junto com o funcionário (recomendação, a confirmar).
+
+### 15.7 Movimentações, vendas e leitor
+- Movimentações do admin volta à **versão anterior**, sem a aba de perda declarada.
+- Vendas: a comparação com o CMV sai do relatório; o código fica guardado e escondido. CMV % suspenso.
+- Leitor: **QR apenas**, por enquanto. Código de barras entra depois, com configuração para escolher entre QR e código de barras.
+
+### 15.8 Processo
+- Retrabalho na **mesma branch** `feat/count-and-label`. Junção com a `develop` no fim.
+- Biblioteca **`hypothesis`** autorizada, só como dependência de teste.
+
+### 15.9 Revisões de decisões anteriores (para a ADR-003)
+
+| Decisão anterior | Revisão |
+|---|---|
+| 122 | O cozinheiro vê nome e unidade de insumos |
+| 106 | A cozinheira não corrige a própria perda |
+| 96 | PIN só no aparelho |
+| 7 (original) | A OP não depende de leitura, mas o check "etiqueta lida" bloqueia a conclusão |
+| 111 | Etiqueta não lida sai do livro e conta no CMV |
+| 119 | Corte na validação, com congelamento |
+| 120 | Pote é baixado só ao acabar |
+
+### 15.10 Pendências abertas
+- Confirmação de que o admin cadastra o PIN junto com o funcionário (recomendação, não respondida explicitamente).
+- Redação da ADR-003 com as revisões de 15.9.
+- Revisão do acordo da Contagem e nova rodada de Figma para as telas afetadas.
+- Sessão de validação, para revisar esta lista contra o relatório de impacto e fechar o relatório final.
+- Commit e push deste documento, quando o usuário pedir.
