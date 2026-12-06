@@ -2,6 +2,21 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-06 — Inventory 38 Leitura como baixa total e estorno da leitura
+**Módulos afetados:** inventory (backend), operational (lote do aparelho), production e stock_count (só testes)
+### Adicionado
+- `POST /inventory/label-uses/{id}/reversal` (admin, com senha e motivo): estorna a leitura feita por engano com uma linha `reversal` pelo valor da original, na data da decisão 148; a etiqueta volta a "Guardada" e o saldo volta ao lote, inclusive de lote vencido e de leitura dentro de uma OP. Recusas: `LABEL_USE_ALREADY_REVERSED`, `LABEL_REVERSAL_NOT_ALLOWED`.
+- `LabelUseOut.reversed`, `can_reverse` e `reversal_refusal`; `reverse_label_use` no `public.py`.
+- `get_label_exits` (`LabelExit`, `LabelExitKind`): a linha que tirou cada etiqueta usada do estoque (leitura, perda do lote, descarte ou contagem), para a Stock-Count 31.
+- `CountLotLine.reissue_label`: o pote pesado na contagem fica com a etiqueta aguardando impressão; o estorno da contagem a devolve a "Guardada".
+### Alterado
+- A leitura é baixa total: a porção sai inteira e o pote sai com o saldo inteiro do lote (`POST /label-uses` sem `quantity` nem `corrects_use_id`). Só admin e estoquista leem pelo app (cozinheiro: `403`).
+- O lote do aparelho (`POST /operational/labels/batch`) tem só leituras.
+### Removido
+- Devolução e sobra etiquetada (`/return`, `/leftover`, `return_label`, `label_leftover`, `LABEL_RETURN_HOURS` e os erros só deles). As linhas e a tabela `stock_label_returns` antigas continuam como histórico.
+### Verificação
+- 25 casos novos e a suíte completa passando; sem migração.
+
 ## 2026-12-06 — Inventory 40 Saída, Perda e Ajuste manuais de volta
 **Módulos afetados:** inventory (backend)
 ### Adicionado

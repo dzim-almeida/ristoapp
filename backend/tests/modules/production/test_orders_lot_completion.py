@@ -51,7 +51,7 @@ async def test_without_mode_nor_portioning_first_mode_and_whole_lot(db_session, 
 async def test_another_copied_mode_sets_the_expiry(db_session, open_order, complete, risoto, read_in):
     """Production 07 · case 10."""
     order = await open_order(risoto["risoto"], "2")
-    await read_in(order, risoto["later"], quantity="1")
+    await read_in(order, risoto["later"])
 
     response = await complete(order, "2", conservation_mode_id=str(risoto["frozen"].id))
 
@@ -152,7 +152,7 @@ async def test_portion_not_exact_in_the_base(open_order, complete, kitchen):
 async def test_a_consumed_lot_that_expires_first_limits_the_expiry(open_order, complete, risoto, read_in):
     """Production 07 · case 20 (decision 54): the label read in the order."""
     order = await open_order(risoto["risoto"], "2")
-    await read_in(order, risoto["soon"], quantity="1")
+    await read_in(order, risoto["soon"])
 
     response = await complete(order, "2")
 

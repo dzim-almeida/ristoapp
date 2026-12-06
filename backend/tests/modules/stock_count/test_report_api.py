@@ -12,7 +12,7 @@ from src.modules.inventory.database.model import StockDeclaredLoss
 from src.modules.sales.database.model import SalePostingLine
 from src.modules.stock_count.database.model import StockCountExecution
 from tests.modules.inventory.conftest import admin_password  # noqa: F401
-from tests.modules.inventory.test_label_return_api import expire, give_back, used
+from tests.modules.inventory.label_helpers import expire, legacy_return, used
 from tests.modules.production.conftest import ORDERS_URL, kitchen, open_order  # noqa: F401
 from tests.modules.recipes.conftest import make_recipe, make_recipe_category  # noqa: F401
 from tests.modules.sales.conftest import make_posting  # noqa: F401
@@ -163,14 +163,14 @@ async def test_declared_losses(client, as_admin, as_cook, kitchen, db_session, c
     assert (item["losses"], item["losses_value"], item["unexplained"], item["unexplained_percent"]) == ("0.100", "0.50", "0.000", "0.00")
 
 
-async def test_a_semi_prepared_item(client, as_admin, as_cook, db_session, make_item, make_lot):
+async def test_a_semi_prepared_item(client, as_admin, as_cook, db_session, make_item, make_lot, as_stockist):
     """Case 10: read less returned, written off without a reading, discarded."""
     sauce = await make_item(name="Molho", kind="semi_prepared")
     portioned = await make_lot(sauce, code="OP-2026-084", quantity=5000, portions=(10, "500"), cost="0.0128")
     whole = await make_lot(sauce, code="OP-2026-085", quantity=5000, cost="0.0128")
-    await used(client, as_cook, portioned, 1)
-    use = await used(client, as_cook, portioned, 2)
-    assert (await give_back(client, as_cook, use)).status_code == 201
+    await used(client, as_stockist, portioned, 1)
+    use = await used(client, as_stockist, portioned, 2)
+    await legacy_return(db_session, use)
     await expire(db_session, whole)
     assert (await client.post(f"/api/v1/inventory/lots/{whole.id}/discard", json={"justification": "Validade vencida na câmara"}, headers=as_admin)).status_code == 200
     execution, [item] = await start_count(client, as_admin, [sauce])
@@ -225,12 +225,12 @@ async def test_past_a_reversed_count(client, as_admin, admin_password, db_sessio
     assert item["real"] == "2.000"  # the reversed 1 kg came back
 
 
-async def test_returned_and_not_found(client, as_admin, as_cook, make_item, make_lot):
+async def test_returned_and_not_found(client, as_admin, as_cook, make_item, make_lot, as_stockist, db_session):
     """Case 14 (count decision 128)."""
     sauce = await make_item(name="Molho", kind="semi_prepared")
     portioned = await make_lot(sauce, code="OP-2026-084", quantity=5000, portions=(10, "500"), cost="0.0128")
-    use = await used(client, as_cook, portioned, 10)
-    assert (await give_back(client, as_cook, use)).status_code == 201
+    use = await used(client, as_stockist, portioned, 10)
+    await legacy_return(db_session, use)
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(1, 10))
     await submit(client, as_admin, execution)

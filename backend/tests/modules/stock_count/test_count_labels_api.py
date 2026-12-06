@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from src.modules.inventory.database.model import StockLotPortion, StockMovement
 from src.modules.stock_count.database.model import StockCountLabel
+from tests.modules.inventory.label_helpers import legacy_pot_read
 from tests.modules.inventory.test_label_use_api import read as use
 from tests.modules.inventory.test_label_use_api import set_status
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count
@@ -132,9 +133,9 @@ async def test_one_reading_for_the_whole_count(client, as_admin, sauce, portione
     assert [label["label_code"] for label in await listed(client, as_admin, execution, rows["Caldo"])] == ["OP-2026-091-1"]
 
 
-async def test_a_used_label(client, as_admin, as_cook, sauce, portioned):
+async def test_a_used_label(client, as_admin, as_cook, sauce, portioned, as_stockist):
     """Case 11 (decision 112): recorded, and it changes no difference."""
-    assert (await use(client, as_cook, portioned, 4)).status_code == 201
+    assert (await use(client, as_stockist, portioned, 4)).status_code == 201
     execution, [item] = await start_count(client, as_admin, [sauce])
 
     response = await read(client, as_admin, execution, item, portioned, 4)
@@ -209,14 +210,14 @@ async def test_blind_and_open(client, as_admin, make_item, sauce, portioned):
     assert "expected" not in blind_row
 
 
-async def test_the_difference_of_labels_and_pots(client, as_admin, as_cook, sauce, portioned, whole):
+async def test_the_difference_of_labels_and_pots(client, as_admin, as_cook, sauce, portioned, whole, db_session):
     """Case 14 (decisions 110, 111 and 120): a reading of the pot before the weighing is not missing."""
     execution, [item] = await start_count(client, as_admin, [sauce])
     for number in range(1, 10):
         await read(client, as_admin, execution, item, portioned, number)
-    assert (await use(client, as_cook, whole, quantity="1")).status_code == 201
+    await legacy_pot_read(db_session, whole, "1")
     await read(client, as_admin, execution, item, whole, weight="3.5", weight_unit="kg")
-    assert (await use(client, as_cook, whole, quantity="0.5")).status_code == 201
+    await legacy_pot_read(db_session, whole, "0.5")
     await save(client, as_admin, execution, item)
     await submit(client, as_admin, execution)
 

@@ -9,7 +9,7 @@ from sqlalchemy import select
 from src.modules.inventory.database.model import InventoryItem, StockLot, StockMovement
 from src.modules.stock_count.database.model import StockCountEvent
 from tests.modules.inventory.conftest import ADMIN_PASSWORD, admin_password  # noqa: F401
-from tests.modules.inventory.test_label_return_api import used
+from tests.modules.inventory.label_helpers import legacy_pot_read, used
 from tests.modules.inventory.test_label_use_api import assert_labels_match
 from tests.modules.production.conftest import ORDERS_URL, kitchen, open_order  # noqa: F401
 from tests.modules.recipes.conftest import make_recipe, make_recipe_category  # noqa: F401
@@ -138,9 +138,9 @@ async def portioned(sauce, make_lot):
     return await make_lot(sauce, code="OP-2026-084", quantity=5000, portions=(10, "500"), cost="0.0128")
 
 
-async def found_and_missing(client, as_admin, as_cook, sauce, portioned) -> dict:
+async def found_and_missing(client, as_admin, as_stockist, sauce, portioned) -> dict:
     """C24: portion 10 read by the kitchen and found; portion 9 not read."""
-    await used(client, as_cook, portioned, 10)
+    await used(client, as_stockist, portioned, 10)
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, [*range(1, 9), 10])
     await submit(client, as_admin, execution)
@@ -151,9 +151,9 @@ async def found_and_missing(client, as_admin, as_cook, sauce, portioned) -> dict
     return execution
 
 
-async def test_c24_the_labels_come_back(client, as_admin, as_cook, manager, db_session, sauce, portioned):
+async def test_c24_the_labels_come_back(client, as_admin, as_stockist, manager, db_session, sauce, portioned):
     """Case 04."""
-    execution = await found_and_missing(client, as_admin, as_cook, sauce, portioned)
+    execution = await found_and_missing(client, as_admin, as_stockist, sauce, portioned)
     assert (await portion_status(db_session, portioned, 9), await portion_status(db_session, portioned, 10)) == ("used", "stored")
 
     response = await reverse(client, manager, execution)
@@ -164,10 +164,10 @@ async def test_c24_the_labels_come_back(client, as_admin, as_cook, manager, db_s
     await assert_labels_match(db_session, portioned)
 
 
-async def test_c25_a_returned_label_read_again(client, as_admin, as_cook, manager, db_session, sauce, portioned):
+async def test_c25_a_returned_label_read_again(client, as_admin, as_cook, manager, db_session, sauce, portioned, as_stockist):
     """Case 05."""
-    execution = await found_and_missing(client, as_admin, as_cook, sauce, portioned)
-    await used(client, as_cook, portioned, 10)
+    execution = await found_and_missing(client, as_admin, as_stockist, sauce, portioned)
+    await used(client, as_stockist, portioned, 10)
 
     response = await reverse(client, manager, execution)
 
@@ -184,7 +184,7 @@ async def test_a_surplus_already_used(client, as_admin, as_cook, manager, db_ses
     await submit(client, as_admin, execution)
     accepted = [{"item_id": item["id"], "reason": "Pote mais cheio que o registrado"}]
     assert (await validate(client, as_admin, execution, accepted_surpluses=accepted)).status_code == 200
-    await used(client, as_cook, whole, quantity="5.5")
+    await legacy_pot_read(db_session, whole, "5.5")
     assert await db_session.scalar(select(StockLot.balance).where(StockLot.id == whole.id).execution_options(populate_existing=True)) == 0
 
     response = await reverse(client, manager, execution)

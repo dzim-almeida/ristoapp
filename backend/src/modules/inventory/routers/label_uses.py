@@ -1,5 +1,5 @@
-"""Reading, returning and labelling the leftover of a label (Inventory 30 §4). Every role; no balance
-and no R$ in any answer (count decision 122)."""
+"""Reading a label and reversing a reading (Inventory 30 and 38). Reads: every role; the app reading:
+admin and stockist (159); the reversal: admin. No balance and no R$ in any answer (count decision 122)."""
 
 import uuid
 from typing import Annotated
@@ -9,16 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
-from src.modules.auth.public import CurrentContext
+from src.modules.auth.public import AdminContext, CurrentContext
+from src.modules.inventory.dependencies import InventoryWriterContext
 from src.modules.inventory.schemas.label_uses import (
     LabelInfoOut,
-    LabelLeftoverOut,
-    LabelLeftoverRequest,
     LabelQuery,
-    LabelReturnOut,
-    LabelReturnRequest,
     LabelUseOut,
     LabelUseRequest,
+    LabelUseReversalRequest,
 )
 from src.modules.inventory.services import label_uses
 
@@ -35,29 +33,18 @@ async def get_label(
 
 @router.post("/label-uses", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[LabelUseOut])
 async def register_label_use(
-    payload: LabelUseRequest, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+    payload: LabelUseRequest, ctx: InventoryWriterContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[LabelUseOut]:
     return SuccessResponse(data=await label_uses.register_label_use(session, ctx, payload))
 
 
 @router.post(
-    "/label-uses/{use_id}/return", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[LabelReturnOut]
+    "/label-uses/{use_id}/reversal", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[LabelUseOut]
 )
-async def return_label(
-    use_id: uuid.UUID, payload: LabelReturnRequest, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[LabelReturnOut]:
-    return SuccessResponse(data=await label_uses.return_label(session, ctx, use_id, payload))
-
-
-@router.post(
-    "/label-uses/{use_id}/leftover",
-    status_code=status.HTTP_201_CREATED,
-    response_model=SuccessResponse[LabelLeftoverOut],
-)
-async def label_leftover(
-    use_id: uuid.UUID, payload: LabelLeftoverRequest, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[LabelLeftoverOut]:
-    return SuccessResponse(data=await label_uses.label_leftover(session, ctx, use_id, payload))
+async def reverse_label_use(
+    use_id: uuid.UUID, payload: LabelUseReversalRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[LabelUseOut]:
+    return SuccessResponse(data=await label_uses.reverse_label_use(session, ctx, use_id, payload))
 
 
 @router.get("/lots/{lot_id}/label-uses", response_model=PaginatedResponse[LabelUseOut])

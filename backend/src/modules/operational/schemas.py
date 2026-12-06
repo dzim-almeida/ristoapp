@@ -2,10 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, model_validator
-from pydantic_core import InitErrorDetails, PydanticCustomError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from src.core.schemas import PaginationParams
 from src.modules.inventory import public as inventory
@@ -126,73 +125,19 @@ class LabelUseOperation(_Request):
     kind: Literal["use"]
     lot_id: uuid.UUID
     portion_number: inventory.PortionNumber
-    quantity: inventory.MovementQuantity | None = None  # whole lot only
-    corrects_use_id: uuid.UUID | None = None  # "Ler a etiqueta certa" (count decision 125)
-
-
-class LabelReturnOperation(_Request):
-    kind: Literal["return"]
-    use_id: uuid.UUID
-    quantity: inventory.MovementQuantity | None = None  # whole lot only
-
-
-class LabelLeftoverOperation(_Request):
-    kind: Literal["leftover"]
-    use_id: uuid.UUID | None = None  # a reading already saved
-    use_index: Annotated[int, Field(ge=0)] | None = None  # a "use" earlier in this batch (Operational 11)
-    quantity: inventory.MovementQuantity
-
-    @model_validator(mode="after")
-    def _one_reference(self) -> Self:
-        if (self.use_id is None) == (self.use_index is None):
-            raise ValueError("Send either use_id or use_index")
-        return self
-
-
-LabelOperation = Annotated[
-    LabelUseOperation | LabelReturnOperation | LabelLeftoverOperation, Field(discriminator="kind")
-]
 
 
 class LabelBatchRequest(_Request):
-    """The body without operator_id and pin, which the router splits off."""
+    """The body without operator_id and pin, which the router splits off. The batch holds readings
+    only: returns and leftovers are gone (Inventory 38; count decision 151)."""
 
     order_id: uuid.UUID | None = None  # the readings go into this order (D1)
-    operations: Annotated[list[LabelOperation], Field(min_length=1, max_length=LABEL_BATCH_MAX_OPERATIONS)]
-
-    @model_validator(mode="after")
-    def _leftover_indexes(self) -> Self:
-        """use_index points back to a "use" of this batch, at most once each (Operational 11 D3)."""
-        taken: set[int] = set()
-        problems: list[InitErrorDetails] = []
-        for position, operation in enumerate(self.operations):
-            if not isinstance(operation, LabelLeftoverOperation) or operation.use_index is None:
-                continue
-            index = operation.use_index
-            if index >= position:
-                message = "use_index must point to an earlier operation"
-            elif not isinstance(self.operations[index], LabelUseOperation):
-                message = "use_index must point to a use"
-            elif index in taken:
-                message = "A reading takes one leftover"
-            else:
-                taken.add(index)
-                continue
-            problems.append(
-                InitErrorDetails(
-                    type=PydanticCustomError("value_error", message), loc=("operations", position, "use_index"), input=index
-                )
-            )
-        if problems:
-            raise ValidationError.from_exception_data(type(self).__name__, problems)
-        return self
+    operations: Annotated[list[LabelUseOperation], Field(min_length=1, max_length=LABEL_BATCH_MAX_OPERATIONS)]
 
 
 class LabelBatchResultOut(BaseModel):
-    kind: Literal["use", "return", "leftover"]
+    kind: Literal["use"]
     use: inventory.LabelUseOut
-    corrected_lot: inventory.LotRefOut | None = None  # a return of a completed order's reading (125)
-    portion: inventory.LotPortionOut | None = None  # the new label of a leftover
 
 
 class LabelBatchOut(BaseModel):

@@ -1,12 +1,14 @@
 # Inventory 38 — Leitura da etiqueta como baixa total e estorno da leitura pelo admin
 
+> **Revisão 1 (2026-12-06) — implementação:** (1) Caso 15: a leitura que deixou de ser a última da etiqueta (estornada e lida de novo) recusa com `LABEL_REVERSAL_NOT_ALLOWED` **antes** de `LABEL_USE_ALREADY_REVERSED`; sem essa ordem o caso daria "já estornada". O caso 14 (duas vezes) segue em `LABEL_USE_ALREADY_REVERSED`. (2) O estorno **não** marca `origin_corrected` no lote da OP e a linha de estorno não leva a origem `production`; a leitura estornada some do `remaining` de `get_reference_label_uses` (a OP a trata como devolvida). O resto da leitura dentro da OP fica na Production 22. (3) O arquivo `test_label_return_api.py` saiu e os auxiliares dos testes (`used`, `expire`, `order`, `read_in_order`) foram para `tests/modules/inventory/label_helpers.py`, que também traz `legacy_return` e `legacy_pot_read`: gravam o que a devolução e a leitura parcial gravavam, para os testes da contagem (Stock-Count 28) e da produção partirem do histórico antigo. O caso 36 do `test_label_lookup_api.py` (aviso de validade pela correção) saiu; o `test_the_alerts_of_validity` da produção grava a correção direto na linha. (4) `add_label_return` e os campos `corrects_use_id` e `expiry_alert` do modelo ficam: leitura do histórico antigo (D4, D5). (5) Sem migração. (6) Arquivos formatados com `ruff format`: nenhum, porque todos já falhavam no `--check` antes da edição.
+
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-06) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37 (data do estorno), Inventory 39 (perda pelo lote, para `LabelExitKind.LOSS`) |
 | Bloqueia     | Stock-Count 31, Production 22, Operational 12, Inventory 41, Inventory 42, Production 23, Operational 13 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 94, 99, 120, 123 a 125, 139, 148 e 151 a 153, 159 (Revisão 7; revisam a 120 e a exigência de quantidade); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.4 e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D3) e §15.2; respostas do usuário de 2026-12-06: Q10A (aplicada; alterações no `operational` aprovadas), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 94, 99, 120, 123 a 125, 139, 148 e 151 a 153, 159 (Revisão 7; revisam a 120 e a exigência de quantidade); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.4 e §5.3; [planejamento do CMV](../../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D3) e §15.2; respostas do usuário de 2026-12-06: Q10A (aplicada; alterações no `operational` aprovadas), Q9A (aplicada) |
 
 ## 1. Objetivo
 

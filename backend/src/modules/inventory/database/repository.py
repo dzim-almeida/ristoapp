@@ -1467,6 +1467,50 @@ async def allocations_of_movements(
     return allocations
 
 
+async def label_exits(
+    session: AsyncSession, *, company_id: uuid.UUID, portion_ids: list[uuid.UUID]
+) -> list[tuple[uuid.UUID, uuid.UUID, str, str | None, str | None, uuid.UUID | None]]:
+    """For each used label among `portion_ids`: (label id, id of the line that took it out, its type,
+    its origin, its reason, the reading it belongs to). The line is the last allocation that names the
+    label; for a label no allocation names (a discard, a whole lot), the last one that leaves its lot.
+    One query."""
+    if not portion_ids:
+        return []
+    allocation = aliased(StockLotAllocation)
+    named = allocation.portion_id.is_not(None)
+    stmt = (
+        select(
+            StockLotPortion.id,
+            StockMovement.id,
+            StockMovement.movement_type,
+            StockMovement.origin,
+            StockMovement.reason,
+            StockLabelUse.id,
+        )
+        .join(
+            allocation,
+            and_(
+                allocation.company_id == company_id,
+                allocation.quantity < 0,
+                or_(
+                    allocation.portion_id == StockLotPortion.id,
+                    and_(allocation.portion_id.is_(None), allocation.lot_id == StockLotPortion.lot_id),
+                ),
+            ),
+        )
+        .join(StockMovement, StockMovement.id == allocation.movement_id)
+        .outerjoin(StockLabelUse, StockLabelUse.movement_id == StockMovement.id)
+        .where(
+            StockLotPortion.company_id == company_id,
+            StockLotPortion.id.in_(portion_ids),
+            StockLotPortion.status == "used",
+        )
+        .distinct(StockLotPortion.id)
+        .order_by(StockLotPortion.id, case((named, 1), else_=0).desc(), StockMovement.entry_number.desc())
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]  # type: ignore[misc]
+
+
 async def portions_touched_after(
     session: AsyncSession, *, company_id: uuid.UUID, portion_ids: list[uuid.UUID], entry_number: int
 ) -> set[uuid.UUID]:
@@ -1672,19 +1716,14 @@ async def last_uses_of_portions(
 async def open_uses_of_portion(
     session: AsyncSession, *, company_id: uuid.UUID, portion_id: uuid.UUID, limit: int
 ) -> list[StockLabelUse]:
-    """Readings with something left to return, newest first."""
-    returned = (
-        select(func.coalesce(func.sum(StockLabelReturn.quantity), 0))
-        .where(StockLabelReturn.use_id == StockLabelUse.id, StockLabelReturn.company_id == company_id)
-        .correlate(StockLabelUse)
-        .scalar_subquery()
-    )
+    """Readings whose ledger line was not reversed, newest first (the admin reverses from there)."""
+    reversal = aliased(StockMovement)
     stmt = (
         select(StockLabelUse)
         .where(
             StockLabelUse.company_id == company_id,
             StockLabelUse.portion_id == portion_id,
-            StockLabelUse.quantity > returned,
+            ~exists().where(reversal.company_id == company_id, reversal.reversal_of_id == StockLabelUse.movement_id),
         )
         .order_by(StockLabelUse.created_at.desc(), StockLabelUse.id.desc())
         .limit(limit)

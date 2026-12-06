@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from src.modules.inventory.database.model import InventoryItem, StockLot, StockLotPortion, StockMovement
 from src.modules.stock_count.database.model import StockCountEvent, StockCountItem, StockCountLabel
-from tests.modules.inventory.test_label_return_api import expire, give_back, used
+from tests.modules.inventory.label_helpers import expire, legacy_pot_read, legacy_return, used
 from tests.modules.inventory.test_label_use_api import assert_labels_match
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count, unit
 from tests.modules.stock_count.test_count_labels_api import read
@@ -429,11 +429,11 @@ async def test_d4_the_discard_is_in_the_same_transaction(client, as_admin, db_se
     assert await portion_status(db_session, portioned, 10) == "stored"
 
 
-async def test_a_label_read_by_the_kitchen_after_the_marker(client, as_admin, as_cook, db_session, sauce, portioned):
+async def test_a_label_read_by_the_kitchen_after_the_marker(client, as_admin, as_cook, db_session, sauce, portioned, as_stockist):
     """Case 13 (C14)."""
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(1, 10))
-    await used(client, as_cook, portioned, 10)
+    await used(client, as_stockist, portioned, 10)
     await submit(client, as_admin, execution)
 
     response = await validate(client, as_admin, execution)
@@ -443,10 +443,10 @@ async def test_a_label_read_by_the_kitchen_after_the_marker(client, as_admin, as
     assert (await label_row(db_session, item, portioned, 10)).outcome is None
 
 
-async def test_a_returned_label_not_found(client, as_admin, as_cook, db_session, sauce, portioned):
+async def test_a_returned_label_not_found(client, as_admin, as_cook, db_session, sauce, portioned, as_stockist):
     """Case 14 (decision 128)."""
-    use = await used(client, as_cook, portioned, 10)
-    assert (await give_back(client, as_cook, use)).status_code == 201
+    use = await used(client, as_stockist, portioned, 10)
+    await legacy_return(db_session, use)
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(1, 10))
     await submit(client, as_admin, execution)
@@ -459,7 +459,7 @@ async def test_a_returned_label_not_found(client, as_admin, as_cook, db_session,
 
 async def test_a_weighed_pot(client, as_admin, as_cook, db_session, sauce, whole):
     """Case 15 (C15): 5 kg, 1 kg read, weighed 3.5 kg."""
-    await used(client, as_cook, whole, quantity="1")
+    await legacy_pot_read(db_session, whole, "1")
     execution, [item] = await start_count(client, as_admin, [sauce])
     response = await read(client, as_admin, execution, item, whole, weight="3.5", weight_unit="kg")
     assert response.status_code == 201, response.text
@@ -490,9 +490,9 @@ async def test_a_pot_not_read(client, as_admin, db_session, sauce, portioned, wh
 
 
 @pytest.fixture
-async def found(client, as_admin, as_cook, sauce, portioned):
+async def found(client, as_admin, as_cook, sauce, portioned, as_stockist):
     """Portion 10 read by the kitchen, then found in the fridge during the count (C16)."""
-    use = await used(client, as_cook, portioned, 10)
+    use = await used(client, as_stockist, portioned, 10)
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(1, 11))
     await submit(client, as_admin, execution)
@@ -566,7 +566,7 @@ async def test_sc28_a_justified_label_stays_in_the_details(client, as_admin, sau
 
 async def test_a_found_label_returned_by_the_kitchen(client, as_admin, as_cook, db_session, sauce, portioned, found):
     """Case 19 (C22): the pendency goes away and nothing comes back twice."""
-    assert (await give_back(client, as_cook, found["use"])).status_code == 201
+    await legacy_return(db_session, found["use"])
 
     seen = await pendings(client, as_admin, found["execution"])
     response = await validate(

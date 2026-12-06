@@ -158,15 +158,14 @@ INVENTORY_PUBLIC_API = {
     # Labels (Inventory 30 §6.9)
     "CountLabel",
     "ExpiryAlert",
+    "LabelExit",
+    "LabelExitKind",
     "LabelInfoOut",
-    "LabelLeftoverOut",
-    "LabelLeftoverRequest",
     "LabelQuery",
-    "LabelReturnOut",
-    "LabelReturnRequest",
     "LabelUseInfo",
     "LabelUseOut",
     "LabelUseRequest",
+    "LabelUseReversalRequest",
     "LotPortionOut",
     "MovementQuantity",
     "PortionNumber",
@@ -174,15 +173,15 @@ INVENTORY_PUBLIC_API = {
     "acknowledge_expiry_alert",
     "get_count_labels",
     "get_label",
+    "get_label_exits",
     "get_reference_label_uses",
     "list_lots_to_use",
     "list_reference_uses",
-    "label_leftover",
     "list_expiry_alerts",
     "list_lot_uses",
     "register_label_use",
     "resolve_label",
-    "return_label",
+    "reverse_label_use",
     "use_label",
     # Resale items (Inventory 24 · case 18)
     "ResaleMark",
@@ -325,6 +324,7 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
 LEDGER_DATE_OF_THE_FACT = {
     ("movements.py", "create_movement"),  # Entrada: the receipt (149)
     ("movements.py", "reverse_movement"),  # reversal: the rule of Inventory 37 §6.1 (148)
+    ("label_uses.py", "reverse_label_use"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3)
     ("count_ledger.py", "_write_part"),  # count: the cut
     ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
     ("items.py", "change_base_unit"),  # DIVERGENCE (Inventory 37 §6.4): reversal of the initial balance

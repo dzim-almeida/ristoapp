@@ -7,12 +7,14 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from enum import StrEnum
 from itertools import pairwise
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
+from src.modules.inventory.constants import EXPIRED_LOSS_REASON
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import MovementType, StockOrigin
 from src.modules.inventory.services.contract import InventoryContractError
@@ -351,3 +353,40 @@ async def get_dated_reversals(
         )
         for reversal, original in rows
     ]
+
+
+# --- the last exit of a label (Inventory 38 §6.6) ------------------------------------------------
+
+
+class LabelExitKind(StrEnum):
+    READING = "reading"  # label_use or production_use of a reading: the admin reverses it (152)
+    LOSS = "loss"  # a lot loss (Inventory 39): the admin reverses it (160)
+    DISCARD = "discard"  # an expired lot discarded: not reversible
+    COUNT = "count"  # written off by a validated count
+
+
+@dataclass(frozen=True, slots=True)
+class LabelExit:
+    kind: LabelExitKind
+    use_id: uuid.UUID | None  # READING only
+    movement_id: uuid.UUID  # the line that took it out
+
+
+async def get_label_exits(
+    session: AsyncSession, ctx: TenantContext, portion_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, LabelExit]:
+    """The line that took each used label out of the stock, by its last allocation. Labels in stock,
+    and ids of other companies, are absent. One query."""
+    exits: dict[uuid.UUID, LabelExit] = {}
+    rows = await repository.label_exits(session, company_id=ctx.company_id, portion_ids=list(set(portion_ids)))
+    for portion_id, movement_id, movement_type, origin, reason, use_id in rows:
+        if origin == StockOrigin.STOCK_COUNT:
+            kind = LabelExitKind.COUNT
+        elif use_id is not None:
+            kind = LabelExitKind.READING
+        elif movement_type == MovementType.WASTE:
+            kind = LabelExitKind.DISCARD if reason == EXPIRED_LOSS_REASON else LabelExitKind.LOSS
+        else:
+            continue
+        exits[portion_id] = LabelExit(kind, use_id if kind is LabelExitKind.READING else None, movement_id)
+    return exits

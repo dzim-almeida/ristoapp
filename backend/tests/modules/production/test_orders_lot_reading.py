@@ -4,16 +4,22 @@ import uuid
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 
 from src.modules.inventory.database.model import StockLot, StockMovement
 from src.modules.production.database.model import ProductionOrder
-from tests.modules.inventory.conftest import assert_lot_invariants
+from tests.modules.inventory.conftest import ADMIN_PASSWORD, assert_lot_invariants
 from tests.modules.production.conftest import ORDERS_URL, error
 
 pytestmark = pytest.mark.anyio
 
 USES_URL = "/api/v1/inventory/label-uses"
+REVERSAL = {"password": ADMIN_PASSWORD, "reason": "Etiqueta lida por engano"}
+
+
+def undo(client, admin_password, use: dict):
+    """The admin reverses a reading (Inventory 38; it replaced the return)."""
+    return client.post(f"{USES_URL}/{use['id']}/reversal", json=REVERSAL, headers=admin_password["headers"])
 UNUSED = {"kind": "unused", "justification": "Mudança no cardápio do dia"}
 
 
@@ -85,40 +91,40 @@ async def test_what_a_reading_inside_an_order_refuses(client, as_admin, as_admin
     ]  # fmt: skip
 
 
-async def test_the_pending_detail(client, as_admin, open_order, risoto, read_in, portioned):
-    """Production 20 · case 07: what was read, net of what came back, and the lots to use first."""
+async def test_the_pending_detail(client, as_admin, admin_password, open_order, risoto, read_in, portioned):
+    """Production 20 · case 07: what was read, net of what was reversed, and the lots to use first."""
     order = await open_order(risoto["risoto"], "2")
     first = await read_in(order, portioned, 1)
     await read_in(order, portioned, 2)
-    await read_in(order, risoto["later"], quantity="0.3")
-    await client.post(f"{USES_URL}/{first['id']}/return", json={}, headers=as_admin)
+    await read_in(order, risoto["later"])
+    assert (await undo(client, admin_password, first)).status_code == 201
 
     detail = await _detail(client, as_admin, order)
 
     caldo, tomate = _row(detail, "Caldo de Frango"), _row(detail, "Tomate Italiano")
-    assert (caldo["required_quantity"], caldo["read_quantity"]) == ("1.000", "0.800")
-    assert [lot["code"] for lot in caldo["use_first"]] == ["OP-2026-050", "OP-2026-060", "OP-2026-051"]
+    assert (caldo["required_quantity"], caldo["read_quantity"]) == ("1.000", "4.500")
+    assert [lot["code"] for lot in caldo["use_first"]] == ["OP-2026-050", "OP-2026-060"]
     assert (tomate["read_quantity"], tomate["use_first"], tomate["consumed_lots"]) == (None, [], [])
-    assert [(use["lot"]["code"], use["remaining_quantity"]) for use in detail["label_uses"]] == [
-        ("OP-2026-060", "0.000"), ("OP-2026-060", "0.500"), ("OP-2026-051", "0.300"),
+    assert [(use["lot"]["code"], use["quantity"], use["reversed"]) for use in detail["label_uses"]] == [
+        ("OP-2026-060", "0.500", True), ("OP-2026-060", "0.500", False), ("OP-2026-051", "4.000", False),
     ]  # fmt: skip
 
 
-async def test_the_completed_detail(client, as_admin, open_order, risoto, read_in, portioned):
+async def test_the_completed_detail(client, as_admin, admin_password, open_order, risoto, read_in, portioned):
     """Production 20 · case 07: the consumed lots are the labels left read."""
     order = await open_order(risoto["risoto"], "2")
     back = await read_in(order, portioned, 1)
     await read_in(order, portioned, 2)
-    await read_in(order, risoto["soon"], quantity="0.6")
-    gone = await read_in(order, risoto["later"], quantity="0.2")
-    await client.post(f"{USES_URL}/{back['id']}/return", json={}, headers=as_admin)
-    await client.post(f"{USES_URL}/{gone['id']}/return", json={"quantity": "0.2"}, headers=as_admin)
+    await read_in(order, risoto["soon"])
+    gone = await read_in(order, risoto["later"])
+    assert (await undo(client, admin_password, back)).status_code == 201
+    assert (await undo(client, admin_password, gone)).status_code == 201
     await complete(client, order, as_admin)
 
     detail = await _detail(client, as_admin, order)
 
     caldo = _row(detail, "Caldo de Frango")
-    assert [(entry["lot"]["code"], entry["quantity"]) for entry in caldo["consumed_lots"]] == [("OP-2026-050", "0.600"), ("OP-2026-060", "0.500")]
+    assert [(entry["lot"]["code"], entry["quantity"]) for entry in caldo["consumed_lots"]] == [("OP-2026-050", "2.000"), ("OP-2026-060", "0.500")]
     assert caldo["use_first"] == []
     assert detail["lot"]["limited_by"]["code"] == "OP-2026-050"
 
@@ -195,12 +201,12 @@ async def test_the_cook_sees_no_value_nor_stock(client, as_cook, open_order, ris
     assert "balance" not in completed["lot"] and "balance" not in detail["lot"]
 
 
-async def test_c18_a_wrong_label_given_back_in_an_open_order(db_session, client, as_cook, open_order, risoto, read_in, portioned, make_lot):
-    """Production 20 · case 04 (C18): the right label sets cost and validity; nothing else moves."""
+async def test_c18_a_wrong_label_reversed_in_an_open_order(db_session, client, as_cook, admin_password, open_order, risoto, read_in, portioned, make_lot):
+    """Production 20 · case 04 (C18; Inventory 38: the admin reverses it): the right label sets cost and validity."""
     wrong = await make_lot(risoto["caldo"], code="OP-2026-061", quantity=1000, portions=(2, "500"), expires_in=10, cost="0.02")
     order = await open_order(risoto["risoto"], "1")
     mistake = await read_in(order, wrong, 1, headers=as_cook)
-    await client.post(f"{USES_URL}/{mistake['id']}/return", json={}, headers=as_cook)
+    assert (await undo(client, admin_password, mistake)).status_code == 201
     await read_in(order, portioned, 1, headers=as_cook)
 
     response = await complete(client, order, as_cook, "1")
@@ -211,53 +217,36 @@ async def test_c18_a_wrong_label_given_back_in_an_open_order(db_session, client,
     await assert_lot_invariants(db_session, risoto["caldo"])
 
 
-async def test_c19_a_wrong_label_given_back_after_the_completion(db_session, client, as_cook, open_order, risoto, read_in, portioned, make_lot):
-    """Production 20 · case 05 (C19): the lot keeps cost and printed period; it is marked corrected."""
+async def test_c19_a_wrong_label_reversed_after_the_completion(db_session, client, as_cook, admin_password, open_order, risoto, read_in, make_lot):
+    """Production 20 · case 05 (C19; Inventory 38): the lot keeps cost and printed period."""
     wrong = await make_lot(risoto["caldo"], code="OP-2026-061", quantity=1000, portions=(2, "500"), expires_in=10)
     order = await open_order(risoto["risoto"], "1")
     mistake = await read_in(order, wrong, 1, headers=as_cook)
     await complete(client, order, as_cook, "1")
     lot = await db_session.scalar(select(StockLot).where(StockLot.code == order["code"]))
     before = (lot.expires_at, (await _detail(client, as_cook, order))["lot"]["expires_at"])
-    lines = await db_session.scalar(select(func.count()).where(StockMovement.item_id == lot.item_id))
 
-    response = await client.post(f"{USES_URL}/{mistake['id']}/return", json={}, headers=as_cook)
-    right = await client.post(
-        USES_URL, json={"lot_id": str(portioned.id), "portion_number": 1, "corrects_use_id": mistake["id"]}, headers=as_cook
-    )
+    response = await undo(client, admin_password, mistake)
 
-    assert (response.status_code, right.status_code) == (201, 201), right.text
+    assert response.status_code == 201, response.text
     await db_session.refresh(lot)
-    assert (lot.expires_at, lot.origin_corrected) == (before[0], True)
-    assert await db_session.scalar(select(func.count()).where(StockMovement.item_id == lot.item_id)) == lines
-    assert (await _detail(client, as_cook, order))["lot"]["origin_corrected"] is True
+    assert (lot.expires_at, (await _detail(client, as_cook, order))["lot"]["expires_at"]) == before
 
 
-async def test_cancelling_without_use(client, as_admin, open_order, risoto, read_in, portioned):
+async def test_cancelling_without_use(client, as_admin, admin_password, open_order, risoto, read_in, portioned):
     """Production 20 · case 09 (count decision 92): what was read comes back first."""
     order = await open_order(risoto["risoto"], "2")
     use = await read_in(order, portioned, 3)
     cancel = f"{ORDERS_URL}/{order['id']}/cancellation"
 
     refused = await client.post(cancel, json=UNUSED, headers=as_admin)
-    await client.post(f"{USES_URL}/{use['id']}/return", json={}, headers=as_admin)
+    await undo(client, admin_password, use)
     accepted = await client.post(cancel, json=UNUSED, headers=as_admin)
 
     assert (refused.status_code, error(refused)["code"]) == (409, "ORDER_HAS_LABEL_USES")
-    assert error(refused)["message"] == "Devolva as etiquetas lidas nesta ordem antes de cancelar."
+    assert error(refused)["message"] == "Devolva as etiquetas lidas nesta ordem antes de cancelar."  # Production 22 rewords it
     assert [detail["message"] for detail in error(refused)["details"]] == ["OP-2026-060 · Porção 3 de 4"]
     assert accepted.status_code == 200, accepted.text
-
-
-async def test_a_leftover_label_still_holds_the_order(client, as_admin, open_order, risoto, read_in, portioned):
-    """Production 20 · case 09 (D2)."""
-    order = await open_order(risoto["risoto"], "2")
-    use = await read_in(order, portioned, 1)
-    await client.post(f"{USES_URL}/{use['id']}/leftover", json={"quantity": "0.2"}, headers=as_admin)
-
-    response = await client.post(f"{ORDERS_URL}/{order['id']}/cancellation", json=UNUSED, headers=as_admin)
-
-    assert error(response)["code"] == "ORDER_HAS_LABEL_USES"
 
 
 async def test_a_loss_keeps_the_readings(db_session, client, as_admin, open_order, risoto, read_in, portioned):
@@ -277,4 +266,4 @@ async def test_a_loss_keeps_the_readings(db_session, client, as_admin, open_orde
         select(StockMovement.average_cost_after).where(StockMovement.item_id == risoto["caldo"].id).order_by(StockMovement.entry_number.desc()).limit(1)
     )
     assert stored.loss_cost == Decimal("4.00") + (500 * average).quantize(Decimal("0.01"))  # Tomate 0.5 kg at 8/kg and the Caldo read
-    assert (await _detail(client, as_admin, order))["label_uses"][0]["remaining_quantity"] == "0.500"
+    assert (await _detail(client, as_admin, order))["label_uses"][0]["quantity"] == "0.500"

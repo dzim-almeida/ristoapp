@@ -1,5 +1,7 @@
 # Operational 11 — Sobra de uma leitura do mesmo lote
 
+> **Revisão 1 (2026-12-06) — sobra retirada ([Inventory 38](../../inventory/completed/SPEC-38-LABEL-READING-TOTAL-INVENTORY.md)):** o lote do aparelho fica só com leituras; a operação `leftover` e o `use_index` saem (decisão 151).
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-03) |

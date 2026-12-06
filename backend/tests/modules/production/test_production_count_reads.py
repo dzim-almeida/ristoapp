@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import update
 
 from src.modules.auth.public import CompanyRole, SecurityContext
+from src.modules.inventory.database.model import StockLabelUse
 from src.modules.production import public
 from src.modules.production.database.model import ProductionOrder
 from tests.modules.production.conftest import ORDERS_URL
@@ -63,7 +64,7 @@ async def test_the_estimates(db_session, client, as_admin, ctx, other, kitchen, 
 async def test_the_costs_of_the_completed_orders(db_session, client, as_admin, ctx, other, risoto, open_order, read_in):
     """Case 14 (count decision 133): raw and semi-prepared by the recipe, and the output."""
     order = await open_order(risoto["risoto"], "2")
-    await read_in(order, risoto["later"], quantity="1")
+    await read_in(order, risoto["later"])
     await client.post(f"{ORDERS_URL}/{order['id']}/completion", json={"actual_quantity": "2"}, headers=as_admin)
     pending = await open_order(risoto["molho"], "3")
 
@@ -119,17 +120,19 @@ async def test_the_orders_cancelled_with_a_loss(db_session, client, as_admin, ct
     assert await public.get_cancelled_loss_orders(db_session, other, start=None, end=datetime.now(UTC)) == []
 
 
-async def test_the_alerts_of_validity(client, as_admin, as_stockist, as_cook, as_admin_b, risoto, open_order, read_in, make_lot):
-    """Case 13 (count decision 140)."""
+async def test_the_alerts_of_validity(db_session, client, as_admin, as_stockist, as_cook, as_admin_b, risoto, open_order, read_in, make_lot):
+    """Case 13 (count decision 140): alerts of the old corrections; a new one cannot be made any more (Inventory 38)."""
     wrong = await make_lot(risoto["caldo"], code="OP-2026-070", quantity=1000, portions=(2, "500"), expires_in=500)
     right = await make_lot(risoto["caldo"], code="OP-2026-071", quantity=1000, portions=(2, "500"), expires_in=5)
     order = await open_order(risoto["risoto"], "1")
     mistake = await read_in(order, wrong, 1)
     await client.post(f"{ORDERS_URL}/{order['id']}/completion", json={"actual_quantity": "1"}, headers=as_admin)
-    await client.post(f"{USES_URL}/{mistake['id']}/return", json={}, headers=as_admin)
-    corrected = await client.post(
-        USES_URL, json={"lot_id": str(right.id), "portion_number": 1, "corrects_use_id": mistake["id"]}, headers=as_admin
-    )
+    corrected = await client.post(USES_URL, json={"lot_id": str(right.id), "portion_number": 1}, headers=as_admin)
+    await db_session.execute(
+        update(StockLabelUse)
+        .where(StockLabelUse.id == uuid.UUID(corrected.json()["data"]["id"]))
+        .values(corrects_use_id=uuid.UUID(mistake["id"]), expiry_alert=True)
+    )  # the shape an old correction left
     url = "/api/v1/production/expiry-alerts"
 
     listed = await client.get(url, headers=as_admin)

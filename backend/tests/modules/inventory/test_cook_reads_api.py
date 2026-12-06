@@ -3,7 +3,7 @@ in the app left with Inventory 39 (count decision 159)."""
 
 import pytest
 
-from tests.modules.inventory.test_label_return_api import used
+from tests.modules.inventory.label_helpers import used
 from tests.modules.inventory.test_label_use_api import portioned, sauce, whole  # noqa: F401
 
 pytestmark = pytest.mark.anyio
@@ -23,7 +23,7 @@ def _keys(value) -> set[str]:
 async def test_a_portioned_lot_for_the_cook(client, as_cook, as_admin, portioned):
     """Case 02: "7 de 10 porções de 0,5 kg"."""
     for number in (1, 2, 3):
-        await used(client, as_cook, portioned, number)
+        await used(client, as_admin, portioned, number)
 
     listed = (await client.get(LOTS_URL, headers=as_cook)).json()["data"]
     detail = (await client.get(f"{LOTS_URL}/{portioned.id}", headers=as_cook)).json()["data"]
@@ -42,8 +42,6 @@ async def test_a_portioned_lot_for_the_cook(client, as_cook, as_admin, portioned
 
 async def test_a_whole_lot_for_the_cook(client, as_cook, whole):
     """Case 02: no quantity at all."""
-    await used(client, as_cook, whole, quantity="2")
-
     [row] = (await client.get(LOTS_URL, headers=as_cook)).json()["data"]
     detail = (await client.get(f"{LOTS_URL}/{whole.id}", headers=as_cook)).json()["data"]
 

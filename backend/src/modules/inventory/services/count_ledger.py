@@ -52,6 +52,7 @@ class CountLotLine:
 
     lot_id: uuid.UUID
     quantity: Decimal  # base unit, signed
+    reissue_label: bool = False  # the pot gets a new label, waiting for its print (count decision 153)
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,15 +224,19 @@ async def _lock_stock(
     return stock
 
 
-def _settle_whole_label(stock: _Stock, lot: StockLot) -> None:
-    """The label of a whole lot follows its balance: used at zero, stored above it (decision 120)."""
+def _settle_whole_label(stock: _Stock, lot: StockLot, *, reissue: bool = False, undo: bool = False) -> None:
+    """The label of a whole lot follows its balance: used at zero, stored above it (decision 120).
+    `reissue`: a pot with balance gets its new label, waiting for the print (decision 153). `undo`:
+    the reversal of a count puts a label waiting for its print back to stored."""
     labels = [p for p in stock.portions_of(lot) if p.status != PortionStatus.REPLACED]
     if not labels:
         return
     label = labels[-1]
     if lot.balance == 0:
         label.status = PortionStatus.USED
-    elif label.status == PortionStatus.USED:
+    elif reissue:
+        label.status = PortionStatus.LABEL_PENDING
+    elif label.status == PortionStatus.USED or (undo and label.status == PortionStatus.LABEL_PENDING):
         label.status = PortionStatus.STORED
 
 
@@ -251,6 +256,7 @@ class _Part:
     lot: StockLot | None
     portion: StockLotPortion | None
     quantity: Decimal
+    reissue_label: bool = False  # the pot of this whole lot gets a new label (count decision 153)
 
 
 def _check_text(reference: StockReference, reason: str) -> None:
@@ -287,7 +293,7 @@ def _parts_of(stock: _Stock, line: CountLine) -> list[_Part]:
         lot = stock.lots[lot_line.lot_id]
         if lot.item_id != item.id or lot.portioning != PortioningKind.WHOLE:
             raise InventoryContractError("only a whole lot of the item is weighed")
-        parts.append(_Part(item.id, lot, None, lot_line.quantity))
+        parts.append(_Part(item.id, lot, None, lot_line.quantity, lot_line.reissue_label))
     for portion_ids, sign in ((line.missing_portions, -1), (line.found_portions, 1)):
         for portion_id in portion_ids:
             portion = stock.portions[portion_id]
@@ -392,7 +398,7 @@ async def _write_part(
     if part.portion is not None:
         part.portion.status = PortionStatus.USED if part.quantity < 0 else PortionStatus.STORED
     elif part.lot is not None:
-        _settle_whole_label(stock, part.lot)
+        _settle_whole_label(stock, part.lot, reissue=part.reissue_label)
     return PostedCountLine(
         movement_id=movement.id,
         item_id=part.item_id,
@@ -659,7 +665,7 @@ async def reverse_stock_count(
         if portion is not None:
             portion.status = PortionStatus.STORED if original.quantity < 0 else PortionStatus.USED
         elif lot is not None:
-            _settle_whole_label(stock, lot)
+            _settle_whole_label(stock, lot, undo=True)
         reversed_lines.append(
             ReversedCountLine(
                 movement_id=reversal.id,
