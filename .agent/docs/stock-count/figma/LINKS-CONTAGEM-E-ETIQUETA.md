@@ -345,3 +345,25 @@ Seção `1823:7192`, criada em **2026-12-06** e revisada na mesma data. Todos os
 - **F05n.** O atestado de compras virou o checkbox de aceite no fim do diálogo, abaixo do aviso "A validação é definitiva". Com pendências, aparece o card de pendências e o aceite fica desabilitado. Sem pendências, não há card, só o resumo.
 
 **Ainda não alterado** (aguardam as perguntas dos grupos 2 e 3): G01f (cascata sem vendas, com "ajustes"), G02, G04, G05 e G06, o card de devolução por origem na F14/F04, o F02 (conferência com pendências resolvidas) e as telas de contagem (E01, E02b, E05b, E06b, E07b).
+
+### Rodada 5 · bloco 4 · Relatório da contagem (grupo 2, 2026-12-06)
+
+Bloco "4 · Relatório da contagem (CMV fechado do ciclo)" da seção `1823:7192`, sem a numeração das outras rodadas. As alternativas que o usuário não escolheu (G01g-2 e G01g-3, G01h-A, B, B2 e C, G01i-2 e G01i-3) foram apagadas por ele. Os dados de exemplo são fictícios e fecham entre si: saldo inicial R$ 927,70 + compras R$ 80,00 − saldo final R$ 232,00 = CMV fechado R$ 775,70.
+
+| Frame | `node-id` | Link | Corrige | Situação |
+|-------|-----------|------|---------|----------|
+| G01i-1 · Relatório da contagem — CMV fechado do ciclo, com saldo e gastos e seções em cartões (Admin · Light) | `1867:7980` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1867-7980 | G01f (D2, 142, 146, 147) | **Escolhido** pelo usuário em 2026-12-06 |
+| G02n · Relatório da contagem parcial — aviso sem valor e consumo dos itens contados (Admin · Light) | `1871:7756` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1871-7756 | G02 (143, 146) | Proposta (3A), aguarda aprovação |
+| G06n · Estados — Relatório do CMV fechado e CMV por período | `1874:7996` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1874-7996 | G06 (146, 147, 148, 145) | Proposta, textos a aprovar |
+
+**Decisões do grupo 2 (respostas do usuário, 2026-12-06):**
+
+- **Pergunta 1 (cascata): alternativa A, com "Ajustes".** A linha "Descartes" vira "Descartes e perdas". As linhas ficam em três grupos, cada um com subtotal: Consumo (Bruto contado e Semi que saiu), Perdas e ajustes (Descartes e perdas e Ajustes) e Abatimentos (Semi produzido e Sobras). Vermelho aumenta o CMV e verde o reduz (valor, sinal e barra). Os valores da composição ficam mais discretos (12 px, peso Medium).
+- **Topo do card (pedido do usuário).** A equação do ciclo em quatro blocos (Saldo inicial + Compras − Saldo final = CMV fechado) e a barra proporcional "Valor de estoque": a barra inteira vale R$ 1.007,70 (saldo inicial + compras), com "Gasto no ciclo (CMV)" e "Em estoque (saldo final)" em R$ e %. Substitui o "Confere" do rodapé.
+- **Pergunta 2 (abaixo da cascata): uma tabela só, "Consumo por insumo"**, com Saída, Valor e % do CMV (o rótulo "Semi" marca o semi-preparado) e a linha que fecha com a cascata. Saem os quatro cartões, "Bruto e revenda", "Semi-preparado" e "Devoluções por pessoa".
+- **Pergunta 3 (parcial): alternativa A.** Aviso "Contagem parcial: não fecha ciclo", sem valor nem total no topo. A tabela de consumo dos itens contados tem Saída e Valor, sem a coluna de %.
+- **G06n.** Saem os estados "Sem faturamento para comparar", "Dica ao passar o mouse num dia" e "Relatório sem vendas lançadas". "Nenhuma devolução" virou "Nenhum ciclo fechado no período". "Contagem estornada no meio" virou "Ciclo revisado por estorno". Entram "Contagem parcial" e "Ciclo incompleto (insumo sem medição)", este pela decisão 145.
+
+**Ficam no Figma, desatualizados, até o usuário pedir para apagar:** G01, G01f e G02 (dizem "Exato", "31,1% do faturamento" e "Esperado"), G03, G04 e G05 (Exato, Rateado e Estimado; os G03a e G03b os substituem para o G03, e G04 e G05 ainda não têm substituto), G06 original e o bloco "Devoluções por pessoa".
+
+**Pendências do grupo 2:** a Pergunta 1 mexe no contrato do relatório (componente "Ajustes", "Descartes e perdas", subtotais por grupo, saldo inicial, compras e saldo final no topo) e a Pergunta 2 tira da API o que vem de vendas e de devoluções. O usuário pediu para **não** consultar a sessão pai sobre isso nesta rodada.
