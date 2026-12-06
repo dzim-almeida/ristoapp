@@ -66,6 +66,7 @@ from src.modules.inventory.services.count_reads import (
 )
 from src.modules.inventory.services.count_ledger import (
     CountBalanceNegativeError,
+    CountDiscard,
     CountLabelStateError,
     CountLine,
     CountLotLine,
@@ -78,6 +79,7 @@ from src.modules.inventory.services.count_ledger import (
     CountSurplusWithoutCostError,
     PostedCountLine,
     ReversedCountLine,
+    post_count_discards,
     post_stock_count,
     reverse_stock_count,
 )
@@ -243,6 +245,7 @@ __all__ = [
     "post_production_output",
     # Ledger of validated counts (Inventory 28): the stock count module is the only writer
     "CountBalanceNegativeError",
+    "CountDiscard",
     "CountLabelStateError",
     "CountLine",
     "CountLotLine",
@@ -272,6 +275,7 @@ __all__ = [
     "get_cycle_ledger_totals",
     "get_dated_reversals",
     "lock_stock_items",
+    "post_count_discards",
     "post_stock_count",
     "reverse_stock_count",
     # Labels (Inventory 30): read inside an order, on the device and by the counts. The functions the

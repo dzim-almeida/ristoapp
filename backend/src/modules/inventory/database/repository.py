@@ -612,7 +612,7 @@ async def summary_totals(
 # --- validated counts (Inventory 28) ------------------------------------------------------------
 
 
-_COUNT_TYPES = (MovementType.COUNT_CONSUMPTION, MovementType.COUNT_SURPLUS)
+_COUNT_TYPES = (MovementType.COUNT_CONSUMPTION, MovementType.COUNT_SURPLUS, MovementType.WASTE)  # WASTE: a discarded label (171)
 
 
 async def count_lines_of(

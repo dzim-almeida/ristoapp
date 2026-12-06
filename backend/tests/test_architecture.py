@@ -135,6 +135,7 @@ INVENTORY_PUBLIC_API = {
     "list_countable_item_ids",
     # Ledger of validated counts (Inventory 28 §6.10)
     "CountBalanceNegativeError",
+    "CountDiscard",
     "CountLabelStateError",
     "CountLine",
     "CountLotLine",
@@ -151,6 +152,7 @@ INVENTORY_PUBLIC_API = {
     "ReversedCountLine",
     "get_lines_since",
     "lock_stock_items",
+    "post_count_discards",
     "post_stock_count",
     "reverse_stock_count",
     # Labels (Inventory 30 §6.9)
@@ -323,7 +325,7 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
 LEDGER_DATE_OF_THE_FACT = {
     ("movements.py", "create_purchase"),  # Entrada: the receipt (149)
     ("movements.py", "reverse_movement"),  # reversal: the rule of Inventory 37 §6.1 (148)
-    ("count_ledger.py", "post_stock_count"),  # count: the cut
+    ("count_ledger.py", "_write_part"),  # count: the cut
     ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
     ("items.py", "change_base_unit"),  # DIVERGENCE (Inventory 37 §6.4): reversal of the initial balance
     ("production_output.py", "post_production_output"),  # DIVERGENCE (Inventory 37 §6.4): lot.produced_at

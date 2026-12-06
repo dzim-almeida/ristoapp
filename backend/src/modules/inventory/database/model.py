@@ -255,7 +255,7 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
         ),
         CheckConstraint(
             "origin IS DISTINCT FROM 'stock_count'"
-            " OR movement_type IN ('count_consumption', 'count_surplus', 'reversal')",
+            " OR movement_type IN ('count_consumption', 'count_surplus', 'waste', 'reversal')",  # waste: a discarded label
             name="count_origin_types",
         ),
         CheckConstraint(
