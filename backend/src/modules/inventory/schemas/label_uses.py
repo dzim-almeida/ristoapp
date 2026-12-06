@@ -8,24 +8,19 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from src.modules.inventory.constants import LOT_SEARCH_MAX_LENGTH, MOVEMENT_REASON_MAX_LENGTH, REVERSAL_REASON_MIN_LENGTH
+from src.modules.inventory.constants import LOT_SEARCH_MAX_LENGTH
 from src.modules.inventory.schemas.items import Unit
 from src.modules.inventory.schemas.lots import (
+    Justification,
     LotItemOut,
     LotPortionOut,
     LotRefOut,
     LotStatus,
     PortioningKind,
+    PortionNumber,
     PortionStatus,
 )
 from src.modules.inventory.schemas.movements import MovementQuantity, MovementReferenceOut
-
-PortionNumber = Annotated[int, Field(ge=1, le=1000)]
-
-Justification = Annotated[
-    str,
-    StringConstraints(strip_whitespace=True, min_length=REVERSAL_REASON_MIN_LENGTH, max_length=MOVEMENT_REASON_MAX_LENGTH),
-]
 
 
 class LabelUseRequest(BaseModel):

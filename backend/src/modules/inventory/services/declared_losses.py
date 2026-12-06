@@ -1,5 +1,9 @@
-"""Declared losses of raw items (Inventory 29 §6; count decisions 105 to 107). They explain what a
-count found and never write the ledger. The functions other modules use are exposed by public.py."""
+"""Losses of raw items (Inventory 29 §6, revised by Inventory 39 §6; count decisions 105, 149, 158 to 160).
+
+A loss now writes the ledger: a `waste` line at the average cost of the moment, dated now, and the
+declared loss that keeps its cause and justification, linked to the line. The functions other modules
+use are exposed by public.py.
+"""
 
 import logging
 import uuid
@@ -11,43 +15,24 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
-from src.modules.auth.public import CompanyRole, SecurityContext
+from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.constants import MONEY_PLACES, QUANTITY_PLACES
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import InventoryItem, LossCause, StockDeclaredLoss
-from src.modules.inventory.schemas.declared_losses import (
-    DeclaredLossAdminOut,
-    DeclaredLossOut,
-    DeclareLossRequest,
-    ListLossesQuery,
-    LossItemOut,
-    UpdateLossRequest,
-)
+from src.modules.inventory.schemas.declared_losses import DeclaredLossOut, DeclareLossRequest, LossItemOut
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
-from src.modules.inventory.schemas.movements import MovementReferenceOut
+from src.modules.inventory.services import ledger
 from src.modules.inventory.services.contract import InventoryContractError, StockReference
 from src.modules.inventory.services.items import lock_item
-from src.modules.inventory.services.lots import now_utc
 from src.modules.inventory.units import factor_to_base, is_compatible, is_exact_in_base, to_base, to_display
 from src.modules.inventory.valuation import round_half_up
 
 logger = logging.getLogger(__name__)
 
-
 def _log(event: str, ctx: SecurityContext, loss: StockDeclaredLoss) -> None:
     # No quantities nor typed texts in the log
     logger.info(event, extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "loss_id": str(loss.id)})
-
-
-def _closed(item: InventoryItem, occurred_at: datetime) -> bool:
-    """A validated count already explained the window the loss is in (decision 106)."""
-    return item.last_counted_at is not None and occurred_at <= item.last_counted_at
-
-
-def _refuse_closed(ctx: SecurityContext, item: InventoryItem, *dates: datetime) -> None:
-    if ctx.role != CompanyRole.ADMIN and any(_closed(item, date) for date in dates):
-        raise errors.declared_loss_closed()
 
 
 def _base_quantity(item: InventoryItem, quantity: Decimal, unit: Unit) -> Decimal:
@@ -60,16 +45,6 @@ def _base_quantity(item: InventoryItem, quantity: Decimal, unit: Unit) -> Decima
     return result
 
 
-def _date(occurred_at: datetime | None) -> datetime:
-    now = now_utc()
-    if occurred_at is not None and occurred_at > now:
-        raise errors.declared_loss_in_future()
-    return occurred_at or now
-
-
-# --- reading -----------------------------------------------------------------------------------
-
-
 async def _averages(session: AsyncSession, ctx: TenantContext, items: list[InventoryItem]) -> dict[uuid.UUID, Decimal | None]:
     """The average cost of now of each item: the estimate of a loss (decision 138)."""
     markers = await repository.get_latest_markers(session, company_id=ctx.company_id, item_ids=list({item.id for item in items}))
@@ -80,64 +55,26 @@ def _estimated(loss: StockDeclaredLoss, cost: Decimal | None) -> Decimal | None:
     return round_half_up(loss.quantity * cost, MONEY_PLACES) if cost is not None else None
 
 
-def _can_edit(ctx: TenantContext, loss: StockDeclaredLoss, item: InventoryItem) -> bool:
-    """Decision 106: the admin, or who declared it while the window is open; never once cancelled."""
-    if loss.cancelled_at is not None:
-        return False
-    return ctx.role == CompanyRole.ADMIN or (loss.created_by == ctx.user_id and not _closed(item, loss.occurred_at))
-
-
-async def _outs(
-    session: AsyncSession, ctx: TenantContext, rows: list[tuple[StockDeclaredLoss, InventoryItem]], *, costs: bool
-) -> list[DeclaredLossOut]:
-    averages = await _averages(session, ctx, [item for _, item in rows]) if costs else {}
-    outs: list[DeclaredLossOut] = []
-    for loss, item in rows:
-        fields = {
-            "id": loss.id,
-            "item": LossItemOut(id=item.id, name=item.name, unit=Unit(item.unit)),
-            "quantity": loss.input_quantity.quantize(QUANTITY_PLACES),
-            "unit": Unit(loss.input_unit),
-            "cause": LossCause(loss.cause),
-            "occurred_at": loss.occurred_at,
-            "notes": loss.notes,
-            "actor_id": loss.created_by,
-            "actor_name": loss.actor_name,
-            "reference": (
-                MovementReferenceOut(id=loss.reference_id, code=loss.reference_code) if loss.reference_code else None
-            ),
-            "created_at": loss.created_at,
-            "can_edit": _can_edit(ctx, loss, item),
-        }
-        if costs:
-            outs.append(DeclaredLossAdminOut(**fields, estimated_value=_estimated(loss, averages.get(item.id))))
-        else:
-            outs.append(DeclaredLossOut(**fields))
-    return outs
-
-
-async def list_losses(
-    session: AsyncSession, ctx: SecurityContext, query: ListLossesQuery
-) -> tuple[list[DeclaredLossOut], int]:
-    """Newest first, cancelled ones out; R$ only for the admin (decision 138)."""
-    rows, total = await repository.list_declared_losses(session, company_id=ctx.company_id, query=query)
-    return await _outs(session, ctx, rows, costs=ctx.role == CompanyRole.ADMIN), total
-
-
-# --- declaring, correcting and cancelling --------------------------------------------------------
+# --- registering a loss -------------------------------------------------------------------------
 
 
 async def register_declared_loss(
     session: AsyncSession, ctx: SecurityContext, payload: DeclareLossRequest, *, device_id: uuid.UUID | None = None
 ) -> DeclaredLossOut:
-    """Any role; an inactive item too (a loss is a fact). Inside a window already counted, only the
-    admin: the item is locked, so a validation under way is waited for."""
-    item = await lock_item(session, ctx, payload.item_id)
+    """Count decisions 159 and 160: a waste line now, at the average cost of the moment, and the
+    declared loss linked to it. Refuses without telling the balance (122). Commits, as today."""
+    item = await lock_item(session, ctx, payload.item_id)  # inactive too: it may have balance (150)
     if item.kind == ItemKind.SEMI_PREPARED:
-        raise errors.declared_loss_raw_only()
+        raise errors.loss_semi_by_lot()
     quantity = _base_quantity(item, payload.quantity, payload.unit)
-    occurred_at = _date(payload.occurred_at)
-    _refuse_closed(ctx, item, occurred_at)
+    latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
+    if latest is None or latest.average_cost_after is None or quantity > latest.balance_after:
+        raise errors.loss_exceeds_stock()  # never the balance (122)
+    movement = ledger.waste_line(
+        item, quantity, latest.average_cost_after, typed=payload.quantity, unit=payload.unit,
+        cause=payload.cause, justification=payload.justification,
+    )  # fmt: skip
+    await ledger.append(session, ctx, movement, device_id=device_id)
     loss = await repository.add_declared_loss(
         session,
         StockDeclaredLoss(
@@ -148,62 +85,101 @@ async def register_declared_loss(
             input_quantity=payload.quantity,
             input_unit=payload.unit,
             cause=payload.cause,
-            occurred_at=occurred_at,
-            notes=payload.notes,
+            occurred_at=movement.effective_at,
+            notes=payload.justification,
             actor_name=ctx.name,
             device_id=str(device_id) if device_id else None,
+            movement_id=movement.id,
         ),
     )
-    [out] = await _outs(session, ctx, [(loss, item)], costs=False)
+    out = DeclaredLossOut(
+        id=loss.id,
+        item=LossItemOut(id=item.id, name=item.name, unit=Unit(item.unit)),
+        lot=None,
+        quantity=loss.input_quantity.quantize(QUANTITY_PLACES),
+        unit=Unit(loss.input_unit),
+        cause=LossCause(loss.cause),
+        justification=payload.justification,
+        actor_name=loss.actor_name,
+        movement_id=movement.id,
+        created_at=loss.created_at,
+    )
     await session.commit()
     _log("inventory_loss_declared", ctx, loss)
     return out
 
 
-async def _editable(
-    session: AsyncSession, ctx: SecurityContext, loss_id: uuid.UUID
-) -> tuple[StockDeclaredLoss, InventoryItem]:
-    found = await repository.get_declared_loss(session, company_id=ctx.company_id, loss_id=loss_id)
-    if found is None or found.cancelled_at is not None:
-        raise errors.declared_loss_not_found()
-    if ctx.role != CompanyRole.ADMIN and found.created_by != ctx.user_id:
-        raise errors.declared_loss_not_yours()
-    item = await lock_item(session, ctx, found.item_id)
-    loss = await repository.get_declared_loss(session, company_id=ctx.company_id, loss_id=loss_id, for_update=True)
-    if loss is None or loss.cancelled_at is not None:
-        raise errors.declared_loss_not_found()
-    _refuse_closed(ctx, item, loss.occurred_at)
-    return loss, item
+@dataclass(frozen=True, slots=True)
+class LossLine:
+    item_id: uuid.UUID
+    quantity: Decimal  # base unit
 
 
-async def update_declared_loss(
-    session: AsyncSession, ctx: SecurityContext, loss_id: uuid.UUID, payload: UpdateLossRequest
-) -> DeclaredLossOut:
-    loss, item = await _editable(session, ctx, loss_id)
-    sent = payload.model_fields_set
-    if payload.occurred_at is not None:
-        occurred_at = _date(payload.occurred_at)
-        _refuse_closed(ctx, item, occurred_at)
-        loss.occurred_at = occurred_at
-    if payload.quantity is not None and payload.unit is not None:
-        loss.quantity = _base_quantity(item, payload.quantity, payload.unit)
-        loss.input_quantity, loss.input_unit = payload.quantity, payload.unit
-    if payload.cause is not None:
-        loss.cause = payload.cause
-    if "notes" in sent:
-        loss.notes = payload.notes
-    await session.flush()
-    [out] = await _outs(session, ctx, [(loss, item)], costs=False)
-    await session.commit()
-    _log("inventory_loss_updated", ctx, loss)
-    return out
+@dataclass(frozen=True, slots=True)
+class OrderLoss:
+    written: list[LossLine]  # what left, item by item, up to its balance
+    short: list[LossLine]  # what the ledger did not have: the screen warns the cook
+    value: Decimal  # R$ of the written lines, positive
 
 
-async def cancel_declared_loss(session: AsyncSession, ctx: SecurityContext, loss_id: uuid.UUID) -> None:
-    loss, _ = await _editable(session, ctx, loss_id)
-    loss.cancelled_at, loss.cancelled_by, loss.cancelled_by_name = now_utc(), ctx.user_id, ctx.name
-    await session.commit()
-    _log("inventory_loss_cancelled", ctx, loss)
+async def post_order_loss(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    reference: StockReference,
+    lines: Sequence[LossLine],
+    *,
+    cause: LossCause,
+    justification: str,
+    device_id: uuid.UUID | None = None,
+) -> OrderLoss:
+    """Count decision 158: each raw item leaves as a loss up to the balance it has, with the
+    reference of the order. Never commits."""
+    items: dict[uuid.UUID, InventoryItem] = {}
+    for item_id in sorted({line.item_id for line in lines}):  # id order, as every writer
+        item = await repository.get_item(session, company_id=ctx.company_id, item_id=item_id, for_update=True)
+        if item is None or item.kind == ItemKind.SEMI_PREPARED:
+            raise InventoryContractError("a loss of an order needs a raw item")
+        items[item_id] = item
+    written: list[LossLine] = []
+    short: list[LossLine] = []
+    value = Decimal(0)
+    for line in lines:
+        if line.quantity <= 0:
+            raise InventoryContractError("a loss needs a quantity above zero")
+        item = items[line.item_id]
+        latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
+        balance = latest.balance_after if latest else Decimal(0)
+        take = min(line.quantity, balance)
+        if take < line.quantity:
+            short.append(LossLine(item.id, line.quantity - take))
+        if take <= 0:
+            continue
+        assert latest is not None and latest.average_cost_after is not None  # a balance has lines and an average
+        movement = ledger.waste_line(item, take, latest.average_cost_after, cause=cause, justification=justification)
+        movement.origin, movement.reference_id, movement.reference_code = reference.origin, reference.id, reference.code
+        await ledger.append(session, ctx, movement, device_id=device_id)
+        await repository.add_declared_loss(
+            session,
+            StockDeclaredLoss(
+                company_id=ctx.company_id,
+                created_by=ctx.user_id,
+                item_id=item.id,
+                quantity=take,
+                input_quantity=to_display(take, Unit(item.unit)),
+                input_unit=item.unit,
+                cause=cause,
+                occurred_at=movement.effective_at,
+                notes=justification,
+                actor_name=ctx.name,
+                device_id=str(device_id) if device_id else None,
+                reference_id=reference.id,
+                reference_code=reference.code,
+                movement_id=movement.id,
+            ),
+        )
+        written.append(LossLine(item.id, take))
+        value += -movement.total_value
+    return OrderLoss(written=written, short=short, value=value)
 
 
 # --- the losses tab (Inventory 35) -------------------------------------------------------------
@@ -241,7 +217,7 @@ class DeclaredLossRow:
     created_at: datetime
     cancelled_at: datetime | None
     cancelled_by_name: str | None
-    can_edit: bool  # for who asks, now (decision 106); False once cancelled
+    can_edit: bool  # always False since Inventory 39: only the admin undoes a loss, by reversal (160)
     estimated_value: Decimal | None  # at the average cost of now, 2 places; the caller decides who sees it
 
 
@@ -290,7 +266,7 @@ async def list_declared_loss_rows(
             created_at=loss.created_at,
             cancelled_at=loss.cancelled_at,
             cancelled_by_name=loss.cancelled_by_name,
-            can_edit=_can_edit(ctx, loss, item),
+            can_edit=False,
             estimated_value=_estimated(loss, averages.get(item.id)),
         )
         for loss, item, category in found
@@ -304,12 +280,6 @@ async def list_declared_loss_actors(session: AsyncSession, ctx: SecurityContext)
 
 
 # --- contract (§6.3) -----------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class LossLine:
-    item_id: uuid.UUID
-    quantity: Decimal  # base unit
 
 
 @dataclass(frozen=True, slots=True)

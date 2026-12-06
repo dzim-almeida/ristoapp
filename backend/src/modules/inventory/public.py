@@ -84,24 +84,20 @@ from src.modules.inventory.services.count_ledger import (
     reverse_stock_count,
 )
 from src.modules.inventory.database.model import LossCause
-from src.modules.inventory.schemas.declared_losses import (
-    DeclaredLossOut,
-    DeclareLossRequest,
-    UpdateLossRequest,
-)
+from src.modules.inventory.schemas.declared_losses import DeclaredLossOut, DeclareLossRequest
 from src.modules.inventory.services.declared_losses import (
     DeclaredLossInfo,
     DeclaredLossRow,
     LossLine,
     LossRowFilters,
     LossWindow,
-    cancel_declared_loss,
+    OrderLoss,
     declare_losses,
     get_declared_losses,
     list_declared_loss_actors,
     list_declared_loss_rows,
+    post_order_loss,
     register_declared_loss,
-    update_declared_loss,
 )
 from src.modules.inventory.services.production_output import (
     EstimatedLine,
@@ -124,19 +120,19 @@ from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_
 from src.modules.inventory.schemas.categories import CategoryOptionOut
 from src.modules.inventory.schemas.items import ItemCookOut, ItemListOut, ListItemsQuery
 from src.modules.inventory.schemas.labels import LabelPrintRequest, LotInputOut, LotLabelsOut, LotMovementOut
-from src.modules.inventory.schemas.kitchen_movements import KitchenMovementOut
 from src.modules.inventory.schemas.lots import (
     AnyLotListOut,
     AnyLotOut,
+    DiscardRequest,
     ListLotsQuery,
     LotByCodeQuery,
     LotCookListOut,
     LotCookOut,
     LotListOut,
+    LotLossRequest,
     LotOut,
     LotsSummaryOut,
 )
-from src.modules.inventory.services.kitchen_movements import list_kitchen_movements
 from src.modules.inventory.services.categories import list_category_options
 from src.modules.inventory.services.items import list_items
 from src.modules.inventory.schemas.label_uses import (
@@ -180,6 +176,7 @@ from src.modules.inventory.services.lots import (
     get_lot_by_code_out,
     get_lot_out,
     list_lots,
+    register_lot_loss,
 )
 from src.modules.inventory.services.lots import get_summary as get_lots_summary
 from src.modules.inventory.units import (
@@ -222,23 +219,25 @@ __all__ = [
     "StockOrigin",
     "StockReference",
     "StockShortage",
-    # Declared losses (Inventory 29)
+    # Losses in the ledger (Inventory 29 and 39)
     "LossCause",
     "DeclaredLossOut",
     "DeclareLossRequest",
-    "UpdateLossRequest",
+    "DiscardRequest",
+    "LotLossRequest",
+    "OrderLoss",
+    "post_order_loss",
+    "register_lot_loss",
     "DeclaredLossInfo",
     "DeclaredLossRow",
     "LossLine",
     "LossRowFilters",
     "LossWindow",
-    "cancel_declared_loss",
     "declare_losses",
     "get_declared_losses",
     "list_declared_loss_actors",
     "list_declared_loss_rows",
     "register_declared_loss",
-    "update_declared_loss",
     "EstimateLine",
     "EstimatedLine",
     "ProductionOutput",
@@ -357,9 +356,6 @@ __all__ = [
     "LotCookListOut",
     "LotCookOut",
     "ItemCookOut",
-    # Movements of the kitchen (Inventory 33)
-    "KitchenMovementOut",
-    "list_kitchen_movements",
     "LotOut",
     "LotsSummaryOut",
     "LabelPrintRequest",

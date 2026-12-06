@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy import update
 
+from src.modules.inventory.database.model import StockDeclaredLoss
 from src.modules.sales.database.model import SalePostingLine
 from src.modules.stock_count.database.model import StockCountExecution
 from tests.modules.inventory.conftest import admin_password  # noqa: F401
@@ -141,17 +142,20 @@ async def test_direct_use_with_sales(client, as_admin, db_session, kitchen, make
     assert (item["unexplained"], item["unexplained_percent"], item["band"]) == ("2.000", "20.00", "red")
 
 
-async def test_declared_losses(client, as_admin, as_cook, kitchen):  # noqa: F811
+async def test_declared_losses(client, as_admin, as_cook, kitchen, db_session, cook_a):  # noqa: F811
     """Case 09: a loss declared in the window explains part of it."""
     onion = kitchen["cebola"]
     await counted(client, as_admin, onion, "8")
     await complete_order(client, as_admin, kitchen)
-    response = await client.post(
-        "/api/v1/inventory/declared-losses",
-        json={"item_id": str(onion.id), "quantity": "0.1", "unit": "kg", "cause": "dropped"},
-        headers=as_cook,
+    # An explanation row, as the ones before Inventory 39 (the app now writes the ledger instead)
+    db_session.add(
+        StockDeclaredLoss(
+            company_id=onion.company_id, created_by=cook_a[0].id, item_id=onion.id, quantity=Decimal(100),
+            input_quantity=Decimal("0.1"), input_unit="kg", cause="dropped", occurred_at=datetime.now(UTC),
+            actor_name="Cozinheiro A",
+        )  # fmt: skip
     )
-    assert response.status_code == 201, response.text
+    await db_session.flush()
     second, _ = await counted(client, as_admin, onion, "4.9")
 
     item = row_of(await report_of(client, as_admin, second), "Cebola Branca")
@@ -168,7 +172,7 @@ async def test_a_semi_prepared_item(client, as_admin, as_cook, db_session, make_
     use = await used(client, as_cook, portioned, 2)
     assert (await give_back(client, as_cook, use)).status_code == 201
     await expire(db_session, whole)
-    assert (await client.post(f"/api/v1/inventory/lots/{whole.id}/discard", headers=as_admin)).status_code == 200
+    assert (await client.post(f"/api/v1/inventory/lots/{whole.id}/discard", json={"justification": "Validade vencida na câmara"}, headers=as_admin)).status_code == 200
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(2, 10))
     await submit(client, as_admin, execution)

@@ -1,12 +1,14 @@
 # Inventory 39 — Perda no livro: insumo, lote e vencido; o app do cozinheiro só consulta
 
+> **Revisão 1 (2026-12-06) — implementação:** (1) `Justification` e `PortionNumber` passaram para `schemas/lots.py`, e `label_uses.py` os importa de lá: o `lots.py` importaria do `label_uses.py`, que já importa dele (ciclo). (2) `waste_line` e `CAUSE_LABELS` ficam em `services/ledger.py`, não em `declared_losses.py`: o `lots.py` precisa deles e o `declared_losses.py` chega nele pelo `items.py` (ciclo). (3) `post_order_loss` também grava a perda declarada de cada linha (com a referência da OP e `movement_id`), para a aba de perdas e o relatório seguirem lendo a causa; `declare_losses` fica até a Production 22 trocá-lo. (4) `DeclaredLossRow.can_edit` fica no contrato (a Stock-Count lê o campo) e vale sempre `False`; a Stock-Count 30 decide o destino. (5) Fora do §3, no `inventory`: `repository.py` perde `list_declared_losses`, `get_declared_loss`, `kitchen_lines`, `kitchen_losses` (sem chamador) e ganha `portions_touched_after`; `services/lots.py` ganha `loss_labels_to_restore` e `restore_loss_labels`. (6) A perda do lote inteiro grava a etiqueta única na alocação (`portion_id`), e o estorno repõe as etiquetas que as alocações da linha nomeiam; uma etiqueta que não está `used` ou que teve outra linha depois recusa com `LOSS_REVERSAL_NOT_ALLOWED`. (7) O estorno do descarte é recusado pelo `reason` (`EXPIRED_LOSS_REASON`), como a spec manda; a Inventory 40 precisa lembrar que uma Perda manual com esse mesmo texto digitado também ficaria sem estorno. (8) Testes de outros módulos ajustados: `stock_count/test_declared_losses_view_api.py` e `test_report_api.py` escrevem as linhas de explicação direto no banco (o app não declara mais perda com data passada). (9) `downgrade -1` **não verificado**: recusado pelo classificador da sessão (uma tentativa, com a autorização do usuário no pedido); `upgrade head` e `alembic check` limpos. (10) `DeviceMovementsQuery` e `DEVICE_MOVEMENTS_WINDOW`, do `operational`, ficaram sem uso.
+
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-06) |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | Inventory 37 (data do estorno) |
 | Bloqueia     | Stock-Count 30, Production 22, Inventory 40, Operational 12, Production 23, Operational 13 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105, 149, 158 a 163 (Revisão 7; revisam a 106 e a 122); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §8.1, §15.1 e §15.6; respostas do usuário de 2026-12-06: Q10A (aplicada; alterações no `operational` aprovadas), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105, 149, 158 a 163 (Revisão 7; revisam a 106 e a 122); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §5.3; [planejamento do CMV](../../../docs/stock-count/PLANEJAMENTO-CMV.md) §8.1, §15.1 e §15.6; respostas do usuário de 2026-12-06: Q10A (aplicada; alterações no `operational` aprovadas), Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -224,14 +226,15 @@ Descarte, perda pelo lote e reimpressão de etiquetas passam a `InventoryWriterC
 
 ## 9. Critérios de aceite
 
-- [ ] A perda pelo insumo grava `waste` agora, com causa e justificativa, e a perda declarada ligada a ela.
-- [ ] A recusa do cozinheiro não mostra o saldo; semi-preparado é recusado na perda pelo insumo.
-- [ ] A perda pelo lote baixa as porções escolhidas ou o pote inteiro; lote vencido aponta o descarte.
-- [ ] O descarte pede justificativa.
-- [ ] O admin estorna perda pelo insumo e pelo lote (etiquetas de volta), com a data da Inventory 37; o descarte não se estorna.
-- [ ] `post_order_loss` grava até o saldo e devolve o que faltou.
-- [ ] Cozinheiro recebe `403` no app em descarte, perda pelo lote e reimpressão; as rotas removidas respondem `404`.
-- [ ] Migração sobe e desce (`downgrade -1` com confirmação do usuário); suíte completa e `check_harness.py` verdes.
+- [x] A perda pelo insumo grava `waste` agora, com causa e justificativa, e a perda declarada ligada a ela.
+- [x] A recusa do cozinheiro não mostra o saldo; semi-preparado é recusado na perda pelo insumo.
+- [x] A perda pelo lote baixa as porções escolhidas ou o pote inteiro; lote vencido aponta o descarte.
+- [x] O descarte pede justificativa.
+- [x] O admin estorna perda pelo insumo e pelo lote (etiquetas de volta), com a data da Inventory 37; o descarte não se estorna.
+- [x] `post_order_loss` grava até o saldo e devolve o que faltou.
+- [x] Cozinheiro recebe `403` no app em descarte, perda pelo lote e reimpressão; as rotas removidas respondem `404`.
+- [x] Migração sobe (`upgrade head` e `alembic check` limpos); suíte completa e `check_harness.py` verdes.
+- [ ] `downgrade -1` **não verificado** (recusado pelo classificador da sessão; Revisão 1, item 9).
 
 ## 10. Casos de teste
 

@@ -2,6 +2,21 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-06 — Inventory 39 Perda no livro; o app do cozinheiro só consulta
+**Módulos afetados:** inventory (backend e migração), operational (aparelho)
+### Adicionado
+- `register_declared_loss` grava a linha `waste` agora, pelo custo médio, com causa e justificativa (10 a 500 caracteres), e a perda declarada ligada a ela (`movement_id`); recusa sem mostrar o saldo (`LOSS_EXCEEDS_STOCK`) e recusa semi-preparado (`LOSS_SEMI_BY_LOT`).
+- `POST /inventory/lots/{id}/losses` (admin e estoquista): perda das etiquetas escolhidas de um lote porcionado ou do pote inteiro; lote vencido aponta o descarte (`LOT_EXPIRED_USE_DISCARD`); `register_lot_loss` no `public.py`.
+- `post_order_loss` e `OrderLoss` no `public.py`: a perda da OP cancelada sai até o saldo e devolve o que faltou.
+- Estorno de `waste` pelo admin: a perda pelo lote devolve as etiquetas (`LOSS_REVERSAL_NOT_ALLOWED` quando uma já foi usada de novo); o descarte de vencido não se estorna.
+- Migração `d9eac3448fcc`: `stock_declared_losses.movement_id` (único) e `lot_id`.
+### Alterado
+- `POST /lots/{id}/discard` pede `justification` e vira `notes` da linha; descarte, perda pelo lote e reimpressão de etiquetas passam a admin e estoquista (cozinheiro: `403`). No aparelho, o descarte leva a justificativa junto do PIN.
+### Removido
+- `POST`, `GET`, `PATCH` e `DELETE /inventory/declared-losses`, `GET /inventory/my-movements`, e no aparelho a correção e o cancelamento da perda e `GET /inventory/kitchen-movements` (respondem `404`).
+### Verificação
+- 29 casos novos (38 testes) passando; `downgrade -1` não verificado (recusado pelo classificador da sessão).
+
 ## 2026-12-04 — Ajustes das perguntas do `shared`
 **Módulos afetados:** inventory (frontend), movements (frontend)
 ### Alterado

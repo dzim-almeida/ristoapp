@@ -300,7 +300,8 @@ async def test_reversal_of_an_entry_by_package(client, headers, filet, make_pack
     assert (item["stock"], item["average_cost"], item["last_purchase_cost"]) == ("45.500", "89.9000", "89.9000")
 
 
-@pytest.mark.parametrize("movement_type", ["production_use", "waste", "stock_adjustment"])
+# "waste" became reversible with Inventory 39 (count decision 160); Inventory 40 brings back the other two
+@pytest.mark.parametrize("movement_type", ["production_use", "stock_adjustment"])
 async def test_the_old_manual_lines_are_not_reversible(client, headers, filet, leave, reverse, db_session, movement_type):
     """Inventory 29 · case 06 (decision 102, D4)."""
     line = await leave(1000, movement_type)

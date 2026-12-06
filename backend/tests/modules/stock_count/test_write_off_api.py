@@ -611,7 +611,7 @@ async def test_a_pot_discarded_before_the_validation(client, as_admin, db_sessio
     await read(client, as_admin, execution, item, whole, weight="4", weight_unit="kg")
     await submit(client, as_admin, execution)
     await expire(db_session, whole)
-    assert (await client.post(f"/api/v1/inventory/lots/{whole.id}/discard", headers=as_admin)).status_code == 200
+    assert (await client.post(f"/api/v1/inventory/lots/{whole.id}/discard", json={"justification": "Validade vencida na câmara"}, headers=as_admin)).status_code == 200
 
     response = await validate(client, as_admin, execution)
 

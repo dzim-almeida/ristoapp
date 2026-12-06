@@ -11,9 +11,9 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público: unidades, leitura e criação de insumos e lançamentos de documentos de outros módulos |
-| `routers/` | Rotas por assunto: `categories`, `conservation_modes`, `declared_losses`, `items`, `kitchen_movements`, `label_uses`, `lots`, `movements` e `packages` (a separação saiu na Stock-Count 22) |
+| `routers/` | Rotas por assunto: `categories`, `conservation_modes`, `items`, `label_uses`, `lots` (inclui a perda do lote), `movements` e `packages` (a separação saiu na Stock-Count 22; a perda declarada e "Minhas movimentações" saíram na Inventory 39) |
 | `schemas/` | Corpos de entrada e saída, um arquivo por assunto (inclui `history` e `labels`) |
-| `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `count_ledger.py` e `count_reads.py` (contagens), `declared_losses.py` (perda declarada), `kitchen_movements.py` (movimentações da cozinha), `label_uses.py` (leitura, devolução e sobra), `production_output.py` (conclusão da OP), `resale.py` e `semi_prepared.py` sustentam o `public.py` |
+| `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `count_ledger.py` e `count_reads.py` (contagens), `declared_losses.py` (perda do insumo no livro e perda da OP; leitura da aba de perdas), `label_uses.py` (leitura, devolução e sobra), `production_output.py` (conclusão da OP), `resale.py` e `semi_prepared.py` sustentam o `public.py` |
 | `database/` | Models (categorias, insumos, embalagens, movimentações, modos de conservação, lotes, porções, alocações, impressões e leituras de etiqueta e perdas declaradas) e o repository |
 | `dependencies.py` | `InventoryWriterContext`: quem cadastra e edita (admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |

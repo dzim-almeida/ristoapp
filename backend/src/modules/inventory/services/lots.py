@@ -28,6 +28,7 @@ from src.modules.inventory.database.model import (
     MovementType,
     PortioningKind,
     PortionStatus,
+    StockDeclaredLoss,
     StockLot,
     StockLotAllocation,
     StockLotPortion,
@@ -36,6 +37,7 @@ from src.modules.inventory.database.model import (
 from src.modules.inventory.schemas.conservation_modes import shelf_life_out
 from src.modules.inventory.schemas.items import ItemKind, Unit
 from src.modules.inventory.schemas.lots import (
+    DiscardRequest,
     ListLotsQuery,
     LotCookListOut,
     LotCookOut,
@@ -45,6 +47,7 @@ from src.modules.inventory.schemas.lots import (
     LotModeOut,
     LotOut,
     LotPortionOut,
+    LotLossRequest,
     LotRefOut,
     LotsSummaryOut,
     LotStatus,
@@ -544,11 +547,17 @@ async def get_summary(session: AsyncSession, ctx: TenantContext) -> LotsSummaryO
 
 
 async def discard_lot(
-    session: AsyncSession, ctx: SecurityContext, lot_id: uuid.UUID, *, device_id: uuid.UUID | None = None
+    session: AsyncSession,
+    ctx: SecurityContext,
+    lot_id: uuid.UUID,
+    payload: DiscardRequest,
+    *,
+    device_id: uuid.UUID | None = None,
 ) -> LotOut | LotCookOut:
     """A Perda "Validade vencida" of the whole balance of an expired lot, at the average of the
-    moment, allocated only to it (decision 69). Every role; never automatic. device_id: the
-    operational device that discards it (Inventory 22), None from the app."""
+    moment, allocated only to it (decision 69), with the justification of the person (count decision
+    163). Admin and stockist in the app, a cook on the device with the PIN; never automatic.
+    device_id: the operational device that discards it (Inventory 22), None from the app."""
     found = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id)
     if found is None:
         raise errors.lot_not_found()
@@ -579,6 +588,7 @@ async def discard_lot(
         unit_cost=average,
         average_cost_after=average,
         reason=EXPIRED_LOSS_REASON,
+        notes=payload.justification,
     )
     await ledger.append(session, ctx, movement, device_id=device_id)
     await allocate(session, ctx, item, movement, order=AllocationOrder.LOSS, lot=lot)
@@ -592,6 +602,128 @@ async def discard_lot(
         extra={"company_id": str(ctx.company_id), "lot_id": str(lot.id), "movement_id": str(movement.id), "actor_id": str(ctx.user_id)},
     )
     return await get_lot_out(session, ctx, lot.id)
+
+
+# --- "Perda do lote" (Inventory 39 §6.3) -----------------------------------------------------------
+
+_IN_STOCK = (PortionStatus.STORED, PortionStatus.LABEL_PENDING)
+
+
+def _lost_portions(lot: StockLot, portions: list[StockLotPortion], numbers: list[int]) -> list[StockLotPortion]:
+    """The labels a loss takes: the chosen ones of a portioned lot, the only one of a whole lot. Each
+    one is in stock (stored or waiting for its print, decision 121); nothing else is accepted."""
+    by_number = {portion.number: portion for portion in portions}
+    if lot.portioning == PortioningKind.PORTIONS:
+        if not numbers or len(set(numbers)) != len(numbers) or any(n not in by_number for n in numbers):
+            raise errors.lot_loss_portions_invalid()
+        chosen = [by_number[number] for number in sorted(numbers)]
+    else:
+        chosen = [portion for portion in portions if portion.status in _IN_STOCK]
+        if numbers or len(chosen) != 1:
+            raise errors.lot_loss_portions_invalid()
+    if any(portion.status not in _IN_STOCK for portion in chosen):
+        raise errors.lot_loss_portions_invalid()
+    return chosen
+
+
+async def register_lot_loss(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    lot_id: uuid.UUID,
+    payload: LotLossRequest,
+    *,
+    device_id: uuid.UUID | None = None,
+) -> LotOut | LotCookOut:
+    """Count decision 162: the labels lost of a portioned lot, or the whole pot of a whole lot, as one
+    `waste` line at the average of the moment and the declared loss linked to it. An expired lot has
+    the discard (163). Locks item, then lot, then labels (decision 20); commits, as `discard_lot`."""
+    found = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id)
+    if found is None:
+        raise errors.lot_not_found()
+    item = await repository.get_item(session, company_id=ctx.company_id, item_id=found.item_id, for_update=True)
+    assert item is not None  # the lot holds its item (cascade)
+    lot = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id, for_update=True)
+    assert lot is not None
+    status = lot_status(lot, now_utc())
+    if status is LotStatus.DEPLETED:
+        raise errors.lot_depleted()
+    if status is LotStatus.EXPIRED:
+        raise errors.lot_expired_use_discard()
+
+    portions = await repository.portions_for_update(session, company_id=ctx.company_id, lot_id=lot.id)
+    chosen = _lost_portions(lot, portions, payload.portion_numbers)
+    whole = lot.portioning != PortioningKind.PORTIONS
+    quantity = lot.balance if whole else sum((portion.quantity for portion in chosen), Decimal(0))
+    latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
+    assert latest is not None and latest.average_cost_after is not None  # a lot with balance has lines
+    movement = ledger.waste_line(
+        item, quantity, latest.average_cost_after, cause=payload.cause, justification=payload.justification
+    )
+    await ledger.append(session, ctx, movement, device_id=device_id)
+    for portion in chosen:
+        part = lot.balance if whole else portion.quantity
+        await write_parts(session, ctx, movement, [(lot, -part)], portion_id=portion.id)
+        portion.status = PortionStatus.USED
+    check_portioned_lot(lot, portions)
+    await repository.add_declared_loss(
+        session,
+        StockDeclaredLoss(
+            company_id=ctx.company_id,
+            created_by=ctx.user_id,
+            item_id=item.id,
+            quantity=quantity,
+            input_quantity=to_display(quantity, Unit(item.unit)),
+            input_unit=item.unit,
+            cause=payload.cause,
+            occurred_at=movement.effective_at,
+            notes=payload.justification,
+            actor_name=ctx.name,
+            device_id=str(device_id) if device_id else None,
+            movement_id=movement.id,
+            lot_id=lot.id,
+        ),
+    )
+    await session.commit()
+    logger.info(
+        "inventory_lot_loss_registered",
+        extra={"company_id": str(ctx.company_id), "lot_id": str(lot.id), "movement_id": str(movement.id), "actor_id": str(ctx.user_id)},
+    )
+    return await get_lot_out(session, ctx, lot.id)
+
+
+async def loss_labels_to_restore(
+    session: AsyncSession, ctx: SecurityContext, original: StockMovement
+) -> list[StockLotPortion]:
+    """The labels a loss line took (those its allocations name), locked, to be put back by its
+    reversal (Inventory 39 §6.5). A label no longer `used`, or touched by a later line, means the
+    loss cannot be undone: `LOSS_REVERSAL_NOT_ALLOWED`. Nothing for a line without labels."""
+    allocations = (
+        await repository.allocations_of_movements(session, company_id=ctx.company_id, movement_ids=[original.id])
+    ).get(original.id, [])
+    portion_ids = sorted({a.portion_id for a in allocations if a.portion_id is not None})
+    if not portion_ids:
+        return []
+    lot_ids = sorted({a.lot_id for a in allocations if a.lot_id is not None})
+    portions: list[StockLotPortion] = []
+    for lot_id in lot_ids:
+        locked = await repository.portions_for_update(session, company_id=ctx.company_id, lot_id=lot_id)
+        portions += [portion for portion in locked if portion.id in portion_ids]
+    touched = await repository.portions_touched_after(
+        session, company_id=ctx.company_id, portion_ids=portion_ids, entry_number=original.entry_number
+    )
+    if touched or any(portion.status != PortionStatus.USED for portion in portions):
+        raise errors.loss_reversal_not_allowed()
+    return portions
+
+
+async def restore_loss_labels(session: AsyncSession, ctx: SecurityContext, portions: list[StockLotPortion]) -> None:
+    """The labels of a reversed loss are in the stock again, with the balance the reversal gave back."""
+    for portion in portions:
+        portion.status = PortionStatus.STORED
+    for lot_id in sorted({portion.lot_id for portion in portions}):
+        lot = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id)
+        assert lot is not None
+        check_portioned_lot(lot, await repository.portions_for_update(session, company_id=ctx.company_id, lot_id=lot_id))
 
 
 # --- public reads for the production module (production decision 93 C) ------------------------

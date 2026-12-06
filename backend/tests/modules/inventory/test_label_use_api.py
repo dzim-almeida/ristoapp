@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import func, select
 
+from src.modules.inventory.schemas.lots import DiscardRequest
 from src.modules.inventory.database.model import StockLabelUse, StockLot, StockLotAllocation, StockLotPortion, StockMovement
 from src.modules.inventory.public import InventoryContractError
 from src.modules.inventory.services import lots
@@ -145,7 +146,7 @@ async def test_a_discarded_label(client, as_cook, db_session, count_ctx, sauce, 
     """Case 05: no reading to return."""
     portioned.expires_at = portioned.produced_at + timedelta(minutes=1)
     await db_session.flush()
-    await lots.discard_lot(db_session, count_ctx, portioned.id)
+    await lots.discard_lot(db_session, count_ctx, portioned.id, DiscardRequest(justification="Validade vencida na câmara"))
 
     response = await read(client, as_cook, portioned)
 

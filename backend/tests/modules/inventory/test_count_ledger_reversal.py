@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import select
 
+from src.modules.inventory.schemas.lots import DiscardRequest
 from src.modules.inventory.database.model import InventoryItem, StockLotAllocation, StockMovement
 from src.modules.inventory.public import (
     CountLotLine,
@@ -145,7 +146,7 @@ async def test_a_label_discarded(db_session, count_ctx, sauce, make_lot):
     label, ref = await _found(db_session, count_ctx, sauce, lot)
     lot.expires_at = lot.produced_at + timedelta(minutes=1)
     await db_session.flush()
-    await lots.discard_lot(db_session, count_ctx, lot.id)
+    await lots.discard_lot(db_session, count_ctx, lot.id, DiscardRequest(justification="Validade vencida na câmara"))
 
     with pytest.raises(CountReversalLabelError):
         await reverse(db_session, count_ctx, ref, sauce)

@@ -95,7 +95,7 @@ As de backend primeiro. As de frontend esperam a **rodada de design** da série 
 |-------|------|--------|--------|----------|----------|------------|
 | 1 | [Inventory 37 — Data do estorno em ciclo fechado e leituras por ciclo](../inventory/completed/SPEC-37-CYCLE-DATES-READS-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-06) | 145, 148, 149 | — |
 | 2 | [Stock-Count 29 — Fechamento de ciclo e contagem tardia](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) | `stock-count` | Backend + migração | Concluída (2026-12-06) | 142 a 145, 150, D7 | 1 |
-| 3 | [Inventory 39 — Perda no livro e o app do cozinheiro só consulta](../inventory/SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md) | `inventory` | Backend + migração | Backlog | 149, 158 a 163 | 1 |
+| 3 | [Inventory 39 — Perda no livro e o app do cozinheiro só consulta](../inventory/completed/SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md) | `inventory` | Backend + migração | Concluída (2026-12-06) | 149, 158 a 163 | 1 |
 | 4 | [Stock-Count 30 — CMV por ciclo fechado e relatório sem vendas](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) | `stock-count` | Backend | Backlog | 146 a 148, 164, 167 | 1, 2, 3 |
 | 5 | [Inventory 38 — Leitura como baixa total e estorno da leitura](../inventory/SPEC-38-LABEL-READING-TOTAL-INVENTORY.md) | `inventory` | Backend | Backlog | 151 a 153, 159 | 1, 3 |
 | 6 | [Stock-Count 31 — Etiqueta não lida, pote irregular e etiqueta usada achada](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) | `stock-count` | Backend + migração | Backlog | 153 a 155 | 2, 5 |

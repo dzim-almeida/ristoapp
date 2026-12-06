@@ -8,6 +8,7 @@ from decimal import Decimal
 
 import pytest
 
+from src.modules.inventory.database.model import StockDeclaredLoss
 from src.modules.inventory.public import LossCause, LossLine, StockOrigin, StockReference, declare_losses
 from src.modules.stock_count.constants import DEFAULT_TIMEZONE
 from src.modules.stock_count.services import declared_losses as view
@@ -18,18 +19,45 @@ from tests.modules.stock_count.test_reversal_api import counted, reverse
 pytestmark = pytest.mark.anyio
 
 URL = f"{STOCK_COUNT_URL}/declared-losses"
-LOSSES_URL = "/api/v1/inventory/declared-losses"
 
 
 def ago(**delta) -> datetime:
     return datetime.now(UTC) - timedelta(**delta)
 
 
+_ROWS: dict = {}
+
+
+@pytest.fixture(autouse=True)
+def _row_writer(db_session, cook_a, stockist_a, admin_a, as_cook, as_stockist, as_admin):
+    """Since Inventory 39 the app no longer declares a loss with a past date: the rows this view reads
+    (the ones that explain a window) are written straight into the database."""
+    authors = {
+        as_cook["Authorization"]: (cook_a[0], "Cozinheiro A"),
+        as_stockist["Authorization"]: (stockist_a[0], "Estoquista A"),
+        as_admin["Authorization"]: (admin_a[0], "Admin A"),
+    }
+    _ROWS.update(session=db_session, authors=authors)
+
+
 async def declare(client, headers, item, quantity: str = "2", cause: str = "spoiled", **fields) -> dict:
-    body = {"item_id": str(item.id), "quantity": quantity, "unit": "kg", "cause": cause}
-    response = await client.post(LOSSES_URL, json=body | fields, headers=headers)
-    assert response.status_code == 201, response.text
-    return response.json()["data"]
+    session = _ROWS["session"]
+    author, name = _ROWS["authors"][headers["Authorization"]]
+    when = datetime.fromisoformat(fields["occurred_at"]) if "occurred_at" in fields else datetime.now(UTC)
+    loss = StockDeclaredLoss(
+        company_id=item.company_id, created_by=author.id, item_id=item.id, quantity=Decimal(quantity) * 1000,
+        input_quantity=Decimal(quantity), input_unit="kg", cause=cause, occurred_at=when, notes=fields.get("notes"),
+        actor_name=name,
+    )  # fmt: skip
+    session.add(loss)
+    await session.flush()
+    return {"id": str(loss.id)}
+
+
+async def cancel(loss_id: str) -> None:
+    loss = await _ROWS["session"].get(StockDeclaredLoss, uuid.UUID(loss_id))
+    loss.cancelled_at, loss.cancelled_by, loss.cancelled_by_name = datetime.now(UTC), loss.created_by, "Cozinheiro A"
+    await _ROWS["session"].flush()
 
 
 async def listed(client, headers, **params) -> list[dict]:
@@ -122,7 +150,7 @@ async def test_larger_than_what_left(client, as_admin, as_cook, tomato):
 async def test_a_cancelled_loss(client, as_admin, as_cook, tomato):
     """Case 06."""
     loss = await declare(client, as_cook, tomato)
-    assert (await client.delete(f"{LOSSES_URL}/{loss['id']}", headers=as_cook)).status_code == 204
+    await cancel(loss["id"])
 
     [row] = await listed(client, as_admin)
 
@@ -184,7 +212,7 @@ async def test_the_summary_before_any_count(client, as_admin, as_cook, tomato):
     """Case 09."""
     await declare(client, as_cook, tomato)
     gone = await declare(client, as_cook, tomato)
-    await client.delete(f"{LOSSES_URL}/{gone['id']}", headers=as_cook)
+    await cancel(gone["id"])
 
     data = await summary(client, as_admin)
 
@@ -200,7 +228,7 @@ async def test_the_summary_after_a_count(client, as_admin, as_stockist, as_cook,
     await declare(client, as_cook, tomato, "1")
     await declare(client, as_cook, onion, "1")
     gone = await declare(client, as_cook, onion, "1")
-    await client.delete(f"{LOSSES_URL}/{gone['id']}", headers=as_cook)
+    await cancel(gone["id"])
 
     admin = await summary(client, as_admin)
     stockist = await summary(client, as_stockist)

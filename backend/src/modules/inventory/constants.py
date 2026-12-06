@@ -40,10 +40,9 @@ ACTOR_NAME_MAX_LENGTH = 150
 MOVEMENT_REASON_TYPED_MAX_LENGTH = 200
 MOVEMENT_CODE_LENGTH = 8  # "MV-" + the first 8 hex chars of the id (decision 29)
 # Lines a reversal may undo, once and in full (decision 11); values of MovementType
-# Only the Entrada is made, and undone, by hand (count decision 102)
-REVERSIBLE_TYPES = frozenset({"purchase"})
+# The Entrada and the loss; Inventory 40 adds the other manual types (count decisions 102, 160, 164)
+REVERSIBLE_TYPES = frozenset({"purchase", "waste"})
 DECLARED_LOSS_NOTES_MAX_LENGTH = 500
-MY_MOVEMENTS_DAYS = 7  # provisional (count decision 126, P23)
 MOVEMENT_HISTORY_SEARCH_MAX_LENGTH = 120
 REVERSAL_REASON_MIN_LENGTH = 10  # justification of a reversal (decision 14)
 

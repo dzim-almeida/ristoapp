@@ -1,13 +1,13 @@
-"""Operational 09: declared losses with the PIN, the movements of the kitchen and the separation gone
-from the device (cases 10 to 15)."""
+"""Operational 09: the loss of a raw item with the PIN and the separation gone from the device (cases 10,
+13 and 15). Revised by Inventory 39: the loss writes the ledger; the correction, the cancellation and
+the movements of the kitchen left the device (count decision 159)."""
 
 import uuid
-from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 
-from src.modules.inventory.database.model import StockDeclaredLoss
+from src.modules.inventory.database.model import StockDeclaredLoss, StockMovement
 from tests.modules.operational.conftest import API, PIN, device_cookie, error
 
 pytestmark = pytest.mark.anyio
@@ -40,7 +40,10 @@ def who(operator, pin: str = PIN) -> dict:
 
 
 def declare(client, headers, operator, item, *, pin: str = PIN, quantity: str = "0.5"):
-    body = {"item_id": str(item.id), "quantity": quantity, "unit": "kg", "cause": "spoiled"} | who(operator, pin)
+    body = {
+        "item_id": str(item.id), "quantity": quantity, "unit": "kg", "cause": "spoiled",
+        "justification": "Caiu da bancada de inox",
+    } | who(operator, pin)  # fmt: skip
     return client.post(LOSSES_URL, json=body, headers=headers)
 
 
@@ -57,33 +60,15 @@ async def stored(session, loss: dict) -> StockDeclaredLoss:
 
 
 async def test_declaring_with_the_pin(client, db_session, device, as_device, bruno, kitchen):
-    """Case 10."""
+    """Case 10: a waste line now, with the author and the device, and the loss linked to it."""
     loss = await declared(client, as_device, bruno, kitchen["tomate"])
 
     row = await stored(db_session, loss)
+    waste = await db_session.get(StockMovement, row.movement_id)
     assert (loss["actor_name"], loss["quantity"], row.created_by, row.device_id) == ("Bruno", "0.500", bruno.id, str(device[0].id))
-
-
-async def test_correcting_only_the_own_loss(client, as_device, bruno, marcos, kitchen):
-    """Case 11."""
-    loss = await declared(client, as_device, bruno, kitchen["tomate"])
-    body = {"quantity": "0.3", "unit": "kg"}
-
-    own = await client.patch(f"{LOSSES_URL}/{loss['id']}", json=body | who(bruno), headers=as_device)
-    other = await client.patch(f"{LOSSES_URL}/{loss['id']}", json=body | who(marcos), headers=as_device)
-
-    assert (own.status_code, own.json()["data"]["quantity"]) == (200, "0.300")
-    assert (other.status_code, error(other)["code"]) == (403, "DECLARED_LOSS_NOT_YOURS")
-
-
-async def test_cancelling_with_the_pin(client, db_session, as_device, bruno, kitchen):
-    """Case 12."""
-    loss = await declared(client, as_device, bruno, kitchen["tomate"])
-
-    response = await client.post(f"{LOSSES_URL}/{loss['id']}/cancellation", json=who(bruno), headers=as_device)
-
-    assert response.status_code == 204, response.text
-    assert (await stored(db_session, loss)).cancelled_by_name == "Bruno"
+    assert (waste.movement_type, waste.created_by, waste.device_id, waste.notes) == (
+        "waste", bruno.id, str(device[0].id), "Caiu da bancada de inox",
+    )  # fmt: skip
 
 
 async def test_a_wrong_pin_writes_nothing(client, db_session, as_device, bruno, kitchen):
@@ -94,26 +79,19 @@ async def test_a_wrong_pin_writes_nothing(client, db_session, as_device, bruno, 
     assert await db_session.scalar(select(func.count()).select_from(StockDeclaredLoss)) == 0
 
 
-async def test_the_movements_of_the_last_twelve_hours(client, db_session, as_device, bruno, marcos, kitchen):
-    """Case 14: every cook, a filter by name, nothing older than 12 hours."""
-    old = await declared(client, as_device, bruno, kitchen["tomate"])
-    await db_session.execute(
-        update(StockDeclaredLoss)
-        .where(StockDeclaredLoss.id == uuid.UUID(old["id"]))
-        .values(created_at=datetime.now(UTC) - timedelta(hours=13))
-    )
-    await declared(client, as_device, bruno, kitchen["cebola"])
-    await declared(client, as_device, marcos, kitchen["tomate"])
-    url = f"{API}/inventory/kitchen-movements"
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("get", "/inventory/kitchen-movements"),
+        ("patch", f"/inventory/declared-losses/{uuid.uuid4()}"),
+        ("post", f"/inventory/declared-losses/{uuid.uuid4()}/cancellation"),
+    ],
+)
+async def test_the_correction_and_the_movements_left_the_device(client, as_device, bruno, method, path):
+    """Case 11 and 12, revised: the routes answer 404 or 405 (Inventory 39)."""
+    response = await client.request(method.upper(), f"{API}{path}", json=who(bruno) if method != "get" else None, headers=as_device)
 
-    every = (await client.get(url, headers=as_device)).json()
-    only = (await client.get(url, params={"actor_name": "Bruno"}, headers=as_device)).json()
-
-    assert sorted(row["actor_name"] for row in every["data"]) == ["Bruno", "Marcos"]
-    assert {row["can_edit"] for row in every["data"]} == {True}
-    assert [(row["actor_name"], row["item"]["name"]) for row in only["data"]] == [("Bruno", "Cebola Branca")]
-    client.cookies.clear()
-    assert (await client.get(url)).status_code == 401
+    assert response.status_code in (404, 405)
 
 
 @pytest.mark.parametrize(

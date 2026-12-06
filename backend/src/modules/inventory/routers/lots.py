@@ -1,4 +1,5 @@
-"""Lot routes (Inventory 17 §4). Every role reads and discards (decision 69); no values in R$."""
+"""Lot routes (Inventory 17 §4). Every role reads; only admin and stockist write (Inventory 39, count
+decision 159); no values in R$."""
 
 import uuid
 from typing import Annotated
@@ -10,7 +11,15 @@ from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import CurrentContext
 from src.modules.inventory.dependencies import InventoryWriterContext
-from src.modules.inventory.schemas.lots import AnyLotListOut, AnyLotOut, ListLotsQuery, LotByCodeQuery, LotsSummaryOut
+from src.modules.inventory.schemas.lots import (
+    AnyLotListOut,
+    AnyLotOut,
+    DiscardRequest,
+    ListLotsQuery,
+    LotByCodeQuery,
+    LotLossRequest,
+    LotsSummaryOut,
+)
 from src.modules.inventory.schemas.labels import LabelPrintRequest, LotInputOut, LotLabelsOut, LotMovementOut
 from src.modules.inventory.services import labels, lots
 
@@ -45,9 +54,16 @@ async def get_lot(lot_id: uuid.UUID, ctx: CurrentContext, session: AsyncSession 
 
 @router.post("/lots/{lot_id}/discard", response_model=SuccessResponse[AnyLotOut])
 async def discard_lot(
-    lot_id: uuid.UUID, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+    lot_id: uuid.UUID, payload: DiscardRequest, ctx: InventoryWriterContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[AnyLotOut]:
-    return SuccessResponse(data=await lots.discard_lot(session, ctx, lot_id))
+    return SuccessResponse(data=await lots.discard_lot(session, ctx, lot_id, payload))
+
+
+@router.post("/lots/{lot_id}/losses", response_model=SuccessResponse[AnyLotOut])
+async def register_lot_loss(
+    lot_id: uuid.UUID, payload: LotLossRequest, ctx: InventoryWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[AnyLotOut]:
+    return SuccessResponse(data=await lots.register_lot_loss(session, ctx, lot_id, payload))
 
 
 # --- labels, prints, history and origin (Inventory 19) ------------------------------------------
@@ -60,7 +76,7 @@ async def lot_labels(lot_id: uuid.UUID, ctx: CurrentContext, session: AsyncSessi
 
 @router.post("/lots/{lot_id}/label-prints", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[LotLabelsOut])
 async def register_label_prints(
-    lot_id: uuid.UUID, payload: LabelPrintRequest, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+    lot_id: uuid.UUID, payload: LabelPrintRequest, ctx: InventoryWriterContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[LotLabelsOut]:
     return SuccessResponse(data=await labels.register_label_prints(session, ctx, lot_id, payload))
 

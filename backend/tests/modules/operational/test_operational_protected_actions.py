@@ -197,7 +197,7 @@ async def test_discarding_with_the_pin_writes_the_author_and_the_device(client, 
     """Operational 05 · case 8."""
     lot = await make_lot(kitchen["molho_item"], code="OP-2026-501", quantity=1500, expires_in=-1)
 
-    response = await client.post(f"{API}/inventory/lots/{lot.id}/discard", json=_who(bruno), headers=as_device)
+    response = await client.post(f"{API}/inventory/lots/{lot.id}/discard", json=_who(bruno) | {"justification": "Validade vencida na câmara"}, headers=as_device)
 
     assert response.status_code == 200, response.text
     [line] = await db_session.scalars(
@@ -252,7 +252,7 @@ async def test_device_of_another_company_cannot_act_on_this_one(client, db_sessi
     foreign = device_cookie(token)
 
     completion = await _complete(client, foreign, order, foreign_cook)
-    discard = await client.post(f"{API}/inventory/lots/{lot.id}/discard", json=_who(foreign_cook), headers=foreign)
+    discard = await client.post(f"{API}/inventory/lots/{lot.id}/discard", json=_who(foreign_cook) | {"justification": "Validade vencida na câmara"}, headers=foreign)
 
     assert (completion.status_code, discard.status_code) == (404, 404)
     assert (await _order(db_session, order)).status == "pending"

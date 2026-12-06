@@ -4,7 +4,7 @@ from fastapi import status
 
 from decimal import Decimal
 
-from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
+from src.core.errors import AppError, ConflictError, NotFoundError
 from src.core.schemas import ErrorDetail
 from src.modules.inventory.constants import (
     CATEGORY_LIMIT_PER_COMPANY,
@@ -158,24 +158,6 @@ def received_at_in_future() -> AppError:
 # --- declared losses (Inventory 29) -----------------------------------------------------------
 
 
-def declared_loss_raw_only() -> AppError:
-    return AppError(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        code="DECLARED_LOSS_RAW_ONLY",
-        message="A perda declarada é só de insumos comprados. Para o semi-preparado, leia a etiqueta.",
-        field="item_id",
-    )
-
-
-def declared_loss_in_future() -> AppError:
-    return AppError(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        code="DECLARED_LOSS_IN_FUTURE",
-        message="A data da perda não pode ser no futuro.",
-        field="occurred_at",
-    )
-
-
 def declared_loss_quantity_invalid() -> AppError:
     return AppError(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -185,19 +167,39 @@ def declared_loss_quantity_invalid() -> AppError:
     )
 
 
-def declared_loss_closed() -> AppError:
+def loss_exceeds_stock() -> AppError:
+    """No number in the text: the cook never sees the balance (count decisions 122 and 159)."""
     return ConflictError(
-        code="DECLARED_LOSS_CLOSED",
-        message="Este insumo já foi contado depois desta data. Peça a um administrador.",
+        code="LOSS_EXCEEDS_STOCK",
+        message="A quantidade é maior que o estoque registrado. Confira a quantidade ou avise o responsável.",
+        field="quantity",
     )
 
 
-def declared_loss_not_yours() -> AppError:
-    return ForbiddenError(code="DECLARED_LOSS_NOT_YOURS", message="Só quem declarou pode alterar esta perda.")
+def loss_semi_by_lot() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="LOSS_SEMI_BY_LOT",
+        message="Perda de semi-preparado é registrada na tela de lotes.",
+        field="item_id",
+    )
 
 
-def declared_loss_not_found() -> AppError:
-    return NotFoundError(code="DECLARED_LOSS_NOT_FOUND", message="Perda declarada não encontrada.")
+def lot_expired_use_discard() -> AppError:
+    return ConflictError(code="LOT_EXPIRED_USE_DISCARD", message="Lote vencido: use Descartar vencido.")
+
+
+def lot_loss_portions_invalid() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="LOT_LOSS_PORTIONS_INVALID",
+        message="Escolha etiquetas que estejam em estoque neste lote. Em lote inteiro, não escolha etiquetas.",
+        field="portion_numbers",
+    )
+
+
+def loss_reversal_not_allowed() -> AppError:
+    return ConflictError(code="LOSS_REVERSAL_NOT_ALLOWED", message="Uma etiqueta desta perda já foi usada de novo.")
 
 
 def package_quantity_not_exact() -> AppError:

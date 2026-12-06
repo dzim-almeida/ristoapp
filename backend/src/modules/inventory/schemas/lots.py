@@ -6,11 +6,11 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from src.core.schemas import PaginationParams
-from src.modules.inventory.constants import LOT_SEARCH_MAX_LENGTH
-from src.modules.inventory.database.model import LotPortionKind, PortioningKind, PortionStatus
+from src.modules.inventory.constants import LOT_SEARCH_MAX_LENGTH, MOVEMENT_REASON_MAX_LENGTH, REVERSAL_REASON_MIN_LENGTH
+from src.modules.inventory.database.model import LossCause, LotPortionKind, PortioningKind, PortionStatus
 from src.modules.inventory.schemas.conservation_modes import ShelfLifeOut
 from src.modules.inventory.schemas.items import Unit
 
@@ -162,3 +162,28 @@ class LotCookOut(LotCookListOut):
 
 AnyLotListOut = LotListOut | LotCookListOut
 AnyLotOut = LotOut | LotCookOut
+
+
+# Defined here, not in label_uses.py, which imports this module (Inventory 39 §5)
+PortionNumber = Annotated[int, Field(ge=1, le=1000)]
+
+Justification = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=REVERSAL_REASON_MIN_LENGTH, max_length=MOVEMENT_REASON_MAX_LENGTH),
+]
+
+
+class LotLossRequest(BaseModel):
+    """Count decision 162: the labels lost, or the whole pot of a whole lot (no portion numbers)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cause: LossCause
+    justification: Justification
+    portion_numbers: Annotated[list[PortionNumber], Field(max_length=1000)] = []
+
+
+class DiscardRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    justification: Justification  # count decision 163

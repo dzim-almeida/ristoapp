@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import pytest
 from sqlalchemy import select
 
+from src.modules.inventory.schemas.lots import DiscardRequest
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import public
 from src.modules.inventory.database.model import StockLotPortion, StockMovement
@@ -72,7 +73,7 @@ async def test_discard_with_device_writes_it_in_the_ledger(db_session, molho, ma
     """Inventory 22 · case 5."""
     lot = await make_lot(molho, code="OP-2026-005", quantity=1500, expires_in=-1)
 
-    out = await public.discard_lot(db_session, _cook(cook_a, company_a), lot.id, device_id=DEVICE_ID)
+    out = await public.discard_lot(db_session, _cook(cook_a, company_a), lot.id, DiscardRequest(justification="Validade vencida na câmara"), device_id=DEVICE_ID)
 
     [line] = await _waste_lines(db_session, molho)
     assert out.status == "depleted"
@@ -93,6 +94,6 @@ async def test_writes_without_device_stay_as_today(db_session, molho, make_lot, 
     """Inventory 22 · case 8 (the expired loss of a separation left with Stock-Count 22)."""
     expired = await make_lot(molho, code="OP-2026-008", quantity=1000, expires_in=-1)
 
-    await public.discard_lot(db_session, _cook(cook_a, company_a), expired.id)
+    await public.discard_lot(db_session, _cook(cook_a, company_a), expired.id, DiscardRequest(justification="Validade vencida na câmara"))
 
     assert [line.device_id for line in await _waste_lines(db_session, molho)] == [None]

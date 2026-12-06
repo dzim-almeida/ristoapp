@@ -12,8 +12,6 @@ from src.modules.auth.router import router as auth_router
 from src.modules.inventory.routers.categories import router as inventory_categories_router
 from src.modules.inventory.routers.conservation_modes import router as inventory_conservation_modes_router
 from src.modules.inventory.routers.items import router as inventory_items_router
-from src.modules.inventory.routers.declared_losses import router as inventory_declared_losses_router
-from src.modules.inventory.routers.kitchen_movements import router as inventory_kitchen_movements_router
 from src.modules.inventory.routers.label_uses import router as inventory_label_uses_router
 from src.modules.inventory.routers.lots import router as inventory_lots_router
 from src.modules.inventory.routers.movements import router as inventory_movements_router
@@ -108,9 +106,7 @@ def create_app() -> FastAPI:
     app.include_router(inventory_movements_router)
     app.include_router(inventory_conservation_modes_router)
     app.include_router(inventory_lots_router)
-    app.include_router(inventory_declared_losses_router)
     app.include_router(inventory_label_uses_router)
-    app.include_router(inventory_kitchen_movements_router)
     app.include_router(recipes_categories_router)
     app.include_router(recipes_recipes_router)
     app.include_router(production_orders_router)

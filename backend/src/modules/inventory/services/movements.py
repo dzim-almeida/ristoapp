@@ -13,6 +13,7 @@ from src.modules.auth.public import SecurityContext, verify_user_password
 from src.modules.inventory import errors
 from src.modules.inventory.constants import (
     DISPLAY_COST_PLACES,
+    EXPIRED_LOSS_REASON,
     MONEY_PLACES,
     MOVEMENT_CODE_LENGTH,
     QUANTITY_PLACES,
@@ -314,10 +315,13 @@ async def reverse_movement(
         raise errors.production_movement_not_reversible()  # zero edits (production decision 25)
     if original.movement_type not in REVERSIBLE_TYPES:
         raise errors.movement_not_reversible()
+    if original.movement_type == MovementType.WASTE and original.reason == EXPIRED_LOSS_REASON:
+        raise errors.movement_not_reversible()  # the lot expired: giving the balance back only leads to another discard (D3)
     if await repository.is_reversed(session, company_id=ctx.company_id, movement_id=original.id):
         raise errors.movement_already_reversed()
     if not item.is_active:
         raise errors.item_inactive()
+    labels = await lots.loss_labels_to_restore(session, ctx, original)  # LOSS_REVERSAL_NOT_ALLOWED (Inventory 39)
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
     assert latest is not None  # the original itself is a line of the item
     if latest.balance_after - original.quantity < 0:
@@ -349,6 +353,7 @@ async def reverse_movement(
             effective_at = ledger.reversal_effective_at(item, original, datetime.now(UTC))
             await ledger.append(session, ctx, reversal, effective_at=effective_at)
             await lots.write_parts(session, ctx, reversal, parts)
+            await lots.restore_loss_labels(session, ctx, labels)
     except IntegrityError as exc:
         # A race lost on the unique index: same answer as without the race (D4)
         if constraint_name(exc) == _REVERSAL_UNIQUE_INDEX:
