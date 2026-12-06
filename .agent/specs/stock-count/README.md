@@ -226,8 +226,8 @@ Decisões D1 a D8 do [acordo, Revisão 8](../../docs/stock-count/ACORDO-CONTAGEM
 | Inventory 30 (leitura, devolução e sobra) | Concluída | Verificar se o estorno da leitura pela validação (D5) muda a devolução ou a sobra desta spec. Sobra continua pelo custo médio (decisão 87; sem mudança de custo) |
 | Stock-Count 31 (etiqueta não encontrada e validação) | Backlog | Classificação "Descartada" ou "Saída sem leitura", obrigatória antes de validar (Q4C; D4). Justificativa de 10 caracteres ou mais, sem PIN. Sem baixa automática como MISSING. Textos (D1, D2) |
 | Stock-Count 32 (telas de fechamento e conferência) | Backlog | Textos (D1, D2). Sem Causa no Resultado (D7). Sem modal de movimentações (D6). "Estoque atual" (D8) |
-| Contrato da API (Q11) | **Pendente de aprovação do usuário**, como a Q9A | `ValidateRequest` ganha `discards` (`portion_id`, `cause`, `reason`), `read_reversals` (`portion_id`) e `password`. Não aprovado. Falta dizer como o corpo informa a "Saída sem leitura" (Q4C) e a "Manter o estoque atual" (D3) |
-| Contrato da API, grupo 3 | **Pendente de aprovação do usuário**, como a Q9A | `closes_cycle` (bool) em `ExecutionListOut` (`stock_count/schemas/executions.py`), para o chip "Fecha o ciclo" (Stock-Count 32, Revisão 1) |
+| Contrato da API (Q11) | **Aprovado em 2026-12-06** (decisão 172) | `ValidateRequest` ganha `discards` (`portion_id`, `cause`, `reason`), `read_reversals` (`portion_id`) e `password`. Os detalhes do corpo para a "Saída sem leitura" (Q4C) e a "Manter o estoque atual" (D3) ficam na Stock-Count 31 (decisão 178) |
+| Contrato da API, grupo 3 | **Aprovado em 2026-12-06** (decisão 172) | `closes_cycle` (bool) em `ExecutionListOut` (`stock_count/schemas/executions.py`), para o chip "Fecha o ciclo" (Stock-Count 32, Revisão 1); o front não deriva o chip (decisão 176) |
 
 Riscos aceitos pelo usuário (D5 e D3): "Manter o estoque atual" sem evento próprio no histórico; estorno registrado no modal se perde se a página recarregar antes de validar. Nova migração só se pedido.
 

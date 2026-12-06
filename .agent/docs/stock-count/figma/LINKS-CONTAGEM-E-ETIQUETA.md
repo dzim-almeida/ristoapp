@@ -4,6 +4,8 @@ Arquivo **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **"RistoApp -
 
 > **Recriado em 2026-12-03 a partir do Figma.** O arquivo original da sessão de design não foi commitado e se perdeu. Os `node-id` vêm da página. O registro R1 a R20 (§2) foi refeito com o acordo (Revisão 6), o [progresso](../PROGRESSO-CONTAGEM-E-ETIQUETA.md) e as specs concluídas.
 
+> **Rodada 5 aprovada em 2026-12-06** (correções da ADR-003, decisões 142 a 178). As specs de frontend 10 a 15 (passos 10 a 15 do roteiro, telas) podem ser revisadas com os frames aprovados. A troca do rótulo "Esperado" por "Estoque atual" vale para os frames aprovados das rodadas 1 a 4 e para as telas da rodada 5, e está **pendente de execução no Figma**: será feita na sessão de revisão das specs de frontend, não na de documentos. Nenhum frame foi alterado nesta data.
+
 ## 1. Situação por rodada
 
 | Rodada | Seções | Frames | Situação |
@@ -12,7 +14,7 @@ Arquivo **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **"RistoApp -
 | 2 · Contagem | E e F | 36 (inclui as cópias "b" da leitura única e duas propostas da Conferência) | ✅ Aprovada; vale a F01b e as cópias "b" (R17) |
 | 3 · Gerência | G e H | 17 (12 telas e 5 propostas do bloco de CMV) | ✅ Aprovada em 2026-12-03; o bloco "CMV da semana" segue a G01f |
 | 4 · Ajustes | I (com J), K, L, M e N | 19 | ✅ Aprovada em 2026-12-03, bloco a bloco |
-| 5 · Correções da ADR-003 | Seção `1823:7192` | 15 (cópias novas; os originais não foram alterados) | 🟡 Proposta em 2026-12-06, aguarda aprovação (ver §4, "Rodada 5") |
+| 5 · Correções da ADR-003 | Seção `1823:7192` | 15 (cópias novas; os originais não foram alterados) | ✅ Aprovada em 2026-12-06 (ver §4, "Rodada 5"); a troca de "Esperado" por "Estoque atual" está aprovada e pendente de execução no Figma |
 
 Frames que não valem mais ficam no Figma até o usuário pedir para apagar: E02, E05 a E10 (substituídos pelas cópias "b"), F01c e G01b a G01e (propostas não escolhidas).
 

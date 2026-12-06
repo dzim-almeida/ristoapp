@@ -1,6 +1,6 @@
 # Progresso — série da baixa pela contagem e pela etiqueta
 
-_Registro de continuidade. Atualizado em 2026-12-03, com o backend da série na `feat/count-and-label`. Comece por aqui ao retomar a série em outra sessão ou conta._
+_Registro de continuidade. Atualizado em 2026-12-06, com o backend da série na `feat/count-and-label`. Comece por aqui ao retomar a série em outra sessão ou conta._
 
 Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141; §5 com as 29 specs e as dependências), [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) e os links do design em [`figma/LINKS-CONTAGEM-E-ETIQUETA.md`](./figma/LINKS-CONTAGEM-E-ETIQUETA.md) (revisões R1 a R20). Processo: skill `series` (fases 5 e 6) e `AGENT.md`.
 
@@ -9,8 +9,8 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | Item | Valor |
 |------|-------|
 | Branch da série | `feat/count-and-label`, saída da `chore/count-write-off-analysis` com merge da `develop` (a Contagem ainda não está na `develop`). As Stock-Count 16, 17, 18 e 23 e a Operational 09 foram feitas numa sessão na nuvem e trazidas por merge em 2026-12-03 |
-| Último commit do backend | Operational 09, revisão 2 (separação desativada no app), enviado ao `origin` |
-| Checkout | `C:/dev/ristoapp`; o trabalho que estava sem commit foi commitado (§3) |
+| Último commit | `df79ce6`, Inventory 37 (datas do estorno por ciclo e leituras do livro por ciclo), enviado ao `origin`. A divergência da decisão 149 foi resolvida pela opção (a) em 2026-12-06 (Inventory 37, Revisão 2) |
+| Checkout | `C:/dev/ristoapp` (máquina do usuário). A sessão de documentos de 2026-12-06 trabalhou em `/home/user/ristoapp` (nuvem), na mesma branch, sincronizada com o `origin`; o trabalho que estava sem commit foi commitado (§3) |
 | Banco de testes da série | `TEST_DB=local` e `TEST_DATABASE_URL=postgresql+psycopg://ristoapp:ristoapp_dev_password@localhost:5432/ristoapp_test_count` |
 | Figma | Arquivo `uQ1EIUdvEy6pG1Uu570cXb`, página nova "RistoApp - Contagem e Etiqueta" (`1504:1190`). As páginas originais não mudam |
 | Autorização | O usuário liberou commit e push na `feat/count-and-label`, um commit por spec, sem parar a cada lote; só decisões importantes. Nunca `main`, `develop`, force push, `--no-verify` nem PR |
@@ -83,9 +83,21 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
 
 ## 7. Como retomar
 
-1. Leia este arquivo, o `AGENT.md`, o acordo e os links do design.
+1. Leia este arquivo, o `AGENT.md`, o acordo (até a Revisão 10) e os links do design.
 2. `git status` e `git log -3` no checkout; confirme o §3.
 3. Backend: as specs do §2 e a Stock-Count 22 estão prontas. A revisão da Inventory 30 (R7) foi fechada em 2026-12-04.
-4. Design: fechado (§5). As decisões de tela das rodadas 3 e 4 vão para as specs de frontend (§6).
+4. Design: fechado (§5). A rodada 5 foi aprovada em 2026-12-06. A troca de "Esperado" por "Estoque atual" está aprovada e **pendente de execução no Figma**, na sessão de revisão das specs de frontend (não na de documentos). As decisões de tela das rodadas 3 e 4 vão para as specs de frontend (§6).
 5. **Limite de uso:** consulte o uso (`get_usage`) antes de cada spec ou rodada. Com **88%** em qualquer janela, pare, commite só o que estiver verde e atualize este arquivo.
-6. **Inventory 37 (ciclos, passo 1 do §7.3 do roteiro): concluída** no commit `feat(inventory): date reversals by count cycle and add cycle ledger reads`. Casos passando: os 16 da spec (18 testes no pytest, com o parametrizado da 11) em `test_reversal_dates.py`, `test_cycle_ledger_totals.py` e `test_dated_reversals.py`, mais o contrato da decisão 149 em `test_architecture.py`. Suíte completa do backend: 2623 passando. Divergência da decisão 149 registrada na spec (Revisão 1): `change_base_unit` e `post_production_output` também datam pelo fato; aguarda decisão do usuário antes de Inventory 38.
+6. **Inventory 37 (A1, ciclos, passo 1 do §7.3 do roteiro): concluída** no commit `df79ce6` (`feat(inventory): date reversals by count cycle and add cycle ledger reads`). A divergência da decisão 149 foi resolvida pela opção (a) em 2026-12-06: as seis chamadas datadas pelo fato ficam como estão, incluindo `change_base_unit` e `post_production_output`. Registrado na Inventory 37, Revisão 2, e no acordo, Revisão 10. O teste de contrato `tests/test_architecture.py` ainda marca as duas como divergência: a alteração do teste fica para uma sessão de código.
+7. **Fila a partir daqui**, nesta ordem; um commit por bloco na `feat/count-and-label`:
+   - **Bloco 0:** revisões das Stock-Count 16, 19 e 20 com o código de D3 a D5 (Sonnet).
+   - **A2:** Stock-Count 29 (Sonnet).
+   - **B:** Inventory 39 e 40 (Sonnet).
+   - **C:** Stock-Count 30 e Inventory 38 (Sonnet).
+   - **D:** Stock-Count 31 e Production 22 (Sonnet).
+   - **E:** Operational 12 (Sonnet).
+   - **Revisão das specs de frontend 10 a 15** com os frames aprovados e a troca de rótulo (Haiku).
+   - **F1 a F4:** frontend (Haiku).
+   - **Verificação final C1 a C11.**
+   - **PR para a `develop`:** só com autorização do usuário.
+8. **Modelos:** Sonnet nas specs de regra de negócio (Bloco 0, A2, B, C, D e E); Haiku nos docs e nas specs de frontend.

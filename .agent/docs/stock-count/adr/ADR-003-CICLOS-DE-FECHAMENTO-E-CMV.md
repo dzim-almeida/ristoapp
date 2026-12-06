@@ -202,6 +202,6 @@ Respostas de 2026-12-06 às perguntas das specs: Q1A (qualquer contagem completa
 - Revisão do `AGENT.md` §1 e de `rules/backend-architecture.md` §4, se a ADR for aceita, conforme a regra da ADR-002 §9.
 - Respostas às perguntas Q1 a Q10 do índice e aprovação das specs.
 - Rodada de design para as seis specs de frontend.
-- **Pendente de aprovação do usuário (como a Q9A):** mudança de contrato da API em `ValidateRequest` (`discards`, `read_reversals` e `password`). Não aprovada.
+- **Aprovada em 2026-12-06 (decisão 172, Revisão 9 do acordo):** mudança de contrato da API em `ValidateRequest` (`discards`, `read_reversals` e `password`) e `closes_cycle` em `ExecutionListOut`.
 - Revisão das specs afetadas pela Revisão 8: lista em [Stock-Count, "Revisões pendentes após a Revisão 8"](../../../specs/stock-count/README.md#revisões-pendentes-após-a-revisão-8-2026-12-06). Nenhuma spec foi alterada.
 - Registro do Figma (`LINKS-CONTAGEM-E-ETIQUETA.md`, R14 e §4 "Rodada 5"): alterado pela sessão de design, em commit local ainda não enviado (`a814a0b`). Não editar esse arquivo sem alinhar com ela.

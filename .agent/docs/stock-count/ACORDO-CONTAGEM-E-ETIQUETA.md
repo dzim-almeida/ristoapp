@@ -23,6 +23,8 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 > **Revisão 8 (2026-12-06) — conferência, validação e estorno da leitura, decisões do usuário na rodada 5 do design:** D1 a D8, na [seção própria](#revisão-8--conferência-validação-e-estorno-2026-12-06). Revistas no texto: 154 (D4) e a "perda por validade". Também revisa a R3 e a R14 do registro do Figma (D3 e D7).
 
 > **Revisão 9 (2026-12-06) — fechamento das pendências da Revisão 8, decisões do usuário em grupos de 3:** decisões 168 a 178, na [seção própria](#revisão-9--fechamento-das-pendências-da-revisão-8-2026-12-06). Nenhuma spec foi alterada nesta revisão; as mudanças de texto ficam para a implementação.
+>
+> **Revisão 10 (2026-12-06) — aprovações do usuário:** Revisão 9 aprovada integralmente (inclusive a 172), rodada 5 do design aprovada, rótulo "Estoque atual" aprovado (pendente de execução no Figma) e divergência da decisão 149 resolvida (Inventory 37, Revisão 2). Seção própria: [Revisão 10](#revisão-10--aprovações-de-2026-12-06).
 
 ---
 
@@ -384,3 +386,15 @@ Origem `[U]`: respostas do usuário aos grupos 1 a 4 da lista de pendências da 
 | 178 | "Manter o estoque atual" é tratada na **Stock-Count 31** (backlog), que é dona da mudança na validação. A Stock-Count 16 não é reaberta | [U] (11A) |
 
 **Nota:** as specs não foram alteradas nesta revisão. As mudanças de texto e de critério nas specs 16, 19, 20, 31 e 32 entram na implementação de cada uma.
+
+## Revisão 10 — aprovações de 2026-12-06
+
+Origem `[U]`: aprovações do usuário em 2026-12-06 sobre a Revisão 9 e as rodadas de design. Nesta revisão, só a Inventory 37 ganha nota (Revisão 2); as demais mudanças de texto e de código ficam para as sessões de implementação.
+
+| Nº | Aprovação | Origem |
+|----|-----------|--------|
+| A1 | Revisão 9 (decisões 168 a 178) aprovada integralmente, inclusive a 172: contrato de `ValidateRequest` (`discards`, `read_reversals`, `password`) e `closes_cycle` em `ExecutionListOut`. Deixa de estar pendente de aprovação (ADR-003 e índice da Stock-Count) | [U] 2026-12-06 |
+| A2 | Rodada 5 do design (correções da ADR-003, seção `1823:7192` no Figma) aprovada. As specs de frontend 10 a 15 (passos 10 a 15 do roteiro) podem ser revisadas com os frames aprovados | [U] 2026-12-06 |
+| A3 | Troca do rótulo "Esperado" por "Estoque atual" aprovada nos frames aprovados das rodadas 1 a 4 e nas telas da rodada 5. **Pendente de execução no Figma**: será feita na sessão de revisão das specs de frontend, não na de documentos | [U] 2026-12-06 |
+| A4 | Divergência da decisão 149 (Inventory 37, Revisão 1) resolvida pela opção (a): as seis chamadas de `ledger.append` datadas pelo fato ficam como estão, incluindo `items.change_base_unit` e `production_output.post_production_output`. A decisão 149 passa a ter essas duas exceções. Registrado na Inventory 37, Revisão 2 | [U] 2026-12-06 |
+| A5 | Teste de contrato `tests/test_architecture.py`: as duas exceções passam a ser aceitas. A alteração do teste fica para uma sessão de código; nenhum `.py` foi alterado nesta revisão | [U] 2026-12-06 |
