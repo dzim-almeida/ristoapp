@@ -311,7 +311,7 @@ Origem `[U]`: ditada ou confirmada pelo usuário em 2026-12-06. Detalhes e diver
 
 | Nº | Decisão | Origem |
 |----|---------|--------|
-| 142 | Fechamento semanal: toda segunda-feira, todos os insumos ativos são medidos na mesma data. O ciclo vai de um fechamento ao seguinte | [U] |
+| 142 | Fechamento: qualquer contagem completa de todos os insumos ativos fecha o ciclo, em qualquer dia (Q1A). A rotina de referência é a segunda-feira. O ciclo vai de um fechamento ao seguinte | [U] |
 | 143 | Contagem parcial avulsa, no meio da semana, para itens caros. Não fecha ciclo; é datada na data da contagem (D7) | [U] |
 | 144 | Corte no primeiro envio da contagem de fechamento; a validação só confirma. Revisa a 119 | [U] |
 | 145 | Insumo ativo sem medição no fechamento: ciclo incompleto, fora do relatório. A validação aponta o insumo, sem bloqueio. Contagem tardia datada no fechamento completa o ciclo | [U] |
@@ -323,10 +323,10 @@ Origem `[U]`: ditada ou confirmada pelo usuário em 2026-12-06. Detalhes e diver
 | 151 | Leitura de etiqueta é baixa total: sem quantidade, sem sobra e sem devolução pela leitura. Revisa a exigência de quantidade no lote inteiro | [U] |
 | 152 | Correção de leitura feita por engano: estorno da linha pelo admin. Semi com lote não aceita ajuste manual (P2A) | [U] |
 | 153 | Pote inteiro: baixa só ao acabar; a contagem pesa o resto. Pesagem irregular quando o peso passa do saldo, com tolerância de 5% do saldo; sugere nova etiqueta, com opção de imprimir (P5A) | [U] |
-| 154 | Etiqueta não lida: não bloqueia a validação. O validador classifica como perda por validade ou saída sem leitura. A baixa automática como MISSING sai. Revisa a 111 | [U] |
-| 155 | Etiqueta "usada" achada na contagem: pendência, corrigida pelo estorno | [U] |
+| 154 | Etiqueta não lida: a validação espera a classificação do validador (Q4C, **provisória**; migração para a sugestão automática, Q4A, prevista). O validador classifica como perda por validade ou saída sem leitura. A baixa automática como MISSING sai. Revisa a 111 | [U] |
+| 155 | Etiqueta "usada" achada na contagem: pendência. Devolução pela contagem só para etiqueta que saiu por contagem ou descarte; leitura e perda se corrigem pelo estorno (Q5A) | [U] |
 | 156 | Validade herdada da leitura é ignorada: o lote novo segue a validade da ficha. Risco aceito | [U] |
-| 157 | Concluir OP exige o check "etiqueta lida", declaração que não depende da leitura em si | [U] |
+| 157 | Concluir OP exige o check "etiqueta lida", declaração que não depende da leitura em si. A leitura de etiqueta acontece só fora da OP (Q6A) | [U] |
 | 158 | Cancelar OP com perda grava o bruto até o saldo que existe, e avisa o restante (P8A) | [U] |
 | 159 | Cozinheiro não vê Movimentações nem "Minhas movimentações". Vê Estoque só com nome e unidade. Lança perda pela linha do insumo, na tela de insumos no aparelho (P7A). Revisa a 122 | [U] |
 | 160 | Perda do cozinheiro grava no livro como Perda, com causa, justificativa e confirmação, com PIN. Correção ou cancelamento só pelo admin, por estorno. Revisa a 106 | [U] |

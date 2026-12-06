@@ -26,7 +26,7 @@ O código atual já tem o corte no primeiro envio (`stock_count/services/measure
 
 ### 2.1. Ciclo de fechamento comum
 
-1. **Fechamento semanal.** Toda segunda-feira, todos os insumos ativos são medidos na mesma data. O ciclo vai de um fechamento ao seguinte (decisões 142 e 144).
+1. **Fechamento.** Qualquer contagem completa de todos os insumos ativos fecha o ciclo, em qualquer dia (Q1A). A rotina de referência é a segunda-feira. O ciclo vai de um fechamento ao seguinte (decisões 142 e 144).
 2. **Contagem parcial avulsa.** Itens caros podem ser contados no meio da semana, sem dia fixo. A parcial atualiza o estoque, não fecha ciclo, e é datada na data da contagem (decisões 143, D7).
 3. **Corte no primeiro envio.** O corte é o primeiro envio da contagem de fechamento. A validação só confirma (decisão 144; revisa a 119 da ADR-002).
 4. **Insumo sem medição no fechamento.** O ciclo fica incompleto e não aparece no relatório. A validação aponta o insumo como pendência, sem bloquear. Uma contagem tardia do insumo, datada no dia do fechamento, completa o ciclo (decisão 145).
@@ -36,7 +36,7 @@ O código atual já tem o corte no primeiro envio (`stock_count/services/measure
 
 6. **Só ciclos fechados.** O relatório mostra "CMV fechado" em R$, como soma dos itens de cada ciclo. Não há CMV estimado, cobertura, rateio por dia nem visão diária (decisão 146).
 7. **Vendas fora.** A comparação com vendas e o CMV % ficam suspensos até o módulo de vendas voltar. O código de comparação fica guardado e escondido (decisão 147).
-8. **Correção em ciclo já fechado.** Estorno em ciclo validado entra com a data de hoje quando já houve contagem validada depois da linha original. O ciclo fica marcado como "revisado em", com data e motivo (decisão 148). Lançamento retroativo só é aceito como entrada (decisão 149).
+8. **Correção em ciclo já fechado.** Estorno em ciclo validado entra com a data de hoje quando já houve contagem validada depois da linha original. O ciclo fica marcado como "revisado em", com data e motivo (decisão 148). Ao ler o ciclo, o módulo compara o total de cada insumo com o valor gravado na validação e usa o marcador do livro já gravado na contagem (`ledger_marker_end`). Se um insumo do ciclo mudou, o ciclo é marcado como "revisado em" (Q2A). A comparação é por insumo, para que movimento de outro item não marque o ciclo. Lançamento retroativo só é aceito como entrada (decisão 149).
 
 ### 2.3. Revisões da ADR-002
 
@@ -54,13 +54,13 @@ O código atual já tem o corte no primeiro envio (`stock_count/services/measure
 10. **Leitura é baixa total.** Não tem quantidade, sobra nem devolução pela leitura (decisão 151). Revisa a exigência de quantidade no lote inteiro, que o código atual aplica em `inventory/services/label_uses.py:240`.
 11. **Correção de leitura.** Quem corrige uma leitura feita por engano é o admin, por estorno da linha. Semi com lote não aceita ajuste manual (decisão 152).
 12. **Pote inteiro.** A baixa só acontece quando o pote acaba. A contagem pesa o resto. Pesagem irregular é a que passa do saldo, com tolerância de 5% do saldo. Irregular sugere nova etiqueta, com opção de imprimir (decisão 153).
-13. **Etiqueta não lida.** Não bloqueia a validação. Vira pendência, e o validador classifica como perda por validade ou saída sem leitura. A baixa automática como `MISSING` (`stock_count/services/write_off.py:186` a `:195`) sai (decisão 154; revisa a 111).
+13. **Etiqueta não lida.** A validação espera a classificação do validador, provisoriamente (Q4C; revisa a 154, a ser migrada para a sugestão automática, Q4A). O validador classifica como perda por validade ou saída sem leitura. A baixa automática como `MISSING` (`stock_count/services/write_off.py:186` a `:195`) sai (decisão 154; revisa a 111).
 14. **Etiqueta "usada" achada na contagem.** É pendência, e a correção é o estorno (decisão 155).
 15. **Validade herdada da leitura.** É ignorada: o lote novo segue a validade da ficha. Risco aceito (decisão 156).
 
 ### 2.5. OP
 
-16. **Conclusão com check.** A OP exige o check "etiqueta lida", que é declaração. A conclusão não depende da leitura em si (decisão 157). Hoje `production/schemas/orders.py` (`CompletionRequest`) não tem esse campo.
+16. **Conclusão com check.** A OP exige o check "etiqueta lida", que é declaração. A conclusão não depende da leitura em si (decisão 157). A leitura de etiqueta acontece só fora da OP (Q6A). Hoje `production/schemas/orders.py` (`CompletionRequest`) não tem esse campo.
 17. **Cancelamento com perda.** Grava o bruto até o saldo que existe e avisa o restante (decisão 158).
 
 ### 2.6. Cozinheiro e PIN
@@ -147,7 +147,7 @@ Verificado em 2026-12-06 nos caminhos abaixo. Cada item vira mudança na spec co
 |-------------|------|---------|---------|
 | Corte por execução completa | `stock_count/database/repository.py:1345` (`complete_cuts`), usado em `stock_count/services/cmv.py:133` | 142, 144 | Corte por fechamento comum, com CMV por ciclo |
 | Corte gravado no primeiro envio | `stock_count/services/measurements.py:341` | 144 | Mantido |
-| Janelas por dia com limite de período | `stock_count/services/cmv.py:104` a `:110` (`CMV_PERIOD_MAX_DAYS`) | 146 | Janelas e rateio saem. Limite de 135 dias a confirmar |
+| Janelas por dia com limite de período | `stock_count/services/cmv.py:104` a `:110` (`CMV_PERIOD_MAX_DAYS`) | 146 | Janelas e rateio saem. Limite de 366 dias mantido |
 | Leitura exige quantidade no lote inteiro | `inventory/services/label_uses.py:240` (`label_quantity_required`) | 151 | Leitura sem quantidade |
 | Etiqueta não lida baixada como `MISSING` | `stock_count/services/write_off.py:186` a `:195` | 154 | Pendência classificada pelo validador |
 | Conclusão da OP sem check de etiqueta | `production/schemas/orders.py` (`CompletionRequest`, `extra="forbid"`) | 157 | Campo de check "etiqueta lida" |
@@ -171,9 +171,11 @@ Antes de dados reais: não há migração nesta ADR. Reverter é voltar ao corte
 Aceitas as recomendações do usuário:
 
 1. **Custo médio com parcial.** A diferença entre R$ 85,00 e R$ 91,00 é aceita como efeito do custo médio, e o relatório explica o motivo. A valoração não muda (ver §3).
-2. **Limite de 135 dias** (`CMV_PERIOD_MAX_DAYS`) para o período pedido. Mantido, como no planejamento (§7, problema 5).
+2. **Limite de 366 dias** (`CMV_PERIOD_MAX_DAYS`) para o período pedido, como no código e na decisão 131. Corrige a versão anterior deste documento, que dizia 135 por erro (confirmado pelo usuário em 2026-12-06).
 3. **Insumo ativo** é o que está ativo no cadastro. Um insumo desativado sai do fechamento só com saldo zero (decisão 150).
 4. **Snapshot por fechamento** é a proposta de arquitetura. A spec de fechamento de ciclo decide os detalhes, com testes.
+
+Respostas de 2026-12-06 às perguntas das specs: Q1A (qualquer contagem completa fecha o ciclo), Q2A (valores lidos do livro, com marcação "revisado em"), Q4C (provisória: validação espera a classificação), Q5A (devolução pela contagem só para etiqueta que saiu por contagem ou descarte), Q6A (leitura só fora da OP) e Q3 (limite de 366 dias). Q7 a Q10 seguem em aberto.
 
 ## 9. Atualizações aplicadas e pendentes
 

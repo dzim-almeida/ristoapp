@@ -88,7 +88,7 @@ O CMV de `m0` a `m1` é **R$ 450,00, exato**, independente de quanto a OP estimo
 | 2 | **Contagens parciais em itens caros** | A parcial atualiza o estoque e não fecha ciclo (§13, regra 2) | Resolvido. O corte por insumo foi **superado** |
 | 3 | **Rastreio do bruto** | Entre contagens, o bruto é resíduo com a data da contagem que o fecha | Mantido. Sem mudança de fórmula |
 | 4 | **Perdas e desperdício** | Perdas são linhas com data. Não mudam o total do ciclo, só a explicação | Mantido |
-| 5 | **Controle de período** | Sem status Medido, Parcial ou Estimado. Ciclo fechado ou incompleto. Limite de 135 dias (`CMV_PERIOD_MAX_DAYS`) para o período pedido, a confirmar | Superado para o status. Limite a confirmar |
+| 5 | **Controle de período** | Sem status Medido, Parcial ou Estimado. Ciclo fechado ou incompleto. Limite de 366 dias (`CMV_PERIOD_MAX_DAYS`) para o período pedido, como no código e na decisão 131 | Superado para o status. Limite a confirmar |
 | 6 | **Falta de vendas** | Vendas ficam fora do relatório. Sem CMV % | Suspenso até o módulo de vendas voltar (decisões 5 e 7) |
 | 7 | **Arquitetura** | Snapshot por fechamento (não por medição), com saldo, compras e linhas por tipo, na validação | Proposta, a decidir na ADR-003. Migração nova |
 
@@ -284,7 +284,7 @@ Fechamento da análise de impacto e das 22 perguntas em lotes. Cada item foi res
 - **Validade herdada da leitura: ignorada.** O lote novo segue a validade da ficha. Risco aceito.
 
 ### 15.4 Etiqueta não lida e vencida
-- Não lida: **não bloqueia** a validação. Sai do livro, conta no CMV e pode ser corrigida por ajuste manual de **admin ou estoquista** (P11A), sem tela dedicada.
+- Não lida: a validação **espera a classificação do validador** (Q4C, provisória; revisa a 154). Sai do livro conforme a classificação, conta no CMV e pode ser corrigida por ajuste manual de **admin ou estoquista** (P11A), sem tela dedicada.
 - Vencida sem baixa: o **validador classifica** como perda por validade ou saída sem leitura.
 - Etiqueta "Usada" achada na contagem: pendência, corrigida pelo **estorno**.
 
