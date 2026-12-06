@@ -30,6 +30,8 @@ from src.modules.inventory.database.model import (
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
 from src.modules.inventory.schemas.lots import LotRefOut
 from src.modules.inventory.schemas.movements import (
+    AdjustmentDirection,
+    CreateMovementRequest,
     ListMovementsQuery,
     MovementItemOut,
     MovementLotOut,
@@ -40,6 +42,7 @@ from src.modules.inventory.schemas.movements import (
     MovementsSummaryQuery,
     PurchaseRequest,
     ReversalRequest,
+    StockAdjustmentRequest,
 )
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.categories import constraint_name
@@ -92,12 +95,36 @@ def _lot_entries(allocations: list, lots_by_id: dict, unit: Unit) -> list[Moveme
     ]
 
 
+def _sign_of(payload: CreateMovementRequest) -> int:
+    if isinstance(payload, PurchaseRequest):
+        return 1
+    if isinstance(payload, StockAdjustmentRequest) and payload.direction is AdjustmentDirection.INCREASE:
+        return 1
+    return -1
+
+
+def _costs(
+    payload: CreateMovementRequest, base_qty: Decimal, balance: Decimal, average: Decimal | None
+) -> tuple[Decimal, Decimal, Decimal | None]:
+    """(total_value, unit_cost per base unit, average_cost_after) by type (§6.1, decisions 21 and 23)."""
+    if isinstance(payload, PurchaseRequest):
+        total = entry_total(payload.cost, payload.quantity)
+    elif isinstance(payload, StockAdjustmentRequest) and payload.unit_price is not None:
+        total = round_half_up(payload.unit_price * payload.quantity, MONEY_PLACES)
+    else:
+        # Outgoing: the average of the moment, as a snapshot; the average does not change. A
+        # positive balance always has an average: None here is inconsistent data (500)
+        assert average is not None
+        return -round_half_up(base_qty * average, MONEY_PLACES), average, average
+    return total, unit_cost(total, base_qty), moving_average_after(balance, average, base_qty, total)
+
+
 async def _input_of(
-    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, payload: PurchaseRequest
+    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, payload: CreateMovementRequest
 ) -> tuple[Unit | None, InventoryItemPackage | None, Decimal]:
     """Typed unit or package, and its factor to the base unit (decisions 22 and 41). Called with
     the item locked: package edits lock it too, so the factor read here is the one recorded."""
-    if payload.package_id is not None:
+    if isinstance(payload, PurchaseRequest) and payload.package_id is not None:
         package = await repository.get_package(
             session, company_id=ctx.company_id, item_id=item.id, package_id=payload.package_id
         )
@@ -112,16 +139,18 @@ async def _input_of(
     return payload.unit, None, factor_to_base(payload.unit)
 
 
-async def create_purchase(session: AsyncSession, ctx: SecurityContext, payload: PurchaseRequest) -> MovementOut:
-    """The Entrada, processed at once with the item locked until the commit. The date of the receipt
-    never changes the order of the ledger, the balance nor the average (count decisions 104 and 130)."""
+async def create_movement(session: AsyncSession, ctx: SecurityContext, payload: CreateMovementRequest) -> MovementOut:
+    """Entrada, Saída, Perda or Ajuste, processed at once with the item locked until the commit. Only
+    the Entrada takes the date of its receipt; the others are dated now (count decision 149), and the
+    average of an outgoing line is the one of the moment (count decisions 104, 130 and 164)."""
     item = await lock_item(session, ctx, payload.item_id)  # 404 ITEM_NOT_FOUND
     if not item.is_active:
         raise errors.item_inactive()
-    if item.kind == ItemKind.SEMI_PREPARED:
-        raise errors.semi_prepared_purchase_not_allowed()  # it is produced, not bought (decision 9)
-    if payload.received_at is not None and payload.received_at > lots.now_utc():
-        raise errors.received_at_in_future()
+    if isinstance(payload, PurchaseRequest):
+        if item.kind == ItemKind.SEMI_PREPARED:
+            raise errors.semi_prepared_purchase_not_allowed()  # it is produced, not bought (decision 9)
+        if payload.received_at is not None and payload.received_at > lots.now_utc():
+            raise errors.received_at_in_future()
     unit, package, factor = await _input_of(session, ctx, item, payload)
     base_qty = to_base(payload.quantity, factor)
     if package is not None and not is_exact_in_base(base_qty, BaseUnit(item.base_unit)):
@@ -129,22 +158,31 @@ async def create_purchase(session: AsyncSession, ctx: SecurityContext, payload: 
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
     balance = latest.balance_after if latest else Decimal(0)
     average = latest.average_cost_after if latest else None
-    total = entry_total(payload.cost, payload.quantity)
+    sign = _sign_of(payload)
+    if sign < 0 and base_qty > balance:
+        raise errors.insufficient_stock(to_display(balance, Unit(item.unit)), Unit(item.unit))
+    semi = item.kind == ItemKind.SEMI_PREPARED
+    if semi and sign < 0:
+        await lots.check_unlotted_exit(session, ctx, item, balance, base_qty)  # SEMI_LOT_MANUAL_NOT_ALLOWED
+    total, cost, average_after = _costs(payload, base_qty, balance, average)
     movement = StockMovement(
         item_id=item.id,
-        movement_type=MovementType.PURCHASE,
-        input_quantity=payload.quantity,
+        movement_type=payload.movement_type,
+        input_quantity=sign * payload.quantity,
         input_unit=unit,
         package_id=package.id if package else None,
         applied_factor=factor,
-        quantity=base_qty,
+        quantity=sign * base_qty,
         total_value=total,
-        unit_cost=unit_cost(total, base_qty),
-        average_cost_after=moving_average_after(balance, average, base_qty, total),
+        unit_cost=cost,
+        average_cost_after=average_after,
         reason=payload.reason,
         notes=payload.notes,
     )
-    await ledger.append(session, ctx, movement, effective_at=payload.received_at)
+    received_at = payload.received_at if isinstance(payload, PurchaseRequest) else None
+    await ledger.append(session, ctx, movement, effective_at=received_at)
+    if semi:
+        await lots.allocate_unlotted(session, ctx, movement)  # the "Sem lote" only (decision 152)
     await session.commit()
     # No values in R$ nor typed texts in the log
     logger.info(

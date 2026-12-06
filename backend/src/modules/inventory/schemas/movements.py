@@ -4,6 +4,7 @@ user (422 error.details), hence PT-BR."""
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -25,11 +26,12 @@ from src.modules.inventory.constants import (
     MOVEMENT_HISTORY_SEARCH_MAX_LENGTH,
     MOVEMENT_NOTES_MAX_LENGTH,
     MOVEMENT_REASON_MAX_LENGTH,
+    MOVEMENT_REASON_MIN_LENGTH,
     MOVEMENT_REASON_TYPED_MAX_LENGTH,
     REVERSAL_REASON_MIN_LENGTH,
 )
 from src.modules.inventory.database.model import MovementType, StockOrigin
-from src.modules.inventory.schemas.items import InitialCostRequest, ItemKind, Unit, blank_to_none, field_error
+from src.modules.inventory.schemas.items import InitialCostRequest, ItemKind, Unit, UnitPrice, blank_to_none, field_error
 
 # g and ml are base units: whole numbers keep every balance exact in kg and L (decision 22).
 # Here, not in constants.py: Unit comes from schemas/items.py, which imports constants.py
@@ -41,7 +43,17 @@ def strip_text(value: object) -> object:
     return value.strip() if isinstance(value, str) else value
 
 
+class AdjustmentDirection(StrEnum):
+    INCREASE = "increase"
+    DECREASE = "decrease"
+
+
 MovementQuantity = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("999999.999"), decimal_places=3)]
+RequiredReason = Annotated[
+    str,
+    BeforeValidator(strip_text),
+    StringConstraints(min_length=MOVEMENT_REASON_MIN_LENGTH, max_length=MOVEMENT_REASON_TYPED_MAX_LENGTH),
+]
 # The constraints sit on the str branch only: an explicit null must reach the union as None
 OptionalReason = Annotated[
     Annotated[str, StringConstraints(max_length=MOVEMENT_REASON_TYPED_MAX_LENGTH)] | None,
@@ -59,7 +71,7 @@ def _whole_base_quantity(title: str, quantity: Decimal, unit: Unit) -> None:
 
 
 class PurchaseRequest(BaseModel):
-    """The only movement made by hand (count decision 102)."""
+    """The Entrada, the one that takes the date of the receipt (count decisions 104 and 149)."""
 
     # No company_id nor created_by: they come from the token
     model_config = ConfigDict(extra="forbid")
@@ -90,6 +102,58 @@ class PurchaseRequest(BaseModel):
                 title, ("quantity",), "Informe a quantidade de embalagens sem casas decimais.", str(self.quantity)
             )
         return self
+
+
+class _MovementRequest(BaseModel):
+    # No company_id, created_by nor cost of an outgoing movement: they come from the token and the ledger
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: uuid.UUID
+    quantity: MovementQuantity
+    notes: NotesText = None
+
+
+class _UnitMovementRequest(_MovementRequest):
+    """Saída, Perda and Ajuste: always in a unit, dated now (count decision 149); no lot (decision 152)."""
+
+    unit: Unit
+
+    @model_validator(mode="after")
+    def whole_quantity_in_base_units(self) -> Self:
+        _whole_base_quantity(type(self).__name__, self.quantity, self.unit)
+        return self
+
+
+class ProductionUseRequest(_UnitMovementRequest):
+    movement_type: Literal["production_use"]
+    reason: RequiredReason
+
+
+class WasteRequest(_UnitMovementRequest):
+    movement_type: Literal["waste"]
+    reason: RequiredReason
+
+
+class StockAdjustmentRequest(_UnitMovementRequest):
+    movement_type: Literal["stock_adjustment"]
+    direction: AdjustmentDirection
+    unit_price: UnitPrice | None = None  # increase only; the screen fills in the average (decision 21)
+    reason: RequiredReason
+
+    @model_validator(mode="after")
+    def price_follows_direction(self) -> Self:
+        title = type(self).__name__
+        if self.direction is AdjustmentDirection.INCREASE and self.unit_price is None:
+            raise field_error(title, ("unit_price",), "Informe o preço por unidade.", None)
+        if self.direction is AdjustmentDirection.DECREASE and self.unit_price is not None:
+            raise field_error(title, ("unit_price",), "A retirada sai pelo custo médio: não informe o preço.", None)
+        return self
+
+
+CreateMovementRequest = Annotated[
+    PurchaseRequest | ProductionUseRequest | WasteRequest | StockAdjustmentRequest,
+    Field(discriminator="movement_type"),
+]
 
 
 class MovementItemOut(BaseModel):

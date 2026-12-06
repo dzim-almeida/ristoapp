@@ -35,13 +35,14 @@ ITEM_SEARCH_MAX_LENGTH = 120
 
 # Stock ledger (Transactions 01, decisions 6, 14 and 17)
 MOVEMENT_REASON_MAX_LENGTH = 500  # reason, or the justification of a reversal
+MOVEMENT_REASON_MIN_LENGTH = 3  # the reason typed on a Saída, Perda or Ajuste (decision 17)
 MOVEMENT_NOTES_MAX_LENGTH = 1000
 ACTOR_NAME_MAX_LENGTH = 150
 MOVEMENT_REASON_TYPED_MAX_LENGTH = 200
 MOVEMENT_CODE_LENGTH = 8  # "MV-" + the first 8 hex chars of the id (decision 29)
 # Lines a reversal may undo, once and in full (decision 11); values of MovementType
-# The Entrada and the loss; Inventory 40 adds the other manual types (count decisions 102, 160, 164)
-REVERSIBLE_TYPES = frozenset({"purchase", "waste"})
+# The four types made by hand, and undone by the admin (count decisions 102, 160 and 164)
+REVERSIBLE_TYPES = frozenset({"purchase", "production_use", "waste", "stock_adjustment"})
 DECLARED_LOSS_NOTES_MAX_LENGTH = 500
 MOVEMENT_HISTORY_SEARCH_MAX_LENGTH = 120
 REVERSAL_REASON_MIN_LENGTH = 10  # justification of a reversal (decision 14)

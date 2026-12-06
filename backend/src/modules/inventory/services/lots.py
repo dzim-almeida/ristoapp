@@ -223,6 +223,23 @@ async def allocate(
     return await write_parts(session, ctx, movement, parts)
 
 
+async def check_unlotted_exit(
+    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, balance: Decimal, need: Decimal
+) -> None:
+    """A manual Saída, Perda or negative Ajuste of a semi-prepared item leaves only the "Sem lote"
+    (count decision 152): `need` (base unit, positive) above it is refused, whatever the lots hold.
+    Called before the line is written, with the item locked."""
+    lots = await repository.lots_with_balance(session, company_id=ctx.company_id, item_id=item.id, for_update=True)
+    if need > await _unlotted(session, ctx, balance, lots):
+        raise errors.semi_lot_manual_not_allowed()
+
+
+async def allocate_unlotted(session: AsyncSession, ctx: SecurityContext, movement: StockMovement) -> None:
+    """The whole line goes to the "Sem lote": no manual movement touches a lot (decision 152), so the
+    balance of a portioned lot stays the sum of its labels (decision 121)."""
+    await write_parts(session, ctx, movement, [(None, movement.quantity)])
+
+
 async def plan_reversal(
     session: AsyncSession, ctx: SecurityContext, item: InventoryItem, original: StockMovement, balance: Decimal
 ) -> list[Part] | None:

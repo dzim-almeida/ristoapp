@@ -95,19 +95,21 @@ async def test_the_reversal_of_a_dated_purchase(client, db_session, admin_passwo
     assert (await lines(db_session, tomato))[-1].effective_at == received
 
 
-@pytest.mark.parametrize("body", [{}, {"quantity": "x"}, {"reason": "Uso", "unit": "kg"}, {"item_id": "nope"}])
 @pytest.mark.parametrize("movement_type", ["production_use", "waste", "stock_adjustment"])
-async def test_other_movements_are_refused(client, as_admin, as_cook, db_session, tomato, movement_type, body):
-    """Case 05: whatever else the body has; the role still comes first."""
-    payload = {"movement_type": movement_type, "item_id": str(tomato.id), "quantity": "1"} | body
+async def test_the_other_movements_are_accepted_without_a_receipt(client, as_admin, as_cook, db_session, tomato, movement_type):
+    """Case 05, revised by Inventory 40: the three are back and dated now; `received_at` is the Entrada's."""
+    payload = {"movement_type": movement_type, "item_id": str(tomato.id), "quantity": "1", "unit": "kg", "reason": "Motivo digitado"}
+    if movement_type == "stock_adjustment":
+        payload |= {"direction": "decrease"}
 
-    response = await client.post(URL, json=payload, headers=as_admin)
+    accepted = await client.post(URL, json=payload, headers=as_admin)
+    with_receipt = await client.post(URL, json=payload | {"received_at": datetime.now(UTC).isoformat()}, headers=as_admin)
     cook = await client.post(URL, json=payload, headers=as_cook)
 
-    assert (response.status_code, error(response)["code"], error(response)["field"]) == (422, "MANUAL_MOVEMENT_NOT_ALLOWED", "movement_type")
-    assert error(response)["message"] == "Só a Entrada é lançada à mão. Para corrigir o saldo, faça uma contagem."
-    assert cook.status_code == 403
-    assert len(await lines(db_session, tomato)) == 1
+    assert accepted.status_code == 201, accepted.text
+    assert (with_receipt.status_code, error(with_receipt)["code"]) == (422, "VALIDATION_ERROR")
+    assert (cook.status_code, error(cook)["code"]) == (403, "FORBIDDEN_ROLE")
+    assert len(await lines(db_session, tomato)) == 2
 
 
 @pytest.mark.parametrize("movement_type", ["count_consumption", "label_use", "production_output", "sale_consumption", None, 1])

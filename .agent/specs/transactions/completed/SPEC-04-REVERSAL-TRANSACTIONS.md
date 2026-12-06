@@ -1,5 +1,7 @@
 # Transactions 04 — Estorno de lançamento (`POST /movements/{movement_id}/reversal`)
 
+> **Revisão 7 (2026-12-06) — Inventory 40:** o estorno volta a valer para os quatro tipos sem origem (Entrada, Saída, Perda e Ajuste); o descarte de vencido não se estorna (Inventory 39 D3).
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-10-13) |

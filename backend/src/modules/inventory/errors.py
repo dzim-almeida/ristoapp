@@ -137,12 +137,12 @@ def package_inactive() -> AppError:
     )
 
 
-def manual_movement_not_allowed() -> AppError:
-    return AppError(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        code="MANUAL_MOVEMENT_NOT_ALLOWED",
-        message="Só a Entrada é lançada à mão. Para corrigir o saldo, faça uma contagem.",
-        field="movement_type",
+def semi_lot_manual_not_allowed() -> AppError:
+    """A manual Saída, Perda or Ajuste of a semi-prepared item leaves only the "Sem lote" (count decision 152)."""
+    return ConflictError(
+        code="SEMI_LOT_MANUAL_NOT_ALLOWED",
+        message="Semi-preparado com lote só sai pela etiqueta, pela perda do lote ou pela contagem.",
+        field="quantity",
     )
 
 

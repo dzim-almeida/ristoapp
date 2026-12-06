@@ -1,5 +1,7 @@
 # Transactions 13 — Lote nas movimentações
 
+> **Revisão 3 (2026-12-06) — Inventory 40:** o contrato volta pela Inventory 40, sem `lot_id` e com a data de agora: a Saída, a Perda e o Ajuste do semi-preparado saem só do "Sem lote" (`SEMI_LOT_MANUAL_NOT_ALLOWED` quando ele não cobre).
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-11-05) |

@@ -100,7 +100,7 @@ As de backend primeiro. As de frontend esperam a **rodada de design** da série 
 | 5 | [Inventory 38 — Leitura como baixa total e estorno da leitura](../inventory/SPEC-38-LABEL-READING-TOTAL-INVENTORY.md) | `inventory` | Backend | Backlog | 151 a 153, 159 | 1, 3 |
 | 6 | [Stock-Count 31 — Etiqueta não lida, pote irregular e etiqueta usada achada](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) | `stock-count` | Backend + migração | Backlog | 153 a 155 | 2, 5 |
 | 7 | [Production 22 — Check "etiqueta lida", sem leitura na OP, perda no livro](../production/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | `production` | Backend + migração | Backlog | 156 a 159 | 3, 5 |
-| 8 | [Inventory 40 — Saída, Perda e Ajuste manuais de volta](../inventory/SPEC-40-MANUAL-MOVEMENTS-BACK-INVENTORY.md) | `inventory` | Backend | Backlog | 149, 152, 164 | 1, 3 |
+| 8 | [Inventory 40 — Saída, Perda e Ajuste manuais de volta](../inventory/completed/SPEC-40-MANUAL-MOVEMENTS-BACK-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-06) | 149, 152, 164 | 1, 3 |
 | 9 | [Operational 12 — Perda pelo lote no aparelho e PIN em toda gravação](../operational/SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md) | `operational` | Backend | Backlog | 159 a 163 | 3, 5, 7 |
 | — | **Rodada de design** (sessão separada, skill `series`) | — | Figma | A abrir | 142 a 165 | 1 a 9 |
 | 10 | [Inventory 41 — Estoque do cozinheiro e leitura no app (tela)](../inventory/SPEC-41-FRONT-COOK-STOCK-READING-INVENTORY.md) | `inventory` | Frontend | Backlog (aguarda o design) | 151, 152, 159 | 3, 5 |

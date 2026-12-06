@@ -1,5 +1,7 @@
 # Inventory 29 — Data do recebimento, Movimentações restritas e perda declarada
 
+> **Revisão 6 (2026-12-06) — Inventory 40:** Saída, Perda e Ajuste manuais voltam (decisão 164 revê a 102); `MANUAL_MOVEMENT_NOT_ALLOWED` sai e `purchase_body` volta a `create_movement_body`.
+
 > **Revisão 5 (2026-12-06) — Inventory 39:** a perda declarada grava no livro (linha `waste`, causa e justificativa) e só o admin corrige, por estorno (decisões 160 e 106 revista). As rotas `POST`, `GET`, `PATCH` e `DELETE /inventory/declared-losses` saem e respondem `404`; a leitura da aba (`list_declared_loss_rows`) segue, com `can_edit` sempre falso.
 
 | Campo        | Valor |

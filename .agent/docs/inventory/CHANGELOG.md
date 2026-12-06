@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-11-20: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-06 — Inventory 40 Saída, Perda e Ajuste manuais de volta
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- `POST /inventory/movements` aceita de novo Saída (`production_use`), Perda (`waste`) e Ajuste (`stock_adjustment`) para admin e estoquista, sem `lot_id` e com a data de agora; só a Entrada leva `received_at`. Saída e Perda saem pelo custo médio do momento; o Ajuste positivo leva o preço digitado.
+- Semi-preparado: o movimento manual mexe só no "Sem lote"; sem saldo nele, `409 SEMI_LOT_MANUAL_NOT_ALLOWED`, mesmo que os lotes tenham saldo.
+- O admin estorna os quatro tipos sem origem; a data do estorno segue a decisão 148.
+### Removido
+- `MANUAL_MOVEMENT_NOT_ALLOWED` e `purchase_body` (a rota volta a ler o corpo por `create_movement_body`).
+### Verificação
+- 20 casos novos e a suíte completa passando; sem migração.
+
 ## 2026-12-06 — Inventory 39 Perda no livro; o app do cozinheiro só consulta
 **Módulos afetados:** inventory (backend e migração), operational (aparelho)
 ### Adicionado

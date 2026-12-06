@@ -1,12 +1,14 @@
 # Inventory 40 — Saída, Perda e Ajuste manuais de volta para admin e estoquista
 
+> **Revisão 1 (2026-12-06) — implementação:** (1) O `7d4a6d0^` não existe no clone raso da sessão; o contrato foi lido do pai completo (`e2cea8210a95`, `7d4a6d0` é o commit `7d4a6d0027cb…`), obtido com `git fetch --depth=1`. (2) O ajuste positivo do semi entra no "Sem lote" por `lots.allocate_unlotted`; a Saída, a Perda e o Ajuste negativo conferem `lots.check_unlotted_exit` **antes** de gravar a linha, para a recusa não deixar nada gravado. A ordem das recusas é: saldo total (`INSUFFICIENT_STOCK`, com o saldo) e depois o "Sem lote" (`SEMI_LOT_MANUAL_NOT_ALLOWED`). (3) `ProductionUseRequest`, `WasteRequest` e `StockAdjustmentRequest` ganham `_MovementRequest` como base (item, quantidade e notas); `PurchaseRequest` fica como estava. (4) `create_purchase` virou `create_movement`; `test_architecture.py` (lista das datas do fato) acompanha o nome. (5) Testes de outras specs ajustados: `test_semi_prepared_rules.py::test_manual_movements` (o semi aceita os três tipos no "Sem lote") e `test_movements_reversal.py` já tinha a Perda fora da lista desde a Inventory 39. (6) A Perda manual com o texto digitado "Validade vencida" ficaria sem estorno, pela regra do descarte (Inventory 39 D3, por `reason`): aceito como está. (7) Sem migração. (8) Sem achados na revisão curta.
+
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-06) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37 (data do estorno), Inventory 39 (`waste` estornável) |
 | Bloqueia     | Transactions 21 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 102 (revista), 149, 152 e 164 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (25) e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D2), §8.1, §15.2, §15.4 e §15.7; contrato anterior: commit `7d4a6d0^` (`routers/movements.py`, `schemas/movements.py`, `services/movements.py`); resposta do usuário de 2026-12-06: Q7A (aplicada), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 102 (revista), 149, 152 e 164 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (25) e §5.3; [planejamento do CMV](../../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D2), §8.1, §15.2, §15.4 e §15.7; contrato anterior: commit `7d4a6d0^` (`routers/movements.py`, `schemas/movements.py`, `services/movements.py`); resposta do usuário de 2026-12-06: Q7A (aplicada), Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -148,11 +150,11 @@ Sem lotes (decisão 43): a linha não tem alocação, como antes.
 
 ## 9. Critérios de aceite
 
-- [ ] Admin e estoquista lançam Saída, Perda e Ajuste; o cozinheiro recebe `403`.
-- [ ] As três entram com a data de agora; a Entrada mantém o recebimento.
-- [ ] Semi-preparado só mexe no "Sem lote"; com lote, recusa.
-- [ ] O admin estorna os quatro tipos sem origem; a data segue a 148.
-- [ ] Suíte completa e `check_harness.py` verdes.
+- [x] Admin e estoquista lançam Saída, Perda e Ajuste; o cozinheiro recebe `403`.
+- [x] As três entram com a data de agora; a Entrada mantém o recebimento.
+- [x] Semi-preparado só mexe no "Sem lote"; com lote, recusa.
+- [x] O admin estorna os quatro tipos sem origem; a data segue a 148.
+- [x] Suíte completa e `check_harness.py` verdes.
 
 ## 10. Casos de teste
 
