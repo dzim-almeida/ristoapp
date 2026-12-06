@@ -30,15 +30,17 @@ from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import (
     EXECUTION_CORRECTION_INDEX,
     EventType,
+    ExecutionKind,
     ExecutionStatus,
     ItemStatus,
     LabelOutcome,
     StockCountExecution,
     SurplusStatus,
 )
+from src.modules.stock_count.schemas.common import CodeRefOut
 from src.modules.stock_count.schemas.executions import CreateExecutionRequest, ExecutionOut
 from src.modules.stock_count.schemas.results import CorrectionRequest, PendingsOut, ValidateRequest
-from src.modules.stock_count.services import movement_check, write_off
+from src.modules.stock_count.services import closings, movement_check, write_off
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import create_ad_hoc, execution_out, get_or_404
 
@@ -71,9 +73,11 @@ async def get_pendings(session: AsyncSession, ctx: SecurityContext, execution_id
     if execution.status != ExecutionStatus.AWAITING_VALIDATION.value:
         raise errors.execution_status_invalid(execution.status)
     _, _, plan = await _plan(session, ctx, execution, lock=False)
+    closing = (await repository.closing_refs(session, company_id=ctx.company_id, executions=[execution])).get(execution.id)
     return PendingsOut(
         cut_at=execution.cut, required=plan.pendings(), warnings=plan.warnings,
         completeness=plan.completeness.value, missing_items=plan.missing_items,
+        missing_at_closing=plan.missing_at_closing, closing=CodeRefOut(id=closing[0], code=format_code(closing[1])) if closing else None,
     )  # fmt: skip
 
 
@@ -120,15 +124,21 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         raise errors.validation_pendings(unresolved)  # nothing written
     returned = {portion_id for portion_id, resolution in found.items() if resolution.action == "return"}
     code = format_code(execution.code_number)
+    cut_at = execution.cut
+    if execution.kind == ExecutionKind.LATE.value:  # dated at the cut of its closing (decision 145)
+        cut_at = (await closings.lock_closing_of(session, ctx, execution, counted)).cut
     try:
         posting = await post_stock_count(
             session, ctx, StockReference(origin=StockOrigin.STOCK_COUNT, id=execution.id, code=code),
-            [item_plan.line(returned, keep=item_plan.item.id in kept) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=execution.cut,
+            [item_plan.line(returned, keep=item_plan.item.id in kept) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=cut_at,
         )  # fmt: skip
     except CountSurplusWithoutCostError as exc:
         raise errors.surplus_without_cost(_names(plan, exc.item_ids)) from None
     except CountBalanceNegativeError as exc:
         raise errors.count_balance_negative(_names(plan, {shortage.item_id for shortage in exc.shortages})) from None
+    await closings.record_closing(session, ctx, execution, items)
+    if execution.kind == ExecutionKind.LATE.value:
+        await closings.record_late(session, ctx, execution, counted)
     written = write_off.written_by_item(posting.lines)
     causes = {cause.item_id: cause.cause.value for cause in body.causes}
     totals = {"found_returned": 0, "found_justified": 0, "accepted_surpluses": 0}

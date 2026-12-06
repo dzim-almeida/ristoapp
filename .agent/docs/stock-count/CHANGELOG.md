@@ -2,6 +2,21 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-06 — Fechamento de ciclo e contagem tardia (Stock-Count 29)
+**Módulos afetados:** stock-count (backend e migração `92cabb983d32`)
+### Adicionado
+- `kind` na contagem (`closing`, `regular`, `late`), calculado ao iniciar: a contagem que cobre todos os insumos contáveis (`scope = all`, rotina `all_items` ou seleção que os cobre) é fechamento, em qualquer dia (Q1A). A prévia traz `closing`.
+- Um fechamento aberto por empresa (`409 CLOSING_ALREADY_OPEN`, índice único parcial para a corrida) e uma tardia aberta por fechamento (`409 LATE_COUNT_ALREADY_OPEN`).
+- `stock_count_closing_items`: os insumos que o fechamento exigiu e quem mediu cada um. A validação grava a tabela; `closing_missing_items` na saída e `missing_at_closing` nas pendências (nunca bloqueiam).
+- `POST /executions/{id}/late-counts` (admin): tardia dos itens sem medição de um fechamento concluído, sem outro fechamento iniciado depois. Ao validar, as linhas entram com a data do corte do fechamento; a validação refaz as checagens com o fechamento travado (`LATE_COUNT_NOT_ALLOWED`, `LATE_ITEM_COUNTED_AFTER`).
+- Filtro `kind` em `GET /executions`; `kind`, `closing` e `closing_missing_items` em `ExecutionListOut`.
+### Alterado
+- O estorno de um fechamento ou de uma tardia devolve os insumos que ela mediu a "sem medição"; uma tardia validada não impede estornar o fechamento.
+- Migração: classifica as contagens existentes (`scope = all` e rotinas `all_items` viram `closing`; só o aberto mais antigo de cada empresa) e grava os insumos dos fechamentos concluídos.
+### Pendente
+- Caso 23 como a spec o descreve (grupo com inativo com saldo): o grupo nunca traz inativo; decisão do usuário (Revisão 1, item 1 da spec).
+- `downgrade -1` e caso 22: recusados pelo classificador da sessão; não verificados.
+
 ## 2026-12-06 — "Manter o estoque atual" na validação (Stock-Count 16, Revisão 5; D3)
 **Módulos afetados:** stock-count (backend)
 ### Adicionado

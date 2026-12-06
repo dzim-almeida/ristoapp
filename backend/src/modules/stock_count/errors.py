@@ -398,3 +398,34 @@ def cmv_period_invalid() -> AppError:
     return _unprocessable(
         "CMV_PERIOD_INVALID", "Escolha um período de até 366 dias, que não termine depois de hoje.", "start"
     )
+
+
+# --- closing cycles (Stock-Count 29) ----------------------------------------------------------
+
+
+def closing_already_open(code: str) -> AppError:
+    return ConflictError(
+        code="CLOSING_ALREADY_OPEN",
+        message=f"Já há um fechamento em andamento ({code}). Termine ou cancele antes de iniciar outro.",
+    )
+
+
+def late_count_not_allowed() -> AppError:
+    return ConflictError(
+        code="LATE_COUNT_NOT_ALLOWED",
+        message="Só um fechamento concluído, sem outro fechamento iniciado depois, aceita contagem tardia.",
+    )
+
+
+def late_count_already_open(code: str) -> AppError:
+    return ConflictError(
+        code="LATE_COUNT_ALREADY_OPEN", message=f"Já há uma contagem tardia aberta para este fechamento ({code})."
+    )
+
+
+def late_item_counted_after(names: list[str]) -> AppError:
+    return ConflictError(
+        code="LATE_ITEM_COUNTED_AFTER",
+        message="Estes insumos já foram contados depois do fechamento. A contagem tardia não vale para eles.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )

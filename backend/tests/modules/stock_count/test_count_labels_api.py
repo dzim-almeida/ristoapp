@@ -187,8 +187,9 @@ async def test_sc28_pots_weighed(client, as_admin, sauce, portioned, make_lot):
     assert (after["labels_read"], after["pots_weighed"]) == (2, 1)
 
 
-async def test_blind_and_open(client, as_admin, sauce, portioned):
+async def test_blind_and_open(client, as_admin, make_item, sauce, portioned):
     """Case 13 (decision 8)."""
+    await make_item(name="Outro insumo")  # a count of the only item would be a closing, and one is open at a time
     blind, [blind_item] = await start_count(client, as_admin, [sauce])
     open_count, [open_item] = await start_count(client, as_admin, [sauce], modality="open")
     assert await listed(client, as_admin, blind, blind_item) == []
@@ -277,8 +278,9 @@ async def test_reading_writes_no_stock(client, as_admin, db_session, sauce, port
     assert set(statuses) == {"stored"}
 
 
-async def test_who_reads_and_when(client, as_admin, as_stockist, as_cook, db_session, sauce, portioned):
+async def test_who_reads_and_when(make_item, client, as_admin, as_stockist, as_cook, db_session, sauce, portioned):
     """Case 17."""
+    await make_item(name="Outro insumo")  # a count of the only item would be a closing (one open at a time)
     execution, [item] = await start_count(client, as_admin, [sauce])
     other = await read(client, as_stockist, execution, item, portioned)
     undo = await client.delete(f"{labels_url(execution, item)}/{uuid.uuid4()}", headers=as_stockist)

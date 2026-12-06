@@ -24,6 +24,7 @@ from src.modules.stock_count.schemas.executions import (
 )
 from src.modules.stock_count.schemas.results import (
     CorrectionRequest,
+    LateCountRequest,
     ReversalRequest,
     EventOut,
     ResultItemOut,
@@ -35,7 +36,7 @@ from src.modules.stock_count.schemas.results import (
     ValidateRequest,
 )
 from src.modules.stock_count.schemas.report import CountReportOut
-from src.modules.stock_count.services import executions, report, reversal, review, validation
+from src.modules.stock_count.services import closings, executions, report, reversal, review, validation
 
 router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[member_dependency])
 
@@ -196,3 +197,14 @@ async def create_correction(
     execution_id: uuid.UUID, body: CorrectionRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ExecutionOut]:
     return SuccessResponse(data=await validation.create_correction(session, ctx, execution_id, body))
+
+
+@router.post(
+    "/executions/{execution_id}/late-counts",
+    status_code=status.HTTP_201_CREATED,
+    response_model=SuccessResponse[ExecutionOut],
+)
+async def create_late_count(
+    execution_id: uuid.UUID, body: LateCountRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut]:
+    return SuccessResponse(data=await closings.create_late_count(session, ctx, execution_id, body))

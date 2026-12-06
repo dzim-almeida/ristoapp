@@ -16,7 +16,7 @@ from src.modules.stock_count.constants import (
     REASON_MIN_LENGTH,
     TEXT_MAX_LENGTH,
 )
-from src.modules.stock_count.database.model import ExecutionScope, ExecutionStatus, Modality
+from src.modules.stock_count.database.model import ExecutionKind, ExecutionScope, ExecutionStatus, Modality
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut, SearchText
 
 
@@ -101,6 +101,7 @@ class ListExecutionsQuery(PaginationParams):
 
     status: ExecutionStatus | None = None
     scope: ExecutionScope | None = None
+    kind: ExecutionKind | None = None
     routine_id: uuid.UUID | None = None
     responsible_id: uuid.UUID | None = None
     date_from: date | None = None  # expected date of the routine, or the local day of creation
@@ -121,6 +122,7 @@ class ExecutionListOut(BaseModel):
     id: uuid.UUID
     code: str
     scope: str
+    kind: ExecutionKind
     origin: ExecutionOrigin
     status: str
     modality: str
@@ -142,6 +144,8 @@ class ExecutionListOut(BaseModel):
     corrects: CodeRefOut | None
     corrected_by: CodeRefOut | None
     accuracy: Decimal | None  # %, 2 places, from awaiting validation on (Stock-Count 06)
+    closing: CodeRefOut | None  # the closing a late count completes (Stock-Count 29)
+    closing_missing_items: int | None  # closings only, once validated: items still unmeasured
 
 
 class GroupProgressOut(BaseModel):
@@ -183,3 +187,4 @@ class PreviewOut(BaseModel):
     skipped_inactive: int
     groups: list[PreviewGroupOut]
     too_large: bool
+    closing: bool  # the selection covers every countable item: the count will be a closing

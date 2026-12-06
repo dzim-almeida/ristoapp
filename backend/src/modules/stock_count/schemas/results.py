@@ -20,7 +20,7 @@ from src.modules.stock_count.constants import (
     REASON_MIN_LENGTH,
 )
 from src.modules.stock_count.database.model import CauseInput, Modality
-from src.modules.stock_count.schemas.common import RefOut, SearchText
+from src.modules.stock_count.schemas.common import CodeRefOut, RefOut, SearchText
 from src.modules.stock_count.schemas.executions import Instructions
 from src.modules.stock_count.schemas.items import MeasurementOut
 
@@ -135,6 +135,8 @@ class PendingsOut(BaseModel):
     warnings: list[WarningOut]
     completeness: Literal["complete", "partial"]
     missing_items: int
+    missing_at_closing: list[RefOut]  # closing only: excluded items, never blocking (decision 145)
+    closing: CodeRefOut | None  # late count only: the closing it completes
 
 
 class ReversalRequest(BaseModel):
@@ -151,6 +153,19 @@ class CorrectionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # Count items of the original; default: every one not excluded
+    item_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=EXECUTION_ITEMS_MAX)] | None = None
+    responsible_id: uuid.UUID | None = None
+    modality: Modality | None = None
+    instructions: Instructions = None
+    start: bool = False
+
+
+class LateCountRequest(BaseModel):
+    """Same fields as CorrectionRequest, next to it (Stock-Count 29 §5)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Count items of the closing that miss a measurement; default: every one of them
     item_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=EXECUTION_ITEMS_MAX)] | None = None
     responsible_id: uuid.UUID | None = None
     modality: Modality | None = None

@@ -54,6 +54,8 @@ ROUTINE_UNIQUE_NAME_CONSTRAINT = "uq_stock_count_routines_company_name"
 EXECUTION_ROUTINE_DATE_INDEX = "uq_stock_count_executions_routine_date"
 EXECUTION_OPEN_PER_ROUTINE_INDEX = "uq_stock_count_executions_open_per_routine"
 EXECUTION_CORRECTION_INDEX = "uq_stock_count_executions_correction"
+EXECUTION_OPEN_CLOSING_INDEX = "uq_stock_count_executions_open_closing"
+EXECUTION_OPEN_LATE_INDEX = "uq_stock_count_executions_open_late"
 ROUND_LIVE_PER_ITEM_INDEX = "uq_stock_count_rounds_live_per_item"
 
 
@@ -83,6 +85,12 @@ class ExecutionStatus(StrEnum):
 
 
 OPEN_STATUSES = (ExecutionStatus.IN_PROGRESS, ExecutionStatus.AWAITING_VALIDATION)
+
+
+class ExecutionKind(StrEnum):
+    CLOSING = "closing"  # every item, closes a cycle (count decisions 142 and 144)
+    REGULAR = "regular"  # partial or corrective: updates the stock, never closes a cycle (143)
+    LATE = "late"  # an item missed by a closing, dated at its cut (145)
 
 
 class ExecutionScope(StrEnum):
@@ -300,6 +308,11 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
         CheckConstraint(f"status IN ({_values(ExecutionStatus)})", name="status_valid"),
         CheckConstraint(f"scope IN ({_values(ExecutionScope)})", name="scope_valid"),
         CheckConstraint(f"modality IN ({_values(Modality)})", name="modality_valid"),
+        CheckConstraint(f"kind IN ({_values(ExecutionKind)})", name="kind_valid"),
+        CheckConstraint(
+            "(kind = 'late') = (closing_execution_id IS NOT NULL) AND closing_execution_id IS DISTINCT FROM id",
+            name="late_consistent",
+        ),
         CheckConstraint(
             "(routine_id IS NULL) = (scheduled_for IS NULL) AND (routine_id IS NULL) = (routine_name IS NULL)"
             " AND (scope = 'routine') = (routine_id IS NOT NULL)",
@@ -335,6 +348,21 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
             unique=True,
             postgresql_where=text("corrects_execution_id IS NOT NULL AND status <> 'cancelled'"),
         ),
+        # Stock-Count 29 D4: one closing open per company, one late count open per closing
+        Index(
+            EXECUTION_OPEN_CLOSING_INDEX,
+            "company_id",
+            unique=True,
+            postgresql_where=text("kind = 'closing' AND status IN ('in_progress', 'awaiting_validation')"),
+        ),
+        Index(
+            EXECUTION_OPEN_LATE_INDEX,
+            "closing_execution_id",
+            unique=True,
+            postgresql_where=text(
+                "closing_execution_id IS NOT NULL AND status IN ('draft', 'in_progress', 'awaiting_validation')"
+            ),
+        ),
         Index("ix_stock_count_executions_company_status", "company_id", "status"),
         Index("ix_stock_count_executions_company_scheduled", "company_id", "scheduled_for"),
         Index(
@@ -356,6 +384,13 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
     modality: Mapped[str] = mapped_column(String(10), nullable=False)
     instructions: Mapped[str | None] = mapped_column(String(TEXT_MAX_LENGTH))  # frozen
     status: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Set when the count starts (Stock-Count 29 D1); `late` only through the late-count route
+    kind: Mapped[str] = mapped_column(
+        String(10), nullable=False, server_default=text(f"'{ExecutionKind.REGULAR.value}'")
+    )
+    closing_execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_count_executions.id", ondelete="RESTRICT")
+    )  # the closing a late count completes
     default_responsible_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     responsible_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     responsible_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
@@ -390,6 +425,28 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
     def cut(self) -> datetime | None:
         """The cut; a count submitted before the column existed was filled by its migration."""
         return self.cut_at or self.submitted_at
+
+
+class StockCountClosingItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """An item a closing required and who measured it (Stock-Count 29 §6.1; ADR-003 §8 (4)). No
+    measuring execution = the item is still missing from the cycle."""
+
+    __tablename__ = "stock_count_closing_items"
+    __table_args__ = (
+        UniqueConstraint("closing_execution_id", "item_id", name="uq_stock_count_closing_items_closing_item"),
+        Index("ix_stock_count_closing_items_company_item", "company_id", "item_id"),
+    )
+
+    closing_execution_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_executions.id", ondelete="RESTRICT"), nullable=False
+    )
+    count_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("stock_count_items.id", ondelete="RESTRICT"), nullable=False
+    )
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False)
+    measured_by_execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_count_executions.id", ondelete="RESTRICT")
+    )
 
 
 class StockCountExecutionGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):

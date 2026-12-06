@@ -239,8 +239,9 @@ async def test_returned_and_not_found(client, as_admin, as_cook, make_item, make
     ]
 
 
-async def test_refusals(client, as_admin, admin_password, as_stockist, as_admin_b, tomato):  # noqa: F811
+async def test_refusals(make_item, client, as_admin, admin_password, as_stockist, as_admin_b, tomato):  # noqa: F811
     """Cases 15 and 16."""
+    await make_item(name="Outro insumo")  # a count of the only item would be a closing (one open at a time)
     open_, _ = await start_count(client, as_admin, [tomato])
     execution, _ = await counted(client, as_admin, tomato, "7")
     readers = [await report(client, headers, execution) for headers in (as_stockist, as_admin_b)]

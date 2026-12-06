@@ -527,14 +527,14 @@ async def test_complete_or_partial(client, as_admin, db_session, tomato, make_it
     for row, quantity in zip(items, ("10", "1"), strict=True):
         await measured(client, as_admin, complete, row, unit(quantity, "kg"))
     await submit(client, as_admin, complete)
+    seen = await pendings(client, as_admin, complete)
+    await make_item(name="Pimenta")  # created after the start: the first count is partial now
+    first = await validate(client, as_admin, complete)
+    # The second count starts after the first closing is validated (one closing is open at a time)
     excluded, rows = await start_count(client, as_admin, [tomato, onion])
     await measured(client, as_admin, excluded, rows[0], unit("10", "kg"))
     await client.post(f"{item_url(excluded, rows[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
     await submit(client, as_admin, excluded)
-
-    seen = await pendings(client, as_admin, complete)
-    await make_item(name="Pimenta")  # created after the start: the first count is partial now
-    first = await validate(client, as_admin, complete)
     second = await validate(client, as_admin, excluded)
 
     assert (seen["completeness"], seen["missing_items"]) == ("complete", 0)

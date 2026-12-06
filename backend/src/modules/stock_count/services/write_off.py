@@ -40,6 +40,8 @@ from src.modules.stock_count.constants import (
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import (
     Completeness,
+    ExecutionKind,
+    ItemStatus,
     LabelOutcome,
     RoundKind,
     StockCountExecution,
@@ -113,6 +115,7 @@ class WriteOffPlan:
     warnings: list[WarningOut]
     completeness: Completeness
     missing_items: int
+    missing_at_closing: list[RefOut] = field(default_factory=list)  # closing only (Stock-Count 29 §6.4)
 
     def pendings(self) -> list[PendingOut]:
         """The required pendencies, in the order of the count; the surplus ones before any acceptance."""
@@ -304,7 +307,14 @@ async def plan(
             _raw(plan, parts.get(round_.id, _ZERO), lines)
     completeness, missing = await _completeness(session, ctx, items, counted)
     warnings = await _warnings(session, ctx, execution, plans, lines_of)
-    return WriteOffPlan(items=plans, warnings=warnings, completeness=completeness, missing_items=missing)
+    excluded = (
+        [RefOut(id=item.id, name=item.item_name) for item in items if item.status == ItemStatus.EXCLUDED.value]
+        if execution.kind == ExecutionKind.CLOSING.value
+        else []
+    )
+    return WriteOffPlan(
+        items=plans, warnings=warnings, completeness=completeness, missing_items=missing, missing_at_closing=excluded
+    )
 
 
 def by_label(plans: list[ItemPlan]) -> dict[uuid.UUID, FoundLabel]:

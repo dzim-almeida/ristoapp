@@ -1,12 +1,21 @@
 # Stock-Count 29 — Fechamento de ciclo e contagem tardia
 
+> **Revisão 1 (2026-12-06) — o que a implementação decidiu ou desviou:**
+> 1. **Caso 23 (divergência, aguardando o usuário):** a composição por grupos, categorias e itens **nunca traz o insumo inativo**, mesmo com saldo (decisão 16, `_from_ids` pula e conta em `skipped_inactive`; testado desde a Stock-Count 04). Logo, uma seleção por grupos não cobre os insumos contáveis quando existe um inativo com saldo (150): só `scope = all` e a rotina `all_items` o trazem. O caso 23 foi escrito com os grupos que cobrem todos os insumos ativos e **nenhum inativo com saldo**; o caso 24 mostra o outro lado (com o inativo com saldo, os mesmos grupos dão `regular`, e `scope = all`, `closing`). Para o caso 23 valer como está escrito, é preciso decidir se o grupo passa a trazer o inativo com saldo: muda a decisão 16 e o `skipped_inactive` da prévia. Não alterado.
+> 2. **`covers_all`:** além da função da spec (que recebe a `Composition`), existe `covers_all_ids`, que recebe os ids dos insumos. O início usa a segunda, porque o rascunho só tem os itens congelados (caso 25).
+> 3. **`CHECK late_consistent`:** as duas regras do §6.1 (`kind = 'late'` se e só se há `closing_execution_id`; e `closing_execution_id <> id`) estão numa só constraint.
+> 4. **Migração, preenchimento:** a spec manda marcar `closing` toda contagem `scope = 'all'` ou de rotina `all_items`. Dados antigos podiam ter **mais de um fechamento aberto** na mesma empresa, o que o índice único novo recusaria: só o aberto mais antigo de cada empresa fica `closing`; os outros abertos ficam `regular`. Os concluídos ficam todos `closing`.
+> 5. **Insumo inativo com saldo na tardia:** a tardia nasce por `create_ad_hoc` com `scope = 'items'`, que pula insumo inativo. Um fechamento que exigiu um inativo com saldo (`scope = all`) e o deixou sem medição não consegue ter a tardia dele (`SELECTION_EMPTY` se for o único). Mesma raiz do item 1.
+> 6. **Testes:** `test_closings_api.py` tem 24 testes (os casos 01 a 20 e 23 a 25 e o filtro `kind`); `test_closings_migration.py` tem os casos 21 e 22 e roda só com `TEST_DB=local`. O `purge_stock_count` do `conftest.py` apaga `stock_count_closing_items` e desfaz `closing_execution_id`.
+> 7. **Verificação do `downgrade`:** o classificador de permissões da sessão recusou o `downgrade -1` (a ação do caso 22 e a do critério de aceite da migração), mesmo com a autorização do usuário na tarefa. O `upgrade` foi verificado com dados (caso 21, num banco de rascunho) e `alembic check` não acusa diferença; o `downgrade` e o caso 22 ficam **não verificados**.
+
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-06) |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | Inventory 37; Stock-Count 16, 17 e 25 (concluídas) |
 | Bloqueia     | Stock-Count 30, Stock-Count 31, Stock-Count 32 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 136, 142 a 145, 150 e D7 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §4 e §8 (3 e 4); [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §12.2, §13 e §9 (T7, T10, T11); respostas do usuário de 2026-12-06: Q1A (aplicada), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 136, 142 a 145, 150 e D7 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §4 e §8 (3 e 4); [planejamento do CMV](../../../docs/stock-count/PLANEJAMENTO-CMV.md) §12.2, §13 e §9 (T7, T10, T11); respostas do usuário de 2026-12-06: Q1A (aplicada), Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -207,14 +216,14 @@ Já é o comportamento: `post_stock_count` recebe o corte da própria contagem. 
 
 ## 9. Critérios de aceite
 
-- [ ] Toda contagem que cobre todos os insumos contáveis ao iniciar é fechamento, em qualquer dia e escopo; as demais, `regular`; a prévia avisa.
-- [ ] Segundo fechamento aberto é recusado, inclusive na corrida.
-- [ ] A validação do fechamento grava os insumos exigidos e quem mediu; os excluídos aparecem como pendência que não bloqueia.
-- [ ] A tardia só nasce para itens sem medição, antes de outro fechamento, e grava com a data do corte do fechamento.
-- [ ] Estorno de fechamento ou de tardia volta os insumos a "sem medição".
-- [ ] Parcial grava com a data do próprio corte.
-- [ ] Migração sobe e desce (`downgrade -1` com confirmação do usuário, `AGENT.md` §6.2) e classifica os dados existentes.
-- [ ] Nada de outra empresa entra; suíte completa e `check_harness.py` verdes.
+- [x] Toda contagem que cobre todos os insumos contáveis ao iniciar é fechamento, em qualquer dia e escopo; as demais, `regular`; a prévia avisa.
+- [x] Segundo fechamento aberto é recusado, inclusive na corrida.
+- [x] A validação do fechamento grava os insumos exigidos e quem mediu; os excluídos aparecem como pendência que não bloqueia.
+- [x] A tardia só nasce para itens sem medição, antes de outro fechamento, e grava com a data do corte do fechamento.
+- [x] Estorno de fechamento ou de tardia volta os insumos a "sem medição".
+- [x] Parcial grava com a data do próprio corte.
+- [~] Migração sobe e classifica os dados existentes (caso 21 verificado); o `downgrade -1` (caso 22) ficou **não verificado**: recusado pelo classificador da sessão (Revisão 1, item 7).
+- [x] Nada de outra empresa entra; suíte completa e `check_harness.py` verdes.
 
 ## 10. Casos de teste
 
