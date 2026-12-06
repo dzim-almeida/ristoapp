@@ -9,7 +9,7 @@ Fontes de verdade: [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141
 | Item | Valor |
 |------|-------|
 | Branch da série | `feat/count-and-label`, saída da `chore/count-write-off-analysis` com merge da `develop` (a Contagem ainda não está na `develop`). As Stock-Count 16, 17, 18 e 23 e a Operational 09 foram feitas numa sessão na nuvem e trazidas por merge em 2026-12-03 |
-| Último commit | `df79ce6`, Inventory 37 (datas do estorno por ciclo e leituras do livro por ciclo), enviado ao `origin`. A divergência da decisão 149 foi resolvida pela opção (a) em 2026-12-06 (Inventory 37, Revisão 2) |
+| Último commit | `e144626`, Inventory 38 (leitura como baixa total e estorno da leitura), no `origin`. Ver §8 para o estado completo da série ADR-003 |
 | Checkout | `C:/dev/ristoapp` (máquina do usuário). A sessão de documentos de 2026-12-06 trabalhou em `/home/user/ristoapp` (nuvem), na mesma branch, sincronizada com o `origin`; o trabalho que estava sem commit foi commitado (§3) |
 | Banco de testes da série | `TEST_DB=local` e `TEST_DATABASE_URL=postgresql+psycopg://ristoapp:ristoapp_dev_password@localhost:5432/ristoapp_test_count` |
 | Figma | Arquivo `uQ1EIUdvEy6pG1Uu570cXb`, página nova "RistoApp - Contagem e Etiqueta" (`1504:1190`). As páginas originais não mudam |
@@ -101,3 +101,55 @@ Lacuna: o texto de R4, R5, R8 a R13, R15, R16 e R20 se perdeu com o arquivo orig
    - **Verificação final C1 a C11.**
    - **PR para a `develop`:** só com autorização do usuário.
 8. **Modelos:** Sonnet nas specs de regra de negócio (Bloco 0, A2, B, C, D e E); Haiku nos docs e nas specs de frontend.
+
+## 8. Estado congelado da série ADR-003 (2026-12-06, 90% do limite de uso)
+
+Processo congelado pelo usuário no fim de 2026-12-06. Nenhuma sessão nova foi aberta depois disso, e a verificação agendada foi cancelada. A sessão da **Stock-Count 30 (C)** ainda pode estar rodando na nuvem: ela não foi interrompida, para não deixar código pela metade. Ao retomar, conferir o `origin` antes de qualquer coisa.
+
+### 8.1. Concluído no `origin` (`feat/count-and-label`)
+
+| Commit | O que é |
+|--------|---------|
+| `df79ce6` | Inventory 37: datas do estorno por ciclo e leituras por ciclo. Divergência da 149 resolvida pela opção (a) (Revisão 2) |
+| `61f9f6b`, `c29bc52` | Registro das aprovações (acordo, Revisão 10; links; índices) |
+| `15ae768`, `5ba332c` | Stock-Count 29: fechamento e contagem tardia. Caso 23 conferido com a 169. Downgrade **não verificado**, aceito pelo usuário |
+| `1a27573`, `360154a` | Bloco 0, D3: diferença positiva mantém o estoque atual |
+| `3c766e0`, `19bd8f6`, `7c3e055` | D4, lado do inventory: `post_count_discards`, migração `9e0dff833a45` (waste). Downgrade verificado |
+| `62fac45`, `b5f1991` | D4, ligação na validação: `discards` no `ValidateRequest` gravam a linha waste na mesma transação. Revisão 7 da Stock-Count 16 |
+| `a8b1d77` | Inventory 39: perda no livro, app do cozinheiro só consulta. Migração `d9eac3448fcc`; downgrade **não verificado** (pendente de decisão, ver 8.3) |
+| `8b30a6c` | Inventory 40: Saída, Perda e Ajuste manuais de volta. Sem migração |
+| `e144626` | Inventory 38: leitura como baixa total e estorno da leitura. Sem migração |
+
+### 8.2. Em andamento
+
+- **Stock-Count 30 (C, parte 2):** sessão `session_015bxmAW6v934K9urXnZ7Dcx`, Sonnet, nível padrão. Estava escrevendo os schemas do CMV por ciclo. Sem migração; usa `hypothesis` (autorizado). Quando terminar, a spec 30 vai para `completed/` com seu commit.
+
+### 8.3. Pendências de decisão do usuário
+
+1. **Downgrade da `d9eac3448fcc` (Inventory 39):** aceitar como não verificado, ou rodar localmente com `cd backend && uv run alembic downgrade -1 && uv run alembic upgrade head`.
+2. **Suíte completa da Inventory 40:** a última rodada completa (2708 passando, 2 falhas) foi antes de remover 2 testes obsoletos. Precisa de uma rodada completa no fim da série.
+
+### 8.4. Pontos abertos do D4 (não bloqueiam a fila)
+
+- Os descartes ainda não aparecem na listagem de pendências (`/pendings`).
+- Falta um teste de rollback que prove o "tudo ou nada" quando um descarte falha.
+- A classificação obrigatória antes de validar (Q4C) é da Stock-Count 31, não do D4.
+
+### 8.5. Fila para retomar, nesta ordem
+
+1. **Concluir a Stock-Count 30 (C)**, se a sessão não tiver terminado. Conferir o `origin`, a suíte e o `check_harness.py`.
+2. **D5 (Sonnet, esforço alto):** `read_reversals` e `password` em `ValidateRequest` (decisão 172). Dependência da Inventory 38 atendida (`e144626`). Não tem migração.
+3. **D (Sonnet):** Stock-Count 31 e Production 22. Duas migrações, uma de cada vez. Cada `downgrade` precisa da confirmação do usuário.
+4. **E (Sonnet):** Operational 12 (perda pelo lote no aparelho, com PIN). Depende de 3, 5 e 7.
+5. **Revisão das specs de frontend 10 a 15 (Haiku):** incorporar os frames aprovados e as decisões 168 a 178. Executar a troca "Esperado" → "Estoque atual" no Figma (aprovada), que **não** foi feita ainda.
+6. **F1 a F4 (Haiku):** Inventory 41 e 42; Production 23 e Transactions 21; Operational 13; Stock-Count 32.
+7. **Verificação final C1 a C11** (skill `verify`), com uma suíte completa do backend.
+8. **PR para a `develop`:** só quando o usuário pedir.
+
+### 8.6. Regras de processo que continuam valendo
+
+- Uma sessão filha por bloco. A sessão filha não avisa quando termina: a verificação é agendada pelo coordenador.
+- Migrações: uma por vez, com a cabeça atual do Alembic como `down_revision`. Nunca editar migração já aplicada.
+- Um commit por spec concluída. Push só em `feat/count-and-label`. Nunca `main`, `develop`, force push, `--no-verify` ou PR sem pedido.
+- Formatação: nunca rodar formatador no repositório inteiro. Só nos arquivos editados, com a versão fixada pelo projeto (`uv run ruff`), e só se o arquivo já passava no `--check`.
+- Nunca usar `git checkout -- .`, `git restore .` ou equivalentes para descartar alterações de outra sessão.
