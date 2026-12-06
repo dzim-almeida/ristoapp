@@ -238,7 +238,7 @@ A rotina de fechamento com o cliente (dia fixo e tamanho do ciclo) ainda precisa
 
 **Passos previstos, em ordem**
 1. **Revisar a ADR-002 e o acordo da Contagem:** decisões 94, 99, 105, 111, 119, 120, 123 e 138, e a regra de CMV (117, 130 a 135). Sem isso, o código não tem base de referência.
-2. **Definir a rotina de fechamento com o cliente:** capacidade de contagem, dia fixo e tamanho do ciclo.
+2. **Rotina de fechamento (definida em 2026-12-06):** toda segunda-feira, ciclo semanal, com parciais avulsas no meio da semana para itens caros (ADR-003, decisões 142 e 143). Falta confirmar com o cliente a capacidade de contagem na segunda.
 3. **Escrever as specs** (skill `spec`), uma por tema:
    - fechamento de ciclo: medição de todos os insumos ativos na data de fechamento, corte no primeiro envio, pendência para insumo fora do fechamento e contagem tardia datada no fechamento;
    - relatório por ciclo: "CMV fechado" em R$, sem CMV estimado, sem visão diária, sem rateio e com CMV % suspenso;
@@ -257,7 +257,7 @@ A rotina de fechamento com o cliente (dia fixo e tamanho do ciclo) ainda precisa
 5. **Vendas:** fora até o módulo de vendas voltar.
 
 **Dependências que precisam de confirmação do cliente**
-- Tamanho do ciclo e dia de fechamento (passo 2).
+- Capacidade de contagem do cliente para a segunda-feira (passo 2). Ciclo semanal e dia já definidos.
 - Quais insumos são "ativos" para o fechamento. Um insumo desativado sai da exigência só com saldo zero.
 
 ## 15. Lista consolidada de decisões (2026-12-06)
@@ -266,7 +266,7 @@ Fechamento da análise de impacto e das 22 perguntas em lotes. Cada item foi res
 
 ### 15.1 Perda e descarte
 - Perda do cozinheiro **grava no livro**, com causa, justificativa e confirmação. Lançada pela linha do insumo, sem saldo visível.
-- Perda de lote porcionado: porção inteira pela **etiqueta**; pote ou resto pela **quantidade**.
+- Perda de semi pela **tela de lotes**, na linha do lote (P12B). A porção pela etiqueta fica como caminho futuro.
 - Descarte de lote vencido: botão explícito em Lotes e Validade, com confirmação, justificativa e PIN.
 - Correção ou cancelamento de perda: **só admin**, por estorno. Revisa a decisão 106.
 - Cancelar OP com perda grava o bruto da ficha no livro.
@@ -328,10 +328,10 @@ Fechamento da análise de impacto e das 22 perguntas em lotes. Cada item foi res
 
 ### 15.10 Pendências abertas
 - Consequência do P9B (confirmada pelo usuário): cozinheiro sem PIN não lança nada no livro.
-- P12B: a opção "ler como perda" (alternativa A) ficou anotada como caminho futuro. Confirmar que não entra agora.
-- D7: a linha de contagem parcial é datada na data da contagem, e não no corte (revisa a decisão 130). Confirmar antes da ADR-003.
-- Custo médio com parcial: o total do ciclo pode mudar (R$ 85,00 com parcial, R$ 91,00 sem, na sessão de validação). Reproduzir no código antes de fechar a regra 2 da §13.
-- Redação da ADR-003 com as revisões de 15.9.
+- P12B: a opção "ler como perda" (alternativa A) ficou anotada como caminho futuro. Confirmado pelo usuário.
+- D7: a linha de contagem parcial é datada na data da contagem, e não no corte (revisa a decisão 130). Confirmado pelo usuário.
+- Custo médio com parcial: o total do ciclo muda (R$ 85,00 com parcial, R$ 91,00 sem, mesmo consumo de 14 kg). Reproduzido pela identidade, ver ADR-003 §3. Não decidido se a diferença é aceita: questão aberta 1 da ADR-003.
+- ADR-003 redigida em 2026-12-06 (`adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md`), com as decisões 142 a 167 no acordo. Falta revisar contra o código na sessão de validação.
 - Revisão do acordo da Contagem e nova rodada de Figma para as telas afetadas.
 - Sessão de validação, para revisar esta lista contra o relatório de impacto e fechar o relatório final.
 - Commit e push deste documento, quando o usuário pedir.

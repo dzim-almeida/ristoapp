@@ -20,7 +20,7 @@ O administrador planeja **rotinas** de contagem (diária, semanal, quinzenal, me
 ## 4. Arquitetura (resumo)
 
 - Módulo novo no backend (`stock_count`) e a feature `stock-count` do frontend, que hoje é um placeholder.
-- **Em mudança (2026-11-30, não implementado):** a Contagem passa a ser a única baixa do bruto, e o semi-preparado sai pela etiqueta ([ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) aceita, [acordo da contagem e da etiqueta](./ACORDO-CONTAGEM-E-ETIQUETA.md) fechado e [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md)). O [acordo da baixa](./ACORDO-BAIXA.md) e a ADR-001 foram substituídos. O item abaixo descreve o código de hoje.
+- **Em mudança (2026-11-30, não implementado):** a Contagem passa a ser a única baixa do bruto, e o semi-preparado sai pela etiqueta ([ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) aceita, [acordo da contagem e da etiqueta](./ACORDO-CONTAGEM-E-ETIQUETA.md) fechado e [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) (ciclos de fechamento, CMV sem estimativa, 2026-12-06) e [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md)). O [acordo da baixa](./ACORDO-BAIXA.md) e a ADR-001 foram substituídos. O item abaixo descreve o código de hoje.
 - **A Contagem nunca escreve no livro-razão.** Cada baixa tem um dono: Sales (venda), Production (OP) e Movimentações (ajuste e perda). Por isso não há ADR: a premissa original (contagem sem movimentar estoque) se mantém.
 - Depende de `auth` e `inventory`, só por `public.py`. Pede ao `inventory` uma leitura nova (marcador do livro-razão). Nenhum módulo importa o `stock-count`.
 - Fora da V1, com gatilhos registrados no acordo §7: conciliação automática de ajustes, marco por insumo, conciliação de Sales e de lotes.

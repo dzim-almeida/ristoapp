@@ -1,6 +1,6 @@
 # Acordo — baixa pela contagem e pela etiqueta
 
-_Última atualização: 2026-12-02 · Status: **fechado** (modelo, recomendações e Revisões 1 e 2 aprovados pelo usuário em 2026-11-30; Revisões 3 a 5 em 2026-12-01; Revisão 6 em 2026-12-02). Não implementado_
+_Última atualização: 2026-12-02 · Status: **fechado** (modelo, recomendações e Revisões 1 e 2 aprovados pelo usuário em 2026-11-30; Revisões 3 a 5 em 2026-12-01; Revisão 6 em 2026-12-02; Revisão 7 em 2026-12-06). Não implementado_
 
 Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Substitui o [acordo da baixa](./ACORDO-BAIXA.md) (decisões 38 a 80).
 
@@ -17,6 +17,8 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 > **Revisão 5 (2026-12-01) — lacunas achadas no levantamento das telas, aprovada pelo usuário:** decisões 136 a 141 e o fato F36. A lista de telas está no [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) §10.1.
 >
 > **Revisão 6 (2026-12-02) — decisões das rodadas 1 e 2 do design, confirmadas pelo usuário à sessão do backend:** (1) **No aparelho, o PIN é a etapa final** (revê a 96; ajusta 94, 97, 123 e 127 no aparelho): leituras, devoluções e sobras formam uma lista, gravada junta com um nome e um PIN, **tudo ou nada** (uma etiqueta recusada não deixa gravar nada, e a resposta diz qual); fechar ou 60 s sem uso descarta a lista. No app nada muda. (2) **Leitura única na contagem** (completa a 110): as etiquetas são lidas na contagem inteira, sem escolher o insumo; cada uma entra no insumo dela e o deixa contado; insumo fora da contagem é recusado. Sem etiquetas, "Não há etiquetas" conclui o insumo. (3) Conferência e Resultado **mantêm** acuracidade, faltas, sobras, líquido, causa e alertas, e somam "sem leitura" e "sem diferença". (4) **Cancelar OP com perda usa as cinco causas da 105** (revê a 92). Registro completo: R1 a R20 no arquivo `figma/LINKS-CONTAGEM-E-ETIQUETA.md` da sessão de design.
+
+> **Revisão 7 (2026-12-06) — CMV por ciclos de fechamento comum, correções de baixa e perda, aprovada pelo usuário:** decisões 142 a 167, detalhadas em [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md). Revistas no texto: 106, 111, 119, 120, 122 e 130. A perda de semi pela etiqueta da §15.1 do planejamento do CMV fica revista pela 162.
 
 ---
 
@@ -302,3 +304,36 @@ As specs 14, 14a, 15, 17 a 20 e 19a têm tela nova e pedem **sessão de Figma an
 - Botão "foi perda" na leitura; saldo estimado entre contagens (dispensado pelo usuário).
 - Perda por pessoa na análise (o que resta da decisão 78). **Limite da devolução:** uma foto do QR também devolve; a contagem pega a etiqueta que não está na geladeira (128). **Limite da compra:** recebida antes do corte e lançada depois da validação, a semana já fechou com consumo menor; a diferença aparece na seguinte e se corrige (C26). O atestado (51) existe para evitar isso.
 - Contagem automática; importação de compras por XML; tendência entre semanas; tolerâncias configuráveis; resolução em lote. O mês que termina no meio de uma janela sai rateado (132); exato, só com contagem completa no último dia. A rotina mensal no dia 31 já cai no último dia de cada mês.
+
+## Revisão 7 — CMV por ciclos de fechamento comum (2026-12-06)
+
+Origem `[U]`: ditada ou confirmada pelo usuário em 2026-12-06. Detalhes e divergências com o código em [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md).
+
+| Nº | Decisão | Origem |
+|----|---------|--------|
+| 142 | Fechamento semanal: toda segunda-feira, todos os insumos ativos são medidos na mesma data. O ciclo vai de um fechamento ao seguinte | [U] |
+| 143 | Contagem parcial avulsa, no meio da semana, para itens caros. Não fecha ciclo; é datada na data da contagem (D7) | [U] |
+| 144 | Corte no primeiro envio da contagem de fechamento; a validação só confirma. Revisa a 119 | [U] |
+| 145 | Insumo ativo sem medição no fechamento: ciclo incompleto, fora do relatório. A validação aponta o insumo, sem bloqueio. Contagem tardia datada no fechamento completa o ciclo | [U] |
+| 146 | Relatório só com ciclos fechados, em R$, como "CMV fechado" (soma dos itens). Sem CMV estimado, cobertura, rateio nem visão diária | [U] |
+| 147 | Vendas fora do relatório, com CMV % suspenso até o módulo de vendas voltar. A comparação fica guardada e escondida | [U] |
+| 148 | Estorno em ciclo já validado entra com a data de hoje, se houve contagem validada depois da linha. O ciclo fica marcado como "revisado em", com data e motivo (P3A) | [U] |
+| 149 | Lançamento retroativo só de entrada. Perda e ajuste entram com a data de hoje | [U] |
+| 150 | Insumo inativo sai do fechamento só com saldo zero; com saldo, continua exigido | [U] |
+| 151 | Leitura de etiqueta é baixa total: sem quantidade, sem sobra e sem devolução pela leitura. Revisa a exigência de quantidade no lote inteiro | [U] |
+| 152 | Correção de leitura feita por engano: estorno da linha pelo admin. Semi com lote não aceita ajuste manual (P2A) | [U] |
+| 153 | Pote inteiro: baixa só ao acabar; a contagem pesa o resto. Pesagem irregular quando o peso passa do saldo, com tolerância de 5% do saldo; sugere nova etiqueta, com opção de imprimir (P5A) | [U] |
+| 154 | Etiqueta não lida: não bloqueia a validação. O validador classifica como perda por validade ou saída sem leitura. A baixa automática como MISSING sai. Revisa a 111 | [U] |
+| 155 | Etiqueta "usada" achada na contagem: pendência, corrigida pelo estorno | [U] |
+| 156 | Validade herdada da leitura é ignorada: o lote novo segue a validade da ficha. Risco aceito | [U] |
+| 157 | Concluir OP exige o check "etiqueta lida", declaração que não depende da leitura em si | [U] |
+| 158 | Cancelar OP com perda grava o bruto até o saldo que existe, e avisa o restante (P8A) | [U] |
+| 159 | Cozinheiro não vê Movimentações nem "Minhas movimentações". Vê Estoque só com nome e unidade. Lança perda pela linha do insumo, na tela de insumos no aparelho (P7A). Revisa a 122 | [U] |
+| 160 | Perda do cozinheiro grava no livro como Perda, com causa, justificativa e confirmação, com PIN. Correção ou cancelamento só pelo admin, por estorno. Revisa a 106 | [U] |
+| 161 | O cozinheiro cria o próprio PIN, como hoje. Sem PIN, não lança nada no livro (P9B) | [U] |
+| 162 | Perda de semi pela tela de lotes, na linha do lote. "Ler como perda" fica como caminho futuro (P12B). Revisa a perda porção pela etiqueta | [U] |
+| 163 | Descarte de vencido: botão explícito em Lotes e Validade, com confirmação, justificativa e PIN | [U] |
+| 164 | Movimentações do admin volta à versão anterior, sem a aba de perda declarada. Ajuste manual para admin e estoquista (P11A) | [U] |
+| 165 | Leitor só QR, pela câmera do cozinheiro. Código digitado só para o admin (P10C). Código de barras depois, com configuração (19C) | [U] |
+| 166 | Retrabalho na `feat/count-and-label`, com junção à `develop` no fim | [U] |
+| 167 | `hypothesis` autorizada como dependência de teste, fora do código de produção (22A) | [U] |
