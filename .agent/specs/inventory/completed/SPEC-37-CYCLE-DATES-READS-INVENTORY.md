@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 28 (data do fato, `last_counted_at`), Stock-Count 23 (padrão de `get_daily_ledger_totals`) |
 | Bloqueia     | Stock-Count 29, Stock-Count 30, Inventory 38, Inventory 39, Inventory 40 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 130, 145, 148 e 149; [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2 (8), §3 e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §3, §4 e §9 (T4, T12) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 130, 145, 148 e 149; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2 (8), §3 e §5.3; [planejamento do CMV](../../../docs/stock-count/PLANEJAMENTO-CMV.md) §3, §4 e §9 (T4, T12) |
 
 ## 1. Objetivo
 

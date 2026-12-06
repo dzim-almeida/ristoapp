@@ -145,7 +145,7 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Inventory 37 | [`SPEC-37-CYCLE-DATES-READS-INVENTORY.md`](./SPEC-37-CYCLE-DATES-READS-INVENTORY.md) | Backend | Backlog | Estorno com a data de hoje em ciclo fechado (148); leituras do livro por ciclo e dos estornos datados |
+| Inventory 37 | [`SPEC-37-CYCLE-DATES-READS-INVENTORY.md`](./completed/SPEC-37-CYCLE-DATES-READS-INVENTORY.md) | Backend | Concluída | Estorno com a data de hoje em ciclo fechado (148); leituras do livro por ciclo e dos estornos datados |
 | Inventory 38 | [`SPEC-38-LABEL-READING-TOTAL-INVENTORY.md`](./SPEC-38-LABEL-READING-TOTAL-INVENTORY.md) | Backend | Backlog | Leitura como baixa total, sem devolução e sobra; estorno da leitura pelo admin; nova etiqueta do pote na contagem; última saída da etiqueta |
 | Inventory 39 | [`SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md`](./SPEC-39-LOSSES-IN-LEDGER-INVENTORY.md) | Backend + migração | Backlog | Perda no livro (insumo, lote, vencido com justificativa), estorno da perda, perda da OP até o saldo; o app do cozinheiro só consulta |
 | Inventory 40 | [`SPEC-40-MANUAL-MOVEMENTS-BACK-INVENTORY.md`](./SPEC-40-MANUAL-MOVEMENTS-BACK-INVENTORY.md) | Backend | Backlog | Saída, Perda e Ajuste manuais de volta para admin e estoquista; semi só no "Sem lote" |
