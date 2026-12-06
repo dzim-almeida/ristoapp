@@ -22,6 +22,8 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 
 > **Revisão 8 (2026-12-06) — conferência, validação e estorno da leitura, decisões do usuário na rodada 5 do design:** D1 a D8, na [seção própria](#revisão-8--conferência-validação-e-estorno-2026-12-06). Revistas no texto: 154 (D4) e a "perda por validade". Também revisa a R3 e a R14 do registro do Figma (D3 e D7).
 
+> **Revisão 9 (2026-12-06) — fechamento das pendências da Revisão 8, decisões do usuário em grupos de 3:** decisões 168 a 178, na [seção própria](#revisão-9--fechamento-das-pendências-da-revisão-8-2026-12-06). Nenhuma spec foi alterada nesta revisão; as mudanças de texto ficam para a implementação.
+
 ---
 
 ## 1. Contexto
@@ -362,3 +364,23 @@ Origem `[U]`: decisões do usuário na sessão de design, rodada 5 do Figma (fra
 **Pendente de aprovação:** mudança de contrato da API em `ValidateRequest` (`discards`, `read_reversals` e `password`). Não aprovada por esta revisão; segue o mesmo caminho da Q9A.
 
 **Lista de revisões das specs:** em [Stock-Count, "Revisões pendentes após a Revisão 8"](../../specs/stock-count/README.md#revisões-pendentes-após-a-revisão-8-2026-12-06).
+
+## Revisão 9 — fechamento das pendências da Revisão 8 (2026-12-06)
+
+Origem `[U]`: respostas do usuário aos grupos 1 a 4 da lista de pendências da Revisão 8 (índice de [Stock-Count](../../specs/stock-count/README.md), seção "Pendentes de decisão do usuário").
+
+| Nº | Decisão | Origem |
+|----|---------|--------|
+| 168 | Código digitado (aba "Digitar código" e a rota de etiqueta por código) é só do admin, com **guarda no backend**: `GET /inventory/labels/by-code` e o POST da contagem com `code`. Mudança de permissão; precisa de teste de 403 para o estoquista | [U] (1A) |
+| 169 | "Ativos" para o chip "Fecha o ciclo" e o fechamento = insumos ativos **mais** inativos com saldo (regra 150). Já é o que `list_countable_item_ids` faz e o que decide `complete` e `covers_all` | [U] (2A) |
+| 170 | Estorno da leitura não sobrevive a recarregar a página antes de validar. Risco aceito (D5). Fechado | [U] (3) |
+| 171 | Descarte de etiqueta não encontrada grava linha **WASTE** pelo `inventory`, por função nova em `inventory/public.py`. Mudança em outro módulo | [U] (4A) |
+| 172 | Contratos aprovados: `ValidateRequest` (`discards`, `read_reversals`, `password`), `closes_cycle` em `ExecutionListOut` e a função do `inventory` da 171 | [U] (5A) |
+| 173 | Commit `371d4d3` (revisões das specs) mantido. A sessão de revisão foi instruída a não commitar e publicou; fica registrado | [U] (6A) |
+| 174 | "Devolver pela contagem" em etiqueta usada achada: só para etiqueta que saiu por **contagem ou descarte** (confirma a 155). O diálogo muda conforme a origem; nos demais casos é só justificativa, e a correção é o estorno (D5). Sem frame novo: a implementação infere o diálogo | [U] (7B) |
+| 175 | Sem custo médio, "Entrada na sobra" fica **desabilitada**; só "Manter o estoque atual". A validação não falha por custo (revisa o comportamento de `SURPLUS_WITHOUT_COST` na D6) | [U] (8A) |
+| 176 | O chip "Fecha o ciclo" vem do backend como `closes_cycle`; o front não deriva da combinação de campos | [U] (9A) |
+| 177 | Um texto só para QR danificado, em todas as telas: "Não conseguiu ler? Peça ao admin para ler esta etiqueta." | [U] (10A) |
+| 178 | "Manter o estoque atual" é tratada na **Stock-Count 31** (backlog), que é dona da mudança na validação. A Stock-Count 16 não é reaberta | [U] (11A) |
+
+**Nota:** as specs não foram alteradas nesta revisão. As mudanças de texto e de critério nas specs 16, 19, 20, 31 e 32 entram na implementação de cada uma.

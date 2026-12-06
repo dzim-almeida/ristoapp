@@ -237,3 +237,9 @@ Riscos aceitos pelo usuário (D5 e D3): "Manter o estoque atual" sem evento pró
 3. Se o registro do estorno precisa sobreviver a recarregar a página (hoje não: risco aceito).
 4. A linha `waste` da "Descartada" pela validação muda o contrato público do `inventory` (`post_stock_count` só grava `count_*`): divergência de outro módulo (Stock-Count 31, Revisão 1, item 6).
 5. Conflitos sem decisão: "Devolver pela contagem" (155 e Stock-Count 31 D4 contra o F04n); `SURPLUS_WITHOUT_COST` contra a D6; fonte do chip (`kind` ou `closes_cycle`); texto do QR danificado (3A contra a Inventory 42 §11); a D3 ("Manter o estoque atual") pede mudança no backend da validação sem spec dona.
+
+**Resolvidas na Revisão 9 do acordo (2026-12-06), decisões 168 a 178:**
+- 1 → 168 (guarda de papel no backend). 2 → 169 (ativos com inativos com saldo). 3 → 170 (risco aceito).
+- 4 → 171 (linha WASTE pelo `inventory`). Contratos (`ValidateRequest`, `closes_cycle`) → 172. Commit `371d4d3` → 173.
+- 5a (devolução pela contagem) → 174 (só contagem e descarte). 5b (custo da sobra) → 175 (opção desabilitada sem custo). 5c (fonte do chip) → 176 (`closes_cycle` do backend). 5d (texto do QR) → 177. 5e ("Manter") → 178 (Stock-Count 31 é a dona).
+- Nenhuma pendência de decisão continua aberta nesta lista.
