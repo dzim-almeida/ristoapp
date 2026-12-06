@@ -295,7 +295,7 @@ Fechamento da análise de impacto e das 22 perguntas em lotes. Cada item foi res
 - Leitura de etiqueta é **baixa total**: sem quantidade, sem sobra e sem devolução pela leitura.
 - Correção de leitura feita por engano: **estorno da linha**, pelo admin.
 - Pote inteiro: a baixa acontece **só quando o pote acaba**. A contagem pesa o resto.
-- Pesagem irregular: tolerância de **5% do saldo**, nos dois sentidos. Irregular sugere etiqueta nova, com opção de imprimir.
+- Pesagem irregular (P5A): só quando o peso **passa do saldo**, com tolerância de **5% do saldo**. Irregular sugere etiqueta nova, com opção de imprimir.
 - Semi **sem lote** aceita ajuste manual. Semi **com lote** só por etiqueta e estorno.
 
 ### 15.3 OP
@@ -304,23 +304,25 @@ Fechamento da análise de impacto e das 22 perguntas em lotes. Cada item foi res
 - **Validade herdada da leitura: ignorada.** O lote novo segue a validade da ficha. Risco aceito.
 
 ### 15.4 Etiqueta não lida e vencida
-- Não lida: **não bloqueia** a validação. Sai do livro, conta no CMV e pode ser corrigida por ajuste manual de quem tem permissão, sem tela dedicada.
+- Não lida: **não bloqueia** a validação. Sai do livro, conta no CMV e pode ser corrigida por ajuste manual de **admin ou estoquista** (P11A), sem tela dedicada.
 - Vencida sem baixa: o **validador classifica** como perda por validade ou saída sem leitura.
 - Etiqueta "Usada" achada na contagem: pendência, corrigida pelo **estorno**.
 
 ### 15.5 Contagem e CMV
 - CMV por **ciclos de fechamento comum**. O relatório mostra só ciclos fechados, com "CMV fechado". Sem CMV estimado, sem cobertura e sem visão diária.
-- Corte na **validação**, com congelamento: entre envio e validação, não há OP concluída nem leitura dos itens contados.
+- Corte no **primeiro envio** (P1A; revisa a decisão 119): a validação só confirma. Uma contagem errada validada depois já fechou o ciclo, e só o estorno corrige.
 - Lançamento retroativo: **só entrada**. Perda e ajuste entram com a data de hoje.
+- Estorno (P3A): entra com a **data de hoje** quando já houve contagem validada depois da linha original.
+- Contagem tardia (P6D): usa a **data do fechamento** do ciclo.
 - Contagem parcial atualiza o estoque, mas **não fecha ciclo**.
 - Período sem janela fechada **não aparece**.
 - Insumo inativo só é desativado com **saldo zero**. Se tiver saldo, o sistema pede que ele seja zerado antes.
 
 ### 15.6 Cozinheiro
 - Não vê Movimentações nem "Minhas movimentações".
-- Vê o Estoque só com **nome e unidade**, sem saldo. Lança perda a partir da linha do insumo.
+- Vê o Estoque só com **nome e unidade**, sem saldo. Lança perda a partir da linha do insumo, pela tela de insumos no aparelho (P7A).
 - Todo lançamento que grava no livro fica **no aparelho**, com PIN. No app, só consulta.
-- Cozinheiro sem PIN: admin cadastra junto com o funcionário (recomendação, a confirmar).
+- PIN (P9B): o cozinheiro **cria o próprio PIN**, como hoje. O admin não cadastra PIN.
 
 ### 15.7 Movimentações, vendas e leitor
 - Movimentações do admin volta à **versão anterior**, sem a aba de perda declarada.
@@ -340,12 +342,34 @@ Fechamento da análise de impacto e das 22 perguntas em lotes. Cada item foi res
 | 96 | PIN só no aparelho |
 | 7 (original) | A OP não depende de leitura, mas o check "etiqueta lida" bloqueia a conclusão |
 | 111 | Etiqueta não lida sai do livro e conta no CMV |
-| 119 | Corte na validação, com congelamento |
+| 119 | Corte no primeiro envio (P1A); a validação só confirma |
 | 120 | Pote é baixado só ao acabar |
 
 ### 15.10 Pendências abertas
-- Confirmação de que o admin cadastra o PIN junto com o funcionário (recomendação, não respondida explicitamente).
+- Consequência do P9B (confirmada pelo usuário): cozinheiro sem PIN não lança nada no livro.
+- P12B: a opção "ler como perda" (alternativa A) ficou anotada como caminho futuro. Confirmar que não entra agora.
 - Redação da ADR-003 com as revisões de 15.9.
 - Revisão do acordo da Contagem e nova rodada de Figma para as telas afetadas.
 - Sessão de validação, para revisar esta lista contra o relatório de impacto e fechar o relatório final.
 - Commit e push deste documento, quando o usuário pedir.
+
+## 16. Respostas P1 a P12 (2026-12-06)
+
+Lotes de perguntas da análise de impacto, respondidos no chat. As alternativas são as do próprio lote; as decisões acima que elas revisam estão nas linhas citadas.
+
+| Pergunta | Tema | Resposta | Efeito no planejamento |
+|---|---|---|---|
+| P1 | Corte | A: corte no primeiro envio | Revisa a decisão 119 (ver 15.5) |
+| P2 | Correção de etiqueta | A: estorno da leitura pelo admin; semi com lote não aceita ajuste manual | Confirma 15.2 |
+| P3 | Data do estorno | A: data de hoje, quando já houve contagem validada depois da linha | Ver 15.5 |
+| P4 | Perda do pote durante a medição | A: mesma proteção do bruto | Ver 15.2 e 15.5 |
+| P5 | Pesagem irregular | A: irregular só quando o peso passa do saldo, com tolerância de 5% | Ajusta 15.2 |
+| P6 | Fechamento com insumo faltando | D: contagem tardia com a data do fechamento | Ver 15.5 |
+| P7 | Onde o cozinheiro lança perda | A: tela de insumos no aparelho, sem saldo | Ajusta 15.6 |
+| P8 | Cancelar OP com perda quando o saldo do livro zerou | A: grava até o saldo que existe e avisa o resto | Complementa 15.1 |
+| P9 | PIN | B: o cozinheiro cria o próprio PIN, como hoje | Ajusta 15.6; consequência em 15.10 |
+| P10 | Leitor | C: cozinheiro só com câmera (QR); código digitado só para o admin | Confirma 15.7 |
+| P11 | Ajuste manual | A: admin e estoquista | Ajusta 15.4 |
+| P12 | Perda de semi pela etiqueta | B: perda só pela tela de lotes; "ler como perda" anotada como caminho futuro | Ver 15.10 |
+
+Consequência do P9B confirmada: cozinheiro sem PIN não lança nada no livro. Pendências após este lote: confirmação do P12B quanto à nota sobre "ler como perda". As correções das seções 12.1, 13 e 14 continuam abertas.
