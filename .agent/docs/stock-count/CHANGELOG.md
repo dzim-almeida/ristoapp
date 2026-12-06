@@ -16,6 +16,18 @@
 ### Pendente
 - `downgrade -1` e caso 22: recusados pelo classificador da sessão; não verificados, aceito pelo usuário. Caso 23 conferido com a decisão 169 (Revisão 2 da spec).
 
+## 2026-12-06 — Linha `waste` pelo `inventory` (Stock-Count 16, Revisão 6; D4, decisão 171)
+**Módulos afetados:** inventory (contrato e migração), stock-count (só a nota da spec)
+### Adicionado
+- `post_count_discards` e `CountDiscard` no `inventory/public.py`: a etiqueta não encontrada "Descartada" grava saída `waste` com a referência da contagem, sem PIN, com causa e justificativa de 10 caracteres ou mais. O estorno da contagem (`reverse_stock_count`) a desfaz.
+- Migração `9e0dff833a45`: o `CHECK count_origin_types` aceita `waste`. O `downgrade` recusa enquanto houver linha `waste` de contagem (o livro não perde linhas).
+### Verificado
+- Backend: suíte completa de 2668 passando; `upgrade head` e `alembic check` sem diferença no banco local.
+### Pendente
+- `downgrade -1` da `9e0dff833a45`: recusado pelo classificador da sessão (tentativa única); não verificado.
+- Ligar o `stock_count`: `discards` em `ValidateRequest`, sair a baixa automática como `MISSING`, classificação obrigatória antes de validar. Hoje a validação segue baixando a etiqueta não encontrada como `count_consumption`.
+- `read_reversals` e `password` (D5): dependem da Inventory 38.
+
 ## 2026-12-06 — "Manter o estoque atual" na validação (Stock-Count 16, Revisão 5; D3)
 **Módulos afetados:** stock-count (backend)
 ### Adicionado
