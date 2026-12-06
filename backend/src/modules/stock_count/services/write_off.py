@@ -81,12 +81,21 @@ class ItemPlan:
     labels: list[LabelPlan] = field(default_factory=list)
     found: list[FoundLabel] = field(default_factory=list)
     tolerance: Decimal = _ZERO
+    discarded: set[uuid.UUID] = field(default_factory=set)  # labels not found that the admin discards (D4)
+
+    def not_found(self) -> list[LabelPlan]:
+        """The labels not found that leave without a reading, the discarded ones apart (they are WASTE)."""
+        return [
+            label
+            for label in self.labels
+            if label.outcome is LabelOutcome.MISSING and label.row.portion_id not in self.discarded
+        ]
 
     @property
     def difference(self) -> Decimal:
         """What the count writes for the item, the found labels apart (they have their own pendency)."""
         return self.quantity + sum(self.lots.values(), _ZERO) + sum(
-            (label.quantity for label in self.labels if label.outcome is LabelOutcome.MISSING), _ZERO
+            (label.quantity for label in self.not_found()), _ZERO
         )
 
     @property
@@ -102,9 +111,7 @@ class ItemPlan:
             measured_at=self.round.marked_at,
             quantity=_ZERO if keep else self.quantity,
             lots=() if keep else tuple(CountLotLine(lot_id=lot_id, quantity=q) for lot_id, q in self.lots.items() if q != 0),
-            missing_portions=tuple(
-                label.row.portion_id for label in self.labels if label.outcome is LabelOutcome.MISSING
-            ),
+            missing_portions=tuple(label.row.portion_id for label in self.not_found()),
             found_portions=tuple(found.row.portion_id for found in self.found if found.row.portion_id in returned),
         )
 

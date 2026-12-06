@@ -16,11 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import (
     CountBalanceNegativeError,
+    CountDiscard,
     CountSurplusWithoutCostError,
     StockOrigin,
     StockReference,
     Unit,
     lock_stock_items,
+    post_count_discards,
     post_stock_count,
     to_display,
 )
@@ -81,6 +83,17 @@ async def get_pendings(session: AsyncSession, ctx: SecurityContext, execution_id
     )  # fmt: skip
 
 
+def _apply_discards(plan: write_off.WriteOffPlan, body: ValidateRequest) -> None:
+    """A discard is for a label not found that the count would write off (D4): any other is refused."""
+    if not body.discards:
+        return
+    not_found = {label.row.portion_id: item_plan for item_plan in plan.items for label in item_plan.not_found()}
+    if any(discard.portion_id not in not_found for discard in body.discards):
+        raise errors.pending_item_invalid("discards")
+    for discard in body.discards:
+        not_found[discard.portion_id].discarded.add(discard.portion_id)
+
+
 def _resolutions(body: ValidateRequest, counted_ids: set[uuid.UUID], read_portions: set[uuid.UUID]):
     """Every id of the body must be of this count (D4); a pendency that went away is ignored later."""
     if any(cause.item_id not in counted_ids for cause in body.causes):
@@ -110,6 +123,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
     if not body.purchases_attested:
         raise errors.purchases_not_attested()
     counted, rounds, plan = await _plan(session, ctx, execution, lock=True)
+    _apply_discards(plan, body)
     unresolved = []
     for item_plan in plan.items:
         name = item_plan.item.item_name
@@ -132,6 +146,13 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
             session, ctx, StockReference(origin=StockOrigin.STOCK_COUNT, id=execution.id, code=code),
             [item_plan.line(returned, keep=item_plan.item.id in kept) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=cut_at,
         )  # fmt: skip
+        if body.discards:  # the same transaction: all or nothing (decision 171)
+            discarded = await post_count_discards(
+                session, ctx, StockReference(origin=StockOrigin.STOCK_COUNT, id=execution.id, code=code),
+                [CountDiscard(portion_id=d.portion_id, cause=d.cause, justification=d.reason) for d in body.discards],
+                cut_at=cut_at,
+            )  # fmt: skip
+            posting.lines.extend(discarded.lines)
     except CountSurplusWithoutCostError as exc:
         raise errors.surplus_without_cost(_names(plan, exc.item_ids)) from None
     except CountBalanceNegativeError as exc:
@@ -167,6 +188,8 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         if item.id in causes:
             item.cause = causes[item.id]
         for label in item_plan.labels:
+            if label.row.portion_id in item_plan.discarded:
+                continue  # a WASTE line of its own (D4): no outcome, it is not "sem leitura"
             label.row.outcome, label.row.outcome_quantity = label.outcome.value, label.quantity
             label.row.returned_by_name = label.returned_by_name
         for found_label in item_plan.found:

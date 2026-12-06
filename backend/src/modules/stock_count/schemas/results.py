@@ -15,6 +15,7 @@ from src.core.schemas import PaginationParams
 from src.core.validators.password import PASSWORD_MAX_LENGTH
 from src.modules.stock_count.constants import (
     EXECUTION_ITEMS_MAX,
+    DISCARD_CAUSE_MAX_LENGTH,
     FOUND_LABELS_MAX,
     REASON_MAX_LENGTH,
     REASON_MIN_LENGTH,
@@ -41,6 +42,17 @@ class CauseIn(BaseModel):
 
     item_id: uuid.UUID  # the count item
     cause: CauseInput  # without "Entrada não lançada" and "Erro de contagem" (write-off decision 53)
+
+
+class DiscardIn(BaseModel):
+    """A label not found that the admin discards: a WASTE line of the count (decisions 171 and 172).
+    `cause`: the label of the unified list; `reason`: the justification, at least 10 characters."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    portion_id: uuid.UUID
+    cause: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=DISCARD_CAUSE_MAX_LENGTH)]
+    reason: Reason
 
 
 class SurplusAcceptanceIn(BaseModel):
@@ -80,6 +92,14 @@ class ValidateRequest(BaseModel):
     # no reason, no trail event (accepted risk 178/(a)). Body shape: Stock-Count 16, Revision 5.
     kept_surpluses: Annotated[list[uuid.UUID], Field(max_length=EXECUTION_ITEMS_MAX)] = []
     found_labels: Annotated[list[FoundLabelIn], Field(max_length=FOUND_LABELS_MAX)] = []
+    # Labels not found that are discarded instead of leaving without a reading (Revision 8 D4, decision 172)
+    discards: Annotated[list[DiscardIn], Field(max_length=FOUND_LABELS_MAX)] = []
+
+    @model_validator(mode="after")
+    def _one_discard_per_label(self) -> Self:
+        if len({discard.portion_id for discard in self.discards}) != len(self.discards):
+            raise ValueError("A label is discarded once")
+        return self
 
     @model_validator(mode="after")
     def _one_choice_per_surplus(self) -> Self:

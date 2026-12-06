@@ -326,6 +326,109 @@ async def test_a_label_that_left_without_a_reading(client, as_admin, db_session,
     assert summary["labels_missing"] == 1
 
 
+async def portion_id(db_session, lot, number: int) -> str:
+    return str(
+        await db_session.scalar(select(StockLotPortion.id).where(StockLotPortion.lot_id == lot.id, StockLotPortion.number == number))
+    )
+
+
+def discard(portion: str, **fields) -> dict:
+    return {"portion_id": portion, "cause": "Estragou", "reason": "Pote com cheiro azedo"} | fields
+
+
+async def test_d4_a_label_not_found_is_discarded(client, as_admin, db_session, sauce, portioned):
+    """Revision 7 (D4, decisions 171 and 172): the discard is a WASTE line of the count, not a "missing"."""
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+
+    response = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, portioned, 10))])
+
+    assert response.status_code == 200, response.text
+    [line] = await count_lines(db_session, sauce)
+    assert (line.movement_type, line.quantity, line.total_value) == ("waste", Decimal(-500), Decimal("-6.40"))
+    assert (line.reference_id, line.reason) == (uuid.UUID(execution["id"]), "Estragou: Pote com cheiro azedo")
+    assert await portion_status(db_session, portioned, 10) == "used"
+    assert (await label_row(db_session, item, portioned, 10)).outcome is None
+    assert (await stored_item(db_session, item)).written_quantity == Decimal(-500)
+    summary = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/result/summary", headers=as_admin)).json()["data"]
+    assert summary["labels_missing"] == 0
+    await assert_labels_match(db_session, portioned)
+
+
+async def test_d4_only_the_labels_discarded_leave_as_waste(client, as_admin, db_session, sauce, portioned):
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 9))
+    await submit(client, as_admin, execution)
+
+    response = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, portioned, 10))])
+
+    assert response.status_code == 200, response.text
+    lines = await count_lines(db_session, sauce)
+    assert sorted((line.movement_type, line.quantity) for line in lines) == [
+        ("count_consumption", Decimal(-500)), ("waste", Decimal(-500)),
+    ]  # fmt: skip
+    assert (await label_row(db_session, item, portioned, 9)).outcome == "missing"
+    assert (await label_row(db_session, item, portioned, 10)).outcome is None
+    await assert_labels_match(db_session, portioned)
+
+
+async def test_d4_a_discard_that_is_not_a_label_not_found(client, as_admin, db_session, sauce, portioned):
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+
+    read_one = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, portioned, 1))])
+    foreign = await validate(client, as_admin, execution, discards=[discard(str(uuid.uuid4()))])
+
+    assert [(r.status_code, error(r)["code"], error(r)["field"]) for r in (read_one, foreign)] == [
+        (422, "PENDING_ITEM_INVALID", "discards"), (422, "PENDING_ITEM_INVALID", "discards"),
+    ]  # fmt: skip
+    assert await count_lines(db_session, sauce) == []  # nothing written
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"reason": "curto"}, {"cause": " "}, {"reason": " " * 12}, {"unknown": 1}],
+    ids=["short_reason", "blank_cause", "blank_reason", "extra_field"],
+)
+async def test_d4_the_discard_needs_a_cause_and_a_reason(client, as_admin, db_session, sauce, portioned, bad):
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+
+    response = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, portioned, 10), **bad)])
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+    assert await count_lines(db_session, sauce) == []
+
+
+async def test_d4_a_label_is_discarded_once(client, as_admin, db_session, sauce, portioned):
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+    one = discard(await portion_id(db_session, portioned, 10))
+
+    response = await validate(client, as_admin, execution, discards=[one, one])
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+
+
+async def test_d4_the_discard_is_in_the_same_transaction(client, as_admin, db_session, sauce, portioned):
+    """All or nothing: a validation refused after the plan writes no waste line."""
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+
+    refused = await validate(
+        client, as_admin, execution, purchases_attested=False, discards=[discard(await portion_id(db_session, portioned, 10))]
+    )
+
+    assert (refused.status_code, error(refused)["code"]) == (422, "PURCHASES_NOT_ATTESTED")
+    assert await count_lines(db_session, sauce) == []
+    assert await portion_status(db_session, portioned, 10) == "stored"
+
+
 async def test_a_label_read_by_the_kitchen_after_the_marker(client, as_admin, as_cook, db_session, sauce, portioned):
     """Case 13 (C14)."""
     execution, [item] = await start_count(client, as_admin, [sauce])
