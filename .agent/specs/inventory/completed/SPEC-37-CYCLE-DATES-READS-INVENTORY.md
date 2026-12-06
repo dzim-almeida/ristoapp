@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-06) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 28 (data do fato, `last_counted_at`), Stock-Count 23 (padrão de `get_daily_ledger_totals`) |
 | Bloqueia     | Stock-Count 29, Stock-Count 30, Inventory 38, Inventory 39, Inventory 40 |
@@ -128,6 +128,8 @@ async def get_dated_reversals(
 ### 6.4. Só três caminhos escolhem a data do fato (149)
 
 Teste de contrato que varre `inventory/services/` e falha se `ledger.append(..., effective_at=...)` aparecer fora de `movements.create_purchase` (recebimento), `count_ledger` (corte e estorno da contagem), `movements.reverse_movement` e o helper de §6.1. Perda, ajuste, saída, leitura, descarte e produção ficam com a data de agora.
+
+> **Revisão 1 (2026-12-06):** a conferência do §6.4 com o código achou seis chamadas de `ledger.append(..., effective_at=...)`, não três. Além de `create_purchase`, `reverse_movement`, `post_stock_count` e `reverse_stock_count`, datam a linha pelo fato `items.change_base_unit` (estorno do saldo inicial na troca de unidade) e `production_output.post_production_output` (data do lote, `lot.produced_at`), com testes existentes que o confirmam (`test_a_base_unit_change_takes_the_date_of_the_balance`, `test_an_order_is_one_instant`). O teste de contrato de `test_architecture.py` registra as seis, com essas duas marcadas como divergência. Manter ou mudar essas duas é decisão do usuário; nenhum código de produção foi alterado por isso. Também: o caso 01 tem marco antes da linha (nenhuma contagem depois dela); o caso 03 tem marco no instante da linha (a regra é estrita, `<`); o caso 06 simula a validação com a trava do insumo e o marco gravado num commit real.
 
 ## 7. Decisões desta spec
 

@@ -296,6 +296,11 @@ INVENTORY_PUBLIC_API = {
     "ListItemsQuery",
     "ItemListOut",
     "CategoryOptionOut",
+    # Reads for the CMV by closings (Inventory 37 §6.2 and §6.3)
+    "CycleLedgerTotal",
+    "DatedReversal",
+    "get_cycle_ledger_totals",
+    "get_dated_reversals",
 }
 
 
@@ -309,6 +314,65 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
     assert set(public.__all__) == INVENTORY_PUBLIC_API
     assert len(public.__all__) == len(INVENTORY_PUBLIC_API)
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+# Inventory 37 §6.4 (count decision 149): the services that pass a date of the fact to ledger.append.
+# Two entries are not in the decision's list: change_base_unit and post_production_output already
+# dated their lines by the fact (tested in test_a_base_unit_change_takes_the_date_of_the_balance and
+# test_an_order_is_one_instant). They are kept here as a recorded divergence, not as a decision.
+LEDGER_DATE_OF_THE_FACT = {
+    ("movements.py", "create_purchase"),  # Entrada: the receipt (149)
+    ("movements.py", "reverse_movement"),  # reversal: the rule of Inventory 37 §6.1 (148)
+    ("count_ledger.py", "post_stock_count"),  # count: the cut
+    ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
+    ("items.py", "change_base_unit"),  # DIVERGENCE (Inventory 37 §6.4): reversal of the initial balance
+    ("production_output.py", "post_production_output"),  # DIVERGENCE (Inventory 37 §6.4): lot.produced_at
+}
+
+
+class _DatedAppendFinder(ast.NodeVisitor):
+    """Collects the enclosing function of each ledger.append(..., effective_at=...) of one file."""
+
+    def __init__(self) -> None:
+        self.scopes: list[str] = []
+        self.found: set[str] = set()
+
+    def _enter(self, node) -> None:
+        self.scopes.append(node.name)
+        self.generic_visit(node)
+        self.scopes.pop()
+
+    visit_FunctionDef = _enter
+    visit_AsyncFunctionDef = _enter
+
+    def visit_Call(self, node: ast.Call) -> None:
+        func = node.func
+        if (
+            isinstance(func, ast.Attribute)
+            and func.attr == "append"
+            and isinstance(func.value, ast.Name)
+            and func.value.id == "ledger"
+            and any(keyword.arg == "effective_at" for keyword in node.keywords)
+        ):
+            self.found.add(self.scopes[-1] if self.scopes else "<module>")
+        self.generic_visit(node)
+
+
+def _ledger_calls_with_the_date_of_the_fact() -> set[tuple[str, str]]:
+    """(file, function) of every ledger.append(..., effective_at=...) in the inventory services."""
+    services = SRC / "modules" / "inventory" / "services"
+    found: set[tuple[str, str]] = set()
+    for path in _python_files(services):
+        finder = _DatedAppendFinder()
+        finder.visit(ast.parse(path.read_text(encoding="utf-8")))
+        found.update((path.relative_to(services).as_posix(), scope) for scope in finder.found)
+    return found
+
+
+def test_only_the_named_paths_choose_the_date_of_the_fact():
+    """Inventory 37 §6.4 (count decision 149). A new caller fails here: it decides whether its line
+    has the date of the fact or the date of now."""
+    assert _ledger_calls_with_the_date_of_the_fact() == LEDGER_DATE_OF_THE_FACT
 
 
 # Tech-spec 09 §6.1: what the production module reads of the recipes

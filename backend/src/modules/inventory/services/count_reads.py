@@ -3,10 +3,11 @@ public.py. No commit and no ledger write: what a count writes is in count_ledger
 """
 
 import uuid
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from itertools import pairwise
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +15,7 @@ from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import MovementType, StockOrigin
+from src.modules.inventory.services.contract import InventoryContractError
 from src.modules.inventory.services.count_ledger import lock_items
 
 
@@ -262,4 +264,90 @@ async def get_daily_ledger_totals(
     return [
         DailyLedgerTotal(segment=segment, day=day, movement_type=MovementType(kind), value=value)
         for segment, day, kind, value in rows
+    ]
+
+
+# --- ledger by cycle, for the CMV by closings (Inventory 37 §6.2 and §6.3) ----------------------
+
+
+@dataclass(frozen=True, slots=True)
+class CycleLedgerTotal:
+    """The lines of one item and type inside one segment between closings, summed in R$ (signed).
+    A reversal carries the type of its original. Purchases and initial balances are here."""
+
+    segment: int  # lines with the date of the fact in (breaks[segment - 1], breaks[segment]]
+    item_id: uuid.UUID
+    movement_type: MovementType
+    value: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class DatedReversal:
+    """A reversal dated after its original line (count decision 148)."""
+
+    reversal_id: uuid.UUID
+    item_id: uuid.UUID
+    movement_type: MovementType  # the type of the original
+    original_effective_at: datetime
+    effective_at: datetime  # when the reversal was written
+    value: Decimal  # R$ of the reversal, signed
+    reason: str | None
+    actor_name: str
+
+
+def _checked_breaks(breaks: Sequence[datetime]) -> list[datetime]:
+    if not breaks:
+        raise InventoryContractError("the cycle reads need at least one closing")
+    if any(moment.tzinfo is None for moment in breaks):
+        raise InventoryContractError("the closings need a time zone")
+    if any(later <= earlier for earlier, later in pairwise(breaks)):
+        raise InventoryContractError("the closings must be in increasing order")
+    return list(breaks)
+
+
+async def get_cycle_ledger_totals(
+    session: AsyncSession,
+    ctx: TenantContext,
+    *,
+    breaks: Sequence[datetime],
+    item_ids: Collection[uuid.UUID] | None = None,
+    entries_until: Mapping[uuid.UUID, int] | None = None,
+) -> list[CycleLedgerTotal]:
+    """Every line of the company up to the last break, by segment, item and type. A line at a break
+    belongs to the segment the break closes. entries_until: for each item given, only the lines with
+    entry_number up to it (the ledger as a validation saw it, Q2A); other items as they are. One query."""
+    checked = _checked_breaks(breaks)
+    rows = await repository.cycle_ledger_totals(
+        session,
+        company_id=ctx.company_id,
+        breaks=checked,
+        item_ids=list(item_ids) if item_ids is not None else None,
+        entries_until=dict(entries_until or {}),
+    )
+    return [
+        CycleLedgerTotal(segment=segment, item_id=item_id, movement_type=MovementType(kind), value=value)
+        for segment, item_id, kind, value in rows
+    ]
+
+
+async def get_dated_reversals(
+    session: AsyncSession, ctx: TenantContext, *, original_after: datetime, original_until: datetime
+) -> list[DatedReversal]:
+    """Reversals whose original has its date of the fact in (original_after, original_until] and
+    that were dated later than it (count decision 148). One query, by original date."""
+    rows = await repository.dated_reversals(
+        session, company_id=ctx.company_id, original_after=original_after, original_until=original_until
+    )
+    return [
+        DatedReversal(
+            reversal_id=reversal.id,
+            item_id=reversal.item_id,
+            movement_type=MovementType(original.movement_type),
+            original_effective_at=original.effective_at,
+            effective_at=reversal.effective_at,
+            value=reversal.total_value or Decimal(0),
+            reason=reversal.reason,
+            actor_name=reversal.actor_name,
+        )
+        for reversal, original in rows
     ]

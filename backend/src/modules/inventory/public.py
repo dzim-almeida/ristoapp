@@ -43,13 +43,17 @@ from src.modules.inventory.services.lots import (
 from src.modules.inventory.services.resale import ResaleMark, mark_resale
 # Reads for the stock count module (Inventory 27)
 from src.modules.inventory.services.count_reads import (
+    CycleLedgerTotal,
     DailyLedgerTotal,
+    DatedReversal,
     EntryWindow,
     ItemPackageInfo,
     LedgerLineInfo,
     LedgerTotal,
     StockMarker,
+    get_cycle_ledger_totals,
     get_daily_ledger_totals,
+    get_dated_reversals,
     get_item_ledger_totals,
     get_item_packages,
     get_lines_since,
@@ -262,6 +266,11 @@ __all__ = [
     # By operational day, for the period CMV (Stock-Count 23)
     "DailyLedgerTotal",
     "get_daily_ledger_totals",
+    # By cycle, between closings (Inventory 37 §6.2 and §6.3): the CMV by closings and the reversals dated later
+    "CycleLedgerTotal",
+    "DatedReversal",
+    "get_cycle_ledger_totals",
+    "get_dated_reversals",
     "lock_stock_items",
     "post_stock_count",
     "reverse_stock_count",

@@ -3,6 +3,7 @@ reading balance and cost (decision 20 of the inventory) and enters the ledger by
 
 import logging
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
@@ -344,7 +345,9 @@ async def reverse_movement(
     )
     try:
         async with session.begin_nested():
-            await ledger.append(session, ctx, reversal, effective_at=original.effective_at)
+            # Count decision 148: the date of the line, or now when a count measured the item after it
+            effective_at = ledger.reversal_effective_at(item, original, datetime.now(UTC))
+            await ledger.append(session, ctx, reversal, effective_at=effective_at)
             await lots.write_parts(session, ctx, reversal, parts)
     except IntegrityError as exc:
         # A race lost on the unique index: same answer as without the race (D4)

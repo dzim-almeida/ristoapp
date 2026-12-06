@@ -757,6 +757,63 @@ async def daily_ledger_totals(
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 
 
+async def cycle_ledger_totals(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    breaks: list[datetime],
+    item_ids: list[uuid.UUID] | None,
+    entries_until: dict[uuid.UUID, int],
+) -> list[tuple[int, uuid.UUID, str, Decimal]]:
+    """(segment, item, type, value) summed, for every line up to the last break, purchases and
+    initial balances included. A reversal takes the type of its original. The segment is how many
+    breaks come before the line (a line at a break closes its segment). Items in entries_until
+    only count the lines with entry_number up to their limit."""
+    original = aliased(StockMovement)
+    kind = func.coalesce(original.movement_type, StockMovement.movement_type)
+    segment = case(
+        *((StockMovement.effective_at <= moment, index) for index, moment in enumerate(breaks)),
+        else_=len(breaks),
+    )
+    stmt = (
+        select(segment, StockMovement.item_id, kind, func.coalesce(func.sum(StockMovement.total_value), 0))
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .where(StockMovement.company_id == company_id, StockMovement.effective_at <= breaks[-1])
+        .group_by(segment, StockMovement.item_id, kind)
+    )
+    if item_ids is not None:
+        stmt = stmt.where(StockMovement.item_id.in_(item_ids))
+    if entries_until:
+        limited = [
+            and_(StockMovement.item_id == item_id, StockMovement.entry_number <= until)
+            for item_id, until in entries_until.items()
+        ]
+        stmt = stmt.where(or_(*limited, StockMovement.item_id.not_in(list(entries_until))))
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def dated_reversals(
+    session: AsyncSession, *, company_id: uuid.UUID, original_after: datetime, original_until: datetime
+) -> list[tuple[StockMovement, StockMovement]]:
+    """(reversal, original) of the reversals dated after their original, whose original has its date
+    of the fact in (original_after, original_until] (count decision 148). One query, by the
+    original's date."""
+    original = aliased(StockMovement)
+    stmt = (
+        select(StockMovement, original)
+        .join(original, original.id == StockMovement.reversal_of_id)
+        .where(
+            StockMovement.company_id == company_id,
+            original.company_id == company_id,
+            original.effective_at > original_after,
+            original.effective_at <= original_until,
+            StockMovement.effective_at > original.effective_at,
+        )
+        .order_by(original.effective_at, StockMovement.entry_number)
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
 async def set_last_counted(
     session: AsyncSession, *, company_id: uuid.UUID, values: dict[uuid.UUID, datetime | None]
 ) -> None:

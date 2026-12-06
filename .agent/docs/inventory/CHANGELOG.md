@@ -9,6 +9,17 @@
 - Detalhe do insumo: "contado há…" dentro do cartão "Saldo atual" (I02).
 - Menu do cozinheiro: "Movimentações" no lugar de "Minhas movimentações", que saía cortado; o título da página não muda.
 
+## 2026-12-06 — Inventory 37 Data do estorno em ciclo fechado e leituras do livro por ciclo
+**Módulos afetados:** inventory (backend)
+### Alterado
+- Estorno manual (`reverse_movement`): a linha de estorno leva a data da linha original, salvo quando uma contagem validada mediu o insumo depois dela (`last_counted_at`); então leva a data de agora e cai no ciclo aberto (decisão 148). Saldo, custo médio e ordem do livro não mudam. O estorno da contagem não muda.
+### Adicionado
+- `get_cycle_ledger_totals` (`public.py`): R$ por trecho entre fechamentos, insumo e tipo, com compras e saldo inicial; `entries_until` limita cada insumo ao marcador da validação.
+- `get_dated_reversals` (`public.py`): estornos datados depois da linha original, com a data da original.
+- Teste de contrato da decisão 149 em `test_architecture.py`: `ledger.append` com data do fato só nos caminhos registrados.
+### Pendente
+- Divergência da decisão 149 (Inventory 37, Revisão 1): `items.change_base_unit` e `production_output.post_production_output` também datam a linha pelo fato. Aguardando decisão do usuário.
+
 ## 2026-12-04 — Correções da verificação ponta a ponta (F12, F7)
 **Módulos afetados:** inventory (backend e frontend), operational (aparelho). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
 ### Corrigido

@@ -9,8 +9,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory.database import repository
-from src.modules.inventory.database.model import StockMovement
+from src.modules.inventory.database.model import InventoryItem, StockMovement
 from src.modules.inventory.services.contract import InventoryContractError
+
+
+def reversal_effective_at(item: InventoryItem, original: StockMovement, now: datetime) -> datetime:
+    """Count decision 148: a reversal takes the date of its line, unless a validated count measured
+    the item after that line (last_counted_at, the marker of Inventory 28 D10); then it is dated now
+    and falls in the open cycle. Pure: the caller has locked the item."""
+    if item.last_counted_at is not None and original.effective_at < item.last_counted_at:
+        return now
+    return original.effective_at
 
 
 async def append(

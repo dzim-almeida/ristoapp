@@ -281,3 +281,5 @@ Fixture `admin_password`: admin da empresa A criado com `password_hash=await has
 | # | Caso | Esperado |
 |---|------|----------|
 | 25 | Dois estornos do mesmo lançamento disparados juntos | Um `201` e um `409 MOVEMENT_ALREADY_REVERSED`; uma única linha de estorno no banco. **Teste descartável antes de implementar** (acordo §5): o índice único parcial barra o segundo insert numa corrida sem trava |
+
+> **Revisão 1 (2026-12-06):** a data do fato do estorno passa a seguir a decisão 148 (Inventory 37): o estorno leva a data da linha original, salvo quando uma contagem validada mediu o insumo depois dela; então leva a data de agora e cai no ciclo aberto. Saldo, custo médio e ordem do livro não mudam.
