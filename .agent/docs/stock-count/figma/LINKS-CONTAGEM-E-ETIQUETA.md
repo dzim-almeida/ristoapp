@@ -12,6 +12,7 @@ Arquivo **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **"RistoApp -
 | 2 · Contagem | E e F | 36 (inclui as cópias "b" da leitura única e duas propostas da Conferência) | ✅ Aprovada; vale a F01b e as cópias "b" (R17) |
 | 3 · Gerência | G e H | 17 (12 telas e 5 propostas do bloco de CMV) | ✅ Aprovada em 2026-12-03; o bloco "CMV da semana" segue a G01f |
 | 4 · Ajustes | I (com J), K, L, M e N | 19 | ✅ Aprovada em 2026-12-03, bloco a bloco |
+| 5 · Correções da ADR-003 | Seção `1823:7192` | 15 (cópias novas; os originais não foram alterados) | 🟡 Proposta em 2026-12-06, aguarda aprovação (ver §4, "Rodada 5") |
 
 Frames que não valem mais ficam no Figma até o usuário pedir para apagar: E02, E05 a E10 (substituídos pelas cópias "b"), F01c e G01b a G01e (propostas não escolhidas).
 
@@ -291,3 +292,55 @@ Seção `1650:7084`.
 |-------|-----------|------|----------|
 | N01 · Menus por papel (App e aparelho · Light) | `1650:7085` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1650-7085 | Aprovado em 2026-12-03 |
 | N02 · O que cada papel vê (matriz) | `1650:7429` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1650-7429 | Aprovado em 2026-12-03 |
+
+### Rodada 5 · Correções da ADR-003 · CMV por ciclo, estorno da leitura e validação
+
+Seção `1823:7192`, criada em **2026-12-06** e revisada na mesma data. Todos os frames são **cópias** dos originais com as correções das decisões 142 a 167 e das respostas Q1A, Q4C e Q5A. Os originais (G03, D06, D11, F01b, F05, F06, F14 e F15) ficam como estão até a aprovação. Situação de todos: **proposta, aguarda aprovação**.
+
+| Frame | `node-id` | Link | Corrige | Situação |
+|-------|-----------|------|---------|----------|
+| G03a · CMV fechado por ciclo — tabela de ciclos, com banner âmbar da revisão por estorno (proposta A) | `1823:7193` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1823-7193 | G03 (142, 146, 148) | Proposta A. Ajustes do usuário mantidos |
+| G03b · CMV fechado por ciclo — igual ao G03a, com barras por ciclo (proposta B) | `1829:7522` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1829-7522 | G03 (142, 146, 148) | Proposta B. Refeito a partir do G03a |
+| D06c-3 · Estorno da leitura pelo admin — passo a passo | `1830:7608` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1830-7608 | D06 (148, 152) | **Escolhida pelo usuário** (as outras versões do D06 foram apagadas por ele) |
+| D11n · Estados — Lotes, detalhe do lote, QR e estorno da leitura pelo admin | `1825:7341` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1825-7341 | D11 (148, 151, 152) | Proposta |
+| F01n · Conferência — avisos empilhados, "6 pendências", diferença total, sem % e destaques maiores | `1826:7369` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1826-7369 | F01b (154, Q4C) | Não escolhida (cartões grandes; ficou no Figma) |
+| F01o · Conferência — igual ao F01n, sem o campo Causa | `1831:7556` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1831-7556 | F01b (154, Q4C) | Obsoleta: a Causa saiu da alternativa escolhida |
+| F14n · Pendências para resolver, com a classificação das não lidas (Gaveta) | `1833:7632` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1833-7632 | F14 (154, 155, Q4C, Q5A) | Substituída pelas alternativas A e B (o usuário não gostou do design) |
+| F15n · Pendências resolvidas, com a classificação das não lidas (Gaveta) | `1833:7768` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1833-7768 | F15 (154, 155) | Proposta |
+| F07n · Resultado — estoque baixado, sem Causa (Admin · Light) | `1850:7867` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1850-7867 | F07 (R14, decisão do usuário) | Proposta; só tirou a coluna Causa (o F11 do estoquista já não tinha) |
+| F14n-A · Pendências para resolver — Resolver abre a classificação no próprio card (alternativa A) | `1841:7803` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1841-7803 | F14 (154, 155, Q4C, Q5A) | **Escolhida** pelo usuário |
+| F14n-B · Pendências para resolver — Resolver com menu de classificação (alternativa B) | `1841:7955` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1841-7955 | F14 (154, 155, Q4C, Q5A) | Não escolhida |
+| F14n-A2 · Resolução inline: sobra positiva (entrada ou manter o estoque) e etiqueta não encontrada (descartada ou saída sem leitura) | `1848:7854` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1848-7854 | F14 (154, 155, Q4C, 49) | Proposta, sobre a opção A |
+| F14n-A3 · Resolução inline: diferença negativa (saída ou perda) | `1845:7997` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1845-7997 | F14 (154, 155, Q4C) | **Obsoleto**: diferença negativa não vira pendência (decisão do usuário) |
+| D06c-3b · Estorno da leitura pelo admin — na conferência: a decisão é registrada e o lançamento sai na validação | `1845:8229` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1845-8229 | D06 (148, 152) | Proposta; usada na pendência da porção já usada |
+| F05n-a · Validar e baixar — com pendências (Diálogo) | `1834:7647` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1834-7647 | F05 (154, Q4C) | Proposta |
+| F05n-b · Validar e baixar — sem pendências, aguardando o aceite (Diálogo) | `1834:7739` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1834-7739 | F05 (154, Q4C) | Proposta |
+| F05n-c · Validar e baixar — aceite marcado (Diálogo) | `1834:7824` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1834-7824 | F05 (154, Q4C) | Proposta |
+| F01n-3 · Conferência — faixa de resumo acima da tabela (alternativa 3) | `1837:8067` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1837-8067 | F01b (154) | **Escolhida** pelo usuário (faixa de resumo, com os ajustes dele; ainda tem a coluna Causa) |
+| F02n · Conferência — pendências resolvidas, no formato do F01n-3 (Admin · Light) | `1843:7830` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1843-7830 | F02 (154) | Proposta; faixa das etiquetas concluída em verde, sem Causa |
+
+**Rodada 5, segunda revisão (2026-12-06).** O usuário apagou as versões D06a, D06b, D06c e D06c-2 e ficou com a D06c-3 (passo a passo). Editou o modal de conclusão (F05n-a, b e c: por exemplo "histórico" no lugar de "trilha"), e as edições valem. O bloco de etiquetas não lidas e insumos sem diferença do F01n (cartões grandes) não agradou: as alternativas 2, 3 e 4 estão no Figma, e a escolha está pendente. O F02n refaz a F02 no padrão do F01n.
+
+**Rodada 5, terceira revisão (2026-12-06).** O usuário escolheu a alternativa 2 do F01 (abas com contagens) e decidiu **tirar a coluna Causa** (o F01n-2 e o F02n não têm mais a coluna; o campo `causes` da validação e a R14 precisam de revisão formal antes da implementação). Pediu o F14n refeito, com as ações **Resolver** e **Pedir recontagem** (alternativas A e B). Pergunta em aberto: trocar "etiqueta não lida" por **"etiqueta não encontrada"**; os frames novos já usam o novo termo, e o modal de conclusão (F05n) do usuário ainda diz "Não lidas, classificadas".
+
+**Rodada 5, quarta revisão (2026-12-06).** O usuário apagou os frames F01n-2 e F01n-4 e ficou com o **F01n-3** (faixa de resumo). O F02n foi refeito a partir dele. No F14n, escolheu a **opção A** (a classificação abre no próprio card). Pendente: o desenho de "Resolver" para o Queijo (abre o diálogo F03), para a etiqueta no prazo (classificação com uma opção) e para a porção já usada (diálogo de estorno sem contagem validada depois).
+
+**Rodada 5, quinta revisão (2026-12-06).** Decisões do usuário (a confirmar com a análise de coerência pedida à sessão pai): "etiqueta **não encontrada**" no lugar de "não lida" (aplicado em todos os frames da seção); "**diferença**" no lugar de "sobra" na resolução; as opções de resolução ficam no próprio card, sem abrir modal de movimentações (diferença positiva: **entrada** com base no último preço; negativa: **saída** ou **perda**; etiqueta no prazo também pode ter **perda**); o estorno da leitura continua em modal; "os lançamentos só são feitos ao validar a contagem" (texto no rodapé da gaveta). Pendente de análise: "último preço" x custo médio, perda na contagem, e o estorno antes da validação (o livro muda e o insumo pode voltar como "movido").
+
+**Rodada 5, sexta revisão (2026-12-06).** Respostas do usuário à análise da sessão pai: (1) a sobra entra pelo **custo médio** (decisão 87 mantida; sem "último preço"); (2) o termo ideal para a etiqueta fora do estoque físico é **"descartada"** (já usado em Movimentações e no CMV), no lugar de "perda"; (3) **só a sobra positiva** vira pendência, com **entrada ou manter o estoque atual** (a diferença negativa não vira pendência, porque criaria pendências para todo bruto usado em revenda e pratos; o F14n-A3 ficou obsoleto); (4) o **estorno da leitura é uma decisão registrada na pendência**, e o lançamento sai na validação; (5) a revisão da decisão 154 fica como "descartada ou saída sem leitura", com a vencida só como sugestão. Em aberto na sessão pai: o que "manter o estoque atual" grava, a lista de motivos do descarte e se o estorno registrado ainda pede senha.
+
+**Rodada 5, sétima revisão (2026-12-06).** Respostas do usuário: (1) o descarte pede **justificativa** (campo no card); (2) o estorno da leitura continua em **modal, com senha** (D06c-3b); (3) "manter o estoque atual" **sem motivo**; (4) a coluna **Causa sai do Resultado** (F07n). A R14 (§2, linha 28) fica revista: Conferência e Resultado sem Causa. O F07n ainda traz "Líquido", os percentuais, os chips "sem leitura", "Sobra aceita" e o evento "Etiqueta devolvida pela contagem" do histórico, que já não valem nos frames novos (Q5A, decisões da rodada).
+
+**Rodada 5, oitava revisão (2026-12-06).** Respostas do usuário: (1) a senha do estorno da leitura é **conferida na validação** (o modal só registra a decisão; o lançamento e a senha vão juntos na validação); (2) a sobra "mantida" **sem evento próprio** é **risco aceito**; (3) alinhar o F07n com a Conferência **fica para depois**. O rótulo "**Esperado**" virou "**Estoque atual**" em todos os frames da seção desta rodada. Os frames aprovados das rodadas 1 a 4 **não foram alterados** e ainda dizem "Esperado" (F01, F02, F07, F10, F11, F14, F15, F01b e F01c; E05, E06, E05b e E06b; G01 a G02; K01 a K03; C01 e C02; F16): a troca neles fica para o usuário confirmar.
+
+**Removido da rodada:** F06n (o aviso de pendência nova sai do fluxo, a pedido do usuário). O F06 original continua no Figma até o usuário pedir para apagar.
+
+**Decisões desta rodada (a confirmar com a aprovação):**
+
+- **G03a e G03b.** Sem "Exato", "Rateado", "Estimado", "Dia" e CMV %. O ciclo aparece como "CMV fechado", e o banner âmbar avisa a revisão por estorno (decisão 148). Os dados de exemplo são fictícios.
+- **D06.** O título é "Estorno da leitura pelo admin". Com contagem validada depois da leitura, o estorno entra com a data de hoje e o ciclo fica "revisado em". A regra das 12 horas sai (inferência: não há devolução pela leitura, decisão 151).
+- **F01n e F01o.** As etiquetas não lidas contam como pendências ("6 pendências": 3 pendências de antes e 3 a classificar). O F01o mostra a tabela sem a coluna Causa.
+- **F14n e F15n.** Todos os cards seguem o mesmo padrão: ação principal em vermelho e secundária em branco; resolvido em verde, com "Desfazer". A classificação vale com um clique: o botão principal é a sugestão pela validade (vencida: perda por validade; demais: saída sem leitura). A decisão continua do validador (Q4C). O card da porção lida usa "Estornar leitura", e não "Devolver" (Q5A).
+- **F05n.** O atestado de compras virou o checkbox de aceite no fim do diálogo, abaixo do aviso "A validação é definitiva". Com pendências, aparece o card de pendências e o aceite fica desabilitado. Sem pendências, não há card, só o resumo.
+
+**Ainda não alterado** (aguardam as perguntas dos grupos 2 e 3): G01f (cascata sem vendas, com "ajustes"), G02, G04, G05 e G06, o card de devolução por origem na F14/F04, o F02 (conferência com pendências resolvidas) e as telas de contagem (E01, E02b, E05b, E06b, E07b).
