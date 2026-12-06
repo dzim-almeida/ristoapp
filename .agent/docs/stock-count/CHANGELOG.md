@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-06 — Descarte de etiqueta não encontrada na validação (Revisão 8 D4; Stock-Count 16, Revisão 7)
+**Módulos afetados:** stock-count (backend; sem migração), inventory (só a chamada de `post_count_discards`)
+### Adicionado
+- `discards` em `POST /executions/{id}/validate` (`portion_id`, `cause`, `reason`): cada etiqueta não encontrada descartada vira uma linha `waste` da contagem (`post_count_discards`), na transação da validação. Etiqueta que não é não encontrada nesta contagem: `422 PENDING_ITEM_INVALID` (campo `discards`).
+### Alterado
+- A etiqueta descartada deixa de sair como `MISSING`: fora do `missing_portions`, da diferença do item e do `labels_missing`; a linha da etiqueta fica sem `outcome`.
+### Pendente
+- As etiquetas não encontradas sem descarte ainda saem como `MISSING`: a "Saída sem leitura" explícita e a classificação obrigatória antes de validar (Q4C) são da Stock-Count 31. `read_reversals` e `password` (D5) dependem da Inventory 38.
+
 ## 2026-12-06 — Fechamento de ciclo e contagem tardia (Stock-Count 29)
 **Módulos afetados:** stock-count (backend e migração `92cabb983d32`)
 ### Adicionado
