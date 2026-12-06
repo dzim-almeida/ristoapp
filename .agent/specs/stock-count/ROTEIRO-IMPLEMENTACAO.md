@@ -178,7 +178,7 @@ Se o usuário pedir algo disso durante a série, é escopo novo: pare e pergunte
 
 ## 7. Série dos ciclos de fechamento (ADR-003)
 
-_Escrito em 2026-12-06, junto com as 15 specs. **Proposta, aguardando a revisão do usuário.** Nenhuma spec foi iniciada. Os passos 10 a 15 (telas) ficam **em espera da rodada de design** (skill `series` §2, fase 3). Total: **249 casos de teste**._
+_Escrito em 2026-12-06, junto com as 15 specs. **Proposta, aguardando a revisão do usuário.** Nenhuma spec foi iniciada. Os passos 10 a 15 (telas) ficam **em espera da rodada de design** (skill `series` §2, fase 3). Total: **257 casos de teste** (com os casos das respostas de 2026-12-06)._
 
 ### 7.1. Leitura obrigatória antes do passo 1
 
@@ -213,33 +213,33 @@ _Escrito em 2026-12-06, junto com as 15 specs. **Proposta, aguardando a revisão
 
 ### 7.3. Pontos de atenção por passo
 
-**Antes do passo 1:** respostas às perguntas Q1 a Q10 do índice. Q3 (135 ou 366 dias) muda uma constante e um caso de teste da Stock-Count 30; Q6 muda a Production 22 inteira.
+**Antes do passo 1:** nada pendente nas perguntas: Q1 a Q10 foram respondidas em 2026-12-06 e estão aplicadas nas specs. Falta só escrever Q8A e Q9A no acordo e na ADR-003, como as outras.
 
-1. **Inventory 37.** A regra usa `last_counted_at` (marco), não a data de gravação. O estorno da contagem não muda. **Pronto quando:** 15 casos passam e o teste de contrato da 149 fica no `test_architecture.py`.
-2. **Stock-Count 29.** A migração preenche os dados existentes; conferir o `downgrade -1` com a confirmação do usuário (`AGENT.md` §6.2). Um fechamento aberto por empresa também na corrida. **Pronto quando:** 22 casos passam e a migração sobe e desce.
+1. **Inventory 37.** A regra usa `last_counted_at` (marco), não a data de gravação. O estorno da contagem não muda. **Pronto quando:** 16 casos passam e o teste de contrato da 149 fica no `test_architecture.py`.
+2. **Stock-Count 29.** A migração preenche os dados existentes; conferir o `downgrade -1` com a confirmação do usuário (`AGENT.md` §6.2). Um fechamento aberto por empresa também na corrida. **Pronto quando:** 25 casos passam e a migração sobe e desce.
 3. **Inventory 39.** Muda assinatura de funções que o `operational` chama: os chamadores entram no mesmo commit. **Pronto quando:** 29 casos passam e as rotas removidas respondem `404`.
-4. **Stock-Count 30.** `uv add --dev hypothesis` está prevista na spec (167). O núcleo `build_cycles` é puro: as propriedades rodam sem banco. **Pronto quando:** 29 casos passam, entre eles o caso 13 (R$ 85,00 e R$ 91,00).
+4. **Stock-Count 30.** `uv add --dev hypothesis` está prevista na spec (167). O núcleo `build_cycles` é puro: as propriedades rodam sem banco. **Pronto quando:** 32 casos passam, entre eles o caso 13 (R$ 85,00 e R$ 91,00) e os da Q2A (30 a 32).
 5. **Inventory 38.** O lote do aparelho perde `return`, `leftover` e `use_index` no mesmo commit. **Pronto quando:** 25 casos passam.
 6. **Stock-Count 31.** A migração refaz `CHECK`s; o `downgrade` recusa com dados novos. **Pronto quando:** 26 casos passam e a migração sobe e desce.
 7. **Production 22.** Apaga o que ficou sem uso no `inventory` (leituras da OP, alertas, validade herdada) e o `order_id` do lote do aparelho. **Pronto quando:** 21 casos passam e o `test_architecture.py` fica verde.
 8. **Inventory 40.** O contrato anterior está no commit `7d4a6d0^`. **Pronto quando:** 20 casos passam.
 9. **Operational 12.** **Pronto quando:** 10 casos passam e o teste "sem PIN não grava" cobre todas as rotas da tabela da spec.
-10. a 15. **Telas.** Só depois dos frames aprovados; cada spec ganha o Inventário do Figma por nota de revisão antes de ativar. **Pronto quando:** os casos da spec passam (7, 5, 12, 7, 8 e 13), com `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
+10. a 15. **Telas.** Só depois dos frames aprovados; cada spec ganha o Inventário do Figma por nota de revisão antes de ativar. **Pronto quando:** os casos da spec passam (7, 6, 12, 7, 8 e 13), com `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
 
 ### 7.4. Verificação final da série (skill `verify`)
 
 | # | Fluxo | Resultado esperado |
 |---|-------|--------------------|
-| C1 | Fechamento na segunda (rotina "Todos os insumos"), parcial da carne na quarta, fechamento na segunda seguinte (planejamento §12.1) | Ciclo fechado com R$ 2.400,00; a parcial aparece com a nota do custo médio |
+| C1 | Fechamento na segunda (rotina "Todos os insumos"), parcial da carne na quarta, fechamento na segunda seguinte (planejamento §12.1); repetir o segundo fechamento numa terça, por grupos que cobrem todos os insumos (Q1A) | Ciclo fechado com R$ 2.400,00; a parcial aparece com a nota do custo médio; a contagem por grupos também fecha o ciclo |
 | C2 | Fechamento com o queijo excluído; tardia no dia seguinte (§12.2) | Antes da tardia: ciclo incompleto, sem valor; depois: ciclos de R$ 600,00 e R$ 840,00 |
 | C3 | Perda do dia 3 estornada depois do fechamento | Estorno com a data de hoje; o ciclo fechado mostra "Revisado em" e não muda de valor |
 | C4 | Ler uma porção e um pote; o admin estorna a porção | Porção e pote baixados sem pedir quantidade; a porção volta a "Guardada" |
-| C5 | Contagem com uma etiqueta não lida (lote vencido), um pote 10% acima do saldo e uma etiqueta lida achada | Não lida sugerida como perda por validade; pote bloqueia até aceitar com nova etiqueta; a achada leva ao estorno |
+| C5 | Contagem com uma etiqueta não lida (lote vencido), um pote 10% acima do saldo e uma etiqueta lida achada | A não lida mostra a sugestão "perda por validade" e bloqueia até o admin classificar (Q4C); o pote bloqueia até aceitar com nova etiqueta; a achada leva ao estorno |
 | C6 | Concluir OP com semi sem o check; cancelar outra com perda e pouco saldo | Recusa sem o check; aviso com os nomes do que faltou |
 | C7 | Cozinheiro no aparelho: perda pelo insumo, perda pelo lote e descarte, com e sem PIN | Grava só com PIN; nenhuma tela do cozinheiro mostra saldo; o menu não tem Movimentações |
 | C8 | Cozinheiro no app | Vê Estoque com nome e unidade; nenhuma ação de gravação; `403` na API |
 | C9 | Estoquista em Movimentações: Saída, Perda e Ajuste; semi com lote | Gravados com a data de hoje; o semi com lote é recusado |
-| C10 | Leitura de etiqueta como admin e como estoquista | Só o admin vê "Digitar código"; no aparelho, só a câmera |
+| C10 | Leitura de etiqueta como admin e como estoquista, inclusive uma etiqueta que a câmera não lê na contagem | Só o admin vê "Digitar código"; no aparelho, só a câmera; o estoquista vê "Peça ao admin", e o admin assume a contagem e lê pelo código (Q8A) |
 | C11 | Empresa B | `404` em fechamento, ciclo, leitura, perda e estorno da empresa A |
 
 ### 7.5. Branches e entrega

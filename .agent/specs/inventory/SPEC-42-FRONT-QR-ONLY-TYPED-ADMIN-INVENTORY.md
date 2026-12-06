@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 41 (diálogo de leitura do app já sem quantidade) |
 | Bloqueia     | Operational 13, Stock-Count 32 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 165 (Revisão 7; P10C e 19C); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (26) e §5.3; frames A02, A04, B02, D08, D09, E07b e E10b em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); UI-08 (`BaseQrScanner`) |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 165 (Revisão 7; P10C e 19C); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (26) e §5.3; frames A02, A04, B02, D08, D09, E07b e E10b em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); UI-08 (`BaseQrScanner`); resposta do usuário de 2026-12-06: Q8A (aplicada) |
 
 ## 1. Objetivo
 
@@ -77,6 +77,7 @@ Sem mudança: as mesmas consultas de leitura e de etiqueta por código.
 |----------|-----------------------------|
 | Câmera negada ou ausente, cozinheiro ou estoquista | "A câmera não está disponível. Libere a câmera neste aparelho para ler as etiquetas." |
 | Câmera negada ou ausente, admin | A de hoje, com a aba "Digitar código" |
+| Etiqueta com QR danificado, cozinheiro ou estoquista (contagem e app) | "Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código." (D3) |
 
 ## 12. Especificação técnica
 
@@ -88,7 +89,8 @@ Sem mudança: as mesmas consultas de leitura e de etiqueta por código.
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | O estoquista também lê só pela câmera, no app e na contagem | 165 libera o código digitado só ao admin. **Confirmação pedida** no índice: a decisão fala do cozinheiro e do admin, e o estoquista conta etiquetas |
+| D1 | O estoquista também lê só pela câmera, no app e na contagem | Resposta Q8A do usuário (2026-12-06): o estoquista lê como o cozinheiro; o código digitado fica só com o admin (165) |
+| D3 | Etiqueta com QR danificado: quem resolve é o admin | Consequência da Q8A: o estoquista não digita. Na contagem, antes do envio, o admin assume a contagem (medir exige ser o responsável efetivo, `access.require_responsible`, decisão 12) e lê a etiqueta pelo código; depois do envio, a etiqueta que ninguém leu aparece como não lida e o admin a classifica na validação (Q4C; Stock-Count 31 D7) |
 | D2 | A restrição é só de tela | O corpo da leitura é o mesmo pelos dois modos; separar no servidor pediria campo novo no contrato, que a 165 não pede |
 
 ## 14. Ajustes em outras specs
@@ -111,3 +113,4 @@ Sem mudança: as mesmas consultas de leitura e de etiqueta por código.
 | 03 | `CountLabelReadingDialog.test.ts` | Admin; estoquista | Com "Digitar código"; sem |
 | 04 | `LabelReadingDialog.test.ts` | Estoquista com câmera negada | Mensagem de §11 |
 | 05 | `CountLabelReadingDialog.test.ts` | Admin digita o código | Mesma chamada de hoje |
+| 06 | `CountLabelReadingDialog.test.ts` | Estoquista abre "Não conseguiu ler?" | Mensagem de D3, sem campo de código |

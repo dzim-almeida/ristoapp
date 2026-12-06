@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | Inventory 38 (leitura total), Inventory 39 (`post_order_loss`) |
 | Bloqueia     | Operational 12, Production 23 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88, 90 a 92, 125, 127, 140, 156 a 159 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.5, §2.6 (24) e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §15.1 e §15.3 |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88, 90 a 92, 125, 127, 140, 156 a 159 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.5, §2.6 (24) e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §15.1 e §15.3; respostas do usuário de 2026-12-06: Q6A e Q10A (aplicadas), Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -62,6 +62,8 @@
 ## 4. Contrato da API
 
 Prefixo `/api/v1/production`, sem cache.
+
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
 
 | Rota | Papéis | O que muda | Erros novos |
 |------|--------|------------|-------------|
@@ -133,7 +135,7 @@ Sem a checagem de leituras (`ORDER_HAS_LABEL_USES` sai): nenhuma leitura nova fi
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | A leitura dentro da OP sai | Planejamento §15.3 (resposta do usuário): leitura em separado, fora da OP. Com a 157 (check declarado) e a 156 (validade da ficha), a leitura na OP perdeu função. **Pergunta aberta** no índice: a ADR-003 não repete o §15.3 com número de decisão |
+| D1 | A leitura dentro da OP sai | Resposta Q6A do usuário (2026-12-06), registrada na 157: a leitura de etiqueta acontece só fora da OP, e a OP só tem o check. As alterações no `inventory` e no `operational` (§3) foram aprovadas na Q10A |
 | D2 | O check só é exigido quando a ficha tem semi-preparado | Sem semi não há etiqueta a ler; exigir o check seria um clique sem sentido |
 | D3 | O aviso do que faltou mostra só os nomes | O cozinheiro não vê quantidade em estoque (122, 159); a diferença aparece na contagem |
 | D4 | `loss_cost` passa a ser o valor gravado | Antes era estimativa (nada saía do livro); agora há linhas |

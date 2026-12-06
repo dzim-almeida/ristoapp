@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37 (data do estorno), Inventory 39 (perda pelo lote, para `LabelExitKind.LOSS`) |
 | Bloqueia     | Stock-Count 31, Production 22, Operational 12, Inventory 41, Inventory 42, Production 23, Operational 13 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 94, 99, 120, 123 a 125, 139, 148 e 151 a 153, 159 (Revisão 7; revisam a 120 e a exigência de quantidade); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.4 e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D3) e §15.2 |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 94, 99, 120, 123 a 125, 139, 148 e 151 a 153, 159 (Revisão 7; revisam a 120 e a exigência de quantidade); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.4 e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D3) e §15.2; respostas do usuário de 2026-12-06: Q10A (aplicada; alterações no `operational` aprovadas), Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -56,6 +56,8 @@ A leitura de uma etiqueta passa a ser **baixa total** (151): sem quantidade, sem
 ## 4. Contrato da API
 
 Prefixo `/api/v1/inventory`, sem cache.
+
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
 
 | Rota | Papéis | Corpo | Resposta | Erros |
 |------|--------|-------|----------|-------|

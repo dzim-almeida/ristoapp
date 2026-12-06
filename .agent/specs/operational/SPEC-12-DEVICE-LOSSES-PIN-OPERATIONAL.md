@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 38, Inventory 39, Production 22 |
 | Bloqueia     | Operational 13, Production 23 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 96 (ajustada), 159 a 163 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §6; [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 9, 12, 14 e 41 |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 96 (ajustada), 159 a 163 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §6; [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 9, 12, 14 e 41; resposta do usuário de 2026-12-06: Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -35,6 +35,8 @@ Fechar o aparelho para a série: tudo o que o cozinheiro **grava no livro** pass
 ## 4. Contrato da API
 
 Prefixo `/api/v1/operational`, cookie do aparelho e `verify_origin`, como as demais gravações.
+
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
 
 | Rota | Corpo | Resposta | Erros |
 |------|-------|----------|-------|

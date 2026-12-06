@@ -6,11 +6,11 @@
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | Inventory 37; Stock-Count 16, 17 e 25 (concluídas) |
 | Bloqueia     | Stock-Count 30, Stock-Count 31, Stock-Count 32 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 136, 142 a 145, 150 e D7 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §4 e §8 (3 e 4); [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §12.2, §13 e §9 (T7, T10, T11) |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 136, 142 a 145, 150 e D7 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §4 e §8 (3 e 4); [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §12.2, §13 e §9 (T7, T10, T11); respostas do usuário de 2026-12-06: Q1A (aplicada), Q9A (aplicada) |
 
 ## 1. Objetivo
 
-Dar ao sistema a noção de **fechamento**: a contagem de todos os insumos ativos que separa um ciclo do seguinte (142). O corte é o primeiro envio (144, já no código). A contagem **parcial** atualiza o estoque com a data dela e não fecha ciclo (143, D7). O insumo que ficou sem medição no fechamento deixa o ciclo **incompleto**, aparece como pendência sem bloquear a validação, e uma **contagem tardia**, gravada com a data do fechamento, completa o ciclo (145).
+Dar ao sistema a noção de **fechamento**: a contagem de todos os insumos ativos que separa um ciclo do seguinte (142). **Qualquer** contagem que cubra todos os insumos ativos fecha o ciclo, em qualquer dia; a segunda-feira é a rotina de referência (resposta Q1A, 2026-12-06, registrada na 142). O corte é o primeiro envio (144, já no código). A contagem **parcial** atualiza o estoque com a data dela e não fecha ciclo (143, D7). O insumo que ficou sem medição no fechamento deixa o ciclo **incompleto**, aparece como pendência sem bloquear a validação, e uma **contagem tardia**, gravada com a data do fechamento, completa o ciclo (145).
 
 Esta spec grava a estrutura do fechamento (quais insumos ele exige e quem mediu cada um), que é o snapshot proposto na ADR-003 §8 (4). Os valores do ciclo são lidos do livro na Stock-Count 30.
 
@@ -28,7 +28,7 @@ Esta spec grava a estrutura do fechamento (quais insumos ele exige e quem mediu 
 - CMV por ciclo, relatório e "revisado em": Stock-Count 30.
 - Etiqueta não lida, pote irregular e etiqueta usada achada: Stock-Count 31.
 - Telas: Stock-Count 32.
-- Exigir a segunda-feira: a rotina "Todos os insumos" semanal na segunda é configuração do cliente (D1).
+- Exigir a segunda-feira: a rotina "Todos os insumos" semanal na segunda é a referência, configurada pelo cliente; o sistema aceita o fechamento em qualquer dia (Q1A; D1).
 
 ## 3. Arquivos afetados
 
@@ -37,17 +37,18 @@ Esta spec grava a estrutura do fechamento (quais insumos ele exige e quem mediu 
 | `backend/src/modules/stock_count/database/model.py` | alterar | `ExecutionKind`; colunas `kind` e `closing_execution_id`; índices; `StockCountClosingItem` (§6.1) |
 | `backend/alembic/versions/<rev>_stock_count_closing_cycles.py` | criar | Migração nova com preenchimento dos dados existentes (§6.1), `down_revision` = `76c98ea50f7d` |
 | `backend/src/modules/stock_count/database/repository.py` | alterar | Leituras e gravações de §6.3 a §6.7 |
-| `backend/src/modules/stock_count/services/executions.py` | alterar | Tipo na criação (§6.2) e na saída (§6.8) |
+| `backend/src/modules/stock_count/services/executions.py` | alterar | Tipo na criação (§6.2) e na saída (§6.8); `closing` na prévia |
+| `backend/src/modules/stock_count/services/composition.py` | alterar | `covers_all` (§6.2) |
 | `backend/src/modules/stock_count/services/closings.py` | criar | Fechamento, tardia e estorno (§6.4 a §6.7) |
 | `backend/src/modules/stock_count/services/validation.py` | alterar | Chama `closings` e passa o corte do fechamento na tardia (§6.6) |
 | `backend/src/modules/stock_count/services/reversal.py` | alterar | Chama `closings.on_reversal` (§6.7) |
 | `backend/src/modules/stock_count/services/write_off.py` | alterar | `missing_at_closing` no plano (§6.4) |
-| `backend/src/modules/stock_count/schemas/executions.py` | alterar | `kind`, `closing`, `closing_missing_items`; filtro `kind` em `ListExecutionsQuery` |
+| `backend/src/modules/stock_count/schemas/executions.py` | alterar | `kind`, `closing`, `closing_missing_items`; filtro `kind` em `ListExecutionsQuery`; `PreviewOut.closing` |
 | `backend/src/modules/stock_count/schemas/results.py` | alterar | `LateCountRequest` (ao lado de `CorrectionRequest`); `PendingsOut.missing_at_closing` e `PendingsOut.closing` |
 | `backend/src/modules/stock_count/routers/executions.py` | alterar | `POST /executions/{id}/late-counts` |
 | `backend/src/modules/stock_count/errors.py` | alterar | Erros de §4 |
 | `backend/src/modules/stock_count/README.md` | alterar | `services/closings` na linha de `services/` |
-| `backend/tests/modules/stock_count/test_closings_api.py` | criar | §10, casos 01 a 20 |
+| `backend/tests/modules/stock_count/test_closings_api.py` | criar | §10, casos 01 a 20 e 23 a 25 |
 | `backend/tests/modules/stock_count/test_closings_migration.py` | criar | §10, casos 21 e 22 |
 
 **Testes existentes conferidos:** nenhum quebra. `ExecutionOut` só ganha campos; o corte e a completude seguem como estão (D7).
@@ -56,10 +57,13 @@ Esta spec grava a estrutura do fechamento (quais insumos ele exige e quem mediu 
 
 Prefixo `/api/v1/stock-count`, sem cache. Papéis como hoje (admin e estoquista entram; o cozinheiro recebe `403 FORBIDDEN_ROLE`).
 
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
+
 | Rota | Papéis | O que muda |
 |------|--------|------------|
-| `POST /executions` (avulsa) | admin, estoquista | `scope=all` cria um fechamento (D1). Iniciar com outro fechamento aberto: `409 CLOSING_ALREADY_OPEN` |
-| `POST /routines/{id}/occurrences` | admin, estoquista | Rotina com `all_items` inicia um fechamento. Mesmo erro |
+| `POST /executions/preview` | admin, estoquista | `closing`: a seleção cobre todos os insumos contáveis (§6.2) |
+| `POST /executions` (avulsa) | admin, estoquista | Seleção que cobre todos os insumos contáveis (`scope=all` ou não) cria um fechamento (D1). Iniciar com outro fechamento aberto: `409 CLOSING_ALREADY_OPEN` |
+| `POST /routines/{id}/occurrences` | admin, estoquista | Rotina com `all_items`, ou com grupos que cobrem todos os insumos contáveis, inicia um fechamento. Mesmo erro |
 | `GET /executions` | admin, estoquista | Filtro opcional `kind` (`closing`, `regular`, `late`) |
 | `GET /executions/{id}` e listas | admin, estoquista | `kind`, `closing` e `closing_missing_items` (§5) |
 | `POST /executions/{id}/late-counts` | admin | **Nova.** Cria a contagem tardia de um fechamento (§6.5). `201` com `ExecutionOut` |
@@ -107,6 +111,8 @@ class LateCountRequest(BaseModel):
     closing_missing_items: int | None  # closings only, after the validation: items still unmeasured
 ```
 
+`PreviewOut` ganha `closing: bool` (a seleção cobre todos os insumos contáveis: a contagem será um fechamento).
+
 `PendingsOut` ganha:
 
 ```python
@@ -125,10 +131,18 @@ class LateCountRequest(BaseModel):
 - Tabela `stock_count_closing_items` (`UUIDPrimaryKeyMixin`, `TenantMixin`): `closing_execution_id` (FK, `RESTRICT`), `count_item_id` (FK do item da contagem de fechamento, `RESTRICT`), `item_id` (FK `inventory_items`, `RESTRICT`), `measured_by_execution_id` (FK, nulo), `UniqueConstraint(closing_execution_id, item_id)`, índice `(company_id, item_id)`.
 - **Preenchimento:** `kind = 'closing'` para `scope = 'all'` e para ocorrências de rotina com `all_items`; o resto `regular`. Para cada fechamento concluído, uma linha por item da composição: contado e não estornado → `measured_by_execution_id` = a própria contagem; excluído ou estornado → nulo. O `downgrade` apaga a tabela, os índices e as colunas.
 
-### 6.2. Tipo na criação (D1)
+### 6.2. Tipo na criação (D1; Q1A)
 
-- Avulsa: `scope == "all"` → `closing`; qualquer outro escopo, e a corretiva (`create_correction`), → `regular`.
-- Ocorrência de rotina: `routine.all_items` → `closing`; rotina por grupos → `regular`.
+```python
+async def covers_all(session: AsyncSession, ctx: SecurityContext, composition: Composition) -> bool:
+    """Count decision 142 (Q1A): a count of every countable item closes a cycle, whatever its scope
+    and day. Countable: the active items and the inactive ones with a balance (150)."""
+    countable = await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)
+    return set(countable) <= {item.id for item in composition.items}
+```
+
+- Ao iniciar uma avulsa (inclusive a corretiva) ou uma ocorrência de rotina: `covers_all` → `closing`; senão, `regular`. `scope == "all"` e a rotina `all_items` dão sempre `closing`, porque a composição deles é a contável inteira.
+- Rascunho avulso: o tipo é calculado ao iniciar, não ao salvar o rascunho; a prévia mostra `closing` com a composição de agora.
 - A tardia nasce só pela rota de §6.5, com `kind = 'late'` e `scope = 'items'`.
 - A composição do fechamento já atende à 150 sem mudança: `_of_all` usa `list_countable_item_ids`, que traz os ativos e os inativos com saldo (`or_(is_active, balance > 0)`). Acima de 1.000 insumos, o início continua recusado com `COUNT_TOO_MANY_ITEMS` (136; P25 com o cliente).
 
@@ -177,7 +191,7 @@ Já é o comportamento: `post_stock_count` recebe o corte da própria contagem. 
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Fechamento = contagem com "Todos os insumos" (avulsa `all` ou rotina `all_items`). O sistema não exige a segunda-feira | A 142 exige todos os insumos ativos, e a composição "Todos os insumos" já é essa (136, F36). A segunda-feira é a rotina do cliente; travar o dia impediria fechar num feriado. **Pergunta aberta** no índice |
+| D1 | Fechamento = qualquer contagem cuja composição, ao iniciar, cobre todos os insumos contáveis (`covers_all`), em qualquer dia | Resposta Q1A do usuário (2026-12-06), registrada na decisão 142: "qualquer contagem completa de todos os insumos ativos fecha o ciclo, em qualquer dia"; a segunda-feira é a rotina de referência |
 | D2 | Os insumos exigidos são os da composição do fechamento, congelada ao iniciar; excluído = sem medição | A 136 calcula a composição ao iniciar. O insumo criado depois entra no fechamento seguinte, com o saldo do livro |
 | D3 | A tardia só vale antes de outro fechamento começar e para insumo não contado depois do corte | Depois disso a medição já não reconstrói o saldo do fechamento |
 | D4 | Um fechamento aberto por empresa; uma tardia aberta por fechamento | Dois fechamentos em paralelo criariam um ciclo de minutos |
@@ -193,7 +207,7 @@ Já é o comportamento: `post_stock_count` recebe o corte da própria contagem. 
 
 ## 9. Critérios de aceite
 
-- [ ] Avulsa "Todos os insumos" e rotina `all_items` criam fechamentos; os demais escopos e a corretiva, `regular`.
+- [ ] Toda contagem que cobre todos os insumos contáveis ao iniciar é fechamento, em qualquer dia e escopo; as demais, `regular`; a prévia avisa.
 - [ ] Segundo fechamento aberto é recusado, inclusive na corrida.
 - [ ] A validação do fechamento grava os insumos exigidos e quem mediu; os excluídos aparecem como pendência que não bloqueia.
 - [ ] A tardia só nasce para itens sem medição, antes de outro fechamento, e grava com a data do corte do fechamento.
@@ -209,7 +223,7 @@ Já é o comportamento: `post_stock_count` recebe o corte da própria contagem. 
 | # | Caso | Esperado |
 |---|------|----------|
 | 01 | Avulsa `scope=all` iniciada | `kind = closing` |
-| 02 | Avulsa por grupos, categorias e itens; corretiva | `kind = regular` |
+| 02 | Avulsa por grupos, categorias e itens que não cobrem todos os insumos; corretiva de parte dos itens | `kind = regular` |
 | 03 | Ocorrência de rotina `all_items` e de rotina por grupos | `closing` e `regular` |
 | 04 | Iniciar fechamento com outro em andamento | `409 CLOSING_ALREADY_OPEN` com o código do aberto |
 | 05 | Dois inícios de fechamento em paralelo | Um `201`, um `409 CLOSING_ALREADY_OPEN` |
@@ -235,3 +249,11 @@ Já é o comportamento: `post_stock_count` recebe o corte da própria contagem. 
 |---|------|----------|
 | 21 | Banco com avulsa `all` concluída, uma estornada e uma por grupos; `upgrade` | `closing` com as linhas de medição (a estornada sem medição); a por grupos `regular` |
 | 22 | `downgrade -1` | Tabela, índices e colunas removidos; dados das execuções intactos |
+
+**`tests/modules/stock_count/test_closings_api.py`** (Q1A, acrescentados em 2026-12-06)
+
+| # | Caso | Esperado |
+|---|------|----------|
+| 23 | Avulsa por grupos que, juntos, têm todos os insumos contáveis (um inativo com saldo incluído), iniciada numa quinta-feira | Prévia com `closing = true`; iniciada como `closing` |
+| 24 | A mesma seleção sem o inativo com saldo | Prévia com `closing = false`; `regular` |
+| 25 | Rascunho salvo com todos os insumos; um insumo novo é criado antes de iniciar | Ao iniciar, `regular` (a composição já não cobre todos) |

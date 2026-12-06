@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37 (data do estorno), Inventory 39 (`waste` estornável) |
 | Bloqueia     | Transactions 21 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 102 (revista), 149, 152 e 164 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (25) e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D2), §8.1, §15.2, §15.4 e §15.7; contrato anterior: commit `7d4a6d0^` (`schemas/movements.py`, `services/movements.py`) |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 102 (revista), 149, 152 e 164 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (25) e §5.3; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §8 (D2), §8.1, §15.2, §15.4 e §15.7; contrato anterior: commit `7d4a6d0^` (`routers/movements.py`, `schemas/movements.py`, `services/movements.py`); resposta do usuário de 2026-12-06: Q7A (aplicada), Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -37,7 +37,7 @@ O Ajuste entra no CMV como parte "ajustes" (D2 do planejamento; Stock-Count 30).
 |---------|------|-------|
 | `backend/src/modules/inventory/schemas/movements.py` | alterar | `_UnitMovementRequest`, `ProductionUseRequest`, `WasteRequest`, `StockAdjustmentRequest`, `AdjustmentDirection`, `CreateMovementRequest` (§5) |
 | `backend/src/modules/inventory/services/movements.py` | alterar | `create_movement` no lugar de `create_purchase` (§6.1 e §6.2); `_sign_of`, `_costs` de volta, sem `_chosen_lot` |
-| `backend/src/modules/inventory/routers/movements.py` | alterar | Corpo `CreateMovementRequest`; sai `purchase_body` (linhas 28 a 36 hoje) |
+| `backend/src/modules/inventory/routers/movements.py` | alterar | Sai `purchase_body` (linhas 28 a 36 hoje); volta `create_movement_body` com `TypeAdapter(CreateMovementRequest)` e `_MOVEMENT_TAGS`, como no `7d4a6d0^` (§6.0) |
 | `backend/src/modules/inventory/constants.py` | alterar | `REVERSIBLE_TYPES` com os quatro tipos; `MOVEMENT_REASON_MIN_LENGTH = 3` de volta (saiu na Inventory 29; motivo digitado, decisão 17) |
 | `backend/src/modules/inventory/errors.py` | alterar | Sai `MANUAL_MOVEMENT_NOT_ALLOWED`; entra `SEMI_LOT_MANUAL_NOT_ALLOWED`. Os erros que a Inventory 29 tirou eram de reserva, separação e lote no corpo, e não voltam; `insufficient_stock` já existe |
 | `backend/tests/modules/inventory/test_movements_create.py` | alterar | Os casos de Saída, Perda e Ajuste da Transactions 02 voltam, sem `lot_id` e sem separado; §10 |
@@ -50,6 +50,8 @@ O Ajuste entra no CMV como parte "ajustes" (D2 do planejamento; Stock-Count 30).
 ## 4. Contrato da API
 
 Prefixo `/api/v1/inventory`, sem cache.
+
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
 
 | Rota | Papéis | Corpo | Resposta | Erros |
 |------|--------|-------|----------|-------|
@@ -94,6 +96,23 @@ CreateMovementRequest = Annotated[
 
 ## 6. Especificação técnica
 
+### 6.0. A rota antiga (conferida no commit `7d4a6d0^`)
+
+No `7d4a6d0^`, `routers/movements.py` tinha a mesma rota, `POST /inventory/movements`, com `InventoryWriterContext` e o corpo lido por:
+
+```python
+_create_movement = TypeAdapter(CreateMovementRequest)
+_MOVEMENT_TAGS = frozenset({"purchase", "production_use", "waste", "stock_adjustment"})
+
+
+def create_movement_body(body: Annotated[dict[str, Any], Body()]) -> CreateMovementRequest:
+    """The body discriminated by movement_type. Pydantic puts the tag in the error path
+    ("stock_adjustment.unit_price"); the contract names the field alone ("unit_price"), the
+    one the screen maps (Transactions 02, revision 2)."""
+```
+
+Esta spec traz de volta esse leitor e a rota `create_movement` chamando `movements.create_movement`, no lugar de `purchase_body` e `create_purchase`. Diferenças em relação ao `7d4a6d0^`: sem `lot_id` nos corpos (§6.3), `received_at` só na Entrada (Inventory 29) e a data de agora nos demais (149).
+
 ### 6.1. Gravação
 
 `create_movement` trava o item, aplica as regras da Transactions 02 (insumo ativo, unidade compatível, saldo suficiente na saída) e grava pelo `ledger.append` sem `effective_at` para Saída, Perda e Ajuste (agora), e com `received_at` para a Entrada. Custo: Entrada pelo valor digitado; saídas e ajuste negativo pelo custo médio do momento; ajuste positivo pelo `unit_price` (decisão 21).
@@ -117,8 +136,8 @@ Sem lotes (decisão 43): a linha não tem alocação, como antes.
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | A Saída manual (`production_use`) volta com as outras | 164 e planejamento §8.1: "todas as funções anteriores". **Pergunta aberta** no índice: a ADR-003 §5.3 fala só do ajuste, "por rota própria, a verificar" |
-| D2 | Mesma rota `POST /movements`, como na versão anterior, e não uma rota própria do ajuste | É a "versão anterior" (164); a tela antiga usava essa rota, e a Transactions 21 a reaproveita |
+| D1 | A Saída manual (`production_use`) volta com as outras | Resposta Q7A do usuário (2026-12-06): Saída, Perda e Ajuste voltam conforme a 164 |
+| D2 | Mesma rota `POST /movements`, como na versão anterior, e não uma rota própria do ajuste | Resposta Q7A: "na mesma rota de antes"; conferida no `7d4a6d0^` (§6.0). A Transactions 21 a reaproveita |
 | D3 | Semi manual só no "Sem lote" | 152 (semi com lote não aceita ajuste) e §15.2 do planejamento (semi sem lote aceita) |
 | D4 | Saída, Perda e Ajuste com a data de agora | 149 |
 

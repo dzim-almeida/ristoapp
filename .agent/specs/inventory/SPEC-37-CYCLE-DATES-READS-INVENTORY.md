@@ -38,7 +38,7 @@ Duas peças do livro que o CMV por ciclos precisa:
 | `backend/src/modules/inventory/database/repository.py` | alterar | `cycle_ledger_totals` e `dated_reversals`, uma consulta cada |
 | `backend/src/modules/inventory/public.py` | alterar | Exporta os dois tipos e as duas leituras |
 | `backend/tests/modules/inventory/test_reversal_dates.py` | criar | §10, casos 01 a 06 |
-| `backend/tests/modules/inventory/test_cycle_ledger_totals.py` | criar | §10, casos 07 a 12 |
+| `backend/tests/modules/inventory/test_cycle_ledger_totals.py` | criar | §10, casos 07 a 12 e 16 |
 | `backend/tests/modules/inventory/test_dated_reversals.py` | criar | §10, casos 13 a 15 |
 | `backend/tests/test_architecture.py` | alterar | Contrato do `inventory` com as leituras novas |
 
@@ -102,15 +102,18 @@ async def get_cycle_ledger_totals(
     *,
     breaks: Sequence[datetime],
     item_ids: Collection[uuid.UUID] | None = None,
+    entries_until: Mapping[uuid.UUID, int] | None = None,
 ) -> list[CycleLedgerTotal]:
     """Every line of the company up to the last break, by segment, item and type. A line at a break
-    belongs to the segment the break closes. One query."""
+    belongs to the segment the break closes. entries_until: for each item given, only the lines with
+    entry_number up to it (the ledger as a validation saw it, Q2A); other items as they are. One query."""
 ```
 
 - `breaks`: os cortes dos fechamentos, em ordem crescente, com fuso. Vazio, fora de ordem ou sem fuso: `InventoryContractError`.
 - O trecho 0 vai do início do livro até `breaks[0]`: é o saldo valorado no primeiro fechamento. O saldo no fechamento `k` é a soma dos trechos `0..k`.
 - Linhas depois do último `break` ficam de fora. Estorno com o tipo da original e o próprio sinal, como `ledger_totals`. Compras, saldo inicial e os estornos deles vêm com o tipo deles: o `stock_count` separa as entradas.
 - Sem `item_ids`: todos os insumos da empresa.
+- `entries_until` (resposta Q2A, 2026-12-06): o `stock_count` passa, por insumo, o `ledger_marker_end` da rodada que o mediu no fechamento (o `entry_number` da última linha do insumo na validação). Assim ele calcula o total do insumo no ciclo como a validação viu e compara com o de agora (Stock-Count 30 §6.3).
 
 ### 6.3. Estornos datados depois da original
 
@@ -143,7 +146,7 @@ Teste de contrato que varre `inventory/services/` e falha se `ledger.append(...,
 
 - [ ] Estorno de linha anterior ao marco da última contagem validada do insumo sai com a data de agora; os demais, com a data da original.
 - [ ] Saldo, custo médio e ordem do livro iguais aos de antes da regra.
-- [ ] `get_cycle_ledger_totals` devolve os trechos certos, com compras e saldo inicial e o estorno no tipo da original.
+- [ ] `get_cycle_ledger_totals` devolve os trechos certos, com compras e saldo inicial e o estorno no tipo da original; com `entries_until`, só as linhas até o marcador de cada insumo dado.
 - [ ] `get_dated_reversals` lista só os estornos datados depois da original, no intervalo pedido.
 - [ ] Nada de outra empresa entra nas leituras.
 - [ ] Teste de contrato da 149 verde; suíte completa do backend e `check_harness.py` verdes.
@@ -171,6 +174,7 @@ Teste de contrato que varre `inventory/services/` e falha se `ledger.append(...,
 | 10 | Linhas de outra empresa | Fora |
 | 11 | `breaks` vazio, fora de ordem ou sem fuso | `InventoryContractError` |
 | 12 | Exemplo do planejamento §12.1 (carne, custo fixo) | Soma dos trechos até cada fechamento = 4.000, 5.200 e 4.400; trecho 1 sem compras = −2.400 |
+| 16 | `entries_until` com o `entry_number` de antes de uma perda gravada depois, para um insumo; outro insumo sem limite | O primeiro sem a perda; o segundo com todas as linhas |
 
 **`tests/modules/inventory/test_dated_reversals.py`**
 

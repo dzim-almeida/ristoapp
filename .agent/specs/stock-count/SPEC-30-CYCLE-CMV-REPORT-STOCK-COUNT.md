@@ -6,11 +6,11 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37, Stock-Count 29, Inventory 39 (perdas no livro) |
 | Bloqueia     | Stock-Count 32 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 116, 117, 130, 131, 142 a 148, 164 e 167; [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2, §2.9, §3, §5.3 e §8 (1, 2 e 4); [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §3 a §6, §9, §10, §12 e §13 |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 116, 117, 130, 131, 142 a 148, 164 e 167; [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2, §2.9, §3, §5.3 e §8 (1, 2 e 4); [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §3 a §6, §9, §10, §12 e §13; respostas do usuário de 2026-12-06: Q2A, Q3 e Q10A (aplicadas), Q9A (aplicada) |
 
 ## 1. Objetivo
 
-Trocar o CMV por período (janelas, rateio, estimativa e selo da Stock-Count 23) pelo **CMV por ciclo fechado**: de um fechamento ao seguinte, só quando os dois estão completos, em R$, como soma dos insumos (146). Para cada insumo do ciclo: saldo valorado no fechamento anterior, entradas, saldo valorado no fechamento e CMV, com a identidade `S0 + C − S1 = CMV` (planejamento §3). O ciclo tocado por um estorno datado depois dele, ou cujo fechamento foi estornado, mostra "revisado em", com data e motivo (148). Vendas e CMV % ficam escondidos (147). O relatório da contagem troca o "CMV da semana" pelo ciclo que a contagem fecha, e passa a ler as perdas do livro.
+Trocar o CMV por período (janelas, rateio, estimativa e selo da Stock-Count 23) pelo **CMV por ciclo fechado**: de um fechamento ao seguinte, só quando os dois estão completos, em R$, como soma dos insumos (146). Para cada insumo do ciclo: saldo valorado no fechamento anterior, entradas, saldo valorado no fechamento e CMV, com a identidade `S0 + C − S1 = CMV` (planejamento §3). O ciclo tocado por um estorno datado depois dele, cujo fechamento foi estornado, ou em que o total de algum insumo mudou desde a validação (comparado pelo `ledger_marker_end`, resposta Q2A), mostra "revisado em", com data e motivo (148). Vendas e CMV % ficam escondidos (147). O relatório da contagem troca o "CMV da semana" pelo ciclo que a contagem fecha, e passa a ler as perdas do livro.
 
 ## 2. Escopo
 
@@ -48,7 +48,7 @@ Trocar o CMV por período (janelas, rateio, estimativa e selo da Stock-Count 23)
 | `backend/src/modules/production/services/estimates.py`, `public.py` | alterar (limpeza) | Sai `get_completed_order_costs`, sem uso |
 | `backend/pyproject.toml`, `backend/uv.lock` | alterar | `hypothesis` no grupo `dev` (`uv add --dev hypothesis`, prevista nesta spec) |
 | `backend/tests/modules/stock_count/test_cycles_properties.py` | criar | §10, casos 01 a 08 |
-| `backend/tests/modules/stock_count/test_cmv_cycles_api.py` | criar | §10, casos 09 a 24 |
+| `backend/tests/modules/stock_count/test_cmv_cycles_api.py` | criar | §10, casos 09 a 24 e 30 a 32 |
 | `backend/tests/modules/stock_count/test_report_cycle.py` | criar | §10, casos 25 a 29 |
 | `backend/tests/modules/stock_count/test_cmv_api.py`, `test_declared_losses_view_api.py` | remover | Testes das rotas e regras que saem |
 | `backend/tests/modules/inventory/test_daily_ledger_totals.py`, `test_declared_loss_rows.py`; os casos de `get_completed_order_costs` em `tests/modules/production/test_production_count_reads.py` | remover | Leituras que saem |
@@ -60,6 +60,8 @@ Trocar o CMV por período (janelas, rateio, estimativa e selo da Stock-Count 23)
 ## 4. Contrato da API
 
 Prefixo `/api/v1/stock-count`, sem cache, **só admin** (estoquista e cozinheiro: `403 FORBIDDEN_ROLE`).
+
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
 
 | Rota | Resposta | Erros |
 |------|----------|-------|
@@ -91,12 +93,12 @@ class CyclePartsOut(BaseModel):
 
 
 class CycleRevisionOut(BaseModel):
-    kind: Literal["reversal", "closing_reversed"]
+    kind: Literal["reversal", "closing_reversed", "changed_since_validation"]
     at: datetime
     reason: str | None
-    item: RefOut | None  # reversal: the stock item
-    movement_type: str | None  # reversal: the type of the original line
-    value: Decimal | None  # reversal: R$ of the reversal line, signed
+    item: RefOut | None  # reversal and changed_since_validation: the stock item
+    movement_type: str | None  # reversal: the type of the original line; changed: of the latest line
+    value: Decimal | None  # reversal: R$ of the reversal line; changed: CMV now − CMV at the validation
 
 
 class CycleOut(BaseModel):
@@ -185,6 +187,11 @@ def build_cycles(
 Para cada ciclo fechado `(c0, c1]`:
 - `get_dated_reversals(original_after=c0.cut_at, original_until=c1.cut_at)`, só os com `effective_at > c1.cut_at` → `kind = "reversal"`.
 - `c0` ou `c1` com `reversed_at` → `kind = "closing_reversed"`, com `reversal_reason`. Só aparece quando o ciclo voltou a fechar por tardias (Stock-Count 29 D5).
+- **Insumo que mudou desde a validação (Q2A)** → `kind = "changed_since_validation"`, por insumo, para que o movimento de outro insumo não marque o ciclo:
+  1. Para cada insumo exigido em `c1`, o marcador é o `ledger_marker_end` da rodada que o mediu: a do próprio fechamento ou a da tardia que o completou (`stock_count_closing_items.measured_by_execution_id`).
+  2. O CMV do insumo no ciclo é calculado duas vezes: com todas as linhas e com `get_cycle_ledger_totals(..., entries_until={item: marcador})` (Inventory 37 §6.2). Diferentes → revisão, com `value` = a diferença.
+  3. Data e motivo: a linha mais recente do insumo depois do marcador com `effective_at` dentro do ciclo, lida por `get_lines_since` (já pública; traz `created_at` e `reason`).
+  Entrada retroativa (149) muda `entries` e `closing_value`, mas não o CMV: não marca o ciclo por esta regra.
 
 ### 6.4. `GET /cmv`
 
@@ -218,12 +225,12 @@ Nada muda no cálculo. `partial_counts > 0` deixa a tela explicar: "Este ciclo t
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Valores calculados na leitura, a partir do livro; o snapshot do fechamento é a estrutura (quem foi exigido e quem mediu), gravada na Stock-Count 29 | Com toda linha datada, só a tardia e o estorno do fechamento mudam um ciclo fechado, e os dois passam pelo `stock_count`. Um snapshot de valores ficaria velho com a Entrada retroativa (149), que mexe em `C` e `S1` sem o `stock_count` saber. Atende à 135 (totais gravados só se a medição pedir). **Pergunta aberta**: a ADR-003 §8 (4) propôs snapshot por fechamento |
+| D1 | Valores calculados na leitura, a partir do livro; o snapshot do fechamento é a estrutura (quem foi exigido e quem mediu), gravada na Stock-Count 29. A mudança desde a validação é detectada por insumo, pelo `ledger_marker_end` (§6.3) | Resposta Q2A do usuário (2026-12-06), registrada na ADR-003 §2.2 (8). Atende também à 135 (totais gravados só se a medição pedir) |
 | D2 | Ciclo dentro do período = os dois fechamentos dentro dele | "Os ciclos fechados que estão dentro dele" (planejamento §5); garante T3 |
 | D3 | Fechamento estornado continua fronteira | Stock-Count 29 D5; o ciclo some até a tardia e volta com "revisado em" (T5) |
 | D4 | Ciclo incompleto aparece só como contagem de insumos sem medição, sem valor | A 146 proíbe número não fechado; o admin precisa saber por que a semana não aparece |
 | D5 | Vendas e CMV % atrás de `SALES_COMPARISON_ENABLED = False`, com os campos nulos | "Guardada e escondida" (147): religar é trocar a constante e revisar a tela |
-| D6 | `CMV_PERIOD_MAX_DAYS` fica 366, como no código e na decisão 131 | A ADR-003 §8 (2) diz "135 dias, mantido", mas o código e a mensagem de `CMV_PERIOD_INVALID` têm 366. "Mantido" foi lido como "sem mudança". **Pergunta aberta** no índice |
+| D6 | `CMV_PERIOD_MAX_DAYS` fica 366, como no código e na decisão 131 | Resposta Q3 do usuário (2026-12-06): a ADR-003 §8 (2) foi corrigida para 366 (o 135 era erro) |
 | D7 | Perda no relatório = toda linha `WASTE` da janela | Com a Inventory 39 a perda do cozinheiro grava no livro; a do admin (Inventory 40), o descarte e a do lote também são perda |
 
 ## 8. Ajustes em outras specs
@@ -240,7 +247,7 @@ Notas de planejamento já aplicadas em 2026-12-06 nas specs concluídas citadas 
 - [ ] `GET /cmv` devolve só ciclos fechados inteiros no período, com total = soma dos insumos, e os incompletos sem valor.
 - [ ] Em todo ciclo e insumo, `opening + entries − closing = cmv = soma das partes` (T1), provado por propriedade.
 - [ ] Aditividade, conservação, neutralidade de compra e saldo inicial, independência por insumo e sinal (T2 a T4, T6 a T8) por propriedade.
-- [ ] Estorno datado hoje e estorno de fechamento aparecem como "revisado em" (T5, T12); tardia completa o ciclo (T11); parcial não cria ciclo (T10).
+- [ ] Estorno datado hoje, estorno de fechamento e insumo cujo CMV mudou desde a validação (Q2A, por `ledger_marker_end`) aparecem como "revisado em", só para o insumo afetado (T5, T12); tardia completa o ciclo (T11); parcial não cria ciclo (T10).
 - [ ] O caso de custo médio dá R$ 85,00 com a parcial e R$ 91,00 sem ela, com a identidade nos dois.
 - [ ] Relatório com `cycle` e `cycle_status`, perdas do livro e campos de vendas nulos.
 - [ ] Aba "Perdas declaradas" do `stock_count` removida; nada de outra empresa entra; só admin.
@@ -281,6 +288,9 @@ Notas de planejamento já aplicadas em 2026-12-06 nas specs concluídas citadas 
 | 22 | `GET /cmv/cycles/{id}` de ciclo incompleto; do primeiro fechamento; de contagem `regular` | `409 CYCLE_NOT_CLOSED`; `404 CYCLE_NOT_FOUND`; `404 CYCLE_NOT_FOUND` |
 | 23 | `revenue` e `cmv_percent` com vendas lançadas | Nulos (147) |
 | 24 | Estoquista; dados de outra empresa | `403`; a outra empresa não entra em nenhuma soma |
+| 30 | Q2A: depois de validado o fechamento do dia 8, uma linha `waste` do queijo com data no ciclo 1–8 é gravada direto no livro (como na Revisão 1 da Stock-Count 23, porque a API não permite) | Ciclo 1–8 com `changed_since_validation` só para o queijo, com `value` = a diferença, a data de gravação e o motivo da linha; a carne do mesmo ciclo não aparece |
+| 31 | Q2A: Entrada retroativa da carne com recebimento no dia 3, lançada depois do fechamento do dia 8 | `entries_value` e `closing_value` da carne mudam; o CMV não; sem `changed_since_validation` |
+| 32 | Q2A: insumo completado por tardia | O marcador usado é o da rodada da tardia; as linhas da própria tardia não marcam o ciclo |
 
 **`tests/modules/stock_count/test_report_cycle.py`**
 

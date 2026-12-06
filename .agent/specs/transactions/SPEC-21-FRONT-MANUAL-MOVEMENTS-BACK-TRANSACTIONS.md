@@ -116,7 +116,7 @@ Sem abas. Os selos dos tipos da Transactions 20 continuam; "Perda" cobre perda d
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | A Saída volta com Perda e Ajuste | Inventory 40 D1 (pergunta aberta no índice) |
+| D1 | A Saída volta com Perda e Ajuste, na mesma rota | Resposta Q7A do usuário (2026-12-06); Inventory 40 D1 e D2 |
 | D2 | Sem data em Saída, Perda e Ajuste | 149 |
 | D3 | Os atalhos antigos continuam recusados | A contagem já grava a diferença; "Ajustar estoque" depois de validar gravaria duas vezes |
 | D4 | O que só a Movimentações do aparelho usa sai na Operational 13 | Cada spec apaga o que é dela; o aparelho continua funcionando entre as duas |

@@ -6,11 +6,11 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Stock-Count 29, 30 e 31; Inventory 42 (leitor da contagem) |
 | Bloqueia     | — |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 142 a 148, 153 a 155 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §2.2, §2.4, §3 e §8; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §10 e §13; frames E01, F01b, F04, F05, F07, F14 a F16, G01f, G02, G03 a G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Stock-Count 19, 20, 21 e 24 (concluídas) |
+| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 142 a 148, 153 a 155 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §2.2, §2.4, §3 e §8; [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §10 e §13; frames E01, F01b, F04, F05, F07, F14 a F16, G01f, G02, G03 a G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Stock-Count 19, 20, 21 e 24 (concluídas); respostas do usuário de 2026-12-06: Q1A, Q2A e Q4C (aplicadas) |
 
 ## 1. Objetivo
 
-1. **Fechamento e contagem tardia nas telas:** a contagem "Todos os insumos" aparece como **Fechamento**; a parcial como **Parcial**; a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).
+1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece como **Fechamento**; a parcial como **Parcial**; a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).
 2. **Conferência:** "Sem medição no fechamento" (não bloqueia), **"Etiquetas não lidas"** com a classificação sugerida e trocável (154), **"Pote com peso irregular"** com aceitar e "Emitir nova etiqueta" (153), e a **etiqueta usada achada** dizendo como saiu e levando ao estorno (155).
 3. **Relatório da contagem:** o "CMV da semana" vira **"CMV do ciclo"**; as colunas de vendas somem (147); o semi ganha "Perda por validade".
 4. **CMV:** a página de período vira a lista de **ciclos fechados**, com "CMV fechado", as partes, "Revisado em" e a nota do custo médio quando houve parcial; os ciclos incompletos aparecem só como aviso, sem valor (146). Cada ciclo abre o detalhe por insumo.
@@ -19,7 +19,7 @@
 
 **Dentro do escopo**
 - Visão Geral e listas: selo do tipo e filtro.
-- Avulsa "Todos os insumos": aviso de que é um fechamento; recusa de fechamento já aberto.
+- Avulsa: aviso de que é um fechamento sempre que a prévia diz `closing` ("Todos os insumos" ou uma seleção que cobre todos, Q1A); recusa de fechamento já aberto.
 - Conferência, diálogo de validar, gaveta de pendências e resultado.
 - Relatório da contagem.
 - Página de CMV e a rota nova do ciclo.
@@ -75,6 +75,7 @@ frontend/src/features/stock-count/
 | Endpoint | Uso |
 |----------|-----|
 | `GET /stock-count/executions`, `GET .../{id}` | `kind`, `closing`, `closing_missing_items`; filtro `kind` |
+| `POST /stock-count/executions/preview` | `closing` (a seleção será um fechamento, Q1A) |
 | `POST /stock-count/executions` (avulsa) | `409 CLOSING_ALREADY_OPEN` |
 | `POST /stock-count/executions/{id}/late-counts` | "Contar os que faltaram" |
 | `GET .../pendings` | `missing_at_closing`, `unread_labels`, `pot_irregular`, `exit` e `use_id` |
@@ -98,12 +99,12 @@ Zod espelhando §5 das Stock-Count 29 a 31: `executionKindSchema`, `lateCountReq
 
 ### 10.1. Tipo da contagem
 
-Selo "Fechamento", "Parcial" ou "Tardia de CT-NNNN" na lista, no cabeçalho e no filtro. A avulsa em "Todos os insumos" mostra "Esta contagem é um fechamento: ela fecha o ciclo do CMV."
+Selo "Fechamento", "Parcial" ou "Tardia de CT-NNNN" na lista, no cabeçalho e no filtro. Na avulsa, quando a prévia vem com `closing = true` ("Todos os insumos" ou uma seleção que cobre todos os insumos, Q1A), o resumo mostra "Esta contagem é um fechamento: ela fecha o ciclo do CMV."
 
 ### 10.2. Conferência
 
 - **Sem medição no fechamento** (`ClosingMissingBlock`): "Estes insumos ficaram sem medição. O ciclo fica incompleto até uma contagem tardia, depois de validar." Não bloqueia.
-- **Etiquetas não lidas** (`UnreadLabelsBlock`): por etiqueta, insumo, código, quantidade e a escolha "Saída sem leitura" ou "Perda por validade", começando pela sugerida. Não bloqueia.
+- **Etiquetas não lidas** (`UnreadLabelsBlock`): por etiqueta, insumo, código, quantidade e a escolha "Saída sem leitura" ou "Perda por validade". A escolha começa **vazia**, com a dica "Sugestão: {classificação}" ao lado (Q4C, provisória). **Bloqueia** até todas terem classificação.
 - **Pote com peso irregular** (`IrregularPotDialog`): "O pote pesou {peso}, acima do saldo de {saldo} em mais de 5%." Ações: "Aceitar o peso" (motivo e "Emitir nova etiqueta", marcado) ou "Pedir recontagem".
 
 ### 10.3. Etiqueta usada achada
@@ -118,7 +119,7 @@ Selo "Fechamento", "Parcial" ou "Tardia de CT-NNNN" na lista, no cabeçalho e no
 
 Período (semana, mês ou datas livres, como hoje) e, abaixo:
 - Cartão "CMV fechado no período" (soma dos ciclos) e quantos ciclos.
-- `CyclesTable`: um ciclo por linha, "De {fechamento} a {fechamento}", "CMV fechado", as partes (bruto contado, semi produzido, semi que saiu, perdas, sobras, ajustes, outros) e "Revisado em {data}: {motivo}" quando houver. Ciclo com parcial: "Este ciclo teve contagem parcial. Com custo médio, a parcial muda o custo das saídas seguintes, e o valor do ciclo pode ser diferente do que seria sem ela. A conta (saldo inicial + entradas − saldo final) continua fechando." (ADR-003 §8, 1).
+- `CyclesTable`: um ciclo por linha, "De {fechamento} a {fechamento}", "CMV fechado", as partes (bruto contado, semi produzido, semi que saiu, perdas, sobras, ajustes, outros) e "Revisado em {data}: {motivo}" quando houver (estorno datado depois, fechamento estornado ou insumo que mudou desde a validação, Q2A; neste último, com o nome do insumo). Ciclo com parcial: "Este ciclo teve contagem parcial. Com custo médio, a parcial muda o custo das saídas seguintes, e o valor do ciclo pode ser diferente do que seria sem ela. A conta (saldo inicial + entradas − saldo final) continua fechando." (ADR-003 §8, 1).
 - `IncompleteCyclesNotice`: "{n} ciclo(s) incompleto(s) no período: faltam {m} insumos sem medição." com o link para o fechamento. Sem valor.
 - Vazio: "Nenhum ciclo fechado neste período. O CMV aparece quando dois fechamentos seguidos estão completos."
 
@@ -142,8 +143,8 @@ O bloco da cascata mostra o ciclo (`cycle`) com o título "CMV do ciclo"; `cycle
 
 ## 12. Especificação técnica
 
-- **Corpo da validação:** `unread_labels` leva a classificação escolhida de cada etiqueta não lida (todas, mesmo as que ficaram com a sugerida); `irregular_pots` leva os potes aceitos com motivo e `reissue_label`.
-- **"Validar":** desabilitado enquanto houver pendência obrigatória sem resolução, agora incluindo `pot_irregular`; as não lidas e os sem medição nunca bloqueiam.
+- **Corpo da validação:** `unread_labels` leva a classificação escolhida pelo validador para cada etiqueta não lida (a tela não preenche nenhuma sozinha, Q4C); `irregular_pots` leva os potes aceitos com motivo e `reissue_label`.
+- **"Validar":** desabilitado enquanto houver pendência obrigatória sem resolução, agora incluindo `pot_irregular` e etiqueta não lida sem classificação (Q4C); os sem medição no fechamento nunca bloqueiam.
 - **Etiqueta usada achada:** o botão de estorno navega pelo nome da rota do detalhe do lote (feature `production`), sem importar código de outra feature.
 - **Período do CMV:** os atalhos calculam as datas no frontend, como hoje; o fim nunca passa de hoje.
 
@@ -164,7 +165,7 @@ Notas de planejamento já aplicadas em 2026-12-06 nas specs concluídas citadas 
 ## 15. Critérios de aceite
 
 - [ ] Tipo da contagem visível e filtrável; fechamento já aberto é avisado.
-- [ ] A conferência mostra os três blocos novos; só o pote irregular bloqueia.
+- [ ] A conferência mostra os três blocos novos; pote irregular e etiqueta não lida sem classificação bloqueiam; os sem medição não.
 - [ ] A etiqueta usada achada diz como saiu e oferece só a correção que vale para ela.
 - [ ] O resultado do fechamento incompleto cria a tardia.
 - [ ] A página de CMV lista só ciclos fechados, com "Revisado em" e a nota do custo médio; não há dia a dia, selo nem vendas.
@@ -175,9 +176,9 @@ Notas de planejamento já aplicadas em 2026-12-06 nas specs concluídas citadas 
 | # | Arquivo | Caso | Esperado |
 |---|---------|------|----------|
 | 01 | `ExecutionsTable.test.ts` | Linhas de fechamento, parcial e tardia | Selos certos; tardia com o código do fechamento |
-| 02 | `AdHocView.test.ts` | "Todos os insumos"; `CLOSING_ALREADY_OPEN` | Aviso do fechamento; erro com link |
-| 03 | `ReviewView.test.ts` | Pendências com os três blocos | Blocos visíveis; "Validar" habilitado sem resolver as não lidas |
-| 04 | `ValidateDialog.test.ts` | Trocar uma classificação e aceitar um pote | Corpo com `unread_labels` e `irregular_pots` |
+| 02 | `AdHocView.test.ts` | "Todos os insumos"; seleção por grupos com prévia `closing = true`; `CLOSING_ALREADY_OPEN` | Aviso do fechamento nos dois; erro com link |
+| 03 | `ReviewView.test.ts` | Pendências com os três blocos | Blocos visíveis; escolhas das não lidas vazias, com a dica; "Validar" desabilitado até classificar todas |
+| 04 | `ValidateDialog.test.ts` | Classificar as não lidas (uma diferente da dica) e aceitar um pote | Corpo com `unread_labels` (todas) e `irregular_pots` |
 | 05 | `ReviewView.test.ts` | Pote irregular sem resolver | "Validar" desabilitado |
 | 06 | `ReviewDialogs.test.ts` | Etiqueta lida achada | "Estornar a leitura" leva ao lote; sem "Devolver" |
 | 07 | `ReviewDialogs.test.ts` | Etiqueta descartada achada | "Devolver pela contagem" e "Justificar" |

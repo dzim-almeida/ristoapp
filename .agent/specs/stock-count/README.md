@@ -149,6 +149,7 @@ Prefixo `/api/v1`. Passos e verificação final no [roteiro](./ROTEIRO-IMPLEMENT
 | Método e rota | Papéis | Spec (seção) |
 |---------------|--------|--------------|
 | `POST /stock-count/executions/{id}/late-counts` (nova) | admin | Stock-Count 29 §4 e §6.5 |
+| `POST /stock-count/executions/preview` (`closing`) | admin, estoquista | Stock-Count 29 §4 e §6.2 |
 | `POST /stock-count/executions` e `POST /stock-count/routines/{id}/occurrences` (fechamento, `CLOSING_ALREADY_OPEN`) | admin, estoquista | Stock-Count 29 §4 e §6.3 |
 | `GET /stock-count/executions/{id}/pendings` (campos novos) | admin | Stock-Count 29 §5; Stock-Count 31 §5 |
 | `POST /stock-count/executions/{id}/validate` (tardia no corte do fechamento; não lidas e potes) | admin | Stock-Count 29 §6.6; Stock-Count 31 §6.5 |
@@ -185,20 +186,28 @@ Quando uma spec remove ou muda uma função pública, ela atualiza no mesmo comm
 | **Custo médio da ADR-003 §3 (R$ 85,00 com parcial, R$ 91,00 sem)** | Stock-Count 30 (caso 13) |
 | T1 a T4, T6 a T8 (propriedades, `hypothesis`) | Stock-Count 30 (casos 01 a 07) |
 | T5, T9 a T12 | Stock-Count 30 (casos 14 a 17) e Stock-Count 29 (casos 13, 14, 17) |
+| Q1A: qualquer contagem completa fecha o ciclo | Stock-Count 29 (casos 23 a 25) |
+| Q2A: insumo que mudou desde a validação | Inventory 37 (caso 16) e Stock-Count 30 (casos 30 a 32) |
+| Q4C: validação espera a classificação | Stock-Count 31 (casos 03 e 04) e Stock-Count 32 (casos 03 e 04) |
+| Q8A: estoquista só com câmera; QR danificado com o admin | Inventory 42 (casos 02, 03, 04 e 06) |
 | Estorno datado hoje (148) | Inventory 37 (casos 02 e 06), Inventory 38 (17), Inventory 39 (08), Inventory 40 (17) |
 | Sem PIN não grava (161) | Operational 12 (casos 07 a 09) |
 
 ### Perguntas abertas (antes de aprovar as specs)
 
-| # | Pergunta | Spec | Recomendação |
-|---|----------|------|--------------|
-| Q1 | Fechamento = toda contagem "Todos os insumos" (avulsa ou rotina), sem o sistema exigir a segunda-feira? | Stock-Count 29 D1 | Sim: a 142 pede todos os insumos; a segunda-feira fica na rotina, e um feriado não trava o fechamento |
-| Q2 | O snapshot do fechamento guarda a estrutura (quem foi exigido e quem mediu) e os valores são lidos do livro? | Stock-Count 30 D1 | Sim: a Entrada retroativa (149) deixaria um snapshot de valores velho sem o `stock_count` saber; a 135 pede totais gravados só se a medição mostrar necessidade |
-| Q3 | Limite do período do CMV: 135 dias (ADR-003 §8, 2) ou 366 (código, mensagem do erro e decisão 131)? | Stock-Count 30 D6 | Manter 366: "mantido" foi lido como "sem mudança"; o 135 parece vir do número da decisão 135 |
-| Q4 | Etiqueta não lida sem classificação do validador sai com a sugerida (vencido → perda por validade; senão saída sem leitura)? | Stock-Count 31 D1 | Sim: a 154 não bloqueia e o planejamento §15.4 diz que ela sai do livro; a alternativa (não baixar) deixaria saldo fantasma |
-| Q5 | "Devolver pela contagem" fica só para etiqueta que saiu por contagem ou descarte; leitura e perda pelo lote se corrigem pelo estorno? | Stock-Count 31 D4 | Sim: é a 155 onde há linha a estornar; sem ela, a etiqueta achada não teria como voltar |
-| Q6 | A leitura de etiqueta dentro da OP sai (planejamento §15.3), com a OP só com o check da 157? | Production 22 D1 | Sim: com a 156 e a 157, a leitura na OP perdeu função; a ADR-003 não repete o §15.3 com número |
-| Q7 | A Saída manual volta junto com Perda e Ajuste, na mesma rota de antes (a ADR-003 §5.3 falava em "rota própria, a verificar")? | Inventory 40 D1 e D2 | Sim: a 164 diz "versão anterior" e o planejamento §8.1, "todas as funções anteriores" |
-| Q8 | O estoquista também lê etiquetas só pela câmera, inclusive na contagem? | Inventory 42 D1 | Sim, pela letra da 165; confirmar, porque o estoquista conta etiquetas e a decisão fala do cozinheiro e do admin |
-| Q9 | Aprovar as mudanças de contrato da API: rotas removidas (devolução e sobra da etiqueta, leitura na OP, alertas de validade, perdas declaradas do app, "Minhas movimentações", movimentações do aparelho, aba "Perdas declaradas" do `stock_count`), rotas novas (tardia, ciclo, estorno da leitura, perda pelo lote) e a saída nova de `GET /stock-count/cmv` | Todas de backend | Sim: todas decorrem das decisões 142 a 165; nenhum cliente externo consome a API |
-| Q10 | Aprovar as alterações em outros módulos feitas por cada spec ("Regra das remoções entre módulos"): Inventory 38 e 39 no `operational`, Production 22 no `inventory` e no `operational`, Stock-Count 30 no `inventory` e no `production` | Inventory 38, 39; Production 22; Stock-Count 30 | Sim: são chamadores e leituras que ficam sem uso; cada arquivo está listado |
+Respostas do usuário de 2026-12-06, registradas no [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (142, 154, 155 e 157) e na [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) (§2.1, §2.2, §2.4, §2.5 e §8), e aplicadas nas specs. **Todas as perguntas estão respondidas.** Q8A e Q9A chegaram depois, pela sessão coordenadora, e ainda não estão escritas no acordo nem na ADR-003.
+
+| # | Pergunta | Spec | Situação |
+|---|----------|------|----------|
+| Q1 | Fechamento = qual contagem, e em que dia? | Stock-Count 29 D1; Stock-Count 32 | **Respondida (Q1A):** qualquer contagem completa de todos os insumos ativos fecha o ciclo, em qualquer dia; a segunda é a rotina de referência. A prévia avisa (`closing`) |
+| Q2 | Snapshot por fechamento: estrutura ou valores? | Stock-Count 30 D1; Inventory 37 §6.2 | **Respondida (Q2A):** grava a estrutura; os valores vêm do livro a cada consulta; o total de cada insumo é comparado com o da validação pelo `ledger_marker_end`, e o insumo que mudou marca o ciclo "revisado em" |
+| Q3 | Limite do período do CMV | Stock-Count 30 D6 | **Respondida:** 366 dias (a ADR-003 §8 (2) foi corrigida; o 135 era erro) |
+| Q4 | Etiqueta não lida sem classificação | Stock-Count 31 D1; Stock-Count 32 | **Respondida (Q4C, provisória):** a validação espera o validador classificar cada uma; revisa a 154. A sugestão aplicada sozinha (Q4A) fica para uma spec própria, abaixo |
+| Q5 | "Devolver pela contagem" | Stock-Count 31 D4 | **Respondida (Q5A):** só para etiqueta que saiu por contagem ou descarte; leitura e perda se corrigem pelo estorno |
+| Q6 | Leitura dentro da OP | Production 22 D1 | **Respondida (Q6A):** a leitura acontece só fora da OP; a OP só tem o check da 157 |
+| Q7 | Saída manual e a rota | Inventory 40 D1, D2 e §6.0; Transactions 21 D1 | **Respondida (Q7A):** Saída, Perda e Ajuste voltam na mesma rota de antes (`POST /inventory/movements`, conferida no `7d4a6d0^`) |
+| Q8 | O estoquista também lê etiquetas só pela câmera, inclusive na contagem? | Inventory 42 D1 e D3; Stock-Count 31 D7 | **Respondida (Q8A):** sim, como o cozinheiro; código digitado só com o admin. Consequência: etiqueta com QR danificado é resolvida pelo admin (assume a contagem e lê pelo código, ou classifica a não lida na validação) |
+| Q9 | Aprovar as mudanças de contrato da API (rotas removidas, rotas e campos novos, saída nova de `GET /stock-count/cmv`; tabela "Endpoints da série") | §4 das Inventory 38, 39 e 40, Stock-Count 29, 30 e 31, Production 22 e Operational 12 | **Respondida (Q9A):** aprovadas todas, como estão nas specs |
+| Q10 | Alterações em outros módulos | Inventory 38 e 39; Production 22; Stock-Count 30 | **Respondida (Q10A):** aprovadas as listadas em "Arquivos afetados" |
+
+**Spec futura prevista (não escrita):** sugestão aplicada sozinha às etiquetas não lidas (Q4A), que troca a regra provisória da Q4C. Depende da Stock-Count 31 e da 32.
