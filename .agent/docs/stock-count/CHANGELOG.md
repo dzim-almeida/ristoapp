@@ -14,8 +14,7 @@
 - O estorno de um fechamento ou de uma tardia devolve os insumos que ela mediu a "sem medição"; uma tardia validada não impede estornar o fechamento.
 - Migração: classifica as contagens existentes (`scope = all` e rotinas `all_items` viram `closing`; só o aberto mais antigo de cada empresa) e grava os insumos dos fechamentos concluídos.
 ### Pendente
-- Caso 23 como a spec o descreve (grupo com inativo com saldo): o grupo nunca traz inativo; decisão do usuário (Revisão 1, item 1 da spec).
-- `downgrade -1` e caso 22: recusados pelo classificador da sessão; não verificados.
+- `downgrade -1` e caso 22: recusados pelo classificador da sessão; não verificados, aceito pelo usuário. Caso 23 conferido com a decisão 169 (Revisão 2 da spec).
 
 ## 2026-12-06 — "Manter o estoque atual" na validação (Stock-Count 16, Revisão 5; D3)
 **Módulos afetados:** stock-count (backend)

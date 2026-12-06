@@ -435,6 +435,9 @@ async def test_groups_that_leave_out_an_inactive_item_with_balance(client, as_ad
     assert preview.json()["data"]["closing"] is False
     assert started.json()["data"]["kind"] == "regular"
     assert everything.json()["data"]["closing"] is True
+    # Decision 169 (rule 150): the closing requires the inactive item that still has a balance
+    closing, rows = await start_closing(client, as_admin)
+    assert closing["kind"] == "closing" and "Descontinuado" in {row["item"]["name"] for row in rows}
 
 
 async def test_an_item_created_after_the_draft(client, as_admin, make_item, stock):
