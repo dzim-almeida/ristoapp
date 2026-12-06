@@ -20,6 +20,8 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 
 > **Revisão 7 (2026-12-06) — CMV por ciclos de fechamento comum, correções de baixa e perda, aprovada pelo usuário:** decisões 142 a 167, detalhadas em [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md). Revistas no texto: 106, 111, 119, 120, 122 e 130. A perda de semi pela etiqueta da §15.1 do planejamento do CMV fica revista pela 162.
 
+> **Revisão 8 (2026-12-06) — conferência, validação e estorno da leitura, decisões do usuário na rodada 5 do design:** D1 a D8, na [seção própria](#revisão-8--conferência-validação-e-estorno-2026-12-06). Revistas no texto: 154 (D4) e a "perda por validade". Também revisa a R3 e a R14 do registro do Figma (D3 e D7).
+
 ---
 
 ## 1. Contexto
@@ -337,3 +339,26 @@ Origem `[U]`: ditada ou confirmada pelo usuário em 2026-12-06. Detalhes e diver
 | 165 | Leitor só QR, pela câmera do cozinheiro. Código digitado só para o admin (P10C). Código de barras depois, com configuração (19C) | [U] |
 | 166 | Retrabalho na `feat/count-and-label`, com junção à `develop` no fim | [U] |
 | 167 | `hypothesis` autorizada como dependência de teste, fora do código de produção (22A) | [U] |
+
+## Revisão 8 — conferência, validação e estorno da leitura (2026-12-06)
+
+Origem `[U]`: decisões do usuário na sessão de design, rodada 5 do Figma (frame 1823:7192; registro em [LINKS](./figma/LINKS-CONTAGEM-E-ETIQUETA.md) §4, que esta revisão não altera). Análise de código em [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §9.
+
+| Nº | Decisão | Origem |
+|----|---------|--------|
+| D1 | "Etiqueta não lida" vira **"etiqueta não encontrada"** no texto de tela e nos docs. Enum e nomes internos ficam como estão | [U] |
+| D2 | Na resolução de pendências, "sobra" vira **"diferença"** (só texto) | [U] |
+| D3 | **Só a diferença positiva vira pendência.** Opções no próprio card, sem modal de movimentações: "Entrada na sobra" (pelo custo médio, decisão 87; sem "último preço") ou "Manter o estoque atual" (não lança a diferença, **sem motivo gravado**). Diferença negativa não vira pendência, porque criaria pendência para todo bruto usado em revenda e pratos. Revisa a R3 da análise | [U] |
+| D4 | Etiqueta não encontrada é classificada como **"Descartada"** (qualquer lote, vencido ou no prazo; linha WASTE; motivo da lista unificada: Estragou, Queda ou quebra, Contaminação, Erro de preparo, Outro, mais Vencida; **justificativa obrigatória, mínimo de 10 caracteres; sem PIN**) ou **"Saída sem leitura"**. A validade só sugere. A classificação é obrigatória antes de validar (Q4C, bloqueia). Revisa a 154 e a "perda por validade" | [U] |
+| D5 | **Estorno da leitura pelo admin:** modal com senha que registra a decisão na pendência. O lançamento e a conferência da senha saem **na validação** (`read_reversals` e `password` em `ValidateRequest`). Se a página recarregar antes de validar, o registro se perde | [U] |
+| D6 | Pendências não abrem modal de movimentações ("Lançar a compra que faltou" sai do F03). Lançamentos só são feitos após a validação final da contagem | [U] |
+| D7 | A coluna **Causa sai da Conferência e do Resultado** (F07; o F11 do estoquista já não tinha). O campo `causes` pode continuar no contrato, sem a tela preencher. Revisa a R14 do registro do Figma e a Stock-Count 16 | [U] |
+| D8 | O rótulo "Esperado" vira **"Estoque atual"** nas telas da Rodada 5. Nas telas aprovadas das rodadas 1 a 4, a troca fica para o usuário confirmar | [U] |
+
+**Riscos aceitos pelo usuário**
+- (a) "Manter o estoque atual" não gera evento próprio no histórico (sem `SURPLUS_KEPT`). Nova migração só se o usuário pedir.
+- (b) O estorno registrado no modal se perde se a página recarregar antes da validação.
+
+**Pendente de aprovação:** mudança de contrato da API em `ValidateRequest` (`discards`, `read_reversals` e `password`). Não aprovada por esta revisão; segue o mesmo caminho da Q9A.
+
+**Lista de revisões das specs:** em [Stock-Count, "Revisões pendentes após a Revisão 8"](../../specs/stock-count/README.md#revisões-pendentes-após-a-revisão-8-2026-12-06).

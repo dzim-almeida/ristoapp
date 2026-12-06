@@ -211,3 +211,19 @@ Respostas do usuário de 2026-12-06, registradas no [acordo](../../docs/stock-co
 | Q10 | Alterações em outros módulos | Inventory 38 e 39; Production 22; Stock-Count 30 | **Respondida (Q10A):** aprovadas as listadas em "Arquivos afetados" |
 
 **Spec futura prevista (não escrita):** sugestão aplicada sozinha às etiquetas não lidas (Q4A), que troca a regra provisória da Q4C. Depende da Stock-Count 31 e da 32.
+
+### Revisões pendentes após a Revisão 8 (2026-12-06)
+
+Decisões D1 a D8 do [acordo, Revisão 8](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md#revisão-8--conferência-validação-e-estorno-da-leitura-2026-12-06). Nenhuma spec foi alterada nesta lista. As concluídas (16, 19, 20 e Inventory 30) pedem revisão formal antes de qualquer mudança de código. As do backlog (31 e 32) são ajustadas antes da implementação.
+
+| Spec | Situação | O que muda (decisão) |
+|------|----------|----------------------|
+| Stock-Count 16 (validação e baixa) | Concluída | Pendência só para diferença positiva, com "Entrada na sobra" ou "Manter o estoque atual", sem motivo (D3). "Descartada" com WASTE, justificativa e lista unificada, sem PIN; sai a baixa automática como MISSING (D4). `read_reversals` e `password` em `ValidateRequest` (D5). Sem modal de movimentações (D6). `causes` segue no contrato, sem tela (D7). Textos "não encontrada" e "diferença" (D1, D2) |
+| Stock-Count 19 (telas de medição e conferência) | Concluída | Textos "não encontrada" e "diferença" (D1, D2). Card de pendência com as opções de D3. Sem "Lançar a compra que faltou" (D6). "Estoque atual" no lugar de "Esperado" (D8) |
+| Stock-Count 20 (resultado e estorno da contagem) | Concluída | Coluna Causa sai do Resultado (D7; revisa a R14). Rótulo "Estoque atual" (D8) |
+| Inventory 30 (leitura, devolução e sobra) | Concluída | Verificar se o estorno da leitura pela validação (D5) muda a devolução ou a sobra desta spec. Sobra continua pelo custo médio (decisão 87; sem mudança de custo) |
+| Stock-Count 31 (etiqueta não encontrada e validação) | Backlog | Classificação "Descartada" ou "Saída sem leitura", obrigatória antes de validar (Q4C; D4). Justificativa de 10 caracteres ou mais, sem PIN. Sem baixa automática como MISSING. Textos (D1, D2) |
+| Stock-Count 32 (telas de fechamento e conferência) | Backlog | Textos (D1, D2). Sem Causa no Resultado (D7). Sem modal de movimentações (D6). "Estoque atual" (D8) |
+| Contrato da API (Q11) | **Pendente de aprovação do usuário**, como a Q9A | `ValidateRequest` ganha `discards` (`portion_id`, `cause`, `reason`), `read_reversals` (`portion_id`) e `password`. Não aprovado |
+
+Riscos aceitos pelo usuário (D5 e D3): "Manter o estoque atual" sem evento próprio no histórico; estorno registrado no modal se perde se a página recarregar antes de validar. Nova migração só se pedido.

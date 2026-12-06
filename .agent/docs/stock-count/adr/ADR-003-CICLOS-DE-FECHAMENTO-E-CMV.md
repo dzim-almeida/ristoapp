@@ -54,7 +54,7 @@ O código atual já tem o corte no primeiro envio (`stock_count/services/measure
 10. **Leitura é baixa total.** Não tem quantidade, sobra nem devolução pela leitura (decisão 151). Revisa a exigência de quantidade no lote inteiro, que o código atual aplica em `inventory/services/label_uses.py:240`.
 11. **Correção de leitura.** Quem corrige uma leitura feita por engano é o admin, por estorno da linha. Semi com lote não aceita ajuste manual (decisão 152).
 12. **Pote inteiro.** A baixa só acontece quando o pote acaba. A contagem pesa o resto. Pesagem irregular é a que passa do saldo, com tolerância de 5% do saldo. Irregular sugere nova etiqueta, com opção de imprimir (decisão 153).
-13. **Etiqueta não lida.** A validação espera a classificação do validador, provisoriamente (Q4C; revisa a 154, a ser migrada para a sugestão automática, Q4A). O validador classifica como perda por validade ou saída sem leitura. A baixa automática como `MISSING` (`stock_count/services/write_off.py:186` a `:195`) sai (decisão 154; revisa a 111).
+13. **Etiqueta não lida.** A validação espera a classificação do validador, provisoriamente (Q4C; revisa a 154, a ser migrada para a sugestão automática, Q4A). O validador classifica como perda por validade ou saída sem leitura. A baixa automática como `MISSING` (`stock_count/services/write_off.py:186` a `:195`) sai (decisão 154; revisa a 111). **Revisada pela Revisão 8 do acordo (2026-12-06, D4):** a classificação é "Descartada" (linha WASTE, com motivo da lista unificada e justificativa de 10 caracteres ou mais, sem PIN) ou "Saída sem leitura". A validade só sugere. Continua obrigatória antes de validar (Q4C).
 14. **Etiqueta "usada" achada na contagem.** É pendência, e a correção é o estorno (decisão 155).
 15. **Validade herdada da leitura.** É ignorada: o lote novo segue a validade da ficha. Risco aceito (decisão 156).
 
@@ -188,7 +188,20 @@ Respostas de 2026-12-06 às perguntas das specs: Q1A (qualquer contagem completa
 - 15 specs escritas, em backlog: Inventory 37 a 42, Stock-Count 29 a 32, Production 22 e 23, Operational 12 e 13 e Transactions 21. Ordem, dependências e as perguntas Q1 a Q10 no [índice do `stock-count`](../../../specs/stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-planejada).
 - §5.3 conferida no código: os caminhos valem, com duas correções. `stock_count/services/cmv.py:104` a `:110` é o fatiamento das vendas; as janelas e o rateio estão nas linhas 87 a 99 e 134 a 137, e a estimativa em 164 a 169. `CMV_PERIOD_MAX_DAYS` vale **366** no código (e na decisão 131), não 135 como diz o §8 (2): pergunta Q3 do índice. Também conferidos: o cancelamento da OP com perda só declara, sem gravar no livro (`production/services/closing.py`, `declare_losses`), e o descarte existe no app e no aparelho, sem justificativa (`inventory/services/lots.py:546`; `operational/routers/protected.py`, `_NoFields`).
 
+**Aplicadas em 2026-12-06 (Revisão 8 do acordo, decisões D1 a D8 do usuário na rodada 5 do design):**
+- Etiqueta não lida vira "etiqueta não encontrada" no texto; a classificação é "Descartada" (WASTE, justificativa, sem PIN) ou "Saída sem leitura" (§2.4 item 13).
+- Só a diferença positiva vira pendência, com "Entrada na sobra" (custo médio) ou "Manter o estoque atual" (sem motivo gravado). A diferença negativa não vira pendência.
+- Estorno da leitura: modal com senha; o lançamento e a conferência da senha saem na validação.
+- Coluna Causa sai da Conferência e do Resultado (revisa a R14 do Figma).
+
+**Riscos aceitos pelo usuário:**
+- "Manter o estoque atual" sem evento próprio no histórico (sem `SURPLUS_KEPT`; migração só se pedido).
+- Estorno registrado no modal se perde se a página recarregar antes de validar.
+
 **Pendentes:**
 - Revisão do `AGENT.md` §1 e de `rules/backend-architecture.md` §4, se a ADR for aceita, conforme a regra da ADR-002 §9.
 - Respostas às perguntas Q1 a Q10 do índice e aprovação das specs.
 - Rodada de design para as seis specs de frontend.
+- **Pendente de aprovação do usuário (como a Q9A):** mudança de contrato da API em `ValidateRequest` (`discards`, `read_reversals` e `password`). Não aprovada.
+- Revisão das specs afetadas pela Revisão 8: lista em [Stock-Count, "Revisões pendentes após a Revisão 8"](../../../specs/stock-count/README.md#revisões-pendentes-após-a-revisão-8-2026-12-06). Nenhuma spec foi alterada.
+- Registro do Figma (`LINKS-CONTAGEM-E-ETIQUETA.md`, R14 e §4 "Rodada 5"): alterado pela sessão de design, em commit local ainda não enviado (`a814a0b`). Não editar esse arquivo sem alinhar com ela.
