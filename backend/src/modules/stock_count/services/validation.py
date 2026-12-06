@@ -85,6 +85,8 @@ def _resolutions(body: ValidateRequest, counted_ids: set[uuid.UUID], read_portio
         raise errors.pending_item_invalid("accepted_surpluses")
     if any(found.portion_id not in read_portions for found in body.found_labels):
         raise errors.pending_item_invalid("found_labels")
+    if any(item_id not in counted_ids for item_id in body.kept_surpluses):
+        raise errors.pending_item_invalid("kept_surpluses")
     accepted = {accepted.item_id: accepted.reason for accepted in body.accepted_surpluses}
     found = {found.portion_id: found for found in body.found_labels}
     return accepted, found
@@ -100,6 +102,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
     counted_ids = {item.id for item in items if item.status == ItemStatus.COUNTED.value}
     read = await repository.read_portions(session, company_id=ctx.company_id, execution_id=execution.id)
     accepted, found = _resolutions(body, counted_ids, read)
+    kept = set(body.kept_surpluses)
     if not body.purchases_attested:
         raise errors.purchases_not_attested()
     counted, rounds, plan = await _plan(session, ctx, execution, lock=True)
@@ -108,7 +111,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         name = item_plan.item.item_name
         if item_plan.recount is not None:
             unresolved.append(("recount", name))
-        elif item_plan.surplus_above_tolerance and item_plan.item.id not in accepted:
+        elif item_plan.surplus_above_tolerance and item_plan.item.id not in accepted and item_plan.item.id not in kept:
             unresolved.append(("surplus_above_tolerance", name))
         unresolved.extend(
             ("used_label_found", f"{name}: {f.row.label_code}") for f in item_plan.found if f.row.portion_id not in found
@@ -120,7 +123,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
     try:
         posting = await post_stock_count(
             session, ctx, StockReference(origin=StockOrigin.STOCK_COUNT, id=execution.id, code=code),
-            [item_plan.line(returned) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=execution.cut,
+            [item_plan.line(returned, keep=item_plan.item.id in kept) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=execution.cut,
         )  # fmt: skip
     except CountSurplusWithoutCostError as exc:
         raise errors.surplus_without_cost(_names(plan, exc.item_ids)) from None
@@ -134,7 +137,9 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         item = item_plan.item
         item.written_quantity, item.written_value = written.get(item.item_id, (Decimal(0), Decimal("0.00")))
         item.tolerance = item_plan.tolerance
-        if item_plan.difference > item_plan.tolerance:
+        if item_plan.surplus_above_tolerance and item.id in kept:
+            pass  # "Manter o estoque atual": nothing written, no status and no reason (D3, risk 178/(a))
+        elif item_plan.difference > item_plan.tolerance:
             item.surplus_status, item.surplus_reason = SurplusStatus.ACCEPTED.value, accepted[item.id]
             totals["accepted_surpluses"] += 1
             unit = Unit(item.unit)

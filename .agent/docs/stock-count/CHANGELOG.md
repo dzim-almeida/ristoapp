@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-06 — "Manter o estoque atual" na validação (Stock-Count 16, Revisão 5; D3)
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- `kept_surpluses` em `ValidateRequest`: o admin mantém o estoque atual de um item com diferença positiva acima da tolerância. Nada é gravado para o "Sem lote" e os potes, sem motivo e sem evento (risco aceito 178/(a)).
+### Pendente (bloqueado)
+- `discards` e a linha `waste` pelo `inventory` (171): pede migração do `CHECK count_origin_types`.
+- `read_reversals` e `password`: dependem de `reverse_label_use` (Inventory 38).
+
 ## 2026-12-04 — Ajustes das perguntas do `shared` e `downgrade` da Stock-Count 22
 **Módulos afetados:** stock-count (frontend; migração verificada)
 ### Alterado

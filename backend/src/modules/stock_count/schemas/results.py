@@ -76,7 +76,16 @@ class ValidateRequest(BaseModel):
     purchases_attested: bool = False  # write-off decision 51
     causes: Annotated[list[CauseIn], Field(max_length=EXECUTION_ITEMS_MAX)] = []
     accepted_surpluses: Annotated[list[SurplusAcceptanceIn], Field(max_length=EXECUTION_ITEMS_MAX)] = []
+    # "Manter o estoque atual" (Revision 8 D3): the count items whose positive difference is not written;
+    # no reason, no trail event (accepted risk 178/(a)). Body shape: Stock-Count 16, Revision 5.
+    kept_surpluses: Annotated[list[uuid.UUID], Field(max_length=EXECUTION_ITEMS_MAX)] = []
     found_labels: Annotated[list[FoundLabelIn], Field(max_length=FOUND_LABELS_MAX)] = []
+
+    @model_validator(mode="after")
+    def _one_choice_per_surplus(self) -> Self:
+        if {accepted.item_id for accepted in self.accepted_surpluses} & set(self.kept_surpluses):
+            raise ValueError("A surplus is either accepted or kept, not both")
+        return self
 
 
 class PendingLabelOut(BaseModel):

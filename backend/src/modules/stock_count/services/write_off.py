@@ -91,14 +91,15 @@ class ItemPlan:
     def surplus_above_tolerance(self) -> bool:
         return self.recount is None and self.difference > self.tolerance
 
-    def line(self, returned: set[uuid.UUID]) -> CountLine:
-        """The ledger line of the item; `returned`: the found labels the admin puts back."""
+    def line(self, returned: set[uuid.UUID], *, keep: bool = False) -> CountLine:
+        """The ledger line of the item; `returned`: the found labels the admin puts back; `keep`: the
+        admin keeps the current stock, so the "Sem lote" and the pots are not written (Revision 8 D3)."""
         assert self.round.marked_at is not None  # an item to recount never gets here
         return CountLine(
             item_id=self.item.item_id,
             measured_at=self.round.marked_at,
-            quantity=self.quantity,
-            lots=tuple(CountLotLine(lot_id=lot_id, quantity=q) for lot_id, q in self.lots.items() if q != 0),
+            quantity=_ZERO if keep else self.quantity,
+            lots=() if keep else tuple(CountLotLine(lot_id=lot_id, quantity=q) for lot_id, q in self.lots.items() if q != 0),
             missing_portions=tuple(
                 label.row.portion_id for label in self.labels if label.outcome is LabelOutcome.MISSING
             ),
