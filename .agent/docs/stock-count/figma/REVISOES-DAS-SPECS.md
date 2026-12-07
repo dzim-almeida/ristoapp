@@ -105,12 +105,21 @@ Specs com nota de revisão nesta sessão: 07 (Rev. 5), 08 (Rev. 3), 09 (Rev. 5),
 
 | Item | Motivo |
 |------|--------|
-| "Saldo esperado" e frases "o saldo esperado…" nos frames aprovados da Rodada 2 · E (seção `1527:2876`, ~15 textos) | A A3 aprova a troca do rótulo "Esperado", mas "Saldo esperado: X" não é só o rótulo: a troca muda a redação ("Estoque atual: X" é o texto da Rodada 5). Não decidi a redação. Pendente de confirmação do usuário |
-| "ESPERADO VENDAS" e "CONSUMO ESPERADO" (Rodada 4 · K, seção `1619:6481`) | Não são o estoque: "esperado" aqui é o consumo esperado pelas vendas. Fora da A3. Não alterados. Confirmar que ficam |
-| Justificativa mínima de "Devolver ou justificar" (Stock-Count 19, item 2) | A decisão 174 diz que nos demais casos é só justificativa, mas não fixa o tamanho mínimo. Pendente de decisão |
-| Justificativa da "Entrada na sobra" com custo (Stock-Count 19, item 3) | Decisão 175 trata só do caso sem custo. Pendente de decisão |
+| Frases "o saldo esperado…" e "Com saldo esperado" nos frames aprovados da Rodada 2 · E (seção `1527:2876`) | Os rótulos "Saldo esperado: X" já foram trocados por "Estoque atual: X" (8.3, item 1). As frases descritivas não foram alteradas: a redação delas segue sem confirmação do usuário |
+| "ESPERADO VENDAS" e "CONSUMO ESPERADO" (Rodada 4 · K, seção `1619:6481`) | Pendência de revisão da feature (8.3, item 2): não decidido agora. Não alterados no Figma nem nas specs |
+| Justificativa mínima de "Devolver ou justificar" | Resolvido pelo usuário: 10 caracteres (8.3, item 3) |
+| Justificativa da "Entrada na sobra" com custo | Resolvido pelo usuário: não exige justificativa (8.3, item 4) |
 | Corpo de "Validar e baixar" com `discards`, `read_reversals` e `password` (Stock-Count 11 e 19) | Contrato aprovado (172) e já no backend, mas o frontend não envia os campos. É implementação, não revisão; fica para a sessão de código |
 | Specs 13, 14, 15 e 32 (frontend) | Fora da lista desta sessão (07 a 12, 19 e 20). Continuam pendentes da seção 8.5, item 5 do PROGRESSO |
 | Item 6.7 (variante da Contagem corretiva com itens pré-selecionados, decisão 31) | Não verificado nesta revisão |
 | Item 6.10 (sinal e cor de diferenças) | Não verificado nesta revisão |
 | Itens 5.1 a 5.4 e 6.1 a 6.4 | Não verificados nesta revisão (ficaram de rodadas anteriores) |
+
+### 8.3. Confirmações do usuário (2026-12-07)
+
+| # | Decisão | Aplicado em |
+|---|---------|-------------|
+| 1 | "Saldo esperado: X" → "Estoque atual: X" na Rodada 2 · E (10 textos no Figma) | Figma; Stock-Count 10 (Revisão 7) e 19 (Revisão 9) |
+| 2 | "ESPERADO VENDAS" e "CONSUMO ESPERADO" não decididos agora: não alterar o Figma nem as specs; registrar como **pendência de revisão da feature** (vamos rever depois) | Esta seção. Sem alteração no Figma |
+| 3 | Justificativa mínima de "Devolver ou justificar" (decisão 174): **10 caracteres**, sem mudar código | Stock-Count 19 (Revisão 9), caso 14 |
+| 4 | "Entrada na sobra" com custo **não exige justificativa** (decisão 175) | Stock-Count 19 (Revisão 9), caso 13, ajustado na implementação |

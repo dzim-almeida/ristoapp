@@ -46,6 +46,9 @@
 > 6. **Estorno da leitura (decisão 170):** risco aceito, sem mudança de tela. Recarregar a página antes de validar faz a leitura estornada voltar a valer.
 > 7. **"Esperado" → "Estoque atual" (A3, item 4 da Revisão 6):** a troca está feita no Figma nos frames da Rodada 2 · F e na Rodada 5 (2026-12-07). **Em aberto:** o "saldo esperado" dos frames da Rodada 2 · E (ver a [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md)).
 
+> **Revisão 9 (2026-12-07), confirmação do usuário sobre as pendências da Revisão 8:** (1) **Rótulo (item 7):** na Rodada 2 · E, "Saldo esperado: X" vira "Estoque atual: X" (10 textos trocados no Figma em 2026-12-07). As frases "o saldo esperado…" da mesma rodada não mudaram e seguem como pendência de redação. (2) **Devolver ou justificar (item 2):** a justificativa tem **mínimo de 10 caracteres** (máximo de 500, como no descarte). Caso de teste que depende disso: caso 14 (`FoundLabelDialog`: devolver e justificar), já com 10 a 500. (3) **Entrada na sobra com custo (item 3):** **não exige justificativa** (decisão 175). Caso de teste que depende disso: caso 13 (`ResolveSurplusDialog`, "aceitar exige justificativa"): a regra deixa de valer para a entrada na sobra com custo, que é lançada sem justificativa; o caso é ajustado na implementação. Nenhum código mudou nesta revisão.
+
+
 ---
 
 ## 1. Objetivo
