@@ -224,6 +224,21 @@ describe('ReviewView', () => {
     expect(validateButton().attributes()).not.toHaveProperty('disabled')
   })
 
+  it('shows the items the closing left unmeasured without blocking "Validar e baixar" (Stock-Count 32 §10.2, decision 145)', async () => {
+    vi.mocked(stockCountService.getPendings).mockResolvedValue(CLEAR)
+    await mountView()
+    const without = validateButton().attributes('disabled')
+    expect(wrapper!.find('[data-part="closing-missing"]').exists()).toBe(false)
+    wrapper!.unmount()
+
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...CLEAR, missing_at_closing: [{ id: SEMI_ITEM.item.id, name: 'Molho de tomate' }] })
+    await mountView()
+    const block = wrapper!.get('[data-part="closing-missing"]')
+    expect(block.text()).toContain('Sem medição no fechamento')
+    expect(block.text()).toContain('Molho de tomate')
+    expect(validateButton().attributes('disabled')).toBe(without)
+  })
+
   it('lists the labels not found with the hint, and keeps "Validar e baixar" off until each one is classified (case 03)', async () => {
     // Stock-Count 32 §16 · case 03; decision 154 and Q4C
     const unread = {

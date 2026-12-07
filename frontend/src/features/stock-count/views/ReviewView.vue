@@ -22,6 +22,7 @@ import UsedLabelJustifyDialog from '../components/UsedLabelJustifyDialog.vue'
 import ResultFilters from '../components/ResultFilters.vue'
 import ResultSummaryCards from '../components/ResultSummaryCards.vue'
 import ResultTable from '../components/ResultTable.vue'
+import ClosingMissingBlock from '../components/ClosingMissingBlock.vue'
 import ReviewBanners from '../components/ReviewBanners.vue'
 import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
 import ReviewTableInsights from '../components/ReviewTableInsights.vue'
@@ -117,6 +118,8 @@ const notice = ref<string | null>(null)
 const required = computed(() => pendings.data.value?.required ?? [])
 const unreadLabels = computed(() => pendings.data.value?.unread_labels ?? [])
 const warnings = computed(() => pendings.data.value?.warnings ?? [])
+// Stock-Count 32 §10.2: the items a closing left unmeasured; a notice, never a pending (decision 145)
+const missingAtClosing = computed(() => pendings.data.value?.missing_at_closing ?? [])
 const cutAt = computed(() => pendings.data.value?.cut_at ?? execution.value?.cut_at ?? null)
 // A pending that left the answer loses its resolution; the others stay (§10.2)
 watch(required, (current) => state.prune(current))
@@ -386,6 +389,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         </template>
       </BaseAlert>
       <ReviewBanners :pendings="totalPendings" :resolved="resolved" :warnings="warnings.length" @pendings="pendingsOpen = true" @warnings="warningsOpen = true" />
+      <ClosingMissingBlock :items="missingAtClosing" />
       <BaseAlert v-if="allExcluded" data-part="all-excluded" tone="danger" :icon="Ban" live>
         Todos os itens foram excluídos. Cancele a contagem; ela não pode ser validada.
         <template #actions>
