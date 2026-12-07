@@ -122,3 +122,5 @@ class CountHistoryOut(BaseModel):
 | # | Pergunta | Recomendação |
 |---|----------|--------------|
 | P1 | A situação deixava a Dashboard 13 em aberto: reescrever ou substituir pela 14 | **Reescrever** (decidido aqui, D1): a 13 fica como a rota da seção e a 14 como a tela. Confirmar |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

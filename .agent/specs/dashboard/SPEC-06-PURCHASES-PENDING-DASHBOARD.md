@@ -185,3 +185,5 @@ Cada número abre a tela dele (frontend): Estoque com `stock_level=below_minimum
 |---|----------|--------------|
 | P1 | O subtítulo do frame diz "Recebido no ciclo, sem estornos · total de R$ 12.100,00", mas o total é o **líquido** (compras menos estornos, como o card do topo e a lista de Movimentações) | **Trocar o texto** para "Recebido no ciclo, estornos descontados": "sem estornos" sugere que eles foram ignorados, e o número os desconta. Pede um ajuste curto no frame |
 | P2 | "Insumos zerados" nas Pendências conta só os com mínimo (F12 e decisão 77), como o card da Dashboard 09 | **Sim**: é o mesmo número da faixa e do card (decisão 116); o rótulo do frame é o mesmo |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

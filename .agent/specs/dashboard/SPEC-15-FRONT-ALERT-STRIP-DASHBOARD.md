@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-12-05) — decisão 77:** o aviso "Zerados" usa o mesmo número e o mesmo atalho do card "Estoque abaixo do mínimo": só insumos sem estoque com mínimo, e o atalho abre `estoque` com `?nivel=below_minimum_out_of_stock&status=active`.
 
+> **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§5 (o destino de cada aviso)) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
+
 ---
 
 ## 1. Objetivo
@@ -114,3 +116,5 @@ Os destinos são os de `DESTINATIONS` (Dashboard 09 e 12): o número da faixa e 
 |---|----------|--------------|
 | P1 | O frame S1 mostra a faixa **sem** "Fechamento incompleto" e o S3 **com** ele; confirma que o aviso só entra quando há fechamento incompleto? | **Sim** (§5): é o que os dois frames mostram |
 | P2 | "Fechamento incompleto ›" abre o relatório do fechamento (`contagem-relatorio`) ou a Visão Geral da contagem | **Relatório do fechamento**, igual à Dashboard 12 P2 |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

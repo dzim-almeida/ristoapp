@@ -274,3 +274,5 @@ O estoque no fim do ciclo é sempre o S1 do ciclo, sem leitura de posição (dec
 | P1 | O ciclo com contagens parciais (decisão 89, `partial_counts`) mostra quantas teve? O frame D1 não desenha | **Fora por ora**: o campo fica fora do contrato. Entra quando houver frame; custa uma linha no `CmvBlock` |
 | P2 | O termo "Saldos iniciais" na conta do CMV, só quando for maior que zero, não está no frame | **Desenhar só quando houver**, como `+ Saldos iniciais R$ X`, entre as compras e o saldo final. Pede um frame curto de confirmação |
 | P3 | O texto de "Sem comparação" quando o ciclo anterior não encosta (`not_adjacent`), que o frame não mostra | "Sem comparação · ciclo anterior incompleto" |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

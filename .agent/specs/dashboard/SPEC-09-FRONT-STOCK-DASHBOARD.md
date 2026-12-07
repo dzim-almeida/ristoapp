@@ -10,6 +10,8 @@
 
 > **Revisão 3 (2026-12-07) — painel sem período e frames finais (acordo, decisões 102 a 124; situação de 07/12):** a seção "Estoque" vira **"VALOR E SAÚDE DO ESTOQUE"** (frame D1) e é **a posição de hoje**, sem relação com o ciclo (a nota da seção diz "Posição de {data}, {hora} · última contagem completa em {dd/mm}"). Mudanças: (1) o **aviso de semi-preparado sem lote sai** (decisão 107; P1 da Dashboard 03: o frame D1 não o desenha); (2) o atalho único **"Vencidos e a vencer ›"** substitui os três links de vencimento do texto antigo (o frame traz um só; o destino depende da P1 da Production 25); (3) a rosca tem **5 cores**, não 6 (o frame mostra Proteínas, Laticínios, Mercearia, Bebidas e Outros); (4) `Zerados` abre `nivel=below_minimum_out_of_stock` (decisão 77, mantida); (5) as cores vêm dos tokens da Dashboard 08 §7.7 (`--rs-chart-theoretical` virou `--rs-chart-green`); (6) o selo "Hoje" (decisão 74) e a data da posição vêm do contexto da seção. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-09-FRONT-STOCK-DASHBOARD.md`.
 
+> **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§6) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
+
 ---
 
 ## 1. Objetivo
@@ -141,3 +143,5 @@ Conferido no código (2026-12-07):
 |---|----------|--------------|
 | P1 | O frame D1 mostra os valores da rosca **sem centavos** ("R$ 16.800", "R$ 48.000"), como as perdas da Dashboard 08 (P1 dela). Seguir o frame? | **Com centavos** (`formatMoney`), nos dois lugares, por consistência |
 | P2 | "Vencidos e a vencer ›" (Production 25, P1): Lotes com situação nova (a), só Vencidos (b) ou filtro novo do Estoque (c)? | **(a)**, como a Production 25 recomenda; a Dashboard 09 mantém o link escondido até lá |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

@@ -1,40 +1,46 @@
 # Roteiro de implementação — Painel inicial do administrador (`dashboard`)
 
-_Criado em 2026-12-05, depois do aceite das 30 specs e do merge da `feat/count-and-label` na `feat/dashboard` (decisão 76). Implementação com a skill `series`: uma sessão de backend e uma de frontend, em paralelo, com gate (opção A, escolhida pelo usuário em 2026-12-05)._
+_Criado em 2026-12-05; **reescrito em 2026-12-07** pelo ciclo fechado (ADR-003), pelas 15 specs reescritas e pelos frames finais (D1, D2, S1 a S7, R1 e R2). Implementação com a skill `series`: uma sessão de backend e uma de frontend, em paralelo, com gate (opção A, escolhida pelo usuário em 2026-12-05)._
 
 Este roteiro diz **em que ordem** implementar a série, **qual módulo** cada passo ativa na skill `doc`, **o que o frontend espera do backend** e **o que conferir** antes do próximo passo. O que fazer está nas specs; aqui estão a ordem, as dependências e os pontos de atenção.
 
 > Caminhos com `@/` são relativos a `.agent/`, como no `AGENT.md`.
+
+> **Atalhos adiados (decisão 137, 2026-12-07):** a primeira entrega **não leva links** para outras telas (nem "Ver … ›", nem células e barras clicáveis, nem os avisos da faixa como link). As telas de destino e o passo dos atalhos ficam por último (§3.3). Por isso Inventory 46, Transactions 22, Production 25 e Stock-Count 34 **saem do caminho** dos passos B e F abaixo.
 
 ---
 
 ## 1. Como usar
 
 1. Siga o `AGENT.md` §3.1 e a skill `doc` para **cada** spec. Uma spec ativa por vez, **por branch**.
-2. A série cruza **sete módulos** (`dashboard`, `inventory`, `stock-count`, `sales`, `tech-spec`, `production`, `transactions` e `nav`). A coluna "Módulo" da §3 é o que a skill `doc` usa no passo 1.
+2. A série cruza **sete módulos** (`dashboard`, `inventory`, `stock-count`, `sales`, `production`, `tech-spec` e `nav`). A coluna "Módulo" da §3 é o que a skill `doc` usa no passo 1.
 3. Ao retomar numa sessão nova, abra este arquivo, veja o primeiro passo da sua tabela que ainda não está em `completed/` e siga dali.
-4. **Branches** (opção A da skill `series`): o backend trabalha na `feat/dashboard`; o frontend na `feat/dashboard-front`, criada a partir da `feat/dashboard`. O frontend faz merge da `origin/feat/dashboard` antes de cada passo dependente (gate da §4). No fim, a coordenadora integra a `feat/dashboard-front` na `feat/dashboard`.
+4. **Branches** (opção A da skill `series`): o backend trabalha na `feat/dashboard`; o frontend na `feat/dashboard-front` (já existe na origin; confirme a ponta e refaça o merge da `feat/dashboard` antes do primeiro passo). O frontend faz merge da `origin/feat/dashboard` antes de cada passo dependente (gate da §4). No fim, a coordenadora integra a `feat/dashboard-front` na `feat/dashboard`.
+5. **O código de 05/12 não é referência.** A implementação anterior (período por dias, dia declarado, posição por instante) foi escrita sobre o contrato antigo; cada passo **reescreve** o que a spec manda e remove o que ela diz que sai (decisão 100). Confira `git log` antes de assumir que um arquivo está "pronto".
 
 ### 1.1. Leitura obrigatória antes do primeiro passo
 
 | Arquivo | Por quê |
 |---------|---------|
-| [`@/docs/dashboard/ACORDO.md`](../../docs/dashboard/ACORDO.md) | Decisões 1 a 78, fatos F1 a F28, mapa dos campos, rotas e erros |
-| [`@/docs/dashboard/figma/LINKS.md`](../../docs/dashboard/figma/LINKS.md) | Frames aprovados (P1, P2, E1 a E4, GH1, GH2, GA, GI3), divergências de tokens e o que não tem frame |
-| [`@/docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) e [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md) | A contagem e a etiqueta, que o painel lê, e as correções de 2026-12-04 (F12, F13, F18) já mergeadas |
-| `SUMMARY.md` e `CHANGELOG.md` recentes de `inventory`, `stock-count`, `sales`, `tech-spec`, `production` e `transactions` | O que cada contrato novo estende |
+| [`@/docs/dashboard/ACORDO.md`](../../docs/dashboard/ACORDO.md) | Decisões 79 a 137 (§M, §N e §O) valem sobre as anteriores; fatos, mapa dos campos, rotas e erros |
+| [`@/docs/dashboard/SITUACAO-2026-12-07.md`](../../docs/dashboard/SITUACAO-2026-12-07.md) | O estado depois da ADR-003: o que mudou, os frames e as pendências |
+| `@/docs/stock-count/adr/ADR-003-*` (na CAL) | O ciclo fechado: CMV = saldo inicial + entradas − saldo final; sem selo, estimativa nem teórico |
+| [`@/docs/dashboard/figma/LINKS.md`](../../docs/dashboard/figma/LINKS.md) | Links dos frames; os finais estão na página "Painel • Versão final (07-12-2026)" do arquivo `uQ1EIUdvEy6pG1Uu570cXb` (ler pelo Figma MCP) |
+| `SUMMARY.md` e `CHANGELOG.md` recentes de `inventory`, `stock-count`, `sales`, `tech-spec` e `production` | O que cada contrato novo estende |
 | [`@/docs/_shared/learn/README.md`](../../docs/_shared/learn/README.md) | Ambiente (Docker e Postgres local, painel do navegador, Vite no contêiner) |
 
 ### 1.2. Conflitos e bloqueios conhecidos
 
-- **Nenhuma ADR e nenhuma dependência nova.** Gráficos em SVG próprio, sem biblioteca (decisão 51). Se um passo achar que precisa de pacote novo, pare e pergunte (`AGENT.md` §6.2).
-- **Duas migrações:** Inventory 39 (custo da perda declarada) e Stock-Count 31 (dia que a contagem fecha), as duas na sessão de backend, nessa ordem. Confirme a cabeça com `uv run alembic heads` antes da primeira; a Stock-Count 22 já trouxe uma migração na `feat/count-and-label`. Nenhuma migração aplicada é editada (`AGENT.md` §6.3).
-- **"Zerados" só com mínimo** (decisão 77, F12): a Inventory 37 cria `below_minimum_out_of_stock`, e o painel e a faixa usam esse filtro (Inventory 37 Revisão 2, Dashboard 03 Revisão 1, Dashboard 09 Revisão 3, Dashboard 15 Revisão 1, Inventory 41 Revisão 1).
-- **Telas sem frame** (decisão 78): carregando, erro, acesso negado, tablet, celular e o período no envio e na validação da contagem seguem os `Base*` e os estados da UI-01, conferidos em 768 e 390 px; ajuste visual é divergência intencional registrada, nunca "melhoria".
-- **Tokens:** valem os da UI-01 (Plus Jakarta Sans, `primary` `#DC2626`), não os do preview; o vermelho `#B91C1C` só nos gráficos (decisão 62).
+- **Nenhuma ADR nova e nenhuma dependência nova.** Gráficos em SVG próprio, sem biblioteca (decisão 51). Pacote novo: pare e pergunte (`AGENT.md` §6.2).
+- **Merge da `feat/count-and-label` de 06/12 (decisões 76 e 101).** A renumeração dos outros módulos (mapa da decisão 91) já está nos arquivos das specs; confira, no merge, os números nos comentários do código antes de implementar.
+- **Alembic com duas pontas** (`7ae5f156f43e`, de 05/12, e `92cabb983d32`, da CAL). A Inventory 45 P1 decide o que fazer com a coluna `unit_cost`; confirme a cabeça com `uv run alembic heads` antes de qualquer migração. Nenhuma migração aplicada é editada (`AGENT.md` §6.3), e o `downgrade` só com a confirmação do usuário (§6.2).
+- **"Zerados" só com mínimo** (decisão 77): `below_minimum_out_of_stock`, em Dashboard 03, 06, 09, 12 e 15.
+- **Sem faturamento e sem teórico** (decisões 81, 82 e 114): `SALES_COMPARISON_ENABLED = False`; nenhuma tela, rota ou teste compara o CMV com vendas.
+- **Sem filtro de período** (decisões 120 e 121): o painel não escreve na URL; o filtro de ciclo é local de cada card.
+- **Telas sem frame** (P24 do acordo): "Saldos iniciais" na conta do CMV, CMV negativo, selo "revisado em" dentro do card do CMV e o texto "ciclo anterior incompleto" seguem os `Base*` e a spec, conferidos em 768 e 390 px; ajuste visual é divergência intencional registrada, nunca "melhoria".
+- **Tokens:** valem os da UI-01 (`primary` `#DC2626`), não os do preview; o vermelho `#B91C1C` só nos gráficos e no valor do CMV (decisão 62; Dashboard 08 §7.7).
 - **Figma MCP:** pode pedir autorização (`/mcp`). Sem ele, implemente pela spec, marque a verificação visual como "não verificada: sem acesso ao Figma" e avise a coordenadora.
 - **Fronteiras:** o `dashboard` lê os outros módulos só pelo `public.py` (o `tests/test_architecture.py` falha na violação). `backend/src/main.py` (router e `NO_STORE_PREFIXES`) está nos "Arquivos afetados" da Dashboard 01. Fora dessas listas, código de produção de outro módulo, de `core` ou de `shared` é divergência: pare e pergunte.
-- **Ordem do frontend diferente da §5 do acordo:** as specs de frontend de outros módulos (Inventory 41, Transactions 21, Stock-Count 32, Production 23) vêm antes da base do painel, porque dependem só de specs de backend que saem cedo. As colunas "Depende de" do acordo continuam valendo; a Inventory 41 vem **antes** da Dashboard 09, como diz o cabeçalho dela ("Bloqueia Dashboard 09 e 12").
 - **Entrega:** o PR da `feat/dashboard` para a `develop` leva também a contagem e a etiqueta, se a `feat/count-and-label` não entrar antes (decisão 76). Só quando o usuário pedir.
 
 ---
@@ -44,47 +50,34 @@ Este roteiro diz **em que ordem** implementar a série, **qual módulo** cada pa
 ```mermaid
 flowchart LR
   subgraph Backend [feat/dashboard]
-    I37[B1 Inventory 37] --> I38[B2 Inventory 38] --> I39[B3 Inventory 39] --> I40[B4 Inventory 40]
-    SC31[B5 Stock-Count 31] --> SC29[B6 Stock-Count 29]
-    S22[B7 Sales 22]
-    T20[B8 Tech-spec 20]
-    P22[B9 Production 22]
-    SC29 & S22 --> D01[B10 Dashboard 01]
-    I39 & D01 --> D02[B11 Dashboard 02] --> D13[B12 Dashboard 13]
-    I37 & D01 --> D03[B13 Dashboard 03]
-    T20 & D01 --> D04[B14 Dashboard 04]
-    P22 & D01 --> D05[B15 Dashboard 05]
-    I38 & D01 --> D06[B16 Dashboard 06]
+    SC33[B1 Stock-Count 33] --> D01[B4 Dashboard 01]
+    SC33 --> S22[B3 Sales 22]
+    I45[B2 Inventory 45]
+    D01 & I45 --> D02[B5 Dashboard 02] --> D13[B6 Dashboard 13]
+    D01 --> D03[B7 Dashboard 03]
+    D01 & S22 --> D04[B8 Dashboard 04]
+    D01 --> D05[B9 Dashboard 05]
+    D01 --> D06[B10 Dashboard 06]
   end
   subgraph Frontend [feat/dashboard-front]
-    N03[F1 NAV 03]
-    SC30[F2 Stock-Count 30]
-    I41[F3 Inventory 41]
-    TX21[F4 Transactions 21]
-    SC32[F5 Stock-Count 32]
-    P23[F6 Production 23]
-    N03 --> D07[F7 Dashboard 07] --> D08[F8 Dashboard 08] --> D14[F9 Dashboard 14]
-    D07 --> D09[F10 Dashboard 09]
-    D07 --> D10[F11 Dashboard 10]
-    D07 --> D11[F12 Dashboard 11]
-    D07 --> D12[F13 Dashboard 12]
-    D09 & D12 --> D15[F14 Dashboard 15]
+    N03[F1 NAV 03] --> D07[F2 Dashboard 07] --> D08[F3 Dashboard 08] --> D14[F4 Dashboard 14]
+    D07 --> D09[F5 Dashboard 09]
+    D07 --> D10[F6 Dashboard 10]
+    D07 --> D11[F7 Dashboard 11]
+    D07 --> D12[F8 Dashboard 12]
+    D09 & D12 --> D15[F9 Dashboard 15]
+    D15 --> AT[F10 Atalhos]
   end
-  I37 -.-> I41
-  I40 -.-> TX21
-  SC31 -.-> SC32
-  P22 -.-> P23
   D01 -.-> D07
   D02 -.-> D08
   D13 -.-> D14
   D03 -.-> D09
-  I41 --> D09
   D04 -.-> D10
   D05 -.-> D11
   D06 -.-> D12
 ```
 
-Seta pontilhada: o gate (§4). A Stock-Count 31 não depende das Inventory e pode andar a qualquer momento antes da 29; fica depois da Inventory 40 só para as duas migrações saírem em ordem.
+Seta pontilhada: o gate (§4). Já concluídas e sem passo aqui: Inventory 43 (leituras de hoje), Production 24 (rendimento), Tech-spec 20 (CMV unitário) e Inventory 47 (filtros do Estoque); as três primeiras são só consumidas pelas rotas.
 
 ---
 
@@ -94,60 +87,57 @@ Seta pontilhada: o gate (§4). A Stock-Count 31 não depende das Inventory e pod
 
 | # | Spec | Módulo (skill `doc`) | Depende de | Destrava no frontend | Skills |
 |---|------|----------------------|------------|----------------------|--------|
-| B1 | Inventory 37 — leituras de hoje e filtros novos | `inventory` | — | F3 | `tdd` |
-| B2 | Inventory 38 — posição valorizada numa data | `inventory` | B1 | — | `tdd` |
-| B3 | Inventory 39 — custo gravado na perda declarada | `inventory` | B2 | — | `tdd`, `migration` |
-| B4 | Inventory 40 — Movimentações pela data do fato | `inventory` | B3 | F4 | `tdd` |
-| B5 | Stock-Count 31 — o dia que a contagem fecha | `stock-count` | — | F5 | `tdd`, `migration` |
-| B6 | Stock-Count 29 — contrato público da contagem | `stock-count` | B5 | — | `tdd` |
-| B7 | Sales 22 — contrato de vendas | `sales` | — | — | `tdd` |
-| B8 | Tech-spec 20 — contrato do CMV unitário | `tech-spec` | — | — | `tdd` |
-| B9 | Production 22 — rendimento por período e filtros | `production` | — | F6 | `tdd` |
-| B10 | Dashboard 01 — módulo, período e `GET /dashboard/context` | `dashboard` | B6, B7 | F7 | `tdd` |
-| B11 | Dashboard 02 — `GET /dashboard/financial` | `dashboard` | B3, B6, B7, B10 | F8 | `tdd` |
-| B12 | Dashboard 13 — `GET /dashboard/count-history` | `dashboard` | B6, B7, B11 | F9 | `tdd` |
-| B13 | Dashboard 03 — `GET /dashboard/stock` | `dashboard` | B1, B10 | F10 | `tdd` |
-| B14 | Dashboard 04 — `GET /dashboard/sales-menu` | `dashboard` | B7, B8, B10 | F11 | `tdd` |
-| B15 | Dashboard 05 — `GET /dashboard/production-count` | `dashboard` | B6, B9, B10 | F12 | `tdd` |
-| B16 | Dashboard 06 — `GET /dashboard/purchases-pending` | `dashboard` | B1, B2, B6, B7, B10 | F13 | `tdd` |
+| B1 | [Stock-Count 33](../stock-count/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) — contrato público da contagem por ciclo fechado | `stock-count` | merge da CAL de 06/12 | — | `tdd` |
+| B2 | [Inventory 45](../inventory/SPEC-45-LOSSES-BY-CAUSE-INVENTORY.md) — perdas por causa de um ciclo | `inventory` | merge da CAL | — | `tdd`, `migration` (só se a P1 pedir) |
+| B3 | [Sales 22](../sales/SPEC-22-DASHBOARD-CONTRACT-SALES.md) — contrato de vendas (ranking pela janela do ciclo) | `sales` | B1 | — | `tdd` |
+| B4 | [Dashboard 01](SPEC-01-MODULE-CYCLE-CONTEXT-DASHBOARD.md) — módulo, ciclos e `GET /dashboard/context` | `dashboard` | B1 | F2 | `tdd` |
+| B5 | [Dashboard 02](SPEC-02-FINANCIAL-DASHBOARD.md) — `GET /dashboard/financial` | `dashboard` | B1, B2, B4 | F3 | `tdd` |
+| B6 | [Dashboard 13](SPEC-13-COUNT-HISTORY-DASHBOARD.md) — `GET /dashboard/count-history` | `dashboard` | B4, B5 | F4 | `tdd` |
+| B7 | [Dashboard 03](SPEC-03-STOCK-DASHBOARD.md) — `GET /dashboard/stock` | `dashboard` | B1, B4 | F5 | `tdd` |
+| B8 | [Dashboard 04](SPEC-04-SALES-MENU-DASHBOARD.md) — `GET /dashboard/sales-menu` | `dashboard` | B1, B3, B4 | F6 | `tdd` |
+| B9 | [Dashboard 05](SPEC-05-PRODUCTION-COUNT-DASHBOARD.md) — `GET /dashboard/production-count` | `dashboard` | B1, B4 | F7 | `tdd` |
+| B10 | [Dashboard 06](SPEC-06-PURCHASES-PENDING-DASHBOARD.md) — `GET /dashboard/purchases-pending` | `dashboard` | B1, B4 | F8 | `tdd` |
 
 **Pontos de atenção do backend**
 
-- **B1:** a Revisão 2 (decisão 77) muda a invariante dos contadores; o `_severity_case` extraído de `list_items` serve aos dois. **Pronto quando:** os casos da spec e o 24b passam e `below_minimum` = `below_minimum_out_of_stock` ∪ `below_minimum_with_balance`.
-- **B3:** as perdas já gravadas recebem o custo do momento da gravação, tirado do livro (decisão 36). Teste a migração em banco local (o `downgrade` só com a confirmação do usuário, `AGENT.md` §6.2). **Pronto quando:** a aba de perdas e o card leem o mesmo valor gravado.
-- **B4:** a F13 (2026-12-04) já ordena a lista pela data mostrada; a Inventory 40 muda o **filtro** do período, não a ordem. Confira que a F18 (um estorno por documento no card) continua passando.
-- **B5:** "sem inferência" (decisão 67): nenhum dia vem marcado no envio. Contagem enviada antes da migração vale o dia operacional do corte.
-- **B10:** primeiro arquivo do módulo novo: README da pasta `backend/src/modules/dashboard` (`AGENT.md` §5), linha no `CODEMAP.md` e o `tests/test_architecture.py` passando sem edição.
-- **B11 a B16:** cada rota falha sozinha e responde `200` com o estado vazio e o motivo (acordo §4); `403 FORBIDDEN_ROLE` para estoquista e cozinheiro; `DASHBOARD_PERIOD_INVALID` só nas rotas com período.
+- **B1:** `stock_count/public.py` está vazio na CAL: a spec o preenche (`get_recent_cycles`, `get_closings`, `CycleSummary`, `sales_window_of`, `get_count_pendings`). Remova o contrato de 05/12 (`recent_validated_executions`, `RECENT_COUNTS_MAX`, `closing_day.py` se nada mais o usar). **Pronto quando:** os 16 casos da spec passam e o `tests/test_architecture.py` aceita o novo `STOCK_COUNT_PUBLIC_API`.
+- **B2:** as perdas antigas (sem linha no livro) ficam "sem valor" e fora do total (decisão 104); o total é igual a `CyclePartsOut.losses` da mesma janela. Resolva a P1 (a coluna `unit_cost` e a migração `7ae5f156f43e`) com o usuário antes de qualquer `alembic`.
+- **B4:** primeiro arquivo do módulo novo: README da pasta `backend/src/modules/dashboard` (`AGENT.md` §5), linha no `CODEMAP.md`, `NO_STORE_PREFIXES` e o `tests/test_architecture.py` passando sem edição. Sai tudo do período por dias (`period.py`, `instants.py`).
+- **B5 a B10:** cada rota falha sozinha e responde `200` com o estado vazio e o motivo (decisão 37); `403 FORBIDDEN_ROLE` para estoquista e cozinheiro; `404 DASHBOARD_CYCLE_NOT_FOUND` (decisão 124) onde há `cycle`. O `from_at` e o `to_at` do ciclo têm +1 µs calculado no backend.
+- **B8:** o ranking segue o dia (corte no meio do dia, P1 da Dashboard 04); `uses_sales` falso não gera `performance`.
 
 ### 3.2. Frontend (`feat/dashboard-front`)
 
 | # | Spec | Módulo (skill `doc`) | Espera do backend (gate) | Depende no frontend | Skills |
 |---|------|----------------------|--------------------------|---------------------|--------|
-| F1 | NAV 03 — Painel só do admin, página inicial por papel | `nav` | nada | — | `tdd` |
-| F2 | Stock-Count 30 — "Não explicado" só com as faltas | `stock-count` | nada | — | `tdd`, `design` |
-| F3 | Inventory 41 — filtros novos do Estoque | `inventory` | B1 | — | `tdd`, `design` |
-| F4 | Transactions 21 — Movimentações pela data do fato | `transactions` | B4 | — | `tdd`, `design` |
-| F5 | Stock-Count 32 — período e escolha do dia da contagem | `stock-count` | B5 | — | `tdd`, `design` |
-| F6 | Production 23 — filtros de Produções e Lotes | `production` | B9 | — | `tdd`, `design` |
-| F7 | Dashboard 07 — base da feature, cabeçalho e seletor | `dashboard` | B10 | F1 | `tdd`, `design` |
-| F8 | Dashboard 08 — visão financeira | `dashboard` | B11 | F7 | `tdd`, `design` |
-| F9 | Dashboard 14 — evolução por contagem | `dashboard` | B12 | F8 | `tdd`, `design` |
-| F10 | Dashboard 09 — estoque | `dashboard` | B13 | F3, F7 | `tdd`, `design` |
-| F11 | Dashboard 10 — vendas e cardápio | `dashboard` | B14 | F7 | `tdd`, `design` |
-| F12 | Dashboard 11 — produção e contagem | `dashboard` | B15 | F7 | `tdd`, `design` |
-| F13 | Dashboard 12 — compras e pendências | `dashboard` | B16 | F7 | `tdd`, `design` |
-| F14 | Dashboard 15 — faixa "Pede ação hoje" | `dashboard` | — (dados de B13 e B16, já mergeados) | F10, F13 | `tdd`, `design` |
+| F1 | [NAV 03](../nav/SPEC-03-ADMIN-HOME-NAV.md) — Painel só do admin, página inicial por papel | `nav` | nada | — | `tdd` |
+| F2 | [Dashboard 07](SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) — base, cabeçalho, invólucro e estados | `dashboard` | B4 | F1 | `tdd`, `design` |
+| F3 | [Dashboard 08](SPEC-08-FRONT-FINANCIAL-DASHBOARD.md) — visão financeira | `dashboard` | B5 | F2 | `tdd`, `design` |
+| F4 | [Dashboard 14](SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md) — evolução por contagem | `dashboard` | B6 | F3 | `tdd`, `design` |
+| F5 | [Dashboard 09](SPEC-09-FRONT-STOCK-DASHBOARD.md) — valor e saúde do estoque | `dashboard` | B7 | F2 | `tdd`, `design` |
+| F6 | [Dashboard 10](SPEC-10-FRONT-SALES-MENU-DASHBOARD.md) — vendas e cardápio | `dashboard` | B8 | F2, F3 (cores dos gráficos) | `tdd`, `design` |
+| F7 | [Dashboard 11](SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md) — produção e contagens | `dashboard` | B9 | F2 | `tdd`, `design` |
+| F8 | [Dashboard 12](SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md) — compras e pendências | `dashboard` | B10 | F2, F3 (`CycleSelect`) | `tdd`, `design` |
+| F9 | [Dashboard 15](SPEC-15-FRONT-ALERT-STRIP-DASHBOARD.md) — faixa "Pede ação hoje" | `dashboard` | — (dados de B7 e B10, já mergeados) | F5, F8 | `tdd`, `design` |
 
 Se o gate do próximo passo não estiver liberado, o frontend pode pular para outro passo liberado da tabela (respeitando "Depende no frontend") em vez de terminar o turno.
 
 **Pontos de atenção do frontend**
 
-- **F1:** o estoquista abre no Estoque e o cozinheiro em Produções; a rota do painel ganha `roles: ['admin']`. Confira os testes de navegação das outras features.
-- **F2:** só o relatório da contagem muda (decisão 54); a tela "CMV por período" não muda (decisão 56).
-- **F5:** sem frame (decisão 78): os dois dias aparecem com a data, nenhum marcado; o envio só sai com um marcado (decisão 67).
-- **F7:** troca o placeholder `features/dashboard`; atualize o README da feature (`AGENT.md` §5) e a nota de feature provisória no `CODEMAP.md`.
-- **F8 a F14:** a cada tela, verificação visual pela skill `design` §3 com o relatório "Fidelidade — Tela"; cada atalho abre a mesma população do contador (decisão 11).
+- **F1:** o estoquista abre no Estoque e o cozinheiro em Produções; a rota do painel ganha `roles: ['admin']` (já existe a guarda; confirme os testes de navegação das outras features).
+- **F2:** troca o placeholder `features/dashboard`; atualize o README da feature (`AGENT.md` §5) e a nota de feature provisória no `CODEMAP.md`. Defina o `useDashboardSection` com `keepPrevious` e a regra de esqueleto por card **uma vez**: as Dashboard 08, 10 e 12 dependem dela.
+- **F3:** cria o `CycleSelect` e os tokens de cor; o `CycleSelect` e a regra de esqueleto por card são reaproveitados pela F8.
+- **F2 a F9, sem link (decisão 137):** nenhuma tela cria `DESTINATIONS`, `<a>` ou `router-link` para outra feature; os cards mostram os mesmos números e textos, e os casos de teste de atalho ficam para a F10. O botão "Ir para {Estoque|Produções}" do acesso negado (Dashboard 07 §7.6) **fica**, porque é navegação do próprio painel.
+- **F2 a F9:** a cada tela, verificação visual pela skill `design` §3 com o relatório "Fidelidade — Tela", contra o frame final do Figma (D1 e os estados S1 a S7, R1 e R2).
+
+### 3.3. Passo final: atalhos (adiados, decisão 137)
+
+Só depois da F9 e da verificação da §5, e **só quando o usuário pedir**. Vem em duas partes:
+
+| # | O quê | Spec | Observação |
+|---|-------|------|------------|
+| A1 | As telas de destino: Movimentações pela data do fato e o chip "Período do painel" (Inventory 46 e [Transactions 22](../transactions/SPEC-22-FRONT-DASHBOARD-PERIOD-TRANSACTIONS.md)); Produções por conclusão e rendimento e Lotes "2 a 3 dias" ([Production 25](../production/SPEC-25-FRONT-DASHBOARD-FILTERS-PRODUCTION.md)); o ajuste do relatório da contagem (Stock-Count 34, a escrever); a situação `vencidos-e-a-vencer` de Lotes (spec curta de backend no `inventory`, P25 do acordo) | já escritas, menos as duas últimas | Inventory 47 (filtros do Estoque) já está concluída |
+| A2 | A passada dos atalhos nas telas: `DESTINATIONS` e os links das Dashboard 08 a 12, o clique das barras da 14 e os avisos da 15 | uma spec nova ("Dashboard 16 — Atalhos"), a escrever quando for a hora | Os contratos dos destinos já estão nas §6 e §7.6 das specs, na seção marcada "Atalhos adiados" |
 
 ---
 
@@ -156,7 +146,7 @@ Se o gate do próximo passo não estiver liberado, o frontend pode pular para ou
 Antes de cada passo com "Espera do backend":
 
 1. `git fetch origin feat/dashboard`;
-2. confirme que o arquivo da spec de backend está em `completed/` no `origin` (`git ls-tree -r --name-only origin/feat/dashboard -- .agent/specs/<módulo>/completed/`);
+2. confirme que o arquivo da spec de backend está em `completed/` no `origin` (`git ls-tree -r --name-only origin/feat/dashboard -- .agent/specs/dashboard/completed/`);
 3. só então `git merge --no-edit origin/feat/dashboard`, resolvendo conflitos de docs **preservando as duas partes**;
 4. leia o contrato real no código mergeado; se divergir da spec de frontend, **pare e pergunte**.
 
@@ -166,25 +156,28 @@ O backend avisa por mensagem a cada spec da coluna "Destrava no frontend", **dep
 
 ## 5. Verificação final ponta a ponta
 
-Depois da integração das duas branches, com a skill `verify` (de preferência numa sessão dedicada) e as suítes completas dos dois lados uma vez:
+Depois da integração das duas branches, com a skill `verify` (de preferência numa sessão dedicada) e as suítes completas dos dois lados uma vez. Base: uma empresa com pelo menos 9 fechamentos completos, em semanas, para ter 8 ciclos.
 
 | # | Fluxo | Resultado esperado |
 |---|-------|--------------------|
-| V1 | Admin abre o painel com dois cortes completos e vendas no intervalo | Período padrão "Último intervalo entre contagens", sem selo; quatro cards com comparação; Real × Teórico com a diferença |
-| V2 | Vendas parciais no intervalo | Teórico "parcial" com os dias com venda; diferença sem aparecer, com o motivo e "Consultar vendas" |
-| V3 | Empresa que nunca lançou venda | Sem blocos de venda; gráfico "CMV REAL"; card informativo de vendas; "Pendências" sem vendas atrasadas |
-| V4 | Só a primeira contagem completa | Tela E2: "Aguardando contagem", estoque na posição da contagem, compras e perdas "Sem intervalo" |
-| V5 | Período rateado e período estimado | Selo no cabeçalho e no CMV; estimado sem variação ("Sem comparação: estimado") |
-| V6 | Evolução por contagem com um intervalo sem vendas e o trecho estimado | Até 8 intervalos; só o Real no intervalo sem vendas; Real estimado depois do último corte; clique abre o relatório da contagem |
-| V7 | Contagem feita antes de abrir, com vendas semanais | O dia declarado no envio decide o intervalo e as vendas dele |
-| V8 | Uma conferência parcial entre duas completas | A completa compara desde a completa anterior; a Confiabilidade usa a completa |
-| V9 | Cada atalho do painel (zerados, com saldo, sem custo, vencidos, 24 h, 2 a 3 dias, compras, perdas, produções, relatório, pendências, faixa) | A tela de destino mostra a mesma população e o mesmo total do contador |
-| V10 | Estoquista e cozinheiro | Não veem o Painel; abrem no Estoque e em Produções; a API responde `403 FORBIDDEN_ROLE` |
-| V11 | Tablet (768 px) e celular (390 px) | Painel legível, evolução com 4 intervalos e toque no celular; estados de carregamento e erro pelos padrões do sistema |
+| V1 | Admin abre o painel com 9 fechamentos completos | Frame D1: cabeçalho "Últimos 8 ciclos", quatro cards no último ciclo com variação "vs. ciclo anterior", CMV com a conta que fecha, perdas por causa, evolução com 8 barras |
+| V2 | Trocar o ciclo do card "CMV do período" e o de "Perdas por causa" | Só o card trocado vai a esqueleto e mostra o ciclo novo; os outros cards ficam no último ciclo; a nota "Escolher outro ciclo muda só este card…" aparece |
+| V3 | Ciclo revisado (estorno datado depois do fechamento) | "revisado em {dd/mm}" no menu, no card do CMV e na barra da evolução; o ciclo original não muda de valor |
+| V4 | Três ciclos (S1) | Pílula "Últimos 3 ciclos"; 5 slots vazios tracejados na evolução, primeira barra "sem comparação" |
+| V5 | Nenhum ciclo (S2) | Cartão "Ainda não há ciclo fechado" no lugar dos cards e da financeira; evolução vazia; estoque de hoje presente |
+| V6 | Fechamento incompleto mais novo (S3) | CMV do topo com "Faltam 12 insumos no fechamento"; faixa com "Fechamento incompleto"; pendências com o aviso; compras e perdas continuam no último ciclo completo |
+| V7 | Uma seção falha (S5) | Só ela mostra "Tentar novamente"; a financeira com erro esconde os quatro cards; a faixa avisa "Não foi possível ver todos os avisos." |
+| V8 | Empresa que nunca lançou venda | Seção "CARDÁPIO" em linha inteira, sem "Desempenho de vendas" e **sem convite** |
+| V9 | Vendas parciais, sem vendas e ciclo sem janela | Cobertura parcial com o aviso; "Nenhuma venda lançada neste ciclo"; "Sem dia de venda neste ciclo" |
+| V10 | Estoquista e cozinheiro (S6) | Não veem o Painel; abrem no Estoque e em Produções; com a página aberta e o papel trocado, a tela "Você não tem acesso ao painel" com o botão certo; a API responde `403 FORBIDDEN_ROLE` |
+| V11 | Tablet (768 px, R1) e celular (390 px, R2) | Cards 2 × 2; seções em coluna única; conta do CMV em lista no celular; evolução com 4 barras e detalhe ao tocar; faixa em lista |
+| V12 | Conferência de números | O CMV de cada barra é o `total` de `GET /stock-count/cmv/cycles/{id}`; "Compras recebidas" é igual ao total das maiores compras do mesmo ciclo; perdas por causa somam o total; nenhuma tela escreve na URL |
+
+Os atalhos (cada link abrindo a mesma população do contador) são verificados **no passo A2**, não aqui.
 
 ---
 
 ## 6. Branches e entrega
 
-- Backend: `feat/dashboard` (um commit por spec, push autorizado pelo usuário em 2026-12-05). Frontend: `feat/dashboard-front` (idem). Nunca `main`, `develop`, force push, `--no-verify` nem PR.
-- Fechamento pela skill `series` (`sessoes-paralelas.md` §9): integrar, suítes completas, revisão do diff da série, verificação da §5, docs (SUMMARY, CHANGELOG, `AGENT.md` §1, `CODEMAP.md`, `check_harness.py`) e **um único PR** para a `develop`, quando o usuário pedir.
+- Backend: `feat/dashboard` (um commit por spec, push autorizado pelo usuário). Frontend: `feat/dashboard-front` (idem). Nunca `main`, `develop`, force push, `--no-verify` nem PR.
+- Fechamento pela skill `series` (`sessoes-paralelas.md` §9): integrar, suítes completas, revisão do diff da série, verificação da §5, docs (SUMMARY, CHANGELOG, `AGENT.md` §1, `CODEMAP.md`, `check_harness.py`) e **um único PR** para a `develop`, quando o usuário pedir. Os atalhos (§3.3) podem entrar no mesmo PR ou num seguinte, como o usuário decidir.

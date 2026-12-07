@@ -10,6 +10,8 @@
 
 > **Revisão 2 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 82, 111, 116 e 121; Dashboard 05 reescrita):** (1) o rendimento segue o **último ciclo fechado** ("Ordens concluídas no ciclo · 23/11 a 29/11"), não um seletor; (2) a **"Confiabilidade do estoque"** deixa de ter "Não explicado", os "3 maiores" e a cobertura "N de M": o card mostra o **fechamento da contagem** ("Fechamento do ciclo · CT-0082 · 29/11 · completa"), as **sobras encontradas** (R$), os **insumos contados no fechamento** e os **insumos sem custo (valem zero)**, mais a nota "Sobras mantidas na contagem não entram neste valor." (frame D1, decisão 116); (3) sai o selo "Contagem de {dd/mm}" e o aviso de uso direto sem vendas (decisões 82 e 47 não valem sem o teórico); (4) a barra do rendimento usa `--rs-chart-green` no lugar de `--rs-chart-theoretical`. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md`.
 
+> **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§6) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
+
 ---
 
 ## 1. Objetivo
@@ -62,7 +64,7 @@ Conferido no código (2026-12-07):
 ### 5.2. Confiabilidade do estoque
 
 - Título "Confiabilidade do estoque"; subtítulo "Fechamento do ciclo · {code} · {dd/mm} · completa" (`closing.code`, `closing.day`; só há fechamento completo aqui, decisão 111).
-- Quadro em destaque: **`surplus_value`** em corpo grande (R$) e o rótulo **"Sobras encontradas"**. `surplus_value` nulo (o fechamento não termina um ciclo): "—" com o rótulo "Sem ciclo para comparar" (P2 da Dashboard 05).
+- Quadro em destaque: **`surplus_value`** em corpo grande (R$) e o rótulo **"Sobras encontradas"**, com dica (`title`) "Itens contados a mais que o saldo do livro-razão" (P1). `surplus_value` nulo (o fechamento não termina um ciclo): "—" com o rótulo "Sem ciclo para comparar" (P2 da Dashboard 05).
 - Duas linhas com número à direita: **"Insumos contados no fechamento"** (`counted_items`) e **"Insumos sem custo (valem zero)"** (`cost_missing_items`, em âmbar quando maior que zero).
 - Nota: **"Sobras mantidas na contagem não entram neste valor."**
 - Link **"Ver relatório da contagem ›"** → `contagem-relatorio` com `closing.execution_id`.
@@ -128,3 +130,5 @@ Conferido no código (2026-12-07):
 |---|----------|--------------|
 | P1 | O frame D1 mostra "Sobras encontradas" sem explicar o que é uma sobra. Vale uma dica no rótulo ("itens contados a mais que o livro-razão") | **Sim**, `title`/tooltip no rótulo, sem mudar o texto do frame |
 | P2 | O card mostra o último fechamento **completo**; se houver um incompleto mais novo, ele fica de fora e só a faixa e as pendências avisam (Dashboard 12). Basta? | **Sim**: é o que a decisão 111 diz e o frame S3 já avisa no CMV |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

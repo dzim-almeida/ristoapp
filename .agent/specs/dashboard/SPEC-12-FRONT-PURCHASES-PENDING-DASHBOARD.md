@@ -8,7 +8,9 @@
 | Bloqueia     | Dashboard 15 (`purchasesPendingSchema` e `DESTINATIONS.purchasesPending`) |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 26 a 28, 42, 49, 50, 58, 74, 77, 98, 107, 116 e 121; frames D1 (`1913:1251`), S1 (`1924:1252`), S3 (`1927:1453`), S5 (`1928:1465`), S7 (`1931:1938`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
-> **Revisão 3 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 98, 107, 116, 121 e 122 a 124; Dashboard 06 reescrita):** (1) as "Maiores compras" são **as do ciclo**, com o **filtro de ciclo próprio** do card (S7; `CycleSelect` da Dashboard 08) e o subtítulo "Recebido no ciclo, sem estornos · total de R$ 12.100,00"; (2) as "Pendências" têm **cinco células** (Insumos zerados, Lotes vencidos, Contagens aguardando validação, Contagens atrasadas, Insumos com saldo sem custo) e o **aviso do fechamento incompleto** "Ciclo sem fechamento completo: faltam {n} insumos ›" (frame S3); saem "Validade a revisar" (decisão 107) e "Vendas atrasadas" (a rota não as traz); (3) o subtítulo é "O que pede ação hoje, {dd/mm}" e o selo "Hoje" fica ao lado do título (decisão 74); (4) o atalho das compras usa o ciclo (`from_at` e `to_at`) e os destinos seguem a Transactions 22. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md`.
+> **Revisão 3 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 98, 107, 116, 121 e 122 a 124; Dashboard 06 reescrita):** (1) as "Maiores compras" são **as do ciclo**, com o **filtro de ciclo próprio** do card (S7; `CycleSelect` da Dashboard 08) e o subtítulo "Recebido no ciclo, estornos descontados · total de R$ 12.100,00"; (2) as "Pendências" têm **cinco células** (Insumos zerados, Lotes vencidos, Contagens aguardando validação, Contagens atrasadas, Insumos com saldo sem custo) e o **aviso do fechamento incompleto** "Ciclo sem fechamento completo: faltam {n} insumos ›" (frame S3); saem "Validade a revisar" (decisão 107) e "Vendas atrasadas" (a rota não as traz); (3) o subtítulo é "O que pede ação hoje, {dd/mm}" e o selo "Hoje" fica ao lado do título (decisão 74); (4) o atalho das compras usa o ciclo (`from_at` e `to_at`) e os destinos seguem a Transactions 22. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md`.
+
+> **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§6) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
 
 ---
 
@@ -49,7 +51,7 @@ Conferido no código (2026-12-07): `movimentacoes` (`tipo=entrada&periodo=painel
 
 ### 5.1. Maiores compras do período (`TopPurchasesCard`)
 
-- Título "Maiores compras do período" e, à direita, o `CycleSelect` ("Ciclo: 23/11 a 29/11"). Subtítulo **"Recebido no ciclo, sem estornos · total de {total_value}"** (P1: o total é líquido de estornos, o texto diz "sem estornos").
+- Título "Maiores compras do período" e, à direita, o `CycleSelect` ("Ciclo: 23/11 a 29/11"). Subtítulo **"Recebido no ciclo, estornos descontados · total de {total_value}"** (P1: o total é líquido de estornos; o texto do frame, "sem estornos", muda para "estornos descontados").
 - Até 5 linhas: nome do insumo, barra horizontal em `--rs-chart-green` (proporcional à primeira linha, só desenho) e o valor à direita (`formatMoney`); `share_percent` e `unit` na dica. Sem fornecedor (F10).
 - Link **"Ver movimentações ›"** → `movimentacoes` com `tipo=entrada&periodo=painel&de={cycle.from_at}&ate={cycle.to_at}` (Transactions 22: a lista traz as compras e os estornos do ciclo). `from_at` e `to_at` vão **como vieram**.
 - `state == no_purchases`: padrão A, "Nenhuma compra neste ciclo" (o select continua). `state == no_cycle`: padrão A, "Aparece depois da segunda contagem completa" (sem select).
@@ -92,7 +94,7 @@ Conferido no código (2026-12-07): `movimentacoes` (`tipo=entrada&periodo=painel
 
 ## 8. Critérios de aceite
 
-- [ ] As maiores compras listam até 5 insumos por valor, com o total "sem estornos" do ciclo, e o atalho abre Movimentações com a mesma população e o mesmo valor do card "Compras recebidas" do ciclo.
+- [ ] As maiores compras listam até 5 insumos por valor, com o total "estornos descontados" do ciclo, e o atalho abre Movimentações com a mesma população e o mesmo valor do card "Compras recebidas" do ciclo.
 - [ ] O filtro de ciclo do card muda **só** o card, com esqueleto dele e sem mostrar o ciclo anterior.
 - [ ] As pendências mostram só o que é maior que zero, na cor do frame; cada célula abre o destino certo.
 - [ ] O aviso do fechamento incompleto aparece com o número de insumos e abre o relatório do fechamento.
@@ -105,7 +107,7 @@ Conferido no código (2026-12-07): `movimentacoes` (`tipo=entrada&periodo=painel
 | # | Arquivo | Caso |
 |---|---------|------|
 | 1 | `purchases-pending.schema.test.ts` | Aceita o corpo completo, com e sem `incomplete_closing`; recusa `state` desconhecido |
-| 2 | `TopPurchasesCard.test.ts` | Título, subtítulo "Recebido no ciclo, sem estornos · total de R$ 12.100,00", até 5 linhas na ordem, barra proporcional e valor |
+| 2 | `TopPurchasesCard.test.ts` | Título, subtítulo "Recebido no ciclo, estornos descontados · total de R$ 12.100,00", até 5 linhas na ordem, barra proporcional e valor |
 | 3 | `TopPurchasesCard.test.ts` | "Ver movimentações ›" leva `tipo=entrada`, `periodo=painel` e `from_at`/`to_at` exatos (com microssegundos) |
 | 4 | `TopPurchasesCard.test.ts` | `no_purchases` (com o select) e `no_cycle` (sem o select): padrão A |
 | 5 | `TopPurchasesCard.test.ts` | O `CycleSelect` emite a escolha; escolher o último ciclo a limpa |
@@ -126,3 +128,5 @@ Conferido no código (2026-12-07): `movimentacoes` (`tipo=entrada&periodo=painel
 | P1 | O subtítulo do frame diz "sem estornos" e o total do card é **líquido** de estornos (a Dashboard 06 P1) | Mudar o texto para "Recebido no ciclo, já descontados os estornos" ou aceitar o "sem estornos" do frame se o total não os descontar (decidir com a Dashboard 06 P1) |
 | P2 | O aviso de fechamento incompleto abre o **relatório** do fechamento incompleto, ou a Visão Geral da contagem | **Relatório do fechamento** (`contagem-relatorio`): ele lista os insumos que faltam |
 | P3 | O frame mostra os valores das compras **sem centavos** ("R$ 3.200") | **Com centavos** (`formatMoney`), como na Dashboard 08 P1 |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

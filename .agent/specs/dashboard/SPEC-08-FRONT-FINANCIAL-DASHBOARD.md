@@ -12,6 +12,8 @@
 
 > Os frames são lidos pelo Figma MCP na implementação (skill `design`); os textos abaixo são os do frame, e o que **não tem frame** está marcado "proposta".
 
+> **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§7.6) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
+
 ---
 
 ## 1. Objetivo
@@ -269,3 +271,5 @@ Quando `state == no_cycle` **com** `incomplete_closing` (um fechamento incomplet
 | P2 | O selo "revisado em" não está desenhado dentro do card do CMV, só no menu (S7) e na evolução. Mostrá-lo também no card? | **Sim**, ao lado de "CMV REAL" (§7.3): quem olha um ciclo revisado precisa saber que o número mudou |
 | P3 | A "Sobra maior que o consumo do ciclo" (CMV negativo) e o termo "Saldos iniciais" não têm frame | Manter como proposta e pedir um frame curto de confirmação (o negativo é raro; o saldo inicial, quase nunca) |
 | P4 | O card "Estoque no fim" abriria `estoque` (estoque de **hoje**), mas o valor é o do **fim do ciclo**: o atalho enganaria. Decidido aqui: **sem atalho** (sem `<a>`); o estoque de hoje tem a seção dele logo abaixo | Confirmar |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

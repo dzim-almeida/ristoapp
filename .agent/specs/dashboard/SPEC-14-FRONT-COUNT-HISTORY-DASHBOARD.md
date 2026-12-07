@@ -10,6 +10,8 @@
 
 > **Revisão 2 (2026-12-07) — reescrita pelo ciclo fechado (acordo, decisões 79 a 124; situação de 07/12, S12 e S13):** era o gráfico de **barras agrupadas** Teórico × Real por intervalo entre contagens, com o trecho em aberto como "Real estimado", a diferença embaixo de cada coluna e o caso de quem nunca lançou venda. Isso não existe mais (decisões 81, 82 e 114): o gráfico tem **uma barra por ciclo fechado, com a altura do CMV Real**, a variação sobre o ciclo anterior embaixo, o selo "revisado em" e o selo "último ciclo", e o clique abre o relatório do ciclo. A seção **não tem filtro** (decisão 121). O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md`.
 
+> **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§6 (o clique da barra)) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
+
 ---
 
 ## 1. Objetivo
@@ -143,3 +145,5 @@ A seção usa o `DashboardSection` da Dashboard 07 (carregando e erro próprios,
 |---|----------|--------------|
 | P1 | Os frames contam **contagens**: D1 "Últimas 8 contagens" (com 8 barras), S1 "Últimas 4 contagens · 3 ciclos fechados" (com 3 barras) e S2 "até 8 contagens". Como 8 ciclos pedem 9 contagens, D1 contradiz S1 | "ciclos" em todo lugar (Dashboard 07 P1): "Últimos {n} ciclos"; se o desenho preferir contagens, "Últimas {n+1} contagens · {n} ciclos fechados" (S1) e corrigir o D1 |
 | P2 | O frame D1 mostra o selo "revisado em" sob a barra, sem a razão. Mostrar a razão na dica (§5)? | **Sim**: a decisão 84 guarda a razão da revisão, e a dica é o único lugar sem custo de espaço |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

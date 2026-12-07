@@ -166,3 +166,5 @@ O fechamento usado **não** é o último fechamento, e sim o último **completo*
 |---|----------|--------------|
 | P1 | O número "Insumos contados no fechamento" é o total de itens do relatório (D4)? Se o relatório trouxer só os itens com linha no ciclo, o número pode ser menor que os itens da contagem | **Sim, é o que o relatório devolve.** Conferir contra uma contagem real na implementação; se divergir, o número sai de `missing_items` e da lista da contagem |
 | P2 | Quando o fechamento completo não termina um ciclo (`surplus_value` nulo), o card mostra "—" em "Sobras encontradas" | **Sim**: o frame não mostra o caso; um traço com o rótulo "Sem ciclo para comparar" evita um zero que enganaria |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

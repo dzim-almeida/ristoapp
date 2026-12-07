@@ -230,3 +230,5 @@ Empate no ranking segue a ordem do contrato (quantidade, nome sem acento, id), e
 |---|----------|--------------|
 | P1 | Corte no meio do dia: o dia do corte final entra inteiro nas vendas do ciclo (regra do CMV da CAL), mesmo o fechamento sendo às 10:00. A decisão 11 fala em `(corte anterior, corte]` por instante, e as vendas são por dia | **Seguir o dia**, como o CMV da CAL: o ranking e o CMV leem o mesmo conjunto de dias (decisão 86). O texto do card diz "ciclo 23/11 a 29/11" |
 | P2 | A seção "Desempenho de vendas" aparece com o ciclo sem janela (`no_window`)? | **Sim**, com o aviso "Sem dia de venda neste ciclo"; é raro e some no ciclo seguinte |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

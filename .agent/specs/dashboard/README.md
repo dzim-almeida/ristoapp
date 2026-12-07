@@ -1,46 +1,49 @@
 # `dashboard` — Painel inicial do administrador
 
-Índice das specs do módulo. O planejamento está no [acordo](../../docs/dashboard/ACORDO.md) (decisões 1 a 75) e a visão geral no [README do módulo](../../docs/dashboard/README.md). 24 specs foram escritas em 2026-12-03 cinco em 2026-12-04 (revisão contra a `feat/count-and-label`, redesenho do gráfico do CMV e o dia que a contagem fecha, decisões 59 a 63) e uma em 2026-12-05 (faixa de avisos, decisão 73); todas foram aceitas pelo usuário em 2026-12-05. A `feat/dashboard` recebeu a `feat/count-and-label` em 2026-12-05 e a série é implementada sobre ela (decisão 76, que substitui a 38), na ordem do [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+Índice das specs do módulo. O planejamento está no [acordo](../../docs/dashboard/ACORDO.md) (decisões 1 a 137), a situação depois da ADR-003 em [`SITUACAO-2026-12-07.md`](../../docs/dashboard/SITUACAO-2026-12-07.md), a visão geral no [README do módulo](../../docs/dashboard/README.md) e a ordem de implementação no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
-> **Revisão 1 (2026-12-07):** a `feat/count-and-label` de 06/12 (ADR-003) mudou o CMV para ciclo fechado e colidiu com os números de 8 specs. A situação de cada uma e o mapa de números estão no acordo, §M (decisões 79 a 92). Esta tabela ainda mostra os números e a situação de 05/12; a renumeração e as revisões de conteúdo saem na implementação, depois do merge com a CAL (P19).
+> **Revisão 2 (2026-12-07):** as 15 specs do `dashboard` e as dos outros módulos foram reescritas pelo **ciclo fechado** (ADR-003 da `feat/count-and-label`), pelo painel **sem filtro de período** (decisões 120 e 121) e pelos frames finais (página "Painel • Versão final (07-12-2026)": D1, D2, S1 a S7, R1 e R2). As perguntas das 15 specs foram decididas em 2026-12-07 (decisões 125 a 136, §O do acordo), e os **atalhos** para outras telas ficam para um passo final (decisão 137). Esta tabela traz os números novos da decisão 91 e a ordem do roteiro.
 
 ## Mapa
 
+Backend primeiro (B), frontend depois (F), como no roteiro. "Atalhos" são os destinos de links, adiados (A).
+
 | Ordem | Spec | Módulo | Camada | Situação |
 |-------|------|--------|--------|----------|
-| 1 | [Inventory 37](../inventory/completed/SPEC-37-DASHBOARD-READS-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05) |
-| 2 | [Inventory 38](../inventory/completed/SPEC-38-POSITION-AT-DATE-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05) |
-| 3 | [Inventory 39](../inventory/completed/SPEC-39-DECLARED-LOSS-COST-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05) |
-| 4 | [Inventory 40](../inventory/completed/SPEC-40-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05) |
-| 4b | [Stock-Count 31](../stock-count/completed/SPEC-31-CLOSING-DAY-STOCK-COUNT.md) | `stock_count` | Backend | Concluída (2026-12-05) |
-| 5 | [Stock-Count 29](../stock-count/completed/SPEC-29-DASHBOARD-CONTRACT-STOCK-COUNT.md) | `stock_count` | Backend | Concluída (2026-12-05) |
-| 6 | [Sales 22](../sales/completed/SPEC-22-DASHBOARD-CONTRACT-SALES.md) | `sales` | Backend | Concluída (2026-12-05) |
-| 7 | [Tech-spec 20](../tech-spec/completed/SPEC-20-DASHBOARD-CONTRACT-TECH-SPEC.md) | `recipes` | Backend | Concluída (2026-12-05) |
-| 8 | [Production 22](../production/completed/SPEC-22-DASHBOARD-YIELD-PRODUCTION.md) | `production` | Backend | Concluída (2026-12-05) |
-| 9 | [Dashboard 01](SPEC-01-MODULE-CYCLE-CONTEXT-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07 pelo ciclo fechado) |
-| 10 | [Dashboard 02](SPEC-02-FINANCIAL-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 10b | [Dashboard 13](SPEC-13-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-04, aceita em 2026-12-05) |
-| 11 | [Dashboard 03](SPEC-03-STOCK-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 12 | [Dashboard 04](SPEC-04-SALES-MENU-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 13 | [Dashboard 05](SPEC-05-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 14 | [Dashboard 06](SPEC-06-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Backend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 15 | [NAV 03](../nav/completed/SPEC-03-ADMIN-HOME-NAV.md) | `nav` | Frontend | Concluída (2026-12-05) |
-| 16 | [Dashboard 07](SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 17 | [Dashboard 08](SPEC-08-FRONT-FINANCIAL-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 17b | [Dashboard 14](SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-04, aceita em 2026-12-05) |
-| 18 | [Dashboard 09](SPEC-09-FRONT-STOCK-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 19 | [Dashboard 10](SPEC-10-FRONT-SALES-MENU-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 20 | [Dashboard 11](SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 21 | [Dashboard 12](SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 21b | [Dashboard 15](SPEC-15-FRONT-ALERT-STRIP-DASHBOARD.md) | `dashboard` | Frontend | Backlog (escrita em 2026-12-05, aceita em 2026-12-05) |
-| 22 | [Inventory 41](../inventory/completed/SPEC-41-FRONT-DASHBOARD-FILTERS-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-05) |
-| 23 | [Transactions 21](../transactions/completed/SPEC-21-FRONT-DASHBOARD-PERIOD-TRANSACTIONS.md) | `transactions` | Frontend | Concluída (2026-12-05) |
-| 24 | [Production 23](../production/SPEC-23-FRONT-DASHBOARD-FILTERS-PRODUCTION.md) | `production` | Frontend | Backlog (escrita em 2026-12-03, aceita em 2026-12-05) |
-| 25 | [Stock-Count 30](../stock-count/completed/SPEC-30-FRONT-UNEXPLAINED-SHORTAGES-STOCK-COUNT.md) | `stock_count` | Frontend | Concluída (2026-12-05) |
-| 25b | [Stock-Count 32](../stock-count/completed/SPEC-32-FRONT-CLOSING-DAY-STOCK-COUNT.md) | `stock_count` | Frontend | Concluída (2026-12-05) |
+| — | [Inventory 43](../inventory/completed/SPEC-43-DASHBOARD-READS-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-05): leituras de hoje, só consumida |
+| — | [Production 24](../production/completed/SPEC-24-DASHBOARD-YIELD-PRODUCTION.md) | `production` | Backend | Concluída (2026-12-05): rendimento, só consumida |
+| — | [Tech-spec 20](../tech-spec/completed/SPEC-20-DASHBOARD-CONTRACT-TECH-SPEC.md) | `recipes` | Backend | Concluída (2026-12-05): CMV unitário, só consumida |
+| — | [Inventory 47](../inventory/completed/SPEC-47-FRONT-DASHBOARD-FILTERS-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-05): filtros do Estoque (destino de atalho) |
+| B1 | [Stock-Count 33](../stock-count/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) | `stock_count` | Backend | Backlog (reescrita em 2026-12-07) |
+| B2 | [Inventory 45](../inventory/SPEC-45-LOSSES-BY-CAUSE-INVENTORY.md) | `inventory` | Backend | Backlog (reescrita em 2026-12-07) |
+| B3 | [Sales 22](../sales/SPEC-22-DASHBOARD-CONTRACT-SALES.md) | `sales` | Backend | Backlog (ajustada em 2026-12-07) |
+| B4 | [Dashboard 01](SPEC-01-MODULE-CYCLE-CONTEXT-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07 pelo ciclo fechado) |
+| B5 | [Dashboard 02](SPEC-02-FINANCIAL-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
+| B6 | [Dashboard 13](SPEC-13-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
+| B7 | [Dashboard 03](SPEC-03-STOCK-DASHBOARD.md) | `dashboard` | Backend | Backlog (ajustada em 2026-12-07) |
+| B8 | [Dashboard 04](SPEC-04-SALES-MENU-DASHBOARD.md) | `dashboard` | Backend | Backlog (ajustada em 2026-12-07) |
+| B9 | [Dashboard 05](SPEC-05-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
+| B10 | [Dashboard 06](SPEC-06-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
+| F1 | [NAV 03](../nav/SPEC-03-ADMIN-HOME-NAV.md) | `nav` | Frontend | Backlog (ajuste leve em 2026-12-07) |
+| F2 | [Dashboard 07](SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F3 | [Dashboard 08](SPEC-08-FRONT-FINANCIAL-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F4 | [Dashboard 14](SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F5 | [Dashboard 09](SPEC-09-FRONT-STOCK-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F6 | [Dashboard 10](SPEC-10-FRONT-SALES-MENU-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F7 | [Dashboard 11](SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F8 | [Dashboard 12](SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F9 | [Dashboard 15](SPEC-15-FRONT-ALERT-STRIP-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| A1 | [Inventory 46](../inventory/SPEC-46-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) | `inventory` | Backend | Backlog (ajustada em 2026-12-07); atalhos adiados (decisão 137) |
+| A1 | [Transactions 22](../transactions/SPEC-22-FRONT-DASHBOARD-PERIOD-TRANSACTIONS.md) | `transactions` | Frontend | Backlog (ajustada em 2026-12-07); atalhos adiados |
+| A1 | [Production 25](../production/SPEC-25-FRONT-DASHBOARD-FILTERS-PRODUCTION.md) | `production` | Frontend | Backlog (ajustada em 2026-12-07); atalhos adiados |
+| A1 | Stock-Count 34 (relatório da contagem) | `stock_count` | Frontend | A reescrever; o texto de 05/12 é a Stock-Count 30 (`stock-count/completed/SPEC-30-FRONT-UNEXPLAINED-SHORTAGES-STOCK-COUNT.md`, concluída) |
+| A1 | Inventory 48 (Lotes: `vencidos-e-a-vencer`) | `inventory` | Backend | **A escrever** (P25 do acordo, decisão 132) |
+| A2 | Dashboard 16 — Atalhos | `dashboard` | Frontend | **A escrever** quando for a hora (decisão 137) |
 
-O que cada spec contém e de quem depende está na §5 do acordo. Para ler: backend na ordem 1 a 14 (contratos dos outros módulos antes das rotas, 10b logo depois da 10), depois NAV 03, as telas 16 a 21 (17b depois da 17 e 21b depois da 21), as telas de destino 22 a 24 e o ajuste do relatório da contagem (25), que entra antes da Dashboard 11.
+**Substituídas (decisão 80, ADR-003):** [Stock-Count 31](../stock-count/completed/SPEC-31-CLOSING-DAY-STOCK-COUNT.md) e [32](../stock-count/completed/SPEC-32-FRONT-CLOSING-DAY-STOCK-COUNT.md) (dia declarado da contagem) e a Inventory 38 (posição por instante), que saiu do plano (decisão 81).
+
+O que cada spec contém e de quem depende está na §5 do acordo (a tabela de lá é a de 05/12, com a ressalva no topo) e no cabeçalho de cada spec. Para ler: backend na ordem B1 a B10 (contratos dos outros módulos antes das rotas), depois NAV 03 e as telas F2 a F9, e por último os atalhos (A1 e A2).
 
 ## Divergências e pontos em aberto
 
-Cada spec registra as suas decisões (tabela "Decisões desta spec"). As que mudaram o acordo ou outra spec foram aceitas (acordo, §6, P10). Ainda em aberto na §6: os estados sem frame (P9).
+Cada spec registra as suas decisões (tabela "Decisões desta spec") e as perguntas, **todas decididas em 2026-12-07** (acordo §O). Em aberto: P24 (frames curtos pedidos) e P25 (spec curta de Lotes), no acordo §6; e a P1 da Inventory 45 (a migração `7ae5f156f43e`).

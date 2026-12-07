@@ -1,6 +1,6 @@
 # Acordo — dashboard
 
-_Última atualização: 2026-12-07 (painel sem filtro de período e respostas da Dashboard 01, decisões 102 a 124, §N; revisão pela ADR-003 da `feat/count-and-label` e período por ciclo fechado, decisões 79 a 92, §M; a revisão de 05/12, decisões 64 a 78, segue valendo onde a §M não a revê) · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos), revisto em 2026-12-04 contra a `feat/count-and-label` (decisões 54 a 58) e com o gráfico do CMV redesenhado e aprovado (decisões 59 a 62) e o período da contagem decidido (63 a 67) e os textos alinhados aos frames (68), o "Estoque no fim" só em período que termina em contagem (69) o estado da primeira contagem (70), a comparação do período em andamento (71) a aba de perdas (72) e a faixa de avisos com os selos de tempo, aprovados no frame GI3 (73 e 74), e a faixa fica só com os cinco avisos do desenho (75); as 30 specs da §5 foram aceitas pelo usuário em 2026-12-05; a implementação começa sobre a `feat/count-and-label`, já mergeada na `feat/dashboard` (76, revê a 38)_
+_Última atualização: 2026-12-07 (respostas da rodada de specs de tela, decisões 125 a 137, §O; painel sem filtro de período e respostas da Dashboard 01, decisões 102 a 124, §N; revisão pela ADR-003 da `feat/count-and-label` e período por ciclo fechado, decisões 79 a 92, §M; a revisão de 05/12, decisões 64 a 78, segue valendo onde a §M não a revê) · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos), revisto em 2026-12-04 contra a `feat/count-and-label` (decisões 54 a 58) e com o gráfico do CMV redesenhado e aprovado (decisões 59 a 62) e o período da contagem decidido (63 a 67) e os textos alinhados aos frames (68), o "Estoque no fim" só em período que termina em contagem (69) o estado da primeira contagem (70), a comparação do período em andamento (71) a aba de perdas (72) e a faixa de avisos com os selos de tempo, aprovados no frame GI3 (73 e 74), e a faixa fica só com os cinco avisos do desenho (75); as 30 specs da §5 foram aceitas pelo usuário em 2026-12-05; a implementação começa sobre a `feat/count-and-label`, já mergeada na `feat/dashboard` (76, revê a 38)_
 
 ## 1. Contexto
 
@@ -290,6 +290,27 @@ Respostas do usuário sobre a Dashboard 01 (2026-12-07):
 123. **Contexto sem `uses_sales` e sem `sales_comparison_enabled`** (resolve P2 da Dashboard 01; reforça 8, 82 e 93). As seções de vendas leem do `sales` o que precisam. O `GET /dashboard/context` não consulta vendas.
 124. **Ciclo fora do menu: `404 DASHBOARD_CYCLE_NOT_FOUND`** (resolve P4 da Dashboard 01; revê a §4 no que diz de `DASHBOARD_PERIOD_INVALID`). A query do ciclo é `cycle`, o `execution_id` do fechamento final (decisão 97).
 
+### O. Respostas da rodada de specs (2026-12-07)
+
+As 15 specs do painel (Dashboard 01 a 15) foram reescritas pelo ciclo fechado e pelos frames finais (D1, D2, S1 a S7, R1 e R2). O usuário aceitou as recomendações de todas as perguntas delas:
+
+125. **Texto do cabeçalho e das notas** (Dashboard 07 P1, Dashboard 14 P1). "Últimos {n} ciclos" na pílula, na nota da evolução e no gráfico; "Nenhuma contagem completa" quando não há ciclo (S2). O "Últimas 8 contagens" do frame D1 está errado (8 ciclos pedem 9 contagens) e o frame é corrigido.
+126. **Valores sempre com centavos** (Dashboard 08 P1, 09 P1 e 12 P3). Perdas por causa, rosca e maiores compras mostram `formatMoney` (R$ 3.200,00), apesar do frame D1 sem centavos.
+127. **"Estoque no fim" sem atalho** (Dashboard 08 P4). O valor é o do fim do ciclo, e a tela `estoque` mostra o de hoje: o atalho enganaria.
+128. **Selo "revisado em" também no card do CMV, com a razão** (Dashboard 08 P2, 14 P2). A razão da revisão (decisão 84) aparece no tooltip do selo e na dica do gráfico.
+129. **Sem frame, como proposta** (Dashboard 08 P3, 02 P2 e P3). "Sobra maior que o consumo do ciclo" (CMV negativo), o termo "Saldos iniciais" na conta do CMV e "Sem comparação · ciclo anterior incompleto" ficam como proposta até um frame curto (P24).
+130. **Fechamento incompleto** (Dashboard 12 P2, 15 P1 e P2). O aviso "Fechamento incompleto ›" da faixa e o da pendência só aparecem quando há fechamento incompleto, e abrem o **relatório do fechamento** (`contagem-relatorio`).
+131. **Subtítulo das compras** (Dashboard 06 P1, 12 P1). "Recebido no ciclo, **estornos descontados** · total de R$ …", no lugar de "sem estornos" (o total é líquido). O frame S3 e D1 são corrigidos.
+132. **"Vencidos e a vencer ›"** (Dashboard 09 P2; Production 25 P1, opção a). Lotes ganha a situação `vencidos-e-a-vencer`, o que pede uma spec curta de backend no `inventory` ainda **não escrita** (P25). Até lá o link fica escondido.
+133. **Dashboard 13 fica como rota própria** (Dashboard 13 P1). A 14 é a tela. Cada seção continua falhando sozinha (decisão 37).
+134. **Fuso da "Posição de"** (Dashboard 07 P3). Fuso do navegador, enquanto o contexto não trouxer o fuso da empresa; o dia do ciclo é texto sem fuso.
+135. **Sem card de convite para vendas** (reafirma a 93). A Dashboard 10 não tem o card informativo; quem nunca lançou venda vê só a seção "CARDÁPIO". A primeira versão da Revisão 2 da Dashboard 10 o mantinha pela 43, e foi corrigida.
+136. **Perguntas menores aceitas** (Dashboard 02 P1, 03 P1, 04 P1 e P2, 05 P1 e P2, 10 P2, 11 P1 e P2). Contagens parciais fora do contrato; sem aviso de semi-preparado sem lote; corte no meio do dia segue o dia; ciclo sem janela mostra "Sem dia de venda neste ciclo"; "Insumos contados" é o total do relatório; "—" com "Sem ciclo para comparar" quando as sobras não têm ciclo; dica no rótulo "Sobras encontradas"; "Ver vendas ›" em todos os estados.
+
+137. **Atalhos adiados** (usuário, 2026-12-07: "Não precisa colocar os atalhos agora"). As telas do painel (Dashboard 08 a 12, 14 e 15) saem primeiro **sem links** para outras telas; os destinos (`DESTINATIONS`, "Ver … ›", células e barras clicáveis, os avisos da faixa) entram num passo final do roteiro. Por isso as specs de destino (Transactions 22, Production 25, Stock-Count 34 e o ajuste de Inventory 47) saem do caminho da primeira entrega.
+
+Consequências para o desenho (já nas specs): o rótulo de um ciclo começa no dia seguinte ao corte anterior ("23/11 a 29/11" com "corte de 22/11"); a consulta de seção aceita `keepPrevious` e cada card compara o ciclo da resposta com o pedido; as cores dos gráficos têm `--rs-chart-green` e `--rs-chart-slate` no lugar de `--rs-chart-theoretical`; a legenda de faixas do "CMV unitário do cardápio" **sai** (pedido do usuário, 2026-12-07: comprimia a tabela).
+
 ## 3. Consequências
 
 ### Mapa dos campos (revisão conjunta de 2026-12-03)
@@ -410,6 +431,9 @@ Aceita pelo usuário em 2026-12-05. Os números dos outros módulos seguem a pon
 - ~~P21. Ciclo em aberto.~~ Fechado na decisão 96 (2026-12-07): compras e perdas desde o último fechamento, sem CMV, com o rótulo "Em aberto · sem CMV até o próximo fechamento".
 - ~~P22. Compras sem saldo inicial.~~ Fechado na decisão 98 (2026-12-07): o contrato do painel expõe compras separadas dos saldos iniciais.
 - ~~P23. Fechamentos no mesmo dia.~~ Fechado na decisão 97 (2026-12-07): o seletor usa o id do fechamento final (`execution_id`), não datas.
+- **P24. Frames curtos pedidos (decisão 129).** O termo "Saldos iniciais" na conta do CMV, o CMV negativo, o selo "revisado em" dentro do card do CMV e o texto "ciclo anterior incompleto". As specs de tela trazem os textos como proposta.
+- **P25. Spec curta de backend para Lotes: situação `vencidos-e-a-vencer` (decisão 132).** Fora das 30 specs; o link "Vencidos e a vencer ›" fica escondido (Dashboard 09 D3) até ela existir.
+- ~~P9 para as telas.~~ Fechada em 2026-12-07 para as 15 specs: carregando (S4), erro (S5), acesso negado (S6), filtro aberto (S7), tablet (R1) e celular (R2) têm frame. O que ficou sem frame está em P24.
 
 ## 7. Fora do escopo (registrado)
 

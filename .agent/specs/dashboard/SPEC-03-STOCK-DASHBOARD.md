@@ -162,3 +162,5 @@ class StockOut(BaseModel):
 | # | Pergunta | Recomendação |
 |---|----------|--------------|
 | P1 | O aviso de semi-preparado com saldo sem lote (`unlotted_items`) volta a algum lugar do painel? O frame D1 não o desenha e a decisão 107 tirou a fila "Validade a revisar" | **Fora do painel**, como na decisão 107. Se voltar, é um campo a mais em `ExpiryBlock` |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).

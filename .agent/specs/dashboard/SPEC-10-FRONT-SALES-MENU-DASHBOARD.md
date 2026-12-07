@@ -10,16 +10,18 @@
 
 > **Revisão 2 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 82, 86, 93, 99, 112, 117, 119 e 121):** (1) o "Desempenho de vendas" **segue o último ciclo fechado** (subtítulo "Unidades vendidas · ciclo 23/11 a 29/11"), sem seletor de período e **sem faturamento** (a linha de faturamento e "sem faturamento" saem; a resposta não traz receita); (2) o **filtro de categoria** (frame D1: "Todas as categorias") é **estado local do card**, fora da URL (Dashboard 07 D3; sai o `?cat=`); (3) o selo "Hoje" do cardápio vira **"Ficha atual"** só (decisão 68 e frame D1); (4) a nota "{n} fichas ativas sem venda **no ciclo**", a cobertura parcial e o estado novo **`no_window`** (dois fechamentos no mesmo dia: o ciclo não tem dia de venda); (5) a tabela do cardápio ganha as colunas e os selos do frame ("40,6% · Alerta", "32,1% · Equilibrado", "27,7% · Lucrativo") e a nota "{n} fichas com custo incompleto"; (6) a "Menos vendidos" agora tem frame (alternância "Mais vendidos | Menos vendidos"); (7) cores das barras: `--rs-chart-green`; (8) **a legenda de faixas do cardápio** ("Lucrativo até 28% · Equilibrado 28–35% · Alerta acima de 35%") **sai** por pedido do usuário (2026-12-07): comprimia os dados da tabela, e o selo do CMV% já diz a classificação. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-10-FRONT-SALES-MENU-DASHBOARD.md`.
 
+> **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§6) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
+
 ---
 
 ## 1. Objetivo
 
-Montar a seção **"Vendas e cardápio"** (frame D1): **"Desempenho de vendas"** (os mais e os menos vendidos do **último ciclo fechado**, com filtro de categoria, cobertura de lançamentos e a nota de fichas sem venda) e **"CMV unitário do cardápio"** (as 5 fichas de maior CMV%, pela ficha de agora). Para quem nunca lançou venda (decisão 42), o primeiro card some, o cardápio ocupa a linha inteira (seção "Cardápio") e entra o **card informativo** com "Consultar vendas" (decisão 43).
+Montar a seção **"Vendas e cardápio"** (frame D1): **"Desempenho de vendas"** (os mais e os menos vendidos do **último ciclo fechado**, com filtro de categoria, cobertura de lançamentos e a nota de fichas sem venda) e **"CMV unitário do cardápio"** (as 5 fichas de maior CMV%, pela ficha de agora). Para quem nunca lançou venda (decisão 42), o primeiro card some e o cardápio ocupa a linha inteira (seção "Cardápio"); **não há convite** para importar vendas (decisão 93).
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- Os dois cards, o filtro de categoria (estado local), os estados e o card informativo.
+- Os dois cards, o filtro de categoria (estado local) e os estados.
 - Tabela do cardápio com os rótulos e cores da ficha (decisão 51).
 - Os atalhos (§6).
 
@@ -36,7 +38,6 @@ Montar a seção **"Vendas e cardápio"** (frame D1): **"Desempenho de vendas"**
 | `features/dashboard/components/SalesPerformanceCard.vue` | criar | Ranking, filtro e cobertura (§5.1) |
 | `features/dashboard/components/RankingList.vue` | criar | Linhas do ranking, com barra |
 | `features/dashboard/components/MenuCostsCard.vue` | criar | Tabela do cardápio (§5.2) |
-| `features/dashboard/components/SalesInviteCard.vue` | criar | Convite (§5.3) |
 | `features/dashboard/components/SalesMenuSection.vue` | criar | Junta, guarda a categoria e decide o layout (§5.4) |
 | `features/dashboard/constants.ts`, `utils.ts` | alterar | `DESTINATIONS.salesMenu`, `HEALTH_LABELS`, `formatQuantity` |
 | `features/dashboard/views/DashboardView.vue`, `fixtures.ts`, `README.md` | alterar | Usa a seção; fixtures; arquivos novos |
@@ -70,13 +71,9 @@ Conferido no código (2026-12-07):
 - Clique na linha abre `ficha-tecnica` (`recipeId`).
 - `total_dishes == 0`: padrão A, "Nenhuma ficha com preço".
 
-### 5.3. Convite para quem nunca lançou venda (`uses_sales == false`)
+### 5.3. `SalesMenuSection` e layout
 
-`SalesInviteCard` com título, texto e a ação **"Consultar vendas"** (→ `vendas`); aparece **só** para quem nunca lançou venda, em nenhum outro estado (decisão 43). Os textos (**proposta**, o frame final não traz o card): "Importe suas vendas" / "Com as vendas lançadas, o painel mostra o ranking dos pratos mais e menos vendidos de cada ciclo." (P1).
-
-### 5.4. `SalesMenuSection` e layout
-
-`DashboardSection` (`label` "VENDAS E CARDÁPIO", `note` "{dd/mm} a {dd/mm/aaaa}" do ciclo da resposta; sem ciclo, sem nota). Quem usa vendas: os dois cards lado a lado (frame D1: ranking à esquerda, cardápio à direita), em coluna única no tablet e no celular (frames R1 e R2). Quem nunca lançou venda: `label` **"CARDÁPIO"**, o CMV unitário em linha inteira e o convite. O estado local da categoria vive aqui e vai para a consulta.
+`DashboardSection` (`label` "VENDAS E CARDÁPIO", `note` "{dd/mm} a {dd/mm/aaaa}" do ciclo da resposta; sem ciclo, sem nota). Quem usa vendas: os dois cards lado a lado (frame D1: ranking à esquerda, cardápio à direita), em coluna única no tablet e no celular (frames R1 e R2). Quem nunca lançou venda: `label` **"CARDÁPIO"** e o CMV unitário em linha inteira, **sem convite** (decisão 93: o card "Consultar vendas" sai das telas enquanto a comparação com vendas estiver suspensa). O estado local da categoria vive aqui e vai para a consulta.
 
 ## 6. Destinos
 
@@ -90,7 +87,7 @@ Conferido no código (2026-12-07):
 | D2 | `keepPrevious` com esqueleto só no card de desempenho | A resposta traz o cardápio, que o filtro não muda; sem isso, o filtro piscaria a tabela |
 | D3 | Todas as quantidades em "un." | É o frame D1; o ranking mistura prato e revenda e a unidade comum é a venda |
 | D4 | Barra proporcional à primeira linha, em `number` | É geometria de desenho; a quantidade exibida vem do texto |
-| D5 | O convite mantém a decisão 43 com textos propostos | O frame final não o desenha; a regra existe, o texto fecha com o design (P1) |
+| D5 | Sem card de convite para quem nunca lançou venda | Decisão 93 (usuário, 2026-12-07): o card sai das telas até `SALES_COMPARISON_ENABLED` ligar; o frame final também não o desenha |
 
 ## 8. Critérios de aceite
 
@@ -98,7 +95,7 @@ Conferido no código (2026-12-07):
 - [ ] O filtro de categoria (Todas as categorias, categorias, Revenda) recorta só o ranking, mostra o esqueleto só do card e não escreve na URL.
 - [ ] A cobertura parcial, `no_sales`, `no_window` e o ciclo ausente têm o estado da §5.1; "n fichas ativas sem venda no ciclo" só com cobertura integral.
 - [ ] O CMV unitário mostra 5 fichas por CMV% decrescente, com o selo "Ficha atual", a classificação, o ícone de custo incompleto e **sem** legenda de faixas; não muda com o filtro.
-- [ ] Quem nunca lançou venda vê "Cardápio" em linha inteira e o convite; nunca vê "Desempenho de vendas".
+- [ ] Quem nunca lançou venda vê "Cardápio" em linha inteira, sem convite; nunca vê "Desempenho de vendas".
 - [ ] Nenhum faturamento na tela.
 - [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; os estados conferem com D1 e R1/R2 no navegador (skill `verify`).
 
@@ -117,16 +114,17 @@ Conferido no código (2026-12-07):
 | 9 | `MenuCostsCard.test.ts` | Colunas, selo "Ficha atual", os três selos de CMV% com texto e cor por `health`; sem legenda de faixas |
 | 10 | `MenuCostsCard.test.ts` | `missing_cost` com ícone e `aria-label`; "n fichas com custo incompleto" só quando maior que zero |
 | 11 | `MenuCostsCard.test.ts` | Clique na linha abre a ficha; "Consultar fichas técnicas ›"; sem fichas: "Nenhuma ficha com preço" |
-| 12 | `SalesInviteCard.test.ts` | Texto e ação; navega para `vendas` |
-| 13 | `SalesMenuSection.test.ts` | `uses_sales` verdadeiro: dois cards; falso: "CARDÁPIO" em linha inteira + convite, sem desempenho |
-| 14 | `SalesMenuSection.test.ts` | A categoria não vai para a URL do navegador; recarregar volta a "Todas" |
-| 15 | `SalesMenuSection.test.ts` | Carregando, erro com "Tentar novamente"; o cardápio não pisca ao trocar a categoria |
-| 16 | `constants.test.ts` | Os nomes de rota existem no router |
-| 17 | `SalesMenuSection.stories.ts` | D1, parcial, sem venda, sem janela, nunca lançou venda, tablet e celular |
+| 12 | `SalesMenuSection.test.ts` | `uses_sales` verdadeiro: dois cards; falso: "CARDÁPIO" em linha inteira, sem desempenho e sem convite |
+| 13 | `SalesMenuSection.test.ts` | A categoria não vai para a URL do navegador; recarregar volta a "Todas" |
+| 14 | `SalesMenuSection.test.ts` | Carregando, erro com "Tentar novamente"; o cardápio não pisca ao trocar a categoria |
+| 15 | `constants.test.ts` | Os nomes de rota existem no router |
+| 16 | `SalesMenuSection.stories.ts` | D1, parcial, sem venda, sem janela, nunca lançou venda (sem convite), tablet e celular |
 
 ## 10. Perguntas
 
 | # | Pergunta | Recomendação |
 |---|----------|--------------|
-| P1 | O card informativo de quem nunca lançou venda (decisão 43) não está nos frames finais. Mantê-lo, com os textos propostos? | **Manter** (a decisão 43 vale) e pedir um frame curto; sem ele, os textos da §5.3 seguem como proposta |
-| P2 | "Ver vendas ›" aparece também quando não há venda no ciclo; faz sentido ou o link deve ser "Lançar vendas"? | **"Ver vendas ›"** em todos os estados: é a tela onde se lança e se vê |
+| P1 | ~~Manter o card informativo de quem nunca lançou venda?~~ | **Fechada pela decisão 93**: o card sai das telas (corrigido nesta rodada; a primeira versão da Revisão 2 o mantinha) |
+| P2 | "Ver vendas ›" aparece também quando não há venda no ciclo | **"Ver vendas ›"** em todos os estados: é a tela onde se lança e se vê (aceita em 2026-12-07) |
+
+> **Perguntas decididas em 2026-12-07:** a P2 foi aceita; a P1 ficou fechada pela decisão 93 (sem convite). Valem as decisões 125 a 136 do acordo (§O).

@@ -276,3 +276,5 @@ Quando **o contexto ou qualquer seção** devolve `403 FORBIDDEN_ROLE` (a guarda
 | P1 | O frame D1 escreve **"Últimas 8 contagens"** (e o S2, "Nenhuma contagem completa", que a spec mantém para zero ciclos) na pílula do cabeçalho, e a situação (S1) fala em "4 contagens, 3 ciclos". Mas o painel mostra **ciclos** (8 ciclos pedem 9 contagens completas), então "8 contagens" contradiz o gráfico e a nota "Últimos {n} ciclos" da evolução. Qual texto? | **"Últimos {n} ciclos"**, igual na pílula, na nota da evolução e no gráfico; trocar o frame D1 |
 | P2 | O frame S5 mostra os quatro cards do topo **sumidos** quando o financeiro falha (D4). Aceitar, ou mostrar os cards com "—" e um aviso? | **Aceitar o frame** (D4): cards sem valor são pior que nenhum |
 | P3 | A "Posição de" usa o relógio do navegador (D6). O restaurante pode ter fuso diferente do administrador? | **Manter o fuso do navegador** enquanto não houver `timezone` da empresa no contexto; o dia do ciclo já é texto sem fuso |
+
+> **Perguntas decididas em 2026-12-07:** o usuário aceitou as recomendações da tabela acima; elas valem como decisões 125 a 136 do acordo (§O).
