@@ -1,6 +1,6 @@
 # Acordo — dashboard
 
-_Última atualização: 2026-12-07 (revisão pela ADR-003 da `feat/count-and-label` e período por ciclo fechado, decisões 79 a 92, §M; a revisão de 05/12, decisões 64 a 78, segue valendo onde a §M não a revê) · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos), revisto em 2026-12-04 contra a `feat/count-and-label` (decisões 54 a 58) e com o gráfico do CMV redesenhado e aprovado (decisões 59 a 62) e o período da contagem decidido (63 a 67) e os textos alinhados aos frames (68), o "Estoque no fim" só em período que termina em contagem (69) o estado da primeira contagem (70), a comparação do período em andamento (71) a aba de perdas (72) e a faixa de avisos com os selos de tempo, aprovados no frame GI3 (73 e 74), e a faixa fica só com os cinco avisos do desenho (75); as 30 specs da §5 foram aceitas pelo usuário em 2026-12-05; a implementação começa sobre a `feat/count-and-label`, já mergeada na `feat/dashboard` (76, revê a 38)_
+_Última atualização: 2026-12-07 (painel sem filtro de período e respostas da Dashboard 01, decisões 102 a 124, §N; revisão pela ADR-003 da `feat/count-and-label` e período por ciclo fechado, decisões 79 a 92, §M; a revisão de 05/12, decisões 64 a 78, segue valendo onde a §M não a revê) · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos), revisto em 2026-12-04 contra a `feat/count-and-label` (decisões 54 a 58) e com o gráfico do CMV redesenhado e aprovado (decisões 59 a 62) e o período da contagem decidido (63 a 67) e os textos alinhados aos frames (68), o "Estoque no fim" só em período que termina em contagem (69) o estado da primeira contagem (70), a comparação do período em andamento (71) a aba de perdas (72) e a faixa de avisos com os selos de tempo, aprovados no frame GI3 (73 e 74), e a faixa fica só com os cinco avisos do desenho (75); as 30 specs da §5 foram aceitas pelo usuário em 2026-12-05; a implementação começa sobre a `feat/count-and-label`, já mergeada na `feat/dashboard` (76, revê a 38)_
 
 ## 1. Contexto
 
@@ -247,7 +247,7 @@ A `feat/count-and-label` foi corrigida em 2026-12-06. A ADR-003 (`origin/feat/co
 
 95. **Dois cards de estoque com rótulo** (usuário, 2026-12-07; resolve P20). "Hoje" mostra a posição atual, com data e hora. "Fim do ciclo" mostra o S1 do ciclo selecionado. Cada número diz de que momento é.
 
-96. **Ciclo em aberto mostra compras e perdas, sem CMV** (usuário, 2026-12-07; resolve P21). Entre o último fechamento e agora, o painel mostra compras e perdas com o rótulo "Em aberto · sem CMV até o próximo fechamento". O CMV continua só no ciclo fechado (ADR-003 §2.2.6).
+96. ~~**Ciclo em aberto mostra compras e perdas, sem CMV**~~ **(superada pela decisão 122, 2026-12-07)** (usuário, 2026-12-07; resolve P21). Entre o último fechamento e agora, o painel mostra compras e perdas com o rótulo "Em aberto · sem CMV até o próximo fechamento". O CMV continua só no ciclo fechado (ADR-003 §2.2.6).
 
 97. **Ciclo identificado pelo id do fechamento final** (usuário, 2026-12-07; resolve P23 e a pergunta de identificador). O seletor manda o `execution_id` do fechamento final, e a janela sai do próprio fechamento. Não usa datas, porque dois fechamentos no mesmo dia quebrariam a janela.
 
@@ -258,6 +258,37 @@ A `feat/count-and-label` foi corrigida em 2026-12-06. A ADR-003 (`origin/feat/co
 100. **Código de 05/12 reescrito sobre o contrato de ciclo, uma spec por vez** (usuário, 2026-12-07; resolve P19). Sai o que depende de período por dias (`period.py` e as janelas), o dia declarado e a posição por instante. Ficam filtros de Estoque e Lotes, data do fato em Movimentações, custo gravado na perda e o contrato de vendas. A revisão é feita com a skill `series`.
 
 101. **Renumeração no merge com a CAL, nesta sessão** (usuário, 2026-12-07; resolve P8 pelo mapa da decisão 91). Os números e os arquivos mudam antes de qualquer código novo, para que comentários e specs já nasçam com os números certos.
+
+### N. Painel sem filtro de período (2026-12-07)
+
+Decisões aceitas pelo usuário em 2026-12-07 e registradas aqui para as specs citarem por número. A tabela vem da [situação de 07/12](./SITUACAO-2026-12-07.md) §4, onde são S1 a S20: **a decisão 102 é a S1, e assim até a 121, que é a S20**. Onde o frame aplica estas decisões, o frame vale e a spec é reescrita para bater com ele; o que o frame não resolve vai para as perguntas da spec. A S19 (decisão 120) e a S20 (decisão 121) **substituem** o seletor de ciclos da decisão 79: o painel não tem filtro de período, e só os cards financeiros escolhem entre os últimos 8 ciclos fechados.
+
+102. (S1) Há código na `feat/dashboard`: adaptar à CAL e reescrever só o invalidado.
+103. (S2) A perda declarada é uma linha `waste` com custo, sem edição; desfazer é por estorno.
+104. (S3) As perdas antigas aparecem "sem valor", fora do total, sem alterar o histórico.
+105. (S4) O atalho do card de perdas leva a Movimentações filtradas por `waste`.
+106. (S5) Causas de perda: Vencido, Estragou, Descarte da contagem, Queda ou quebra, OP cancelada e Outras causas.
+107. (S6) "Validade a revisar" sai do painel; o atalho vira "Vencidos e a vencer", no estoque.
+108. (S7) O "não explicado" sai do painel enquanto a comparação com vendas estiver desligada.
+109. (S8) "Vendas atrasadas" fica escondida até a comparação com vendas voltar.
+110. (S9) Sobras mantidas não entram em "Sobras encontradas".
+111. (S10) "Última contagem completa" é só o fechamento de ciclo.
+112. (S11) Janela de tempo `(corte anterior, corte]` para tudo que segue o ciclo.
+113. (S12) A evolução mostra as últimas 8 contagens (fechamentos de ciclo).
+114. (S13) Teórico e diferença ficam de fora, sem espaço reservado.
+115. ~~(S14) Período nos cards: "vs. período".~~ Superada pela 120: sem filtro de período, não há "vs. período". Os cards do topo comparam com o ciclo anterior (decisão 87).
+116. (S15) A faixa de avisos é o resumo; "Pendências" é o detalhe, com os mesmos números.
+117. (S16) O CMV unitário do cardápio é só "Ficha atual".
+118. (S17) Contraste: o cinza de notas e rótulos é `#64748b` no fundo branco e `#475569` sobre `#F4F6F8`.
+119. (S18) O CMV % no cardápio é um selo com a classificação; a cor não é o único sinal.
+120. (S19) O filtro de período sai do painel. Ele mostra a posição atual do estoque e as últimas 8 contagens.
+121. (S20) Os cards financeiros fecham no último ciclo contado. O filtro existe só neles, entre os últimos 8 ciclos fechados.
+
+Respostas do usuário sobre a Dashboard 01 (2026-12-07):
+
+122. **Ciclo em aberto fora do painel** (supera a 96; resolve P1 da Dashboard 01). O painel não mostra compras e perdas do ciclo em aberto: os cards fecham no último ciclo contado (121). Se o bloco voltar, é seção nova; o `latest_closing.cut_at` do contexto já diz onde o ciclo em aberto começa.
+123. **Contexto sem `uses_sales` e sem `sales_comparison_enabled`** (resolve P2 da Dashboard 01; reforça 8, 82 e 93). As seções de vendas leem do `sales` o que precisam. O `GET /dashboard/context` não consulta vendas.
+124. **Ciclo fora do menu: `404 DASHBOARD_CYCLE_NOT_FOUND`** (resolve P4 da Dashboard 01; revê a §4 no que diz de `DASHBOARD_PERIOD_INVALID`). A query do ciclo é `cycle`, o `execution_id` do fechamento final (decisão 97).
 
 ## 3. Consequências
 
