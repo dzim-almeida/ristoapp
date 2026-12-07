@@ -18,6 +18,9 @@
 > - **Aviso de QR danificado (D3):** entrou o texto de §11 ("Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código."). O frame E07n traz outro texto ("QR danificado ou ilegível? Chame o administrador para ler a etiqueta."). Mantido o texto da §11, como pediu o usuário.
 > - **Frames:** conferidos em §4.
 
+
+> **Revisão 2 (2026-12-07) — brecha aceita pelo usuário:** a decisão 168 vale para `GET /inventory/labels/by-code` com `code` e para o `POST` da contagem com `code`. A rota `GET /inventory/lots/by-code` continua aberta ao estoquista, porque atende também a leitura pela câmera e o servidor não distingue a digitada (D2). Divergência aceita pelo usuário em 2026-12-07; fica para uma spec futura se o usuário quiser fechar. Nenhuma mudança de código nesta revisão.
+
 ## 1. Objetivo
 
 O leitor fica **só QR** (já é: `qr-decoder.ts`, linhas 33 e 59, com `formats: ['qr_code']`). Muda quem pode **digitar o código**: **só o admin** (165). O cozinheiro, no aparelho, lê pela câmera; o estoquista, no app e na contagem, também. Código de barras fica para depois, com configuração (19C).
