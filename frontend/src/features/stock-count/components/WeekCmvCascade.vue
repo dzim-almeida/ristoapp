@@ -22,7 +22,7 @@ const { cycle, status, rawItems } = defineProps<{
 
 /** §10.7: the three counts that close no cycle. */
 const STATUS_TEXT: Record<Exclude<CycleStatus, 'closed'>, string> = {
-  not_a_closing: 'Contagem parcial: não fecha ciclo.',
+  not_a_closing: 'Contagem parcial: não fecha ciclo. O CMV só fecha com uma contagem completa.',
   first_closing: 'Primeiro fechamento: o CMV começa no próximo.',
   incomplete: 'Ciclo incompleto: faltam insumos sem medição.',
 }

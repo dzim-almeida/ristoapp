@@ -475,14 +475,15 @@ describe('the CMV by closed cycle (Stock-Count 32 §10.5, Revisão 6)', () => {
     const reversed = CYCLES[2]!
     expect(lastRevision(CYCLES[0]!)).toBeNull()
     expect(cycleRevisionNotice(CYCLES[0]!)).toBeNull()
+    // G06n: "O ciclo de {dates} foi revisado em {date}." and the reason on the second line, without the time or the count code
     expect(cycleRevisionNotice(reversed)).toEqual({
-      title: 'Ciclo revisado em 06/12.',
-      text: 'O ciclo de 22/11 22:40 a 29/11 22:48 (CT-0041) foi corrigido por estorno de Filé mignon: Leitura lançada por engano.',
+      title: 'O ciclo de 22/11 a 29/11 foi revisado em 06/12.',
+      text: 'Foi corrigido por estorno de Filé mignon: Leitura lançada por engano.',
     })
     const base = { at: '2026-12-06T13:00:00Z', reason: null, item: null, movement_type: null, value: null }
-    expect(cycleRevisionNotice({ ...reversed, revisions: [{ ...base, kind: 'closing_reversed' }] })!.text).toContain('teve o fechamento estornado.')
+    expect(cycleRevisionNotice({ ...reversed, revisions: [{ ...base, kind: 'closing_reversed' }] })!.text).toBe('Teve o fechamento estornado.')
     const changed = cycleRevisionNotice({ ...reversed, total: '761.20', revisions: [{ ...base, kind: 'changed_since_validation', item: { id: reversed.start.execution.id, name: 'Tomate italiano' }, value: '-2.50' }] })!
-    expect(changed.text).toBe('O ciclo de 22/11 22:40 a 29/11 22:48 (CT-0041) mudou desde a validação (Tomate italiano). Era R$ 763,70 na validação.')
+    expect(changed.text).toBe('Mudou desde a validação (Tomate italiano). Era R$ 763,70 na validação.')
   })
 
   it('tells the share of an item in the CMV of the cycle, kept between 0 and 100, and 0 without a CMV', () => {

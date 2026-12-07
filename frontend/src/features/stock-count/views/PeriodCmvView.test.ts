@@ -79,8 +79,8 @@ describe('PeriodCmvView', () => {
     expect(wrapper!.get('[data-part="cmv-seal"]').text()).toBe('CMV fechado')
     expect(wrapper!.get('[data-part="cmv-cycles"]').text()).toBe('3')
     expect(wrapper!.get('[data-part="cmv-revised"]').text()).toBe('1 ciclo')
-    expect(wrapper!.get('[data-part="cmv-revision-banner"]').text()).toContain('Ciclo revisado em 06/12.')
-    expect(wrapper!.get('[data-part="cmv-revision-banner"]').text()).toContain('O ciclo de 22/11 22:40 a 29/11 22:48 (CT-0041) foi corrigido por estorno de Filé mignon')
+    expect(wrapper!.get('[data-part="cmv-revision-banner"]').text()).toContain('O ciclo de 22/11 a 29/11 foi revisado em 06/12.')
+    expect(wrapper!.get('[data-part="cmv-revision-banner"]').text()).toContain('Foi corrigido por estorno de Filé mignon')
     const rows = wrapper!.findAll('tbody tr')
     expect(rows.map((row) => row.get('[data-part="cycle-span"]').text())).toEqual(['01/11 22:35 a 08/11 22:41', '08/11 22:41 a 22/11 22:40', '22/11 22:40 a 29/11 22:48'])
     expect(rows.map((row) => row.get('[data-part="cycle-code"]').text())).toEqual(['CT-0030', 'CT-0036', 'CT-0041'])
@@ -106,10 +106,10 @@ describe('PeriodCmvView', () => {
   })
 
   it('warns of an incomplete cycle without any value, with the link to its closing', async () => {
-    // Stock-Count 32 · case 10
+    // Stock-Count 32 · case 10 (G06n, "Ciclo incompleto (insumo sem medição)")
     await mountView({ ...CMV_CYCLES, incomplete: CMV_EMPTY.incomplete })
     const notice = wrapper!.get('[data-part="cmv-incomplete"]')
-    expect(notice.text()).toContain('1 ciclo incompleto no período: faltam 3 insumos sem medição.')
+    expect(notice.text()).toContain('O ciclo de 29/11 a 06/12 fica fora do relatório: 3 insumos sem medição no fechamento. Uma contagem tardia completa o ciclo.')
     expect(notice.text()).not.toMatch(/R\$/)
     await notice.get('a').trigger('click')
     await flushPromises()
@@ -117,19 +117,23 @@ describe('PeriodCmvView', () => {
     expect(router.currentRoute.value.params.executionId).toBe(CMV_EMPTY.incomplete[0]!.end.execution.id)
   })
 
-  it('pluralizes the incomplete cycles', async () => {
+  it('gives one notice per incomplete cycle, with its own count of items', async () => {
     // Stock-Count 32 · case 10
-    const second = { ...CMV_EMPTY.incomplete[0]!, missing_items: 1 }
+    const first = CMV_EMPTY.incomplete[0]!
+    const second = { ...first, end: { ...first.end, execution: { ...first.end.execution, id: 'b7c8d9e0-1f2a-4b3c-9d4e-5f6a7b8c9d0e' } }, missing_items: 1 }
     await mountView({ ...CMV_EMPTY, incomplete: [CMV_EMPTY.incomplete[0]!, second] })
-    expect(wrapper!.get('[data-part="cmv-incomplete"]').text()).toContain('2 ciclos incompletos no período: faltam 4 insumos sem medição.')
+    const notices = wrapper!.findAll('[data-part="cmv-incomplete"]')
+    expect(notices).toHaveLength(2)
+    expect(notices[0]!.text()).toContain('O ciclo de 29/11 a 06/12 fica fora do relatório: 3 insumos sem medição no fechamento.')
+    expect(notices[1]!.text()).toContain('O ciclo de 29/11 a 06/12 fica fora do relatório: 1 insumo sem medição no fechamento.')
   })
 
-  it('tells there is no closed cycle in the period, and keeps the incomplete one visible', async () => {
-    // Stock-Count 32 · case 11
+  it('tells there is no closed cycle in the period, with its dates, and keeps the incomplete one visible', async () => {
+    // Stock-Count 32 · case 11 (G06n, "Nenhum ciclo fechado no período")
     await mountView(CMV_EMPTY)
     const empty = wrapper!.get('[data-part="cmv-empty"]').text()
-    expect(empty).toContain('Nenhum ciclo fechado neste período')
-    expect(empty).toContain('O CMV aparece quando dois fechamentos seguidos estão completos.')
+    expect(empty).toContain('Nenhum ciclo fechado entre 30/11/2026 e 06/12/2026.')
+    expect(empty).not.toContain('O CMV aparece quando dois fechamentos seguidos estão completos.')
     expect(wrapper!.find('[data-part="cmv-cards"]').exists()).toBe(false)
     expect(wrapper!.find('[data-part="cmv-incomplete"]').exists()).toBe(true)
   })
@@ -141,7 +145,7 @@ describe('PeriodCmvView', () => {
     getCmv.mockResolvedValue({ ...CMV_EMPTY, incomplete: [] })
     await wrapper!.get('[data-part="cmv-error"] button').trigger('click')
     await flushPromises()
-    expect(wrapper!.get('[data-part="cmv-empty"]').text()).toContain('Nenhum ciclo fechado neste período')
+    expect(wrapper!.get('[data-part="cmv-empty"]').text()).toContain('Nenhum ciclo fechado entre 30/11/2026 e 06/12/2026.')
   })
 
   it('sends the stockist back to the overview, where only the admin has "CMV por período"', async () => {
