@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 38, Inventory 39, Production 22 |
 | Bloqueia     | Operational 13, Production 23 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 96 (ajustada), 159 a 163 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §6; [acordo do `operational`](../../docs/operational/ACORDO.md) decisões 9, 12, 14 e 41; resposta do usuário de 2026-12-06: Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 96 (ajustada), 159 a 163 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §6; [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 9, 12, 14 e 41; resposta do usuário de 2026-12-06: Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -98,10 +98,10 @@ Teste de contrato que percorre as rotas da tabela de §4 com um cozinheiro sem P
 
 ## 9. Critérios de aceite
 
-- [ ] O cozinheiro registra a perda pelo lote no aparelho com o PIN dele; a linha leva o `device_id`.
-- [ ] Sem PIN, nenhuma rota do aparelho grava no livro.
-- [ ] As rotas declaradas continuam sem PIN e sem tocar o livro.
-- [ ] Suíte completa e `check_harness.py` verdes.
+- [x] O cozinheiro registra a perda pelo lote no aparelho com o PIN dele; a linha leva o `device_id`.
+- [x] Sem PIN, nenhuma rota do aparelho grava no livro.
+- [x] As rotas declaradas continuam sem PIN e sem tocar o livro.
+- [x] Suíte completa e `check_harness.py` verdes.
 
 ## 10. Casos de teste
 

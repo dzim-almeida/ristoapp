@@ -1,5 +1,11 @@
 # CHANGELOG — `operational`
 
+## 2026-12-07 — Operational 12 Perda pelo lote no aparelho e "sem PIN não grava no livro" (backend)
+**Módulos afetados:** operational
+### Adicionado
+- `POST /operational/inventory/lots/{lot_id}/losses`: o cozinheiro registra a perda das etiquetas (ou do pote inteiro) com o PIN dele; a linha `waste` leva o `device_id` e a resposta é o `LotCookOut`, sem o saldo do lote inteiro. O evento do aparelho guarda a ação `lot_loss` e o lote, sem a justificativa.
+- Teste de contrato nas seis rotas do aparelho que gravam no livro (etiquetas em lote, perda pelo insumo, perda pelo lote, descarte, conclusão e cancelamento da OP): sem PIN, `PIN_NOT_SET` e nenhuma linha nova; com PIN, linhas com o `device_id`. Abrir a OP e confirmar a impressão seguem sem PIN e sem tocar o livro.
+
 ## 2026-12-04 — Correções da verificação ponta a ponta (F6, F7)
 **Módulos afetados:** operational (aparelho), production e inventory (frontend). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
 ### Alterado
