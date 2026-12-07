@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Stock-Count 29 (`get_recent_counts` com `closing_day`, `get_period_cmv`, `operational_day`, `keep_last_cut_per_day` e constantes), Sales 22 (`get_sales_status`); ambas na `feat/count-and-label`, que entra na `develop` (acordo, decisão 38) |
 | Bloqueia     | Dashboard 02 a 06, Dashboard 07 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 4, 6, 29, 31, 37, 40, 42, 48 e 52; §4 (rotas e erros) |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 2, 4, 6, 29, 31, 37, 40, 42, 48 e 52; §4 (rotas e erros) |
 
 > **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
+
+> **Revisão 2 (2026-12-05) — implementação:** (1) a spec foi movida direto do backlog para `completed/`, sem passar por `active/`: esquecimento da sessão, sem efeito no código. (2) O `router.py` usa o prefixo inteiro (`/api/v1/dashboard`), como os outros módulos, e aplica o `admin_dependency` a todas as rotas. (3) Sem `tests/modules/dashboard/__init__.py` (as pastas de teste do projeto não têm), e os testes se chamam `test_dashboard_period.py` e `test_dashboard_context.py` (nomes únicos na suíte). (4) `load_period` devolve `LoadedPeriod` (período, agora, hoje, contagens e dias de corte), no lugar da tupla. (5) O `today` do caso 36 é coberto no teste puro (`period_instants`) e na rota. (6) `COMPARISON_MIN_YEAR` em `constants.py`. (7) Fora da lista: `.agent/docs/dashboard/CHANGELOG.md` (criado) e o P10 do acordo (§8).
 
 > Os arquivos de outros módulos foram conferidos em `origin/feat/count-and-label` (2026-12-03). O módulo `dashboard` **não existe** ainda e **não tem tabela**: só lê.
 
@@ -248,17 +250,17 @@ Os outros cinco roteadores (`financial`, `stock`, `sales_menu`, `production_coun
 
 ## 9. Critérios de aceite
 
-- [ ] O módulo existe, passa nos testes de arquitetura (só `public.py` dos outros) e não tem `database/`.
-- [ ] Estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`; admin, `200`; sem token, `401`.
-- [ ] A resposta vem com `Cache-Control: no-store`.
-- [ ] `last_interval` devolve o último intervalo entre duas contagens completas e a janela anterior como comparação; sem dois cortes, a semana atual, com `fell_back`.
-- [ ] Semana, quinzena e mês seguem o calendário e cortam em hoje, com `is_partial`.
-- [ ] Período em andamento compara com os mesmos primeiros dias do período civil anterior; os outros modos, com o período de mesmo tamanho imediatamente antes.
-- [ ] O selo é o do CMV do mesmo período; período sem CMV traz `seal` nulo.
-- [ ] `uses_sales` é falso para quem nunca lançou venda, inclusive depois de estornar o único lançamento.
-- [ ] Período inválido responde `422 DASHBOARD_PERIOD_INVALID` com o campo certo.
-- [ ] Nada de outra empresa entra.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] O módulo existe, passa nos testes de arquitetura (só `public.py` dos outros) e não tem `database/`.
+- [x] Estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`; admin, `200`; sem token, `401`.
+- [x] A resposta vem com `Cache-Control: no-store`.
+- [x] `last_interval` devolve o último intervalo entre duas contagens completas e a janela anterior como comparação; sem dois cortes, a semana atual, com `fell_back`.
+- [x] Semana, quinzena e mês seguem o calendário e cortam em hoje, com `is_partial`.
+- [x] Período em andamento compara com os mesmos primeiros dias do período civil anterior; os outros modos, com o período de mesmo tamanho imediatamente antes.
+- [x] O selo é o do CMV do mesmo período; período sem CMV traz `seal` nulo.
+- [x] `uses_sales` é falso para quem nunca lançou venda, inclusive depois de estornar o único lançamento.
+- [x] Período inválido responde `422 DASHBOARD_PERIOD_INVALID` com o campo certo.
+- [x] Nada de outra empresa entra.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 
