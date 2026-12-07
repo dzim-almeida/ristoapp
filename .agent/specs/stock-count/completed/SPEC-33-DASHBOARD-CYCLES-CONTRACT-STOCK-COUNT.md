@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Merge da `feat/count-and-label` na `feat/dashboard` (decisões 76 e 101). Na CAL: Stock-Count 29 (fechamento de ciclos), Stock-Count 30 (CMV por ciclo, `services/cmv.py`), Stock-Count 18 (relatório) e Inventory 27 (`get_cycle_ledger_totals`) |
 | Bloqueia     | Dashboard 01, 02, 05, 06 e 13; Sales 22 (janela de vendas do ciclo) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 10, 12, 20, 79 a 89, 94 e 96 a 98; fato F17; ADR-003 do `stock-count` §2.1 e §2.2.6 a §2.2.8 (`origin/feat/count-and-label:.agent/docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md`, ainda fora desta branch) |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 10, 12, 20, 79 a 89, 94 e 96 a 98; fato F17; ADR-003 do `stock-count` §2.1 e §2.2.6 a §2.2.8 (`origin/feat/count-and-label:.agent/docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md`, ainda fora desta branch) |
 
 > **Revisão 4 (2026-12-07) — reescrita pela ADR-003 (acordo do dashboard, decisões 79 a 98; renumeração da decisão 91):** era a Stock-Count 29, com o contrato por período de dias (`get_period_cmv`, `CmvPeriodOut`, `WeekCmvOut`, janelas entre cortes, selos e `closing_day`), implementada em 2026-12-05 (`services/contract.py` desta branch). A CAL de 06/12 troca o CMV por período pelo **CMV por ciclo fechado**, sem selo, sem rateio e sem estimativa, e o `stock_count/public.py` dela está vazio. Esta versão declara o contrato novo: ciclos fechados com as compras separadas dos saldos iniciais (decisões 85 e 98), fechamentos (decisões 10, 88 e 96), relatório, pendências, a janela de vendas do ciclo e a chave `SALES_COMPARISON_ENABLED`. Saem `get_period_cmv`, `CmvQuery`, `CmvPeriodOut`, `CmvDayOut`, `CmvWindowOut`, `CmvSeal`, `CmvDayStatus`, `CmvSpread`, `WeekCmvOut`, `CountRef` (com `closing_day`), `get_recent_counts`, `keep_last_cut_per_day`, `operational_day` e as três constantes de calendário. As Revisões 1 a 3 (2026-12-04 e 05) descrevem a versão anterior e ficam no histórico do git (`git show 398da67:.agent/specs/stock-count/completed/SPEC-29-DASHBOARD-CONTRACT-STOCK-COUNT.md`).
+
+> **Revisão 5 (2026-12-07) — implementação (B1 do roteiro):** (1) **`services/contract.py` foi criado, não alterado:** o merge da CAL na `feat/dashboard` restaurou o `stock_count` ao estado da CAL (decisão do usuário: o contrato de 05/12 sai), então `contract.py`, `closing_day.py`, `recent_validated_executions` e `RECENT_COUNTS_MAX` já não existiam; `RECENT_CYCLES_MAX = 50` entrou em `constants.py` e `test_public_contract.py` foi escrito do zero (casos 1 a 16 mais o 17 em `test_architecture.py`; o caso 18 virou `test_the_public_contract_exposes_no_model`). (2) **Perguntas da §11 aplicadas pelas recomendações:** P1 (a), só a função pública, sem rota nova; P2 (a), só o fechamento validado mais novo; P3 (a), o texto do acordo é da sessão dona do acordo; P4 (a), sem comparação com ciclo não vizinho (regra da Dashboard 01). (3) **`closing_day`:** a coluna `stock_count_executions.closing_day` (migração `7bc732d4d19a`) e a constraint `closing_day_after_cut` seguem mapeadas no model, sem uso, por decisão da coordenadora (nenhuma coluna cai agora; a migração de merge `f00c64f10acb` junta as duas pontas). Fica para uma migração própria, se decidida. (4) `sales_window_of` recebe `CycleEndOut`, como na §6.4, e `_revenue` a usa passando `_end(cycle.start)` e `_end(cycle.end)`.
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (`f1a1ef9`, 2026-12-07). Esta spec só se implementa **depois** do merge da CAL na `feat/dashboard`.
 
@@ -209,13 +211,13 @@ Nenhum model, nenhum `repository`. O docstring do `public.py` passa a dizer que 
 
 ## 9. Critérios de aceite
 
-- [ ] Um módulo de fora lê ciclos, fechamentos, relatório, pendências, a janela de vendas e a chave da comparação só pelo `public.py`, e o teste de arquitetura passa.
-- [ ] Cada `CycleSummary.cycle` é igual ao item do mesmo ciclo em `GET /stock-count/cmv`.
-- [ ] `purchases_value + initial_balances_value == cycle.entries_value` em todo ciclo, e a compra estornada não conta.
-- [ ] `get_closings` mostra os fechamentos incompletos com quantos insumos faltam, e os estornados marcados.
-- [ ] As rotas `GET /stock-count/cmv` e `GET /stock-count/cmv/cycles/{id}` respondem igual a antes (a suíte da Stock-Count 30 da CAL continua verde).
-- [ ] Nada de outra empresa entra.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] Um módulo de fora lê ciclos, fechamentos, relatório, pendências, a janela de vendas e a chave da comparação só pelo `public.py`, e o teste de arquitetura passa.
+- [x] Cada `CycleSummary.cycle` é igual ao item do mesmo ciclo em `GET /stock-count/cmv`.
+- [x] `purchases_value + initial_balances_value == cycle.entries_value` em todo ciclo, e a compra estornada não conta.
+- [x] `get_closings` mostra os fechamentos incompletos com quantos insumos faltam, e os estornados marcados.
+- [x] As rotas `GET /stock-count/cmv` e `GET /stock-count/cmv/cycles/{id}` respondem igual a antes (a suíte da Stock-Count 30 da CAL continua verde).
+- [x] Nada de outra empresa entra.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

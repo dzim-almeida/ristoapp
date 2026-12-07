@@ -4,7 +4,7 @@
 
 ## Propósito
 
-Módulo **só de leitura e só do admin**, sem tabela: não tem `database/` nem migração, e nenhuma rota escreve. Cada seção do painel tem a própria rota em `/api/v1/dashboard` e falha sozinha (decisão 37 do acordo). Os números saem dos outros módulos, sempre pelo `public.py` deles. O período (seletor e comparação) é resolvido aqui, em dias operacionais, para todas as rotas falarem do mesmo intervalo.
+Módulo **só de leitura e só do admin**, sem tabela: não tem `database/` nem migração, e nenhuma rota escreve. Cada seção do painel tem a própria rota em `/api/v1/dashboard` e falha sozinha (decisão 37 do acordo). Os números saem dos outros módulos, sempre pelo `public.py` deles. O painel não tem filtro de período: cada seção fala do **último ciclo fechado** (ou do ciclo que o filtro do card escolheu, entre os 8 últimos), e o ciclo é escolhido aqui, uma vez, para todas as rotas falarem do mesmo.
 
 ## Arquivos
 
@@ -12,10 +12,12 @@ Módulo **só de leitura e só do admin**, sem tabela: não tem `database/` nem 
 |---------|------------------|
 | `public.py` | Contrato público (vazio: nenhum módulo consome o painel) |
 | `router.py` | `APIRouter` do prefixo `/api/v1/dashboard`, só admin, que inclui os roteadores de `routers/` |
-| `routers/` | Uma rota por seção (vazio até a Dashboard 01 reescrever o contexto por ciclo fechado) |
+| `routers/` | Uma rota por seção: `context` (os ciclos do filtro, o último fechamento e a hora da leitura) |
+| `schemas/` | Corpos de saída e a query do ciclo: `cycle` (`CycleQuery`, `CycleRef`) e `context` |
+| `services/` | Casos de uso: `cycles` (`pick_cycle` e `cycle_ref`, puras), `reads` (`load_cycles`, lido por toda rota) e `context` |
 | `dependencies.py` | `AdminContext` e `admin_dependency`: só o admin (decisão 29) |
-| `errors.py` | Fábricas dos erros do módulo (a Dashboard 01 troca o erro do período pelo do ciclo) |
-| `constants.py` | Limites do período e da leitura das contagens |
+| `errors.py` | `cycle_not_found` (`DASHBOARD_CYCLE_NOT_FOUND`) |
+| `constants.py` | `SELECTOR_CYCLES` (8) e `CYCLES_LOOKUP` (9) |
 
 ## Dependências
 

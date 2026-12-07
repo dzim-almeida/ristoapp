@@ -60,9 +60,8 @@ async def test_the_member_dependency_lets_admin_and_stockist_in(client, headers_
     assert answers["cook"].json()["error"]["code"] == "FORBIDDEN_ROLE"
 
 
-def test_the_public_contract_is_empty():
-    """Case 17."""
-    assert public.__all__ == []
+def test_the_public_contract_exposes_no_model():
+    """Case 17 (Stock-Count 33 case 18: the contract is no longer empty, it only exposes no model)."""
     assert not [value for value in vars(public).values() if isinstance(value, type) and issubclass(value, Base)]
 
 

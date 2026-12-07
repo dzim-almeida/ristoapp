@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (ajustada em 2026-12-07; a versão de 05/12 foi implementada nesta branch) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Sales 20 (`get_sales_period`, janela por lançamento inteiro), na `feat/count-and-label`, já na `feat/dashboard` (decisão 76); [Stock-Count 33](../stock-count/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) (`sales_window_of`, a janela de vendas do ciclo) |
+| Dependências | Sales 20 (`get_sales_period`, janela por lançamento inteiro), na `feat/count-and-label`, já na `feat/dashboard` (decisão 76); [Stock-Count 33](../../stock-count/completed/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) (`sales_window_of`, a janela de vendas do ciclo) |
 | Bloqueia     | Dashboard 01 e 04 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13, 15 a 18, 28, 37, 42, 82, 86 e 93, e as decisões 8 (vendas atrasadas escondidas), 11 (janela do ciclo) e 13 (sem teórico) de 2026-12-07; fatos F3 e F19; Figma P1 `1677:1513` e P2 `1702:1293` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 13, 15 a 18, 28, 37, 42, 82, 86 e 93, e as decisões 8 (vendas atrasadas escondidas), 11 (janela do ciclo) e 13 (sem teórico) de 2026-12-07; fatos F3 e F19; Figma P1 `1677:1513` e P2 `1702:1293` |
 
 > **Revisão 4 (2026-12-07) — ajuste pela ADR-003 (acordo do dashboard, decisões 82, 86 e 93):** o número fica (a CAL de 06/12 tem a Sales só até a 21; decisão 91). O módulo `sales` não mudou na CAL. O que muda: (1) **sai o CMV Teórico em R$**: `get_sales_totals` e `SalesTotal` saem do contrato e do código (§6.3 riscada, casos 19 a 25 saem, D7 riscada), porque a comparação com o teórico fica suspensa enquanto `SALES_COMPARISON_ENABLED` estiver desligada (decisão 82); nenhum consumidor sobra (P1). (2) **O ranking segue a janela do ciclo** (decisões 11 e 86): o `dashboard` monta a `SalesWindow` do ciclo com `sales_window_of(cycle.start, cycle.end)` da Stock-Count 33, a mesma regra de dias que o CMV da CAL usa; o contrato de `get_menu_ranking` não muda. Ciclo sem janela (dois fechamentos no mesmo dia operacional) não chama o ranking. (3) **Sai o "Consultar vendas"** (decisão 93): esta spec não tinha a tela, mas a decisão 43 saiu das referências; "já lançou venda" (`posted_until`) continua decidindo se "Desempenho de vendas" aparece (decisão 42). (4) "Vendas atrasadas" (`overdue`) fica no contrato, sem leitor enquanto a comparação estiver desligada (decisão 8 de 2026-12-07). Caso novo 26.
 
@@ -15,6 +15,8 @@
 > **Revisão 2 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
 
 > **Revisão 3 (2026-12-05) — implementação:** (1) a validação da janela virou `check_window` em `services/expected.py`, usada por `get_sales_period`, `get_menu_ranking` e `get_sales_totals`; o ranking usa o mesmo `_read`. (2) O caso 7 não monta produto de quantidade zero: o banco o recusa (`quantity_positive`); o teste confere que só há grupos acima de zero. (3) O nome do grupo de ficha usa a cópia `recipe_name` do produto (ou o nome do arquivo, sem ela); o de revenda, o nome do produto. (4) Fora da lista: `.agent/rules/backend-architecture.md` §4 (contrato do `sales`).
+
+> **Revisão 5 (2026-12-07) — implementação (B3 do roteiro):** `get_sales_totals`, `SalesTotal` e `test_sales_totals.py` (casos 19 a 25) saíram do código, do `public.py` e do teste de arquitetura; `check_window` e `repository.lines_of_postings` ficam (usados por `get_sales_period` e `get_expected_consumption`). O caso 26 entrou em `test_sales_ranking.py` com a janela que `sales_window_of` (Stock-Count 33) dá para cortes numa segunda às 10:00. O critério "ranking lido com a janela de um ciclo" está cumprido por ele. P1 (a).
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03), onde o `sales/public.py` já expõe `get_expected_consumption` e `get_sales_period`.
 
@@ -176,8 +178,8 @@ async def get_sales_totals(
 - [x] Os grupos saem por quantidade decrescente e só com venda maior que zero.
 - [x] O filtro por categoria (`recipe_ids`) e por revenda (`include_resale`) recorta o ranking como a tela pede.
 - [x] `get_sales_status` é lido pelo contrato e dá "nunca lançou venda" com `posted_until is None`, inclusive depois de estornar o único lançamento.
-- [ ] ~~`get_sales_totals` devolve o Teórico~~ (Revisão 4): `get_sales_totals` e `SalesTotal` não existem mais no código nem no contrato.
-- [ ] O ranking lido com a janela de `sales_window_of` de um ciclo conta só os lançamentos inteiros entre o dia seguinte ao corte inicial e o dia do corte final.
+- [x] ~~`get_sales_totals` devolve o Teórico~~ (Revisão 4): `get_sales_totals` e `SalesTotal` não existem mais no código nem no contrato.
+- [x] O ranking lido com a janela de `sales_window_of` de um ciclo conta só os lançamentos inteiros entre o dia seguinte ao corte inicial e o dia do corte final.
 - [x] Nada de outra empresa entra.
 - [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 

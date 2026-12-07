@@ -115,6 +115,7 @@ class ItemCycle:
     entries: Decimal  # C
     closing: Decimal  # S1
     parts: Parts
+    purchases: Decimal = _ZERO  # the purchase lines of the segment, inside `entries` (dashboard decision 98)
 
     @property
     def cmv(self) -> Decimal:
@@ -153,6 +154,10 @@ class Cycle:
     @property
     def entries_value(self) -> Decimal:
         return self._sum("entries")
+
+    @property
+    def purchases_value(self) -> Decimal:
+        return self._sum("purchases")
 
     @property
     def closing_value(self) -> Decimal:
@@ -204,7 +209,8 @@ def build_cycles(
                 (_parts_of(row.movement_type, row.value, semi=semi) for row in lines if row.movement_type not in _ENTRIES),
                 Parts(),
             )
-            items[item_id] = ItemCycle(item_id, opening, entries, opening + movement, parts)
+            purchases = sum((row.value for row in lines if row.movement_type == MovementType.PURCHASE), _ZERO)
+            items[item_id] = ItemCycle(item_id, opening, entries, opening + movement, parts, purchases)
         cycles.append(Cycle(closings[k - 1], closings[k], items))
     return cycles
 
@@ -255,14 +261,24 @@ async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
     return _Built(closings, build_cycles(closings, totals, kinds), kinds, names)
 
 
+def sales_window_of(start: CycleEndOut, end: CycleEndOut) -> SalesWindow | None:
+    """The sales days of a cycle (count decision 147): from the day after the operational day of the
+    start cut to the operational day of the end cut. None when that is empty (two closings on the same
+    operational day) or longer than CMV_PERIOD_MAX_DAYS. Pure; the dashboard ranks sales by it too."""
+    first, last = operational_day(start.cut_at) + timedelta(days=1), operational_day(end.cut_at)
+    if first > last or (last - first).days + 1 > CMV_PERIOD_MAX_DAYS:
+        return None
+    return SalesWindow(start=first, end=last)
+
+
 async def _revenue(session: AsyncSession, ctx: SecurityContext, cycle: Cycle) -> tuple[Decimal | None, Decimal | None]:
     """Count decision 147: sales and CMV % are kept, switched off, until the sales module comes back."""
     if not SALES_COMPARISON_ENABLED:
         return None, None
-    first, last = operational_day(cycle.start.cut_at) + timedelta(days=1), operational_day(cycle.end.cut_at)
-    if first > last or (last - first).days + 1 > CMV_PERIOD_MAX_DAYS:
+    window = sales_window_of(_end(cycle.start), _end(cycle.end))
+    if window is None:
         return None, None
-    revenue = (await get_sales_period(session, ctx, SalesWindow(start=first, end=last))).revenue
+    revenue = (await get_sales_period(session, ctx, window)).revenue
     percent = None
     if revenue is not None and revenue > 0:
         percent = (cycle.total / revenue * HUNDRED).quantize(CENTS)

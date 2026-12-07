@@ -37,6 +37,7 @@ from src.modules.inventory.database.model import (
 from src.modules.inventory.constants import (
     CRITICAL_RATIO,
     EXPIRING_SOON_HOURS,
+    EXPIRED_LOSS_REASON,
     EXPIRY_BAND_LAST_DAY_OFFSET,
     LOCAL_TIMEZONE,
 )
@@ -761,6 +762,77 @@ async def cycle_ledger_totals(
         ]
         stmt = stmt.where(or_(*limited, StockMovement.item_id.not_in(list(entries_until))))
     return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+@dataclass(frozen=True, slots=True)
+class WasteRow:
+    origin: str | None
+    is_expired: bool
+    cause: str | None
+    value: Decimal  # R$ that left (positive for a loss), net of the reversals
+    lines: int  # lines that are not reversals
+
+
+@dataclass(frozen=True, slots=True)
+class UnlinkedLossRow:
+    cause: str
+    has_reference: bool
+    count: int
+
+
+async def waste_totals(
+    session: AsyncSession, *, company_id: uuid.UUID, after: datetime, until: datetime
+) -> list[WasteRow]:
+    """The `waste` lines dated in (after, until], reversals of a waste included, grouped by what decides
+    the category of a loss (Inventory 45 §6.3). Origin, reason and cause come from the original line
+    when the row is a reversal."""
+    original = aliased(StockMovement)
+    reverses = StockMovement.reversal_of_id.is_not(None)
+    origin = case((reverses, original.origin), else_=StockMovement.origin)
+    reason = case((reverses, original.reason), else_=StockMovement.reason)
+    is_expired = func.coalesce(reason == EXPIRED_LOSS_REASON, False)
+    source_id = func.coalesce(original.id, StockMovement.id)
+    stmt = (
+        select(
+            origin,
+            is_expired,
+            StockDeclaredLoss.cause,
+            -func.sum(StockMovement.total_value),
+            func.count().filter(~reverses),
+        )
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .outerjoin(
+            StockDeclaredLoss,
+            and_(StockDeclaredLoss.movement_id == source_id, StockDeclaredLoss.company_id == company_id),
+        )
+        .where(
+            StockMovement.company_id == company_id,
+            func.coalesce(original.movement_type, StockMovement.movement_type) == MovementType.WASTE,
+            StockMovement.effective_at > after,
+            StockMovement.effective_at <= until,
+        )
+        .group_by(origin, is_expired, StockDeclaredLoss.cause)
+    )
+    return [WasteRow(o, bool(e), c, Decimal(v), n) for o, e, c, v, n in (await session.execute(stmt)).all()]
+
+
+async def unlinked_declared_losses(
+    session: AsyncSession, *, company_id: uuid.UUID, after: datetime, until: datetime
+) -> list[UnlinkedLossRow]:
+    """The old declared losses, with no ledger line, not cancelled, occurred in (after, until]."""
+    has_reference = StockDeclaredLoss.reference_id.is_not(None)
+    stmt = (
+        select(StockDeclaredLoss.cause, has_reference, func.count())
+        .where(
+            StockDeclaredLoss.company_id == company_id,
+            StockDeclaredLoss.movement_id.is_(None),
+            StockDeclaredLoss.cancelled_at.is_(None),
+            StockDeclaredLoss.occurred_at > after,
+            StockDeclaredLoss.occurred_at <= until,
+        )
+        .group_by(StockDeclaredLoss.cause, has_reference)
+    )
+    return [UnlinkedLossRow(c, bool(r), n) for c, r, n in (await session.execute(stmt)).all()]
 
 
 async def dated_reversals(

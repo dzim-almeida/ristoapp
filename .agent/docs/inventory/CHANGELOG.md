@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Inventory 45 Perdas do ciclo por causa, lidas do livro
+**Módulos afetados:** inventory (contrato); dashboard (consumidor, Dashboard 02)
+### Adicionado
+- `get_loss_totals` (`LossTotals`, `LossCategoryTotal`, `LossCategory`, `services/loss_totals.py`): as perdas de uma janela `(after, until]` pela data do fato, lidas das linhas `waste` do livro, em seis categorias (Vencido, Estragou, Descarte da contagem, Queda ou quebra, OP cancelada e Outras causas); o estorno entra na janela da própria data, com a categoria da original; as perdas antigas, sem linha, contam à parte em `without_value_count`, sem valor. O total é igual ao `parts.losses` do ciclo da contagem.
+- `classify_loss` (função pura) e, no repositório, `waste_totals` e `unlinked_declared_losses` (duas consultas).
+### Observação
+- A coluna `stock_declared_losses.unit_cost` (migração `7ae5f156f43e`, de 05/12) e a `closing_day` da contagem ficam mapeadas e sem uso, sem migração nova; a limpeza é pendência do fechamento da série.
+
 ## 2026-12-07 — Inventory 42, Revisão 4: a guarda do código digitado também no aparelho
 
 **Módulos afetados:** operational (backend), inventory (docs)
