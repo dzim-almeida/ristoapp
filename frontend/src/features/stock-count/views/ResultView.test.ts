@@ -283,6 +283,30 @@ describe('ResultView', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 
+  it('asks to print the new label of each lot whose pot waits for its print, once per lot', async () => {
+    // Stock-Count 32 §10.4, Revisão 14
+    const pot = (n: number, lotCode: string, details: Record<string, unknown>): ExecutionEvent => ({
+      ...VALIDATED,
+      id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+      event_type: 'pot_accepted',
+      item: null,
+      reason: 'Peso acima do saldo.',
+      details: { lot_code: lotCode, label: 'Pote 1', ...details },
+    })
+    vi.mocked(stockCountService.listExecutionEvents).mockResolvedValue(
+      page([
+        pot(1, 'LT-0412', { reissue_label: true, label_pending: true }),
+        pot(2, 'LT-0412', { reissue_label: true, label_pending: true }),
+        pot(3, 'LT-0413', { reissue_label: true, label_pending: false }),
+        pot(4, 'LT-0414', { reissue_label: false, label_pending: true }),
+        VALIDATED,
+        ...EVENTS,
+      ]),
+    )
+    await mountView(COMPLETED)
+    expect(wrapper!.findAll('[data-part="label-reprint"]').map((alert) => alert.text())).toEqual(['Imprima a nova etiqueta do lote LT-0412'])
+  })
+
   it('says the count was already reversed and reads it again', async () => {
     // Stock-Count 20 · case 9
     vi.spyOn(stockCountService, 'reverseExecution').mockRejectedValue(new ApiError(409, 'COUNT_ALREADY_REVERSED', 'Esta contagem já foi estornada.'))

@@ -38,7 +38,7 @@ import type { LateCountFormValues } from '../schemas/late-count-form.schema'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
 import type { Modality, ResultItem } from '../types'
-import { executionOriginText, labelTotals } from '../utils'
+import { executionOriginText, labelTotals, pendingReprintLots } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -99,6 +99,8 @@ const countItems = useQuery({
   enabled: available,
 })
 const labels = computed(() => (countItems.data.value ? labelTotals(countItems.data.value).total.labels : null))
+// Stock-Count 32 Revisão 14 (§10.4): the lots whose new label waits for its print, read again with the trail
+const reprintLots = computed(() => pendingReprintLots(events.data.value?.data ?? []))
 const noDivergence = computed(() => summary.data.value !== undefined && summary.data.value.items_counted > 0 && summary.data.value.items_with_difference === 0)
 
 // --- the correction (admin) ---------------------------------------------------------------------
@@ -220,6 +222,7 @@ function openMovements(item: ResultItem): void {
       <ResultHeader :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @correct="correctOpen = true" @reverse="reverseOpen = true" />
       <BaseAlert v-if="reversedNotice" data-part="reversed-success" tone="success" live>{{ reversedNotice }}</BaseAlert>
       <BaseAlert v-else-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-for="lot in reprintLots" :key="lot" data-part="label-reprint" tone="warning">Imprima a nova etiqueta do lote {{ lot }}</BaseAlert>
       <ReversedNotice v-if="reversed" :reason="execution.reversal_reason" />
       <BaseAlert
         v-if="missingAtClosing !== null"

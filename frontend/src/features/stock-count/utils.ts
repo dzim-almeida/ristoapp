@@ -4,6 +4,7 @@ import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal
 
 import { EXECUTION_ROUTE_NAME, OPERATIONAL_DAY_START_HOUR, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
 import type { Cycle, CycleRevision } from './schemas/cmv.schema'
+import { potAcceptedDetailsSchema } from './schemas/event.schema'
 import type { MeasurementRowValues } from './schemas/measurement-form.schema'
 import type { AccuracyBand, CountWarning, Pending, ExecutionEvent, ExecutionItem, ExecutionListEntry, ResultItem, TimelineEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
@@ -409,6 +410,16 @@ export function timelineEntries(events: ExecutionEvent[], origin: string, now: D
 }
 
 // --- labels in the count (Stock-Count 19) -----------------------------------------------------------
+
+/** The lots whose new label waits for its print, read from the pots accepted above their balance (Stock-Count 32 Revisão 14). */
+export function pendingReprintLots(events: ExecutionEvent[]): string[] {
+  const lots = events.flatMap((event) => {
+    if (event.event_type !== 'pot_accepted') return []
+    const details = potAcceptedDetailsSchema.safeParse(event.details)
+    return details.success && details.data.reissue_label === true && details.data.label_pending === true ? [details.data.lot_code] : []
+  })
+  return [...new Set(lots)]
+}
 
 export interface LabelTotals {
   labels: number

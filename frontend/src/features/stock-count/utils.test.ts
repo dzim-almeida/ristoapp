@@ -7,6 +7,7 @@ import { CYCLES, EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from 
 import {
   cycleNoticeText,
   executionKindChip,
+  pendingReprintLots,
   timelineEntries,
   cutText,
   enteredExpected,
@@ -492,5 +493,35 @@ describe('the CMV by closed cycle (Stock-Count 32 §10.5, Revisão 6)', () => {
     expect(cmvShare('-5', '775.70')).toBe(0)
     expect(cmvShare('900', '775.70')).toBe(100)
     expect(CYCLE_PARTIAL_NOTE).toContain('Este ciclo teve contagem parcial.')
+  })
+})
+
+describe('the new label of a pot accepted above its balance (Stock-Count 32 Revisão 14)', () => {
+  const EVENT_ID = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c9c'
+  const pot = (lotCode: string, details: Record<string, unknown>): ExecutionEvent => ({
+    id: EVENT_ID,
+    event_type: 'pot_accepted',
+    item: null,
+    actor_name: 'Carlos André',
+    reason: 'Peso acima do saldo.',
+    details: { lot_code: lotCode, label: 'Pote 1', ...details },
+    created_at: '2026-11-24T13:02:00Z',
+  })
+  const other = (eventType: string): ExecutionEvent => ({ ...pot('LT-0001', {}), event_type: eventType, reason: null, details: null })
+
+  it('lists the lot of a pot whose new label waits for its print, once per lot', () => {
+    const events = [
+      pot('LT-0412', { reissue_label: true, label_pending: true }),
+      pot('LT-0412', { reissue_label: true, label_pending: true }),
+      pot('LT-0413', { reissue_label: true, label_pending: false }),
+      pot('LT-0414', { reissue_label: false, label_pending: true }),
+      pot('LT-0415', { reissue_label: true }),
+      other('validated'),
+    ]
+    expect(pendingReprintLots(events)).toEqual(['LT-0412'])
+  })
+
+  it('reads nothing from the other events, even with the same fields', () => {
+    expect(pendingReprintLots([other('validated'), { ...other('reversed'), details: { reissue_label: true, label_pending: true, lot_code: 'LT-0500' } }])).toEqual([])
   })
 })
