@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CalendarDays, Check, Clock, Info, TriangleAlert } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import {
@@ -11,8 +12,10 @@ import {
   BaseDrawer,
   BaseField,
   BaseInput,
+  BaseSegmentedControl,
   BaseTextarea,
   type ComboboxOption,
+  type SegmentedOption,
 } from '@/shared/components'
 
 import { DRAWER_DESCRIPTION, DRAWER_NOTICE, NOTES_MAX, REASON_MAX, RECEIVED_HINT, ROLE_LABELS } from '../constants'
@@ -22,18 +25,22 @@ import { useMovementForm } from '../composables/useMovementForm'
 import { useMovementItem } from '../composables/useMovementItem'
 import {
   activePackage,
+  hasCost,
+  isIncreaseAdjustment,
+  isPurchaseKind,
   localDateTime,
   movementFormDefaults,
   toCreateMovementPayload,
   type MovementContext,
   type MovementFormValues,
+  type MovementKind,
 } from '../schemas/movement-form.schema'
 import type { Movement, Unit } from '../types'
 import MovementCostSection from './MovementCostSection.vue'
 import MovementItemSummary from './MovementItemSummary.vue'
 import MovementQuantityField from './MovementQuantityField.vue'
 
-// "Nova Entrada" (J02): only a purchase is written by hand (Inventory 29, Transactions 20)
+// "Nova movimentação" (Transactions 21): Entrada, Saída, Perda and Ajuste, one drawer (D1)
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ created: [movement: Movement, lastCountedAt: string | null] }>()
 
@@ -46,11 +53,11 @@ const selected = ref<ComboboxOption | null>(null)
 const itemId = ref<string | null>(null)
 const itemQuery = useMovementItem(itemId)
 const item = computed(() => (itemId.value ? (itemQuery.data.value ?? null) : null))
-// Raw items only: a semi-prepared one comes from production (J03)
-const suggestions = useItemSearch(search)
 
 // --- form ---------------------------------------------------------------------------------------
 const alert = ref<string | null>(null)
+// The refusal of a semi-prepared item with a lot points to the lots (Transactions 21 §11)
+const alertLinksLots = ref(false)
 const serverErrors = ref<MovementFeedback['fields']>({})
 const submitted = ref(false)
 
@@ -82,6 +89,7 @@ const form = useMovementForm({
     // server errors are kept, since a changed field drops its own server error
     if (feedback.dropPackage) backToStockUnit()
     alert.value = feedback.alert
+    alertLinksLots.value = feedback.semiLots
     serverErrors.value = feedback.fields
     if (feedback.dropItem) chooseItem(null)
     if (feedback.reloadItem) void itemQuery.refetch()
@@ -89,6 +97,9 @@ const form = useMovementForm({
 })
 
 const values = form.useStore((state) => state.values)
+// Raw items for the Entrada; any item for the rest, the semi-prepared among them (Transactions 21)
+const searchKind = computed<'raw' | 'any'>(() => (values.value.kind === 'purchase' ? 'raw' : 'any'))
+const suggestions = useItemSearch(search, searchKind)
 const fieldMeta = form.useStore((state) => state.fieldMeta)
 const chosenPackage = computed(() => {
   const current = context()
@@ -128,12 +139,58 @@ function chooseItem(option: ComboboxOption | null): void {
 }
 
 const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
+const purchase = computed(() => isPurchaseKind(values.value))
+const increase = computed(() => isIncreaseAdjustment(values.value))
+const withCost = computed(() => hasCost(values.value))
+
+// The four kinds, in the order of the screen (Transactions 21 §10.1)
+const KIND_OPTIONS: SegmentedOption[] = [
+  { value: 'purchase', label: 'Entrada' },
+  { value: 'production_use', label: 'Saída' },
+  { value: 'waste', label: 'Perda' },
+  { value: 'stock_adjustment', label: 'Ajuste' },
+]
+const DIRECTION_OPTIONS: SegmentedOption[] = [
+  { value: 'increase', label: 'Aumentar' },
+  { value: 'decrease', label: 'Diminuir' },
+]
+const LABELS: Record<MovementKind, string> = {
+  purchase: 'Entrada',
+  production_use: 'Saída',
+  waste: 'Perda',
+  stock_adjustment: 'Ajuste',
+}
+const SUBMIT_LABELS: Record<MovementKind, string> = {
+  purchase: 'Registrar entrada',
+  production_use: 'Registrar saída',
+  waste: 'Registrar perda',
+  stock_adjustment: 'Registrar ajuste',
+}
+const submitLabel = computed(() => SUBMIT_LABELS[values.value.kind])
+
+/** A new kind starts its fields again: the package goes, the cost is per the new kind (Transactions 21 D2). */
+function chooseKind(next: string): void {
+  const kind = next as MovementKind
+  if (kind === values.value.kind) return
+  set('kind', kind)
+  set('packageId', null)
+  set('costMode', 'unit_price')
+  set('cost', null)
+  set('quantity', null)
+  if (item.value && (kind !== 'purchase' || values.value.unit === null)) set('unit', item.value.unit)
+}
+
+function chooseDirection(next: string): void {
+  set('direction', next as MovementFormValues['direction'])
+  set('cost', null)
+}
 
 watch(item, (current) => {
   if (current && values.value.unit === null) set('unit', current.unit)
 })
 
-const blocked = computed(() => !itemId.value || isSemiPrepared.value)
+// A semi-prepared item enters only by the production, but its Saída, Perda and Ajuste touch the "Sem lote"
+const blocked = computed(() => !itemId.value || (isSemiPrepared.value && purchase.value))
 const confirmDisabled = computed(() => blocked.value || isPending.value)
 
 function confirm(): void {
@@ -149,6 +206,7 @@ watch(open, (isOpen) => {
   selected.value = null
   itemId.value = null
   alert.value = null
+  alertLinksLots.value = false
   serverErrors.value = {}
   submitted.value = false
 })
@@ -166,9 +224,37 @@ const responsible = computed(() => ({
 </script>
 
 <template>
-  <BaseDrawer v-model:open="open" variant="panel" side="right" width="xl" title="Nova Entrada" :description="DRAWER_DESCRIPTION">
+  <BaseDrawer v-model:open="open" variant="panel" side="right" width="xl" title="Nova movimentação" :description="DRAWER_DESCRIPTION">
     <form class="flex flex-col gap-5" novalidate @submit.prevent="confirm">
-      <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
+      <BaseAlert v-if="alert" tone="danger" live>
+        <p>{{ alert }}</p>
+        <RouterLink
+          v-if="alertLinksLots"
+          data-part="lots-link"
+          :to="{ name: 'producao-lotes' }"
+          class="mt-1 inline-block font-semibold underline"
+        >
+          Ver lotes
+        </RouterLink>
+      </BaseAlert>
+
+      <section class="flex flex-col gap-3">
+        <BaseSegmentedControl
+          :model-value="values.kind"
+          :options="KIND_OPTIONS"
+          legend="Tipo de movimentação"
+          block
+          @update:model-value="chooseKind"
+        />
+        <BaseSegmentedControl
+          v-if="values.kind === 'stock_adjustment'"
+          :model-value="values.direction"
+          :options="DIRECTION_OPTIONS"
+          legend="Sentido do ajuste"
+          block
+          @update:model-value="chooseDirection"
+        />
+      </section>
 
       <section class="flex flex-col gap-3">
         <BaseField label="Insumo" :error="message('itemId')" required>
@@ -191,19 +277,20 @@ const responsible = computed(() => ({
           class="flex items-start gap-2.5 rounded-xl border border-border bg-surface-muted p-4 text-xs leading-relaxed text-text-body"
         >
           <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <p>Semi-preparado entra pela produção. Escolha um insumo bruto ou de revenda.</p>
+          <p v-if="purchase">Semi-preparado entra pela produção. Escolha um insumo bruto ou de revenda.</p>
+          <p v-else>Semi-preparado: este lançamento mexe só no "Sem lote".</p>
         </div>
       </section>
 
       <section class="flex flex-col gap-3">
         <MovementQuantityField
           :item="item"
-          kind="purchase"
+          :kind="values.kind"
           :unit="values.unit"
           :package-id="values.packageId"
           :quantity="values.quantity"
-          label="Entrada"
-          :outgoing="false"
+          :label="LABELS[values.kind]"
+          :outgoing="!purchase && !increase"
           :disabled="blocked"
           :error="message('quantity')"
           :input-error="message('unit') ?? message('packageId')"
@@ -213,10 +300,10 @@ const responsible = computed(() => ({
         />
       </section>
 
-      <section class="flex flex-col gap-3">
+      <section v-if="withCost" class="flex flex-col gap-3">
         <MovementCostSection
-          kind="purchase"
-          direction="increase"
+          :kind="values.kind"
+          :direction="values.direction"
           :item="item"
           :unit="values.unit"
           :package="chosenPackage"
@@ -230,7 +317,7 @@ const responsible = computed(() => ({
         />
       </section>
 
-      <section class="flex flex-col gap-2">
+      <section v-if="purchase" class="flex flex-col gap-2">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <BaseField label="Recebida em" :error="message('receivedDate')" required>
             <BaseInput
@@ -259,9 +346,10 @@ const responsible = computed(() => ({
         </div>
         <p data-part="received-hint" class="text-xs text-text-muted">{{ RECEIVED_HINT }}</p>
       </section>
+      <p v-else data-part="dated-today" class="text-xs text-text-muted">Lançado com a data de hoje.</p>
 
       <section class="flex flex-col gap-1.5">
-        <BaseField label="Motivo (opcional)" :error="message('reason')">
+        <BaseField :label="purchase ? 'Motivo (opcional)' : 'Motivo'" :error="message('reason')" :required="!purchase">
           <BaseInput
             :model-value="values.reason"
             name="reason"
@@ -308,7 +396,7 @@ const responsible = computed(() => ({
     <template #footer>
       <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <BaseButton variant="secondary" @click="open = false">Cancelar</BaseButton>
-        <BaseButton :leading-icon="Check" :loading="isPending" :disabled="confirmDisabled" @click="confirm">Registrar entrada</BaseButton>
+        <BaseButton :leading-icon="Check" :loading="isPending" :disabled="confirmDisabled" @click="confirm">{{ submitLabel }}</BaseButton>
       </div>
     </template>
   </BaseDrawer>

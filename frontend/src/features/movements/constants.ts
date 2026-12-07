@@ -14,7 +14,7 @@ export const movementsKeys = {
   list: (query: MovementsQuery) => ['inventory', 'movements', 'list', query] as const,
   summary: (period: Period) => ['inventory', 'movements', 'summary', period] as const,
   categoryOptions: ['inventory', 'movements', 'category-options'] as const,
-  itemSearch: (term: string) => ['inventory', 'movements', 'item-search', term] as const,
+  itemSearch: (term: string, kind: 'raw' | 'any' = 'raw') => ['inventory', 'movements', 'item-search', term, kind] as const,
   lossItemSearch: (term: string) => ['inventory', 'declared-losses', 'item-search', term] as const,
   item: (itemId: string) => ['inventory', 'movements', 'item', itemId] as const,
   /** "Minhas movimentações" (Inventory 34). */
@@ -145,10 +145,9 @@ export const NOTES_MAX = 1000
 export const ITEM_SEARCH_MIN = 2
 export const ITEM_SEARCH_SIZE = 10
 
-export const DRAWER_DESCRIPTION = 'Compra ou recebimento de insumo bruto.'
-/** J02: why the other types are gone. */
-export const DRAWER_NOTICE =
-  'Saída, Perda e Ajuste saíram: o bruto só baixa na contagem. Para corrigir um saldo, faça uma contagem avulsa do insumo.'
+export const DRAWER_DESCRIPTION = 'Entrada, saída, perda ou ajuste do estoque, lançados pelo admin ou pelo estoquista.'
+/** Transactions 21: what the manual lines of the drawer write in the ledger. */
+export const DRAWER_NOTICE = 'Saída, Perda e Ajuste entram no livro com a data de hoje e com o nome de quem lançou.'
 export const RECEIVED_HINT =
   'A data e a hora do recebimento decidem se a compra entra na contagem em andamento ou na semana seguinte. Não pode ser no futuro.'
 

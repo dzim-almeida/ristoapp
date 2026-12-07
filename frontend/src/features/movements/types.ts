@@ -95,16 +95,29 @@ export interface Paginated<T> {
 }
 
 /** Body of POST /inventory/movements: only the Entrada (Inventory 29, Transactions 20). */
-export type CreateMovementPayload = {
-  movement_type: 'purchase'
+/** Saída, Perda and Ajuste: always in a unit, dated now (Inventory 40, count decision 149). */
+type UnitMovementPayload = {
   item_id: string
   quantity: string
-  cost: { unit_price: string } | { total_value: string }
-  reason?: string
+  unit: Unit
+  reason: string
   notes?: string
-  /** When it arrived, with a time zone; not in the future (count decision 130). */
-  received_at: string
-} & ({ unit: Unit } | { package_id: string })
+}
+
+/** The body of POST /inventory/movements, by kind (Transactions 21 §7). */
+export type CreateMovementPayload =
+  | ({
+      movement_type: 'purchase'
+      item_id: string
+      quantity: string
+      cost: { unit_price: string } | { total_value: string }
+      reason?: string
+      notes?: string
+      /** When it arrived, with a time zone; not in the future (count decision 130). */
+      received_at: string
+    } & ({ unit: Unit } | { package_id: string }))
+  | (UnitMovementPayload & { movement_type: 'production_use' | 'waste' })
+  | (UnitMovementPayload & { movement_type: 'stock_adjustment'; direction: 'increase' | 'decrease'; unit_price?: string })
 
 /** A lot of a semi-prepared item, for the Saída with lot (Transactions 14). */
 

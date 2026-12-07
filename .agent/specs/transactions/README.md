@@ -58,7 +58,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Transactions 21 | [`SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md`](./SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) | Frontend | Backlog (aguarda o design) | Movimentações de volta com Saída, Perda e Ajuste para admin e estoquista; saem a aba "Perdas declaradas" e "Minhas movimentações" (164, 159) |
+| Transactions 21 | [`SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md`](./completed/SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) | Frontend | Concluída (2026-12-07; Figma e navegador não verificados) | Movimentações de volta com Saída, Perda e Ajuste no "Nova movimentação" para admin e estoquista; saem a aba "Perdas declaradas" e "Minhas movimentações" (164, 159) |
 
 ## 2. Dependências
 

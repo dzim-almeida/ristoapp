@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda a rodada de design da série ADR-003) |
+| Status       | Concluída (frontend, 2026-12-07). Figma não comparado nesta rodada e verificação no navegador não feita: ver §17 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 40, Inventory 39, Stock-Count 30 (aba removida no backend); Inventory 41 e Production 23 (tiram do app os botões que abriam o diálogo de perda) |
 | Bloqueia     | — |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 149, 152, 159, 160 e 164 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §2.7; frames originais da Transactions em [`figma/LINKS.md`](../../docs/transactions/figma/LINKS.md) (`317-1186`, `317-585`, `317-2`) e J01 a J03 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); tela anterior: commit `5df7336^` (`features/movements`) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 149, 152, 159, 160 e 164 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §2.7; frames originais da Transactions em [`figma/LINKS.md`](../../../docs/transactions/figma/LINKS.md) (`317-1186`, `317-585`, `317-2`) e J01 a J03 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); tela anterior: commit `5df7336^` (`features/movements`) |
 
 ## 1. Objetivo
 
@@ -45,7 +45,7 @@ A tela de Movimentações do admin e do estoquista **volta à versão anterior �
 
 ## 4. Inventário do Figma
 
-**Pendente.** A rodada de design da série ADR-003 deve trazer: a gaveta com os quatro tipos sobre o J02 (Entrada com recebimento) e o `317-2` (Saída), e o J01 sem a aba "Perdas declaradas". Até lá, a referência é a tela do commit `5df7336^` com o J01 a J03. Os textos de tela abaixo são **propostos**, a confirmar na rodada.
+**Pendente (não comparado nesta implementação, §17).** A rodada de design da série ADR-003 deve trazer: a gaveta com os quatro tipos sobre o J02 (Entrada com recebimento) e o `317-2` (Saída), e o J01 sem a aba "Perdas declaradas". Até lá, a referência é a tela do commit `5df7336^` com o J01 a J03. Os textos de tela abaixo são **propostos**, a confirmar na rodada.
 
 ## 5. Estrutura de arquivos
 
@@ -129,10 +129,11 @@ Sem abas. Os selos dos tipos da Transactions 20 continuam; "Perda" cobre perda d
 
 ## 15. Critérios de aceite
 
-- [ ] Admin e estoquista lançam os quatro tipos; o admin estorna os quatro sem origem.
-- [ ] A aba "Perdas declaradas" e "Minhas movimentações" não existem; o menu do cozinheiro não tem Movimentações.
-- [ ] Recusa do semi com lote aparece com o link para os lotes.
-- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes; verificação no navegador com a skill `verify` ao fim da série.
+- [x] Admin e estoquista lançam os quatro tipos (testes da gaveta, casos 01 a 03); o estorno não mudou nesta spec (testes do `ReversalDialog` e do `MovementActionsMenu`).
+- [x] A aba "Perdas declaradas" e "Minhas movimentações" não existem; o menu do cozinheiro não tem Movimentações (testes de `router`, `route` e `MovementsView`).
+- [x] Recusa do semi com lote aparece com o link para os lotes (`useCreateMovement`, caso 04 da gaveta).
+- [x] `npm run test` (suíte do lado afetado, sem `LabelReadingHost.test.ts`), `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
+- [ ] Verificação no navegador com a skill `verify` ao fim da série: **não feita** (§17).
 
 ## 16. Casos de teste
 
@@ -142,6 +143,21 @@ Sem abas. Os selos dos tipos da Transactions 20 continuam; "Perda" cobre perda d
 | 02 | `MovementDrawer.test.ts` | Ajuste para cima sem preço | Erro no campo, sem chamada |
 | 03 | `useCreateMovement` (teste) | Enviar cada tipo | Corpo igual ao da Inventory 40 |
 | 04 | `MovementDrawer.test.ts` | `SEMI_LOT_MANUAL_NOT_ALLOWED` | Aviso com "Ver lotes" |
-| 05 | `MovementActionsMenu.test.ts` | Linha de Perda sem origem, admin; estoquista | "Estornar" visível; escondido |
+| 05 | `MovementActionsMenu.test.ts` | Linha de Perda sem origem, admin; estoquista | "Estornar" visível; escondido | (teste existente, sem alteração: admin vê "Estornar"; o caso do estoquista não foi acrescentado, §17) |
 | 06 | `MovementsView.test.ts` | Abrir a página | Sem abas |
 | 07 | `route.test.ts` | `/minhas-movimentacoes` | Não existe; o cozinheiro não tem o item no menu |
+
+## 17. Registro da implementação (2026-12-07)
+
+**Feito:** a gaveta "Nova movimentação" com os quatro tipos (Entrada, Saída, Perda e Ajuste, com o sentido "Aumentar" ou "Diminuir" no Ajuste); a Entrada com a data do recebimento; o custo só na Entrada e no Ajuste para cima, com o preço vindo do custo médio quando existe; a recusa do semi com lote com o link "Ver lotes"; a lista sem abas, sem "Perdas declaradas" e sem "Minhas movimentações"; a rota `/minhas-movimentacoes` retirada e o menu do cozinheiro sem Movimentações.
+
+**Divergências e decisões do implementador (para revisão):**
+- Apagado `schemas/losses-filters.schema.ts` (e o teste). Não estava em "Arquivos afetados"; só a aba de perdas o usava. Registrado como arquivo de apoio.
+- Apagados da web: `CancelLossDialog`, `DeclaredLossActionsMenu`, `DeclaredLossDialog`, `DeclaredLossDrawer`, `DeclaredLossHost`, `DeclaredLossesFilters`, `DeclaredLossesSummaryCards`, `DeclaredLossesTab`, `DeclaredLossesTable`, `MyMovementsView` (com stories e teste), `useMyMovements`, `useDeclaredLossesFilters`. Ficaram para o aparelho (Operational 10): `DeclaredLossFields`, `useLossItemSearch`, `MyMovementsTable`, `MyMovementBadge`, `MyMovementActionsMenu`, `DeviceDeclaredLossHost`, `DeviceDeclaredLossDialog`, `useDeclaredLoss` (ponte) e `useDeclaredLosses`.
+- O `App.vue` deixou de montar o `DeclaredLossHost`; a ponte e o host do aparelho ficam.
+- Os textos de tela (título, subtítulo, avisos, botões "Registrar entrada / saída / perda / ajuste") são os **propostos** da §10, a confirmar na rodada de design.
+- **Figma não comparado nesta rodada.** Os frames `317-1186`, `317-585`, `317-2` e J01 a J03 não foram lidos nesta implementação; a §4 segue "Pendente".
+- **Verificação no navegador não feita** (skill `verify`), inclusive a gaveta e a recusa do semi com lote.
+- Caso 05 (menu): o teste existente cobre "Estornar" para o admin; o caso do estoquista não foi acrescentado.
+
+**Testes:** `frontend/src/features/movements`: 28 arquivos e 181 testes verdes. Suíte completa do frontend (`CI=true npx vitest run --exclude "**/LabelReadingHost.test.ts"`): 335 arquivos e 2502 testes verdes. `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro. O `LabelReadingHost.test.ts` não foi rodado: trava neste ambiente (teste de `inventory`, não tocado por esta spec).

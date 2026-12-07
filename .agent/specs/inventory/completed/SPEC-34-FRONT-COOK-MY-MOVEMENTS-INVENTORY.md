@@ -262,3 +262,5 @@ Linha de cima: "{item.name} · {label}" quando há `label`, senão `item.name`. 
 19. O cancelamento da aba continua funcionando com o tipo novo (caso que já existe, sem mudança).
 
 Isolamento: a rota devolve só as ações do próprio usuário na empresa dele (Inventory 33 cobre).
+
+> **Revisão 1 (2026-12-07), Transactions 21 (decisão 159):** "Minhas movimentações" saiu da web: a rota `/minhas-movimentacoes` foi retirada e o menu do cozinheiro não tem mais Movimentações. A tela do aparelho compartilhado (`MyMovementsTable` com o "Quem") continua.

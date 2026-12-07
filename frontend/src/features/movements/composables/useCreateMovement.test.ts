@@ -70,6 +70,7 @@ describe('useCreateMovement', () => {
         dropItem: false,
         dropPackage: false,
         reloadItem: false,
+        semiLots: false,
       },
     })
     // Transactions 20 D4: an old screen that still sends a Saída hears why
@@ -80,6 +81,7 @@ describe('useCreateMovement', () => {
       dropItem: true,
       dropPackage: false,
       reloadItem: false,
+      semiLots: false,
     })
     expect(
       toMovementFeedback(
@@ -100,6 +102,18 @@ describe('useCreateMovement', () => {
     expect(toMovementFeedback(new ApiError(403, 'FORBIDDEN_ROLE', 'x')).alert).toBe('Seu acesso mudou. Recarregue a página.')
   })
 
+  it('points a refused lot of a semi-prepared item to the lots (Transactions 21 §11)', () => {
+    const feedback = toMovementFeedback(new ApiError(422, 'SEMI_LOT_MANUAL_NOT_ALLOWED', 'Semi-preparado com lote não pode ser lançado à mão.'))
+    expect(feedback).toEqual({
+      alert: 'Semi-preparado com lote não pode ser lançado à mão.',
+      fields: {},
+      dropItem: false,
+      dropPackage: false,
+      reloadItem: false,
+      semiLots: true,
+    })
+  })
+
   it('points the package refusals to the panel (Transactions 09)', () => {
     // Transactions 09 · case 12
     expect(toMovementFeedback(new ApiError(404, 'PACKAGE_NOT_FOUND', 'Embalagem não encontrada.'))).toEqual({
@@ -108,6 +122,7 @@ describe('useCreateMovement', () => {
       dropItem: false,
       dropPackage: true,
       reloadItem: true,
+      semiLots: false,
     })
     const inactive = 'Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.'
     expect(toMovementFeedback(new ApiError(409, 'PACKAGE_INACTIVE', inactive, { package_id: inactive }))).toEqual({
@@ -116,6 +131,7 @@ describe('useCreateMovement', () => {
       dropItem: false,
       dropPackage: true,
       reloadItem: true,
+      semiLots: false,
     })
     const notExact = 'Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.'
     expect(

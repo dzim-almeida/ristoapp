@@ -72,12 +72,12 @@ afterEach(() => {
 const current = () => router.currentRoute.value
 
 describe('routes', () => {
-  it('has the ten modules with name, title, icon and an order unique for each role', () => {
+  it('has the nine modules with name, title, icon and an order unique for each role', () => {
     // NAV-01 case 01; Tech-spec 05 adds Fichas Técnicas, Production 04 adds Produções, Sales 10 adds
-    // Vendas; Inventory 34 adds Minhas movimentações, the cook's twin of Movimentações (same order)
+    // Vendas. Transactions 21 takes out Minhas movimentações: the cook has no movements item (§6)
     const modules = moduleRoutes()
 
-    expect(modules).toHaveLength(10)
+    expect(modules).toHaveLength(9)
     for (const route of modules) {
       expect(route.name).toBeTruthy()
       expect(route.meta?.title).toBeTruthy()
@@ -96,12 +96,10 @@ describe('routes', () => {
     expect(labels).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Movimentações', 'Vendas', 'Contagem', 'Compras', 'Configurações'])
   })
 
-  it('gives the cook Estoque (Inventory 41) and "Minhas movimentações", not Movimentações', () => {
-    // Inventory 34 · cases 2 and 3 (N01); Inventory 41 §6 puts Estoque back in the cook's menu
-    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras'])
-    expect(menu('stockist').map((route) => route.meta!.title)).not.toContain('Minhas movimentações')
-    // The sidebar shows the shorter label (2026-12-04): the title did not fit the 256 px sidebar
-    expect(menu('cook').map((route) => route.meta!.nav!.label ?? route.meta!.title)).toContain('Movimentações')
+  it('gives the cook Estoque (Inventory 41) and no movements item (Transactions 21 §6)', () => {
+    // Inventory 41 §6 puts Estoque back in the cook's menu; Transactions 21 takes out "Minhas movimentações"
+    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Compras'])
+    expect(menu('stockist').map((route) => route.meta!.title)).toContain('Movimentações')
   })
 
   it('loads every page and the layout on demand', () => {
@@ -141,17 +139,13 @@ describe('router', () => {
     expect(current().name).toBe('forbidden')
   })
 
-  it.each([
-    ['admin', 'forbidden'],
-    ['stockist', 'forbidden'],
-    ['cook', 'minhas-movimentacoes'],
-  ] as const)('sends the %s in /minhas-movimentacoes to %s', async (role, expected) => {
-    // Inventory 34 · case 3 (D3: the standard "Acesso negado")
+  it.each(['admin', 'stockist', 'cook'] as const)('sends the %s to the not-found page in /minhas-movimentacoes, which is gone', async (role) => {
+    // Transactions 21 §6: the old link falls into the not-found page of the app
     vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role } })
 
     await router.push('/minhas-movimentacoes')
 
-    expect(current().name).toBe(expected)
+    expect(current().name).toBe(NOT_FOUND_ROUTE_NAME)
   })
 
   it('opens Contagem on the overview for the stockist', async () => {
