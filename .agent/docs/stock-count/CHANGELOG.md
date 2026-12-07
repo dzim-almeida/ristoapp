@@ -13,6 +13,12 @@
 ### Removido
 - O contrato de 05/12 (`get_period_cmv`, `get_recent_counts`, `closing_day.py`) já saiu no merge da CAL. A coluna `closing_day` segue no banco, sem uso.
 
+## 2026-12-07 — Recontagem em lote na conferência (backend + frontend)
+**Módulos afetados:** stock-count (backend e frontend)
+### Adicionado
+- **API:** `POST /stock-count/executions/{id}/recount` (admin). Corpo: `items[{item_id, version}]`, `reason` (uma vez para todos) e `responsible_id` opcional. Tudo ou nada: versão desatualizada, item excluído ou sem rodada enviada recusa o lote inteiro (`ITEM_VERSION_CONFLICT`, `RECOUNT_NOT_ALLOWED`, `ITEM_NOT_FOUND`). Cada item abre uma rodada RECOUNT e gera o evento `recount_requested`; o responsável é trocado uma só vez; a contagem volta para `in_progress` num commit só. `POST /items/{item_id}/recount` segue valendo.
+- **Conferência:** "Recontagem" (cartão da gaveta, menu da linha, gaveta do item) só **marca** o item, com o selo "Recontagem marcada" e a ação "Tirar da recontagem". As pendências do item marcado contam como resolvidas. Com itens marcados, a barra do rodapé troca "Validar e baixar" por "Pedir recontagem (N)", que abre `RecountBatchDialog`: tabela dos itens (estoque atual, físico, diferença, tirar da lista), um motivo e o responsável. A validação fica bloqueada enquanto houver marca; depois do pedido a contagem volta ao responsável, que mede só os itens marcados e envia de novo.
+
 ## 2026-12-07 — Visão Geral: atribuir e cancelar na linha, nome da contagem como link; "Ler etiquetas" olha a contagem inteira (frontend)
 **Módulos afetados:** stock-count (frontend)
 
@@ -50,7 +56,7 @@
 ## 2026-12-04 — Ajustes das perguntas do `shared` e `downgrade` da Stock-Count 22
 **Módulos afetados:** stock-count (frontend; migração verificada)
 ### Alterado
-- **Tabela de contagens:** toda contagem aberta (rascunho, em andamento, aguardando validação) tem os botões "Atribuir" (só o admin) e "Cancelar" (admin, ou o estoquista na própria contagem) na linha e no cartão do celular, sem entrar nela. Os diálogos abrem na própria Visão Geral e a tela fica onde está, com os filtros (`useCancelExecution({ redirect: false })`). Contagem concluída ou cancelada continua sem esses botões.
+- **Tabela de contagens:** toda contagem aberta (rascunho, em andamento, aguardando validação) tem "Atribuir contagem" (só o admin) e "Cancelar contagem" (admin, ou o estoquista na própria contagem) no menu de três pontos da linha e do cartão do celular, sem entrar nela. Os diálogos abrem na própria Visão Geral e a tela fica onde está, com os filtros (`useCancelExecution({ redirect: false })`). Contagem concluída ou cancelada continua sem esses botões.
 - **Nome da contagem:** "Contagem avulsa" (ou o nome da rotina) vira link para a mesma tela do código.
 - **"Ler etiquetas da contagem" na medição:** o botão passa a olhar todos os itens da contagem, não só a página em tela. Antes sumia ao filtrar ou numa categoria sem semi-preparado. Continua escondido numa contagem sem nenhum semi-preparado (a API recusa a leitura, `LABEL_ITEM_NOT_IN_COUNT`) e para quem não é o responsável.
 ### Corrigido
@@ -98,4 +104,35 @@
 **Módulos afetados:** stock-count (docs)
 ### Pendente
 - Verificação ponta a ponta C8 no navegador, com Docker: **não verificada na nuvem**. O usuário roda no computador dele (`C:/dev/ristoapp`). Não está marcada como feita. Registro em `PROGRESSO-CONTAGEM-E-ETIQUETA.md` §8.5, item 7.
+
+## 2026-12-07 — Prévia das pendências com os descartes na gaveta (Stock-Count 16, Revisão 12; Stock-Count 32, Revisão 17)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- `usePendingsPreview` e `stockCountService.previewPendings`: a gaveta de pendências lê `POST .../preview-pendings` com as etiquetas que o admin descarta na conferência; sem descarte, vale o `GET .../pendings`. Schema `pendingsPreviewSchema` (`schemas/pendings.schema.ts`) com `discarded_labels`.
+- A gaveta lista primeiro as etiquetas a classificar (`unread_labels` da prévia) e depois as descartadas, com a decisão e "Desfazer". Os totais da conferência contam as duas listas, como antes.
+### Pendente
+- Se a prévia falhar (por exemplo, uma etiqueta já classificada em outra aba), a gaveta volta ao `GET`, sem aviso próprio. A prévia não é relida quando só o `GET` muda por outra aba.
+
+## 2026-12-07 — Aviso "Imprima a nova etiqueta do lote" no resultado (Stock-Count 32, Revisão 16)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- `ResultView`: um aviso por lote, "Imprima a nova etiqueta do lote {código}", para cada pote aceito com `reissue_label` e `label_pending` verdadeiros nos eventos da contagem (um só por lote, mesmo com vários potes). Sem botão de imprimir: a impressão fica em Lotes e Validade. Função `pendingReprintLots` (`utils.ts`) e `potAcceptedDetailsSchema` (`schemas/event.schema.ts`).
+### Pendente
+- Os eventos vêm na primeira página da trilha (50 por página): uma contagem com mais de 50 eventos depois da validação pode deixar um pote de fora do aviso.
+
+## 2026-12-07 — Prévia das pendências com os descartes (Stock-Count 16, Revisão 12; Stock-Count 32, Revisão 15)
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- `POST /stock-count/executions/{id}/preview-pendings` (admin): recebe os `discards` escolhidos até agora (só `portion_id`) e devolve as pendências com a lista `discarded_labels` e sem as descartadas em `unread_labels`. Não grava nada; sem migração. `GET .../pendings` e a validação não mudaram.
+### Pendente
+- A tela (`PendingsDrawer`, `pendings.schema.ts`, `service.ts`) ainda não usa a rota (frontend, outra sessão).
+
+## 2026-12-07 — Relatório da contagem parcial, G02n (Stock-Count 32, Revisão 13)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Relatório de contagem parcial: aviso "Contagem parcial: não fecha ciclo" com o número de itens contados (`PartialCountNotice`), e a tabela "Consumo dos itens contados" com Saída e Valor (`ReportConsumptionTable` sem ciclo). Subtítulo próprio.
+### Removido
+- Na contagem parcial, sai o cartão "CMV do ciclo", a coluna "% do CMV", a linha de soma e o botão "Ver CMV por período".
+### Pendente
+- Contagem regular completa (`not_a_closing` com `completeness` `complete`) ainda mostra "Contagem parcial" no cartão do CMV (pré-existente; ver a Revisão 13 da Stock-Count 32).
 

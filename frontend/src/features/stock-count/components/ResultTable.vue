@@ -25,6 +25,7 @@ const {
   hasFilters = false,
   itemMenu = false,
   canExclude = true,
+  recountMarked = () => false,
 } = defineProps<{
   executionId: string
   items: ResultItem[]
@@ -40,6 +41,8 @@ const {
   itemMenu?: boolean
   /** False when only one item is left in the review: it cannot be excluded (pending item 13). */
   canExclude?: boolean
+  /** The items marked for the recount asked together at the end (pending item 16). */
+  recountMarked?: (item: ResultItem) => boolean
 }>()
 
 const emit = defineEmits<{
@@ -115,7 +118,7 @@ function toggle(itemId: string): void {
               <span data-part="item-name" class="font-semibold break-words text-text">{{ row.item.name }}</span>
               <span data-part="item-detail" class="text-xs text-text-muted">{{ row.groups.map((group) => group.name).join(', ') || row.item.category }}</span>
             </span>
-            <ResultItemMenu v-if="review" :item="row" :can-exclude="canExclude" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+            <ResultItemMenu v-if="review" :item="row" :can-exclude="canExclude" :recount-marked="recountMarked(row)" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
             <ResultItemMenu v-else-if="itemMenu" :item="row" mode="result" @rounds="emit('rounds', row)" @movements="emit('movements', row)" @labels="emit('labels', row)" />
           </div>
           <div class="flex items-baseline justify-between gap-3 rounded-xl bg-surface-muted px-3 py-2">
@@ -199,7 +202,7 @@ function toggle(itemId: string): void {
         <ItemAlerts :alerts="alertsOf(row)" />
       </template>
       <template #cell-actions="{ row }">
-        <ResultItemMenu v-if="review" :item="row" :can-exclude="canExclude" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+        <ResultItemMenu v-if="review" :item="row" :can-exclude="canExclude" :recount-marked="recountMarked(row)" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
         <ResultItemMenu v-else-if="itemMenu" :item="row" mode="result" @rounds="emit('rounds', row)" @movements="emit('movements', row)" @labels="emit('labels', row)" />
       </template>
       <template #expanded="{ row }">
@@ -222,6 +225,7 @@ function toggle(itemId: string): void {
       :alerts="alertsOf(detail)"
       :expected="expectedText(detail)"
       :can-exclude="canExclude"
+      :recount-marked="recountMarked(detail)"
       @recount="emit('recount', detail!)"
       @rounds="emit('rounds', detail!)"
       @exclude="emit('exclude', detail!)"

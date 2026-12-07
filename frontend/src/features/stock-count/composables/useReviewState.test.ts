@@ -134,6 +134,28 @@ describe('useReviewState', () => {
     state.forget(surplusItem)
     expect(state.body(true, [])).toMatchObject({ kept_surpluses: [] })
   })
+
+  it('marks items for a recount and lists them, and "forget" or "unmark" take one off (pending item 16)', () => {
+    const state = useReviewState()
+    state.markRecount('a')
+    state.markRecount('b')
+    expect(state.recountMarked('a')).toBe(true)
+    expect([...state.recountIds()]).toEqual(['a', 'b'])
+    state.unmarkRecount('a')
+    expect(state.recountMarked('a')).toBe(false)
+    state.forget('b')
+    expect(state.recountIds()).toHaveLength(0)
+  })
+
+  it('drops the marks of items that left the count, and clears them once the recount is asked', () => {
+    const state = useReviewState()
+    state.markRecount('a')
+    state.markRecount('b')
+    state.pruneRecounts(new Set(['a']))
+    expect([...state.recountIds()]).toEqual(['a'])
+    state.clearRecounts()
+    expect(state.recountIds()).toHaveLength(0)
+  })
 })
 
 /** A pending of an unread label, the way the drawer sees it (used only to read resolutions). */

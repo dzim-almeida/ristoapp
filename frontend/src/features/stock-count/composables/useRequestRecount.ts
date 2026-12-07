@@ -33,5 +33,27 @@ export function useRequestRecount() {
     return true
   }
 
-  return { ...action, recount }
+  // The batch asked from the review (pending item 16): one reason, one request, all or none
+  const batchAction = useExecutionAction(
+    async (executionId: string, itemIds: string[], reason: string, responsibleId: string | null) => {
+      const versions = await Promise.all(itemIds.map((itemId) => stockCountService.getExecutionItem(executionId, itemId)))
+      const items = versions.map(({ version }, index) => ({ item_id: itemIds[index]!, version }))
+      return stockCountService.requestRecountBatch(executionId, responsibleId ? { items, reason, responsible_id: responsibleId } : { items, reason })
+    },
+    {
+      ITEM_VERSION_CONFLICT: 'Algum item foi alterado. Recarregamos o resultado; confira e tente de novo.',
+      RECOUNT_NOT_ALLOWED: 'Algum item não pode ser recontado agora. Tire-o da lista e tente de novo.',
+      RECOUNT_RESPONSIBLE_INVALID: 'Escolha um administrador ou estoquista ativo.',
+    },
+  )
+
+  /** Every item at once; the screen goes to the progress with how many were asked. */
+  async function recountBatch(executionId: string, itemIds: string[], reason: string, responsibleId: string | null, responsibleName: string): Promise<boolean> {
+    if (!(await batchAction.perform(executionId, itemIds, reason, responsibleId))) return false
+    const many = itemIds.length === 1 ? 'Recontagem de 1 item pedida.' : `Recontagem de ${itemIds.length} itens pedida.`
+    await router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId }, state: { notice: `${many} A contagem voltou para ${responsibleName}.` } })
+    return true
+  }
+
+  return { ...action, recount, batch: { ...batchAction, recount: recountBatch } }
 }
