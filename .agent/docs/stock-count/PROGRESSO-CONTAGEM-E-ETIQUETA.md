@@ -146,6 +146,11 @@ Nada rodando (2026-12-07, depois da Production 22). A sessão da Stock-Count 30 
 
 1. ~~**Downgrade da `d9eac3448fcc` (Inventory 39)**~~ **Resolvida (2026-12-07):** o ciclo `downgrade -1` → `upgrade head` rodou no banco local e passou (Revisão 2 da spec).
 2. ~~**Suíte completa da Inventory 40:**~~ **Resolvida (2026-12-07):** rodada completa em `464b1fe` (`TEST_DB=local uv run pytest`): 2703 passando, 0 falhando. Ainda vale uma rodada na verificação final (§8.5, item 7).
+3. **Ciclo incompleto no relatório (Stock-Count 32, Revisão 12):** divergência do frame G06n, aceita pelo usuário. O texto antigo fica: "Ciclo incompleto: faltam insumos sem medição."
+4. **"Contagem estornada" no relatório (Stock-Count 32, Revisão 12):** divergência aceita por hora, sem implementar. Pede contrato novo (`COUNT_REVERSED`).
+5. **Estados sem dado no contrato (Stock-Count 32, Revisão 12):** "Antes da primeira contagem completa", "Período começa antes do primeiro fechamento" e "Custo incompleto numa produção do ciclo": divergência aceita por hora, sem implementar.
+6. **"Primeira contagem do insumo" (Stock-Count 32, Revisão 12):** divergência aceita por hora, sem implementar.
+7. **"Permissão negada" (Stock-Count 32, Revisão 12):** não conferido nesta entrega.
 
 ### 8.4. Pontos abertos do D4 (não bloqueiam a fila)
 
