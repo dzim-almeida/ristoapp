@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — CMV por período: gráfico de barras por ciclo (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- **G03b:** `CmvCyclesChart` na tela "CMV por período", entre os cartões e a tabela: uma barra por ciclo fechado, do mais antigo para o mais novo, com o valor acima, o intervalo de dias embaixo e o eixo em R$ com teto redondo. Mostra no máximo os **8 últimos** ciclos (a tabela traz todos). Sem biblioteca, em HTML e CSS; no celular a área das barras rola na horizontal. O seletor de período do frame **não** foi restaurado, por decisão do usuário: a janela segue fixa em 365 dias.
+
 ## 2026-12-07 — Recontagem em lote na conferência (backend + frontend)
 **Módulos afetados:** stock-count (backend e frontend)
 ### Adicionado

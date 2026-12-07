@@ -9,6 +9,7 @@ import { RouterLink } from 'vue-router'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
+import CmvCyclesChart from '../components/CmvCyclesChart.vue'
 import CmvSummaryCards from '../components/CmvSummaryCards.vue'
 import CyclesTable from '../components/CyclesTable.vue'
 import IncompleteCyclesNotice from '../components/IncompleteCyclesNotice.vue'
@@ -70,6 +71,7 @@ const notices = computed(() => (data.value?.cycles ?? []).flatMap((cycle) => cyc
 
       <template v-else>
         <CmvSummaryCards :cmv="data" />
+        <CmvCyclesChart :cycles="data.cycles" />
         <BaseAlert v-for="notice in notices" :key="notice.text" data-part="cmv-revision-banner" tone="warning" :title="notice.title">{{ notice.text }}</BaseAlert>
         <section aria-labelledby="cmv-cycles-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
           <div class="flex flex-col gap-0.5 p-5">
