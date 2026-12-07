@@ -1,115 +1,128 @@
-# Dashboard 12 — Frontend: compras e pendências
+# Dashboard 12 — Frontend: compras e pendências (maiores compras do ciclo e o que pede ação hoje)
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03; vazios e tablet/celular sem frame, ver P9) |
+| Status       | Backlog (reescrita em 2026-12-07) |
 | Camada       | Frontend |
-| Dependências | Dashboard 06 (`GET /dashboard/purchases-pending`) e Dashboard 07 (base); Transactions 21, Inventory 41 e Production 23 (destinos) |
-| Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 26 a 28, 42, 49, 57 e 58; Figma P1 `1677:1513` e P2 `1702:1293` ("Pendências" em grade 2 × 2) |
+| Dependências | Dashboard 06 (`GET /dashboard/purchases-pending`), Dashboard 07 (base, `keepPrevious`) e 08 (`CycleSelect`, regra de esqueleto por card, cores); Transactions 22 (destino das compras), Inventory 47 (`custo=sem`, `nivel`) e Production 25 (Lotes) |
+| Bloqueia     | Dashboard 15 (`purchasesPendingSchema` e `DESTINATIONS.purchasesPending`) |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 26 a 28, 42, 49, 50, 58, 74, 77, 98, 107, 116 e 121; frames D1 (`1913:1251`), S1 (`1924:1252`), S3 (`1927:1453`), S5 (`1928:1465`), S7 (`1931:1938`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
-> **Revisão 1 (2026-12-04) — decisões 57 e 58 do acordo:** entra a célula "Validade a revisar", e a grade deixa de ser fixa em 2 × 2.
-
-> **Revisão 2 (2026-12-05) — decisão 74 do acordo (frame GI3):** as "Pendências" levam o `TimeBasisChip` "Hoje" ao lado do título, também sem pendências; o subtítulo segue o frame. As "Maiores compras" não levam selo.
+> **Revisão 3 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 98, 107, 116, 121 e 122 a 124; Dashboard 06 reescrita):** (1) as "Maiores compras" são **as do ciclo**, com o **filtro de ciclo próprio** do card (S7; `CycleSelect` da Dashboard 08) e o subtítulo "Recebido no ciclo, sem estornos · total de R$ 12.100,00"; (2) as "Pendências" têm **cinco células** (Insumos zerados, Lotes vencidos, Contagens aguardando validação, Contagens atrasadas, Insumos com saldo sem custo) e o **aviso do fechamento incompleto** "Ciclo sem fechamento completo: faltam {n} insumos ›" (frame S3); saem "Validade a revisar" (decisão 107) e "Vendas atrasadas" (a rota não as traz); (3) o subtítulo é "O que pede ação hoje, {dd/mm}" e o selo "Hoje" fica ao lado do título (decisão 74); (4) o atalho das compras usa o ciclo (`from_at` e `to_at`) e os destinos seguem a Transactions 22. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md`.
 
 ---
 
 ## 1. Objetivo
 
-Montar a seção **"Compras e Pendências"** (decisão 26) com **"Maiores compras do período"** (os 5 insumos de maior valor recebido, mesma base do card "Compras recebidas") e **"Pendências"** (o que pede ação **hoje**: contagens aguardando validação, contagens atrasadas, vendas atrasadas, insumos com saldo sem custo e validade a revisar).
+Montar a seção **"Compras e pendências"** (frame D1): **"Maiores compras do período"** (os 5 insumos de maior valor recebido num ciclo fechado, com filtro de ciclo) e **"Pendências"** (o que pede ação **hoje**, com um atalho por número e o aviso do fechamento incompleto).
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- Os dois cards, a grade das pendências, os estados e os atalhos.
-- Esconder a pendência zerada e mostrar "Nenhuma pendência" quando não há nenhuma (decisão 28).
+- Os dois cards, o filtro de ciclo das compras (estado local), os estados e os atalhos (§6).
 
 **Fora do escopo**
-- Calcular compras, pendências ou "atrasada": vem do backend (Dashboard 06).
-- As telas de destino (Movimentações no período: Transactions 21; Estoque "sem custo": Inventory 41).
+- Calcular valor, ranking ou contadores: vem do backend (Dashboard 06).
+- As telas de destino e os filtros novos delas.
+- "Validade a revisar" e "Vendas atrasadas" (saíram).
 
 ## 3. Arquivos afetados
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `features/dashboard/schemas/purchases-pending.schema.ts` | criar | Zod do `PurchasesPendingOut` |
-| `features/dashboard/composables/usePurchasesPending.ts` | criar | `useDashboardSection('purchases-pending', …)` |
+| `features/dashboard/schemas/purchases-pending.schema.ts` | criar | Zod do `PurchasesPendingOut` (Dashboard 06 §5); a Dashboard 15 usa |
+| `features/dashboard/composables/usePurchasesPending.ts` | criar | `useDashboardSection('purchases-pending', schema, query, { keepPrevious: true })` com o ciclo local |
 | `features/dashboard/components/TopPurchasesCard.vue` | criar | §5.1 |
 | `features/dashboard/components/PendingsCard.vue` | criar | §5.2 |
-| `features/dashboard/components/PurchasesPendingSection.vue` | criar | Junta e os estados |
-| `features/dashboard/constants.ts`, `utils.ts` | alterar | `DESTINATIONS.purchasesPending`, `formatPostedUntil` |
+| `features/dashboard/components/PurchasesPendingSection.vue` | criar | Junta, guarda o ciclo e os estados (§5.3) |
+| `features/dashboard/constants.ts`, `utils.ts` | alterar | `DESTINATIONS.purchasesPending`, `PENDING_CELLS` |
 | `features/dashboard/views/DashboardView.vue`, `fixtures.ts`, `README.md` | alterar | Usa a seção; fixtures; arquivos novos |
-| Testes do §9 | criar | — |
+| Testes da §9 | criar | — |
 
-Conferido no código (2026-12-03):
-- Destinos: `movimentacoes` (aba padrão e `?aba=perdas`), `contagem-visao-geral`, `vendas`, `estoque`; a Visão Geral da contagem já tem as contagens "aguardando validação" e "atrasadas" como cards; nenhuma tela de destino filtra "saldo sem custo" hoje (Inventory 41).
-- A grade 2 × 2 de pendências usa `BaseCard`/`BaseIconTile`; o formato de data "DD/MM" vem de `Intl` com `America/Sao_Paulo`.
+Conferido no código (2026-12-07): `movimentacoes` (`tipo=entrada&periodo=painel&de&ate`, Transactions 22), `estoque` (`nivel`, `custo=sem`, Inventory 47), `producao-lotes` (`situacao=vencido`) e `contagem-visao-geral` / `contagem-relatorio` existem ou chegam com as specs de destino; o `CycleSelect` e a regra de esqueleto por card vêm da Dashboard 08 (§6 e §7.4).
 
 ## 4. Contrato consumido
 
-`GET /dashboard/purchases-pending` (Dashboard 06 §5): `PurchasesPendingOut`. As maiores compras seguem o período; as pendências não.
+`GET /dashboard/purchases-pending?cycle=<execution_id>` (Dashboard 06 §4 e §5): `PurchasesPendingOut(purchases, pendings)`. O `cycle` é a escolha local do card de compras (omitido até a pessoa escolher); as pendências ignoram. Erros: `403 FORBIDDEN_ROLE` (Dashboard 07 §7.6) e `404 DASHBOARD_CYCLE_NOT_FOUND` com `field = "cycle"` (limpa a escolha e refaz, como a Dashboard 08 §7.4, com o aviso "O ciclo escolhido não existe mais. Mostrando o último.").
 
 ## 5. Componentes e textos
 
-### 5.1. Maiores compras do período
+### 5.1. Maiores compras do período (`TopPurchasesCard`)
 
-- Título "Maiores compras do período" e a referência "Recebidas no período, sem estornos" (proposta de texto; o frame traz o formato).
-- Até 5 linhas: posição, nome do insumo, valor (`formatMoney`) e uma barra proporcional ao maior (`share_percent` na dica). Sem fornecedor (F10).
-- Atalho "Ver movimentações" → `movimentacoes` com `tipo=entrada&periodo=painel&de={period.start_at}&ate={period.end_at}` (Transactions 21): a lista traz as compras e os estornos delas, e o card "Entradas" de lá é o `total_value` daqui.
-- `no_purchases`: padrão A, "Nenhuma compra no período".
+- Título "Maiores compras do período" e, à direita, o `CycleSelect` ("Ciclo: 23/11 a 29/11"). Subtítulo **"Recebido no ciclo, sem estornos · total de {total_value}"** (P1: o total é líquido de estornos, o texto diz "sem estornos").
+- Até 5 linhas: nome do insumo, barra horizontal em `--rs-chart-green` (proporcional à primeira linha, só desenho) e o valor à direita (`formatMoney`); `share_percent` e `unit` na dica. Sem fornecedor (F10).
+- Link **"Ver movimentações ›"** → `movimentacoes` com `tipo=entrada&periodo=painel&de={cycle.from_at}&ate={cycle.to_at}` (Transactions 22: a lista traz as compras e os estornos do ciclo). `from_at` e `to_at` vão **como vieram**.
+- `state == no_purchases`: padrão A, "Nenhuma compra neste ciclo" (o select continua). `state == no_cycle`: padrão A, "Aparece depois da segunda contagem completa" (sem select).
+- Trocar o ciclo: esqueleto só **deste** card enquanto o `purchases.cycle.execution_id` da resposta for diferente do pedido (Dashboard 08 §6); as pendências ao lado não pisam.
 
-### 5.2. Pendências
+### 5.2. Pendências (`PendingsCard`)
 
-- Título "Pendências", referência "Hoje" (fora do seletor). **Grade de 2 colunas**, uma célula por pendência **maior que zero**, até 5; a que está zerada **some** e as outras reorganizam. Com número ímpar, a última ocupa meia linha (proposta: o frame mostra 2 × 2, antes da decisão 57). Cada célula: número, rótulo e atalho.
+- Título "Pendências" com o `TimeBasisChip` "Hoje"; subtítulo **"O que pede ação hoje, {dd/mm}"** (dia de `pendings.as_of`, fuso do navegador).
+- Se `incomplete_closing` existe: um aviso âmbar de largura total, **"Ciclo sem fechamento completo: faltam {n} insumos ›"** ("falta 1 insumo"), que é um link → `contagem-relatorio` com o `execution_id` do fechamento (P2).
+- **Grade de 2 colunas**, uma célula por pendência **maior que zero** (a zerada some e as outras reorganizam; com número ímpar, a última ocupa meia linha). Cada célula: rótulo pequeno, número em destaque e uma seta à direita; a célula inteira é o link.
 
-| Pendência | Rótulo | Destino |
-|-----------|--------|---------|
-| `counts_awaiting_validation` | "Contagens aguardando validação" | `contagem-visao-geral` |
-| `counts_overdue` | "Contagens atrasadas" | `contagem-visao-geral` |
-| `sales_overdue` | "Vendas atrasadas" com "lançadas até {DD/MM}" (de `posted_until`) | `vendas` |
-| `items_without_cost` | "Insumos com saldo sem custo" | `estoque` com `?custo=sem` (Inventory 41) |
-| `expiry_reviews` | "Validade a revisar" | `producao-visao-geral` com `?revisar=validade` (Production 23) |
+| Campo | Rótulo | Cor do número | Destino |
+|-------|--------|---------------|---------|
+| `items_out_of_stock` | "Insumos zerados" | vermelho | `estoque` com `?nivel=below_minimum_out_of_stock&status=active` |
+| `lots_expired` | "Lotes vencidos" | vermelho | `producao-lotes` com `?situacao=vencido` |
+| `counts_awaiting_validation` | "Contagens aguardando validação" | âmbar | `contagem-visao-geral` |
+| `counts_overdue` | "Contagens atrasadas" | âmbar | `contagem-visao-geral` |
+| `items_without_cost` | "Insumos com saldo sem custo" | âmbar | `estoque` com `?custo=sem` |
 
-- `total == 0`: "Nenhuma pendência" (padrão A, tom neutro).
-- Quem nunca lançou venda não recebe `sales_overdue` do backend; a célula nunca existe para ele (decisão 28).
-- Cores: pendências usam âmbar claro de atenção (um âmbar por card, decisão 50); número zero some, então não há vermelho para zero.
+- `total == 0` (inclui o aviso do fechamento): "Nenhuma pendência" (padrão A, neutro).
+- A faixa "Pede ação hoje" (Dashboard 15) mostra os mesmos números: a faixa é o resumo, este card é o detalhe (decisão 116).
 
 ### 5.3. `PurchasesPendingSection`
 
-Dois cards lado a lado (P1): compras à esquerda e pendências à direita; em tablet, em coluna. Carregando e erro pelo `DashboardSection` (Dashboard 07).
+`DashboardSection` (`label` "COMPRAS E PENDÊNCIAS", sem nota). Os dois cards lado a lado no desktop (frame D1: compras à esquerda e pendências à direita) e em coluna única no tablet e no celular (R1 e R2). A escolha do ciclo é estado local daqui, e a consulta usa `keepPrevious`. Erro de rota: o `SectionError` da Dashboard 07, no lugar dos dois.
 
-## 6. Decisões desta spec
+## 6. Destinos
+
+`DESTINATIONS.purchasesPending` guarda os nomes de rota e os parâmetros em texto: `movimentacoes`, `estoque`, `producao-lotes`, `contagem-visao-geral` e `contagem-relatorio`. Um teste confere que os nomes existem no router e que os valores de `nivel` e `situacao` são aceitos pelas telas de destino.
+
+## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | A célula zerada some, em vez de mostrar "0" | Decisão 28: "Pendência zerada some" |
-| D2 | O rótulo de vendas mostra a data, não os dias de atraso | A decisão 28 fala "lançadas até DD/MM"; `days_behind` fica para tooltip |
-| D3 | Sem fornecedor no ranking | F10: o modelo não tem fornecedor; a decisão 27 trocou "fornecedores" por "maiores compras por insumo" |
+| D1 | A célula zerada some em vez de mostrar "0" | Decisão 28: "pendência zerada some" |
+| D2 | Zerados e vencidos em vermelho, o resto em âmbar | É o frame D1 e a decisão 50 (vermelho para o que é urgente) |
+| D3 | O ciclo das compras é estado local, fora da URL | Dashboard 07 D3 |
+| D4 | O aviso do fechamento incompleto fica no card de pendências | Frame S3; decisão 116 (a faixa é o resumo, o card é o detalhe) |
+| D5 | Sem fornecedor no ranking | F10: o modelo não tem fornecedor |
 
-## 7. Critérios de aceite
+## 8. Critérios de aceite
 
-- [ ] "Maiores compras" lista até 5 insumos por valor, e o atalho abre Movimentações com a mesma população (compras e estornos) e o mesmo valor no card "Entradas".
-- [ ] "Validade a revisar" aparece com o número da fila e abre a fila em Produções.
-- [ ] As pendências mostram só o que é maior que zero; sem nenhuma, "Nenhuma pendência".
-- [ ] "Vendas atrasadas" aparece com "lançadas até DD/MM" só para quem usa vendas e está atrasado.
-- [ ] As pendências não mudam com o período; as compras mudam.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; a tela confere com P1 e P2 (skill `verify`).
+- [ ] As maiores compras listam até 5 insumos por valor, com o total "sem estornos" do ciclo, e o atalho abre Movimentações com a mesma população e o mesmo valor do card "Compras recebidas" do ciclo.
+- [ ] O filtro de ciclo do card muda **só** o card, com esqueleto dele e sem mostrar o ciclo anterior.
+- [ ] As pendências mostram só o que é maior que zero, na cor do frame; cada célula abre o destino certo.
+- [ ] O aviso do fechamento incompleto aparece com o número de insumos e abre o relatório do fechamento.
+- [ ] Sem nenhuma pendência: "Nenhuma pendência"; as pendências não mudam com o ciclo escolhido.
+- [ ] Tablet e celular em coluna única (R1 e R2).
+- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; os estados conferem com D1, S3 e S7 no navegador (skill `verify`).
 
-## 8. Casos de teste
+## 9. Casos de teste
 
 | # | Arquivo | Caso |
 |---|---------|------|
-| 1 | `purchases-pending.schema.test.ts` | Aceita o corpo completo e com `sales_overdue` nulo |
-| 2 | `TopPurchasesCard.test.ts` | Até 5 linhas na ordem, valor e barra proporcional |
-| 3 | `TopPurchasesCard.test.ts` | "Ver movimentações" leva `tipo=entrada`, `periodo=painel`, `de` e `ate` do período |
-| 4 | `TopPurchasesCard.test.ts` | `no_purchases`: "Nenhuma compra no período" no padrão A |
-| 5 | `PendingsCard.test.ts` | Só as células maiores que zero; as zeradas somem e a grade reorganiza |
-| 6 | `PendingsCard.test.ts` | "Vendas atrasadas" com "lançadas até DD/MM"; sem `sales_overdue`, a célula não existe |
-| 7 | `PendingsCard.test.ts` | Cada célula leva ao destino da §5.2, com `?custo=sem` no Estoque e `?revisar=validade` em Produções |
-| 8 | `PendingsCard.test.ts` | `total == 0`: "Nenhuma pendência" |
-| 9 | `PurchasesPendingSection.test.ts` | Mudar o período muda as compras e não muda as pendências |
-| 10 | `PurchasesPendingSection.test.ts` | Carregando, erro com "Tentar novamente" |
-| 11 | `constants.test.ts` | Nomes de rota e query existem nas telas de destino |
-| 12 | `PurchasesPendingSection.stories.ts` | P1, sem compras, sem pendências, vendas atrasadas |
-| 13 | `PendingsCard.test.ts` | As cinco pendências cabem na grade; com `expiry_reviews == 0`, a célula não existe |
-| 14 | `PendingsCard.test.ts` | Selo "Hoje" junto do título |
+| 1 | `purchases-pending.schema.test.ts` | Aceita o corpo completo, com e sem `incomplete_closing`; recusa `state` desconhecido |
+| 2 | `TopPurchasesCard.test.ts` | Título, subtítulo "Recebido no ciclo, sem estornos · total de R$ 12.100,00", até 5 linhas na ordem, barra proporcional e valor |
+| 3 | `TopPurchasesCard.test.ts` | "Ver movimentações ›" leva `tipo=entrada`, `periodo=painel` e `from_at`/`to_at` exatos (com microssegundos) |
+| 4 | `TopPurchasesCard.test.ts` | `no_purchases` (com o select) e `no_cycle` (sem o select): padrão A |
+| 5 | `TopPurchasesCard.test.ts` | O `CycleSelect` emite a escolha; escolher o último ciclo a limpa |
+| 6 | `PendingsCard.test.ts` | Subtítulo "O que pede ação hoje, 07/12" e o selo "Hoje"; as cinco células com rótulo, número, cor e destino certos |
+| 7 | `PendingsCard.test.ts` | A célula zerada some; número ímpar deixa a última em meia linha |
+| 8 | `PendingsCard.test.ts` | Aviso "Ciclo sem fechamento completo: faltam 12 insumos ›" (singular com 1) e link para `contagem-relatorio` |
+| 9 | `PendingsCard.test.ts` | `total == 0`: "Nenhuma pendência" |
+| 10 | `PurchasesPendingSection.test.ts` | Trocar o ciclo: esqueleto só do card de compras enquanto a resposta traz outro ciclo; a consulta leva `cycle`; as pendências ficam |
+| 11 | `PurchasesPendingSection.test.ts` | `404 DASHBOARD_CYCLE_NOT_FOUND` com `field = cycle` limpa a escolha, refaz e mostra o aviso |
+| 12 | `PurchasesPendingSection.test.ts` | Carregando, erro com "Tentar novamente" (no lugar dos dois), conteúdo |
+| 13 | `constants.test.ts` | Os nomes de rota existem no router; `nivel`, `situacao` e `custo` são aceitos pelas telas |
+| 14 | `PurchasesPendingSection.stories.ts` | D1, S3, S7 (menu aberto), sem compras, sem pendências, tablet e celular |
+
+## 10. Perguntas
+
+| # | Pergunta | Recomendação |
+|---|----------|--------------|
+| P1 | O subtítulo do frame diz "sem estornos" e o total do card é **líquido** de estornos (a Dashboard 06 P1) | Mudar o texto para "Recebido no ciclo, já descontados os estornos" ou aceitar o "sem estornos" do frame se o total não os descontar (decidir com a Dashboard 06 P1) |
+| P2 | O aviso de fechamento incompleto abre o **relatório** do fechamento incompleto, ou a Visão Geral da contagem | **Relatório do fechamento** (`contagem-relatorio`): ele lista os insumos que faltam |
+| P3 | O frame mostra os valores das compras **sem centavos** ("R$ 3.200") | **Com centavos** (`formatMoney`), como na Dashboard 08 P1 |
