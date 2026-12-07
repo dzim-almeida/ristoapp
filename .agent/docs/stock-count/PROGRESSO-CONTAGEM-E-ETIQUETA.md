@@ -122,12 +122,12 @@ Processo congelado pelo usuário no fim de 2026-12-06. Nenhuma sessão nova foi 
 
 ### 8.2. Em andamento
 
-- **Stock-Count 30 (C, parte 2):** sessão `session_015bxmAW6v934K9urXnZ7Dcx`, Sonnet, nível padrão. Estava escrevendo os schemas do CMV por ciclo. Sem migração; usa `hypothesis` (autorizado). Quando terminar, a spec 30 vai para `completed/` com seu commit.
+- ~~**Stock-Count 30 (C, parte 2)**~~ **Concluída (2026-12-07):** a spec está em `specs/stock-count/completed/` com status "Concluída (2026-12-07)" e já está no `origin` no commit `0f3298f` (`feat(stock-count): CMV by closed cycle and a count report without sales`), feito fora da sessão de registro. Sem migração; a `hypothesis` não entrou (Revisão 1 da spec). Registro original: sessão `session_015bxmAW6v934K9urXnZ7Dcx`, Sonnet, nível padrão.
 
 ### 8.3. Pendências de decisão do usuário
 
 1. ~~**Downgrade da `d9eac3448fcc` (Inventory 39)**~~ **Resolvida (2026-12-07):** o ciclo `downgrade -1` → `upgrade head` rodou no banco local e passou (Revisão 2 da spec).
-2. **Suíte completa da Inventory 40:** a última rodada completa (2708 passando, 2 falhas) foi antes de remover 2 testes obsoletos. Precisa de uma rodada completa no fim da série.
+2. ~~**Suíte completa da Inventory 40:**~~ **Resolvida (2026-12-07):** rodada completa em `464b1fe` (`TEST_DB=local uv run pytest`): 2703 passando, 0 falhando. Ainda vale uma rodada na verificação final (§8.5, item 7).
 
 ### 8.4. Pontos abertos do D4 (não bloqueiam a fila)
 
@@ -137,8 +137,8 @@ Processo congelado pelo usuário no fim de 2026-12-06. Nenhuma sessão nova foi 
 
 ### 8.5. Fila para retomar, nesta ordem
 
-1. **Concluir a Stock-Count 30 (C)**, se a sessão não tiver terminado. Conferir o `origin`, a suíte e o `check_harness.py`.
-2. **D5 (Sonnet, esforço alto):** `read_reversals` e `password` em `ValidateRequest` (decisão 172). Dependência da Inventory 38 atendida (`e144626`). Não tem migração.
+1. ~~**Concluir a Stock-Count 30 (C)**~~ **Concluído:** no `origin` no commit `0f3298f` (2026-12-07); spec em `completed/`.
+2. ~~**D5 (Sonnet, esforço alto):** `read_reversals` e `password` em `ValidateRequest` (decisão 172).~~ **Concluído (2026-12-07):** código em `3c18829`, merge no `origin` em `464b1fe`. O usuário aceitou a ordem nova do estorno (depois da gravação da baixa, na mesma transação, e não antes do plano): Revisão 9 da Stock-Count 16. A suíte completa do backend rodou em `464b1fe`: 2703 passando, 0 falhando (a falha de fuso de `test_report_api.py::test_direct_use_with_sales` foi corrigida em `631f965`).
 3. **D (Sonnet):** Stock-Count 31 e Production 22. Duas migrações, uma de cada vez. Cada `downgrade` precisa da confirmação do usuário.
 4. **E (Sonnet):** Operational 12 (perda pelo lote no aparelho, com PIN). Depende de 3, 5 e 7.
 5. **Revisão das specs de frontend 10 a 15 (Haiku):** incorporar os frames aprovados e as decisões 168 a 178. Executar a troca "Esperado" → "Estoque atual" no Figma (aprovada), que **não** foi feita ainda.
