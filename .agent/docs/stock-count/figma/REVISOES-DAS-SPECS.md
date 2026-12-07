@@ -123,3 +123,16 @@ Specs com nota de revisão nesta sessão: 07 (Rev. 5), 08 (Rev. 3), 09 (Rev. 5),
 | 2 | "ESPERADO VENDAS" e "CONSUMO ESPERADO" não decididos agora: não alterar o Figma nem as specs; registrar como **pendência de revisão da feature** (vamos rever depois) | Esta seção. Sem alteração no Figma |
 | 3 | Justificativa mínima de "Devolver ou justificar" (decisão 174): **10 caracteres**, sem mudar código | Stock-Count 19 (Revisão 9), caso 14 |
 | 4 | "Entrada na sobra" com custo **não exige justificativa** (decisão 175) | Stock-Count 19 (Revisão 9), caso 13, ajustado na implementação |
+
+### 8.4. Confirmações de textos (sessão filha da série, 2026-12-07)
+
+Registro feito a partir do pedido da sessão coordenadora, que relata a confirmação do usuário. Nenhum código foi alterado e o Figma não foi aberto nem alterado nesta sessão.
+
+| # | Texto | Situação | Código (divergências, não alteradas) | Figma |
+|---|-------|----------|--------------------------------------|-------|
+| 1 | "O estoque atual aparece durante a contagem." (cartão "Contagem aberta"; substitui "O saldo esperado aparece durante a contagem.") | Confirmado. Specs: Stock-Count 14, Revisão 4 e 5 | `frontend/src/features/stock-count/components/ModalityCards.vue:38` e o teste `ModalityCards.test.ts:15` ainda trazem "O saldo esperado aparece durante a contagem." | Precisa trocar a frase no frame do cartão "Contagem aberta". Não feito |
+| 2 | "o saldo esperado…" (frase da Medição aberta, Stock-Count 10, Revisão 7) | Mesma frase do item 1: Stock-Count 10, Revisão 8 | Sem código com a frase nova | Mesmo que o item 1 |
+| 3 | "Com saldo esperado" | Relatado como confirmado, **mas a redação confirmada não veio no pedido**. Nada foi registrado como texto novo | Não encontrada no código | Pendente: falta a redação confirmada |
+| 4 | "ESPERADO VENDAS" e "CONSUMO ESPERADO" | **Conflito, não registrado como confirmado.** O item 2 da §8.3 (mesmo dia) diz "não decididos agora". Falta o usuário dizer qual vale | "Consumo esperado" nos cartões de vendas (o `BaseStatCard` deixa em maiúsculas por CSS). "ESPERADO VENDAS" não aparece em tela: `CountReportView` não mostra vendas (decisão 147). Ainda consta na Stock-Count 21 (Frontend, §9.4 `ReportSemiTable`) | Sem alteração. Decisão pendente |
+
+Figma: precisa de atualização para o item 1 (e o item 2, se for a mesma frase). Não verificado nesta sessão.
