@@ -102,6 +102,9 @@ describe('MovementDrawer', () => {
     expect(panel.textContent).toContain('Validade / Descarte')
     expect(panel.textContent).toContain('Balanço de Auditoria')
     expect(kinds[0]!.getAttribute('aria-checked')).toBe('true')
+    // The waste card is "Perdas/Desperdício" (user decision, 2026-12-07); its description stays
+    expect(kinds[2]!.textContent).toContain('Perdas/Desperdício')
+    expect(kinds[2]!.textContent).toContain('Validade / Descarte')
     expect(fieldValue(panel, 'received-date')).toBe(now.date)
     expect(fieldValue(panel, 'received-time')).toBe(now.time)
 

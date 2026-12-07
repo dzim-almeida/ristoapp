@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Card de perda vira "Perdas/Desperdício" (Nova movimentação)
+
+**Módulos afetados:** transactions (frontend)
+
+### Alterado
+- O título do card de Perda da gaveta é "Perdas/Desperdício" (decisão do usuário), com o subtítulo "Validade / Descarte" mantido. As descartadas da contagem entram no livro como perdas (linhas WASTE), e o CMV as soma como perdas.
+- A lista, o selo "Perda" e o botão "Registrar perda" não mudaram.
+
+### Divergência em aberto
+- O frame "Nova Movimentação (Slide Lateral Light)" (`317:585`) ainda diz "Perda". Atualizar o Figma ou confirmar a decisão.
+
 ## 2026-12-07 — Tipo da movimentação em cartões com ícone (Nova Movimentação)
 
 **Módulos afetados:** transactions (frontend)

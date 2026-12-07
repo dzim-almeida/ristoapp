@@ -150,7 +150,7 @@ const withCost = computed(() => hasCost(values.value))
 const KIND_CARDS: { value: MovementKind; title: string; description: string; tone: IconTileTone; icon: Component }[] = [
   { value: 'purchase', title: 'Entrada', description: 'Recebimento / Compra', tone: 'success', icon: ArrowDown },
   { value: 'production_use', title: 'Saída', description: 'Consumo / Requisição', tone: 'brand', icon: ArrowUp },
-  { value: 'waste', title: 'Perda', description: 'Validade / Descarte', tone: 'brand', icon: Trash2 },
+  { value: 'waste', title: 'Perdas/Desperdício', description: 'Validade / Descarte', tone: 'brand', icon: Trash2 },
   { value: 'stock_adjustment', title: 'Ajuste', description: 'Balanço de Auditoria', tone: 'neutral', icon: Scale },
 ]
 const DIRECTION_OPTIONS: SegmentedOption[] = [
