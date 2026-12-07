@@ -113,7 +113,7 @@ Seta pontilhada: o gate (§4). Já concluídas e sem passo aqui: Inventory 43 (l
 | F1 | [NAV 03](../nav/completed/SPEC-03-ADMIN-HOME-NAV.md) — Painel só do admin, página inicial por papel | `nav` | nada | — | `tdd` |
 | F2 | [Dashboard 07](./completed/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) — base, cabeçalho, invólucro e estados | `dashboard` | B4 | F1 | `tdd`, `design` |
 | F3 | [Dashboard 08](./completed/SPEC-08-FRONT-FINANCIAL-DASHBOARD.md) — visão financeira | `dashboard` | B5 | F2 | `tdd`, `design` |
-| F4 | [Dashboard 14](../active/SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md) — evolução por contagem | `dashboard` | B6 | F3 | `tdd`, `design` |
+| F4 | [Dashboard 14](./completed/SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md) — evolução por contagem | `dashboard` | B6 | F3 | `tdd`, `design` |
 | F5 | [Dashboard 09](SPEC-09-FRONT-STOCK-DASHBOARD.md) — valor e saúde do estoque | `dashboard` | B7 | F2 | `tdd`, `design` |
 | F6 | [Dashboard 10](SPEC-10-FRONT-SALES-MENU-DASHBOARD.md) — vendas e cardápio | `dashboard` | B8 | F2, F3 (cores dos gráficos) | `tdd`, `design` |
 | F7 | [Dashboard 11](SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md) — produção e contagens | `dashboard` | B9 | F2 | `tdd`, `design` |

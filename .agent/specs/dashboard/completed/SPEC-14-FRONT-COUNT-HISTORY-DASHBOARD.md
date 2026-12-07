@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em andamento (2026-12-07): código e testes prontos sem atalhos; stories com axe e verificação visual adiadas para a passada final (Revisão 3) |
+| Status       | Concluída (2026-12-07), com as stories com axe e a verificação visual adiadas para a passada final (pedido do usuário) |
 | Camada       | Frontend (Vue 3 + TanStack Query) |
 | Dependências | Dashboard 13 (`GET /dashboard/count-history`), 07 (base, `DashboardSection`, `useDashboardSection`) e 08 (`variationSchema`, `revisionSchema`, `formatVariation`, `formatCycleShort`, tokens de cor, rota do relatório) |
 | Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 35, 49, 51, 61, 62, 83, 84, 87, 94, 113, 114 e 121; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 35, 49, 51, 61, 62, 83, 84, 87, 94, 113, 114 e 121; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+
+> **Revisão 4 (2026-12-07) — fechamento:** a spec sai de `active/`. **Revisão: stories+axe e verificação visual adiadas para a passada final (pedido do usuário).** Ficam como **não verificado**: stories com axe e a comparação com os frames D1, S1, S2, R1 e R2.
 
 > **Revisão 3 (2026-12-07) — implementação (sessão de frontend):** feita sem os atalhos ("Atalhos adiados"). Entregue: `history.schema.ts`, `useCountHistory` (sem ciclo na chave), `CountHistorySection` (estados e nota), `CountHistoryChart` (oito posições, slots vazios, eixo, dica no mouse e no foco com Esc, celular com quatro e toque), `CountHistoryDetail`, `useCompactScreen` (`max-width: 639px`), e a geometria em `utils.ts`. Divergências: (1) sem "Ver relatório ›" nem "Ver contagens" (atalhos adiados); (2) eixo sem ciclo positivo: passo de R$ 1 mil (teto R$ 3 mil), porque a regra do triplo não dá o "0 a 5 mil" do texto; (3) o detalhe do celular mostra a coluna tocada e, por padrão, a mais nova. **Pendentes para a passada final:** stories com axe e verificação visual (D1, S1, S2, R1, R2).
 
