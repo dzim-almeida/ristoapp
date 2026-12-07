@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, PENDINGS, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, PENDINGS, POT_LABEL, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
 import { LATER_ROUTES, signIn } from '../test-utils'
@@ -19,6 +19,17 @@ import ReviewView from './ReviewView.vue'
 
 const SENT = executionInProgress({ status: 'awaiting_validation', submitted_at: '2026-11-24T12:15:00Z', progress: { total: 15, counted: 14, pending: 0, excluded: 1 } })
 const [RECOUNT, SURPLUS, LABEL] = PENDINGS.required as [Pending, Pending, Pending]
+/** The pot of POT_LABEL weighed 1,25 kg over a balance of 1 kg (decision 153). */
+const POT: Pending = {
+  kind: 'pot_irregular',
+  item: { id: RESULT_ITEMS[4]!.id, name: RESULT_ITEMS[4]!.item.name },
+  label: { portion_id: POT_LABEL.portion_id, lot_code: POT_LABEL.lot_code, label: POT_LABEL.label, label_code: POT_LABEL.label_code },
+  quantity: '0.250',
+  tolerance: '0.050',
+  reason: null,
+  exit: null,
+  use_id: null,
+}
 /** No pending and no warning: the review of the old cases. */
 const CLEAR: Pendings = { ...PENDINGS, required: [], warnings: [] }
 const EXCLUDED = executionItem({
@@ -423,9 +434,44 @@ describe('ReviewView', () => {
       found_labels: [{ portion_id: LABEL.label!.portion_id, action: 'justify', reason: 'A porção continua usada na cozinha.' }],
       discards: [],
       unread_labels: [],
+      irregular_pots: [],
       read_reversals: [],
     })
     expect(router.currentRoute.value.name).toBe(RESULT_ROUTE_NAME)
+  })
+
+  it('keeps "Validar e baixar" off with an irregular pot, and sends the accepted weight with the new label (case 05)', async () => {
+    // Stock-Count 32 §16 · case 05, §10.2, §12 and decision 153 (revision 5: no frame)
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [POT] })
+    const labels = vi.spyOn(stockCountService, 'listItemLabels').mockResolvedValue([POT_LABEL])
+    const validate = vi.spyOn(stockCountService, 'validateExecution').mockResolvedValue(executionInProgress({ status: 'completed' }))
+    await mountView()
+    expect(validateButton().attributes()).toHaveProperty('disabled')
+
+    await openPendings()
+    buttonIn(pendingCard('pot_irregular'), 'Aceitar o peso')[0]!.click()
+    await flushPromises()
+    expect(labels).toHaveBeenCalledWith(SENT.id, POT.item.id)
+    const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1)!
+    expect(dialog.textContent).toContain('O pote pesou 1,25 kg, acima do saldo de 1 kg em mais de 5%.')
+    const reason = dialog.querySelector<HTMLTextAreaElement>('textarea')!
+    reason.value = 'Pote completado com molho do mesmo lote.'
+    reason.dispatchEvent(new Event('input'))
+    await flushPromises()
+    buttonIn(dialog, 'Aceitar o peso').at(-1)!.click()
+    await flushPromises()
+    expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('1 de 1 resolvidas')
+    dialogButton('Fechar').click()
+    await flushPromises()
+    expect(validateButton().attributes()).not.toHaveProperty('disabled')
+
+    await openValidate()
+    dialogButton('Validar e baixar').click()
+    await flushPromises()
+    expect(validate).toHaveBeenCalledWith(
+      SENT.id,
+      expect.objectContaining({ irregular_pots: [{ portion_id: POT_LABEL.portion_id, reason: 'Pote completado com molho do mesmo lote.', reissue_label: true }] }),
+    )
   })
 
   it('sends the reversal with the password typed at the validation; a wrong one writes nothing and clears the field (case 06)', async () => {

@@ -27,6 +27,8 @@
 
 > **Revisão 4 (2026-12-07):** senha do estorno só na validação (decisão do usuário, seguindo a recomendação); o modal D06c-3b não pede senha. O conflito com a §12 fica resolvido.
 
+> **Revisão 5 (2026-12-07):** pote com peso irregular implementado sem frame, pelo texto da spec (decisão do usuário): `IrregularPotDialog` com "Aceitar o peso" (motivo e "Emitir nova etiqueta", marcado) e "Pedir recontagem", e `irregular_pots` no corpo da validação (caso 05). Textos que a spec não dá: o título do diálogo usa o nome do bloco, "Pote com peso irregular"; o rótulo do campo é "Motivo"; o card resolvido diz "Peso aceito". F04n só confirmação, sem campo de justificativa e sem Devolver pela contagem (decisão do usuário): **não implementado**, porque o backend exige a justificativa (`FoundLabelIn` com `justify` pede `reason` de 10 caracteres, e a checagem do banco exige `outcome_reason` na etiqueta justificada); sem ela, a pendência fica aberta na validação. Precisa de decisão: mudar o backend (trilha completa) ou mandar um texto fixo. "Devolver pela contagem" já não aparecia. Continuam fora: o aviso "Imprima a nova etiqueta do lote {código}" no resultado (§10.4), "Sem medição no fechamento" e "Contar os que faltaram".
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; Revisão 1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).

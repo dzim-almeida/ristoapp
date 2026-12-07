@@ -14,8 +14,13 @@ export type LabelResolution =
   | { kind: 'reversal'; reason: string }
   | { kind: 'discard'; cause: DiscardCause; reason: string }
   | { kind: 'unread' }
+/** A pot weighed above its balance whose weight is accepted, with a reason; a new label is the default (decision 153). */
+export type PotResolution = { reason: string; reissueLabel: boolean }
 /** What the drawer shows for a pending that is resolved. */
-export type Resolution = { kind: 'surplus'; resolution: SurplusResolution } | { kind: 'label'; resolution: LabelResolution }
+export type Resolution =
+  | { kind: 'surplus'; resolution: SurplusResolution }
+  | { kind: 'label'; resolution: LabelResolution }
+  | { kind: 'pot'; resolution: PotResolution }
 
 const reasonOk = (reason: string) => reviewReasonSchema.safeParse(reason).success
 
@@ -28,6 +33,8 @@ export function useReviewState() {
   const surpluses = ref(new Map<string, SurplusResolution>())
   /** By portion. */
   const labels = ref(new Map<string, LabelResolution>())
+  /** By portion: the pots whose weight is accepted. */
+  const pots = ref(new Map<string, PotResolution>())
 
   function put<K, V>(map: Map<K, V>, key: K, value: V): Map<K, V> {
     return new Map(map).set(key, value)
@@ -66,6 +73,12 @@ export function useReviewState() {
     labels.value = put(labels.value, portionId, { kind: 'reversal', reason })
     return true
   }
+  /** "Aceitar o peso" (decision 153): false when the reason has fewer than 10 characters, and nothing is resolved. */
+  function acceptPot(portionId: string, reason: string, reissueLabel: boolean): boolean {
+    if (!reasonOk(reason)) return false
+    pots.value = put(pots.value, portionId, { reason, reissueLabel })
+    return true
+  }
   /** How many readings are reversed: the validation dialog asks the password only when there is one. */
   const reversalCount = (): number => [...labels.value.values()].filter((resolution) => resolution.kind === 'reversal').length
   function undoLabel(portionId: string): void {
@@ -76,6 +89,7 @@ export function useReviewState() {
   function undo(pending: Pending): void {
     if (pending.kind === 'surplus_above_tolerance') surpluses.value = without(surpluses.value, pending.item.id)
     else if (pending.kind === 'used_label_found' && pending.label) undoLabel(pending.label.portion_id)
+    else if (pending.kind === 'pot_irregular' && pending.label) pots.value = without(pots.value, pending.label.portion_id)
   }
   /** A recount or an exclusion starts the item again: its decisions go. */
   function forget(itemId: string): void {
@@ -87,6 +101,8 @@ export function useReviewState() {
     const portions = new Set(required.flatMap((pending) => (pending.kind === 'used_label_found' && pending.label ? [pending.label.portion_id] : [])))
     surpluses.value = new Map([...surpluses.value].filter(([itemId]) => items.has(itemId)))
     labels.value = new Map([...labels.value].filter(([portionId, resolution]) => resolution.kind === 'discard' || resolution.kind === 'unread' || portions.has(portionId)))
+    const potPortions = new Set(required.flatMap((pending) => (pending.kind === 'pot_irregular' && pending.label ? [pending.label.portion_id] : [])))
+    pots.value = new Map([...pots.value].filter(([portionId]) => potPortions.has(portionId)))
   }
 
   function resolutionOf(pending: Pending): Resolution | null {
@@ -97,6 +113,10 @@ export function useReviewState() {
     if (pending.kind === 'used_label_found' && pending.label) {
       const resolution = labels.value.get(pending.label.portion_id)
       return resolution ? { kind: 'label', resolution } : null
+    }
+    if (pending.kind === 'pot_irregular' && pending.label) {
+      const resolution = pots.value.get(pending.label.portion_id)
+      return resolution ? { kind: 'pot', resolution } : null
     }
     // A recount leaves the review once asked: it is never resolved here
     return null
@@ -121,6 +141,7 @@ export function useReviewState() {
         resolution.kind === 'discard' ? [{ portion_id: portionId, cause: resolution.cause, reason: resolution.reason }] : [],
       ),
       unread_labels: entries.flatMap(([portionId, resolution]) => (resolution.kind === 'unread' ? [{ portion_id: portionId }] : [])),
+      irregular_pots: [...pots.value].map(([portionId, resolution]) => ({ portion_id: portionId, reason: resolution.reason, reissue_label: resolution.reissueLabel })),
       read_reversals: reversals,
     }
     if (reversals.length > 0 && password !== undefined) body.password = password
@@ -134,6 +155,7 @@ export function useReviewState() {
     resolveUnread,
     justifyUsed,
     registerReversal,
+    acceptPot,
     reversalCount,
     undoLabel,
     undo,

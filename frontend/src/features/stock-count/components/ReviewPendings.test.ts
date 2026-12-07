@@ -12,6 +12,16 @@ import type { Pending, UnreadLabel } from '../types'
 import PendingsDrawer from './PendingsDrawer.vue'
 
 const [, SURPLUS, USED] = PENDINGS.required as [Pending, Pending, Pending]
+const POT: Pending = {
+  kind: 'pot_irregular',
+  item: { id: RESULT_ITEMS[4]!.id, name: 'Molho de Tomate Rústico' },
+  label: { portion_id: 'd3e4f5a6-b7c8-4d9e-8f0a-1b2c3d4e5f60', lot_code: 'L-0240', label: 'Lote inteiro', label_code: 'L-0240' },
+  quantity: '0.250',
+  tolerance: '0.050',
+  reason: null,
+  exit: null,
+  use_id: null,
+}
 const EXPIRED: UnreadLabel = {
   item: { id: RESULT_ITEMS[4]!.id, name: 'Molho de Tomate Rústico' },
   label: { portion_id: '11111111-2222-4333-8444-555555555555', lot_code: 'L-0250', label: 'Porção 4', label_code: 'L-0250-4' },
@@ -161,5 +171,41 @@ describe('PendingsDrawer', () => {
     await open({ pendings: [{ ...USED, exit: 'count' }], unreadLabels: [], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null })
     expect(buttonIn(card('used_label_found'), 'Estornar leitura')).toBeUndefined()
     expect(buttonIn(card('used_label_found'), 'Justificar')).toBeDefined()
+  })
+
+  it('a pot weighed above its balance: "Aceitar o peso" opens the dialog and "Pedir recontagem" asks the recount (case 05)', async () => {
+    // Stock-Count 32 §1 item 2, §10.2 and decision 153 (revision 5: no frame)
+    await open({
+      pendings: [POT],
+      unreadLabels: [],
+      resultOf: () => undefined,
+      resolutionOf: () => null,
+      labelResolutionOf: () => null,
+      onPot: (pending: Pending) => events.push(['pot', pending.label!.portion_id]),
+      onRecount: (pending: Pending) => events.push(['recount', pending.item.id]),
+    })
+    expect(card('pot_irregular').textContent).not.toContain('ainda não tem tela')
+    buttonIn(card('pot_irregular'), 'Aceitar o peso').click()
+    buttonIn(card('pot_irregular'), 'Pedir recontagem').click()
+    expect(events).toEqual([
+      ['pot', POT.label!.portion_id],
+      ['recount', POT.item.id],
+    ])
+  })
+
+  it('a pot whose weight is accepted is resolved and can be undone', async () => {
+    // Stock-Count 32 §10.2 and §12: the decision stays on the screen until the validation
+    await open({
+      pendings: [POT],
+      unreadLabels: [],
+      resultOf: () => undefined,
+      resolutionOf: () => ({ kind: 'pot', resolution: { reason: 'Pote completado com molho do mesmo lote.', reissueLabel: true } }),
+      labelResolutionOf: () => null,
+      onUndo: (pending: Pending) => events.push(['undo', pending.kind]),
+    })
+    expect(root().querySelector('[data-part="pendings-resolved"]')!.textContent).toContain('1 de 1 resolvidas')
+    expect(card('pot_irregular').querySelector('[data-part="resolution"]')!.textContent).toContain('Peso aceito')
+    buttonIn(card('pot_irregular'), 'Desfazer').click()
+    expect(events).toEqual([['undo', 'pot_irregular']])
   })
 })

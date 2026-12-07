@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-04: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Pote com peso irregular na conferência (Stock-Count 32, Revisão 5)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Pendência "Pote com peso irregular" resolvida na gaveta: "Aceitar o peso" abre o diálogo (`IrregularPotDialog`) com "O pote pesou {peso}, acima do saldo de {saldo} em mais de 5%.", o motivo (mínimo de 10 caracteres) e "Emitir nova etiqueta" (marcado); "Pedir recontagem" abre a recontagem do item. Sem frame: texto da spec (decisão do usuário). O peso vem da etiqueta lida na contagem; o saldo é o peso menos o excesso da pendência.
+- Validação com `irregular_pots` (`portion_id`, `reason`, `reissue_label`); "Validar e baixar" deixa de ficar bloqueado para sempre por um pote irregular.
+### Não implementado
+- F04n só confirmação (decisão do usuário de 2026-12-07): o backend exige a justificativa (`found_labels` com `justify` pede `reason` de 10 caracteres, e o banco exige `outcome_reason` na etiqueta justificada). Sem mudança de backend, a confirmação sem texto deixaria a pendência aberta na validação. O diálogo segue como estava, à espera da decisão.
+
 ## 2026-12-07 — Senha do estorno da leitura só na validação (Stock-Count 32, Revisão 4)
 **Módulos afetados:** stock-count (frontend)
 ### Alterado

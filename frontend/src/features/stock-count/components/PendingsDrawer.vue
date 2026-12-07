@@ -2,7 +2,7 @@
 // "Pendências para resolver" (F14n-A2, F15n; Stock-Count 32 §10.3, D3, D4 and D6). Each pending is
 // resolved on its card. The decisions stay on the screen until "Validar e baixar"; a recount leaves the
 // review. Nothing is written here: "Os lançamentos só são feitos ao validar a contagem."
-import { ArrowRight, RefreshCw } from '@lucide/vue'
+import { ArrowRight, CircleCheck, RefreshCw, Scale, Undo2 } from '@lucide/vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -32,6 +32,7 @@ const emit = defineEmits<{
   recount: [pending: Pending]
   entry: [pending: Pending, reason: string]
   kept: [pending: Pending]
+  pot: [pending: Pending]
   reverse: [pending: Pending]
   justify: [pending: Pending]
   undo: [pending: Pending]
@@ -59,6 +60,7 @@ const surplusOf = (pending: Pending) => {
   const resolution = resolutionOf(pending)
   return resolution?.kind === 'surplus' ? resolution.resolution : null
 }
+const potAccepted = (pending: Pending) => resolutionOf(pending)?.kind === 'pot'
 const labelOf = (pending: Pending) => {
   const resolution = resolutionOf(pending)
   return resolution?.kind === 'label' ? resolution.resolution : null
@@ -121,9 +123,18 @@ const labelOf = (pending: Pending) => {
             Ver movimentações deste insumo <ArrowRight class="size-3.5" aria-hidden="true" />
           </a>
 
-          <p v-if="pending.kind === 'pot_irregular'" data-part="pot-irregular" class="text-sm text-text-body">
-            Pote com peso irregular: a resolução ainda não tem tela nesta entrega (sem frame na rodada 5). A validação fica bloqueada até lá.
-          </p>
+          <template v-if="pending.kind === 'pot_irregular'">
+            <div v-if="potAccepted(pending)" class="flex items-center justify-between gap-3">
+              <span data-part="resolution" class="inline-flex items-center gap-1.5 text-sm font-semibold text-success-text">
+                <CircleCheck class="size-4" aria-hidden="true" />Peso aceito
+              </span>
+              <BaseButton variant="ghost" size="sm" :leading-icon="Undo2" @click="emit('undo', pending)">Desfazer</BaseButton>
+            </div>
+            <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <BaseButton :leading-icon="Scale" @click="emit('pot', pending)">Aceitar o peso</BaseButton>
+              <BaseButton variant="secondary" :leading-icon="RefreshCw" @click="emit('recount', pending)">Pedir recontagem</BaseButton>
+            </div>
+          </template>
           <template v-else-if="pending.kind === 'recount'">
             <BaseButton :leading-icon="RefreshCw" @click="emit('recount', pending)">Pedir recontagem</BaseButton>
           </template>

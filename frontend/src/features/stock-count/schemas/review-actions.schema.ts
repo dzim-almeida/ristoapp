@@ -43,6 +43,8 @@ export interface ValidateBody {
   found_labels: { portion_id: string; action: 'justify'; reason: string }[]
   discards: { portion_id: string; cause: string; reason: string }[]
   unread_labels: { portion_id: string }[]
+  /** The pots weighed above their balance whose weight is accepted, with a new label or not (decision 153); the backend defaults it to []. */
+  irregular_pots?: { portion_id: string; reason: string; reissue_label: boolean }[]
   /** The used labels whose reading is reversed; the password is checked here (D5, decision 172). */
   read_reversals: string[]
   password?: string

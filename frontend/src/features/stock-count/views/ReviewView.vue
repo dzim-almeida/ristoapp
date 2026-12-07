@@ -15,6 +15,7 @@ import EventTimeline from '../components/EventTimeline.vue'
 import ExcludeItemDialog from '../components/ExcludeItemDialog.vue'
 import ExecutionMenu from '../components/ExecutionMenu.vue'
 import FoundLabelDialog from '../components/FoundLabelDialog.vue'
+import IrregularPotDialog from '../components/IrregularPotDialog.vue'
 import PendingsDrawer from '../components/PendingsDrawer.vue'
 import RecountDialog from '../components/RecountDialog.vue'
 import UsedLabelJustifyDialog from '../components/UsedLabelJustifyDialog.vue'
@@ -34,6 +35,7 @@ import { useExcludedItems } from '../composables/useExcludedItems'
 import { useExcludeItem } from '../composables/useExcludeItem'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionEvents } from '../composables/useExecutionEvents'
+import { useItemLabels } from '../composables/useItemLabels'
 import { usePendings } from '../composables/usePendings'
 import { useRequestRecount } from '../composables/useRequestRecount'
 import { useResponsibles } from '../composables/useResponsibles'
@@ -183,6 +185,26 @@ function confirmReversal(reason: string): void {
 function confirmJustify(reason: string): void {
   if (justifyTarget.value?.label) state.justifyUsed(justifyTarget.value.label.portion_id, reason)
   justifyOpen.value = false
+}
+// The pot weighed above its balance (decision 153): its weight comes from the label read in the count
+const potTarget = ref<Pending | null>(null)
+const potOpen = ref(false)
+const potLabels = useItemLabels(
+  executionId,
+  computed(() => potTarget.value?.item.id ?? ''),
+  computed(() => potTarget.value !== null),
+)
+const potWeight = computed(() => potLabels.labels.data.value?.find((label) => label.portion_id === potTarget.value?.label?.portion_id)?.weight ?? null)
+function openPot(pending: Pending): void {
+  potTarget.value = pending
+  potOpen.value = true
+}
+function acceptPot(reason: string, reissueLabel: boolean): void {
+  if (potTarget.value?.label && state.acceptPot(potTarget.value.label.portion_id, reason, reissueLabel)) potOpen.value = false
+}
+function recountPot(): void {
+  potOpen.value = false
+  if (potTarget.value) recountPending(potTarget.value)
 }
 /** A surplus above the tolerance resolved on its card: "Entrada na sobra" needs a reason (the backend's rule). */
 function enterSurplus(pending: Pending, reason: string): void {
@@ -440,6 +462,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         @recount="recountPending"
         @entry="enterSurplus"
         @kept="keepSurplus"
+        @pot="openPot"
         @reverse="openReversal"
         @justify="openJustify"
         @undo="state.undo"
@@ -454,6 +477,15 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         :pending="reversalTarget"
         :unit="unitOf(reversalTarget.item.id)"
         @confirm="confirmReversal"
+      />
+      <IrregularPotDialog
+        v-if="potTarget"
+        v-model:open="potOpen"
+        :pending="potTarget"
+        :unit="unitOf(potTarget.item.id)"
+        :weight="potWeight"
+        @accept="acceptPot"
+        @recount="recountPot"
       />
       <UsedLabelJustifyDialog
         v-if="justifyTarget"

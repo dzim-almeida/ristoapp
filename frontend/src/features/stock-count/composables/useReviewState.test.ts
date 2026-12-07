@@ -8,8 +8,45 @@ const surplus = PENDINGS.required[1]! as Pending
 const used = PENDINGS.required[2]! as Pending
 const usedPortion = used.label!.portion_id
 const surplusItem = surplus.item.id
+const pot: Pending = {
+  kind: 'pot_irregular',
+  item: { id: surplusItem, name: 'Molho de Tomate Rústico' },
+  label: { portion_id: 'd3e4f5a6-b7c8-4d9e-8f0a-1b2c3d4e5f60', lot_code: 'L-0240', label: 'Lote inteiro', label_code: 'L-0240' },
+  quantity: '0.250',
+  tolerance: '0.050',
+  reason: null,
+  exit: null,
+  use_id: null,
+}
+const potPortion = pot.label!.portion_id
 
 describe('useReviewState', () => {
+  it('accepts the weight of an irregular pot with a reason and the new label, and sends it in irregular_pots (cases 04 and 05)', () => {
+    // Stock-Count 32 §10.2, §12 and decision 153
+    const state = useReviewState()
+    expect(state.resolutionOf(pot)).toBeNull()
+    expect(state.body(true, [])).toMatchObject({ irregular_pots: [] })
+    expect(state.acceptPot(potPortion, 'curto', true)).toBe(false)
+    expect(state.resolutionOf(pot)).toBeNull()
+    expect(state.acceptPot(potPortion, 'Pote completado com molho do mesmo lote.', false)).toBe(true)
+    expect(state.resolutionOf(pot)).toEqual({ kind: 'pot', resolution: { reason: 'Pote completado com molho do mesmo lote.', reissueLabel: false } })
+    expect(state.body(true, [])).toMatchObject({
+      irregular_pots: [{ portion_id: potPortion, reason: 'Pote completado com molho do mesmo lote.', reissue_label: false }],
+    })
+    state.undo(pot)
+    expect(state.resolutionOf(pot)).toBeNull()
+    expect(state.body(true, [])).toMatchObject({ irregular_pots: [] })
+  })
+
+  it('drops an accepted pot whose pending left the answer', () => {
+    const state = useReviewState()
+    state.acceptPot(potPortion, 'Pote completado com molho do mesmo lote.', true)
+    state.prune([pot])
+    expect(state.resolutionOf(pot)).not.toBeNull()
+    state.prune([])
+    expect(state.resolutionOf(pot)).toBeNull()
+  })
+
   it('sends a discarded label with its cause and its justification, and an unread one without them (case 04)', () => {
     const state = useReviewState()
     state.resolveDiscard('p-1', 'Vencida', 'Porção vencida, descartada antes da contagem.')
