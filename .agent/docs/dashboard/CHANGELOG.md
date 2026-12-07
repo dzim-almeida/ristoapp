@@ -1,5 +1,16 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 07 Base do painel no frontend (cabeçalho, seções e estados)
+**Módulos afetados:** dashboard (frontend)
+### Adicionado
+- `features/dashboard`: cliente do `GET /dashboard/context` e de cada seção (`useDashboardSection` com a chave pelos filtros do card), cabeçalho com "Posição de", ciclos e último ciclo fechado, invólucro de seção com os quatro estados, erro com "Tentar novamente", esqueleto da primeira carga e acesso negado (frame S6) dentro do layout.
+- Testes da base (utilitários, contrato, serviço, consultas, componentes, view e rota).
+### Alterado
+- A view do placeholder vira a página do painel, com as seis seções em paralelo; o conteúdo das seções segue nas specs 08 a 12 e 14.
+### Decisões
+- `retryOnce`: uma nova tentativa só para falha de rede ou de servidor; 4xx (como 403 `FORBIDDEN_ROLE`) é mostrado de imediato.
+- Sem `BaseIconTile` vermelho: o tom `amber` é o mais próximo (divergência intencional, registrada na Dashboard 07).
+
 ## 2026-12-07 — Dashboard 01 (reescrita) Ciclos fechados e `GET /dashboard/context`
 **Módulos afetados:** dashboard (backend)
 ### Adicionado

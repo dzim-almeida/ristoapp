@@ -18,14 +18,14 @@ Backend primeiro (B), frontend depois (F), como no roteiro. "Atalhos" são os de
 | B2 | [Inventory 45](../inventory/completed/SPEC-45-LOSSES-BY-CAUSE-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-07) |
 | B3 | [Sales 22](../sales/completed/SPEC-22-DASHBOARD-CONTRACT-SALES.md) | `sales` | Backend | Concluída (2026-12-07) |
 | B4 | [Dashboard 01](./completed/SPEC-01-MODULE-CYCLE-CONTEXT-DASHBOARD.md) | `dashboard` | Backend | Concluída (2026-12-07) |
-| B5 | [Dashboard 02](SPEC-02-FINANCIAL-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
+| B5 | [Dashboard 02](SPEC-02-FINANCIAL-DASHBOARD.md) | `dashboard` | Backend | Em andamento (código e testes prontos; stories e verificação visual pendentes) |
 | B6 | [Dashboard 13](SPEC-13-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
 | B7 | [Dashboard 03](SPEC-03-STOCK-DASHBOARD.md) | `dashboard` | Backend | Backlog (ajustada em 2026-12-07) |
 | B8 | [Dashboard 04](SPEC-04-SALES-MENU-DASHBOARD.md) | `dashboard` | Backend | Backlog (ajustada em 2026-12-07) |
 | B9 | [Dashboard 05](SPEC-05-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
 | B10 | [Dashboard 06](SPEC-06-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
 | F1 | [NAV 03](../nav/completed/SPEC-03-ADMIN-HOME-NAV.md) | `nav` | Frontend | Concluída (2026-12-07) |
-| F2 | [Dashboard 07](SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F2 | [Dashboard 07](../active/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
 | F3 | [Dashboard 08](SPEC-08-FRONT-FINANCIAL-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
 | F4 | [Dashboard 14](SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
 | F5 | [Dashboard 09](SPEC-09-FRONT-STOCK-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |

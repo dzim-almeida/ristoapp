@@ -18,7 +18,7 @@ Os caminhos aqui são conferidos por `python3 .agent/tools/check_harness.py --ch
 | `operational` | `backend/src/modules/operational/` | `frontend/src/features/operational/` | `.agent/docs/operational/` | `.agent/specs/operational/` |
 | `sales` | `backend/src/modules/sales/` | `frontend/src/features/sales/` | `.agent/docs/sales/` | `.agent/specs/sales/` |
 | `stock-count` | `backend/src/modules/stock_count/` | `frontend/src/features/stock-count/` | `.agent/docs/stock-count/` | `.agent/specs/stock-count/` |
-| `dashboard` (série em implementação) | `backend/src/modules/dashboard/` (Dashboard 01; só leitura, sem tabela) | `frontend/src/features/dashboard/` (provisório até a Dashboard 07) | `.agent/docs/dashboard/` | `.agent/specs/dashboard/` |
+| `dashboard` (série em implementação) | `backend/src/modules/dashboard/` (Dashboard 01; só leitura, sem tabela) | `frontend/src/features/dashboard/` (base da Dashboard 07; as seções ganham o conteúdo nas specs seguintes) | `.agent/docs/dashboard/` | `.agent/specs/dashboard/` |
 
 Notas:
 
