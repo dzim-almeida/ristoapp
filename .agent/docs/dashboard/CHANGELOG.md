@@ -17,6 +17,8 @@
 - Testes da base (utilitários, contrato, serviço, consultas, componentes, view e rota).
 ### Alterado
 - A view do placeholder vira a página do painel, com as seis seções em paralelo; o conteúdo das seções segue nas specs 08 a 12 e 14.
+### Não verificado (adiado para a passada final, pedido do usuário)
+- Stories com axe (`DashboardView.stories.ts`) e verificação visual contra os frames D1, S4, S5, S6, R1 e R2: **não verificado**.
 ### Decisões
 - `retryOnce`: uma nova tentativa só para falha de rede ou de servidor; 4xx (como 403 `FORBIDDEN_ROLE`) é mostrado de imediato.
 - Sem `BaseIconTile` vermelho: o tom `amber` é o mais próximo (divergência intencional, registrada na Dashboard 07).
