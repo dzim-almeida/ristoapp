@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Losses by cause of the cycle (Dashboard 08 §7.5): one bar split by the value of each cause. The
 // causes are not links: the Transactions screen has no shortcut per cause (decision D7).
-import { BaseEmptyState } from '@/shared/components'
+import CardEmpty from './CardEmpty.vue'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import type { LossesBlock } from '../schemas/financial.schema'
@@ -62,6 +62,6 @@ const warning = () => {
       </ul>
       <p class="text-xs text-text-muted">Cores identificam causas, não gravidade.</p>
     </template>
-    <BaseEmptyState v-else title="Nenhuma perda declarada no ciclo" />
+    <CardEmpty v-else title="Nenhuma perda declarada no ciclo" />
   </article>
 </template>

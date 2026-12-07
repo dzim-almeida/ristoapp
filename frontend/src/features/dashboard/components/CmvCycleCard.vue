@@ -21,7 +21,7 @@ const cutDay = (day: string) => formatDay(day)
   <article class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
     <div class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-1">
-        <h3 class="text-base font-semibold text-text">CMV do período</h3>
+        <h3 class="text-[15px] font-bold text-text">CMV do período</h3>
         <p class="text-sm text-text-muted">CMV Real do ciclo: o que saiu do estoque.</p>
       </div>
       <CycleSelect :cycles="props.cycles" :selected="props.cmv.cycle.execution_id" @select="(id) => emit('select', id)" />

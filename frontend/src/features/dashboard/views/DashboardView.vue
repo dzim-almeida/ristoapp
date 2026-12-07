@@ -39,7 +39,7 @@ const headerStatus = computed(() => stateOf(context))
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8" :aria-busy="firstLoad ? 'true' : undefined">
+  <div class="mx-auto flex w-full max-w-[1280px] flex-col gap-4 " :aria-busy="firstLoad ? 'true' : undefined">
     <DashboardForbidden v-if="forbidden" />
     <DashboardSkeleton v-else-if="firstLoad" />
     <template v-else>

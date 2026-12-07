@@ -13,13 +13,13 @@ const strip = useAlertStrip()
   <section
     v-else-if="strip.alerts.value.length > 0 || strip.failed.value"
     aria-label="Pede ação hoje"
-    class="flex flex-col gap-3 rounded-xl border border-amber-border bg-amber-soft px-4 py-3 md:flex-row md:items-center md:gap-4"
+    class="flex flex-col gap-3 rounded-xl border border-amber-border bg-amber-soft px-4 py-2.5 md:flex-row md:items-center md:gap-4"
   >
-    <p class="shrink-0 text-sm font-bold text-text">Pede ação hoje</p>
-    <ul v-if="strip.alerts.value.length > 0" class="flex flex-col gap-2 text-sm md:flex-row md:flex-wrap md:gap-x-5">
+    <p class="shrink-0 text-[13px] font-bold text-text">Pede ação hoje</p>
+    <ul v-if="strip.alerts.value.length > 0" class="flex flex-col gap-2 text-[13px] font-semibold md:flex-row md:flex-wrap md:gap-x-5">
       <li v-for="alert in strip.alerts.value" :key="alert.key" class="flex items-center gap-2">
         <span class="size-2 rounded-full" :class="alert.tone === 'danger' ? 'bg-danger-text' : 'bg-amber'" aria-hidden="true" />
-        <span :class="alert.tone === 'danger' ? 'text-danger-text' : 'text-text-body'">{{ alert.text }}</span>
+        <span :class="alert.tone === 'danger' ? 'text-danger-text' : 'text-text'">{{ alert.text }}</span>
       </li>
     </ul>
     <div v-if="strip.failed.value" class="flex flex-wrap items-center gap-3 text-sm">

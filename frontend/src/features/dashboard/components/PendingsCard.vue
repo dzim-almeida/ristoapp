@@ -3,7 +3,7 @@
 // for the shortcuts step (deferred, as in Dashboard 08).
 import { computed } from 'vue'
 
-import { BaseEmptyState } from '@/shared/components'
+import CardEmpty from './CardEmpty.vue'
 
 import type { PurchasesPending } from '../schemas/purchases-pending.schema'
 import { formatLocalDayMonth } from '../utils'
@@ -27,7 +27,7 @@ const cells = computed(() =>
   <article class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
     <div class="flex flex-col gap-1">
       <div class="flex items-center gap-2">
-        <h3 class="text-base font-semibold text-text">Pendências</h3>
+        <h3 class="text-[15px] font-bold text-text">Pendências</h3>
         <TimeBasisChip text="Hoje" />
       </div>
       <p class="text-sm text-text-muted">O que pede ação hoje, {{ formatLocalDayMonth(props.pendings.as_of) }}</p>
@@ -38,7 +38,7 @@ const cells = computed(() =>
       {{ props.pendings.incomplete_closing.missing_items === 1 ? 'insumo' : 'insumos' }}
     </p>
 
-    <BaseEmptyState v-if="props.pendings.total === 0 && !props.pendings.incomplete_closing" title="Nenhuma pendência" />
+    <CardEmpty v-if="props.pendings.total === 0 && !props.pendings.incomplete_closing" title="Nenhuma pendência" />
     <div v-else class="grid grid-cols-2 gap-3">
       <div v-for="cell in cells" :key="cell.key" class="flex items-center justify-between gap-2 rounded-lg border border-border p-3">
         <div class="flex flex-col gap-1">

@@ -3,7 +3,8 @@
 // The "a vencer" pill is the sum of the two last bands (decision 44).
 import { computed } from 'vue'
 
-import { BaseBadge, BaseEmptyState } from '@/shared/components'
+import { BaseBadge } from '@/shared/components'
+import CardEmpty from './CardEmpty.vue'
 
 import type { Stock } from '../schemas/stock.schema'
 
@@ -23,13 +24,13 @@ const bands = computed(() => [
   <article class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <h3 class="text-base font-semibold text-text">Riscos de vencimento</h3>
+        <h3 class="text-[15px] font-bold text-text">Riscos de vencimento</h3>
         <TimeBasisChip text="Hoje" />
       </div>
       <BaseBadge v-if="!zero" tone="neutral" size="md">{{ props.expiry.expiring_total }} lotes a vencer</BaseBadge>
     </div>
 
-    <BaseEmptyState v-if="zero" title="Nenhum lote em risco" />
+    <CardEmpty v-if="zero" title="Nenhum lote em risco" />
     <div v-else class="grid grid-cols-3 gap-3">
       <div v-for="band in bands" :key="band.label" class="flex flex-col gap-1 rounded-lg p-3" :class="band.tone">
         <span class="text-2xl font-bold">{{ band.count }}</span>

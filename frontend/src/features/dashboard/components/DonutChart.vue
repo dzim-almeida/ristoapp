@@ -23,9 +23,9 @@ const arcs = computed(() => {
 </script>
 
 <template>
-  <div class="relative size-44 shrink-0">
+  <div class="relative size-36 shrink-0">
     <svg viewBox="0 0 100 100" class="size-full -rotate-90" role="img" :aria-label="`Valor total ${total} distribuído por categoria`">
-      <circle cx="50" cy="50" :r="RADIUS" fill="none" class="stroke-surface-subtle" stroke-width="14" />
+      <circle cx="50" cy="50" :r="RADIUS" fill="none" class="stroke-surface-subtle" stroke-width="16" />
       <circle
         v-for="(arc, index) in arcs"
         :key="index"
@@ -33,14 +33,14 @@ const arcs = computed(() => {
         cy="50"
         :r="RADIUS"
         fill="none"
-        :class="arc.color.replace('bg-', 'stroke-')"
-        stroke-width="14"
+        :stroke="`var(--rs-${arc.color.replace('bg-', '')})`"
+        stroke-width="16"
         :stroke-dasharray="arc.dash"
         :stroke-dashoffset="arc.offset"
       />
     </svg>
     <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-      <span class="text-xs text-text-muted">Valor total</span>
+      <span class="text-[11px] text-text-muted">Valor total</span>
       <span class="text-sm font-bold text-text">{{ total }}</span>
     </div>
   </div>

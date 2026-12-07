@@ -2,7 +2,8 @@
 // "Desempenho de vendas" (Dashboard 10 §5.1): the most and least sold of the last closed cycle
 import { computed, ref } from 'vue'
 
-import { BaseEmptyState, BaseSegmentedControl, BaseSelect } from '@/shared/components'
+import { BaseSegmentedControl, BaseSelect } from '@/shared/components'
+import CardEmpty from './CardEmpty.vue'
 
 import type { SalesMenu, SalesPerformance } from '../schemas/sales-menu.schema'
 import { formatCycleDayMonth } from '../utils'
@@ -46,7 +47,7 @@ const withoutSales = computed(() => {
   <article class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex flex-col gap-1">
-        <h3 class="text-base font-semibold text-text">Desempenho de vendas</h3>
+        <h3 class="text-[15px] font-bold text-text">Desempenho de vendas</h3>
         <p v-if="cycle" class="text-sm text-text-muted">Unidades vendidas · ciclo {{ formatCycleDayMonth(cycle.start_day, cycle.end_day) }}</p>
         <p v-if="coverageText" class="text-xs text-amber">{{ coverageText }}</p>
       </div>
@@ -59,10 +60,10 @@ const withoutSales = computed(() => {
     </div>
 
     <template v-if="performance.state === 'no_sales'">
-      <BaseEmptyState title="Nenhuma venda lançada neste ciclo" />
+      <CardEmpty title="Nenhuma venda lançada neste ciclo" />
     </template>
     <template v-else-if="performance.state === 'no_window'">
-      <BaseEmptyState title="Sem dia de venda neste ciclo" description="Dois fechamentos no mesmo dia: o ciclo não tem dia de venda." />
+      <CardEmpty title="Sem dia de venda neste ciclo" description="Dois fechamentos no mesmo dia: o ciclo não tem dia de venda." />
     </template>
     <template v-else>
       <BaseSegmentedControl

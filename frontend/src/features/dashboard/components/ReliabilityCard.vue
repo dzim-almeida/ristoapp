@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // "Confiabilidade do estoque" (Dashboard 11 §5.2): the newest complete closing, with the surplus and the coverage of cost
-import { BaseEmptyState } from '@/shared/components'
+import CardEmpty from './CardEmpty.vue'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import type { ProductionCount } from '../schemas/production-count.schema'
@@ -12,13 +12,13 @@ const props = defineProps<{ data: ProductionCount['reliability'] }>()
 <template>
   <article class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
     <div class="flex flex-col gap-1">
-      <h3 class="text-base font-semibold text-text">Confiabilidade do estoque</h3>
+      <h3 class="text-[15px] font-bold text-text">Confiabilidade do estoque</h3>
       <p v-if="props.data.closing" class="text-sm text-text-muted">
         Fechamento do ciclo · {{ props.data.closing.code }} · {{ formatDay(props.data.closing.day) }} · completa
       </p>
     </div>
 
-    <BaseEmptyState v-if="props.data.state === 'no_closing'" title="Nenhuma contagem completa validada" />
+    <CardEmpty v-if="props.data.state === 'no_closing'" title="Nenhuma contagem completa validada" />
     <template v-else>
       <div class="flex flex-col gap-1 rounded-lg bg-surface-muted p-4">
         <span class="text-3xl font-bold text-text" :title="'Itens contados a mais que o saldo do livro-razão'">

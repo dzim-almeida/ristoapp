@@ -2,7 +2,8 @@
 // "CMV unitário do cardápio" (Dashboard 10 §5.2): the five dishes with the highest CMV% of the current sheet
 import { CircleAlert } from '@lucide/vue'
 
-import { BaseBadge, BaseEmptyState } from '@/shared/components'
+import { BaseBadge } from '@/shared/components'
+import CardEmpty from './CardEmpty.vue'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import { HEALTH_LABELS, HEALTH_TONES } from '../constants'
@@ -18,13 +19,13 @@ defineProps<{ menu: SalesMenu['menu_costs'] }>()
   <article class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
     <div class="flex flex-col gap-1">
       <div class="flex items-center gap-2">
-        <h3 class="text-base font-semibold text-text">CMV unitário do cardápio</h3>
+        <h3 class="text-[15px] font-bold text-text">CMV unitário do cardápio</h3>
         <TimeBasisChip text="Ficha atual" />
       </div>
       <p class="text-sm text-text-muted">Custo e preço por porção</p>
     </div>
 
-    <BaseEmptyState v-if="menu.total_dishes === 0" title="Nenhuma ficha com preço" />
+    <CardEmpty v-if="menu.total_dishes === 0" title="Nenhuma ficha com preço" />
     <template v-else>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[480px] text-sm">

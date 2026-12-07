@@ -3,7 +3,7 @@
 // It has no cycle filter, so the section does not take part in the cards' choices (decision 121).
 import { computed, ref, watch } from 'vue'
 
-import { BaseEmptyState } from '@/shared/components'
+import EmptyCard from './EmptyCard.vue'
 
 import { useCountHistory } from '../composables/useCountHistory'
 import { useCompactScreen } from '../composables/useCompactScreen'
@@ -47,14 +47,14 @@ const latest = computed(() => cycles.value[cycles.value.length - 1])
 <template>
   <DashboardSection
     label="EVOLUÇÃO POR CONTAGEM"
-    :note="state === 'ready' ? note : undefined"
+    :note="state === 'ready' ? note : state === 'empty' ? 'Aparece depois de duas contagens completas' : undefined"
     error-title="a evolução por contagem"
     :state="state"
     :retrying="history.isFetching.value"
     @retry="history.refetch()"
   >
     <template #empty>
-      <BaseEmptyState
+      <EmptyCard
         title="Ainda não há contagens para comparar"
         description="A evolução mostra o CMV Real de cada ciclo, até 8 ciclos. Valide a segunda contagem completa para ver a primeira coluna."
       />

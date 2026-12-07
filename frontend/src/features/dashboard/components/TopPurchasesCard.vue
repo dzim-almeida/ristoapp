@@ -3,7 +3,7 @@
 // the chosen cycle. The bar is drawing only (decision D4 of Dashboard 10): values stay text.
 import { computed } from 'vue'
 
-import { BaseEmptyState } from '@/shared/components'
+import CardEmpty from './CardEmpty.vue'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import type { PurchasesPending } from '../schemas/purchases-pending.schema'
@@ -22,7 +22,7 @@ const width = (value: string) => (maxValue.value === 0 ? 0 : (Number(value) / ma
   <article class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
     <div class="flex items-start justify-between gap-3">
       <div class="flex flex-col gap-1">
-        <h3 class="text-base font-semibold text-text">Maiores compras do período</h3>
+        <h3 class="text-[15px] font-bold text-text">Maiores compras do período</h3>
         <p v-if="props.purchases.cycle" class="text-sm text-text-muted">
           Recebido no ciclo, estornos descontados · total de {{ formatMoney(props.purchases.total_value) }}
         </p>
@@ -35,8 +35,8 @@ const width = (value: string) => (maxValue.value === 0 ? 0 : (Number(value) / ma
       />
     </div>
 
-    <BaseEmptyState v-if="props.purchases.state === 'no_cycle'" title="Aparece depois da segunda contagem completa" />
-    <BaseEmptyState v-else-if="props.purchases.state === 'no_purchases'" title="Nenhuma compra neste ciclo" />
+    <CardEmpty v-if="props.purchases.state === 'no_cycle'" title="Aparece depois da segunda contagem completa" />
+    <CardEmpty v-else-if="props.purchases.state === 'no_purchases'" title="Nenhuma compra neste ciclo" />
     <ol v-else class="flex flex-col gap-3">
       <li v-for="row in props.purchases.top" :key="row.stock_item_id" class="flex flex-col gap-1">
         <div class="flex items-center justify-between gap-3 text-sm">
