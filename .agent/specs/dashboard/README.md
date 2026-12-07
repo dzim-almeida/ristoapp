@@ -29,7 +29,7 @@ Backend primeiro (B), frontend depois (F), como no roteiro. "Atalhos" são os de
 | F3 | [Dashboard 08](./completed/SPEC-08-FRONT-FINANCIAL-DASHBOARD.md) | `dashboard` | Frontend | Concluída (2026-12-07); stories, axe e verificação visual não verificados, adiados para a passada final |
 | F4 | [Dashboard 14](./completed/SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Frontend | Concluída (2026-12-07); stories, axe e verificação visual não verificados, adiados para a passada final |
 | F5 | [Dashboard 09](./completed/SPEC-09-FRONT-STOCK-DASHBOARD.md) | `dashboard` | Frontend | Concluída (2026-12-07); stories, axe e verificação visual não verificados, adiados para a passada final |
-| F6 | [Dashboard 10](SPEC-10-FRONT-SALES-MENU-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F6 | [Dashboard 10](./completed/SPEC-10-FRONT-SALES-MENU-DASHBOARD.md) | `dashboard` | Frontend | Concluída (2026-12-07); stories, axe e verificação visual não verificados, adiados para a passada final |
 | F7 | [Dashboard 11](SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
 | F8 | [Dashboard 12](SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
 | F9 | [Dashboard 15](SPEC-15-FRONT-ALERT-STRIP-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |

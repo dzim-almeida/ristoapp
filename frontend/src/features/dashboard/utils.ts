@@ -171,3 +171,15 @@ export function formatPositionNote(asOf: string, lastCompleteDay?: string): stri
   const position = `Posição de ${formatPosition(asOf)}`
   return lastCompleteDay ? `${position} · última contagem completa em ${formatDay(lastCompleteDay)}` : position
 }
+
+/** "96", "72,5": a quantity as text without the zeros the API keeps (3 places). Never a number. */
+export function formatQuantity(value: string): string {
+  const [integer, fraction = ''] = value.split('.')
+  const trimmed = fraction.replace(/0+$/, '')
+  return trimmed ? `${integer},${trimmed}` : integer
+}
+
+/** "40,9%" from the API's "40.9": the CMV percent as the screen writes it. */
+export function formatCmvPercent(value: string): string {
+  return `${value.replace('.', ',')}%`
+}

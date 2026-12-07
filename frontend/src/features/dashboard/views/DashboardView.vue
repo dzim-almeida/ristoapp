@@ -15,7 +15,9 @@ import { useDashboardSection } from '../composables/useDashboardSection'
 import { useCountHistory } from '../composables/useCountHistory'
 import { useFinancial } from '../composables/useFinancial'
 import CountHistorySection from '../components/CountHistorySection.vue'
+import SalesMenuSection from '../components/SalesMenuSection.vue'
 import StockSection from '../components/StockSection.vue'
+import { useSalesMenu } from '../composables/useSalesMenu'
 import { useStock } from '../composables/useStock'
 import FinancialSection from '../components/FinancialSection.vue'
 import type { SectionState } from '../types'
@@ -26,14 +28,14 @@ const noFilter: Ref<Record<string, string | undefined>> = ref({})
 
 const context = useDashboardContext()
 const financial = useFinancial()
-const salesMenu = useDashboardSection('sales-menu', sectionSchema, noFilter, { keepPrevious: true })
 const productionCount = useDashboardSection('production-count', sectionSchema, noFilter)
 const purchasesPending = useDashboardSection('purchases-pending', sectionSchema, noFilter, { keepPrevious: true })
 
 const stock = useStock()
-const sections = [salesMenu, productionCount, purchasesPending]
+const sections = [productionCount, purchasesPending]
 const countHistory = useCountHistory()
-const all = [context, financial, countHistory, stock, ...sections]
+const salesMenu = useSalesMenu()
+const all = [context, financial, countHistory, stock, salesMenu, ...sections]
 
 const isForbidden = (error: unknown) => toApiError(error).code === 'FORBIDDEN_ROLE'
 const forbidden = computed(() => all.some((query) => isForbidden(query.error.value)))
@@ -61,15 +63,7 @@ const headerStatus = computed(() => stateOf(context))
 
       <StockSection />
 
-      <DashboardSection
-        label="VENDAS E CARDÁPIO"
-        error-title="vendas e cardápio"
-        :state="stateOf(salesMenu)"
-        :retrying="salesMenu.isFetching.value"
-        @retry="salesMenu.refetch()"
-      >
-        <div data-slot="sales-menu" />
-      </DashboardSection>
+      <SalesMenuSection />
 
       <DashboardSection
         label="PRODUÇÃO E CONTAGENS"

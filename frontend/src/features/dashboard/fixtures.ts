@@ -169,3 +169,48 @@ export const STOCK_EMPTY: Stock = {
   below_minimum: { total: 0, out_of_stock: 0, below_minimum_with_balance: 0 },
   expiry: { as_of: '2026-12-07T12:40:00Z', expired: 0, within_24h: 0, in_2_to_3_days: 0, expiring_total: 0 },
 }
+
+// Sales and menu (Dashboard 04 §5): with sales in a cycle, and with uses_sales but no sale in the cycle.
+import type { SalesMenu } from './schemas/sales-menu.schema'
+
+const RECIPE = (n: number) => `4c5d6e7f-8091-4a2b-9c3d-00000000000${n}`
+
+const MENU_ROWS = [
+  { recipe_id: RECIPE(1), code: 'F-012', name: 'Risoto de cogumelos', category_name: 'Massas', cost_per_portion: '18.40', menu_price: '45.00', profit: '26.60', cmv_percent: '40.9', health: 'alert' as const, missing_cost: false },
+  { recipe_id: RECIPE(2), code: 'F-007', name: 'Picanha na chapa', category_name: 'Carnes', cost_per_portion: '24.10', menu_price: '69.00', profit: '44.90', cmv_percent: '34.9', health: 'balanced' as const, missing_cost: true },
+  { recipe_id: RECIPE(3), code: 'F-003', name: 'Salada caesar', category_name: 'Entradas', cost_per_portion: '6.20', menu_price: '28.00', profit: '21.80', cmv_percent: '22.1', health: 'profitable' as const, missing_cost: false },
+]
+
+const PERFORMANCE_TOP = [
+  { rank: 1, kind: 'recipe' as const, target_id: RECIPE(1), name: 'Risoto de cogumelos', quantity: '96.000' },
+  { rank: 2, kind: 'recipe' as const, target_id: RECIPE(2), name: 'Picanha na chapa', quantity: '72.500' },
+  { rank: 3, kind: 'resale_item' as const, target_id: RECIPE(3), name: 'Refrigerante lata', quantity: '60.000' },
+]
+
+export const SALES_MENU_READY: SalesMenu = {
+  generated_at: '2026-12-07T12:40:00Z',
+  cycle: CONTEXT_8_CYCLES.cycles[0],
+  uses_sales: true,
+  category: 'all',
+  category_options: [{ id: '9a0b1c2d-3e4f-4a5b-8c6d-000000000001', name: 'Carnes' }],
+  performance: {
+    state: 'ready',
+    coverage: { covered_days: 7, days: 7, gaps: [], missing_days: [] },
+    counted_postings: 7,
+    left_out_postings: 0,
+    total_groups: 3,
+    top: PERFORMANCE_TOP,
+    bottom: [],
+    dishes_without_sales: 0,
+  },
+  menu_costs: { total_dishes: 3, missing_cost_count: 1, dishes: MENU_ROWS },
+}
+
+/** Uses sales, but no sale in the cycle (frame P2-A): the cardápio takes the whole row. */
+export const SALES_MENU_NO_SALES: SalesMenu = {
+  ...SALES_MENU_READY,
+  performance: { ...SALES_MENU_READY.performance!, state: 'no_sales', coverage: null, top: [], total_groups: 0, dishes_without_sales: null },
+}
+
+/** Never sold: no performance block (decision 42), the menu takes the whole row. */
+export const SALES_MENU_NEVER_SOLD: SalesMenu = { ...SALES_MENU_READY, uses_sales: false, performance: null }

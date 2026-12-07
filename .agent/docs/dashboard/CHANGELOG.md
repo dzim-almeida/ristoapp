@@ -1,5 +1,14 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 10 Vendas e cardápio (frontend, sem atalhos)
+**Módulos afetados:** dashboard (frontend)
+### Adicionado
+- `features/dashboard`: consulta do `GET /dashboard/sales-menu` com a categoria local da seção, card "Desempenho de vendas" (ranking, filtro de categoria, mais e menos vendidos, cobertura), card "CMV unitário do cardápio" (cinco fichas por CMV%, com a classificação e o aviso de custo incompleto) e o layout de quem nunca lançou venda ("CARDÁPIO", sem convite).
+### Não verificado (passada final, pedido do usuário)
+- Stories com axe e verificação visual (D1, R1, R2).
+### Decisões
+- Sem atalhos nesta etapa. A tabela do cardápio é `<table>` simples, e não `BaseTable` (divergência registrada na Dashboard 10, a confirmar na passada final).
+
 ## 2026-12-07 — Dashboard 09 Valor e saúde do estoque (frontend, sem atalhos)
 **Módulos afetados:** dashboard (frontend)
 ### Adicionado

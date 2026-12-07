@@ -47,3 +47,11 @@ export function lossCategoryKey(category: string): string {
 
 /** Colors of the stock donut in the order of the categories (Dashboard 09 §5.1, decision 62). */
 export const DONUT_COLORS = ['bg-chart-real', 'bg-chart-green', 'bg-chart-mustard', 'bg-chart-blue', 'bg-chart-grey'] as const
+
+/** Labels and tones of the classification of a dish (Dashboard 10 §5.2, decision 51). */
+export const HEALTH_LABELS: Record<string, string> = { profitable: 'Lucrativo', balanced: 'Equilibrado', alert: 'Alerta' }
+export const HEALTH_TONES: Record<string, 'success' | 'neutral' | 'danger'> = {
+  profitable: 'success',
+  balanced: 'neutral',
+  alert: 'danger',
+}

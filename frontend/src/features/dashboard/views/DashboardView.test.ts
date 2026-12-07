@@ -10,7 +10,7 @@ import { http } from '@/shared/api/client'
 import { ApiError } from '@/shared/api/errors'
 import { configureSession } from '@/shared/api/session'
 
-import { CONTEXT_8_CYCLES, FINANCIAL_READY, HISTORY_8, STOCK_READY } from '../fixtures'
+import { CONTEXT_8_CYCLES, FINANCIAL_READY, HISTORY_8, SALES_MENU_READY, STOCK_READY } from '../fixtures'
 import { dashboardService } from '../service'
 
 import DashboardView from './DashboardView.vue'
@@ -42,6 +42,7 @@ describe('DashboardView', () => {
     mock.onGet('/dashboard/financial').reply(200, { success: true, data: FINANCIAL_READY })
     mock.onGet('/dashboard/stock').reply(200, { success: true, data: STOCK_READY })
     mock.onGet('/dashboard/count-history').reply(200, { success: true, data: HISTORY_8 })
+    mock.onGet('/dashboard/sales-menu').reply(200, { success: true, data: SALES_MENU_READY })
     for (const name of SECTIONS.filter((name) => name !== 'financial')) mock.onGet(`/dashboard/${name}`).reply(200, { success: true, data: { ok: true } })
   })
 
@@ -81,7 +82,7 @@ describe('DashboardView', () => {
     const { wrapper } = mountView()
     await vi.waitFor(() => expect(wrapper.text()).toContain('Não foi possível carregar o estoque'))
     expect(wrapper.text()).toContain('CMV do período')
-    expect(wrapper.find('[data-slot="sales-menu"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('VENDAS E CARDÁPIO')
   })
 
   it('a failed financial answer hides the four cards of the top', async () => {
@@ -97,7 +98,9 @@ describe('DashboardView', () => {
     // so the boundary of the service throws the ApiError the real client would produce
     vi.spyOn(dashboardService, 'getSection').mockImplementation(async (name) => {
       if (name === 'stock') throw new ApiError(403, 'FORBIDDEN_ROLE', 'x')
-      return name === 'financial' ? FINANCIAL_READY : { ok: true }
+      if (name === 'financial') return FINANCIAL_READY
+      if (name === 'sales-menu') return SALES_MENU_READY
+      return { ok: true }
     })
     const { wrapper } = mountView()
     await vi.waitFor(() => expect(wrapper.text()).toContain('Você não tem acesso ao painel'))
