@@ -14,6 +14,8 @@
 
 > **Revisão 4 (2026-12-04) — Stock-Count 22:** a Revisão 2 se cumpre: o código, as rotas e as tabelas da separação (`stock_separations`) foram apagados, e as etiquetas `separated` voltaram para `stored`. As rotas da separação seguem `404` no aparelho e agora também no app.
 
+> **Revisão 5 (2026-12-07) — Operational 12:** perda pelo lote com PIN (`POST /inventory/lots/{lot_id}/losses`); toda gravação no livro do aparelho exige PIN (decisão 161 da contagem).
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-02) |

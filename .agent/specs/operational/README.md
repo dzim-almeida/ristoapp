@@ -28,7 +28,7 @@ Specs do módulo `operational`:
 | Operational 09 | [`SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md`](./completed/SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) | Backend | Concluída (2026-12-02) | 05, Inventory 29, 30 e 33, Production 20 (série da contagem e da etiqueta) |
 | Operational 11 | [`SPEC-11-BATCH-LEFTOVER-INDEX-OPERATIONAL.md`](./completed/SPEC-11-BATCH-LEFTOVER-INDEX-OPERATIONAL.md) | Backend | Concluída (2026-12-03) | 09 |
 | Operational 10 | [`SPEC-10-FRONT-DEVICE-KITCHEN-OPERATIONAL.md`](./completed/SPEC-10-FRONT-DEVICE-KITCHEN-OPERATIONAL.md) | Frontend | Concluída (2026-12-04) | 09, 11, Inventory 32 e 34, Transactions 20, Production 21 |
-| Operational 12 | [`SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md`](./SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md) | Backend | Backlog | Inventory 38 e 39, Production 22 (série dos ciclos de fechamento, [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)) |
+| Operational 12 | [`SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md`](./completed/SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md) | Backend | Concluída (2026-12-07) | Inventory 38 e 39, Production 22 (série dos ciclos de fechamento, [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)) |
 | Operational 13 | [`SPEC-13-FRONT-DEVICE-ITEMS-LOSS-OPERATIONAL.md`](./SPEC-13-FRONT-DEVICE-ITEMS-LOSS-OPERATIONAL.md) | Frontend | Backlog (aguarda o design) | 12, Inventory 38, 39 e 42, Production 23, Transactions 21 |
 
 A série dos ciclos de fechamento (decisões 142 a 167) tem a ordem no [índice do `stock-count`](../stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-planejada).

@@ -118,6 +118,23 @@ async def discard_lot(
     )
 
 
+@router.post("/inventory/lots/{lot_id}/losses", response_model=SuccessResponse[inventory.AnyLotOut])
+async def register_lot_loss(
+    lot_id: uuid.UUID,
+    device: DeviceContext,
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.LotLossRequest))],
+    counter_session: CounterSession,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[inventory.AnyLotOut]:
+    """Count decision 162: the labels lost, or the whole pot, with the cook's PIN. The inventory
+    commits, as in discard_lot; the cook gets LotCookOut. The justification stays out of the event."""
+    operator, payload = body
+    author = await _confirm(session, counter_session, device, operator, "lot_loss", lot_id=lot_id)
+    return SuccessResponse(
+        data=await inventory.register_lot_loss(session, author.security, lot_id, payload, device_id=author.device_id)
+    )
+
+
 # --- labels and the loss of a raw item (Operational 09) ------------------------------------------------
 
 

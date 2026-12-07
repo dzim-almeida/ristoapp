@@ -1,6 +1,6 @@
 # Operational — Resumo da implementação
 
-_Última atualização: 2026-12-04 (Stock-Count 22: a separação apagada do backend; Operational 10: telas do aparelho); 2026-12-02 (Operational 09: etiquetas em lote com PIN no fim, perdas e movimentações; a separação saiu do aparelho)_
+_Última atualização: 2026-12-07 (Operational 12: perda pelo lote com PIN e teste de contrato "sem PIN não grava no livro"); 2026-12-04 (Stock-Count 22: a separação apagada do backend; Operational 10: telas do aparelho); 2026-12-02 (Operational 09: etiquetas em lote com PIN no fim, perdas e movimentações; a separação saiu do aparelho)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -13,6 +13,7 @@ _Última atualização: 2026-12-04 (Stock-Count 22: a separação apagada do bac
 | Backend | Leituras do aparelho (produção, lotes, insumos, fichas; a separação saiu na 09 e foi apagada na Stock-Count 22) e `GET /operators` em ordem LIFO | 03 |
 | Backend | Gravações declaradas: abertura e reimpressão (separação e devolução saíram na 09) | 04 |
 | Backend | Ações com PIN: concluir, cancelar (sem uso e perda), descartar lote | 05 |
+| Backend | Perda pelo lote com PIN (`POST /inventory/lots/{lot_id}/losses`, resposta `LotCookOut`) e teste de contrato: toda gravação do aparelho no livro exige PIN | 12 |
 | Backend | Etiquetas em lote com PIN no fim (leitura, devolução e sobra, tudo ou nada), leitura da etiqueta, perda declarada com PIN e movimentações das últimas 12 h; a separação saiu do aparelho | 09 |
 | Frontend | Componentes do aparelho: `PinInput`, `PinPad`, `OperatorStrip`, `OperatorGrid`, `useTouchInput` e `DeviceLayout` | UI 11–13 |
 | Frontend | Área `/dispositivo` (cliente `deviceHttp`, `meta.device`, menu próprio); a home abre Produções | NAV-02, Production 19 |
