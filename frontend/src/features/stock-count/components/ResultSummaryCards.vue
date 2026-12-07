@@ -34,10 +34,11 @@ const cards = computed(() => {
       { key: 'surplus', label: 'Sobras', value: formatSigned(current.surplus_value, 'money'), tone: adjustmentTone(current.surplus_value), caption: plural(current.surplus_count, 'item', 'itens') },
       {
         key: 'net',
-        label: 'Líquido',
+        label: 'Diferença total',
         value: formatSigned(current.net_value, 'money'),
         tone: adjustmentTone(current.net_value),
-        caption: current.items_without_cost ? `${plural(current.items_without_cost, 'item sem custo fica fora', 'itens sem custo ficam fora')}` : 'Faltas e sobras somadas',
+        // The Figma (validation) has no subtitle; the note stays only when items without cost are left out
+        caption: current.items_without_cost ? `${plural(current.items_without_cost, 'item sem custo fica fora', 'itens sem custo ficam fora')}` : '',
       },
     )
   } else {
@@ -67,7 +68,7 @@ const cards = computed(() => {
         <AccuracyValue :accuracy="summary?.accuracy ?? null" :text="card.value" />
       </p>
       <p v-else :class="['text-2xl font-bold tabular-nums', colors[card.tone]]">{{ card.value }}</p>
-      <p class="text-xs text-text-muted">{{ card.caption }}</p>
+      <p v-if="card.caption" class="text-xs text-text-muted">{{ card.caption }}</p>
     </div>
   </section>
 </template>
