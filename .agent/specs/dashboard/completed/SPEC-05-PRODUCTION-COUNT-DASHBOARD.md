@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Dashboard 01 (`load_cycles`, `pick_cycle`, `CycleRef`); Production 24 (`get_yield_summary`); Stock-Count 33 (`get_closings`, `get_count_report`, `CycleOut`) |
 | Bloqueia     | Dashboard 11 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 46, 49, 86, 88, 89, 108, 110, 111, 112 e 121; frames D1 (`1913:1251`) e S3 (`1927:1453`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 21 a 25, 46, 49, 86, 88, 89, 108, 110, 111, 112 e 121; frames D1 (`1913:1251`) e S3 (`1927:1453`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
 > **Revisão 3 (2026-12-07) — ADR-003, decisões 108, 110 e 111 e frame D1:** era "Produção e contagem" por período de dias, com o "não explicado", as "sobras" e os 3 maiores por insumo tirados do relatório da contagem. (1) O **rendimento** segue o **último ciclo fechado** (decisões 86 e 121), com a janela de instantes `[from_at, to_at)` que a Dashboard 01 devolve em `CycleRef` e a Production 24 consome (Revisão 3 dela). (2) A **confiabilidade** passa a ser **o fechamento do ciclo**: a última contagem completa é só o fechamento completo e não estornado (decisão 111), sem a "última validada" parcial. (3) Sai o "não explicado" e o top 3 (decisão 108: a comparação com vendas está desligada, o relatório não os calcula para o uso direto); sai o `uses_sales` e o `direct_without_sales`. (4) **"Sobras encontradas"** é `parts.surpluses` do ciclo que o fechamento termina, e **sobras mantidas na contagem não entram** (decisão 110). (5) O frame D1 mostra "Insumos contados no fechamento" e "Insumos sem custo (valem zero)". O texto anterior está no git: `git show 2f074a4:.agent/specs/dashboard/SPEC-05-PRODUCTION-COUNT-DASHBOARD.md`.
+
+> **Revisão 4 (2026-12-07) — implementação (B9 do roteiro):** (1) `CLOSINGS_LOOKUP` já existia em `constants.py` (criada na Dashboard 03). (2) O campo `yield_` do schema sai como `yield` por `serialization_alias` (as respostas do FastAPI usam o alias). (3) **P1 conferida:** `counted_items` é `len(report.items)`; num fechamento sobre todos os insumos o relatório traz todos (o item que nunca teve custo, como o sal do teste, conta em `cost_missing_items`). (4) **Caso 19** usa um `monkeypatch` do `get_count_report` que levanta `COUNT_REVERSED` (a janela de corrida real não se reproduz em teste). (5) **Caso 21:** teto de 50 consultas (o `stock_count` faz consultas por ciclo no `load_cycles`).
 
 ---
 
@@ -126,12 +128,12 @@ O fechamento usado **não** é o último fechamento, e sim o último **completo*
 
 ## 9. Critérios de aceite
 
-- [ ] O contador "N de M" e as três faixas somam `total`, e a lista de Produções dos atalhos abre com a mesma população, na janela do ciclo.
-- [ ] A confiabilidade mostra o fechamento completo e não estornado mais novo; parcial, incompleto e estornado não a mudam.
-- [ ] `surplus_value` é igual a `parts.surpluses` do ciclo do fechamento e não conta sobras mantidas.
-- [ ] Sem ciclo fechado: `yield.state == "no_cycle"`; sem fechamento completo: `reliability.state == "no_closing"`; sem ordem: `no_orders`.
-- [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] O contador "N de M" e as três faixas somam `total`, e a lista de Produções dos atalhos abre com a mesma população, na janela do ciclo.
+- [x] A confiabilidade mostra o fechamento completo e não estornado mais novo; parcial, incompleto e estornado não a mudam.
+- [x] `surplus_value` é igual a `parts.surpluses` do ciclo do fechamento e não conta sobras mantidas.
+- [x] Sem ciclo fechado: `yield.state == "no_cycle"`; sem fechamento completo: `reliability.state == "no_closing"`; sem ordem: `no_orders`.
+- [x] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 
