@@ -12,6 +12,7 @@ from tests.modules.stock_count.conftest import error, start_count, unit
 from tests.modules.stock_count.test_count_labels_api import read
 from tests.modules.stock_count.test_count_markers_api import submit
 from tests.modules.stock_count.test_write_off_api import (  # noqa: F401
+    EXECUTIONS_URL,
     count_lines,
     label_row,
     measured,
@@ -24,6 +25,7 @@ from tests.modules.stock_count.test_write_off_api import (  # noqa: F401
 
 pytestmark = pytest.mark.anyio
 
+LOTS_URL = "/api/v1/inventory/lots"
 REASON = "Pote reenchido na câmara"
 
 
@@ -231,3 +233,48 @@ async def test_a_validation_repeated_after_accepting_a_pot_writes_once(client, a
     assert len(await count_lines(db_session, sauce)) == 1
     events = await db_session.scalars(select(StockCountEvent).where(StockCountEvent.event_type == "pot_accepted"))
     assert len(events.all()) == 1
+
+
+async def events_of(client, headers, execution, event_type: str) -> list[dict]:
+    response = await client.get(f"{EXECUTIONS_URL}/{execution['id']}/events", headers=headers)
+    assert response.status_code == 200, response.text
+    return [event for event in response.json()["data"] if event["event_type"] == event_type]
+
+
+async def test_the_pot_event_says_the_new_label_waits_for_the_print_until_it_is_printed(  # noqa: F811
+    client, as_admin, db_session, sauce, pot
+):
+    """Stock-Count 32 §10.4: `label_pending` follows the label of the lot, read when the trail is read."""
+    execution, _ = await weighed(client, as_admin, sauce, pot, "2.2")
+    portion = await portion_id(db_session, pot, 1)
+    validated = await validate(client, as_admin, execution, irregular_pots=[accept(portion)])
+    assert validated.status_code == 200, validated.text
+
+    [before] = await events_of(client, as_admin, execution, "pot_accepted")
+    printed = await client.post(f"{LOTS_URL}/{pot.id}/label-prints", json={"portion_ids": [portion]}, headers=as_admin)
+    [after] = await events_of(client, as_admin, execution, "pot_accepted")
+
+    assert printed.status_code == 201, printed.text
+    assert (before["details"]["reissue_label"], before["details"]["label_pending"]) == (True, True)
+    assert (after["details"]["reissue_label"], after["details"]["label_pending"]) == (True, False)
+
+
+async def test_the_pot_event_has_no_pending_label_when_none_was_asked(client, as_admin, db_session, sauce, pot):  # noqa: F811
+    execution, _ = await weighed(client, as_admin, sauce, pot, "2.2")
+
+    response = await validate(
+        client, as_admin, execution, irregular_pots=[accept(await portion_id(db_session, pot, 1), reissue_label=False)]
+    )
+    [event] = await events_of(client, as_admin, execution, "pot_accepted")
+
+    assert response.status_code == 200, response.text
+    assert (event["details"]["reissue_label"], event["details"]["label_pending"]) == (False, False)
+
+
+async def test_other_events_do_not_get_the_label_state(client, as_admin, db_session, sauce, pot):  # noqa: F811
+    execution, _ = await weighed(client, as_admin, sauce, pot, "2.2")
+    await validate(client, as_admin, execution, irregular_pots=[accept(await portion_id(db_session, pot, 1))])
+
+    [validated] = await events_of(client, as_admin, execution, "validated")
+
+    assert "label_pending" not in validated["details"]
