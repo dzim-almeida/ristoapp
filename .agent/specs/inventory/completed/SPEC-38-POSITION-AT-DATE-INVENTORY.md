@@ -1,5 +1,7 @@
 # Inventory 38 — Posição valorizada do estoque numa data
 
+> **Revisão 1 (2026-12-07):** substituída. Pela ADR-003 da `feat/count-and-label` (06/12), o estoque no fim do período é o `closing_value` (S1) do ciclo, e o painel não usa posição por instante. Ver acordo do dashboard, decisões 81 e 91. O código de 05/12 fica até a revisão do merge com a CAL (pendência P19).
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-05) |

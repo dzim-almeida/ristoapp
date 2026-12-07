@@ -1,6 +1,6 @@
 # Acordo — dashboard
 
-_Última atualização: 2026-12-05 (período da contagem e alinhamento aos frames, decisões 64 a 78) · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos), revisto em 2026-12-04 contra a `feat/count-and-label` (decisões 54 a 58) e com o gráfico do CMV redesenhado e aprovado (decisões 59 a 62) e o período da contagem decidido (63 a 67) e os textos alinhados aos frames (68), o "Estoque no fim" só em período que termina em contagem (69) o estado da primeira contagem (70), a comparação do período em andamento (71) a aba de perdas (72) e a faixa de avisos com os selos de tempo, aprovados no frame GI3 (73 e 74), e a faixa fica só com os cinco avisos do desenho (75); as 30 specs da §5 foram aceitas pelo usuário em 2026-12-05; a implementação começa sobre a `feat/count-and-label`, já mergeada na `feat/dashboard` (76, revê a 38)_
+_Última atualização: 2026-12-07 (revisão pela ADR-003 da `feat/count-and-label` e período por ciclo fechado, decisões 79 a 92, §M; a revisão de 05/12, decisões 64 a 78, segue valendo onde a §M não a revê) · Status: fechado para o backend (decisões leves da §2-G confirmadas pelo usuário em 2026-12-03, gráficos em SVG próprio mantidos), revisto em 2026-12-04 contra a `feat/count-and-label` (decisões 54 a 58) e com o gráfico do CMV redesenhado e aprovado (decisões 59 a 62) e o período da contagem decidido (63 a 67) e os textos alinhados aos frames (68), o "Estoque no fim" só em período que termina em contagem (69) o estado da primeira contagem (70), a comparação do período em andamento (71) a aba de perdas (72) e a faixa de avisos com os selos de tempo, aprovados no frame GI3 (73 e 74), e a faixa fica só com os cinco avisos do desenho (75); as 30 specs da §5 foram aceitas pelo usuário em 2026-12-05; a implementação começa sobre a `feat/count-and-label`, já mergeada na `feat/dashboard` (76, revê a 38)_
 
 ## 1. Contexto
 
@@ -168,6 +168,79 @@ Aprovado pelo usuário nas telas GH1 `1764:1521` e GH2 `1764:2137` (`figma/LINKS
 77. **"Zerados" são só os insumos sem estoque com mínimo** (o usuário escolheu em 2026-12-05; precisa a F12 da `feat/count-and-label`, em que o insumo sem mínimo nunca está abaixo dele, mesmo zerado). Vale no card "Estoque abaixo do mínimo" (11 e 45) e na faixa (73). "Zerados" e "Com saldo, abaixo do mínimo" continuam somando o total, igual ao card "Abaixo do mínimo" do Estoque, e o atalho abre um filtro novo do Estoque, `below_minimum_out_of_stock`, com a mesma população. O filtro "Sem estoque" do Estoque não muda (Inventory 37, Revisão 2).
 78. **Telas sem frame (P9) seguem os padrões do sistema** (o usuário escolheu em 2026-12-05): carregando, erro e acesso negado com os componentes `Base*` e os estados da UI-01; tablet e celular pelas regras dos frames aprovados, conferidos em 768 e 390 px; o período e a escolha do dia no envio e na validação da contagem (Stock-Count 32) pelo padrão dos diálogos da contagem. Ajustes saem da verificação visual (skill `design`), registrados como divergência intencional.
 
+### M. Revisão pela ADR-003 e período por ciclo fechado (2026-12-07)
+
+A `feat/count-and-label` foi corrigida em 2026-12-06. A ADR-003 (`origin/feat/count-and-label:.agent/docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md`, aceita pelo usuário; ainda não está nesta branch, por isso sem link) define o CMV por **ciclo de fechamento comum**, sem estimativa, sem rateio e sem visão diária, e suspende a comparação com vendas. A `feat/dashboard-front`, de 05/12, foi escrita sobre a branch anterior. Esta seção revê o que muda. Conferido em `origin/feat/count-and-label` (`44cb8b20`): `stock_count/schemas/cmv.py` (`CycleOut`, `CmvCyclesOut`), `stock_count/constants.py` (`SALES_COMPARISON_ENABLED = False`) e as rotas `GET /stock-count/routines/cmv` e `.../cmv/cycles/{execution_id}`.
+
+79. **Período = ciclo fechado** (escolha do usuário em 2026-12-07; revê 2, 31, 52, 56 e 70 no que dizem do seletor). Ciclo é o intervalo entre dois fechamentos seguidos, cada um uma contagem completa validada (ADR-003 §2.1). O seletor lista **"Último ciclo"** (padrão) e os ciclos fechados anteriores. Saem Dia, Semana, Quinzena, Mês e "Personalizado". Sem ciclo fechado vale a tela E2 (70). Ciclo incompleto não é período: vira pendência (88). Na API, `mode`, `start` e `end` dão lugar a um id de fechamento: o backend resolve o ciclo pelo contrato da CAL.
+
+80. **Fechamento sem dia declarado** (revê 63 a 67 e 69 no que dizem do dia e de "termina em contagem"). Qualquer contagem completa validada fecha o ciclo, no dia em que foi contada (ADR-003 §2.1.1; decisão 142 do acordo da contagem). Saem o "De … até", a escolha do dia no envio, o dia que a contagem fecha e a troca do dia na validação. Vale o instante do corte (`cut_at`). A contagem tardia de um insumo, datada no dia do fechamento, entra nesse mesmo fechamento (ADR-003 §2.1.4; decisão 145).
+
+81. **CMV fechado, sem selo** (revê 3, 6 e 40). O CMV real do período é o `total` do ciclo, saldo inicial + entradas − saldo final (ADR-003 §2.2.6; decisão 146). Saem os selos Exato, Rateado e Estimado, e o "Real estimado" da evolução. Não há rateio por dia nem CMV estimado. Como cada ciclo termina num fechamento, **o estoque no fim é o `closing_value` (S1) do ciclo**, sempre disponível. Com isso o P5 fecha e a Inventory 38 (posição por instante) sai do plano (decisão 91).
+
+82. **Sem comparação com o teórico** (revê 5, 7, 39, 42, 59, 60 e 61 no que diz do teórico). A comparação com vendas e o CMV % ficam suspensos até o módulo de vendas voltar (ADR-003 §2.2.7; decisão 147). Sai a comparação "CMV REAL × TEÓRICO": fica o card **"CMV do período"** com o Real. Saem a linha do Teórico, a diferença, o teórico parcial, o gráfico "Esperado em R$ por dia" (Sales 22) e a faixa de vendas do card. Quando o módulo voltar, a chave é `SALES_COMPARISON_ENABLED` (`stock_count/constants.py`): o contrato já devolve `revenue` e `cmv_percent` como `null` enquanto ela estiver desligada.
+
+83. **Evolução por ciclo** (revê 61). Os últimos 8 ciclos fechados, só com o Real de cada um, sem trecho depois do último corte e sem o alternador "%" e "R$". Clicar abre o relatório do ciclo (`GET /stock-count/routines/cmv/cycles/{execution_id}`). Mouse, foco, toque e os 4 itens no celular seguem a decisão 61.
+
+84. **Ciclo revisado** (nova; ADR-003 §2.2.8; decisão 148). Ciclo com revisão (`revisions` não vazia) mostra o selo "revisado em {data}", com o motivo, no card do CMV e na evolução. Estorno em ciclo já validado entra com a data de hoje: o ciclo original não muda, só fica marcado. É o único selo que sobra no CMV (81).
+
+85. **Compras e perdas pela janela do ciclo** (revê 3, 9, 27 e 58 no que dizem da janela). Compras recebidas e maiores compras usam as entradas do ciclo, pelo instante de corte. O `entries_value` do contrato soma **compras e saldos iniciais**: o card de compras precisa do valor só de compras, então o contrato da Stock-Count 33 o expõe separado (ou o dashboard soma o livro sem os saldos iniciais). Perdas declaradas: as do ciclo, com o custo gravado (decisão 36).
+
+86. **Rendimento, vendas e cardápio** (revê 13 e 25 no que dizem do seletor). Rendimento e o ranking de vendas seguem o ciclo. O CMV unitário da ficha ("Ficha atual") não muda: não é CMV realizado e já fica fora do seletor (13).
+
+87. **Comparação contra o ciclo anterior** (revê 4, 41, 52 e 71). Cada card compara com o ciclo fechado imediatamente antes, com a regra da decisão 4 (base zero: diferença em R$). Sai a comparação de período em andamento (71), porque só existe ciclo fechado. Sem ciclo anterior: "Sem comparação · primeiro ciclo".
+
+88. **Ciclo sem fechamento completo** (revê 28 no que diz das pendências). "Pendências" mostra "Ciclo sem fechamento completo: faltam N insumos" quando o `incomplete` do período ou a contagem em curso tem insumos sem medição (ADR-003 §2.1.4; a validação aponta a pendência, sem bloquear). A Confiabilidade segue na última contagem completa validada (22).
+
+89. **Parcial** (confirma 65 no que diz do efeito). Contagem parcial atualiza o estoque e o custo médio, não fecha ciclo, não muda o período e é datada na data da contagem (ADR-003 §2.1.2 e §3). O ciclo mostra quantas parciais teve (`partial_counts`), porque elas explicam a diferença de custo médio. Sai a "Evolução por contagem" que tinha a parcial como trecho.
+
+90. **Frames (reabre P9)**. Faltam frames do seletor de ciclos, do card CMV sem teórico, da evolução por ciclo e do selo "revisado em". O desenho de 04/12 (GH1 e GH2, com Teórico e diferença) e o seletor de 05/12 ficam para trás. A spec de tela só sai depois do novo frame.
+
+91. **Mapa de números (reabre P8)**. A numeração de 05/12 colide com a `feat/count-and-label` de 06/12. O mapa abaixo vale na renumeração, que sai **no merge com a CAL**, na mesma passada: arquivos, títulos, referências e comentários do código (que citam esses números). Não é feita antes, para não deixar comentários de código apontando para specs de outro módulo.
+
+| Número em 05/12 | Número novo | Por que |
+|-----------------|-------------|---------|
+| Inventory 37 | **43** | A CAL tem a Inventory 37 (concluída, outra spec) |
+| Inventory 38 | **sai** | P5 fechado pela decisão 81 |
+| Inventory 39 | **45** | A CAL tem a 39 |
+| Inventory 40 | **46** | A CAL tem a 40 |
+| Inventory 41 | **47** | A CAL tem a 41 |
+| Production 22 | **24** | A CAL tem a 22 |
+| Production 23 | **25** | A CAL tem a 23, ativa |
+| Transactions 21 | **22** | A CAL tem a 21, ativa |
+| Stock-Count 29 | **33** | A CAL tem a 29 (fechamento de ciclos) |
+| Stock-Count 30 | **34** | A CAL tem a 30 (CMV por ciclo) |
+| Stock-Count 31 e 32 (dia do fechamento) | **substituídas** | Decisão 80; a CAL tem 31 e 32 |
+| Sales 22, Tech-spec 20, NAV 03 | mantêm | Sem colisão: a CAL tem Sales até a 21, Tech-spec até a 19 e NAV até a 02 |
+| Dashboard 01 a 15 | mantêm | Módulo próprio |
+
+92. **Situação de cada spec sob a ADR-003** (o que muda em cada uma; as que mudam ganham nota de revisão no arquivo, como manda a skill `doc`):
+
+| Spec (número novo) | Situação | O que muda |
+|--------------------|----------|-----------|
+| Inventory 43 (37) | Mantida | Leituras de hoje sem mudança de contrato |
+| Inventory 38 (sai) | **Substituída** | Posição por instante sai (81). Código em `1e2f7d84` fica só se algo mais usar |
+| Inventory 45 (39), 46 (40), 47 (41) | Mantidas | Custo na perda (36), data do fato (30), filtros de Estoque e Lotes |
+| Stock-Count 33 (29) | **Revisar** | `stock_count/public.py` está vazio na CAL. O contrato novo lista ciclos, lê um ciclo e separa compras de saldos (85) |
+| Stock-Count 34 (30) | **Revisar** | Relatório e "não explicado" só com faltas (54). Conferir se a CAL já traz o ajuste de `f3e0e56d` |
+| Stock-Count 31 e 32 (dia do fechamento) | **Substituídas** | Decisão 80 |
+| Production 24 (22), 25 (23) | Mantidas | Rendimento e filtros de Produções; a janela segue o ciclo (86) |
+| Transactions 22 (21) | Mantida | Data do fato; o período do painel vem do ciclo (79) |
+| Sales 22 | **Revisar** | Sai o "Esperado em R$ por dia" (82). Ranking pela janela do ciclo (86) |
+| Tech-spec 20 | Mantida | CMV unitário da ficha (86) |
+| NAV 03 | Mantida | Painel só do admin |
+| Dashboard 01 | **Revisar** | Período = ciclo, comparação com o ciclo anterior, contexto por ciclo (79, 87) |
+| Dashboard 02 | **Revisar** | Cards e gráfico: CMV do período, estoque no fim, compras, perdas; sem teórico (81 a 85) |
+| Dashboard 03 e 09 | Mantidas | Estoque é posição de hoje |
+| Dashboard 04 e 10 | **Revisar** | Ranking pelo ciclo; sem comparação com teórico (86) |
+| Dashboard 05 e 11 | **Revisar** | Rendimento pelo ciclo; confiabilidade na última contagem completa (86, 89) |
+| Dashboard 06 e 12 | **Revisar** | Compras pelo ciclo; pendências do ciclo (85, 88) |
+| Dashboard 13 e 14 | **Revisar** | Histórico de contagens vira evolução por ciclo (83) |
+| Dashboard 07 e 08 | **Revisar** | Fundação e financeira: seletor de ciclos e cards (79, 82, 90) |
+| Dashboard 15 | Mantida | Faixa de avisos (73 a 75) |
+
+**Pendências novas da revisão** (ver §6): P17 a P20.
+
 ## 3. Consequências
 
 ### Mapa dos campos (revisão conjunta de 2026-12-03)
@@ -221,6 +294,8 @@ Período sem contagem completa, sem venda ou sem dado **não é erro**: a seçã
 
 ## 5. Mapeamento das specs
 
+> **Atenção (2026-12-07):** a tabela abaixo é a de 05/12, com os números e as janelas antigos. Valem o mapa de números da decisão 91 e a situação de cada spec da decisão 92, ambas na §M.
+
 Aceita pelo usuário em 2026-12-05. Os números dos outros módulos seguem a ponta de `origin/feat/count-and-label` (Inventory 36, Stock-Count 28, Sales 21, Production 21, Transactions 20, Tech-spec 19, NAV 02, UI 17) e foram conferidos no merge (P8 fechado). A coluna "Base" diz o que cada spec consome.
 
 | Ordem | Spec | Módulo | Camada | Conteúdo | Depende de |
@@ -264,11 +339,11 @@ Aceita pelo usuário em 2026-12-05. Os números dos outros módulos seguem a pon
 - ~~P2. Dependência do relatório por contagem.~~ Fechado: a Stock-Count 18 está concluída na `feat/count-and-label` (F16). Falta o contrato público (F17, Stock-Count 29).
 - ~~P3. Compras e Qualidade dos Dados.~~ Fechado nas decisões 26 a 28.
 - ~~P4. Revisão conjunta dos campos.~~ Fechada: mapa da §3 e decisões 29 a 36.
-- **P5. A conferir na Inventory 38:** a posição histórica valorizada do estoque no fim do período (decisões 3 e 10). A baixa por contagem e o ideal já estão na `feat/count-and-label` (F15, F19).
-- **P6. Dependências de outras entregas:** ~~a `feat/count-and-label` na `develop` (decisão 38)~~ resolvida pela 76 (merge na `feat/dashboard`). Do que falta mesmo depois dela: filtros novos em Lotes e Estoque (F14), data do fato no filtro de Movimentações (decisão 30) e custo gravado na perda declarada, com migração (decisão 36), todos no mapa da §5.
+- ~~P5. A conferir na Inventory 38: posição valorizada no fim do período.~~ Fechado pela decisão 81 (2026-12-07): o estoque no fim é o `closing_value` (S1) do ciclo, sem posição por instante. A Inventory 38 sai do plano.
+- **P6. Dependências de outras entregas (reaberta em 2026-12-07 no merge com a CAL de 06/12).** Os três itens de código já estão escritos na `feat/dashboard-front` (filtros de Estoque em `83081d6b`, data do fato em `98396233`, custo gravado na perda em `b6f93fcf`), mas não foram conferidos contra a CAL de 06/12. Em `origin/feat/count-and-label` (`44cb8b20`) continuam sem código: o filtro "com saldo, abaixo do mínimo" (só existe `below_minimum`, que inclui os zerados), a data do fato em Movimentações e o custo em `StockDeclaredLoss`. Pendência: o merge com a CAL de 06/12 ainda não foi feito na `feat/dashboard` (decisão 76).
 - ~~P7. Preview no Figma.~~ Aprovado em 2026-12-03 (`figma/LINKS.md`).
-- ~~P8. Numeração das specs dos outros módulos.~~ Fechado em 2026-12-05: conferido no merge `fb44024`, nenhum número repetido em nenhum módulo.
-- ~~P9. Sem frame.~~ Fechado na decisão 78 (padrões do sistema). Lista original: carregando, erro e acesso negado; gráfico em %; "Menos vendidos"; filtro de categoria aberto; seletor em Dia, Semana, Quinzena e Mês; telas de destino dos atalhos; tablet e celular; o período e a escolha do dia no envio e na validação da contagem (Stock-Count 32); a faixa de avisos carregando, com erro e no celular, e a faixa e os selos nos estados E1 a E4 e GH2 (73 e 74).
+- **P8. Numeração das specs dos outros módulos (reaberta em 2026-12-07).** Fechada em 05/12 contra a CAL daquele dia. Contra a CAL de 06/12 colidem Inventory 37 a 41, Production 22 e 23, Transactions 21 e Stock-Count 29 a 32. O mapa novo está na decisão 91; a renumeração sai no merge com a CAL, na mesma passada que os arquivos e os comentários do código.
+- **P9. Sem frame (reaberta em 2026-12-07, decisão 90).** Fechada na decisão 78 (padrões do sistema) para o desenho de 05/12, que a revisão muda. Faltam frames do seletor de ciclos, do card CMV sem teórico, da evolução por ciclo e do selo "revisado em". Lista original: carregando, erro e acesso negado; gráfico em %; "Menos vendidos"; filtro de categoria aberto; seletor em Dia, Semana, Quinzena e Mês; telas de destino dos atalhos; tablet e celular; o período e a escolha do dia no envio e na validação da contagem (Stock-Count 32); a faixa de avisos carregando, com erro e no celular, e a faixa e os selos nos estados E1 a E4 e GH2 (73 e 74).
 
 - ~~P10. Escolhas do agente nas specs.~~ Aceitas pelo usuário em 2026-12-05: comparação do período em andamento mudada (decisão 71), contador de custo incompleto (53), "2 a 3 dias" a partir de 24 h (Inventory 37 D7) e custo das perdas já gravadas pelo momento da gravação (36).
 
@@ -278,6 +353,11 @@ Aceita pelo usuário em 2026-12-05. Os números dos outros módulos seguem a pon
 - ~~P14. Hora que decide o dia já preenchido.~~ Fechado na decisão 67: não há preenchimento.
 - ~~P15. Aba de perdas com conferências parciais.~~ Fechado na decisão 72.
 - ~~P16. Outros avisos na faixa.~~ Fechado na decisão 75: não entram.
+
+- **P17. Card informativo de vendas com a comparação suspensa.** A decisão 43 (card "Consultar vendas" para quem nunca lançou venda) não tem base na ADR-003, que suspende a comparação com vendas. Manter o card como convite, sem prometer a comparação, ou tirá-lo até o módulo voltar? Decidir com o usuário. Até lá, fica fora das telas (decisão 82).
+- **P18. Ciclos com revisão antiga.** A decisão 84 mostra o selo "revisado em" para qualquer ciclo com `revisions`. Confirmar se um estorno de meses atrás continua aparecendo no ciclo ou só nos últimos N ciclos. Padrão proposto: sempre, até o ciclo sair da evolução (8 ciclos).
+- **P19. O que sai do código da `feat/dashboard-front` no merge com a CAL de 06/12.** O `stock_count/public.py` da dashboard-front (contrato de 05/12), as janelas por período, o "dia declarado" (decisões 63 a 67) e a posição por instante (`1e2f7d84`) não batem com o contrato de ciclo da CAL. A revisão do código acontece na implementação, uma spec de cada vez, com a skill `series`.
+- **P20. Estoque de hoje e estoque no fim com o mesmo número?** O card "Valor em estoque" mostra hoje, e o "Estoque no fim" mostra o S1 do último ciclo. Os dois podem ser iguais no dia do fechamento. Confirmar com o usuário se a visão de hoje deve ter selo "Hoje" separado (decisão 74 já prevê isso).
 
 ## 7. Fora do escopo (registrado)
 

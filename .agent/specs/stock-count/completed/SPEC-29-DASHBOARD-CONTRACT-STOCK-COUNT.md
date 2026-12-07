@@ -1,5 +1,7 @@
 # Stock-Count 29 — Contrato público da contagem para o painel
 
+> **Revisão 1 (2026-12-07):** o contrato muda. A CAL de 06/12 tem ciclos fechados (ADR-003): o painel consome o contrato de ciclo (`CmvCyclesOut`, `CycleOut`), não o CMV por período com janelas. Compras saem separadas dos saldos iniciais (acordo, decisão 85). O número é 33 na renumeração (decisão 91); esta spec mantém o 29 até o merge com a CAL. Ver acordo do dashboard, §M, decisões 79 a 85.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-05) |

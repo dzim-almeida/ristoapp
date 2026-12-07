@@ -1,5 +1,7 @@
 # Stock-Count 31 — O período da contagem
 
+> **Revisão 1 (2026-12-07):** substituída. A ADR-003 (§2.1.1, decisão 142) tira o dia declarado da contagem: qualquer contagem completa validada fecha o ciclo, no dia em que foi contada. Não implementar. O número 31 é da Stock-Count 31 da CAL (`LABELS-POTS-VALIDATION`). Ver acordo do dashboard, decisões 80 e 91.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-05) |

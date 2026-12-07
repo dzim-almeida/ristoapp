@@ -1,5 +1,7 @@
 # Sales 22 — Contrato de vendas para o painel
 
+> **Revisão 1 (2026-12-07):** sai o "esperado em R$ por dia", porque o Teórico fica suspenso pela ADR-003 (acordo do dashboard, decisão 82). O ranking e o "já lançou venda" seguem, pela janela do ciclo (decisão 86). Número mantido: a CAL de 06/12 tem a Sales só até a 21.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-05) |

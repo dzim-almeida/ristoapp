@@ -1,5 +1,7 @@
 # Stock-Count 32 — Frontend: o período da contagem
 
+> **Revisão 1 (2026-12-07):** substituída, como a Stock-Count 31 (acordo do dashboard, decisão 80). O número 32 é da CAL (`FRONT-CLOSING-CYCLES`, ativa). Os frames de envio e validação com escolha de dia (P9) saem da lista de telas a aprovar.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-05) |

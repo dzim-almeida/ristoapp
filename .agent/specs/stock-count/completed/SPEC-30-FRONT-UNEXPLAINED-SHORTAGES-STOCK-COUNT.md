@@ -1,5 +1,7 @@
 # Stock-Count 30 — Relatório da contagem: "Não explicado" só com as faltas
 
+> **Revisão 1 (2026-12-07):** número 34 na renumeração (decisão 91). Antes do merge, conferir se a CAL de 06/12 já traz o ajuste "não explicado só com as faltas" (commit `f3e0e56d` da `feat/dashboard-front`): a Stock-Count 30 da CAL é outra spec, o relatório por ciclo. Ver acordo do dashboard, decisões 54 e 92.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-05) |
