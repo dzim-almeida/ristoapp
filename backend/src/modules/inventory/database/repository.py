@@ -683,11 +683,9 @@ async def ledger_totals(
     *,
     company_id: uuid.UUID,
     entries: dict[uuid.UUID, tuple[int, int]] | None = None,
-    start: datetime | None = None,
-    end: datetime | None = None,
 ) -> list[tuple[uuid.UUID, str, bool, Decimal, Decimal]]:
     """(item, type, is a reversal, quantity, value) summed. A reversal takes the type of its
-    original. Filter by entry range per item ((after, until]) or by date of the fact ((start, end])."""
+    original. Filter by entry range per item ((after, until])."""
     original = aliased(StockMovement)
     kind = func.coalesce(original.movement_type, StockMovement.movement_type)
     is_reversal = StockMovement.reversal_of_id.is_not(None)
@@ -714,10 +712,6 @@ async def ledger_totals(
                 )
             )
         )
-    if end is not None:
-        stmt = stmt.where(StockMovement.effective_at <= end)
-    if start is not None:
-        stmt = stmt.where(StockMovement.effective_at > start)
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 
 

@@ -58,7 +58,6 @@ from src.modules.inventory.services.count_reads import (
     get_label_exits,
     get_item_packages,
     get_lines_since,
-    get_period_ledger_totals,
     get_stock_markers,
     get_unlotted_balances,
     list_active_item_ids,
@@ -248,7 +247,6 @@ __all__ = [
     "EntryWindow",
     "LedgerTotal",
     "get_item_ledger_totals",
-    "get_period_ledger_totals",
     # By operational day, for the period CMV (Stock-Count 23)
     # By cycle, between closings (Inventory 37 §6.2 and §6.3): the CMV by closings and the reversals dated later
     "CycleLedgerTotal",

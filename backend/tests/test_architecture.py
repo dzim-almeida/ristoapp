@@ -223,7 +223,6 @@ INVENTORY_PUBLIC_API = {
     "EntryWindow",
     "LedgerTotal",
     "get_item_ledger_totals",
-    "get_period_ledger_totals",
     # Stock-Count 23 §6.1: by operational day, for the period CMV
     "register_declared_loss",
     "register_lot_loss",

@@ -227,14 +227,6 @@ async def get_item_ledger_totals(
     return result
 
 
-async def get_period_ledger_totals(
-    session: AsyncSession, ctx: TenantContext, *, start: datetime | None, end: datetime
-) -> list[LedgerTotal]:
-    """Every line of the company with its date of the fact in (start, end], by item and type
-    (count decision 130). `start` None = since ever. One query."""
-    return _totals(await repository.ledger_totals(session, company_id=ctx.company_id, start=start, end=end))
-
-
 # --- ledger by cycle, for the CMV by closings (Inventory 37 §6.2 and §6.3) ----------------------
 
 
