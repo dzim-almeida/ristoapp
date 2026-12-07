@@ -152,6 +152,7 @@ export function execution(overrides: Partial<ExecutionListEntry> = {}): Executio
     code: 'CT-0031',
     kind: 'regular',
     closing: null,
+    closing_missing_items: null,
     scope: 'routine',
     origin: 'routine',
     status: 'in_progress',

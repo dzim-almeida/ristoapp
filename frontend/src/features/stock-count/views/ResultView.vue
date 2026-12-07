@@ -13,6 +13,7 @@ import CorrectionDialog from '../components/CorrectionDialog.vue'
 import EventTimeline from '../components/EventTimeline.vue'
 import ExcludedItemsBlock from '../components/ExcludedItemsBlock.vue'
 import ItemLabelsDrawer from '../components/ItemLabelsDrawer.vue'
+import LateCountDialog from '../components/LateCountDialog.vue'
 import ReadOnlySummaryCards from '../components/ReadOnlySummaryCards.vue'
 import ResultFilters from '../components/ResultFilters.vue'
 import ResultHeader from '../components/ResultHeader.vue'
@@ -24,6 +25,7 @@ import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
 import ReviewTableInsights from '../components/ReviewTableInsights.vue'
 import RoundsDrawer from '../components/RoundsDrawer.vue'
 import { useCreateCorrection } from '../composables/useCreateCorrection'
+import { useCreateLateCount } from '../composables/useCreateLateCount'
 import { useExcludedItems } from '../composables/useExcludedItems'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionEvents } from '../composables/useExecutionEvents'
@@ -32,6 +34,7 @@ import { useResult, useResultFilters, useResultItems } from '../composables/useR
 import { useResultSummary } from '../composables/useResultSummary'
 import { useReverseExecution } from '../composables/useReverseExecution'
 import { EXECUTION_ROUTE_NAME, MOVEMENTS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
+import type { LateCountFormValues } from '../schemas/late-count-form.schema'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
 import type { Modality, ResultItem } from '../types'
@@ -108,6 +111,15 @@ async function correct(values: { itemIds: string[]; responsibleId: string | null
 }
 
 const page = computed(() => result.data.value)
+
+// --- the late count of a closing (admin, Stock-Count 32 §10.4) -----------------------------------
+// Items the closing left unmeasured, once it is validated; null for the other counts
+const missingAtClosing = computed(() => execution.value?.closing_missing_items ?? null)
+const lateOpen = ref(false)
+const lateCounting = useCreateLateCount()
+async function createLate(values: LateCountFormValues): Promise<void> {
+  if (await lateCounting.create(executionId.value, values)) lateOpen.value = false
+}
 
 // --- the reversal (admin, Stock-Count 20 §9.3) --------------------------------------------------------
 const reverseOpen = ref(initialAction === 'reverse')
@@ -209,6 +221,17 @@ function openMovements(item: ResultItem): void {
       <BaseAlert v-if="reversedNotice" data-part="reversed-success" tone="success" live>{{ reversedNotice }}</BaseAlert>
       <BaseAlert v-else-if="notice" tone="success" live>{{ notice }}</BaseAlert>
       <ReversedNotice v-if="reversed" :reason="execution.reversal_reason" />
+      <BaseAlert
+        v-if="missingAtClosing !== null"
+        data-part="closing-status"
+        :tone="missingAtClosing === 0 ? 'success' : 'warning'"
+        :title="missingAtClosing === 0 ? 'Fechamento completo' : `Faltam ${missingAtClosing} ${missingAtClosing === 1 ? 'insumo' : 'insumos'} sem medição`"
+        live
+      >
+        <template v-if="isAdmin && completed && !reversed && missingAtClosing > 0" #actions>
+          <BaseButton variant="secondary" size="sm" @click="lateOpen = true">Contar os que faltaram</BaseButton>
+        </template>
+      </BaseAlert>
       <ReviewHeaderCards :execution="execution" :labels="labels" />
       <CorrectedNotice v-if="execution.corrected_by" :corrected-by="execution.corrected_by" />
 
@@ -287,6 +310,17 @@ function openMovements(item: ResultItem): void {
         :password-error="reversing.passwordError.value"
         :refusal="reversing.refusal.value"
         @confirm="reverse"
+      />
+      <LateCountDialog
+        v-if="isAdmin && auth.user && completed && missingAtClosing"
+        v-model:open="lateOpen"
+        :code="execution.code"
+        :missing="missingAtClosing"
+        :responsibles="responsibles.data.value ?? []"
+        :self-id="auth.user.id"
+        :pending="lateCounting.pending.value"
+        :error="lateCounting.error.value"
+        @confirm="createLate"
       />
       <CorrectionDialog
         v-if="isAdmin && auth.user && completed"

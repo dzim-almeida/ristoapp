@@ -323,6 +323,16 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
   })
 
+  it('creates a late count of a closing with its responsible, modality and start (Stock-Count 32 §9)', async () => {
+    const closing = executionDetail({ kind: 'closing' }).id
+    mock.onPost(`/stock-count/executions/${closing}/late-counts`).reply(201, { success: true, data: executionDetail({ kind: 'late' }) })
+
+    const created = await stockCountService.createLateCount(closing, { modality: 'blind', start: false })
+
+    expect(created.kind).toBe('late')
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ modality: 'blind', start: false })
+  })
+
   it('reads and removes the labels of the count, reads the pendings and restarts a measurement', async () => {
     // Stock-Count 19 · cases 01, 07 and 10
     const id = executionDetail().id

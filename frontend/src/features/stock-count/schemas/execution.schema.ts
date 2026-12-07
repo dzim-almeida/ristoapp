@@ -19,6 +19,8 @@ export const executionListSchema = z.object({
   kind: z.enum(['closing', 'regular', 'late']),
   /** The closing a late count completes: "Tardia de CT-NNNN" (Stock-Count 32 §10.1). */
   closing: codeRefSchema.nullable(),
+  /** Closings only, once validated: the items still without a measurement (Stock-Count 32 §10.4). */
+  closing_missing_items: z.number().int().nullable(),
   scope: executionScopeSchema,
   origin: executionOriginSchema,
   status: executionStatusSchema,

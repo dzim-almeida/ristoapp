@@ -333,6 +333,51 @@ describe('ResultView', () => {
   })
 })
 
+describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)', () => {
+  const CLOSING = { ...COMPLETED, kind: 'closing' as const, closing_missing_items: 2 }
+  const LATE = executionInProgress({ id: '7d8e9f0a-1b2c-4d3e-8f4a-5b6c7d8e9f0a', kind: 'late', code: 'CT-0037', closing: { id: COMPLETED.id, code: COMPLETED.code } })
+  const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)
+
+  it('says "Faltam 2 insumos sem medição" and creates the late count from "Contar os que faltaram" (case 08)', async () => {
+    vi.spyOn(stockCountService, 'createLateCount').mockResolvedValue(LATE)
+    await mountView(CLOSING)
+    expect(wrapper!.get('[data-part="closing-status"]').text()).toContain('Faltam 2 insumos sem medição')
+    button('Contar os que faltaram')!.trigger('click')
+    await flushPromises()
+    dialogButton('Criar contagem tardia').click()
+    await flushPromises()
+    expect(stockCountService.createLateCount).toHaveBeenCalledWith(COMPLETED.id, { responsible_id: '99999999-9999-4999-8999-999999999999', modality: 'blind', start: false })
+    expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
+  })
+
+  it('says "Fechamento completo" and offers no late count when the closing left nothing unmeasured', async () => {
+    await mountView({ ...CLOSING, closing_missing_items: 0 })
+    expect(wrapper!.get('[data-part="closing-status"]').text()).toContain('Fechamento completo')
+    expect(button('Contar os que faltaram')).toBeUndefined()
+  })
+
+  it('shows the missing count to the stockist with no late count button', async () => {
+    await mountView(CLOSING, 'stockist')
+    expect(wrapper!.get('[data-part="closing-status"]').text()).toContain('Faltam 2 insumos sem medição')
+    expect(button('Contar os que faltaram')).toBeUndefined()
+  })
+
+  it('keeps the dialog open and shows the names the server refuses (§11)', async () => {
+    vi.spyOn(stockCountService, 'createLateCount').mockRejectedValue(
+      new ApiError(409, 'LATE_ITEM_COUNTED_AFTER', 'Estes insumos já foram contados depois do fechamento. A contagem tardia não vale para eles.', {}, [
+        { field: 'items', message: 'Sal grosso' },
+      ]),
+    )
+    await mountView(CLOSING)
+    button('Contar os que faltaram')!.trigger('click')
+    await flushPromises()
+    dialogButton('Criar contagem tardia').click()
+    await flushPromises()
+    expect(dialog().textContent).toContain('Sal grosso')
+    expect(router.currentRoute.value.name).not.toBe(EXECUTION_ROUTE_NAME)
+  })
+})
+
 describe('ResultView on a phone (Stock-Count 13)', () => {
   afterEach(() => vi.unstubAllGlobals())
 

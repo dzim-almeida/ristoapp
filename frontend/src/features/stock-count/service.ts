@@ -15,6 +15,7 @@ import type { ExcludeItemBody, RecountBody, ReverseCountBody, ValidateBody } fro
 import { roundSchema } from './schemas/round.schema'
 import { eventSchema } from './schemas/event.schema'
 import type { CorrectionBody } from './schemas/correction-form.schema'
+import type { LateCountBody } from './schemas/late-count-form.schema'
 import type { MeasurementsBody } from './schemas/measurement-form.schema'
 import { selectionPreviewSchema } from './schemas/preview.schema'
 import { routinePreviewSchema, routineSchema } from './schemas/routine-detail.schema'
@@ -488,6 +489,11 @@ export const stockCountService = {
   /** A correction: an ad hoc count linked to the completed one (admin). */
   async createCorrection(id: string, body: CorrectionBody): Promise<Execution> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/corrections`, body)
+    return executionEnvelope.parse(data).data
+  },
+  /** A late count of a closing: the items it left unmeasured (admin, Stock-Count 29 §5). */
+  async createLateCount(closingId: string, body: LateCountBody): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${closingId}/late-counts`, body)
     return executionEnvelope.parse(data).data
   },
 }
